@@ -1,0 +1,309 @@
+# M3 Expressive support matrix — `src/md3` vs official Material 3
+
+Authoritative gap analysis of our component library against the official M3 / M3 Expressive
+spec. Generated during the Expressive completeness phase; last re-audited line-by-line
+against the current `src/md3` tree after the fast-follow shipments (TS state at last full
+typecheck: `tsc -p tsconfig.json --noEmit` clean).
+
+**Current inventory (recomputed from the tree):** 37 component files in `src/md3/*.tsx`,
+plus 4 helper modules (`index.ts`, `motion.ts`, `calendar.ts`, `time.ts`); 38 `export *`
+barrel lines in `index.ts`; 7,927 lines total (7,419 `.tsx` + 508 `.ts`).
+
+## Sources & method
+
+Specs were **not** written from memory. Consulted, in order:
+
+1. **Local** — `.agents/skills/material-3/references/component-catalog.md` (836 lines; §Button
+   Group at line 91, §Progress Indicator at 234, §Toolbar at 788, I/O 2026 notes on
+   lists/menus/search). Confirmed it has **no** SplitButton or LoadingIndicator sections —
+   those were taken from the official API reference instead.
+2. **Official Compose Material 3 API reference** (authoritative for implementation status;
+   `m3.material.io/components` was attempted but is a JS-rendered shell — 62 KB of markup,
+   zero extractable component links — so it is noted as a fallback source only):
+   - Package summary: <https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary>
+     (fetched live; component presence verified by extracting every
+     `href="/reference/kotlin/androidx/compose/material3/…"` anchor).
+   - Individual pages fetched and signatures extracted verbatim:
+     - <https://developer.android.com/reference/kotlin/androidx/compose/material3/SplitButtonLayout.composable>
+     - <https://developer.android.com/reference/kotlin/androidx/compose/material3/LoadingIndicator.composable>
+     - <https://developer.android.com/reference/kotlin/androidx/compose/material3/ContainedLoadingIndicator.composable>
+     - <https://developer.android.com/reference/kotlin/androidx/compose/material3/ButtonGroup.composable>
+     - <https://developer.android.com/reference/kotlin/androidx/compose/material3/HorizontalFloatingToolbar.composable>
+     - androidx source (fetched live from android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/, `?format=TEXT`): `Tooltip.kt` (RichTooltip signature + slot fonts/colors, 4 dp anchor spacing, 320 dp max width, 36 dp action-label minimum, `rememberTooltipState(isPersistent)` doc comment) and `FloatingActionButtonMenu.kt` (menu/item/toggle-FAB signatures, `Alignment.End` default, stagger implemented as visible-item-count SlowEffects spring + per-item FastSpatial width/FastEffects alpha springs, "Icon that switches from an Add to a Close sign at 50% checked progress").
+3. **Our inventory** — `ls src/md3`, file headers, prop types (`MD3E_PLAN.md` file map cross-checked).
+
+**Presence findings worth calling out** (grep of the live package summary):
+
+- ✅ Exists: `SplitButtonLayout`, `LoadingIndicator`, `ContainedLoadingIndicator`,
+  `ButtonGroup` (+`ButtonGroupScope/Defaults/MenuState`), `HorizontalFloatingToolbar`,
+  `VerticalFloatingToolbar` (+`FloatingToolbar*` classes), `FloatingActionButtonMenu`,
+  `FloatingActionButtonMenuItem`, `ToggleFloatingActionButton`, `LinearWavyProgressIndicator`,
+  `CircularWavyProgressIndicator`, `MaterialExpressiveTheme`, `MotionScheme`,
+  `MediumFlexibleTopAppBar`, `LargeFlexibleTopAppBar`, `FlexibleBottomAppBar`,
+  `ShortNavigationBar(Item)`, `WideNavigationRail`, `ModalWideNavigationRail`,
+  `SegmentedListItem`, `DropdownMenuGroup`, `CheckableDropdownMenuItem`,
+  `SelectableDropdownMenuItem`, `AppBarWithSearch`, `VibrantTimePickerDialog`,
+  `@ExperimentalMaterial3ExpressiveApi`.
+- ❌ **Not** in the official reference: `ListItemGroup` (0 matches), a plain/docked `Toolbar`
+  (the MD3 spec's "Toolbar" surfaces in Compose only as the FloatingToolbar pair),
+  `ConnectedButtonGroup` (0 matches).
+
+## Status legend
+
+| Official status | Meaning |
+|---|---|
+| Stable | In the stable `androidx.compose.material3` API |
+| Expressive | Part of the M3 Expressive set (in Compose behind `@ExperimentalMaterial3ExpressiveApi`); presence verified in the live reference |
+| Stable + Expressive variants | Stable base with an additional Expressive variant |
+
+| Our status | Meaning |
+|---|---|
+| **COMPLETE** | All official variants/states implemented per spec (minor cosmetic notes only) |
+| **APPROXIMATE** | Implemented; named deltas listed |
+| **MISSING** | No file in `src/md3/` |
+
+## Matrix
+
+### Actions
+
+| Component | Official status | Our status | Notes |
+|---|---|---|---|
+| Button (5 variants) | Stable | **APPROXIMATE** | `button.tsx` — filled/tonal/elevated/outlined/text, disabled state layer, `class`/`style` passthrough. Approximation: press feedback is an `active:` state-layer tint and (lg/xl) an instant corner class swap — no animated press response. |
+| Button sizes (xs–xl) | Expressive | **COMPLETE** | 5 sizes per catalog §Button Sizes (Expressive): xs 32 / sm 40 / md 56 / lg 96 / xl 136; pills below lg, `rounded-md-lg` at lg/xl; label typescale steps up. |
+| Loading button | Expressive | **APPROXIMATE** | `loading` prop: press-gated, 18pt indeterminate spinner in the variant's `on-*` color, in-place icon swap, `accessibilityState.busy`. The spinner is the plain `CircularProgress` arc — not the morphing `LoadingIndicator` (now shipped, `loading-indicator.tsx`) the Expressive pattern pairs with buttons. |
+| Button press shape morph | Expressive | **APPROXIMATE** | lg/xl only, and it is an instant class swap while pressed (`active:rounded-md-full`), not a spring morph; xs/sm/md are already full pills so they have no pressed shape. |
+| ButtonGroup | Expressive | **APPROXIMATE** | `button-group.tsx` — `ConnectedButtonGroup`, the connected ACTIONS group (deliberately distinct from SegmentedButton's selection semantics): 1px `md-outline` pill, sm/md sizes, disabled segments at 38%. `expandOnPress` grows the pressed segment's flex share (1 → 1.5) while neighbors compress (→ 0.75), run as one native layout spring (`LayoutAnimation`, 0.9 damping ≈ `SPRING_FAST_SPATIAL` — nsh animated values cannot bind width). Deltas: flex redistribution instead of measured-width `ButtonGroupScope.animateWidth` (the 1.5/0.75 ratios are ours — `expandedRatio`'s default value is not in the fetched reference); the `overflowIndicator` menu slot is not implemented (SplitButton covers the action+menu need). |
+| SplitButton | Expressive | **APPROXIMATE** | `split-button.tsx` — leading action + trailing menu toggle (fixed `accessibilityLabel` "More options" + `accessibilityState.expanded`) whose chevron rotates 180° (`SPRING_FAST_SPATIAL`); filled/tonal/outlined, sm/md. The attached `Menu`/`MenuItem` is built in (Compose leaves popup wiring to the caller); selecting closes and reports `onChange(id)`. Delta: one JOINED pill with a hairline divider instead of Compose's two buttons spaced by `SplitButtonDefaults.Spacing`. |
+| FAB (primary/secondary/tertiary/surface) | Stable | **COMPLETE** | `fab.tsx` — all 4 color variants. |
+| FAB sizes (small/medium/large) + Extended FAB | Stable | **COMPLETE** | `size: "small"\|"medium"\|"large"\|"extended"`; extended = label+icon, `rounded-md-lg`. |
+| IconButton (4 variants) | Stable | **COMPLETE** | standard/filled/tonal/outlined. |
+| IconButton toggle | Stable | **COMPLETE** | `selected` toggle per catalog (`toggle`/`selected` in md-web). |
+| SegmentedButton (single + multi) | Stable | **COMPLETE** | `multiple?: boolean`, connected 1px `md-outline` border, selected = `md-secondary-container`. |
+| ToggleButton (generic checkable) | Stable | **MISSING** | Compose `ToggleButton` (checked semantics outside icon buttons / segmented). Low priority; IconButton toggle covers most uses. |
+| FloatingActionButtonMenu + ToggleFloatingActionButton | Expressive | **APPROXIMATE** | `fab-menu.tsx` — controlled `FabMenu(open, onChange, onAction, items, label?, fabVariant?, disabled?, itemDisabled?)`: the anchor is our `Fab` whose "add" icon rotates 135° into a close affordance (`SPRING_FAST_SPATIAL`); pill rows hang above it, right-aligned (the official `horizontalAlignment = Alignment.End`), entering staggered 40 ms per item (fade `short4` + rise spring). Official (source fetched, see Sources): `FloatingActionButtonMenu(expanded, button, horizontalAlignment = Alignment.End, content)` staggers via a SlowEffects visible-item-count spring + per-item FastSpatial width / FastEffects alpha springs, and `ToggleFloatingActionButton`'s content "switches from an Add to a Close sign at 50% checked progress" — our per-item delay + rotation is a documented approximation. Deltas: caller-owned `open` + data-driven items instead of the scope/content-slot API; pills in `md-surface-container` (official default `containerColor = primaryContainer`); no scrim (official has none) and no outside-tap dismissal — item presses, a FAB press or Escape close. |
+
+### Communication
+
+| Component | Official status | Our status | Notes |
+|---|---|---|---|
+| Badge | Stable | **COMPLETE** | dot + count pill, `md-error`/`md-on-error`, show-zero option. |
+| LinearProgressIndicator | Stable | **COMPLETE** | determinate + indeterminate, `md-primary` on `md-surface-container-highest`. |
+| CircularProgressIndicator | Stable | **COMPLETE** | Canvas arc, determinate + indeterminate, stroke/size props, `color`. |
+| **LoadingIndicator** | Expressive | **APPROXIMATE** | `loading-indicator.tsx` — indeterminate-only Canvas shape morph (circle → 4-point soft star → squircle → 6-point soft star; shared vertex angles make it a pure radius interpolation that cannot self-intersect), ~4 s cycle (1 s per morph, `DURATION.extraLong4`) with one full turn per cycle; `size`/`color` props, no semantics role (the official declares none). The official `RoundedPolygon` set and pacing live inside `LoadingIndicatorDefaults` — ours are documented approximations. |
+| **ContainedLoadingIndicator** | Expressive | **APPROXIMATE** | Same morph inside a fixed circle container (3 pt `md-surface-container-highest` track ring, indicator at half the container size); `size`/`color`/`containerColor`/`trackColor` props (defaults `md-primary-container`/`md-surface-container-highest`). Delta: the official `containerShape` parameter is not exposed — circle only. |
+| LinearWavyProgressIndicator | Expressive | **APPROXIMATE** | `WavyLinearProgress` (`progress.tsx`): indeterminate-only traveling wave, amplitude breathes via eased envelope. Presence verified in fetched Compose sources; API/defaults modeled on announcement-level material. |
+| CircularWavyProgressIndicator | Expressive | **APPROXIMATE** | `CircularWavyProgress` (`progress.tsx`): a sine wave travels around the ring while the amplitude breathes with the eased envelope (same seamless 2.4 s cycle as `WavyLinearProgress`). Presence verified in the fetched Compose sources only — the name appears in the package summary, with no signature or defaults; geometry, pacing and the optional determinate arc (`indeterminate={false}`, frozen wave) are modeled, not fetched. |
+| Snackbar (+SnackbarHost) | Stable | **COMPLETE** | `Snackbar` (`snackbar.tsx`) + `SnackbarHost` queue (`snackbar-host.tsx`): controlled queue, one visible (or `maxVisible` stacked, newest at bottom), per-entry auto-dismiss timer, action press → `onAction(id)` then `onDismiss(id)`. Approximations: controlled array + callbacks instead of Compose's `SnackbarHostState`/`showSnackbar` suspend API; no swipe-to-dismiss; a timer is not restarted when an entry's payload changes under its id. |
+| PlainTooltip | Stable | **COMPLETE** | long-press reveal, `md-inverse-surface` pill. |
+| RichTooltip | Stable | **APPROXIMATE** | `rich-tooltip.tsx` — optional headline + required body + pressable action on an `md-inverse-surface` pill (`rounded-md-md`, `mb-1` = the official 4 dp anchor spacing), `text-md-title-sm`/`text-md-body-sm` in `md-inverse-on-surface`, action as a text button in `md-inverse-primary` (`min-h-9` = the official 36 dp action-label minimum) — and the pill takes touches, so the action is PRESSABLE while shown. Persistence follows the official rule (fetched `rememberTooltipState(isPersistent = true)`): action present + no `autoHideMs` = PERSISTENT (dismissed by the action press or Escape); an explicit `autoHideMs` is honored; no action keeps the 3 s plain-tooltip timer; reactive — adding/removing an action while shown updates the timer. Reveal: long-press or controlled `open`; Escape hides via a `when:"always"` keymap (menu.tsx pattern). Approximations: the pill is a FIXED `w-[280px]` (nsh measures absolutely-positioned children against the anchor, so auto-width collapses — the official intrinsic-up-to-320 dp is approximated; no flip/clamp at screen edges), no caret, no `TooltipBox`/`TooltipState`/mutator-mutex plumbing, vertical slot rhythm approximated with margins. |
+
+### Containment
+
+| Component | Official status | Our status | Notes |
+|---|---|---|---|
+| Card (elevated/filled/outlined) | Stable | **COMPLETE** | 3 variants per catalog token mapping. |
+| Dialog (basic alert) | Stable | **COMPLETE** | scrim, `rounded-md-xl`, icon/headline/body/actions ordering. Full-screen dialog variant not covered. |
+| ModalBottomSheet | Stable | **APPROXIMATE** | Modal-only, scrim + drag handle + spatial spring. No standard (persistent) sheet; no drag-to-dismiss gesture. |
+| SideSheet (standard/modal) | Spec'd; no dedicated Compose API (drawer pattern covers it) | **MISSING** | Would reuse modal-drawer overlay pattern. |
+| Divider | Stable | **COMPLETE** | `inset`; official also has inset-start/end (single-sided) — cosmetic gap only. |
+| **Carousel** (multi-browse / uncontained / hero) | Stable | **MISSING** | Official: `HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel`, `HorizontalCenteredHeroCarousel` + `CarouselState`/`CarouselItemDrawInfo` (per-item size morph while scrolling). |
+
+### Input
+
+| Component | Official status | Our status | Notes |
+|---|---|---|---|
+| Checkbox | Stable | **COMPLETE** | tri-state: `checked` accepts `boolean \| "mixed"` — mixed renders a 10×2 dash, announces indeterminate (`accessibilityState.checked = "mixed"`), pressing selects all. Matches Compose `TriStateCheckbox` (was a fast-follow). |
+| Chips (assist/filter/input/suggestion) | Stable | **COMPLETE** | all 4 variants, filter check, input trailing delete. Elevated chip sub-variants not differentiated (cosmetic). |
+| Menu (DropdownMenu/Item) | Stable | **APPROXIMATE** | anchored panel + items with leading icon + selected check; no `DropdownMenuGroup`/section headers, no submenus, no scrollable long menus. |
+| Radio / RadioGroup | Stable | **COMPLETE** | |
+| Slider | Stable | **APPROXIMATE** | continuous + discrete + value behavior solid; no range slider (Compose `RangeSlider`/`RangeSliderState`). |
+| Switch | Stable | **COMPLETE** | thumb 16→24→28 with spring, optional on-icon. |
+| TextField (filled/outlined) | Stable | **COMPLETE** | floating label, focus/error borders, leading/trailing icons, supporting text. (Compose additionally has `SecureTextField` — trivial wrapper, not counted.) |
+| DatePicker / DatePickerDialog / DateRangePicker | Stable | **COMPLETE** | Docked `DatePicker` + modal draft `DatePickerDialog` (`date-picker.tsx`), `DateRangePicker` (`date-range-picker.tsx`, range state machine on the same 6-week grid). Approximations: en-US conventions only; no keyboard date-input mode; controlled props instead of `rememberDatePickerState`'s state object; range endpoints honor `min`/`max`/`disabledDates` but a completed range may span disabled days; no default start/end header chrome. |
+| TimePicker / TimeInput / TimePickerDialog | Stable | **APPROXIMATE** | Input-mode pair only (`time-picker.tsx` + strict local wall-clock math in `time.ts`, mirroring `calendar.ts`): `TimeInput` (hh/mm outlined boxes — digits only, error while typing garbage, blur clamps + zero-pads; 24h or 12h with an AM/PM SegmentedButton; ±`minuteStep` steppers that wrap midnight) and `TimePickerDialog` (DatePickerDialog draft semantics, quick-pick chips, Escape `when:"always"`). **Clock dial not implemented** — Compose's `TimePicker` dial (drag/angle hit-testing, AM/PM ring split) was skipped deliberately: not reliably verifiable headlessly with our primitives — so no full `TimePicker`, input mode only. No second granularity, no display-mode/layout-type/selection-mode enums; Expressive `VibrantTimePickerDialog` not covered; en-US AM/PM labels only. Presence verified in the live package summary; dial mechanics are not in the fetched pages. |
+
+### Navigation
+
+| Component | Official status | Our status | Notes |
+|---|---|---|---|
+| TopAppBar small/large | Stable | **APPROXIMATE** | small/medium/large heights implemented (`text-md-headline-*` two-line expressive headers); **no center-aligned** variant; no collapse-on-scroll (medium/large → small). |
+| MediumFlexibleTopAppBar / LargeFlexibleTopAppBar | Expressive | **MISSING** | Flexible-height expressive app bars. |
+| BottomAppBar / FlexibleBottomAppBar | Stable / Expressive | **MISSING** | No bottom app bar at all (our pages use NavigationBar instead). |
+| NavigationBar | Stable | **COMPLETE** | pill indicator, 3–5 destinations. |
+| ShortNavigationBar | Expressive | **MISSING** | Expressive compact nav bar arrangement. |
+| NavigationRail | Stable | **COMPLETE** | vertical counterpart, 80 wide. |
+| WideNavigationRail / ModalWideNavigationRail | Expressive | **MISSING** | Expressive always-labels rail (~two-tier widths, FAB placement). |
+| NavigationDrawer (modal/dismissible) | Stable | **APPROXIMATE** | `navigation-drawer.tsx` — `variant: "modal"` (default: 50% `md-scrim` + left-docked `md-surface-container-low` panel, default-spatial spring entrance, scrim-tap/Escape dismiss via a `when:"always"` keymap, `Keyboard.dismiss()` first) and `variant: "dismissible"` (the static always-open half of the official swipe-toggle); `header`/`footer` slots, 56-high pill rows with the navigation-bar/rail selection colors. Deltas: prop-driven `open` — no edge-swipe gesture, no exit animation; `width` 300 (prop) approximates the official 360 dp; item metrics follow Compose defaults, not a fetched page. |
+| SearchBar (bar) | Stable | **APPROXIMATE** | persistent 56-high pill bar with clear; the expanded full-screen state ships separately as SearchView (next row). |
+| SearchView (expanded docked/full-screen) + TopSearchBar + AppBarWithSearch | Stable / Expressive (I/O 2026) | **APPROXIMATE** | `search-view.tsx`: controlled `open` swaps in a full-width surface — bar row (back-arrow IconButton closes, transparent input with clear / caller `trailing`, `onSubmit` via the input) above a caller-rendered results `Scroll`; Escape closes via a `keymap` binding held only while open (web.md escape semantics). The expanded state is caller-controlled (nothing animates by default) and results are caller-rendered — matching the official pattern where the app supplies results (`ExpandedFullScreenSearchBar`'s trailing `content: ColumnScope.() -> Unit`, fetched page). Approximations: one full-width surface instead of full-screen vs `ExpandedDockedSearchBar`; no collapsed↔expanded morph or `SearchBarState`/scroll-behavior machinery; leading icon fixed to the back arrow (official `InputField` has a `leadingIcon` slot); `TopSearchBar`/`AppBarWithSearch` not covered. |
+| Tabs (primary + secondary) | Stable | **APPROXIMATE** | Both shipped as one `variant` in `tabs.tsx`: primary (64-high, icon+label, 3px `md-primary` indicator) and secondary (`variant="secondary"`: 48-high, text-only labels, 2px indicator), shared value/onChange machinery and arrow-key tablist. Deltas: the metrics and keyboard model are this library's M3E mapping (the catalog specifies none); no `ScrollableTabRow` overflow variant. |
+| Toolbar → FloatingToolbar (H/V) | Expressive | **APPROXIMATE** | `floating-toolbar.tsx` — controlled `expanded` (48-high icons-only `rounded-md-full` pill ↔ ~80-high `rounded-md-lg` labeled container), `direction: "horizontal"\|"vertical"` covering `VerticalFloatingToolbar`, selected pill in `md-secondary-container` in both states (like NavigationBar), `disabledIds` at 38% opacity; the collapsed↔expanded morph (frames, shape, selection pills, label fade via create/delete opacity) runs as one `LayoutAnimation` spring (0.9 damping ≈ `SPRING_FAST_SPATIAL` over `medium2` — the `button-group.tsx` precedent, since `Animated` can't bind width/height). Approximations: official `scrollBehavior` → caller-controlled `expanded` (wire it to a scroll-direction signal; no internal scroll detection); `FloatingToolbarExitDirection` exit animations → that single layout spring; shadows fixed `shadow-md`↔`shadow-lg` and container `md-surface-container-high` (official dp values / `FloatingToolbarDefaults` colors not in the fetched sources); no `leadingContent`/`trailingContent` slots or attached-FAB positions — the items API mirrors our NavigationBar/NavigationRail. No docked toolbar exists in Compose. |
+
+### Data display
+
+| Component | Official status | Our status | Notes |
+|---|---|---|---|
+| ListItem (1/2-line) | Stable | **APPROXIMATE** | 56/72 heights, leading/headline/supporting/trailing, selected/disabled; **no 3-line**, no overline slot. |
+| SegmentedListItem (I/O 2026 lists) | Expressive | **MISSING** | The I/O 2026 refreshed list item (segmented emphasis). `ListItemGroup` does **not** exist in the reference despite appearing in some announcement material. |
+
+### Theming / motion system
+
+| Component | Official status | Our status | Notes |
+|---|---|---|---|
+| MaterialExpressiveTheme + MotionScheme | Expressive | **APPROXIMATE** | `motion.ts` ships the expressive spring presets (fast/default/slow × spatial/effects) and emphasized easings as importable constants, documented as approximations of the Compose expressive MotionScheme. What's missing: a theme-level scheme switch (standard vs expressive) and shared shape-morph helpers. |
+| Shape morphing utilities | Expressive | **MISSING** | No shared/exported utility. `loading-indicator.tsx` implements a shared-vertex polygon morph internally (circle/4-star/squircle/6-star sampled at 15° steps, pure radius interpolation) — file-private; the wavy progress draws its own geometry. |
+
+## Gap ranking — top 5 (HISTORICAL — all five have since shipped)
+
+Scored by **user value × verifiability × nsh feasibility** (View/Text/Canvas/Animated,
+no DOM, headless-testable via `nsh/test`). Kept as the record of why each was built;
+see the matrix above for each item's current (honest) status.
+
+### 1. ButtonGroup + SplitButton (one implementation cluster) — ✅ shipped (`button-group.tsx`, `split-button.tsx`)
+
+- **Spec (from source):** catalog §Button Group — "Grouping related actions together with
+  connected visual treatment". Official composable (fetched page,
+  `ButtonGroup.composable`): horizontal sequence; "When a child uses `ButtonGroupScope.animateWidth`
+  … this button group can listen to the interactions and **expand the width of the pressed child**
+  as well as **compress the neighboring child elements**"; `expandedRatio` caps compression;
+  an `overflowIndicator` composable receives a `ButtonGroupMenuState` and hosts the overflow
+  menu. `SplitButtonLayout.composable` (fetched): two buttons — leading (primary action) +
+  trailing (secondary, e.g. arrow that rotates open), `spacing = SplitButtonDefaults.Spacing`.
+- **Why top-ranked:** completes the Actions family we already have 90% of (Button,
+  IconButton, Menu all exist and get reused); the press-expand/compress interaction is pure
+  `Animated` width work; highly verifiable headlessly (press → widths/selection change).
+- **API sketch:**
+  ```tsx
+  <ButtonGroup overflow={(state) => <MenuItem …/>}>           // optional overflow menu
+    <ButtonGroupItem onPress={…} label="Day" />               // uses animateWidth equivalent
+    <ButtonGroupItem onPress={…} label="Week" compressable />  // weight(1) equivalent
+  </ButtonGroup>
+  <SplitButton checked={open()} onCheckedChange={open.set}    // trailing rotates via spring
+    label="Play" onPress={play} />
+  ```
+- **APPROXIMATE boundary in nsh:** width compression needs measured widths (`onLayout`) +
+  `Animated` springs instead of Compose's SubcomposeLayout tricks; overflow menu reuses our
+  `Menu`; the overflow-indicator-with-FAB morph is simplified (no shared-container morph).
+
+### 2. LoadingIndicator / ContainedLoadingIndicator — ✅ shipped (`loading-indicator.tsx`)
+
+- **Spec (from source):** `LoadingIndicator.composable` (fetched): signature
+  `(modifier, color, polygons = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons)`;
+  doc text: "This version of the loading indicator **animates and morphs between various
+  shapes** as long as the loading indicator is visible." `ContainedLoadingIndicator` adds
+  `containerColor`, `indicatorColor`, `containerShape` and contains the morph inside it.
+- **Why ranked here:** the single most recognizable Expressive element (the shape-morphing
+  spinner); zero interaction complexity — pure Canvas + `Animated`; immediately reusable
+  (we already faked it with `CircularProgress` inside the loading button); verifiable
+  visually in the showcase motion page.
+- **API sketch:**
+  ```tsx
+  LoadingIndicator({ size?: number, color?: string })            // morphing polygon loop
+  LoadingIndicator({ contained?: true })                          // ContainedLoadingIndicator
+  ```
+  Implementation: precomputed vertex lists for ~5 rounded shapes (circle, 4-gon, …),
+  `Animated` timeline cycling shape pairs with `EASING_EMPHASIZED`, drawn on `Canvas`.
+- **APPROXIMATE boundary:** the exact default `RoundedPolygon` set and per-shape easing are
+  inside `LoadingIndicatorDefaults` and not reproduced in the fetched docs — our polygon set
+  and pacing are documented approximations (same policy as `motion.ts` springs).
+
+### 3. NavigationDrawer (modal + standard) — ✅ shipped (`navigation-drawer.tsx`, modal + dismissible variants)
+
+- **Spec (from source):** catalog §Navigation Drawer — modal (scrim) vs standard (persistent)
+  types, `opened` state, headline + active list items. Official composables verified in the
+  package summary: `ModalNavigationDrawer`, `ModalDrawerSheet`,
+  `DismissibleNavigationDrawer`, `DismissibleDrawerSheet`.
+- **Why ranked here:** highest user value of the missing pieces — unlocks the third
+  adaptive navigation mode (we have NavigationBar + NavigationRail; the drawer completes the
+  phone/tablet story and the showcase shell); implementation risk is low because
+  scrim + panel + spatial spring are already proven in `bottom-sheet.tsx`/`dialog.tsx`.
+- **API sketch:**
+  ```tsx
+  NavigationDrawer({ open, onDismiss?, mode?: "modal"|"standard",
+                     header?: JSX, items: {id,label,icon,active?}[], onChange? })
+  ```
+  Modal: scrim + slide-in panel + `SPRING_DEFAULT_SPATIAL`. Standard: no scrim, static dock.
+- **APPROXIMATE boundary:** no edge-swipe gesture in v1 (prop-driven open/close; scrim tap +
+  item press dismiss); gesture support can follow via the touch docs' pan gestures.
+
+### 4. FloatingToolbar (horizontal first, vertical later) — ✅ shipped (`floating-toolbar.tsx`)
+
+- **Spec (from source):** catalog §Toolbar — "Displays frequently used actions relevant to
+  current page context. Typically placed below top app bar or in contextual positions."
+  Official (fetched page, `HorizontalFloatingToolbar.composable`):
+  `HorizontalFloatingToolbar(expanded, modifier, colors, contentPadding, scrollBehavior,
+  shape, leadingContent, trailingContent, expandedShadowElevation, collapsedShadowElevation,
+  content)` — a pill of actions that **collapses/expands** (shadow levels differ per state),
+  can hide on scroll (`FloatingToolbarScrollBehavior`, `FloatingToolbarExitDirection`), and
+  can host an attached FAB (`FloatingToolbarHorizontalFabPosition`). Compose has **no**
+  docked/plain `Toolbar` — the FloatingToolbar pair is the implementation.
+- **Why ranked here:** signature Expressive contextual-action surface; high showcase value;
+  the collapsed↔expanded pill is a bounded width/height spring on a `View` row; reuses
+  IconButton.
+- **API sketch:**
+  ```tsx
+  FloatingToolbar({ orientation?: "horizontal"|"vertical", expanded: boolean,
+                    items: (icon | label)[], fab?: boolean, position?: "bottom-center",
+                    autoHideOnScroll?: AnimatedValue /* scroll offset signal */ })
+  ```
+- **APPROXIMATE boundary:** `scrollBehavior` becomes an opt-in "pass a scroll-offset signal"
+  (nsh `Scroll` exposes offset; compose's nested-scroll wiring doesn't map 1:1); FAB↔toolbar
+  shared-boundary morph simplified to sequential scale/width springs; exit-direction variants
+  limited to fade+slide.
+
+### 5. DatePicker / DatePickerDialog (+ DateRangePicker later) — ✅ shipped, range picker included (`date-picker.tsx`, `date-range-picker.tsx`)
+
+- **Spec (from source):** catalog §Date Picker — docked / modal / range configurations.
+  Official: `DatePicker(state)`, `DatePickerDialog`, `rememberDatePickerState`,
+  `DateRangePicker` + `DatePickerColors/Defaults/Formatter/State` (all verified in the
+  package summary).
+- **Why ranked here:** the biggest raw user value in the list (forms, booking flows);
+  feasibility is good — a month grid is `View`/`Text` with no gesture primitives, and
+  month/year transitions map to our emphasized easings; verifiable headlessly (press a day →
+  `onChange`).
+- **API sketch:**
+  ```tsx
+  DatePicker({ value?: string /* ISO */, onChange?(iso: string),
+               mode?: "docked"|"modal", range?: boolean,
+               headline?: boolean, showModeToggle?: boolean })
+  DatePickerDialog({ open, onDismiss, …same props })   // wraps Dialog surface
+  ```
+- **APPROXIMATE boundary:** v1 ships en-US weekday/first-day conventions (locale packs
+  later); no keyboard date-input mode; range selection shipped as the fast-follow `date-range-picker.tsx` (same grid + a documented range state machine).
+
+### Fast-follows (ranked 6–12, condensed)
+
+6. **LinearWavyProgressIndicator** — ✅ done (approximate): `WavyLinearProgress` shipped in
+   `progress.tsx` (indeterminate-only traveling wave with eased amplitude envelope).
+   **CircularWavyProgressIndicator** — ✅ done (approximate) too: `CircularWavyProgress` in the
+   same file wraps the wave around a ring (same seamless cycle + envelope). Both are
+   presence-only citations (name in the Compose package summary; no spec page fetched), see
+   the Communication matrix.
+7. **TriStateCheckbox (`indeterminate`)** — ✅ done: tri-state shipped in `checkbox.tsx` (`checked: boolean \| "mixed"`, dash mark, select-all on press).
+8. **SecondaryTabRow** — ✅ done: `variant="secondary"` in `tabs.tsx` (48-high text-only row, 2px indicator, shared value/onChange machinery).
+9. **RichTooltip** — ✅ done: `rich-tooltip.tsx` (headline + pressable action slot; long-press or
+   controlled reveal, Escape-to-hide).
+10. **FloatingActionButtonMenu + ToggleFloatingActionButton** — ✅ done (approximate):
+    `fab-menu.tsx` (staggered pill rows above a reused `Fab`; per-item entrance delay instead of
+    the official item-count/width/alpha spring trio; no scrim, per the official).
+11. **SnackbarHost** — ✅ done: `snackbar-host.tsx` (controlled queue, per-entry timers; controlled callbacks instead of a `SnackbarHostState` suspend API).
+12. **Carousel** (multi-browse first) — ❌ not implemented (the largest remaining gap):
+    scroll-linked item size morph needs measured-item math inside `Scroll`; largest
+    effort of the mid-tier — schedule after the above.
+
+## Recommended implementation order (first 3 — HISTORICAL; all shipped)
+
+1. **ButtonGroup + SplitButton** — best value-to-effort in the whole matrix: it only needs
+   layout + width springs on top of components we already ship (Button, IconButton, Menu),
+   it closes the Actions group (the most-used family in real apps), and it is trivially
+   headless-testable.
+2. **LoadingIndicator** — self-contained Canvas piece, no interaction surface, instant
+   showcase impact; it is *the* visual shorthand for "Expressive" and replaces the
+   CircularProgress approximation inside the loading button.
+3. **NavigationDrawer** — the highest-value structural gap; reuses proven
+   scrim/panel/spring patterns (BottomSheet/Dialog), completes the adaptive shell
+   (bar ↔ rail ↔ drawer) and unblocks real app layouts in the showcase.
+
+Items deliberately **not** first: DatePicker (✅ shipped since — `date-picker.tsx` +
+`date-range-picker.tsx`), SearchView (✅ shipped since — `search-view.tsx`), Carousel
+(**not implemented** — still the largest unshipped piece).

@@ -1,0 +1,65 @@
+/**
+ * MD3 Expressive — public barrel.
+ *
+ * Re-exports every public component, its props type and the shared
+ * motion/Icon surface from `src/md3/`. One `export *` per file: no two
+ * files export the same name (verified at integration — see the table in
+ * CONVENTIONS.md's file map), so plain re-exports are collision-free.
+ *
+ * Usage:
+ * ```tsx
+ * import { Button, Card, Icon, SPRING_FAST_SPATIAL } from "../md3";
+ * ```
+ */
+
+// Foundation
+export * from "./icon"; // Icon, IconProps, IconName
+export * from "./motion"; // SPRING_*/EASING_*/DURATION presets, SpringPreset
+
+// Buttons
+export * from "./button"; // Button, IconButton + their props/variant/size types
+export * from "./fab"; // Fab (alias FAB) + FabProps/FabVariant/FabSize
+export * from "./segmented-button"; // SegmentedButton + option/props types
+export * from "./button-group"; // ConnectedButtonGroup + option/props/size types
+export * from "./split-button"; // SplitButton + item/props/variant/size types
+export * from "./fab-menu"; // FabMenu + FabMenuItem/FabMenuProps
+
+// Selection
+export * from "./checkbox"; // Checkbox
+export * from "./radio"; // Radio, RadioGroup
+export * from "./switch"; // Switch
+export * from "./slider"; // Slider
+
+// Containers
+export * from "./card"; // Card
+export * from "./chip"; // Chip
+export * from "./progress"; // LinearProgress, CircularProgress, WavyLinearProgress, CircularWavyProgress
+export * from "./loading-indicator"; // LoadingIndicator, ContainedLoadingIndicator + props types
+export * from "./badge"; // Badge
+export * from "./divider"; // Divider
+
+// Inputs
+export * from "./text-field"; // TextField
+export * from "./search-bar"; // SearchBar
+export * from "./search-view"; // SearchView
+export * from "./date-picker"; // DatePicker, DatePickerDialog + props/date-math types
+export * from "./date-range-picker"; // DateRangePicker + props type
+export * from "./time-picker"; // TimeInput, TimePickerDialog + props/time-math types
+
+// Navigation & lists
+export * from "./top-app-bar"; // TopAppBar
+export * from "./floating-toolbar"; // FloatingToolbar + FloatingToolbarItem/FloatingToolbarProps
+export * from "./navigation-bar"; // NavigationBar
+export * from "./navigation-rail"; // NavigationRail
+export * from "./navigation-drawer"; // NavigationDrawer + variant/props types
+export * from "./tabs"; // Tabs
+export * from "./list"; // List, ListItem
+
+// Overlays
+export * from "./dialog"; // Dialog
+export * from "./bottom-sheet"; // BottomSheet
+export * from "./snackbar"; // Snackbar
+export * from "./snackbar-host"; // SnackbarHost + SnackbarEntry/SnackbarHostProps
+export * from "./menu"; // Menu, MenuItem
+export * from "./tooltip"; // Tooltip
+export * from "./rich-tooltip"; // RichTooltip + RichTooltipAction/RichTooltipProps
