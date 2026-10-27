@@ -1,0 +1,3 @@
+[submodule ".agents/skills/nsh-development/source-code"]
+	path = .agents/skills/nsh-development/source-code
+	url = https://github.com/longbridge/nsh

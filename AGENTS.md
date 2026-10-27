@@ -38,3 +38,7 @@ Always run `nsh check` and `nsh test` after changes and ensure both pass before 
 - Commits: short imperative subject line, no trailing period.
 - `.nsh/` and `target/` stay out of version control.
 - Bump `version` / `build` in `nsh.json` only when asked.
+
+## Project Skill
+
+`.agents/skills/nsh-development/` is a repo-specific skill for working on this app: it vendors the nsh framework source (git submodule, pinned to v0.3.0) plus its full docs under `source-code/website/docs/`. Consult it before guessing nsh APIs, component props, or CLI flags. If `source-code/` is missing after a fresh clone, run `git submodule update --init --depth 1`.
