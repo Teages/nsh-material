@@ -39,6 +39,9 @@ Always run `nsh check` and `nsh test` after changes and ensure both pass before 
 - `.nsh/` and `target/` stay out of version control.
 - Bump `version` / `build` in `nsh.json` only when asked.
 
-## Project Skill
+## Project Skills
 
-`.agents/skills/nsh-development/` is a repo-specific skill for working on this app: it vendors the nsh framework source (git submodule, pinned to v0.3.0) plus its full docs under `source-code/website/docs/`. Consult it before guessing nsh APIs, component props, or CLI flags. If `source-code/` is missing after a fresh clone, run `git submodule update --init --depth 1`.
+`.agents/skills/` holds repo-specific skills (install/restore with the `skills` CLI and `skills-lock.json`):
+
+- **nsh-development** — working on this nsh app: vendors the nsh framework source (git submodule, pinned to v0.3.0) plus its full docs under `source-code/website/docs/`. Consult it before guessing nsh APIs, component props, or CLI flags. If `source-code/` is missing after a fresh clone, run `git submodule update --init --depth 1`.
+- **material-3** — Google's Material Design 3 system (tokens, 30+ components, layout, theming, M3 Expressive, accessibility), with references under `references/`. Load it when implementing or auditing UI design in this app; installed via `npx skills add hamen/material-3-skill`. Note: it is written for Compose/Flutter/web — map its token and component guidance to nsh's Tailwind-style classes and theme tokens.
