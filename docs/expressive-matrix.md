@@ -275,9 +275,16 @@ see the matrix above for each item's current (honest) status.
 
 6. **LinearWavyProgressIndicator** — ✅ done (approximate): `WavyLinearProgress` shipped in
    `progress.tsx` (indeterminate-only traveling wave with eased amplitude envelope).
-   **CircularWavyProgressIndicator** — ✅ done (approximate) too: `CircularWavyProgress` in the
-   same file wraps the wave around a ring (same seamless cycle + envelope). Both are
-   presence-only citations (name in the Compose package summary; no spec page fetched), see
+   **CircularWavyProgressIndicator** — ✅ done (ALIGNED, geo-m2 2026-10-31): `CircularWavyProgress`'
+   indeterminate is now the official rotating wavy arc — the flat ring's exact 6 s choreography
+   (1080° linear + 4×90°/300 ms emphasized-decelerate steps, sweep 0.1→0.87→0.1), wave riding
+   arc length, 72 gated sub-paths on a static node graph (zero JS per frame), globalAlpha
+   visibility gate (engine finding: web canvas ignores `lineWidth = 0` — see tokens.md geo
+   section); the former closed-loop approximation is retired in place in `tokens/progress.json`.
+   Deterministic evidence: artifacts/geo-m2-wavy-* + per-frame angular profiles
+   (extent 35°↔318°, rotation proven, FFT ≈10 cyc/turn). OPEN (backlog): verify the LINEAR
+   indeterminate's `segmentWidth` trick for the same web hairline exposure (pre-existing).
+   Both are presence-only citations otherwise (name in the Compose package summary), see
    the Communication matrix.
 7. **TriStateCheckbox (`indeterminate`)** — ✅ done: tri-state shipped in `checkbox.tsx` (`checked: boolean \| "mixed"`, dash mark, select-all on press).
 8. **SecondaryTabRow** — ✅ done: `variant="secondary"` in `tabs.tsx` (48-high text-only row, 2px indicator, shared value/onChange machinery).

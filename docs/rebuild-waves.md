@@ -122,17 +122,30 @@ truth. A successor coordinator reads AGENTS.md + MD3E_PLAN.md + this file
   the budget class); 7 shapes deterministic-verified vs an independent
   reference (maxDev ≤ 0.0093; Cookie4Sided passes at 72 — no 90
   fallback); plateau/ramp/hold ≈ 650/474/176 ms verified over 2 cycles.
+  Perf claim is bounded: headless demo-open wall-time delta +12 ms
+  median-of-5 (2002→2014 ms, 72v vs 24v) — coarse outer signal only,
+  NOT a JS-budget/first-record/per-frame measurement.
   Deviations documented in JSON (rotation accumulator +630°/cycle,
   1 JS tick/4550 ms; spring overshoot ≤9.48% next-shape lean).
-  Summary /tmp/geom1-summary.md; logs /tmp/geom1-*. **IN FLIGHT:
-  707eeb98 geo-m1 commit** (incl. coordinator doc flips: tokens.md
-  material-shapes section, expressive-matrix LoadingIndicator/
-  Contained/Shape-utilities rows → COMPLETE; matrix Button-row
-  staleness queued for R13). **NEXT: m2 = NEW clean fast (rotation
-  policy — never reuse the 242k m1 session): progress.tsx wavy Option 2
-  + progress.json approximation-debt retirement per plan §3/§6 →
-  check + full + probe regression → commit.** Milestones committed
-  2026-10-31: 7682ffc (R7 closure), 9940fdc (geo plan). **Verification-evidence
+  Summary /tmp/geom1-summary.md; logs /tmp/geom1-*. **COMMITTED:
+  18c3e1a** (0a724f9f archived after handback). **IN FLIGHT: geo-m2 —
+  8b286383 (NEW clean fast, sole owner + sole nsh owner): progress.tsx
+  wavy Option 2 + progress.json debt retirement per plan §3/§6-6 →
+  check + full (baseline 313/313) + perf vs closed loop + deterministic
+  screenshots (artifacts/geo-m2-wavy-*) + probe regression → commit via
+  707eeb98.** Milestones committed 2026-10-31: 7682ffc (R7 closure),
+  9940fdc (geo plan), 18c3e1a (geo m1). **geo-m2 DONE (8b286383,
+  2026-10-31):** check clean + full **315/315** (+2 pins); cdp-smoke
+  6/6 ×2; rotating wavy arc proven by per-frame angular profiles
+  (extent 35°↔318°, rotation, FFT ≈10 cyc/turn); engine finding:
+  lineWidth=0 gate web-unsafe → globalAlpha gate (JSON engineFinding).
+  NEW BACKLOG: verify LINEAR indeterminate segmentWidth for the same
+  web hairline exposure (pre-existing). Perf labeled per ruling
+  (wall-time −1 ms, not per-frame). Summary /tmp/geom2-summary.md.
+  **IN FLIGHT: 707eeb98 geo-m2 commit; then 8b286383 archived → geo
+  wave COMPLETE → R8 batch (R8a/R8b/R8c, 3 parallel implementation
+  fasts NO nsh + 1 verification fast as sole nsh owner; no index.ts
+  edits in batch — new public symbols wired post-verify).** **Verification-evidence
   reuse (parent ruling, 2026-10-31):** on an unchanged tree with
   complete logs, later owners (closing verifier, commit owner) REUSE
   the green check/full-suite results — re-run only what changed or

@@ -472,14 +472,44 @@ visuals still pending the CDP wave (see rebuild-waves handoff).
   deterministic per-shape screenshots vs an independent reference —
   maxDev ≤ 0.0093 unit-radius, Cookie4Sided passes at 72 vertices (no
   90 fallback); 2-cycle screencast diff — plateaus/ramps/holds ≈
-  650/474/176 ms matching the keyframe spec; perf +12 ms/mount (72v vs
-  24v baseline). artifacts/geo-m1-*, logs /tmp/geom1-*.
+  650/474/176 ms matching the keyframe spec. Perf signal: headless
+  demo-open wall-time delta +12 ms median-of-5 (2002→2014 ms, 72v vs
+  24v) — a coarse outer signal ONLY; not a JS-call-budget, first-record
+  or per-frame measurement, and per-indicator cost is NOT claimed.
+  artifacts/geo-m1-*, logs /tmp/geom1-*.
 - **Known approximations (documented in the JSON):** spring overshoot
   rides the single morph value as a ≤9.48% next-shape lean (~200 ms) vs
   androidx's radial extrapolation; rotation restart JS tick.
 - **Pending:** m2 — CircularWavyProgress indeterminate → segment-gated
   rotating wavy arc (plan §3, ruling 6); androidx.graphics.shapes
   vendoring conditional (Option B only).
+
+## geo m2 — CircularWavyProgress official rotating wavy arc (2026-10-31)
+
+- **Landed (Option 2, ruling 6):** the indeterminate closed-loop
+  approximation REPLACED by the official choreography as a static
+  node graph — flat-ring 6 s values (1080° linear + four 90°/300 ms
+  emphasized-decelerate steps; sweep 0.1→0.87→0.1 Standard), wave
+  riding ARC LENGTH (androidx semantics) via existing sinNode chains,
+  per-sample arc-coordinate clamp, 72 gated sub-paths, zero JS per
+  frame. Residue documented in progress.json (fade granularity ≈12.5°;
+  clamp folded into the fade).
+- **Engine finding (recorded in JSON engineFinding):** the plan's
+  zero-width-stroke gate is WEB-UNSAFE — web canvas ignores
+  `lineWidth = 0` (spec: keeps previous value → hairline ring;
+  fixture-proven). Shipped gate = globalAlpha (0 renders nothing
+  everywhere; extents matched predictions exactly). BACKLOG: verify
+  the LINEAR indeterminate's segmentWidth trick for the same web
+  hairline exposure (pre-existing, untouched by m2).
+- **Evidence:** check clean, full 315/315 (+2 pins); cdp-smoke 6/6 ×2
+  on the final package (the only probe referencing progress testIDs);
+  per-frame angular profiles ~430 frames/scheme — extent 35°↔318°
+  (spec 36°/313° + fade), rotation proven, radial std ≈ the 1.6 px
+  wave, FFT ≈10 cyc/turn; screenshots artifacts/geo-m2-wavy-*;
+  perf (labeled: targeted headless wall-time median-of-7 per open(),
+  NOT per-frame/first-record) closed loop 2005 ms vs shipped 2004 ms
+  → −1 ms; direct recording cost not separately measured.
+  Logs /tmp/geom2-*; summary /tmp/geom2-summary.md.
 
 ## Verification status
 

@@ -29,6 +29,8 @@ import {
   circularArcGeometry,
   clamp01,
   linearSegments,
+  wavyArcGate,
+  wavyArcTopology,
   wavyLinearGeometry,
   wavyRingGeometry,
 } from "./progress";
@@ -264,15 +266,52 @@ test("data pins: the indeterminate choreography (linear 1750 two-line, circular 
   expect(motion.determinateProgress.spring).toContain("noBouncy");
   expect(motion.determinateProgress.applied).toContain("NOT applied");
   // Wavy: 1 wavelength/s; the envelope flatlines outside 0.1..0.95 timed
-  // DurationLong2/Standard/EmphasizedAccelerate; the ring approximation
-  // is recorded.
+  // DurationLong2/Standard/EmphasizedAccelerate; the closed-loop
+  // approximation record stays, marked retired.
   expect(motion.wavy.waveSpeed).toContain("1 wavelength per second");
   expect(motion.wavy.determinateEnvelope.flatBelow).toBe(0.1);
   expect(motion.wavy.determinateEnvelope.flatAbove).toBe(0.95);
   expect(motion.wavy.determinateEnvelope.durationMs).toBe(500);
   expect(motion.wavy.determinateEnvelope.increaseEasing).toBe("standard");
   expect(motion.wavy.determinateEnvelope.decreaseEasing).toBe("emphasizedAccelerate");
-  expect(motion.wavy.circularIndeterminateApproximation).toContain("CLOSED-LOOP");
+  expect(motion.wavy.circularIndeterminateApproximation).toContain("RETIRED");
+});
+
+test("data pins: the wavy indeterminate topology (rotating wavy arc) retires the closed-loop approximation field-wise", () => {
+  const wavy = progressData.motion.wavy as unknown as {
+    circularIndeterminateTopology: {
+      applied: string;
+      residue: string;
+      segments: string;
+      track: string;
+      engineFinding: string;
+      evidence: string;
+    };
+    circularIndeterminateApproximation: string;
+  };
+  // The replacement: androidx's rotating wavy arc on the flat ring's
+  // exact 6s values (one shared source: motion.circularIndeterminate),
+  // a static sample grid, arc-length wave anchor, width-gated visibility.
+  expect(wavy.circularIndeterminateTopology.applied).toContain("ROTATING WAVY ARC");
+  expect(wavy.circularIndeterminateTopology.applied).toContain("motion.circularIndeterminate");
+  expect(wavy.circularIndeterminateTopology.applied).toContain("8 samples per wave");
+  expect(wavy.circularIndeterminateTopology.applied).toContain("mod 2π");
+  expect(wavy.circularIndeterminateTopology.applied).toContain("ARC LENGTH");
+  expect(wavy.circularIndeterminateTopology.applied).toContain("globalAlpha");
+  // The approximation residue is documented, not hidden.
+  expect(wavy.circularIndeterminateTopology.residue).toContain("fade");
+  expect(wavy.circularIndeterminateTopology.residue).toContain("round caps");
+  expect(wavy.circularIndeterminateTopology.segments).toContain("sub-path");
+  expect(wavy.circularIndeterminateTopology.track).toContain("FLAT");
+  // The engine finding: zero-width strokes are web-unsafe, the gate rides
+  // globalAlpha (alpha 0 renders nothing on every engine).
+  expect(wavy.circularIndeterminateTopology.engineFinding).toContain("globalAlpha");
+  expect(wavy.circularIndeterminateTopology.engineFinding).toContain("hairline");
+  expect(wavy.circularIndeterminateTopology.evidence).toContain("geo-m2-wavy");
+  // History kept for provenance: the retired record preserves the
+  // original closed-loop rationale verbatim.
+  expect(wavy.circularIndeterminateApproximation).toContain("CLOSED-LOOP");
+  expect(wavy.circularIndeterminateApproximation).toContain("Kept verbatim");
 });
 
 test("data pins: the behavior rules + legacy corrections + not-exposed records are transcribed", () => {
@@ -414,6 +453,28 @@ test("geometry helpers: wavy defaults resolve from the token rows; the invalid-i
   // The wavy-linear amplitude clamp keeps the wave inside the bar.
   expect(wavyLinearGeometry(10, 99, undefined, false).amplitude).toBe(4); // h/2 − 1
   expect(wavyLinearGeometry(10, Number.NaN, undefined, false).amplitude).toBe(3);
+});
+
+test("wavy arc topology: the sample grid + boundary gate are the draw's exact spec", () => {
+  // 9 waves (the default wavelength derivation) → 72 samples, 8 per wave,
+  // the boundary fade ≈ 2.5 samples of arc length.
+  const t = wavyArcTopology(9);
+  expect(t.samples).toBe(72);
+  expect(t.samplesPerWave).toBe(8);
+  expect(closeTo(t.fadeTurns, 2.5 / 72)).toBe(true);
+  // The gate (pure spec of the draw's sub/div/interpolate globalAlpha
+  // chain): 0 beyond the arc end, 1 one fade in, linear between.
+  expect(wavyArcGate(0.87, 0.5, t.fadeTurns)).toBe(1);
+  expect(wavyArcGate(0.1, 0.2, t.fadeTurns)).toBe(0);
+  expect(closeTo(wavyArcGate(0.3, 0.3, t.fadeTurns), 0)).toBe(true);
+  expect(closeTo(wavyArcGate(0.3, 0.3 - t.fadeTurns / 2, t.fadeTurns), 0.5)).toBe(true);
+  expect(closeTo(wavyArcGate(0.3, 0.3 - t.fadeTurns, t.fadeTurns), 1)).toBe(true);
+  // The wrap seam (d just under 1 turn) is always gated off — the arc
+  // progress peaks at 0.87 (motion.circularIndeterminate.progressMax).
+  expect(wavyArcGate(0.87, 0.99, t.fadeTurns)).toBe(0);
+  // A non-integer/override wave count rounds through the same grid.
+  expect(wavyArcTopology(7).samples).toBe(56);
+  expect(wavyArcTopology(9.6).samples).toBe(80);
 });
 
 test("clamp policy: NaN reports 0, infinite values coerce (androidx progressBarRangeInfo)", () => {

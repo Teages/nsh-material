@@ -52,12 +52,18 @@
  *   outside 0.1..0.95 (androidx indicatorAmplitude), timed with the
  *   androidx DurationLong2/Standard/EmphasizedAccelerate pair on value
  *   changes.
- * - DOCUMENTED APPROXIMATION (CircularWavyProgress indeterminate): androidx
- *   drives the wavy ring as a ROTATING WAVY ARC; a per-frame-varying arc
- *   topology cannot be a static nsh node graph, so the loop keeps the
- *   closed-ring form (wave traveling at the official speed with token
- *   geometry). Recorded in the JSON (motion.wavy +
- *   legacy.circularIndeterminate).
+ * - Wavy indeterminate = the official ROTATING WAVY ARC (retires the
+ *   closed-loop approximation): the flat ring's exact 6s rotation/sweep
+ *   values drive a STATIC sample grid whose per-sample arc-length
+ *   coordinate d_i(t) = ((θ_i − rot(t)) mod 2π)·r moves with the arc, the
+ *   wave reads ARC LENGTH from the arc start (androidx anchor), and
+ *   per-sample visibility rides animated globalAlpha fading to 0 outside
+ *   the arc span (alpha 0 renders nothing on every engine — the
+ *   zero-width-stroke trick is not portable to the web canvas, which
+ *   ignores a `lineWidth = 0` assignment). Residue: the arc ends soften
+ *   through the ~2.5-sample (≈ 12.5°) fade instead of landing crisp
+ *   round caps. Recorded in the JSON (motion.wavy.
+ *   circularIndeterminateTopology; the closed loop retired in place).
  * - The pre-rebuild wavy BREATHING envelope (sin² pulse) was invented and
  *   is removed: androidx indeterminate amplitude is constant.
  *
@@ -349,14 +355,18 @@ const PHASE_STEPS = 64;
 const PHASE_INPUT: number[] = Array.from({ length: PHASE_STEPS + 1 }, (_, i) => i / PHASE_STEPS);
 const PHASE_SIN = PHASE_INPUT.map((s) => Math.sin(TWO_PI * s));
 
+/** sin(2π·turns) as a static node chain: the fraction of a turn
+ * normalizes with mod (never negative for the positive divisor) into
+ * 0..1 and reads the interpolated sine table — zero JS per frame. */
+function sinTurns(turns: AnimatedNode): AnimatedNode {
+  return turns.mod(1).interpolate({ inputRange: PHASE_INPUT, outputRange: PHASE_SIN });
+}
+
 /** sin(angle) as a static node chain: the angle (radians) normalizes with
  * mod (never negative for the positive divisor) into 0..1 and reads the
  * interpolated sine table — zero JS per frame, any angle. */
 function sinNode(angleRad: AnimatedNode): AnimatedNode {
-  return angleRad
-    .div(TWO_PI)
-    .mod(1)
-    .interpolate({ inputRange: PHASE_INPUT, outputRange: PHASE_SIN });
+  return sinTurns(angleRad.div(TWO_PI));
 }
 
 /** The wave phase: 0→1 linearly per second — androidx waveSpeed default
@@ -456,6 +466,61 @@ function segmentWidth(tail: AnimatedNode, head: AnimatedNode | null, gapFraction
     .sub(2 * g)
     .interpolate({ inputRange: [-0.002, 0], outputRange: [0, stroke] });
   return started.mul(notInverted).div(stroke);
+}
+
+/** The shared 6s indeterminate cycle — the flat ring's EXACT official
+ * values (motion.circularIndeterminate): global rotation 0→1080° linear,
+ * +360° in four 90°/300ms EmphasizedDecelerate steps with holds between,
+ * arc progress 0.1→0.87→0.1 (Standard easing to the max). androidx runs
+ * the SAME choreography for the wavy arc (internal/
+ * CircularWavyProgressModifiers.kt imports the flat modifiers), so the
+ * wavy ring shares this one build. Returns the composed rotation
+ * (global + additional, degrees — the caller adds the 270°/12-o'clock
+ * start) and the arc progress. One build per component instance. */
+function indeterminateCycle(): { rotationDeg: AnimatedNode; progress: AnimatedNode } {
+  const motion = DATA.motion.circularIndeterminate;
+  const global = createAnimatedValue(0);
+  void global.keyframes(
+    [{ offset: 0, value: 0 }, { offset: 1, value: motion.globalRotationDegrees }],
+    { duration: motion.cycle, easing: "linear", iterations: "infinite" },
+  );
+  cleanup(() => void global.stop());
+  // The additional rotation: each 90° step ramps over stepMs with
+  // EmphasizedDecelerate, then holds until the next (androidx keyframes:
+  // 90°@300ms hold@1500 → 180°@1800 hold@3000 → 270°@3300 hold@4500 →
+  // 360°@4800 hold@6000).
+  const additional = createAnimatedValue(0);
+  const additionalFrames: KeyframeValue[] = [{ offset: 0, value: 0 }];
+  motion.additionalRotation.forEach((deg, i) => {
+    additionalFrames.push({
+      offset: (motion.additionalRotationStepMs + motion.additionalRotationHoldMs * i) / motion.cycle,
+      value: deg,
+      easing: EASING_EMPHASIZED_DECELERATE,
+    });
+    if (i < motion.additionalRotation.length - 1) {
+      additionalFrames.push({
+        offset: (motion.additionalRotationHoldMs * (i + 1)) / motion.cycle,
+        value: deg,
+      });
+    }
+  });
+  additionalFrames.push({ offset: 1, value: 360 });
+  void additional.keyframes(additionalFrames, {
+    duration: motion.cycle,
+    iterations: "infinite",
+  });
+  cleanup(() => void additional.stop());
+  const progress = createAnimatedValue(motion.progressMin);
+  void progress.keyframes(
+    [
+      { offset: 0, value: motion.progressMin },
+      { offset: 0.5, value: motion.progressMax, easing: EASING_STANDARD },
+      { offset: 1, value: motion.progressMin },
+    ],
+    { duration: motion.cycle, iterations: "infinite" },
+  );
+  cleanup(() => void progress.stop());
+  return { rotationDeg: global.add(additional), progress };
 }
 
 /** The determinate wavy amplitude envelope (androidx
@@ -757,8 +822,9 @@ export function WavyLinearProgress(props: WavyLinearProgressProps) {
 }
 
 /** The Expressive wavy ring (the hub's circular wavy geometry): the
- * indeterminate closed loop by default; `indeterminate={false}` renders
- * the determinate wavy arc spanning `value`. */
+ * indeterminate rotating wavy arc by default (the flat ring's exact 6s
+ * choreography with the wave riding the arc); `indeterminate={false}`
+ * renders the determinate wavy arc spanning `value`. */
 export function CircularWavyProgress(props: CircularWavyProgressProps) {
   return (
     <>
@@ -990,48 +1056,7 @@ function DeterminateRing(
  * to the max). The whole canvas rotation composes into the start angle;
  * no track unless `trackColor` is passed (androidx default transparent). */
 function IndeterminateRing(props: ImplProps & { size: number; strokeWidth: number }) {
-  const motion = DATA.motion.circularIndeterminate;
-  const global = createAnimatedValue(0);
-  void global.keyframes(
-    [{ offset: 0, value: 0 }, { offset: 1, value: motion.globalRotationDegrees }],
-    { duration: motion.cycle, easing: "linear", iterations: "infinite" },
-  );
-  cleanup(() => void global.stop());
-  // The additional rotation: each 90° step ramps over stepMs with
-  // EmphasizedDecelerate, then holds until the next (androidx keyframes:
-  // 90°@300ms hold@1500 → 180°@1800 hold@3000 → 270°@3300 hold@4500 →
-  // 360°@4800 hold@6000).
-  const additional = createAnimatedValue(0);
-  const additionalFrames: KeyframeValue[] = [{ offset: 0, value: 0 }];
-  motion.additionalRotation.forEach((deg, i) => {
-    additionalFrames.push({
-      offset: (motion.additionalRotationStepMs + motion.additionalRotationHoldMs * i) / motion.cycle,
-      value: deg,
-      easing: EASING_EMPHASIZED_DECELERATE,
-    });
-    if (i < motion.additionalRotation.length - 1) {
-      additionalFrames.push({
-        offset: (motion.additionalRotationHoldMs * (i + 1)) / motion.cycle,
-        value: deg,
-      });
-    }
-  });
-  additionalFrames.push({ offset: 1, value: 360 });
-  void additional.keyframes(additionalFrames, {
-    duration: motion.cycle,
-    iterations: "infinite",
-  });
-  cleanup(() => void additional.stop());
-  const progress = createAnimatedValue(motion.progressMin);
-  void progress.keyframes(
-    [
-      { offset: 0, value: motion.progressMin },
-      { offset: 0.5, value: motion.progressMax, easing: EASING_STANDARD },
-      { offset: 1, value: motion.progressMin },
-    ],
-    { duration: motion.cycle, iterations: "infinite" },
-  );
-  cleanup(() => void progress.stop());
+  const { rotationDeg, progress } = indeterminateCycle();
   return (
     <Canvas
       testID={props.testID}
@@ -1046,7 +1071,7 @@ function IndeterminateRing(props: ImplProps & { size: number; strokeWidth: numbe
         // The arc starts at 12 o'clock and sweeps clockwise; androidx
         // rotates the whole canvas (global + additional) — composed here
         // into the start angle.
-        const startRad = global.add(additional).add(270).mul(Math.PI / 180);
+        const startRad = rotationDeg.add(270).mul(Math.PI / 180);
         const sweepRad = progress.mul(TWO_PI);
         cx.lineWidth = props.strokeWidth;
         cx.lineCap = "round";
@@ -1242,15 +1267,52 @@ function atX(f: AnimatedNode, barStart: number, span: number): AnimatedNode {
 
 /* ── circular · wavy ───────────────────────────────────────────────────── */
 
-/** Samples per wave around the ring: 8 keeps the midpoint-quadratic
- * polyline smooth at any wave count (all vertices evaluated natively). */
+/** Samples per wave around the ring: 8 keeps the polyline smooth at any
+ * wave count (all vertices evaluated natively). Shared by the determinate
+ * ring's steps and the indeterminate arc's sample grid. */
 const RING_SAMPLES_PER_WAVE = 8;
 
-/** The indeterminate wavy ring: the closed wavy loop with the wave
- * traveling at the official 1 λ/s and the hub geometry (amplitude 1.6,
- * count from wavelength 15). DOCUMENTED APPROXIMATION of androidx's
- * rotating wavy arc (per-frame-varying topology cannot be a static node
- * graph — see the header / JSON). No track unless `trackColor` is passed. */
+/** The indeterminate wavy-arc sample topology (pure; the draw and the
+ * tests share this one spec): the ring splits into `samples`
+ * single-sample stroked sub-paths (8 per wave — the closed-loop grid),
+ * and the moving arc boundary fades over `fadeTurns` of arc length
+ * (≈ 2.5 samples) through per-sample animated globalAlpha. */
+export function wavyArcTopology(waves: number): {
+  samples: number;
+  samplesPerWave: number;
+  fadeTurns: number;
+} {
+  const samples = Math.max(1, Math.round(waves)) * RING_SAMPLES_PER_WAVE;
+  return { samples, samplesPerWave: RING_SAMPLES_PER_WAVE, fadeTurns: 2.5 / samples };
+}
+
+/** The per-sample visibility gate (pure spec of the draw's node chain —
+ * the draw expresses exactly this as sub/div/interpolate on globalAlpha):
+ * 0 when the sample sits beyond the arc end (`dTurns > progress`), 1 one
+ * fade in, linear in between (the interpolate clamps both sides). The
+ * gate rides globalAlpha, NOT stroke width: the web canvas IGNORES a
+ * `lineWidth = 0` assignment (the Canvas2D spec keeps the previous
+ * value), leaving a hairline — alpha 0 renders nothing on every engine. */
+export function wavyArcGate(progress: number, dTurns: number, fadeTurns: number): number {
+  return Math.min(1, Math.max(0, (progress - dTurns) / fadeTurns));
+}
+
+/** The indeterminate wavy ring: androidx's ROTATING WAVY ARC on the flat
+ * ring's exact 6s values (shared indeterminateCycle — internal/
+ * CircularWavyProgressModifiers.kt), zero JS per frame. The sample grid
+ * is static; the ARC lives in the node math: each sample's arc-length
+ * coordinate d_i = ((θ_i − rot) mod 2π)·r moves with the rotation, the
+ * wave reads ARC LENGTH from the arc start (androidx anchor,
+ * sin(waves·2π·d_i − 2π·phase) through the sine tables at the official
+ * 1 λ/s), and per-sample visibility gates the sweep through ANIMATED
+ * globalAlpha (wavyArcGate — alpha 0 renders nothing on every engine;
+ * the linear form's zero-width trick is NOT portable to the web canvas,
+ * which ignores a `lineWidth = 0` assignment and leaves a hairline).
+ * Residue (JSON motion.wavy.circularIndeterminateTopology): the arc ends
+ * FADE through the ~2.5-sample alpha gate instead of crisp round caps;
+ * single-sample sub-paths meet in overlapping round caps (no joins,
+ * sub-pixel bumps). No track unless `trackColor` is passed (then the
+ * FLAT track arc, as androidx draws). */
 function IndeterminateWavyRing(
   props: ImplProps & {
     size?: number;
@@ -1260,6 +1322,7 @@ function IndeterminateWavyRing(
     wavelength?: number;
   },
 ) {
+  const cycle = indeterminateCycle();
   const phase = wavePhase();
   const geo = () =>
     wavyRingGeometry(props.size, props.strokeWidth, props.amplitude, props.waves, props.wavelength);
@@ -1274,40 +1337,66 @@ function IndeterminateWavyRing(
         const colors = drawColors(props);
         const { strokeWidth, amplitude, waves, radius: r } = geo();
         const c = width / 2;
-        cx.lineWidth = strokeWidth;
+        const { samples, fadeTurns } = wavyArcTopology(waves);
         cx.lineCap = "round";
         cx.lineJoin = "round";
+        // The arc start: 12 o'clock (0.75 turns) + the composed rotation,
+        // in turns; negated once so every sample resolves
+        // (θ_i − rot) mod 1 with a single static add.
+        const negRotTurns = cycle.rotationDeg.div(360).add(0.75).mul(-1);
         if (props.trackColor !== undefined) {
+          // androidx draws the (normally transparent) FLAT track behind
+          // the wavy arc with the same gap sweep as the flat form.
+          const size = geo().size;
+          const rotRad = negRotTurns.mul(-TWO_PI);
+          const sweepRad = cycle.progress.mul(TWO_PI);
+          const gapRad =
+            ((DATA.circular.trackActiveSpace + strokeWidth) / (Math.PI * size)) * TWO_PI;
+          const gapApplied = cycle.progress.interpolate({
+            inputRange: [0, gapRad / TWO_PI, 1],
+            outputRange: [0, gapRad, gapRad],
+          });
+          const trackStart = rotRad.add(sweepRad).add(gapApplied);
           cx.strokeStyle = colors.track;
           cx.beginPath();
-          cx.arc(c, c, r, 0, TWO_PI);
+          cx.arc(c, c, r, trackStart, trackStart.add(TWO_PI).sub(sweepRad).sub(gapApplied.mul(2)));
           cx.stroke();
         }
-        // r(θ) = r + amplitude·sin(waves·θ − 2π·phase): the integer wave
-        // count keeps the loop closed for any phase (seamless travel).
-        const n = waves * RING_SAMPLES_PER_WAVE;
+        // One node chain per sample: d_i in turns (moves with the arc),
+        // the wave radius off the arc length, the xy vertex, the alpha
+        // gate. The node chain mirrors the pure wavyArcGate spec above.
         const xs: AnimatedNode[] = [];
         const ys: AnimatedNode[] = [];
-        for (let i = 0; i < n; i++) {
-          const theta = (TWO_PI * i) / n;
-          const radial = sinNode(phase.mul(-TWO_PI).add(waves * theta))
+        const alphas: AnimatedNode[] = [];
+        for (let i = 0; i < samples; i++) {
+          const theta = (TWO_PI * i) / samples;
+          const d = negRotTurns.add(i / samples).mod(1);
+          const radial = sinTurns(d.mul(waves).sub(phase))
             .mul(amplitude)
             .add(r);
           xs.push(radial.mul(Math.cos(theta)).add(c));
           ys.push(radial.mul(Math.sin(theta)).add(c));
+          alphas.push(
+            cycle.progress
+              .sub(d)
+              .div(fadeTurns)
+              .interpolate({ inputRange: [0, 1], outputRange: [0, 1] }),
+          );
         }
-        // Midpoint quadratics close the loop seamlessly: the last curve's
-        // endpoint is mid(vertex n−1, vertex 0), the moveTo point.
-        const midX = (i: number, j: number) => xs[i].add(xs[j]).div(2);
-        const midY = (i: number, j: number) => ys[i].add(ys[j]).div(2);
+        // Single-sample stroked sub-paths: adjacent ones share the vertex
+        // and their round caps overlap into a continuous stroke wherever
+        // their alphas agree (mid-arc); the boundary fades per sample.
+        cx.lineWidth = strokeWidth;
         cx.strokeStyle = colors.ink;
-        cx.beginPath();
-        cx.moveTo(midX(n - 1, 0), midY(n - 1, 0));
-        for (let i = 0; i < n; i++) {
-          cx.quadraticCurveTo(xs[i], ys[i], midX(i, (i + 1) % n), midY(i, (i + 1) % n));
+        for (let i = 0; i < samples; i++) {
+          const j = (i + 1) % samples;
+          cx.globalAlpha = alphas[i];
+          cx.beginPath();
+          cx.moveTo(xs[i], ys[i]);
+          cx.lineTo(xs[j], ys[j]);
+          cx.stroke();
         }
-        cx.closePath();
-        cx.stroke();
+        cx.globalAlpha = 1;
       }}
     />
   );
