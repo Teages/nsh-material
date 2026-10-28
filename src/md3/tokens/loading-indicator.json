@@ -1,6 +1,6 @@
 {
   "$comment": "md.comp.loading-indicator — the official M3 Expressive loading-indicator token set (8 tokens, ONE set), transcribed from the hub components/loading-indicator/{specs,guidelines,accessibility}.md snapshots (lastmod 2026-02-05, snapshot 2026-05-21) and cross-checked against androidx material3 LoadingIndicator.kt + tokens/LoadingIndicatorTokens.kt (VERSION v0_7_0). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. The hub ships ONE indeterminate component in two containment configurations (Default / Contained); the Motion section is hub-silent and carries the androidx implementation timing as evidence.",
-  "version": 1,
+  "version": 2,
   "source": {
     "hub": "md3-reference-hub docs/components/loading-indicator/ — specs.md (md.comp.loading-indicator, 8 tokens + Configurations Default/Contained + Color Default/Contained + Measurements 'the size is 48dp while the shape container is 38dp'), guidelines.md (usage window 200ms–5s, anatomy 'seven unique Material 3 shapes', container color-change rule, responsive 24–240dp + ratio invariant, placement, pull-to-refresh), accessibility.md (progressbar role, purpose label, 3:1 active-indicator contrast)",
     "androidx": "androidx-material3 LoadingIndicator.kt (indeterminate Impl: morph loop + global rotation, LoadingIndicatorDefaults.IndeterminateIndicatorPolygons, ActiveIndicatorScale) + tokens/LoadingIndicatorTokens.kt (v0_7_0)"
@@ -12,7 +12,7 @@
     "containerColor": "the contained container fill — md.comp.loading-indicator.contained.container.color (androidx containedContainerColor)",
     "trackColor": "LEGACY affordance, no token: the pre-rebuild build drew a 3pt ring around the contained container; the hub set defines no track row and androidx draws none — the prop stays for backward compatibility but is OPT-IN (undefined = no ring, the spec default; see legacy.trackRing)",
     "accessibilityLabel": "accessibility.md labeling: describe the PURPOSE ('loading news article', 'refreshing page'); the default 'Loading' is the minimal engineering fallback for unlabeled uses (switch/slider apiMapping precedent)",
-    "noPolygonsProp": "androidx exposes the shape sequence (LoadingIndicator(polygons = IndeterminateIndicatorPolygons)); the hub defines no custom-shape configuration and the sequence is fixed — see shapes.whyApproximate",
+    "noPolygonsProp": "androidx exposes the shape sequence (LoadingIndicator(polygons = IndeterminateIndicatorPolygons)); the hub defines no custom-shape configuration and the sequence is fixed — see shapes (the applied set is the official sequence via shapes.library)",
     "noDeterminateProp": "androidx has a determinate overload (progress-driven morphs); the hub variant table has none and guidelines: 'Don't transition a loading indicator into a progress indicator' — determinate progress belongs on progress.tsx (see notExposed.determinate)",
     "noContainerShapeProp": "androidx exposes containerShape; the hub token pins container.shape = corner full (a circle) with no alternative configuration — see notExposed.containerShape"
   },
@@ -27,8 +27,8 @@
     "source": "md.comp.loading-indicator.active-indicator.size = 38dp (androidx ActiveSize 38dp)",
     "size": 38,
     "scale": "38/48 of the footprint — androidx ActiveIndicatorScale = IndicatorSize / min(ContainerWidth, ContainerHeight); guidelines: 'The ratio between the container and the active indicator stays the same when resizing the loading indicator'",
-    "cornerFraction": 0.075,
-    "cornerFractionSource": "engineering (pre-rebuild, kept) — the corner radius of the round line-join stroke that stands in for RoundedPolygon corner arcs, as a fraction of the DRAWN shape; not a token"
+    "cornerFraction": 0.01,
+    "cornerFractionSource": "engineering — residual polish stroke (ruling 3): the real tangent-arc corners now come from the official constructions (shape.ts buildShape), so the round line-join stroke shrank from the audit-era 0.075 stand-in (RETIRED value, kept here for provenance) to a 0.01 residual that only softens the 72-vertex polyline sampling; drop to 0 if visual review shows haloing; not a token"
   },
   "color": {
     "activeIndicator": "primary",
@@ -48,10 +48,21 @@
   },
   "shapes": {
     "official": "guidelines Anatomy: 'The active indicator is a looping shape morph sequence composed of seven unique Material 3 shapes'; androidx IndeterminateIndicatorPolygons names them in order: SoftBurst, Cookie9Sided, Pentagon, Pill, Sunny, Cookie4Sided, Oval (7 shapes → 7 morphs, the sequence closing back to the first — buildMorphSequence circularSequence)",
-    "applied": "the shape.ts built-ins: circle → 4-point soft star → squircle → 6-point soft star (4 shapes → 4 morphs) — the documented approximation in place since audit P2-12 (expressive-matrix APPROXIMATE boundary)",
-    "whyApproximate": "Compose RoundedPolygon geometry (cubic Bézier corner arcs, corner counts misaligned with a shared vertex grid — a 9-sided cookie on any equal-step radial grid aliases) is not representable as shape.ts's shared-vertex radius tables; the built-ins share the 24-vertex 15° grid, so a morph is a pure per-vertex radius interpolation that can never self-intersect. Transcribing the official set is shape.ts infrastructure work beyond this wave's file ownership (coordinator escalation, not silently guessed)",
-    "cornerRounding": "true RoundedPolygon corner arcs are unavailable — the path is filled AND stroked with lineJoin 'round' (half the stroke width rounds every corner; the draw radius subtracts the allowance); kept from the pre-rebuild approximation",
-    "morphSource": "shape.ts morphKeyframes — per-vertex interpolate output ranges on ONE native AnimatedValue timeline (no JS per frame; canvas.md animated-value drawing)"
+    "library": "src/md3/tokens/material-shapes.json — the 7 constructions transcribed VERBATIM from MaterialShapes.kt (coordinator ruling 1: foundation library file, next consumer inherits it); resolution: shape.ts buildShape (doRepeat expansion → tangent-arc corners, all smoothing 0 → 72-vertex shared grid, max radius 1)",
+    "officialSequence": [
+      "softBurst",
+      "cookie9Sided",
+      "pentagon",
+      "pill",
+      "sunny",
+      "cookie4Sided",
+      "oval"
+    ],
+    "applied": "THE OFFICIAL SET (this rebuild, expressive-geometry wave m1): the seven Material shapes above, expanded by shape.ts buildShape into radius tables on the shared 72-vertex 5° grid (VERTEX_COUNT 72, was 24), morphed by per-vertex radius interpolation — provably self-intersection-free (all 7 are star-convex about their construction center); sampled min radius ≥ 0.571 of max (Cookie4Sided's valley)",
+    "appliedRetired": "RETIRED approximation (recorded, not deleted — provenance): the shape.ts built-ins circle → 4-point soft star → squircle → 6-point soft star (4 shapes → 4 morphs, 24 vertices, audit P2-12) stood in for the official set because Compose RoundedPolygon geometry was then untranscribed infrastructure; superseded when material-shapes.json + buildShape landed (the built-ins remain as deprecated aliases + test fixtures until the R13 final pass)",
+    "whyApproximate": "RETIRED record (the gap this field described is CLOSED): it documented why the official set was not representable as shared-vertex radius tables ('cubic Bézier corner arcs, corner counts misaligned with a shared vertex grid — a 9-sided cookie on any equal-step radial grid aliases'). The premise held only for the audit-era 24-vertex/15° grid: with smoothing verified 0 on all 7 shapes (plan §1.2) each corner is a tangent circular arc, and each shape is star-convex, so the official set IS a radius function r(θ) per shape — representable exactly at 72 vertices/5° (plan §2.4 Option A). Kept verbatim for provenance: 'Compose RoundedPolygon geometry (cubic Bézier corner arcs, corner counts misaligned with a shared vertex grid — a 9-sided cookie on any equal-step radial grid aliases) is not representable as shape.ts's shared-vertex radius tables'",
+    "cornerRounding": "RETIRED record (superseded by real corner arcs): 'true RoundedPolygon corner arcs are unavailable — the path is filled AND stroked with lineJoin round (half the stroke width rounds every corner; the draw radius subtracts the allowance)'. The official constructions carry their own tangent-arc corners (smoothing 0, plan §2.3); the stroke remains only as the 0.01 residual polish (activeIndicator.cornerFraction, ruling 3)",
+    "morphSource": "shape.ts morphKeyframes — per-vertex interpolate output ranges on ONE native AnimatedValue timeline (no JS per frame; canvas.md animated-value drawing); static samples via shape.ts sampleMorph (tests/preview)"
   },
   "motion": {
     "$comment": "the hub loading-indicator docs define NO motion tokens; the timing lives in the androidx implementation and is transcribed as evidence (androidx-applies rule), with the engine mapping recorded per value. None of these numbers are md.sys duration tokens.",
@@ -59,14 +70,24 @@
       "source": "androidx LoadingIndicatorImpl: each morph springs with spring(dampingRatio = 0.6, stiffness = 200, visibilityThreshold = 0.1 — raised x10 to end the low-damping spring sooner) inside a loop that delays MorphIntervalMillis = 650L between morph starts (the spring finishes in < 650 ms and the interval absorbs the rest)",
       "morphIntervalMillis": 650,
       "spring": { "dampingRatio": 0.6, "stiffness": 200, "visibilityThreshold": 0.1 },
-      "applied": "one native AnimatedValue sweeps 0 → shape count, LINEAR, infinite, duration = morphIntervalMillis × shape count (4 × 650 = 2600 ms over the applied 4-shape set; androidx paces its 7 morphs at the same 650 ms interval). The per-morph spring is projected onto linear keyframe segments — an AnimatedValue keyframe segment carries a fixed easing, not a fresh spring per segment (documented engine approximation, same class as the button corner-morph projection); the morph keyframes' Promise is voided, the loop runs until cleanup",
+      "springRamp": {
+        "source": "empirical fit to spring dampingRatio 0.6 / stiffness 200 settle (coordinator ruling 2): cubic-Bézier timing functions fitted numerically against the closed-form underdamped spring (rms ≤ 0.15% per segment) over its actual settle windows — rise 0 → peak (+9.48% overshoot at 278 ms), settle back to 1.0 at 473 ms, the interval absorbing the remaining 177 ms as the hold plateau",
+        "riseMillis": 278,
+        "riseBezier": [0.256, 0.032, 0.434, 1.032],
+        "settleMillis": 196,
+        "settleBezier": [0.265, 0.004, 0.54, 0.763],
+        "overshoot": 0.0948,
+        "applied": "each morph = THREE keyframes: rise (value m → m+1.0948, riseBezier), settle (m+1.0948 → m+1, settleBezier), hold plateau (m+1, 176 ms) — cadence stays 650 ms, cycle 7 × 650 = 4550 ms, ONE value, iterations per-cycle restart (see motion.rotation.applied for the restart's reason); the rotation node rides the same value, so it wobbles +8.5° at each peak exactly like androidx's progress·90 spring",
+        "approximation": "the spring overshoot rides a SINGLE 0→7 timeline, so the excursion past a morph knot leans the shape toward the NEXT shape (≤9.48%, ~200 ms) where androidx's per-morph progress extrapolates its own segment radially — sub-visible at the 38dp draw size, documented per plan §2.4; the final morph's excursion clamps (the table ends at the wrap knot)"
+      },
+      "applied": "one native AnimatedValue sweeps 0 → shape count over ramp+plateau keyframes (springRamp.applied: rise+settle Béziers fitted to the d0.6/s200 spring, then a hold), per-cycle restart at the 650 ms cadence (7 × 650 = 4550 ms; the audit build swept LINEARLY over 4 × 650 = 2600 ms — corrected with the official set). An AnimatedValue keyframe segment carries a fixed easing, not a fresh spring per segment (documented engine approximation, same class as the button corner-morph projection); the keyframes promise is awaited per cycle (see motion.rotation.applied)",
       "legacyPace": "the pre-rebuild build morphed 1 s per shape (DURATION.extraLong4, a ~4 s cycle) under 'Compose's exact duration is not public' — the vendored androidx source now pins 650 ms; corrected"
     },
     "rotation": {
       "source": "androidx LoadingIndicatorImpl draw: rotate(progress * 90 + morphRotationTargetAngle + globalRotation.value) — a 90° quarter-turn per morph (QuarterRotation = 360/4; morphRotationTargetAngle advances one quarter per COMPLETED morph, so the per-morph ramp + stepped snap sum to 90° × total morph progress) plus an independent global spin: Animatable linear infiniteRepeatable tween(GlobalRotationDurationMillis = 4666, LinearEasing), RepeatMode.Restart",
       "globalRotationMillis": 4666,
       "quarterTurnDegrees": 90,
-      "applied": "TWO native infinite timelines summed through AnimatedNode.add and bound to cx.rotate: morph.mul(90°) + spin.mul(360° over 4666 ms) — the engine replays both without JS per frame. The legacy build folded both into one full turn per ~4 s cycle; corrected to the androidx decomposition",
+      "applied": "native timelines summed through AnimatedNode.add and bound to cx.rotate: morph.mul(90°) + accumulator + spin.mul(360° over 4666 ms). The accumulator node reproduces androidx's unbounded morphRotationTargetAngle: 7 quarter-turns per cycle = 630°, which is NOT a multiple of 360°, so a single wrapped infinite timeline would snap −630° (≡ +90°) at every cycle seam; instead the morph keyframes run as per-cycle restarts (one JS wakeup per 4550 ms — vs the ruled-out exact-spring loop's ~3/s — zero JS per frame) and each completed cycle steps the accumulator +630° in the same JS task as the restart, keeping the effective angle continuous, the ramps at exact 90°/morph and the plateaus at exact snapped quarter-turns (deviation from a single iterations-infinite timeline, recorded for the coordinator)",
       "counterclockwiseNote": "the INDETERMINATE variant rotates clockwise (androidx comment 'Rotate clockwise'); the counterclockwise −progressValue*180 rotation belongs to the determinate Impl — not exposed (see notExposed.determinate)"
     },
     "colorTransitions": "none — the loading indicator has no interaction states, so no hover/focus/pressed transitions exist to project"
@@ -105,7 +126,7 @@
     },
     "polygons": {
       "source": "androidx LoadingIndicator(polygons = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons) exposes the shape sequence (and DeterminateIndicatorPolygons on the determinate overload); the hub defines no custom-shape configuration",
-      "status": "notExposed — the sequence is fixed; see shapes (the applied set is itself an approximation pending a shape.ts upgrade)"
+      "status": "notExposed — the sequence is fixed; see shapes (the applied set IS the official sequence since the expressive-geometry wave, not an approximation — the polygons prop stays unexposed per the hub's fixed-sequence rule)"
     },
     "determinate": {
       "source": "androidx determinate overloads (LoadingIndicator(progress) { } / ContainedLoadingIndicator(progress) { }): morphs driven by ProgressBarRangeInfo(0..1), DeterminateIndicatorPolygons = circle → SoftBurst, counterclockwise −progressValue×180 rotation, NO global spin; the hub variant table has no determinate configuration and guidelines: 'Don't transition a loading indicator into a progress indicator'",

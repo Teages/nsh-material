@@ -5,7 +5,9 @@
  * through the exported `loadingIndicatorColors` resolver (fixture
  * probes), theme-switch reactivity, the platform branches, and the
  * geometry / color / shape / motion / behavior / legacy / notExposed
- * data pins (field-wise).
+ * data pins (field-wise), plus pure geometry pins over the official shape
+ * expansion (shape.ts buildShape/LOADING_INDICATOR_SHAPES are headless-safe
+ * pure functions).
  *
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only and the loading indicator renders none (its morph is a
@@ -26,8 +28,17 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { CIRCLE, SQUIRCLE, VERTEX_COUNT } from "./shape";
+import {
+  CIRCLE,
+  LOADING_INDICATOR_SHAPES,
+  SQUIRCLE,
+  VERTEX_COUNT,
+  buildShape,
+  sampleMorph,
+  toVertices,
+} from "./shape";
 import loadingIndicatorData from "./tokens/loading-indicator.json";
+import materialShapesData from "./tokens/material-shapes.json";
 import { cornerRadius } from "./theme";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
@@ -143,8 +154,10 @@ test("data pins: the geometry block (container 48×48/full, indicator 38, scale 
   // Guidelines responsive range, rendered as a clamp.
   expect(d.behavior.sizeRange.min).toBe(24);
   expect(d.behavior.sizeRange.max).toBe(240);
-  // The stroke corner rounding is engineering (not a token).
-  expect(d.activeIndicator.cornerFraction).toBe(0.075);
+  // The stroke corner rounding is engineering (not a token) — the 0.01
+  // residual polish (ruling 3; the 0.075 audit-era stand-in is retired in
+  // shapes.cornerRounding).
+  expect(d.activeIndicator.cornerFraction).toBe(0.01);
 });
 
 test("data pins: the color rows (plain primary, contained primary-container/on-primary-container) + the deprecated and no-track records", () => {
@@ -183,9 +196,21 @@ test("data pins: the color rows (plain primary, contained primary-container/on-p
   expect(d.notExposed.deprecatedContainerColor.status).toContain("not applied");
 });
 
-test("data pins: the shape record — official seven-shape sequence named, the 4-shape approximation documented with its reason", () => {
+test("data pins: the shape record — the official sequence APPLIED via material-shapes.json (7 shapes, order-pinned), the approximation retired, the pointer + count + grid pinned", () => {
   const d = loadingIndicatorData as unknown as {
-    shapes: { official: string; applied: string; whyApproximate: string; morphSource: string };
+    shapes: {
+      official: string;
+      library: string;
+      officialSequence: string[];
+      applied: string;
+      appliedRetired: string;
+      whyApproximate: string;
+      cornerRounding: string;
+      morphSource: string;
+    };
+  };
+  const lib = materialShapesData as unknown as {
+    shapes: Record<string, unknown>;
   };
   // The official sequence (guidelines anatomy + androidx
   // IndeterminateIndicatorPolygons), named in order.
@@ -197,28 +222,100 @@ test("data pins: the shape record — official seven-shape sequence named, the 4
   expect(d.shapes.official).toContain("Sunny");
   expect(d.shapes.official).toContain("Cookie4Sided");
   expect(d.shapes.official).toContain("Oval");
-  // The applied approximation is shape.ts's shared-vertex set (the same
-  // tables the component feeds morphKeyframes — bound here via the
-  // imported CIRCLE/SQUIRCLE tables).
-  expect(d.shapes.applied).toContain("circle → 4-point soft star → squircle → 6-point soft star");
-  expect(d.shapes.applied).toContain("4 shapes");
-  expect(VERTEX_COUNT).toBe(24);
-  expect(CIRCLE.every((r) => r === 1)).toBe(true);
-  // The squircle table is normalized to max radius exactly 1 (r/max at
-  // the max vertex is IEEE-exact 1).
-  expect(Math.max(...SQUIRCLE)).toBe(1);
-  // The gap is recorded as infrastructure work, not silently guessed.
-  expect(d.shapes.whyApproximate).toContain("shape.ts");
-  expect(d.shapes.whyApproximate).toContain("radius interpolation");
+  // Ruling 1: the sequence lives HERE, the constructions in the foundation
+  // library file — pointer + exact cycle order, and the library defines
+  // exactly the 7 named shapes.
+  expect(d.shapes.library).toContain("material-shapes.json");
+  expect(d.shapes.library).toContain("MaterialShapes.kt");
+  expect(d.shapes.officialSequence).toEqual([
+    "softBurst",
+    "cookie9Sided",
+    "pentagon",
+    "pill",
+    "sunny",
+    "cookie4Sided",
+    "oval",
+  ]);
+  expect(Object.keys(lib.shapes).sort()).toEqual([...d.shapes.officialSequence].sort());
+  // The APPLIED set is the official one (VERBATIM constructions, star-
+  // convex radius tables, 72-vertex shared grid).
+  expect(d.shapes.applied).toContain("OFFICIAL");
+  expect(d.shapes.applied).toContain("seven");
+  expect(d.shapes.applied).toContain("72-vertex");
+  expect(VERTEX_COUNT).toBe(72);
+  expect(LOADING_INDICATOR_SHAPES.length).toBe(7);
+  for (const shape of LOADING_INDICATOR_SHAPES) {
+    expect(shape.length).toBe(72);
+    expect(Math.max(...shape)).toBe(1);
+    // Star-convexity sanity: every sampled radius well inside the unit
+    // circle (Cookie4Sided's valley is the deepest, ~0.571).
+    expect(Math.min(...shape) > 0.5).toBe(true);
+  }
+  // The retired approximation is RECORDED, not deleted (provenance), and
+  // the old blockers are marked closed.
+  expect(d.shapes.appliedRetired).toContain("RETIRED");
+  expect(d.shapes.appliedRetired).toContain("circle → 4-point soft star → squircle → 6-point soft star");
+  expect(d.shapes.whyApproximate).toContain("RETIRED");
+  expect(d.shapes.whyApproximate).toContain("CLOSED");
+  expect(d.shapes.cornerRounding).toContain("RETIRED");
+  expect(d.shapes.cornerRounding).toContain("tangent-arc");
   expect(d.shapes.morphSource).toContain("morphKeyframes");
+  // The deprecated alias fixtures keep their contracts (audit-era tables,
+  // now on the 72-vertex grid).
+  expect(CIRCLE.every((r) => r === 1)).toBe(true);
+  expect(Math.max(...SQUIRCLE)).toBe(1);
 });
 
-test("data pins: the androidx motion evidence (650ms morph interval, d0.6/s200 spring, 4666ms linear spin, 90° per morph) + the applied engine mapping", () => {
+test("geometry: the official expansion is deterministic, the grid catches every Sunny tip, and sampleMorph wraps + interpolates", () => {
+  const d = loadingIndicatorData as unknown as { shapes: { officialSequence: string[] } };
+  const lib = materialShapesData as unknown as {
+    shapes: Record<string, Parameters<typeof buildShape>[0]>;
+  };
+  // Rebuilding the sequence from the library data is byte-identical to the
+  // module-level tables (pure function, no hidden state).
+  const rebuilt = d.shapes.officialSequence.map((n) => buildShape(lib.shapes[n]));
+  for (let s = 0; s < 7; s++) {
+    expect(rebuilt[s].length).toBe(72);
+    for (let v = 0; v < 72; v++) expect(rebuilt[s][v]).toBe(LOADING_INDICATOR_SHAPES[s][v]);
+  }
+  // Sunny (star 8, outer vertex 0 at −90°) puts all 8 rounded tips ON the
+  // shared 5° grid, every 45° (9 indices apart), at the unit radius — the
+  // transcription's strongest golden pin (angle convention + rounding +
+  // sampling in one assert).
+  const sunny = LOADING_INDICATOR_SHAPES[4];
+  for (let k = 0; k < 8; k++) expect(sunny[(k * 9) % 72] > 0.999).toBe(true);
+  // sampleMorph: t = 0 is exactly shape 0, t = 3.5 the per-vertex radius
+  // midpoint of shapes 3|4, t = 7 wraps onto shape 0 again (cycle close).
+  const zero = sampleMorph(LOADING_INDICATOR_SHAPES, 0);
+  const shape0 = toVertices(LOADING_INDICATOR_SHAPES[0]);
+  for (let v = 0; v < 72; v++) {
+    expect(zero[v][0]).toBe(shape0[v][0]);
+    expect(zero[v][1]).toBe(shape0[v][1]);
+  }
+  const mid = sampleMorph(LOADING_INDICATOR_SHAPES, 3.5);
+  const a = toVertices(LOADING_INDICATOR_SHAPES[3])[0];
+  const b = toVertices(LOADING_INDICATOR_SHAPES[4])[0];
+  expect(Math.abs(mid[0][0] - (a[0] + b[0]) / 2) <= 1e-12).toBe(true);
+  expect(Math.abs(mid[0][1] - (a[1] + b[1]) / 2) <= 1e-12).toBe(true);
+  expect(sampleMorph(LOADING_INDICATOR_SHAPES, 7)[0][0]).toBe(zero[0][0]);
+});
+
+test("data pins: the androidx motion evidence (650ms morph interval, d0.6/s200 spring, 4666ms linear spin, 90° per morph) + the applied engine mapping (fitted ramp+plateau, accumulator rotation)", () => {
   const d = loadingIndicatorData as unknown as {
     motion: {
       morph: {
         morphIntervalMillis: number;
         spring: { dampingRatio: number; stiffness: number; visibilityThreshold: number };
+        springRamp: {
+          source: string;
+          riseMillis: number;
+          riseBezier: number[];
+          settleMillis: number;
+          settleBezier: number[];
+          overshoot: number;
+          applied: string;
+          approximation: string;
+        };
         applied: string;
         legacyPace: string;
       };
@@ -245,16 +342,33 @@ test("data pins: the androidx motion evidence (650ms morph interval, d0.6/s200 s
   // (not exposed) — recorded so neither is mis-cited.
   expect(d.motion.rotation.counterclockwiseNote).toContain("Rotate clockwise");
   expect(d.motion.rotation.counterclockwiseNote).toContain("determinate");
-  // The applied mapping: linear keyframes over 4 × 650 = 2600ms, the
-  // two-timeline rotation summed through AnimatedNode.add.
-  expect(d.motion.morph.applied).toContain("LINEAR");
-  expect(d.motion.morph.applied).toContain("2600 ms");
-  expect(d.motion.morph.applied).toContain("fresh spring per segment");
-  expect(d.motion.rotation.applied).toContain("AnimatedNode.add");
-  expect(d.motion.rotation.applied).toContain("4666 ms");
-  // The legacy 1s-per-morph pace is recorded as corrected.
+  // Ruling 2: the ramp Béziers are an EMPIRICAL FIT to the d0.6/s200
+  // spring settle, recorded with the fit numbers (rise to the +9.48%
+  // spring peak at 278ms, settle to exactly 1.0 at 473ms; rms ≤ 0.15%).
+  const ramp = d.motion.morph.springRamp;
+  expect(ramp.source).toContain("empirical fit to spring dampingRatio 0.6 / stiffness 200 settle");
+  expect(ramp.riseMillis).toBe(278);
+  expect(ramp.riseBezier).toEqual([0.256, 0.032, 0.434, 1.032]);
+  expect(ramp.settleMillis).toBe(196);
+  expect(ramp.settleBezier).toEqual([0.265, 0.004, 0.54, 0.763]);
+  expect(Math.abs(ramp.overshoot - 0.0948) <= 1e-9).toBe(true);
+  expect(ramp.applied).toContain("4550 ms");
+  expect(ramp.applied).toContain("176 ms");
+  // The overshoot rides the single 0→7 timeline as a next-shape lean —
+  // documented, not silent (androidx extrapolates its own segment).
+  expect(ramp.approximation).toContain("9.48%");
+  expect(ramp.approximation).toContain("radially");
+  // The applied mapping: ramp+plateau keyframes over 7 × 650 = 4550ms
+  // (the audit build's linear 4 × 650 = 2600ms sweep is corrected), and
+  // the rotation accumulator for the 630° ≠ 360°·k cycle seam.
+  expect(d.motion.morph.applied).toContain("4550 ms");
+  expect(d.motion.morph.applied).toContain("fixed easing");
   expect(d.motion.morph.legacyPace).toContain("650 ms");
   expect(d.motion.morph.legacyPace).toContain("extraLong4");
+  expect(d.motion.rotation.applied).toContain("AnimatedNode.add");
+  expect(d.motion.rotation.applied).toContain("630°");
+  expect(d.motion.rotation.applied).toContain("accumulator");
+  expect(d.motion.rotation.applied).toContain("4666 ms");
 });
 
 test("data pins: behavior/a11y records (progressbar role, purpose label, contrast, pull-to-refresh) + the legacy corrections + notExposed rows", () => {

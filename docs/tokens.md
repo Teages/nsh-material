@@ -448,6 +448,39 @@ visuals still pending the CDP wave (see rebuild-waves handoff).
 - Coordinator fixes at landing: IconName casts (slider/chip), chip test
   "transparent" → "#00000000" (resolver emits 8-digit hex).
 
+## Material shape library + LoadingIndicator official set (tokens/material-shapes.json) — geo wave m1, 2026-10-31
+
+- **L1 placement ruling:** shared foundation file (plan
+  docs/expressive-geometry-plan.md §4.2/§6-1) — 35-shape library schema
+  (construction kinds, `CornerRounding` incl. smoothing, transforms,
+  `gridPhaseDeg` default 0); the 7-shape indicator set transcribed
+  VERBATIM from androidx `MaterialShapes.kt` (SoftBurst / Cookie9Sided /
+  Pentagon / Pill / Sunny / Cookie4Sided / Oval — all corner smoothing 0;
+  constructions + sources in the JSON).
+- **shape.ts:** `buildShape(def, vertexCount=72)` — doRepeat expansion →
+  tangent-arc corners at smoothing 0 (throws for smoothing ≠ 0 pending
+  `androidx.graphics.shapes` vendoring — backlog, plan §6-5), shared 5°
+  grid, max-radius normalization; `LOADING_INDICATOR_SHAPES` reads the
+  JSON; `sampleMorph`; legacy generators kept as deprecated aliases.
+- **loading-indicator.json v2:** `applied = OFFICIAL` sequence; motion =
+  ramp-Bézier (empirical fit to spring d0.6/s200, ~474 ms ramp) + hold
+  plateaus (~176 ms) on ONE 0→7 value at 650 ms cadence; rotation
+  accumulator +630°/cycle (7×90° — doesn't wrap 360°; 1 JS tick/4550 ms,
+  zero per frame; plateaus hold exact quarter-turns); `cornerFraction`
+  0.01 residual stroke (real corner arcs exist now).
+- **Evidence (geo-m1):** check clean, full 313/313 (+1 geometry test);
+  deterministic per-shape screenshots vs an independent reference —
+  maxDev ≤ 0.0093 unit-radius, Cookie4Sided passes at 72 vertices (no
+  90 fallback); 2-cycle screencast diff — plateaus/ramps/holds ≈
+  650/474/176 ms matching the keyframe spec; perf +12 ms/mount (72v vs
+  24v baseline). artifacts/geo-m1-*, logs /tmp/geom1-*.
+- **Known approximations (documented in the JSON):** spring overshoot
+  rides the single morph value as a ≤9.48% next-shape lean (~200 ms) vs
+  androidx's radial extrapolation; rotation restart JS tick.
+- **Pending:** m2 — CircularWavyProgress indeterminate → segment-gated
+  rotating wavy arc (plan §3, ruling 6); androidx.graphics.shapes
+  vendoring conditional (Option B only).
+
 ## Verification status
 
 - **R5 (2026-10-30, containers+selection cluster):** `nsh check` clean

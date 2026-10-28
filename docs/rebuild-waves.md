@@ -117,8 +117,22 @@ truth. A successor coordinator reads AGENTS.md + MD3E_PLAN.md + this file
   46/46 light + 46/46 dark on the rehosted demo; R7 CLOSED section
   appended to docs/verification-r7.md; ports/profiles cleaned.
   91801856 idle for follow-ups; f9e9d0ec archived (context limit).
-  **IN FLIGHT: 707eeb98 — milestone commits (R7 closure + geo plan
-  docs), diff --check + staged-scope review, no push.** **Verification-evidence
+  **geo-m1 DONE (0a724f9f, 2026-10-31):** check clean + full **313/313**
+  (+1 geometry test); perf +12 ms/mount (72v vs 24v baseline — far from
+  the budget class); 7 shapes deterministic-verified vs an independent
+  reference (maxDev ≤ 0.0093; Cookie4Sided passes at 72 — no 90
+  fallback); plateau/ramp/hold ≈ 650/474/176 ms verified over 2 cycles.
+  Deviations documented in JSON (rotation accumulator +630°/cycle,
+  1 JS tick/4550 ms; spring overshoot ≤9.48% next-shape lean).
+  Summary /tmp/geom1-summary.md; logs /tmp/geom1-*. **IN FLIGHT:
+  707eeb98 geo-m1 commit** (incl. coordinator doc flips: tokens.md
+  material-shapes section, expressive-matrix LoadingIndicator/
+  Contained/Shape-utilities rows → COMPLETE; matrix Button-row
+  staleness queued for R13). **NEXT: m2 = NEW clean fast (rotation
+  policy — never reuse the 242k m1 session): progress.tsx wavy Option 2
+  + progress.json approximation-debt retirement per plan §3/§6 →
+  check + full + probe regression → commit.** Milestones committed
+  2026-10-31: 7682ffc (R7 closure), 9940fdc (geo plan). **Verification-evidence
   reuse (parent ruling, 2026-10-31):** on an unchanged tree with
   complete logs, later owners (closing verifier, commit owner) REUSE
   the green check/full-suite results — re-run only what changed or

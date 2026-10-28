@@ -26,25 +26,30 @@
  *   the legacy 3pt ring renders only when a caller passes `trackColor`.
  * - Shapes: the official morph sequence is SEVEN Material shapes
  *   (SoftBurst, Cookie9Sided, Pentagon, Pill, Sunny, Cookie4Sided, Oval
- *   — guidelines + androidx IndeterminateIndicatorPolygons); the applied
- *   set is shape.ts's shared-vertex approximation (circle → 4-point soft
- *   star → squircle → 6-point soft star, 24 vertices, pure radius
- *   interpolation that cannot self-intersect). Recorded in
- *   tokens/loading-indicator.json shapes.whyApproximate — transcribing
- *   the official set is shape.ts infrastructure work (not this wave's
- *   file ownership); corner rounding rides the round line-join stroke.
+ *   — guidelines + androidx IndeterminateIndicatorPolygons) and the
+ *   applied set IS that sequence: constructions transcribed verbatim
+ *   into ./tokens/material-shapes.json (ruling 1), expanded by shape.ts
+ *   buildShape into 72-vertex radius tables (tangent-arc corners — all
+ *   7 shapes use smoothing 0 — sampled on the shared 5° grid,
+ *   max radius 1; plan §2.4 Option A). The audit-era 4-shape
+ *   approximation's record: tokens …shapes.appliedRetired/whyApproximate.
  *
  * ── Motion (androidx evidence; hub-silent) ─────────────────────────────
- * TWO native infinite timelines, summed and bound to the canvas (no JS
- * per frame): the morph value sweeps 0 → shape count linearly at the
- * androidx 650 ms-per-morph interval (the official per-morph spring
- * d0.6/stiffness200 is projected onto linear keyframe segments — an
- * AnimatedValue segment carries an easing, not a fresh spring), and the
+ * TWO native animation timelines, summed and bound to the canvas (no JS
+ * per frame): the morph value runs 0 → 7 as per-morph ramp+plateau
+ * keyframes at the androidx 650 ms cadence — rise + settle cubic-Béziers
+ * empirically fitted to the official d0.6/stiffness-200 spring (peak
+ * +9.48% at 278 ms, settled at 473 ms; ruling 2, tokens
+ * …motion.morph.springRamp) then a 176 ms hold, cycle 4550 ms — and the
  * spin value turns 360° linearly per GlobalRotationDurationMillis
- * (4666 ms). Rotation = 90° × morph progress + spin — androidx draws
- * rotate(progress·90 + morphRotationTargetAngle + globalRotation), whose
- * ramp + per-morph snap sum to exactly 90° × total morph progress.
- * Both loops stop on unmount (cleanup), like every looping indicator.
+ * (4666 ms). Rotation = 90° × morph + accumulator + spin: the accumulator
+ * reproduces androidx's unbounded morphRotationTargetAngle (7 quarter-turns
+ * = 630° ≢ 0 mod 360°, so a wrapped infinite timeline would snap at the
+ * seam) — the morph timeline restarts per cycle through a minimal JS loop
+ * (ONE wakeup per 4550 ms; zero JS per frame) and steps the accumulator
+ * +630° in the same task as the restart, keeping ramps at exact 90°/morph
+ * and plateaus at exact snapped quarter-turns. Both loops stop on unmount
+ * (cleanup), like every looping indicator.
  *
  * ── Accessibility ──────────────────────────────────────────────────────
  * The hub accessibility page requires the PROGRESS BAR role ("It should
@@ -68,16 +73,10 @@
  */
 
 import { Canvas, cleanup, createAnimatedValue, View } from "nsh";
+import type { KeyframeValue } from "nsh";
 
 import type { Shape } from "./shape";
-import {
-  CIRCLE,
-  SOFT_STAR_4,
-  SOFT_STAR_6,
-  SQUIRCLE,
-  VERTEX_COUNT,
-  morphKeyframes,
-} from "./shape";
+import { LOADING_INDICATOR_SHAPES, VERTEX_COUNT, morphKeyframes } from "./shape";
 import { cornerRadius, role, type RoleName } from "./theme";
 import loadingIndicatorData from "./tokens/loading-indicator.json";
 
@@ -141,7 +140,16 @@ interface LoadingIndicatorTokenData {
     contained: { container: RoleName; activeIndicator: RoleName };
   };
   motion: {
-    morph: { morphIntervalMillis: number };
+    morph: {
+      morphIntervalMillis: number;
+      springRamp: {
+        riseMillis: number;
+        riseBezier: [number, number, number, number];
+        settleMillis: number;
+        settleBezier: [number, number, number, number];
+        overshoot: number;
+      };
+    };
     rotation: { globalRotationMillis: number; quarterTurnDegrees: number };
   };
   behavior: { sizeRange: { min: number; max: number } };
@@ -149,9 +157,11 @@ interface LoadingIndicatorTokenData {
 
 const DATA = loadingIndicatorData as unknown as LoadingIndicatorTokenData;
 
-/** The morph cycle, in draw order (wraps back to the circle). Shapes and
- * morph math: shape.ts; the official-vs-applied record: tokens …shapes. */
-const RADII: readonly Shape[] = [CIRCLE, SOFT_STAR_4, SQUIRCLE, SOFT_STAR_6];
+/** The morph cycle, in draw order (wraps back to SoftBurst): the OFFICIAL
+ * seven-shape sequence — constructions tokens/material-shapes.json,
+ * resolution shape.ts buildShape, sequence tokens …shapes.officialSequence
+ * (the audit-era 4-shape approximation: tokens …shapes.appliedRetired). */
+const RADII: readonly Shape[] = LOADING_INDICATOR_SHAPES;
 const SHAPE_COUNT = RADII.length; // also the number of morphs per cycle
 
 /** Per-vertex interpolate keyframes over 0 → SHAPE_COUNT: one output range
@@ -164,16 +174,39 @@ const KEYS = morphKeyframes(RADII);
 const INDICATOR_SCALE =
   DATA.activeIndicator.size / Math.min(DATA.container.width, DATA.container.height);
 
-/** One morph lasts the androidx MorphIntervalMillis (650) → a 2.6 s cycle
- * over the applied 4-shape set. */
+/** One morph lasts the androidx MorphIntervalMillis (650) → a 4550 ms
+ * cycle over the official 7-shape set (7 × 650). */
 const MORPH_PERIOD = DATA.motion.morph.morphIntervalMillis * SHAPE_COUNT;
 
 /** The quarter-turn per morph, in radians (androidx QuarterRotation). */
 const QUARTER_TURN = (DATA.motion.rotation.quarterTurnDegrees / 360) * Math.PI * 2;
 
-/** Corner rounding, as a fraction of the DRAWN shape's size (the round
- * line-join stroke stands in for RoundedPolygon corner arcs). */
-const CORNER_FRACTION = 0.075;
+/** Corner polish, as a fraction of the DRAWN shape's size — a 0.01
+ * residual round-join stroke over the real tangent-arc corners (ruling 3;
+ * the audit-era 0.075 stand-in is retired in the tokens JSON). */
+const CORNER_FRACTION = 0.01;
+
+/** The per-morph ramp+plateau keyframes over 0 → SHAPE_COUNT (ruling 2):
+ * rise (Bézier fitted to the spring's 0 → +9.48% peak), settle (peak → 1.0
+ * exact — the plateau lands ON the target with no snap), hold. The final
+ * plateau frame at offset 1 keeps the wrap on shape 0. */
+const MORPH_FRAMES: KeyframeValue[] = (() => {
+  const ramp = DATA.motion.morph.springRamp;
+  const interval = DATA.motion.morph.morphIntervalMillis;
+  const riseEnd = ramp.riseMillis / MORPH_PERIOD;
+  const settleEnd = (ramp.riseMillis + ramp.settleMillis) / MORPH_PERIOD;
+  const frames: KeyframeValue[] = [{ offset: 0, value: 0, easing: ramp.riseBezier }];
+  for (let m = 0; m < SHAPE_COUNT; m++) {
+    const start = (m * interval) / MORPH_PERIOD;
+    frames.push({ offset: start + riseEnd, value: m + 1 + ramp.overshoot, easing: ramp.settleBezier });
+    frames.push({ offset: start + settleEnd, value: m + 1 });
+    if (m < SHAPE_COUNT - 1) {
+      frames.push({ offset: start + interval / MORPH_PERIOD, value: m + 1, easing: ramp.riseBezier });
+    }
+  }
+  frames.push({ offset: 1, value: SHAPE_COUNT });
+  return frames;
+})();
 
 /** Track ring thickness of the opt-in legacy ring, in points. */
 const TRACK_WIDTH = 3;
@@ -227,36 +260,55 @@ export function loadingIndicatorColors(state: LoadingIndicatorColorState = {}): 
  * no press machinery, no state layers.
  */
 export function LoadingIndicator(props: LoadingIndicatorProps) {
-  // Timeline 1 — the morph: 0 → SHAPE_COUNT, linear, infinite, at the
-  // androidx 650 ms-per-morph interval (the per-morph spring is projected
-  // onto linear segments — tokens …motion.morph.applied).
+  // Timeline 1 — the morph: 0 → SHAPE_COUNT through per-morph ramp+plateau
+  // keyframes (rise+settle Béziers fitted to the official d0.6/s200 spring,
+  // ruling 2) at the androidx 650 ms cadence. The timeline RESTARTS per
+  // cycle through a minimal JS loop (ONE wakeup per 4550 ms — zero JS per
+  // frame) because 7 quarter-turns (630°) don't close a 360° multiple: the
+  // restart steps the rotation accumulator +630° in the same task, emulating
+  // androidx's unbounded morphRotationTargetAngle (tokens …rotation.applied).
   const morph = createAnimatedValue(0);
-  void morph.keyframes([0, SHAPE_COUNT], {
-    duration: MORPH_PERIOD,
-    easing: "linear",
-    iterations: "infinite",
-  });
   // Timeline 2 — the global spin: 360° per GlobalRotationDurationMillis
   // (4666 ms), linear, restarting (androidx infiniteRepeatable tween).
   const spin = createAnimatedValue(0);
+  // The accumulator: +90° per completed morph, mod-free (androidx's angle
+  // grows unboundedly; f64 radians stay precise for years of spinning).
+  const turns = createAnimatedValue(0);
+  let accumulatedTurns = 0;
+  let cycling = true;
+  cleanup(() => {
+    cycling = false;
+    void morph.stop();
+    void spin.stop();
+  });
+  void (async () => {
+    let pending = morph.keyframes(MORPH_FRAMES, { duration: MORPH_PERIOD, iterations: 1 });
+    while (cycling) {
+      const finished = await pending;
+      if (!cycling || !finished) break;
+      // Restart FIRST, step the accumulator SECOND — both synchronous in
+      // this task, so no frame can observe (morph = 7, turns stepped) or
+      // (morph = 0, turns not stepped): the effective rotation is continuous
+      // across the seam either way.
+      pending = morph.keyframes(MORPH_FRAMES, { duration: MORPH_PERIOD, iterations: 1 });
+      accumulatedTurns += QUARTER_TURN * SHAPE_COUNT;
+      turns.set(accumulatedTurns);
+    }
+  })();
   void spin.keyframes([0, 360], {
     duration: DATA.motion.rotation.globalRotationMillis,
     easing: "linear",
     iterations: "infinite",
   });
-  // The loops must not outlive the indicator (progress.tsx also stops its
-  // loops on unmount; the explicit stop keeps the cleanup local and clear).
-  cleanup(() => {
-    void morph.stop();
-    void spin.stop();
-  });
 
-  // Rotation = a 90° quarter-turn per morph + the global spin (androidx
-  // draw: rotate(progress·90 + morphRotationTargetAngle + globalRotation) —
-  // the ramp and the per-morph snap sum to 90° × total morph progress).
-  // Static node algebra, built once; the values themselves animate.
+  // Rotation = a 90° quarter-turn per morph + the cycle accumulator + the
+  // global spin (androidx draw: rotate(progress·90 + morphRotationTargetAngle
+  // + globalRotation) — the ramp rides the same spring-shaped morph value,
+  // so it overshoots +8.5° at each peak exactly like androidx's). Static
+  // node algebra, built once; the values themselves animate.
   const rotation = morph
     .mul(QUARTER_TURN)
+    .add(turns)
     .add(spin.mul(TWO_PI / 360));
 
   // Reactive: a closure so a later `size` change resizes the canvas (a
@@ -304,7 +356,8 @@ export function LoadingIndicator(props: LoadingIndicatorProps) {
           }
         }
         cx.closePath();
-        // Fill + round-join stroke: the stroke rounds every corner.
+        // Fill + the 0.01 residual round-join stroke (polish over the
+        // sampled corners — the real corner arcs come from buildShape).
         cx.fill();
         cx.stroke();
         cx.restore();
