@@ -20,11 +20,22 @@
  * Accessibility: each segment exposes its selection through
  * `accessibilityState.selected`, so screen readers announce "selected"
  * (aria-pressed semantics per the catalog's Segmented Buttons a11y note).
+ *
+ * Check motion (radio.tsx dot precedent): the selected segment's check is
+ * resident — it springs in (scale + opacity, SPRING_FAST_EFFECTS,
+ * ./motion's "selection pops" effects spring) when the segment selects
+ * and fades out over EXIT_OVERLAY when it deselects (the §338 exit
+ * pairing). With a leading `icon` the two share one slot (the icon keeps
+ * its old hard swap while selected); without one the check occupies its
+ * slot only while selected, exactly as before. Values start from the
+ * mount state, so a group mounted with a selection doesn't play the
+ * entrance.
  */
 
-import { Text, View, token } from "nsh";
+import { createAnimatedValue, effect, Text, View, token } from "nsh";
 import type { JSX } from "nsh";
 import { Icon } from "./icon";
+import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./motion";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export interface SegmentedButtonOption {
@@ -53,6 +64,51 @@ export interface SegmentedButtonProps {
   style?: any;
   /** Test id of the group; each segment gets `<testID>-<id>`. */
   testID?: string;
+}
+
+/** A segment's leading slot: the selection check is resident (radio.tsx
+ * dot precedent) — scale + opacity spring in when the segment selects
+ * (SPRING_FAST_EFFECTS — ./motion "selection pops") and fade out over
+ * EXIT_OVERLAY when it deselects (§338 exit pairing). Rendered once per
+ * segment row (Each rows persist across selection changes), with values
+ * started from the mount state so a group mounted selected doesn't play
+ * the entrance (animation.md §Animated values). With a leading `icon` the
+ * two share one slot — the icon keeps its hard swap (unmounts while
+ * selected, exactly the old ternary) while the absolute check layer
+ * springs in over it; the slot keeps the larger of the two metrics (min
+ * 18pt, the check's size), so resting widths match the old
+ * check-or-icon ternary. Without an `icon` the check occupies its slot
+ * only while selected, exactly as before (its entrance still plays there
+ * — the layer mounts reading the 0 value, then the effect springs it). */
+function SegmentLead(props: { selected: boolean; icon?: JSX.Element }) {
+  const checkScale = createAnimatedValue(props.selected ? 1 : 0);
+  const checkOpacity = createAnimatedValue(props.selected ? 1 : 0);
+  effect(() => {
+    if (props.selected) {
+      checkScale.spring(1, SPRING_FAST_EFFECTS);
+      checkOpacity.spring(1, SPRING_FAST_EFFECTS);
+    } else {
+      checkScale.timing(0, EXIT_OVERLAY);
+      checkOpacity.timing(0, EXIT_OVERLAY);
+    }
+  });
+  return props.icon ? (
+    <View class="relative min-h-[18px] min-w-[18px] shrink-0 items-center justify-center">
+      <If when={!props.selected}>{props.icon}</If>
+      <View
+        class="absolute inset-0 items-center justify-center"
+        style={{ opacity: checkOpacity, transform: [{ scale: checkScale }] }}
+      >
+        <Icon name="check" size={18} color={token("md-on-secondary-container")} />
+      </View>
+    </View>
+  ) : (
+    <If when={props.selected}>
+      <View style={{ opacity: checkOpacity, transform: [{ scale: checkScale }] }}>
+        <Icon name="check" size={18} color={token("md-on-secondary-container")} />
+      </View>
+    </If>
+  );
 }
 
 /** A connected group of selectable segments (single- or multi-select). */
@@ -108,15 +164,10 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                 class="absolute inset-0 bg-md-on-secondary-container/0 transition-colors duration-150 group-hover:bg-md-on-secondary-container/8 group-focus:bg-md-on-secondary-container/12 group-active:bg-md-on-secondary-container/12"
               />
             ) : null}
-            {props.value.includes(o().id) ? (
-              <Icon
-                name="check"
-                size={18}
-                color={token("md-on-secondary-container")}
-              />
-            ) : (
-              o().icon
-            )}
+            <SegmentLead
+              selected={props.value.includes(o().id)}
+              icon={o().icon}
+            />
             {o().label != null ? (
               <Text
                 class={`text-md-label-lg ${

@@ -13,12 +13,21 @@
  *   error. The indicator is a thin absolute line; its height change moves
  *   no layout.
  *
- * Floating label: focus is tracked with a local signal from the base
- * `Input`'s `onFocus`/`onBlur` (see forms-and-keyboard.md); the label
- * floats (small `text-md-body-sm` above the input) when the field is
- * focused or filled, and otherwise sits inline as the input's placeholder
- * text (`text-md-body-lg`, `md-on-surface-variant`). The swap is a clean
- * re-render, not an animated transition — acceptable per the plan.
+ * Floating label (M3's signature text-field transition): focus is tracked
+ * with a local signal from the base `Input`'s `onFocus`/`onBlur` (see
+ * forms-and-keyboard.md); the label floats (small `text-md-body-sm` above
+ * the input) when the field is focused or filled, and otherwise the input's
+ * placeholder stands in for it (`text-md-body-lg`, `md-on-surface-variant`).
+ * The label element is permanent and ANIMATED between the two rests: a
+ * spring progress value (SPRING_FAST_EFFECTS, ./motion — typography-and-shape.md
+ * §289 spring-based motion; the standard scheme, not the bouncy expressive
+ * one, suits a utility form control, and a spring reverses mid-flight
+ * smoothly when focus taps rapid-fire) drives translateY + scale + opacity
+ * on the label and a counter-shift on the input row, so both rests keep
+ * the exact pre-animation layout (the derivation lives with the label
+ * element). The 16 → 12 px size step is a transform-scale approximation —
+ * font size is not a bindable channel (animation.md); color stays an
+ * instant class swap, imperceptible during the brief move.
  *
  * State layer (audit FIX-1b): the field container carries a hover-only MD3
  * state layer — an `md-on-surface` 8% tint on an absolute overlay matching
@@ -48,10 +57,11 @@
  * appears (the base `Input`'s prop, forwarded).
  */
 
-import { signal } from "nsh";
+import { createAnimatedValue, effect, signal } from "nsh";
 import { Input } from "nsh/base";
 import { Text, View } from "nsh";
 import type { JSX, YNode } from "nsh";
+import { SPRING_FAST_EFFECTS } from "./motion";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export type TextFieldVariant = "filled" | "outlined";
@@ -103,7 +113,11 @@ export function TextField(props: TextFieldProps) {
   const floating = () => focused() || props.value !== "";
   const outlined = () => (props.variant ?? "outlined") === "outlined";
 
-  // Floating label color: error > focus > disabled > idle.
+  // Floating label color: error > focus > disabled > idle. Instant class
+  // swap (not animated): color retints in <50 ms while the label is moving;
+  // the disabled 38% dim is an OPACITY class that must not fight the
+  // animated opacity binding — it lands on the inner Text so the two
+  // multiply (checkbox.tsx nests its dim the same way).
   const labelColor = () =>
     props.disabled
       ? "text-md-on-surface opacity-38"
@@ -112,6 +126,45 @@ export function TextField(props: TextFieldProps) {
         : focused()
           ? "text-md-primary"
           : "text-md-on-surface-variant";
+
+  // The label's motion progress: 0 = idle (the placeholder stands in for
+  // the label), 1 = floating (the label rests above the input). A spring,
+  // not a fixed-duration timing: a new animation continues the value's
+  // velocity (animation.md), so rapid focus/blur taps reverse mid-flight;
+  // SPRING_FAST_EFFECTS is the standard-scheme fast spring ./motion reserves
+  // for brief indicator moves (typography-and-shape.md §289: "Two schemes:
+  // standard (utilitarian) and expressive (bouncy)" — utilitarian fits a
+  // form control). Skipped entirely without a label: t then never leaves 0,
+  // so every binding below rests at its idle value and the row keeps the
+  // label-less layout.
+  const t = createAnimatedValue(0);
+  effect(() => {
+    if (props.label == null) return;
+    t.spring(floating() ? 1 : 0, SPRING_FAST_EFFECTS);
+  });
+  // Idle → floating: the label starts +12 px down (≈ one body-lg line,
+  // sitting over the input's placeholder line; exact overlap is unnecessary
+  // because the label rests at opacity 0), scale 16/12 → 1, opacity 0 → 1.
+  // Scale stands in for the font-size step body-lg 16 → body-sm 12 (font
+  // size cannot be bound or animated — animation.md's bindable channels are
+  // opacity/color/transform) — an approximation in kind, exact at both
+  // rests: native text re-rasterizes at the animated scale, and at rest the
+  // sizes read as real 16 px / 12 px type.
+  const labelShift = t.interpolate({ inputRange: [0, 1], outputRange: [12, 0] });
+  const labelScale = t.interpolate({ inputRange: [0, 1], outputRange: [16 / 12, 1] });
+  const labelOpacity = t.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
+  // The input row counter-shifts by HALF the label's 18 px slot (16 px
+  // body-sm line + pb-0.5): with the slot permanently in flow,
+  // justify-center would center [slot + row] and leave the row 9 px lower
+  // at idle and 9 px higher while floating than the pre-animation layout
+  // (both rests centered the row over just its own height); shifting the
+  // row by −slot/2 while idle restores both rests exactly. Assumes slot +
+  // row fit the min-h-14 box (single-line labels — anything longer grows
+  // the field today too). A getter: label-less fields must apply no
+  // transform at all (reactivity.md — props are read where used).
+  const rowShift = t.interpolate({ inputRange: [0, 1], outputRange: [-9, 0] });
+  const rowStyle = () =>
+    props.label != null ? { transform: [{ translateY: rowShift }] } : undefined;
 
   return (
     <View testID={props.testID} class={`self-stretch ${props.class ?? ""}`} style={props.style}>
@@ -161,15 +214,31 @@ export function TextField(props: TextFieldProps) {
             }`}
           />
         )}
-        <If when={floating() && props.label != null}>
-          <Text
-            class={`pb-0.5 text-md-body-sm ${labelColor()}`}
-            style={typeStyle(TYPESCALE.bodySm)}
+        {/* The floating label is PERMANENT — no <If> hard cut (checkbox.tsx's
+            "always in the tree" precedent). A wrapper carries the animated
+            transform + opacity; the Text inside keeps the color/dim classes,
+            so the disabled 38% dim multiplies with the animated opacity
+            instead of competing for one property. Rests: t = 1 (floating)
+            is the pre-animation flow slot exactly — 16 px body-sm line +
+            pb-0.5 above the row, scale 1, opacity 1; t = 0 (idle) the label
+            rests invisible over the placeholder line and the placeholder
+            alone carries the idle look, as before. transform-origin left:
+            M3 labels anchor their left edge while floating. */}
+        {props.label != null ? (
+          <View
+            class="pb-0.5"
+            style={{
+              opacity: labelOpacity,
+              transformOrigin: "top left",
+              transform: [{ translateY: labelShift }, { scale: labelScale }],
+            }}
           >
-            {props.label}
-          </Text>
-        </If>
-        <View class="flex-row items-center gap-3">
+            <Text class={`text-md-body-sm ${labelColor()}`} style={typeStyle(TYPESCALE.bodySm)}>
+              {props.label}
+            </Text>
+          </View>
+        ) : null}
+        <View class="flex-row items-center gap-3" style={rowStyle()}>
           {props.leadingIcon}
           <Input
             ref={props.inputRef}

@@ -23,7 +23,26 @@
  * at motion creation, so the entrance replays every time); a re-open while
  * an exit is still playing replays the entrance, interrupting the exit.
  * Motions follow the system reduced-motion setting natively
- * (animation.md). Tapping the scrim calls
+ * (animation.md). Drag-to-close (M3: a modal drawer closes on a drag
+ * toward its docked edge — material-catalog §Navigation drawer; the
+ * Compose `ModalNavigationDrawer` sheet is swipeable): the panel's
+ * translateX — the very motion channel the enter/exit slide drives — is
+ * pan-bound (`pan={{ x: panel.translateX }}`, touch-and-gestures.md), so
+ * a drag follows the finger on the UI thread and the grab stops whatever
+ * slide is playing where it is. The drawer opens from the left, so only a
+ * LEFTWARD drag — the closing direction — can dismiss: on release, a
+ * leftward fling faster than `SWIPE_DISMISS_VELOCITY` or a drag past
+ * `SWIPE_DISMISS_DISTANCE` of the panel's width (both ./motion —
+ * engineering approximations; the spec sets no numbers) dismisses through
+ * the same path as the scrim tap (`Keyboard.dismiss()` then `onDismiss`);
+ * the open=false exit then plays its keyframes from the channel's CURRENT
+ * value, read at exit time, so a drag part-way off-screen exits from
+ * there instead of jumping back to rest first. Anything less — a rightward
+ * drag (toward the content: the panel rubber-bands and always returns), a
+ * short drag, a system-cancelled gesture — springs back to rest on the
+ * default spatial spring, carrying the release velocity. The scrim takes
+ * no gesture (a possible follow-up); the dismissible variant stays a
+ * static dock. Tapping the scrim calls
  * `onDismiss` — after `Keyboard.dismiss()`, so an open software keyboard
  * never lingers over a dismissed drawer; the panel is the scrim's sibling,
  * so taps on it never do. While a modal drawer is open, Escape dismisses
@@ -64,9 +83,11 @@
  * `role="tab"`/`selected` under a `role="tablist"` drawer.
  *
  * ## Approximations vs the official spec (all cosmetic/behavioral deltas)
- * - No edge-swipe gesture: the official modal/dismissible drawers close
- *   (respectively open) via an edge swipe; ours is prop-driven with
- *   scrim-tap close only. Gesture support can follow via pan gestures.
+ * - Gestures: the modal panel drag-closes (see the modal section above);
+ *   still missing vs the official drawers: the edge swipe that OPENS a
+ *   modal drawer, a draggable scrim, and the dismissible variant's
+ *   swipe-hidden state (ours is the always-open half of that toggle).
+ *   These build on the touch docs' pan gestures.
  * - The modal slide distance freezes at mount: the enter/exit keyframes
  *   use the width the overlay mounted with, so a mid-session `width` prop
  *   change applies from the NEXT open (width is a layout constant in
@@ -83,7 +104,7 @@ import type { JSX } from "nsh";
 import { effect, Keyboard, Text, View } from "nsh";
 import type { NavigationBarItem } from "./navigation-bar";
 import { Icon } from "./icon";
-import { ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { ENTER_OVERLAY, EXIT_OVERLAY, SPRING_DEFAULT_SPATIAL, SWIPE_DISMISS_DISTANCE, SWIPE_DISMISS_VELOCITY } from "./motion";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export type NavigationDrawerVariant = "modal" | "dismissible";
@@ -132,11 +153,13 @@ const panelEnter = (width: number): import("nsh").MotionSpec => ({
 });
 
 /** The panel's exit: back out to the off-screen park, at the exit
- * pairing's timing. */
-const panelExit = (width: number): import("nsh").MotionSpec => ({
+ * pairing's timing. `from` is the translateX value to start from — a
+ * drag-to-close may have left the channel part-way (0 = the resting
+ * panel, the plain-close case). */
+const panelExit = (width: number, from = 0): import("nsh").MotionSpec => ({
   duration: EXIT_OVERLAY.duration,
   easing: EXIT_OVERLAY.easing,
-  keyframes: { translateX: [0, offscreen(width)] },
+  keyframes: { translateX: [from, offscreen(width)] },
 });
 
 export function NavigationDrawer(props: NavigationDrawerProps) {
@@ -274,6 +297,32 @@ function DrawerOverlay(props: DrawerOverlayProps) {
   });
   const panel = createMotion({ enter: panelEnter(w) });
 
+  // Release of a drag-to-close (header, modal section): thresholds are
+  // engineering approximations (./motion — the spec sets no numbers). The
+  // drawer opens from the left, so only the CLOSING direction (leftward,
+  // negative) can dismiss: a leftward fling past SWIPE_DISMISS_VELOCITY
+  // (points/second) or a drag past SWIPE_DISMISS_DISTANCE of the panel
+  // width walks the scrim-tap path (Keyboard.dismiss() + onDismiss); the
+  // open=false exit below starts its keyframes from the channel's current
+  // value, so the gesture starts no second animation here (a decay or an
+  // extra timing would double-drive the channel against that exit).
+  // Anything less — a rightward drag (the panel rubber-bands over the
+  // content and always returns), a short drag, a system-cancelled gesture
+  // — springs back to rest on the default spatial spring with the release
+  // velocity.
+  const panEnd = (e: import("nsh").PanEvent) => {
+    const settle = () =>
+      panel.translateX.spring(0, { ...SPRING_DEFAULT_SPATIAL, velocity: e.velocityX });
+    if (e.cancelled) return settle();
+    const dragged = (e.valueX ?? 0) < -w * SWIPE_DISMISS_DISTANCE;
+    if (dragged || e.velocityX < -SWIPE_DISMISS_VELOCITY) {
+      Keyboard.dismiss();
+      props.onDismiss?.();
+      return;
+    }
+    settle();
+  };
+
   // Exit bookkeeping (dialog.tsx's): `exiting` marks an exit in flight (a
   // re-open then replays the entrances); `seq` invalidates stale exits —
   // only the LATEST exit may report the unmount.
@@ -295,8 +344,13 @@ function DrawerOverlay(props: DrawerOverlayProps) {
     exiting = true;
     const s = seq.n;
     void (async () => {
+      // Start the exit where the channel really is: a drag-to-close may
+      // have left translateX part-way, and the keyframes would otherwise
+      // jump it back to rest before sliding out. A plain close reads 0 —
+      // exactly the old behavior.
+      const from = await panel.translateX.getValue();
       await Promise.all([
-        panel.play(panelExit(w)),
+        panel.play(panelExit(w, from)),
         scrim.play("fadeOut", {
           duration: EXIT_OVERLAY.duration,
           easing: EXIT_OVERLAY.easing,
@@ -322,6 +376,13 @@ function DrawerOverlay(props: DrawerOverlayProps) {
       <View
         role="tablist"
         testID={props.testID}
+        // Drag-to-close (header, modal section): pan bound to the motion's
+        // own translateX channel — the value the enter/exit slide drives —
+        // so a grab mid-slide takes over from where the slide is. Item
+        // presses inside coexist with the pan natively (a tap never
+        // activates the drag).
+        pan={{ x: panel.translateX }}
+        onPanEnd={panEnd}
         // Shape (audit P1-7): the sheet rounds its END corners at `large`
         // (16) — verified against Compose (androidx-main):
         // NavigationDrawer.kt L1062-1064 DrawerDefaults.shape →

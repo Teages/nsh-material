@@ -10,6 +10,16 @@
  * (SPRING_FAST_SPATIAL slightly overshoots). The press target is 40×40
  * (the box centered inside it).
  *
+ * Check motion (radio.tsx dot precedent): the check never hard-cuts in or
+ * out — checked it springs in (scale + opacity, SPRING_FAST_EFFECTS,
+ * ./motion's "selection pops" effects spring) and unchecked it fades out
+ * over EXIT_OVERLAY (200ms emphasized-accelerate, the §338 exit pairing).
+ * The values start from the mount state, so a checkbox mounted checked
+ * doesn't play the entrance. The mixed dash keeps its `<If>`: it swaps
+ * with the check (the M3 indeterminate mark has no pop of its own) and
+ * stays centered — the resident check layer is absolute, so it takes no
+ * layout space beside it.
+ *
  * Press feedback is the MD3 state layer (./tokens) on the transparent
  * 40×40 target: the `md-on-surface` content color tinted at hover 8% /
  * focus 12% / pressed 12% on the root (PATTERN B; the former
@@ -37,9 +47,15 @@
  * visible label).
  */
 
-import { createMotion, token, View } from "nsh";
+import { createAnimatedValue, createMotion, effect, token, View } from "nsh";
 import { Icon } from "./icon";
-import { DURATION, EASING_STANDARD, SPRING_FAST_SPATIAL } from "./motion";
+import {
+  DURATION,
+  EASING_STANDARD,
+  EXIT_OVERLAY,
+  SPRING_FAST_EFFECTS,
+  SPRING_FAST_SPATIAL,
+} from "./motion";
 
 export type CheckboxProps = {
   /** Whether the box is checked; `"mixed"` renders the indeterminate dash. */
@@ -63,6 +79,27 @@ export type CheckboxProps = {
 
 export function Checkbox(props: CheckboxProps) {
   const pop = createMotion();
+
+  // The check's entrance/exit (radio.tsx dot precedent): two animated
+  // values bound to the resident check layer below, started from the mount
+  // state so mounting checked doesn't play the entrance (animation.md
+  // §Animated values; runs on the UI thread — reduced motion is not
+  // special-cased, like ./radio).
+  const checkScale = createAnimatedValue(props.checked === true ? 1 : 0);
+  const checkOpacity = createAnimatedValue(props.checked === true ? 1 : 0);
+  // Checked: spring in (SPRING_FAST_EFFECTS — ./motion "selection pops").
+  // Unchecked/mixed: quick fade-out over EXIT_OVERLAY (200ms emphasized
+  // accelerate, ./motion — the §338 exit pairing). A new animation
+  // interrupts the running one smoothly (animation.md §Animated values).
+  effect(() => {
+    if (props.checked === true) {
+      checkScale.spring(1, SPRING_FAST_EFFECTS);
+      checkOpacity.spring(1, SPRING_FAST_EFFECTS);
+    } else {
+      checkScale.timing(0, EXIT_OVERLAY);
+      checkOpacity.timing(0, EXIT_OVERLAY);
+    }
+  });
 
   const toggle = () => {
     if (props.disabled) return;
@@ -94,21 +131,27 @@ export function Checkbox(props: CheckboxProps) {
     >
       <View
         disabled={props.disabled}
-        class={`h-[18px] w-[18px] items-center justify-center rounded-md-xs border-2 ${
+        class={`relative h-[18px] w-[18px] items-center justify-center rounded-md-xs border-2 ${
           props.checked
             ? "border-transparent bg-md-primary disabled:bg-md-on-surface/12"
             : "border-md-on-surface-variant disabled:border-md-on-surface/38"
         }`}
         style={pop.style}
       >
-        <If when={props.checked === true}>
+        {/* The check is always in the tree (values above — no <If> hard
+            cut, radio.tsx dot precedent); absolute so it takes no layout
+            space and the mixed dash below stays centered. */}
+        <View
+          class="absolute inset-0 items-center justify-center"
+          style={{ opacity: checkOpacity, transform: [{ scale: checkScale }] }}
+        >
           <Icon
             name="check"
             size={16}
             color={props.disabled ? token("md-on-surface") : token("md-on-primary")}
             class={props.disabled ? "opacity-[0.38]" : ""}
           />
-        </If>
+        </View>
         <If when={props.checked === "mixed"}>
           <View
             class={`h-[2px] w-[10px] rounded-md-full ${

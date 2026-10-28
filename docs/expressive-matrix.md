@@ -103,7 +103,7 @@ Specs were **not** written from memory. Consulted, in order:
 |---|---|---|---|
 | Card (elevated/filled/outlined) | Stable | **COMPLETE** | 3 variants per catalog token mapping. |
 | Dialog (basic alert) | Stable | **COMPLETE** | scrim, `rounded-md-xl`, icon/headline/body/actions ordering. Full-screen dialog variant not covered. |
-| ModalBottomSheet | Stable | **APPROXIMATE** | Modal-only, scrim + drag handle + spatial spring. No standard (persistent) sheet; no drag-to-dismiss gesture. |
+| ModalBottomSheet | Stable | **PARTIAL→CONFORMANT** | Modal-only, scrim + drag handle + spatial spring; drag-to-dismiss gesture shipped (pan + velocity/distance thresholds, motion.ts `SWIPE_DISMISS_*`); no standard (persistent) sheet. |
 | SideSheet (standard/modal) | Spec'd; no dedicated Compose API (drawer pattern covers it) | **MISSING** | Would reuse modal-drawer overlay pattern. |
 | Divider | Stable | **COMPLETE** | `inset`; official also has inset-start/end (single-sided) — cosmetic gap only. |
 | **Carousel** (multi-browse / uncontained / hero) | Stable | **MISSING** | Official: `HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel`, `HorizontalCenteredHeroCarousel` + `CarouselState`/`CarouselItemDrawInfo` (per-item size morph while scrolling). |

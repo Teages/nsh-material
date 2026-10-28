@@ -44,6 +44,24 @@
  * interrupting the exit. Motions follow the system reduced-motion setting
  * natively (animation.md).
  *
+ * Drag-to-dismiss (M3: a modal bottom sheet closes on a downward drag —
+ * material-catalog §Bottom sheet; the Compose `ModalBottomSheet` drags
+ * from the handle or the content): the sheet's `y` is bound to a pan
+ * gesture (`pan={{ y }}`, touch-and-gestures.md), so a drag moves the
+ * sheet with the finger on the UI thread — the grab also stops whatever
+ * animation is on `y` (an entrance spring, an exit timing) where it is,
+ * and the drag continues from there (animation.md). The handle, being a
+ * child of the sheet, drags with it. On release, a downward fling faster
+ * than `SWIPE_DISMISS_VELOCITY` or a drag past `SWIPE_DISMISS_DISTANCE`
+ * of the sheet's measured height (both ./motion — engineering
+ * approximations; the spec sets no numbers) dismisses through the SAME
+ * path as the scrim tap (`Keyboard.dismiss()` then `onDismiss`); the
+ * open=false exit then re-times `y` to the off-screen park from wherever
+ * the drag left it, so the gesture starts no second animation. Anything
+ * less springs back to rest on the default spatial spring, carrying the
+ * release velocity. The gesture lives on the sheet view only — the scrim
+ * is a sibling and keeps its plain tap-to-dismiss.
+ *
  * `children` render directly inside the sheet (below the handle); give
  * them your own `<Scroll>` when the content may exceed the 80%-height cap.
  */
@@ -59,7 +77,7 @@ import {
   signal,
   View,
 } from "nsh";
-import { ENTER_OVERLAY, EXIT_OVERLAY, SPRING_DEFAULT_SPATIAL } from "./motion";
+import { ENTER_OVERLAY, EXIT_OVERLAY, SPRING_DEFAULT_SPATIAL, SWIPE_DISMISS_DISTANCE, SWIPE_DISMISS_VELOCITY } from "./motion";
 import { ELEVATION } from "./tokens";
 
 /** Where the sheet rests before its entrance, in points below the bottom edge. */
@@ -148,6 +166,39 @@ function SheetSurface(props: SheetSurfaceProps) {
   // the exit timing), so only the scrim's fade-in is replayed here.
   let exiting = false;
   const seq = { n: 0 };
+
+  // The sheet's laid-out height, for the drag-to-dismiss distance
+  // threshold (header §Drag-to-dismiss). Written by the sheet view's
+  // onLayout; a plain local — read only inside the gesture handler, no
+  // rendering depends on it. Zero until the first layout, in which case
+  // the distance criterion stays silent and velocity alone can dismiss.
+  let sheetHeight = 0;
+
+  // Release of a drag-to-dismiss. The pan binding (below) already stopped
+  // whatever was animating `y` at grab and followed the finger on the UI
+  // thread; this decides between settling back and dismissing. Thresholds
+  // are engineering approximations (./motion — the spec sets no numbers):
+  // a downward fling past SWIPE_DISMISS_VELOCITY (points/second) or a drag
+  // past SWIPE_DISMISS_DISTANCE of the measured height commits. The
+  // dismissal walks the SAME path as the scrim tap (Keyboard.dismiss() +
+  // onDismiss): the open=false exit below re-times `y` to the off-screen
+  // park from the dragged position, so no competing animation starts here
+  // (a decay would double-drive `y` against that timing). Anything less —
+  // including a system-cancelled drag (a scroll view took the touches) —
+  // springs back to rest on the default spatial spring with the release
+  // velocity.
+  const panEnd = (e: import("nsh").PanEvent) => {
+    const settle = () => props.y.spring(0, { ...SPRING_DEFAULT_SPATIAL, velocity: e.velocityY });
+    if (e.cancelled) return settle();
+    const dragged = sheetHeight > 0 && (e.valueY ?? 0) > sheetHeight * SWIPE_DISMISS_DISTANCE;
+    if (dragged || e.velocityY > SWIPE_DISMISS_VELOCITY) {
+      Keyboard.dismiss();
+      props.onDismiss?.();
+      return;
+    }
+    settle();
+  };
+
   effect(() => {
     if (props.open) {
       seq.n++;
@@ -192,6 +243,14 @@ function SheetSurface(props: SheetSurfaceProps) {
       />
       <View
         testID={props.testID}
+        // Drag-to-dismiss (header §Drag-to-dismiss): pan-bound `y` — the
+        // same value the entrance spring and the exit timing drive, so a
+        // grab mid-animation takes over from where the animation is.
+        pan={{ y: props.y }}
+        onPanEnd={panEnd}
+        onLayout={(bounds) => {
+          sheetHeight = bounds.size.height;
+        }}
         class={`absolute bottom-0 left-0 right-0 z-50 max-h-[80%] flex-col rounded-t-md-xl bg-md-surface-container-low px-4 pb-8 pt-2 ${props.class ?? ""}`}
         // Elevation (mapping table §276, L1 row "modal bottom sheet"): rest
         // = M3 Level 1 (ELEVATION.L1, ./tokens — dual key+ambient shadow).

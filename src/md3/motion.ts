@@ -182,3 +182,205 @@ export const ENTER_TRANSIENT = {
   duration: DURATION.short3,
   easing: EASING_EMPHASIZED_DECELERATE,
 } as const;
+
+/**
+ * Gesture-dismiss thresholds, shared by the drag/swipe-to-dismiss gestures
+ * (bottom sheet drag-down, snackbar row swipe, modal drawer swipe-close).
+ *
+ * The spec defines the GESTURES but no numbers — material-catalog: the
+ * modal bottom sheet and the modal drawer close on a drag, and the M3
+ * Expressive snackbar swipes away — so both values are engineering
+ * approximations:
+ * - VELOCITY: a release fling of ~0.5 pt/ms. `PanEvent` velocities are
+ *   points per SECOND, hence 500.
+ * - DISTANCE: 40 % of the dragged surface's own extent (the sheet's
+ *   measured height, the row's width, the drawer's width) — the commit
+ *   point Apple's sheet/drawer gestures use; either criterion alone
+ *   dismisses.
+ */
+export const SWIPE_DISMISS_VELOCITY = 500;
+export const SWIPE_DISMISS_DISTANCE = 0.4;
+
+/** An enter/exit pair for a whole page or pane (the TRANSITION_* presets). */
+export interface PageTransition {
+  /** The incoming surface's motion — `createMotion({ enter: … })` or `play`. */
+  enter: import("nsh").MotionSpec;
+  /** The outgoing surface's motion — `play`, awaited, before unmounting. */
+  exit: import("nsh").MotionSpec;
+}
+
+/**
+ * Fade through — content replaces itself in place (top-level destination
+ * switches, opening a page): the outgoing surface fades out while scaling
+ * to 92 %, then the incoming one fades in scaling up from 92 %. The
+ * directionless pattern — use it where the two surfaces have no spatial
+ * relationship.
+ *
+ * Timing: enter = Emphasized Decelerate over medium2 (300 ms — the
+ * pattern's total duration on the M2 duration scale), exit = Emphasized
+ * Accelerate over short4 (200 ms; §338 "Element exits permanently").
+ *
+ * Source level: typography-and-shape.md names the pattern class in passing
+ * only (§299 "transitions (entering, exiting, shared-axis)"), so the 92 %
+ * scale factor and the pattern (M2 Fade Through, material.io motion
+ * patterns) are documented approximations keyed to the local duration
+ * scale (§317) and pairing table (§338).
+ */
+export const TRANSITION_FADE_THROUGH: PageTransition = {
+  enter: {
+    duration: DURATION.medium2,
+    easing: EASING_EMPHASIZED_DECELERATE,
+    keyframes: { opacity: [0, 1], scale: [0.92, 1] },
+  },
+  exit: {
+    duration: DURATION.short4,
+    easing: EASING_EMPHASIZED_ACCELERATE,
+    keyframes: { opacity: [1, 0], scale: [1, 0.92] },
+  },
+};
+
+/**
+ * Shared axis on X — forward/backward navigation between peer surfaces
+ * (push/pop of sibling pages): the incoming surface slides in from +30
+ * while fading, the outgoing one slides out to -30. Mirrored for the
+ * backward direction (swap the signs of the translate pairs).
+ *
+ * Timing: Emphasized Decelerate entering, Emphasized Accelerate exiting,
+ * both over medium2 (300 ms — the M2 Shared Axis pattern's duration).
+ *
+ * Source level: §299 lists shared-axis among the transitions the
+ * easing/duration system drives, but the vendored reference gives no
+ * per-pattern values; the 30-point distance is the M2 Shared Axis pattern's
+ * documented 30 dp (material.io motion patterns), taken as a 1 dp = 1 pt
+ * engineering approximation, and the 300 ms matches the M2 pattern and the
+ * §317 medium2 "standard transitions" token.
+ */
+export const TRANSITION_SHARED_AXIS_X: PageTransition = {
+  enter: {
+    duration: DURATION.medium2,
+    easing: EASING_EMPHASIZED_DECELERATE,
+    keyframes: { opacity: [0, 1], translateX: [30, 0] },
+  },
+  exit: {
+    duration: DURATION.medium2,
+    easing: EASING_EMPHASIZED_ACCELERATE,
+    keyframes: { opacity: [1, 0], translateX: [0, -30] },
+  },
+};
+
+/**
+ * Shared axis on Y — the vertical sibling of TRANSITION_SHARED_AXIS_X:
+ * forward = the page moves up, so the incoming surface rises from +30
+ * (below) while fading and the outgoing one departs to -30 (above).
+ *
+ * Source level: same as TRANSITION_SHARED_AXIS_X — §299 + the M2 Shared
+ * Axis pattern's 30 dp, as a 1 dp = 1 pt engineering approximation.
+ */
+export const TRANSITION_SHARED_AXIS_Y: PageTransition = {
+  enter: {
+    duration: DURATION.medium2,
+    easing: EASING_EMPHASIZED_DECELERATE,
+    keyframes: { opacity: [0, 1], translateY: [30, 0] },
+  },
+  exit: {
+    duration: DURATION.medium2,
+    easing: EASING_EMPHASIZED_ACCELERATE,
+    keyframes: { opacity: [1, 0], translateY: [0, -30] },
+  },
+};
+
+/**
+ * Shared axis on Z — the depth sibling: the incoming surface scales up
+ * from 92 % while fading toward the viewer, the outgoing one scales away
+ * to 92 %. The scale factor is an engineering approximation: the M2
+ * pattern scales about the same magnitude as Fade Through, and neither the
+ * vendored reference (§299) nor this file's other presets give a Z value —
+ * 0.92 reuses Fade Through's one documented scale (see TRANSITION_FADE_THROUGH).
+ */
+export const TRANSITION_SHARED_AXIS_Z: PageTransition = {
+  enter: {
+    duration: DURATION.medium2,
+    easing: EASING_EMPHASIZED_DECELERATE,
+    keyframes: { opacity: [0, 1], scale: [0.92, 1] },
+  },
+  exit: {
+    duration: DURATION.medium2,
+    easing: EASING_EMPHASIZED_ACCELERATE,
+    keyframes: { opacity: [1, 0], scale: [1, 0.92] },
+  },
+};
+
+/** A motion scheme: the six springs (spatial + effects, fast/default/slow)
+ * plus the enter/exit pairings, as one coherent object — pick a scheme once
+ * at the app/theme level and read the springs from it instead of reaching
+ * for individual SPRING_* constants. */
+export interface MotionScheme {
+  spatial: { fast: SpringPreset; default: SpringPreset; slow: SpringPreset };
+  effects: { fast: SpringPreset; default: SpringPreset; slow: SpringPreset };
+  /** §338 "Element enters screen": Emphasized Decelerate over medium4. */
+  enter: typeof ENTER_OVERLAY;
+  /** §338 "Element exits permanently": Emphasized Accelerate over short4. */
+  exit: typeof EXIT_OVERLAY;
+}
+
+/** Standard-scheme fast spatial — the expressive fast spring hardened to
+ * critical damping (dampingFraction 1.0). It is the only overshooting
+ * spring in the set (the default/slow spatial and all effects springs ship
+ * critically damped), so it is the only spring the standard scheme needs
+ * to change. STANDARD SCHEME ENGINEERING APPROXIMATION: typography §289-291
+ * describes the two schemes only qualitatively ("standard (utilitarian)",
+ * "expressive (bouncy)") and gives no per-scheme constants — the value
+ * mirrors the Compose standard MotionScheme's no-bounce fast spring.
+ */
+const SPRING_STANDARD_FAST_SPATIAL: SpringPreset = {
+  stiffness: 1400,
+  damping: 1.0 * 2 * Math.sqrt(1400), // ≈ 74.83
+  mass: 1,
+};
+
+/**
+ * A motion scheme by name (typography-and-shape.md §289-291, "Two schemes:
+ * standard (utilitarian) and expressive (bouncy)"):
+ *
+ * - "expressive" — the scheme this module ships by default: the SPRING_*
+ *   constants above unchanged (fast spatial overshoots at
+ *   dampingFraction 0.9).
+ * - "standard" — fully critically damped (dampingFraction ≈ 1.0), i.e. the
+ *   harder, utilitarian feel: the fast spatial spring hardened to 1.0
+ *   (STANDARD SCHEME ENGINEERING APPROXIMATION — see
+ *   SPRING_STANDARD_FAST_SPATIAL), the rest already critically damped, and
+ *   the effects springs reused as-is (they were derived from the standard
+ *   scheme to begin with — see their doc comments).
+ *
+ * Both schemes share the §338 enter/exit pairings: the easing/duration
+ * system (§297-335) is scheme-independent — the spring schemes and the
+ * transition pairings are two layers of the same system.
+ */
+export function createMotionScheme(scheme: "standard" | "expressive"): MotionScheme {
+  const effects: MotionScheme["effects"] = {
+    fast: SPRING_FAST_EFFECTS,
+    default: SPRING_DEFAULT_EFFECTS,
+    slow: SPRING_SLOW_EFFECTS,
+  };
+  const enterExit = { enter: ENTER_OVERLAY, exit: EXIT_OVERLAY } as const;
+  if (scheme === "standard") {
+    return {
+      spatial: {
+        fast: SPRING_STANDARD_FAST_SPATIAL,
+        default: SPRING_DEFAULT_SPATIAL, // already critically damped
+        slow: SPRING_SLOW_SPATIAL, // already critically damped
+      },
+      effects,
+      ...enterExit,
+    };
+  }
+  return {
+    spatial: {
+      fast: SPRING_FAST_SPATIAL,
+      default: SPRING_DEFAULT_SPATIAL,
+      slow: SPRING_SLOW_SPATIAL,
+    },
+    effects,
+    ...enterExit,
+  };
+}

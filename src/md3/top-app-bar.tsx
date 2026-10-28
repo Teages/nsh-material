@@ -33,12 +33,24 @@
  * and the flip eases over `DURATION.short3` with `EASING_STANDARD`
  * (./motion) via a `box-shadow` transition.
  *
- * NOTE (audit P1 scope): the catalog's medium/large "Collapse to small on
- * scroll" needs a layout-animation handoff between the two heights — this
- * prop only elevates; the size morph (collapse) is future work. The 8dp
- * threshold is the audit's working value (the catalog gives no distance).
- * The interpolated colors are sampled at mount, so an appearance (light/
- * dark) switch mid-scroll would keep the mounted pair until remount.
+ * Collapse on scroll (`collapseOnScroll`, catalog table §624-630 rows
+ * medium/large: "Collapse to small on scroll"): the same poll read drives a
+ * second signal — past the title block's height difference (the threshold;
+ * engineering approximation) the bar switches to its small phase (64 high,
+ * `title-large`), and crossing back below the threshold re-expands it. A
+ * CSS morph cannot interpolate between the two layout phases (height class
+ * + title role swap land in one commit), so the switch is a phase flip
+ * handed to `LayoutAnimation.spring()`: the height resize animates in the
+ * update phase while the two titles cross-fade in create/delete. The
+ * thresholds coexist — elevate commits first (8dp), stays while collapsed,
+ * and outlasts the collapse when scrolling back (collapse releases at
+ * 48/88dp, elevation only below 8dp). Collapse requires `scrollValue` (it
+ * rides the same poll; see above for why a poll exists at all).
+ *
+ * The 8dp elevate threshold is the audit's working value (the catalog
+ * gives no distance). The interpolated colors are sampled at mount, so an
+ * appearance (light/dark) switch mid-scroll would keep the mounted pair
+ * until remount.
  *
  * The bar is a `header` landmark. `leading` and `actions` are
  * caller-provided elements (typically `<Icon name="…" />` or
@@ -47,13 +59,24 @@
  */
 
 import type { JSX } from "nsh";
-import { cleanup, effect, signal, token, Text, View } from "nsh";
+import { cleanup, effect, LayoutAnimation, signal, token, Text, View } from "nsh";
 import { DURATION, EASING_STANDARD } from "./motion";
 import { ELEVATION } from "./tokens";
 
 /** Scroll offset (dp) past which the bar elevates — the audit task's
  * threshold; the catalog's "Elevate on scroll" (§628) gives no distance. */
 const ELEVATE_SCROLL_THRESHOLD = 8;
+
+/** Scroll offset (dp) past which a medium/large bar collapses to its small
+ * phase: the title block's own height difference (large 152 − 64 = 88,
+ * medium 112 − 64 = 48) — the bar yields exactly the room the collapsed
+ * phase frees, so the gesture feels proportional to the morph.
+ * ENGINEERING APPROXIMATION: the catalog's "Collapse to small on scroll"
+ * (§624-630) specifies the behavior but no distance. */
+const COLLAPSE_SCROLL_THRESHOLD: Record<"medium" | "large", number> = {
+  medium: 112 - 64,
+  large: 152 - 64,
+};
 
 /** EASING_STANDARD (./motion) as the CSS string `transitionTimingFunction`
  * takes (animation.md §Transitions: names or `cubic-bezier(…)`); derived
@@ -78,9 +101,17 @@ export interface TopAppBarProps {
   centerAligned?: boolean;
   /** A `Scroll`'s `scrollValue` (caller-owned): elevate on scroll — past
    * 8dp the bar tints `md-surface-container` (catalog §659) and gains
-   * `ELEVATION.L2` (./tokens). Only elevates; the medium/large → small
-   * collapse morph is not wired (see file header). */
+   * `ELEVATION.L2` (./tokens); with `collapseOnScroll` it also drives the
+   * medium/large → small collapse. */
   scrollValue?: import("nsh").AnimatedValue;
+  /** Collapse to the small phase on scroll (catalog §624-630, medium/large
+   * rows: "Collapse to small on scroll"): only effective on `size="medium"/
+   * "large"` bars that also receive `scrollValue` — past the title block's
+   * height difference the bar springs to 64 high with a `title-large`
+   * title, and scrolling back up past the threshold re-expands it. Ignored
+   * on small bars (they have nothing to collapse) and without
+   * `scrollValue` (no scroll signal to watch). */
+  collapseOnScroll?: boolean;
   /** Extra classes, merged after the component's own (can override). */
   class?: string;
   /** Extra style, merged over the component's own. */
@@ -100,6 +131,11 @@ export function TopAppBar(props: TopAppBarProps) {
   const size = () => props.size ?? "small";
   // Elevated (scrolled past the threshold) — flips the box-shadow.
   const elevated = signal(false);
+  // Collapsed (scrolled past the collapse threshold) — flips the bar's
+  // layout phase (height + title role). Only ever set when a medium/large
+  // bar gets both `collapseOnScroll` and `scrollValue` (guarded at the
+  // single write site in the poll below), so reading it elsewhere is safe.
+  const collapsed = signal(false);
 
   // Scroll-linked background, built once per instance: 0..8dp of scroll
   // maps md-surface → md-surface-container (catalog §648-659), clamped and
@@ -119,7 +155,9 @@ export function TopAppBar(props: TopAppBarProps) {
   // — every DURATION.short2; the flip itself eases over DURATION.short3,
   // hiding the poll's granularity. (A native-only alternative would stack
   // a transparent elevation layer whose opacity interpolates with the
-  // scroll; the threshold flip follows the audit's prescription.)
+  // scroll; the threshold flip follows the audit's prescription.) The same
+  // per-100ms read also drives the collapse phase below — one poll, two
+  // threshold flips, no extra timer.
   effect(() => {
     const scrollValue = props.scrollValue;
     if (!scrollValue) return;
@@ -130,6 +168,31 @@ export function TopAppBar(props: TopAppBarProps) {
         const y = await scrollValue.getValue();
         if (!alive) return;
         elevated.set(y >= ELEVATE_SCROLL_THRESHOLD);
+        // Collapse phase flip (catalog §624-630 medium/large "Collapse to
+        // small on scroll"): only when the bar opted in via
+        // `collapseOnScroll` and is actually a medium/large bar. Reads of
+        // `props.*` here run after the first `await`, outside the effect's
+        // tracking scope, so a prop change is picked up per tick without
+        // re-subscribing.
+        const collapsingSize =
+          props.collapseOnScroll && (props.size === "medium" || props.size === "large")
+            ? props.size
+            : undefined;
+        if (collapsingSize) {
+          const next = y >= COLLAPSE_SCROLL_THRESHOLD[collapsingSize];
+          // The read is untracked: this code runs after the first `await`,
+          // outside the effect's tracking scope.
+          if (next !== collapsed()) {
+            // CSS can't morph continuously between the two phases (the
+            // height class and the title role swap in one commit), so the
+            // switch is a phase flip: configure the spring for the NEXT
+            // commit (animation.md §LayoutAnimation), then flip — the bar
+            // resizes in the update phase while the headline and title-lg
+            // titles cross-fade in create/delete.
+            LayoutAnimation.spring();
+            collapsed.set(next);
+          }
+        }
         await new Promise<void>((resolve) => {
           timer = setTimeout(resolve, DURATION.short2);
         });
@@ -142,11 +205,15 @@ export function TopAppBar(props: TopAppBarProps) {
     });
   });
 
+  // Height follows the collapse phase: the small height (64) when
+  // collapsed, the size's own otherwise (layout animated — see above).
+  const barHeight = () => (collapsed() ? APP_BAR_SIZES.small.height : APP_BAR_SIZES[size()].height);
+
   return (
     <View
       testID={props.testID}
       role="header"
-      class={`${APP_BAR_SIZES[size()].height} ${scrollBg ? "" : "bg-md-surface"} ${props.class ?? ""}`}
+      class={`${barHeight()} ${scrollBg ? "" : "bg-md-surface"} ${props.class ?? ""}`}
       style={[
         {
           // Scrolled state (catalog §659): surface → surface-container.
@@ -164,10 +231,10 @@ export function TopAppBar(props: TopAppBarProps) {
       ]}
     >
       <If
-        when={size() !== "small"}
+        when={size() !== "small" && !collapsed()}
         else={
           <If
-            when={props.centerAligned}
+            when={size() === "small" && props.centerAligned}
             else={
               /* Small: catalog CSS §648-657 — padding 0 4px (px-1),
                  gap 4px (gap-1); title flex:1 + padding 0 12px (px-3). */

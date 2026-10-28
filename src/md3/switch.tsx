@@ -6,8 +6,13 @@
  * border and a 16px `md-outline` thumb; on it is `md-primary` with no border
  * and a 24px `md-on-primary` thumb. With `icons` (catalog §Switch:
  * "Show on/off icons") the on thumb holds a 16px `md-primary` check and the
- * off thumb a 12px `md-on-surface-variant` close — the two render
- * exclusively, per state. The thumb slides 12pt with SPRING_FAST_SPATIAL
+ * off thumb a 12px `md-on-surface-variant` close — both live in the thumb
+ * as resident absolute layers (centered per thumb size) and trade places
+ * with a quick opacity crossfade (100ms = DURATION.short2 over
+ * EASING_STANDARD, ./motion — the M3 utility pairing for small on-screen
+ * transitions; the old exclusive `<If>` hard cut is gone). Both layers
+ * fade out while disabled or without `icons`, preserving "none while
+ * disabled". The thumb slides 12pt with SPRING_FAST_SPATIAL
  * and, while the switch is pressed, the thumb scales up Expressive-style
  * (`group-active:scale-125`, ≈28pt). Pressing the switch also arms a
  * LayoutAnimation (spring) for the next commit, so the thumb's 16↔24 size
@@ -36,7 +41,7 @@
 
 import { createAnimatedValue, effect, LayoutAnimation, token, View } from "nsh";
 import { Icon } from "./icon";
-import { SPRING_FAST_SPATIAL } from "./motion";
+import { DURATION, EASING_STANDARD, SPRING_FAST_SPATIAL } from "./motion";
 
 /** Horizontal distance the thumb travels, in points. */
 const TRAVEL = 12;
@@ -47,8 +52,8 @@ export type SwitchProps = {
   /** Called with the next state when pressed. */
   onChange?: (next: boolean) => void;
   /** Shows the state icons (catalog §Switch `icons` — "Show on/off
-   * icons"): a 16px check in the on thumb, a 12px close in the off thumb
-   * (mutually exclusive — one icon per state); neither while disabled. */
+   * icons"): a 16px check in the on thumb, a 12px close in the off thumb,
+   * crossfading between states (./switch header); neither while disabled. */
   icons?: boolean;
   /** Takes no presses and shows the disabled colors. */
   disabled?: boolean;
@@ -71,6 +76,31 @@ export function Switch(props: SwitchProps) {
   // restates where it already is, so nothing moves on mount).
   effect(() => {
     x.spring(props.checked ? TRAVEL : 0, SPRING_FAST_SPATIAL);
+  });
+
+  // On/off icon crossfade (catalog §Switch `icons`): both icons are
+  // resident absolute layers in the thumb (below), trading places with a
+  // quick opacity crossfade — timing over DURATION.short2 + EASING_STANDARD
+  // (./motion; the M3 utility pairing for small on-screen transitions).
+  // `icons` off or `disabled` fades both layers to 0, preserving "none
+  // while disabled". Values start from the mount state, so mounting
+  // doesn't flash the icons (animation.md §Animated values).
+  const onIconOpacity = createAnimatedValue(
+    !!props.icons && !props.disabled && props.checked ? 1 : 0,
+  );
+  const offIconOpacity = createAnimatedValue(
+    !!props.icons && !props.disabled && !props.checked ? 1 : 0,
+  );
+  effect(() => {
+    const show = !!props.icons && !props.disabled;
+    onIconOpacity.timing(show && props.checked ? 1 : 0, {
+      duration: DURATION.short2,
+      easing: EASING_STANDARD,
+    });
+    offIconOpacity.timing(show && !props.checked ? 1 : 0, {
+      duration: DURATION.short2,
+      easing: EASING_STANDARD,
+    });
   });
 
   return (
@@ -126,7 +156,7 @@ export function Switch(props: SwitchProps) {
         ) : null}
         <View
           disabled={props.disabled}
-          class={`items-center justify-center rounded-md-full group-active:scale-125 ${
+          class={`relative items-center justify-center rounded-md-full group-active:scale-125 ${
             props.checked
               ? "bg-md-on-primary disabled:bg-md-on-surface/38"
               : "bg-md-outline disabled:bg-md-on-surface/38"
@@ -141,15 +171,26 @@ export function Switch(props: SwitchProps) {
           }}
         >
           {/* On/off icons (catalog §Switch `icons` — "Show on/off icons"):
-              check in the on thumb, close in the off thumb — mutually
-              exclusive, one per state; none while disabled. The 12pt close
-              fits the 16pt off thumb. */}
-          <If when={!!props.icons && !props.disabled && props.checked}>
+              both live here as resident absolute layers (no layout
+              footprint; each centers in the current thumb — the 16pt check
+              fits the 24pt on-thumb, the 12pt close the 16pt off-thumb)
+              and crossfade via the opacity values above; both fade out
+              while disabled or without `icons`. The layers are hidden from
+              accessibility (decorative), like the state layer overlay. */}
+          <View
+            accessibilityElementsHidden
+            class="absolute inset-0 items-center justify-center"
+            style={{ opacity: onIconOpacity }}
+          >
             <Icon name="check" size={16} color={token("md-primary")} />
-          </If>
-          <If when={!!props.icons && !props.disabled && !props.checked}>
+          </View>
+          <View
+            accessibilityElementsHidden
+            class="absolute inset-0 items-center justify-center"
+            style={{ opacity: offIconOpacity }}
+          >
             <Icon name="close" size={12} color={token("md-on-surface-variant")} />
-          </If>
+          </View>
         </View>
       </View>
     </View>

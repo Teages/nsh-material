@@ -25,6 +25,18 @@
  *                   ELEVATION.L1 from ./tokens. The selected look is
  *                   unchanged (`md-secondary-container` fill).
  *
+ * Check motion (radio.tsx dot precedent): a selected filter chip's check
+ * is resident in the tree — it springs in (scale + opacity,
+ * SPRING_FAST_EFFECTS, ./motion's "selection pops" effects spring) when
+ * the chip selects and fades out over EXIT_OVERLAY when it deselects (the
+ * §338 exit pairing). With a leading `icon` the two share one slot (the
+ * icon keeps its old hard swap while selected; the slot keeps both
+ * metrics, min 18pt); without one the check occupies its slot only while
+ * selected, exactly as before (its entrance still plays there — the layer
+ * mounts reading the 0 value, then the effect springs it). Values start
+ * from the mount state, so a chip mounted selected doesn't play the
+ * entrance.
+ *
  * Shared anatomy: 32px tall, `rounded-md-sm` (8), 1px `md-outline` border
  * (`border-transparent` when selected — keeps the metrics identical),
  * `text-md-label-lg`, 16px horizontal padding, 8px gaps. A `hitSlop` of 8
@@ -41,9 +53,10 @@
  * chip's own `onPress`.
  */
 
-import { Text, View, token } from "nsh";
+import { createAnimatedValue, effect, Text, View, token } from "nsh";
 import type { JSX, PressEvent } from "nsh";
 import { Icon } from "./icon";
+import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./motion";
 import { ELEVATION } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
@@ -82,6 +95,23 @@ export function Chip(props: ChipProps) {
   // Elevated is a variant-level treatment for pressable/filter chips; the
   // input chip keeps its spec'd flat transparent-container + outline look.
   const elevated = props.elevated === true && (props.variant ?? "assist") !== "input";
+  // Selected-check motion (radio.tsx dot precedent): the check is resident;
+  // scale + opacity spring in on select (SPRING_FAST_EFFECTS — ./motion
+  // "selection pops") and fade out on deselect over EXIT_OVERLAY (§338
+  // exit pairing). Created once per chip from the mount state, so a chip
+  // mounted selected doesn't play the entrance (animation.md §Animated
+  // values).
+  const checkScale = createAnimatedValue(props.selected ? 1 : 0);
+  const checkOpacity = createAnimatedValue(props.selected ? 1 : 0);
+  effect(() => {
+    if (props.selected) {
+      checkScale.spring(1, SPRING_FAST_EFFECTS);
+      checkOpacity.spring(1, SPRING_FAST_EFFECTS);
+    } else {
+      checkScale.timing(0, EXIT_OVERLAY);
+      checkOpacity.timing(0, EXIT_OVERLAY);
+    }
+  });
   return (
     <View
       testID={props.testID}
@@ -114,10 +144,31 @@ export function Chip(props: ChipProps) {
           class="absolute inset-0 rounded-md-sm bg-md-on-surface/0 transition-colors duration-150 group-hover:bg-md-on-surface/8 group-focus:bg-md-on-surface/12 group-active:bg-md-on-surface/12"
         />
       ) : null}
-      {props.selected ? (
-        <Icon name="check" size={18} color={token("md-on-secondary-container")} />
+      {/* Leading slot: the selection check is resident (motion above).
+          With an `icon` both share one slot — the icon keeps its hard swap
+          (unmounts while selected, exactly the old ternary) while the
+          absolute check layer springs in over it; the slot keeps the
+          larger of the two metrics (min 18pt, the documented icon size),
+          so resting widths match the old check-or-icon ternary. Without
+          an `icon` the check occupies its slot only while selected,
+          exactly as before (its entrance still plays there — the layer
+          mounts reading the 0 value, then the effect springs it). */}
+      {props.icon ? (
+        <View class="relative min-h-[18px] min-w-[18px] shrink-0 items-center justify-center">
+          <If when={!props.selected}>{props.icon}</If>
+          <View
+            class="absolute inset-0 items-center justify-center"
+            style={{ opacity: checkOpacity, transform: [{ scale: checkScale }] }}
+          >
+            <Icon name="check" size={18} color={token("md-on-secondary-container")} />
+          </View>
+        </View>
       ) : (
-        props.icon
+        <If when={props.selected}>
+          <View style={{ opacity: checkOpacity, transform: [{ scale: checkScale }] }}>
+            <Icon name="check" size={18} color={token("md-on-secondary-container")} />
+          </View>
+        </If>
       )}
       <Text
         class={`text-md-label-lg ${

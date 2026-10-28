@@ -21,7 +21,8 @@
  *   standard icon button) tint their content color on the root (PATTERN B);
  *   the former `active:` tint approximations were replaced by it. The lg/xl
  *   press-corner morph is copied onto the overlay so the layer follows the
- *   shape shift. Disabled = `on-surface` 12% container / 38% content via
+ *   shape shift — both transition it over 150ms (`transition-all`, which
+ *   includes the shape group, styling.md). Disabled = `on-surface` 12% container / 38% content via
  *   `disabled:` classes (the nsh `disabled` prop also swallows presses).
  * - Icon buttons are 40×40 circular targets (hitSlop 4 keeps 48pt touch
  *   targets; buttons below 40 use a larger hitSlop). Icon-only buttons carry
@@ -53,9 +54,14 @@
  *   when both apply, and `disabled: true` alone when only `disabled` is
  *   set; when neither applies, no `accessibilityState` is passed (the
  *   View's own `disabled` prop carries that state).
- * - Expressive press shape: on lg/xl the corners swap to the full pill as
- *   an INSTANT class swap while pressed (`active:rounded-md-full`); xs/sm
- *   /md are already pills, so nothing changes.
+ * - Expressive press shape: on lg/xl the corners MORPH to the full pill
+ *   while pressed (`active:rounded-md-full`) with a light Expressive
+ *   squash (`active:scale-[0.98]`): the swap is transitioned over 150ms
+ *   (`transition-all duration-150 ease-out` — shape/border-radius and
+ *   transform are both nsh transition groups, styling.md; 150 =
+ *   DURATION.short3, ./motion), and the state-layer overlay rides the same
+ *   morph via its own `transition-all` so the layer follows the shift.
+ *   xs/sm/md are already pills, so nothing changes there.
  *
  * Icons are caller-provided elements (typically `<Icon name="…" />` from
  * ./icon); give contained variants an explicit `color` matching the
@@ -105,18 +111,24 @@ export interface ButtonProps {
 }
 
 /** Height / horizontal padding / label style / corners per expressive size.
- * `pressCorner` is the pressed shape, applied as an instant class swap: lg
- * /xl swap to the full pill (the M3 Expressive shape shift); xs/sm/md are
- * already pills, so no change. */
+ * `pressCorner` is the pressed shape (`active:` classes): lg/xl morph to
+ * the full pill (the M3 Expressive shape shift). `pressMotion` carries the
+ * lg/xl press transition — `transition-all` (shape = border-radius and
+ * transform are both nsh transition groups, styling.md) over
+ * `duration-150` (= DURATION.short3, ./motion; the class is a literal,
+ * like the state layers) with `ease-out` for the press-in deceleration —
+ * plus the light Expressive squash (`active:scale-[0.98]`, Expressive
+ * press feedback). xs/sm/md are already pills with no press shape change,
+ * so they stay instant/no-op. */
 const BUTTON_SIZES: Record<
   ButtonSize,
-  { height: string; padding: string; label: string; corner: string; pressCorner: string; hitSlop: number }
+  { height: string; padding: string; label: string; corner: string; pressCorner: string; pressMotion: string; hitSlop: number }
 > = {
-  xs: { height: "h-8", padding: "px-4", label: "text-md-label-md", corner: "rounded-md-full", pressCorner: "", hitSlop: 8 },
-  sm: { height: "h-10", padding: "px-6", label: "text-md-label-md", corner: "rounded-md-full", pressCorner: "", hitSlop: 4 },
-  md: { height: "h-14", padding: "px-8", label: "text-md-label-lg", corner: "rounded-md-full", pressCorner: "", hitSlop: 0 },
-  lg: { height: "h-24", padding: "px-12", label: "text-md-title-lg", corner: "rounded-md-lg", pressCorner: "active:rounded-md-full", hitSlop: 0 },
-  xl: { height: "h-34", padding: "px-16", label: "text-md-headline-md", corner: "rounded-md-lg", pressCorner: "active:rounded-md-full", hitSlop: 0 },
+  xs: { height: "h-8", padding: "px-4", label: "text-md-label-md", corner: "rounded-md-full", pressCorner: "", pressMotion: "", hitSlop: 8 },
+  sm: { height: "h-10", padding: "px-6", label: "text-md-label-md", corner: "rounded-md-full", pressCorner: "", pressMotion: "", hitSlop: 4 },
+  md: { height: "h-14", padding: "px-8", label: "text-md-label-lg", corner: "rounded-md-full", pressCorner: "", pressMotion: "", hitSlop: 0 },
+  lg: { height: "h-24", padding: "px-12", label: "text-md-title-lg", corner: "rounded-md-lg", pressCorner: "active:rounded-md-full", pressMotion: "transition-all duration-150 ease-out active:scale-[0.98]", hitSlop: 0 },
+  xl: { height: "h-34", padding: "px-16", label: "text-md-headline-md", corner: "rounded-md-lg", pressCorner: "active:rounded-md-full", pressMotion: "transition-all duration-150 ease-out active:scale-[0.98]", hitSlop: 0 },
 };
 
 /** The label role's weight/tracking row (./typography), keyed like `label`
@@ -129,11 +141,15 @@ const BUTTON_LABEL_TYPE: Partial<Record<ButtonSize, TypeRow>> = {
 };
 
 /** Container styles (with disabled state), label color, and — for the
- * contained variants — the state-layer overlay's color classes (PATTERN A
+ * contained variants — the state-layer overlay's classes (PATTERN A
  * in ./tokens: the container's `on-*` token at hover 8% / focus 12% /
- * pressed 12%; `duration-150` = DURATION.short3, literal). The transparent
- * outlined/text variants have no overlay: they tint their `md-primary`
- * content color on the root instead (PATTERN B). */
+ * pressed 12%; `duration-150` = DURATION.short3, literal). The overlay
+ * transitions with `transition-all`, not `transition-colors`: the shape
+ * group (border-radius; styling.md) is included so the copied lg/xl
+ * press-corner morph (pressCorner) follows the root's 150ms morph instead
+ * of snapping out of step. The transparent outlined/text variants have no
+ * overlay: they tint their `md-primary` content color on the root instead
+ * (PATTERN B). */
 const BUTTON_VARIANTS: Record<
   ButtonVariant,
   { container: string; content: string; overlay?: string; shadow?: string }
@@ -142,13 +158,13 @@ const BUTTON_VARIANTS: Record<
     container: "bg-md-primary disabled:bg-md-on-surface/12",
     content: "text-md-on-primary",
     overlay:
-      "bg-md-on-primary/0 transition-colors duration-150 group-hover:bg-md-on-primary/8 group-focus:bg-md-on-primary/12 group-active:bg-md-on-primary/12",
+      "bg-md-on-primary/0 transition-all duration-150 group-hover:bg-md-on-primary/8 group-focus:bg-md-on-primary/12 group-active:bg-md-on-primary/12",
   },
   tonal: {
     container: "bg-md-secondary-container disabled:bg-md-on-surface/12",
     content: "text-md-on-secondary-container",
     overlay:
-      "bg-md-on-secondary-container/0 transition-colors duration-150 group-hover:bg-md-on-secondary-container/8 group-focus:bg-md-on-secondary-container/12 group-active:bg-md-on-secondary-container/12",
+      "bg-md-on-secondary-container/0 transition-all duration-150 group-hover:bg-md-on-secondary-container/8 group-focus:bg-md-on-secondary-container/12 group-active:bg-md-on-secondary-container/12",
   },
   outlined: {
     container:
@@ -168,7 +184,7 @@ const BUTTON_VARIANTS: Record<
     content: "text-md-primary",
     shadow: ELEVATION.L1,
     overlay:
-      "bg-md-primary/0 transition-colors duration-150 group-hover:bg-md-primary/8 group-focus:bg-md-primary/12 group-active:bg-md-primary/12",
+      "bg-md-primary/0 transition-all duration-150 group-hover:bg-md-primary/8 group-focus:bg-md-primary/12 group-active:bg-md-primary/12",
   },
 };
 
@@ -232,6 +248,10 @@ export function Button(props: ButtonProps) {
         `${BUTTON_SIZES[props.size ?? "md"].height} ${BUTTON_SIZES[props.size ?? "md"].padding} ` +
         `group relative ` +
         `${BUTTON_SIZES[props.size ?? "md"].corner} ${BUTTON_SIZES[props.size ?? "md"].pressCorner} ` +
+        // Expressive press motion (BUTTON_SIZES.pressMotion): the lg/xl
+        // corner morph + squash ease over 150ms instead of snapping
+        // (M3 Expressive press shape shift; see the Record's doc comment).
+        `${BUTTON_SIZES[props.size ?? "md"].pressMotion} ` +
         `flex-row items-center justify-center gap-2 ` +
         `${props.fullWidth ? "w-full" : "self-start"} ` +
         `${BUTTON_VARIANTS[props.variant ?? "filled"].container} ` +
