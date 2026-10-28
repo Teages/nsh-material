@@ -1,116 +1,129 @@
 /**
- * MD3 top app bar for nsh: `TopAppBar` in the M3 sizes, plus the
- * center-aligned variant and elevate-on-scroll
- * (component-catalog.md §App Bar (Top), §624-661).
+ * MD3 Expressive app bars for nsh: the `TopAppBar` family, rebuilt on the
+ * token-data architecture (L1 ./tokens/top-app-bar.json → L2 ./theme.ts →
+ * this renderer; wave R8a). The hub renamed the component to APP BAR —
+ * the active sets are md.comp.app-bar (common) + .small +
+ * .medium-flexible + .large-flexible; this file keeps the legacy
+ * top-app-bar name/API and maps it onto them (apiMapping in the JSON).
  *
- * - "small" (default): 64 high — a single row of the leading icon (24px
- *   slot), the `title-large` title and the trailing actions. Catalog CSS
- *   §648-657: `padding: 0 4px`, `gap: 4px`, title `padding: 0 12px`
- *   (px-1 / gap-1, title px-3). With `centerAligned` the title draws
- *   centered (`text-center`) — the catalog table §624-630 "Center-aligned"
- *   row: 64dp high, centered title, leading/actions at the sides; the
- *   center-aligned variant is 64dp only, so `centerAligned` applies just
- *   under `size="small"` (ignored for medium/large). The title centers
- *   within the leading↔actions span (flex-1); exact bar-centering would
- *   need measuring both sides.
- * - "medium": 112 high, "large": 152 high — the leading icon and actions
- *   stay in a 64-high top row while the `headline-*` title sits at the
- *   bottom left. These are the scrolled-down morph targets of the
- *   expressive spec and are drawn statically here.
+ * ── Where every value comes from (all in ./tokens/top-app-bar.json,
+ *    sources cited there and in docs/tokens.md) ─────────────────────────
+ * - Sizes: small → md.comp.app-bar.small (64dp, title-large); medium →
+ *   medium flexible (112dp, headline-medium; 136dp with a subtitle);
+ *   large → large flexible (120dp, display-small; 152dp with a subtitle).
+ *   The hub deprecates the baseline medium/large bars ("Not recommended —
+ *   use the flexible bars"), so the API large bar's no-subtitle height is
+ *   120 (was 152) with a display-small title — spec-forced legacyDelta,
+ *   recorded in the JSON (the 152 survives as the with-subtitle height).
+ * - Colors: container surface, ON SCROLL surface-container, title
+ *   on-surface, subtitle on-surface-variant, leading icon on-surface,
+ *   trailing icon on-surface-variant (common set; androidx v14 agrees).
+ * - Elevation: level0 at rest, level2 on scroll — the M3 separation from
+ *   body content is the tonal FILL; the level-2 shadow rides with it per
+ *   the active set (the deprecated sets' on-scroll shadow-color row is a
+ *   hub-recorded bug and is NOT applied).
+ * - Layout: container leading/trailing space 4dp, icon-button space 0dp,
+ *   icon 24dp; two-row bars split at the small height (64dp) with the
+ *   small title styles in the top row (androidx TwoRowsTopAppBar); the
+ *   expanded title sits titleBottomPadding (24/28dp) above the bottom
+ *   edge, fit-clamped to the row height (androidx measures from the
+ *   BASELINE — no nsh metric; projection recorded in the JSON).
+ * - Title start inset 12dp when no leading icon (androidx
+ *   TopAppBarTitleInset = 16 − 4).
  *
- * Elevate on scroll (`scrollValue`, catalog table §624-630 rows small and
- * center-aligned: "Elevate on scroll"; scrolled state CSS §659
- * `.md3-top-app-bar--scrolled { background: var(--md-sys-color-surface-container) }`):
- * pass the caller's `Scroll` `scrollValue` and once the content has
- * scrolled ≥ 8dp the bar tints `md-surface-container` and takes
- * `ELEVATION.L2` (./tokens; typography-and-shape.md §276-283 elevation
- * mapping). The background is scroll-linked natively —
- * `diffClamp(0, 8)` interpolated `md-surface` → `md-surface-container`,
- * bound as `backgroundColor` (animation.md §Interpolation clamps by
- * default, §diffClamp). `boxShadow` cannot be bound or interpolated, so it
- * flips on a signal at the threshold: an effect polls the value's
- * `getValue()` (AnimatedValue has no change event) every `DURATION.short2`
- * and the flip eases over `DURATION.short3` with `EASING_STANDARD`
- * (./motion) via a `box-shadow` transition.
+ * ── Single press-feedback strategy ─────────────────────────────────────
+ * The bar is a header LANDMARK, not a control: no app-bar set defines a
+ * press state, and hub accessibility pins the touch ripple to the icon
+ * BUTTONS inside the slots. Those are caller elements (typically
+ * IconButtons) carrying their own ripple per the strategy (Android native
+ * `android.ripple`, the ported ./ripple ink elsewhere) — the bar adds no
+ * ripple host and no interaction-state overlay children.
  *
- * Collapse on scroll (`collapseOnScroll`, catalog table §624-630 rows
- * medium/large: "Collapse to small on scroll"): the same poll read drives a
- * second signal — past the title block's height difference (the threshold;
- * engineering approximation) the bar switches to its small phase (64 high,
- * `title-large`), and crossing back below the threshold re-expands it. A
- * CSS morph cannot interpolate between the two layout phases (height class
- * + title role swap land in one commit), so the switch is a phase flip
- * handed to `LayoutAnimation.spring()`: the height resize animates in the
- * update phase while the two titles cross-fade in create/delete. The
- * thresholds coexist — elevate commits first (8dp), stays while collapsed,
- * and outlasts the collapse when scrolling back (collapse releases at
- * 48/88dp, elevation only below 8dp). Collapse requires `scrollValue` (it
- * rides the same poll; see above for why a poll exists at all).
+ * ── Icon contract (Button precedent) ───────────────────────────────────
+ * `leading` and each action accept an icon NAME or a JSX element. A name
+ * is rendered at 24dp in the set's slot color (leading on-surface,
+ * actions on-surface-variant — decorative, non-interactive); an element
+ * renders as-is (typically an IconButton, which owns its colors/press).
  *
- * The 8dp elevate threshold is the audit's working value (the catalog
- * gives no distance). The interpolated colors are sampled at mount, so an
- * appearance (light/dark) switch mid-scroll would keep the mounted pair
- * until remount.
+ * ── Scroll behavior (caller-controlled divergence) ─────────────────────
+ * androidx drives bars with a nested-scroll TopAppBarScrollBehavior
+ * (pinned / enter-always / exit-until-collapsed with snap+fling); nsh
+ * offers only a caller-owned `scrollValue`. Kept from the legacy build:
+ * past 8dp of scroll the bar tints surface-container and gains the level-2
+ * shadow (scroll-LINKED color interpolation + polled threshold flip —
+ * boxShadow cannot be bound and AnimatedValue has no change event, so the
+ * poll runs every 100ms; the color pair is sampled at MOUNT, an appearance
+ * switch mid-scroll keeps the mounted pair until remount), and
+ * `collapseOnScroll` flips medium/large bars to their small phase past
+ * expandedHeight − 64 (LayoutAnimation.spring phase flip; the collapsed
+ * phase renders the SMALL set's title/subtitle styles). All thresholds and
+ * projections are recorded in the JSON; exit-off-screen behaviors are
+ * notExposed (no offset animation host).
  *
- * The bar is a `header` landmark. `leading` and `actions` are
- * caller-provided elements (typically `<Icon name="…" />` or
- * `<IconButton>`s from ./button) which draw their own colors — use
- * `md-on-surface` for plain icons.
+ * ── Deviations (framework limits, not choices) ─────────────────────────
+ * - The centered title centers within the leading↔actions span (no side
+ *   measuring); androidx centers across the full bar width.
+ * - Small/collapsed titles clamp to 1 line (hub: don't wrap small);
+ *   flexible titles wrap freely (hub: don't truncate; a 2-line cap needs
+ *   measurement).
+ *
+ * The bar is a `header` landmark. Legacy API surface preserved:
+ * `title`, `leading`, `actions`, `size`, `centerAligned`, `scrollValue`,
+ * `collapseOnScroll`, `class`, `style`, `testID`; new additive
+ * capabilities: `subtitle`, icon-name slots.
  */
 
 import type { JSX } from "nsh";
-import { cleanup, effect, LayoutAnimation, signal, token, Text, View } from "nsh";
-import { DURATION, EASING_STANDARD } from "./motion";
-import { ELEVATION } from "./tokens";
+import { cleanup, effect, LayoutAnimation, signal, Text, View } from "nsh";
 
-/** Scroll offset (dp) past which the bar elevates — the audit task's
- * threshold; the catalog's "Elevate on scroll" (§628) gives no distance. */
-const ELEVATE_SCROLL_THRESHOLD = 8;
-
-/** Scroll offset (dp) past which a medium/large bar collapses to its small
- * phase: the title block's own height difference (large 152 − 64 = 88,
- * medium 112 − 64 = 48) — the bar yields exactly the room the collapsed
- * phase frees, so the gesture feels proportional to the morph.
- * ENGINEERING APPROXIMATION: the catalog's "Collapse to small on scroll"
- * (§624-630) specifies the behavior but no distance. */
-const COLLAPSE_SCROLL_THRESHOLD: Record<"medium" | "large", number> = {
-  medium: 112 - 64,
-  large: 152 - 64,
-};
-
-/** EASING_STANDARD (./motion) as the CSS string `transitionTimingFunction`
- * takes (animation.md §Transitions: names or `cubic-bezier(…)`); derived
- * from the export so no easing value is restated. The assertion narrows the
- * `Easing` union to the Bézier form EASING_STANDARD is documented as. */
-const EASE_STANDARD_CSS = `cubic-bezier(${(EASING_STANDARD as [number, number, number, number]).join(", ")})` as `cubic-bezier(${string})`;
+import { Icon, type IconName } from "./icon";
+import {
+  bezier,
+  duration,
+  elevationStyle,
+  role,
+  typeStyle,
+  type RoleName,
+  type TypeRole,
+} from "./theme";
+import barData from "./tokens/top-app-bar.json";
 
 export type TopAppBarSize = "small" | "medium" | "large";
+
+/** An icon slot: a name from ./icon (rendered at the icon-size token in
+ * the slot's color) or a caller-built element (caller owns size, color
+ * and interaction — typically an IconButton). */
+export type TopAppBarIcon = IconName | JSX.Element;
 
 export interface TopAppBarProps {
   /** The page title. */
   title: string;
-  /** Leading element — usually a menu/back `<Icon name="…" size={24} />`. */
-  leading?: JSX.Element;
-  /** Trailing action elements (usually icon buttons), spaced with gap-1. */
-  actions?: JSX.Element[];
-  /** "small" 64 (default), "medium" 112 or "large" 152 high. */
+  /** Optional subtitle under the title (hub anatomy; drives the
+   * with-subtitle heights 136/152 on medium/large). */
+  subtitle?: string;
+  /** Leading element — a navigation icon NAME or usually a menu/back
+   * `<IconButton>` / `<Icon name="…" size={24} />` element. */
+  leading?: TopAppBarIcon;
+  /** Trailing action elements (usually IconButtons), spaced with the
+   * 0dp icon-button-space token. */
+  actions?: TopAppBarIcon[];
+  /** "small" 64 (default), "medium" 112/136 or "large" 120/152 high —
+   * the hub's small / medium-flexible / large-flexible sets. */
   size?: TopAppBarSize;
-  /** Center-aligned small bar (catalog §624-630 "Center-aligned" row):
-   * 64 high, title centered, leading/actions at the sides. Only applied
-   * under `size="small"` — the center-aligned variant is 64dp only. */
+  /** Centered title configuration (hub: the center-aligned top app bar
+   * merged into the small bar's configuration; applied on ALL sizes —
+   * androidx expressive centers every bar's title on request). */
   centerAligned?: boolean;
-  /** A `Scroll`'s `scrollValue` (caller-owned): elevate on scroll — past
-   * 8dp the bar tints `md-surface-container` (catalog §659) and gains
-   * `ELEVATION.L2` (./tokens); with `collapseOnScroll` it also drives the
-   * medium/large → small collapse. */
+  /** A `Scroll`'s `scrollValue` (caller-owned): past 8dp of scroll the
+   * bar tints `surface-container` and gains the level-2 elevation; with
+   * `collapseOnScroll` it also drives the medium/large → small collapse. */
   scrollValue?: import("nsh").AnimatedValue;
-  /** Collapse to the small phase on scroll (catalog §624-630, medium/large
-   * rows: "Collapse to small on scroll"): only effective on `size="medium"/
-   * "large"` bars that also receive `scrollValue` — past the title block's
-   * height difference the bar springs to 64 high with a `title-large`
-   * title, and scrolling back up past the threshold re-expands it. Ignored
-   * on small bars (they have nothing to collapse) and without
-   * `scrollValue` (no scroll signal to watch). */
+  /** Collapse to the small phase on scroll: only effective on
+   * medium/large bars that also receive `scrollValue` — past
+   * expandedHeight − 64 the bar springs to the small phase (64 high,
+   * title-large title, label-medium subtitle) and scrolling back past
+   * the threshold re-expands it. Ignored on small bars (nothing to
+   * collapse) and without `scrollValue`. */
   collapseOnScroll?: boolean;
   /** Extra classes, merged after the component's own (can override). */
   class?: string;
@@ -119,45 +132,135 @@ export interface TopAppBarProps {
   testID?: string;
 }
 
-/** Height and title style per size. */
-const APP_BAR_SIZES: Record<TopAppBarSize, { height: string; title: string }> = {
-  small: { height: "h-16", title: "text-md-title-lg" },
-  medium: { height: "h-28", title: "text-md-headline-md" },
-  large: { height: "h-38", title: "text-md-headline-lg" },
-};
+/** Typed views over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests). */
+interface CommonData {
+  containerColor: RoleName;
+  onScrollContainerColor: RoleName;
+  titleColor: RoleName;
+  subtitleColor: RoleName;
+  leadingIconColor: RoleName;
+  trailingIconColor: RoleName;
+  leadingSpace: number;
+  trailingSpace: number;
+  iconButtonSpace: number;
+  iconSize: number;
+}
+interface SizeData {
+  height: number;
+  withSubtitleHeight: number | null;
+  titleFont: string;
+  subtitleFont: string;
+  titleBottomPadding?: number;
+}
+interface LayoutData {
+  titleHorizontalPadding: number;
+  titleInset: number;
+  actionsGap: number;
+  smallRowHeight: number;
+}
 
-/** The top app bar of a screen: a title with optional leading icon and actions. */
+const COMMON = barData.common as unknown as CommonData;
+const SIZES = barData.size as unknown as Record<TopAppBarSize, SizeData>;
+const LAYOUT = barData.layout as unknown as LayoutData;
+
+/** The scrolled box-shadow (elevation level2, sys.json legacy-mirror
+ * strings) — extracted once; the rest state is "none". */
+const SCROLLED_SHADOW = elevationStyle("level2").boxShadow as string;
+
+/** The colors of the bar for a scroll state, resolved through the theme
+ * roles. Exported because the headless tests can only read TEXT spans
+ * (spanStyle) and the bar's containers are Views — the fixture binds
+ * probe Texts to this same resolver; the CDP probe is the visual
+ * cross-check (docs/tokens.md verification status). Pure role resolution:
+ * call it inside JSX/computed when it must be reactive. */
+export function topAppBarColors(state: { scrolled?: boolean } = {}): {
+  container: string;
+  title: string;
+  subtitle: string;
+  leadingIcon: string;
+  trailingIcon: string;
+} {
+  return {
+    container: role(state.scrolled ? COMMON.onScrollContainerColor : COMMON.containerColor),
+    title: role(COMMON.titleColor),
+    subtitle: role(COMMON.subtitleColor),
+    leadingIcon: role(COMMON.leadingIconColor),
+    trailingIcon: role(COMMON.trailingIconColor),
+  };
+}
+
+/** Renders an icon slot per the icon contract (name → sized + colored
+ * Icon; element → untouched). */
+function renderSlot(
+  spec: TopAppBarIcon | undefined,
+  color: string,
+): JSX.Element | null {
+  if (spec === undefined) return null;
+  return typeof spec === "string" ? (
+    <Icon name={spec as IconName} size={COMMON.iconSize} color={color} />
+  ) : (
+    spec
+  );
+}
+
+/** The expanded container height of a size, honoring the with-subtitle
+ * row (null on small — the small bar stays 64 with a subtitle). */
+function expandedHeight(size: TopAppBarSize, subtitle: string | undefined): number {
+  const s = SIZES[size];
+  return subtitle !== undefined && s.withSubtitleHeight !== null ? s.withSubtitleHeight : s.height;
+}
+
+/** The fit-clamped bottom padding of an expanded title block (see
+ * layout.titleBottomPaddingProjection in the JSON): the token, never
+ * exceeding what the row can hold (androidx measures from the title
+ * BASELINE and clamps the same way — no nsh baseline metric). */
+function titleBottomPadding(size: TopAppBarSize, subtitle: string | undefined): number {
+  const s = SIZES[size];
+  const token = s.titleBottomPadding ?? 0;
+  const row = expandedHeight(size, subtitle) - LAYOUT.smallRowHeight;
+  const subtitleLh = subtitle !== undefined ? (typeStyle(s.subtitleFont as TypeRole).lineHeight ?? 0) : 0;
+  const titleLh = typeStyle(s.titleFont as TypeRole).lineHeight ?? 0;
+  return Math.max(0, Math.min(token, row - titleLh - subtitleLh));
+}
+
+/** The top app bar of a screen: a title (and optional subtitle) with a
+ * leading navigation icon and trailing actions, in the three Expressive
+ * sizes, tinting/elevating on scroll and (medium/large, opted in)
+ * collapsing to the small phase.
+ *
+ * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
+ * (the body runs once per mount) — every role() read therefore lives
+ * directly inside a JSX expression, so theme and appearance switches
+ * re-resolve the colors. */
 export function TopAppBar(props: TopAppBarProps) {
-  const size = () => props.size ?? "small";
   // Elevated (scrolled past the threshold) — flips the box-shadow.
   const elevated = signal(false);
   // Collapsed (scrolled past the collapse threshold) — flips the bar's
-  // layout phase (height + title role). Only ever set when a medium/large
-  // bar gets both `collapseOnScroll` and `scrollValue` (guarded at the
-  // single write site in the poll below), so reading it elsewhere is safe.
+  // layout phase (height + title styles). Only ever set when a
+  // medium/large bar gets both `collapseOnScroll` and `scrollValue`
+  // (guarded at the single write site in the poll below).
   const collapsed = signal(false);
 
-  // Scroll-linked background, built once per instance: 0..8dp of scroll
-  // maps md-surface → md-surface-container (catalog §648-659), clamped and
-  // evaluated on the UI thread (animation.md §Interpolation / §diffClamp).
+  // Scroll-linked background, built once per instance: 0..threshold dp of
+  // scroll maps surface → surface-container (the on-scroll rows), clamped
+  // and evaluated on the UI thread. DEVIATION (JSON motion.tintInterpolation):
+  // the color pair is sampled at MOUNT — an appearance switch mid-scroll
+  // keeps the mounted pair until remount.
   const scrollBg = props.scrollValue
     ? props.scrollValue
-        .diffClamp(0, ELEVATE_SCROLL_THRESHOLD)
+        .diffClamp(0, barData.scroll.elevateThreshold)
         .interpolate({
-          inputRange: [0, ELEVATE_SCROLL_THRESHOLD],
-          outputRange: [token("md-surface"), token("md-surface-container")],
+          inputRange: [0, barData.scroll.elevateThreshold],
+          outputRange: [role("surface"), role("surfaceContainer")],
         })
     : undefined;
 
-  // The shadow can't be bound (animation.md §Animated values: bindable
-  // style props are opacity, colors, shadow color/opacity/radius and
-  // transforms) and AnimatedValue has no change event, so poll `getValue()`
-  // — every DURATION.short2; the flip itself eases over DURATION.short3,
-  // hiding the poll's granularity. (A native-only alternative would stack
-  // a transparent elevation layer whose opacity interpolates with the
-  // scroll; the threshold flip follows the audit's prescription.) The same
-  // per-100ms read also drives the collapse phase below — one poll, two
-  // threshold flips, no extra timer.
+  // The shadow can't be bound (boxShadow is outside the bindable set) and
+  // AnimatedValue has no change event, so poll `getValue()` every
+  // duration short2 (100ms); the flip itself eases over short3 with the
+  // standard easing (JSON motion.shadowFlip). The same read drives the
+  // collapse phase below — one poll, two threshold flips, no extra timer.
   effect(() => {
     const scrollValue = props.scrollValue;
     if (!scrollValue) return;
@@ -167,34 +270,31 @@ export function TopAppBar(props: TopAppBarProps) {
       while (alive) {
         const y = await scrollValue.getValue();
         if (!alive) return;
-        elevated.set(y >= ELEVATE_SCROLL_THRESHOLD);
-        // Collapse phase flip (catalog §624-630 medium/large "Collapse to
-        // small on scroll"): only when the bar opted in via
-        // `collapseOnScroll` and is actually a medium/large bar. Reads of
-        // `props.*` here run after the first `await`, outside the effect's
-        // tracking scope, so a prop change is picked up per tick without
-        // re-subscribing.
+        elevated.set(y >= barData.scroll.elevateThreshold);
+        // Collapse phase flip (guidelines: flexible bars "can transform
+        // into small app bars… until the page is scrolled back to the
+        // top"): only when the bar opted in via `collapseOnScroll` and is
+        // actually a medium/large bar. Reads of `props.*` here run after
+        // the first `await`, outside the effect's tracking scope, so a
+        // prop change is picked up per tick without re-subscribing.
         const collapsingSize =
           props.collapseOnScroll && (props.size === "medium" || props.size === "large")
             ? props.size
             : undefined;
         if (collapsingSize) {
-          const next = y >= COLLAPSE_SCROLL_THRESHOLD[collapsingSize];
-          // The read is untracked: this code runs after the first `await`,
-          // outside the effect's tracking scope.
+          const next =
+            y >= expandedHeight(collapsingSize, props.subtitle) - LAYOUT.smallRowHeight;
           if (next !== collapsed()) {
             // CSS can't morph continuously between the two phases (the
-            // height class and the title role swap in one commit), so the
+            // height and the title styles swap in one commit), so the
             // switch is a phase flip: configure the spring for the NEXT
-            // commit (animation.md §LayoutAnimation), then flip — the bar
-            // resizes in the update phase while the headline and title-lg
-            // titles cross-fade in create/delete.
+            // commit (animation.md §LayoutAnimation), then flip.
             LayoutAnimation.spring();
             collapsed.set(next);
           }
         }
         await new Promise<void>((resolve) => {
-          timer = setTimeout(resolve, DURATION.short2);
+          timer = setTimeout(resolve, duration("short2"));
         });
       }
     };
@@ -206,93 +306,190 @@ export function TopAppBar(props: TopAppBarProps) {
   });
 
   // Height follows the collapse phase: the small height (64) when
-  // collapsed, the size's own otherwise (layout animated — see above).
-  const barHeight = () => (collapsed() ? APP_BAR_SIZES.small.height : APP_BAR_SIZES[size()].height);
+  // collapsed, the size's own (with-subtitle honored) otherwise.
+  const barHeight = () =>
+    collapsed() ? LAYOUT.smallRowHeight : expandedHeight(props.size ?? "small", props.subtitle);
+
+  // The actions row (shared by both phases): icon names render at the
+  // icon-size token in the trailing-icon color (decorative); elements
+  // (IconButtons) pass through, spaced with the 0dp icon-button-space.
+  const actionsRow = (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        columnGap: COMMON.iconButtonSpace,
+      }}
+    >
+      <Each of={props.actions ?? []}>
+        {(action) =>
+          typeof action === "string" ? (
+            <Icon
+              name={action as IconName}
+              size={COMMON.iconSize}
+              color={role(COMMON.trailingIconColor)}
+            />
+          ) : (
+            action
+          )
+        }
+      </Each>
+    </View>
+  );
+
+  // The title + subtitle texts of the CURRENT phase, inlined per phase
+  // (nsh re-evaluates JSX expressions, so the reads below are live).
+  // Collapsed uses the SMALL set's styles (androidx renders the small
+  // title/subtitle in its top row); the expanded flexible phase uses the
+  // size's own. Small/collapsed titles clamp to 1 line (hub: don't wrap
+  // small); flexible titles wrap freely (hub: don't truncate).
+
+  // The single-row phase: small bars always, flexible bars when collapsed.
+  // Title start inset: the title's own 4dp horizontal padding, plus the
+  // 12dp inset only when no leading icon fills it (androidx
+  // TopAppBarTitleInset). The title centers within the leading↔actions
+  // span (deviation — androidx centers across the full bar width).
+  const singleRow = (
+    <View
+      style={{
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        paddingLeft: COMMON.leadingSpace,
+        paddingRight: COMMON.trailingSpace,
+      }}
+    >
+      {renderSlot(props.leading, role(COMMON.leadingIconColor))}
+      <View
+        style={{
+          flex: 1,
+          flexDirection: "column",
+          justifyContent: "center",
+          alignItems: props.centerAligned ? "center" : "stretch",
+          paddingLeft: props.leading
+            ? LAYOUT.titleHorizontalPadding
+            : LAYOUT.titleInset + LAYOUT.titleHorizontalPadding,
+          paddingRight: LAYOUT.titleHorizontalPadding,
+        }}
+      >
+        <Text
+          numberOfLines={collapsed() || (props.size ?? "small") === "small" ? 1 : undefined}
+          style={[
+            typeStyle(
+              (collapsed() ? SIZES.small : SIZES[props.size ?? "small"]).titleFont as TypeRole,
+            ),
+            {
+              color: role(COMMON.titleColor),
+              textAlign: props.centerAligned ? "center" : undefined,
+            },
+          ]}
+        >
+          {props.title}
+        </Text>
+        {props.subtitle !== undefined ? (
+          <Text
+            numberOfLines={collapsed() || (props.size ?? "small") === "small" ? 1 : undefined}
+            style={[
+              typeStyle(
+                (collapsed() ? SIZES.small : SIZES[props.size ?? "small"]).subtitleFont as TypeRole,
+              ),
+              {
+                color: role(COMMON.subtitleColor),
+                textAlign: props.centerAligned ? "center" : undefined,
+              },
+            ]}
+          >
+            {props.subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {actionsRow}
+    </View>
+  );
+
+  // The two-row phase (expanded medium/large): chrome row on top at the
+  // small height (androidx row 1 = collapsedHeight with the small styles
+  // — the phase flip replaces the nodes, so only the bottom row carries
+  // text here), the expanded title stack bottom-arranged below with the
+  // fit-clamped titleBottomPadding (JSON layout projection).
+  const size = () => props.size ?? "small";
+  const twoRows = (
+    <View style={{ flex: 1, flexDirection: "column" }}>
+      <View
+        style={{
+          height: LAYOUT.smallRowHeight,
+          flexDirection: "row",
+          alignItems: "center",
+          paddingLeft: COMMON.leadingSpace,
+          paddingRight: COMMON.trailingSpace,
+        }}
+      >
+        {renderSlot(props.leading, role(COMMON.leadingIconColor))}
+        <View style={{ flex: 1 }} />
+        {actionsRow}
+      </View>
+      <View
+        style={{
+          flex: 1,
+          flexDirection: "column",
+          justifyContent: "flex-end",
+          alignItems: props.centerAligned ? "center" : "stretch",
+          paddingLeft: LAYOUT.titleHorizontalPadding,
+          paddingRight: LAYOUT.titleHorizontalPadding,
+          paddingBottom: titleBottomPadding(size(), props.subtitle),
+        }}
+      >
+        <Text
+          style={[
+            typeStyle(SIZES[size()].titleFont as TypeRole),
+            {
+              color: role(COMMON.titleColor),
+              textAlign: props.centerAligned ? "center" : undefined,
+            },
+          ]}
+        >
+          {props.title}
+        </Text>
+        {props.subtitle !== undefined ? (
+          <Text
+            style={[
+              typeStyle(SIZES[size()].subtitleFont as TypeRole),
+              {
+                color: role(COMMON.subtitleColor),
+                textAlign: props.centerAligned ? "center" : undefined,
+              },
+            ]}
+          >
+            {props.subtitle}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
 
   return (
     <View
       testID={props.testID}
       role="header"
-      class={`${barHeight()} ${scrollBg ? "" : "bg-md-surface"} ${props.class ?? ""}`}
+      class={props.class}
       style={[
         {
-          // Scrolled state (catalog §659): surface → surface-container.
+          height: barHeight(),
+          // Scrolled state (on-scroll rows): surface → surface-container.
+          backgroundColor: scrollBg ?? role("surface"),
           ...(scrollBg
             ? {
-                backgroundColor: scrollBg,
                 transitionProperty: "box-shadow",
-                transitionDuration: DURATION.short3,
-                transitionTimingFunction: EASE_STANDARD_CSS,
+                transitionDuration: duration("short3"),
+                transitionTimingFunction: bezier("standard"),
               }
             : {}),
+          boxShadow: elevated() ? SCROLLED_SHADOW : "none",
         },
-        { boxShadow: elevated() ? ELEVATION.L2 : "none" },
         props.style,
       ]}
     >
-      <If
-        when={size() !== "small" && !collapsed()}
-        else={
-          <If
-            when={size() === "small" && props.centerAligned}
-            else={
-              /* Small: catalog CSS §648-657 — padding 0 4px (px-1),
-                 gap 4px (gap-1); title flex:1 + padding 0 12px (px-3). */
-              <View class="flex-1 flex-row items-center gap-1 px-1">
-                {props.leading}
-                <Text
-                  class="flex-1 px-3 text-md-title-lg text-md-on-surface"
-                  numberOfLines={1}
-                >
-                  {props.title}
-                </Text>
-                <View class="flex-row items-center gap-1">
-                  <Each of={props.actions ?? []}>
-                    {(action) => <View class="items-center justify-center">{action()}</View>}
-                  </Each>
-                </View>
-              </View>
-            }
-          >
-            {/* Center-aligned small (catalog table §624-630
-                "Center-aligned"): the title draws centered between the
-                leading icon and the actions (flex-1 + text-center). */}
-            <View class="flex-1 flex-row items-center gap-1 px-1">
-              {props.leading}
-              <Text
-                class="flex-1 px-3 text-center text-md-title-lg text-md-on-surface"
-                numberOfLines={1}
-              >
-                {props.title}
-              </Text>
-              <View class="flex-row items-center gap-1">
-                <Each of={props.actions ?? []}>
-                  {(action) => <View class="items-center justify-center">{action()}</View>}
-                </Each>
-              </View>
-            </View>
-          </If>
-        }
-      >
-        {/* Medium/large: chrome row on top (same px-1/gap-1 as the small
-            bar, catalog §648-656), headline title at the bottom left. */}
-        <View class="flex-1">
-          <View class="h-16 flex-row items-center gap-1 px-1">
-            {props.leading}
-            <View class="flex-1" />
-            <View class="flex-row items-center gap-1">
-              <Each of={props.actions ?? []}>
-                {(action) => <View class="items-center justify-center">{action()}</View>}
-              </Each>
-            </View>
-          </View>
-          <View class="flex-1 justify-end px-4 pb-4">
-            <Text class={`${APP_BAR_SIZES[size()].title} text-md-on-surface`}>
-              {props.title}
-            </Text>
-          </View>
-        </View>
-      </If>
+      {(props.size ?? "small") === "small" || collapsed() ? singleRow : twoRows}
     </View>
   );
 }

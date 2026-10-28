@@ -10,7 +10,7 @@
  * `expanded` prop a toggle flips (pill ↔ labeled container, layout spring).
  */
 
-import { Scroll, Text, View, signal, token } from "nsh";
+import { Scroll, Text, View, createAnimatedValue, signal, token } from "nsh";
 import { TopAppBar } from "../../md3/top-app-bar";
 import { Tabs } from "../../md3/tabs";
 import { NavigationBar } from "../../md3/navigation-bar";
@@ -18,14 +18,29 @@ import { NavigationRail } from "../../md3/navigation-rail";
 import { NavigationDrawer } from "../../md3/navigation-drawer";
 import { FloatingToolbar } from "../../md3/floating-toolbar";
 import { Button, IconButton } from "../../md3/button";
+import { Fab } from "../../md3/fab";
+import { Badge } from "../../md3/badge";
 import { Icon } from "../../md3/icon";
 import { DemoSection } from "../ui";
 
 const NAV_ITEMS = [
   { id: "home", label: "Home", icon: "home" },
-  { id: "search", label: "Search", icon: "search" },
-  { id: "favorites", label: "Favorites", icon: "favorite" },
-  { id: "profile", label: "Profile", icon: "person" },
+  { id: "search", label: "Search", icon: "search", alwaysShowLabel: false },
+  {
+    id: "favorites",
+    label: "Favorites",
+    icon: "favorite",
+    badge: <Badge count={3} />,
+  },
+  { id: "profile", label: "Profile", icon: "person", alwaysShowLabel: false },
+] as const;
+
+/** The disabled-states bar: one enabled + one DISABLED destination whose
+ * initial value sits ON the disabled item (androidx treatment: dimmed
+ * content, undimmed indicator pill). */
+const STATES_BAR_ITEMS = [
+  { id: "inbox", label: "Inbox", icon: "mail" },
+  { id: "archived", label: "Archived", icon: "delete", disabled: true },
 ] as const;
 
 const TAB_ITEMS = [
@@ -64,6 +79,10 @@ export function NavigationPage() {
   const toolbarSel = signal("edit");
   const tabVariant = signal<"primary" | "secondary">("primary");
   const variantTab = signal("overview");
+  const statesSel = signal("archived");
+  // The page's scroll offset, fed to the collapsible app bars below (the
+  // same caller-controlled scrollValue a real screen would wire).
+  const pageScroll = createAnimatedValue(0);
 
   const tabBody = () => {
     switch (tab()) {
@@ -92,13 +111,15 @@ export function NavigationPage() {
     DRAWER_ITEMS.find((i) => i.id === drawerSel())?.label ?? "Inbox";
   const toolbarLabel = () =>
     TOOLBAR_ITEMS.find((i) => i.id === toolbarSel())?.label ?? "Edit";
+  const statesLabel = () =>
+    STATES_BAR_ITEMS.find((i) => i.id === statesSel())?.label ?? "Inbox";
 
   return (
-    <Scroll class="flex-1">
+    <Scroll class="flex-1" scrollValue={pageScroll}>
       <View class="flex-col gap-8 p-4 pb-8">
         <DemoSection
           title="Top app bars"
-          description="Small (64), medium (112) and large (152) — the scrolled morph targets of the expressive app bar, shown as static previews."
+          description="Small (64), medium (112) and large (120 — 152 with a subtitle; the large title sets display-small) — the scrolled morph targets of the expressive app bar, shown as static previews."
         >
           <View class="gap-6 self-stretch">
             <View class="gap-2">
@@ -106,6 +127,7 @@ export function NavigationPage() {
               <View class="overflow-hidden rounded-md-md border border-md-outline-variant">
                 <TopAppBar
                   title="Library"
+                  testID="demo-appbar-small"
                   leading={
                     <Icon name="menu" size={24} color={token("md-on-surface-variant")} />
                   }
@@ -136,6 +158,7 @@ export function NavigationPage() {
                 <TopAppBar
                   size="medium"
                   title="Collections"
+                  testID="demo-appbar-medium"
                   leading={
                     <Icon
                       name="arrow-back"
@@ -164,6 +187,7 @@ export function NavigationPage() {
                 <TopAppBar
                   size="large"
                   title="Your trip"
+                  testID="demo-appbar-large"
                   leading={
                     <Icon
                       name="arrow-back"
@@ -185,6 +209,97 @@ export function NavigationPage() {
                   ]}
                 />
               </View>
+            </View>
+            <View class="gap-2">
+              <Text class="text-md-label-md text-md-on-surface-variant">Large + subtitle (152)</Text>
+              <View class="overflow-hidden rounded-md-md border border-md-outline-variant">
+                <TopAppBar
+                  size="large"
+                  title="Your trip"
+                  subtitle="4 destinations · 12 days"
+                  testID="demo-appbar-large-subtitle"
+                  leading={
+                    <Icon
+                      name="arrow-back"
+                      size={24}
+                      color={token("md-on-surface-variant")}
+                    />
+                  }
+                  actions={[
+                    <IconButton
+                      variant="standard"
+                      icon={
+                        <Icon
+                          name="more-vert"
+                          size={24}
+                          color={token("md-on-surface-variant")}
+                        />
+                      }
+                    />,
+                  ]}
+                />
+              </View>
+            </View>
+            <View class="gap-2">
+              <Text class="text-md-label-md text-md-on-surface-variant">Center aligned</Text>
+              <View class="overflow-hidden rounded-md-md border border-md-outline-variant">
+                <TopAppBar
+                  title="Gallery"
+                  centerAligned
+                  testID="demo-appbar-center"
+                  leading={
+                    <Icon name="menu" size={24} color={token("md-on-surface-variant")} />
+                  }
+                  actions={[
+                    <IconButton
+                      variant="standard"
+                      icon={
+                        <Icon name="search" size={24} color={token("md-on-surface-variant")} />
+                      }
+                    />,
+                  ]}
+                />
+              </View>
+            </View>
+          </View>
+        </DemoSection>
+
+        <DemoSection
+          title="Collapsible app bars"
+          description="Medium and large wired to this page's scroll — scroll down and they tint to surface-container, elevate to level 2 and collapse to the small phase (48 / 56dp past the top); scroll back to the top to restore."
+        >
+          <View class="gap-6 self-stretch">
+            <View class="overflow-hidden rounded-md-md border border-md-outline-variant">
+              <TopAppBar
+                size="medium"
+                title="Reading list"
+                leading={
+                  <Icon
+                    name="arrow-back"
+                    size={24}
+                    color={token("md-on-surface-variant")}
+                  />
+                }
+                collapseOnScroll
+                scrollValue={pageScroll}
+                testID="demo-appbar-collapse-medium"
+              />
+            </View>
+            <View class="overflow-hidden rounded-md-md border border-md-outline-variant">
+              <TopAppBar
+                size="large"
+                title="Trips"
+                leading={
+                  <Icon
+                    name="arrow-back"
+                    size={24}
+                    color={token("md-on-surface-variant")}
+                  />
+                }
+                collapseOnScroll
+                scrollValue={pageScroll}
+                testID="demo-appbar-collapse-large"
+              />
             </View>
           </View>
         </DemoSection>
@@ -244,7 +359,7 @@ export function NavigationPage() {
 
         <DemoSection
           title="Bottom navigation"
-          description="Phone destinations pinned to the bottom of a preview screen — press an item."
+          description="Phone destinations pinned to the bottom of a preview screen — press an item and the indicator expands from the icon. Favorites wears a badge; Search and Profile hide their labels until selected."
         >
           <View class="gap-3 self-stretch">
             <View class="relative h-40 self-stretch overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest">
@@ -264,33 +379,118 @@ export function NavigationPage() {
             <Text class="text-md-body-sm text-md-on-surface-variant">
               Selected: {destLabel()}
             </Text>
+            <View class="gap-3 self-stretch">
+              <View class="overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest">
+                <NavigationBar
+                  items={[...STATES_BAR_ITEMS]}
+                  value={statesSel()}
+                  onChange={(id) => statesSel.set(id)}
+                  testID="demo-navbar-states"
+                />
+              </View>
+              <Text
+                class="text-md-body-sm text-md-on-surface-variant"
+                testID="demo-navbar-states-status"
+              >
+                State bar: {statesLabel()}
+              </Text>
+            </View>
           </View>
         </DemoSection>
 
         <DemoSection
           title="Navigation rail"
-          description="The same destinations as a side rail for medium and expanded windows."
+          description="The same destinations as a side rail for medium and expanded windows — collapsed (80 / wide 96), expanded (220–360) and the modal surface, plus a center-aligned destination group."
         >
-          <View class="gap-3 self-stretch">
-            <View class="relative h-40 flex-row self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
-              <NavigationRail
-                items={[...NAV_ITEMS]}
-                value={dest()}
-                onChange={(id) => dest.set(id)}
-                header={
-                  <Icon name="menu" size={24} color={token("md-on-surface-variant")} />
-                }
-                testID="demo-rail"
-              />
-              <View class="flex-1 items-center justify-center bg-md-surface-container-low">
-                <Text class="text-md-body-md text-md-on-surface-variant">
-                  {destLabel()} panel
-                </Text>
+          <View class="gap-6 self-stretch">
+            <View class="gap-3 self-stretch">
+              <View class="relative h-96 flex-row self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+                <NavigationRail
+                  items={[...NAV_ITEMS]}
+                  value={dest()}
+                  onChange={(id) => dest.set(id)}
+                  header={
+                    <Icon name="menu" size={24} color={token("md-on-surface-variant")} />
+                  }
+                  testID="demo-rail"
+                />
+                <View class="flex-1 items-center justify-center bg-md-surface-container-low">
+                  <Text class="text-md-body-md text-md-on-surface-variant">
+                    {destLabel()} panel
+                  </Text>
+                </View>
               </View>
+              <Text class="text-md-body-sm text-md-on-surface-variant">
+                Selected: {destLabel()}
+              </Text>
             </View>
-            <Text class="text-md-body-sm text-md-on-surface-variant">
-              Selected: {destLabel()}
-            </Text>
+            <View class="gap-3 self-stretch">
+              <View class="h-96 flex-row items-stretch self-stretch gap-3">
+                <View class="flex-row flex-1 overflow-hidden rounded-md-md border border-md-outline-variant">
+                  <NavigationRail
+                    items={[...NAV_ITEMS]}
+                    value={dest()}
+                    onChange={(id) => dest.set(id)}
+                    width="wide"
+                    header={
+                      <Fab
+                        size="small"
+                        icon="add"
+                        accessibilityLabel="Compose"
+                        onPress={() => {}}
+                      />
+                    }
+                    testID="demo-rail-wide"
+                  />
+                </View>
+                <View class="flex-row flex-1 overflow-hidden rounded-md-md border border-md-outline-variant">
+                  <NavigationRail
+                    items={[...NAV_ITEMS]}
+                    value={dest()}
+                    onChange={(id) => dest.set(id)}
+                    alignment="center"
+                    testID="demo-rail-center"
+                  />
+                </View>
+              </View>
+              <Text class="text-md-body-sm text-md-on-surface-variant">
+                Wide (96) with a FAB header · center-aligned destinations
+              </Text>
+            </View>
+            <View class="gap-3 self-stretch">
+              <View class="h-72 flex-row self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+                <NavigationRail
+                  items={[...NAV_ITEMS]}
+                  value={dest()}
+                  onChange={(id) => dest.set(id)}
+                  variant="expanded"
+                  testID="demo-rail-expanded"
+                />
+                <View class="flex-1 items-center justify-center bg-md-surface-container-low">
+                  <Text class="text-md-body-md text-md-on-surface-variant">
+                    {destLabel()} panel
+                  </Text>
+                </View>
+              </View>
+              <View class="h-72 flex-row self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+                <NavigationRail
+                  items={[...NAV_ITEMS]}
+                  value={dest()}
+                  onChange={(id) => dest.set(id)}
+                  variant="expanded"
+                  modal
+                  testID="demo-rail-modal"
+                />
+                <View class="flex-1 items-center justify-center bg-md-surface-container-low">
+                  <Text class="text-md-body-md text-md-on-surface-variant">
+                    {destLabel()} panel
+                  </Text>
+                </View>
+              </View>
+              <Text class="text-md-body-sm text-md-on-surface-variant">
+                Expanded (standard) · expanded modal (surface-container, level-2, large corners)
+              </Text>
+            </View>
           </View>
         </DemoSection>
 

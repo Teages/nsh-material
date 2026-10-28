@@ -1,0 +1,143 @@
+{
+  "$comment": "md.comp.app-bar.* — the official M3 Expressive app-bar token sets, transcribed from the hub components/app-bars/(specs|guidelines|overview|accessibility).md snapshot (2026-05-18) and cross-checked against androidx material3 AppBar.kt + tokens/AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt (VERSION 14_0_0). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. NOTE ON NAMING: the hub renamed the component from 'top app bar' to 'app bar' in M3 Expressive; the file keeps the legacy src filename/API (top-app-bar.tsx / TopAppBar) — the data uses the ACTIVE hub sets. The hub deprecates the baseline medium/large bars ('no longer recommended — use medium flexible / large flexible'), so the API maps size=medium/large onto the FLEXIBLE sets (apiMapping below).",
+  "version": 1,
+  "source": {
+    "hub": "md3-reference-hub docs/components/app-bars/(specs|guidelines|overview|accessibility).md — md.comp.app-bar (19 tokens) + md.comp.app-bar.small (7) + md.comp.app-bar.medium-flexible (4) + md.comp.app-bar.large-flexible (4); guidelines Behavior/Scrolling + 'wrap to a second line' + measurements; accessibility touch/cursor/keyboard + labeling",
+    "androidx": "androidx-material3 AppBar.kt (TopAppBar/CenterAlignedTopAppBar/MediumTopAppBar/LargeTopAppBar/MediumFlexibleTopAppBar/LargeFlexibleTopAppBar + TwoRowsTopAppBar + TopAppBarLayout + TopAppBarColors + TopAppBarDefaults) + tokens/AppBarTokens.kt, AppBarSmallTokens.kt, AppBarMediumTokens.kt, AppBarLargeTokens.kt, AppBarMediumFlexibleTokens.kt, AppBarLargeFlexibleTokens.kt (all VERSION 14_0_0)"
+  },
+  "apiMapping": {
+    "$comment": "the legacy API (kept backward-compatibly: title/leading/actions/size/centerAligned/scrollValue/collapseOnScroll/class/style/testID) predates the hub's flexible bars; these entries pin what each API value means in hub terms. New capabilities follow the Button precedents (icon name|element slots, additive subtitle).",
+    "size.small": "md.comp.app-bar.small — 64dp, title-large (UNCHANANGED from legacy: 64 + text-md-title-lg)",
+    "size.medium": "md.comp.app-bar.medium-flexible — 112dp headline-medium (legacy 112 + text-md-headline-md = the SAME headline-medium role; height and type unchanged); with a subtitle 136dp (legacy had no subtitle slot)",
+    "size.large": "md.comp.app-bar.large-flexible — 120dp display-small; with a subtitle 152dp. LEGACY DELTA (spec-forced): the legacy bar was 152dp headline-large = the BASELINE large visuals the hub deprecates ('Not recommended. Use large flexible'); both the hub set and androidx AppBarLargeFlexibleTokens (120dp/DisplaySmall) agree, so the API large bar's no-subtitle height is now 120 and the title is display-small; the legacy 152 survives as the with-subtitle height",
+    "centerAligned": "hub: the center-aligned TOP APP BAR variant is 'Merged into small. Use centered-text configuration' and guidelines 'Headlines can be aligned to the leading edge or centered'; androidx expressive accepts titleHorizontalAlignment on EVERY bar (small + flexible). The legacy API applied centering under size=small only; the rebuild applies it to ALL sizes (additive extension — a small-only caller sees no change)",
+    "leading": "the navigation-icon slot upgrades to the Button precedent: an icon NAME (rendered at icon.size 24 in leading-icon.color on-surface — the spec-true path) or a caller element (typically an IconButton, which owns its colors — escape hatch). Legacy JSX.Element is a subset — backward compatible",
+    "actions": "each action is an icon NAME (rendered at 24dp in trailing-icon.color on-surface-variant; decorative, non-interactive) or a caller element (typically an IconButton — the interactive case per hub accessibility 'Label icon buttons'). Legacy JSX.Element[] is a subset",
+    "subtitle": "NEW additive prop: hub subtitles exist on all four active variants (anatomy 'Headline; Subtitle'), colors on-surface-variant, per-size fonts; on medium/large it drives the with-subtitle container heights (136/152)",
+    "scrollValue/collapseOnScroll": "caller-controlled approximation of androidx TopAppBarScrollBehavior (see motion.scrollBehavior in notExposed) — unchanged legacy API",
+    "class/style/testID": "layout-only passthrough + structured-style override, per the L4 conventions (CONVENTIONS.md); role 'header' landmark kept"
+  },
+  "common": {
+    "$comment": "md.comp.app-bar — the common set for all app bars (hub wins; androidx AppBarTokens.kt v14 agrees on every row except where noted).",
+    "source": "md.comp.app-bar.(container.color|on-scroll.container.color|container.elevation|on-scroll.container.elevation|container.shape|title.color|subtitle.color|leading-icon.color|trailing-icon.color|leading-space|trailing-space|icon-button-space|icon.size|avatar.size) + androidx AppBarTokens.kt",
+    "containerColor": "surface",
+    "onScrollContainerColor": "surfaceContainer",
+    "containerElevation": "level0",
+    "onScrollContainerElevation": "level2",
+    "containerShape": "none",
+    "titleColor": "onSurface",
+    "subtitleColor": "onSurfaceVariant",
+    "leadingIconColor": "onSurface",
+    "trailingIconColor": "onSurfaceVariant",
+    "leadingSpace": 4,
+    "trailingSpace": 4,
+    "iconButtonSpace": 0,
+    "iconSize": 24,
+    "androidxDelta": "androidx AppBarTokens v14 agrees with the hub on every common row (ContainerColor Surface, OnScrollContainerColor SurfaceContainer, ContainerElevation Level0, OnScrollContainerElevation Level2, ContainerShape CornerNone, Title/Subtitle/Leading/Trailing colors, LeadingSpace 4, TrailingSpace 4, IconButtonSpace 0, IconSize 24, AvatarSize 32). The deprecated top-app-bar sets' on-scroll shadow-color row is a hub-recorded BUG ('Remove any shadows on navigation bars') — see notExposed.deprecatedSets.",
+    "elevationNote": "guidelines/overview: 'On scroll: No drop shadow, instead a color fill creates separation from content' describes the M2→M3 change (no shadow AT REST — level0); the ACTIVE set still carries on-scroll.container.elevation level2, which is applied as the scrolled box-shadow (sys.json legacy-mirror strings) alongside the surface-container tint. The legacy build flipped ELEVATION.L2 at the same threshold — behavior preserved, now data-driven."
+  },
+  "size": {
+    "$comment": "the three ACTIVE hub size sets under the LEGACY API keys (see apiMapping). withSubtitleHeight/titleBottomPadding are absent from the small set (no with-subtitle height row — the small bar stays 64 with a subtitle).",
+    "small": {
+      "source": "md.comp.app-bar.small: container.height 64dp, title.font title-large, subtitle.font label-medium, icon.size 24dp ('Please use icon size token in the common app bar set')",
+      "height": 64,
+      "withSubtitleHeight": null,
+      "titleFont": "titleLarge",
+      "subtitleFont": "labelMedium",
+      "androidxDelta": "androidx AppBarSmallTokens v14 agrees (ContainerHeight 64, TitleFont TitleLarge, SubtitleFont LabelMedium). guidelines: small bars DON'T wrap the headline ('Don't wrap text in a small app bar') — the renderer clamps the small/collapsed title to 1 line."
+    },
+    "medium": {
+      "source": "md.comp.app-bar.medium-flexible: container.height 112dp, with-subtitle.container.height 136dp, title.font headline-medium, subtitle.font label-large; androidx MediumTitleBottomPadding 24dp (hub-silent)",
+      "height": 112,
+      "withSubtitleHeight": 136,
+      "titleFont": "headlineMedium",
+      "subtitleFont": "labelLarge",
+      "titleBottomPadding": 24,
+      "androidxDelta": "androidx ships TWO medium token sets: AppBarMediumTokens (BASELINE MediumTopAppBar: 112dp + HeadlineSmall) and AppBarMediumFlexibleTokens v14 (112dp + HeadlineMedium + LabelLarge + LargeContainerHeight 136). The baseline composable maps to the hub's not-recommended md.comp.app-bar.medium; the applied mapping is the FLEXIBLE set, where hub and androidx agree fully. titleBottomPadding 24 = androidx private MediumTitleBottomPadding (measured from the title BASELINE — see layout.titleBottomPadding for the projection)."
+    },
+    "large": {
+      "source": "md.comp.app-bar.large-flexible: container.height 120dp, with-subtitle.container.height 152dp, title.font display-small, subtitle.font title-medium; androidx LargeTitleBottomPadding 28dp (hub-silent)",
+      "height": 120,
+      "withSubtitleHeight": 152,
+      "titleFont": "displaySmall",
+      "subtitleFont": "titleMedium",
+      "titleBottomPadding": 28,
+      "androidxDelta": "same two-set story as medium: AppBarLargeTokens (BASELINE LargeTopAppBar: 152dp + HeadlineMedium — the legacy visuals) vs AppBarLargeFlexibleTokens v14 (120dp + DisplaySmall + TitleMedium + LargeContainerHeight 152). Hub and androidx flexible agree; the baseline set is transcribed under notExposed.baselineSets, not applied. legacyDelta: the API large bar shrinks 152→120 without a subtitle (spec-forced, see apiMapping.size.large)."
+    }
+  },
+  "layout": {
+    "$comment": "row geometry the hub leaves to the implementations (its leading/trailing/icon-button spaces are the only spacing rows) — filled from androidx layout internals; every value cited.",
+    "source": "androidx TopAppBarLayout/TopAppBarMeasurePolicy (AppBar.kt ~2962-3260): TopAppBarHorizontalPadding 4dp on the navigation icon (start), the title column (horizontal) and the actions (end); TopAppBarTitleInset = 16dp − 4dp = 12dp as the title start inset when no navigation icon; actions in a plain Row (Arrangement.End, no gap — the common set's icon-button-space 0dp); single row: title vertically centered (Arrangement.Center); two rows: row 1 = collapsedHeight (the small set's 64dp) with the SMALL title styles, row 2 = expandedHeight − 64dp with the expanded styles bottom-arranged",
+    "titleHorizontalPadding": 4,
+    "titleInset": 12,
+    "actionsGap": 0,
+    "smallRowHeight": 64,
+    "titleBottomPaddingProjection": "androidx applies titleBottomPadding (24/28) from the title's BASELINE and clamps it down when the row cannot fit the title (adjustedBottomPadding math). nsh has no baseline metric, so the renderer applies min(token, row2 − title line height − subtitle line height, floored at 0) — the fit-clamped projection: medium 12 (no subtitle) / 16 (with subtitle), large 12 / 20 for our line boxes (androidx baseline math lands ≈14.4/16/12.8/19.6dp — within ~2.4dp of the projection, and it can never overflow the bar). Recorded as an engineering projection, not a token value."
+  },
+  "scroll": {
+    "$comment": "on-scroll behavior: the hub pins the TARGETS (on-scroll color + elevation rows) but no scroll distances; the mechanism is the legacy caller-controlled one, now data-driven.",
+    "source": "md.comp.app-bar.on-scroll.* (color surface-container, elevation level2); guidelines Behavior/Scrolling: 'App bars should initially be the same color as the background, then fill with a contrasting color on scroll'; the app bar 'can remain on a page at all times, or can hide and reappear when scrolling'; 'When scrolled, medium flexible and large flexible app bars can transform into small app bars. They should remain small until the page is scrolled back to the top'",
+    "elevateThreshold": 8,
+    "elevateThresholdSource": "ENGINEERING CONSTANT kept from the legacy build (its header: 'the catalog gives no distance') — neither the hub nor androidx publishes a scroll distance for the tint/elevation switch. Recorded so tests pin it.",
+    "collapseThresholds": "derived, not transcribed: the scroll offset past which a flexible bar flips to its small phase = expandedHeight − 64 (medium 48, medium+subtitle 72, large 56, large+subtitle 88) — the bar yields exactly the room the collapse frees (legacy rule, now computed from the size rows instead of hardcoded 48/88). Hub/androidx specify no threshold (androidx collapses continuously via heightOffset).",
+    "collapsePhase": "the flexible→small morph is a PHASE FLIP (height + title/subtitle types swap in one commit; CSS cannot morph between layout phases) announced with LayoutAnimation.spring() before the flip — legacy mechanism preserved; the collapsed phase renders the SMALL set's title (title-large) and subtitle (label-medium) styles, matching androidx TwoRowsTopAppBar's top row (smallTitle/smallSubtitleTextStyle). guidelines: the bar 'should remain small until the page is scrolled back to the top' — the threshold rule satisfies this (release exactly at the threshold on scroll-back)."
+  },
+  "motion": {
+    "$comment": "motion projection for the scroll behaviors (the tint itself is scroll-LINKED, not a transition).",
+    "shadowFlip": {
+      "source": "md.comp.app-bar.on-scroll.container.elevation level2 crossing the elevate threshold; duration + easing are house continuity (the legacy build's short3 + standard-easing flip)",
+      "mechanism": "boxShadow cannot be bound to an AnimatedValue and AnimatedValue has no change event, so the scroll value is POLLED every md.sys.motion.duration.short2 (100ms, sys.json) and the shadow flips with a CSS transition: duration short3 (150ms), easing standard (bezier 0.2 0 0 1).",
+      "whyNotSpring": "no spring token exists for a scroll-threshold flip in either source; short3+standard is the legacy working value kept for continuity."
+    },
+    "tintInterpolation": {
+      "mechanism": "the container color is SCROLL-LINKED: the caller's scrollValue diffClamp(0, 8) interpolates surface → surface-container across 0..8dp on the UI thread (nsh animation.md Interpolation/diffClamp). DEVIATION (legacy-documented, kept): the interpolated color pair is sampled at MOUNT, so an appearance switch mid-scroll keeps the mounted pair until remount.",
+      "whyNotTransition": "a scroll-linked property must bind to the scroll value; CSS transitions cannot follow a continuous offset."
+    },
+    "collapseSpring": {
+      "mechanism": "LayoutAnimation.spring() announced before the collapsed-phase signal flip (nsh LayoutAnimation leads the commit) — the bar resizes in the update phase while the two title phases cross-fade in create/delete. The hub defines no motion tokens for app bars (androidx uses snap/fling specs of the scroll behavior, notExposed)."
+    }
+  },
+  "a11y": {
+    "$comment": "hub accessibility.md — semantics of the bar and its slots.",
+    "role": "header",
+    "roleSource": "the bar is the page's header landmark; hub 'Understand what page they're currently visiting' — screen readers read 'the UI text followed by the component's role'.",
+    "title": "hub: 'The accessibility label for a title should be the same as the content within the title' — the title renders as a plain labeled Text (no override).",
+    "slots": "leading/actions are CALLER elements (typically IconButtons) and own their roles/labels (hub: 'Label icon buttons according to their accessibility guidelines'); name-rendered slot icons are decorative (not actionable) and ride the header's traversal. Focus order: hub 'Focus should initially land on the leading button, since it's the first interactive element' — DOM order (leading → title → actions) satisfies it.",
+    "collapsedSemantics": "androidx hides the duplicated top-row title semantics while the expanded title is active (hideTitleSemantics <0.5 alpha) so services see ONE title; the nsh phase flip REPLACES the phase's nodes (no duplication window exists) — equivalent outcome, no mechanism needed."
+  },
+  "notExposed": {
+    "$comment": "official sets/rows transcribed for completeness with no slot in the backward-compatible API — exposing them is a coordinator decision.",
+    "searchAppBar": {
+      "source": "md.comp.app-bar.search.* + md.comp.app-bar.small.search.* (the M3 Expressive SEARCH app bar, hub May-2025 update): search.container.color surface-container, search.on-scroll.container.color surface-container-highest, search.label.color on-surface-variant, small.search.container.height 56dp, small.search.container.shape corner-full, small.search.label-text.font body-large, search.leading-space 8dp, search.trailing-space 8dp",
+      "whyNotExposed": "the search app bar is its own component surface — the library's SearchBar/SearchView (rebuilt R7b/R7c) implement it; the legacy TopAppBar API has no search variant, and the brief keeps the API compatible. Hub: 'Selecting the search bar should open the search view component' — compose TopAppBar with SearchBar instead."
+    },
+    "avatar": {
+      "source": "md.comp.app-bar.avatar.size 32dp (+ deprecated small.centered.avatar 30dp/corner-full — the search-bar set pins 30dp)",
+      "whyNotExposed": "the API has no avatar slot (hub anatomy allows 'A filled icon button' and images in the trailing slots — compose elements into `actions`)."
+    },
+    "scrollBehavior": {
+      "androidx": "TopAppBarScrollBehavior family: PinnedScrollBehavior (colors only), EnterAlwaysScrollBehavior (bar hides/reappears with the scroll, snap + fling specs), ExitUntilCollapsedScrollBehavior (flexible bars collapse to 64dp continuously via heightOffset, settle on fling) + TopAppBarState.contentOffset/collapsedFraction/overlappedFraction + TopAppBarColors.containerColor(colorTransitionFraction) lerp with FastOutLinearInEasing",
+      "whyNotExposed": "nsh has no nested-scroll channel: the Scroll exposes a caller-owned scrollValue (AnimatedValue) and nothing else — no direction, no fling velocity, no nested-scroll connection. The legacy API's caller-controlled scrollValue + collapseOnScroll threshold flip IS the recorded divergence (floating-toolbar scrollBehavior precedent); exit-off-screen behaviors are impossible without an animation host for the bar's offset."
+    },
+    "baselineSets": {
+      "source": "md.comp.app-bar.medium (112dp, title headline-SMALL, subtitle label-large — 'No subtitle support on the legacy app bar') + md.comp.app-bar.large (152dp, title headline-MEDIUM, subtitle title-medium) — the M3 baseline bars the hub marks 'Not recommended' in Expressive; androidx AppBarMediumTokens/AppBarLargeTokens are these sets",
+      "whyNotExposed": "the API maps medium/large onto the FLEXIBLE sets per the hub's replacement ruling (apiMapping); the baseline rows are recorded so a future 'baseline: true' escape hatch has its data ready. Distinctive values: baseline medium title = headline-small (vs flexible headline-medium); baseline large = 152dp headline-medium (vs flexible 120dp display-small)."
+    },
+    "deprecatedSets": {
+      "source": "md.comp.top-app-bar.small (19 rows), md.comp.top-app-bar.small.centered (21), md.comp.top-app-bar.medium (16), md.comp.top-app-bar.large (16) — the ORIGINAL top-app-bar sets, hub-deprecated 'Use md.comp.app-bar … tokens instead' (72 rows total)",
+      "whyNotExposed": "deprecated sets are transcribed-not-applied per docs/tokens.md; every row duplicates an active app-bar value EXCEPT: container.surface-tint-layer.color = md.sys.color.surface-tint on all four ('Deprecated … Surfaces no longer use surface-tint layers') and small/small.centered on-scroll.container.shadow-color = md.sys.color.shadow with the hub annotation 'Bug: should not have been created. Remove any shadows on navigation bars' — both correctly ABSENT from the applied data. The deprecated small centered set is why centerAligned exists as a CONFIGURATION (not a variant) in the active world."
+    },
+    "titleHorizontalAlignment": {
+      "source": "androidx titleHorizontalAlignment (Alignment.Start default) on every expressive bar; the androidx measure policy centers the title 'relative to the entire app bar width, and not just centered between the navigation icon and the actions'",
+      "whyNotExposed": "the API's boolean centerAligned covers the hub's two configurations (leading edge / centered); a separate alignment enum adds nothing. DEVIATION: without measuring, the centered title centers within the leading↔actions SPAN (legacy approximation) — androidx centers across the full bar width; the delta is visible only with unequal leading/action widths."
+    }
+  },
+  "deviations": {
+    "$comment": "framework limits and engineering projections, documented per docs/tokens.md (none are silent).",
+    "mountSampledTint": "the scroll-linked tint's color pair is sampled at mount (AnimatedValue interpolation output ranges are fixed); an appearance switch mid-scroll keeps the mounted pair until remount — legacy-documented, unchanged.",
+    "smallTitleSingleLine": "the small/collapsed title clamps to 1 line (guidelines: 'Don't wrap text in a small app bar'); flexible titles are UNCLAMPED (guidelines: 'the headline can wrap to a second line… Don't truncate the headline text') — the engine cannot cap at exactly 2 lines without measuring; a longer headline wraps freely instead of ellipsizing.",
+    "centeredSpanAlignment": "see notExposed.titleHorizontalAlignment — the centered title centers within the leading↔actions span, not the full bar width (androidx's exact behavior needs side-width measurement).",
+    "bottomPaddingProjection": "see layout.titleBottomPaddingProjection — baseline-measured padding projected to a fit-clamped line-box padding.",
+    "noPressHost": "the bar itself is a header LANDMARK, not a control: hub accessibility pins the touch ripple to the icon BUTTONS inside the slots, which are caller elements carrying their own ripple per the single ripple strategy (Android native android.ripple / ported ink elsewhere). The bar adds no ripple host and no interaction-state overlay children — there is no press state in any app-bar token set (state-layer rows appear only in the search-bar/search-view sets, owned by those components)."
+  }
+}

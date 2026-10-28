@@ -53,9 +53,9 @@ token-stack rebuild happens in their wave below. `IconButton` inside
 | R7a | fast | `src/md3/text-field.tsx`, `tokens/text-field.json`, `text-field.test.tsx` | ✅ CLOSED 2026-10-31 (runtime visual + headless via R7c closure; 312/312 full) |
 | R7b | fast | `src/md3/search-bar.tsx`, `tokens/search-bar.json`, `search-bar.test.tsx` | ✅ CLOSED 2026-10-31 (keep-focus ruling; inputs 46/46×2 re-verified) |
 | R7c | fast | `src/md3/search-view.tsx`, `tokens/search-view.json`, `search-view.test.tsx` | ✅ CLOSED 2026-10-31 — 10 headless failures fixed by root-sibling demo rehost (fixture defect, no production change); R7 CLOSED in docs/verification-r7.md |
-| R8a | fast | `src/md3/top-app-bar.tsx`, `tokens/top-app-bar.json`, `top-app-bar.test.tsx` | ⬜ |
-| R8b | fast | `src/md3/navigation-bar.tsx`, `tokens/navigation-bar.json`, `navigation-bar.test.tsx` | ⬜ |
-| R8c | fast | `src/md3/navigation-rail.tsx` (+drawer shared rows), `tokens/navigation-rail.json`, `navigation-rail.test.tsx` | ⬜ |
+| R8a | fast | `src/md3/top-app-bar.tsx`, `tokens/top-app-bar.json`, `top-app-bar.test.tsx` | ✅ CLOSED 2026-10-31 (batch + verify: 347/347, nav probe 53/53×2) |
+| R8b | fast | `src/md3/navigation-bar.tsx`, `tokens/navigation-bar.json`, `navigation-bar.test.tsx` | ✅ CLOSED 2026-10-31 (active label secondary; indicator center-expansion) |
+| R8c | fast | `src/md3/navigation-rail.tsx` (+drawer shared rows), `tokens/navigation-rail.json`, `navigation-rail.test.tsx` | ✅ CLOSED 2026-10-31 (sharedDrawerMenuItem block for R9a; modal modalColor fix at verify) |
 | R9a | fast | `src/md3/navigation-drawer.tsx` (full), `tokens/navigation-drawer.json`, `navigation-drawer.test.tsx` | ⬜ |
 | R9b | fast | `src/md3/tabs.tsx`, `tokens/tabs.json`, `tabs.test.tsx` | ⬜ |
 | R9c | fast | `src/md3/list.tsx`, `tokens/list.json`, `list.test.tsx` | ⬜ |
@@ -118,8 +118,7 @@ truth. A successor coordinator reads AGENTS.md + MD3E_PLAN.md + this file
   appended to docs/verification-r7.md; ports/profiles cleaned.
   91801856 idle for follow-ups; f9e9d0ec archived (context limit).
   **geo-m1 DONE (0a724f9f, 2026-10-31):** check clean + full **313/313**
-  (+1 geometry test); perf +12 ms/mount (72v vs 24v baseline — far from
-  the budget class); 7 shapes deterministic-verified vs an independent
+  (+1 geometry test); 7 shapes deterministic-verified vs an independent
   reference (maxDev ≤ 0.0093; Cookie4Sided passes at 72 — no 90
   fallback); plateau/ramp/hold ≈ 650/474/176 ms verified over 2 cycles.
   Perf claim is bounded: headless demo-open wall-time delta +12 ms
@@ -139,13 +138,46 @@ truth. A successor coordinator reads AGENTS.md + MD3E_PLAN.md + this file
   6/6 ×2; rotating wavy arc proven by per-frame angular profiles
   (extent 35°↔318°, rotation, FFT ≈10 cyc/turn); engine finding:
   lineWidth=0 gate web-unsafe → globalAlpha gate (JSON engineFinding).
-  NEW BACKLOG: verify LINEAR indeterminate segmentWidth for the same
-  web hairline exposure (pre-existing). Perf labeled per ruling
+  NEW BACKLOG (UNVERIFIED hypothesis — not a proven bug): the LINEAR
+  indeterminate's segmentWidth=0 trick may expose the same web
+  hairline (m2 engineFinding analog; no pixel evidence yet). OWNER/
+  WAVE: after R8 verification, in a progress touch-up mini-task —
+  controlled alpha0-vs-width0 actual-pixel comparison on the packaged
+  web build; if confirmed, small fix + verify + independent commit.
+  Do not interrupt R8 for it. Perf labeled per ruling
   (wall-time −1 ms, not per-frame). Summary /tmp/geom2-summary.md.
-  **IN FLIGHT: 707eeb98 geo-m2 commit; then 8b286383 archived → geo
-  wave COMPLETE → R8 batch (R8a/R8b/R8c, 3 parallel implementation
-  fasts NO nsh + 1 verification fast as sole nsh owner; no index.ts
-  edits in batch — new public symbols wired post-verify).** **Verification-evidence
+  **geo wave COMPLETE (2026-10-31):** m2 committed **6098451**;
+  8b286383 archived after handback. Committed set: 7682ffc, 9940fdc,
+  18c3e1a, 6098451 (ahead 6, no push). **IN FLIGHT: R8 batch — 3
+  parallel implementation fasts, NO nsh, NO showcase/index/theme
+  edits** (navigation.tsx is shared): R8a 0a9e7072 (top-app-bar trio),
+  R8b f992402e (navigation-bar trio), R8c f3376556 (navigation-rail
+  trio + sharedWithDrawer rows for R9a). Each writes /tmp/r8x-notes.
+  WHEN ALL THREE HAND BACK: dispatch ONE verification fast (sole nsh
+  owner): integrate notes (incl. any theme-role/index export needs
+  escalated to coordinator), run check + full suite serially, fix
+  integration-level defects only, apply navigation.tsx demo deltas as
+  sole owner, package + probe regression, then 707eeb98 commits the
+  R8 milestone. **R8 IMPLEMENTATION HANDBACK COMPLETE (2026-10-31;
+  all three reports in, no nsh run by any of them):** R8a 0a9e7072
+  (top-app-bar: large-FLEXIBLE ruling, subtitle additive, no press
+  host; scrollValue poll-timer headless risk), R8b f992402e
+  (navigation-bar: active label secondary spec-driven, indicator
+  center-expansion motion, icon-slot widening deferred to R9a for
+  drawer compile), R8c f3376556 (navigation-rail: variant/width/
+  alignment additive; ENGINE finding: native transitions have no
+  width -> scaleX+fade indicator; sharedDrawerMenuItem block for R9a).
+  Root <family>.demo.tsx fixtures accepted (repo convention).
+  NEW BACKLOG (latent, pre-existing): switch.tsx:392
+  transitionProperty "width" silently dropped (same engine limit) —
+  next switch touch/R13, verify + independent commit.
+  **IN FLIGHT: R8 verification owner 935774c3 (sole nsh):** integrate
+  notes -> check + full (30 never-run tests) -> bounded integration
+  fixes (3-experiment cap/issue) -> navigation.tsx showcase deltas as
+  sole owner -> NEW probe-navigation-style.mjs (parent ruling: real
+  active/disabled/theme/layout/scroll-collapse assertions for the
+  trio x2 schemes, real CDP scroll) -> 5-probe regression x2 ->
+  /tmp/r8v-summary.md -> 707eeb98 commits after coordinator review. **Verification-evidence
   reuse (parent ruling, 2026-10-31):** on an unchanged tree with
   complete logs, later owners (closing verifier, commit owner) REUSE
   the green check/full-suite results — re-run only what changed or
@@ -186,6 +218,13 @@ truth. A successor coordinator reads AGENTS.md + MD3E_PLAN.md + this file
     toBe over toMatchObject; an unwired onPress yields false-pass
     disabled tests (checkbox precedent — verify positive control
     before testing disabled).
+  - VERIFICATION-COST (parent ruling, 2026-10-31 — put in EVERY
+    verification brief): capture-once — the authoritative full run is
+    logged ONCE via tee; all failure-name/detail extraction via rg on
+    THAT log; missing detail -> ONE targeted file/--filter run, NEVER
+    a full-suite re-run for grep; closing sequence = check green ->
+    targeted green -> exactly ONE final tee'd full run. Cost pattern
+    observed and stopped in R8-verify (3 full runs for grep).
   - Token data: hub wins over androidx; divergences in androidxDelta
     with evidence; deprecated sets transcribed-not-applied; verbatim
     hub quotes live in `source` fields, our reasoning in

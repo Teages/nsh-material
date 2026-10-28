@@ -511,6 +511,74 @@ visuals still pending the CDP wave (see rebuild-waves handoff).
   → −1 ms; direct recording cost not separately measured.
   Logs /tmp/geom2-*; summary /tmp/geom2-summary.md.
 
+## R8 — navigation family: TopAppBar / NavigationBar / NavigationRail (2026-10-31)
+
+Implementation batch (3 fasts, no nsh) + sole verification owner;
+full detail in tokens/*.json `source`/`androidxDelta`/`whyNotExposed`.
+
+- **TopAppBar** (top-app-bar.json): hub ACTIVE sets applied (common 13
+  + small 4 + medium-flexible 4 + large-flexible 4); 89 rows
+  recorded-not-applied (search-app-bar rows belong to the
+  SearchBar/SearchView surface; avatar; baseline medium/large; 72
+  deprecated incl. the hub-bug'd on-scroll shadow-color). Rulings: API
+  `large` → large-FLEXIBLE per hub not-recommended ruling — 152→120
+  (152 only with subtitle; title display-small; spec-forced
+  legacyDelta/apiMapping); centerAligned merged into all sizes
+  (hub/androidx agree); additive `subtitle?`; NO press host (header
+  landmark — slotted IconButtons carry the ripple); level0→level2
+  elevation on scroll with surface→surface-container tint; collapse
+  thresholds derived expandedHeight−64 (48/72 medium, 56/88 large);
+  elevate threshold 8 = recorded engineering constant.
+- **NavigationBar** (navigation-bar.json): hub FLEXIBLE md.comp.nav-bar
+  (23) + item.vertical (5) applied; baseline (52)/horizontal/badge/
+  focus rows recorded-not-applied. 64dp minHeight (a11y growth);
+  56×32 corner-full pill @6dp item padding (6+32+4+16+6=64 validates);
+  **active label = secondary** (flexible row; legacy baseline
+  on-surface superseded — visual API change); state layers
+  on-secondary-container @8/10/10 BOTH states; elevation level2
+  (androidx Level0 delta); disabled = androidx inactive-colors @0.38
+  with undimmed indicator (androidxDelta); indicator = hub
+  center-expansion ONE-axis (scaleX fastSpatial + opacity fastEffects,
+  per-item) replacing the legacy sliding pill (legacyDelta). Icon
+  slots deliberately NOT widened to name|element —
+  navigation-drawer.tsx (R9a) compiles against `Icon name`; one-line
+  follow-up recorded. Additive: item disabled/alwaysShowLabel/badge;
+  navigationBarItemColors().
+- **NavigationRail** (navigation-rail.json): 53 applied rows
+  (nav-rail 14 / collapsed 7 / expanded 11 / item 10 / vertical 6 /
+  horizontal 5); baseline 71 condensed under baselineDeprecated.
+  Active vertical label secondary; on-secondary-container layers both
+  states; geometry top 44 / item 64 / space 6 / header gap 40 / widths
+  80/96. androidxDeltas: item height, vertical space, header spacer,
+  indicator-clipped ripple → full-width cell projection. ENGINE
+  finding: native transitions have no width (style.rs) → indicator
+  expansion = center-origin scaleX + nested bg fade (end states
+  exact). Additive: variant collapsed/expanded(+modal), width
+  narrow/wide, alignment top/center, alwaysShowLabel; local
+  NavigationRailItem type decoupled from NavigationBarItem;
+  sharedDrawerMenuItem block transcribed for R9a (inactive.pressed
+  hub inconsistency flagged); MODAL set's modalColor row paints
+  surface-container (defect fixed at verification: was ignored).
+- **R8 verification** (2026-10-31): check clean; full 347/347 (315
+  baseline + 32 new; single tee'd closing run /tmp/r8v-full.log —
+  capture-once ruling). NEW tools/probe-navigation-style.mjs 53/53 ×2
+  schemes: statics (64/112/120/152 heights, 22/28/36 titles), pill
+  opacity/scaleX 56×32 r16, secondary/OSV labels, badge, hover
+  blends, disabled @0.38 + undimmed pill, rail 80/96/220 geometry +
+  24/56 scaler, modal surface triple, shared-signal cross-component
+  presses, REAL CDP wheel scroll (tint + level-2 shadow + collapse
+  at 48/56 + full restore). Regression board exact ×2 (36/55/74/6/46).
+  Deviations: rail label-fade is rail-level (per-item fade bar-only);
+  center-title ~12dp span-offset (probed 12±4).
+- **Verifier engine findings (BIND R9+ probe/test briefs):** renderer
+  applies paddings as INSETS (assert geometry, not computed padding);
+  children are all-absolute with align-items "normal" (find nodes by
+  size); alpha-0 reads back as `rgba(0,0,0,0)`; computed box-shadow is
+  color-first; headless Chrome defaults to DARK scheme (pin
+  explicitly); same-URL navigate no-ops (unique query per probe run);
+  bare `id:` spanStyle unresolved — use the `id:X >> text:X`
+  View-wrapped pattern.
+
 ## Verification status
 
 - **R5 (2026-10-30, containers+selection cluster):** `nsh check` clean
