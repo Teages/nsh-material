@@ -154,16 +154,21 @@ test("the docked layout: the scrim press and the back affordance both close; pop
 
 test("the divided (baseline) style stays live: flat header rows, the clear affordance, back closes", async () => {
   const app = await open("../../search-view.demo.tsx");
-  expect(app.shows("id:dv")).toBe(false);
+  // The divided anatomy qualifies its IDs (dv-bar/dv-input/dv-back/
+  // dv-clear — the header root is dv-bar, the analog of contained's bare
+  // SearchBar testID); the pre-rebuild bare `id:dv` node no longer exists
+  // (R7-h stale-pin re-point; the pin was never exercisable before — the
+  // press-open mount aborted first).
+  expect(app.shows("id:dv-bar")).toBe(false);
   await app.press("id:dv-open");
-  await app.waitFor("id:dv");
+  await app.waitFor("id:dv-bar");
   await app.type("id:dv-input", "earth");
   await app.waitFor("text:dv query:earth");
   expect(app.shows("id:dv-clear")).toBe(true);
   await app.press("id:dv-clear");
   await app.waitFor("text:dv query:");
   await app.press("id:dv-back");
-  await app.waitFor("id:dv", { state: "gone" });
+  await app.waitFor("id:dv-bar", { state: "gone" });
 });
 
 test("the hub's focused-search flow: the entry bar's focus opens the view; the view's back closes it", async () => {
@@ -386,12 +391,15 @@ test("data pins: the md.comp.search-view rows are transcribed field-wise (geomet
   expect(scrim.opacity).toBe(0.32);
   expect(scrim.status).toContain("docked");
 
-  // Motion: the recorded approximation (no hub rows exist).
+  // Motion: the applied projection is the overlay pairing (the R7-g
+  // routed fix: the press-open mount plays keyframes, not springs); the
+  // spring pair stays RECORDED, not applied, and the settle is the
+  // recorded rise.
   const motion = data.motion as unknown as {
-    enter: { opacitySpring: string; translateSpring: string; rise: number };
+    enter: { projection: string; springs: string; rise: number };
   };
-  expect(motion.enter.opacitySpring).toContain("fastEffects");
-  expect(motion.enter.translateSpring).toContain("fastSpatial");
+  expect(motion.enter.projection).toContain("medium4");
+  expect(motion.enter.springs).toContain("RECORDED, not applied");
   expect(motion.enter.rise).toBe(-8);
 
   // Behavior pins: the submit/blur ruling and the kept contract.

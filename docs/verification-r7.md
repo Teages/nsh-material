@@ -1,5 +1,45 @@
 # R7 verification round — verification owner (2026-10-28, FINAL)
 
+## CLOSING VERIFICATION on the fixer tree (HEAD 102835f + demo rehost) — VERDICT: R7 CLOSED
+
+Scope of this pass: only the changed runtime surface was re-verified;
+per the evidence-reuse ruling (parent, 2026-10-31) the green check +
+full-suite results on THIS tree are REUSED, not re-run.
+
+- Headless (reused, this tree): `nsh check` clean (/tmp/r7h-check2.log);
+  full suite ONCE **312/312, 0 failed** (/tmp/r7h-full.log) — the fixer
+  (91801856) closed all 10 search-view headless failures.
+- `nsh package App.tsx --target web` — OK, 13.7 MB (/tmp/r7i-package.log).
+  Fresh :8799 server (PID 47382) + dedicated headless Chrome :9222
+  (/tmp/r7-verify-profile, PID 47386); both killed at the end; 8799/9222
+  verified released; the user's nsh run/dev processes untouched.
+- probe-inputs-style.mjs on the REHOSTED demo (SearchView surfaces as
+  root siblings per the fixture.tsx:783 overlay precedent, static fs
+  results rows, identical testIDs/props): **light 46/46 PASS**
+  (/tmp/r7i-inputs-light.log), **dark 46/46 PASS**
+  (/tmp/r7i-inputs-dark.log) — §7 SearchView flows (open, focus, typed
+  echo, clear, Escape exit, reopen with preserved query, back closes,
+  docked scrim-close, divided style) all green on the new host. No probe
+  edits this round.
+- Carried provenance: button/actions/selection/smoke probes (36+55+74+6
+  per scheme) and the 10 canvas-notch screenshots ride the checkpoint
+  round — text-field.tsx / search-bar.tsx / search-view.tsx sources are
+  unchanged since, so those results stand.
+
+Root cause of the closed headless failures (3 lines): the demo's
+press-batch synchronously mounted the SearchView surface including its
+Each→ListItem result list deep inside a clipped Scroll host, blowing the
+headless engine's 2000 ms per-call JS budget so the commit was discarded
+(the surface never showed). Fix: rehost the surfaces as ROOT SIBLINGS
+(overlay precedent fixture.tsx:783) with static fs result rows — no
+production component change. No assertions were weakened; the two stale
+data pins were re-pointed to the current data.
+
+**R7 CLOSED.**
+
+---
+
+## Closing round (pre-fix, aborted by budget throws) — BLOCKED record
 ## CLOSING ROUND (search-view.demo Button triggers + memoized ActionTarget) — VERDICT: BLOCKED
 
 Protocol: check clean → full test ONCE → STOP on failure (no iteration,

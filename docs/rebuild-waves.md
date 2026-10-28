@@ -50,9 +50,9 @@ token-stack rebuild happens in their wave below. `IconButton` inside
 | R5c | fast | `src/md3/chip.tsx` + `src/md3/badge.tsx`, `tokens/chip.json` (+badge rows), `chip.test.tsx` | ✅ check + 16/16 (2026-10-30; coordinator string/TS fixes) |
 | R6a | fast | `src/md3/progress.tsx`, `tokens/progress.json`, `progress.test.tsx` | ✅ check + full 270/270 + 4-probe ×2-scheme green (2026-10-31) |
 | R6b | fast | `src/md3/loading-indicator.tsx`, `tokens/loading-indicator.json`, `loading-indicator.test.tsx` | ✅ check + full 270/270 + 4-probe ×2-scheme green (2026-10-31) |
-| R7a | fast | `src/md3/text-field.tsx`, `tokens/text-field.json`, `text-field.test.tsx` | 🔧 landed + runtime-verified (packaged 46/46×2, notch shots 10/10); headless suite pending R7c closure |
-| R7b | fast | `src/md3/search-bar.tsx`, `tokens/search-bar.json`, `search-bar.test.tsx` | 🔧 landed + runtime-verified (keep-focus ruling applied); headless suite pending R7c closure |
-| R7c | fast | `src/md3/search-view.tsx`, `tokens/search-view.json`, `search-view.test.tsx` | 🔧 landed + runtime-verified (§7 flows 46/46×2); **10 headless failures OPEN** — see CURRENT STATE |
+| R7a | fast | `src/md3/text-field.tsx`, `tokens/text-field.json`, `text-field.test.tsx` | ✅ CLOSED 2026-10-31 (runtime visual + headless via R7c closure; 312/312 full) |
+| R7b | fast | `src/md3/search-bar.tsx`, `tokens/search-bar.json`, `search-bar.test.tsx` | ✅ CLOSED 2026-10-31 (keep-focus ruling; inputs 46/46×2 re-verified) |
+| R7c | fast | `src/md3/search-view.tsx`, `tokens/search-view.json`, `search-view.test.tsx` | ✅ CLOSED 2026-10-31 — 10 headless failures fixed by root-sibling demo rehost (fixture defect, no production change); R7 CLOSED in docs/verification-r7.md |
 | R8a | fast | `src/md3/top-app-bar.tsx`, `tokens/top-app-bar.json`, `top-app-bar.test.tsx` | ⬜ |
 | R8b | fast | `src/md3/navigation-bar.tsx`, `tokens/navigation-bar.json`, `navigation-bar.test.tsx` | ⬜ |
 | R8c | fast | `src/md3/navigation-rail.tsx` (+drawer shared rows), `tokens/navigation-rail.json`, `navigation-rail.test.tsx` | ⬜ |
@@ -77,9 +77,9 @@ Session handoff protocol: this file (not chat history) is the source of
 truth. A successor coordinator reads AGENTS.md + MD3E_PLAN.md + this file
 + docs/tokens.md, verifies with `nsh check` + `nsh test`, and continues.
 
-- **Coordinator (current):** f873f0c5-9156-43eb-80f7-e3e0f73032d8
+- **Coordinator (current):** d0e04c73-1998-4820-be51-ffaa1cf27228
   (Paseo serverId srv_5OqbfOYbFywY, workspace wks_5bf4656d6f69b43d;
-  successor of 6ce716ac ← 94df4b25). **Role discipline (parent ruling,
+  successor of f873f0c5 ← 6ce716ac ← 94df4b25). **Role discipline (parent ruling,
   2026-10-31):** the coordinator owns architecture, task splitting,
   briefs, interface/source rulings, wave sequencing, and result review —
   it does NOT debug hands-on. Investigation, repros, fixes, test
@@ -90,41 +90,48 @@ truth. A successor coordinator reads AGENTS.md + MD3E_PLAN.md + this file
   agent authorized to run nsh commands and the probes, serially. Fast
   reports stay summary-level; debug logs live in files, never in
   coordinator context.
-- **CURRENT STATE (2026-10-31, session handoff):** R1–R6 CLOSED (check
-  clean, 270/270 at R6). **COMMIT CHECKPOINT (2026-10-31):** the R1–R7
-  landed work + reference-skill swap are committed as a checkpoint with
-  the 10 search-view failures still open (user-authorized); from the
-  NEXT session on, commit at every verified milestone per AGENTS.md Git.
-  **R7 = RUNTIME VISUAL PASS, HEADLESS NOT
-  CLOSED** (verdict wording per parent ruling — no half-green PASS):
-  packaged-build board fully green — five probes light+dark (button
-  36/36, actions 55/55, selection 74/74, smoke 6/6, inputs 46/46),
-  canvas-notch screenshots 10/10 visually confirmed
-  (artifacts/r7-notch-*), per-corner + clear-keeps-focus verified.
-  Full suite **302/312 — 10 search-view.test.tsx failures OPEN**:
-  8 hard-throw "JS budget 2000 ms exceeded" at the DEMO's
-  Each→ListItem result-list mount (search-view.demo.tsx:106-108 →
-  list.tsx:47/:77/:121; the demo is a TEST FIXTURE — shrinking its
-  result data is legitimate fixture engineering, NOT the forbidden
-  test-env-specific production behavior of CONVENTIONS ruling 5);
-  1 stale data pin (search-view.test.tsx:393 expects "fastEffects",
-  resolves null after the motion rework); failing set + timings in
-  docs/verification-r7.md (closing section). Two fix attempts
-  already landed (createMotion/play mount rebuild; Button triggers +
-  memoized ActionTarget binds + overflow:hidden) — do NOT repeat
-  them; the packaged-build flows pass throughout. SUCCESSOR NEXT
-  STEPS: (1) fast fixes the stale pin + investigates the demo
-  list-mount budget (fixture data reduction first; engine-level
-  Each/ListItem bind-cost evidence only if that is insufficient);
-  the GENERAL defer-enter option stays available but requires
-  minimal engine repro/mount-event evidence + real-platform
-  first-frame verification (ruling 5); (2) closing verification:
-  check → full suite (312/312 target) → package → inputs §7 ×2;
-  (3) then the expressive-geometry wave, then R8 per the table.
-- **In flight: NONE** (2026-10-31 session handoff — all fasts idle,
-  no session-owned processes; the closing round ran clean with no
-  servers/Chrome left up). R7 history + full fix ledger:
-  docs/verification-r7.md.
+- **CURRENT STATE (2026-10-31, coordinator d0e04c73):** R1–R7 ALL
+  CLOSED. R7 final: check clean + full 312/312 (headless fixed via demo
+  fixture rehost — root-sibling surfaces per fixture.tsx:783 precedent;
+  the press-batch synchronous mount inside the deep clipped Scroll host
+  exceeded the 2000 ms budget and the engine discarded the commit);
+  package 13.7 MB; inputs probe 46/46 ×2 re-verified on the rehosted
+  demo; R7 CLOSED verdict + root cause in docs/verification-r7.md.
+  From this session on: commit at every verified milestone per
+  AGENTS.md Git (checkpoint 102835f carried the open failures,
+  user-authorized). NEXT: 707eeb98 commits the R7 milestone →
+  expressive-geometry wave m1/m2 per docs/expressive-geometry-plan.md
+  §6 (sole owner, two verified milestones) → R8 per the table.
+- **R7 headless closure — ROOT CAUSE FIXED (2026-10-31, 91801856):**
+  check clean + FULL SUITE 312/312 (was 302/312). Root cause (fixture
+  defect, class a): the demo hosted its SearchView surfaces in a clipped
+  Box deep inside the Scroll; the press-open mount ran synchronously
+  inside the press-batch signal write and blew the 2000 ms JS budget →
+  engine discarded the commit. Surfaces rehosted as root siblings
+  (fixture.tsx:783 overlay precedent; identical testIDs/captions/props)
+  → 10 failures become 850–1900 ms passes. E1–E3 falsified query state
+  / divided header / props as drivers; dv stale pin re-pointed id:dv →
+  id:dv-bar (R7c anatomy). No production code touched; no assertions
+  weakened. Logs /tmp/r7h-. **CLOSING ROUND DONE (f2089ceb, same
+  tree, evidence-reuse ruling):** package OK 13.7 MB; inputs probe
+  46/46 light + 46/46 dark on the rehosted demo; R7 CLOSED section
+  appended to docs/verification-r7.md; ports/profiles cleaned.
+  91801856 idle for follow-ups; f9e9d0ec archived (context limit).
+  **IN FLIGHT: 707eeb98 — milestone commits (R7 closure + geo plan
+  docs), diff --check + staged-scope review, no push.** **Verification-evidence
+  reuse (parent ruling, 2026-10-31):** on an unchanged tree with
+  complete logs, later owners (closing verifier, commit owner) REUSE
+  the green check/full-suite results — re-run only what changed or
+  lacks evidence (closing round = package + inputs §7 ×2 only);
+  commit owner additionally runs `git diff --check` + scope review
+  before committing. (2) Expressive-geometry
+  research — 300112b4: drafts docs/expressive-geometry-plan.md; NO nsh,
+  NO src edits — DONE 2026-10-31: plan accepted, all 7 open questions
+  ruled in docs/expressive-geometry-plan.md §6 (Option A committed;
+  material-shapes.json shared L1; ramp+plateau motion; wavy Option 2
+  approved as milestone m2 of the SAME sole-owner wave, after m1 commit). Git owner for the next milestone commit: 707eeb98
+  (serialized, after closing verification green). R7 history + full fix
+  ledger: docs/verification-r7.md.
 
 - **Sequencing from here:** resolve the 10 open headless failures (see CURRENT STATE) → R7 closing verification (full suite 312/312 + package + inputs §7 ×2) →
   expressive-geometry infrastructure wave (shape.ts RoundedPolygon
