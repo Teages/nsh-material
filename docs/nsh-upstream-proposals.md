@@ -1,0 +1,80 @@
+# nsh 上游能力提议（M3 Expressive 实现驱动）
+
+来源：`docs/audit/AUDIT_REPORT.md` §3 能力缺口分析（2026-10-28）。nsh v0.3.0（vendored，
+submodule `fe02208a`）。按影响排序；前两项在本库已有可用变通，属增强项而非阻塞项。
+
+---
+
+## 提案 1：AnimatedValue 绑定布局尺寸（bind_width / bind_height）
+
+**需求**：M3 Expressive 大量组件语义是"尺寸随交互/状态弹性变化"——ButtonGroup 按压扩展
+（`ButtonGroupScope.animateWidth`）、FloatingToolbar 收展形变、NavigationDrawer 宽度过渡、
+SearchBar→SearchView 形变、Slider value-label 宽度自适应。
+
+**现状**：`AnimatedValue` 可绑定 opacity、颜色（background/border/text/shadow）、transform
+全部通道、canvas 与滚动/手势，**唯独没有 width/height 绑定**（`.nsh/types/nsh/index.d.ts`
+无 `bind_width/bind_height` 导出；Rust 侧同理）。
+
+**现有变通**（本库已在用）：`LayoutAnimation.configureNext({ type: "spring", springDamping })`
+——代价：① 整个 commit 共用一条曲线，无法逐元素差异化；② 无法带初速度衔接手势；
+③ 无法中途重定目标（transition 语义有，spring 连续性没有）。
+
+**提议**：`AnimatedValue` 增加 width/height 绑定通道（`bind_width(&value)` /
+`style={{ width: av }}`），与 translate/scale 同级走 UI thread 布局。实现上布局重算每帧
+发生，风险点在性能（相对 transform 合成的代价）——可先提供 opt-in 或仅对绝对定位元素生效。
+
+**预期收益**：ButtonGroup 的 `expandOnPress` 压缩邻项（现为 1.5/0.75 flex 比值近似）、
+FloatingToolbar 的逐项宽度 stagger（现固定 40ms delay 近似）、drawer/搜索形变均可对齐
+Compose 官方 spring 语义；audit 报告 §3 #5 的全部"已记录近似"可消除。
+
+---
+
+## 提案 2：AnimatedValue 变更订阅（onValue / effect 语义）
+
+**需求**：TopAppBar elevate-on-scroll（FIX-10）需要"滚动越过阈值 → 切换 L2 阴影"。
+`scrollValue` 可绑定 interpolate（颜色连续过渡可行），但**阴影不可插值绑定**，只能在
+JS 侧做阈值翻转——而 `AnimatedValue` 无变更事件，组件只能以 `DURATION.short2`(100ms)
+间隔轮询 `getValue()`。
+
+**提议**：`AnimatedValue` 增加变更回调（如 `onChange(cb, { threshold })` 或让 `effect`
+对 animated node 响应）。阈值型订阅（跨线触发一次）即可覆盖 elevate-on-scroll、拖拽
+吸附提示等场景，避免常驻轮询。
+
+---
+
+## 提案 3：aria 关系属性（aria-controls / aria-labelledby 等价物）
+
+**需求**：Tabs 规范要求 tab↔panel 关联（catalog §785 "Connect tabs to panels with
+aria-controls"）。nsh a11y 面有 label/state/liveRegion/actions，**无关系属性**
+（`types.d.ts` L634-713）。现以 tablist 的 accessibilityLabel 记录 `controls: {panelId}`
+近似（FIX-10）。
+
+**提议**：新增 `accessibilityRelationship?: { controls?: string; labelledBy?: string;
+describedBy?: string }`，映射到各平台的关系原语（iOS `accessibilityLinkedElement`、
+Android `labelFor/paneTitle`、Web `aria-controls`）。
+
+---
+
+## 提案 4（小项，来自 VERIFICATION.md §d 既有记录的正式化）
+
+1. **文本色透明度修饰符**：`text-md-on-surface/60` 不生效（bg/border 支持）——状态层
+   与 disabled 内容多处被迫用 `opacity-*` 整元素淡出或独立 overlay。
+2. **CSS grid 类 no-op**：引擎 flex-only——建议编译期对 `grid*` 类给出构建警告。
+3. **自定义 fontSize 元组 `[size, lineHeight]` 在 web 端撑高文本视图**（已在库内规避，
+   提议修正 web 渲染器）。
+4. **keymap `edits_text` catch-all 与 `.d.ts` 文档矛盾**（Escape 语义靠实证）。
+
+---
+
+## 附：本库为等待上述能力而保留的近似清单
+
+| 近似 | 位置 | 等待提案 |
+|---|---|---|
+| ButtonGroup flex 比值扩展（1.5/0.75） | button-group.tsx | 提案 1 |
+| FloatingToolbar 固定 40ms stagger | fab-menu.tsx / floating-toolbar.tsx | 提案 1 |
+| Drawer 滑距冻结挂载宽 | navigation-drawer.tsx | 提案 1（非必需） |
+| AppBar elevate 阈值轮询 100ms | top-app-bar.tsx | 提案 2 |
+| Tabs `controls:` 记录于 label | tabs.tsx | 提案 3 |
+
+跟踪方式：nsh 上游为 `longbridge/nsh`（submodule）；提案被接受后在 `SPEC_SOURCES.md`
+§6 与本文件同步移除对应近似项。
