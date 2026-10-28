@@ -59,9 +59,9 @@ token-stack rebuild happens in their wave below. `IconButton` inside
 | R9a | fast | `src/md3/navigation-drawer.tsx` (full), `tokens/navigation-drawer.json`, `navigation-drawer.test.tsx` | ✅ CLOSED 2026-10-29 (standard/dismissible API shift; 384/384; probe-r9 44/44×2) |
 | R9b | fast | `src/md3/tabs.tsx`, `tokens/tabs.json`, `tabs.test.tsx` | ✅ CLOSED 2026-10-29 (secondary active on-surface fix; sliding indicator) |
 | R9c | fast | `src/md3/list.tsx`, `tokens/list.json`, `list.test.tsx` | ✅ CLOSED 2026-10-29 (API byte-compatible; shape ladder; R7 watch green) |
-| R10a | fast | `src/md3/dialog.tsx`, `tokens/dialog.json`, `dialog.test.tsx` | ⬜ |
-| R10b | fast | `src/md3/bottom-sheet.tsx`, `tokens/bottom-sheet.json`, `bottom-sheet.test.tsx` | ⬜ |
-| R10c | fast | `src/md3/snackbar.tsx` + `src/md3/snackbar-host.tsx`, `tokens/snackbar.json`, `snackbar.test.tsx` | ⬜ |
+| R10a | fast | `src/md3/dialog.tsx`, `tokens/dialog.json`, `dialog.test.tsx` | ✅ CLOSED 2026-10-29 (418/418; probe-r10 34/34×2) |
+| R10b | fast | `src/md3/bottom-sheet.tsx`, `tokens/bottom-sheet.json`, `bottom-sheet.test.tsx` | ✅ CLOSED 2026-10-29 (real drag dismiss/settle stable) |
+| R10c | fast | `src/md3/snackbar.tsx` + `src/md3/snackbar-host.tsx`, `tokens/snackbar.json`, `snackbar.test.tsx` | ✅ CLOSED 2026-10-29 (actioned=indefinite default; live-region gap recorded) |
 | R11a | fast | `src/md3/menu.tsx`, `tokens/menu.json`, `menu.test.tsx` | ⬜ |
 | R11b | fast | `src/md3/tooltip.tsx` + `src/md3/rich-tooltip.tsx`, `tokens/tooltip.json`, `tooltip.test.tsx` | ⬜ |
 | R12a | fast | `src/md3/date-picker.tsx`, `tokens/date-picker.json`, `date-picker.test.tsx` | ⬜ |
@@ -200,7 +200,32 @@ truth. A successor coordinator reads AGENTS.md + MD3E_PLAN.md + this file
   deltas (navigation.tsx MUST-FIX + lists.tsx) -> R9-family probe
   coverage x2 (drawer variants/scrim/escape, tabs indicator motion,
   list layouts) + 6-probe regression x2 -> /tmp/r9v-summary.md ->
-  707eeb98 commits after coordinator review.
+  707eeb98 commits after coordinator review. **R9 CLOSED + COMMITTED
+  46b2550 (2026-10-29; verifier a866cbfa archived).** Committed set
+  now: 7682ffc, 9940fdc, 18c3e1a, 6098451, 5f52c55, 46b2550 (ahead 8,
+  no push). **IN FLIGHT: R10 batch — 3 parallel implementation
+  fasts, NO nsh, NO showcase (overlays.tsx shared) /index/theme
+  edits:** R10a b21f3bca (dialog trio; reuses R9a overlay patterns),
+  R10b 93c68d6e (bottom-sheet trio; drag physics recorded honestly),
+  R10c 1c178cfd (snackbar+host + snackbar.json; live-region gap =
+  whyNotExposed precedent). Each writes /tmp/r10{a,b,c}-notes.md.
+  After all three hand back: ONE verification fast (sole nsh;
+  capture-once): integrate -> check -> targeted green -> ONE tee'd
+  full -> showcase deltas (overlays.tsx etc.) as sole owner ->
+  real R10-family probe coverage (dialog scrim/escape/actions,
+  sheet handle/detents, snackbar queue/action/duration) ×2 +
+  7-probe regression ×2 -> 707eeb98 commits. **R10 IMPLEMENTATION
+  HANDBACK COMPLETE (2026-10-29; implementers archived b21f3bca /
+  93c68d6e / 1c178cfd):** R10a dialog (hub 45 rows; full-screen
+  not-applied; byte-compatible superset), R10b bottom-sheet (handle
+  full-alpha visual change; honest detents; inert-handle fix), R10c
+  snackbar+host (inverse-primary action layers; actioned=indefinite
+  default; Escape; live-region gap recorded). Wave retired FOUR
+  tokens.ts importers. MUST-UPDATE: overlays.tsx snackbar captions
+  (indefinite default). **IN FLIGHT: R10 verification owner
+  acfc382f (sole nsh, capture-once):** integrate -> check -> ONE
+  tee'd full -> overlays.tsx updates -> R10-family probe ×2 +
+  7-probe regression ×2 -> /tmp/r10v-summary.md -> 707eeb98 commits.
   R9a 98aae384 (navigation-drawer trio; consumes R8c
   sharedDrawerMenuItem; rules the flagged inactive.pressed hub
   inconsistency; accepts name|element icons), R9b 297e33a5 (tabs trio;

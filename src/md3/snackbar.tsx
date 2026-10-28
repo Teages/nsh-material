@@ -1,53 +1,114 @@
 /**
- * MD3 snackbar for nsh.
+ * MD3 snackbar for nsh — token-stack rebuild (R10c, md.comp.snackbar).
  *
- * A brief confirmation message on an `md-inverse-surface` pill
- * (`rounded-md-xs`, min 48pt tall) anchored near the bottom of the screen,
- * with an optional `md-inverse-primary` action label
- * (material-catalog §Snackbar).
+ * A brief confirmation message on an inverse-surface pill (corner
+ * extra-small, elevation level 3, 48dp single-line min height — the
+ * two-line row grows it) anchored near the bottom of the screen, with an
+ * optional inverse-primary text action and an optional close affordance
+ * (hub anatomy: Container; Supporting text; Action; Close button).
+ * Data: ./tokens/snackbar.json (hub specs.md 40-row set; androidx
+ * Snackbar.kt/SnackbarHost.kt/SnackbarTokens.kt agree on every applied
+ * color/shape/height row). The showcase demonstrates it; the queueing
+ * host lives in ./snackbar-host and shares this file's pill pieces.
+ *
+ * ## PLACEMENT
  *
  * Place inside a full-height container with room at the bottom edge (the
- * app root works): the snackbar positions itself with
- * `absolute bottom-4 left-4 right-4`. No scrim — the app stays
- * interactive while the snackbar shows.
+ * app root works): the snackbar positions itself `absolute` bottom/left/
+ * right 16, above content (`zIndex` 50). No scrim — the app stays
+ * interactive (hub guidelines §Behavior: snackbars don't block).
  *
- * Auto-dismisses after `duration` ms (default 4000, per the MD3 guidance
- * of 4–10 seconds) by calling `onDismiss`; the timer restarts whenever
- * `open` or `duration` changes and is cleared on close and unmount.
- * Pressing the action calls `onAction` only — call `onDismiss` from your
- * handler if the action should also close the snackbar.
+ * ## DURATION (androidx SnackbarDuration semantics)
  *
- * Role: `alert` (the closest nsh role to the catalog's suggested
- * `role="status"`).
+ * `duration` accepts a NUMBER of milliseconds (the pre-rebuild meaning —
+ * explicit numbers always win) or a preset name: `"short"` (4000ms),
+ * `"long"` (10000ms), `"indefinite"` (no auto-dismiss). The DEFAULT is
+ * androidx's `showSnackbar` rule — actionless snackbars auto-dismiss
+ * after 4000ms (hub: 4–10s), ACTIONED snackbars stay until acted on or
+ * dismissed (hub accessibility: "Snackbars with actions shouldn't
+ * auto-dismiss"). The pre-rebuild always-4000 default changed with this
+ * rebuild (spec-forced, recorded in the JSON apiMapping). The timer
+ * restarts whenever `open`/`duration`/`actionLabel` change while open
+ * and is cleared on close and unmount. Pressing the action calls
+ * `onAction` only — call `onDismiss` from your handler if the action
+ * should also close the snackbar (the HOST auto-completes instead).
  *
- * State layer (audit FIX-1b): the action's press feedback is the standard
- * MD3 state layer — an `md-inverse-on-surface` overlay (hover 8%,
- * focus/pressed 12%, `duration-150` = DURATION.short3) replacing the old
- * `active:opacity-80` approximation. Android: native ripple via
- * `android.ripple` (./tokens `rippleColor` — the action's
- * `md-inverse-on-surface` content color at the 12% pressed state-layer
- * alpha); non-Android platforms ignore the `android` bag and keep the
- * state layers.
+ * ## DISMISSAL PATHS
  *
- * Motion (audit overlay-exit fix): while `open` the snackbar stays
- * mounted; on a close it slides down and fades (slideOutDown + fadeOut) at
- * the motion.ts overlay exit pairing, and only then unmounts. The pill
- * lives in `SnackbarPill`, mounted fresh per open (`createMotion({ enter })`
- * plays at motion creation, so the entrance replays every time); a re-open
- * mid-exit replays the entrance, interrupting the exit. The entrance is
- * the nsh slideInUp+fadeIn combination — the presets are single-channel
- * (slideInUp is unfaded), so the combination is written out with the
- * presets' own 64pt distance and ENTER_TRANSIENT's timing (motion.ts);
- * the exit mirrors it with EXIT_OVERLAY's timing. SnackbarHost's rows
- * share these specs. Motions follow the system reduced-motion setting
- * natively (animation.md).
+ * - auto-dismiss timer → `onDismiss`
+ * - Escape while open → `onDismiss` (hub accessibility keyboard table:
+ *   "Esc — Dismisses the snackbar when in focus"; bound with
+ *   `when: "always"` per the navigation-drawer precedent so it fires
+ *   even while a focused input holds keyboard focus). ADDITIVE: the
+ *   pre-rebuild snackbar had no Escape path.
+ * - the close affordance (`withDismissAction`, the hub icon rows /
+ *   androidx `withDismissAction`) → `onDismiss` (androidx:
+ *   `snackbarData.dismiss()` → Dismissed)
+ * - the action press → `onAction` only (caller decides dismissal)
+ *
+ * ## A11Y
+ *
+ * The pill carries `role="alert"` with the message as its label — the
+ * closest nsh channel to the hub's polite live region. A real
+ * live-region/announce primitive is a KNOWN FRAMEWORK GAP (the
+ * text-field backlog precedent — recorded in the JSON notExposed, not
+ * faked). Focus is never moved or trapped (hub §Focus).
+ *
+ * ## STATE LAYERS + RIPPLE (the rebuild's core change)
+ *
+ * The action's press feedback is the Material ink ripple on every
+ * platform (Android native `android.ripple`, the ported ./ripple ink
+ * elsewhere); hover/focus are state layers ON the element's own frame
+ * (`hoverStyle`/`focusStyle`, flat blends over the pill's inverse
+ * surface). The pre-rebuild drew them as an OVERLAY CHILD tinted
+ * inverse-ON-SURFACE at 8/12/12 — both mechanism (banned: lags
+ * LayoutAnimation on native) and color (the hub's action layers are
+ * inverse-PRIMARY) are corrected by the hub rows. The close affordance
+ * layers inverse-on-surface per its own hub rows.
+ *
+ * Motion: enter = slideInUp+fadeIn (motion.ts TRANSIENT pairing), exit =
+ * slideOutDown+fadeOut (EXIT_OVERLAY) before unmount. Neither snapshot
+ * publishes snackbar motion tokens (recorded in the JSON
+ * behavior.motion); the pairing expresses the hub's bottom-edge
+ * expansion pattern. Reduced-motion follows the system natively.
  */
 
-import type { JSX } from "nsh";
-import { cleanup, createMotion, effect, signal, Text, View } from "nsh";
+import type { ViewStyle } from "nsh";
+import {
+  cleanup,
+  computed,
+  createMotion,
+  effect,
+  Keyboard,
+  keymap,
+  platform,
+  signal,
+  Text,
+  View,
+} from "nsh";
 import { ENTER_TRANSIENT, EXIT_OVERLAY } from "./motion";
-import { rippleColor } from "./tokens";
+import { Icon } from "./icon";
+import { createRipple } from "./ripple";
+import {
+  STATE_LAYER_OPACITY,
+  cornerRadius,
+  elevationStyle,
+  hitSlopForTarget,
+  role,
+  stateLayerBackground,
+  withAlpha,
+} from "./theme";
 import { TYPESCALE, typeStyle } from "./typography";
+import data from "./tokens/snackbar.json";
+
+/* JSON strings arrive widened to `string` (navigation-bar.tsx typed-view
+ * precedent); the schema is ours and reviewed by tests. */
+const SHAPE = data.container.shape as Parameters<typeof cornerRadius>[0];
+const ELEVATION = data.container.elevation as Parameters<typeof elevationStyle>[0];
+
+const IS_ANDROID = platform.os === "android";
+
+/* ═══════════════ L1→L2: transcribed data, resolved once per pill ═══════════════ */
 
 /** Snackbar enter: slideInUp + fadeIn combined — up from the presets'
  * 64pt below while fading in, at the transient pairing's timing
@@ -73,19 +134,259 @@ export const SNACKBAR_EXIT: import("nsh").MotionSpec = {
   ],
 };
 
+/** The androidx SnackbarDuration presets, as prop values. */
+export type SnackbarDurationName = "short" | "long" | "indefinite";
+
+const DURATIONS = data.behavior.duration as {
+  short: number;
+  long: number;
+  indefinite: null;
+};
+
+/**
+ * The auto-dismiss delay in ms, or null for indefinite (no timer).
+ * Explicit NUMBERS pass through (the pre-rebuild contract); presets map
+ * through the androidx toMillis table; `undefined` takes the androidx
+ * default rule — actionless → short, actioned → indefinite.
+ */
+export function snackbarDurationMs(
+  duration: number | SnackbarDurationName | undefined,
+  hasAction: boolean,
+): number | null {
+  if (typeof duration === "number") return duration;
+  const name = duration ?? (hasAction ? "indefinite" : "short");
+  if (name === "indefinite") return null;
+  return name === "long" ? DURATIONS.long : DURATIONS.short;
+}
+
+/** Resolved colors of one pill (the test-visible resolver — the headless
+ * engine reads no container/Canvas colors, so probes ride these values;
+ * evidence boundary per docs/tokens.md). */
+export interface SnackbarColors {
+  /** md.comp.snackbar.container.color — the pill background. */
+  container: string;
+  /** supporting-text.color — the message. */
+  message: string;
+  /** action.label-text.color (all states agree — inverse-primary). */
+  action: string;
+  /** action.(hover|focus|pressed).state-layer.color, full alpha — the
+   * ink base. */
+  actionLayer: string;
+  /** The native ripple / ported ink color: actionLayer at the pressed
+   * state-layer alpha. */
+  actionRipple: string;
+  /** Pre-blended hover/focus state layers over the container (the
+   * hoverStyle/focusStyle backgrounds). */
+  actionHover: string;
+  actionFocus: string;
+  /** icon.color = the close affordance's content color (all states
+   * agree — inverse-on-surface). */
+  icon: string;
+  /** icon.(hover|focus|pressed).state-layer.color, full alpha. */
+  iconLayer: string;
+  iconRipple: string;
+  iconHover: string;
+  iconFocus: string;
+}
+
+/** The per-state color resolution of the hub rows (call inside JSX or a
+ * `computed` — the theme read is reactive). */
+export function snackbarColors(): SnackbarColors {
+  const container = role("inverseSurface");
+  const actionLayer = role("inversePrimary");
+  const iconLayer = role("inverseOnSurface");
+  return {
+    container,
+    message: role("inverseOnSurface"),
+    action: actionLayer,
+    actionLayer,
+    actionRipple: withAlpha(actionLayer, STATE_LAYER_OPACITY.pressed),
+    actionHover: stateLayerBackground(container, actionLayer, STATE_LAYER_OPACITY.hover),
+    actionFocus: stateLayerBackground(container, actionLayer, STATE_LAYER_OPACITY.focus),
+    icon: iconLayer,
+    iconLayer,
+    iconRipple: withAlpha(iconLayer, STATE_LAYER_OPACITY.pressed),
+    iconHover: stateLayerBackground(container, iconLayer, STATE_LAYER_OPACITY.hover),
+    iconFocus: stateLayerBackground(container, iconLayer, STATE_LAYER_OPACITY.focus),
+  };
+}
+
+/* Module statics (theme-independent geometry from the JSON — the lean
+ * mount precedent; only colors are reactive): the pill's container frame
+ * minus its background. */
+const PILL_MIN_HEIGHT = data.container.height.singleLine;
+const PILL_RADIUS = cornerRadius(SHAPE, PILL_MIN_HEIGHT);
+const PILL_FRAME: ViewStyle = {
+  minHeight: PILL_MIN_HEIGHT,
+  paddingLeft: data.container.padding.horizontal,
+  paddingRight: data.container.padding.horizontal,
+  paddingTop: data.container.padding.vertical,
+  paddingBottom: data.container.padding.vertical,
+  borderRadius: PILL_RADIUS,
+  ...elevationStyle(ELEVATION),
+  flexDirection: "row",
+  alignItems: "center",
+  columnGap: data.container.contentGap,
+};
+
+/** The full pill container style: the static frame + the reactive
+ * background. Call inside JSX with a live colors accessor. Shared with
+ * ./snackbar-host's rows (which drop the anchor keys). */
+export function snackbarContainerStyle(colors: () => SnackbarColors): ViewStyle {
+  return { ...PILL_FRAME, backgroundColor: colors().container };
+}
+
+/* ═══════════════ Shared pill content (./snackbar-host reuses it) ═══════════════ */
+
+/** The engineering ink-clip radius of the action's label-sized press
+ * host (corner extra-small, the family shape — the hub publishes no
+ * action shape row; JSON action.inkClip). */
+const ACTION_RADIUS = cornerRadius(SHAPE, 20);
+/** The action's symmetric hitSlop (pre-rebuild contract; the label-sized
+ * host is below the 48dp target — legacy carried, JSON action note). */
+const ACTION_HIT_SLOP = 8;
+
+/** The action text button: ripple + own-frame state layers (see the
+ * header's STATE LAYERS section). `colors` is the pill's accessor — one
+ * computed per pill. */
+export function SnackbarAction(props: {
+  label: string;
+  onPress: () => void;
+  colors: () => SnackbarColors;
+  testID?: string;
+}) {
+  const ripple = createRipple();
+  return (
+    <View
+      role="button"
+      hitSlop={ACTION_HIT_SLOP}
+      accessibilityLabel={props.label}
+      onPress={props.onPress}
+      testID={props.testID}
+      onTouchStart={ripple.touchProps.onTouchStart}
+      onHoverMove={ripple.touchProps.onHoverMove}
+      onHoverOut={ripple.touchProps.onHoverOut}
+      onPressDown={ripple.touchProps.onPressDown}
+      onPressUp={ripple.touchProps.onPressUp}
+      onLayout={ripple.touchProps.onLayout}
+      android={{ ripple: { color: props.colors().actionRipple, foreground: true } }}
+      style={{
+        overflow: "hidden",
+        borderRadius: ACTION_RADIUS,
+      }}
+      hoverStyle={{ backgroundColor: props.colors().actionHover }}
+      focusStyle={{ backgroundColor: props.colors().actionFocus }}
+    >
+      {/* The pressed ink (non-Android): clipped by this view's own frame
+       * (overflow:hidden above); color = the action state-layer color. */}
+      {IS_ANDROID ? null : ripple.ink(props.colors().actionLayer)}
+      <Text style={[typeStyle(TYPESCALE.labelLg), { color: props.colors().action }]}>
+        {props.label}
+      </Text>
+    </View>
+  );
+}
+
+/** The close affordance (hub icon rows / androidx withDismissAction): a
+ * 24dp close icon button pressing to the dismiss path, with its own
+ * inverse-on-surface state layers + ripple. */
+export function SnackbarDismissAction(props: {
+  onPress: () => void;
+  colors: () => SnackbarColors;
+  testID?: string;
+}) {
+  const ripple = createRipple();
+  const size = data.icon.size;
+  return (
+    <View
+      role="button"
+      accessibilityLabel="Dismiss"
+      hitSlop={hitSlopForTarget(size, size)}
+      onPress={props.onPress}
+      testID={props.testID}
+      onTouchStart={ripple.touchProps.onTouchStart}
+      onHoverMove={ripple.touchProps.onHoverMove}
+      onHoverOut={ripple.touchProps.onHoverOut}
+      onPressDown={ripple.touchProps.onPressDown}
+      onPressUp={ripple.touchProps.onPressUp}
+      onLayout={ripple.touchProps.onLayout}
+      android={{ ripple: { color: props.colors().iconRipple, foreground: true } }}
+      style={{
+        width: size,
+        height: size,
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
+        borderRadius: size / 2,
+      }}
+      hoverStyle={{ backgroundColor: props.colors().iconHover }}
+      focusStyle={{ backgroundColor: props.colors().iconFocus }}
+    >
+      {IS_ANDROID ? null : ripple.ink(props.colors().iconLayer)}
+      <Icon name="close" size={size} color={props.colors().icon} />
+    </View>
+  );
+}
+
+/** The pill's content: the supporting text (flex-grown) + the optional
+ * action + the optional close affordance (androidx order: text, action,
+ * dismiss). One `computed` per pill resolves the colors. */
+export function SnackbarPillBody(props: {
+  message: string;
+  actionLabel?: string;
+  onActionPress?: () => void;
+  withDismissAction?: boolean;
+  onDismissPress?: () => void;
+  colors: () => SnackbarColors;
+  testID?: string;
+}) {
+  return (
+    <>
+      <Text
+        style={[typeStyle(TYPESCALE.bodyMd), { color: props.colors().message, flexGrow: 1, flexBasis: 0 }]}
+      >
+        {props.message}
+      </Text>
+      {props.actionLabel != null ? (
+        <SnackbarAction
+          label={props.actionLabel}
+          onPress={() => props.onActionPress?.()}
+          colors={props.colors}
+          testID={props.testID ? `${props.testID}-action` : undefined}
+        />
+      ) : null}
+      {props.withDismissAction ? (
+        <SnackbarDismissAction
+          onPress={() => props.onDismissPress?.()}
+          colors={props.colors}
+          testID={props.testID ? `${props.testID}-dismiss` : undefined}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/* ═══════════════════════════ The standalone snackbar ═══════════════════════════ */
+
 export interface SnackbarProps {
   /** Whether the snackbar shows. */
   open: boolean;
-  /** The message. */
+  /** The message (the hub anatomy's supporting text). */
   message: string;
   /** Label of the optional action button. */
   actionLabel?: string;
-  /** Called when the action is pressed. */
+  /** Called when the action is pressed (NOT a dismissal — the caller
+   * decides; the HOST auto-completes instead). */
   onAction?: () => void;
-  /** Called on scrim-less auto-dismiss after `duration` ms. */
+  /** Called on auto-dismiss, Escape, or the close affordance. */
   onDismiss?: () => void;
-  /** Milliseconds before auto-dismiss (default 4000). */
-  duration?: number;
+  /** Milliseconds before auto-dismiss, or a preset name
+   * ("short" | "long" | "indefinite"). DEFAULT: androidx's rule — 4000ms
+   * without an action, indefinite with one (see the header's DURATION). */
+  duration?: number | SnackbarDurationName;
+  /** The close affordance (hub icon rows; androidx withDismissAction):
+   * a trailing 24dp close button whose press reports onDismiss. */
+  withDismissAction?: boolean;
   testID?: string;
   /** Extra classes, merged after the component's own. */
   class?: string;
@@ -101,10 +402,31 @@ export function Snackbar(props: SnackbarProps) {
     if (props.open) mounted.set(true);
   });
 
+  // Auto-dismiss (header DURATION): one timer per open period, cleared
+  // on close/unmount via effect cleanup. Indefinite pills run none.
   effect(() => {
     if (!props.open) return;
-    const id = setTimeout(() => props.onDismiss?.(), props.duration ?? 4000);
+    const ms = snackbarDurationMs(props.duration, props.actionLabel != null);
+    if (ms == null) return;
+    const id = setTimeout(() => props.onDismiss?.(), ms);
     cleanup(() => clearTimeout(id));
+  });
+
+  // Escape dismisses while open (hub accessibility keyboard table; the
+  // drawer's keymap precedent — when:"always" so a focused input cannot
+  // swallow it). The same path as the timer → one onDismiss; the binding
+  // unbinds on close, so it cannot double-fire with the exit.
+  effect(() => {
+    if (!props.open) return;
+    const unbind = keymap.bind(
+      "escape",
+      () => {
+        Keyboard.dismiss();
+        props.onDismiss?.();
+      },
+      { when: "always" },
+    );
+    cleanup(unbind);
   });
 
   return (
@@ -123,6 +445,7 @@ type SnackbarPillProps = SnackbarProps & { onExited: () => void };
  * runs, i.e. when this body runs — animates every appearance. */
 function SnackbarPill(props: SnackbarPillProps) {
   const pill = createMotion({ enter: SNACKBAR_ENTER });
+  const colors = computed(() => snackbarColors());
 
   // Exit bookkeeping (dialog.tsx's): `exiting` marks an exit in flight (a
   // re-open then replays the entrance); `seq` invalidates stale exits —
@@ -152,34 +475,29 @@ function SnackbarPill(props: SnackbarPillProps) {
       role="alert"
       accessibilityLabel={props.message}
       testID={props.testID}
-      class={`absolute bottom-4 left-4 right-4 z-50 min-h-12 flex-row items-center gap-2 rounded-md-xs bg-md-inverse-surface px-4 py-3 ${props.class ?? ""}`}
-      style={[pill.style, props.style]}
+      class={props.class}
+      style={[
+        pill.style,
+        {
+          position: "absolute",
+          bottom: 16,
+          left: 16,
+          right: 16,
+          zIndex: 50,
+          ...snackbarContainerStyle(colors),
+        },
+        props.style,
+      ]}
     >
-        <Text
-          class="flex-1 text-md-body-md text-md-inverse-on-surface"
-          style={typeStyle(TYPESCALE.bodyMd)}
-        >
-          {props.message}
-        </Text>
-        {props.actionLabel != null ? (
-          <View
-            role="button"
-            hitSlop={8}
-            accessibilityLabel={props.actionLabel}
-            onPress={() => props.onAction?.()}
-            class="group relative"
-            testID={props.testID ? `${props.testID}-action` : undefined}
-            android={{ ripple: { color: rippleColor("md-inverse-on-surface"), foreground: true } }}
-          >
-            <View
-              pointerEvents="none"
-              class="absolute inset-0 bg-md-inverse-on-surface/0 transition-colors duration-150 group-hover:bg-md-inverse-on-surface/8 group-focus:bg-md-inverse-on-surface/12 group-active:bg-md-inverse-on-surface/12"
-            />
-            <Text class="text-md-label-lg text-md-inverse-primary" style={typeStyle(TYPESCALE.labelLg)}>
-              {props.actionLabel}
-            </Text>
-          </View>
-        ) : null}
+      <SnackbarPillBody
+        message={props.message}
+        actionLabel={props.actionLabel}
+        onActionPress={() => props.onAction?.()}
+        withDismissAction={props.withDismissAction}
+        onDismissPress={() => props.onDismiss?.()}
+        colors={colors}
+        testID={props.testID}
+      />
     </View>
   );
 }

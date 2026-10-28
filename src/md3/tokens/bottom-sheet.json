@@ -1,0 +1,127 @@
+{
+  "$comment": "md.comp.sheet.bottom — the bottom sheet's ONLY hub token set (13 rows). The hub ships ONE set covering both variants ('Besides this [the scrim], both variants of bottom sheets have the same specs'): the container/drag-handle/elevation/shape rows apply to modal AND standard alike; the modal-specific behavior (scrim, blocking, initial-position cap) lives in the guidelines, not token rows. Active rows are applied; the deprecated rows (surface-tint layer, drag-handle opacity 0.4) are transcribed under `deprecated`, never applied. Source conflicts resolve per docs/tokens.md: hub wins over androidx; divergences live in androidxDelta with evidence. The hub set has NO scrim rows — the scrim rides androidx ScrimDefaults (androidxDelta.scrim).",
+  "version": 1,
+  "source": {
+    "hub": "md3-reference-hub docs/components/bottom-sheets/specs.md (2026-05-18 snapshot) — token set md.comp.sheet.bottom (13 rows); measurements table (drag handle alignment/padding, top margin, width 640 max, height variable); guidelines.md (two variants, modal visibility cap 50%, dismissal paths, detents/preset heights, drag-handle selecting, scrolling); accessibility.md (48dp interactive top area, focusable labeled handle, Space/Enter toggles heights); overview.md ('Differences from M2': 28dp top corner, 640dp max width, optional handle with 48dp hit target). The set was previously transcribed in the audit mapping table (§276 'modal bottom sheet' row)",
+    "androidx": "androidx-material3 (v0_11_0) ModalBottomSheet.kt + BottomSheet.kt (standard) + SheetDefaults.kt (BottomSheetDefaults: ExpandedShape/HiddenShape/ContainerColor/Elevation/ScrimColor/SheetMaxWidth 640/DragHandle with 22dp vertical padding/PositionalThreshold 56dp/VelocityThreshold 125dp) + tokens/SheetBottomTokens.kt (v0_210) + tokens/ScrimTokens.kt (ContainerOpacity 0.32f)"
+  },
+  "naming": {
+    "$comment": "The hub names two variants: standard and modal; 'Besides this [the scrim], both variants have the same specs'. androidx implements the modal side as ModalBottomSheet (scrim + dialog window) and the standard side as BottomSheet (anchored in-layout, SheetValue Hidden/PartiallyExpanded/Expanded). The API maps: variant 'modal' (default — the pre-rebuild component exactly) / 'standard' (permanently visible inline dock; `open` ignored, matching the navigation-drawer R9a standard-dock ruling). STANDARD HAS NO DISMISSAL MACHINERY: no scrim, no Escape binding, no drag-to-dismiss (its collapse/expand anchors are the detents gap, notExposed.detents); the caller gates it by rendering. onDismiss is modal-only.",
+    "modal": "md.comp.sheet.bottom modal behavior over the shared rows — scrim overlay + docked sheet (surface-container-low @ level1), scrim tap / Escape / drag-down / handle press dismiss via onDismiss",
+    "standard": "the same container rows docked inline (surface-container-low @ level1 per the set's standard.container.elevation row — both variants rest at level1); androidx BottomSheet/BottomSheetScaffold styling at BottomSheetDefaults"
+  },
+  "container": {
+    "source": "md.comp.sheet.bottom.docked.container.* rows + the measurements table; androidx BottomSheetDefaults + SheetBottomTokens",
+    "color": "surfaceContainerLow",
+    "colorSource": "md.comp.sheet.bottom.docked.container.color = md.sys.color.surface-container-low; androidx DockedContainerColor = SurfaceContainerLow — the sources agree (the legacy build already applied this)",
+    "shapeTop": "extraLarge",
+    "shapeTopSource": "md.comp.sheet.bottom.docked.container.shape = md.sys.shape.corner.extra-large.top (28dp top corners, 0 bottom); androidx DockedContainerShape = CornerExtraLargeTop = RoundedCornerShape(topStart 28, topEnd 28, bottom 0) — applied as per-corner radii (borderTopLeftRadius/borderTopRightRadius per the CONVENTIONS engine ruling 4). The hub 'Differences from M2' note confirms 28dp as the M3 change",
+    "modalElevation": "level1",
+    "modalElevationSource": "md.comp.sheet.bottom.docked.modal.container.elevation = md.sys.elevation.level1; androidx DockedModalContainerElevation = ElevationTokens.Level1 — agree (the legacy build already applied ELEVATION.L1)",
+    "standardElevation": "level1",
+    "standardElevationSource": "md.comp.sheet.bottom.docked.standard.container.elevation = md.sys.elevation.level1; androidx DockedStandardContainerElevation = Level1 (and BottomSheet's tonalElevation defaults to BottomSheetDefaults.Elevation = Level1) — agree; NEW on the API with the standard variant",
+    "maxWidth": 640,
+    "maxWidthSource": "measurements table 'Width: Full width, up to max-width 640dp'; androidx SheetMaxWidth = 640.dp — agree. Applied as maxWidth + horizontal centering on the modal card (see legacyDelta.cardShell)",
+    "scrimOpacity": 0.32,
+    "scrimOpacitySource": "the hub set defines NO scrim rows (the overview specs 'modal bottom sheets are above a scrim' and the color diagram names Scrim, but no color row exists in md.comp.sheet.bottom); androidx applied by default: BottomSheetDefaults.ScrimColor = ScrimTokens.ContainerColor (md.sys.color.scrim) .copy(alpha = ScrimTokens.ContainerOpacity = 0.32f) — scrim @ 32%, the legacy build's value. See androidxDelta.scrim for the NV10@50 alternative the drawer annotation suggests",
+    "maxHeight": "80%",
+    "maxHeightSource": "HOUSE cap (legacyDelta): the pre-rebuild max-h-[80%] content cap is kept — the hub caps only the INITIAL POSITION at 50% of screen height (guidelines Visibility) with expansion beyond it as a detent (notExposed.detents); with no detent machinery an 80% cap + the caller's own internal Scroll keeps tall content reachable, while a 50% cap would hide it",
+    "contentPaddingHorizontal": 16,
+    "contentPaddingSource": "HOUSE continuity, NOT tokens: the hub/androidx pad nothing around the sheet content (androidx passes contentWindowInsets = safeDrawing bottom+top only — safe-area padding, which the nsh host applies per the root-view convention). The legacy build's px-4 (16) around caller content is kept so existing content keeps its insets; callers opt out via style overrides"
+  },
+  "dragHandle": {
+    "source": "md.comp.sheet.bottom.docked.drag-handle.* rows + the measurements table; androidx BottomSheetDefaults.DragHandle + SheetBottomTokens.DockedDragHandle*",
+    "color": "onSurfaceVariant",
+    "colorSource": "md.comp.sheet.bottom.docked.drag-handle.color = md.sys.color.on-surface-variant; androidx DockedDragHandleColor = OnSurfaceVariant — agree. The set's drag-handle.opacity = 0.4 row is DEPRECATED (see deprecated.dragHandleOpacity): the handle applies the color at FULL alpha, which is what androidx's Surface(color = DockedDragHandleColor) already does",
+    "width": 32,
+    "widthSource": "md.comp.sheet.bottom.docked.drag-handle.width = 32dp; androidx DockedDragHandleWidth = 32.0.dp — agree",
+    "height": 4,
+    "heightSource": "md.comp.sheet.bottom.docked.drag-handle.height = 4dp; androidx DockedDragHandleHeight = 4.0.dp — agree",
+    "verticalPadding": 22,
+    "verticalPaddingSource": "measurements table 'Drag handle padding top/bottom 22dp'; androidx DragHandleVerticalPadding = 22.dp (the DragHandle composable's Modifier.padding(vertical = 22.dp)) — agree. Applied as the handle wrapper's paddingTop/paddingBottom (the host press area becomes 32×48 — the 48dp interactive top strip the a11y page reserves)",
+    "shapeRadius": 2,
+    "shapeRadiusSource": "androidx DragHandle shape = MaterialTheme.shapes.extraLarge (28dp) on a 32×4 handle — the radius clamps to half the 4dp height → a full pill (2). Applied as cornerRadius('full', height) = 2, the exact clamped value",
+    "alignment": "center",
+    "alignmentSource": "measurements table 'Drag handle alignment (horizontal): Center'; androidx centers the DragHandle in the sheet column — agree"
+  },
+  "motion": {
+    "$comment": "The hub sheet set defines NO motion tokens. androidx BottomSheet.kt pins the scheme: showMotion = defaultSpatialSpec, hideMotion = fastEffectsSpec, anchoredDraggableMotion = defaultSpatialSpec; the modal scrim alpha animates on DefaultEffects (animateFloatAsState). The legacy machinery is kept: the sheet enters on the default-SPATIAL spring from the off-screen park, the exit pairs the y timing with the scrim fade at the motion.ts overlay pairing, the unmount awaits both.",
+    "enter": "sheet translateY spring SPRING_DEFAULT_SPATIAL (./motion — the documented approximation of androidx's defaultSpatialSpec scheme spring) from the 400pt park below the bottom edge (OFFSCREEN — the legacy engineering park; androidx springs from the Hidden anchor = the sheet's own height); scrim fadeIn on the ENTER_OVERLAY pairing (drawer/dialog family precedent; androidxDelta.scrimMotion records androidx's DefaultEffects fade)",
+    "exit": "y timing to the park + scrim fadeOut, both at the EXIT_OVERLAY pairing (emphasized accelerate 200ms; androidxDelta.hideMotion records androidx's fastEffectsSpec); the unmount waits for both (seq-guarded — only the latest exit reports); a re-open mid-exit re-parks, re-springs and replays the scrim fade",
+    "drag": "pan y bound on the card (the same value the enter spring and exit timing drive, so a grab mid-animation takes over where the animation is); thresholds are ./motion engineering constants (SWIPE_DISMISS_VELOCITY 500pt/s, SWIPE_DISMISS_DISTANCE 0.4× the measured height) — androidxDelta.dragThresholds records androidx's PositionalThreshold 56dp / VelocityThreshold 125dp between ANCHORS; our single-anchor gesture only decides dismiss-vs-settle-back",
+    "reducedMotion": "motions follow the system reduced-motion setting natively (nsh animation.md)"
+  },
+  "behavior": {
+    "pressFeedback": "NO ripple or state layer on the sheet chrome: md.comp.sheet.bottom defines no hover/focus/pressed rows (the only state rows are the focus indicator — notExposed.focusIndicator), so the scrim and the drag handle are plain press hosts with no pressed visuals. Content children (menu items, buttons) carry their own components' ripple strategy. This matches androidx: its Scrim clicks with indication = null and its DragHandle is a non-interactive Surface",
+    "dismissal": "MODAL (hub guidelines): dismissed by tapping the scrim, swiping the sheet down, using a close affordance, or selecting an action — the COMPONENT keeps dismissal caller-owned: content presses call their own handlers only (androidx parity; the caller closes in the handler), while the scrim tap, Escape, the drag past the threshold and the DEFAULT handle press all walk one path: Keyboard.dismiss() (an open software keyboard never lingers over the dismissed sheet) then onDismiss. STANDARD: no dismissal paths (the caller unmounts it)",
+    "escape": "modal only, while open — a keymap 'escape' binding with when:'always' (the framework's default would drop Escape while a focused input holds the keyboard focus — keymap.rs edits_text's catch-all); walks the scrim-tap path; scoped to modal && open by an effect + cleanup so the standard dock never binds",
+    "handle": "the hub a11y table makes the drag handle a labeled BUTTON toggling the sheet through its preset heights (or closing it), and 'Differences from M2' gives it an accessible 48dp hit target. Applied: role button + accessibilityLabel (default 'Drag handle' — androidx's contentDescription string), press area 32×48 (22+4+22), Space/Enter activation via the nsh button machinery. Default press: modal → the dismissal path (with one content height there are no presets to cycle — the guideline's 'or close the sheet' arm); standard → no-op. onHandlePress overrides both. androidxDelta.handleInteractivity records androidx's non-interactive handle",
+    "detents": "recorded honestly in notExposed.detents — nothing in the hub set tokenizes heights/detents; see there for what nsh CAN and CANNOT express vs androidx's anchored-drag physics",
+    "content": "children render directly below the handle; give them your own <Scroll> when content may exceed the 80% cap (hub Scrolling: 'Bottom sheets should be scrollable when their content exceeds the initial viewable height')"
+  },
+  "colors": {
+    "$comment": "Flattened view of the applied color rows (the authoritative per-field sources sit on the rows above). Exposed as bottomSheetColors(variant) for the headless probes — icons/views are span-unreadable (button.tsx evidence boundary).",
+    "container": "surfaceContainerLow",
+    "dragHandle": "onSurfaceVariant",
+    "scrim": "scrim @ 0.32 (modal only — the standard sheet has no scrim)"
+  },
+  "androidxDelta": {
+    "$comment": "hub wins over androidx; every divergence or androidx addition recorded.",
+    "scrim": "the hub set has NO scrim rows. androidx ScrimDefaults (md.sys.color.scrim @ 0.32) applied. The drawer JSON's androidxDelta.scrim records the hub DRAWER annotation 'Use Neutral-Variant10 at 50% for scrims instead' — that annotation belongs to the drawer set, is absent from md.comp.sheet.bottom, and stays unadopted here (scrim @ 32% keeps the overlay family — dialog/drawer/sheet — uniform)",
+    "hideMotion": "androidx hideMotion = fastEffectsSpec (and the scrim alpha rides DefaultEffects); the exit runs on the motion.ts overlay exit pairing (emphasized accelerate 200ms) — the drawer/dialog family pairing; end states equal",
+    "showMotion": "androidx showMotion = defaultSpatialSpec — SPRING_DEFAULT_SPATIAL is motion.ts's documented approximation of that same scheme spring (constant sources in its header), not a divergence in kind",
+    "dragThresholds": "androidx settles between anchors with PositionalThreshold = 56.dp and VelocityThreshold = 125.dp (BottomSheetDefaults internals); our gesture is single-anchor (dismiss vs settle-back) and uses the ./motion SWIPE_DISMISS_* constants — the spec sets no numbers and no anchor set exists to settle between",
+    "handleInteractivity": "androidx DragHandle is a Surface with contentDescription only — NOT focusable, NOT clickable. The hub a11y table (role button, Tab focus, Space/Enter toggles heights) wins: ours is a labeled button; the default modal press closes the sheet",
+    "windowInsets": "androidx pads content by safeDrawing insets (modalWindowInsets/standardWindowInsets); nsh applies safe areas at the app root (the framework convention) and the component adds none"
+  },
+  "deprecated": {
+    "$comment": "hub rows marked deprecated in the token table — transcribed, never applied (docs/tokens.md rule).",
+    "source": "hub specs.md token table annotations",
+    "surfaceTintLayer": "md.comp.sheet.bottom.docked.container.surface-tint-layer.color = md.sys.color.surface-tint — 'Deprecated as part of the update from opacity based surfaces to tonal surfaces. Surfaces no longer use surface-tint layers for tinting, please use the desired surface role directly as the container color' — the plain container.color row applies",
+    "dragHandleOpacity": "md.comp.sheet.bottom.docked.drag-handle.opacity = 0.4 — 'Deprecated per b/278783477' — NOT applied: the handle renders on-surface-variant at full alpha (androidx's DragHandle agrees — its Surface takes the raw color). LEGACY VISUAL CHANGE: the pre-rebuild build applied the 40% alpha (bg-md-on-surface-variant/40); see legacyDelta.handleOpacity"
+  },
+  "notExposed": {
+    "$comment": "official data or behaviors transcribed for completeness with no slot in the backward-compatible API — exposing them is a coordinator decision.",
+    "detents": {
+      "source": "hub guidelines: 'Bottom sheets can offer an expansion option where the sheet is fully raised and toggled between a collapsed and expanded state'; 'the initial vertical position of modal bottom sheets is capped at 50% of the screen height'; contents beyond the cap 'can then be pulled across the full screen'; measurements 'Top margin 72dp' (the standard sheet's fully-raised top margin) + 'Height: Variable'. androidx: SheetValue Hidden/PartiallyExpanded/Expanded anchors, PositionalThreshold 56dp / VelocityThreshold 125dp settles, and the ConsumeSwipeWithinBottomSheetBoundsNestedScrollConnection handing overscroll between inner scrollers and the sheet drag",
+      "whyNotExposed": "framework limits, recorded per the wave brief: (1) no window-height signal reaches a component, so the 50%-of-screen initial anchor (and the 72dp raised margin) cannot be computed; (2) no nested-scroll coordination — the pan binds the whole card, and an inner Scroll and the sheet drag cannot hand off overscroll the way androidx's nested scroll connection does; (3) no multi-anchor settle machinery. EXPRESSIBLE and applied instead: ONE content-driven height ('Height: Variable') with the caller's own internal Scroll, drag-to-dismiss with settle-back (motion.drag), and the handle press as the close arm of the cycle. Caller-controlled state machinery is the repo precedent (navigation-drawer R9a). The 80% house cap stands in for the cap (container.maxHeight)"
+    },
+    "minimizedShape": {
+      "source": "md.comp.sheet.bottom.docked.minimized.container.shape = md.sys.shape.corner.none; androidx HiddenShape = CornerNone — androidx morphs the shape to square as the sheet drags to its hidden anchor",
+      "whyNotExposed": "borderRadius is not AnimatedValue-bindable and there is no per-frame JS read of the drag y (the button corner-morph deviation precedent); the sheet unmounts at hidden, so the square 'minimized' frame would never rest on screen"
+    },
+    "focusIndicator": {
+      "source": "md.comp.sheet.bottom.focus.indicator.color = md.sys.color.secondary, thickness = md.sys.state.focus-indicator.thickness, outline.offset = md.sys.state.focus-indicator.outer-offset (androidx FocusIndicatorColor = Secondary)",
+      "whyNotExposed": "the sys focus-indicator thickness/offset values are UNPUBLISHED by the hub (search-bar / navigation-drawer precedent: transcribed-not-applied); focus visuals ride the framework focus state. The handle's keyboard focus is the focusable surface here"
+    },
+    "floatingAdaptation": {
+      "source": "measurements table: 'Top margin (window width > 640dp) 56dp', 'Start/end margin (window width > 640dp) 56dp'; the guidelines' medium/expanded window section (max-width prevents awkward layouts)",
+      "whyNotExposed": "needs a window-size signal (no component-visible viewport query — the same framework gap as RTL mirroring). maxWidth 640 + centering IS applied; the 56dp floating margins are not"
+    },
+    "predictiveBack": {
+      "source": "androidx ModalBottomSheet/BottomSheet predictive-back scale/dim transformations + settle-to-dismiss (PredictiveBackHandler)",
+      "whyNotExposed": "a platform gesture outside the component (navigation-drawer notExposed.predictiveBack precedent). Escape + drag-down cover dismissal"
+    },
+    "dragHandleElementSlot": {
+      "source": "androidx dragHandle: (@Composable () -> Unit)? — a caller-replaceable handle slot (pass null to remove it)",
+      "whyNotExposed": "the handle is component-drawn anatomy here (dragHandle?: boolean shows/hides it — the hub 'Drag handle (optional)'); an element slot would bypass the token geometry/color rows. Coordinator decision if wanted"
+    },
+    "scrimA11yLabel": {
+      "source": "androidx Scrim(contentDescription = getString(Strings.CloseSheet), onClick) — the scrim announces 'Close sheet'",
+      "whyNotExposed": "no dialog/alert role exists in nsh's AccessibilityRole set for an overlay scrim, and the R9a drawer precedent keeps scrims unlabeled plain press hosts (role/label on a bare View announces nothing meaningful); revisit at the R13 a11y sweep"
+    }
+  },
+  "legacyDelta": {
+    "$comment": "API/visual changes against the pre-rebuild bottom-sheet.tsx. Everything is additive or spec-forced; the showcase (overlays.tsx) and visual-check.tsx callers pass only open/onDismiss/children/testID and are unaffected.",
+    "variant": "NEW additive `variant?: 'modal' | 'standard'` (default 'modal' — the legacy component exactly): the hub's two variants; the standard dock renders inline (no scrim/Escape/drag machinery), matching the drawer's R9a standard ruling",
+    "dragHandle": "NEW additive `dragHandle?: boolean` (default true — the legacy always showed the handle): the hub marks the handle optional ('Drag handle (optional)')",
+    "accessibilityLabel": "NEW additive `accessibilityLabel?: string` for the handle (default 'Drag handle', androidx's contentDescription string) — the hub a11y labeling row",
+    "onHandlePress": "NEW additive `onHandlePress?: () => void`; without it the MODAL handle press walks the dismissal path (the hub's 'selecting the drag handle … or close the sheet' arm with no presets to cycle) and the STANDARD handle is a no-op — the legacy handle was inert, so this is a behavior change on modal (androidxDelta.handleInteractivity)",
+    "handleOpacity": "handle color on-surface-variant @ 40% → @ 100% (the deprecated opacity row — deprecated.dragHandleOpacity). VISUAL CHANGE, spec-forced",
+    "handlePadding": "container pt-2 + handle mb-4 (8/16 house spacing) → the 22/22 handle-wrapper padding (the measurements row + androidx DragHandleVerticalPadding). Content starts 48dp below the sheet top instead of 28dp. VISUAL GEOMETRY CHANGE, spec-forced",
+    "contentPadding": "the legacy px-4 content inset is kept as the house contentPaddingHorizontal 16; the legacy pb-8 (32) bottom padding DROPPED — androidx pads nothing below the content (the legacy value likely aimed at the home-indicator safe area, which the nsh root convention handles). Callers needing it pass style",
+    "cardShell": "styles moved from Tailwind classes to structured token styles (rebuild convention); the modal card gains maxWidth 640 + centering (the token row) inside the legacy absolute bottom-0/left-0/right-0 shell — the DOM shape is otherwise unchanged, so the 80% maxHeight and the overlay positioning resolve against the same containing block as before",
+    "elevation": "the legacy `ELEVATION.L1` import from ./tokens (the pre-rebuild token module) is replaced by theme.ts elevationStyle() over sys.json's level1 row — identical shadow string; ./tokens loses one importer toward the R13 retirement",
+    "standardElevation": "the standard dock rests at level1 per the set's standard.container.elevation row (the legacy build had no standard variant at all)"
+  }
+}

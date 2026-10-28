@@ -34,6 +34,7 @@ export function OverlaysPage() {
   const sheetPick = signal("No action chosen");
   const snackOpen = signal(false);
   const undos = signal(0);
+  const stdPick = signal("Standard dock — inline, no scrim");
   const menuOpen = signal(false);
   const menuPick = signal("List view");
   const likes = signal(0);
@@ -53,7 +54,15 @@ export function OverlaysPage() {
     const message = `${SNACK_MESSAGES[(hostSeq - 1) % SNACK_MESSAGES.length]} (#${id})`;
     hostQueue.update((q) => [
       ...q,
-      { id, message, actionLabel: withAction ? "Undo" : undefined },
+      {
+        id,
+        message,
+        actionLabel: withAction ? "Undo" : undefined,
+        withDismissAction: withAction,
+        // Actionless → the 4 s Short default; actioned → indefinite
+        // (the androidx default rule this rebuild adopted).
+        duration: withAction ? undefined : 4000,
+      },
     ]);
     hostStatus.set(`Queued #${id} · ${hostQueue().length} in queue`);
   };
@@ -80,6 +89,7 @@ export function OverlaysPage() {
               onDismiss={() => dialogOpen.set(false)}
               icon={<Icon name="delete" size={24} color={token("md-error")} />}
               headline="Delete item?"
+              divider
               confirm={{
                 label: "Delete",
                 onPress: () => {
@@ -155,8 +165,36 @@ export function OverlaysPage() {
         </DemoSection>
 
         <DemoSection
+          title="Bottom sheet (standard dock)"
+          description="The standard variant is an always-visible inline dock — no scrim, open is ignored; the handle press is an override hook."
+        >
+          <View class="self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+            <View class="items-center gap-1 px-4 py-3">
+              <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-sheet-std-status">
+                {stdPick()}
+              </Text>
+            </View>
+            <BottomSheet
+              variant="standard"
+              open
+              onHandlePress={() => stdPick.set("Handle pressed")}
+              testID="demo-sheet-std"
+            >
+              <List class="rounded-md-md">
+                <ListItem
+                  headline="Archive"
+                  leading={<Icon name="download" size={24} color={token("md-on-surface-variant")} />}
+                  onPress={() => stdPick.set("Archived")}
+                  testID="demo-sheet-std-archive"
+                />
+              </List>
+            </BottomSheet>
+          </View>
+        </DemoSection>
+
+        <DemoSection
           title="Snackbar"
-          description="A brief confirmation with an Undo action — it auto-dismisses after 4 seconds."
+          description="A brief confirmation with an Undo action — this demo pins the 4 s timer (an actioned snackbar defaults to indefinite)."
         >
           <View class="relative h-64 self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
             <View class="flex-1 items-center justify-center gap-3 px-4">
@@ -174,6 +212,7 @@ export function OverlaysPage() {
               open={snackOpen()}
               message="Photo archived"
               actionLabel="Undo"
+              duration={4000}
               onAction={() => {
                 undos.update((n) => n + 1);
                 snackOpen.set(false);
@@ -186,7 +225,7 @@ export function OverlaysPage() {
 
         <DemoSection
           title="Snackbar host"
-          description="A controlled queue — the host shows the oldest entries (two stacked here) and reports; removal happens in onDismiss. Each visible entry runs its own 4 s timer."
+          description="A controlled queue — the host shows the oldest entries (two stacked here) and reports; removal happens in onDismiss. Actionless entries time out after 4 s; actioned ones stay (indefinite) until Undo or the close affordance dismisses them."
         >
           <View class="relative h-72 self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
             <View class="flex-1 items-center justify-center gap-3 px-4">

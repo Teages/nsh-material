@@ -640,6 +640,65 @@ verification owner. Full detail in tokens/*.json fields.
   wrappers; move mouseAway before exact pins; unselected list rows
   PAINT surface (not transparent); presses may need retry-on-outcome.
 
+## R10 — dialog / bottom-sheet / snackbar family (2026-10-29)
+
+Implementation batch (3 fasts) + sole verification owner.
+
+- **Dialog** (dialog.json): hub md.comp.dialog 45 rows applied
+  (surface-container-high @L3 @28; icon 24 secondary; headline-small;
+  body-medium on-surface-variant; label-large primary text actions;
+  280–560 width); scrim = androidx 32% (drawer ruling — set has no
+  scrim rows); full-screen set (56 rows) transcribed-NOT-applied incl.
+  hub bug annotations; no hero variants exist (recorded). NO ripple
+  on dialog surfaces (androidx-faithful — action ink rides their text
+  Buttons); Escape when:"always". API byte-compatible superset +
+  divider / DialogAction.disabled / icon-name slots / dialogColors();
+  headline centers under icon; 280→280–560. Retired one tokens.ts
+  importer.
+- **BottomSheet** (bottom-sheet.json): hub sheet.bottom 13 rows (7
+  applied + 3 measurement; deprecated + focus + minimized notApplied).
+  Both variants rest level1; handle at FULL alpha (0.4 row deprecated
+  b/278783477 — VISUAL CHANGE vs legacy /40); handle wrapper = 48dp
+  a11y strip; detents honestly recorded (one content-driven height +
+  drag dismiss/settle + handle close; no window-height signal /
+  nested-scroll hand-off / multi-anchor; 80% house cap). Additive:
+  variant modal/standard, dragHandle, accessibilityLabel, onHandlePress
+  (legacy inert handle FIXED), bottomSheetColors(). Retired one
+  tokens.ts importer.
+- **Snackbar + SnackbarHost** (snackbar.json): hub 40 rows → 29
+  applied / 11 recorded-not-applied; androidx agrees on every applied
+  row; duration table Short 4000 / Long 10000 / Indefinite + default
+  rule adopted. Action layers inverse-PRIMARY @8/10/10 (legacy
+  inverse-on-surface overlay child — banned mechanism + wrong color,
+  fixed); vertical padding 12→14; SPEC-FORCED default: actioned →
+  indefinite (androidx + hub a11y), else short; Escape dismisses;
+  withDismissAction additive (hub close-affordance rows); host queue/
+  timer/swipe machinery byte-preserved; live-region/announce =
+  framework gap recorded notExposed (role alert kept); motion =
+  motion.ts transient pairing (no snackbar motion tokens in either
+  snapshot — recorded engineering). tokens.ts loses 2 importers.
+- **R10 verification** (2026-10-29): check clean; full **418/418**
+  (384 + 34: dialog 10 / sheet 9 / snackbar 15; zero deletions; one
+  tee'd run). Integration fixes: predicted TS7 JSON-widening casts;
+  joined-row test matching; timed-pill poll fix; overlays.tsx
+  compile fixes. NEW tools/probe-r10-style.mjs **34/34 ×2**: dialog
+  scrim/Escape/ink/divider/headline-centering (Δ0.4px)/width clamp;
+  sheet top-28/L1/scrim/32×4 handle in 32×48 strip/handle-tap/REAL
+  drag-down dismiss + drag-up settle-back (stable — drop never
+  used)/standard dock; snackbar inverse pill r4/Escape/pinned-4000
+  real duration/queue oldest-first maxVisible 2/actioned
+  indefinite/Undo auto-complete/close affordance. Regression ×2:
+  smoke 6 · button 36 · actions 55 · selection 74 · inputs 46 ·
+  navigation 53 · r9 44 — all green. Showcase: MUST captions fixed
+  (standalone pinned 4000; host actionless 4s / actioned indefinite +
+  withDismissAction) + standard-dock + dialog divider. Engine nuance
+  recorded: ink paints opaque content color with alpha on element
+  opacity.
+- **Backlog (verifier finding, outside R10):** app overlay HOST layer
+  is not window-wide at 900px web (scrim 754w @x113; components center
+  exactly within it; phone pixel-exact) — shared R7-era machinery,
+  cosmetic; revisit at the R13 sweep.
+
 ## Verification status
 
 - **R5 (2026-10-30, containers+selection cluster):** `nsh check` clean

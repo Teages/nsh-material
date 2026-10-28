@@ -1,72 +1,116 @@
 /**
- * MD3 modal bottom sheet for nsh.
+ * MD3 bottom sheets for nsh, rebuilt on the token-data architecture
+ * (L1 ./tokens/bottom-sheet.json → L2 ./theme.ts → this renderer);
+ * button.tsx is the reference layering and navigation-drawer.tsx (R9a)
+ * the overlay-machinery precedent this file follows — scrim + exit
+ * bookkeeping + drag-to-dismiss + the scoped Escape binding.
  *
- * A `md-surface-container-low` surface over a 50% scrim, docked to the
- * bottom edge with the large (16) corner on its top corners and a 32×4
- * drag handle. Elevation (audit elevation fix, mapping table §276, L1 row
- * "modal bottom sheet"): the sheet rests at M3 Level 1 — the dual
- * key+ambient `ELEVATION.L1` shadow (./tokens), applied as a `boxShadow`
- * style. The sheet animates in with the default spatial spring
- * (translating up from 400pt below its resting place).
+ * ── Where every value comes from (all in ./tokens/bottom-sheet.json,
+ *    sources cited there) ────────────────────────────────────────────────
+ * - One hub set covers BOTH variants (md.comp.sheet.bottom, 13 rows —
+ *   "Besides this [the scrim], both variants have the same specs"):
+ *   container surface-container-low rounded 28 on the top corners,
+ *   resting at elevation level1 whether modal or standard, with a
+ *   32×4 on-surface-variant drag handle (22dp padding above and below,
+ *   full-width card up to 640dp).
+ * - The scrim is NOT in the hub set — androidx ScrimDefaults applies it:
+ *   md.sys.color.scrim @ 0.32 (ScrimTokens.ContainerOpacity), modal only.
+ * - The drag-handle opacity row (0.4) is DEPRECATED (b/278783477): the
+ *   handle renders on-surface-variant at FULL alpha (androidx agrees) —
+ *   the legacy build's 40% tint is gone (JSON legacyDelta.handleOpacity).
  *
- * Place inside the app root or a full-screen container: the scrim
- * positions itself with `absolute inset-0`, the sheet with
- * `absolute bottom-0 left-0 right-0`. Tapping the scrim calls
- * `onDismiss` — after `Keyboard.dismiss()`, so an open software keyboard
- * never lingers over a dismissed sheet; the sheet is the scrim's sibling,
- * so taps on it never do.
+ * ── Variants ─────────────────────────────────────────────────────────────
+ * - "modal" (default — the pre-rebuild component exactly): a scrim over
+ *   a sheet docked to the bottom edge, entering on the default spatial
+ *   spring from below. Dismissal paths — scrim tap, Escape, drag down
+ *   past the threshold, default handle press — all walk ONE path:
+ *   Keyboard.dismiss() then onDismiss. Content presses never close the
+ *   sheet (the caller owns `open`; androidx parity).
+ * - "standard": permanently visible INLINE dock (hub standard bottom
+ *   sheet — co-exists with the main UI). No scrim, no Escape binding, no
+ *   drag machinery (its collapse/expand anchors are the detents gap —
+ *   JSON notExposed.detents); `open` is ignored, the caller gates it by
+ *   rendering (the navigation-drawer standard ruling). Same container
+ *   rows; also rests at level1 (the set's standard elevation row).
  *
- * Keyboard: while open, Escape dismisses the sheet through a `keymap`
- * binding on `"escape"` taking the same path as the scrim tap
- * (`Keyboard.dismiss()` then `onDismiss`). The binding passes
- * `when: "always"` — the engine treats every non-typing key as one the
- * focused input may use (keymap.rs `edits_text`'s catch-all), so the
- * DEFAULT would not fire while a focused input (say, a text field in the
- * sheet's content) holds the keyboard focus — and Escape-while-typing is
- * exactly when the sheet must close. The binding is made in an
- * effect keyed on `open` and unbound by its cleanup — active only while
- * the sheet shows, never double-firing. It does not fight the framework's
- * own Escape semantics (close the newest nsh/base Dialog, else go back —
- * web.md §Keyboard): this overlay is an in-tree `View`, not an nsh/base
- * Dialog, on no stack, so with no binding active the framework has
- * nothing to close; with the binding active the platform consumes the key
- * (nsh `Keymap` docs).
+ * ── What is deliberately NOT here (JSON notExposed) ──────────────────────
+ * Detents/preset heights: androidx anchors Hidden/PartiallyExpanded/
+ * Expanded with nested-scroll physics. nsh exposes no window-height
+ * signal (no 50%-of-screen anchor), no nested-scroll hand-off between an
+ * inner Scroll and the sheet drag, and no multi-anchor settle — so the
+ * sheet has ONE content-driven height (cap 80%, the legacy house cap)
+ * and the caller's own `<Scroll>` inside. Drag = dismiss or settle-back.
+ * The minimized (square) drag shape, the >640dp floating margins and the
+ * predictive-back treatment are recorded in the JSON with the same
+ * honesty; the focus-indicator rows ride the framework focus state.
  *
- * Motion (audit overlay-exit fix): the sheet enters with the default
- * spatial spring, translating up from 400pt below its resting place, and
- * leaves with the reverse: a timing back to the off-screen park plus a
- * scrim fade, both at the motion.ts overlay exit pairing (emphasized
- * accelerate + 200 ms; typography-and-shape.md §338). The unmount waits
- * for the exit: the surface (SheetSurface, mounted fresh per open —
- * `createMotion({ enter })` plays at motion creation) reports back via
- * `onExited` when its exit finishes. A re-open while an exit is still
- * playing re-springs the sheet up and replays the scrim's fade-in,
- * interrupting the exit. Motions follow the system reduced-motion setting
+ * ── Motion ───────────────────────────────────────────────────────────────
+ * Enter: the sheet springs up from 400pt below its resting place on the
+ * default spatial spring (androidx showMotion = defaultSpatialSpec; 400
+ * is the legacy park — androidx springs from the Hidden anchor). Exit:
+ * a timing back to the park plus the scrim fade, both at the motion.ts
+ * overlay exit pairing (androidx hideMotion = fastEffectsSpec — JSON
+ * androidxDelta.hideMotion); the unmount waits for both (seq-guarded: a
+ * stale exit never unmounts a newer surface, a re-open mid-exit replays
+ * the entrances). Motions follow the system reduced-motion setting
  * natively (animation.md).
  *
- * Drag-to-dismiss (M3: a modal bottom sheet closes on a downward drag —
- * material-catalog §Bottom sheet; the Compose `ModalBottomSheet` drags
- * from the handle or the content): the sheet's `y` is bound to a pan
- * gesture (`pan={{ y }}`, touch-and-gestures.md), so a drag moves the
- * sheet with the finger on the UI thread — the grab also stops whatever
- * animation is on `y` (an entrance spring, an exit timing) where it is,
- * and the drag continues from there (animation.md). The handle, being a
- * child of the sheet, drags with it. On release, a downward fling faster
- * than `SWIPE_DISMISS_VELOCITY` or a drag past `SWIPE_DISMISS_DISTANCE`
- * of the sheet's measured height (both ./motion — engineering
- * approximations; the spec sets no numbers) dismisses through the SAME
- * path as the scrim tap (`Keyboard.dismiss()` then `onDismiss`); the
- * open=false exit then re-times `y` to the off-screen park from wherever
- * the drag left it, so the gesture starts no second animation. Anything
- * less springs back to rest on the default spatial spring, carrying the
- * release velocity. The gesture lives on the sheet view only — the scrim
- * is a sibling and keeps its plain tap-to-dismiss.
+ * ── Drag-to-dismiss (modal) ──────────────────────────────────────────────
+ * The card's `y` is pan-bound (`pan={{ y }}`, touch-and-gestures.md), so
+ * a drag moves the sheet with the finger on the UI thread — the grab
+ * also stops whatever was animating `y` (entrance spring, exit timing)
+ * where it is. On release, a downward fling faster than
+ * SWIPE_DISMISS_VELOCITY or a drag past SWIPE_DISMISS_DISTANCE of the
+ * measured height (both ./motion engineering approximations — androidx's
+ * PositionalThreshold 56dp / VelocityThreshold 125dp settle BETWEEN
+ * anchors, which we don't have) dismisses through the same path as the
+ * scrim tap; the open=false exit then re-times `y` from wherever the
+ * drag left it, so the gesture starts no second animation. Anything
+ * less — a short drag, an upward drag, a system-cancelled gesture —
+ * springs back to rest carrying the release velocity. The gesture lives
+ * on the card; content presses and the scrim's plain tap coexist
+ * natively with the pan (a tap never activates a drag).
+ *
+ * ── Drag handle ──────────────────────────────────────────────────────────
+ * The hub a11y table makes the handle a labeled BUTTON (Tab focus,
+ * Space/Enter) cycling preset heights "or clos[ing] the sheet", with a
+ * 48dp hit target. Ours: role button + accessibilityLabel (default
+ * "Drag handle" — androidx's contentDescription string), press area
+ * 32×48 (the 22/4/22 wrapper IS the a11y page's interactive top strip).
+ * Default press: modal → the dismissal path (one content height = no
+ * presets to cycle); standard → no-op. `onHandlePress` overrides both.
+ * No pressed visuals: the set defines no state-layer rows, and androidx's
+ * handle is non-interactive semantics only (JSON
+ * androidxDelta.handleInteractivity).
+ *
+ * ── No ripple ────────────────────────────────────────────────────────────
+ * The sheet chrome carries no ripple: md.comp.sheet.bottom has no
+ * hover/focus/pressed rows, the scrim clicks indication-less (androidx),
+ * and content children bring their own components' press machinery. The
+ * single-ripple strategy is therefore respected by absence — no state
+ * layers, no overlay children, nothing to double.
+ *
+ * Keyboard: while a MODAL sheet is open, Escape dismisses through a
+ * `keymap` binding on "escape" taking the same path as the scrim tap.
+ * The binding passes `when: "always"` — the engine treats every
+ * non-typing key as one the focused input may use (keymap.rs
+ * `edits_text`'s catch-all), so the DEFAULT would not fire while a
+ * focused input (say, a text field in the sheet's content) holds the
+ * keyboard focus — and Escape-while-typing is exactly when the sheet
+ * must close. The binding is made in an effect keyed on
+ * `modal && open` and unbound by its cleanup. It does not fight the
+ * framework's own Escape semantics (close the newest nsh/base Dialog,
+ * else go back — web.md §Keyboard): this overlay is an in-tree `View`,
+ * not an nsh/base Dialog, on no stack, so with no binding active the
+ * framework has nothing to close; with the binding active the platform
+ * consumes the key (nsh `Keymap` docs).
  *
  * `children` render directly inside the sheet (below the handle); give
- * them your own `<Scroll>` when the content may exceed the 80%-height cap.
+ * them your own `<Scroll>` when the content may exceed the 80%-height
+ * cap (hub Scrolling).
  */
 
-import type { JSX } from "nsh";
+import type { JSX, ViewStyle } from "nsh";
 import {
   cleanup,
   createAnimatedValue,
@@ -77,48 +121,185 @@ import {
   signal,
   View,
 } from "nsh";
-import { ENTER_OVERLAY, EXIT_OVERLAY, SPRING_DEFAULT_SPATIAL, SWIPE_DISMISS_DISTANCE, SWIPE_DISMISS_VELOCITY } from "./motion";
-import { ELEVATION } from "./tokens";
+import {
+  ENTER_OVERLAY,
+  EXIT_OVERLAY,
+  SPRING_DEFAULT_SPATIAL,
+  SWIPE_DISMISS_DISTANCE,
+  SWIPE_DISMISS_VELOCITY,
+} from "./motion";
+import {
+  type CornerToken,
+  type ElevationLevel,
+  type RoleName,
+  cornerRadius,
+  elevationStyle,
+  hitSlopForTarget,
+  role,
+  withAlpha,
+} from "./theme";
+import sheetData from "./tokens/bottom-sheet.json";
 
-/** Where the sheet rests before its entrance, in points below the bottom edge. */
+/** Where the sheet rests before its entrance, in points below the bottom
+ * edge (the legacy park; androidx springs from the Hidden anchor). */
 const OFFSCREEN = 400;
 
+/** The two hub variants. */
+export type BottomSheetVariant = "modal" | "standard";
+
 export interface BottomSheetProps {
-  /** Whether the sheet shows. */
+  /** Modal: whether the sheet shows. Standard: ignored (a permanently
+   * visible inline dock — gate it by rendering). */
   open: boolean;
-  /** Called when the scrim is tapped. */
+  /** "modal" (default): scrim overlay + docked sheet with dismissal
+   * machinery. "standard": inline dock, no scrim, no dismissal. */
+  variant?: BottomSheetVariant;
+  /** Modal: called when the scrim is tapped, Escape pressed, the sheet
+   * dragged down past the threshold, or the handle pressed by default. */
   onDismiss?: () => void;
+  /** Show the drag handle (default true — the hub marks it optional). */
+  dragHandle?: boolean;
+  /** The drag handle's screen-reader label (default "Drag handle" —
+   * androidx's contentDescription string). */
+  accessibilityLabel?: string;
+  /** Overrides the handle press. Default: modal walks the dismissal
+   * path; standard is a no-op. */
+  onHandlePress?: () => void;
   /** The sheet's content, laid out below the drag handle. */
   children?: JSX.Element;
   testID?: string;
-  /** Extra classes for the sheet, merged after the component's own. */
+  /** Extra classes for the sheet card, merged after the component's own. */
   class?: string;
-  /** Style passthrough for the sheet. */
+  /** Style passthrough for the sheet card. */
   style?: any;
 }
 
-/** The sheet surface's props: the sheet's own plus the animated y (owned
- * by BottomSheet, whose open-effect drives the entrance spring) and the
- * unmount report. `{...props}` keeps the sheet's props reactive getters. */
-type SheetSurfaceProps = BottomSheetProps & {
-  y: import("nsh").AnimatedValue;
-  onExited: () => void;
-};
+/** Typed view over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests). */
+interface ContainerData {
+  color: RoleName;
+  shapeTop: CornerToken;
+  modalElevation: ElevationLevel;
+  standardElevation: ElevationLevel;
+  maxWidth: number;
+  maxHeight: string;
+  scrimOpacity: number;
+  contentPaddingHorizontal: number;
+}
+interface DragHandleData {
+  color: RoleName;
+  width: number;
+  height: number;
+  verticalPadding: number;
+  shapeRadius: number;
+}
+interface Data {
+  container: ContainerData;
+  dragHandle: DragHandleData;
+}
+
+const SHEET = sheetData as unknown as Data;
+
+/** The colors of a sheet for a variant, resolved through the theme roles
+ * (scrim null on the standard dock — no scrim there). Exported because
+ * the headless tests can only read TEXT spans (spanStyle) while the card
+ * and handle are Views — the fixture binds probe Texts to this same
+ * resolver; the CDP probe is the visual cross-check (docs/tokens.md
+ * verification status). Pure data resolution: call it inside JSX/computed
+ * when it must be reactive. */
+export function bottomSheetColors(variant: BottomSheetVariant = "modal"): {
+  container: string;
+  dragHandle: string;
+  scrim: string | null;
+} {
+  return {
+    container: role(SHEET.container.color),
+    dragHandle: role(SHEET.dragHandle.color),
+    scrim:
+      variant === "modal"
+        ? withAlpha(role("scrim"), SHEET.container.scrimOpacity)
+        : null,
+  };
+}
+
+/** The container style shared by both sheets: the container color, the
+ * extra-large TOP-corner rounding (per-corner radii — CONVENTIONS engine
+ * ruling 4) and the variant's level-1 elevation. */
+function containerStyle(elevation: ElevationLevel): ViewStyle {
+  const r = cornerRadius(SHEET.container.shapeTop, SHEET.container.maxWidth);
+  return {
+    flexDirection: "column",
+    backgroundColor: role(SHEET.container.color),
+    borderTopLeftRadius: r,
+    borderTopRightRadius: r,
+    ...elevationStyle(elevation),
+  };
+}
+
+/** The content insets (JSON legacyDelta.contentPadding: the horizontal
+ * house continuity only — androidx pads nothing, the caller's content
+ * reaches the bottom edge). */
+function contentInsets(): ViewStyle {
+  return {
+    paddingLeft: SHEET.container.contentPaddingHorizontal,
+    paddingRight: SHEET.container.contentPaddingHorizontal,
+  };
+}
+
+/** The drag handle: the 32×4 on-surface-variant pill centered by a 22/22
+ * wrapper (the measurements row) whose 32×48 frame is the press host —
+ * the a11y page's interactive top strip and the 48dp hit target. Press:
+ * the caller's onHandlePress, else the variant's default (modal → the
+ * dismissal path; standard → nothing). */
+function DragHandle(props: {
+  label: string;
+  testID?: string;
+  onPress: () => void;
+}) {
+  const h = SHEET.dragHandle;
+  return (
+    <View
+      role="button"
+      accessibilityLabel={props.label}
+      testID={props.testID}
+      hitSlop={hitSlopForTarget(h.width, h.height + h.verticalPadding * 2)}
+      onPress={props.onPress}
+      style={{
+        alignSelf: "center",
+        paddingTop: h.verticalPadding,
+        paddingBottom: h.verticalPadding,
+      }}
+    >
+      <View
+        style={{
+          width: h.width,
+          height: h.height,
+          borderRadius: h.shapeRadius,
+          backgroundColor: role(h.color),
+        }}
+      />
+    </View>
+  );
+}
 
 export function BottomSheet(props: BottomSheetProps) {
-  const y = createAnimatedValue(OFFSCREEN);
-  // The sheet mounts when opened and STAYS mounted until its surface's
+  const modal = () => (props.variant ?? "modal") === "modal";
+
+  // The modal surface mounts when opened and STAYS mounted until its
   // exit animation finishes (SheetSurface reports back via `onExited`).
+  const y = createAnimatedValue(OFFSCREEN);
   const mounted = signal(false);
 
-  // Escape closes while open — the same path as the scrim tap. Binding is
-  // scoped to `open` (effect + cleanup); see the header note for why it
-  // cannot double-fire with the framework's own Escape behavior.
-  // when:"always" (see the header): the default would drop Escape while a
-  // focused input holds the keyboard focus — keymap.rs `edits_text`
-  // treats every non-typing key, Escape included, as one it may use.
+  // Escape closes a MODAL sheet while open — the same path as the scrim
+  // tap. Binding is scoped to `modal && open` (effect + cleanup): the
+  // standard dock (no dismissal machinery) and a closed sheet never
+  // bind; see the header note for why it cannot double-fire with the
+  // framework's own Escape behavior. when:"always" (see the header): the
+  // default would drop Escape while a focused input holds the keyboard
+  // focus — keymap.rs `edits_text` treats every non-typing key, Escape
+  // included, as one it may use.
   effect(() => {
-    if (!props.open) return;
+    if (!modal() || !props.open) return;
     const unbind = keymap.bind(
       "escape",
       () => {
@@ -134,20 +315,75 @@ export function BottomSheet(props: BottomSheetProps) {
   // sprung up. (No park on close — the exit's timing animation ends at the
   // park position, and a re-open re-parks first anyway.)
   effect(() => {
-    if (!props.open) return;
+    if (!modal() || !props.open) return;
     y.set(OFFSCREEN);
     y.spring(0, SPRING_DEFAULT_SPATIAL);
     mounted.set(true);
   });
 
   return (
-    <If when={mounted()}>
-      <SheetSurface {...props} y={y} onExited={() => mounted.set(false)} />
-    </If>
+    <>
+      <If when={!modal()}>
+        <StandardSheet {...props} />
+      </If>
+      <If when={modal()}>
+        <If when={mounted()}>
+          <SheetSurface {...props} y={y} onExited={() => mounted.set(false)} />
+        </If>
+      </If>
+    </>
   );
 }
 
-/** The sheet surface: scrim + docked sheet. Mounted fresh per open
+/** The standard sheet: a permanently visible inline dock (hub standard
+ * bottom sheet — co-exists with the main UI). Full width up to 640dp,
+ * horizontally centered; the caller positions it in their layout and
+ * gates it by rendering (`open` is ignored — the drawer's standard
+ * ruling). No scrim, no Escape, no drag machinery (JSON
+ * notExposed.detents); onDismiss has no path here. */
+function StandardSheet(props: BottomSheetProps) {
+  const handlePress = () => {
+    // No default dismissal exists for an inline dock (nothing to
+    // dismiss) — only an explicit override speaks.
+    props.onHandlePress?.();
+  };
+  return (
+    <View
+      testID={props.testID}
+      class={props.class}
+      style={[
+        {
+          width: "100%",
+          maxWidth: SHEET.container.maxWidth,
+          alignSelf: "center",
+          ...containerStyle(SHEET.container.standardElevation),
+          ...contentInsets(),
+        },
+        props.style,
+      ]}
+    >
+      {props.dragHandle !== false ? (
+        <DragHandle
+          label={props.accessibilityLabel ?? "Drag handle"}
+          testID={props.testID ? `${props.testID}-handle` : undefined}
+          onPress={handlePress}
+        />
+      ) : null}
+      {props.children}
+    </View>
+  );
+}
+
+/** The modal sheet surface's props: the sheet's own plus the animated y
+ * (owned by BottomSheet, whose open-effect drives the entrance spring)
+ * and the unmount report. `{...props}` keeps the sheet's props reactive
+ * getters. */
+type SheetSurfaceProps = BottomSheetProps & {
+  y: import("nsh").AnimatedValue;
+  onExited: () => void;
+};
+
+/** The modal surface: scrim + docked sheet. Mounted fresh per open
  * (BottomSheet's `<If>` re-creates it), so the scrim's `enter` fade —
  * which plays when `createMotion` runs, i.e. when this body runs —
  * animates every opening. The sheet itself enters by the spring on the
@@ -168,11 +404,23 @@ function SheetSurface(props: SheetSurfaceProps) {
   const seq = { n: 0 };
 
   // The sheet's laid-out height, for the drag-to-dismiss distance
-  // threshold (header §Drag-to-dismiss). Written by the sheet view's
-  // onLayout; a plain local — read only inside the gesture handler, no
-  // rendering depends on it. Zero until the first layout, in which case
-  // the distance criterion stays silent and velocity alone can dismiss.
+  // threshold (header §Drag-to-dismiss). Written by the card's onLayout;
+  // a plain local — read only inside the gesture handler, no rendering
+  // depends on it. Zero until the first layout, in which case the
+  // distance criterion stays silent and velocity alone can dismiss.
   let sheetHeight = 0;
+
+  // The handle press: the caller's override, else the hub's
+  // "toggle through preset heights or close" arm with one content
+  // height — close, through the same path as the scrim tap.
+  const handlePress = () => {
+    if (props.onHandlePress) {
+      props.onHandlePress();
+      return;
+    }
+    Keyboard.dismiss();
+    props.onDismiss?.();
+  };
 
   // Release of a drag-to-dismiss. The pan binding (below) already stopped
   // whatever was animating `y` at grab and followed the finger on the UI
@@ -232,14 +480,27 @@ function SheetSurface(props: SheetSurfaceProps) {
   return (
     <>
       <View
-        /* M3 scrim: black @ 32% opacity — androidx material3 ScrimTokens.ContainerOpacity = 0.32f (Scrim.kt ScrimDefaults.color). */
-        class="absolute inset-0 z-50 bg-md-scrim/32"
-        style={scrim.style}
+        /* Scrim: md.sys.color.scrim @ 0.32 — the hub set has no scrim
+           rows; androidx ScrimDefaults (BottomSheetDefaults.ScrimColor =
+           ScrimTokens.ContainerColor.copy(ContainerOpacity = 0.32f)).
+           Clicks indication-less (androidx Scrim) — no ripple here. */
+        testID={props.testID ? `${props.testID}-scrim` : undefined}
+        style={[
+          {
+            position: "absolute",
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 50,
+            backgroundColor: withAlpha(role("scrim"), SHEET.container.scrimOpacity),
+          },
+          scrim.style,
+        ]}
         onPress={() => {
           Keyboard.dismiss();
           props.onDismiss?.();
         }}
-        testID={props.testID ? `${props.testID}-scrim` : undefined}
       />
       <View
         testID={props.testID}
@@ -251,12 +512,32 @@ function SheetSurface(props: SheetSurfaceProps) {
         onLayout={(bounds) => {
           sheetHeight = bounds.size.height;
         }}
-        class={`absolute bottom-0 left-0 right-0 z-50 max-h-[80%] flex-col rounded-t-md-xl bg-md-surface-container-low px-4 pb-8 pt-2 ${props.class ?? ""}`}
-        // Elevation (mapping table §276, L1 row "modal bottom sheet"): rest
-        // = M3 Level 1 (ELEVATION.L1, ./tokens — dual key+ambient shadow).
-        style={[{ transform: [{ translateY: props.y }] }, { boxShadow: ELEVATION.L1 }, props.style]}
+        class={props.class}
+        style={[
+          {
+            position: "absolute",
+            bottom: 0,
+            left: 0,
+            right: 0,
+            zIndex: 50,
+            width: "100%",
+            maxWidth: SHEET.container.maxWidth,
+            alignSelf: "center",
+            maxHeight: SHEET.container.maxHeight,
+            ...containerStyle(SHEET.container.modalElevation),
+            ...contentInsets(),
+            transform: [{ translateY: props.y }],
+          },
+          props.style,
+        ]}
       >
-        <View class="mb-4 h-1 w-8 self-center rounded-md-full bg-md-on-surface-variant/40" />
+        {props.dragHandle !== false ? (
+          <DragHandle
+            label={props.accessibilityLabel ?? "Drag handle"}
+            testID={props.testID ? `${props.testID}-handle` : undefined}
+            onPress={handlePress}
+          />
+        ) : null}
         {props.children}
       </View>
     </>
