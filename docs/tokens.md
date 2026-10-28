@@ -699,6 +699,56 @@ Implementation batch (3 fasts) + sole verification owner.
   exactly within it; phone pixel-exact) — shared R7-era machinery,
   cosmetic; revisit at the R13 sweep.
 
+## R11 — menu / tooltip family (2026-10-29)
+
+Implementation batch (2 fasts) + sole verification owner.
+
+- **Menu** (menu.json): hub BASELINE md.comp.menu ~26 rows applied
+  (surface-container @L2 @xs(4), 112–280, 48dp items, 12dp padding,
+  24dp icons, divider 1dp outline-variant ×8/12 inset — hub+
+  androidx MenuTokens v0_210 agree); Expressive vertical-menu family
+  (common 59 + standard 84 + vibrant 70) transcribed applied:false
+  (capture-once). Spec-forced visual deltas (legacyDelta): minWidth
+  180→112, shape sm→xs, selected = secondary-container fill +
+  on-secondary-container (was primary tint), disabled per-content
+  @0.38; overlay-child state layers → element layers + ink; anchoring
+  preserved (top:"100%" verified 8.0 exact at probe); engine limits
+  (no window-wide catcher, no auto-reposition) recorded notExposed.
+  API superset + MenuDivider/trailingIcon/trailingText/menuColors();
+  2 tokens.ts importers retired. split-button.tsx inherits the
+  rebuild (stale header comment — R13 follow-up).
+- **Tooltip + RichTooltip** (tooltip.json): plain 9/9, rich 33/35
+  applied (surface-tint deprecated, shadow-color not-applied). Rich
+  palette CHANGE inverse→surface-container family + body-md + action
+  primary @8/10/10 (spec-forced, both sources agree); transient
+  1500ms (androidx TooltipDuration + hub; legacy 2000/3000 retired;
+  explicit autoHideMs unaffected); NEW hover reveal per hub
+  (persistent actionable rich hover-EXCLUDED; hover-out 1.5s linger
+  — hub wins over androidx immediate); caret not exposed (no hub
+  rows, androidx null); motion = fade pairing (springs recorded
+  notApplied); a11y gaps recorded (no tooltip role/live-region —
+  androidx same gap b/496338253). 1 tokens.ts importer retired.
+- **R11 verification** (2026-10-29): check clean (real exit code via
+  PIPESTATUS[0]=0 + empty log); full **444/444** (418 + 26; zero
+  deletions); probe-r11-style.mjs **28/28 ×2**. REAL defects fixed
+  at verify: rich action onPress unwired (false-pass catch), plain
+  pill 14px→body-sm 12px size classes, rich trigger IconButton
+  swallowed long-press (press-host chain; now non-pressable 48×48
+  View+Icon). Long-press evidentiary bar satisfied route (a): real
+  CDP mouse press held 800ms + during-hold sampling + primitive
+  grounds (pressIn 500ms longTimer). Removed resolver-shape asserts
+  were never-executing test-scope assumptions (R2 ruling);
+  replacement = exhaustive per-field themed probes — no lost
+  contract. Regression ×2 all green (smoke 6/button 36/actions 55/
+  selection 74/inputs 46/navigation 53/r9 44/r10 34). Showcase:
+  MenuDivider+trailingText row, selection-fill caption, h-96 fix,
+  hover captions, trigger composition fix.
+- **Verifier engine findings (BIND R12+ briefs):** pressable children
+  SWALLOW wrapper gestures (press-host chain = nearest-pressable
+  first); `onPress={undefined}` registers nothing; multi-line text
+  renders per-line leaf spans; headless app.hover fires onHoverIn
+  (proven); catcher press-by-id works at negative coords.
+
 ## Verification status
 
 - **R5 (2026-10-30, containers+selection cluster):** `nsh check` clean

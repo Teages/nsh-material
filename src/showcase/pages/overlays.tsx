@@ -11,7 +11,7 @@ import { BottomSheet } from "../../md3/bottom-sheet";
 import { Snackbar } from "../../md3/snackbar";
 import { SnackbarHost } from "../../md3/snackbar-host";
 import type { SnackbarEntry } from "../../md3/snackbar-host";
-import { Menu, MenuItem } from "../../md3/menu";
+import { Menu, MenuDivider, MenuItem } from "../../md3/menu";
 import { Tooltip } from "../../md3/tooltip";
 import { RichTooltip } from "../../md3/rich-tooltip";
 import { Button, IconButton } from "../../md3/button";
@@ -273,9 +273,9 @@ export function OverlaysPage() {
 
         <DemoSection
           title="Menu"
-          description="An anchored dropdown — the current sort carries a check."
+          description="An anchored dropdown — the selected row fills with the selection color and carries the check; a divider groups the entries and the last row shows a trailing label."
         >
-          <View class="relative h-72 self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+          <View class="relative h-96 self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
             <View class="flex-col items-start gap-3 p-4">
               <Text class="text-md-body-md text-md-on-surface-variant">
                 Sort by: {menuPick()}
@@ -319,6 +319,13 @@ export function OverlaysPage() {
                     }}
                     testID="demo-menu-compact"
                   />
+                  <MenuDivider testID="demo-menu-divider" />
+                  <MenuItem
+                    label="Rename"
+                    trailingText="F2"
+                    onPress={() => menuOpen.set(false)}
+                    testID="demo-menu-rename"
+                  />
                 </Menu>
               </View>
             </View>
@@ -327,7 +334,7 @@ export function OverlaysPage() {
 
         <DemoSection
           title="Tooltip"
-          description="Long-press the heart to reveal the plain tooltip above it."
+          description="Hover to reveal the plain tooltip above the heart. The heart is a pressable child, so it consumes taps while the tooltip shows."
         >
           <Row>
             <Tooltip label="Loved it" testID="demo-tooltip">
@@ -344,7 +351,7 @@ export function OverlaysPage() {
 
         <DemoSection
           title="Rich tooltip"
-          description="Long-press the archive icon — the rich tooltip stays up and its Undo action is pressable while shown: pressing it increments the counter (Escape also hides)."
+          description="Long-press the archive icon — the rich tooltip stays up and its Undo action is pressable while shown: pressing it increments the counter (Escape also hides; hover won't reveal a persistent tooltip)."
         >
           <Row>
             <RichTooltip
@@ -353,11 +360,16 @@ export function OverlaysPage() {
               action={{ label: "Undo", onPress: () => richUndos.update((n) => n + 1) }}
               testID="demo-richtooltip"
             >
-              <IconButton
-                variant="standard"
-                icon={<Icon name="image" size={24} color={token("md-on-surface-variant")} />}
+              {/* A NON-pressable trigger: the wrapper owns the long-press — a
+                  pressable child (an IconButton) would consume the press and
+                  the tooltip could never reveal (the engine's press-host
+                  chain is nearest-pressable-first). */}
+              <View
+                class="h-12 w-12 items-center justify-center"
                 testID="demo-richtooltip-trigger"
-              />
+              >
+                <Icon name="image" size={24} color={token("md-on-surface-variant")} />
+              </View>
             </RichTooltip>
             <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-richtooltip-count">
               Undone {richUndos()} times

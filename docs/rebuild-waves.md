@@ -62,8 +62,8 @@ token-stack rebuild happens in their wave below. `IconButton` inside
 | R10a | fast | `src/md3/dialog.tsx`, `tokens/dialog.json`, `dialog.test.tsx` | ✅ CLOSED 2026-10-29 (418/418; probe-r10 34/34×2) |
 | R10b | fast | `src/md3/bottom-sheet.tsx`, `tokens/bottom-sheet.json`, `bottom-sheet.test.tsx` | ✅ CLOSED 2026-10-29 (real drag dismiss/settle stable) |
 | R10c | fast | `src/md3/snackbar.tsx` + `src/md3/snackbar-host.tsx`, `tokens/snackbar.json`, `snackbar.test.tsx` | ✅ CLOSED 2026-10-29 (actioned=indefinite default; live-region gap recorded) |
-| R11a | fast | `src/md3/menu.tsx`, `tokens/menu.json`, `menu.test.tsx` | ⬜ |
-| R11b | fast | `src/md3/tooltip.tsx` + `src/md3/rich-tooltip.tsx`, `tokens/tooltip.json`, `tooltip.test.tsx` | ⬜ |
+| R11a | fast | `src/md3/menu.tsx`, `tokens/menu.json`, `menu.test.tsx` | ✅ CLOSED 2026-10-29 (444/444; probe-r11 28/28×2; anchoring verified) |
+| R11b | fast | `src/md3/tooltip.tsx` + `src/md3/rich-tooltip.tsx`, `tokens/tooltip.json`, `tooltip.test.tsx` | ✅ CLOSED 2026-10-29 (long-press CDP-proven; 3 real defects fixed at verify) |
 | R12a | fast | `src/md3/date-picker.tsx`, `tokens/date-picker.json`, `date-picker.test.tsx` | ⬜ |
 | R12b | fast | `src/md3/date-range-picker.tsx`, `tokens/date-range-picker.json`, `date-range-picker.test.tsx` | ⬜ |
 | R12c | fast | `src/md3/time-picker.tsx`, `tokens/time-picker.json`, `time-picker.test.tsx` | ⬜ |
@@ -226,6 +226,29 @@ truth. A successor coordinator reads AGENTS.md + MD3E_PLAN.md + this file
   acfc382f (sole nsh, capture-once):** integrate -> check -> ONE
   tee'd full -> overlays.tsx updates -> R10-family probe ×2 +
   7-probe regression ×2 -> /tmp/r10v-summary.md -> 707eeb98 commits.
+  **R10 CLOSED + COMMITTED 1482b10 (2026-10-29; verifier acfc382f
+  archived).** **IN FLIGHT: R11 batch — 2 parallel implementation
+  fasts, NO nsh, NO showcase (overlays.tsx/buttons.tsx shared), NO
+  split-button.tsx (own interim menu, R13):** R11a e1fab698 (menu
+  trio; anchor semantics honest), R11b 5bb07c33 (tooltip +
+  rich-tooltip + tooltip.json trio; timing semantics; a11y gap per
+  snackbar precedent). Notes /tmp/r11{a,b}-notes.md. After handback:
+  ONE verification fast (sole nsh, capture-once): integrate -> check
+  -> ONE tee'd full -> showcase deltas -> R11-family probe ×2 (menu
+  open/item/dismiss/outside-press, tooltip timing/reveal, rich
+  slots/persistence) + 8-probe regression ×2 -> 707eeb98 commits.
+  **R11 IMPLEMENTATION HANDBACK COMPLETE (2026-10-29; implementers
+  archived e1fab698 / 5bb07c33):** R11a menu (baseline 26 rows;
+  Expressive family capture-once applied:false; selected=
+  secondary-container; engine limits recorded), R11b tooltip+rich
+  (rich palette inverse->surface-container spec-forced; transient
+  1500ms; NEW hover reveal per hub; caret not exposed; a11y gap =
+  androidx parity b/496338253). Wave retired THREE tokens.ts
+  importers. **IN FLIGHT: R11 verification owner e493e4bc (sole nsh,
+  capture-once):** integrate -> check -> ONE tee'd full ->
+  overlays.tsx polish -> R11-family probe ×2 (menu anchor/dismiss,
+  tooltip hover/linger/rich persistence) + 8-probe regression ×2 ->
+  /tmp/r11v-summary.md -> 707eeb98 commits.
   R9a 98aae384 (navigation-drawer trio; consumes R8c
   sharedDrawerMenuItem; rules the flagged inactive.pressed hub
   inconsistency; accepts name|element icons), R9b 297e33a5 (tabs trio;
