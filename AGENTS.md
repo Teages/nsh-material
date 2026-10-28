@@ -38,10 +38,18 @@ Always run `nsh check` and `nsh test` after changes and ensure both pass before 
 - Commits: short imperative subject line, no trailing period.
 - `.nsh/` and `target/` stay out of version control.
 - Bump `version` / `build` in `nsh.json` only when asked.
+- Commit at each verified refactor milestone (user directive 2026-10-31):
+  the coordinating agent owns architecture and designates ONE worker-fast
+  agent for commits and verification (max 3 fast agents concurrent; Git
+  write operations serialized). Commit only after `nsh check` + `nsh test`
+  are green; if known failures stay open, the milestone is NOT complete —
+  record an explicit checkpoint in the commit/docs and commit only with
+  explicit user authorization. Never push without separate user
+  authorization.
 
 ## Project Skills
 
-`.agents/skills/` holds repo-specific skills (install/restore with the `skills` CLI and `skills-lock.json`):
+`.agents/skills/` holds repo-specific skills. The local Material skill and its reference snapshots are tracked in this repository:
 
 - **nsh-development** — working on this nsh app: vendors the nsh framework source (git submodule, pinned to v0.3.0) plus its full docs under `source-code/website/docs/`. Consult it before guessing nsh APIs, component props, or CLI flags. If `source-code/` is missing after a fresh clone, run `git submodule update --init --depth 1`.
-- **material-3** — Google's Material Design 3 system (tokens, 30+ components, layout, theming, M3 Expressive, accessibility), with references under `references/`. Load it when implementing or auditing UI design in this app; installed via `npx skills add hamen/material-3-skill`. Note: it is written for Compose/Flutter/web — map its token and component guidance to nsh's Tailwind-style classes and theme tokens.
+- **material-3** — local Material Design 3 / M3 Expressive reference skill. Load it when implementing or reviewing Material UI. `SKILL.md` indexes the pinned m3.material.io documentation mirror and AndroidX Material3 source under `references/`; consult those sources for foundations and component requirements, and use nsh-development for framework APIs.
