@@ -54,18 +54,20 @@
  *   when both apply, and `disabled: true` alone when only `disabled` is
  *   set; when neither applies, no `accessibilityState` is passed (the
  *   View's own `disabled` prop carries that state).
- * - Expressive press shape: on lg/xl the corners MORPH to the full pill
- *   while pressed (`active:rounded-md-full`) with a light Expressive
- *   squash (`active:scale-[0.98]`): the swap is transitioned over 150ms
- *   (`transition-all duration-150` — shape/border-radius and transform
- *   are both nsh transition groups, styling.md; 150 = DURATION.short3,
- *   ./motion), and the state-layer overlay rides the same morph via its
- *   own `transition-all` so the layer follows the shift. xs/sm/md are
- *   already pills, so nothing changes there. Easing note: nsh's Tailwind
- *   subset has NO `ease-*` classes except `ease-initial`, so the morph
- *   runs on the engine's default curve (cubic-bezier(0, 0, 0.2, 1),
- *   verified at runtime); an explicit curve would need an inline
- *   `transitionTimingFunction` and would apply to the squash too.
+ * - Expressive press shape: on lg/xl the corners MORPH to the exact pill
+ *   radius (half the container height: 48px/68px — see BUTTON_SIZES for
+ *   why not `rounded-md-full`) while pressed (`active:rounded-[…]`) with
+ *   a light Expressive squash (`active:scale-[0.98]`): the swap is
+ *   transitioned over 150ms (`transition-all duration-150` —
+ *   shape/border-radius and transform are both nsh transition groups,
+ *   styling.md; 150 = DURATION.short3, ./motion), and the state-layer
+ *   overlay rides the same morph via its own `transition-all` so the
+ *   layer follows the shift. xs/sm/md are already pills, so nothing
+ *   changes there. Easing note: nsh's Tailwind subset has NO `ease-*`
+ *   classes except `ease-initial`, so the morph runs on the engine's
+ *   default curve (cubic-bezier(0, 0, 0.2, 1), verified at runtime); an
+ *   explicit curve would need an inline `transitionTimingFunction` and
+ *   would apply to the squash too.
  *
  * Icons are caller-provided elements (typically `<Icon name="…" />` from
  * ./icon); give contained variants an explicit `color` matching the
@@ -116,15 +118,20 @@ export interface ButtonProps {
 
 /** Height / horizontal padding / label style / corners per expressive size.
  * `pressCorner` is the pressed shape (`active:` classes): lg/xl morph to
- * the full pill (the M3 Expressive shape shift). `pressMotion` carries the
- * lg/xl press transition — `transition-all` (shape = border-radius and
- * transform are both nsh transition groups, styling.md) over
- * `duration-150` (= DURATION.short3, ./motion; the class is a literal,
- * like the state layers), easing on the engine default
- * (cubic-bezier(0, 0, 0.2, 1); nsh's Tailwind subset has no `ease-*`
- * classes besides `ease-initial`) — plus the light Expressive squash
- * (`active:scale-[0.98]`, Expressive press feedback). xs/sm/md are
- * already pills with no press shape change, so they stay instant/no-op. */
+ * the exact pill radius — **half the container height** (96/2=48,
+ * 136/2=68; arbitrary values take CSS units per the tailwind tests).
+ * NOT `rounded-md-full`: its 9999px interpolates numerically and the
+ * renderer clamps at draw to half the box, so the corner would read as
+ * full ~0.3% into the 150ms transition — an instant jump, no visible
+ * morph. `pressMotion` carries the lg/xl press transition —
+ * `transition-all` (shape = border-radius and transform are both nsh
+ * transition groups, styling.md) over `duration-150` (= DURATION.short3,
+ * ./motion; the class is a literal, like the state layers), easing on
+ * the engine default (cubic-bezier(0, 0, 0.2, 1); nsh's Tailwind subset
+ * has no `ease-*` classes besides `ease-initial`) — plus the light
+ * Expressive squash (`active:scale-[0.98]`, Expressive press feedback).
+ * xs/sm/md are already pills with no press shape change, so they stay
+ * instant/no-op. */
 const BUTTON_SIZES: Record<
   ButtonSize,
   { height: string; padding: string; label: string; corner: string; pressCorner: string; pressMotion: string; hitSlop: number }
@@ -132,8 +139,8 @@ const BUTTON_SIZES: Record<
   xs: { height: "h-8", padding: "px-4", label: "text-md-label-md", corner: "rounded-md-full", pressCorner: "", pressMotion: "", hitSlop: 8 },
   sm: { height: "h-10", padding: "px-6", label: "text-md-label-md", corner: "rounded-md-full", pressCorner: "", pressMotion: "", hitSlop: 4 },
   md: { height: "h-14", padding: "px-8", label: "text-md-label-lg", corner: "rounded-md-full", pressCorner: "", pressMotion: "", hitSlop: 0 },
-  lg: { height: "h-24", padding: "px-12", label: "text-md-title-lg", corner: "rounded-md-lg", pressCorner: "active:rounded-md-full", pressMotion: "transition-all duration-150 active:scale-[0.98]", hitSlop: 0 },
-  xl: { height: "h-34", padding: "px-16", label: "text-md-headline-md", corner: "rounded-md-lg", pressCorner: "active:rounded-md-full", pressMotion: "transition-all duration-150 active:scale-[0.98]", hitSlop: 0 },
+  lg: { height: "h-24", padding: "px-12", label: "text-md-title-lg", corner: "rounded-md-lg", pressCorner: "active:rounded-[48px]", pressMotion: "transition-all duration-150 active:scale-[0.98]", hitSlop: 0 },
+  xl: { height: "h-34", padding: "px-16", label: "text-md-headline-md", corner: "rounded-md-lg", pressCorner: "active:rounded-[68px]", pressMotion: "transition-all duration-150 active:scale-[0.98]", hitSlop: 0 },
 };
 
 /** The label role's weight/tracking row (./typography), keyed like `label`

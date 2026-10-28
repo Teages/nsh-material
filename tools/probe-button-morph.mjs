@@ -7,9 +7,11 @@
  * `transition-all duration-150` interpolation. Requires the same setup as
  * `cdp-smoke.mjs` (packaged web build on :8799, Chrome CDP on :9222).
  *
- * Verified 2026-10-28: ANIMATED — hold samples 16 → 7957 → 9932 → 9999px,
- * release 1248 → 16px (transition-property includes border-radius,
- * duration 150ms, engine-default curve cubic-bezier(0,0,0.2,1)).
+ * Verified 2026-10-28 (after the 9999px → half-height fix): hold samples
+ * pass through intermediate radii between 16 and 48px (e.g. 16 → 27 → 38 →
+ * 46 → 48) — a visible morph. The earlier 9999px target interpolated
+ * numerically but the renderer clamps at draw to half the box, so the
+ * corner read as full ~0.3% into the transition (an instant jump).
  */
 import { setTimeout as sleep } from "node:timers/promises";
 const tpls = await fetch("http://127.0.0.1:9222/json/list").then((r) => r.json());
@@ -43,11 +45,17 @@ const states = () => evalJs(`document.querySelector('[data-testid="${tid}"]')._s
 console.log("click coords:", c, "| idle radius:", await radius());
 await send("Input.dispatchMouseEvent", { type: "mousePressed", x: c.x, y: c.y, button: "left", clickCount: 1 });
 const hold = [];
-for (let i = 0; i < 10; i++) { await pump(); await sleep(25); hold.push(await radius()); }
+for (let i = 0; i < 22; i++) { await pump(); await sleep(10); hold.push(await radius()); }
 console.log("held states:", await states(), "| HOLD radius:", hold.join(" "));
 await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: c.x, y: c.y, button: "left", clickCount: 1 });
 const rel = [];
 for (let i = 0; i < 8; i++) { await pump(); await sleep(25); rel.push(await radius()); }
 console.log("RELEASE radius:", rel.join(" "));
-console.log(new Set([...hold, ...rel]).size > 2 ? "=> ANIMATED" : "=> NOT ANIMATED");
+// 可见形变判定：采样必须落在静止半径(16)与目标半径(48)之间的中间值 ——
+// 若过渡目标是 9999px（rounded-md-full），绘制时被钳在半高(48)，采样会直接
+// 跳到 ≥48 或接近 9999 的值，视觉上等于瞬间跳变（2026-10-28 曾因此误判动画生效）。
+const nums = [...hold, ...rel].map(parseFloat);
+const visible = nums.some((v) => v > 17 && v < 47);
+const clampedJump = nums.some((v) => v > 100);
+console.log(!visible && clampedJump ? "=> JUMP THROUGH CLAMP (target radius too large)" : visible ? "=> VISIBLE MORPH (intermediates between 16 and 48)" : "=> NOT ANIMATED");
 process.exit(0);
