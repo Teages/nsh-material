@@ -6,11 +6,24 @@
  * - "assist"      — a shortcut/smart suggestion; pressable.
  * - "filter"      — a filter tag; `selected` fills `md-secondary-container`,
  *                   drops the outline and swaps the leading icon for a check.
+ *                   Pressable filter chips expose the selection to screen
+ *                   readers through `accessibilityState.selected`.
  * - "input"       — a user-input token (e.g. an email recipient); removable
  *                   through `onDelete`'s trailing ✕. Per the M3 chip spec the
  *                   flat input chip has a transparent container + outline,
  *                   like assist — the catalog documents no input-specific fill.
  * - "suggestion"  — a suggested response/query; pressable.
+ * - `elevated`     — an optional elevation treatment for assist/filter/
+ *                   suggestion chips (ignored for input, which stays the
+ *                   flat transparent-container + outline token): the
+ *                   unselected container becomes `md-surface-container-low`
+ *                   with the outline removed (border kept transparent so
+ *                   the 32px metrics match the flat chip — the selected
+ *                   state's own trick), plus the M3 Level 1 rest shadow.
+ *                   Source: typography-and-shape.md §280 Component
+ *                   Elevation Mapping — level 1 includes "elevated chips";
+ *                   ELEVATION.L1 from ./tokens. The selected look is
+ *                   unchanged (`md-secondary-container` fill).
  *
  * Shared anatomy: 32px tall, `rounded-md-sm` (8), 1px `md-outline` border
  * (`border-transparent` when selected — keeps the metrics identical),
@@ -18,16 +31,21 @@
  * grows the 32px chip toward the 48px minimum touch target, and the trailing
  * delete hit area grows from its 24px glyph box to 40×40 the same way (the
  * plain-number `hitSlop` approach `IconButton` uses). Press feedback is a
- * true MD3 state layer (a `group-active:` on-surface 8 % tint overlay clipped
- * to the chip's shape) so it reads correctly on both the transparent and the
- * selected containers. `disabled` dims the chip and removes press handling.
- * Presses only reach the innermost pressable view (touch-and-gestures.md), so
- * pressing the delete ✕ never triggers the chip's own `onPress`.
+ * true MD3 state layer (./tokens): an `md-on-surface` tint overlay clipped
+ * to the chip's shape at hover 8% / focus 12% / pressed 12% (the overlay
+ * previously stopped at the 8% hover value while pressed), and the delete
+ * ✕ tints its root the same way. This reads correctly on both the
+ * transparent and the selected containers. `disabled` dims the chip and
+ * removes press handling. Presses only reach the innermost pressable view
+ * (touch-and-gestures.md), so pressing the delete ✕ never triggers the
+ * chip's own `onPress`.
  */
 
 import { Text, View, token } from "nsh";
 import type { JSX, PressEvent } from "nsh";
 import { Icon } from "./icon";
+import { ELEVATION } from "./tokens";
+import { TYPESCALE, typeStyle } from "./typography";
 
 export type ChipVariant = "assist" | "filter" | "input" | "suggestion";
 
@@ -41,6 +59,11 @@ export type ChipProps = {
   icon?: JSX.Element;
   /** Selection state — styles as a selected filter chip. */
   selected?: boolean;
+  /** Elevated-chip look (assist/filter/suggestion only — ignored for
+   * input): unselected container `md-surface-container-low`, no outline,
+   * M3 Level 1 rest shadow (typography-and-shape.md §280 "elevated chips";
+   * ELEVATION.L1, ./tokens). The selected look is unchanged. */
+  elevated?: boolean;
   /** Shows a trailing ✕ (40×40 hit area) and calls back when pressed. */
   onDelete?: () => void;
   /** What screen readers read for the delete button (default `"Remove"`). */
@@ -56,24 +79,39 @@ export type ChipProps = {
 };
 
 export function Chip(props: ChipProps) {
+  // Elevated is a variant-level treatment for pressable/filter chips; the
+  // input chip keeps its spec'd flat transparent-container + outline look.
+  const elevated = props.elevated === true && (props.variant ?? "assist") !== "input";
   return (
     <View
       testID={props.testID}
       role={props.onPress ? "button" : undefined}
       disabled={props.disabled}
+      accessibilityState={
+        props.variant === "filter" && props.onPress
+          ? { selected: props.selected }
+          : undefined
+      }
       onPress={props.onPress}
       hitSlop={8}
       class={`group relative h-8 flex-row items-center gap-2 overflow-hidden rounded-md-sm px-4 disabled:opacity-40 ${
         props.selected
           ? "border border-transparent bg-md-secondary-container"
-          : "border border-md-outline"
+          : elevated
+            ? // Elevated: no outline (border kept transparent — same-metrics
+              // trick the selected state uses) + container-low container.
+              "border border-transparent bg-md-surface-container-low"
+            : "border border-md-outline"
       } ${props.class ?? ""}`}
-      style={props.style}
+      // ELEVATION.L1 = the elevated chip's M3 level-1 rest elevation
+      // (typography-and-shape.md §280; applied as a boxShadow style array
+      // per ./tokens' policy — never a class-name builder).
+      style={elevated ? [{ boxShadow: ELEVATION.L1 }, props.style] : props.style}
     >
       {props.onPress ? (
         <View
           pointerEvents="none"
-          class="absolute inset-0 rounded-md-sm bg-md-on-surface/0 transition-colors duration-150 group-active:bg-md-on-surface/8"
+          class="absolute inset-0 rounded-md-sm bg-md-on-surface/0 transition-colors duration-150 group-hover:bg-md-on-surface/8 group-focus:bg-md-on-surface/12 group-active:bg-md-on-surface/12"
         />
       ) : null}
       {props.selected ? (
@@ -82,9 +120,10 @@ export function Chip(props: ChipProps) {
         props.icon
       )}
       <Text
-        class={`text-md-label-lg font-medium tracking-[0.1px] ${
+        class={`text-md-label-lg ${
           props.selected ? "text-md-on-secondary-container" : "text-md-on-surface"
         }`}
+        style={typeStyle(TYPESCALE.labelLg)}
       >
         {props.label}
       </Text>
@@ -96,7 +135,7 @@ export function Chip(props: ChipProps) {
           hitSlop={8}
           accessibilityLabel={props.deleteLabel ?? "Remove"}
           testID={props.testID ? `${props.testID}-delete` : undefined}
-          class="-mr-3 size-6 items-center justify-center rounded-md-full active:bg-md-on-surface/8"
+          class="-mr-3 size-6 items-center justify-center rounded-md-full hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
         >
           <Icon name="close" size={18} color={token("md-on-surface-variant")} />
         </View>

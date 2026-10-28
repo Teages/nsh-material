@@ -210,7 +210,7 @@ export function ContainersPage() {
             <Text class="text-md-body-md text-md-on-surface">
               Content below it, then an inset divider aligned to a 72pt list gutter.
             </Text>
-            <Divider inset testID="demo-divider-inset" />
+            <Divider inset="start" testID="demo-divider-inset" />
             <Text class="text-md-body-md text-md-on-surface">
               And a final line after the inset divider.
             </Text>

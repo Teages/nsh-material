@@ -5,16 +5,20 @@
  *
  * A one-line item is 56 high, a two-line item 72, both `px-4` with 16px gaps
  * (leading slot 40 wide, centered). `selected` tints the headline
- * `md-primary` and gives it medium weight. A row with `onPress` behaves as a
+ * `md-primary` (weight/tracking stay the Body Large row's — the baseline
+ * scale has no bold for selected rows; ./typography). A row with `onPress` behaves as a
  * button (`role="button"`, `accessibilityState.selected`) with the MD3 state
- * layer as press feedback — a `group-active:` on-surface 8% tint on an
- * overlay clipped to the row, so it also reads over selected/leading
- * content. `disabled` dims the row (40%) and removes press handling
- * natively. Dividers between rows are the caller's job (`<Divider />`).
+ * layer as feedback — an on-surface tint on an overlay clipped to the row,
+ * so it also reads over selected/leading content. State layer (audit
+ * FIX-1b): full tri-state — hover 8%, focus/pressed 12% (`duration-150` =
+ * DURATION.short3) — replacing the pressed-only 8% approximation.
+ * `disabled` dims the row (40%) and removes press handling natively.
+ * Dividers between rows are the caller's job (`<Divider />`).
  */
 
 import { Text, View } from "nsh";
 import type { JSX, PressEvent } from "nsh";
+import { TYPESCALE, typeStyle } from "./typography";
 
 export interface ListProps {
   /** The rows (usually `ListItem`s, dividers between them). */
@@ -80,7 +84,7 @@ export function ListItem(props: ListItemProps) {
       {props.onPress ? (
         <View
           pointerEvents="none"
-          class="absolute inset-0 bg-md-on-surface/0 transition-colors duration-150 group-active:bg-md-on-surface/8"
+          class="absolute inset-0 bg-md-on-surface/0 transition-colors duration-150 group-hover:bg-md-on-surface/8 group-focus:bg-md-on-surface/12 group-active:bg-md-on-surface/12"
         />
       ) : null}
       {props.leading ? (
@@ -88,12 +92,17 @@ export function ListItem(props: ListItemProps) {
       ) : null}
       <View class="flex-1 gap-0.5">
         <Text
-          class={`text-md-body-lg ${props.selected ? "font-medium text-md-primary" : "text-md-on-surface"}`}
+          class={`text-md-body-lg ${props.selected ? "text-md-primary" : "text-md-on-surface"}`}
+          style={typeStyle(TYPESCALE.bodyLg)}
         >
           {props.headline}
         </Text>
         <If when={props.supporting != null}>
-          <Text class="text-md-body-sm text-md-on-surface-variant" numberOfLines={1}>
+          <Text
+            class="text-md-body-sm text-md-on-surface-variant"
+            style={typeStyle(TYPESCALE.bodySm)}
+            numberOfLines={1}
+          >
             {props.supporting}
           </Text>
         </If>

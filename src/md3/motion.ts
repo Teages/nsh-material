@@ -137,3 +137,48 @@ export const DURATION = {
   extraLong3: 900,
   extraLong4: 1000,
 } as const;
+
+/**
+ * Overlay enter pairing — an element entering the screen: Emphasized
+ * Decelerate over medium4 (400 ms). Overlay components (dialog, bottom
+ * sheet, menu, drawer scrims and panels) use it for their entrances.
+ *
+ * Spread it over a call: `m.play("fadeIn", { duration:
+ * ENTER_OVERLAY.duration, easing: ENTER_OVERLAY.easing })` or
+ * `createMotion({ enter: "fadeIn", …ENTER_OVERLAY })`.
+ *
+ * Source: typography-and-shape.md §338 "Suggested Pairings" (Element
+ * enters screen → Emphasized Decelerate, 400 ms).
+ */
+export const ENTER_OVERLAY = {
+  duration: DURATION.medium4,
+  easing: EASING_EMPHASIZED_DECELERATE,
+} as const;
+
+/**
+ * Overlay exit pairing — an element leaving the screen: Emphasized
+ * Accelerate over short4 (200 ms). Every overlay's exit (and the transient
+ * elements' exits — a snackbar dropping away, a tooltip fading) uses it;
+ * the unmount waits for the exit to finish.
+ *
+ * Source: typography-and-shape.md §338 "Suggested Pairings" (Element exits
+ * permanently → Emphasized Accelerate, 200 ms).
+ */
+export const EXIT_OVERLAY = {
+  duration: DURATION.short4,
+  easing: EASING_EMPHASIZED_ACCELERATE,
+} as const;
+
+/**
+ * Transient enter pairing — a light, short-lived element coming in
+ * (snackbar, tooltip): Emphasized Decelerate over short3 (150 ms). Its
+ * exits use EXIT_OVERLAY (the same accelerate curve, slightly longer —
+ * leaving may take a beat more than a brief appearance).
+ *
+ * Source: typography-and-shape.md §338 duration scale (Short 3 — small
+ * transitions) with the enter-screen curve.
+ */
+export const ENTER_TRANSIENT = {
+  duration: DURATION.short3,
+  easing: EASING_EMPHASIZED_DECELERATE,
+} as const;

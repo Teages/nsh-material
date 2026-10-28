@@ -44,9 +44,15 @@
  *   `columnheader` weekday labels; each enabled day is a 40pt
  *   `role="button"` target labeled with the full local date
  *   (`"March 14, 2024"`) and reports `accessibilityState.selected`.
+ * - Press feedback is the MD3 state layer (audit FIX-1b): the selected day
+ *   carries an `md-on-primary` overlay (hover 8%, focus/pressed 12%,
+ *   `duration-150` = DURATION.short3); other enabled days tint with
+ *   `md-on-surface` at the same rates (today keeps its outline ring).
  *
  * `DatePickerDialog` wraps the grid in our Dialog surface (scrim +
- * `rounded-md-xl` `md-surface-container-high` card) around a **local
+ * `rounded-md-xl` `md-surface-container-high` card resting at M3 Level 3 —
+ * the dual key+ambient `ELEVATION.L3` shadow, ./tokens; mapping table
+ * §276, L3 row "date pickers") around a **local
  * draft**: pressing a day updates the draft only; `value`/`onChange` see
  * nothing until `confirm` is pressed (which commits the draft via
  * `onChange` — committing with no selection passes `undefined`, i.e.
@@ -73,6 +79,8 @@ import {
   WEEKDAY_NAMES,
 } from "./calendar";
 import { Icon } from "./icon";
+import { ELEVATION } from "./tokens";
+import { TYPESCALE, typeStyle } from "./typography";
 
 // Public date-math surface, re-exported so the barrel keeps exposing these
 // through ./date-picker exactly as before. The implementations live in
@@ -198,7 +206,9 @@ export function DatePicker(props: DatePickerProps) {
   return (
     <View testID={props.testID} class={`w-[280px] flex-col ${props.class ?? ""}`} style={props.style}>
       <View class="flex-row items-center gap-1 pb-1">
-        <Text class="flex-1 text-md-title-md text-md-on-surface">{monthLabel()}</Text>
+        <Text class="flex-1 text-md-title-md text-md-on-surface" style={typeStyle(TYPESCALE.titleMd)}>
+          {monthLabel()}
+        </Text>
         <IconButton
           variant="standard"
           icon={chevron("back")}
@@ -229,7 +239,7 @@ export function DatePicker(props: DatePickerProps) {
               accessibilityLabel={WEEKDAY_NAMES[(i + start()) % 7]}
               class="h-10 w-10 items-center justify-center"
             >
-              <Text class="text-md-label-md text-md-on-surface">
+              <Text class="text-md-label-md text-md-on-surface" style={typeStyle(TYPESCALE.labelMd)}>
                 {WEEKDAY_LETTERS[(i + start()) % 7]}
               </Text>
             </View>
@@ -260,16 +270,21 @@ export function DatePicker(props: DatePickerProps) {
                         accessibilityState={{ selected: isSelected, disabled: !enabled }}
                         testID={props.testID ? `${props.testID}-day-${slot.iso}` : undefined}
                         class={
-                          "h-10 w-10 items-center justify-center rounded-md-full " +
+                          "group relative h-10 w-10 items-center justify-center rounded-md-full " +
                           (isSelected
-                            ? "bg-md-primary active:opacity-90"
+                            ? "bg-md-primary"
                             : enabled
-                              ? isToday
-                                ? "border border-md-outline active:opacity-70"
-                                : "active:opacity-70"
+                              ? "hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12" +
+                                (isToday ? " border border-md-outline" : "")
                               : "")
                         }
                       >
+                        {isSelected ? (
+                          <View
+                            pointerEvents="none"
+                            class="absolute inset-0 rounded-md-full bg-md-on-primary/0 transition-colors duration-150 group-hover:bg-md-on-primary/8 group-focus:bg-md-on-primary/12 group-active:bg-md-on-primary/12"
+                          />
+                        ) : null}
                         <Text
                           class={
                             "text-md-body-md " +
@@ -279,6 +294,7 @@ export function DatePicker(props: DatePickerProps) {
                                 ? "text-md-on-surface opacity-38"
                                 : "text-md-on-surface")
                           }
+                          style={typeStyle(TYPESCALE.bodyMd)}
                         >
                           {slot.day}
                         </Text>
@@ -371,7 +387,8 @@ export function DatePickerDialog(props: DatePickerDialogProps) {
   return (
     <If when={props.open}>
       <View
-        class="absolute inset-0 z-50 justify-center bg-md-scrim/50"
+        /* M3 scrim: black @ 32% opacity — androidx material3 ScrimTokens.ContainerOpacity = 0.32f (Scrim.kt ScrimDefaults.color). */
+        class="absolute inset-0 z-50 justify-center bg-md-scrim/32"
         onPress={dismiss}
         testID={props.testID ? `${props.testID}-scrim` : undefined}
         accessibilityLabel={props.headline ?? "Select date"}
@@ -382,12 +399,18 @@ export function DatePickerDialog(props: DatePickerDialogProps) {
           onPress={() => {}}
           focusable={false}
           class={`w-[328px] flex-col gap-4 self-center rounded-md-xl bg-md-surface-container-high p-6 ${props.class ?? ""}`}
-          style={props.style}
+          // Elevation (mapping table §276, L3 row "date pickers"): rest =
+          // M3 Level 3 (ELEVATION.L3, ./tokens — dual key+ambient shadow).
+          style={[{ boxShadow: ELEVATION.L3 }, props.style]}
         >
           <Text class="text-md-headline-sm text-md-on-surface">
             {props.headline ?? "Select date"}
           </Text>
-          <Text class="text-md-body-md text-md-on-surface-variant" testID={props.testID ? `${props.testID}-draft` : undefined}>
+          <Text
+            class="text-md-body-md text-md-on-surface-variant"
+            style={typeStyle(TYPESCALE.bodyMd)}
+            testID={props.testID ? `${props.testID}-draft` : undefined}
+          >
             {draftText()}
           </Text>
           <DatePicker

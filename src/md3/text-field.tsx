@@ -3,12 +3,12 @@
  * "filled" variants (.agents/skills/material-3/references/component-catalog.md
  * §Text Field):
  *
- * - Outlined: transparent container, min height 56, `rounded-md-md`, a 1px
+ * - Outlined: transparent container, min height 56, `rounded-md-sm`, a 1px
  *   `md-outline` border that becomes a 2px `md-primary` (focused) or
  *   `md-error` border. The 2px active border is an absolutely-positioned
  *   overlay so the border-width swap never shifts layout.
  * - Filled: `md-surface-container-highest` fill with square bottom corners
- *   (`rounded-t-md-md`) and a bottom active indicator — 1px
+ *   (`rounded-t-md-sm`) and a bottom active indicator — 1px
  *   `md-on-surface-variant` idle, 2px `md-primary` focused / `md-error` on
  *   error. The indicator is a thin absolute line; its height change moves
  *   no layout.
@@ -19,6 +19,12 @@
  * focused or filled, and otherwise sits inline as the input's placeholder
  * text (`text-md-body-lg`, `md-on-surface-variant`). The swap is a clean
  * re-render, not an animated transition — acceptable per the plan.
+ *
+ * State layer (audit FIX-1b): the field container carries a hover-only MD3
+ * state layer — an `md-on-surface` 8% tint on an absolute overlay matching
+ * the variant's top rounding (`duration-150` = DURATION.short3). Focus is
+ * already expressed by the border/active indicator, so no focus/pressed
+ * tint is added; the container itself takes no presses.
  *
  * States: error colors win over focus; disabled shows `md-on-surface/38`
  * content on a `md-on-surface/12` container/border and blocks edits
@@ -46,6 +52,7 @@ import { signal } from "nsh";
 import { Input } from "nsh/base";
 import { Text, View } from "nsh";
 import type { JSX, YNode } from "nsh";
+import { TYPESCALE, typeStyle } from "./typography";
 
 export type TextFieldVariant = "filled" | "outlined";
 
@@ -110,18 +117,31 @@ export function TextField(props: TextFieldProps) {
     <View testID={props.testID} class={`self-stretch ${props.class ?? ""}`} style={props.style}>
       <View
         disabled={props.disabled}
-        class={`relative min-h-14 flex-col justify-center px-4 py-1 ${
+        // Shape (audit P1-7): both variants use corner `small` (8) on the top
+        // corners only — the component mapping table (typography-and-shape.md
+        // §193) rows "Text fields → small (top corners)"; small = 8 per the
+        // corner scale (typography-and-shape.md §167). Previously medium (12).
+        class={`group relative min-h-14 flex-col justify-center px-4 py-1 ${
           outlined()
-            ? "rounded-md-md border border-md-outline disabled:border-md-on-surface/12"
-            : "rounded-t-md-md bg-md-surface-container-highest disabled:bg-md-on-surface/12"
+            ? "rounded-md-sm border border-md-outline disabled:border-md-on-surface/12"
+            : "rounded-t-md-sm bg-md-surface-container-highest disabled:bg-md-on-surface/12"
         }`}
       >
+        {/* State-layer overlay mirrors the root's rounding so the tint never
+            spills past the field's corners. */}
+        <View
+          pointerEvents="none"
+          class={`absolute inset-0 bg-md-on-surface/0 transition-colors duration-150 group-hover:bg-md-on-surface/8 ${
+            outlined() ? "rounded-md-sm" : "rounded-t-md-sm"
+          }`}
+        />
         {outlined() ? (
-          // 2px focus/error ring over the 1px border (no layout shift).
+          // 2px focus/error ring over the 1px border (no layout shift);
+          // mirrors the outlined root's rounding.
           <If when={focused() || props.error}>
             <View
               pointerEvents="none"
-              class={`absolute inset-0 rounded-md-md border-2 ${
+              class={`absolute inset-0 rounded-md-sm border-2 ${
                 props.error ? "border-md-error" : "border-md-primary"
               }`}
             />
@@ -142,7 +162,12 @@ export function TextField(props: TextFieldProps) {
           />
         )}
         <If when={floating() && props.label != null}>
-          <Text class={`pb-0.5 text-md-body-sm ${labelColor()}`}>{props.label}</Text>
+          <Text
+            class={`pb-0.5 text-md-body-sm ${labelColor()}`}
+            style={typeStyle(TYPESCALE.bodySm)}
+          >
+            {props.label}
+          </Text>
         </If>
         <View class="flex-row items-center gap-3">
           {props.leadingIcon}
@@ -158,6 +183,7 @@ export function TextField(props: TextFieldProps) {
             onFocus={() => focused.set(true)}
             onBlur={() => focused.set(false)}
             class="min-w-0 flex-1 bg-transparent text-md-body-lg text-md-on-surface placeholder:text-md-on-surface-variant disabled:text-md-on-surface disabled:opacity-38"
+            style={typeStyle(TYPESCALE.bodyLg)}
           />
           {props.trailingIcon ? (
             <View class="h-6 w-6 items-center justify-center">{props.trailingIcon}</View>
@@ -173,6 +199,7 @@ export function TextField(props: TextFieldProps) {
                 ? "text-md-error"
                 : "text-md-on-surface-variant"
           }`}
+          style={typeStyle(TYPESCALE.bodySm)}
         >
           {props.supportingText}
         </Text>

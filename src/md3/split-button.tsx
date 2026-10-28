@@ -35,7 +35,12 @@
  *   `accessibilityLabel` "More options" plus `accessibilityState.expanded`.
  *
  * Variants: filled (default) / tonal / outlined. Sizes: sm 40 / md 56 high;
- * the trailing segment is 40 wide in both (IconButton-like).
+ * the trailing segment is 40 wide in both (IconButton-like). Press feedback
+ * is the MD3 state layer (./tokens): the leading segment follows its
+ * variant like Button (filled/tonal draw an `on-*` overlay, PATTERN A;
+ * outlined tints `md-primary` on the root, PATTERN B), and the trailing
+ * toggle tints the variant's content color on the root (PATTERN B — it
+ * previously had no press feedback at all).
  */
 
 import { Animated, createMotion, effect, signal, Text, token, View } from "nsh";
@@ -44,6 +49,7 @@ import type { IconName } from "./icon";
 import type { MenuAlign } from "./menu";
 import { Menu, MenuItem } from "./menu";
 import { SPRING_FAST_SPATIAL } from "./motion";
+import { TYPESCALE, typeStyle, type TypeRow } from "./typography";
 
 export type SplitButtonVariant = "filled" | "tonal" | "outlined";
 export type SplitButtonSize = "sm" | "md";
@@ -95,37 +101,65 @@ const SPLIT_SIZES: Record<
   md: { height: "h-14", padding: "px-8", label: "text-md-label-lg", chevron: 24 },
 };
 
+/** The label role's weight/tracking row (./typography), keyed like `label`
+ * above. */
+const SPLIT_LABEL_TYPE: Record<SplitButtonSize, TypeRow> = {
+  sm: { ...TYPESCALE.labelMd },
+  md: { ...TYPESCALE.labelLg },
+};
+
 /** The content icon tokens a split-button variant can use. */
 type SplitButtonIconToken = "md-on-primary" | "md-on-secondary-container" | "md-primary";
 
-/** Container (with press + disabled states), content color, icon token and
- * divider treatment per variant — the filled/tonal/outlined rows mirror
- * button.tsx's tables. */
+/** Container (with disabled state), content color, icon token, divider and
+ * frame treatment per variant — the filled/tonal/outlined rows mirror
+ * button.tsx's tables. `overlay` is the leading segment's state-layer color
+ * classes (PATTERN A in ./tokens; empty for the transparent outlined
+ * variant, which tints `md-primary` on the root instead — PATTERN B), and
+ * `trailLayer` is the trailing toggle's PATTERN B root tint of the
+ * variant's content color (hover 8% / focus 12% / pressed 12%;
+ * `duration-150` = DURATION.short3, literal). */
 const SPLIT_VARIANTS: Record<
   SplitButtonVariant,
-  { container: string; content: string; icon: SplitButtonIconToken; divider: string; frame: string }
+  {
+    container: string;
+    content: string;
+    icon: SplitButtonIconToken;
+    divider: string;
+    frame: string;
+    overlay: string;
+    trailLayer: string;
+  }
 > = {
   filled: {
-    container: "bg-md-primary active:bg-md-primary/90 disabled:bg-md-on-surface/12",
+    container: "bg-md-primary disabled:bg-md-on-surface/12",
     content: "text-md-on-primary",
     icon: "md-on-primary",
     divider: "bg-md-on-primary/20",
     frame: "",
+    overlay:
+      "bg-md-on-primary/0 transition-colors duration-150 group-hover:bg-md-on-primary/8 group-focus:bg-md-on-primary/12 group-active:bg-md-on-primary/12",
+    trailLayer: "hover:bg-md-on-primary/8 focus:bg-md-on-primary/12 active:bg-md-on-primary/12",
   },
   tonal: {
-    container:
-      "bg-md-secondary-container active:bg-md-secondary-container/80 disabled:bg-md-on-surface/12",
+    container: "bg-md-secondary-container disabled:bg-md-on-surface/12",
     content: "text-md-on-secondary-container",
     icon: "md-on-secondary-container",
     divider: "bg-md-on-secondary-container/20",
     frame: "",
+    overlay:
+      "bg-md-on-secondary-container/0 transition-colors duration-150 group-hover:bg-md-on-secondary-container/8 group-focus:bg-md-on-secondary-container/12 group-active:bg-md-on-secondary-container/12",
+    trailLayer:
+      "hover:bg-md-on-secondary-container/8 focus:bg-md-on-secondary-container/12 active:bg-md-on-secondary-container/12",
   },
   outlined: {
-    container: "active:bg-md-primary/10",
+    container: "hover:bg-md-primary/8 focus:bg-md-primary/12 active:bg-md-primary/12",
     content: "text-md-primary",
     icon: "md-primary",
     divider: "bg-md-outline",
     frame: "border border-md-outline disabled:border-md-on-surface/12",
+    overlay: "",
+    trailLayer: "hover:bg-md-primary/8 focus:bg-md-primary/12 active:bg-md-primary/12",
   },
 };
 
@@ -163,14 +197,22 @@ export function SplitButton(props: SplitButtonProps) {
           testID={props.testID ? `${props.testID}-action` : undefined}
           onPress={props.disabled ? undefined : props.onAction}
           class={
-            `${size().height} ${size().padding} flex-row items-center justify-center gap-2 ` +
+            `${size().height} ${size().padding} group relative flex-row items-center justify-center gap-2 ` +
             `${variant().container}`
           }
         >
+          {/* State layer (PATTERN A, ./tokens) — first child, under the label. */}
+          {variant().overlay !== "" ? (
+            <View
+              accessibilityElementsHidden
+              class={`absolute inset-0 ${variant().overlay}`}
+            />
+          ) : null}
           <Text
-            class={`${size().label} font-medium tracking-wide ${
+            class={`${size().label} ${
               props.disabled ? DISABLED_CONTENT : variant().content
             }`}
+            style={typeStyle(SPLIT_LABEL_TYPE[props.size ?? "md"])}
           >
             {props.label}
           </Text>
@@ -189,7 +231,7 @@ export function SplitButton(props: SplitButtonProps) {
           accessibilityState={{ expanded: open(), disabled: props.disabled }}
           testID={props.testID ? `${props.testID}-menu` : undefined}
           onPress={props.disabled ? undefined : () => open.update((v) => !v)}
-          class={`${size().height} w-10 items-center justify-center ${variant().container}`}
+          class={`${size().height} w-10 items-center justify-center ${variant().container} ${variant().trailLayer}`}
         >
           <View style={chevron.style}>
             <Icon

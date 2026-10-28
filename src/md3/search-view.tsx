@@ -59,6 +59,12 @@
  * imperative `node.focus()` in an open effect — belt and braces for hosts
  * that race a full-screen layer's mount (jsx-and-components.md §Refs).
  *
+ * State layer (audit FIX-1b): the bar row carries a hover-only MD3 state
+ * layer — an `md-on-surface` 8% tint on an absolute overlay (`duration-150`
+ * = DURATION.short3). No focus/pressed tint: focus is already expressed by
+ * the native input, and the row itself takes no presses. (The clear button
+ * keeps its correct 12% pressed tint.)
+ *
  * DOCUMENTED APPROXIMATIONS:
  * - One full-width surface for all window sizes; the official library
  *   splits `ExpandedFullScreenSearchBar` (phones) from
@@ -78,6 +84,7 @@ import type { JSX, YNode } from "nsh";
 import { Input } from "nsh/base";
 import { IconButton } from "./button";
 import { Icon } from "./icon";
+import { TYPESCALE, typeStyle } from "./typography";
 
 export interface SearchViewProps {
   /** Controlled expand state: false renders nothing, true the full-width
@@ -156,8 +163,12 @@ export function SearchView(props: SearchViewProps) {
         <View
           role="search"
           testID={props.testID != null ? `${props.testID}-bar` : undefined}
-          class="h-14 flex-row items-center gap-1 px-2"
+          class="group relative h-14 flex-row items-center gap-1 px-2"
         >
+          <View
+            pointerEvents="none"
+            class="absolute inset-0 bg-md-on-surface/0 transition-colors duration-150 group-hover:bg-md-on-surface/8"
+          />
           <IconButton
             icon={<Icon name="arrow-back" size={24} color={token("md-on-surface")} />}
             accessibilityLabel="Back"
@@ -177,6 +188,7 @@ export function SearchView(props: SearchViewProps) {
             onSubmit={() => props.onSubmit?.(props.query)}
             testID={props.testID != null ? `${props.testID}-input` : undefined}
             class="min-w-0 flex-1 bg-transparent text-md-body-lg text-md-on-surface placeholder:text-md-on-surface-variant"
+            style={typeStyle(TYPESCALE.bodyLg)}
           />
           {props.trailing != null ? (
             <View class="h-10 w-10 shrink-0 items-center justify-center">{props.trailing}</View>

@@ -18,12 +18,14 @@
  * DOCUMENTED APPROXIMATIONS (exact official values are not public — same
  * policy as motion.ts, noted in the matrix's APPROXIMATE boundary):
  * - Polygon set: Compose's default `RoundedPolygon` list is internal to
- *   `LoadingIndicatorDefaults`, so this file defines its own four closed
+ *   `LoadingIndicatorDefaults`, so the library defines its own four closed
  *   shapes sampled at 15° steps on the unit circle (24 vertices, all
  *   normalized to max radius 1): a circle, a 4-point soft star, a rounded
  *   square (superellipse squircle) and a 6-point soft star. All shapes
  *   share the vertex angles, so a morph is a pure radius interpolation and
- *   can never self-intersect.
+ *   can never self-intersect. The shape tables and morph math live in
+ *   shape.ts (extracted from this file — audit P2-12) so other Canvas
+ *   drawings can reuse them; this file only wires the animation.
  * - Rounding: true RoundedPolygon corner radii are unavailable, so the
  *   path is filled AND stroked with `lineJoin: "round"`; the stroke's
  *   half-width rounds every corner (and swells the outline by that much,
@@ -43,6 +45,15 @@
 
 import { Canvas, cleanup, createAnimatedValue, token, View } from "nsh";
 import { DURATION } from "./motion";
+import type { Shape } from "./shape";
+import {
+  CIRCLE,
+  SOFT_STAR_4,
+  SOFT_STAR_6,
+  SQUIRCLE,
+  VERTEX_COUNT,
+  morphKeyframes,
+} from "./shape";
 
 export type LoadingIndicatorProps = {
   /** Rendered square edge in points (default 40). */
@@ -78,73 +89,17 @@ export type ContainedLoadingIndicatorProps = {
   style?: any;
 };
 
-/** Vertices per shape (a 24-gon is visually a circle: ≤0.9% radius error). */
-const VERTEX_COUNT = 24;
 const TWO_PI = Math.PI * 2;
 
-/** Radius at each vertex angle, normalized so the maximum is 1. */
-type Shape = readonly number[];
+/** The morph cycle, in draw order (wraps back to the circle). Shapes and
+ * morph math: shape.ts. */
+const RADII: readonly Shape[] = [CIRCLE, SOFT_STAR_4, SQUIRCLE, SOFT_STAR_6];
+const SHAPE_COUNT = RADII.length; // also the number of morphs per cycle
 
-/** A soft k-point star: radius swings between `valley` and 1, peaking every
- * `360 / petals` degrees; `sharpness` (an exponent) rounds the tips. */
-function star(petals: number, valley: number, sharpness: number): Shape {
-  const radii: number[] = [];
-  for (let i = 0; i < VERTEX_COUNT; i++) {
-    const theta = (i / VERTEX_COUNT) * TWO_PI;
-    const pulse = Math.pow((1 + Math.cos(petals * theta)) / 2, sharpness);
-    radii.push(valley + (1 - valley) * pulse);
-  }
-  return radii;
-}
-
-/** Rounded square: superellipse |cos θ|^4 + |sin θ|^4 raised to −¼, with
- * corners on the diagonals, normalized to the unit circle. */
-function squircle(): Shape {
-  const radii: number[] = [];
-  let max = 0;
-  for (let i = 0; i < VERTEX_COUNT; i++) {
-    const theta = (i / VERTEX_COUNT) * TWO_PI;
-    const r = Math.pow(
-      Math.pow(Math.abs(Math.cos(theta)), 4) + Math.pow(Math.abs(Math.sin(theta)), 4),
-      -0.25,
-    );
-    radii.push(r);
-    if (r > max) max = r;
-  }
-  return radii.map((r) => r / max);
-}
-
-/** The morph cycle, in draw order (wraps back to the circle). */
-const RADII: readonly Shape[] = [
-  Array.from({ length: VERTEX_COUNT }, () => 1), // circle
-  star(4, 0.55, 1.4), // 4-point soft star
-  squircle(), // rounded square
-  star(6, 0.68, 1.2), // 6-point soft star
-];
-
-type Vertex = readonly [x: number, y: number];
-
-function toVertices(radii: Shape): readonly Vertex[] {
-  return radii.map((r, i) => {
-    const theta = (i / VERTEX_COUNT) * TWO_PI;
-    return [r * Math.cos(theta), r * Math.sin(theta)] as const;
-  });
-}
-
-const SHAPES = RADII.map(toVertices);
-const SHAPE_COUNT = SHAPES.length; // also the number of morphs per cycle
-
-/** Keyframe timeline: one segment per shape, wrapping to shape 0. */
-const MORPH_INPUT: number[] = Array.from({ length: SHAPE_COUNT + 1 }, (_, i) => i);
-
-/** Per-vertex interpolate output ranges: shape 0..n−1, then shape 0 again
- * so the loop closes seamlessly at the wrap. */
-const X_OUTPUTS: number[][] = SHAPES[0].map((_, v) =>
-  SHAPES.map((s) => s[v][0]).concat(SHAPES[0][v][0]),
-);
-const Y_OUTPUTS: number[][] = SHAPES[0].map((_, v) =>
-  SHAPES.map((s) => s[v][1]).concat(SHAPES[0][v][1]),
-);
+/** Per-vertex interpolate keyframes over 0 → SHAPE_COUNT: one output range
+ * per vertex, ending with shape 0 again so the loop closes seamlessly at
+ * the wrap. */
+const KEYS = morphKeyframes(RADII);
 
 /** One morph lasts the expressive extra-long duration (1 s) → a ~4 s cycle. */
 const MORPH_PERIOD = DURATION.extraLong4 * SHAPE_COUNT;
@@ -199,10 +154,10 @@ export function LoadingIndicator(props: LoadingIndicatorProps) {
         cx.beginPath();
         for (let v = 0; v < VERTEX_COUNT; v++) {
           const x = morph
-            .interpolate({ inputRange: MORPH_INPUT, outputRange: X_OUTPUTS[v] })
+            .interpolate({ inputRange: KEYS.inputRange, outputRange: KEYS.xOutputs[v] })
             .mul(pathRadius);
           const y = morph
-            .interpolate({ inputRange: MORPH_INPUT, outputRange: Y_OUTPUTS[v] })
+            .interpolate({ inputRange: KEYS.inputRange, outputRange: KEYS.yOutputs[v] })
             .mul(pathRadius);
           if (v === 0) {
             cx.moveTo(x, y);

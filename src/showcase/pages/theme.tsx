@@ -17,6 +17,7 @@
 
 import { signal, token } from "nsh";
 import { Scroll, Text, View } from "nsh";
+import { TYPESCALE, typeStyle, type TypeRow } from "../../md3/typography";
 import { DemoSection, Row } from "../ui";
 
 /** Every color token the theme defines. */
@@ -118,23 +119,28 @@ const SHAPES: { label: string; value: number; cls: string }[] = [
   { label: "xxl", value: 48, cls: "rounded-md-xxl" },
 ];
 
-/** The 15 baseline type styles, with the M3 tracking and weight per style. */
-const TYPE_SCALE: { label: string; cls: string }[] = [
-  { label: "Display Large · 57/64 · -0.25px", cls: "text-md-display-lg tracking-[-0.25px] text-md-on-surface" },
-  { label: "Display Medium · 45/52 · 0", cls: "text-md-display-md text-md-on-surface" },
-  { label: "Display Small · 36/44 · 0", cls: "text-md-display-sm text-md-on-surface" },
-  { label: "Headline Large · 32/40 · 0", cls: "text-md-headline-lg text-md-on-surface" },
-  { label: "Headline Medium · 28/36 · 0", cls: "text-md-headline-md text-md-on-surface" },
-  { label: "Headline Small · 24/32 · 0", cls: "text-md-headline-sm text-md-on-surface" },
-  { label: "Title Large · 22/28 · 0", cls: "text-md-title-lg text-md-on-surface" },
-  { label: "Title Medium · 16/24 · 500 · 0.15px", cls: "text-md-title-md font-medium tracking-[0.15px] text-md-on-surface" },
-  { label: "Title Small · 14/20 · 500 · 0.1px", cls: "text-md-title-sm font-medium tracking-[0.1px] text-md-on-surface" },
-  { label: "Body Large · 16/24 · 0.5px", cls: "text-md-body-lg tracking-[0.5px] text-md-on-surface" },
-  { label: "Body Medium · 14/20 · 0.25px", cls: "text-md-body-md tracking-[0.25px] text-md-on-surface" },
-  { label: "Body Small · 12/16 · 0.4px", cls: "text-md-body-sm tracking-[0.4px] text-md-on-surface" },
-  { label: "Label Large · 14/20 · 500 · 0.1px", cls: "text-md-label-lg font-medium tracking-[0.1px] text-md-on-surface" },
-  { label: "Label Medium · 12/16 · 500 · 0.5px", cls: "text-md-label-md font-medium tracking-[0.5px] text-md-on-surface" },
-  { label: "Label Small · 11/16 · 500 · 0.5px", cls: "text-md-label-sm font-medium tracking-[0.5px] text-md-on-surface" },
+/** The 15 baseline type styles: the `text-md-*` size/line-height class plus
+ * the role's weight/tracking row from the TYPESCALE table (./../../md3/
+ * typography), so the specimens cannot drift from the token source. Rows
+ * whose spec values are the engine defaults (weight 400 / tracking 0) omit
+ * `type` — no style, exactly like the component applications. Captions
+ * repeat the spec numbers for eyeballing only. */
+const TYPE_SCALE: { label: string; cls: string; type?: TypeRow }[] = [
+  { label: "Display Large · 57/64 · 400 · -0.25px", cls: "text-md-display-lg text-md-on-surface", type: { ...TYPESCALE.displayLg } },
+  { label: "Display Medium · 45/52 · 400 · 0", cls: "text-md-display-md text-md-on-surface" },
+  { label: "Display Small · 36/44 · 400 · 0", cls: "text-md-display-sm text-md-on-surface" },
+  { label: "Headline Large · 32/40 · 400 · 0", cls: "text-md-headline-lg text-md-on-surface" },
+  { label: "Headline Medium · 28/36 · 400 · 0", cls: "text-md-headline-md text-md-on-surface" },
+  { label: "Headline Small · 24/32 · 400 · 0", cls: "text-md-headline-sm text-md-on-surface" },
+  { label: "Title Large · 22/28 · 400 · 0", cls: "text-md-title-lg text-md-on-surface" },
+  { label: "Title Medium · 16/24 · 500 · 0.15px", cls: "text-md-title-md text-md-on-surface", type: { ...TYPESCALE.titleMd } },
+  { label: "Title Small · 14/20 · 500 · 0.1px", cls: "text-md-title-sm text-md-on-surface", type: { ...TYPESCALE.titleSm } },
+  { label: "Body Large · 16/24 · 400 · 0.5px", cls: "text-md-body-lg text-md-on-surface", type: { ...TYPESCALE.bodyLg } },
+  { label: "Body Medium · 14/20 · 400 · 0.25px", cls: "text-md-body-md text-md-on-surface", type: { ...TYPESCALE.bodyMd } },
+  { label: "Body Small · 12/16 · 400 · 0.4px", cls: "text-md-body-sm text-md-on-surface", type: { ...TYPESCALE.bodySm } },
+  { label: "Label Large · 14/20 · 500 · 0.1px", cls: "text-md-label-lg text-md-on-surface", type: { ...TYPESCALE.labelLg } },
+  { label: "Label Medium · 12/16 · 500 · 0.5px", cls: "text-md-label-md text-md-on-surface", type: { ...TYPESCALE.labelMd } },
+  { label: "Label Small · 11/16 · 500 · 0.5px", cls: "text-md-label-sm text-md-on-surface", type: { ...TYPESCALE.labelSm } },
 ];
 
 /** The theme page: color roles, shape scale and type scale. */
@@ -300,7 +306,7 @@ export function ThemePage() {
               {(style) => (
                 <View class="flex-col">
                   <Text class="text-md-label-sm text-md-on-surface-variant">{style().label}</Text>
-                  <Text class={style().cls} numberOfLines={1}>
+                  <Text class={style().cls} style={typeStyle(style().type)} numberOfLines={1}>
                     Material you
                   </Text>
                 </View>

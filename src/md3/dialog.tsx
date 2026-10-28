@@ -3,7 +3,10 @@
  *
  * A modal surface over a 50% scrim (material-catalog §Dialog): the card is
  * `md-surface-container-high` with the extra-large (28) corner, 24 padding
- * and 280pt width, holding an optional leading icon, the headline
+ * and 280pt width — resting at M3 Level 3, the dual key+ambient
+ * `ELEVATION.L3` shadow (./tokens; mapping table §276, L3 row "modal
+ * dialogs"), applied as a `boxShadow` style — holding an optional leading
+ * icon, the headline
  * (`md-headline-sm`), the body and a right-aligned row of text actions —
  * the dismiss action before the confirm one, per MD3 ordering.
  *
@@ -32,6 +35,18 @@
  * and while the binding IS active the platform consumes the key that
  * fired it (nsh `Keymap` docs), so the fallback never runs on top.
  *
+ * Motion (audit overlay-exit fix): while `open` the overlay stays mounted;
+ * on a close the scrim fades and the card scales/fades out — the motion.ts
+ * overlay pairings (enter: emphasized decelerate + 400 ms, exit:
+ * emphasized accelerate + 200 ms; typography-and-shape.md §338) — and only
+ * when both finish does the overlay unmount. The surface lives in
+ * `DialogOverlay`, mounted fresh per open: `createMotion({ enter })`
+ * plays at motion creation, so the entrance replays on every open. A
+ * re-open while an exit is still playing replays the entrance
+ * (interrupting the exit, per `play`'s "a new one interrupts the one
+ * playing"). Motions follow the system reduced-motion setting natively
+ * (animation.md).
+ *
  * The body (`children`) renders inside a `md-body-md md-on-surface-variant`
  * `<Text>`, so strings and `<Text>` spans both pick the dialog's body style;
  * deeper views in `children` are not supported. Block content — the M3
@@ -41,8 +56,11 @@
  */
 
 import type { JSX } from "nsh";
-import { cleanup, effect, Keyboard, keymap, Text, View } from "nsh";
+import { cleanup, createMotion, effect, Keyboard, keymap, signal, Text, View } from "nsh";
 import { Button } from "./button";
+import { ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { ELEVATION } from "./tokens";
+import { TYPESCALE, typeStyle } from "./typography";
 
 /** A dialog action button, rendered as a text button. */
 export interface DialogAction {
@@ -79,7 +97,33 @@ export interface DialogProps {
   style?: any;
 }
 
+/** The card's enter: fades in while growing from 80% (the M3 dialog
+ * scale-in), with the enter pairing's timing. */
+const CARD_ENTER: import("nsh").MotionSpec = {
+  duration: ENTER_OVERLAY.duration,
+  easing: ENTER_OVERLAY.easing,
+  keyframes: { opacity: [0, 1], scale: [0.8, 1] },
+};
+
+/** The card's exit: the mirror image — shrinks to 90% while fading out
+ * (the exit never returns to the enter scale's 80%), with the exit
+ * pairing's timing. */
+const CARD_EXIT: import("nsh").MotionSpec = {
+  duration: EXIT_OVERLAY.duration,
+  easing: EXIT_OVERLAY.easing,
+  keyframes: { opacity: [1, 0], scale: [1, 0.9] },
+};
+
 export function Dialog(props: DialogProps) {
+  // The overlay mounts when opened and STAYS mounted until its surface's
+  // exit animation finishes (DialogOverlay reports back via `onExited`):
+  // the unmount decision lives with the motions, so a close always
+  // animates out.
+  const mounted = signal(false);
+  effect(() => {
+    if (props.open) mounted.set(true);
+  });
+
   // Escape closes while open — the same path as the scrim tap. The binding
   // is scoped to `open` (effect + cleanup unbind on close and on unmount);
   // see the header note for why it cannot double-fire with the framework.
@@ -101,28 +145,96 @@ export function Dialog(props: DialogProps) {
   });
 
   return (
-    <If when={props.open}>
+    <If when={mounted()}>
+      <DialogOverlay {...props} onExited={() => mounted.set(false)} />
+    </If>
+  );
+}
+
+/** Props of the mounted dialog surface: the dialog's own plus the
+ * unmount report. `{...props}` keeps every prop a getter, so the surface
+ * follows `open` reactively (jsx-and-components.md §Spreading props). */
+type DialogOverlayProps = DialogProps & { onExited: () => void };
+
+/** The dialog surface: scrim + card, each with its own motion. Mounted
+ * fresh per open (Dialog's `<If>` re-creates it), so the `enter` motions
+ * — which play when `createMotion` runs, i.e. when this body runs —
+ * animate every opening. */
+function DialogOverlay(props: DialogOverlayProps) {
+  // Scrim: fade in/out at the overlay pairings' timing.
+  const scrim = createMotion({
+    enter: "fadeIn",
+    duration: ENTER_OVERLAY.duration,
+    easing: ENTER_OVERLAY.easing,
+  });
+  const card = createMotion({ enter: CARD_ENTER });
+
+  // Exit bookkeeping: `exiting` marks an exit in flight (a re-open then
+  // replays the entrances, interrupting it); `seq` invalidates stale exits —
+  // only the LATEST exit may report the unmount, so a late-resolving
+  // interrupted exit (superseded by a re-open → close) can never unmount a
+  // newly-playing one.
+  let exiting = false;
+  const seq = { n: 0 };
+  effect(() => {
+    if (props.open) {
+      seq.n++;
+      if (exiting) {
+        exiting = false;
+        void scrim.play("fadeIn", {
+          duration: ENTER_OVERLAY.duration,
+          easing: ENTER_OVERLAY.easing,
+        });
+        void card.play(CARD_ENTER);
+      }
+      return;
+    }
+    exiting = true;
+    const s = seq.n;
+    void (async () => {
+      await Promise.all([
+        scrim.play("fadeOut", {
+          duration: EXIT_OVERLAY.duration,
+          easing: EXIT_OVERLAY.easing,
+        }),
+        card.play(CARD_EXIT),
+      ]);
+      // Only the latest exit unmounts, and only while still closed.
+      if (s === seq.n && !props.open) props.onExited();
+    })();
+  });
+
+  return (
+    <View
+      /* M3 scrim: black @ 32% opacity — androidx material3 ScrimTokens.ContainerOpacity = 0.32f (Scrim.kt ScrimDefaults.color). */
+      class="absolute inset-0 z-50 justify-center bg-md-scrim/32"
+      style={scrim.style}
+      onPress={() => {
+        Keyboard.dismiss();
+        props.onDismiss?.();
+      }}
+      testID={props.testID ? `${props.testID}-scrim` : undefined}
+      accessibilityLabel={props.headline}
+      role="alert"
+    >
       <View
-        class="absolute inset-0 z-50 justify-center bg-md-scrim/50"
-        onPress={() => {
-          Keyboard.dismiss();
-          props.onDismiss?.();
-        }}
-        testID={props.testID ? `${props.testID}-scrim` : undefined}
-        accessibilityLabel={props.headline}
-        role="alert"
+        testID={props.testID}
+        onPress={() => {}}
+        focusable={false}
+        class={`w-[280px] flex-col gap-4 self-center rounded-md-xl bg-md-surface-container-high p-6 ${props.class ?? ""}`}
+        // Elevation (mapping table §276, L3 row "modal dialogs"): rest =
+        // M3 Level 3 (ELEVATION.L3, ./tokens — dual key+ambient shadow).
+        style={[{ boxShadow: ELEVATION.L3 }, card.style, props.style]}
       >
-        <View
-          testID={props.testID}
-          onPress={() => {}}
-          focusable={false}
-          class={`w-[280px] flex-col gap-4 self-center rounded-md-xl bg-md-surface-container-high p-6 ${props.class ?? ""}`}
-          style={props.style}
-        >
           {props.icon ? <View class="self-start">{props.icon}</View> : null}
           <Text class="text-md-headline-sm text-md-on-surface">{props.headline}</Text>
           {props.children != null ? (
-            <Text class="text-md-body-md text-md-on-surface-variant">{props.children}</Text>
+            <Text
+              class="text-md-body-md text-md-on-surface-variant"
+              style={typeStyle(TYPESCALE.bodyMd)}
+            >
+              {props.children}
+            </Text>
           ) : null}
           {props.form != null ? <View class="self-stretch">{props.form}</View> : null}
           {props.dismiss != null || props.confirm != null ? (
@@ -153,8 +265,7 @@ export function Dialog(props: DialogProps) {
               ) : null}
             </View>
           ) : null}
-        </View>
       </View>
-    </If>
+    </View>
   );
 }

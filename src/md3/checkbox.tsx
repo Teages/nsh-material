@@ -10,6 +10,11 @@
  * (SPRING_FAST_SPATIAL slightly overshoots). The press target is 40×40
  * (the box centered inside it).
  *
+ * Press feedback is the MD3 state layer (./tokens) on the transparent
+ * 40×40 target: the `md-on-surface` content color tinted at hover 8% /
+ * focus 12% / pressed 12% on the root (PATTERN B; the former
+ * `active:opacity-70` approximation was replaced by it).
+ *
  * Tri-state press rule: pressing a boolean checkbox flips it
  * (`onChange(!checked)`); pressing a mixed one selects all (`onChange(true)`)
  * — the universal select-all convention, since a mixed parent means "some
@@ -73,11 +78,15 @@ export function Checkbox(props: CheckboxProps) {
   };
 
   return (
+    // 40×40 target + hitSlop 4 = 48dp effective touch target (catalog §89
+    // Buttons a11y: "Minimum touch target 48x48dp"; button.tsx hitSlop
+    // precedent).
     <View
       role="checkbox"
-      class={`h-10 w-10 items-center justify-center rounded-md-xs active:opacity-70 ${props.class ?? ""}`}
+      class={`h-10 w-10 items-center justify-center rounded-md-xs hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12 ${props.class ?? ""}`}
       style={props.style}
       disabled={props.disabled}
+      hitSlop={4}
       accessibilityState={{ checked: props.checked ?? false, disabled: props.disabled }}
       accessibilityLabel={props.accessibilityLabel ?? "Checkbox"}
       onPress={toggle}

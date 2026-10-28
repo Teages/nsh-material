@@ -8,15 +8,17 @@
  * - pill — 16px tall `md-error` capsule with `md-on-error` `text-md-label-sm`
  *   count, capped at "99+".
  *
- * With `children`, the badge is pinned to the child's top-right corner
- * (-4px, per the catalog) and the wrapper sizes itself to the child; without,
- * the badge renders standalone. A count of 0 hides the badge unless
- * `showZero`. Badges never take touches (`pointerEvents="none"`), so a badge
- * on a pressable icon does not block it.
+ * With `children`, the badge is pinned to the child's top-right corner and
+ * OVERHANGS it by 4px each way (`-right-1 -top-1` = -4px; the catalog's CSS
+ * pins `top: -4px; right: -4px` — component-catalog.md §Badge) and the
+ * wrapper sizes itself to the child; without, the badge renders standalone.
+ * A count of 0 hides the badge unless `showZero`. Badges never take touches
+ * (`pointerEvents="none"`), so a badge on a pressable icon does not block it.
  */
 
 import { Text, View } from "nsh";
 import type { JSX } from "nsh";
+import { TYPESCALE, typeStyle } from "./typography";
 
 export type BadgeProps = {
   /** Count shown in a pill (capped at "99+"); leave out for a dot. */
@@ -50,14 +52,19 @@ export function Badge(props: BadgeProps) {
         isDot() ? (
           <View
             pointerEvents="none"
-            class={`${wrapped ? "absolute right-0 top-0" : ""} size-1.5 rounded-md-full bg-md-error`}
+            // -4px overhang past the anchor's corner (catalog §Badge:
+            // top/right -4px) — `-top-1`/`-right-1` are exactly -4px on the
+            // 4px spacing scale. The wrapper is `relative`, so the offsets
+            // just overflow it (no clipping by default).
+            class={`${wrapped ? "absolute -right-1 -top-1" : ""} size-1.5 rounded-md-full bg-md-error`}
           />
         ) : (
           <View
             pointerEvents="none"
-            class={`${wrapped ? "absolute right-0 top-0" : ""} flex h-4 min-w-4 items-center justify-center rounded-md-full bg-md-error px-1`}
+            // Same -4px overhang for the pill (catalog §Badge).
+            class={`${wrapped ? "absolute -right-1 -top-1" : ""} flex h-4 min-w-4 items-center justify-center rounded-md-full bg-md-error px-1`}
           >
-            <Text class="text-md-label-sm font-medium text-md-on-error">
+            <Text class="text-md-label-sm text-md-on-error" style={typeStyle(TYPESCALE.labelSm)}>
               {(props.count ?? 0) > 99 ? "99+" : String(Math.max(0, props.count ?? 0))}
             </Text>
           </View>

@@ -333,7 +333,8 @@ test("dialog confirm keeps the scrim out; a scrim tap dismisses", async () => {
   // dialog without ever calling onDismiss.
   await app.press("id:fx-dialog-confirm");
   await app.waitFor("text:Confirmed: 1 · Dismissed: 0");
-  expect(app.shows("id:fx-dialog")).toBe(false);
+  // The close plays the exit animation out before the overlay unmounts.
+  await app.waitFor("id:fx-dialog", { state: "gone" });
   // Reopen and press the card itself (its middle is body text): the card
   // swallows the press, so nothing fires and the dialog stays open.
   await app.press("id:fx-dialog-open");
@@ -367,7 +368,8 @@ test("menu opens, selects an item and closes", async () => {
   await app.waitFor("id:fx-menu");
   await app.press("id:fx-menu-b");
   await app.waitFor("text:Choice: B");
-  expect(app.shows("id:fx-menu")).toBe(false);
+  // The close plays the exit animation out before the panel unmounts.
+  await app.waitFor("id:fx-menu", { state: "gone" });
 });
 
 test("bottom sheet opens and an item press closes it", async () => {
@@ -378,7 +380,8 @@ test("bottom sheet opens and an item press closes it", async () => {
   await app.wait(600); // let the entrance spring settle before pressing
   await app.press("id:fx-sheet-share");
   await app.waitFor("text:Sheet: shared");
-  expect(app.shows("id:fx-sheet")).toBe(false);
+  // The close plays the exit animation out before the sheet unmounts.
+  await app.waitFor("id:fx-sheet", { state: "gone" });
 });
 
 // --- Connected button group & split button (Expressive phase B) -----------
@@ -409,7 +412,8 @@ test("split button fires the action and picks from its menu", async () => {
   // Selecting an item closes the menu and reports the pick.
   await app.press("id:fx-splitbutton-item-draft");
   await app.waitFor("text:Split: 1 · Pick: draft");
-  expect(app.shows("id:fx-splitbutton-panel")).toBe(false);
+  // The close plays the (Menu's) exit animation out before the panel unmounts.
+  await app.waitFor("id:fx-splitbutton-panel", { state: "gone" });
   // The menu opens again cleanly, and the toggle closes it too.
   await app.press("id:fx-splitbutton-menu");
   await app.waitFor("id:fx-splitbutton-panel");
@@ -549,7 +553,8 @@ test("dialog confirm commits the draft and reopening re-seeds it", async () => {
   // Confirm commits via onChange and closes (the fixture closes there).
   await app.press("id:fx-datedialog-confirm");
   await app.waitFor("text:Committed: 2025-06-15");
-  expect(app.shows("id:fx-datedialog")).toBe(false);
+  // The close plays the exit animation out before the dialog unmounts.
+  await app.waitFor("id:fx-datedialog", { state: "gone" });
   // Reopen: the draft re-seeds from the committed value.
   await app.press("id:fx-datedialog-open");
   await app.waitFor("id:fx-datedialog");
@@ -575,7 +580,8 @@ test("dialog: garbage value seeds no draft; confirm then commits a clear", async
   expect(app.enabled("id:fx-datedialog-confirm")).toBe(true);
   await app.press("id:fx-datedialog-confirm");
   await app.waitFor("text:Committed: none");
-  expect(app.shows("id:fx-datedialog")).toBe(false);
+  // The close plays the exit animation out before the dialog unmounts.
+  await app.waitFor("id:fx-datedialog", { state: "gone" });
 });
 
 test("dialog: a boundary update that invalidates the draft disables confirm", async () => {
@@ -778,7 +784,8 @@ test("time dialog: the 12h face gates confirm on the visible hour and revalidate
   await app.waitFor("text:12:30 · 12:30 PM");
   await app.press("id:fx-timedialog-confirm");
   await app.waitFor("text:Time committed: 12:30");
-  expect(app.shows("id:fx-timedialog")).toBe(false);
+  // The close plays the exit animation out before the dialog unmounts.
+  await app.waitFor("id:fx-timedialog", { state: "gone" });
 });
 
 test("time dialog: an out-of-range minute disables confirm over the stale draft", async () => {
@@ -898,7 +905,8 @@ test("snackbar host shows the first queued entry, then the second", async () => 
   // The parent pops the front: the second entry becomes visible in turn.
   await app.press("id:fx-snackhost-pop");
   await app.waitFor("text:Second toast");
-  expect(app.shows("text:First toast")).toBe(false);
+  // The popped entry exits (slide down + fade) before its row unmounts.
+  await app.waitFor("text:First toast", { state: "gone" });
 });
 
 test("a queued entry's timer starts when it becomes visible", async () => {
@@ -937,10 +945,10 @@ test("an action press reports action and dismissal once, for the pressed entry",
   // exactly once each, in that order.
   await app.press("id:fx-snackhost-item-act-action");
   await app.waitFor("text:Host: on · A:1 D:1 · Last: act");
-  // The action auto-completed the entry: it is gone — the follow-up that
-  // the onAction swap queued is what is visible now — so further presses
-  // are impossible.
-  expect(app.shows("id:fx-snackhost-item-act")).toBe(false);
+  // The action auto-completed the entry: it slides/fades out (the host's
+  // exit) and then unmounts — the follow-up that the onAction swap queued
+  // is what is visible now — so further presses are impossible.
+  await app.waitFor("id:fx-snackhost-item-act", { state: "gone" });
   expect(app.shows("text:Follow-up toast")).toBe(true);
   // A short silence window: no late duplicate report lands.
   await app.wait(200);

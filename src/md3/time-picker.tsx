@@ -102,6 +102,8 @@ import { Icon } from "./icon";
 import { SegmentedButton } from "./segmented-button";
 import { clampStepMinutes, formatTime, format12h, from12h, normalizeTime, nowTime, parseTime, stepTime, to12h } from "./time";
 import type { AmPm } from "./time";
+import { ELEVATION } from "./tokens";
+import { TYPESCALE, typeStyle } from "./typography";
 
 // Public time-math surface, re-exported so the barrel keeps exposing these
 // through ./time-picker. Implementations live in ./time (internal module —
@@ -345,7 +347,9 @@ export function TimeInput(props: TimeInputProps) {
   return (
     <View testID={props.testID} class={`flex-col gap-2 ${props.class ?? ""}`} style={props.style}>
       {props.label != null ? (
-        <Text class="text-md-body-sm text-md-on-surface-variant">{props.label}</Text>
+        <Text class="text-md-body-sm text-md-on-surface-variant" style={typeStyle(TYPESCALE.bodySm)}>
+          {props.label}
+        </Text>
       ) : null}
       <View disabled={props.disabled} class="flex-row flex-wrap items-center gap-x-3 gap-y-2">
         <View disabled={props.disabled} class={boxClasses(hourInvalid())}>
@@ -436,11 +440,18 @@ export function TimeInput(props: TimeInputProps) {
         </If>
       </View>
       {invalid() ? (
-        <Text class="text-md-body-sm text-md-error" testID={props.testID ? `${props.testID}-error` : undefined}>
+        <Text
+          class="text-md-body-sm text-md-error"
+          style={typeStyle(TYPESCALE.bodySm)}
+          testID={props.testID ? `${props.testID}-error` : undefined}
+        >
           Enter a valid time: {is12() ? "hour 1–12" : "hour 0–23"}, minute 0–59.
         </Text>
       ) : props.supportingText != null ? (
-        <Text class={`text-md-body-sm ${props.error ? "text-md-error" : "text-md-on-surface-variant"}`}>
+        <Text
+          class={`text-md-body-sm ${props.error ? "text-md-error" : "text-md-on-surface-variant"}`}
+          style={typeStyle(TYPESCALE.bodySm)}
+        >
           {props.supportingText}
         </Text>
       ) : null}
@@ -482,7 +493,9 @@ export interface TimePickerDialogProps {
 }
 
 /** Modal time picker (input-mode; no clock dial): the Dialog surface (scrim
- * + surface-container-high card, Escape with `when:"always"`) holding a
+ * + surface-container-high card resting at M3 Level 3 — the dual key+ambient
+ * `ELEVATION.L3` shadow, ./tokens; mapping table §276, L3 row "time
+ * pickers", Escape with `when:"always"`) holding a
  * headline, the draft in both clocks, a TimeInput bound to the draft,
  * quick-pick chips (Now / 09:00 / 12:00 / 18:00) and the confirm action.
  * Draft semantics match DatePickerDialog: edits touch only the draft;
@@ -558,7 +571,8 @@ export function TimePickerDialog(props: TimePickerDialogProps) {
   return (
     <If when={props.open}>
       <View
-        class="absolute inset-0 z-50 justify-center bg-md-scrim/50"
+        /* M3 scrim: black @ 32% opacity — androidx material3 ScrimTokens.ContainerOpacity = 0.32f (Scrim.kt ScrimDefaults.color). */
+        class="absolute inset-0 z-50 justify-center bg-md-scrim/32"
         onPress={dismiss}
         testID={props.testID ? `${props.testID}-scrim` : undefined}
         accessibilityLabel={props.headline ?? "Select time"}
@@ -569,13 +583,16 @@ export function TimePickerDialog(props: TimePickerDialogProps) {
           onPress={() => {}}
           focusable={false}
           class={`w-[328px] flex-col gap-4 self-center rounded-md-xl bg-md-surface-container-high p-6 ${props.class ?? ""}`}
-          style={props.style}
+          // Elevation (mapping table §276, L3 row "time pickers"): rest =
+          // M3 Level 3 (ELEVATION.L3, ./tokens — dual key+ambient shadow).
+          style={[{ boxShadow: ELEVATION.L3 }, props.style]}
         >
           <Text class="text-md-headline-sm text-md-on-surface">
             {props.headline ?? "Select time"}
           </Text>
           <Text
             class="text-md-body-md text-md-on-surface-variant"
+            style={typeStyle(TYPESCALE.bodyMd)}
             testID={props.testID ? `${props.testID}-draft` : undefined}
           >
             {draftText()}

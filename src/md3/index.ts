@@ -2,7 +2,7 @@
  * MD3 Expressive — public barrel.
  *
  * Re-exports every public component, its props type and the shared
- * motion/Icon surface from `src/md3/`. One `export *` per file: no two
+ * motion/shape/Icon surface from `src/md3/`. One `export *` per file: no two
  * files export the same name (verified at integration — see the table in
  * CONVENTIONS.md's file map), so plain re-exports are collision-free.
  *
@@ -15,6 +15,7 @@
 // Foundation
 export * from "./icon"; // Icon, IconProps, IconName
 export * from "./motion"; // SPRING_*/EASING_*/DURATION presets, SpringPreset
+export * from "./shape"; // Shape/Vertex, CIRCLE/SOFT_STAR_4/SQUIRCLE/SOFT_STAR_6, morphPolygonPoints/morphKeyframes
 
 // Buttons
 export * from "./button"; // Button, IconButton + their props/variant/size types

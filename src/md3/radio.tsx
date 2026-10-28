@@ -13,12 +13,30 @@
  * - checked:   `md-primary` outline, `md-primary` dot
  * - disabled:  outline `md-on-surface/38`, dot `md-on-surface/38`
  *
+ * Press feedback is the MD3 state layer (./tokens) on the transparent
+ * press targets: the `md-on-surface` content color tinted at hover 8% /
+ * focus 12% / pressed 12% on the root (PATTERN B; the former
+ * `active:opacity-70` approximations were replaced by it).
+ *
+ * Dot motion (audit P1): the dot is always in the tree — no `<If>` hard
+ * cut. Checking springs it in (scale + opacity 0→1, `SPRING_FAST_EFFECTS`,
+ * ./motion — the "selection pops" effects spring); unchecking fades it out
+ * with a `timing` over `EXIT_OVERLAY` (200ms emphasized-accelerate, the
+ * pairing typography-and-shape.md §338 suggests for exits). Animated values run on
+ * the UI thread (animation.md §Animated values); like ./switch, reduced
+ * motion is not special-cased.
+ *
  * Accessibility: state goes through `accessibilityState.checked`/`.disabled`;
  * `accessibilityLabel` names the control (fallback "Radio", above — callers
  * should pass the visible label; RadioGroup passes each option's `label`).
+ * RadioGroup rows additionally expose the selection on the row itself
+ * (`accessibilityState.selected`, row id === group value), so screen readers
+ * announce "selected" for the chosen row as they do for a selected radio.
  */
 
-import { Text, View } from "nsh";
+import { createAnimatedValue, effect, Text, View } from "nsh";
+import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./motion";
+import { TYPESCALE, typeStyle } from "./typography";
 
 export type RadioProps = {
   /** Whether the dot is shown. */
@@ -40,12 +58,35 @@ export type RadioProps = {
 };
 
 export function Radio(props: RadioProps) {
+  // The dot never mounts/unmounts (no <If> hard cut): two animated values
+  // (scale, opacity) bound to its style, started from the initial state so
+  // mounting doesn't play the entrance.
+  const scale = createAnimatedValue(props.checked ? 1 : 0);
+  const opacity = createAnimatedValue(props.checked ? 1 : 0);
+  // Checked: spring in (SPRING_FAST_EFFECTS — ./motion "selection pops").
+  // Unchecked: quick fade-out over EXIT_OVERLAY (200ms emphasized
+  // accelerate, ./motion). A new animation interrupts the running one
+  // smoothly (animation.md §Animated values).
+  effect(() => {
+    if (props.checked) {
+      scale.spring(1, SPRING_FAST_EFFECTS);
+      opacity.spring(1, SPRING_FAST_EFFECTS);
+    } else {
+      scale.timing(0, EXIT_OVERLAY);
+      opacity.timing(0, EXIT_OVERLAY);
+    }
+  });
+
   return (
+    // 40×40 target + hitSlop 4 = 48dp effective touch target (catalog §89
+    // Buttons a11y: "Minimum touch target 48x48dp"; button.tsx hitSlop
+    // precedent). RadioGroup rows are h-12 (48dp) already.
     <View
       role="radio"
-      class={`h-10 w-10 items-center justify-center rounded-md-full active:opacity-70 ${props.class ?? ""}`}
+      class={`h-10 w-10 items-center justify-center rounded-md-full hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12 ${props.class ?? ""}`}
       style={props.style}
       disabled={props.disabled}
+      hitSlop={4}
       accessibilityState={{ checked: props.checked, disabled: props.disabled }}
       accessibilityLabel={props.accessibilityLabel ?? "Radio"}
       onPress={() => {
@@ -61,9 +102,12 @@ export function Radio(props: RadioProps) {
             : "border-md-on-surface-variant disabled:border-md-on-surface/38"
         }`}
       >
-        <If when={props.checked}>
-          <View disabled={props.disabled} class="h-2.5 w-2.5 rounded-md-full bg-md-primary disabled:bg-md-on-surface/38" />
-        </If>
+        {/* Always in the tree; opacity+scale (above) carry the in/out. */}
+        <View
+          disabled={props.disabled}
+          class="h-2.5 w-2.5 rounded-md-full bg-md-primary disabled:bg-md-on-surface/38"
+          style={{ opacity, transform: [{ scale }] }}
+        />
       </View>
     </View>
   );
@@ -98,7 +142,8 @@ export function RadioGroup(props: RadioGroupProps) {
       {props.options.map((option) => (
         <View
           role="button"
-          class="h-12 flex-row items-center gap-3 rounded-md-md px-2 active:opacity-70"
+          accessibilityState={{ selected: props.value === option.id }}
+          class="h-12 flex-row items-center gap-3 rounded-md-md px-2 hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
           onPress={() => props.onChange?.(option.id)}
           testID={props.testID ? `${props.testID}-${option.id}` : option.id}
         >
@@ -107,7 +152,12 @@ export function RadioGroup(props: RadioGroupProps) {
             onChange={() => props.onChange?.(option.id)}
             accessibilityLabel={option.label}
           />
-          <Text class="text-md-body-lg text-md-on-surface">{option.label}</Text>
+          <Text
+            class="text-md-body-lg text-md-on-surface"
+            style={typeStyle(TYPESCALE.bodyLg)}
+          >
+            {option.label}
+          </Text>
         </View>
       ))}
     </View>

@@ -44,12 +44,16 @@
  *
  * Sizes follow the segmented-button conventions: `sm` 40 high, `md` 56
  * (default). Disabled segments draw at 38% opacity and swallow presses.
- * Press feedback is a half-strength state layer, as in SegmentedButton.
+ * Press feedback is the MD3 state layer, as in SegmentedButton (./tokens):
+ * unselected segments tint `md-on-surface` on the root (PATTERN B);
+ * selected segments draw an `md-on-secondary-container` overlay (PATTERN
+ * A; the former half-strength `/50` approximation was replaced by it).
  */
 
 import { LayoutAnimation, signal, Text, token, View } from "nsh";
 import type { IconName } from "./icon";
 import { Icon } from "./icon";
+import { TYPESCALE, typeStyle } from "./typography";
 
 /** flexGrow of a resting segment (expandOnPress mode): an equal share. */
 const GROW_REST = 1;
@@ -170,11 +174,24 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
               `${props.size === "sm" ? "h-10" : "h-14"} ` +
               `flex-row items-center justify-center gap-2 px-4 ` +
               `${index() > 0 ? "border-l border-l-md-outline " : ""}` +
-              `${props.value.includes(o().id) ? "bg-md-secondary-container " : ""}` +
-              `active:bg-md-secondary-container/50 disabled:opacity-38`
+              `${
+                props.value.includes(o().id)
+                  ? // Selected: filled container + state-layer overlay root (PATTERN A).
+                    "bg-md-secondary-container group relative "
+                  : // Unselected: transparent, content-color tint on the root (PATTERN B).
+                    "hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12 "
+              }` +
+              `disabled:opacity-38`
             }
             style={{ flexGrow: growFor(o().id, o().disabled) }}
           >
+            {/* State layer on the selected segment (PATTERN A, ./tokens). */}
+            {props.value.includes(o().id) ? (
+              <View
+                accessibilityElementsHidden
+                class="absolute inset-0 bg-md-on-secondary-container/0 transition-colors duration-150 group-hover:bg-md-on-secondary-container/8 group-focus:bg-md-on-secondary-container/12 group-active:bg-md-on-secondary-container/12"
+              />
+            ) : null}
             {o().icon ? (
               <Icon
                 // The truthy check above is on the accessor call, so TS
@@ -190,11 +207,12 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
             ) : null}
             {o().label != null ? (
               <Text
-                class={`text-md-label-lg font-medium tracking-wide ${
+                class={`text-md-label-lg ${
                   props.value.includes(o().id)
                     ? "text-md-on-secondary-container"
                     : "text-md-on-surface"
                 }`}
+                style={typeStyle(TYPESCALE.labelLg)}
               >
                 {o().label}
               </Text>

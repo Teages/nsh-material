@@ -227,7 +227,7 @@ export function SelectionPage() {
                 />
               }
             />
-            <Divider inset />
+            <Divider inset="start" />
             <ListItem
               headline="Do not disturb"
               supporting="Silences calls and alerts"
@@ -241,7 +241,7 @@ export function SelectionPage() {
                 />
               }
             />
-            <Divider inset />
+            <Divider inset="start" />
             <ListItem
               headline="Auto-update apps"
               supporting="Download updates in the background"

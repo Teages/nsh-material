@@ -26,8 +26,8 @@
  *   cell) and its selection pill morphs with it (40×40 ↔ 32×56).
  * - The labels are removed/inserted; the config's `delete`/`create` phases
  *   fade them (property "opacity").
- * Not animated: the per-state shadow swap (`shadow-md` ↔ `shadow-lg` — a
- * class change, not a frame change) and icon recolors.
+ * Not animated: icon recolors. (The old per-state shadow swap is gone —
+ * see APPROXIMATIONS: both states now share a single M3 Level 2 shadow.)
  *
  * The spring mirrors button-group.tsx's precedent: a `springDamping` of 0.9
  * (the dampingFraction of motion.ts's SPRING_FAST_SPATIAL — LayoutAnimation
@@ -47,18 +47,26 @@
  * - `FloatingToolbarExitDirection` exit animations: simplified to the single
  *   layout spring above (labels fade, frames spring).
  * - Per-state shadows: the citation names `collapsedShadowElevation` /
- *   `expandedShadowElevation` but not their dp values; ours are `shadow-md`
- *   collapsed (FAB-like, matching fab.tsx) and `shadow-lg` expanded.
+ *   `expandedShadowElevation` but not their dp values. The mapping table
+ *   (typography-and-shape.md §276, L2 row "toolbar") lists a single rest
+ *   level, so BOTH states use the dual key+ambient `ELEVATION.L2`
+ *   (./tokens) — no per-state swap (audit elevation fix).
  * - Container color: the fetched sources do not name the token; we use
  *   `md-surface-container-high`, matching our other floating pill
  *   (search-bar.tsx). Revisit against `FloatingToolbarDefaults` colors if the
  *   exact value surfaces.
+ * - State layer (audit FIX-1b): selected items carry an
+ *   `md-on-secondary-container` overlay on their pill (hover 8%,
+ *   focus/pressed 12%, `duration-150` = DURATION.short3); unselected items
+ *   tint their own cell with `md-on-surface` at the same rates.
  * - `leadingContent` / `trailingContent` slots and attached FAB positions
  *   (`FloatingToolbarHorizontalFabPosition`) are not implemented — the items
  *   API mirrors our NavigationBar/NavigationRail shape.
  */
 
 import { DURATION } from "./motion";
+import { ELEVATION } from "./tokens";
+import { TYPESCALE, typeStyle } from "./typography";
 import { effect, LayoutAnimation, token } from "nsh";
 import { Text, View } from "nsh";
 import { Icon } from "./icon";
@@ -82,6 +90,11 @@ export interface FloatingToolbarItem {
   label?: string;
   /** Icon name drawn at 24px (`<Icon name={…} />`). */
   icon: IconName;
+  /** What screen readers read for the item. The collapsed pill is icon-only,
+   * so an accessible name is required (catalog §89 Buttons a11y: icon-only
+   * buttons need `aria-label`). Falls back to `label`, then the icon name
+   * humanized ("arrow-back" → "arrow back"). */
+  accessibilityLabel?: string;
 }
 
 export interface FloatingToolbarProps {
@@ -134,22 +147,32 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       class={
         `items-center gap-1 bg-md-surface-container-high ` +
         `${horiz() ? "flex-row" : "flex-col"} ` +
-        `${props.expanded ? "rounded-md-lg px-2 py-2 shadow-lg" : "rounded-md-full shadow-md"} ` +
+        `${props.expanded ? "rounded-md-lg px-2 py-2" : "rounded-md-full"} ` +
         `${props.expanded ? "" : horiz() ? "h-12 px-2" : "w-12 py-2"} ` +
         `${props.class ?? ""}`
       }
-      style={props.style}
+      // Elevation (mapping table §276, L2 row "toolbar"): BOTH states rest
+      // at M3 Level 2 — the dual key+ambient ELEVATION.L2 shadow (./tokens).
+      // Compose parameterizes collapsedShadowElevation/expandedShadowElevation
+      // per state, but the mirror's mapping table names a single level, so
+      // no per-state swap (replaces the old `shadow-md` ↔ `shadow-lg`).
+      style={[{ boxShadow: ELEVATION.L2 }, props.style]}
     >
       <Each of={props.items} key={(item) => item.id}>
         {(item) => {
           const disabled = () => props.disabledIds?.includes(item().id) ?? false;
           const active = () => props.value === item().id;
           const label = () => item().label;
+          // Accessible name in BOTH states (collapsed pill is icon-only):
+          // explicit `accessibilityLabel` > `label` > icon name humanized
+          // ("arrow-back" → "arrow back") — catalog §89 Buttons a11y.
+          const a11yLabel = () =>
+            item().accessibilityLabel ?? item().label ?? item().icon.replace(/-/g, " ");
           return (
             <View
               role="button"
               disabled={disabled()}
-              accessibilityLabel={label() ?? undefined}
+              accessibilityLabel={a11yLabel()}
               accessibilityState={{ selected: active() }}
               testID={props.testID ? `${props.testID}-${item().id}` : item().id}
               onPress={() => {
@@ -159,18 +182,25 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
               }}
               class={
                 `group items-center justify-center gap-1 disabled:opacity-38 ` +
-                `${props.expanded ? "h-16 w-16" : "h-10 w-10"}`
+                `${props.expanded ? "h-16 w-16" : "h-10 w-10"} ` +
+                `${
+                  active()
+                    ? ""
+                    : "hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
+                }`
               }
             >
               <View
-                class={`items-center justify-center rounded-md-full ${
+                class={`relative items-center justify-center rounded-md-full ${
                   props.expanded ? "h-8 w-14" : "h-10 w-10"
-                } ${
-                  active()
-                    ? "bg-md-secondary-container group-active:bg-md-secondary-container/80"
-                    : "group-active:bg-md-on-surface/8"
-                }`}
+                } ${active() ? "bg-md-secondary-container" : ""}`}
               >
+                {active() ? (
+                  <View
+                    pointerEvents="none"
+                    class="absolute inset-0 rounded-md-full bg-md-on-secondary-container/0 transition-colors duration-150 group-hover:bg-md-on-secondary-container/8 group-focus:bg-md-on-secondary-container/12 group-active:bg-md-on-secondary-container/12"
+                  />
+                ) : null}
                 <Icon
                   name={item().icon}
                   size={24}
@@ -186,6 +216,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
                   class={`text-md-label-md ${
                     active() ? "text-md-on-surface" : "text-md-on-surface-variant"
                   }`}
+                  style={typeStyle(TYPESCALE.labelMd)}
                 >
                   {label() as string}
                 </Text>

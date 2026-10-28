@@ -42,9 +42,15 @@
  *   `LayoutAnimation` animates frame changes as a group and cannot delay
  *   per item, while the official effect is explicitly per-item staggered.
  * - Items are 48-pt pill rows (`bg-md-surface-container`, `rounded-md-full`,
- *   `shadow-md`, icon + `text-md-label-lg` label). DELTA vs the official
+ *   icon + `text-md-label-lg` label; NO shadow — the mapping table's only
+ *   FAB-menu entry is the close button, at L3, and that is the ./fab
+ *   anchor's own `ELEVATION.L3`; official menu items carry no shadow).
+ *   DELTA vs the official
  *   default `containerColor = primaryContainer`: the brief's neutral
  *   surface container keeps the pills quieter under the colorful anchor.
+ *   State layer (audit FIX-1b): rows show the standard MD3 feedback — an
+ *   `md-on-surface` overlay (hover 8%, focus/pressed 12%, `duration-150` =
+ *   DURATION.short3) replacing the `active:bg-md-on-surface/8` press tint.
  * - Rows hang ABOVE the FAB, right-aligned (`items-end`, Compose's default
  *   `horizontalAlignment = Alignment.End`).
  * - NO SCRIM — the official menu has none, and taps outside do not close
@@ -67,6 +73,7 @@ import type { FabVariant } from "./fab";
 import { Icon } from "./icon";
 import type { IconName } from "./icon";
 import { DURATION, EASING_EMPHASIZED_DECELERATE, SPRING_FAST_SPATIAL } from "./motion";
+import { TYPESCALE, typeStyle } from "./typography";
 
 /** Delay between successive item entrances. */
 const STAGGER_MS = 40;
@@ -91,6 +98,12 @@ export interface FabMenuProps {
   onAction?: (id: string) => void;
   /** The anchor FAB's label (turns it into the extended form). */
   label?: string;
+  /** Screen-reader label for the anchor FAB, passed through as the inner
+   * Fab's `accessibilityLabel`. The icon-only form (no `label`) draws no
+   * text, so callers should provide `anchorLabel` — catalog §125 FAB a11y:
+   * "Always provide `aria-label` since FABs are icon-only." Unneeded in the
+   * extended form, which already shows the visible `label`. */
+  anchorLabel?: string;
   /** Anchor FAB colorway (default `"primary"`). */
   fabVariant?: FabVariant;
   /** Disables the anchor FAB; no menu can open. */
@@ -178,6 +191,9 @@ export function FabMenu(props: FabMenuProps) {
         variant={props.fabVariant}
         size={props.label != null ? "extended" : "medium"}
         label={props.label}
+        // Icon-only anchor needs an accessible name (catalog §125 FAB a11y);
+        // extended form has its visible label, anchorLabel is simply unset.
+        accessibilityLabel={props.anchorLabel}
         disabled={props.disabled}
         onPress={props.disabled ? undefined : () => props.onChange?.(!props.open)}
         testID={props.testID ? `${props.testID}-fab` : undefined}
@@ -236,14 +252,22 @@ function FabMenuItemRow(props: {
       disabled={props.disabled}
       onPress={props.disabled ? undefined : props.onPress}
       style={motion.style}
-      class={`h-12 flex-row items-center gap-3 rounded-md-full bg-md-surface-container px-4 shadow-md active:bg-md-on-surface/8 ${
+      // No shadow (mapping table §276: FAB-menu items aren't listed; only
+      // the close button is, at L3 — and that is the ./fab anchor's shadow).
+      class={`group relative h-12 flex-row items-center gap-3 rounded-md-full bg-md-surface-container px-4 ${
         props.disabled ? "opacity-38" : ""
       }`}
     >
+      <View
+        pointerEvents="none"
+        class="absolute inset-0 rounded-md-full bg-md-on-surface/0 transition-colors duration-150 group-hover:bg-md-on-surface/8 group-focus:bg-md-on-surface/12 group-active:bg-md-on-surface/12"
+      />
       {props.item.icon ? (
         <Icon name={props.item.icon} size={20} color={token("md-on-surface-variant")} />
       ) : null}
-      <Text class="text-md-label-lg text-md-on-surface">{props.item.label}</Text>
+      <Text class="text-md-label-lg text-md-on-surface" style={typeStyle(TYPESCALE.labelLg)}>
+        {props.item.label}
+      </Text>
     </View>
   );
 }

@@ -37,6 +37,11 @@
  *   local date plus its selection role ("start of selected range" / "in
  *   selected range" / "end of selected range"); endpoints report
  *   `accessibilityState.selected`.
+ * - Press feedback is the MD3 state layer (audit FIX-1b): selected endpoint
+ *   days carry an `md-on-primary` overlay (hover 8%, focus/pressed 12%,
+ *   `duration-150` = DURATION.short3), enabled in-band days an
+ *   `md-on-primary-container` overlay on their full-bleed band, and other
+ *   enabled days tint with `md-on-surface` at the same rates.
  *
  * ## HELPER REUSE
  *
@@ -71,6 +76,7 @@ import {
   WEEKDAY_NAMES,
 } from "./calendar";
 import { Icon } from "./icon";
+import { TYPESCALE, typeStyle } from "./typography";
 
 // ---------------------------------------------------------------------------
 // DateRangePicker (docked)
@@ -211,7 +217,9 @@ export function DateRangePicker(props: DateRangePickerProps) {
   return (
     <View testID={props.testID} class={`w-[280px] flex-col ${props.class ?? ""}`} style={props.style}>
       <View class="flex-row items-center gap-1 pb-1">
-        <Text class="flex-1 text-md-title-md text-md-on-surface">{monthLabel()}</Text>
+        <Text class="flex-1 text-md-title-md text-md-on-surface" style={typeStyle(TYPESCALE.titleMd)}>
+          {monthLabel()}
+        </Text>
         <IconButton
           variant="standard"
           icon={chevron("back")}
@@ -242,7 +250,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
               accessibilityLabel={WEEKDAY_NAMES[(i + startWd()) % 7]}
               class="h-10 w-10 items-center justify-center"
             >
-              <Text class="text-md-label-md text-md-on-surface">
+              <Text class="text-md-label-md text-md-on-surface" style={typeStyle(TYPESCALE.labelMd)}>
                 {WEEKDAY_LETTERS[(i + startWd()) % 7]}
               </Text>
             </View>
@@ -291,19 +299,30 @@ export function DateRangePicker(props: DateRangePickerProps) {
                         accessibilityState={{ selected, disabled: !enabled }}
                         testID={props.testID ? `${props.testID}-day-${slot.iso}` : undefined}
                         class={
-                          "h-10 w-10 items-center justify-center " +
+                          "group relative h-10 w-10 items-center justify-center " +
                           (selected
-                            ? "rounded-md-full bg-md-primary active:opacity-90"
+                            ? "rounded-md-full bg-md-primary"
                             : band
                               ? // Full-bleed band: no rounding, edge to edge.
-                                "bg-md-primary-container" + (enabled ? " active:opacity-70" : "")
+                                "bg-md-primary-container"
                               : enabled
                                 ? "rounded-md-full" +
                                   (isToday ? " border border-md-outline" : "") +
-                                  " active:opacity-70"
+                                  " hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
                                 : "rounded-md-full")
                         }
                       >
+                        {selected ? (
+                          <View
+                            pointerEvents="none"
+                            class="absolute inset-0 rounded-md-full bg-md-on-primary/0 transition-colors duration-150 group-hover:bg-md-on-primary/8 group-focus:bg-md-on-primary/12 group-active:bg-md-on-primary/12"
+                          />
+                        ) : band && enabled ? (
+                          <View
+                            pointerEvents="none"
+                            class="absolute inset-0 bg-md-on-primary-container/0 transition-colors duration-150 group-hover:bg-md-on-primary-container/8 group-focus:bg-md-on-primary-container/12 group-active:bg-md-on-primary-container/12"
+                          />
+                        ) : null}
                         <Text
                           class={
                             "text-md-body-md " +
@@ -317,6 +336,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
                                   ? "text-md-on-surface opacity-38"
                                   : "text-md-on-surface")
                           }
+                          style={typeStyle(TYPESCALE.bodyMd)}
                         >
                           {slot.day}
                         </Text>

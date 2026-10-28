@@ -10,8 +10,18 @@
  *   lg 96/48, xl 136/64. xs/sm/md are full pills; lg/xl use the large
  *   (16) corner.
  * - Emphasis: filled > tonal > elevated > outlined > text.
- * - Press feedback = state layer approximated with `active:` tints of the
- *   same token; disabled = `on-surface` 12% container / 38% content via
+ * - Elevation (audit elevation fix, mapping table §276): only the elevated
+ *   variant carries a shadow — M3 Level 1, the dual key+ambient
+ *   `ELEVATION.L1` (./tokens) applied as a `boxShadow` style; every other
+ *   variant rests flat (Level 0).
+ * - Press feedback = the true MD3 state layer (./tokens): the container's
+ *   `on-*` content color layered at hover 8% / focus 12% / pressed 12% —
+ *   contained variants (filled/tonal/elevated) draw an overlay View inside
+ *   a `group` root (PATTERN A), transparent variants (outlined/text,
+ *   standard icon button) tint their content color on the root (PATTERN B);
+ *   the former `active:` tint approximations were replaced by it. The lg/xl
+ *   press-corner morph is copied onto the overlay so the layer follows the
+ *   shape shift. Disabled = `on-surface` 12% container / 38% content via
  *   `disabled:` classes (the nsh `disabled` prop also swallows presses).
  * - Icon buttons are 40×40 circular targets (hitSlop 4 keeps 48pt touch
  *   targets; buttons below 40 use a larger hitSlop). Icon-only buttons carry
@@ -21,7 +31,9 @@
  *   `text-md-title-lg` (22) and `text-md-headline-md` (28) — the catalog's
  *   §Buttons "Button Sizes (Expressive)" table gives container heights but no
  *   explicit type sizes for large buttons, so the next larger typescale roles
- *   are used.
+ *   are used. Each label's weight/tracking comes from its role's row in
+ *   ./typography — only label-md/label-lg differ from the engine defaults
+ *   (title-lg/headline-md are 400/0, so lg/xl labels carry no style).
  * - Loading (M3 Expressive loading button, `loading`): presses are gated
  *   like `disabled` (no `onPress`) and the leading icon slot swaps to an
  *   18pt indeterminate `CircularProgress` (./progress, 2.5 stroke) painted
@@ -54,6 +66,8 @@ import type { JSX } from "nsh";
 import { Text, token, View } from "nsh";
 
 import { CircularProgress } from "./progress";
+import { ELEVATION } from "./tokens";
+import { TYPESCALE, typeStyle, type TypeRow } from "./typography";
 
 export type ButtonVariant = "filled" | "tonal" | "outlined" | "text" | "elevated";
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
@@ -105,30 +119,56 @@ const BUTTON_SIZES: Record<
   xl: { height: "h-34", padding: "px-16", label: "text-md-headline-md", corner: "rounded-md-lg", pressCorner: "active:rounded-md-full", hitSlop: 0 },
 };
 
-/** Container styles (with press + disabled states) and label color per variant. */
-const BUTTON_VARIANTS: Record<ButtonVariant, { container: string; content: string }> = {
+/** The label role's weight/tracking row (./typography), keyed like `label`
+ * above. lg/xl are absent: their title-lg/headline-md rows are 400/0 — the
+ * engine defaults — so those labels need no style. */
+const BUTTON_LABEL_TYPE: Partial<Record<ButtonSize, TypeRow>> = {
+  xs: { ...TYPESCALE.labelMd },
+  sm: { ...TYPESCALE.labelMd },
+  md: { ...TYPESCALE.labelLg },
+};
+
+/** Container styles (with disabled state), label color, and — for the
+ * contained variants — the state-layer overlay's color classes (PATTERN A
+ * in ./tokens: the container's `on-*` token at hover 8% / focus 12% /
+ * pressed 12%; `duration-150` = DURATION.short3, literal). The transparent
+ * outlined/text variants have no overlay: they tint their `md-primary`
+ * content color on the root instead (PATTERN B). */
+const BUTTON_VARIANTS: Record<
+  ButtonVariant,
+  { container: string; content: string; overlay?: string; shadow?: string }
+> = {
   filled: {
-    container: "bg-md-primary active:bg-md-primary/90 disabled:bg-md-on-surface/12",
+    container: "bg-md-primary disabled:bg-md-on-surface/12",
     content: "text-md-on-primary",
+    overlay:
+      "bg-md-on-primary/0 transition-colors duration-150 group-hover:bg-md-on-primary/8 group-focus:bg-md-on-primary/12 group-active:bg-md-on-primary/12",
   },
   tonal: {
-    container:
-      "bg-md-secondary-container active:bg-md-secondary-container/80 disabled:bg-md-on-surface/12",
+    container: "bg-md-secondary-container disabled:bg-md-on-surface/12",
     content: "text-md-on-secondary-container",
+    overlay:
+      "bg-md-on-secondary-container/0 transition-colors duration-150 group-hover:bg-md-on-secondary-container/8 group-focus:bg-md-on-secondary-container/12 group-active:bg-md-on-secondary-container/12",
   },
   outlined: {
     container:
-      "border border-md-outline active:bg-md-primary/10 disabled:border-md-on-surface/12",
+      "border border-md-outline hover:bg-md-primary/8 focus:bg-md-primary/12 active:bg-md-primary/12 disabled:border-md-on-surface/12",
     content: "text-md-primary",
   },
   text: {
-    container: "active:bg-md-primary/10",
+    container: "hover:bg-md-primary/8 focus:bg-md-primary/12 active:bg-md-primary/12",
     content: "text-md-primary",
   },
   elevated: {
-    container:
-      "bg-md-surface-container-low shadow-sm active:bg-md-surface-container disabled:bg-md-on-surface/12",
+    // Elevation (mapping table §276, L1 row): the elevated button rests at
+    // M3 Level 1 — the dual key+ambient ELEVATION.L1 shadow (./tokens),
+    // applied as a `boxShadow` style on the root, replacing the old
+    // `shadow-sm` Tailwind approximation. Other variants: Level 0, flat.
+    container: "bg-md-surface-container-low disabled:bg-md-on-surface/12",
     content: "text-md-primary",
+    shadow: ELEVATION.L1,
+    overlay:
+      "bg-md-primary/0 transition-colors duration-150 group-hover:bg-md-primary/8 group-focus:bg-md-primary/12 group-active:bg-md-primary/12",
   },
 };
 
@@ -190,14 +230,31 @@ export function Button(props: ButtonProps) {
       testID={props.testID}
       class={
         `${BUTTON_SIZES[props.size ?? "md"].height} ${BUTTON_SIZES[props.size ?? "md"].padding} ` +
+        `group relative ` +
         `${BUTTON_SIZES[props.size ?? "md"].corner} ${BUTTON_SIZES[props.size ?? "md"].pressCorner} ` +
         `flex-row items-center justify-center gap-2 ` +
         `${props.fullWidth ? "w-full" : "self-start"} ` +
         `${BUTTON_VARIANTS[props.variant ?? "filled"].container} ` +
         `${props.class ?? ""}`
       }
-      style={props.style}
+      // Elevated variant carries the M3 Level 1 dual shadow (see
+      // BUTTON_VARIANTS.elevated.shadow; mapping table §276, L1 row).
+      style={
+        [
+          ...(BUTTON_VARIANTS[props.variant ?? "filled"].shadow
+            ? [{ boxShadow: BUTTON_VARIANTS[props.variant ?? "filled"].shadow }]
+            : []),
+          props.style,
+        ]
+      }
     >
+      {/* State layer (PATTERN A, ./tokens) — first child, under the content. */}
+      {BUTTON_VARIANTS[props.variant ?? "filled"].overlay ? (
+        <View
+          accessibilityElementsHidden
+          class={`absolute inset-0 ${BUTTON_SIZES[props.size ?? "md"].corner} ${BUTTON_SIZES[props.size ?? "md"].pressCorner} ${BUTTON_VARIANTS[props.variant ?? "filled"].overlay}`}
+        />
+      ) : null}
       {props.loading ? (
         <LoadingSlot
           icon={props.icon}
@@ -216,9 +273,10 @@ export function Button(props: ButtonProps) {
         (props.label != null ? (
           <Text
             class={
-              `${BUTTON_SIZES[props.size ?? "md"].label} font-medium tracking-wide ` +
+              `${BUTTON_SIZES[props.size ?? "md"].label} ` +
               `${props.disabled ? DISABLED_CONTENT : BUTTON_VARIANTS[props.variant ?? "filled"].content}`
             }
+            style={typeStyle(BUTTON_LABEL_TYPE[props.size ?? "md"])}
           >
             {props.label}
           </Text>
@@ -248,27 +306,56 @@ export interface IconButtonProps {
 }
 
 /** Colors per variant and toggle state (selected overrides unselected).
- * Every variant presses with a subtle expressive squash (`active:scale-90`)
- * on top of its opacity state layer. */
-function iconButtonClasses(variant: IconButtonVariant, selected: boolean): string {
-  const press = selected ? "active:scale-90 active:opacity-90" : "active:scale-90 active:opacity-80";
+ * Press feedback is the MD3 state layer (./tokens): the contained variants
+ * (filled/tonal/outlined) draw their `on-*` overlay inside a `group` root
+ * (PATTERN A); the transparent standard variant tints its content color on
+ * the root (PATTERN B). Every variant keeps its expressive squash
+ * (`active:scale-90`) on top of the layer. */
+function iconButtonClasses(
+  variant: IconButtonVariant,
+  selected: boolean,
+): { root: string; overlay?: string } {
   switch (variant) {
     case "standard":
       return selected
-        ? `text-md-primary ${press}`
-        : `text-md-on-surface-variant ${press}`;
+        ? { root: "text-md-primary active:scale-90 hover:bg-md-primary/8 focus:bg-md-primary/12 active:bg-md-primary/12" }
+        : { root: "text-md-on-surface-variant active:scale-90 hover:bg-md-on-surface-variant/8 focus:bg-md-on-surface-variant/12 active:bg-md-on-surface-variant/12" };
     case "filled":
       return selected
-        ? `bg-md-primary text-md-on-primary ${press}`
-        : `bg-md-surface-container-highest text-md-primary ${press}`;
+        ? {
+            root: "bg-md-primary text-md-on-primary active:scale-90",
+            overlay:
+              "bg-md-on-primary/0 transition-colors duration-150 group-hover:bg-md-on-primary/8 group-focus:bg-md-on-primary/12 group-active:bg-md-on-primary/12",
+          }
+        : {
+            root: "bg-md-surface-container-highest text-md-primary active:scale-90",
+            overlay:
+              "bg-md-primary/0 transition-colors duration-150 group-hover:bg-md-primary/8 group-focus:bg-md-primary/12 group-active:bg-md-primary/12",
+          };
     case "tonal":
       return selected
-        ? `bg-md-secondary-container text-md-on-secondary-container ${press}`
-        : `bg-md-surface-container-highest text-md-on-surface-variant ${press}`;
+        ? {
+            root: "bg-md-secondary-container text-md-on-secondary-container active:scale-90",
+            overlay:
+              "bg-md-on-secondary-container/0 transition-colors duration-150 group-hover:bg-md-on-secondary-container/8 group-focus:bg-md-on-secondary-container/12 group-active:bg-md-on-secondary-container/12",
+          }
+        : {
+            root: "bg-md-surface-container-highest text-md-on-surface-variant active:scale-90",
+            overlay:
+              "bg-md-on-surface-variant/0 transition-colors duration-150 group-hover:bg-md-on-surface-variant/8 group-focus:bg-md-on-surface-variant/12 group-active:bg-md-on-surface-variant/12",
+          };
     case "outlined":
       return selected
-        ? `border border-md-inverse-surface bg-md-inverse-surface text-md-inverse-on-surface active:scale-90 active:opacity-90`
-        : `border border-md-outline text-md-on-surface-variant ${press}`;
+        ? {
+            root: "border border-md-inverse-surface bg-md-inverse-surface text-md-inverse-on-surface active:scale-90",
+            overlay:
+              "bg-md-inverse-on-surface/0 transition-colors duration-150 group-hover:bg-md-inverse-on-surface/8 group-focus:bg-md-inverse-on-surface/12 group-active:bg-md-inverse-on-surface/12",
+          }
+        : {
+            root: "border border-md-outline text-md-on-surface-variant active:scale-90",
+            overlay:
+              "bg-md-on-surface-variant/0 transition-colors duration-150 group-hover:bg-md-on-surface-variant/8 group-focus:bg-md-on-surface-variant/12 group-active:bg-md-on-surface-variant/12",
+          };
   }
 }
 
@@ -276,6 +363,7 @@ function iconButtonClasses(variant: IconButtonVariant, selected: boolean): strin
  * with `accessibilityLabel` (icon-only buttons are silent to screen readers
  * otherwise). */
 export function IconButton(props: IconButtonProps) {
+  const classes = iconButtonClasses(props.variant ?? "standard", props.selected ?? false);
   return (
     <View
       role="button"
@@ -288,12 +376,18 @@ export function IconButton(props: IconButtonProps) {
       }
       testID={props.testID}
       class={
-        `h-10 w-10 rounded-md-full items-center justify-center ` +
-        `${iconButtonClasses(props.variant ?? "standard", props.selected ?? false)} ` +
-        `disabled:opacity-38 ${props.class ?? ""}`
+        `group relative h-10 w-10 rounded-md-full items-center justify-center ` +
+        `${classes.root} disabled:opacity-38 ${props.class ?? ""}`
       }
       style={props.style}
     >
+      {/* State layer (PATTERN A, ./tokens) — first child, under the icon. */}
+      {classes.overlay ? (
+        <View
+          accessibilityElementsHidden
+          class={`absolute inset-0 rounded-md-full ${classes.overlay}`}
+        />
+      ) : null}
       {props.icon}
     </View>
   );

@@ -23,9 +23,15 @@
  * `text-md-title-sm` headline and `text-md-body-sm` body in
  * `md-inverse-on-surface`, action as a text button in `md-inverse-primary`
  * (`min-h-9` = the official 36 dp action-label minimum, `rounded-md-full`,
- * 12% inverse-primary state layer while pressed), `mb-1` anchor spacing.
- * Vertical rhythm between the slots is approximated with 4 pt margins
- * (Compose uses `paddingFromBaseline` offsets).
+ * inverse-primary state layer: hover 8%, focus/pressed 12% — audit FIX-1b
+ * completed the pressed-only tint to the full tri-state), `mb-1` anchor
+ * spacing. Vertical rhythm between the slots is approximated with 4 pt
+ * margins (Compose uses `paddingFromBaseline` offsets).
+ *
+ * Elevation (audit elevation fix, mapping table §276, L2 row "rich
+ * tooltips"): the pill rests at M3 Level 2 — the dual key+ambient
+ * `ELEVATION.L2` shadow (./tokens), applied as a `boxShadow` style,
+ * replacing the old `shadow-md` approximation.
  *
  * THE POINT OF THIS COMPONENT — the action is clickable while shown:
  * unlike `tooltip.tsx` (whose pill takes no touches), the rich tooltip's
@@ -97,10 +103,25 @@
  * near the screen's right edge can push the left-anchored pill past the
  * edge (no flip/clamp logic, like the other anchored popovers here).
  * Tapping the pill's body (not the action) does nothing.
+ *
+ * Motion (audit overlay-exit fix): the pill fades in at motion.ts's
+ * transient pairing (emphasized decelerate + 150 ms) and fades out at the
+ * overlay exit pairing (emphasized accelerate + 200 ms — typography-
+ * and-shape.md §338); the unmount waits for the fade. The pill lives in
+ * `RichTooltipPill`, mounted fresh per show (`createMotion({ enter })`
+ * plays at motion creation, so the fade-in replays every time); a re-show
+ * while a fade-out is still playing replays the fade-in, interrupting it.
+ * EVERY hide path (auto-hide timer, Escape, the action press, a wrapper
+ * tap of a plain tooltip, the controlled `open` flip) funnels through the
+ * same `shown` flip, so all of them play the exit. Motions follow the
+ * system reduced-motion setting natively (animation.md).
  */
 
 import type { JSX } from "nsh";
-import { cleanup, effect, Keyboard, keymap, signal, Text, View } from "nsh";
+import { cleanup, createMotion, effect, Keyboard, keymap, signal, Text, View } from "nsh";
+import { ENTER_TRANSIENT, EXIT_OVERLAY } from "./motion";
+import { ELEVATION } from "./tokens";
+import { TYPESCALE, typeStyle } from "./typography";
 
 /** Plain tooltip's default long-press auto-hide (the brief's 3 s). With an
  * action and no explicit `autoHideMs` the tooltip is persistent instead —
@@ -152,6 +173,12 @@ export function RichTooltip(props: RichTooltipProps) {
   // Controlled mode takes its visibility from the caller's `open`; the
   // internal signal only drives long-press mode.
   const shown = () => (props.trigger === "controlled" ? props.open === true : visible());
+  // The pill mounts when shown and STAYS mounted until its fade-out
+  // finishes (RichTooltipPill reports back via `onExited`).
+  const mounted = signal(false);
+  effect(() => {
+    if (shown()) mounted.set(true);
+  });
 
   /** Every hide path funnels through here. */
   const dismiss = () => {
@@ -226,20 +253,86 @@ export function RichTooltip(props: RichTooltipProps) {
       }
     >
       {props.children}
-      <If when={shown()}>
-        <View
-          testID={props.testID ? `${props.testID}-tooltip` : undefined}
-          // Explicit `w-[280px]`, not the official max-width-320 intrinsic
-          // sizing — see "Approximations" in the header: an absolute pill's
-          // auto width collapses to the anchor's box, and a definite width
-          // is what makes the body wrap at the panel's own content width
-          // (280 − 32 padding). `left-0` keeps the anchor at the wrapper's
-          // leading edge; no `h-*`/`inset-*` that could stretch the height —
-          // the pill must hug its wrapped content.
-          class="absolute bottom-full left-0 z-50 mb-1 w-[280px] rounded-md-md bg-md-inverse-surface px-4 pt-3 pb-2 shadow-md"
-        >
+      <If when={mounted()}>
+        <RichTooltipPill
+          {...props}
+          shown={shown()}
+          onHide={dismiss}
+          onExited={() => mounted.set(false)}
+        />
+      </If>
+    </View>
+  );
+}
+
+/** Props of the mounted pill: the rich tooltip's own plus the shown state
+ * (a getter — `shown={shown()}` stays reactive), the outer hide path (the
+ * action press funnels through it — every hide ends in the same `shown`
+ * flip that drives the exit) and the unmount report. */
+type RichTooltipPillProps = RichTooltipProps & {
+  shown: boolean;
+  onHide: () => void;
+  onExited: () => void;
+};
+
+/** The pill (headline → text → action). Mounted fresh per show
+ * (RichTooltip's `<If>` re-creates it), so the `enter` fade — which plays
+ * when `createMotion` runs, i.e. when this body runs — animates every
+ * appearance. */
+function RichTooltipPill(props: RichTooltipPillProps) {
+  const pill = createMotion({
+    enter: "fadeIn",
+    duration: ENTER_TRANSIENT.duration,
+    easing: ENTER_TRANSIENT.easing,
+  });
+
+  // Exit bookkeeping (dialog.tsx's): `exiting` marks a fade-out in flight
+  // (a re-show then replays the fade-in); `seq` invalidates stale fades —
+  // only the LATEST may report the unmount.
+  let exiting = false;
+  const seq = { n: 0 };
+  effect(() => {
+    if (props.shown) {
+      seq.n++;
+      if (exiting) {
+        exiting = false;
+        void pill.play("fadeIn", {
+          duration: ENTER_TRANSIENT.duration,
+          easing: ENTER_TRANSIENT.easing,
+        });
+      }
+      return;
+    }
+    exiting = true;
+    const s = seq.n;
+    void (async () => {
+      await pill.play("fadeOut", {
+        duration: EXIT_OVERLAY.duration,
+        easing: EXIT_OVERLAY.easing,
+      });
+      // Only the latest fade unmounts, and only while still hidden.
+      if (s === seq.n && !props.shown) props.onExited();
+    })();
+  });
+
+  return (
+    <View
+      testID={props.testID ? `${props.testID}-tooltip` : undefined}
+      // Explicit `w-[280px]`, not the official max-width-320 intrinsic
+      // sizing — see "Approximations" in the header: an absolute pill's
+      // auto width collapses to the anchor's box, and a definite width
+      // is what makes the body wrap at the panel's own content width
+      // (280 − 32 padding). `left-0` keeps the anchor at the wrapper's
+      // leading edge; no `h-*`/`inset-*` that could stretch the height —
+      // the pill must hug its wrapped content. Elevation (mapping table
+      // §276, L2 row "rich tooltips"): rest = M3 Level 2 — the dual
+      // key+ambient ELEVATION.L2 shadow (./tokens), applied as a style,
+      // replacing the old `shadow-md` class.
+      class="absolute bottom-full left-0 z-50 mb-1 w-[280px] rounded-md-md bg-md-inverse-surface px-4 pt-3 pb-2"
+      style={[{ boxShadow: ELEVATION.L2 }, pill.style]}
+    >
           {props.headline != null ? (
-            <Text class="text-md-title-sm text-md-inverse-on-surface">
+            <Text class="text-md-title-sm text-md-inverse-on-surface" style={typeStyle(TYPESCALE.titleSm)}>
               {props.headline}
             </Text>
           ) : null}
@@ -247,6 +340,7 @@ export function RichTooltip(props: RichTooltipProps) {
             class={`text-md-body-sm text-md-inverse-on-surface ${
               props.headline != null ? "mt-1" : ""
             }`}
+            style={typeStyle(TYPESCALE.bodySm)}
           >
             {props.text}
           </Text>
@@ -257,17 +351,15 @@ export function RichTooltip(props: RichTooltipProps) {
               testID={props.testID ? `${props.testID}-action` : undefined}
               onPress={() => {
                 props.action?.onPress();
-                dismiss();
+                props.onHide();
               }}
-              class="mt-1 min-h-9 self-start flex-row items-center justify-center rounded-md-full px-3 active:bg-md-inverse-primary/12"
+              class="mt-1 min-h-9 self-start flex-row items-center justify-center rounded-md-full px-3 hover:bg-md-inverse-primary/8 focus:bg-md-inverse-primary/12 active:bg-md-inverse-primary/12"
             >
-              <Text class="text-md-label-lg text-md-inverse-primary">
+              <Text class="text-md-label-lg text-md-inverse-primary" style={typeStyle(TYPESCALE.labelLg)}>
                 {props.action.label}
               </Text>
             </View>
           ) : null}
-        </View>
-      </If>
     </View>
   );
 }
