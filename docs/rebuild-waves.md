@@ -56,9 +56,9 @@ token-stack rebuild happens in their wave below. `IconButton` inside
 | R8a | fast | `src/md3/top-app-bar.tsx`, `tokens/top-app-bar.json`, `top-app-bar.test.tsx` | ✅ CLOSED 2026-10-31 (batch + verify: 347/347, nav probe 53/53×2) |
 | R8b | fast | `src/md3/navigation-bar.tsx`, `tokens/navigation-bar.json`, `navigation-bar.test.tsx` | ✅ CLOSED 2026-10-31 (active label secondary; indicator center-expansion) |
 | R8c | fast | `src/md3/navigation-rail.tsx` (+drawer shared rows), `tokens/navigation-rail.json`, `navigation-rail.test.tsx` | ✅ CLOSED 2026-10-31 (sharedDrawerMenuItem block for R9a; modal modalColor fix at verify) |
-| R9a | fast | `src/md3/navigation-drawer.tsx` (full), `tokens/navigation-drawer.json`, `navigation-drawer.test.tsx` | ⬜ |
-| R9b | fast | `src/md3/tabs.tsx`, `tokens/tabs.json`, `tabs.test.tsx` | ⬜ |
-| R9c | fast | `src/md3/list.tsx`, `tokens/list.json`, `list.test.tsx` | ⬜ |
+| R9a | fast | `src/md3/navigation-drawer.tsx` (full), `tokens/navigation-drawer.json`, `navigation-drawer.test.tsx` | ✅ CLOSED 2026-10-29 (standard/dismissible API shift; 384/384; probe-r9 44/44×2) |
+| R9b | fast | `src/md3/tabs.tsx`, `tokens/tabs.json`, `tabs.test.tsx` | ✅ CLOSED 2026-10-29 (secondary active on-surface fix; sliding indicator) |
+| R9c | fast | `src/md3/list.tsx`, `tokens/list.json`, `list.test.tsx` | ✅ CLOSED 2026-10-29 (API byte-compatible; shape ladder; R7 watch green) |
 | R10a | fast | `src/md3/dialog.tsx`, `tokens/dialog.json`, `dialog.test.tsx` | ⬜ |
 | R10b | fast | `src/md3/bottom-sheet.tsx`, `tokens/bottom-sheet.json`, `bottom-sheet.test.tsx` | ⬜ |
 | R10c | fast | `src/md3/snackbar.tsx` + `src/md3/snackbar-host.tsx`, `tokens/snackbar.json`, `snackbar.test.tsx` | ⬜ |
@@ -171,13 +171,48 @@ truth. A successor coordinator reads AGENTS.md + MD3E_PLAN.md + this file
   NEW BACKLOG (latent, pre-existing): switch.tsx:392
   transitionProperty "width" silently dropped (same engine limit) —
   next switch touch/R13, verify + independent commit.
-  **IN FLIGHT: R8 verification owner 935774c3 (sole nsh):** integrate
-  notes -> check + full (30 never-run tests) -> bounded integration
-  fixes (3-experiment cap/issue) -> navigation.tsx showcase deltas as
-  sole owner -> NEW probe-navigation-style.mjs (parent ruling: real
-  active/disabled/theme/layout/scroll-collapse assertions for the
-  trio x2 schemes, real CDP scroll) -> 5-probe regression x2 ->
-  /tmp/r8v-summary.md -> 707eeb98 commits after coordinator review. **Verification-evidence
+  **R8 CLOSED + COMMITTED 5f52c55 (2026-10-31):** check clean,
+  full **347/347** (+32), nav probe 53/53 ×2, regression board exact
+  ×2; modal railColor defect fixed at verify; engine findings recorded
+  in tokens.md R8 (BIND R9+ briefs). R8 fasts archived (0a9e7072,
+  f992402e, f3376556, 935774c3). **R9 PAUSED ON PROVIDER 429
+  (2026-10-28 20:29Z):** all three fasts hit the glm-5.3-flashx 5h
+  usage cap mid-implementation (ctx 135k/158k/139k preserved;
+  updateCount 93/110/97 — near-handback depth; R9a 98aae384 drawer /
+  R9b 297e33a5 tabs / R9c 5207cb88 list). Partial work of all three
+  clusters sits in the tree (components M + tests/tokens/demos ??;
+  resume includes an audit pass for mid-edit breakpoints). Stated
+  reset: 2026-10-29 04:43:17 provider time. RESUME PLAN (option A,
+  parent pending): hourly heartbeat r9-quota-retry resumes ONE agent
+  at a time ('audit partials -> complete only missing -> hand back');
+  parent may authorize an alternate profile (B/C) instead. **R9
+  IMPLEMENTATION HANDBACK COMPLETE (2026-10-29, post-quota resume;
+  r9-quota-retry heartbeat deleted; implementers archived 98aae384 /
+  297e33a5 / 5207cb88):** R9a drawer (sharedDrawerMenuItem absorbed;
+  inactive.pressed applied-as-written; API shift standard/dismissible/
+  open-default-true; icons widened; MUST-FIX navigation.tsx ~L537
+  variant change), R9b tabs (secondary active on-surface legacy fix;
+  sliding indicator via per-tab onLayout; divider added), R9c list
+  (API byte-compatible; shape ladder; selected secondary-container;
+  lean mounts). **IN FLIGHT: R9 verification owner a866cbfa (sole
+  nsh):** integrate -> check -> targeted green -> ONE tee'd full
+  (CRITICAL WATCH: search-view R7 budget at List mounts) -> showcase
+  deltas (navigation.tsx MUST-FIX + lists.tsx) -> R9-family probe
+  coverage x2 (drawer variants/scrim/escape, tabs indicator motion,
+  list layouts) + 6-probe regression x2 -> /tmp/r9v-summary.md ->
+  707eeb98 commits after coordinator review.
+  R9a 98aae384 (navigation-drawer trio; consumes R8c
+  sharedDrawerMenuItem; rules the flagged inactive.pressed hub
+  inconsistency; accepts name|element icons), R9b 297e33a5 (tabs trio;
+  primary/secondary, indicator motion), R9c 5207cb88 (list trio;
+  List/ListItem API byte-compatible — R7 search-view fixtures depend;
+  lean per-bind mounts). Each writes /tmp/r9{a,b,c}-notes.md. WHEN ALL
+  THREE HAND BACK: ONE verification fast (sole nsh; capture-once
+  ruling): integrate -> check -> targeted green -> ONE tee'd full ->
+  showcase deltas (navigation.tsx drawer section + lists.tsx) as sole
+  owner -> real R9-family probe coverage (drawer variants/scrim/a11y,
+  tabs indicator motion/variants, list layouts) ×2 + regression
+  board ×2 -> 707eeb98 commits. **Verification-evidence
   reuse (parent ruling, 2026-10-31):** on an unchanged tree with
   complete logs, later owners (closing verifier, commit owner) REUSE
   the green check/full-suite results — re-run only what changed or

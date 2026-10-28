@@ -1,0 +1,282 @@
+/**
+ * Targeted validation for the token-stack Tabs rebuild (the
+ * md.comp.primary-navigation-tab + md.comp.secondary-navigation-tab
+ * sets): the real label spans (colors + title-small — BOTH variants,
+ * correcting the legacy secondary label-large), the spec-forced
+ * secondary active color (on-surface, not the legacy primary), selection
+ * behavior with an ENABLED positive control before any disabled
+ * assertion (false-pass guard), the resolver probes for the View/Canvas
+ * colors (indicator, divider, container, icons — spanStyle cannot read
+ * those), light/dark re-resolution, the swapped pressed pair, the
+ * disabled projection and the JSON geometry pins. Theme values asserted
+ * here come from /theme.json — the test fails if either the data
+ * pipeline or theme.json drifts.
+ */
+
+import { expect, open, test } from "nsh/test";
+
+import { typeStyle } from "./theme";
+import tabData from "./tokens/tabs.json";
+import { primaryIndicatorLength, tabRowHeight } from "./tabs";
+
+/** theme.json values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
+const LIGHT = {
+  primary: "#6750a4ff",
+  onSurface: "#1d1b20ff",
+  onSurfaceVariant: "#49454fff",
+  outlineVariant: "#cac4d0ff",
+  // Flat hover/focus blends of the layer colors over the #fef7ff surface.
+  hoverActive: "#f2eaf8ff",
+  hoverInactive: "#ece5edff",
+  focusActive: "#efe6f6ff",
+  // The pressed layer (primary, BOTH states for primary tabs) @0.10.
+  ripplePrimary: "#6750a41a",
+  // The secondary set's on-surface layer @0.10.
+  rippleOnSurface: "#1d1b201a",
+};
+const DARK = {
+  primary: "#d0bcffff",
+  onSurface: "#e6e0e9ff",
+  onSurfaceVariant: "#cac4d0ff",
+  hoverActive: "#23202aff",
+  hoverInactive: "#252229ff",
+  ripplePrimary: "#d0bcff1a",
+};
+
+test("selection: an ENABLED tab reports through onPress before any disabled test (false-pass guard)", async () => {
+  const app = await open("../../tabs.demo.tsx");
+  expect(app.texts()).toContain("icon: home");
+  await app.press("id:tb-favorites");
+  expect(app.texts()).toContain("icon: favorites");
+  await app.press("id:tb-home");
+  expect(app.texts()).toContain("icon: home");
+});
+
+test("labels: the real spans carry the primary-set colors at the title-small typescale", async () => {
+  const app = await open("../../tabs.demo.tsx");
+  // active label-text.color = md.sys.color.primary — #6750a4 light
+  const active = app.spanStyle("id:tb >> text:Home");
+  expect(active.color).toBe(LIGHT.primary);
+  // inactive = on-surface-variant — #49454f light
+  const inactive = app.spanStyle("id:tb >> text:Favorites").color;
+  expect(inactive).toBe(LIGHT.onSurfaceVariant);
+  // md.comp.primary-navigation-tab.with-label-text.label-text.type =
+  // title-small (14/20, w500) on the REAL spans
+  expect(active.fontSize).toBe(14);
+  expect(active.fontWeight).toBe(500);
+});
+
+test("selection swaps the real label colors with the selection", async () => {
+  const app = await open("../../tabs.demo.tsx");
+  await app.press("id:tb-profile");
+  expect(app.spanStyle("id:tb >> text:Profile").color).toBe(LIGHT.primary);
+  expect(app.spanStyle("id:tb >> text:Home").color).toBe(LIGHT.onSurfaceVariant);
+});
+
+test("secondary labels: on-surface active / on-surface-variant inactive (the spec-forced change)", async () => {
+  const app = await open("../../tabs.demo.tsx");
+  // md.comp.secondary-navigation-tab.active.label-text.color =
+  // md.sys.color.on-surface — the legacy build rendered md-primary here
+  expect(app.spanStyle("id:ts >> text:Overview").color).toBe(LIGHT.onSurface);
+  expect(app.spanStyle("id:ts >> text:Specs").color).toBe(LIGHT.onSurfaceVariant);
+  // both variants share the title-small row (the legacy secondary
+  // label-large is superseded — identical metrics today, semantic change)
+  expect(app.spanStyle("id:ts >> text:Overview").fontSize).toBe(14);
+  expect(app.spanStyle("id:ts >> text:Overview").fontWeight).toBe(500);
+  // selection moves with the press
+  await app.press("id:ts-specs");
+  expect(app.spanStyle("id:ts >> text:Specs").color).toBe(LIGHT.onSurface);
+  expect(app.spanStyle("id:ts >> text:Overview").color).toBe(LIGHT.onSurfaceVariant);
+});
+
+test("resolver probes: the enabled rows resolve through the theme (light)", async () => {
+  const app = await open("../../tabs.demo.tsx");
+  const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
+  // indicator = primary (both sets); divider = outline-variant (the hub's
+  // standalone-divider redirect — see the JSON's divider.ruling)
+  expect(at("probe-p-indicator")).toBe(LIGHT.primary);
+  expect(at("probe-divider")).toBe(LIGHT.outlineVariant);
+  // icons: active primary / inactive on-surface-variant
+  expect(at("probe-p-active-icon")).toBe(LIGHT.primary);
+  expect(at("probe-p-inactive-icon")).toBe(LIGHT.onSurfaceVariant);
+  // state layers: active primary / inactive on-surface
+  expect(at("probe-p-state-layer-active")).toBe(LIGHT.primary);
+  expect(at("probe-p-state-layer-inactive")).toBe(LIGHT.onSurface);
+  // the swapped pressed pair: pressed = PRIMARY in BOTH states
+  expect(at("probe-p-pressed-layer")).toBe(LIGHT.primary);
+  expect(at("probe-p-ripple-active")).toBe(LIGHT.ripplePrimary);
+  expect(at("probe-p-ripple-inactive")).toBe(LIGHT.ripplePrimary);
+  // hover/focus flat blends over the #fef7ff surface (8-digit, opaque)
+  expect(at("probe-p-hover-background-active")).toBe(LIGHT.hoverActive);
+  expect(at("probe-p-hover-background-inactive")).toBe(LIGHT.hoverInactive);
+  expect(at("probe-p-focus-background-active")).toBe(LIGHT.focusActive);
+  // the secondary set: ONE on-surface layer set for both states
+  expect(at("probe-sec-active-label")).toBe(LIGHT.onSurface);
+  expect(at("probe-sec-active-icon")).toBe(LIGHT.onSurface);
+  expect(at("probe-sec-state-layer")).toBe(LIGHT.onSurface);
+  expect(at("probe-sec-pressed-layer")).toBe(LIGHT.onSurface);
+  expect(at("probe-sec-ripple")).toBe(LIGHT.rippleOnSurface);
+  expect(at("probe-sec-hover-background")).toBe(LIGHT.hoverInactive);
+});
+
+test("interaction rows: the inactive tab darkens under any interaction, the active stays primary", async () => {
+  const app = await open("../../tabs.demo.tsx");
+  const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
+  // with-label-text.inactive.(hover|focus|pressed).label-text.color =
+  // on-surface (androidx agrees on all three)
+  expect(at("probe-p-inactive-hover-label")).toBe(LIGHT.onSurface);
+  expect(at("probe-p-inactive-focus-label")).toBe(LIGHT.onSurface);
+  expect(at("probe-p-inactive-pressed-label")).toBe(LIGHT.onSurface);
+  // the active rows keep primary in every state
+  expect(at("probe-p-active-pressed-label")).toBe(LIGHT.primary);
+  // the inactive hover LAYER is on-surface too (blend pins it)
+  expect(at("probe-p-inactive-hover-background")).toBe(LIGHT.hoverInactive);
+});
+
+test("appearance: the probes re-resolve under the dark scheme", async () => {
+  const app = await open("../../tabs.demo.tsx");
+  await app.setColorScheme("dark");
+  const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
+  expect(at("probe-p-indicator")).toBe(DARK.primary);
+  expect(at("probe-p-active-icon")).toBe(DARK.primary);
+  expect(at("probe-p-inactive-icon")).toBe(DARK.onSurfaceVariant);
+  expect(at("probe-p-ripple-active")).toBe(DARK.ripplePrimary);
+  expect(at("probe-p-hover-background-active")).toBe(DARK.hoverActive);
+  expect(at("probe-p-hover-background-inactive")).toBe(DARK.hoverInactive);
+  // the real labels follow too
+  expect(app.spanStyle("id:tb >> text:Home").color).toBe(DARK.primary);
+  expect(app.spanStyle("id:ts >> text:Overview").color).toBe(DARK.onSurface);
+});
+
+test("disabled: the positive control reports first, the disabled tab rejects presses", async () => {
+  const app = await open("../../tabs.demo.tsx");
+  // positive control: an enabled tab of the SAME row reports
+  await app.press("id:tg-enabled-tab");
+  expect(app.texts()).toContain("gate: enabled-tab");
+  // the disabled tab is inert
+  expect(app.enabled("id:tg-locked")).toBe(false);
+  await expect(() => app.press("id:tg-locked")).rejects.toThrow();
+  expect(app.texts()).toContain("gate: enabled-tab");
+});
+
+test("disabled: the projection dims content to 0.38, the indicator stays undimmed", async () => {
+  const app = await open("../../tabs.demo.tsx");
+  const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
+  // no hub rows exist — the projection applies md.sys 0.38 to the state's
+  // REST content colors (nav-bar disabled precedent)
+  expect(at("probe-disabled-label")).toBe("#49454f61");
+  expect(at("probe-disabled-active-label")).toBe("#6750a461");
+  expect(at("probe-disabled-sec-label")).toBe("#1d1b2061");
+  // the indicator keeps its undimmed color on a selected disabled tab
+  expect(at("probe-disabled-indicator")).toBe(LIGHT.primary);
+});
+
+test("scrollable: every tab renders and selection reports through the Scroll", async () => {
+  const app = await open("../../tabs.demo.tsx");
+  expect(app.texts()).toContain("Chocolate");
+  expect(app.texts()).toContain("Pistachio");
+  expect(app.texts()).toContain("scroll: chocolate");
+  await app.press("id:tsc-vanilla");
+  expect(app.texts()).toContain("scroll: vanilla");
+});
+
+test("leading composition and badge slots render and stay pressable", async () => {
+  const app = await open("../../tabs.demo.tsx");
+  // the LeadingIconTab rows press and report like stacked ones
+  expect(app.texts()).toContain("leading: map");
+  await app.press("id:tl-list");
+  expect(app.texts()).toContain("leading: list");
+  // the badges are caller elements: their counts are real spans
+  expect(app.texts()).toContain("3");
+  expect(app.texts()).toContain("2");
+  await app.press("id:tb2-alerts");
+  expect(app.texts()).toContain("badge: alerts");
+});
+
+test("data pins: the container/divider/indicator geometry is field-exact", () => {
+  const container = tabData.container as unknown as {
+    color: string;
+    height: number;
+    heightWithIconAndLabel: number;
+    elevation: string;
+  };
+  expect(container.color).toBe("surface");
+  expect(container.height).toBe(48);
+  expect(container.heightWithIconAndLabel).toBe(64);
+  expect(container.elevation).toBe("level0");
+  const divider = tabData.divider as unknown as { color: string; height: number };
+  expect(divider.color).toBe("outlineVariant");
+  expect(divider.height).toBe(1);
+  const indicator = tabData.indicator as unknown as {
+    primary: { color: string; height: number; topCorner: number; inset: number; minLength: number };
+    secondary: { color: string; height: number };
+  };
+  expect(indicator.primary.color).toBe("primary");
+  expect(indicator.primary.height).toBe(3);
+  expect(indicator.primary.topCorner).toBe(3);
+  expect(indicator.primary.inset).toBe(2);
+  expect(indicator.primary.minLength).toBe(24);
+  expect(indicator.secondary.color).toBe("primary");
+  expect(indicator.secondary.height).toBe(2);
+});
+
+test("data pins: the tab metrics and scrollable constants are field-exact", () => {
+  const tab = tabData.tab as unknown as Record<string, number | string>;
+  expect(tab.iconSize).toBe(24);
+  expect(tab.typeRole).toBe("titleSmall");
+  expect(tab.horizontalTextPadding).toBe(16);
+  expect(tab.stackedIconLabelSpace).toBe(4);
+  expect(tab.inlineIconLabelSpace).toBe(8);
+  expect(tab.scrollableMinTabWidth).toBe(90);
+  expect(tab.scrollableEdgePadding).toBe(52);
+  expect(tab.badgeInlineGap).toBe(4);
+  expect(tab.badgeStackedOverlap).toBe(6);
+});
+
+test("data pins: the per-state color rows match the hub sets", () => {
+  const p = (tabData.colors as unknown as { primary: Record<string, string> }).primary;
+  expect(p.activeLabel).toBe("primary");
+  expect(p.activeIcon).toBe("primary");
+  expect(p.inactiveLabel).toBe("onSurfaceVariant");
+  expect(p.inactiveIcon).toBe("onSurfaceVariant");
+  expect(p.interactedInactiveLabel).toBe("onSurface");
+  expect(p.interactedInactiveIcon).toBe("onSurface");
+  expect(p.stateLayerActive).toBe("primary");
+  expect(p.stateLayerInactive).toBe("onSurface");
+  // the swapped pressed pair: pressed = primary in BOTH states
+  expect(p.pressedLayer).toBe("primary");
+  const s = (tabData.colors as unknown as { secondary: Record<string, string> }).secondary;
+  expect(s.activeLabel).toBe("onSurface");
+  expect(s.activeIcon).toBe("onSurface");
+  expect(s.inactiveLabel).toBe("onSurfaceVariant");
+  expect(s.inactiveIcon).toBe("onSurfaceVariant");
+  expect(s.interactedLabel).toBe("onSurface");
+  expect(s.interactedIcon).toBe("onSurface");
+  expect(s.stateLayer).toBe("onSurface");
+  const disabled = tabData.disabled as unknown as { contentOpacity: number };
+  expect(disabled.contentOpacity).toBe(0.38);
+});
+
+test("helpers: the row height and indicator length follow the hub rules", () => {
+  const stacked = [{ id: "a", label: "A", icon: "home" as const }];
+  const leading = [{ id: "a", label: "A", icon: "home" as const, iconPosition: "leading" as const }];
+  const plain = [{ id: "a", label: "A" }];
+  // primary: 64dp with a stacked icon+label tab, 48dp otherwise
+  expect(tabRowHeight("primary", stacked)).toBe(64);
+  expect(tabRowHeight("primary", plain)).toBe(48);
+  expect(tabRowHeight("primary", leading)).toBe(48);
+  // secondary stays 48 (its set defines no icon-and-label height row)
+  expect(tabRowHeight("secondary", stacked)).toBe(48);
+  expect(tabRowHeight("secondary", plain)).toBe(48);
+  // primary indicator: tab width minus the 2dp inset per side, min 24
+  expect(primaryIndicatorLength(90)).toBe(86);
+  expect(primaryIndicatorLength(30)).toBe(26);
+  expect(primaryIndicatorLength(24)).toBe(24);
+  expect(primaryIndicatorLength(20)).toBe(24);
+  // the title-small row the JSON names (both variants share it)
+  const t = typeStyle("titleSmall");
+  expect(t.fontSize).toBe(14);
+  expect(t.lineHeight).toBe(20);
+  expect(t.fontWeight).toBe(500);
+});

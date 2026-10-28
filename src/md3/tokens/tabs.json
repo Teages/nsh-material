@@ -1,0 +1,164 @@
+{
+  "$comment": "md.comp.primary-navigation-tab.* (48 tokens) + md.comp.secondary-navigation-tab.* (35) — the M3 tabs sets, transcribed from the hub components/tabs/specs.md snapshot (2026-05-18) + guidelines.md §Anatomy/§Measurements and cross-checked against androidx material3 Tab.kt / TabRow.kt / TabRowDefaults.kt (v0_162) + tokens/PrimaryNavigationTabTokens.kt / SecondaryNavigationTabTokens.kt (v0_162). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded in androidxDelta fields, never silently merged. The pre-rebuild nsh component implemented a house approximation of both variants (fixed 64/48 heights, label-large secondary labels, primary-colored secondary active content, a fixed 64dp corner-full indicator, no divider) — apiMapping records every visual move.",
+  "version": 1,
+  "source": {
+    "hub": "md3-reference-hub docs/components/tabs/specs.md — md.comp.primary-navigation-tab (48 tokens), md.comp.secondary-navigation-tab (35 tokens), §Measurements (indicator inset/min-length/shape, badge gaps); guidelines.md §Anatomy (Divider element, scrollable 52dp offset) + accessibility.md (touch ripple, keyboard, density warning)",
+    "androidx": "androidx-material3 Tab.kt + TabRow.kt + TabRowDefaults.kt (v0_162), tokens/PrimaryNavigationTabTokens.kt + SecondaryNavigationTabTokens.kt (v0_162)"
+  },
+  "apiMapping": {
+    "$comment": "the pre-rebuild API (items/value/onChange/variant/scrollable/panelId) is unchanged; each surface is pinned to the set it now renders.",
+    "variant": "\"primary\" → md.comp.primary-navigation-tab (default), \"secondary\" → md.comp.secondary-navigation-tab (both hub ACTIVE sets; androidx split the same way into PrimaryTabRow/SecondaryTabRow after deprecating the merged TabRow)",
+    "containerHeight": "primary: 48dp label-only, 64dp with a stacked icon+label tab (hub with-icon-and-label-text.container.height); secondary: 48dp always — the secondary set defines no icon-and-label height row. The legacy build rendered fixed 64 (primary) / 48 (secondary) regardless of content; legacyDelta",
+    "secondaryLabels": "title-small on BOTH variants (md.comp.secondary-navigation-tab.label-text.type = md.sys.typescale.title-small). The legacy build used label-large for secondary; legacyDelta (identical metrics in sys.json today, so no visual break — the semantic row is what changes)",
+    "secondaryActiveColor": "on-surface (md.comp.secondary-navigation-tab.active.label-text.color). The legacy build rendered the secondary active tab in md-primary; legacyDelta — spec-forced visual change",
+    "secondaryIcons": "secondary tabs render their item icon (the secondary set carries with-icon rows: 24dp, active on-surface / inactive on-surface-variant). The legacy build dropped icons on secondary; legacyDelta",
+    "indicator": "primary: a 3dp bar under the WHOLE tab inset 2dp on each side (hub §Measurements), min length 24dp, top corners rounded 3 (shape 3,3,0,0); secondary: a 2dp bar spanning the full tab width (no shape row). The legacy build rendered a fixed 64dp-wide rounded-full bar in both variants; legacyDelta",
+    "additive.divider": "a 1dp bottom rule on the row (a non-optional hub anatomy element; androidx draws HorizontalDivider by default). The legacy build drew none",
+    "additive.iconPosition": "per-item \"leading\" composition = androidx LeadingIconTab (row layout: icon 24dp + 8dp gap + label, 16dp horizontal padding, SmallTabHeight 48); default \"top\" (stacked). Hub-silent; androidx addition",
+    "additive.badge": "per-item badge element slot (hub anatomy lists Badge on primary and secondary tabs; §Measurements: 4dp inline label→badge gap, 6dp stacked-icon overlap). Rendered via caller <Badge/> elements — the navigation-bar slot precedent",
+    "additive.disabled": "per-item disabled (androidx Tab.enabled param). No disabled rows exist in either hub set — treatment projected from md.sys generic disabled (content colors at 0.38, indicator undimmed); see disabled.source"
+  },
+  "container": {
+    "source": "md.comp.(primary|secondary)-navigation-tab.container.*",
+    "color": "surface",
+    "colorSource": "both sets: md.sys.color.surface = androidx ContainerColor (agree)",
+    "shape": "none",
+    "shapeSource": "both sets: md.sys.shape.corner.none = androidx ContainerShape (agree)",
+    "height": 48,
+    "heightSource": "both sets: container.height = 48dp = androidx ContainerHeight (SmallTabHeight)",
+    "heightWithIconAndLabel": 64,
+    "heightWithIconAndLabelSource": "primary set: with-icon-and-label-text.container.height = 64dp; applied when ANY tab carries a STACKED icon+label (leading-icon tabs stay 48 = androidx LeadingIconTab sits at SmallTabHeight); secondary keeps 48 (no such row in its set — ruling recorded in apiMapping.containerHeight)",
+    "androidxDelta": "androidx TabBaselineLayout renders stacked icon+label tabs at LargeTabHeight = 72dp (Tab.kt private val) — the hub's 64dp row is applied, the androidx 72dp recorded here",
+    "elevation": "level0",
+    "elevationSource": "both sets: md.sys.elevation.level0 = androidx ContainerElevation (agree; renders no shadow)",
+    "shadowColorRuling": "the secondary set lists container.shadow-color = md.sys.color.shadow; the md.sys shadow color role is ruled out of this library (boxShadow strings bake it — docs/rebuild-waves.md backlog) and level0 draws no shadow anyway; recorded-not-applied (nav-bar shadowColorBug precedent)"
+  },
+  "divider": {
+    "source": "md.comp.(primary|secondary)-navigation-tab.divider.* + hub guidelines §Anatomy (Divider element)",
+    "color": "outlineVariant",
+    "hubRow": "md.comp.(primary|secondary)-navigation-tab.divider.color = md.sys.color.surface-variant, carrying the hub annotation 'Use standalone divider component instead of nested tokens' / 'Please use standalone divider component tokens instead'",
+    "ruling": "the hub's own annotation redirects the divider to the standalone md.comp.divider tokens, whose color row is md.sys.color.outline-variant (tokens/card.json divider rows; androidx DividerTokens.Color = OutlineVariant agrees) — outline-variant is applied; the literal surface-variant row is recorded in hubRow",
+    "height": 1,
+    "heightSource": "both sets: divider.height = 1dp = androidx DividerTokens.Thickness; hub §Measurements 'The divider is included in the height, placed inside the container'",
+    "placement": "absolute along the row's bottom edge, UNDER the active indicator (androidx TabRowImpl places the divider at the bottom and the indicator 'on top of the divider' — TabRowDefaults kdoc)"
+  },
+  "indicator": {
+    "source": "md.comp.(primary|secondary)-navigation-tab.active-indicator.* + hub §Measurements; androidx TabRowDefaults.PrimaryIndicator/SecondaryIndicator + TabIndicatorModifier",
+    "primary": {
+      "color": "primary",
+      "colorSource": "md.comp.primary-navigation-tab.active-indicator.color = md.sys.color.primary = androidx ActiveIndicatorColor (agree)",
+      "height": 3,
+      "heightSource": "md.comp.primary-navigation-tab.active-indicator.height = 3dp = androidx ActiveIndicatorHeight (agree)",
+      "topCorner": 3,
+      "shapeSource": "hub §Measurements 'Active indicator shape | 3, 3, 0, 0' (top corners 3dp; the specs table prints the same token as 'rounded corners 3dp'); androidx ActiveIndicatorShape = RoundedCornerShape(3.dp) rounds ALL four corners — the hub's per-corner row is applied, the all-corner rounding recorded as an androidxDelta",
+      "inset": 2,
+      "insetSource": "hub §Measurements 'Primary tab active indicators are inset 2dp on each side' — applied to the tab's width in BOTH fixed and scrollable rows",
+      "minLength": 24,
+      "minLengthSource": "hub §Measurements 'a minimum length of 24dp'; androidx clamps the same 24dp floor in TabRowImpl (indicatorWidth = maxOf(contentWidth, 24.dp))"
+    },
+    "secondary": {
+      "color": "primary",
+      "colorSource": "md.comp.secondary-navigation-tab.active-indicator.color = md.sys.color.primary",
+      "height": 2,
+      "heightSource": "md.comp.secondary-navigation-tab.active-indicator.height = 2dp",
+      "fullWidth": true,
+      "fullWidthSource": "the secondary set defines no indicator shape/inset/min-length rows; androidx SecondaryIndicator = fillMaxWidth with matchContentSize = false — the bar spans the whole tab",
+      "androidxDelta": "androidx SecondaryIndicator height defaults to PrimaryNavigationTabTokens.ActiveIndicatorHeight (3dp) in its signature — the token row 2dp is applied (hub wins)"
+    },
+    "motion": {
+      "source": "androidx TabRowImpl: 'val tabIndicatorAnimationSpec = MotionSchemeKeyTokens.DefaultSpatial.value<Dp>()' — the indicator's offset AND width animate on the default spatial spring",
+      "slide": "ONE absolute bar per row, position animated on spring defaultSpatial (motion.ts SPRING_DEFAULT_SPATIAL; the legacy build used fastSpatial — androidxDelta recorded)",
+      "widthSnap": "AnimatedValue cannot bind width and native transitions have no width (style.rs — navigation-rail R8c engine finding): the bar's width follows each selected tab by SNAP, the slide by spring; in fixed rows every slot is equal so the width never changes. androidx animates both on defaultSpatial — delta recorded",
+      "inlineFallback": "before the first layout of the selected tab (headless tests never lay out) the bar renders INSIDE the active tab (left/right = the inset rows), remounting with a spring LayoutAnimation (the legacy fallback, kept)",
+      "legacyDelta": "the pre-rebuild build slid a fixed 64dp rounded-full bar with fastSpatial and degraded to inline bars in scrollable rows entirely"
+    }
+  },
+  "tab": {
+    "source": "md.comp.*-navigation-tab.with-icon.* + label-text.* + hub §Measurements/guidelines; androidx Tab.kt metrics + TabRowDefaults scrollable constants",
+    "iconSize": 24,
+    "iconSizeSource": "both sets: with-icon.icon.size = 24dp = androidx IconSize (agree)",
+    "typeRole": "titleSmall",
+    "typeRoleSource": "both sets: label-text.type = md.sys.typescale.title-small = androidx LabelTextFont TitleSmall (agree — the legacy secondary label-large row is the apiMapping.secondaryLabels legacyDelta)",
+    "horizontalTextPadding": 16,
+    "horizontalTextPaddingSource": "androidx Tab.kt HorizontalTextPadding = 16dp (pads the TEXT box in stacked/label-only tabs; pads the whole row in LeadingIconTab); hub-silent",
+    "stackedIconLabelSpace": 4,
+    "stackedIconLabelSpaceSource": "NO hub row exists for the stacked icon→label gap (androidx derives it from baseline math); 4dp kept from the pre-rebuild build as a recorded house value",
+    "inlineIconLabelSpace": 8,
+    "inlineIconLabelSpaceSource": "hub §Measurements 'Padding between inline icon and text | 8dp' = androidx TextDistanceFromLeadingIcon 8dp (agree)",
+    "scrollableMinTabWidth": 90,
+    "scrollableMinTabWidthSource": "androidx TabRowDefaults.ScrollableTabRowMinTabWidth = 90dp; hub-silent (guidelines: scrollable tab width 'is defined by the length of its text label' — 90 is the floor)",
+    "scrollableEdgePadding": 52,
+    "scrollableEdgePaddingSource": "hub guidelines: 'the first visible tab should be offset by 52dp from the left side of the device for both web and mobile' = androidx ScrollableTabRowEdgeStartPadding 52dp (agree); rendered as a leading spacer inside the scroll content",
+    "badgeInlineGap": 4,
+    "badgeInlineGapSource": "hub §Measurements 'Padding between inline text and badge | 4dp' (leading composition)",
+    "badgeStackedOverlap": 6,
+    "badgeStackedOverlapSource": "hub §Measurements 'Overlap of badge on stacked icon | 6dp' — the badge protrudes 6dp past the icon's top-trailing corner per edge (see notExposed.badgeGeometry)",
+    "minTouchTarget": "hub accessibility: targets stay ≥48dp — the row height (48) already meets it; no hitSlop (edge-to-edge slots must not steal neighbor touches, segmented-button precedent)"
+  },
+  "colors": {
+    "source": "md.comp.primary-navigation-tab.* / md.comp.secondary-navigation-tab.* per-state rows (hub); androidx Primary/SecondaryNavigationTabTokens agree on every applied color row",
+    "primary": {
+      "activeLabel": "primary",
+      "activeIcon": "primary",
+      "inactiveLabel": "onSurfaceVariant",
+      "inactiveIcon": "onSurfaceVariant",
+      "interactedInactiveLabel": "onSurface",
+      "interactedInactiveLabelSource": "with-label-text.inactive.(hover|focus|pressed).label-text.color = md.sys.color.on-surface = androidx Inactive{Hover,Focus,Pressed}LabelTextColor (agree) — the inactive content darkens under ANY interaction; the active rows keep primary in every state (androidx agrees)",
+      "interactedInactiveIcon": "onSurface",
+      "stateLayerActive": "primary",
+      "stateLayerActiveSource": "active.(hover|focus).state-layer.color = md.sys.color.primary (androidx: the ripple rides the selected content color — Tab.kt 'the color of the Ripple should always be the selected color')",
+      "stateLayerInactive": "onSurface",
+      "stateLayerInactiveSource": "inactive.(hover|focus).state-layer.color = md.sys.color.on-surface (androidx default content-color ripple ≈ on-surface — hub row applied)",
+      "pressedLayer": "primary",
+      "pressedLayerSource": "active.pressed.state-layer.color = md.sys.color.primary AND inactive.pressed.state-layer.color = md.sys.color.primary — the swapped pressed pair (unselected presses layer with the PRIMARY color, not on-surface; the same hub pattern the checkbox/radio rebuilds applied). Opacities = md.sys.state (hover 0.08 / focus 0.10 / pressed 0.10) on every row"
+    },
+    "secondary": {
+      "activeLabel": "onSurface",
+      "activeIcon": "onSurface",
+      "activeSource": "md.comp.secondary-navigation-tab.active.label-text.color = md.sys.color.on-surface = androidx ActiveLabelTextColor (agree; the legacy md-primary row is the apiMapping.secondaryActiveColor legacyDelta)",
+      "inactiveLabel": "onSurfaceVariant",
+      "inactiveIcon": "onSurfaceVariant",
+      "interactedLabel": "onSurface",
+      "interactedLabelSource": "(hover|focus|pressed).label-text.color = md.sys.color.on-surface — ONE row set covering both tab states (the secondary set does not split active/inactive interaction rows); androidx {Hover,Focus,Pressed}LabelTextColor = OnSurface (agree)",
+      "interactedIcon": "onSurface",
+      "stateLayer": "onSurface",
+      "stateLayerSource": "(hover|focus|pressed).state-layer.color = md.sys.color.on-surface for both states; opacities = md.sys.state"
+    }
+  },
+  "disabled": {
+    "$comment": "NO disabled rows exist in either hub tab set and androidx Tab defines none either (enabled=false only gates selection). The treatment below is a projection, applied and recorded as such.",
+    "source": "projection: md.sys generic disabled (content colors at 0.38 — sys.json state.disabledContentOpacity) on the state's REST content colors; the active indicator keeps its full color (nav-bar disabled projection precedent)",
+    "contentOpacity": 0.38,
+    "indicatorKept": "the indicator stays md.sys.color.primary when a selected tab disables"
+  },
+  "behavior": {
+    "pressFeedback": "single ripple strategy (./ripple header): the press host is the TAB CELL (androidx makes the whole Tab selectable); Android draws the native android.ripple at the pressed state-layer alpha — primary tabs ripple PRIMARY in BOTH states (the swapped pressed rows), secondary tabs ripple on-surface; other platforms render the ported ink from the press point, clipped by the cell frame (overflow:hidden). Hover/focus are flat state-layer blends over the surface container on every platform. NO state-layer overlay children",
+    "a11y": "row role tablist, cells role tab reporting accessibilityState.selected (androidx Role.Tab + selectable(selected)); cell accessibilityLabel = the item label (hub labeling guidance); the tablist is the single keyboard focus stop (a no-op press host per types.d.ts 'views that take presses'), cells focusable={false}; arrow/home/end move the selection while the tablist holds focus (nsh keymap, automatic activation — selection follows focus), SKIPPING disabled tabs (androidx enabled=false is unselectable) and clamping at the ends (no wrap — the hub discourages looping tab sets)",
+    "ariaControls": "nsh exposes no aria-relationship attribute: `panelId` is recorded in the tablist's accessibilityLabel ('Tabs, controls: …') — the legacy approximation, kept",
+    "scrollable": "scrollable rows ride a horizontal Scroll: tabs shrink-wrap their content (min 90dp, 52dp leading edge padding) and may run past the edges; the divider and the sliding indicator live INSIDE the scroll content so they travel with the tabs. androidx animate-scrolls a newly selected off-screen tab toward the center (ScrollableTabData.onLaidOut) — nsh's Scroll exposes only mount-time contentOffset (no programmatic scroll-to), recorded under notExposed.autoCenter",
+    "equalWidth": "fixed rows divide the container into equal slots (hub: 'Tabs are divided into equal sections'; androidx TabRowImpl tabWidth = rowWidth / count)"
+  },
+  "notExposed": {
+    "$comment": "official rows recorded for completeness with no slot in the backward-compatible API — exposing them is a coordinator decision.",
+    "focusIndicator": {
+      "source": "both sets: focus.indicator.color = md.sys.color.secondary, focus.indicator.thickness / outline.offset = md.sys.state.focus-indicator.*",
+      "whyNotExposed": "the sys focus-indicator thickness/offset VALUES are unpublished (sys.json focusIndicator note — search-bar precedent); the hover/focus state layers provide the focus cue (hub cursor guidance)"
+    },
+    "autoCenter": {
+      "source": "androidx ScrollableTabData: a newly selected scrollable tab animate-scrolls toward the viewport center on defaultSpatial",
+      "whyNotExposed": "nsh Scroll offers mount-time contentOffset only — no programmatic scroll-to API; revisit when the framework grows one"
+    },
+    "density": {
+      "source": "hub accessibility: 'Avoid applying density by default — this lowers their targets below our best practice of 48x48'",
+      "whyNotExposed": "the hub advises against it entirely; no density prop"
+    },
+    "deprecatedAndroidxApi": {
+      "source": "androidx TabRow / ScrollableTabRow / TabRowDefaults.Indicator / tabIndicatorOffset(currentTabPosition) are @Deprecated (WARNING) in favor of Primary/Secondary(TabRow|ScrollableTabRow) + the scope-based indicators",
+      "whyNotApplied": "our variant prop already maps onto the replacement API; the deprecated merged-TabRow defaults (SecondaryIndicator on a primary set, 3dp via the primary token) are transcribed-not-applied"
+    },
+    "badgeGeometry": {
+      "source": "hub §Measurements: 'Padding between inline text and badge 4dp', 'Overlap of badge on stacked icon 6dp'",
+      "whyNotExposed": "the anchor is exposed (additive badge slot): stacked badges pin overlapping the icon's top-trailing corner with a 6dp protrusion per edge; inline (leading-composition) badges sit 4dp after the label. The badge's own size/offsets ride ./badge (md.comp.badge.*)"
+    }
+  }
+}

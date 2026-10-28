@@ -1,0 +1,188 @@
+{
+  "$comment": "md.comp.navigation-drawer — the drawer's ONLY hub token set (baseline, 67 rows). The hub's Expressive update marks the whole component 'no longer recommended. For expressive, use the expanded nav rail instead md.comp.nav-rail.expanded', and the set keeps ACTIVE (non-deprecated) rows for modal/standard containers, the menu-item anatomy, headline and states — those rows are applied here; the deprecated rows (container.color, surface-tint, divider, scrim) are transcribed under `deprecated`, never applied. The ITEM rows were already transcribed by wave R8c into tokens/navigation-rail.json#sharedDrawerMenuItem for this wave; that block is ABSORBED verbatim below with its provenance. Source conflicts resolve per docs/tokens.md: the hub table wins over annotations and over androidx; divergences live in androidxDelta with evidence.",
+  "version": 1,
+  "source": {
+    "hub": "md3-reference-hub docs/components/navigation-drawer/specs.md (2026-05-18 snapshot) — token set md.comp.navigation-drawer (67 rows); measurements tables 'Standard navigation drawer' + 'Modal navigation drawer'; guidelines.md (variants, dismissal paths, anatomy: sheet/headline/label/icon/badge/divider/section-label/scrim, scrolling, dismissible-vs-permanent visibility); accessibility.md (filled icon pair, keyboard, labeling); overview.md (window-size guidance). Item rows shared with tokens/navigation-rail.json#sharedDrawerMenuItem (transcribed by R8c)",
+    "androidx": "androidx-material3 (v0_11_0 file set, tokens v0_210) NavigationDrawer.kt — DrawerDefaults, ModalDrawerSheet, DismissibleDrawerSheet, PermanentDrawerSheet, DrawerSheet, NavigationDrawerItem + NavigationDrawerItemDefaults; tokens/NavigationDrawerTokens.kt; Scrim.kt + tokens/ScrimTokens.kt (scrim defaults)"
+  },
+  "naming": {
+    "$comment": "The hub names two drawer variants: standard and modal. androidx implements the standard side as TWO sheets with identical styling — DismissibleDrawerSheet (toggled open/closed by a menu icon) and PermanentDrawerSheet (permanently visible). The API maps: variant 'modal' (scrim overlay + slide, the legacy default) / 'standard' (permanently visible inline dock; `open` ignored) / 'dismissible' (inline dock gated by `open` — the hub's 'standard dismissible drawers … opened and closed by tapping the navigation menu icon'). LEGACY MAPPING SHIFT: the pre-rebuild build named the always-visible dock 'dismissible' and ignored `open` there — that dock is now 'standard'; 'dismissible' now honors `open` (spec-demanded). Callers that pass no `open` (default true) keep a visible dock either way; the one legacy call shape that changes is variant='dismissible' + open=false, which now hides the dock (recorded in legacyDelta; the showcase demo delta is queued, not applied).",
+    "modal": "md.comp.navigation-drawer.modal.* — scrim overlay + slide-in sheet (surface-container-low, level1)",
+    "standard": "md.comp.navigation-drawer.standard.* — permanently visible inline dock (surface, level0); androidx PermanentNavigationDrawer styling",
+    "dismissible": "the hub's dismissible STANDARD drawer (guidelines.md Visibility) — same standard styling, shown while `open` (androidx DismissibleNavigationDrawer's open half; its swipe-hidden half is notExposed.hiddenState)"
+  },
+  "container": {
+    "source": "md.comp.navigation-drawer.container.* / modal.* / standard.* rows + the measurements tables; androidx DrawerDefaults + DrawerSheet (sizeIn minWidth 240 / maxWidth 360, fillMaxHeight)",
+    "width": 360,
+    "widthSource": "md.comp.navigation-drawer.container.width = 360dp; androidx ContainerWidth = 360.0.dp (MaximumDrawerWidth, the drawer's default AND maximum)",
+    "height": "100%",
+    "heightSource": "md.comp.navigation-drawer.container.height = 100 percent; androidx DrawerSheet fillMaxHeight",
+    "standardColor": "surface",
+    "standardColorSource": "md.comp.navigation-drawer.standard.container.color = md.sys.color.surface (the plain container.color row is DEPRECATED in favor of this row); androidx StandardContainerColor = Surface (PermanentDrawerSheet/DismissibleDrawerSheet default)",
+    "modalColor": "surfaceContainerLow",
+    "modalColorSource": "md.comp.navigation-drawer.modal.container.color = md.sys.color.surface-container-low; androidx ModalContainerColor = SurfaceContainerLow (ModalDrawerSheet default)",
+    "standardElevation": "level0",
+    "standardElevationSource": "md.comp.navigation-drawer.standard.container.elevation = md.sys.elevation.level0; androidx StandardContainerElevation = Level0",
+    "modalElevation": "level1",
+    "modalElevationSource": "md.comp.navigation-drawer.modal.container.elevation = md.sys.elevation.level1; androidxDelta.modalElevation records DrawerDefaults.ModalDrawerElevation = Level0 (the tokens file's ModalContainerElevation = Level1 is unreferenced by the sheet) — hub wins",
+    "shapeEnd": "large",
+    "shapeEndSource": "md.comp.navigation-drawer.container.shape = md.sys.shape.corner.large.end — the measurements table: 'Container shape 0,16,16,0dp corner radii' (16 on the END corners, leading square); applied as per-corner radii (borderTopRightRadius/borderBottomRightRadius, LTR; RTL mirroring is a framework gap, recorded in docs/tokens.md); androidxDelta.containerShape records DismissibleDrawerSheet/PermanentDrawerSheet defaulting to RectangleShape",
+    "elementSpace": 0,
+    "elementSpaceSource": "measurements tables 'Padding between elements | 0dp' — destination rows stack with no gap (legacyDelta.itemGap records the legacy 4dp); no androidx counterpart (its samples pack the column directly)",
+    "headlineBottomSpace": 8,
+    "headlineBottomSpaceSource": "engineering constant, NOT a token: no hub drawer row spaces the headline from the first destination and androidx samples pack the column — the legacy build's header padding (pt-4 pb-2) is continued as the headline→items gap (8dp); recorded here because it is applied",
+    "itemInset": 12,
+    "itemInsetSource": "measurements tables 'Active indicator padding | 12dp' — the 336 indicator centered on the 360 container = 12 inset per side; androidx NavigationDrawerItemDefaults.ItemPadding = PaddingValues(horizontal = 12.dp) agrees",
+    "scrimOpacity": 0.32,
+    "scrimOpacitySource": "androidx Scrim.kt ScrimDefaults.color = ScrimTokens.ContainerColor.copy(alpha = ScrimTokens.ContainerOpacity = 0.32f), ContainerColor = md.sys.color.scrim — applied as scrim @ 32% (the legacy build's value). The hub's own scrim rows are DEPRECATED (see deprecated.scrim); androidxDelta.scrim records the hub-vs-androidx divergence"
+  },
+  "item": {
+    "$comment": "The menu-item anatomy, ABSORBED from tokens/navigation-rail.json#sharedDrawerMenuItem (transcribed there by wave R8c for this wave; values and sources unchanged). The indicator IS the row: a 56dp-high full-content-width pill (336 at the 360 container), unlike the rail's 56×32 pill around the icon — the drawer's cross-family ruling is the rail EXPANDED item pattern (content-hugging/full-width pill → the active label rides the indicator's content color, not `secondary`).",
+    "source": "md3-reference-hub docs/components/navigation-drawer/specs.md (md.comp.navigation-drawer item rows) + androidx NavigationDrawer.kt / tokens/NavigationDrawerTokens.kt (v0_11_0); drawer measurements tables (standard + modal); absorbed from tokens/navigation-rail.json#sharedDrawerMenuItem (R8c)",
+    "sharedWith": "tokens/navigation-rail.json#sharedDrawerMenuItem (R8c transcription; absorbed verbatim)",
+    "iconSize": 24,
+    "iconSizeSource": "md.comp.navigation-drawer.icon.size = 24dp; androidx IconSize = 24.0.dp",
+    "indicatorHeight": 56,
+    "indicatorHeightSource": "md.comp.navigation-drawer.active-indicator.height = 56dp; androidx ActiveIndicatorHeight = 56.0.dp (the item's minHeight — heightIn(min = ActiveIndicatorHeight) — so the row IS the pill)",
+    "indicatorWidth": 336,
+    "indicatorWidthSource": "md.comp.navigation-drawer.active-indicator.width = 336dp; androidx ActiveIndicatorWidth = 336.0.dp — derivation 360 container − 2×12 inset; applied as 'full content width' so custom `width` props keep the 12 insets",
+    "indicatorShape": "full",
+    "indicatorShapeSource": "md.comp.navigation-drawer.active-indicator.shape = md.sys.shape.corner.full; androidx ActiveIndicatorShape = CornerFull (radius 28 = half of the 56 height)",
+    "contentLeadingSpace": 16,
+    "contentLeadingSpaceSource": "measurements 'Left padding 28dp' − itemInset 12 = 16 inside the indicator; androidx NavigationDrawerItem Row padding start = 16.dp agrees",
+    "contentTrailingSpace": 16,
+    "contentTrailingSpaceSource": "measurements 'Right padding 28dp' − itemInset 12 = 16; androidxDelta.contentTrailingSpace records androidx's 24 (Row padding end) — hub's symmetric 28 wins",
+    "iconLabelSpace": 12,
+    "iconLabelSpaceSource": "androidx NavigationDrawerItem Row: Spacer(Modifier.width(12.dp)) between icon and label — NO hub row defines the gap (the measurements table's 'Padding between elements 0dp' is the row stacking, not the intra-item gap); androidx applied by default. Cross-family note: the rail expanded item's hub row is 8 — the sources differ per component and are applied as given",
+    "badgeGap": 12,
+    "badgeGapSource": "androidx NavigationDrawerItem Row: Spacer(Modifier.width(12.dp)) before the badge slot — no hub row; androidx addition",
+    "labelTypeRole": "labelLarge",
+    "labelTypeRoleSource": "md.comp.navigation-drawer.label-text.* = md.sys.typescale.label-large; androidx LabelTextFont = LabelLarge",
+    "activeLabelEmphasized": true,
+    "activeLabelEmphasizedSource": "md.comp.navigation-drawer.active.label-text.weight = md.sys.typescale.label-large.weight.prominent — applied as the EMPHASIZED label-large set (weight 700 vs baseline 500; size/tracking identical in sys.json); the rail/bar sets define no active weight row, so the drawer's selected label is visibly heavier — the hub row, not a family divergence",
+    "activeIndicator": {
+      "color": "secondaryContainer",
+      "colorSource": "md.comp.navigation-drawer.active-indicator.color = md.sys.color.secondary-container; androidx ActiveIndicatorColor agrees"
+    },
+    "label": {
+      "activeColor": "onSecondaryContainer",
+      "activeColorSource": "md.comp.navigation-drawer.active.label-text.color; androidx ActiveLabelTextColor agrees",
+      "inactiveColor": "onSurfaceVariant",
+      "inactiveColorSource": "md.comp.navigation-drawer.inactive.label-text.color; androidx InactiveLabelTextColor agrees"
+    },
+    "icon": {
+      "activeColor": "onSecondaryContainer",
+      "activeColorSource": "md.comp.navigation-drawer.active.icon.color; androidx ActiveIconColor agrees",
+      "inactiveColor": "onSurfaceVariant",
+      "inactiveColorSource": "md.comp.navigation-drawer.inactive.icon.color; androidx InactiveIconColor agrees"
+    },
+    "stateLayers": {
+      "active": {
+        "hover": "onSecondaryContainer",
+        "focus": "onSecondaryContainer",
+        "pressed": "onSecondaryContainer",
+        "source": "md.comp.navigation-drawer.active.(hover|focus|pressed).state-layer.color; androidx Active{Hovered,Focused,Pressed}StateLayer agree"
+      },
+      "inactive": {
+        "hover": "onSurface",
+        "focus": "onSurface",
+        "pressed": "onSecondaryContainer",
+        "source": "md.comp.navigation-drawer.inactive.hover/focus.state-layer.color = md.sys.color.on-surface (androidx Inactive{Hover,Focus}StateLayer agree); inactive.pressed.state-layer.color = md.sys.color.on-secondary-container — see drawerRulings.inactivePressedLayer"
+      },
+      "opacity": "md.sys.state.(hover|focus|pressed).state-layer-opacity (0.08/0.1/0.1) via theme.ts STATE_LAYER_OPACITY"
+    }
+  },
+  "headline": {
+    "source": "md.comp.navigation-drawer.headline.*; androidx HeadlineColor/HeadlineFont agree",
+    "color": "onSurfaceVariant",
+    "colorSource": "md.comp.navigation-drawer.headline.color = md.sys.color.on-surface-variant; androidx HeadlineColor = OnSurfaceVariant",
+    "typeRole": "titleSmall",
+    "typeRoleSource": "md.comp.navigation-drawer.headline.type = md.sys.typescale.title-small; androidx HeadlineFont = TitleSmall"
+  },
+  "colors": {
+    "$comment": "Flattened view of the per-state color rows the renderer resolves (the authoritative per-field sources sit on the item/headline rows above). Hover/focus/pressed CONTENT darkening rows (inactive hover/focus/pressed icon + label → on-surface, active rows unchanged) are transcribed but NOT applied — see notExposed.contentDarkening.",
+    "active": {
+      "icon": "onSecondaryContainer",
+      "label": "onSecondaryContainer",
+      "indicator": "secondaryContainer",
+      "stateLayer": "onSecondaryContainer"
+    },
+    "inactive": {
+      "icon": "onSurfaceVariant",
+      "label": "onSurfaceVariant",
+      "indicator": "secondaryContainer",
+      "stateLayerHover": "onSurface",
+      "stateLayerFocus": "onSurface",
+      "stateLayerPressed": "onSecondaryContainer"
+    }
+  },
+  "drawerRulings": {
+    "inactivePressedLayer": "R9a ruling on the inconsistency R8c flagged in the rail JSON's sharedDrawerMenuItem: the hub TABLE row md.comp.navigation-drawer.inactive.pressed.state-layer.color = md.sys.color.on-secondary-container diverges from the same set's inactive hover/focus rows (on-surface), and androidx is silent (no InactivePressedStateLayer — the item Surface uses the theme's default press treatment). Source hierarchy: the hub token table is the authoritative data; no hub annotation contradicts it — APPLIED AS WRITTEN (on-secondary-container). The practical read: the PRESSED layer is on-secondary-container in BOTH selection states, matching the expressive rail/bar pressed rows; the drawer's hover/focus rows (on-surface) are the divergent pair, kept as-is. Recorded here and in docs/tokens.md's R9 section rather than silently normalized in either direction."
+  },
+  "motion": {
+    "$comment": "The hub drawer set defines NO motion tokens and androidx hardcodes none for item selection (the selected Surface color snaps). Two applied motions: (1) selection — the item pill's background alpha fades on the family's default-effects spring approximation (rail expanded-item precedent, engine has no color spring); (2) the modal overlay's enter/exit — the drawer's own overlay pairing from ./motion (emphasized decelerate 400 in / accelerate 200 out), legacy machinery kept: the sheet slides its full width, the scrim fades.",
+    "selection": "pill backgroundColor via transitionProperty + springTransition(spring('defaultEffects')) — end states exact (rail precedent)",
+    "overlay": "panel translateX keyframes (full-width slide) + scrim fade on the overlay enter/exit pairing; drag-to-close thresholds are ./motion engineering constants (SWIPE_DISMISS_VELOCITY/DISTANCE — the spec sets no numbers)"
+  },
+  "behavior": {
+    "pressFeedback": "single ripple strategy (./ripple header): Android native android.ripple at the pressed state-layer alpha — on-secondary-container @10% in BOTH selection states (drawerRulings.inactivePressedLayer); the ported ink on every other platform, clipped by the item pill's own frame (overflow hidden). Hover/focus are flat state layers on the pill (active rows: on-secondary-container layers; inactive rows: on-surface layers, hub rows applied).",
+    "target": "the press host is the full indicator pill (336×56 at the default width — the row itself); 56dp height clears the 48dp minimum with no hitSlop",
+    "dismissal": "hub guidelines: modal drawers are dismissed by selecting an item, tapping the scrim, or swiping toward the anchoring edge. The COMPONENT keeps dismissal caller-owned: item presses call onChange only (androidx parity — its items call onClick; the SAMPLE closes the DrawerState in the handler), while the scrim tap, the Escape binding and the drag-to-close call onDismiss. legacyDelta.dismissal records the legacy behavior unchanged.",
+    "escape": "modal only, while open — a keymap 'escape' binding with when:'always' (the framework's default would drop Escape while a focused input holds the keyboard focus); walks the scrim-tap path; unbound by cleanup so the static variants never bind",
+    "a11y": "container role tablist, items role tab reporting accessibilityState.selected; the item's accessibility label is its visible label (accessibility.md); the selected icon is the FILLED variant of the pair via the item's activeIcon falling back to icon (accessibility.md 'Use a filled icon for the selected destination'; procedural set limit: icon-button precedent)",
+    "scrolling": "hub guidelines Behavior/Scrolling: the destination list scrolls independently inside the sheet — the items column rides a Scroll between the header/headline and the footer",
+    "icons": "guidelines: icons optional but consistent ('Don't apply icons to some destinations and not others'); labels required, single line, truncate rather than wrap or shrink; slots accept a name (sized + colored by the item) or an element (escape hatch, owns its size/color) — the Button precedent the R8 bar deferred to this rebuild"
+  },
+  "androidxDelta": {
+    "$comment": "hub wins over androidx; every divergence recorded.",
+    "modalElevation": "androidx DrawerDefaults.ModalDrawerElevation = ElevationTokens.Level0 (the token file's ModalContainerElevation = Level1 is referenced nowhere); hub modal.container.elevation = level1 — hub applied",
+    "containerShape": "androidx DismissibleDrawerSheet/PermanentDrawerSheet default drawerShape = RectangleShape (only the modal sheet rounds corner-large-end); hub container.shape = corner.large.end for the drawer generally and the standard measurements table confirms '0,16,16,0dp' — end rounding applied to BOTH the standard and modal sheets",
+    "contentTrailingSpace": "androidx NavigationDrawerItem Row padding end = 24.dp (right padding total 36); hub measurements 'Right padding 28dp' = 12 + 16 — hub's symmetric 16 applied",
+    "scrim": "the hub's scrim rows are deprecated with the annotation 'Use Neutral-Variant10 at 50% for scrims instead' — a raw palette value outside the theme role set (no md role carries it; a coordinator decision would be needed to add one). androidx ScrimDefaults (scrim @ 32%) applied, matching the legacy build; revisit alongside the R10 dialog/bottom-sheet scrim rows.",
+    "hiddenState": "androidx DismissibleNavigationDrawer anchors between open/closed with an anchored drag (swipe the dock away); the drawer renders the open half only (a plain conditional mount — no collapse animation) and the swipe-hidden half is notExposed",
+    "minDrawerWidth": "androidx DrawerSheet sizeIn minWidth = 240.dp (private MinimumDrawerWidth) — transcribed, not applied: the `width` prop is explicit and no public API clamps it"
+  },
+  "deprecated": {
+    "$comment": "hub rows marked deprecated in the token table — transcribed, never applied (docs/tokens.md rule).",
+    "source": "hub specs.md token table annotations",
+    "containerColor": "md.comp.navigation-drawer.container.color = md.sys.color.surface — 'Deprecated as part of the update from opacity based surfaces to tonal surfaces. Use modal/standard.container.color instead' — the standard/modal rows apply instead",
+    "surfaceTint": "md.comp.navigation-drawer.container.surface-tint-layer.color = md.sys.color.surface-tint — 'Deprecated … Surfaces no longer use surface-tint layers'",
+    "divider": "md.comp.navigation-drawer.divider.color = md.sys.color.outline — 'Deprecating all divider tokens nested across components. Please use the standalone divider component token md.comp.divider.color as a replacement' — the drawer's divider ENTRY therefore renders the divider component's own token (md.sys.color.outline-variant per divider.tsx/divider.json), not this row",
+    "scrim": "md.comp.navigation-drawer.scrim.color = md.ref.palette.neutral-variant20 @ scrim.opacity 0.4 — 'Bug fix. Token does not represent M3 design intent. Use Neutral-Variant10 at 50% for scrims instead' — both rows transcribed-not-applied (see androidxDelta.scrim)"
+  },
+  "notExposed": {
+    "$comment": "official data or behaviors transcribed for completeness with no slot in the backward-compatible API — exposing them is a coordinator decision.",
+    "largeBadgeLabel": {
+      "source": "md.comp.navigation-drawer.large-badge-label.* (8 rows: color on-surface-variant + the label-large type set)",
+      "whyNotExposed": "the item's badge slot takes a caller-composed element (androidx parity: badge is a composable slot) — typically the Badge component, which carries its own md.comp.badge tokens; the large-badge-label rows would only apply to a bare-string badge API"
+    },
+    "contentDarkening": {
+      "source": "md.comp.navigation-drawer.inactive.(hover|focus|pressed).(icon|label-text).color = md.sys.color.on-surface (androidx Inactive{Hover,Focus,Pressed}{Icon,LabelTextColor} agree) — ACTIVE set rows, not deprecated",
+      "whyNotExposed": "framework limit: content color state changes must style the Text CHILD from the host's hover/focus/press state — host-level state styles (hoverStyle/focusStyle) reach only the host element, and per-child press tracking would need the overlay/wrapper machinery the single-ink strategy bans. The pill's state layer + ink carry the feedback; recorded like the rail's superseded baseline rows"
+    },
+    "focusIndicator": {
+      "source": "md.comp.navigation-drawer.focus.indicator.color = md.sys.color.secondary, thickness = md.sys.state.focus-indicator.thickness, outline.offset = inner-offset (androidx FocusIndicatorColor = Secondary)",
+      "whyNotExposed": "the sys focus-indicator thickness/offset values are UNPUBLISHED by the hub (search-bar precedent: transcribed-not-applied); focus visuals ride the framework focus state"
+    },
+    "bottomShape": {
+      "source": "md.comp.navigation-drawer.bottom.container.shape = md.sys.shape.corner.large.top",
+      "whyNotExposed": "no bottom-drawer configuration in the API (hub anatomy is the side sheet; the legacy build had none)"
+    },
+    "hiddenState": "see androidxDelta.hiddenState — the dismissible swipe-hidden half",
+    "predictiveBack": {
+      "source": "androidx ModalDrawerSheet(drawerState) predictive-back scale/dim treatment (DrawerPredictiveBackState)",
+      "whyNotExposed": "a platform gesture outside the component (framework gap, as with the rail's predictive back)"
+    }
+  },
+  "legacyDelta": {
+    "$comment": "API/visual changes against the pre-rebuild navigation-drawer.tsx, all spec-forced.",
+    "variants": "variant 'dismissible' (always-visible dock, `open` ignored) is renamed 'standard'; 'dismissible' now gates the dock on `open` (hub guidelines Visibility: dismissible standard drawers open/close by menu icon). `open` became OPTIONAL defaulting true, so legacy callers that never pass it keep a visible dock; the only changed call shape is dismissible + open=false (now hidden). The showcase demo delta is queued for the verifier, not applied.",
+    "width": "default 300 → 360 (the token row; the legacy value was recorded as an approximation)",
+    "activeLabelWeight": "label-large baseline (500) → emphasized (700) for the selected item (the set's active.label-text.weight prominent row)",
+    "itemGap": "4dp between rows → 0 (the measurements table's 'Padding between elements 0dp')",
+    "stateLayers": "the legacy overlay-child state layers (audit FIX-1b — banned since the rebuild architecture) are replaced by the single-ink strategy + host state layers; pressed layer colors follow the hub rows via drawerRulings.inactivePressedLayer (legacy: on-surface inactive / on-secondary-container active overlays)",
+    "iconSlots": "item icons widen from IconName-only to IconName | JSX.Element (Button precedent) — the R8b bar deferral this rebuild unblocks; icons become OPTIONAL (hub: icons are optional item anatomy)",
+    "newProps": "headline?: string (the hub headline rows applied — title-small on-surface-variant), items entries widened to NavigationDrawerEntry (item | divider | sectionLabel per the hub anatomy), header/footer slots kept as-is",
+    "styles": "Tailwind classes → structured token styles (rebuild convention); the modal sheet keeps surface-container-low + rounded end corners (large end = the legacy rounded-r-md-lg), the scrim keeps 32%"
+  }
+}

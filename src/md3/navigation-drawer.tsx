@@ -1,193 +1,524 @@
 /**
- * MD3 navigation drawer for nsh — the side destination switcher with the
- * largest destination capacity of the navigation family
- * (component-catalog.md §Navigation Drawer: "modal or persistent").
+ * MD3 Expressive navigation drawer for nsh, rebuilt on the token-data
+ * architecture (L1 ./tokens/navigation-drawer.json → L2 ./theme.ts → this
+ * renderer); button.tsx is the reference layering, navigation-rail.tsx
+ * (R8c) the family precedent — the drawer item IS the rail's expanded
+ * item pattern: a full-content-width pill row whose content rides the
+ * indicator's colors.
  *
- * Official counterparts (verified in the Compose Material 3 package summary,
- * see docs/expressive-matrix.md §NavigationDrawer): `ModalNavigationDrawer` +
- * `ModalDrawerSheet` (variant="modal") and `DismissibleNavigationDrawer` +
- * `DismissibleDrawerSheet` (variant="dismissible").
+ * ── Where every value comes from (all in ./tokens/navigation-drawer.json,
+ *    sources cited there) ────────────────────────────────────────────────
+ * - The hub's ONLY drawer set is the baseline md.comp.navigation-drawer
+ *   (67 rows; the Expressive note points to the expanded nav rail for new
+ *   work). Its ACTIVE rows are applied: modal sheet surface-container-low
+ *   @ level1, standard sheet surface @ level0, both rounding their END
+ *   corners at `large` (16 — "0,16,16,0dp"), 360dp width, items as
+ *   56dp-high full-width pills (336 = 360 − 2×12 inset, corner-full),
+ *   24dp icons, label-large labels (the selected one on the prominent
+ *   weight), title-small on-surface-variant headline. The item rows were
+ *   transcribed by R8c into tokens/navigation-rail.json#sharedDrawerMenuItem
+ *   and are absorbed verbatim (provenance kept in the JSON).
+ * - The set's DEPRECATED rows (plain container.color, surface-tint,
+ *   divider.color, scrim NV20@40) are transcribed, never applied — the
+ *   scrim rides androidx ScrimDefaults (scrim @ 32%), the divider entry
+ *   renders md.comp.divider.color (outline-variant, per the replacement
+ *   annotation).
+ * - R9A RULING (JSON drawerRulings.inactivePressedLayer): the hub's
+ *   inactive.pressed.state-layer row says on-secondary-container while
+ *   its hover/focus siblings say on-surface (and androidx is silent).
+ *   The hub table is authoritative token data — applied as written, so
+ *   the PRESSED layer is on-secondary-container in BOTH selection states
+ *   (matching the expressive rail/bar), hover/focus keep on-surface on
+ *   inactive rows.
+ * - Inactive hover/focus/pressed CONTENT darkening rows (icon/label →
+ *   on-surface) are transcribed-not-applied: host state styles cannot
+ *   restyle a child Text (JSON notExposed.contentDarkening).
  *
- * ## variant="modal" (default)
- * An overlay: a 50% `md-scrim` over the whole container with the drawer
- * panel (`md-surface-container-low`, 16px-rounded end edge) docked to
- * the left edge. The panel slides in from `-width` at motion.ts's overlay
- * enter pairing (emphasized decelerate + 400 ms; typography-and-shape.md
- * §338) while the scrim fades in, and leaves the same way reversed at the
- * exit pairing (emphasized accelerate + 200 ms) — the unmount waits for
- * the exit (audit overlay-exit fix). The slide distance is the drawer's
- * own width, written as keyframes: the presets' fixed 24/64pt distances
- * would not clear a 300pt panel (animation.md: "for larger views, scale a
- * motion's values or write your own keyframes"). The overlay lives in
- * `DrawerOverlay`, mounted fresh per open (`createMotion({ enter })` plays
- * at motion creation, so the entrance replays every time); a re-open while
- * an exit is still playing replays the entrance, interrupting the exit.
- * Motions follow the system reduced-motion setting natively
- * (animation.md). Drag-to-close (M3: a modal drawer closes on a drag
- * toward its docked edge — material-catalog §Navigation drawer; the
- * Compose `ModalNavigationDrawer` sheet is swipeable): the panel's
- * translateX — the very motion channel the enter/exit slide drives — is
- * pan-bound (`pan={{ x: panel.translateX }}`, touch-and-gestures.md), so
- * a drag follows the finger on the UI thread and the grab stops whatever
- * slide is playing where it is. The drawer opens from the left, so only a
- * LEFTWARD drag — the closing direction — can dismiss: on release, a
- * leftward fling faster than `SWIPE_DISMISS_VELOCITY` or a drag past
- * `SWIPE_DISMISS_DISTANCE` of the panel's width (both ./motion —
- * engineering approximations; the spec sets no numbers) dismisses through
- * the same path as the scrim tap (`Keyboard.dismiss()` then `onDismiss`);
- * the open=false exit then plays its keyframes from the channel's CURRENT
- * value, read at exit time, so a drag part-way off-screen exits from
- * there instead of jumping back to rest first. Anything less — a rightward
- * drag (toward the content: the panel rubber-bands and always returns), a
- * short drag, a system-cancelled gesture — springs back to rest on the
- * default spatial spring, carrying the release velocity. The scrim takes
- * no gesture (a possible follow-up); the dismissible variant stays a
- * static dock. Tapping the scrim calls
- * `onDismiss` — after `Keyboard.dismiss()`, so an open software keyboard
- * never lingers over a dismissed drawer; the panel is the scrim's sibling,
- * so taps on it never do. While a modal drawer is open, Escape dismisses
- * it through a `keymap` binding on `"escape"` taking the same path as the
- * scrim tap (`Keyboard.dismiss()` then `onDismiss`). The binding passes
- * `when: "always"` — the engine treats every non-typing key as one the
- * focused input may use (keymap.rs `edits_text`'s catch-all), so the
- * DEFAULT would not fire while a focused input holds the keyboard focus.
- * The binding is made in an effect keyed on `modal() && open` and unbound
- * by its cleanup, so
- * the dismissible (static, always-open) variant never binds and a closed
- * modal drawer never binds. It does not fight the framework's own Escape
- * semantics (close the newest nsh/base Dialog, else go back — web.md
- * §Keyboard): this overlay is an in-tree `View`, not an nsh/base Dialog,
- * on no stack, so with no binding active the framework has nothing to
- * close; with the binding active the platform consumes the key (nsh
- * `Keymap` docs). `open` drives visibility and the caller owns the
- * state: per M3, pressing an item does NOT close a modal drawer — handle it
- * in `onChange` (set `open` false) if you want selection to dismiss.
+ * ── Single press-feedback strategy (engine-verified, ./ripple header) ──
+ * The press host is the whole pill row (androidx makes the entire item
+ * selectable, Role.Tab). Hover/focus are flat state layers on the pill;
+ * the PRESSED indication is the ink — Android's native android.ripple at
+ * the pressed state-layer alpha (on-secondary-container @10%, both
+ * states, the ruling above), the ported ./ripple ink elsewhere, clipped
+ * by the pill's own frame. The legacy build's state-layer OVERLAY
+ * CHILDREN (audit FIX-1b) are gone.
  *
- * ## variant="dismissible"
- * No scrim, no overlay: an always-visible inline column for persistent
- * layouts (`md-surface`, full height via the parent's cross-axis stretch —
- * give it an explicit height when the parent doesn't stretch). The `open`
- * prop is ignored in this variant (the official DismissibleNavigationDrawer
- * toggles between this static dock and a swipe-hidden state; our static dock
- * is the always-open half of that).
+ * ── Variants (hub: standard + modal; androidx splits standard) ──────────
+ * - "modal" (default): a scrim overlay + a slide-in sheet docked to the
+ *   start edge. The overlay mounts fresh per open and stays mounted
+ *   through its exit (DrawerOverlay reports via onExited); Escape (a
+ *   when:"always" keymap binding, modal + open only) and the scrim tap
+ *   and the drag-toward-the-edge all walk the same onDismiss path after
+ *   Keyboard.dismiss(). Item presses do NOT close a modal drawer — the
+ *   caller owns `open` (androidx parity; the hub lists item selection as
+ *   a dismissal path but its sample closes the state in the handler —
+ *   JSON behavior.dismissal).
+ * - "standard": permanently visible inline dock; `open` ignored
+ *   (androidx PermanentNavigationDrawer styling — surface, level0).
+ * - "dismissible": the same dock, shown while `open` (the hub's
+ *   "dismissible standard drawers … opened and closed by tapping the
+ *   navigation menu icon"; no scrim, no slide — the swipe-hidden half is
+ *   notExposed). LEGACY MAPPING SHIFT: the pre-rebuild build named the
+ *   always-open dock "dismissible" and ignored `open` there — that dock
+ *   is now "standard"; `open` became optional (default true) so legacy
+ *   callers keep a visible dock (JSON legacyDelta.variants).
  *
- * ## Content (both variants)
- * Optional `header` slot (headline/logo area), then one pill row per item —
- * 56-high full-width rows whose active indicator is the rounded-full pill
- * (`md-secondary-container` with `md-on-secondary-container` icon and
- * label-large label; inactive rows `md-on-surface-variant`), mirroring the
- * navigation bar/rail selection colors — with the standard MD3 state layer
- * (audit FIX-1b): active rows carry an `md-on-secondary-container` overlay
- * (hover 8%, focus/pressed 12%, `duration-150` = DURATION.short3); inactive
- * rows tint themselves with `md-on-surface` at the same rates. Items report
- * `role="tab"`/`selected` under a `role="tablist"` drawer.
+ * ── Content (all variants) ──────────────────────────────────────────────
+ * Optional `header` (free element slot, legacy) and `headline` (the hub
+ * headline rows, title-small on-surface-variant), then the destination
+ * list on its own Scroll (hub Behavior/Scrolling) accepting items,
+ * divider and sectionLabel entries (the hub anatomy's organizers), then
+ * the optional `footer`. Item slots follow the Button precedents: icons
+ * accept a NAME (sized + colored by the item — the R8b bar deferral this
+ * rebuild unblocks) or an ELEMENT (escape hatch), plus activeIcon (the
+ * filled pair, hub a11y) and a badge element slot (androidx parity).
  *
- * ## Approximations vs the official spec (all cosmetic/behavioral deltas)
- * - Gestures: the modal panel drag-closes (see the modal section above);
- *   still missing vs the official drawers: the edge swipe that OPENS a
- *   modal drawer, a draggable scrim, and the dismissible variant's
- *   swipe-hidden state (ours is the always-open half of that toggle).
- *   These build on the touch docs' pan gestures.
- * - The modal slide distance freezes at mount: the enter/exit keyframes
- *   use the width the overlay mounted with, so a mid-session `width` prop
- *   change applies from the NEXT open (width is a layout constant in
- *   practice).
- * - Item metrics follow Compose `NavigationDrawerItem` defaults (56dp rows,
- *   12dp container padding, 4dp item gap) — not extracted from a fetched
- *   spec page, so treat exact paddings as approximate.
- * - Android: native ripple via `android.ripple` (./tokens `rippleColor` —
- *   the item's content color at the 12% pressed state-layer alpha,
- *   on-secondary-container active / on-surface inactive); non-Android
- *   platforms ignore the `android` bag and keep the state layers.
- * - `width` (default 300) approximates the official 360dp modal drawer
- *   sheet width; it is a prop so callers can match the spec.
+ * Reactivity: component (and Each row) bodies run once per mount —
+ * structural props bind there; every reactive read (value, colors, open)
+ * lives in a JSX expression or an accessor it calls, so theme and
+ * appearance switches re-resolve.
  */
 
-import { keymap, cleanup, createMotion, signal, token } from "nsh";
 import type { JSX } from "nsh";
-import { effect, Keyboard, Text, View } from "nsh";
-import type { NavigationBarItem } from "./navigation-bar";
-import { Icon } from "./icon";
-import { ENTER_OVERLAY, EXIT_OVERLAY, SPRING_DEFAULT_SPATIAL, SWIPE_DISMISS_DISTANCE, SWIPE_DISMISS_VELOCITY } from "./motion";
-import { rippleColor } from "./tokens";
-import { TYPESCALE, typeStyle } from "./typography";
+import { cleanup, createMotion, effect, keymap, signal, Keyboard, platform, Scroll, Text, View } from "nsh";
 
-export type NavigationDrawerVariant = "modal" | "dismissible";
+import { Icon, type IconName } from "./icon";
+import {
+  ENTER_OVERLAY,
+  EXIT_OVERLAY,
+  SPRING_DEFAULT_SPATIAL,
+  SWIPE_DISMISS_DISTANCE,
+  SWIPE_DISMISS_VELOCITY,
+} from "./motion";
+import { createRipple } from "./ripple";
+import {
+  STATE_LAYER_OPACITY,
+  blend,
+  type CornerToken,
+  type ElevationLevel,
+  type RoleName,
+  type TypeRole,
+  cornerRadius,
+  elevationStyle,
+  role,
+  spring,
+  springTransition,
+  typeStyle,
+  withAlpha,
+} from "./theme";
+import drawerData from "./tokens/navigation-drawer.json";
+
+export type NavigationDrawerVariant = "modal" | "standard" | "dismissible";
+/** An icon slot: a name from ./icon (sized + colored by the item) or a
+ * caller-built element (escape hatch, owns its size and color). */
+export type NavigationDrawerIcon = IconName | JSX.Element;
+
+/** A destination row (the hub item anatomy; icons optional per the hub,
+ * labels required and single-line). */
+export interface NavigationDrawerItem {
+  id: string;
+  label: string;
+  /** The destination icon: a name (recommended) or an element. */
+  icon?: NavigationDrawerIcon;
+  /** Icon shown while SELECTED (the filled variant of the pair; hub
+   * a11y). Falls back to `icon`. */
+  activeIcon?: NavigationDrawerIcon;
+  /** Element at the row's end (androidx `badge` slot — typically a
+   * standalone `<Badge …/>` from ./badge, which carries its own tokens). */
+  badge?: JSX.Element;
+}
+/** A full-width group divider (hub guidelines: separate GROUPS of
+ * destinations, never individual items). */
+export interface NavigationDrawerDivider {
+  kind: "divider";
+}
+/** A subhead grouping label (hub anatomy "Section label (optional)";
+ * title-small styling — the androidx sample convention, no token rows). */
+export interface NavigationDrawerSectionLabel {
+  kind: "sectionLabel";
+  label: string;
+}
+export type NavigationDrawerEntry = NavigationDrawerItem | NavigationDrawerDivider | NavigationDrawerSectionLabel;
 
 export interface NavigationDrawerProps {
   /**
-   * Whether the modal drawer shows. Ignored for variant="dismissible",
-   * which renders its static dock unconditionally.
+   * Modal: whether the drawer shows (the caller owns it — item presses
+   * do not close; dismiss in `onChange` if wanted). Dismissible: whether
+   * the dock shows. Standard: ignored (permanently visible). Default
+   * true.
    */
-  open: boolean;
-  /** "modal" (default): scrim overlay + slide-in sheet. "dismissible": static inline dock. */
+  open?: boolean;
+  /** "modal" (default): scrim overlay + slide-in sheet. "standard":
+   * permanent inline dock. "dismissible": inline dock gated by `open`. */
   variant?: NavigationDrawerVariant;
-  /** The destinations, in order. */
-  items: NavigationBarItem[];
+  /** The destinations, optionally interleaved with divider and
+   * sectionLabel entries (hub anatomy), in order. */
+  items: NavigationDrawerEntry[];
   /** The selected destination's id. */
   value: string;
-  /**
-   * Called with the pressed destination's id. The modal drawer stays open
-   * (caller controls `open`); dismiss its overlay in here if wanted.
-   */
+  /** Called with the pressed destination's id. */
   onChange?: (id: string) => void;
-  /** Slot above the items — logo/headline area. */
+  /** Free slot above the destinations (logo/account area, legacy). */
   header?: JSX.Element;
-  /** Slot at the bottom of the drawer. */
+  /** The hub headline row: title-small text in on-surface-variant. */
+  headline?: string;
+  /** Slot at the bottom of the drawer (legacy). */
   footer?: JSX.Element;
-  /** Modal only: called when the scrim is tapped. */
+  /** Modal only: called on the scrim tap, Escape, or a dismissing drag. */
   onDismiss?: () => void;
-  /** Drawer width in points (default 300; official sheet is 360). */
+  /** Drawer width in points (default 360 — the token row). */
   width?: number;
-  testID?: string;
-  /** Extra classes, merged after the component's own (can override). */
+  /** Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles). */
   class?: string;
-  /** Extra style, merged over the component's own. */
+  /** Extra style, merged over the component's own (wins). */
   style?: any;
+  /** Test id; the scrim gets `<testID>-scrim`, items `<testID>-item-<id>`. */
+  testID?: string;
 }
 
-/** The drawer's resting off-screen offset for a given width. */
-const offscreen = (width: number) => -width;
+/** Typed views over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests). */
+interface ContainerSet {
+  width: number;
+  standardColor: RoleName;
+  modalColor: RoleName;
+  standardElevation: ElevationLevel;
+  modalElevation: ElevationLevel;
+  shapeEnd: CornerToken;
+  headlineBottomSpace: number;
+  itemInset: number;
+  scrimOpacity: number;
+}
+interface ItemSet {
+  iconSize: number;
+  indicatorHeight: number;
+  indicatorShape: CornerToken | "full";
+  contentLeadingSpace: number;
+  contentTrailingSpace: number;
+  iconLabelSpace: number;
+  labelTypeRole: TypeRole;
+  activeLabelEmphasized: boolean;
+  activeIndicator: { color: RoleName };
+  label: { activeColor: RoleName; inactiveColor: RoleName };
+  icon: { activeColor: RoleName; inactiveColor: RoleName };
+  stateLayers: {
+    active: { hover: RoleName; focus: RoleName; pressed: RoleName };
+    inactive: { hover: RoleName; focus: RoleName; pressed: RoleName };
+  };
+}
+interface HeadlineSet {
+  color: RoleName;
+  typeRole: TypeRole;
+}
+interface Data {
+  container: ContainerSet;
+  item: ItemSet;
+  headline: HeadlineSet;
+}
 
-/** The panel's enter (at mount): slides from its full width to the left of
- * the leading edge, at the enter pairing's timing. */
-const panelEnter = (width: number): import("nsh").MotionSpec => ({
-  duration: ENTER_OVERLAY.duration,
-  easing: ENTER_OVERLAY.easing,
-  keyframes: { translateX: [offscreen(width), 0] },
-});
+const DATA = drawerData as unknown as Data;
+const CONTAINER = DATA.container;
+const ITEM = DATA.item;
+const HEADLINE = DATA.headline;
 
-/** The panel's exit: back out to the off-screen park, at the exit
- * pairing's timing. `from` is the translateX value to start from — a
- * drag-to-close may have left the channel part-way (0 = the resting
- * panel, the plain-close case). */
-const panelExit = (width: number, from = 0): import("nsh").MotionSpec => ({
-  duration: EXIT_OVERLAY.duration,
-  easing: EXIT_OVERLAY.easing,
-  keyframes: { translateX: [from, offscreen(width)] },
-});
+/** Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ported ink. */
+const IS_ANDROID = platform.os === "android";
 
+/** Section-label rows carry no token row (androidx sample convention:
+ * title-small text); this vertical padding is an engineering constant. */
+const SECTION_LABEL_PAD = 12;
+
+/** The colors of a drawer item for a selection state, resolved through
+ * the theme roles. Exported because the headless tests can only read
+ * TEXT spans (spanStyle) while icons and pills draw on Canvas/Views —
+ * the fixture binds probe Texts to this same resolver; the CDP probe is
+ * the visual cross-check (docs/tokens.md verification status). Pure data
+ * resolution: call it inside JSX/computed when it must be reactive. */
+export function navigationDrawerItemColors(options: { selected: boolean }): {
+  icon: string;
+  label: string;
+  indicator: string;
+  hover: string;
+  focus: string;
+  pressed: string;
+} {
+  if (options.selected) {
+    return {
+      icon: role(ITEM.icon.activeColor),
+      label: role(ITEM.label.activeColor),
+      indicator: role(ITEM.activeIndicator.color),
+      hover: role(ITEM.stateLayers.active.hover),
+      focus: role(ITEM.stateLayers.active.focus),
+      pressed: role(ITEM.stateLayers.active.pressed),
+    };
+  }
+  return {
+    icon: role(ITEM.icon.inactiveColor),
+    label: role(ITEM.label.inactiveColor),
+    indicator: role(ITEM.activeIndicator.color),
+    hover: role(ITEM.stateLayers.inactive.hover),
+    focus: role(ITEM.stateLayers.inactive.focus),
+    pressed: role(ITEM.stateLayers.inactive.pressed),
+  };
+}
+
+/** Renders an icon slot per the icon contract (name → sized + colored Icon;
+ * element → untouched). */
+function renderIconSlot(spec: NavigationDrawerIcon, size: number, color: string): JSX.Element {
+  return typeof spec === "string" ? <Icon name={spec as IconName} size={size} color={color} /> : spec;
+}
+
+/** The end-corner rounding shared by both sheets (hub container.shape =
+ * corner.large.end — "0,16,16,0dp"; per-corner radii per CONVENTIONS
+ * engine ruling 4; LTR assumed — RTL mirroring is a framework gap). */
+function endShape(widthBasis: number): ViewStyleEnd {
+  const r = cornerRadius(CONTAINER.shapeEnd, widthBasis);
+  return { borderTopRightRadius: r, borderBottomRightRadius: r };
+}
+type ViewStyleEnd = { borderTopRightRadius: number; borderBottomRightRadius: number };
+
+/** The destination list + optional headline/header/footer shared by all
+ * variants. Dividers ride md.comp.divider.color (the replacement for the
+ * deprecated drawer divider row): outline-variant, full content width. */
+function DrawerContent(props: NavigationDrawerProps) {
+  return (
+    <>
+      {props.header ? (
+        <View
+          style={{
+            paddingLeft: 16,
+            paddingRight: 16,
+            paddingTop: 16,
+            paddingBottom: 8,
+          }}
+        >
+          {props.header}
+        </View>
+      ) : null}
+      {props.headline ? (
+        <View
+          style={{
+            paddingLeft: ITEM.contentLeadingSpace + CONTAINER.itemInset,
+            paddingRight: ITEM.contentTrailingSpace + CONTAINER.itemInset,
+            paddingBottom: CONTAINER.headlineBottomSpace,
+          }}
+        >
+          <Text
+            numberOfLines={1}
+            style={[typeStyle(HEADLINE.typeRole), { color: role(HEADLINE.color) }]}
+          >
+            {props.headline}
+          </Text>
+        </View>
+      ) : null}
+      {/* The destination list scrolls independently (hub Behavior). */}
+      <Scroll style={{ flex: 1 }}>
+        <View
+          style={{
+            alignSelf: "stretch",
+            flexDirection: "column",
+            alignItems: "stretch",
+            paddingLeft: CONTAINER.itemInset,
+            paddingRight: CONTAINER.itemInset,
+          }}
+        >
+          <Each
+            of={props.items}
+            key={(entry, i) => ("id" in entry ? entry.id : `${entry.kind}-${i}`)}
+          >
+            {(entry) => {
+              const e = entry();
+              if ("kind" in e) {
+                // Divider/sectionLabel rows: static anatomy rows keyed by
+                // kind+index — a key change rebuilds the row, so the
+                // body-time branch is sound.
+                return e.kind === "divider" ? (
+                  <View
+                    style={{
+                      height: 1,
+                      alignSelf: "stretch",
+                      backgroundColor: role("outlineVariant"),
+                    }}
+                  />
+                ) : (
+                  <View
+                    style={{
+                      alignSelf: "stretch",
+                      paddingLeft: ITEM.contentLeadingSpace,
+                      paddingRight: ITEM.contentTrailingSpace,
+                      paddingTop: SECTION_LABEL_PAD,
+                      paddingBottom: SECTION_LABEL_PAD,
+                    }}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[typeStyle(HEADLINE.typeRole), { color: role(HEADLINE.color) }]}
+                    >
+                      {e.label}
+                    </Text>
+                  </View>
+                );
+              }
+              // Per-row state — runs once per row; rows are keyed by id
+              // (rail precedent), so the ripple instance and the accessor
+              // closures live for the row's lifetime. Fields read through
+              // the accessor so an in-place item edit re-resolves (rows
+              // are kept by key); the cast documents that a row keyed as
+              // an item can never hold a kind entry.
+              const ripple = createRipple();
+              const it = () => entry() as NavigationDrawerItem;
+              const selected = () => props.value === it().id;
+              const colors = () => navigationDrawerItemColors({ selected: selected() });
+              return (
+                <View
+                  role="tab"
+                  accessibilityLabel={it().label}
+                  accessibilityState={{ selected: selected() }}
+                  testID={props.testID ? `${props.testID}-item-${it().id}` : `item-${it().id}`}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    props.onChange?.(it().id);
+                  }}
+                  onTouchStart={ripple.touchProps.onTouchStart}
+                  onHoverMove={ripple.touchProps.onHoverMove}
+                  onHoverOut={ripple.touchProps.onHoverOut}
+                  onPressDown={ripple.touchProps.onPressDown}
+                  onPressUp={ripple.touchProps.onPressUp}
+                  onLayout={ripple.touchProps.onLayout}
+                  android={{
+                    ripple: {
+                      // on-secondary-container @10% in BOTH states — the
+                      // hub's inactive.pressed row (drawerRulings).
+                      color: withAlpha(colors().pressed, STATE_LAYER_OPACITY.pressed),
+                      foreground: true,
+                    },
+                  }}
+                  style={{
+                    width: "100%",
+                    minHeight: ITEM.indicatorHeight,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    columnGap: ITEM.iconLabelSpace,
+                    paddingLeft: ITEM.contentLeadingSpace,
+                    paddingRight: ITEM.contentTrailingSpace,
+                    borderRadius: cornerRadius(ITEM.indicatorShape, ITEM.indicatorHeight),
+                    backgroundColor: selected()
+                      ? colors().indicator
+                      : withAlpha(colors().indicator, 0),
+                    transitionProperty: "backgroundColor",
+                    ...springTransition(spring("defaultEffects")),
+                    overflow: "hidden",
+                  }}
+                  hoverStyle={{
+                    backgroundColor: selected()
+                      ? blend(colors().indicator, colors().hover, STATE_LAYER_OPACITY.hover)
+                      : withAlpha(colors().hover, STATE_LAYER_OPACITY.hover),
+                  }}
+                  focusStyle={{
+                    backgroundColor: selected()
+                      ? blend(colors().indicator, colors().focus, STATE_LAYER_OPACITY.focus)
+                      : withAlpha(colors().focus, STATE_LAYER_OPACITY.focus),
+                  }}
+                >
+                  {/* The pressed ink (non-Android): clipped by this
+                      pill's own frame; color = the pressed state-layer
+                      row (on-secondary-container in both states). */}
+                  {IS_ANDROID ? null : ripple.ink(colors().pressed)}
+                  {it().icon !== undefined
+                    ? renderIconSlot(
+                        selected() ? (it().activeIcon ?? it().icon) : it().icon,
+                        ITEM.iconSize,
+                        colors().icon,
+                      )
+                    : null}
+                  {/* The label: label-large, the selected one on the
+                      prominent weight (the set's active.weight row);
+                      single line, truncates (hub label guidelines). */}
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      typeStyle(ITEM.labelTypeRole, ITEM.activeLabelEmphasized && selected() ? "emphasized" : "baseline"),
+                      { color: colors().label, flexShrink: 1 },
+                    ]}
+                  >
+                    {it().label}
+                  </Text>
+                  {it().badge ? <View style={{ flexShrink: 0 }}>{it().badge}</View> : null}
+                </View>
+              );
+            }}
+          </Each>
+        </View>
+      </Scroll>
+      {props.footer ? (
+        <View style={{ paddingLeft: 16, paddingRight: 16, paddingTop: 8, paddingBottom: 16 }}>
+          {props.footer}
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+/** The inline dock (standard / dismissible — identical styling per the
+ * hub's standard rows; androidx gives both sheets the same defaults). */
+function DrawerDock(props: NavigationDrawerProps & { children?: JSX.Element }) {
+  const w = props.width ?? CONTAINER.width;
+  return (
+    <View
+      role="tablist"
+      testID={props.testID}
+      class={props.class}
+      style={[
+        {
+          width: w,
+          alignSelf: "stretch",
+          flexDirection: "column",
+          backgroundColor: role(CONTAINER.standardColor),
+          ...elevationStyle(CONTAINER.standardElevation),
+          ...endShape(CONTAINER.width),
+          overflow: "hidden",
+        },
+        props.style,
+      ]}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+/** The drawer: modal (scrim overlay + slide-in sheet, default), standard
+ * (permanent inline dock) or dismissible (inline dock while open).
+ *
+ * Reactivity + press feedback: identical to Button (see its notes) —
+ * colors resolve inside JSX, hover/focus are flat state layers on the
+ * pill, and the PRESSED indication is the ink. */
 export function NavigationDrawer(props: NavigationDrawerProps) {
-  const width = () => props.width ?? 300;
-  const modal = () => (props.variant ?? "modal") === "modal";
+  // Structural props bind at mount (Button precedent); open/variant stay
+  // reactive through the accessors below.
+  const variant = () => props.variant ?? "modal";
+  const open = () => props.open ?? true;
+  const modal = () => variant() === "modal";
+  const docked = () => !modal() && (variant() === "standard" || open());
 
   // The modal overlay mounts when opened and STAYS mounted until its
   // exit animation finishes (DrawerOverlay reports back via `onExited`).
   const mounted = signal(false);
   effect(() => {
-    if (modal() && props.open) mounted.set(true);
+    if (modal() && open()) mounted.set(true);
   });
 
   // Escape closes a MODAL drawer while open — the same path as the scrim
-  // tap. The binding is scoped to `modal() && props.open` (effect +
-  // cleanup), so the dismissible variant (no overlay to dismiss) and a
-  // closed drawer never bind; see the header note for why it cannot
-  // double-fire with the framework's own Escape behavior. when:"always"
-  // (see the header): the default would drop Escape while a focused input
-  // holds the keyboard focus — keymap.rs `edits_text` treats every
-  // non-typing key, Escape included, as one it may use.
+  // tap. The binding is scoped to `modal() && open()` (effect + cleanup),
+  // so the static variants (no overlay to dismiss) and a closed drawer
+  // never bind; see the header note for why it cannot double-fire with
+  // the framework's own Escape behavior. when:"always" (see the header):
+  // the default would drop Escape while a focused input holds the
+  // keyboard focus — keymap.rs `edits_text` treats every non-typing key,
+  // Escape included, as one it may use.
   effect(() => {
-    if (!modal() || !props.open) return;
+    if (!modal() || !open()) return;
     const unbind = keymap.bind(
       "escape",
       () => {
@@ -199,108 +530,41 @@ export function NavigationDrawer(props: NavigationDrawerProps) {
     cleanup(unbind);
   });
 
-  const renderItem = () => (
-    <Each of={props.items} key={(item) => item.id}>
-      {(item) => {
-        const active = () => props.value === item().id;
-        return (
-          <View
-            role="tab"
-            accessibilityLabel={item().label}
-            accessibilityState={{ selected: active() }}
-            testID={props.testID ? `${props.testID}-item-${item().id}` : `item-${item().id}`}
-            onPress={() => {
-              Keyboard.dismiss();
-              props.onChange?.(item().id);
-            }}
-            class={`group relative h-14 flex-row items-center gap-3 rounded-md-full px-4 ${
-              active()
-                ? "bg-md-secondary-container"
-                : "hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
-            }`}
-            android={{
-              ripple: {
-                color: rippleColor(active() ? "md-on-secondary-container" : "md-on-surface"),
-                foreground: true,
-              },
-            }}
-          >
-            {active() ? (
-              <View
-                pointerEvents="none"
-                class="absolute inset-0 rounded-md-full bg-md-on-secondary-container/0 transition-colors duration-150 group-hover:bg-md-on-secondary-container/8 group-focus:bg-md-on-secondary-container/12 group-active:bg-md-on-secondary-container/12"
-              />
-            ) : null}
-            <Icon
-              name={item().icon}
-              size={24}
-              color={
-                active() ? token("md-on-secondary-container") : token("md-on-surface-variant")
-              }
-            />
-            <Text
-              class={`flex-1 text-md-label-lg ${
-                active() ? "text-md-on-secondary-container" : "text-md-on-surface-variant"
-              }`}
-              style={typeStyle(TYPESCALE.labelLg)}
-            >
-              {item().label}
-            </Text>
-          </View>
-        );
-      }}
-    </Each>
-  );
-
-  const body = () => (
-    <>
-      {props.header ? <View class="px-4 pb-2 pt-4">{props.header}</View> : null}
-      <View class="flex-col gap-1 px-3 py-2">{renderItem()}</View>
-      <View class="flex-1" />
-      {props.footer ? <View class="px-4 pb-4">{props.footer}</View> : null}
-    </>
-  );
-
-  // Reactive variant pick: <If> swaps the modal overlay for the static dock
-  // when a later `variant` change flips `modal()` — a top-level `if (…)`
-  // return would keep whichever branch ran first (jsx-and-components.md
-  // §Props: branch on props in JSX, not in the body).
   return (
-    <If
-      when={modal()}
-      else={
-        <View
-          role="tablist"
-          testID={props.testID}
-          class={`flex-col bg-md-surface ${props.class ?? ""}`}
-          style={[{ width: width() }, props.style]}
-        >
-          {body()}
-        </View>
-      }
-    >
-      <If when={mounted()}>
-        <DrawerOverlay {...props} onExited={() => mounted.set(false)}>{body()}</DrawerOverlay>
+    <>
+      <If when={docked()}>
+        <DrawerDock {...props}>
+          <DrawerContent {...props} />
+        </DrawerDock>
       </If>
-    </If>
+      <If when={modal()}>
+        <If when={mounted()}>
+          <DrawerOverlay {...props} onExited={() => mounted.set(false)}>
+            <DrawerContent {...props} />
+          </DrawerOverlay>
+        </If>
+      </If>
+    </>
   );
 }
 
-/** Props of the mounted modal overlay: the drawer's own (its `body()`
- * content arrives as `children`) plus the unmount report. `{...props}`
- * keeps every prop a getter. */
+/** Props of the mounted modal overlay: the drawer's own (its content
+ * arrives as `children`) plus the unmount report. `{...props}` keeps
+ * every prop a getter. */
 type DrawerOverlayProps = NavigationDrawerProps & {
   children?: JSX.Element;
   onExited: () => void;
 };
 
-/** The modal drawer overlay: scrim + docked panel. Mounted fresh per open
+/** The modal drawer overlay: scrim + docked sheet. Mounted fresh per open
  * (the drawer's `<If>` re-creates it), so the enter motions — which play
  * when `createMotion` runs, i.e. when this body runs — animate every
  * opening. The slide distance freezes at the width mounted with (see the
- * header's approximations). */
+ * header's legacy approximation note; width is a layout constant in
+ * practice). */
 function DrawerOverlay(props: DrawerOverlayProps) {
-  const w = props.width ?? 300;
+  const open = () => props.open ?? true;
+  const w = props.width ?? CONTAINER.width;
   const scrim = createMotion({
     enter: "fadeIn",
     duration: ENTER_OVERLAY.duration,
@@ -308,19 +572,16 @@ function DrawerOverlay(props: DrawerOverlayProps) {
   });
   const panel = createMotion({ enter: panelEnter(w) });
 
-  // Release of a drag-to-close (header, modal section): thresholds are
-  // engineering approximations (./motion — the spec sets no numbers). The
-  // drawer opens from the left, so only the CLOSING direction (leftward,
-  // negative) can dismiss: a leftward fling past SWIPE_DISMISS_VELOCITY
-  // (points/second) or a drag past SWIPE_DISMISS_DISTANCE of the panel
-  // width walks the scrim-tap path (Keyboard.dismiss() + onDismiss); the
-  // open=false exit below starts its keyframes from the channel's current
-  // value, so the gesture starts no second animation here (a decay or an
-  // extra timing would double-drive the channel against that exit).
-  // Anything less — a rightward drag (the panel rubber-bands over the
-  // content and always returns), a short drag, a system-cancelled gesture
-  // — springs back to rest on the default spatial spring with the release
-  // velocity.
+  // Release of a drag-to-close: thresholds are engineering approximations
+  // (./motion — the spec sets no numbers). The drawer opens from the
+  // start edge, so only the CLOSING direction (leftward, negative) can
+  // dismiss: a leftward fling past SWIPE_DISMISS_VELOCITY (points/second)
+  // or a drag past SWIPE_DISMISS_DISTANCE of the panel width walks the
+  // scrim-tap path (Keyboard.dismiss() + onDismiss); the open=false exit
+  // below starts its keyframes from the channel's current value, so the
+  // gesture starts no second animation here. Anything less — a rightward
+  // drag, a short drag, a system-cancelled gesture — springs back to rest
+  // on the default spatial spring with the release velocity.
   const panEnd = (e: import("nsh").PanEvent) => {
     const settle = () =>
       panel.translateX.spring(0, { ...SPRING_DEFAULT_SPATIAL, velocity: e.velocityX });
@@ -340,7 +601,7 @@ function DrawerOverlay(props: DrawerOverlayProps) {
   let exiting = false;
   const seq = { n: 0 };
   effect(() => {
-    if (props.open) {
+    if (open()) {
       seq.n++;
       if (exiting) {
         exiting = false;
@@ -357,8 +618,7 @@ function DrawerOverlay(props: DrawerOverlayProps) {
     void (async () => {
       // Start the exit where the channel really is: a drag-to-close may
       // have left translateX part-way, and the keyframes would otherwise
-      // jump it back to rest before sliding out. A plain close reads 0 —
-      // exactly the old behavior.
+      // jump it back to rest before sliding out. A plain close reads 0.
       const from = await panel.translateX.getValue();
       await Promise.all([
         panel.play(panelExit(w, from)),
@@ -368,46 +628,86 @@ function DrawerOverlay(props: DrawerOverlayProps) {
         }),
       ]);
       // Only the latest exit unmounts, and only while still closed.
-      if (s === seq.n && !props.open) props.onExited();
+      if (s === seq.n && !open()) props.onExited();
     })();
   });
 
   return (
     <>
       <View
-        /* M3 scrim: black @ 32% opacity — androidx material3 ScrimTokens.ContainerOpacity = 0.32f (Scrim.kt ScrimDefaults.color). */
-        class="absolute inset-0 z-50 bg-md-scrim/32"
-        style={scrim.style}
+        /* The scrim: scrim @ 32% — androidx ScrimDefaults (Scrim.kt
+           ScrimTokens.ContainerOpacity = 0.32f); the hub's own scrim rows
+           are deprecated (JSON deprecated.scrim). */
+        testID={props.testID ? `${props.testID}-scrim` : undefined}
+        style={[
+          {
+            position: "absolute",
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 50,
+            backgroundColor: withAlpha(role("scrim"), CONTAINER.scrimOpacity),
+          },
+          scrim.style,
+        ]}
         onPress={() => {
           Keyboard.dismiss();
           props.onDismiss?.();
         }}
-        testID={props.testID ? `${props.testID}-scrim` : undefined}
       />
       <View
         role="tablist"
         testID={props.testID}
-        // Drag-to-close (header, modal section): pan bound to the motion's
-        // own translateX channel — the value the enter/exit slide drives —
-        // so a grab mid-slide takes over from where the slide is. Item
+        // Drag-to-close (header): pan bound to the motion's own
+        // translateX channel — the value the enter/exit slide drives — so
+        // a grab mid-slide takes over from where the slide is. Item
         // presses inside coexist with the pan natively (a tap never
         // activates the drag).
         pan={{ x: panel.translateX }}
         onPanEnd={panEnd}
-        // Shape (audit P1-7): the sheet rounds its END corners at `large`
-        // (16) — verified against Compose (androidx-main):
-        // NavigationDrawer.kt L1062-1064 DrawerDefaults.shape →
-        // NavigationDrawerTokens.ContainerShape (tokens/NavigationDrawerTokens.kt
-        // L64-65) → ShapeKeyTokens.CornerLargeEnd → tokens/ShapeTokens.kt
-        // L48-54 RoundedCornerShape(topEnd/bottomEnd = 16dp, start = 0).
-        // Matches the mapping table's "Navigation drawer → large (end
-        // corners)" (typography-and-shape.md §193). Previously extra-large
-        // (28) — the mapping-table 16 is the Compose value after all.
-        class={`absolute bottom-0 left-0 top-0 z-50 flex-col rounded-r-md-lg bg-md-surface-container-low ${props.class ?? ""}`}
-        style={[panel.style, { width: w }, props.style]}
+        class={props.class}
+        style={[
+          {
+            position: "absolute",
+            left: 0,
+            top: 0,
+            bottom: 0,
+            zIndex: 50,
+            width: w,
+            flexDirection: "column",
+            backgroundColor: role(CONTAINER.modalColor),
+            ...elevationStyle(CONTAINER.modalElevation),
+            ...endShape(CONTAINER.width),
+            overflow: "hidden",
+          },
+          panel.style,
+          props.style,
+        ]}
       >
         {props.children}
       </View>
     </>
   );
 }
+
+/** The sheet's resting off-screen offset for a given width. */
+const offscreen = (width: number) => -width;
+
+/** The panel's enter (at mount): slides from its full width to the left
+ * of the leading edge, at the enter pairing's timing. */
+const panelEnter = (width: number): import("nsh").MotionSpec => ({
+  duration: ENTER_OVERLAY.duration,
+  easing: ENTER_OVERLAY.easing,
+  keyframes: { translateX: [offscreen(width), 0] },
+});
+
+/** The panel's exit: back out to the off-screen park, at the exit
+ * pairing's timing. `from` is the translateX value to start from — a
+ * drag-to-close may have left the channel part-way (0 = the resting
+ * panel, the plain-close case). */
+const panelExit = (width: number, from = 0): import("nsh").MotionSpec => ({
+  duration: EXIT_OVERLAY.duration,
+  easing: EXIT_OVERLAY.easing,
+  keyframes: { translateX: [from, offscreen(width)] },
+});

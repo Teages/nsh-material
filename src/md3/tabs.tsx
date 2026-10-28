@@ -1,109 +1,144 @@
 /**
- * MD3 tabs for nsh — a row of primary (default) or secondary tabs
- * (material-3 skill component-catalog.md §Tabs: primary = top-level
- * navigation within a page, secondary = sub-sections within primary
- * content; the catalog distinguishes `md-primary-tab` / `md-secondary-tab`
- * but specifies no metrics, so the metrics below are the M3E mapping this
- * library uses).
+ * MD3 tabs for nsh — primary and secondary tab rows, rebuilt on the
+ * token-data architecture (L1 ./tokens/tabs.json + sys.json → L2
+ * ./theme.ts → this renderer; ./button.tsx is the reference
+ * implementation this follows). `Tabs` is ONE component with a
+ * `variant` prop: "primary" (default) renders md.comp.primary-navigation-
+ * tab, "secondary" renders md.comp.secondary-navigation-tab — the same
+ * split androidx drew when it deprecated the merged TabRow in favor of
+ * PrimaryTabRow/SecondaryTabRow.
  *
- * ## Variants (one component — variant prop, no duplication)
- * - primary (default): a 64-high (`h-16`) `md-surface` row; each tab an
- *   optional 24px icon over a `text-md-title-sm` label; the active tab is
- *   `md-primary` and carries the indicator — a 3px `rounded-md-full`
- *   `md-primary` bar, 64 wide, centered at the tab's bottom edge.
- * - secondary (`variant="secondary"`): a 48-high (`h-12`) row with
- *   text-only `text-md-label-lg` labels — secondary tabs never render
- *   icons (an item's `icon`, if given, is ignored) — and a thinner 2px
- *   indicator (same 64 width). The container stays `md-surface` like
- *   primary. Value/onChange machinery is shared.
+ * ── Where every value comes from (all in ./tokens/tabs.json, sources
+ *    cited there and in docs/tokens.md) ─────────────────────────────────
+ * - Container: `md-surface`, corner none, level0, 48dp high — 64dp when
+ *   any tab carries a STACKED icon+label (hub with-icon-and-label row;
+ *   the legacy build's fixed 64/48 heights are superseded). A 1dp
+ *   outline-variant divider closes the row's bottom edge (a non-optional
+ *   anatomy element the legacy build never drew), with the active
+ *   indicator layered ON TOP of it (androidx placement).
+ * - Tabs: title-small labels on BOTH variants; 24dp icons. Primary
+ *   active content = primary / inactive = on-surface-variant, darkening
+ *   to on-surface under any interaction; secondary active = on-surface
+ *   (the legacy primary-colored secondary row is superseded — the legacy
+ *   build also dropped secondary icons; the secondary set has icon rows).
+ * - Indicator: primary = 3dp bar inset 2dp on each side of the tab (min
+ *   24), top corners rounded 3; secondary = 2dp bar across the whole
+ *   tab. The legacy fixed-64dp rounded-full bar is superseded.
+ * - State layers (sys rates 8/10/10): primary tabs layer with PRIMARY
+ *   when active and ON-SURFACE when inactive — except PRESSED, which is
+ *   primary in BOTH states (the hub's swapped pressed pair, the same
+ *   pattern the checkbox/radio rebuilds applied). Secondary layers with
+ *   on-surface in every state. Hover/focus are flat blends on the cell;
+ *   the PRESSED feedback is the ink ripple (below).
  *
- * ## Sliding indicator (audit P1)
- * Once the tab row is measured (`onLayout`), non-scrollable tabs draw ONE
- * absolutely-positioned indicator bar that slides to the selected tab with
- * a `SPRING_FAST_SPATIAL` spring (./motion, Expressive fast spatial) — an
- * AnimatedValue `translateX`, animated on the UI thread (animation.md
- * §Animated values). Tabs are equal-width `flex-1` slots, so the target is
- * `index × slotWidth + (slotWidth − 64) / 2`. Until the first measurement
- * (headless tests never lay out) — and always in `scrollable` mode, where
- * slots have content-based widths — the indicator falls back to rendering
- * in place inside the active tab, its remount animated with a spring
- * layout animation (animation.md §LayoutAnimation, create/delete phases).
- * Per-tab `onLayout` origin measurement would let scrollable tabs slide
- * too; deferred as future work.
+ * ── Single press-feedback strategy (engine-verified) ───────────────────
+ * The press host is the tab CELL (androidx makes the whole Tab
+ * selectable). Android draws the native `android.ripple` at the pressed
+ * state-layer alpha — primary tabs ripple primary in both states,
+ * secondary tabs on-surface; every other platform renders the ported
+ * ./ripple ink from the press point, clipped by the cell frame
+ * (overflow:hidden). Hover/focus stay state layers on every platform.
  *
- * ## Scrollable
- * `scrollable` wraps the row in a horizontal `Scroll`: tabs stop
- * compressing (`flex-1` off, `shrink-0`, `px-4` minimum padding — width
- * follows the content) and can run past the edges. Arrow-key selection
- * still moves the selection while the tablist holds focus (the keymap
- * bindings consume the keys; see below).
+ * ── Indicator motion (androidx DefaultSpatial; engine constraints) ────
+ * androidx animates the indicator's offset AND width on the default
+ * spatial spring. ONE absolute bar slides on that spring here
+ * (translateX — UI-thread AnimatedValue); its WIDTH follows each
+ * selected tab by SNAP (AnimatedValue cannot bind width, and native
+ * transitions have no width — the navigation-rail engine finding), which
+ * is only observable in scrollable rows (fixed slots are equal-width).
+ * Before the selected tab's first layout (headless tests never lay out)
+ * the bar renders INSIDE the active tab instead — the legacy fallback,
+ * remounting with a spring LayoutAnimation. Per-tab onLayout origins
+ * (parent-relative frames) drive the slide in fixed AND scrollable rows,
+ * replacing the legacy row-width slot math.
  *
- * ## aria-controls (framework limitation)
- * The catalog's a11y note connects each tab to its panel with
- * `aria-controls` (component-catalog.md §Tabs: "Connect tabs to panels
- * with `aria-controls`"). nsh exposes no aria-relationship attributes —
- * ViewProps carries accessibilityLabel/Hint/State/Value/ElementsHidden/
- * Actions/LiveRegion only, no `aria-controls` equivalent — so the
- * tab↔panel link is approximated: pass `panelId` and the tablist's
- * accessibilityLabel records the controlled panel ("Tabs, controls:
- * <panelId>"), keeping the documented tab↔tablist roles for the rest.
+ * ── Interaction content colors (checkbox precedent) ────────────────────
+ * The hub swaps inactive content colors under hover/focus/pressed (→
+ * on-surface). A child view cannot carry the host's state styles, so
+ * those rows ride JS interaction signals on the cell (onHoverIn/
+ * onFocus/onPressDown folded into the resolver read); the state-LAYER
+ * backgrounds stay on native StateStyleProps (hoverStyle/focusStyle).
  *
- * Press feedback is the MD3 state layer (audit FIX-1b): a `md-primary` tint
- * directly on the tab — hover 8%, focus/pressed 12% (`duration-150` =
- * DURATION.short3), `rounded-md-full` per the fix spec — replacing the
- * `active:bg-md-primary/10` approximation. Android: native ripple via
- * `android.ripple` (./tokens `rippleColor` — the `md-primary` content color
- * at the 12% pressed state-layer alpha); non-Android platforms ignore the
- * `android` bag and keep the state layers.
- * The container has `role="tablist"`, tabs `role="tab"` reporting
- * `selected`.
+ * ── Compositions, badge, disabled (additive, backward compatible) ──────
+ * `item.icon` accepts a NAME (rendered at 24dp in the state's content
+ * color) or an element (caller owns size/color) — the Button icon
+ * contract. `item.iconPosition: "leading"` renders androidx
+ * LeadingIconTab (row layout, 16dp side padding, 8dp icon→label gap,
+ * 48dp height). `item.badge` pins a caller element (typically ./badge)
+ * at the anatomy position: overlapping a stacked icon's top-trailing
+ * corner (6dp protrusion per edge, hub §Measurements) or 4dp after an
+ * inline label. `item.disabled` rejects presses and dims the content to
+ * the md.sys 0.38 projection (no hub/androidx rows — recorded).
  *
- * ## Keyboard (desktop/web — arrow-key tab switching)
- * The tablist is the single keyboard focus stop, per the ARIA tabs
- * pattern: the container takes presses (a no-op `onPress`) so the
- * framework treats it as a Tab stop — types.d.ts defines focus stops as
- * "views that take presses" (`focusable` defaults to true for them and
- * only opts OUT) — and the individual tabs are `focusable={false}`
- * (pointer-only, like a backdrop). onFocus/onBlur track whether the
- * tablist holds the keyboard focus; while it does, `keymap` bindings move
- * the selection (keystroke names per nsh's `Keymap` docs: `left`,
- * `right`, `home`, `end`):
- * - `left` / `right`: previous / next tab. No skipping — `TabItem` has no
- *   disabled state today, so every tab is a stop of the arrow walk.
- * - `home` / `end`: first / last tab.
- * Movement clamps at the ends (no wrap). Selection follows focus
- * ("automatic activation"), so Return/Space need no role here — they
- * would only press the container's no-op handler. The bindings use
- * keymap's default `when`, so they can never steal the arrows from a
- * focused text input (an editing input consumes caret keys itself,
- * `KeyBindingOptions` doc) — and an editing input would have taken the
- * focus, blurring the tablist and unbinding anyway.
+ * ── Keyboard + a11y (legacy machinery, kept) ───────────────────────────
+ * The tablist is the single keyboard focus stop (a no-op press host per
+ * types.d.ts); cells are focusable={false}. While the tablist holds
+ * focus, keymap arrows/home/end move the selection (automatic
+ * activation), skipping disabled tabs and clamping at the ends. Cells
+ * report role tab + accessibilityState.selected; `panelId` rides the
+ * tablist's accessibilityLabel (nsh has no aria-controls equivalent).
  *
- * Arrow keys work wherever keymap shortcuts do (desktops, the web, and
- * iOS/Android with a hardware keyboard), once Tab has moved the focus to
- * the tablist — on platforms that move focus between pressables (macOS,
- * the web). With no binding active, arrows keep the framework behavior
- * (scrolling), and Tab/Shift+Tab/Return/Space are untouched.
+ * Reactivity: nsh re-evaluates JSX EXPRESSIONS, not component bodies
+ * (the body runs once per mount) — every role()/signal read lives in a
+ * JSX expression or a `computed()` it calls, so theme, appearance and
+ * selection changes re-resolve the colors.
  */
 
-import { cleanup, createAnimatedValue, effect, keymap, LayoutAnimation, signal, token } from "nsh";
-import { Scroll, Text, View } from "nsh";
-import { Icon } from "./icon";
-import type { IconName } from "./icon";
-import { SPRING_FAST_SPATIAL } from "./motion";
-import { rippleColor } from "./tokens";
-import { TYPESCALE, typeStyle } from "./typography";
+import type { Bounds, JSX } from "nsh";
+import {
+  cleanup,
+  computed,
+  createAnimatedValue,
+  effect,
+  keymap,
+  LayoutAnimation,
+  signal,
+} from "nsh";
+import { Scroll, Text, View, platform } from "nsh";
+
+import { Icon, type IconName } from "./icon";
+import { SPRING_DEFAULT_SPATIAL } from "./motion";
+import { createRipple } from "./ripple";
+import {
+  blend,
+  type ElevationLevel,
+  type RoleName,
+  STATE_LAYER_OPACITY,
+  type TypeRole,
+  elevationStyle,
+  role,
+  typeStyle,
+  withAlpha,
+} from "./theme";
+import data from "./tokens/tabs.json";
+
+export type TabsVariant = "primary" | "secondary";
+
+/** An icon slot: a name from ./icon (sized + colored by the tab) or a
+ * caller-built element (caller owns size and color). */
+export type TabIcon = IconName | JSX.Element;
+
+/** Where a tab's icon sits: stacked above the label (default — the hub
+ * anatomy) or leading it in a row (androidx LeadingIconTab). */
+export type TabIconPosition = "top" | "leading";
 
 export interface TabItem {
   id: string;
   label: string;
-  /** Optional icon name drawn at 24px above the label (primary tabs only;
-   * secondary tabs are text-only and ignore it). */
-  icon?: IconName;
+  /** Optional icon (name or element). A STACKED icon on a primary tab
+   * raises the row to the 64dp icon-and-label height; secondary rows stay
+   * 48dp (their set defines no icon-and-label height). */
+  icon?: TabIcon;
+  /** Stacked (default) or leading composition. */
+  iconPosition?: TabIconPosition;
+  /** A caller element (typically `<Badge/>`) pinned at the anatomy
+   * position: overlapping a stacked icon's top-trailing corner, or 4dp
+   * after the label in leading composition. */
+  badge?: JSX.Element;
+  /** Rejects presses, drops the tab from the arrow walk and dims the
+   * content to the disabled projection (md.sys 0.38 — no hub rows). */
+  disabled?: boolean;
 }
-
-/** Which tab design the row uses. */
-export type TabsVariant = "primary" | "secondary";
 
 export interface TabsProps {
   /** The tabs, in order. */
@@ -112,105 +147,521 @@ export interface TabsProps {
   value: string;
   /** Called with the pressed (or arrow-moved-to) tab's id. */
   onChange?: (id: string) => void;
-  /** `"primary"` (default: icons, title-sm labels, 3px indicator, h-16) or
-   * `"secondary"` (text-only label-lg tabs, 2px indicator, h-12). */
+  /** `"primary"` (default: md.comp.primary-navigation-tab — icons, 3dp
+   * inset indicator) or `"secondary"` (md.comp.secondary-navigation-tab
+   * — on-surface active content, 2dp full-width indicator). */
   variant?: TabsVariant;
-  /** Wraps the row in a horizontal `Scroll` whose tabs size to their
-   * content (no `flex-1` compression) and may run past the edges
-   * (catalog §Tabs md-tabs usage; the indicator degrades to the inline
-   * per-tab bar — see "Sliding indicator" above). */
+  /** Wraps the row in a horizontal `Scroll`: tabs shrink-wrap their
+   * content (min 90dp) behind a 52dp leading edge offset and may run past
+   * the edges (hub guidelines; the divider + indicator travel with the
+   * content). */
   scrollable?: boolean;
   /** The id of the tab panel this tablist controls, recorded in the
    * tablist's accessibilityLabel ("Tabs, controls: …") — nsh has no
-   * aria-controls attribute (see "aria-controls" above). */
+   * aria-controls attribute. */
   panelId?: string;
   /** Extra classes, merged after the component's own (can override). */
   class?: string;
-  /** Extra style, merged over the component's own. */
+  /** Extra style, merged over the component's own (wins). */
   style?: any;
   /** Test id of the tab row; each tab gets `<testID>-<id>`. */
   testID?: string;
 }
 
-/** Indicator bar width for the slide math (points; the class below spells
- * it `w-16`). A layout constant mirroring the class, not an animation
- * value. */
-const INDICATOR_WIDTH = 64;
+/** How far an interaction has gone on a cell (the hub's per-state rows;
+ * pressed wins over focus over hover — the checkbox resolver order). */
+export type TabInteraction = "rest" | "hover" | "focus" | "pressed";
 
-/** A row of tabs with the rounded bottom indicator on the active one. */
+/** Typed view over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests). */
+interface TabsData {
+  container: {
+    color: RoleName;
+    height: number;
+    heightWithIconAndLabel: number;
+    elevation: ElevationLevel;
+  };
+  divider: { color: RoleName; height: number };
+  indicator: {
+    primary: { color: RoleName; height: number; topCorner: number; inset: number; minLength: number };
+    secondary: { color: RoleName; height: number };
+  };
+  tab: {
+    iconSize: number;
+    typeRole: TypeRole;
+    horizontalTextPadding: number;
+    stackedIconLabelSpace: number;
+    inlineIconLabelSpace: number;
+    scrollableMinTabWidth: number;
+    scrollableEdgePadding: number;
+    badgeInlineGap: number;
+    badgeStackedOverlap: number;
+  };
+  colors: {
+    primary: {
+      activeLabel: RoleName;
+      activeIcon: RoleName;
+      inactiveLabel: RoleName;
+      inactiveIcon: RoleName;
+      interactedInactiveLabel: RoleName;
+      interactedInactiveIcon: RoleName;
+      stateLayerActive: RoleName;
+      stateLayerInactive: RoleName;
+      pressedLayer: RoleName;
+    };
+    secondary: {
+      activeLabel: RoleName;
+      activeIcon: RoleName;
+      inactiveLabel: RoleName;
+      inactiveIcon: RoleName;
+      interactedLabel: RoleName;
+      interactedIcon: RoleName;
+      stateLayer: RoleName;
+    };
+  };
+  disabled: { contentOpacity: number };
+}
+
+const D = data as unknown as TabsData;
+
+/** Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ported ink. */
+const IS_ANDROID = platform.os === "android";
+
+/** Whether a tab renders its icon STACKED above the label (drives the
+ * 64dp primary row height and the badge anchor). */
+function stackedIcon(tab: TabItem): boolean {
+  return tab.icon !== undefined && (tab.iconPosition ?? "top") === "top";
+}
+
+/** The row height for a variant + items: primary grows to 64dp when any
+ * tab stacks an icon over its label (hub with-icon-and-label row);
+ * secondary stays 48dp — its set defines no icon-and-label height. */
+export function tabRowHeight(variant: TabsVariant, items: TabItem[]): number {
+  if (variant === "primary" && items.some(stackedIcon)) {
+    return D.container.heightWithIconAndLabel;
+  }
+  return D.container.height;
+}
+
+/** The primary indicator's length for a tab slot: the tab width minus the
+ * 2dp inset on each side, at least 24dp (hub §Measurements). */
+export function primaryIndicatorLength(tabWidth: number): number {
+  return Math.max(tabWidth - 2 * D.indicator.primary.inset, D.indicator.primary.minLength);
+}
+
+/** The resolved colors of one tab for a variant + state, through the
+ * theme roles. Exported because the headless tests can only read TEXT
+ * spans (spanStyle) — the indicator, divider, container and icons are
+ * Views/Canvas — so the fixture binds probe Texts to this same resolver;
+ * the CDP probe is the visual cross-check (docs/tokens.md verification
+ * status). The interaction rows (hover/focus/pressed content swaps) ride
+ * the `interaction` field. Pure data resolution: call it inside
+ * JSX/computed when it must be reactive. */
+export function tabColors(
+  variant: TabsVariant,
+  state: {
+    selected?: boolean;
+    disabled?: boolean;
+    interaction?: TabInteraction;
+  },
+): {
+  label: string;
+  icon: string;
+  indicator: string;
+  divider: string;
+  /** The hover/focus state-layer color for the state (full alpha) — what
+   * hoverStyle/focusStyle blend over the surface container. */
+  stateLayer: string;
+  /** The PRESSED layer color (full alpha) — the hub's swapped pressed row
+   * (primary tabs: primary in BOTH states); the ported ink's base. */
+  pressedLayer: string;
+  /** pressedLayer at the pressed state-layer alpha (the android bag). */
+  ripple: string;
+  /** Flat hover/focus composites over the surface container (the state
+   * layer sandwich for an opaque container, theme.blend semantics). */
+  hoverBackground: string;
+  focusBackground: string;
+} {
+  const selected = state.selected ?? false;
+  const interaction = state.interaction ?? "rest";
+  const container = role(D.container.color);
+  const p = D.colors.primary;
+  const s = D.colors.secondary;
+
+  let label: RoleName;
+  let icon: RoleName;
+  let hoverLayer: RoleName;
+  let pressedLayer: RoleName;
+  if (variant === "secondary") {
+    // One interaction row set covering both states: on-surface.
+    const interacted = !state.disabled && interaction !== "rest";
+    label = interacted ? s.interactedLabel : selected ? s.activeLabel : s.inactiveLabel;
+    icon = interacted ? s.interactedIcon : selected ? s.activeIcon : s.inactiveIcon;
+    hoverLayer = s.stateLayer;
+    pressedLayer = s.stateLayer;
+  } else {
+    const interactedInactive = !state.disabled && interaction !== "rest" && !selected;
+    label = interactedInactive ? p.interactedInactiveLabel : selected ? p.activeLabel : p.inactiveLabel;
+    icon = interactedInactive ? p.interactedInactiveIcon : selected ? p.activeIcon : p.inactiveIcon;
+    hoverLayer = selected ? p.stateLayerActive : p.stateLayerInactive;
+    // The swapped pressed pair: primary in BOTH states.
+    pressedLayer = p.pressedLayer;
+  }
+  if (state.disabled) {
+    // The projection: the state's REST content colors at md.sys 0.38.
+    label = selected
+      ? variant === "secondary"
+        ? s.activeLabel
+        : p.activeLabel
+      : variant === "secondary"
+        ? s.inactiveLabel
+        : p.inactiveLabel;
+    icon = selected
+      ? variant === "secondary"
+        ? s.activeIcon
+        : p.activeIcon
+      : variant === "secondary"
+        ? s.inactiveIcon
+        : p.inactiveIcon;
+  }
+  return {
+    label: state.disabled ? withAlpha(role(label), D.disabled.contentOpacity) : role(label),
+    icon: state.disabled ? withAlpha(role(icon), D.disabled.contentOpacity) : role(icon),
+    indicator: role(variant === "secondary" ? D.indicator.secondary.color : D.indicator.primary.color),
+    divider: role(D.divider.color),
+    stateLayer: role(hoverLayer),
+    pressedLayer: role(pressedLayer),
+    ripple: withAlpha(role(pressedLayer), STATE_LAYER_OPACITY.pressed),
+    hoverBackground: blend(container, role(hoverLayer), STATE_LAYER_OPACITY.hover),
+    focusBackground: blend(container, role(hoverLayer), STATE_LAYER_OPACITY.focus),
+  };
+}
+
+/** Renders an icon slot per the icon contract (name → sized + colored
+ * Icon; element → untouched). */
+function renderIconSlot(spec: TabIcon | undefined, color: string): JSX.Element | null {
+  if (spec === undefined) return null;
+  return typeof spec === "string" ? (
+    <Icon name={spec as IconName} size={D.tab.iconSize} color={color} />
+  ) : (
+    spec
+  );
+}
+
+/** One tab cell: the press host (role tab) carrying the state layers +
+ * ink/ripple, the icon/badge/label composition and the inline indicator
+ * fallback. A component of its own so the per-cell interaction signals
+ * and ripple are created exactly once per row mount (Each keeps rows by
+ * id). */
+function TabCell(props: {
+  tab: () => TabItem;
+  active: () => boolean;
+  variant: () => TabsVariant;
+  scrollable: () => boolean;
+  selectedWithoutLayout: () => boolean;
+  onSelect: (id: string) => void;
+  reportLayout: (id: string, bounds: Bounds) => void;
+  testID: string;
+}) {
+  const tab = props.tab;
+  const variant = props.variant;
+  const ripple = createRipple();
+
+  // Interaction signals feeding the per-state CONTENT color rows (a child
+  // view cannot carry the host's state styles — see the header). The
+  // state LAYER backgrounds stay on StateStyleProps (native, no JS).
+  const hovered = signal(false);
+  const focused = signal(false);
+  const pressed = signal(false);
+
+  const disabled = () => tab().disabled === true;
+  const leading = () => tab().icon !== undefined && tab().iconPosition === "leading";
+
+  // Every color the cell touches, folded into one reactive read — props
+  // (variant/selection/disabled) AND the interaction signals track
+  // through it (checkbox resolver pattern).
+  const colors = computed(() =>
+    tabColors(variant(), {
+      selected: props.active(),
+      disabled: disabled(),
+      interaction: pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest",
+    }),
+  );
+
+  /** The label: title-small on both variants; the text BOX carries the
+   * 16dp horizontal padding in stacked/label-only composition (androidx
+   * pads the text), leading composition pads the cell instead. */
+  const labelText = (padded: boolean) => (
+    <Text
+      style={[
+        typeStyle(D.tab.typeRole),
+        {
+          color: colors().label,
+          ...(padded
+            ? { paddingLeft: D.tab.horizontalTextPadding, paddingRight: D.tab.horizontalTextPadding }
+            : {}),
+        },
+      ]}
+    >
+      {tab().label}
+    </Text>
+  );
+
+  /** The icon slot. In leading composition a badge rides the row (the 4dp
+   * label gap above); stacked, it overlaps the icon's top-trailing corner
+   * with the hub's 6dp protrusion per edge (§Measurements). */
+  const iconSlot = () => {
+    const icon = renderIconSlot(tab().icon, colors().icon);
+    if (icon === null) return null;
+    if (leading()) return icon;
+    if (tab().badge === undefined) return icon;
+    return (
+      <View
+        style={{
+          position: "relative",
+          width: D.tab.iconSize,
+          height: D.tab.iconSize,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {icon}
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", top: -D.tab.badgeStackedOverlap, right: -D.tab.badgeStackedOverlap }}
+        >
+          {tab().badge}
+        </View>
+      </View>
+    );
+  };
+
+  // The inline indicator fallback: until the selected tab reports its
+  // first layout (headless tests never lay out), the active tab carries
+  // the bar itself — the inset rows applied as left/right offsets
+  // (primary) or full width (secondary). pointerEvents none so presses
+  // pass through to the cell.
+  const inlineIndicator = () =>
+    props.active() && props.selectedWithoutLayout() ? (
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          bottom: 0,
+          left: variant() === "secondary" ? 0 : D.indicator.primary.inset,
+          right: variant() === "secondary" ? 0 : D.indicator.primary.inset,
+          height:
+            variant() === "secondary" ? D.indicator.secondary.height : D.indicator.primary.height,
+          backgroundColor: colors().indicator,
+          ...(variant() === "primary"
+            ? {
+                borderTopLeftRadius: D.indicator.primary.topCorner,
+                borderTopRightRadius: D.indicator.primary.topCorner,
+              }
+            : {}),
+        }}
+      />
+    ) : null;
+
+  return (
+    <View
+      role="tab"
+      accessibilityLabel={tab().label}
+      accessibilityState={disabled() ? { selected: props.active(), disabled: true } : { selected: props.active() }}
+      disabled={disabled()}
+      testID={props.testID}
+      focusable={false}
+      onPress={disabled() ? undefined : () => props.onSelect(tab().id)}
+      onHoverIn={() => {
+        if (!disabled()) hovered.set(true);
+      }}
+      onHoverOut={() => {
+        hovered.set(false);
+        ripple.touchProps.onHoverOut();
+      }}
+      onHoverMove={ripple.touchProps.onHoverMove}
+      onFocus={() => {
+        if (!disabled()) focused.set(true);
+      }}
+      onBlur={() => {
+        focused.set(false);
+      }}
+      onTouchStart={(e) => {
+        if (!disabled()) ripple.touchProps.onTouchStart(e);
+      }}
+      onPressDown={() => {
+        if (!disabled()) {
+          pressed.set(true);
+          ripple.touchProps.onPressDown();
+        }
+      }}
+      onPressUp={() => {
+        pressed.set(false);
+        ripple.touchProps.onPressUp();
+      }}
+      onLayout={(bounds) => {
+        props.reportLayout(tab().id, bounds);
+        ripple.touchProps.onLayout(bounds);
+      }}
+      android={{
+        ripple: {
+          // The hub's pressed row at the pressed alpha — primary tabs
+          // ripple primary in BOTH states (the swapped pressed pair).
+          color: colors().ripple,
+          foreground: true,
+        },
+      }}
+      style={{
+        // Fixed rows divide the container into equal slots (hub);
+        // scrollable tabs shrink-wrap their content at the 90dp floor.
+        ...(props.scrollable() ? { flexShrink: 0, minWidth: D.tab.scrollableMinTabWidth } : { flex: 1 }),
+        flexDirection: leading() ? "row" : "column",
+        alignItems: "center",
+        justifyContent: "center",
+        rowGap: leading() ? 0 : D.tab.stackedIconLabelSpace,
+        // LeadingIconTab pads the whole row; stacked tabs pad the label.
+        paddingLeft: leading() ? D.tab.horizontalTextPadding : 0,
+        paddingRight: leading() ? D.tab.horizontalTextPadding : 0,
+        // The cell clips its own pressed ink (the ripple contract).
+        overflow: "hidden",
+      }}
+      hoverStyle={{ backgroundColor: colors().hoverBackground }}
+      focusStyle={{ backgroundColor: colors().focusBackground }}
+    >
+      {/* The pressed ink (non-Android): clipped by this cell's frame
+          (overflow:hidden above); color = the swapped pressed row. */}
+      {IS_ANDROID ? null : ripple.ink(colors().pressedLayer)}
+      {/* The composition: leading = a row (androidx LeadingIconTab — the
+          icon→label gap is an explicit spacer so the badge wrapper below
+          owns its own 4dp offset); stacked/label-only = the column with
+          the padded label. */}
+      {iconSlot()}
+      {leading() ? (
+        <View style={{ width: D.tab.inlineIconLabelSpace, flexShrink: 0 }} />
+      ) : null}
+      {leading() ? labelText(false) : labelText(true)}
+      {leading() && tab().badge !== undefined ? (
+        <View pointerEvents="none" style={{ marginLeft: D.tab.badgeInlineGap }}>
+          {tab().badge}
+        </View>
+      ) : null}
+      {/* A stacked tab WITHOUT an icon has no icon corner to anchor on —
+          its badge rides inline after the label (the 4dp gap). */}
+      {!leading() && tab().icon === undefined && tab().badge !== undefined ? (
+        <View pointerEvents="none" style={{ marginLeft: D.tab.badgeInlineGap }}>
+          {tab().badge}
+        </View>
+      ) : null}
+      {inlineIndicator()}
+    </View>
+  );
+}
+
+/** A row of primary or secondary tabs with the bottom active indicator.
+ *
+ * See the file header for the token sources, the indicator motion and
+ * its engine constraints, the ripple strategy and the keyboard model. */
 export function Tabs(props: TabsProps) {
-  const secondary = () => props.variant === "secondary";
+  const variant = () => props.variant ?? "primary";
   // Scrollable is mount-time configuration (structural, not reactive).
   const scrollable = () => props.scrollable ?? false;
   // Whether the tablist holds the keyboard focus (drives the arrow
   // bindings below; the framework's Tab cycling delivers onFocus/onBlur
   // to press-taking views on macOS and the web).
   const focused = signal(false);
-  // Measured row width (onLayout); 0 until the first layout — headless
-  // tests never measure. Drives the sliding indicator and its fallback.
-  const rowWidth = signal(0);
-  // The one indicator's x offset, animated on the UI thread.
+  // Per-tab layout origins (parent-relative frames — types.d.ts Bounds).
+  // Drives the sliding indicator; empty until the first layout pass
+  // (headless tests never lay out → the inline fallback renders).
+  const layouts = signal<Record<string, Bounds>>({});
+  // The sliding bar's width (snaps per selected tab — see the header).
+  const barWidth = signal(0);
+  // The one bar's x offset, animated on the UI thread.
   const x = createAnimatedValue(0);
   // Spring only after the first placement (no slide-in on mount).
   let placed = false;
 
-  // Slide the indicator to the selected tab: equal-width flex-1 slots, so
-  // target = index × slot + (slot − indicator) / 2 centers the 64-wide bar
-  // in the slot. Scrollable tabs skip this (inline indicators — their
-  // slots are content-width).
+  const reportLayout = (id: string, bounds: Bounds) => {
+    layouts.update((all) => ({ ...all, [id]: bounds }));
+  };
+
+  // Slide the bar to the selected tab: its measured origin + the variant
+  // geometry (inset 2dp per side for primary; full width for secondary).
+  // Width snaps, position springs (androidx DefaultSpatial) — the engine
+  // constraints are recorded in the JSON's indicator.motion.
   effect(() => {
-    if (scrollable()) return;
-    const width = rowWidth();
-    const count = props.items.length;
-    if (width <= 0 || count === 0) return;
-    const index = Math.max(0, props.items.findIndex((tab) => tab.id === props.value));
-    const slot = width / count;
-    const target = index * slot + (slot - INDICATOR_WIDTH) / 2;
+    const bounds = layouts()[props.value];
+    if (bounds === undefined) return;
+    const target =
+      variant() === "secondary"
+        ? bounds.origin.x
+        : bounds.origin.x + D.indicator.primary.inset;
+    const width =
+      variant() === "secondary"
+        ? bounds.size.width
+        : primaryIndicatorLength(bounds.size.width);
+    barWidth.set(width);
     if (placed) {
-      x.spring(target, SPRING_FAST_SPATIAL); // interrupts the running spring, keeping its velocity
+      x.spring(target, SPRING_DEFAULT_SPATIAL); // interrupts the running spring, keeping its velocity
     } else {
       placed = true;
       x.set(target);
     }
   });
 
-  // Selection from a press or an arrow key. In the inline-indicator modes
-  // (unmeasured or scrollable) the bar remounts inside the active tab —
-  // animate the remount with a spring (animation.md §LayoutAnimation);
-  // the sliding layer doesn't need it.
+  // Selection from a press or an arrow key. While the row is unmeasured
+  // (inline fallback) the bar remounts inside the active tab — animate
+  // the remount with a spring (animation.md §LayoutAnimation); the
+  // sliding bar doesn't need it.
   const select = (id: string) => {
-    if (scrollable() || rowWidth() <= 0) LayoutAnimation.spring();
+    if (layouts()[id] === undefined) LayoutAnimation.spring();
     props.onChange?.(id);
   };
 
-  // Arrow-key selection while the tablist has keyboard focus. Bindings are
-  // app-global, so they exist only while focused (effect + cleanup); a
-  // component-scoped binding made during render would die with the
-  // component, not with the focus — the effect keyed on `focused()` is the
-  // precise scope. Handlers read `props` at call time, so the effect never
+  // Arrow-key selection while the tablist has keyboard focus. Bindings
+  // are app-global, so they exist only while focused (effect + cleanup).
+  // Disabled tabs are skipped (androidx enabled=false is unselectable);
+  // movement clamps at the ends (no wrap — the hub discourages looping
+  // tab sets). Handlers read `props` at call time, so the effect never
   // rebinds on mere value changes.
   effect(() => {
     if (!focused()) return;
+    const step = (from: number, delta: number): number => {
+      let i = from;
+      while (i + delta >= 0 && i + delta < props.items.length) {
+        i += delta;
+        if (!props.items[i].disabled) return i;
+      }
+      return from;
+    };
     const move = (delta: number) => {
-      const items = props.items;
-      if (items.length === 0) return;
-      const index = items.findIndex((t) => t.id === props.value);
-      const next = Math.min(items.length - 1, Math.max(0, (index < 0 ? 0 : index) + delta));
-      select(items[next].id);
+      if (props.items.length === 0) return;
+      const current = Math.max(0, props.items.findIndex((t) => t.id === props.value));
+      const next = step(current, delta);
+      if (next !== current) select(props.items[next].id);
     };
     const unbind = keymap.bind({
       left: () => move(-1),
       right: () => move(1),
       home: () => {
-        if (props.items.length > 0) select(props.items[0].id);
+        const first = props.items.findIndex((t) => !t.disabled);
+        if (first >= 0) select(props.items[first].id);
       },
       end: () => {
-        const last = props.items[props.items.length - 1];
-        if (last) select(last.id);
+        for (let i = props.items.length - 1; i >= 0; i--) {
+          if (!props.items[i].disabled) {
+            select(props.items[i].id);
+            return;
+          }
+        }
       },
     });
     cleanup(unbind);
   });
+
+  // The sliding bar renders once the SELECTED tab has a layout; before
+  // that (and in the inline fallback) it stays unmounted.
+  const selectedHasLayout = () => layouts()[props.value] !== undefined;
 
   const tablist = (
     <View
@@ -225,73 +676,77 @@ export function Tabs(props: TabsProps) {
       // aria-controls approximation: the controlled panel recorded on the
       // tablist's label (framework has no aria-relationship attribute).
       accessibilityLabel={props.panelId ? `Tabs, controls: ${props.panelId}` : undefined}
-      class={`relative ${secondary() ? "h-12" : "h-16"} flex-row bg-md-surface ${props.class ?? ""}`}
-      style={props.style}
-      onLayout={(bounds) => rowWidth.set(bounds.size.width)}
+      class={props.class}
+      style={[
+        {
+          flexDirection: "row",
+          height: tabRowHeight(variant(), props.items),
+          backgroundColor: role(D.container.color),
+          ...elevationStyle(D.container.elevation),
+        },
+        props.style,
+      ]}
     >
-      {/* The single sliding indicator (audit P1). First child → under the
-          tabs; bottom-0 keeps it on the row's bottom edge. */}
-      <If when={!scrollable() && rowWidth() > 0}>
+      {/* The 52dp leading edge offset of scrollable rows (hub guidelines)
+          — a spacer INSIDE the scroll content so the per-tab origins and
+          the absolute bar share one coordinate space. */}
+      {scrollable() ? (
+        <View style={{ width: D.tab.scrollableEdgePadding, flexShrink: 0 }} />
+      ) : null}
+      <Each of={props.items} key={(tab) => tab.id}>
+        {(tab) => (
+          <TabCell
+            tab={tab}
+            active={() => props.value === tab().id}
+            variant={variant}
+            scrollable={scrollable}
+            selectedWithoutLayout={() => layouts()[props.value] === undefined}
+            onSelect={select}
+            reportLayout={reportLayout}
+            testID={props.testID ? `${props.testID}-${tab().id}` : tab().id}
+          />
+        )}
+      </Each>
+      {/* The divider closes the row's bottom edge and travels with the
+          scroll content; the bar below paints ON TOP of it (androidx
+          placement: indicator "on top of the divider"). */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: D.divider.height,
+          backgroundColor: role(D.divider.color),
+        }}
+      />
+      {/* The ONE sliding indicator (see the header for the motion and the
+          fallback; geometry per variant in the JSON). */}
+      {selectedHasLayout() ? (
         <View
           pointerEvents="none"
-          class={`absolute bottom-0 left-0 w-16 rounded-md-full bg-md-primary ${
-            secondary() ? "h-[2px]" : "h-[3px]"
-          }`}
-          style={{ transform: [{ translateX: x }] }}
+          style={{
+            position: "absolute",
+            bottom: 0,
+            left: 0,
+            width: barWidth(),
+            height:
+              variant() === "secondary" ? D.indicator.secondary.height : D.indicator.primary.height,
+            backgroundColor:
+              role(
+                variant() === "secondary" ? D.indicator.secondary.color : D.indicator.primary.color,
+              ),
+            ...(variant() === "primary"
+              ? {
+                  borderTopLeftRadius: D.indicator.primary.topCorner,
+                  borderTopRightRadius: D.indicator.primary.topCorner,
+                }
+              : {}),
+            transform: [{ translateX: x }],
+          }}
         />
-      </If>
-      <Each of={props.items} key={(tab) => tab.id}>
-        {(tab) => {
-          const active = () => props.value === tab().id;
-          // Inline indicator modes: unmeasured rows and scrollable rows
-          // (content-width slots — see "Sliding indicator" above).
-          const inlineIndicator = () => scrollable() || rowWidth() <= 0;
-          return (
-            <View
-              role="tab"
-              accessibilityLabel={tab().label}
-              accessibilityState={{ selected: active() }}
-              testID={props.testID ? `${props.testID}-${tab().id}` : tab().id}
-              onPress={() => select(tab().id)}
-              focusable={false}
-              // Scrollable tabs size to their content (no compression);
-              // fixed rows take equal flex-1 slots (slide math above).
-              class={`relative items-center justify-center gap-1 rounded-md-full hover:bg-md-primary/8 focus:bg-md-primary/12 active:bg-md-primary/12 ${
-                scrollable() ? "shrink-0 px-4" : "flex-1"
-              }`}
-              android={{ ripple: { color: rippleColor("md-primary"), foreground: true } }}
-            >
-              <If when={!secondary() ? tab().icon : undefined}>
-                {(icon) => (
-                  <Icon
-                    name={icon()}
-                    size={24}
-                    color={active() ? token("md-primary") : token("md-on-surface-variant")}
-                  />
-                )}
-              </If>
-              <Text
-                class={`${secondary() ? "text-md-label-lg" : "text-md-title-sm"} ${
-                  active() ? "text-md-primary" : "text-md-on-surface-variant"
-                }`}
-                style={typeStyle(secondary() ? TYPESCALE.labelLg : TYPESCALE.titleSm)}
-              >
-                {tab().label}
-              </Text>
-              <If when={inlineIndicator() && active()}>
-                <View
-                  pointerEvents="none"
-                  class="absolute bottom-0 left-0 right-0 flex-row justify-center"
-                >
-                  <View
-                    class={`${secondary() ? "h-[2px]" : "h-[3px]"} w-16 rounded-md-full bg-md-primary`}
-                  />
-                </View>
-              </If>
-            </View>
-          );
-        }}
-      </Each>
+      ) : null}
     </View>
   );
 

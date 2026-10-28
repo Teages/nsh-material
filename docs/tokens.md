@@ -579,6 +579,67 @@ full detail in tokens/*.json `source`/`androidxDelta`/`whyNotExposed`.
   bare `id:` spanStyle unresolved — use the `id:X >> text:X`
   View-wrapped pattern.
 
+## R9 — drawer / tabs / list family (2026-10-29)
+
+Implementation batch (3 fasts, quota-interrupted + resumed) + sole
+verification owner. Full detail in tokens/*.json fields.
+
+- **NavigationDrawer** (navigation-drawer.json): hub baseline set +
+  the rail's sharedDrawerMenuItem block ABSORBED verbatim (provenance
+  kept); 4 deprecated sets transcribed-not-applied; 6 notExposed + 6
+  androidxDeltas + 8 legacyDeltas. Rulings: inactive.pressed applied
+  AS WRITTEN (on-secondary-container both states — family-consistent);
+  hub corner.large.end beats androidx RectangleShape (standard sheet
+  rounds end corners 16); modal level1. SPEC-FORCED API shift:
+  always-open dock renamed `standard`; `dismissible` now open-gated
+  (hub Visibility); `open` defaults true — only dismissible+open=false
+  changes behavior. Icons widened name|element + optional; divider /
+  sectionLabel entries; headline slot; item badge element; active
+  label weight 700; width 300→360.
+- **Tabs** (tabs.json): hub primary 48 + secondary 35 sets; focus-
+  indicator rows notApplied (unpublished values). Secondary active =
+  ON-SURFACE (legacy primary was wrong — legacyDelta); title-small BOTH
+  variants; secondary icons now render; heights 48/64 by stacked icon;
+  indicator primary 3dp inset-2 min-24 top-corner-3 / secondary 2dp
+  full-width; ONE sliding indicator via per-tab onLayout origins
+  (translateX spring DEFAULT_SPATIAL; width snaps — engine limit
+  recorded; inline fallback for unmeasured/headless); divider ADDED
+  (outline-variant via the hub annotation redirect); pressed layer =
+  primary both primary states (swapped pair); disabled = md.sys 0.38
+  projection. Additive: iconPosition, badge, per-item disabled;
+  tabColors/tabRowHeight/primaryIndicatorLength exports.
+- **List/ListItem** (list.json): PUBLIC API byte-compatible (R7
+  search-view fixtures unchanged) + additive overline/trailingText /
+  variant segmented; List paints surface + corner-large. Expressive
+  shape ladder rest xs→hover md→focus/pressed lg→selected lg on
+  fastSpatial; selected = secondary-container container + on-
+  secondary-container content (legacy headline-only tint superseded);
+  disabled per-content on-surface@0.38; heights 56/72/88 via androidx
+  ListItemType derivation; lean render (module statics, 1 computed +
+  1 ripple per row). ~57 rows applied; avatar/image/video/dragged/
+  expand/focus-indicator/divider notApplied with reasons.
+- **R9 verification** (2026-10-29): check green; full **384/384**
+  (347 + 37 new: drawer 10 / tabs 15 / list 12; zero deletions —
+  pan-drag never flaked). Integration fixes: drawer out-of-scope
+  closure TS2304 ×2; demo Scroll wraps (viewport clipped below fold);
+  6→8-digit hex pins; spec-true test corrections (unselected headline
+  on-surface per hub). search-view R7 budget watch: targeted 14/14 +
+  green in full (lean-mount not needed). NEW tools/probe-r9-style.mjs
+  **44/44 ×2**: real scrim press + Escape, pill rows 700/500, 336dp
+  corner-full pill, indicator spring MOTION mid-flight + settle,
+  secondary 2dp square + on-surface label, badge, disabled no-op
+  @0.38, 72/88 rows, selection-fill move, 2dp segments. Regression
+  board exact ×2 (smoke 6 / button 36 / actions 55 / selection 74 /
+  inputs 46 / navigation 53). Showcase: standard-dock MUST-FIX +
+  lists.tsx dead-radius drop + new sections; dismissible-dock +
+  tabs-states previews added for probe reach. Open: drawer scrim
+  press needs an 800-wide viewport (360dp sheet covers 390 preview —
+  recorded).
+- **Verifier probe-engine findings (BIND R10+ probe briefs):**
+  font sizes normalize to unit-suffixed strings; match leaf SPANs not
+  wrappers; move mouseAway before exact pins; unselected list rows
+  PAINT surface (not transparent); presses may need retry-on-outcome.
+
 ## Verification status
 
 - **R5 (2026-10-30, containers+selection cluster):** `nsh check` clean

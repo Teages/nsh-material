@@ -1,7 +1,8 @@
 /**
  * Showcase page "Lists": a basic pressable contact list, the same list with
- * a selected row (selection follows presses), and a settings list with
- * dividers between the rows.
+ * a selected row (selection follows presses), a settings list with dividers
+ * between the rows, and the expressive additions — an overline/trailing-text
+ * three-line row, a disabled row and the segmented variant.
  */
 
 import { Scroll, Text, View, signal, token } from "nsh";
@@ -54,7 +55,7 @@ export function ListsPage() {
           description="Rows with a leading icon, headline, supporting text and a chevron — press one."
         >
           <View class="gap-3 self-stretch">
-            <List class="overflow-hidden rounded-md-md border border-md-outline-variant">
+            <List class="overflow-hidden border border-md-outline-variant">
               <Each of={CONTACTS} key={(c) => c.id}>
                 {(c) => contactRow(c(), "log")}
               </Each>
@@ -70,7 +71,7 @@ export function ListsPage() {
           description="The same rows with MD3 selection — the highlighted row follows your press."
         >
           <View class="gap-3 self-stretch">
-            <List class="overflow-hidden rounded-md-md border border-md-outline-variant">
+            <List class="overflow-hidden border border-md-outline-variant">
               <Each of={CONTACTS} key={(c) => c.id}>
                 {(c) => contactRow(c(), "select")}
               </Each>
@@ -86,7 +87,7 @@ export function ListsPage() {
           description="A settings-style list with full-width dividers between the rows."
         >
           <View class="gap-3 self-stretch">
-            <List class="overflow-hidden rounded-md-md border border-md-outline-variant">
+            <List class="overflow-hidden border border-md-outline-variant">
               <ListItem
                 headline="General"
                 supporting="Language, region, units"
@@ -129,6 +130,35 @@ export function ListsPage() {
             <Text class="text-md-body-sm text-md-on-surface-variant">
               Last opened: {opened()}
             </Text>
+          </View>
+        </DemoSection>
+
+        <DemoSection
+          title="Lines, segments & states"
+          description="The expressive additions: an overline + trailing-text three-line row, a disabled row, and the segmented variant — non-pressable rows separated by a 2dp gap."
+        >
+          <View class="gap-3 self-stretch">
+            <List class="overflow-hidden border border-md-outline-variant">
+              <ListItem
+                overline="Over"
+                headline="Three-line row"
+                supporting="Overline, headline and supporting text"
+                trailingText="9:41"
+                leading="star"
+                testID="demo-listitem-overline"
+              />
+              <ListItem
+                headline="Frozen"
+                supporting="Disabled rows reject presses"
+                leading="cancel"
+                disabled
+                testID="demo-listitem-disabled"
+              />
+            </List>
+            <List variant="segmented" class="overflow-hidden border border-md-outline-variant">
+              <ListItem headline="Segment A" testID="demo-seg-a" />
+              <ListItem headline="Segment B" trailingText="ALT" testID="demo-seg-b" />
+            </List>
           </View>
         </DemoSection>
       </View>

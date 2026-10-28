@@ -4,10 +4,11 @@
  * instance whose `variant` a Primary/Secondary switch flips — then a
  * NavigationBar + NavigationRail
  * pair that share one destination signal — the same state a real adaptive
- * layout would drive — a NavigationDrawer in both variants (modal
- * overlay over a preview screen + dismissible dock beside a content pane),
- * sharing one selection signal, and a FloatingToolbar whose controlled
- * `expanded` prop a toggle flips (pill ↔ labeled container, layout spring).
+ * layout would drive — a NavigationDrawer in all three variants (modal
+ * overlay over a preview screen + permanent standard dock + an open-gated
+ * dismissible dock), sharing one selection signal, and a FloatingToolbar
+ * whose controlled `expanded` prop a toggle flips (pill ↔ labeled
+ * container, layout spring).
  */
 
 import { Scroll, Text, View, createAnimatedValue, signal, token } from "nsh";
@@ -74,6 +75,8 @@ export function NavigationPage() {
   const dest = signal("home");
   const drawerOpen = signal(false);
   const drawerSel = signal("inbox");
+  const drawerDmOpen = signal(true);
+  const statesTab = signal("badge");
   const toolbarExpanded = signal(false);
   const toolbarDirection = signal<"horizontal" | "vertical">("horizontal");
   const toolbarSel = signal("edit");
@@ -354,6 +357,23 @@ export function NavigationPage() {
             >
               Variant: {tabVariant()} · Selected: {variantTabLabel()}
             </Text>
+            <View class="overflow-hidden self-stretch rounded-md-md border border-md-outline-variant">
+              <Tabs
+                items={[
+                  { id: "badge", label: "Badge", icon: "mail", badge: <Badge count={3} /> },
+                  { id: "plain", label: "Plain", icon: "home" },
+                  { id: "off", label: "Off", icon: "cancel", disabled: true },
+                ]}
+                value={statesTab()}
+                onChange={(id) => statesTab.set(id)}
+                testID="demo-tabs-states"
+              />
+              <View class="items-center bg-md-surface px-4 py-4">
+                <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-tabs-states-status">
+                  States: {statesTab()}
+                </Text>
+              </View>
+            </View>
           </View>
         </DemoSection>
 
@@ -496,7 +516,7 @@ export function NavigationPage() {
 
         <DemoSection
           title="Navigation drawer"
-          description="Modal (scrim overlay, slide-in panel) and dismissible (persistent dock) — one selection signal drives both."
+          description="Modal (scrim overlay, slide-in panel) and standard (permanent dock) — one selection signal drives both."
         >
           <View class="gap-6 self-stretch">
             <View class="gap-3 self-stretch">
@@ -535,8 +555,7 @@ export function NavigationPage() {
             <View class="gap-3 self-stretch">
               <View class="h-96 flex-row self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
                 <NavigationDrawer
-                  variant="dismissible"
-                  open={false} /* ignored by the dismissible variant */
+                  variant="standard"
                   items={[...DRAWER_ITEMS]}
                   value={drawerSel()}
                   onChange={(id) => drawerSel.set(id)}
@@ -548,7 +567,7 @@ export function NavigationPage() {
                       alex@mail.example · 12 unread
                     </Text>
                   }
-                  testID="demo-drawer-dismissible"
+                  testID="demo-drawer-standard"
                 />
                 <View class="flex-1 items-center justify-center bg-md-surface-container-low">
                   <Text class="text-md-body-md text-md-on-surface-variant">
@@ -559,6 +578,37 @@ export function NavigationPage() {
               <Text class="text-md-body-sm text-md-on-surface-variant">
                 Selected: {drawerLabel()}
               </Text>
+            </View>
+
+            <View class="gap-3 self-stretch">
+              <View class="flex-row items-center gap-3 self-stretch">
+                <Button
+                  testID="demo-drawer-dm-toggle"
+                  label="Toggle dock"
+                  onPress={() => drawerDmOpen.set(!drawerDmOpen())}
+                />
+                <Text class="flex-1 text-md-body-sm text-md-on-surface-variant">
+                  Dismissible: the dock gates on open — toggle it.
+                </Text>
+              </View>
+              <View class="h-96 flex-row self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+                <NavigationDrawer
+                  variant="dismissible"
+                  open={drawerDmOpen()}
+                  items={[...DRAWER_ITEMS]}
+                  value={drawerSel()}
+                  onChange={(id) => drawerSel.set(id)}
+                  header={
+                    <Text class="text-md-title-lg text-md-on-surface">Mail</Text>
+                  }
+                  testID="demo-drawer-dm"
+                />
+                <View class="flex-1 items-center justify-center bg-md-surface-container-low">
+                  <Text class="text-md-body-md text-md-on-surface-variant">
+                    {drawerLabel()} panel
+                  </Text>
+                </View>
+              </View>
             </View>
           </View>
         </DemoSection>
