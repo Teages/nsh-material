@@ -58,14 +58,18 @@
  * - State layer (audit FIX-1b): selected items carry an
  *   `md-on-secondary-container` overlay on their pill (hover 8%,
  *   focus/pressed 12%, `duration-150` = DURATION.short3); unselected items
- *   tint their own cell with `md-on-surface` at the same rates.
+ *   tint their own cell with `md-on-surface` at the same rates. Android:
+ *   native ripple via `android.ripple` (./tokens `rippleColor` — the item's
+ *   content color at the 12% pressed state-layer alpha,
+ *   on-secondary-container active / on-surface inactive); non-Android
+ *   platforms ignore the `android` bag and keep the state layers.
  * - `leadingContent` / `trailingContent` slots and attached FAB positions
  *   (`FloatingToolbarHorizontalFabPosition`) are not implemented — the items
  *   API mirrors our NavigationBar/NavigationRail shape.
  */
 
 import { DURATION } from "./motion";
-import { ELEVATION } from "./tokens";
+import { ELEVATION, rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 import { effect, LayoutAnimation, token } from "nsh";
 import { Text, View } from "nsh";
@@ -189,6 +193,12 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
                     : "hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
                 }`
               }
+              android={{
+                ripple: {
+                  color: rippleColor(active() ? "md-on-secondary-container" : "md-on-surface"),
+                  foreground: true,
+                },
+              }}
             >
               <View
                 class={`relative items-center justify-center rounded-md-full ${

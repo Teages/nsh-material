@@ -48,11 +48,16 @@
  * unselected segments tint `md-on-surface` on the root (PATTERN B);
  * selected segments draw an `md-on-secondary-container` overlay (PATTERN
  * A; the former half-strength `/50` approximation was replaced by it).
+ * Android: native ripple via `android.ripple` (./tokens `rippleColor` —
+ * the segment's content color at the 12% pressed state-layer alpha,
+ * on-surface unselected / on-secondary-container selected); non-Android
+ * platforms ignore the `android` bag and keep the state layers.
  */
 
 import { LayoutAnimation, signal, Text, token, View } from "nsh";
 import type { IconName } from "./icon";
 import { Icon } from "./icon";
+import { rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 /** flexGrow of a resting segment (expandOnPress mode): an equal share. */
@@ -183,6 +188,14 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
               }` +
               `disabled:opacity-38`
             }
+            android={{
+              ripple: {
+                color: rippleColor(
+                  props.value.includes(o().id) ? "md-on-secondary-container" : "md-on-surface",
+                ),
+                foreground: true,
+              },
+            }}
             style={{ flexGrow: growFor(o().id, o().disabled) }}
           >
             {/* State layer on the selected segment (PATTERN A, ./tokens). */}

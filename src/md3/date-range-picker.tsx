@@ -41,7 +41,12 @@
  *   days carry an `md-on-primary` overlay (hover 8%, focus/pressed 12%,
  *   `duration-150` = DURATION.short3), enabled in-band days an
  *   `md-on-primary-container` overlay on their full-bleed band, and other
- *   enabled days tint with `md-on-surface` at the same rates.
+ *   enabled days tint with `md-on-surface` at the same rates. Android:
+ *   native ripple via `android.ripple` (./tokens `rippleColor` — the day
+ *   cell's content color at the 12% pressed state-layer alpha, on-primary
+ *   endpoint / on-primary-container in-band / on-surface otherwise);
+ *   non-Android platforms ignore the `android` bag and keep the state
+ *   layers.
  *
  * ## HELPER REUSE
  *
@@ -76,6 +81,7 @@ import {
   WEEKDAY_NAMES,
 } from "./calendar";
 import { Icon } from "./icon";
+import { rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 // ---------------------------------------------------------------------------
@@ -311,6 +317,17 @@ export function DateRangePicker(props: DateRangePickerProps) {
                                   " hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
                                 : "rounded-md-full")
                         }
+                        android={{
+                          ripple: {
+                            // The cell's content color per state (state-layer
+                            // parity): on-primary endpoints, on-primary-container
+                            // in-band cells, on-surface otherwise.
+                            color: rippleColor(
+                              selected ? "md-on-primary" : band ? "md-on-primary-container" : "md-on-surface",
+                            ),
+                            foreground: true,
+                          },
+                        }}
                       >
                         {selected ? (
                           <View

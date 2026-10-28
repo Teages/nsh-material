@@ -48,6 +48,10 @@
  *   carries an `md-on-primary` overlay (hover 8%, focus/pressed 12%,
  *   `duration-150` = DURATION.short3); other enabled days tint with
  *   `md-on-surface` at the same rates (today keeps its outline ring).
+ *   Android: native ripple via `android.ripple` (./tokens `rippleColor` —
+ *   the day cell's content color at the 12% pressed state-layer alpha,
+ *   on-primary selected / on-surface otherwise); non-Android platforms
+ *   ignore the `android` bag and keep the state layers.
  *
  * `DatePickerDialog` wraps the grid in our Dialog surface (scrim +
  * `rounded-md-xl` `md-surface-container-high` card resting at M3 Level 3 —
@@ -79,7 +83,7 @@ import {
   WEEKDAY_NAMES,
 } from "./calendar";
 import { Icon } from "./icon";
-import { ELEVATION } from "./tokens";
+import { ELEVATION, rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 // Public date-math surface, re-exported so the barrel keeps exposing these
@@ -278,6 +282,12 @@ export function DatePicker(props: DatePickerProps) {
                                 (isToday ? " border border-md-outline" : "")
                               : "")
                         }
+                        android={{
+                          ripple: {
+                            color: rippleColor(isSelected ? "md-on-primary" : "md-on-surface"),
+                            foreground: true,
+                          },
+                        }}
                       >
                         {isSelected ? (
                           <View

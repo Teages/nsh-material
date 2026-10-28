@@ -47,7 +47,11 @@
  * to the chip's shape at hover 8% / focus 12% / pressed 12% (the overlay
  * previously stopped at the 8% hover value while pressed), and the delete
  * ✕ tints its root the same way. This reads correctly on both the
- * transparent and the selected containers. `disabled` dims the chip and
+ * transparent and the selected containers. Android: native ripple via
+ * `android.ripple` (./tokens `rippleColor` — the content color at the 12%
+ * pressed state-layer alpha: on-surface, on-secondary-container when
+ * selected); non-Android platforms ignore the `android` bag and keep the
+ * state layers. `disabled` dims the chip and
  * removes press handling. Presses only reach the innermost pressable view
  * (touch-and-gestures.md), so pressing the delete ✕ never triggers the
  * chip's own `onPress`.
@@ -57,7 +61,7 @@ import { createAnimatedValue, effect, Text, View, token } from "nsh";
 import type { JSX, PressEvent } from "nsh";
 import { Icon } from "./icon";
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./motion";
-import { ELEVATION } from "./tokens";
+import { ELEVATION, rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export type ChipVariant = "assist" | "filter" | "input" | "suggestion";
@@ -137,6 +141,16 @@ export function Chip(props: ChipProps) {
       // (typography-and-shape.md §280; applied as a boxShadow style array
       // per ./tokens' policy — never a class-name builder).
       style={elevated ? [{ boxShadow: ELEVATION.L1 }, props.style] : props.style}
+      android={
+        props.onPress
+          ? {
+              ripple: {
+                color: rippleColor(props.selected ? "md-on-secondary-container" : "md-on-surface"),
+                foreground: true,
+              },
+            }
+          : undefined
+      }
     >
       {props.onPress ? (
         <View
@@ -187,6 +201,7 @@ export function Chip(props: ChipProps) {
           accessibilityLabel={props.deleteLabel ?? "Remove"}
           testID={props.testID ? `${props.testID}-delete` : undefined}
           class="-mr-3 size-6 items-center justify-center rounded-md-full hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
+          android={{ ripple: { color: rippleColor("md-on-surface"), foreground: true } }}
         >
           <Icon name="close" size={18} color={token("md-on-surface-variant")} />
         </View>

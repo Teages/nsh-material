@@ -27,12 +27,15 @@
  * Icons are caller-provided (`<Icon name="…" color={token("md-on-primary-container")} />`)
  * — the FAB cannot recolor a foreign element, so pick the variant's `on-*`
  * token for the icon color.
+ * Android: native ripple via `android.ripple` (./tokens `rippleColor` — the
+ * variant's `on-*`/content color at the 12% pressed state-layer alpha);
+ * non-Android platforms ignore the `android` bag and keep the state layers.
  */
 
-import { Animated, createMotion, Text, View } from "nsh";
+import { Animated, createMotion, Text, token, View } from "nsh";
 import type { JSX } from "nsh";
 import { SPRING_FAST_SPATIAL } from "./motion";
-import { ELEVATION } from "./tokens";
+import { ELEVATION, rippleColor, type RippleContentToken } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export type FabVariant = "primary" | "secondary" | "tertiary" | "surface";
@@ -61,29 +64,33 @@ export interface FabProps {
 
 const FAB_VARIANTS: Record<
   FabVariant,
-  { container: string; content: string; overlay: string }
+  { container: string; content: string; overlay: string; ripple: RippleContentToken }
 > = {
   primary: {
     container: "bg-md-primary-container",
     content: "text-md-on-primary-container",
+    ripple: "md-on-primary-container",
     overlay:
       "bg-md-on-primary-container/0 transition-colors duration-150 group-hover:bg-md-on-primary-container/8 group-focus:bg-md-on-primary-container/12 group-active:bg-md-on-primary-container/12",
   },
   secondary: {
     container: "bg-md-secondary-container",
     content: "text-md-on-secondary-container",
+    ripple: "md-on-secondary-container",
     overlay:
       "bg-md-on-secondary-container/0 transition-colors duration-150 group-hover:bg-md-on-secondary-container/8 group-focus:bg-md-on-secondary-container/12 group-active:bg-md-on-secondary-container/12",
   },
   tertiary: {
     container: "bg-md-tertiary-container",
     content: "text-md-on-tertiary-container",
+    ripple: "md-on-tertiary-container",
     overlay:
       "bg-md-on-tertiary-container/0 transition-colors duration-150 group-hover:bg-md-on-tertiary-container/8 group-focus:bg-md-on-tertiary-container/12 group-active:bg-md-on-tertiary-container/12",
   },
   surface: {
     container: "bg-md-surface-container-high",
     content: "text-md-primary",
+    ripple: "md-primary",
     overlay:
       "bg-md-primary/0 transition-colors duration-150 group-hover:bg-md-primary/8 group-focus:bg-md-primary/12 group-active:bg-md-primary/12",
   },
@@ -141,6 +148,12 @@ export function Fab(props: FabProps) {
         }
       }}
       testID={props.testID}
+      android={{
+        ripple: {
+          color: rippleColor(FAB_VARIANTS[props.variant ?? "primary"].ripple),
+          foreground: true,
+        },
+      }}
       class={
         `group relative self-start flex-row items-center justify-center ` +
         `disabled:bg-md-on-surface/12 disabled:text-md-on-surface disabled:opacity-38 ` +

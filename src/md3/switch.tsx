@@ -32,7 +32,11 @@
  * (PATTERN A in ./tokens): the track's content color — `md-on-surface` in
  * the off state, `md-on-primary` in the on state — layered at hover 8% /
  * focus 12% / pressed 12% by an overlay inside the `group` root; the
- * former `active:opacity-80` approximation was replaced by it.
+ * former `active:opacity-80` approximation was replaced by it. Android:
+ * native ripple via `android.ripple` (./tokens `rippleColor` — the track's
+ * content color at the 12% pressed state-layer alpha, following the on/off
+ * state); non-Android platforms ignore the `android` bag and keep the
+ * state layers.
  *
  * Accessibility: state goes through `accessibilityState.checked`/`.disabled`;
  * `accessibilityLabel` names the control (fallback "Switch", above —
@@ -42,6 +46,7 @@
 import { createAnimatedValue, effect, LayoutAnimation, token, View } from "nsh";
 import { Icon } from "./icon";
 import { DURATION, EASING_STANDARD, SPRING_FAST_SPATIAL } from "./motion";
+import { rippleColor } from "./tokens";
 
 /** Horizontal distance the thumb travels, in points. */
 const TRAVEL = 12;
@@ -130,6 +135,14 @@ export function Switch(props: SwitchProps) {
         props.onChange?.(!props.checked);
       }}
       testID={props.testID}
+      android={{
+        ripple: {
+          // The track's content color per state (PATTERN A parity):
+          // on-primary while on, on-surface while off.
+          color: props.checked ? rippleColor("md-on-primary") : rippleColor("md-on-surface"),
+          foreground: true,
+        },
+      }}
     >
       <View
         disabled={props.disabled}

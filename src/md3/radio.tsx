@@ -16,7 +16,10 @@
  * Press feedback is the MD3 state layer (./tokens) on the transparent
  * press targets: the `md-on-surface` content color tinted at hover 8% /
  * focus 12% / pressed 12% on the root (PATTERN B; the former
- * `active:opacity-70` approximations were replaced by it).
+ * `active:opacity-70` approximations were replaced by it). Android: native
+ * ripple via `android.ripple` (./tokens `rippleColor` — the `md-on-surface`
+ * content color at the 12% pressed state-layer alpha); non-Android
+ * platforms ignore the `android` bag and keep the state layers.
  *
  * Dot motion (audit P1): the dot is always in the tree — no `<If>` hard
  * cut. Checking springs it in (scale + opacity 0→1, `SPRING_FAST_EFFECTS`,
@@ -36,6 +39,7 @@
 
 import { createAnimatedValue, effect, Text, View } from "nsh";
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./motion";
+import { rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export type RadioProps = {
@@ -93,6 +97,7 @@ export function Radio(props: RadioProps) {
         if (!props.disabled) props.onChange?.();
       }}
       testID={props.testID}
+      android={{ ripple: { color: rippleColor("md-on-surface"), foreground: true } }}
     >
       <View
         disabled={props.disabled}
@@ -146,6 +151,7 @@ export function RadioGroup(props: RadioGroupProps) {
           class="h-12 flex-row items-center gap-3 rounded-md-md px-2 hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
           onPress={() => props.onChange?.(option.id)}
           testID={props.testID ? `${props.testID}-${option.id}` : option.id}
+          android={{ ripple: { color: rippleColor("md-on-surface"), foreground: true } }}
         >
           <Radio
             checked={props.value === option.id}

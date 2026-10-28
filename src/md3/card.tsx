@@ -16,13 +16,16 @@
  * filled/outlined containers where an `active:bg-*` swap would erase them.
  * State layer (audit FIX-1b): full tri-state — hover 8%, focus/pressed 12%
  * (`duration-150` = DURATION.short3; hover/focus were previously absent).
- * `disabled` dims the card (`disabled:opacity-40`) and removes its press
+ * Android: native ripple via `android.ripple` (./tokens `rippleColor` — the
+ * `md-on-surface` content color at the 12% pressed state-layer alpha);
+ * non-Android platforms ignore the `android` bag and keep the state
+ * layers. `disabled` dims the card (`disabled:opacity-40`) and removes its press
  * handling natively.
  */
 
 import { View } from "nsh";
 import type { JSX, PressEvent } from "nsh";
-import { ELEVATION } from "./tokens";
+import { ELEVATION, rippleColor } from "./tokens";
 
 export type CardVariant = "elevated" | "filled" | "outlined";
 
@@ -62,6 +65,11 @@ export function Card(props: CardProps) {
         ...(props.variant === "elevated" ? [{ boxShadow: ELEVATION.L1 }] : []),
         props.style,
       ]}
+      android={
+        props.onPress
+          ? { ripple: { color: rippleColor("md-on-surface"), foreground: true } }
+          : undefined
+      }
     >
       {props.onPress ? (
         <View

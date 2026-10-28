@@ -23,7 +23,11 @@
  * State layer (audit FIX-1b): the action's press feedback is the standard
  * MD3 state layer — an `md-inverse-on-surface` overlay (hover 8%,
  * focus/pressed 12%, `duration-150` = DURATION.short3) replacing the old
- * `active:opacity-80` approximation.
+ * `active:opacity-80` approximation. Android: native ripple via
+ * `android.ripple` (./tokens `rippleColor` — the action's
+ * `md-inverse-on-surface` content color at the 12% pressed state-layer
+ * alpha); non-Android platforms ignore the `android` bag and keep the
+ * state layers.
  *
  * Motion (audit overlay-exit fix): while `open` the snackbar stays
  * mounted; on a close it slides down and fades (slideOutDown + fadeOut) at
@@ -42,6 +46,7 @@
 import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, signal, Text, View } from "nsh";
 import { ENTER_TRANSIENT, EXIT_OVERLAY } from "./motion";
+import { rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 /** Snackbar enter: slideInUp + fadeIn combined — up from the presets'
@@ -164,6 +169,7 @@ function SnackbarPill(props: SnackbarPillProps) {
             onPress={() => props.onAction?.()}
             class="group relative"
             testID={props.testID ? `${props.testID}-action` : undefined}
+            android={{ ripple: { color: rippleColor("md-inverse-on-surface"), foreground: true } }}
           >
             <View
               pointerEvents="none"

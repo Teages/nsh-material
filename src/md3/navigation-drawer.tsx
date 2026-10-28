@@ -95,6 +95,10 @@
  * - Item metrics follow Compose `NavigationDrawerItem` defaults (56dp rows,
  *   12dp container padding, 4dp item gap) — not extracted from a fetched
  *   spec page, so treat exact paddings as approximate.
+ * - Android: native ripple via `android.ripple` (./tokens `rippleColor` —
+ *   the item's content color at the 12% pressed state-layer alpha,
+ *   on-secondary-container active / on-surface inactive); non-Android
+ *   platforms ignore the `android` bag and keep the state layers.
  * - `width` (default 300) approximates the official 360dp modal drawer
  *   sheet width; it is a prop so callers can match the spec.
  */
@@ -105,6 +109,7 @@ import { effect, Keyboard, Text, View } from "nsh";
 import type { NavigationBarItem } from "./navigation-bar";
 import { Icon } from "./icon";
 import { ENTER_OVERLAY, EXIT_OVERLAY, SPRING_DEFAULT_SPATIAL, SWIPE_DISMISS_DISTANCE, SWIPE_DISMISS_VELOCITY } from "./motion";
+import { rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export type NavigationDrawerVariant = "modal" | "dismissible";
@@ -213,6 +218,12 @@ export function NavigationDrawer(props: NavigationDrawerProps) {
                 ? "bg-md-secondary-container"
                 : "hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
             }`}
+            android={{
+              ripple: {
+                color: rippleColor(active() ? "md-on-secondary-container" : "md-on-surface"),
+                foreground: true,
+              },
+            }}
           >
             {active() ? (
               <View

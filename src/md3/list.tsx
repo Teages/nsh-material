@@ -12,12 +12,17 @@
  * so it also reads over selected/leading content. State layer (audit
  * FIX-1b): full tri-state — hover 8%, focus/pressed 12% (`duration-150` =
  * DURATION.short3) — replacing the pressed-only 8% approximation.
+ * Android: native ripple via `android.ripple` (./tokens `rippleColor` — the
+ * `md-on-surface` content color at the 12% pressed state-layer alpha);
+ * non-Android platforms ignore the `android` bag and keep the state
+ * layers.
  * `disabled` dims the row (40%) and removes press handling natively.
  * Dividers between rows are the caller's job (`<Divider />`).
  */
 
 import { Text, View } from "nsh";
 import type { JSX, PressEvent } from "nsh";
+import { rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export interface ListProps {
@@ -80,6 +85,11 @@ export function ListItem(props: ListItemProps) {
         props.class ?? ""
       }`}
       style={props.style}
+      android={
+        props.onPress
+          ? { ripple: { color: rippleColor("md-on-surface"), foreground: true } }
+          : undefined
+      }
     >
       {props.onPress ? (
         <View

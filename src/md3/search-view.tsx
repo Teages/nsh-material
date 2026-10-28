@@ -114,6 +114,7 @@ import { Input } from "nsh/base";
 import { IconButton } from "./button";
 import { Icon } from "./icon";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export interface SearchViewProps {
@@ -319,7 +320,8 @@ function SearchSurface(props: SearchSurfaceProps) {
               accessibilityLabel="Clear search"
               onPress={() => props.onChange?.("")}
               testID={props.testID != null ? `${props.testID}-clear` : undefined}
-              class="h-10 w-10 shrink-0 items-center justify-center rounded-md-full active:bg-md-on-surface/12"
+              class="h-10 w-10 shrink-0 items-center justify-center rounded-md-full hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
+              android={{ ripple: { color: rippleColor("md-on-surface"), foreground: true } }}
             >
               <Icon name="close" size={22} color={token("md-on-surface-variant")} />
             </View>

@@ -23,7 +23,10 @@
  * Press feedback is the MD3 state layer (./tokens) on the transparent
  * 40×40 target: the `md-on-surface` content color tinted at hover 8% /
  * focus 12% / pressed 12% on the root (PATTERN B; the former
- * `active:opacity-70` approximation was replaced by it).
+ * `active:opacity-70` approximation was replaced by it). Android: native
+ * ripple via `android.ripple` (./tokens `rippleColor` — the `md-on-surface`
+ * content color at the 12% pressed state-layer alpha); non-Android
+ * platforms ignore the `android` bag and keep the state layers.
  *
  * Tri-state press rule: pressing a boolean checkbox flips it
  * (`onChange(!checked)`); pressing a mixed one selects all (`onChange(true)`)
@@ -49,6 +52,7 @@
 
 import { createAnimatedValue, createMotion, effect, token, View } from "nsh";
 import { Icon } from "./icon";
+import { rippleColor } from "./tokens";
 import {
   DURATION,
   EASING_STANDARD,
@@ -128,6 +132,7 @@ export function Checkbox(props: CheckboxProps) {
       accessibilityLabel={props.accessibilityLabel ?? "Checkbox"}
       onPress={toggle}
       testID={props.testID}
+      android={{ ripple: { color: rippleColor("md-on-surface"), foreground: true } }}
     >
       <View
         disabled={props.disabled}

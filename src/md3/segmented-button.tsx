@@ -12,7 +12,11 @@
  * on the root (PATTERN B); the selected segment draws an
  * `md-on-secondary-container` overlay (PATTERN A; the former half-strength
  * `active:bg-md-secondary-container/50` approximation was replaced by
- * it). Disabled segments are 38% opacity and swallow presses.
+ * it). Disabled segments are 38% opacity and swallow presses. Android:
+ * native ripple via `android.ripple` (./tokens `rippleColor` — the
+ * segment's content color at the 12% pressed state-layer alpha, on-surface
+ * unselected / on-secondary-container selected); non-Android platforms
+ * ignore the `android` bag and keep the state layers.
  *
  * Single-select groups keep one id selected (pressing selects it, like a
  * radio group); `multiple` toggles ids in the `value` array.
@@ -36,6 +40,7 @@ import { createAnimatedValue, effect, Text, View, token } from "nsh";
 import type { JSX } from "nsh";
 import { Icon } from "./icon";
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./motion";
+import { rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export interface SegmentedButtonOption {
@@ -156,6 +161,14 @@ export function SegmentedButton(props: SegmentedButtonProps) {
               }` +
               `disabled:opacity-38`
             }
+            android={{
+              ripple: {
+                color: rippleColor(
+                  props.value.includes(o().id) ? "md-on-secondary-container" : "md-on-surface",
+                ),
+                foreground: true,
+              },
+            }}
           >
             {/* State layer on the selected segment (PATTERN A, ./tokens). */}
             {props.value.includes(o().id) ? (

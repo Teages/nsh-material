@@ -7,6 +7,10 @@
  * — an `md-on-surface` tint on an absolute overlay clipped to the row's
  * `rounded-md-xs` (hover 8%, focus/pressed 12%, `duration-150` =
  * DURATION.short3), replacing the old `active:bg-md-on-surface/8`.
+ * Android: native ripple via `android.ripple` (./tokens `rippleColor` — the
+ * `md-on-surface` content color at the 12% pressed state-layer alpha);
+ * non-Android platforms ignore the `android` bag and keep the state
+ * layers.
  *
  * Elevation (audit elevation fix, mapping table §276, L2 row "menus"): the
  * panel rests at M3 Level 2 — the dual key+ambient `ELEVATION.L2` shadow
@@ -72,7 +76,7 @@ import { cleanup, createMotion, effect, Keyboard, keymap, signal, Text, token, V
 import type { IconName } from "./icon";
 import { Icon } from "./icon";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
-import { ELEVATION } from "./tokens";
+import { ELEVATION, rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 /** Which edge of the trigger the panel hangs from. */
@@ -247,6 +251,7 @@ export function MenuItem(props: MenuItemProps) {
       }
       class={`group relative h-12 flex-row items-center gap-3 px-4 disabled:opacity-38 ${props.class ?? ""}`}
       style={props.style}
+      android={{ ripple: { color: rippleColor("md-on-surface"), foreground: true } }}
     >
       <View
         pointerEvents="none"

@@ -120,7 +120,7 @@
 import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, Keyboard, keymap, signal, Text, View } from "nsh";
 import { ENTER_TRANSIENT, EXIT_OVERLAY } from "./motion";
-import { ELEVATION } from "./tokens";
+import { ELEVATION, rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 /** Plain tooltip's default long-press auto-hide (the brief's 3 s). With an
@@ -354,6 +354,7 @@ function RichTooltipPill(props: RichTooltipPillProps) {
                 props.onHide();
               }}
               class="mt-1 min-h-9 self-start flex-row items-center justify-center rounded-md-full px-3 hover:bg-md-inverse-primary/8 focus:bg-md-inverse-primary/12 active:bg-md-inverse-primary/12"
+              android={{ ripple: { color: rippleColor("md-inverse-primary"), foreground: true } }}
             >
               <Text class="text-md-label-lg text-md-inverse-primary" style={typeStyle(TYPESCALE.labelLg)}>
                 {props.action.label}

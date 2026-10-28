@@ -55,7 +55,13 @@
  *   150ms), written literally so it survives class extraction.
  * - Disabled styles are NOT part of these patterns (fixed separately);
  *   DISABLED below is recorded for that pass.
+ * - Android: native ripple via `android.ripple` (`rippleColor` below — the
+ *   surface's content color at the pressed state-layer alpha); non-Android
+ *   platforms ignore the `android` bag and keep the state layers, which are
+ *   the cross-platform M3 rendering.
  */
+
+import { token } from "nsh";
 
 /** State-layer opacity, in percent, of the container's `on-*` content color
  * layered over the container (spec: typography-and-shape.md state layers /
@@ -92,3 +98,28 @@ export const ELEVATION = {
   L4: "0 6px 10px 4px rgba(0,0,0,0.15), 0 2px 3px rgba(0,0,0,0.30)",
   L5: "0 8px 12px 6px rgba(0,0,0,0.15), 0 4px 4px rgba(0,0,0,0.30)",
 } as const;
+
+/** A theme token name usable as a ripple's content color (`rippleColor`). */
+export type RippleContentToken = Parameters<typeof token>[0];
+
+/** Android material ripple color for a surface with content token `content`:
+ * the on-* color at the pressed state-layer alpha (12%, STATE_LAYER.pressed /
+ * DISABLED conventions in this file) — the same derivation Compose M3 uses
+ * (rippleColor from the content color). Returns rgba() so 6- or 8-digit
+ * token hex both work. Other platforms ignore the android prop bag and keep
+ * the state layers, which are the cross-platform M3 rendering. */
+export function rippleColor(content: RippleContentToken): string {
+  // Color tokens are strings; a non-string (number) token can't be a ripple
+  // content color — fall through to the black fallback below.
+  const raw = token(content);
+  const hex = typeof raw === "string" ? raw.replace("#", "") : "";
+  // 8-digit tokens are #rrggbbaa — the alpha is replaced by the fixed 12%.
+  const rgb = hex.length === 8 ? hex.slice(0, 6) : hex;
+  const r = parseInt(rgb.slice(0, 2), 16);
+  const g = parseInt(rgb.slice(2, 4), 16);
+  const b = parseInt(rgb.slice(4, 6), 16);
+  // Degenerate token values parse to NaN; fall back to black rather than
+  // emit an unencodable rgba on Android.
+  const c = (v: number) => (Number.isNaN(v) ? 0 : v);
+  return `rgba(${c(r)}, ${c(g)}, ${c(b)}, 0.12)`;
+}

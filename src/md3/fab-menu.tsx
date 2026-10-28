@@ -51,6 +51,10 @@
  *   State layer (audit FIX-1b): rows show the standard MD3 feedback — an
  *   `md-on-surface` overlay (hover 8%, focus/pressed 12%, `duration-150` =
  *   DURATION.short3) replacing the `active:bg-md-on-surface/8` press tint.
+ *   Android: native ripple via `android.ripple` (./tokens `rippleColor` —
+ *   the row's `md-on-surface` content color at the 12% pressed state-layer
+ *   alpha); non-Android platforms ignore the `android` bag and keep the
+ *   state layers.
  * - Rows hang ABOVE the FAB, right-aligned (`items-end`, Compose's default
  *   `horizontalAlignment = Alignment.End`).
  * - NO SCRIM — the official menu has none, and taps outside do not close
@@ -73,6 +77,7 @@ import type { FabVariant } from "./fab";
 import { Icon } from "./icon";
 import type { IconName } from "./icon";
 import { DURATION, EASING_EMPHASIZED_DECELERATE, SPRING_FAST_SPATIAL } from "./motion";
+import { rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 /** Delay between successive item entrances. */
@@ -257,6 +262,7 @@ function FabMenuItemRow(props: {
       class={`group relative h-12 flex-row items-center gap-3 rounded-md-full bg-md-surface-container px-4 ${
         props.disabled ? "opacity-38" : ""
       }`}
+      android={{ ripple: { color: rippleColor("md-on-surface"), foreground: true } }}
     >
       <View
         pointerEvents="none"

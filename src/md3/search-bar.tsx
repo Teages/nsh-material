@@ -29,7 +29,7 @@ import { token } from "nsh";
 import { Input } from "nsh/base";
 import { View } from "nsh";
 import { Icon } from "./icon";
-import { ELEVATION } from "./tokens";
+import { ELEVATION, rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export interface SearchBarProps {
@@ -84,7 +84,8 @@ export function SearchBar(props: SearchBarProps) {
           hitSlop={4}
           onPress={() => props.onChange?.("")}
           testID={props.testID != null ? `${props.testID}-clear` : undefined}
-          class="h-8 w-8 items-center justify-center rounded-md-full active:bg-md-on-surface/12"
+          class="h-8 w-8 items-center justify-center rounded-md-full hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
+          android={{ ripple: { color: rippleColor("md-on-surface"), foreground: true } }}
         >
           <Icon name="close" size={20} color={token("md-on-surface-variant")} />
         </View>

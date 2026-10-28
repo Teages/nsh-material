@@ -11,8 +11,11 @@
  * FIX-1b): an active pill carries an `md-on-secondary-container` overlay
  * (hover 8%, focus/pressed 12%, `duration-150` = DURATION.short3); an
  * inactive destination tints its own cell with `md-on-surface` at the same
- * rates. Container has `role="tablist"`, items `role="tab"` reporting
- * `selected`.
+ * rates. Android: native ripple via `android.ripple` (./tokens
+ * `rippleColor` — the item's content color at the 12% pressed state-layer
+ * alpha, on-secondary-container active / on-surface inactive); non-Android
+ * platforms ignore the `android` bag and keep the state layers. Container
+ * has `role="tablist"`, items `role="tab"` reporting `selected`.
  */
 
 import { token } from "nsh";
@@ -20,6 +23,7 @@ import type { JSX } from "nsh";
 import { Text, View } from "nsh";
 import { Icon } from "./icon";
 import type { NavigationBarItem } from "./navigation-bar";
+import { rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export interface NavigationRailProps {
@@ -64,6 +68,12 @@ export function NavigationRail(props: NavigationRailProps) {
                   ? ""
                   : "hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
               }`}
+              android={{
+                ripple: {
+                  color: rippleColor(active() ? "md-on-secondary-container" : "md-on-surface"),
+                  foreground: true,
+                },
+              }}
             >
               <View
                 class={`relative h-8 w-14 items-center justify-center rounded-md-full ${

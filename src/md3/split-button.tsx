@@ -40,7 +40,10 @@
  * variant like Button (filled/tonal draw an `on-*` overlay, PATTERN A;
  * outlined tints `md-primary` on the root, PATTERN B), and the trailing
  * toggle tints the variant's content color on the root (PATTERN B — it
- * previously had no press feedback at all).
+ * previously had no press feedback at all). Android: native ripple via
+ * `android.ripple` (./tokens `rippleColor` — the variant's content color
+ * at the 12% pressed state-layer alpha, both segments); non-Android
+ * platforms ignore the `android` bag and keep the state layers.
  */
 
 import { Animated, createMotion, effect, signal, Text, token, View } from "nsh";
@@ -49,6 +52,7 @@ import type { IconName } from "./icon";
 import type { MenuAlign } from "./menu";
 import { Menu, MenuItem } from "./menu";
 import { SPRING_FAST_SPATIAL } from "./motion";
+import { rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle, type TypeRow } from "./typography";
 
 export type SplitButtonVariant = "filled" | "tonal" | "outlined";
@@ -200,6 +204,7 @@ export function SplitButton(props: SplitButtonProps) {
             `${size().height} ${size().padding} group relative flex-row items-center justify-center gap-2 ` +
             `${variant().container}`
           }
+          android={{ ripple: { color: rippleColor(variant().icon), foreground: true } }}
         >
           {/* State layer (PATTERN A, ./tokens) — first child, under the label. */}
           {variant().overlay !== "" ? (
@@ -232,6 +237,7 @@ export function SplitButton(props: SplitButtonProps) {
           testID={props.testID ? `${props.testID}-menu` : undefined}
           onPress={props.disabled ? undefined : () => open.update((v) => !v)}
           class={`${size().height} w-10 items-center justify-center ${variant().container} ${variant().trailLayer}`}
+          android={{ ripple: { color: rippleColor(variant().icon), foreground: true } }}
         >
           <View style={chevron.style}>
             <Icon

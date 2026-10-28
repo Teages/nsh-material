@@ -51,7 +51,10 @@
  * Press feedback is the MD3 state layer (audit FIX-1b): a `md-primary` tint
  * directly on the tab — hover 8%, focus/pressed 12% (`duration-150` =
  * DURATION.short3), `rounded-md-full` per the fix spec — replacing the
- * `active:bg-md-primary/10` approximation.
+ * `active:bg-md-primary/10` approximation. Android: native ripple via
+ * `android.ripple` (./tokens `rippleColor` — the `md-primary` content color
+ * at the 12% pressed state-layer alpha); non-Android platforms ignore the
+ * `android` bag and keep the state layers.
  * The container has `role="tablist"`, tabs `role="tab"` reporting
  * `selected`.
  *
@@ -88,6 +91,7 @@ import { Scroll, Text, View } from "nsh";
 import { Icon } from "./icon";
 import type { IconName } from "./icon";
 import { SPRING_FAST_SPATIAL } from "./motion";
+import { rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export interface TabItem {
@@ -255,6 +259,7 @@ export function Tabs(props: TabsProps) {
               class={`relative items-center justify-center gap-1 rounded-md-full hover:bg-md-primary/8 focus:bg-md-primary/12 active:bg-md-primary/12 ${
                 scrollable() ? "shrink-0 px-4" : "flex-1"
               }`}
+              android={{ ripple: { color: rippleColor("md-primary"), foreground: true } }}
             >
               <If when={!secondary() ? tab().icon : undefined}>
                 {(icon) => (

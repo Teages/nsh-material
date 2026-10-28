@@ -36,6 +36,10 @@
  * MD3 state layer — an `md-inverse-on-surface` overlay (hover 8%,
  * focus/pressed 12%, `duration-150` = DURATION.short3), matching
  * ./snackbar and replacing the old `active:opacity-80` approximation.
+ * Android: native ripple via `android.ripple` (./tokens `rippleColor` — the
+ * action's `md-inverse-on-surface` content color at the 12% pressed
+ * state-layer alpha); non-Android platforms ignore the `android` bag and
+ * keep the state layers.
  *
  * ## MOTION + THE EXITING OVERLAY (audit overlay-exit fix)
  *
@@ -137,6 +141,7 @@ import {
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
 } from "./motion";
+import { rippleColor } from "./tokens";
 import { TYPESCALE, typeStyle } from "./typography";
 
 export interface SnackbarEntry {
@@ -347,6 +352,7 @@ function SnackbarHostEntry(props: {
           onPress={pressAction}
           class="group relative"
           testID={props.testID ? `${props.testID}-action` : undefined}
+          android={{ ripple: { color: rippleColor("md-inverse-on-surface"), foreground: true } }}
         >
           <View
             pointerEvents="none"
