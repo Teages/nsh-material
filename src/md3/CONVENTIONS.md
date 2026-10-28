@@ -2,6 +2,82 @@
 
 Coordinator plan + shared contract for all worker agents. Read this file fully before doing anything.
 
+> **2026-10 rebuild architecture (supersedes the class-first rules below where
+> they conflict).** The library is being rebuilt on a token-data stack;
+> `Button` (button.tsx) is the reference implementation:
+>
+> 1. **L1 — design data**: `src/md3/tokens/*.json` (sys foundations + per-
+>    component comp sets), values transcribed with sources; color VALUES stay
+>    in `theme.json` (light+dark cssVars, consumed reactively by `token()`).
+>    JSON so the data migrates to Rust without TS semantics.
+> 2. **L2 — resolution**: `src/md3/theme.ts` turns data into structured
+>    ViewStyle/TextStyle fragments (`role()`, `withAlpha`, `blend`,
+>    `typeStyle`, `elevationStyle`, `springTransition`, …). Components never
+>    read hex values or token names directly.
+> 3. **L3 — behavior**: nsh's native press machinery (`role="button"`,
+>    `disabled`, StateStyleProps) owns interaction semantics. Pressed
+>    feedback is the Material INK RIPPLE on every platform — Android's
+>    native `android.ripple`, the ported `./ripple` ink elsewhere; never
+>    both. Hover/focus are state layers on the element itself
+>    (`hoverStyle`/`focusStyle` + flat blends). **State-layer OVERLAY
+>    CHILDREN are banned for interaction states** — they lag
+>    LayoutAnimation on native; the element's own state styles always
+>    cover its animating frame.
+> 4. **L4 — components**: thin renderers over L1–L3. Structured `style`
+>    only inside components (no Tailwind classes); callers override via the
+>    `style` prop (`class` is layout-only passthrough — `style` beats
+>    classes, so visual overrides through classes cannot work).
+>
+> **Critical nsh reactivity rule**: JSX expressions re-evaluate, component
+> bodies run once per mount — every reactive read (`role()`, signals) must
+> live inside a JSX expression or a `computed()` it calls. A `role()` read
+> assigned to a top-level const freezes for the component's lifetime.
+>
+> Provenance, source conflicts and framework deviations: `docs/tokens.md`.
+> Icon slots accept icon NAMES (sized + colored by the component) or
+> elements (escape hatch, own color). See button.tsx's header.
+>
+> **Engine rulings (verified on the packaged build, 2026-10-31):**
+>
+> 1. **Taffy basis floor**: the layout engine (taffy 0.15 in nsh-core,
+>   all targets) floors every flex item's basis at its padding+border
+>   sum (`flexbox.rs:1107`), so `flexBasis: 0` weights on a PADDED node
+>   are silently defanged — weights only redistribute the leftover
+>   pool. Any weight-carrying flex node must be a **padding-free shell**
+>   (shell carries `flexBasis: 0` + grow weights; the visual child
+>   fills it at `width/height: "100%"` and keeps the padding). Proven
+>   by the button-group press-expansion fix: padded weights → ≈3.7%
+>   gain; shell weights → 14.8% measured (token +15%), both schemes.
+> 2. **A standalone engine harness is a hypothesis, not verification**:
+>   the same style tree solved exactly in a bare taffy harness
+>   disagreed with the real packaged app until a second call-site bug
+>   (pressedIndex) was found — runtime/visual contracts close only on
+>   the packaged-build CDP probe (light AND dark), never on harness
+>   green alone.
+> 3. **Headless layout is unreadable**: `nsh/test` exposes no bounds
+>   reads — geometry asserts are resolver/data pins headlessly and
+>   CDP-computed-styles probes for real layout. The web platform
+>   encodes only View testIDs as `data-testid` (`op_vp`) — probe-read
+>   captions must sit on Views.
+> 4. **Style keys are whitelisted**: only keys present in nsh-core's
+>   `style.rs` whitelist reach the DOM — invented keys (e.g. a
+>   `topLeft` corner family) log "unsupported style property" at
+>   runtime and are silently dropped (computed 0px on the packaged
+>   build). Per-corner radii use `borderTopLeftRadius`/
+>   `borderTopRightRadius`/`borderBottomLeftRadius`/
+>   `borderBottomRightRadius` (style.rs:1570, applied :2570;
+>   split-button.tsx + text-field.tsx precedents). Sweep new style
+>   keys against the vendored whitelist before landing.
+> 5. **No test-environment-specific behavior in production components**
+>   (parent ruling, 2026-10-31): suppressing/diverting animation or
+>   layout in a headless-only branch to green tests is FORBIDDEN as a
+>   routine fix. If a component fails only under the headless harness,
+>   the fast owner supplies minimal engine repro + mount-event
+>   evidence; a GENERAL fix (e.g. deferring an enter animation one
+>   commit after mount) may be evaluated and first-frame-verified on
+>   the real platform; with insufficient evidence the failure STAYS
+>   OPEN and is handed off — never patched around.
+
 ## What we are building
 
 1. **`src/md3/`** — an M3 Expressive component library in TSX for the nsh framework (native, no React, no npm; imports resolve through the nsh toolchain: `import { View, Text, signal } from "nsh"`).

@@ -11,7 +11,40 @@ drivers: it holds a real CDP mouse press on the lg Button and samples
 `border-radius` over time, proving the pressed corner-morph interpolates
 (`transition-all duration-150`). Same prerequisites and environment as the
 smoke (run it after `cdp-smoke.mjs` against the same Chrome/server); it
-prints `ANIMATED` / `NOT ANIMATED` and the sampled curve.
+prints `ANIMATED` / `NOT ANIMATED` and the sampled curve. (Written for the
+pre-rebuild class-based button; kept as the historical reference — the
+rebuilt style-based button is verified by `probe-button-style.mjs`.)
+
+`probe-button-style.mjs` verifies the REBUILT token-stack Button on the
+packaged web build: rest radii per size, round/square shapes, the outlined
+border (on the web renderer's `.nsh-border` overlay child), elevation,
+the exact hover state-layer blend, the press corner morph with
+intermediates (md round 28→12, lg square 28→16), the PORTED ink ripple
+(expands from the exact press point at the pressed alpha, fades on
+release), release restoration, the disabled container/content opacities,
+plus regressions for the split-button hover capsule and the button-group
+press tint — the held press is settle-sampled (stable ×2): the settled
+own-bg carries the 0.08 hover layer while the pressed 0.10 rides the
+ink child, per the single-ripple architecture; on web the group's +15%
+press-expansion weights are inert under `display:block`, so the probe
+temporarily pins the observed web gain (≈+4/108 vs the +15% token
+contract — open defect, see docs/rebuild-waves.md backlog) and prints
+the delta — 32
+assertions from live computed styles; supports `SCHEME=dark` (per-scheme
+expected table from /theme.json cssVars). Same runbook as the smoke.
+
+`probe-actions-style.mjs` verifies the REBUILT Actions FAMILY (R1–R3:
+IconButton, FAB, SegmentedButton, ConnectedButtonGroup, SplitButton,
+FabMenu — and FloatingToolbar once the showcase exposes it) on the
+packaged web build: per-variant/selected containers, the outlined border
+overlay, FAB colorways/sizes/L3/press-squash, segmented selection flips,
+the connected 2dp gap + per-segment corners + press expansion, split
+inner-corner geometry + the menu cycle, and the FabMenu anchor transform,
+item colors/typescale, staggered entrances and disabled label — from live
+computed styles + real mouse input. `SCHEME=dark` reruns every assertion
+against the dark scheme (theme switching has real visual effect). Same
+runbook as the smoke; same engine-source rulings as the headless suite
+(e.g. canvas icon content stays unreadable — resolver-level only).
 
 It is a single Node script with **zero dependencies** — Node 24+ supplies the
 WebSocket client. It never launches or kills browsers: you start Chrome
@@ -56,7 +89,7 @@ Optional env overrides: `CDP_PORT` (default `9222`),
 |---|------|---------|
 | 1 | Boot | gallery home renders (`"Component gallery"` text within 20 s) |
 | 2 | Buttons | `category-buttons` opens the `"Common buttons"` page |
-| 3 | Selection | back → home → `category-selection`; `"Checkbox"` section + `demo-checkbox-1` present |
+| 3 | Selection | back → home → `category-selection`; `"Checkbox"` section + `demo-checkbox-basic` present |
 | 4 | Overlays | `demo-dialog-open` opens the dialog; `demo-dialog-scrim` enters the DOM **and wins an `elementFromPoint` hit-test at its own center** |
 | 5 | Escape | a real `Input.dispatchKeyEvent` Escape (down+up, VK 27) removes `demo-dialog-scrim`; the trigger is back |
 | 6 | Containers | `category-containers` shows the `"Wavy ring"` section with `demo-circularwavy` |

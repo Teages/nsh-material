@@ -1,194 +1,296 @@
 /**
- * MD3 Expressive FAB (floating action button) for nsh.
+ * MD3 Expressive FAB (floating action button) for nsh, rebuilt on the
+ * token-data architecture (L1 ./tokens/fab.json + sys.json → L2
+ * ./theme.ts; ./button.tsx is the reference implementation this follows).
  *
- * Variants (container / content, per component-catalog.md §FAB):
- * primary → primary-container/on-primary-container, secondary →
- * secondary-container/on-secondary-container, tertiary →
- * tertiary-container/on-tertiary-container, surface →
- * surface-container-high/primary.
+ * ── Where every value comes from (fab.json cites sources per value) ───
+ * - Sizes: small 40 (corner medium 12 — hub-deprecated set, kept for
+ *   compat), medium 56 = the hub's REGULAR FAB (corner large 16), large
+ *   96 (corner extra-large 28), extended 56 with a label (corner large
+ *   16, title-medium label, 16/8/16 spacing). A label on `large` uses
+ *   the extended-fab.large metrics (96, headline-small); a label on
+ *   small/medium lifts the container to the 56dp extended-fab.small
+ *   metrics (the smallest official labeled form — no 40dp extended set
+ *   exists).
+ * - Colorways: primary/secondary/tertiary map to the hub's DEFAULT
+ *   *-container color styles (the API names predate the hub's rename of
+ *   primary → primary container); surface is the baseline surface style
+ *   (hub: not recommended with expressive FABs). All rest at elevation
+ *   level 3 and lift to level 4 ON HOVER — the FAB token sets KEEP the
+ *   hover elevation, unlike the button sets where the hub marked it
+ *   obsolete; focus/pressed stay at level 3.
+ * - State layers: hover 8% / focus 10% / pressed 10% of the content
+ *   (on-*) color (md.sys.state.*). The hub FAB sets have NO disabled
+ *   rows — disabled uses the md.sys.state defaults (container on-surface
+ *   @12%, content @38%, shadow dropped per the Button elevated
+ *   precedent). Hub a11y guidance is "Don't disable the FAB" — the prop
+ *   stays for callers that need it (fab-menu).
  *
- * Sizes: small 40 (corner 12), medium 56 (corner 16, default), large 96
- * (extra-large-increased corner 32), extended 56 with a label (padding 20,
- * corner 16). A `label` turns any size into its extended form.
+ * ── Single press-feedback strategy (same as Button) ───────────────────
+ * nsh applies `activeStyle` on every platform and draws `android.ripple`
+ * on Android at the same time, so layering both would double the pressed
+ * feedback. Here the PRESSED indication is the ink ripple alone:
+ * Android's native `android.ripple` (content color at the pressed
+ * state-layer alpha), the ported ./ripple ink everywhere else, clipped
+ * by the root's own rounded frame (overflow hidden). hover/focus are
+ * flat state-layer blends on the element itself — no overlay children.
+ * On top of the ripple the container keeps the previous build's
+ * Expressive press squash (scale 0.97, fast spatial spring): the FAB
+ * token sets define no pressed shape, so unlike Button there is no
+ * corner morph.
  *
- * Press feedback: the whole button scales to 0.97 with the fast spatial
- * spring (./motion) while pressed, plus the MD3 state layer (./tokens) —
- * the variant's `on-*` content color at hover 8% / focus 12% / pressed
- * 12%, drawn as an overlay View inside the `group` root (PATTERN A; the
- * former `active:opacity-90` approximation was replaced by it).
+ * ── Icon contract (Button precedent) ──────────────────────────────────
+ * `icon` accepts an icon NAME (rendered at the size token of the FAB's
+ * form, in the colorway's content color — disabled included) or a JSX
+ * element (escape hatch: caller owns size and color).
  *
- * Elevation (audit elevation fix, mapping table §276, L3 row "FAB,
- * extended FAB"): the FAB rests at M3 Level 3 — the dual key+ambient
- * `ELEVATION.L3` shadow (./tokens), applied as a `boxShadow` style — for
- * the primary/secondary/tertiary colorways; the surface colorway rests at
- * Level 1 (`ELEVATION.L1`; official FAB elevation: surface FAB = level 1).
- * The hover bump L3 → L4 (§283) is future work: a `hover:` class cannot
- * carry an inline style, so it needs a hovered-state switch.
- * Icons are caller-provided (`<Icon name="…" color={token("md-on-primary-container")} />`)
- * — the FAB cannot recolor a foreign element, so pick the variant's `on-*`
- * token for the icon color.
- * Android: native ripple via `android.ripple` (./tokens `rippleColor` — the
- * variant's `on-*`/content color at the 12% pressed state-layer alpha);
- * non-Android platforms ignore the `android` bag and keep the state layers.
+ * ── Deviations from the token data (framework limits, recorded) ───────
+ * - The 80dp Expressive medium FAB (md.comp.fab.medium) and the NEW
+ *   plain primary/secondary/tertiary color styles have no API slot (the
+ *   legacy names own "medium" and "primary/secondary/tertiary"); their
+ *   token sets are transcribed in fab.json (notExposed) for the data
+ *   migration.
+ * - The previous build applied elevation level 1 to the whole surface
+ *   colorway; the hub's surface container.elevation is level 3 (level 1
+ *   is the OPTIONAL lowered variant, not exposed) — the hub value is
+ *   applied, delta recorded in fab.json.
+ * - The hover L3→L4 elevation bump animates as a CSS box-shadow
+ *   transition approximating the fast.effects spring (springTransition,
+ *   ./theme.ts documents the math).
+ * - Extended FABs may officially omit the icon; the API keeps `icon`
+ *   required for backward compatibility.
+ *
+ * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component
+ * bodies (the body runs once per mount) — size/variant/label resolution
+ * therefore lives in `computed`s (fab-menu flips size with its label
+ * dynamically), and every role() read sits inside a JSX expression.
  */
 
-import { Animated, createMotion, Text, token, View } from "nsh";
 import type { JSX } from "nsh";
+import { Animated, computed, createMotion } from "nsh";
+import { Text, View, platform } from "nsh";
+
+import { Icon, type IconName } from "./icon";
 import { SPRING_FAST_SPATIAL } from "./motion";
-import { ELEVATION, rippleColor, type RippleContentToken } from "./tokens";
-import { TYPESCALE, typeStyle } from "./typography";
+import { createRipple } from "./ripple";
+import {
+  STATE_LAYER_OPACITY,
+  blend,
+  type CornerToken,
+  type ElevationLevel,
+  type RoleName,
+  type TypeRole,
+  cornerRadius,
+  elevationStyle,
+  hitSlopForTarget,
+  role,
+  spring,
+  springTransition,
+  typeStyle,
+  withAlpha,
+} from "./theme";
+
+import fabData from "./tokens/fab.json";
 
 export type FabVariant = "primary" | "secondary" | "tertiary" | "surface";
 export type FabSize = "small" | "medium" | "large" | "extended";
+/** An icon slot: a name from ./icon (component sizes + colors it) or a
+ * caller-built element (caller owns size and color). */
+export type FabIcon = IconName | JSX.Element;
 
 export interface FabProps {
-  /** Container emphasis: "primary" (default), "secondary", "tertiary", "surface". */
+  /** Container emphasis: "primary" (default), "secondary", "tertiary",
+   * "surface" — the hub's *-container color styles and the baseline
+   * surface style (see fab.json apiMapping; the plain primary/secondary/
+   * tertiary color styles are not exposed). */
   variant?: FabVariant;
-  /** "small" (40), "medium" (56, default), "large" (96), "extended" (56 + label). */
+  /** "small" (40), "medium" (56, default), "large" (96) icon-only forms;
+   * "extended" (56 + label). A `label` renders the extended form of the
+   * size (56dp — 96dp for `large`). */
   size?: FabSize;
-  /** The icon element (typically `<Icon name="…" />`). */
-  icon: JSX.Element;
-  /** Label text; shown next to the icon (extended FAB form). */
+  /** The icon: a name (recommended — sized + colored per the form and
+   * colorway) or an element (caller owns size and color). */
+  icon: FabIcon;
+  /** Label text; its presence renders the extended (labeled) form. */
   label?: string;
-  /** What screen readers read for the FAB. Icon-only FABs draw no text, so
-   * pass this for them — catalog §125 FAB a11y: "Always provide `aria-label`
-   * since FABs are icon-only." Omitted → no label is set (unchanged
-   * behavior; extended FABs have their visible `label`). */
+  /** What screen readers read. Icon-only FABs draw no text, so callers
+   * should always label them (hub a11y: "Always provide aria-label since
+   * FABs are icon-only"). */
   accessibilityLabel?: string;
+  /** Ignores presses and applies the disabled treatment (no disabled
+   * tokens exist in the hub FAB sets — md.sys.state defaults; the hub
+   * a11y guidance is not to disable FABs at all). */
   disabled?: boolean;
   onPress?: () => void;
+  /** Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles). */
   class?: string;
+  /** Extra style, merged over the component's own (wins). */
   style?: any;
   testID?: string;
 }
 
-const FAB_VARIANTS: Record<
-  FabVariant,
-  { container: string; content: string; overlay: string; ripple: RippleContentToken }
-> = {
-  primary: {
-    container: "bg-md-primary-container",
-    content: "text-md-on-primary-container",
-    ripple: "md-on-primary-container",
-    overlay:
-      "bg-md-on-primary-container/0 transition-colors duration-150 group-hover:bg-md-on-primary-container/8 group-focus:bg-md-on-primary-container/12 group-active:bg-md-on-primary-container/12",
-  },
-  secondary: {
-    container: "bg-md-secondary-container",
-    content: "text-md-on-secondary-container",
-    ripple: "md-on-secondary-container",
-    overlay:
-      "bg-md-on-secondary-container/0 transition-colors duration-150 group-hover:bg-md-on-secondary-container/8 group-focus:bg-md-on-secondary-container/12 group-active:bg-md-on-secondary-container/12",
-  },
-  tertiary: {
-    container: "bg-md-tertiary-container",
-    content: "text-md-on-tertiary-container",
-    ripple: "md-on-tertiary-container",
-    overlay:
-      "bg-md-on-tertiary-container/0 transition-colors duration-150 group-hover:bg-md-on-tertiary-container/8 group-focus:bg-md-on-tertiary-container/12 group-active:bg-md-on-tertiary-container/12",
-  },
-  surface: {
-    container: "bg-md-surface-container-high",
-    content: "text-md-primary",
-    ripple: "md-primary",
-    overlay:
-      "bg-md-primary/0 transition-colors duration-150 group-hover:bg-md-primary/8 group-focus:bg-md-primary/12 group-active:bg-md-primary/12",
-  },
-};
-
-/** Corner per size — shared by the container and its state-layer overlay
- * (the overlay copies the root's rounding, per PATTERN A in ./tokens). */
-function fabCorner(size: FabSize): string {
-  switch (size) {
-    case "small":
-      return "rounded-md-md";
-    case "medium":
-    case "extended":
-      return "rounded-md-lg";
-    case "large":
-      return "rounded-md-xl-inc";
-  }
+/** Typed view over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests). */
+interface SizeData {
+  height: number;
+  width?: number;
+  iconSize: number;
+  shape: CornerToken | "full";
+  leadingSpace?: number;
+  iconLabelSpace?: number;
+  trailingSpace?: number;
+  typeRole?: TypeRole;
+}
+interface VariantData {
+  container: RoleName;
+  content: RoleName;
+  stateLayer: RoleName;
+  elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel };
+  hoverElevation: { level: ElevationLevel };
+  disabledContainer: { color: RoleName; opacity: number };
+  disabledContent: { color: RoleName; opacity: number };
+  disabledElevation: { level: ElevationLevel };
 }
 
-/** Height, corner and (when icon-only) width per size; a label adds padding + gap. */
-function fabClasses(size: FabSize, hasLabel: boolean): string {
-  const withLabel = hasLabel ? "px-5 gap-3" : "";
-  switch (size) {
-    case "small":
-      return `h-10 ${fabCorner(size)} ${hasLabel ? "" : "w-10"} ${withLabel}`;
-    case "medium":
-      return `h-14 ${fabCorner(size)} ${hasLabel ? "" : "w-14"} ${withLabel}`;
-    case "large":
-      return `h-24 ${fabCorner(size)} ${hasLabel ? "" : "w-24"} ${withLabel}`;
-    case "extended":
-      return `h-14 ${fabCorner(size)} ${withLabel}`;
-  }
+const SIZES = fabData.size as unknown as Record<
+  "small" | "medium" | "large" | "extended" | "extendedLarge",
+  SizeData
+>;
+const VARIANTS = fabData.variant as unknown as Record<FabVariant, VariantData>;
+
+/** Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ink. */
+const IS_ANDROID = platform.os === "android";
+
+/** The metrics of a form: the size's own tokens icon-only; with a label
+ * the extended metrics (56dp — 96dp for the large size). */
+function metrics(size: FabSize, hasLabel: boolean): SizeData {
+  if (!hasLabel) return SIZES[size];
+  return size === "large" ? SIZES.extendedLarge : SIZES.extended;
 }
 
-/** The screen's most important action, floating above the content. */
+/** The flat composite of the state layer over the container color (all
+ * four FAB colorways have opaque containers), per ./theme
+ * stateLayerBackground. */
+function layerBackground(v: VariantData, alpha: number): string {
+  return blend(role(v.container), role(v.stateLayer), alpha);
+}
+
+/** Renders the icon slot per the icon contract (name → sized + colored
+ * Icon; element → untouched). */
+function renderIconSlot(spec: FabIcon, size: number, color: string): JSX.Element {
+  return typeof spec === "string" ? (
+    <Icon name={spec as IconName} size={size} color={color} />
+  ) : (
+    spec
+  );
+}
+
+/** The screen's most important action, floating above the content —
+ * small/medium/large icon-only forms plus the labeled extended form, in
+ * the four hub colorways. */
 export function Fab(props: FabProps) {
+  const ripple = createRipple();
   const press = createMotion();
+
+  // Reactive resolution: fab-menu switches size (and label) dynamically,
+  // so the merged form and colorway data must track the props.
+  const m = computed(() => metrics(props.size ?? "medium", props.label != null));
+  const v = computed(() => VARIANTS[props.variant ?? "primary"]);
+  // icon.color and (extended) label-text.color are the same token in
+  // every FAB colorway set — one color serves both.
+  const contentColor = computed(() =>
+    props.disabled
+      ? withAlpha(role(v().disabledContent.color), v().disabledContent.opacity)
+      : role(v().content),
+  );
+  // The extended form's typescale (icon-only forms carry no label; the
+  // ternary narrows a local, not two separate computed calls).
+  const labelTypeStyle = computed(() => {
+    const typeRole = m().typeRole;
+    return typeRole ? typeStyle(typeRole) : undefined;
+  });
 
   return (
     <View
       role="button"
       disabled={props.disabled}
       onPress={props.disabled ? undefined : props.onPress}
-      // Icon-only FABs need an accessible name (catalog §125 FAB a11y).
       accessibilityLabel={props.accessibilityLabel}
-      hitSlop={props.size === "small" ? 4 : undefined}
+      accessibilityState={props.disabled ? { disabled: true } : undefined}
+      hitSlop={hitSlopForTarget(m().height, m().height)}
+      testID={props.testID}
+      onTouchStart={(e) => {
+        if (!props.disabled) ripple.touchProps.onTouchStart(e);
+      }}
+      onHoverMove={ripple.touchProps.onHoverMove}
+      onHoverOut={ripple.touchProps.onHoverOut}
       onPressDown={() => {
         if (!props.disabled) {
+          ripple.touchProps.onPressDown();
           Animated.spring(press.scale, { toValue: 0.97, ...SPRING_FAST_SPATIAL }).start();
         }
       }}
       onPressUp={() => {
+        ripple.touchProps.onPressUp();
         if (!props.disabled) {
           Animated.spring(press.scale, { toValue: 1, ...SPRING_FAST_SPATIAL }).start();
         }
       }}
-      testID={props.testID}
+      onLayout={ripple.touchProps.onLayout}
       android={{
         ripple: {
-          color: rippleColor(FAB_VARIANTS[props.variant ?? "primary"].ripple),
+          color: withAlpha(role(v().stateLayer), STATE_LAYER_OPACITY.pressed),
           foreground: true,
         },
       }}
-      class={
-        `group relative self-start flex-row items-center justify-center ` +
-        `disabled:bg-md-on-surface/12 disabled:text-md-on-surface disabled:opacity-38 ` +
-        `${fabClasses(props.size ?? "medium", props.label != null)} ` +
-        `${FAB_VARIANTS[props.variant ?? "primary"].container} ${props.class ?? ""}`
-      }
-      // Elevation (mapping table §276, L3 row "FAB, extended FAB"): rest
-      // = M3 Level 3 (ELEVATION.L3, ./tokens — dual key+ambient shadow)
-      // for the container colorways; surface rests at Level 1 (ELEVATION.L1,
-      // official surface-FAB elevation). Hover L3 → L4 not wired (a `hover:`
-      // class can't carry an inline style; needs a hovered-state switch).
+      class={props.class}
       style={[
         {
-          boxShadow: (props.variant ?? "primary") === "surface" ? ELEVATION.L1 : ELEVATION.L3,
+          height: m().height,
+          width: props.label != null ? undefined : m().width,
+          paddingLeft: props.label != null ? m().leadingSpace : undefined,
+          paddingRight: props.label != null ? m().trailingSpace : undefined,
+          borderRadius: cornerRadius(m().shape, m().height),
+          backgroundColor: role(v().container),
+          ...elevationStyle(v().elevation.rest),
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          columnGap: props.label != null ? m().iconLabelSpace : undefined,
+          alignSelf: "flex-start",
+          transitionProperty: "backgroundColor, boxShadow",
+          ...springTransition(spring("fastEffects")),
+          overflow: "hidden",
         },
         press.style,
         props.style,
       ]}
+      hoverStyle={{
+        backgroundColor: layerBackground(v(), STATE_LAYER_OPACITY.hover),
+        // The hub FAB sets KEEP hover elevation (L3 → L4), unlike buttons.
+        ...elevationStyle(v().hoverElevation.level),
+      }}
+      focusStyle={{
+        backgroundColor: layerBackground(v(), STATE_LAYER_OPACITY.focus),
+      }}
+      disabledStyle={{
+        backgroundColor: withAlpha(
+          role(v().disabledContainer.color),
+          v().disabledContainer.opacity,
+        ),
+        // No disabled tokens in the hub sets: shadow dropped per the
+        // Button elevated precedent (see fab.json disabledSource).
+        boxShadow: "none",
+      }}
     >
-      {/* State layer (PATTERN A, ./tokens) — first child, under the content. */}
-      <View
-        accessibilityElementsHidden
-        class={`absolute inset-0 ${fabCorner(props.size ?? "medium")} ${FAB_VARIANTS[props.variant ?? "primary"].overlay}`}
-      />
-      {props.icon}
+      {/* The pressed ink (non-Android): clipped by this view's own rounded
+       * frame (overflow:hidden above); color = content color. */}
+      {IS_ANDROID ? null : ripple.ink(role(v().stateLayer))}
+      {renderIconSlot(props.icon, m().iconSize, contentColor())}
       {props.label != null ? (
-        <Text
-          class={
-            `text-md-label-lg ` +
-            `${props.disabled ? "text-md-on-surface opacity-38" : FAB_VARIANTS[props.variant ?? "primary"].content}`
-          }
-          style={typeStyle(TYPESCALE.labelLg)}
-        >
-          {props.label}
-        </Text>
+        <Text style={[labelTypeStyle(), { color: contentColor() }]}>{props.label}</Text>
       ) : null}
     </View>
   );

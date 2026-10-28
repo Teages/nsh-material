@@ -1,0 +1,194 @@
+{
+  "$comment": "md.comp.icon-button.* — the official M3 Expressive icon-button token sets, transcribed from the hub components/icon-buttons/specs.md snapshot (2026-05-21) and cross-checked against androidx material3 tokens v0_11_0 ({Standard,Filled,FilledTonal,Outlined}IconButtonTokens.kt + {XSmall,Small,Medium,Large,XLarge}IconButtonTokens.kt). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded here, never silently merged. The DEPRECATED legacy sets (md.comp.filled-icon-button / md.comp.filled-tonal-icon-button / md.outlined-icon-button — surface-container-highest unselected fills, 0.12 disabled container, md-outline unselected border) are superseded by the current sets and are NOT transcribed; the pre-rebuild class-based IconButton implemented the deprecated values and the rebuild corrects it.",
+  "version": 1,
+  "source": {
+    "hub": "md3-reference-hub docs/components/icon-buttons/specs.md — md.comp.icon-button.(standard|filled|tonal|outlined) color sets + md.comp.icon-button.(xsmall|small|medium|large|xlarge) size sets (the current sets, not the deprecated ones)",
+    "androidx": "androidx-material3 tokens v0_11_0"
+  },
+  "size": {
+    "xsmall": {
+      "height": 32,
+      "iconSize": 20,
+      "narrowLeadingSpace": 4,
+      "narrowTrailingSpace": 4,
+      "defaultLeadingSpace": 6,
+      "defaultTrailingSpace": 6,
+      "wideLeadingSpace": 10,
+      "wideTrailingSpace": 10,
+      "shapeRound": "full",
+      "shapeSquare": "medium",
+      "selectedShapeRound": "medium",
+      "selectedShapeSquare": "full",
+      "pressedShape": "small",
+      "pressSpring": "fastSpatial",
+      "outlineWidth": 1
+    },
+    "small": {
+      "height": 40,
+      "iconSize": 24,
+      "narrowLeadingSpace": 4,
+      "narrowTrailingSpace": 4,
+      "defaultLeadingSpace": 8,
+      "defaultTrailingSpace": 8,
+      "wideLeadingSpace": 14,
+      "wideTrailingSpace": 14,
+      "shapeRound": "full",
+      "shapeSquare": "medium",
+      "selectedShapeRound": "medium",
+      "selectedShapeSquare": "full",
+      "pressedShape": "small",
+      "pressSpring": "fastSpatial",
+      "outlineWidth": 1
+    },
+    "medium": {
+      "height": 56,
+      "iconSize": 24,
+      "narrowLeadingSpace": 12,
+      "narrowTrailingSpace": 12,
+      "defaultLeadingSpace": 16,
+      "defaultTrailingSpace": 16,
+      "wideLeadingSpace": 24,
+      "wideTrailingSpace": 24,
+      "shapeRound": "full",
+      "shapeSquare": "large",
+      "selectedShapeRound": "large",
+      "selectedShapeSquare": "full",
+      "pressedShape": "medium",
+      "pressSpring": "fastSpatial",
+      "outlineWidth": 1
+    },
+    "large": {
+      "height": 96,
+      "iconSize": 32,
+      "narrowLeadingSpace": 16,
+      "narrowTrailingSpace": 16,
+      "defaultLeadingSpace": 32,
+      "defaultTrailingSpace": 32,
+      "wideLeadingSpace": 48,
+      "wideTrailingSpace": 48,
+      "shapeRound": "full",
+      "shapeSquare": "extraLarge",
+      "selectedShapeRound": "extraLarge",
+      "selectedShapeSquare": "full",
+      "pressedShape": "large",
+      "pressSpring": "fastSpatial",
+      "outlineWidth": 2
+    },
+    "xlarge": {
+      "height": 136,
+      "iconSize": 40,
+      "narrowLeadingSpace": 32,
+      "narrowTrailingSpace": 32,
+      "defaultLeadingSpace": 48,
+      "defaultTrailingSpace": 48,
+      "wideLeadingSpace": 72,
+      "wideTrailingSpace": 72,
+      "shapeRound": "full",
+      "shapeSquare": "extraLarge",
+      "selectedShapeRound": "extraLarge",
+      "selectedShapeSquare": "full",
+      "pressedShape": "large",
+      "pressSpring": "fastSpatial",
+      "outlineWidth": 3
+    }
+  },
+  "variant": {
+    "standard": {
+      "unselected": {
+        "container": null,
+        "content": "onSurfaceVariant",
+        "stateLayer": "onSurfaceVariant",
+        "outline": null
+      },
+      "selected": {
+        "container": null,
+        "content": "primary",
+        "stateLayer": "primary",
+        "outline": null
+      },
+      "disabled": {
+        "container": { "color": "onSurface", "opacity": 0.1 },
+        "selectedContainer": { "color": "onSurface", "opacity": 0.1 },
+        "content": { "color": "onSurface", "opacity": 0.38 },
+        "outline": null
+      },
+      "sourceNote": "container rows: md.comp.icon-button.standard has NO container tokens at rest — the hub states section says the standard container is 'invisible at rest, but visible when the state layer is applied', and its disabled state image is captioned 'Disabled (10% state layer)'; the 0.10 on-surface disabled container is transcribed from that caption (the same treatment every other variant's disabled container gets). AndroidX renders a transparent disabled container — delta recorded below.",
+      "androidxDelta": "v0_11_0 StandardIconButtonTokens agrees on icon/state-layer colors; it has NO disabled container row (Color.Transparent) — the hub image caption is applied instead"
+    },
+    "filled": {
+      "unselected": {
+        "container": "surfaceContainer",
+        "content": "onSurfaceVariant",
+        "stateLayer": "onSurfaceVariant",
+        "outline": null
+      },
+      "selected": {
+        "container": "primary",
+        "content": "onPrimary",
+        "stateLayer": "onPrimary",
+        "outline": null
+      },
+      "disabled": {
+        "container": { "color": "onSurface", "opacity": 0.1 },
+        "selectedContainer": { "color": "onSurface", "opacity": 0.1 },
+        "content": { "color": "onSurface", "opacity": 0.38 },
+        "outline": null
+      },
+      "androidxDelta": "v0_11_0 FilledIconButtonTokens agrees on every row (UnselectedContainerColor SurfaceContainer, UnselectedColor OnSurfaceVariant, Selected Primary/OnPrimary, Disabled OnSurface@0.1/OnSurface@0.38). Note: differs from the DEPRECATED md.comp.filled-icon-button set (surface-container-highest unselected container, primary unselected icon) that the legacy implementation used"
+    },
+    "tonal": {
+      "unselected": {
+        "container": "secondaryContainer",
+        "content": "onSecondaryContainer",
+        "stateLayer": "onSecondaryContainer",
+        "outline": null
+      },
+      "selected": {
+        "container": "secondary",
+        "content": "onSecondary",
+        "stateLayer": "onSecondary",
+        "outline": null
+      },
+      "disabled": {
+        "container": { "color": "onSurface", "opacity": 0.1 },
+        "selectedContainer": { "color": "onSurface", "opacity": 0.1 },
+        "content": { "color": "onSurface", "opacity": 0.38 },
+        "outline": null
+      },
+      "androidxDelta": "v0_11_0 FilledTonalIconButtonTokens agrees on every row"
+    },
+    "outlined": {
+      "unselected": {
+        "container": null,
+        "content": "onSurfaceVariant",
+        "stateLayer": "onSurfaceVariant",
+        "outline": "outlineVariant"
+      },
+      "selected": {
+        "container": "inverseSurface",
+        "content": "inverseOnSurface",
+        "stateLayer": "inverseOnSurface",
+        "outline": null
+      },
+      "disabled": {
+        "container": null,
+        "selectedContainer": { "color": "onSurface", "opacity": 0.1 },
+        "content": { "color": "onSurface", "opacity": 0.38 },
+        "outline": "outlineVariant"
+      },
+      "sourceNote": "outline rows: only the unselected state carries md.comp.icon-button.outlined.(unselected.)outline.color = outline-variant; the selected state has a filled inverse-surface container and no outline row (the border is replaced by the fill — androidx drops the border when checked). The disabled outline stays outline-variant at full opacity per the hub token; the disabled selected container is on-surface@0.1",
+      "androidxDelta": "v0_11_0 OutlinedIconButtonTokens agrees on the colors, but dims the disabled border to 38% alpha (outlinedIconButtonVibrantBorder copies DisabledOpacity onto the outline); the hub disabled.outline token has no opacity — hub applied (full-alpha outline-variant). AndroidX agrees the border disappears when selected (outlinedIconToggleButtonBorder returns null when checked)"
+    }
+  },
+  "stateLayerOpacity": "state-layer opacities reference md.sys.state.{hover,focus,pressed}.state-layer-opacity — resolved through ./theme STATE_LAYER_OPACITY (sys.json), never duplicated here",
+  "behavior": {
+    "touchTarget": 48,
+    "touchTargetSource": "hub icon-buttons specs.md 'Extra small and small icon buttons must have a target size of 48x48dp or larger' + accessibility.md 'The target size of each icon button should be at least 48dp' = sys.json a11y.minTouchTarget; the 40dp small default is lifted by a 4pt hitSlop",
+    "defaultWidth": "small container width = icon size + default leading + trailing space (24 + 8 + 8 = 40dp)",
+    "widthsNote": "narrow/wide leading/trailing spaces are transcribed per size (hub width configurations); the component exposes the default width only, keeping the pre-rebuild API surface",
+    "sizesNote": "xsmall/medium/large/xlarge size sets are transcribed; the component renders the small (default, 40dp) container only until a size prop is specced for the API",
+    "pressedShapeRule": "hub specs.md shape morph: 'Both round and square icon buttons should have the same pressed shape radius' — the pressed shape applies to every configuration and both toggle states, on the fast.spatial spring",
+    "selectedShapeRule": "hub specs.md 'When selected': a toggle's resting shape inverts when selected (round config rests on the per-size selected.container.shape.round — corner.medium for small — and vice versa for the square config)",
+    "iconContractNote": "hub guidelines.md: toggles communicate selection through the icon (filled style when selected, else a heavier weight); with a single procedural stroke set the component conveys selection through color + shape per the token sets — flagged as an expressive-fidelity gap in docs/tokens.md, not silently"
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "$comment": "md.comp.toolbar.floating.* + md.comp.toolbar.standard.* — the official M3 Expressive floating-toolbar token sets, transcribed from the hub components/toolbars/specs.md snapshot (2026-05-18) and cross-checked against androidx material3 FloatingToolbar.kt (HorizontalFloatingToolbar/VerticalFloatingToolbar + FloatingToolbarDefaults + tokens/FloatingToolbarTokens.kt). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. The hub ships the floating geometry as ONE set covering both orientations (horizontal.container.height / vertical.container.width) and the colors as a STANDARD set (default) and a VIBRANT set (high-emphasis, transcribed under notExposed — the API has no colorway prop).",
+  "version": 1,
+  "source": {
+    "hub": "md3-reference-hub docs/components/toolbars/(specs|guidelines|overview|accessibility).md — md.comp.toolbar.floating (18 tokens) + md.comp.toolbar.standard (33 tokens); guidelines Measurements/Position & orientation; accessibility touch/a11y rows",
+    "androidx": "androidx-material3 FloatingToolbar.kt (both composables, FloatingToolbarDefaults: ContainerSize, ContainerExpandedElevation, ContentPadding, ScreenOffset, animationSpec, horizontal/vertical enter/exit transitions, ToolbarToFabGap) + tokens/FloatingToolbarTokens.kt (v12_0_0)"
+  },
+  "apiMapping": {
+    "$comment": "the legacy API (kept verbatim per the rebuild contract) predates the hub's expansion/collapse reading: in androidx, expanded shows the leading/trailing slots while the main content is always visible; here expanded reveals the items' labels. The API names and semantics are unchanged — these entries pin what each value means in hub terms.",
+    "expanded": "androidx HorizontalFloatingToolbar(expanded) — the controlled flag whose flip slides content in/out; here it reveals the items' labels and grows the container along its main axis (one LayoutAnimation spring, ./motion). androidx's scrollBehavior/exitAlwaysScrollBehavior is approximated as CALLER-controlled expanded (wire a scroll-direction signal); no internal scroll detection",
+    "direction.horizontal": "HorizontalFloatingToolbar — container.height 64dp (md.comp.toolbar.floating.horizontal.container.height); the row hugs its items' width",
+    "direction.vertical": "VerticalFloatingToolbar — container.width 64dp (md.comp.toolbar.floating.vertical.container.width); the column hugs its items' height; guidelines: 'Vertical toolbars aren't recommended for compact windows'",
+    "value/onChange/onItemPress": "the hub defines no selection contract for toolbars ('The toolbar has no interactions by default. All interactions are with the elements placed inside' — accessibility.md); the legacy selected-item pill + action reporting rides md.comp.toolbar.standard.selected.button.* rows (the standard set's selected button treatment) and is kept verbatim",
+    "icon": "the item's icon slot upgrades to the Button precedent (icon NAME | element); the standard set's icon-size evidence (androidx ContentPadding doc: 'default size (24dp) icons') applies to names — elements are the documented escape hatch that owns size and color",
+    "disabledIds": "md.comp.toolbar.standard.disabled.icon/label-text rows (on-surface @0.38) — the legacy prop name kept; the rebuild applies the rows to the CONTENT (icon + label), no longer fading the whole cell (legacyDelta)",
+    "class/style": "layout-only passthrough + structured-style override, per the L4 conventions (CONVENTIONS.md)"
+  },
+  "container": {
+    "$comment": "md.comp.toolbar.floating — ONE set for both orientations; the cross-axis size is the fixed 64dp token, the main axis hugs the items.",
+    "source": "md.comp.toolbar.floating.(horizontal.container.height|vertical.container.width|container.leading-space|container.trailing-space|container.between-space|container.shape|container.elevation)",
+    "crossSize": 64,
+    "contentPadding": 8,
+    "betweenSpace": 4,
+    "shape": "full",
+    "elevation": "level3",
+    "externalSpace": { "horizontal": 16, "vertical": 24 },
+    "androidxDelta": "androidx FloatingToolbarDefaults.ContentPadding = PaddingValues(8, 8, 8, 8) from ContainerLeadingSpace/ContainerTrailingSpace — the hub names only leading/trailing rows; the androidx top/bottom 8dp is applied as the contentPadding so the 48dp items center in the 64dp container. ContainerShape = CornerFull (agrees). FloatingToolbarDefaults.ContainerExpandedElevation/ContainerCollapsedElevation = ElevationTokens.Level0 with 'TODO read from token' comments — the hub's container.elevation level3 wins per the source hierarchy (a floating toolbar floats: 'Floating toolbars have elevation by default', guidelines Elevation).",
+    "sourceNote": "externalSpace = md.comp.toolbar.floating.horizontal.container.external-space 16dp / vertical.container.external-space 24dp — POSITIONING guidance ('Horizontal toolbars should have a minimum 16dp margin from the edge of the window'; vertical 24dp), not container-internal padding: the host layout owns placement, recorded here as notExposed-by-design (guidelines Position & orientation). legacyDelta: the pre-rebuild container was 48dp high collapsed (rounded-full) ↔ ~80dp high expanded (rounded-lg) with md-surface-container-high — the hub pins 64dp + corner-full in BOTH states and surface-container, so the old morph of height/shape/color is removed (the expansion now grows the MAIN axis only and the shape/color never change)",
+    "containerColor": "md.comp.toolbar.standard.container.color = md.sys.color.surface-container (the color lives in the STANDARD color set, not the floating set — its floating rows are marked deprecated 'moving to the color token set'); legacyDelta: the pre-rebuild md-surface-container-high is replaced by surface-container"
+  },
+  "items": {
+    "$comment": "item metrics: the floating sets carry no per-item rows — the applied evidence is the androidx ContentPadding doc ('when content are default size (24dp) icons in IconButton that meet the minimum touch target (48.dp)') + hub accessibility ('All elements need a minimum 48x48dp target area') + guidelines ('Avoid using square icon buttons in floating toolbars' → the item pill takes corner-full).",
+    "source": "androidx FloatingToolbarDefaults.ContentPadding kdoc (24dp icons in 48dp-min-target IconButtons); hub accessibility.md min 48x48 target + no-square-buttons guidance; expanded labeled metrics are hub-silent (house projection recorded below)",
+    "iconSize": 24,
+    "cell": 48,
+    "shape": "full",
+    "typeRole": "labelMedium",
+    "typeRoleSource": "hub-silent (the standard set names label-text COLOR rows only, no typescale row) — the pre-rebuild label-md is kept as the house continuity default (NavigationBar's indicator-label scale); recorded, not a hub/androidx token",
+    "expandedIconLabelSpace": 8,
+    "expandedPadding": 8,
+    "expandedStackSpace": 4,
+    "sourceNote": "expandedIconLabelSpace/expandedPadding: hub-silent for labeled floating items; 8dp matches the container leading/trailing space rows and every sibling set's icon-label gap (extended FAB 8, buttons 8). expandedStackSpace (vertical expanded: label under icon) projects the container between-space row (4dp) — engineering choices, recorded so tests pin them. Vertical expanded cells stay 48 wide (the 64dp vertical.container.width minus the 8dp paddings) with minHeight 48; a long label may wrap and grow the cell along the main axis (the container hugs). legacyDelta: the pre-rebuild expanded cells were 64×64 icon-over-label with a separate 32×56 inner pill — replaced by hub geometry (48dp cells whose own container IS the selected pill; selected.button.container.color)"
+  },
+  "color": {
+    "$comment": "md.comp.toolbar.standard — the DEFAULT color configuration ('A low-emphasis color scheme best used for focusing attention on the body content'); the vibrant set is transcribed under notExposed. Unselected buttons draw md.comp.toolbar.standard.button.container.color = surface-container — the SAME role as the toolbar container (visually merged; the flat hover/focus state layers blend into the opaque fill).",
+    "source": "md.comp.toolbar.standard.* (container/button/selected.button/icon/label-text/disabled/state-layer rows)",
+    "toolbarContainer": "surfaceContainer",
+    "selected": {
+      "source": "md.comp.toolbar.standard.selected.button.container.color = secondary-container; selected.icon.color = on-secondary-container; selected.label-text.color = on-secondary-container",
+      "container": "secondaryContainer",
+      "content": "onSecondaryContainer",
+      "stateLayer": "onSecondaryContainer",
+      "sourceNote": "the state layer rides the content color: the selected hovered/focused/pressed.state-layer rows all read on-secondary-container"
+    },
+    "unselected": {
+      "source": "md.comp.toolbar.standard.button.container.color = surface-container (same role as the toolbar container); icon.color = on-surface-variant; label-text.color = on-surface-variant",
+      "container": "surfaceContainer",
+      "content": "onSurfaceVariant",
+      "stateLayer": "onSurfaceVariant",
+      "sourceNote": "legacyDelta: the pre-rebuild state layers tinted md-on-surface; the standard set pins on-surface-variant (unselected) — applied. The unselected container row is APPLIED as the same surface-container fill (it composites identically under the toolbar's own fill; keeps the hover/focus blends inside the opaque pill instead of a transparent overlay)"
+    },
+    "disabled": {
+      "source": "md.comp.toolbar.standard.disabled.icon.color = on-surface @0.38; disabled.label-text.color = on-surface @0.38",
+      "container": null,
+      "containerNote": "no disabled container row in the standard set — the container keeps its per-state fill at full opacity (androidx pattern: DisabledActiveContainerColor = SelectedContainerColor; the unselected fill is the toolbar's own surface-container). Encoded null = 'no override'.",
+      "content": { "color": "onSurface", "opacity": 0.38 },
+      "legacyDelta": "the pre-rebuild faded the WHOLE item cell (disabled:opacity-38); the rebuild applies the token rows — content (icon + label) at on-surface @0.38, container per its selection state"
+    },
+    "stateLayerOpacity": "hover/focus/pressed reference md.sys.state.hover|focus|pressed.state-layer-opacity — resolved through ./theme STATE_LAYER_OPACITY (sys.json: 0.08/0.1/0.1), never duplicated here",
+    "focusIndicator": {
+      "status": "notExposed — the toolbar sets carry no focus-indicator rows (and sys.json's focusIndicator note records the missing numeric values); nsh renders the focus state layer only, consistent with the rebuilt Button precedent"
+    }
+  },
+  "motion": {
+    "expandMorph": {
+      "source": "androidx FloatingToolbarDefaults.animationSpec() = MotionSchemeKeyTokens.FastSpatial (the expand/collapse animationSpec kdoc); the enter/exit transitions (horizontalEnter/ExitTransition = expandHorizontally/shrinkHorizontally, vertical equivalents) animate on the same spec; md.sys.motion.spring.fast.spatial.* (sys.json: stiffness 1400, damping 0.9 expressive)",
+      "spring": "fastSpatial",
+      "springDamping": 0.9,
+      "springDurationMs": 250,
+      "labelFade": {
+        "property": "opacity",
+        "status": "applied — the config's create/delete phases fade the labels entering/leaving (the androidx transitions slide the content; the LayoutAnimation knob expresses appear/disappear as an opacity phase)"
+      },
+      "appliedNote": "nsh projection (the button-group pressExpand appliedNote pattern): AnimatedValue cannot bind width/height and LayoutAnimation expresses springs as a damping fraction + duration, so the fastSpatial spring is projected onto ONE LayoutAnimation config — springDamping 0.9 (the fast-spatial damping fraction; motion.ts's SPRING_FAST_SPATIAL preset cannot be spread into a LayoutAnimationConfig), springDurationMs 250 ≈ medium1. The controlled `expanded` flip announces the config in an effect BEFORE the caller's commit lands (nsh layout-animation commands lead the batch); ONE config serves both directions of the morph. legacyDelta: the pre-rebuild morph used medium2 (300ms) and animated container height 48→80 + shape full→lg; the hub pins a 64dp corner-full container in both states, so only the main axis (width horizontal / height vertical) and the labels' presence animate"
+    },
+    "scrollBehavior": {
+      "androidx": "FloatingToolbarScrollBehavior / exitAlwaysScrollBehavior(exitDirection: FloatingToolbarExitDirection Start|End|Top|Bottom, snapAnimationSpec = DefaultEffects, flingAnimationSpec = spline decay) — hides/shows the toolbar on content scroll",
+      "status": "notExposed — approximated by the caller-controlled `expanded` prop (wire a scroll-direction signal); no internal scroll detection, matching the pre-rebuild header's recorded approximation"
+    },
+    "touchExploration": "androidx keeps the toolbar expanded when a touch-exploration service is active (TalkBack) — platform assistive-tech detection is outside nsh's surface, notExposed; the controlled prop stays the single source"
+  },
+  "notExposed": {
+    "$comment": "official token sets transcribed for completeness with no slot in the backward-compatible API — exposing them is a coordinator decision.",
+    "vibrantColorway": {
+      "source": "md.comp.toolbar.vibrant.* (33 tokens) — 'A high-emphasis color scheme that draws attention to the controls. It can also indicate a temporary change in the page behavior, such as entering edit mode' (guidelines)",
+      "container": "primary-container",
+      "buttonContainer": "primary-container",
+      "selectedButtonContainer": "surface-container",
+      "content": "on-primary-container",
+      "selectedContent": "on-surface",
+      "stateLayer": "on-primary-container (selected: on-surface)",
+      "shape": "corner-full",
+      "disabled": "icon/label-text on-surface @0.38 (identical to standard)",
+      "whyNotExposed": "the legacy API has no colorway/variant prop and the rebuild contract keeps the API unchanged"
+    },
+    "fabSet": {
+      "source": "md.comp.toolbar.floating.fab.* (15 tokens) + androidx HorizontalFloatingToolbar(expanded, floatingActionButton…) / VerticalFloatingToolbar with FloatingToolbarHorizontalFabPosition.End / FloatingToolbarVerticalFabPosition.Bottom, ToolbarToFabGap 8dp, ContainerExpandedElevationWithFab = Level1 / Collapsed = Level0",
+      "betweenSpace": 8,
+      "standardFab": { "container": "secondary-container", "icon": "on-secondary-container" },
+      "vibrantFab": { "container": "tertiary-container", "icon": "on-tertiary-container" },
+      "expandedFab": { "size": 56, "icon": 24, "shape": "corner-large", "elevation": "level1" },
+      "collapsedFabMedium": { "size": 80, "icon": 28, "shape": "corner-large-increased", "elevation": "level2" },
+      "whyNotExposed": "the legacy API has no floatingActionButton slot (the pre-rebuild header recorded the same gap); guidelines: pairing with a FAB 'is fully supported on Jetpack Compose — on other platforms, each component needs to be added separately' — compose the Fab component beside this one"
+    },
+    "leadingTrailingSlots": {
+      "androidx": "leadingContent/trailingContent slots (Row/ColumnScope), shown only when expanded",
+      "whyNotExposed": "the legacy items API mirrors NavigationBar/NavigationRail's shape; the items array IS the toolbar content"
+    }
+  }
+}

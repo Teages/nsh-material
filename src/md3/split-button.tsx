@@ -1,62 +1,107 @@
 /**
- * MD3 Expressive split button for nsh: `SplitButton` — a joined pill with a
- * leading action and a trailing menu toggle whose chevron rotates open
- * (matrix §SplitButton).
+ * MD3 Expressive split button for nsh, rebuilt on the token-data
+ * architecture (L1 ./tokens/split-button.json + sys.json → L2 ./theme.ts →
+ * this renderer; ./button.tsx is the family reference this follows).
  *
- * Official Compose counterpart (fetched, developer.android.com/reference/
- * kotlin/androidx/compose/material3/SplitButtonLayout.composable):
- * `SplitButtonLayout(leadingButton, trailingButton, modifier,
- * spacing = SplitButtonDefaults.Spacing)` — the leading button is the
- * primary action; the trailing one is a contextually related secondary
- * (an arrow that rotates when expanded); `SplitButtonShapes`/
- * `SplitButtonDefaults` complete the set.
+ * ── Where every value comes from (all in ./tokens/split-button.json) ──
+ * - Sizes: the hub's five sets md.comp.split-button.(xsmall|small|medium|
+ *   large|xlarge) — height 32/40/56/96/136; the API's sm/md map to the
+ *   hub's small/medium (xs/lg/xl are additive, mirroring Button's union).
+ *   The trailing toggle's width comes from its own tokens (leading/trailing
+ *   space + icon size): 48/48/56/96/136.
+ * - Shape: every size rests on the full pill (outer corners at 50%);
+ *   the INNER corners — the segments' facing edges, here the divider
+ *   junction — morph per state: rest corner-value.extra-small (xs/sm/md;
+ *   small for lg, medium for xl) → the hovered/pressed corner values per
+ *   size, and the TRAILING segment's inner corners go FULL while the menu
+ *   is open (inner-corner.selected = 50%; androidx uses CircleShape).
+ *   Morph spring: the hub split-button sets define NO motion tokens;
+ *   androidx animates the shape with MotionSchemeKeyTokens.DefaultEffects
+ *   (transcribed as pressSpring — the sibling button sets use fast.spatial;
+ *   family difference recorded in the JSON).
+ * - Colors: the hub's split-button Color section reuses the CURRENT
+ *   md.comp.button.* sets (elevated/filled/tonal/outlined) — unselected
+ *   rows; "the split button color doesn't change when selected — only a
+ *   state layer is applied". State layers: hover 8% / focus 10% /
+ *   pressed 10% of the content color (md.sys.state.*). Disabled: container
+ *   on-surface @10%, content on-surface @38%, outlined border stays
+ *   outline-variant (hub; the pre-rebuild build used the generic 12%/38%
+ *   and md-outline — corrected).
+ * - Chevron: icon size 22/22/26/38/50 per size; it sits menuIconOffset
+ *   (-1/-1/-2/-3/-6dp, hub Measurements) left of center while collapsed
+ *   (optical centering) and centers when open — the offset rides the same
+ *   motion's translateX channel as the 180° rotation. Rotation scheme is
+ *   fixed by the hub ("standard motion scheme (not the expressive motion
+ *   scheme)"), resolved as spring("fastSpatial", "standard").
  *
- * DEVIATION from the official layout: Compose places the two buttons side
- * by side with `SplitButtonDefaults.Spacing` between them; this component
- * JOINS them into one rounded container with a hairline divider (the brief's
- * connected treatment, matching the md-web split-button look). Segments are
- * composed Views styled after button.tsx's variant/size tables (same
- * classes) rather than `Button` elements, because the joined pill needs
- * square joining corners under the shared `overflow-hidden` frame — a
- * self-rounded `Button` would notch the divider junction.
+ * ── Deviations (recorded, not silent) ─────────────────────────────────
+ * - JOINED-PILL TREATMENT (kept from the previous build): the hub lays the
+ *   two buttons side by side with a 2dp between-space and per-button inner
+ *   corners; this component joins them under one overflow-hidden pill with
+ *   a 1pt hairline divider. The inner-corner tokens apply as per-corner
+ *   radii on the two segments (the pill frame clips the outer corners);
+ *   betweenSpace is transcribed but not rendered.
+ * - The divider color has NO official token: the previous approximation is
+ *   transcribed in the JSON (filled/tonal/elevated: content color @20%,
+ *   outlined: md-outline; disabled: on-surface @12%).
+ * - Per-corner radius transitions ride transitionProperty's "borderRadius"
+ *   group; if an engine maps that to the uniform radius only, the morph
+ *   snaps instead of springing (visual-only degradation, JSON motion note).
+ * - The attached menu reuses ./menu (Menu/MenuItem); selecting closes and
+ *   reports onChange(id). Compose leaves popup wiring to the caller.
+ * - Menu-item icons stay IconName (MenuItem's surface); the LEADING
+ *   action's icon slot accepts a NAME or element (Button precedent).
+ * - The trailing toggle reports accessibilityState {checked, expanded}
+ *   (androidx models it as a toggle; the pre-rebuild build reported
+ *   {expanded} only) plus the fixed accessibilityLabel "More options".
  *
- * APPROXIMATIONS (vs the official spec):
- * - The chevron rotates 180° with SPRING_FAST_SPATIAL (./motion) when the
- *   menu opens; the official rotation spring is not captured in the fetched
- *   reference, so the expressive fast spatial preset is used.
- * - The divider color has no official token: filled/tonal use the container's
- *   `on-*` token at 20%, outlined uses `md-outline`; while disabled all
- *   variants use `md-on-surface/12`.
- * - The attached menu reuses ./menu (Menu/MenuItem) anchored inside the
- *   component's own relative wrapper, per that file's documented pattern;
- *   selecting an item closes the menu and reports `onChange(id)`. Compose
- *   leaves the popup wiring to the caller.
- * - The trailing toggle has no text, so it reports the fixed
- *   `accessibilityLabel` "More options" plus `accessibilityState.expanded`.
+ * ── Single press-feedback strategy (Button precedent) ─────────────────
+ * EACH segment is its own press host: Android draws the native
+ * android.ripple (state-layer color at the pressed alpha, foreground);
+ * every other platform renders the ported ./ripple ink, clipped by the
+ * segment's own rounded frame (overflow hidden) — never both. hover/focus
+ * are flat state-layer blends on the segment itself (state-layer OVERLAY
+ * CHILDREN for interaction states are banned). nsh applies activeStyle on
+ * every platform, so the active style carries only the corner morph (the
+ * ink/ripple is the pressed indication everywhere).
  *
- * Variants: filled (default) / tonal / outlined. Sizes: sm 40 / md 56 high;
- * the trailing segment is 40 wide in both (IconButton-like). Press feedback
- * is the MD3 state layer (./tokens): the leading segment follows its
- * variant like Button (filled/tonal draw an `on-*` overlay, PATTERN A;
- * outlined tints `md-primary` on the root, PATTERN B), and the trailing
- * toggle tints the variant's content color on the root (PATTERN B — it
- * previously had no press feedback at all). Android: native ripple via
- * `android.ripple` (./tokens `rippleColor` — the variant's content color
- * at the 12% pressed state-layer alpha, both segments); non-Android
- * platforms ignore the `android` bag and keep the state layers.
+ * Reactivity: nsh re-evaluates JSX EXPRESSIONS, not component bodies —
+ * variant/size resolution stays in closures called inside JSX; every
+ * role() read sits inside an expression (or a closure one calls), so
+ * theme/appearance/prop switches re-resolve.
  */
 
-import { Animated, createMotion, effect, signal, Text, token, View } from "nsh";
-import { Icon } from "./icon";
-import type { IconName } from "./icon";
+import type { JSX, ViewStyle } from "nsh";
+import { Animated, createMotion, effect, platform, signal, Text, View } from "nsh";
+
+import { Icon, type IconName } from "./icon";
 import type { MenuAlign } from "./menu";
 import { Menu, MenuItem } from "./menu";
-import { SPRING_FAST_SPATIAL } from "./motion";
-import { rippleColor } from "./tokens";
-import { TYPESCALE, typeStyle, type TypeRow } from "./typography";
+import { createRipple } from "./ripple";
+import {
+  STATE_LAYER_OPACITY,
+  type CornerToken,
+  type ElevationLevel,
+  type RoleName,
+  type SpringToken,
+  type TypeRole,
+  cornerRadius,
+  elevationStyle,
+  hitSlopForTarget,
+  role,
+  spring,
+  springTransition,
+  stateLayerBackground,
+  typeStyle,
+  withAlpha,
+} from "./theme";
+import splitButtonData from "./tokens/split-button.json";
 
-export type SplitButtonVariant = "filled" | "tonal" | "outlined";
-export type SplitButtonSize = "sm" | "md";
+export type SplitButtonVariant = "filled" | "tonal" | "elevated" | "outlined";
+export type SplitButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
+/** An icon slot: a name from ./icon (component sizes + colors it) or a
+ * caller-built element (caller owns size and color). */
+export type SplitButtonIcon = IconName | JSX.Element;
 
 export interface SplitButtonItem {
   id: string;
@@ -68,15 +113,20 @@ export interface SplitButtonItem {
 export interface SplitButtonProps {
   /** The leading action's label. */
   label: string;
+  /** Optional leading icon of the action: a name (recommended — sized +
+   * colored per the variant) or an element (caller owns size and color). */
+  icon?: SplitButtonIcon;
   /** The attached menu's entries, in order. */
   items: SplitButtonItem[];
   /** Called when the leading action is pressed. */
   onAction?: () => void;
   /** Called with a menu item's id when it is selected (the menu closes). */
   onChange?: (id: string) => void;
-  /** "filled" (default), "tonal" or "outlined". */
+  /** "filled" (default), "tonal", "elevated" or "outlined" — the hub's
+   * four color configurations (md.comp.button.* sets). */
   variant?: SplitButtonVariant;
-  /** "sm" (40 high) or "md" (56 high, default). */
+  /** "xs" (32), "sm" (40), "md" (56, default), "lg" (96), "xl" (136) high
+   * — the hub's five size sets. */
   size?: SplitButtonSize;
   /** Disables both segments (the menu can no longer be opened). */
   disabled?: boolean;
@@ -85,9 +135,10 @@ export interface SplitButtonProps {
    * button often sits inside scrollable content where a downward panel
    * could clip at the scroll viewport. */
   menuAlign?: MenuAlign;
-  /** Extra classes, merged after the component's own (can override). */
+  /** Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles). */
   class?: string;
-  /** Extra style, merged over the component's own. */
+  /** Extra style, merged over the component's own (wins). */
   style?: any;
   /** Test id: the leading segment gets `<testID>-action`, the trailing
    * toggle `<testID>-menu`, the panel `<testID>-panel` and each menu item
@@ -95,158 +146,342 @@ export interface SplitButtonProps {
   testID?: string;
 }
 
-/** Height / leading padding / label style / chevron size per size. The
- * trailing segment is 40 wide at both sizes (IconButton-like target). */
-const SPLIT_SIZES: Record<
-  SplitButtonSize,
-  { height: string; padding: string; label: string; chevron: number }
-> = {
-  sm: { height: "h-10", padding: "px-6", label: "text-md-label-md", chevron: 20 },
-  md: { height: "h-14", padding: "px-8", label: "text-md-label-lg", chevron: 24 },
-};
+/** Typed view over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests). */
+interface SizeData {
+  height: number;
+  betweenSpace: number;
+  outerCorner: CornerToken | "full";
+  innerCornerRest: CornerToken | "full";
+  innerCornerHovered: CornerToken | "full";
+  innerCornerPressed: CornerToken | "full";
+  innerCornerSelected: CornerToken | "full";
+  leadingSpace: number;
+  leadingTrailingSpace: number;
+  trailingIconSize: number;
+  trailingLeadingSpace: number;
+  trailingTrailingSpace: number;
+  menuIconOffset: number;
+  outlineWidth: number;
+  typeRole: TypeRole;
+  leadingIconSize: number;
+  iconLabelSpace: number;
+  pressSpring: SpringToken;
+}
+interface VariantData {
+  container: RoleName | null;
+  content: RoleName;
+  stateLayer: RoleName;
+  divider: { color: RoleName; opacity: number };
+  outlineColor?: RoleName;
+  disabledContainer: { color: RoleName; opacity: number } | null;
+  disabledContent: { color: RoleName; opacity: number };
+  disabledDivider: { color: RoleName; opacity: number };
+  disabledOutline?: { color: RoleName };
+  elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel; disabled?: ElevationLevel };
+}
 
-/** The label role's weight/tracking row (./typography), keyed like `label`
- * above. */
-const SPLIT_LABEL_TYPE: Record<SplitButtonSize, TypeRow> = {
-  sm: { ...TYPESCALE.labelMd },
-  md: { ...TYPESCALE.labelLg },
-};
+const SIZES = splitButtonData.size as unknown as Record<SplitButtonSize, SizeData>;
+const VARIANTS = splitButtonData.variant as unknown as Record<SplitButtonVariant, VariantData>;
 
-/** The content icon tokens a split-button variant can use. */
-type SplitButtonIconToken = "md-on-primary" | "md-on-secondary-container" | "md-primary";
+/** Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ink. */
+const IS_ANDROID = platform.os === "android";
 
-/** Container (with disabled state), content color, icon token, divider and
- * frame treatment per variant — the filled/tonal/outlined rows mirror
- * button.tsx's tables. `overlay` is the leading segment's state-layer color
- * classes (PATTERN A in ./tokens; empty for the transparent outlined
- * variant, which tints `md-primary` on the root instead — PATTERN B), and
- * `trailLayer` is the trailing toggle's PATTERN B root tint of the
- * variant's content color (hover 8% / focus 12% / pressed 12%;
- * `duration-150` = DURATION.short3, literal). */
-const SPLIT_VARIANTS: Record<
-  SplitButtonVariant,
-  {
-    container: string;
-    content: string;
-    icon: SplitButtonIconToken;
-    divider: string;
-    frame: string;
-    overlay: string;
-    trailLayer: string;
+/** The four-corner radii of one segment: the outer (pill) side at the
+ * full radius, the inner (divider) side at `inner` — the hub's
+ * inner-corner tokens, applied inside the joined-pill frame. */
+function segmentRadii(side: "leading" | "trailing", outer: number, inner: number): ViewStyle {
+  return side === "leading"
+    ? {
+        borderTopLeftRadius: outer,
+        borderBottomLeftRadius: outer,
+        borderTopRightRadius: inner,
+        borderBottomRightRadius: inner,
+      }
+    : {
+        borderTopRightRadius: outer,
+        borderBottomRightRadius: outer,
+        borderTopLeftRadius: inner,
+        borderBottomLeftRadius: inner,
+      };
+}
+
+/** Renders a leading-icon slot per the icon contract (name → sized +
+ * colored Icon; element → untouched). */
+function renderIconSlot(spec: SplitButtonIcon | undefined, size: number, color: string): JSX.Element | null {
+  if (spec === undefined) return null;
+  return typeof spec === "string" ? <Icon name={spec as IconName} size={size} color={color} /> : spec;
+}
+
+/** The resolved colors of a SplitButton for a variant + disabled state,
+ * through the theme roles (null = transparent / no border). Exported
+ * because the headless tests can only read TEXT spans (spanStyle) — the
+ * fixture binds probe Texts to this same resolver (the iconButtonColors
+ * precedent; see split-button.test.tsx's evidence boundary). Pure data
+ * resolution: call it inside JSX/computed when it must be reactive. */
+export function splitButtonColors(
+  variant: SplitButtonVariant,
+  state: { disabled?: boolean } = {},
+): { container: string | null; content: string; stateLayer: string; divider: string; outline: string | null } {
+  const v = VARIANTS[variant];
+  if (state.disabled) {
+    return {
+      container:
+        v.disabledContainer === null
+          ? null
+          : withAlpha(role(v.disabledContainer.color), v.disabledContainer.opacity),
+      content: withAlpha(role(v.disabledContent.color), v.disabledContent.opacity),
+      // Unused while disabled (the engine skips hover/focus/active);
+      // reported for completeness.
+      stateLayer: role(v.stateLayer),
+      divider: withAlpha(role(v.disabledDivider.color), v.disabledDivider.opacity),
+      outline: v.disabledOutline ? role(v.disabledOutline.color) : null,
+    };
   }
-> = {
-  filled: {
-    container: "bg-md-primary disabled:bg-md-on-surface/12",
-    content: "text-md-on-primary",
-    icon: "md-on-primary",
-    divider: "bg-md-on-primary/20",
-    frame: "",
-    overlay:
-      "bg-md-on-primary/0 transition-colors duration-150 group-hover:bg-md-on-primary/8 group-focus:bg-md-on-primary/12 group-active:bg-md-on-primary/12",
-    trailLayer: "hover:bg-md-on-primary/8 focus:bg-md-on-primary/12 active:bg-md-on-primary/12",
-  },
-  tonal: {
-    container: "bg-md-secondary-container disabled:bg-md-on-surface/12",
-    content: "text-md-on-secondary-container",
-    icon: "md-on-secondary-container",
-    divider: "bg-md-on-secondary-container/20",
-    frame: "",
-    overlay:
-      "bg-md-on-secondary-container/0 transition-colors duration-150 group-hover:bg-md-on-secondary-container/8 group-focus:bg-md-on-secondary-container/12 group-active:bg-md-on-secondary-container/12",
-    trailLayer:
-      "hover:bg-md-on-secondary-container/8 focus:bg-md-on-secondary-container/12 active:bg-md-on-secondary-container/12",
-  },
-  outlined: {
-    container: "hover:bg-md-primary/8 focus:bg-md-primary/12 active:bg-md-primary/12",
-    content: "text-md-primary",
-    icon: "md-primary",
-    divider: "bg-md-outline",
-    frame: "border border-md-outline disabled:border-md-on-surface/12",
-    overlay: "",
-    trailLayer: "hover:bg-md-primary/8 focus:bg-md-primary/12 active:bg-md-primary/12",
-  },
-};
-
-/** Disabled content is on-surface at 38% opacity for every variant. */
-const DISABLED_CONTENT = "text-md-on-surface opacity-38";
+  return {
+    container: v.container === null ? null : role(v.container),
+    content: role(v.content),
+    stateLayer: role(v.stateLayer),
+    divider: withAlpha(role(v.divider.color), v.divider.opacity),
+    outline: v.outlineColor ? role(v.outlineColor) : null,
+  };
+}
 
 /** A joined action + menu-toggle button (see the header for the official
- * counterpart and the deviations). */
+ * counterpart, the token sources and the recorded deviations). */
 export function SplitButton(props: SplitButtonProps) {
   const open = signal(false);
-  // Reactive: closures, not captured rows, so later `variant` / `size`
-  // prop changes restyle the button (a const would keep the first pair).
-  const variant = () => SPLIT_VARIANTS[props.variant ?? "filled"];
-  const size = () => SPLIT_SIZES[props.size ?? "md"];
+  const actionRipple = createRipple();
+  const menuRipple = createRipple();
 
-  // The chevron: 180° when the menu is open, springed per the expressive
-  // fast spatial preset (approximation — see header).
-  const chevron = createMotion();
+  // The chevron: rotates 180° when the menu opens, and the icon's optical
+  // offset (-menuIconOffset while collapsed, 0 when open — hub
+  // Measurements/States) rides translateX. Both on the hub's STANDARD
+  // scheme spring (fast.spatial); the initial translateX starts collapsed
+  // so mounting never plays the offset slide.
+  const chevron = createMotion({
+    initial: { translateX: -SIZES[props.size ?? "md"].menuIconOffset },
+  });
   effect(() => {
-    Animated.spring(chevron.rotate, {
-      toValue: open() ? 180 : 0,
-      ...SPRING_FAST_SPATIAL,
+    const spec = { ...spring("fastSpatial", "standard"), mass: 1 };
+    const opened = open();
+    Animated.spring(chevron.rotate, { toValue: opened ? 180 : 0, ...spec }).start();
+    Animated.spring(chevron.translateX, {
+      toValue: opened ? 0 : -SIZES[props.size ?? "md"].menuIconOffset,
+      ...spec,
     }).start();
   });
 
+  // Reactive closures, called inside JSX expressions only (a component
+  // body runs once — a resolved value captured here would freeze).
+  const variant = () => props.variant ?? "filled";
+  const size = () => props.size ?? "md";
+  const v = () => VARIANTS[variant()];
+  const s = () => SIZES[size()];
+  const colors = () => splitButtonColors(variant(), { disabled: props.disabled === true });
+  const contentColor = () => colors().content;
+  /** The flat state-layer composite for hover/focus (theme helper: a null
+   * container gets the layer color at alpha, an opaque one a pre-blended
+   * background). */
+  const layerBg = (alpha: number) => stateLayerBackground(colors().container, colors().stateLayer, alpha);
+  /** The pill frame's border color (outlined): outline-variant, staying
+   * outline-variant while disabled per the hub token. */
+  const frameOutline = (): string | null => {
+    const o = colors().outline;
+    if (o === null) return null;
+    if (props.disabled) {
+      const d = v().disabledOutline;
+      if (d) return role(d.color);
+    }
+    return o;
+  };
+  /** Shared transition spec of the corner morph (pressSpring from the
+   * JSON; the colors ride the same transition). */
+  const morph = () => springTransition(spring(s().pressSpring));
+  /** The disabled container color, or undefined for the transparent rows
+   * (the narrowing lives on a local — two v() calls do not narrow). */
+  const disabledContainerBg = (): string | undefined => {
+    const row = v().disabledContainer;
+    return row === null ? undefined : withAlpha(role(row.color), row.opacity);
+  };
+
   return (
     <View class={`relative self-start ${props.class ?? ""}`} style={props.style}>
+      {/* The joined pill: full-radius frame clipping the two segments'
+          outer corners; the outlined border rides the frame (one continuous
+          outline), the elevation too (one shadow, not two). */}
       <View
-        class={`flex-row items-stretch overflow-hidden rounded-md-full ${variant().frame}`}
+        style={[
+          {
+            alignSelf: "flex-start",
+            flexDirection: "row",
+            alignItems: "stretch",
+            borderRadius: cornerRadius(s().outerCorner, s().height),
+            borderWidth: colors().outline ? s().outlineWidth : 0,
+            borderColor: frameOutline() ?? undefined,
+            overflow: "hidden",
+            ...elevationStyle(v().elevation.rest),
+          },
+          props.disabled && v().elevation.disabled ? { boxShadow: "none" } : {},
+        ]}
       >
-        {/* Leading action */}
+        {/* Leading action — its own press host (ripple per platform; the
+            ink is clipped by this segment's own morphing corners). */}
         <View
           role="button"
           disabled={props.disabled}
-          testID={props.testID ? `${props.testID}-action` : undefined}
           onPress={props.disabled ? undefined : props.onAction}
-          class={
-            `${size().height} ${size().padding} group relative flex-row items-center justify-center gap-2 ` +
-            `${variant().container}`
-          }
-          android={{ ripple: { color: rippleColor(variant().icon), foreground: true } }}
+          hitSlop={hitSlopForTarget(s().height, s().height)}
+          testID={props.testID ? `${props.testID}-action` : undefined}
+          onTouchStart={(e) => {
+            if (!props.disabled) actionRipple.touchProps.onTouchStart(e);
+          }}
+          onHoverMove={actionRipple.touchProps.onHoverMove}
+          onHoverOut={actionRipple.touchProps.onHoverOut}
+          onPressDown={() => {
+            if (!props.disabled) actionRipple.touchProps.onPressDown();
+          }}
+          onPressUp={actionRipple.touchProps.onPressUp}
+          onLayout={actionRipple.touchProps.onLayout}
+          android={{
+            ripple: {
+              color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+              foreground: true,
+            },
+          }}
+          style={[
+            {
+              height: s().height,
+              paddingLeft: s().leadingSpace,
+              paddingRight: s().leadingTrailingSpace,
+              columnGap: s().iconLabelSpace,
+              flexDirection: "row",
+              alignItems: "center",
+              overflow: "hidden",
+              backgroundColor: colors().container ?? undefined,
+              transitionProperty: "backgroundColor, borderColor, borderRadius",
+              ...morph(),
+            },
+            segmentRadii(
+              "leading",
+              cornerRadius(s().outerCorner, s().height),
+              cornerRadius(s().innerCornerRest, s().height),
+            ),
+          ]}
+          hoverStyle={[
+            segmentRadii(
+              "leading",
+              cornerRadius(s().outerCorner, s().height),
+              cornerRadius(s().innerCornerHovered, s().height),
+            ),
+            { backgroundColor: layerBg(STATE_LAYER_OPACITY.hover) },
+          ]}
+          focusStyle={[
+            segmentRadii(
+              "leading",
+              cornerRadius(s().outerCorner, s().height),
+              cornerRadius(s().innerCornerHovered, s().height),
+            ),
+            { backgroundColor: layerBg(STATE_LAYER_OPACITY.focus) },
+          ]}
+          activeStyle={segmentRadii(
+            "leading",
+            cornerRadius(s().outerCorner, s().height),
+            cornerRadius(s().innerCornerPressed, s().height),
+          )}
+          disabledStyle={{ backgroundColor: disabledContainerBg() }}
         >
-          {/* State layer (PATTERN A, ./tokens) — first child, under the label. */}
-          {variant().overlay !== "" ? (
-            <View
-              accessibilityElementsHidden
-              class={`absolute inset-0 ${variant().overlay}`}
-            />
-          ) : null}
-          <Text
-            class={`${size().label} ${
-              props.disabled ? DISABLED_CONTENT : variant().content
-            }`}
-            style={typeStyle(SPLIT_LABEL_TYPE[props.size ?? "md"])}
-          >
-            {props.label}
-          </Text>
+          {/* The pressed ink (non-Android); the native ripple carries
+              Android's (see the header). */}
+          {IS_ANDROID ? null : actionRipple.ink(colors().stateLayer)}
+          {renderIconSlot(props.icon, s().leadingIconSize, contentColor())}
+          <Text style={[typeStyle(s().typeRole), { color: contentColor() }]}>{props.label}</Text>
         </View>
 
-        {/* Hairline divider between the segments */}
-        <View
-          class={`w-px ${props.disabled ? "bg-md-on-surface/12" : variant().divider}`}
-        />
+        {/* The hairline divider of the joined treatment (the hub's 2dp
+            between-space; divider color = the JSON's approximation row). */}
+        <View style={{ width: 1, backgroundColor: colors().divider }} />
 
-        {/* Trailing menu toggle */}
+        {/* Trailing menu toggle — its own press host; while the menu is
+            open its inner corners go FULL (checkedStyle, hub
+            inner-corner.selected; nsh's active > checked precedence keeps
+            the pressed corner winning while pressing). */}
         <View
           role="button"
           disabled={props.disabled}
           accessibilityLabel="More options"
-          accessibilityState={{ expanded: open(), disabled: props.disabled }}
+          accessibilityState={{ checked: open(), expanded: open(), disabled: props.disabled }}
           testID={props.testID ? `${props.testID}-menu` : undefined}
-          onPress={props.disabled ? undefined : () => open.update((v) => !v)}
-          class={`${size().height} w-10 items-center justify-center ${variant().container} ${variant().trailLayer}`}
-          android={{ ripple: { color: rippleColor(variant().icon), foreground: true } }}
+          onPress={props.disabled ? undefined : () => open.update((o) => !o)}
+          hitSlop={hitSlopForTarget(
+            s().trailingLeadingSpace + s().trailingIconSize + s().trailingTrailingSpace,
+            s().height,
+          )}
+          onTouchStart={(e) => {
+            if (!props.disabled) menuRipple.touchProps.onTouchStart(e);
+          }}
+          onHoverMove={menuRipple.touchProps.onHoverMove}
+          onHoverOut={menuRipple.touchProps.onHoverOut}
+          onPressDown={() => {
+            if (!props.disabled) menuRipple.touchProps.onPressDown();
+          }}
+          onPressUp={menuRipple.touchProps.onPressUp}
+          onLayout={menuRipple.touchProps.onLayout}
+          android={{
+            ripple: {
+              color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+              foreground: true,
+            },
+          }}
+          style={[
+            {
+              height: s().height,
+              width: s().trailingLeadingSpace + s().trailingIconSize + s().trailingTrailingSpace,
+              alignItems: "center",
+              justifyContent: "center",
+              overflow: "hidden",
+              backgroundColor: colors().container ?? undefined,
+              transitionProperty: "backgroundColor, borderColor, borderRadius",
+              ...morph(),
+            },
+            segmentRadii(
+              "trailing",
+              cornerRadius(s().outerCorner, s().height),
+              cornerRadius(s().innerCornerRest, s().height),
+            ),
+          ]}
+          hoverStyle={[
+            segmentRadii(
+              "trailing",
+              cornerRadius(s().outerCorner, s().height),
+              cornerRadius(s().innerCornerHovered, s().height),
+            ),
+            { backgroundColor: layerBg(STATE_LAYER_OPACITY.hover) },
+          ]}
+          focusStyle={[
+            segmentRadii(
+              "trailing",
+              cornerRadius(s().outerCorner, s().height),
+              cornerRadius(s().innerCornerHovered, s().height),
+            ),
+            { backgroundColor: layerBg(STATE_LAYER_OPACITY.focus) },
+          ]}
+          activeStyle={segmentRadii(
+            "trailing",
+            cornerRadius(s().outerCorner, s().height),
+            cornerRadius(s().innerCornerPressed, s().height),
+          )}
+          checkedStyle={segmentRadii(
+            "trailing",
+            cornerRadius(s().outerCorner, s().height),
+            cornerRadius(s().innerCornerSelected, s().height),
+          )}
+          disabledStyle={{ backgroundColor: disabledContainerBg() }}
         >
+          {IS_ANDROID ? null : menuRipple.ink(colors().stateLayer)}
           <View style={chevron.style}>
-            <Icon
-              name="expand-more"
-              size={size().chevron}
-              color={
-                props.disabled ? token("md-on-surface") : token(variant().icon)
-              }
-            />
+            <Icon name="expand-more" size={s().trailingIconSize} color={contentColor()} />
           </View>
         </View>
       </View>

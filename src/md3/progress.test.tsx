@@ -1,0 +1,426 @@
+/**
+ * Targeted validation for the token-stack Progress rebuild (R6a): the
+ * press-driven value cycle + indeterminate↔determinate mode flips (real
+ * press hosts in the fixture — the indicators themselves are display-
+ * only), the resolver probes bound to the exported `progressColors`
+ * (fixture probes), theme-switch reactivity, the platform branches, the
+ * androidx-exact pure geometry helpers, and the geometry / color / motion
+ * / behavior / legacy / not-exposed data pins (field-wise).
+ *
+ * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
+ * spans only and the indicators render none (they draw on Canvas), so
+ * every color assertion runs through fixture probes bound to the
+ * component's own `progressColors` RESOLVER (progress.demo.tsx) — they
+ * verify the resolver's values and reactivity, NOT that the real nodes
+ * visually update (pending the showcase / CDP runtime verification wave,
+ * docs/tokens.md). Probes carry every resolved value as the probe text's
+ * COLOR — the headless engine does not populate span backgroundColor
+ * (coordinator-isolated). Probes are queried as
+ * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID
+ * registers no span range — only nested texts do). The pure geometry
+ * helpers carry no role() reads, so test-code calls are safe (values ride
+ * probes only; the resolver emits 8-digit hex).
+ */
+
+import { expect, open, test } from "nsh/test";
+
+import progressData from "./tokens/progress.json";
+import {
+  circularArcGeometry,
+  clamp01,
+  linearSegments,
+  wavyLinearGeometry,
+  wavyRingGeometry,
+} from "./progress";
+
+/** theme.json light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+ * normalizes). */
+const LIGHT = {
+  primary: "#6750a4ff",
+  secondaryContainer: "#e8def8ff",
+};
+const DARK = {
+  primary: "#d0bcffff",
+  secondaryContainer: "#4a4458ff",
+};
+
+const probeStyle = (app: { spanStyle(sel: string): { color: string } }, id: string) =>
+  app.spanStyle(`id:${id} >> text:${id}`).color;
+
+/** Epsilon compare (the verified nsh/test Expectation surface has no
+ * closeTo matcher — toBe/toEqual/toContain/comparators only): |a − b| ≤ eps. */
+function closeTo(actual: number, expected: number, eps = 1e-9): boolean {
+  return Math.abs(actual - expected) <= eps;
+}
+
+test("value cycle: presses step the determinate linear bar through the captioned values", async () => {
+  const app = await open("../../progress.demo.tsx");
+  expect(app.texts()).toContain("linear-det: 25%");
+  await app.press("id:cycle-linear-det");
+  await app.waitFor("text:linear-det: 60%");
+  await app.press("id:cycle-linear-det");
+  await app.waitFor("text:linear-det: 90%");
+  await app.press("id:cycle-linear-det");
+  await app.waitFor("text:linear-det: 100%");
+  await app.press("id:cycle-linear-det");
+  await app.waitFor("text:linear-det: 0%");
+  await app.press("id:cycle-linear-det");
+  await app.waitFor("text:linear-det: 25%");
+});
+
+test("mode flips: value defined ↔ undefined remounts the internals live (linear + circular)", async () => {
+  const app = await open("../../progress.demo.tsx");
+  expect(app.texts()).toContain("linear-mode: determinate");
+  await app.press("id:toggle-linear-mode");
+  await app.waitFor("text:linear-mode: indeterminate");
+  await app.press("id:toggle-linear-mode");
+  await app.waitFor("text:linear-mode: determinate");
+  expect(app.texts()).toContain("circular-mode: determinate");
+  await app.press("id:toggle-circular-mode");
+  await app.waitFor("text:circular-mode: indeterminate");
+  await app.press("id:toggle-circular-mode");
+  await app.waitFor("text:circular-mode: determinate");
+});
+
+test("wavy modes: the determinate wavy bar and ring flip like the flat forms", async () => {
+  const app = await open("../../progress.demo.tsx");
+  expect(app.texts()).toContain("wavy-linear-mode: indeterminate");
+  await app.press("id:toggle-wavy-linear-mode");
+  await app.waitFor("text:wavy-linear-mode: 50%");
+  await app.press("id:toggle-wavy-linear-mode");
+  await app.waitFor("text:wavy-linear-mode: indeterminate");
+  expect(app.texts()).toContain("wavy-ring-mode: indeterminate");
+  await app.press("id:toggle-wavy-ring-mode");
+  await app.waitFor("text:wavy-ring-mode: 60%");
+  await app.press("id:toggle-wavy-ring-mode");
+  await app.waitFor("text:wavy-ring-mode: indeterminate");
+});
+
+test("resolver probes: the merged common set (active primary, track secondary-container, stop primary)", async () => {
+  const app = await open("../../progress.demo.tsx");
+  // md.comp.progress-indicator.{active-indicator,track,stop-indicator}.color
+  // = primary / secondary-container / primary (androidx v0_4_0 agrees) —
+  // the deprecated linear set's surface-container-highest track is
+  // superseded (the legacy change the merged set exists to make).
+  expect(probeStyle(app, "probe-active")).toBe(LIGHT.primary);
+  expect(probeStyle(app, "probe-track")).toBe(LIGHT.secondaryContainer);
+  expect(probeStyle(app, "probe-stop")).toBe(LIGHT.primary);
+});
+
+test("theme switching: the resolver is reactive to the system appearance", async () => {
+  const app = await open("../../progress.demo.tsx");
+  expect(probeStyle(app, "probe-active")).toBe(LIGHT.primary);
+  expect(probeStyle(app, "probe-track")).toBe(LIGHT.secondaryContainer);
+  await app.setColorScheme("dark");
+  await app.waitUntil(() => probeStyle(app, "probe-active") === DARK.primary);
+  await app.waitUntil(() => probeStyle(app, "probe-track") === DARK.secondaryContainer);
+  await app.waitUntil(() => probeStyle(app, "probe-stop") === DARK.primary);
+  await app.setColorScheme("light");
+  await app.waitUntil(() => probeStyle(app, "probe-active") === LIGHT.primary);
+});
+
+test("platform branches: android and web mount, press and flip without error", async () => {
+  const android = await open("../../progress.demo.tsx", { platform: "android" });
+  await android.press("id:toggle-linear-mode");
+  await android.waitFor("text:linear-mode: indeterminate");
+  const web = await open("../../progress.demo.tsx", { platform: "web" });
+  await web.press("id:toggle-circular-mode");
+  await web.waitFor("text:circular-mode: indeterminate");
+  await web.press("id:cycle-linear-det");
+  await web.waitFor("text:linear-det: 60%");
+});
+
+test("data pins: the linear rows (height 4 / wavy 10, thicknesses 4, stop 4, gap 4, trailing 0, waves 3·40/20) are transcribed field-wise", () => {
+  const d = progressData as unknown as {
+    linear: {
+      height: number;
+      withWaveHeight: number;
+      thickness: number;
+      trackThickness: number;
+      stopSize: number;
+      trackActiveSpace: number;
+      stopTrailingSpace: number;
+      waveAmplitude: number;
+      waveWavelength: number;
+      indeterminateWaveWavelength: number;
+    };
+  };
+  // md.comp.progress-indicator.linear.* (androidx LinearProgressIndicatorTokens v0_7_0 agrees).
+  expect(d.linear.height).toBe(4);
+  expect(d.linear.withWaveHeight).toBe(10);
+  expect(d.linear.thickness).toBe(4);
+  expect(d.linear.trackThickness).toBe(4);
+  expect(d.linear.stopSize).toBe(4);
+  expect(d.linear.trackActiveSpace).toBe(4);
+  expect(d.linear.stopTrailingSpace).toBe(0);
+  expect(d.linear.waveAmplitude).toBe(3);
+  expect(d.linear.waveWavelength).toBe(40);
+  expect(d.linear.indeterminateWaveWavelength).toBe(20);
+});
+
+test("data pins: the circular rows (size 40 / wavy 48, thicknesses 4, space 4, waves 1.6·15) are transcribed field-wise", () => {
+  const d = progressData as unknown as {
+    circular: {
+      size: number;
+      withWaveSize: number;
+      thickness: number;
+      trackThickness: number;
+      trackActiveSpace: number;
+      waveAmplitude: number;
+      waveWavelength: number;
+    };
+    deprecatedBaselineSets: {
+      linearSet: { trackColor: string };
+      circularSet: { size: number };
+    };
+  };
+  // md.comp.progress-indicator.circular.* (androidx CircularProgressIndicatorTokens v0_7_0 agrees).
+  expect(d.circular.size).toBe(40);
+  expect(d.circular.withWaveSize).toBe(48);
+  expect(d.circular.thickness).toBe(4);
+  expect(d.circular.trackThickness).toBe(4);
+  expect(d.circular.trackActiveSpace).toBe(4);
+  expect(d.circular.waveAmplitude).toBe(1.6);
+  expect(d.circular.waveWavelength).toBe(15);
+  // The superseded per-variant sets stay transcribed, not applied: the
+  // legacy track (surface-container-highest) and legacy size (48).
+  expect(d.deprecatedBaselineSets.linearSet.trackColor).toBe("surfaceContainerHighest");
+  expect(d.deprecatedBaselineSets.circularSet.size).toBe(48);
+});
+
+test("data pins: the merged color set + shapes are transcribed field-wise", () => {
+  const d = progressData as unknown as {
+    common: {
+      color: { activeIndicator: string; track: string; stopIndicator: string; trackLegacyNote: string };
+      shape: { activeIndicator: string; track: string; stopIndicator: string };
+    };
+  };
+  expect(d.common.color.activeIndicator).toBe("primary");
+  expect(d.common.color.track).toBe("secondaryContainer");
+  expect(d.common.color.stopIndicator).toBe("primary");
+  expect(d.common.color.trackLegacyNote).toContain("surface-container-highest");
+  // md.sys.shape.corner.full ×3 (drawn as round caps/joins, not radii).
+  expect(d.common.shape.activeIndicator).toBe("full");
+  expect(d.common.shape.track).toBe("full");
+  expect(d.common.shape.stopIndicator).toBe("full");
+});
+
+test("data pins: the indeterminate choreography (linear 1750 two-line, circular 6000/1080, wavy envelope) is transcribed field-wise", () => {
+  const motion = progressData.motion as unknown as {
+    linearIndeterminate: {
+      cycle: number;
+      lines: { headDelay: number; headDuration: number; tailDelay: number; tailDuration: number }[];
+      rampEasing: string;
+      legacyDelta: string;
+    };
+    circularIndeterminate: {
+      cycle: number;
+      globalRotationDegrees: number;
+      additionalRotation: number[];
+      additionalRotationStepMs: number;
+      additionalRotationHoldMs: number;
+      additionalRotationEasing: string;
+      progressMin: number;
+      progressMax: number;
+      progressEasing: string;
+      trackDefault: string;
+    };
+    determinateProgress: { spring: string; applied: string };
+    wavy: {
+      waveSpeed: string;
+      determinateEnvelope: {
+        flatBelow: number;
+        flatAbove: number;
+        durationMs: number;
+        increaseEasing: string;
+        decreaseEasing: string;
+      };
+      circularIndeterminateApproximation: string;
+    };
+  };
+  // androidx ProgressIndicator.kt: the two-line 1750ms cycle with
+  // EmphasizedAccelerate ramps (head/tail pairs 0-1000/250-1250,
+  // 650-1500/900-1750).
+  expect(motion.linearIndeterminate.cycle).toBe(1750);
+  expect(motion.linearIndeterminate.lines).toHaveLength(2);
+  expect(motion.linearIndeterminate.lines[0]).toEqual({ headDelay: 0, headDuration: 1000, tailDelay: 250, tailDuration: 1000 });
+  expect(motion.linearIndeterminate.lines[1]).toEqual({ headDelay: 650, headDuration: 850, tailDelay: 900, tailDuration: 850 });
+  expect(motion.linearIndeterminate.rampEasing).toBe("emphasizedAccelerate");
+  expect(motion.linearIndeterminate.legacyDelta).toContain("two-line");
+  // The 6s circular cycle: 1080° linear + 4×90°/300ms decelerate steps,
+  // sweep 0.1→0.87→0.1 (Standard to the max), no track by default.
+  expect(motion.circularIndeterminate.cycle).toBe(6000);
+  expect(motion.circularIndeterminate.globalRotationDegrees).toBe(1080);
+  expect(motion.circularIndeterminate.additionalRotation).toEqual([90, 180, 270, 360]);
+  expect(motion.circularIndeterminate.additionalRotationStepMs).toBe(300);
+  expect(motion.circularIndeterminate.additionalRotationHoldMs).toBe(1500);
+  expect(motion.circularIndeterminate.additionalRotationEasing).toBe("emphasizedDecelerate");
+  expect(motion.circularIndeterminate.progressMin).toBe(0.1);
+  expect(motion.circularIndeterminate.progressMax).toBe(0.87);
+  expect(motion.circularIndeterminate.progressEasing).toBe("standard");
+  expect(motion.circularIndeterminate.trackDefault).toContain("Transparent");
+  // Determinate: the androidx spring is a caller recommendation, not applied.
+  expect(motion.determinateProgress.spring).toContain("noBouncy");
+  expect(motion.determinateProgress.applied).toContain("NOT applied");
+  // Wavy: 1 wavelength/s; the envelope flatlines outside 0.1..0.95 timed
+  // DurationLong2/Standard/EmphasizedAccelerate; the ring approximation
+  // is recorded.
+  expect(motion.wavy.waveSpeed).toContain("1 wavelength per second");
+  expect(motion.wavy.determinateEnvelope.flatBelow).toBe(0.1);
+  expect(motion.wavy.determinateEnvelope.flatAbove).toBe(0.95);
+  expect(motion.wavy.determinateEnvelope.durationMs).toBe(500);
+  expect(motion.wavy.determinateEnvelope.increaseEasing).toBe("standard");
+  expect(motion.wavy.determinateEnvelope.decreaseEasing).toBe("emphasizedAccelerate");
+  expect(motion.wavy.circularIndeterminateApproximation).toContain("CLOSED-LOOP");
+});
+
+test("data pins: the behavior rules + legacy corrections + not-exposed records are transcribed", () => {
+  const d = progressData as unknown as {
+    behavior: {
+      stopIndicatorRule: string;
+      circularSizeRange: string;
+      inButton: string;
+      rtl: string;
+      a11yRole: string;
+    };
+    legacy: {
+      trackColor: string;
+      circularDefaultSize: string;
+      linearIndeterminate: string;
+      circularIndeterminate: string;
+      wavyLinearGeometry: string;
+      wavyCircularGeometry: string;
+      wavyBreathing: string;
+      wavyLinearDeterminate: string;
+      wavyRoles: string;
+    };
+    notExposed: {
+      deprecatedThickVariants: { source: string; whyNotExposed: string };
+      fourColorSets: { whyNotExposed: string };
+      gapSizeProps: { whyNotExposed: string };
+      strokeCap: { whyNotExposed: string };
+      amplitudeLambda: { whyNotExposed: string };
+    };
+  };
+  // The stop-indicator rule: determinate linear only, required <3:1.
+  expect(d.behavior.stopIndicatorRule).toContain("determinate");
+  expect(d.behavior.stopIndicatorRule).toContain("3:1");
+  expect(d.behavior.stopIndicatorRule).toContain("not used for indeterminate or circular");
+  // The 24..240 range is placement guidance (the hard clamp stays
+  // [12, 400] for Button's 18dp in-button spinner); RTL is a recorded
+  // framework gap, not applied.
+  expect(d.behavior.circularSizeRange).toContain("24dp to 240dp");
+  expect(d.behavior.circularSizeRange).toContain("18");
+  expect(d.behavior.rtl).toContain("no RTL direction signal");
+  expect(d.behavior.a11yRole).toContain("progressbar");
+  expect(d.behavior.inButton).toContain("remove the track");
+  // Legacy corrections (reviewable without git archaeology).
+  expect(d.legacy.trackColor).toContain("secondary-container");
+  expect(d.legacy.circularDefaultSize).toContain("48");
+  expect(d.legacy.linearIndeterminate).toContain("1750ms");
+  expect(d.legacy.circularIndeterminate).toContain("6s");
+  expect(d.legacy.wavyLinearGeometry).toContain("height 10");
+  expect(d.legacy.wavyCircularGeometry).toContain("1.6");
+  expect(d.legacy.wavyBreathing).toContain("constant amplitude");
+  expect(d.legacy.wavyLinearDeterminate).toContain("official configuration");
+  expect(d.legacy.wavyRoles).toContain("progressbar");
+  // Official rows/params with no API slot (coordinator decisions). The
+  // hub's verbatim retirement annotation ('No longer tokenized as a
+  // variant, but rather a sample configuration in code') lives on the
+  // `source` row — the whyNotExposed prose is ours.
+  expect(d.notExposed.deprecatedThickVariants.source).toContain("sample configuration in code");
+  expect(d.notExposed.deprecatedThickVariants.whyNotExposed).toContain("retires the variant");
+  expect(d.notExposed.fourColorSets.whyNotExposed).toContain("3P-only");
+  expect(d.notExposed.gapSizeProps.whyNotExposed).toContain("fork the data");
+  expect(d.notExposed.strokeCap.whyNotExposed).toContain("Round");
+  expect(d.notExposed.amplitudeLambda.whyNotExposed).toContain("envelope");
+});
+
+test("geometry helpers: the linear gap/stop math is androidx-exact (round caps, gap+stroke, track follows the head)", () => {
+  // 240 wide (androidx LinearIndicatorWidth), 4 high, stop on.
+  const g = linearSegments(240, 0.25, 4, true);
+  expect(g.barStart).toBe(2);
+  expect(g.barEnd).toBe(238);
+  expect(g.frac).toBe(0.25);
+  // adjustedGapSize = gapSize + strokeWidth = 8 → fraction of the width.
+  expect(closeTo(g.gapFraction, 8 / 240)).toBe(true);
+  expect(g.activeStart).toBe(2);
+  expect(closeTo(g.activeEnd, 2 + 236 * 0.25)).toBe(true);
+  // androidx trackStartFraction = progress + min(progress, gapFraction).
+  expect(closeTo(g.trackStart, 2 + 236 * (0.25 + Math.min(0.25, 8 / 240)))).toBe(true);
+  // The stop dot: 4dp at the trailing end, 0 trailing space.
+  expect(g.stopCenterX).toBe(238);
+  expect(g.stopRadius).toBe(2);
+  // Before the head clears the gap the track hugs the start (androidx
+  // min(progress, gap) term → 0 at progress 0).
+  const zero = linearSegments(240, 0, 4, true);
+  expect(closeTo(zero.trackStart, 2)).toBe(true);
+  // Past ~95% the track clamps before the stop dot (never under it).
+  const late = linearSegments(240, 0.95, 4, true);
+  expect(late.trackStart).toBeLessThanOrEqual(late.stopCenterX - late.stopRadius - 4);
+  // Without the stop dot the clamp is the bar end only.
+  const noStop = linearSegments(240, 0.95, 4, false);
+  expect(noStop.trackStart).toBeLessThanOrEqual(noStop.barEnd);
+});
+
+test("geometry helpers: the circular gap sweep is androidx-exact (270° start, gap+stroke sweep, both track ends retreat)", () => {
+  const a = circularArcGeometry(40, 0.25, 4);
+  expect(a.radius).toBe(18);
+  expect(a.center).toBe(20);
+  expect(a.startDeg).toBe(270);
+  expect(a.sweepDeg).toBe(90);
+  // gapSweep = (gap + stroke)/(π·diameter)·360°.
+  const gapDeg = ((4 + 4) / (Math.PI * 40)) * 360;
+  expect(closeTo(a.trackStartDeg, 270 + 90 + Math.min(90, gapDeg))).toBe(true);
+  expect(closeTo(a.trackSweepDeg, 360 - 90 - Math.min(90, gapDeg) * 2)).toBe(true);
+  // Full circle: no track remains.
+  const full = circularArcGeometry(40, 1, 4);
+  expect(full.trackSweepDeg).toBeLessThanOrEqual(0);
+  // Zero: the full track (the gap term vanishes with the sweep).
+  const zero = circularArcGeometry(40, 0, 4);
+  expect(zero.trackStartDeg).toBe(270);
+  expect(closeTo(zero.trackSweepDeg, 360)).toBe(true);
+});
+
+test("geometry helpers: wavy defaults resolve from the token rows; the invalid-input policy holds", () => {
+  // Indeterminate wavy linear: height 10, amplitude 3, wavelength 20,
+  // stroke min(4, 10 − 6) = 4.
+  const indet = wavyLinearGeometry(undefined, undefined, undefined, false);
+  expect(indet.height).toBe(10);
+  expect(indet.amplitude).toBe(3);
+  expect(indet.wavelength).toBe(20);
+  expect(indet.stroke).toBe(4);
+  // Determinate wavelength row: 40.
+  expect(wavyLinearGeometry(undefined, undefined, undefined, true).wavelength).toBe(40);
+  // Wavy ring: size 48, stroke 4, amplitude 1.6, radius 20.4, waves =
+  // round(2π·20.4 / 15) = 9 (the legacy fixed 7 becomes a derivation).
+  const ring = wavyRingGeometry(undefined, undefined, undefined, undefined, undefined);
+  expect(ring.size).toBe(48);
+  expect(ring.strokeWidth).toBe(4);
+  expect(ring.amplitude).toBe(1.6);
+  expect(closeTo(ring.radius, 20.4)).toBe(true);
+  expect(ring.waves).toBe(9);
+  // An explicit `waves` override stays (clamped 3..24); a NaN input takes
+  // the documented default.
+  expect(wavyRingGeometry(undefined, undefined, undefined, 7, undefined).waves).toBe(7);
+  expect(wavyRingGeometry(Number.NaN, Number.NaN, Number.NaN, Number.NaN, Number.NaN)).toEqual({
+    size: 48,
+    strokeWidth: 4,
+    amplitude: 1.6,
+    radius: 20.4,
+    waves: 9,
+  });
+  // The wavy-linear amplitude clamp keeps the wave inside the bar.
+  expect(wavyLinearGeometry(10, 99, undefined, false).amplitude).toBe(4); // h/2 − 1
+  expect(wavyLinearGeometry(10, Number.NaN, undefined, false).amplitude).toBe(3);
+});
+
+test("clamp policy: NaN reports 0, infinite values coerce (androidx progressBarRangeInfo)", () => {
+  expect(clamp01(Number.NaN)).toBe(0);
+  expect(clamp01(-0.5)).toBe(0);
+  expect(clamp01(0.42)).toBe(0.42);
+  expect(clamp01(1.5)).toBe(1);
+  expect(clamp01(Number.POSITIVE_INFINITY)).toBe(1);
+  expect(clamp01(Number.NEGATIVE_INFINITY)).toBe(0);
+});

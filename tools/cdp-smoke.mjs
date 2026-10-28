@@ -191,8 +191,8 @@ try {
   await waitText("Component gallery", 12000);
   await clickTestId("category-selection");
   await waitText("Checkbox", 12000);
-  await waitFor(tidExists("demo-checkbox-1"), 12000, "checkbox demos");
-  await shotVisible(`03-selection-${SCHEME}`, "demo-checkbox-1");
+  await waitFor(tidExists("demo-checkbox-basic"), 12000, "checkbox demos");
+  await shotVisible(`03-selection-${SCHEME}`, "demo-checkbox-basic");
   pass("selection: 'Checkbox' section with checkbox demos");
 
   // 4) Overlays — open the demo dialog, assert the scrim takes hits.

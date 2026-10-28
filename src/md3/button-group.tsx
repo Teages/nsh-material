@@ -1,93 +1,134 @@
 /**
- * MD3 Expressive connected button group for nsh: `ConnectedButtonGroup` —
- * related ACTIONS with the connected visual treatment (the local catalog's
- * `md-button-group`, component-catalog.md §Button Group: "Grouping related
- * actions together with connected visual treatment").
+ * MD3 Expressive connected button group for nsh, rebuilt on the token-data
+ * architecture (L1 ./tokens/button-group.json + sys.json → L2 ./theme.ts →
+ * this renderer; ./button.tsx is the reference implementation,
+ * ./segmented-button.tsx / ./split-button.tsx the closest siblings —
+ * per-segment press hosts with per-corner radii).
  *
- * This is deliberately a DISTINCT component from SegmentedButton
- * (./segmented-button), even though they share the connected look (1px
- * `md-outline` pill, inner dividers, selected segment `md-secondary-container`):
- * a segmented button is a persistent SELECTION control (radio-like state),
- * while the connected button group groups momentary ACTIONS — pressing a
- * segment fires it (and, for convenience, reports it through `value` /
- * `onChange` so demos and forms can echo the last action). Selected segments
- * keep their own icon recolored (`md-on-secondary-container`); no check mark
- * replaces it, unlike the segmented button.
+ * ── What this component IS (public contract unchanged) ────────────────
+ * `ConnectedButtonGroup` groups related ACTIONS with the connected visual
+ * treatment (the local catalog's `md-button-group`, component-catalog.md
+ * §Button Group). It is deliberately DISTINCT from SegmentedButton (a
+ * persistent selection control): pressing a segment FIRES the action and
+ * reports it through `value` / `onChange` (single groups report `[id]`,
+ * `multiple` groups toggle ids) — selected segments keep their own icon
+ * recolored, no check mark replaces it. The hub guidelines frame connected
+ * groups as select/toggle patterns; the action-reporting contract is the
+ * legacy API's and is kept verbatim.
  *
- * Official Compose counterpart (fetched, developer.android.com/reference/
- * kotlin/androidx/compose/material3/ButtonGroup.composable): a horizontal
- * sequence where "When a child uses `ButtonGroupScope.animateWidth` … this
- * button group can listen to the interactions and expand the width of the
- * pressed child as well as compress the neighboring child elements";
- * `expandedRatio = ButtonGroupDefaults.ExpandedRatio` caps the expansion.
+ * ── Where every value comes from (button-group.json cites sources) ────
+ * - Geometry: the hub's connected layout — SEPARATE rounded segments laid
+ *   with the 2dp between-space (root columnGap); every segment takes the
+ *   inner-corner tokens on its facing edges (rest corner-small 8 →
+ *   corner-extra-small 4 while pressed, per the pressed.inner-corner row,
+ *   → full when selected, per the selected.inner-corner 50-percent row)
+ *   and the full radius on the group's outer silhouette (first segment's
+ *   start corners, last segment's end corners — the androidx
+ *   connected{Leading,Middle,Trailing}Button shapes). The pre-rebuild
+ *   joined pill (1pt md-outline border, hairline dividers, md-surface
+ *   group fill) was a pre-spec approximation and is REMOVED (JSON
+ *   legacyDelta; none of those tokens exist in the connected sets).
+ * - Sizes: sm = connected.small (40dp; content metrics from the button
+ *   small set — label-large, 20dp icons, 16dp side padding), md =
+ *   connected.medium (56dp, the API default; title-medium, 24dp icons,
+ *   24dp side padding) — the button-group page defers content metrics to
+ *   the button specs, which is the applied evidence (the legacy
+ *   label-large/18dp/16dp md row is recorded as superseded).
+ * - Colors: the hub defines none for groups ("use the default button or
+ *   toggle button color styles") — the applied rows project the replaced
+ *   segmented set: selected container secondary-container with
+ *   on-secondary-container content; unselected content on-surface over a
+ *   TRANSPARENT container (composites over the app surface; hover/focus
+ *   state layers render as the semi-transparent layer color); disabled
+ *   content on-surface @0.38 with the container per androidx (a selected
+ *   segment keeps its fill).
+ * - Motion: the press-expand is the spec's 15% width multiplier (the hub
+ *   standard sets' pressed.item.width.rows; androidx ExpandedRatio 0.15):
+ *   the pressed segment gains exactly 15% of its resting width, funded
+ *   proportionally by the neighbors, over ONE LayoutAnimation spring
+ *   (0.9 damping / 250ms — the fast-spatial projection, read from the
+ *   JSON). The pre-spec legacy grow ratios (1.5/0.75) are recorded there
+ *   as legacyGrow, notApplied. The inner-corner morph rides the
+ *   borderRadius transition group (fastSpatial projection; the
+ *   split-button engine note applies).
  *
- * APPROXIMATIONS (vs the official spec):
- * - Press-expand (`expandOnPress`): Compose animates each child's measured
- *   width via `ButtonGroupScope.animateWidth(interactionSource)` inside a
- *   SubcomposeLayout. nsh animated values cannot bind to `width`/`flex`
- *   (createAnimatedValue binds opacity/transform/colors only), so the
- *   redistribution is done with LAYOUT: segments share the group's width via
- *   `flexGrow` (resting 1, pressed 1.5, compressed neighbors 0.75 — the
- *   pressed segment's gain is funded exactly by its neighbors' loss) and the
- *   frame change is animated with `LayoutAnimation.configureNext` (a native
- *   layout spring). With `expandOnPress` the group stretches to its parent's
- *   width (Compose's weighted children do the same); without it the group
- *   hugs its content and pressing is static.
- * - The 1.5 / 0.75 ratios are ours: the fetched reference documents the
- *   mechanism and the `expandedRatio` knob but not the default's value.
- * - The layout spring's damping fraction (0.9) mirrors motion.ts's
- *   SPRING_FAST_SPATIAL dampingFraction; LayoutAnimation expresses springs
- *   as a damping fraction + duration, so the motion.ts preset (stiffness/
- *   damping/mass) cannot be spread in directly.
- * - The Compose `overflowIndicator` slot (a trailing menu host) is not
- *   implemented — SplitButton (./split-button) covers the action+menu need.
+ * ── Single press-feedback strategy (same as Button/SegmentedButton) ───
+ * EACH SEGMENT is its own press host: Android draws the native
+ * `android.ripple` (the segment's state-layer color at the pressed
+ * alpha), every other platform renders the ported ./ripple ink, clipped
+ * by the segment's own rounded frame (overflow hidden). Hover/focus are
+ * flat state-layer blends on the segment itself (theme
+ * stateLayerBackground); activeStyle carries only the corner morph.
+ * State-layer OVERLAY CHILDREN for interaction states stay banned: the
+ * accepted 2026-10-29 fix replaced the former overlay child (it lagged
+ * the LayoutAnimation press-expand on native) with these element-own
+ * layers — the semantics are preserved, now fed from the token data.
  *
- * Sizes follow the segmented-button conventions: `sm` 40 high, `md` 56
- * (default). Disabled segments draw at 38% opacity and swallow presses.
- * Press feedback is the MD3 state layer, as in SegmentedButton (./tokens):
- * unselected segments tint `md-on-surface` on the root (PATTERN B);
- * selected segments draw an `md-on-secondary-container` overlay (PATTERN
- * A; the former half-strength `/50` approximation was replaced by it).
- * Android: native ripple via `android.ripple` (./tokens `rippleColor` —
- * the segment's content color at the 12% pressed state-layer alpha,
- * on-surface unselected / on-secondary-container selected); non-Android
- * platforms ignore the `android` bag and keep the state layers.
+ * ── Press-expand machinery ────────────────────────────────────────────
+ * expandOnPress shares the parent's width over flexBasis-0 weights
+ * (segmentGrow): resting weight 1 per segment, the pressed segment
+ * 1+ratio, each neighbor 1−ratio/(count−1) — the pressed segment's gain
+ * funds itself exactly out of the neighbors, proportionally. The weights
+ * ride a PADDING-FREE shell per segment (the visual segment fills it at
+ * width 100%): the layout engine floors every flex item's basis at its
+ * padding+border sum, so weights on the padded segment itself would
+ * redistribute only the leftover pool (the packaged web build measured
+ * ≈3.7% instead of 15% — R4d) instead of the full width; the shell's
+ * basis 0 survives the floor and the shares are exact. Releasing
+ * commits back with the same LayoutAnimation config; presses overwrite
+ * the pressed id (last touch wins) and disabled segments never take it.
+ * Without expandOnPress the group hugs its content and presses are
+ * static (the hub's resting connected look).
+ *
+ * ── Icon contract (Button precedent) ──────────────────────────────────
+ * A segment's `icon` accepts an icon NAME (rendered at the size token,
+ * colored on-surface unselected / on-secondary-container selected / the
+ * disabled content color) or a JSX element (escape hatch: caller owns
+ * size and color; a disabled element icon fades at the disabled content
+ * opacity on its slot).
+ *
+ * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
+ * (bodies run once per mount) — every role()/props read sits inside a
+ * JSX expression or a computed; the per-segment state lives in accessor
+ * closures inside the Each row (rows persist across selection changes,
+ * so each row's ripple instance persists with it).
  */
 
-import { LayoutAnimation, signal, Text, token, View } from "nsh";
-import type { IconName } from "./icon";
-import { Icon } from "./icon";
-import { rippleColor } from "./tokens";
-import { TYPESCALE, typeStyle } from "./typography";
+import type { JSX, ViewStyle } from "nsh";
+import { computed, LayoutAnimation, signal } from "nsh";
+import { Text, View, platform } from "nsh";
 
-/** flexGrow of a resting segment (expandOnPress mode): an equal share. */
-const GROW_REST = 1;
-/** flexGrow of the pressed segment: 1.5× its resting share. */
-const GROW_PRESSED = 1.5;
-/** flexGrow of the neighbors while a segment is pressed: their share shrinks
- * by a quarter, funding the pressed segment's half-share gain exactly. */
-const GROW_COMPRESSED = 0.75;
-
-/** Damping fraction of the layout spring (mirrors SPRING_FAST_SPATIAL's
- * 0.9 dampingFraction — see the header's approximation notes). */
-const PRESS_SPRING_DAMPING = 0.9;
-/** Layout-spring duration, ~DURATION.medium1. */
-const PRESS_SPRING_DURATION = 250;
-
-/** The one config used for both the expand and the release commit. */
-const PRESS_LAYOUT_SPRING: import("nsh").LayoutAnimationConfig = {
-  duration: PRESS_SPRING_DURATION,
-  update: { type: "spring", springDamping: PRESS_SPRING_DAMPING },
-};
+import { Icon, type IconName } from "./icon";
+import { createRipple } from "./ripple";
+import {
+  STATE_LAYER_OPACITY,
+  type CornerToken,
+  type RoleName,
+  type SpringToken,
+  type TypeRole,
+  cornerRadius,
+  hitSlopForTarget,
+  role,
+  spring,
+  springTransition,
+  stateLayerBackground,
+  typeStyle,
+  withAlpha,
+} from "./theme";
+import data from "./tokens/button-group.json";
 
 export type ButtonGroupSize = "sm" | "md";
+/** An icon slot: a name from ./icon (sized + colored by the component)
+ * or a caller-built element (caller owns size and color). */
+export type ButtonGroupIcon = IconName | JSX.Element;
 
 export interface ButtonGroupOption {
   id: string;
   label?: string;
-  /** The action's icon (`IconName`, drawn at 18 like SegmentedButton's). */
-  icon?: IconName;
-  /** This segment ignores presses and draws at 38% opacity. */
+  /** The action's icon: a name (recommended — colored per the selection
+   * and disabled states) or an element (caller owns its color). */
+  icon?: ButtonGroupIcon;
+  /** This segment ignores presses and shows the disabled tokens. */
   disabled?: boolean;
 }
 
@@ -101,10 +142,10 @@ export interface ConnectedButtonGroupProps {
   multiple?: boolean;
   /** Called with the next selection after a press. */
   onChange?: (next: string[]) => void;
-  /** Expressive press-expand: while pressed, a segment grows to 1.5× its
-   * resting share and its neighbors compress (native layout spring). The
-   * group then stretches to the parent's width and segments share it;
-   * without it the group hugs its content. */
+  /** Expressive press-expand: while pressed, a segment grows by the hub's
+   * 15% width multiplier and its neighbors compress proportionally (one
+   * native layout spring). The group then stretches to the parent's width
+   * and segments share it; without it the group hugs its content. */
   expandOnPress?: boolean;
   /** "sm" (40 high) or "md" (56 high, default). */
   size?: ButtonGroupSize;
@@ -114,6 +155,156 @@ export interface ConnectedButtonGroupProps {
   style?: any;
   /** Test id of the group; each segment gets `<testID>-<id>`. */
   testID?: string;
+}
+
+/** Typed views over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests). */
+interface SizeData {
+  height: number;
+  betweenSpace: number;
+  leadingSpace: number;
+  trailingSpace: number;
+  iconLabelSpace: number;
+  iconSize: number;
+  typeRole: TypeRole;
+  shape: CornerToken | "full";
+  innerCorner: CornerToken | "full";
+  pressedInnerCorner: CornerToken | "full";
+  selectedInnerCorner: CornerToken | "full";
+  minSegmentWidth: number;
+  pressSpring: SpringToken;
+}
+interface StateColorData {
+  container: RoleName | null;
+  content: RoleName;
+  stateLayer: RoleName;
+}
+interface DisabledColorData {
+  container: null;
+  selectedContainer: { color: RoleName; opacity: number };
+  content: { color: RoleName; opacity: number };
+}
+
+const SIZES = data.size as unknown as Record<ButtonGroupSize, SizeData>;
+const COLORS = data.color as unknown as {
+  selected: StateColorData;
+  unselected: StateColorData;
+  disabled: DisabledColorData;
+};
+
+/** The press-expand spring projection (the JSON's motion.pressExpand):
+ * ONE LayoutAnimation config — AnimatedValue cannot bind width/flex, and
+ * LayoutAnimation expresses springs as a damping fraction + duration
+ * (see the JSON's appliedNote). Read from the data so the renderer and
+ * the tests share one source. */
+const PRESS_SPRING_DAMPING = data.motion.pressExpand.springDamping as number;
+const PRESS_SPRING_DURATION = data.motion.pressExpand.springDurationMs as number;
+
+/** The hub's 15% width multiplier (standard sets' pressed.item.width
+ * rows; androidx ExpandedRatio 0.15 agrees) as an expansion ratio. */
+const EXPAND_RATIO = (data.motion.pressExpand.widthMultiplier.percent as number) / 100;
+
+/** Single press feedback: Android's native ripple draws the pressed state
+ * (the state-layer color at the pressed alpha); other platforms render
+ * the ported ./ripple ink (see the header). */
+const IS_ANDROID = platform.os === "android";
+
+/** The one config used for both the expand and the release commit. */
+const PRESS_LAYOUT_SPRING: import("nsh").LayoutAnimationConfig = {
+  duration: PRESS_SPRING_DURATION,
+  update: { type: "spring", springDamping: PRESS_SPRING_DAMPING },
+};
+
+/** The flex weight of segment `index` of `count` while `pressedIndex` is
+ * held down (expand mode) — the spec weight model: resting 1, the pressed
+ * segment 1+ratio, each neighbor 1−ratio/(count−1). The weights ride a
+ * padding-free shell per segment (the engine floors flex item basis at
+ * padding+border, so the padded segment itself would dilute the shares —
+ * see the shell comment in ConnectedButtonGroup and the JSON's
+ * widthMultiplier.status); over the shell's flexBasis-0 share the pressed
+ * segment therefore gains exactly the 15% multiplier of its resting
+ * width, funded proportionally by the neighbors. Exported because the
+ * headless test API cannot read layout (see the JSON's
+ * widthMultiplier.status). Pure function of the data — safe to call
+ * inside JSX. */
+export function segmentGrow(count: number, pressedIndex: number | null, index: number): number {
+  if (pressedIndex === null) return 1;
+  if (pressedIndex === index) return 1 + EXPAND_RATIO;
+  return count > 1 ? 1 - EXPAND_RATIO / (count - 1) : 1;
+}
+
+/** The colors of one segment for a selection/disabled state, resolved
+ * through the theme roles (null = transparent). Exported because the
+ * headless tests can only read TEXT spans (spanStyle): the fixture binds
+ * probe Texts to this same resolver — the CDP probe is the visual
+ * cross-check (docs/tokens.md). Pure data resolution: call it inside
+ * JSX/computed when it must be reactive. */
+export function buttonGroupColors(state: {
+  selected?: boolean;
+  disabled?: boolean;
+}): { container: string | null; content: string; stateLayer: string } {
+  const selected = state.selected ?? false;
+  if (state.disabled) {
+    const d = COLORS.disabled;
+    const fill = selected ? d.selectedContainer : d.container;
+    return {
+      container: fill === null ? null : withAlpha(role(fill.color), fill.opacity),
+      content: withAlpha(role(d.content.color), d.content.opacity),
+      // Unused while disabled (the engine skips hover/focus/active);
+      // reported for completeness.
+      stateLayer: role((selected ? COLORS.selected : COLORS.unselected).stateLayer),
+    };
+  }
+  const st = selected ? COLORS.selected : COLORS.unselected;
+  return {
+    container: st.container === null ? null : role(st.container),
+    content: role(st.content),
+    stateLayer: role(st.stateLayer),
+  };
+}
+
+/** The four-corner radii of one segment at its row position (the
+ * split-button segmentRadii pattern): the group's outer silhouette
+ * (first segment's start corners, last segment's end corners — a single
+ * segment is all outer) stays at the full radius; every facing edge takes
+ * the inner-corner token (`inner`: rest small, pressed extra-small,
+ * selected full). */
+function segmentRadii(position: "start" | "middle" | "end" | "single", outer: number, inner: number): ViewStyle {
+  if (position === "single") return { borderRadius: outer };
+  if (position === "start") {
+    return {
+      borderTopLeftRadius: outer,
+      borderBottomLeftRadius: outer,
+      borderTopRightRadius: inner,
+      borderBottomRightRadius: inner,
+    };
+  }
+  if (position === "end") {
+    return {
+      borderTopRightRadius: outer,
+      borderBottomRightRadius: outer,
+      borderTopLeftRadius: inner,
+      borderBottomLeftRadius: inner,
+    };
+  }
+  return { borderRadius: inner };
+}
+
+/** Renders an icon slot per the icon contract (name → sized + colored Icon;
+ * element → untouched). A disabled element icon fades at the disabled
+ * content opacity on its slot (it owns its color); named icons arrive
+ * pre-colored. */
+function renderIconSlot(
+  spec: ButtonGroupIcon | undefined,
+  size: number,
+  color: string,
+  disabled: boolean,
+  disabledOpacity: number,
+): JSX.Element | null {
+  if (spec === undefined) return null;
+  const icon =
+    typeof spec === "string" ? <Icon name={spec as IconName} size={size} color={color} /> : spec;
+  return disabled ? <View style={{ opacity: disabledOpacity }}>{icon}</View> : icon;
 }
 
 /** A connected group of related actions (NOT a selection control — see the
@@ -126,112 +317,210 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
   // captured const would keep the mode the component first ran with).
   const expand = () => props.expandOnPress === true;
 
-  /** Announces the frame change, then grows/shrinks the segments. */
+  // The pressed segment's index (−1 when no segment is held). EVERY row
+  // reads this same accessor — passing each row the pressed row's index
+  // (not a self-comparison, which could only ever activate the pressed
+  // branch and left the neighbors at rest weight 1) is what makes
+  // segmentGrow compress the neighbors per the spec model.
+  const pressedIndex = computed(() => {
+    const id = pressed();
+    return id === null ? -1 : props.options.findIndex((o) => o.id === id);
+  });
+
+  /** Announces the frame change, then grows/compresses the segments. */
   const setPressed = (id: string | null) => {
     if (!expand()) return;
     LayoutAnimation.configureNext(PRESS_LAYOUT_SPRING);
     pressed.set(id);
   };
 
-  /** A segment's flexGrow: only meaningful in expand mode. */
-  const growFor = (id: string, disabled: boolean | undefined): number | undefined => {
-    if (!expand()) return undefined;
-    if (pressed() !== null) {
-      return pressed() === id && !disabled ? GROW_PRESSED : GROW_COMPRESSED;
-    }
-    return GROW_REST;
+  // Body runs once: the size data resolves through a computed so a
+  // dynamic `size` prop still re-resolves the metrics.
+  const s = computed(() => SIZES[props.size ?? "md"]);
+
+  /** The symmetric hitSlop would push a segment's touch target into its
+   * neighbors (the group is connected), so the 48dp target is lifted
+   * VERTICALLY only (the 40dp sm size gains 4pt top/bottom). */
+  const verticalSlop = (height: number): { top: number; bottom: number } | undefined => {
+    const v = hitSlopForTarget(height, height);
+    return v === undefined ? undefined : { top: v, bottom: v };
   };
 
   return (
     <View
       testID={props.testID}
-      class={
-        `flex-row items-stretch overflow-hidden rounded-md-full border border-md-outline bg-md-surface ` +
-        `${expand() ? "self-stretch" : "self-start"} ` +
-        `${props.class ?? ""}`
-      }
-      style={props.style}
+      class={props.class}
+      style={[
+        {
+          flexDirection: "row",
+          alignItems: "stretch",
+          // The hub's connected between-space: 2dp at every size.
+          columnGap: s().betweenSpace,
+          // Expand mode shares the parent's width (Compose's weighted
+          // children do the same); otherwise the group hugs its content.
+          alignSelf: expand() ? "stretch" : "flex-start",
+        },
+        props.style,
+      ]}
     >
       <Each of={props.options} key={(o) => o.id}>
-        {(o, index) => (
-          <View
-            role="button"
-            disabled={o().disabled}
-            testID={props.testID ? `${props.testID}-${o().id}` : o().id}
-            onPressDown={() => setPressed(o().disabled ? null : o().id)}
-            onPressUp={() => setPressed(null)}
-            onPress={() => {
-              if (o().disabled) return;
-              setPressed(null);
-              const id = o().id;
-              if (props.multiple) {
-                const current = props.value;
-                props.onChange?.(
-                  current.includes(id)
-                    ? current.filter((v) => v !== id)
-                    : [...current, id],
-                );
-              } else {
-                props.onChange?.([id]);
-              }
-            }}
-            class={
-              `${props.size === "sm" ? "h-10" : "h-14"} ` +
-              `flex-row items-center justify-center gap-2 px-4 ` +
-              `${index() > 0 ? "border-l border-l-md-outline " : ""}` +
-              `${
-                props.value.includes(o().id)
-                  ? // Selected: filled container + state-layer overlay root (PATTERN A).
-                    "bg-md-secondary-container group relative "
-                  : // Unselected: transparent, content-color tint on the root (PATTERN B).
-                    "hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12 "
-              }` +
-              `disabled:opacity-38`
-            }
-            android={{
-              ripple: {
-                color: rippleColor(
-                  props.value.includes(o().id) ? "md-on-secondary-container" : "md-on-surface",
+        {(o, index) => {
+          // Per-row state — runs once per row; rows persist across
+          // selection changes, so the ripple instance and the segment's
+          // accessor closures live for the row's lifetime.
+          const ripple = createRipple();
+          const segDisabled = () => o().disabled === true;
+          const segSelected = () => props.value.includes(o().id);
+          const colors = () =>
+            buttonGroupColors({ selected: segSelected(), disabled: segDisabled() });
+          /** The flat state-layer for hover/focus (theme helper: the
+           * unselected container is transparent, so the layer renders
+           * semi-transparent over the app surface; the selected segment
+           * gets the layer pre-blended into its fill). */
+          const layered = (alpha: number): string =>
+            stateLayerBackground(colors().container, colors().stateLayer, alpha);
+          /** This row's position in the silhouette: the end segments
+           * carry the outer (full) corners, every facing edge the inner
+           * tokens. `index` is stable per row; the count is read
+           * reactively in case the option list changes length. */
+          const position = (): "start" | "middle" | "end" | "single" =>
+            index() === 0
+              ? props.options.length === 1
+                ? "single"
+                : "start"
+              : index() === props.options.length - 1
+                ? "end"
+                : "middle";
+          /** The full radius (the outer silhouette + the selected inner
+           * corners — the 50-percent row). */
+          const outer = () => cornerRadius("full", s().height);
+          const morph = () => springTransition(spring(s().pressSpring));
+
+          // The press host (visual segment). In expand mode it is wrapped
+          // in the weight shell below; the testID stays here so probes and
+          // tests target the same node either way (its frame equals the
+          // shell's — it fills the shell at width 100%).
+          const segment = (
+            <View
+              role="button"
+              disabled={segDisabled()}
+              accessibilityState={segSelected() ? { selected: true } : undefined}
+              testID={props.testID ? `${props.testID}-${o().id}` : o().id}
+              hitSlop={verticalSlop(s().height)}
+              onPressDown={() => {
+                // Disabled segments never take the expanded share.
+                setPressed(segDisabled() ? null : o().id);
+                if (!segDisabled()) ripple.touchProps.onPressDown();
+              }}
+              onTouchStart={(e) => {
+                if (!segDisabled()) ripple.touchProps.onTouchStart(e);
+              }}
+              onHoverMove={ripple.touchProps.onHoverMove}
+              onHoverOut={ripple.touchProps.onHoverOut}
+              onPressUp={() => {
+                setPressed(null);
+                if (!segDisabled()) ripple.touchProps.onPressUp();
+              }}
+              onLayout={ripple.touchProps.onLayout}
+              onPress={() => {
+                if (segDisabled()) return;
+                setPressed(null);
+                const id = o().id;
+                if (props.multiple) {
+                  const current = props.value;
+                  props.onChange?.(
+                    current.includes(id)
+                      ? current.filter((v) => v !== id)
+                      : [...current, id],
+                  );
+                } else {
+                  props.onChange?.([id]);
+                }
+              }}
+              android={{
+                ripple: {
+                  color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+                  foreground: true,
+                },
+              }}
+              style={[
+                {
+                  height: s().height,
+                  paddingLeft: s().leadingSpace,
+                  paddingRight: s().trailingSpace,
+                  columnGap: s().iconLabelSpace,
+                  minWidth: s().minSegmentWidth,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: colors().container ?? undefined,
+                  transitionProperty: "backgroundColor, borderRadius",
+                  ...morph(),
+                  // Clips this segment's ink to its own rounded frame.
+                  overflow: "hidden",
+                  // Press-expand (undefined outside expand mode): the
+                  // segment fills its weight shell exactly; the weights
+                  // live on the shell (see below).
+                  width: expand() ? "100%" : undefined,
+                },
+                segmentRadii(
+                  position(),
+                  outer(),
+                  segSelected() ? outer() : cornerRadius(s().innerCorner, s().height),
                 ),
-                foreground: true,
-              },
-            }}
-            style={{ flexGrow: growFor(o().id, o().disabled) }}
-          >
-            {/* State layer on the selected segment (PATTERN A, ./tokens). */}
-            {props.value.includes(o().id) ? (
-              <View
-                accessibilityElementsHidden
-                class="absolute inset-0 bg-md-on-secondary-container/0 transition-colors duration-150 group-hover:bg-md-on-secondary-container/8 group-focus:bg-md-on-secondary-container/12 group-active:bg-md-on-secondary-container/12"
-              />
-            ) : null}
-            {o().icon ? (
-              <Icon
-                // The truthy check above is on the accessor call, so TS
-                // cannot narrow across it — the name is defined here.
-                name={o().icon as IconName}
-                size={18}
-                color={token(
-                  props.value.includes(o().id)
-                    ? "md-on-secondary-container"
-                    : "md-on-surface",
-                )}
-              />
-            ) : null}
-            {o().label != null ? (
-              <Text
-                class={`text-md-label-lg ${
-                  props.value.includes(o().id)
-                    ? "text-md-on-secondary-container"
-                    : "text-md-on-surface"
-                }`}
-                style={typeStyle(TYPESCALE.labelLg)}
-              >
-                {o().label}
-              </Text>
-            ) : null}
-          </View>
-        )}
+              ]}
+              hoverStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.hover) }}
+              focusStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.focus) }}
+              activeStyle={segmentRadii(
+                position(),
+                outer(),
+                cornerRadius(s().pressedInnerCorner, s().height),
+              )}
+            >
+              {/* The pressed ink (non-Android): clipped by this segment's
+                  own rounded frame; color = the segment's state-layer
+                  color, selection-aware. */}
+              {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
+              {renderIconSlot(
+                o().icon,
+                s().iconSize,
+                colors().content,
+                segDisabled(),
+                COLORS.disabled.content.opacity,
+              )}
+              {o().label != null ? (
+                <Text style={[typeStyle(s().typeRole), { color: colors().content }]}>
+                  {o().label}
+                </Text>
+              ) : null}
+            </View>
+          );
+          // The press-expand shell: carries the spec weights over a
+          // flexBasis-0 share of the group's width. It MUST stay free of
+          // padding and border — the layout engine floors every flex
+          // item's basis at its padding+border sum, so weights on the
+          // padded segment itself would redistribute only the pool left
+          // over after the three 48dp paddings (the packaged web build
+          // measured ≈3.7% instead of the contracted 15% — R4d) instead
+          // of the full width. On the shell, basis 0 survives the floor
+          // and the weights share the whole (inner − gaps) width: the
+          // pressed segment gains exactly the 15% multiplier of its
+          // resting share. The engine's RN-default min-size 0 (no
+          // automatic content minimum) keeps the shares unclamped.
+          return expand() ? (
+            <View
+              style={{
+                flexBasis: 0,
+                flexGrow: segmentGrow(props.options.length, pressedIndex(), index()),
+                alignItems: "stretch",
+              }}
+            >
+              {segment}
+            </View>
+          ) : (
+            segment
+          );
+        }}
       </Each>
     </View>
   );

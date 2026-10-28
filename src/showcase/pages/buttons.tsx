@@ -1,19 +1,23 @@
 /**
- * Buttons showcase page: Button (all 5 variants × 5 expressive sizes, plus
- * the loading state), IconButton (4 variants, toggleable), FAB (all
- * variants and sizes), SegmentedButton (single- and multi-select), the
- * ConnectedButtonGroup (related actions, expressive press-expand), the
- * SplitButton (joined action + rotating-chevron menu) and the FabMenu (a FAB
- * that staggers open into a menu of pill items) — every demo wired to
+ * Buttons showcase page: Button (all 5 variants × 5 expressive sizes, the
+ * loading state and both shape configurations), IconButton (4 variants ×
+ * selected/unselected/disabled, named-icon contract), FAB (all forms and
+ * colorways, named icons, the labeled extended forms up to the 96dp
+ * labeled large), SegmentedButton (single- and multi-select, sm),
+ * the ConnectedButtonGroup (related actions: expressive press-expand,
+ * multiple-select, resting sm geometry), the SplitButton (all 4 variants,
+ * all 5 sizes, working menu), the FabMenu (a FAB that staggers open
+ * into a menu of pill items) and the FloatingToolbar (a controlled
+ * contextual pill that expands to reveal labels) — every demo wired to
  * real signal state.
  */
 
 import { cleanup, effect, signal, token } from "nsh";
-import type { JSX } from "nsh";
 import { Scroll, Text, View } from "nsh";
-import { Button, IconButton, type IconButtonVariant } from "../../md3/button";
+import { Button, IconButton } from "../../md3/button";
 import { ConnectedButtonGroup, type ButtonGroupOption } from "../../md3/button-group";
 import { FAB } from "../../md3/fab";
+import { FloatingToolbar, type FloatingToolbarItem } from "../../md3/floating-toolbar";
 import { SegmentedButton, type SegmentedButtonOption } from "../../md3/segmented-button";
 import { SplitButton } from "../../md3/split-button";
 import { FabMenu, type FabMenuItem } from "../../md3/fab-menu";
@@ -24,6 +28,12 @@ const DAY_OPTIONS: SegmentedButtonOption[] = [
   { id: "Mon", label: "Mon" },
   { id: "Tue", label: "Tue" },
   { id: "Wed", label: "Wed" },
+];
+
+/** The compact segmented demo's view modes — named icons (component-colored). */
+const VIEW_OPTIONS: SegmentedButtonOption[] = [
+  { id: "Grid", label: "Grid", icon: "image" },
+  { id: "List", label: "List", icon: "menu" },
 ];
 
 /** The connected button group demo's related actions. */
@@ -47,30 +57,14 @@ const FAB_MENU_ITEMS: FabMenuItem[] = [
   { id: "live", label: "Go live", icon: "play" },
 ];
 
-/** Icon stroke color matching an IconButton's variant + toggle state. */
-function iconButtonIconColor(variant: IconButtonVariant, selected: boolean): string {
-  switch (variant) {
-    case "standard":
-      return token(selected ? "md-primary" : "md-on-surface-variant");
-    case "filled":
-      return token(selected ? "md-on-primary" : "md-primary");
-    case "tonal":
-      return token(selected ? "md-on-secondary-container" : "md-on-surface-variant");
-    case "outlined":
-      return token(selected ? "md-inverse-on-surface" : "md-on-surface-variant");
-  }
-}
-
-/** A favorite icon colored for the given IconButton variant/state. */
-function favoriteIcon(variant: IconButtonVariant, selected: boolean): JSX.Element {
-  return (
-    <Icon
-      name="favorite"
-      size={24}
-      color={iconButtonIconColor(variant, selected)}
-    />
-  );
-}
+/** The floating toolbar demo's contextual actions — "delete" sits in
+ * `disabledIds` and takes no presses. */
+const TOOLBAR_ACTIONS: FloatingToolbarItem[] = [
+  { id: "edit", label: "Edit", icon: "edit" },
+  { id: "star", label: "Star", icon: "star" },
+  { id: "share", label: "Share", icon: "share" },
+  { id: "delete", label: "Delete", icon: "delete" },
+];
 
 export function ButtonsPage() {
   // Common buttons.
@@ -100,15 +94,24 @@ export function ButtonsPage() {
   // Segmented buttons.
   const day = signal<string[]>(["Mon"]);
   const extras = signal<string[]>(["Icon"]);
+  const viewMode = signal<string[]>(["Grid"]);
 
-  // Connected button group + split button.
+  // Connected button groups + split buttons.
   const libraryFilter = signal<string[]>(["All"]);
+  const libraryTags = signal<string[]>(["Starred"]);
+  const restActions = signal<string[]>(["All"]);
   const splitActions = signal(0);
   const splitPick = signal("none");
+  const splitSize = signal("—");
 
   // FAB menu.
   const fabMenuOpen = signal(false);
   const fabMenuPick = signal("none");
+
+  // Floating toolbar: controlled expansion + selection, caller-owned.
+  const toolbarExpanded = signal(false);
+  const toolbarValue = signal("edit");
+  const toolbarPress = signal("—");
   const extraOptions: SegmentedButtonOption[] = [
     { id: "Icon", label: "Icon", icon: <Icon name="star" size={18} color={token("md-on-surface")} /> },
     { id: "Label", label: "Label", icon: <Icon name="edit" size={18} color={token("md-on-surface")} /> },
@@ -156,6 +159,17 @@ export function ButtonsPage() {
         </DemoSection>
 
         <DemoSection
+          title="Shapes"
+          description="Every size rests as a round pill by default; the square configuration uses each size's square corner token. Pressing morphs the corner down (md round 28→12, lg square 28→16)."
+        >
+          <Row>
+            <Button size="md" variant="filled" label="Round" shape="round" testID="demo-button-shape-round" onPress={() => lastSize.set("R")} />
+            <Button size="md" variant="filled" label="Square" shape="square" testID="demo-button-shape-square" onPress={() => lastSize.set("S")} />
+            <Button size="lg" variant="tonal" label="Square large" shape="square" testID="demo-button-shape-square-lg" onPress={() => lastSize.set("SL")} />
+          </Row>
+        </DemoSection>
+
+        <DemoSection
           title="Disabled"
           description="Disabled buttons swallow presses and use the on-surface/12% container with 38% content."
         >
@@ -185,22 +199,28 @@ export function ButtonsPage() {
 
         <DemoSection
           title="With icons"
-          description="A leading icon on a filled button and a trailing icon on a tonal one."
+          description="Icon NAMES are the recommended contract: the button sizes and colors them per its variant, size and state. Elements stay available as the escape hatch (the disabled outlined one owns its color)."
         >
           <Row>
             <Button
               variant="filled"
               label="Check"
-              icon={<Icon name="check" size={20} color={token("md-on-primary")} />}
+              icon="check"
               testID="demo-button-icon-leading"
               onPress={() => iconPresses.update((n) => n + 1)}
             />
             <Button
               variant="tonal"
               label="Continue"
-              trailingIcon={<Icon name="arrow-forward" size={20} color={token("md-on-secondary-container")} />}
+              trailingIcon="arrow-forward"
               testID="demo-button-icon-trailing"
               onPress={() => iconPresses.update((n) => n + 1)}
+            />
+            <Button
+              variant="outlined"
+              label="Disabled"
+              disabled
+              icon={<Icon name="check" size={20} color={token("md-on-surface-variant")} />}
             />
           </Row>
           <Text class="text-md-body-sm text-md-on-surface-variant">
@@ -210,43 +230,49 @@ export function ButtonsPage() {
 
         <DemoSection
           title="Icon buttons"
-          description="The four variants, unselected and selected — then a live toggle where four buttons share one state."
+          description="The four variants, unselected and selected, then disabled — all with NAMED icons the component colors per variant, toggle state and the disabled tokens. Below: a live toggle where four buttons share one state."
         >
           <Row>
-            <IconButton variant="standard" icon={favoriteIcon("standard", false)} testID="demo-iconbutton-standard" />
-            <IconButton variant="standard" selected icon={favoriteIcon("standard", true)} testID="demo-iconbutton-standard-selected" />
-            <IconButton variant="filled" icon={favoriteIcon("filled", false)} testID="demo-iconbutton-filled" />
-            <IconButton variant="filled" selected icon={favoriteIcon("filled", true)} testID="demo-iconbutton-filled-selected" />
-            <IconButton variant="tonal" icon={favoriteIcon("tonal", false)} testID="demo-iconbutton-tonal" />
-            <IconButton variant="tonal" selected icon={favoriteIcon("tonal", true)} testID="demo-iconbutton-tonal-selected" />
-            <IconButton variant="outlined" icon={favoriteIcon("outlined", false)} testID="demo-iconbutton-outlined" />
-            <IconButton variant="outlined" selected icon={favoriteIcon("outlined", true)} testID="demo-iconbutton-outlined-selected" />
+            <IconButton variant="standard" icon="favorite" testID="demo-iconbutton-standard" />
+            <IconButton variant="standard" selected icon="favorite" testID="demo-iconbutton-standard-selected" />
+            <IconButton variant="filled" icon="favorite" testID="demo-iconbutton-filled" />
+            <IconButton variant="filled" selected icon="favorite" testID="demo-iconbutton-filled-selected" />
+            <IconButton variant="tonal" icon="favorite" testID="demo-iconbutton-tonal" />
+            <IconButton variant="tonal" selected icon="favorite" testID="demo-iconbutton-tonal-selected" />
+            <IconButton variant="outlined" icon="favorite" testID="demo-iconbutton-outlined" />
+            <IconButton variant="outlined" selected icon="favorite" testID="demo-iconbutton-outlined-selected" />
+          </Row>
+          <Row>
+            <IconButton variant="standard" disabled icon="favorite" testID="demo-iconbutton-standard-disabled" />
+            <IconButton variant="filled" disabled icon="favorite" testID="demo-iconbutton-filled-disabled" />
+            <IconButton variant="tonal" disabled icon="favorite" testID="demo-iconbutton-tonal-disabled" />
+            <IconButton variant="outlined" disabled icon="favorite" testID="demo-iconbutton-outlined-disabled" />
           </Row>
           <Row>
             <IconButton
               variant="standard"
-              icon={favoriteIcon("standard", favorited())}
+              icon="favorite"
               selected={favorited()}
               onPress={() => favorited.update((v) => !v)}
               testID="demo-iconbutton-toggle"
             />
             <IconButton
               variant="filled"
-              icon={favoriteIcon("filled", favorited())}
+              icon="favorite"
               selected={favorited()}
               onPress={() => favorited.update((v) => !v)}
               testID="demo-iconbutton-toggle-2"
             />
             <IconButton
               variant="tonal"
-              icon={favoriteIcon("tonal", favorited())}
+              icon="favorite"
               selected={favorited()}
               onPress={() => favorited.update((v) => !v)}
               testID="demo-iconbutton-toggle-3"
             />
             <IconButton
               variant="outlined"
-              icon={favoriteIcon("outlined", favorited())}
+              icon="favorite"
               selected={favorited()}
               onPress={() => favorited.update((v) => !v)}
               testID="demo-iconbutton-toggle-4"
@@ -259,71 +285,30 @@ export function ButtonsPage() {
 
         <DemoSection
           title="FABs"
-          description="Small, medium and large primary FABs; the secondary, tertiary and surface variants; and the extended form."
+          description="Small, medium and large primary FABs; the secondary, tertiary and surface colorways; the labeled extended forms. Icons are NAMES here — the component sizes them per form (24 for small/medium, 36 for large) and colors them per colorway."
         >
           <Row>
-            <FAB
-              size="small"
-              variant="primary"
-              icon={<Icon name="add" size={24} color={token("md-on-primary-container")} />}
-              testID="demo-fab-small"
-              onPress={() => fabPresses.update((n) => n + 1)}
-            />
-            <FAB
-              size="medium"
-              variant="primary"
-              icon={<Icon name="add" size={24} color={token("md-on-primary-container")} />}
-              testID="demo-fab-medium"
-              onPress={() => fabPresses.update((n) => n + 1)}
-            />
-            <FAB
-              size="large"
-              variant="primary"
-              icon={<Icon name="add" size={24} color={token("md-on-primary-container")} />}
-              testID="demo-fab-large"
-              onPress={() => fabPresses.update((n) => n + 1)}
-            />
+            <FAB size="small" icon="add" testID="demo-fab-small" onPress={() => fabPresses.update((n) => n + 1)} />
+            <FAB size="medium" icon="add" testID="demo-fab-medium" onPress={() => fabPresses.update((n) => n + 1)} />
+            <FAB size="large" icon="add" testID="demo-fab-large" onPress={() => fabPresses.update((n) => n + 1)} />
           </Row>
           <Row>
-            <FAB
-              size="medium"
-              variant="secondary"
-              icon={<Icon name="add" size={24} color={token("md-on-secondary-container")} />}
-              testID="demo-fab-secondary"
-              onPress={() => fabPresses.update((n) => n + 1)}
-            />
-            <FAB
-              size="medium"
-              variant="tertiary"
-              icon={<Icon name="add" size={24} color={token("md-on-tertiary-container")} />}
-              testID="demo-fab-tertiary"
-              onPress={() => fabPresses.update((n) => n + 1)}
-            />
-            <FAB
-              size="medium"
-              variant="surface"
-              icon={<Icon name="add" size={24} color={token("md-primary")} />}
-              testID="demo-fab-surface"
-              onPress={() => fabPresses.update((n) => n + 1)}
-            />
+            <FAB size="medium" variant="secondary" icon="add" testID="demo-fab-secondary" onPress={() => fabPresses.update((n) => n + 1)} />
+            <FAB size="medium" variant="tertiary" icon="add" testID="demo-fab-tertiary" onPress={() => fabPresses.update((n) => n + 1)} />
+            <FAB size="medium" variant="surface" icon="add" testID="demo-fab-surface" onPress={() => fabPresses.update((n) => n + 1)} />
           </Row>
           <Row>
-            <FAB
-              size="extended"
-              label="Create"
-              icon={<Icon name="add" size={24} color={token("md-on-primary-container")} />}
-              testID="demo-fab-extended"
-              onPress={() => fabPresses.update((n) => n + 1)}
-            />
+            <FAB size="extended" label="Create" icon="add" testID="demo-fab-extended" onPress={() => fabPresses.update((n) => n + 1)} />
+            <FAB size="large" label="Create" icon="add" testID="demo-fab-extended-large" onPress={() => fabPresses.update((n) => n + 1)} />
           </Row>
           <Text class="text-md-body-sm text-md-on-surface-variant">
-            FABs pressed {fabPresses()} {fabPresses() === 1 ? "time" : "times"}
+            FABs pressed {fabPresses()} {fabPresses() === 1 ? "time" : "times"} — the labeled large runs the extended-fab.large metrics (96 high, headline-small label).
           </Text>
         </DemoSection>
 
         <DemoSection
           title="Segmented buttons"
-          description="A single-select group picks one day; a multiple-select group toggles extras. Selected segments show a check."
+          description="A single-select group picks one day; a multiple-select group toggles extras (element icons — the escape hatch); a compact sm group with named icons. Selected segments show a check."
         >
           <SegmentedButton
             options={DAY_OPTIONS}
@@ -344,11 +329,21 @@ export function ButtonsPage() {
           <Text class="text-md-body-sm text-md-on-surface-variant">
             Extras: {extras().length > 0 ? extras().join(" + ") : "none"}
           </Text>
+          <SegmentedButton
+            size="sm"
+            options={VIEW_OPTIONS}
+            value={viewMode()}
+            onChange={(next) => viewMode.set(next)}
+            testID="demo-segmented-sm"
+          />
+          <Text class="text-md-body-sm text-md-on-surface-variant">
+            View (sm, 40 high): {viewMode()[0] ?? "none"}
+          </Text>
         </DemoSection>
 
         <DemoSection
           title="Button group"
-          description="Connected related actions (single select). Press and HOLD a segment — it expands while its neighbors compress; releasing settles it back."
+          description="Connected related actions with 2dp between-segment gaps and per-corner shapes. Press and HOLD a segment — it expands by the hub's 15% width multiplier while its neighbors compress; releasing settles it back. Below: the same actions as a multiple-select toggle group, and a resting sm group (no expand — it hugs its content)."
         >
           <ConnectedButtonGroup
             options={LIBRARY_ACTIONS}
@@ -360,11 +355,32 @@ export function ButtonsPage() {
           <Text class="text-md-body-sm text-md-on-surface-variant">
             Selected: {libraryFilter()[0] ?? "none"}
           </Text>
+          <ConnectedButtonGroup
+            options={LIBRARY_ACTIONS}
+            value={libraryTags()}
+            multiple
+            expandOnPress
+            onChange={(next) => libraryTags.set(next)}
+            testID="demo-buttongroup-multi"
+          />
+          <Text class="text-md-body-sm text-md-on-surface-variant">
+            Toggled: {libraryTags().length > 0 ? libraryTags().join(" + ") : "none"} — selected segments keep their icon recolored (no check).
+          </Text>
+          <ConnectedButtonGroup
+            size="sm"
+            options={LIBRARY_ACTIONS}
+            value={restActions()}
+            onChange={(next) => restActions.set(next)}
+            testID="demo-buttongroup-sm"
+          />
+          <Text class="text-md-body-sm text-md-on-surface-variant">
+            Resting sm (40 high): {restActions()[0] ?? "none"}
+          </Text>
         </DemoSection>
 
         <DemoSection
           title="Split button"
-          description="A filled leading action plus a trailing toggle: the chevron rotates 180° and the attached menu hangs above it."
+          description="A filled leading action plus a trailing toggle: the chevron rotates 180° and the attached menu hangs above it. Press the chevron, pick an entry — the menu closes and reports."
         >
           <SplitButton
             label="Save"
@@ -378,6 +394,32 @@ export function ButtonsPage() {
           <Text class="text-md-body-sm text-md-on-surface-variant">
             Last action: {splitActions()} {splitActions() === 1 ? "press" : "presses"} · Menu pick: {splitPick()}
           </Text>
+        </DemoSection>
+
+        <DemoSection
+          title="Split button variants"
+          description="The other three color configurations — tonal, elevated (with a leading icon name) and outlined, whose border rides the joined pill frame. Each opens its own attached menu below it (the default align)."
+        >
+          <Row>
+            <SplitButton label="Tonal" variant="tonal" items={SAVE_ITEMS} testID="demo-splitbutton-tonal" />
+            <SplitButton label="Elevated" variant="elevated" icon="download" items={SAVE_ITEMS} testID="demo-splitbutton-elevated" />
+            <SplitButton label="Outlined" variant="outlined" items={SAVE_ITEMS} testID="demo-splitbutton-outlined" />
+          </Row>
+        </DemoSection>
+
+        <DemoSection
+          title="Split button sizes"
+          description="The remaining Expressive heights — md sits in the demo above; here xs 32 · sm 40 · lg 96 · xl 136, resting on the full pill with morphing inner corners."
+        >
+          <Row>
+            <SplitButton label="XS" size="xs" items={SAVE_ITEMS} testID="demo-split-size-xs" onAction={() => splitSize.set("XS")} />
+            <SplitButton label="SM" size="sm" items={SAVE_ITEMS} testID="demo-split-size-sm" onAction={() => splitSize.set("SM")} />
+          </Row>
+          <Row>
+            <SplitButton label="LG" size="lg" items={SAVE_ITEMS} testID="demo-split-size-lg" onAction={() => splitSize.set("LG")} />
+            <SplitButton label="XL" size="xl" items={SAVE_ITEMS} testID="demo-split-size-xl" onAction={() => splitSize.set("XL")} />
+          </Row>
+          <Text class="text-md-body-sm text-md-on-surface-variant">Last size action: {splitSize()}</Text>
         </DemoSection>
 
         <DemoSection
@@ -407,6 +449,33 @@ export function ButtonsPage() {
               />
             </View>
           </View>
+        </DemoSection>
+
+        <DemoSection
+          title="Floating toolbar"
+          description="A controlled contextual pill — surface-container fill, 64dp tall, corner-full, level-3 shadow at rest. The toggle flips the caller-owned expanded signal: the labels spring in beside the icons (one LayoutAnimation morph). “Delete” is disabled and takes no presses."
+        >
+          <Row>
+            <Button
+              variant="text"
+              size="sm"
+              label={toolbarExpanded() ? "Collapse" : "Expand"}
+              onPress={() => toolbarExpanded.update((v) => !v)}
+              testID="demo-floatingtoolbar-toggle"
+            />
+            <Text class="text-md-body-md text-md-on-surface-variant">
+              Selected: {toolbarValue()} · Last press: {toolbarPress()}
+            </Text>
+          </Row>
+          <FloatingToolbar
+            items={TOOLBAR_ACTIONS}
+            expanded={toolbarExpanded()}
+            value={toolbarValue()}
+            onChange={(id) => toolbarValue.set(id)}
+            onItemPress={(id) => toolbarPress.set(id)}
+            disabledIds={["delete"]}
+            testID="demo-floatingtoolbar"
+          />
         </DemoSection>
       </View>
     </Scroll>

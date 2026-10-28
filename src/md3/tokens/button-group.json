@@ -1,0 +1,130 @@
+{
+  "$comment": "md.comp.button-group.connected.* — the official M3 Expressive connected-button-group token sets (five sizes, 6 tokens each), transcribed from the hub components/button-groups/specs.md snapshot (2026-05-18) and cross-checked against androidx material3 ButtonGroup.kt (ButtonGroupDefaults: ExpandedRatio, ConnectedSpaceBetween, connected{Leading,Middle,Trailing}Button{,Press,Checked}Shape + ConnectedButtonGroupSmallTokens). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. No deprecated button-group sets exist in the snapshot; the related deprecation runs the other way — the hub deprecates the SEGMENTED BUTTON in favor of this component (recorded under deprecation). The hub's Color section: 'Button groups have no color properties. They can use the default button or toggle button color styles, like filled, tonal, and outlined' — every color row below cites that rule plus the concrete source it projects (the replaced segmented-button set), never a new hub token. Content metrics (typescale/icon/side padding) ride the button sets the button-groups page defers to ('Go to the button and icon button pages to view their tokens').",
+  "version": 1,
+  "source": {
+    "hub": "md3-reference-hub docs/components/button-groups/(specs|guidelines|overview|accessibility).md — md.comp.button-group.connected.(xsmall|small|medium|large|xlarge) + the standard sets' pressed.item.width.* rows + Measurements/States/Anatomy/Behavior tables; content metrics deferred to md.comp.button.(small|medium)",
+    "androidx": "androidx-material3 ButtonGroup.kt (one composable backing both variants; ButtonGroupDefaults + ConnectedButtonGroupSmallTokens) + Button.kt"
+  },
+  "apiMapping": {
+    "size.sm": "md.comp.button-group.connected.small.container.height = 40dp; content metrics from md.comp.button.small (label-large, 20dp icon, 16dp side padding) via the page's deferral to the button specs",
+    "size.md": "md.comp.button-group.connected.medium.container.height = 56dp — the API default; content metrics from md.comp.button.medium (title-medium, 24dp icon, 24dp side padding) via the same deferral",
+    "sizes.xs-lg": "the hub ships five connected sets (32/40/56/96/136); the public API keeps its legacy sm/md pair for backward compatibility — xs/lg/xl are additive future slots, not exposed",
+    "selection": "hub guidelines frame connected groups as single-/multi-select toggle patterns; the legacy API reports ACTIONS through value/onChange (a press re-fires the action and reports it; selected segments keep their icon, no check) — kept verbatim for backward compatibility (persistent selection belongs to SegmentedButton)",
+    "icon": "the option's icon slot upgrades to the Button precedent (icon NAME | element); the sizes' icon-size rows apply to names — elements are the documented escape hatch that owns size and color",
+    "layout": "the hub's connected geometry IS separate rounded segments: the row lays them with the 2dp between-space (columnGap); every segment takes the inner-corner tokens on its facing edges and the full radius on the group's outer silhouette (first segment's start corners, last segment's end corners — the androidx connectedLeading/Trailing/MiddleButtonShapes). The PRE-REBUILD joined pill (one overflow-hidden outline+dividers+md-surface-fill frame) was a pre-spec approximation and is REMOVED — recorded under legacyDelta"
+  },
+  "deprecation": {
+    "status": "no deprecated md.comp.button-group.* sets in the hub snapshot. The connected set is ACTIVE. Related status recorded, not applied here: hub components/segmented-buttons (2026-05-18) marks segmented buttons 'no longer recommended … use the connected button group instead, which has mostly the same functionality but with an updated visual design'",
+    "ruling": "this connected set is the active design data for the component; where the hub's button-group page is silent (it defers colors/typescale to the button specs) the replaced segmented-button set / button sets are the recorded evidence"
+  },
+  "size": {
+    "sm": {
+      "source": "md.comp.button-group.connected.small: container.height 40 + between-space 2 + container.shape md.sys.shape.corner.full + inner-corner.corner-size corner-value.small + pressed.inner-corner.corner-size corner-value.extra-small + selected.inner-corner.corner-size 50 percent; content metrics from md.comp.button.small (label-large, 20dp icon, 16dp side padding, 8dp icon-label gap) via the page's deferral",
+      "height": 40,
+      "betweenSpace": 2,
+      "leadingSpace": 16,
+      "trailingSpace": 16,
+      "iconLabelSpace": 8,
+      "iconSize": 20,
+      "typeRole": "labelLarge",
+      "shape": "full",
+      "innerCorner": "small",
+      "pressedInnerCorner": "extraSmall",
+      "selectedInnerCorner": "full",
+      "minSegmentWidth": 48,
+      "pressSpring": "fastSpatial",
+      "sourceNote": "selectedInnerCorner: the hub's '50 percent' row — half the container's smaller side, i.e. the full stadium for a fixed height, encoded as 'full'. minSegmentWidth: hub Measurements 'Extra small and small connected button groups have 48dp target areas and a minimum width of 48dp'. pressSpring: the connected sets define no shape-morph spring; the standard sets' pressed.item.width spring (fast.spatial) is applied to the corner-morph transition as the closest press spring — engineering choice recorded. Hub internal conflict on inner corners: the specs Measurements annotation gives the round variant's inner corners as XS 4/S 8/M 8/L 16/XL 20 while the token-table rows read small(8)/small(8)/small(8)/large(16)/large-increased(20) — XS disagrees (4 vs 8); the token table wins (does not affect sm/md, which agree at small/8). legacyDelta: the pre-rebuild sm row used an 18dp icon (the replaced segmented set's token); the button small set's 20dp supersedes it"
+    },
+    "md": {
+      "source": "md.comp.button-group.connected.medium: container.height 56 + between-space 2 + container.shape corner-full + inner-corner corner-value.small + pressed.inner-corner corner-value.extra-small + selected.inner-corner 50 percent; content metrics from md.comp.button.medium (title-medium, 24dp icon, 24dp side padding, 8dp icon-label gap) via the page's deferral",
+      "height": 56,
+      "betweenSpace": 2,
+      "leadingSpace": 24,
+      "trailingSpace": 24,
+      "iconLabelSpace": 8,
+      "iconSize": 24,
+      "typeRole": "titleMedium",
+      "shape": "full",
+      "innerCorner": "small",
+      "pressedInnerCorner": "extraSmall",
+      "selectedInnerCorner": "full",
+      "minSegmentWidth": 58,
+      "pressSpring": "fastSpatial",
+      "androidxDelta": "minSegmentWidth 58 = androidx ButtonDefaults.MinWidth per segment (the hub's 48dp min-width rule names only the XS/S sets); recorded where the hub is silent. androidx ButtonGroup.kt pins no per-size content metrics for the segments (between-space + shapes only; its OverflowIndicator is a filled icon button) — the hub button rows are the content evidence, applied per the source hierarchy",
+      "sourceNote": "legacyDelta: the pre-rebuild md row used label-large / 18dp icon / 16dp side padding (carried from the replaced segmented set); the button medium set's title-medium / 24dp / 24dp supersedes it (coordinator ruling: correct legacy non-spec values)"
+    }
+  },
+  "color": {
+    "$comment": "legacyDelta (removed pre-spec approximations): the pre-rebuild joined pill drew a 1pt md-outline group border, 1pt md-outline hairline dividers between segments, and an md-surface group fill behind both. The connected token sets carry NO outline, NO divider and NO group-fill tokens (the official layout is separate rounded segments over a 2dp gap — a background behind them would paint the gaps), so all three are removed; the surviving rows are the segmented-set projections below.",
+    "selected": {
+      "source": "hub button-groups Color section (selected toggle buttons use the button/toggle color styles), projected from md.comp.outlined-segmented-button.selected: container secondary-container, label/icon on-secondary-container, and the state layers ride the content color",
+      "container": "secondaryContainer",
+      "content": "onSecondaryContainer",
+      "stateLayer": "onSecondaryContainer",
+      "sourceNote": "the state layer rides the content color (same ruling as the segmented set: every per-state content row equals the rest color — only the layer changes)"
+    },
+    "unselected": {
+      "source": "projected from md.comp.outlined-segmented-button.unselected (label/icon on-surface; NO unselected container token — androidx draws transparent)",
+      "container": null,
+      "content": "onSurface",
+      "stateLayer": "onSurface",
+      "sourceNote": "the unselected container is transparent: the segment composites over the app surface, and the flat state layers render as the semi-transparent layer color (withAlpha) over whatever sits behind — exactly the spec's rendering for transparent containers (theme stateLayerBackground's null-container branch). The pre-rebuild md-surface group fill (a joined-pill leftover) is removed — see the color $comment"
+    },
+    "disabled": {
+      "source": "projected from md.comp.outlined-segmented-button.disabled.* (label/icon on-surface @0.38); the hub has no disabled container row",
+      "container": null,
+      "selectedContainer": {
+        "color": "secondaryContainer",
+        "opacity": 1,
+        "sourceNote": "androidx keeps the selected container color when a segment disables selected (DisabledActiveContainerColor = SelectedContainerColor, full opacity); unselected disabled containers stay transparent"
+      },
+      "content": { "color": "onSurface", "opacity": 0.38 },
+      "androidxDelta": "hub and androidx agree on disabled content (OnSurface @0.38). The former disabled divider row (on-surface @0.12) rode the removed hairline dividers and the removed group outline — dropped with them (legacyDelta). Element icons (caller-owned color) fade at the 0.38 content opacity on their slot to keep the legacy look",
+      "legacyDelta": "the pre-rebuild build faded the WHOLE segment to 38% opacity (disabled:opacity-38); the rebuild applies the token rows instead (content 0.38, container per androidx)"
+    },
+    "stateLayerOpacity": "hover/focus/pressed reference md.sys.state.* — resolved through ./theme STATE_LAYER_OPACITY (sys.json), never duplicated here. Quirk carried over from the segmented set: the hub's pressed.state-layer.opacity token cites md.sys.state.focus.state-layer-opacity (0.1), numerically equal to pressed (0.1) — STATE_LAYER_OPACITY.pressed is used either way",
+    "focusIndicator": {
+      "color": "secondary",
+      "thicknessToken": "md.sys.state.focus-indicator.thickness",
+      "outerOffsetToken": "md.sys.state.focus-indicator.outer-offset",
+      "status": "notExposed — the numeric values are not in either snapshot (see sys.json focusIndicator note); nsh renders the focus state layer only, consistent with the rebuilt Button precedent"
+    }
+  },
+  "behavior": {
+    "minTouchTarget": 48,
+    "minTouchTargetSource": "hub accessibility.md: 'Each button in a group should have a minimum 48x48dp target' = sys.json a11y.minTouchTarget; the 40dp sm container lifts with VERTICAL-ONLY hitSlop (4pt top/bottom) — horizontal slop would overlap the adjacent segment's touch target across the 2dp gap",
+    "focusOrder": "hub accessibility.md: the group container is not focusable; initial focus lands on the first button, Tab moves through the buttons, Space/Enter activates — the per-segment role=button (no group role) matches; recorded, nothing to change",
+    "overflow": {
+      "androidx": "ButtonGroup takes an overflowIndicator slot: trailing buttons collapse into a dropdown menu when they don't fit (the default indicator is a filled icon button)",
+      "status": "notImplemented — the legacy API has no overflow slot and the hub button-groups page lists it only as presentation guidance; SplitButton + Menu cover the action+menu need (recorded delta, matching the pre-rebuild note)"
+    },
+    "density": "hub: 'Button groups adapt to density of the buttons inside' (they inherit the inner buttons' height including density steps) — no density API on this component, notExposed",
+    "adaptive": "hub guidelines: connected groups span their container's width ('The connected button group should span the width of the page or surface it's placed on, increasing the button widths inside') and may need a max width on large windows; fixed/flexible resizing is content/layout guidance — notExposed as tokens (expandOnPress mode stretches to the parent)"
+  },
+  "motion": {
+    "pressExpand": {
+      "source": "md.comp.button-group.standard.(xsmall…xlarge).pressed.item.width.multiplier = 15 percent + pressed.item.width.motion.spring.(stiffness|dampening) = md.sys.motion.spring.fast.spatial.*; androidx ButtonGroupDefaults.ExpandedRatio = 0.15f animated on MotionSchemeKeyTokens.FastSpatial",
+      "spring": "fastSpatial",
+      "springDamping": 0.9,
+      "springDurationMs": 250,
+      "widthMultiplier": {
+        "percent": 15,
+        "ratio": 0.15,
+        "status": "applied — weighted-share model over padding-free shells: in expand mode each segment is wrapped in a layout shell that carries flexBasis 0 + the flex weights (resting weight 1 per segment, the pressed segment 1+ratio, each neighbor 1−ratio/(count−1)); the visual segment fills its shell at width 100%. The shell must carry the weights because the layout engine floors every flex item's flex basis at its padding+border sum — weights on the padded segment itself would redistribute only the pool left over after the side paddings (measured ≈3.7%–8.3% instead of 15% on the packaged web build, R4d 2026-10-28; root cause taffy flexbox.rs flex_basis.max(padding_border_sum)), while the shell's basis 0 survives the floor and the weights share the full (inner − gaps) width. The pressed segment therefore gains exactly `ratio` (15%) of its resting share, funded proportionally by the neighbors; ONE LayoutAnimation spring (springDamping/springDurationMs below) drives the redistribution"
+      },
+      "legacyGrow": {
+        "rest": 1,
+        "pressed": 1.5,
+        "compressed": 0.75,
+        "status": "notApplied — the pre-spec legacy grow ratios (flexGrow 1/1.5/0.75 over content bases, a 50% gain), kept here as legacyDelta (recorded, not applied); superseded by widthMultiplier"
+      },
+      "appliedNote": "nsh projection: AnimatedValue cannot bind width/flex and LayoutAnimation expresses springs as a damping fraction + duration, so the hub spring is projected onto ONE LayoutAnimation config — springDamping 0.9 (the fast-spatial damping fraction, as in motion.ts's SPRING_FAST_SPATIAL note; the preset's stiffness/damping/mass cannot be spread into a LayoutAnimationConfig), springDurationMs 250 ≈ medium1. The expand and the release commit share one config. Layout-model note: the padding-free shell (see widthMultiplier.status) is the only component-side way to hit the exact 15%/proportional compression — the engine's flex-basis floor plus the RN-default min-size-0 are what make the bare flexBasis-0 weights dilute; the engine rounds settled frames ±1px, which the probes tolerate. Very long labels in narrow parents can still overflow their share (the hub's flexible-resizing guidance applies — keep segment labels short). These two numbers are the engineering mapping, recorded here so the renderer and tests read them from the data",
+      "hubVariantDelta": "the hub gives the WIDTH interaction to the STANDARD button group ('Standard button groups add interaction between adjacent buttons'; 'Connected button groups don't add any interaction between buttons when selected or activated. They only affect the shape of the button being selected or activated'). androidx implements both variants on ONE ButtonGroup composable whose animateWidth expand/compress is this mechanism, gated per child. This API's ConnectedButtonGroup keeps the legacy expandOnPress prop (default false — the resting connected look matches the hub; opting in adds the standard group's width behavior on top of the connected look)"
+    },
+    "shapeMorph": {
+      "source": "the size sets' inner-corner (rest small) / pressed.inner-corner (extra-small) / selected.inner-corner (50 percent = full) rows + hub Behavior/States: in a connected group only the pressed/selected button's shape changes",
+      "status": "applied — the segment's facing-edge corners morph rest 8 → 4 while pressed (activeStyle) and → full when selected; the outer silhouette corners stay at the full radius throughout. The morph rides the borderRadius transition group approximating the fastSpatial spring (springTransition; the split-button deviation note applies — if the engine maps the group to the uniform radius only, the morph snaps: visual-only degradation)"
+    },
+    "containerColor": "the segment backgroundColor (+ borderRadius, the shape morph) transitions with the pressSpring projection (springTransition over fastSpatial) — engineering choice keyed to ./motion; the hub set defines no container-color duration token"
+  }
+}

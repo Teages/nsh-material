@@ -1,71 +1,152 @@
 /**
- * MD3 Badge — a small status descriptor on or next to an icon
- * (material-3 component-catalog.md §Badge).
+ * MD3 Badge — the official token set (md.comp.badge.*), rebuilt on the
+ * token-data architecture (L1 the badge rows in ./tokens/chip.json +
+ * sys.json → L2 ./theme.ts → this renderer). Non-interactive by spec:
+ * neither the hub nor androidx defines state/disabled rows, so there is
+ * no press handling, ripple or state layer.
  *
- * Two looks:
- * - dot — 6×6 `md-error` circle; shown when `dot` is set or `count` is left
- *   out;
- * - pill — 16px tall `md-error` capsule with `md-on-error` `text-md-label-sm`
- *   count, capped at "99+".
- *
- * With `children`, the badge is pinned to the child's top-right corner and
- * OVERHANGS it by 4px each way (`-right-1 -top-1` = -4px; the catalog's CSS
- * pins `top: -4px; right: -4px` — component-catalog.md §Badge) and the
- * wrapper sizes itself to the child; without, the badge renders standalone.
- * A count of 0 hides the badge unless `showZero`. Badges never take touches
- * (`pointerEvents="none"`), so a badge on a pressable icon does not block it.
+ * ── Where every value comes from (sources cited in the JSON) ───────────
+ * - Two forms: the SMALL badge — a 6dp corner-full error dot (corner.full
+ *   of a 6dp box = the measurements' 3dp radius); the LARGE badge — a
+ *   16dp-tall corner-full error pill with on-error label-small text and
+ *   4dp horizontal padding (androidx Badge defaultMinSize 16 +
+ *   BadgeWithContentHorizontalPadding 4).
+ * - Placement (wrapped around a child): the hub measurements pin the
+ *   badge's bottom-LEADING corner 6dp down / 6dp in from the anchor's
+ *   top-trailing corner (small) and 14dp down / 12dp in (large) — the
+ *   dot's bounding box lands exactly on the corner (top 0 / right 0);
+ *   the 16dp pill lands at top −2 / right −4. androidx BadgedBox pins
+ *   the badge's leading edge instead (wider badges grow rightward); the
+ *   nsh wrapper pins the trailing edge — delta recorded in the JSON.
+ * - The legacy visibility rules are kept (API semantics): `count` 0
+ *   hides the badge unless `showZero`; `dot` forces the 6dp dot; counts
+ *   above 99 render "99+" (the hub's 4-digit 16×34 max-count anatomy is
+ *   recorded, not applied). Badges never take touches
+ *   (`pointerEvents="none"`), so a badge on a pressable icon does not
+ *   block it.
  */
 
 import { Text, View } from "nsh";
 import type { JSX } from "nsh";
-import { TYPESCALE, typeStyle } from "./typography";
 
-export type BadgeProps = {
+import {
+  type CornerToken,
+  type RoleName,
+  cornerRadius,
+  role,
+  typeStyle,
+} from "./theme";
+import data from "./tokens/chip.json";
+
+export interface BadgeProps {
   /** Count shown in a pill (capped at "99+"); leave out for a dot. */
   count?: number;
   /** Show the pill even when the count is 0. */
   showZero?: boolean;
-  /** Force the 6px dot regardless of `count`. */
+  /** Force the 6dp dot regardless of `count`. */
   dot?: boolean;
   /** Element the badge sits on; without it the badge stands alone. */
   children?: JSX.Element;
   testID?: string;
-  /** Extra classes, merged after the badge's own (later classes win). */
+  /** Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles). */
   class?: string;
+  /** Extra style, merged over the component's own (wins). */
   style?: any;
-};
+}
 
+/** Typed view over the badge rows of the shared JSON. */
+interface BadgeData {
+  color: { container: RoleName; content: RoleName };
+  type: { role: "labelSmall" };
+  geometry: {
+    dot: { size: number; shape: CornerToken };
+    large: {
+      size: number;
+      shape: CornerToken;
+      horizontalPadding: number;
+      oneDigitMinWidth: number;
+    };
+    offset: { dot: { top: number; right: number }; large: { top: number; right: number } };
+  };
+}
+
+const BADGE = (data as unknown as { badge: BadgeData }).badge;
+
+/** The colors of a Badge (error container / on-error content — the set's
+ * only rows; badges have no states). Exported for the headless tests: the
+ * dot is View-drawn and unreadable by spanStyle, so the fixture binds
+ * probe Texts to this resolver. Pure data resolution: call it inside
+ * JSX/computed when it must be reactive. */
+export function badgeColors(): { container: string; content: string } {
+  return {
+    container: role(BADGE.color.container),
+    content: role(BADGE.color.content),
+  };
+}
+
+/** The MD3 badge: a 6dp error dot or a 16dp error count pill
+ * (label-small, on-error), optionally wrapped around a child element it
+ * pins to the child's top-trailing corner per the hub measurements. */
 export function Badge(props: BadgeProps) {
   // Once-only decision: wrapping a child vs standing alone.
   const wrapped = props.children !== undefined;
   const isDot = () => props.dot === true || props.count === undefined;
   const visible = () => isDot() || props.showZero === true || (props.count ?? 0) > 0;
+  const count = () => Math.max(0, props.count ?? 0);
 
   return (
     <View
       testID={props.testID}
-      class={`${wrapped ? "relative self-start" : ""} ${props.class ?? ""}`}
-      style={props.style}
+      class={props.class}
+      style={
+        [
+          // The wrapper sizes itself to the child (no column stretch);
+          // absolute badge children anchor to it.
+          wrapped ? { alignSelf: "flex-start", position: "relative" } : {},
+          props.style,
+        ]
+      }
     >
       {props.children}
       {visible() ? (
         isDot() ? (
           <View
             pointerEvents="none"
-            // -4px overhang past the anchor's corner (catalog §Badge:
-            // top/right -4px) — `-top-1`/`-right-1` are exactly -4px on the
-            // 4px spacing scale. The wrapper is `relative`, so the offsets
-            // just overflow it (no clipping by default).
-            class={`${wrapped ? "absolute -right-1 -top-1" : ""} size-1.5 rounded-md-full bg-md-error`}
+            style={[
+              {
+                width: BADGE.geometry.dot.size,
+                height: BADGE.geometry.dot.size,
+                borderRadius: cornerRadius(BADGE.geometry.dot.shape, BADGE.geometry.dot.size),
+                backgroundColor: badgeColors().container,
+              },
+              // The 6x6 measurement pins the dot's box exactly at the
+              // anchor's top-trailing corner (top 6-6=0, right 6-6=0).
+              wrapped ? { position: "absolute", ...BADGE.geometry.offset.dot } : {},
+            ]}
           />
         ) : (
           <View
             pointerEvents="none"
-            // Same -4px overhang for the pill (catalog §Badge).
-            class={`${wrapped ? "absolute -right-1 -top-1" : ""} flex h-4 min-w-4 items-center justify-center rounded-md-full bg-md-error px-1`}
+            style={[
+              {
+                height: BADGE.geometry.large.size,
+                minWidth: BADGE.geometry.large.oneDigitMinWidth,
+                borderRadius: cornerRadius(BADGE.geometry.large.shape, BADGE.geometry.large.size),
+                backgroundColor: badgeColors().container,
+                alignItems: "center",
+                justifyContent: "center",
+                paddingHorizontal: BADGE.geometry.large.horizontalPadding,
+              },
+              // The 14x12 measurement (bottom-leading corner 14 down /
+              // 12 in) resolves to top 14-16=-2, right 12-16=-4 for the
+              // 16dp one-digit box; wider caps keep the pin (the androidx
+              // leading-edge delta is recorded in the JSON).
+              wrapped ? { position: "absolute", ...BADGE.geometry.offset.large } : {},
+            ]}
           >
-            <Text class="text-md-label-sm text-md-on-error" style={typeStyle(TYPESCALE.labelSm)}>
-              {(props.count ?? 0) > 99 ? "99+" : String(Math.max(0, props.count ?? 0))}
+            <Text style={[typeStyle(BADGE.type.role), { color: badgeColors().content }]}>
+              {count() > 99 ? "99+" : String(count())}
             </Text>
           </View>
         )

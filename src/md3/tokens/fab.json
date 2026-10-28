@@ -1,0 +1,171 @@
+{
+  "$comment": "md.comp.fab.* + md.comp.extended-fab.* — the official M3 Expressive FAB token sets, transcribed from the hub components/floating-action-button/specs.md + components/extended-fab/specs.md snapshots (2026-05-18) and cross-checked against androidx material3 FloatingActionButton.kt (FloatingActionButtonDefaults.elevation/loweredElevation, containerColor, and the per-size extended-FAB text styles; the Fab*Tokens.kt files themselves are NOT vendored). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. NOTE: the Expressive update RENAMED and RE-LADDERED the FAB sizes/colors — the API names predate that, so apiMapping below records the mapping instead of renaming anything.",
+  "version": 1,
+  "source": {
+    "hub": "md3-reference-hub docs/components/floating-action-button/specs.md — md.comp.fab.(small|medium|large)? and md.comp.fab.(primary-container|secondary-container|tertiary-container|primary|secondary|tertiary|surface); docs/components/extended-fab/specs.md — md.comp.extended-fab.(small|medium|large) and md.comp.extended-fab.(primary-container|secondary-container|tertiary-container|primary|secondary|tertiary)",
+    "androidx": "androidx-material3 FloatingActionButton.kt (v0_11_0 file set)"
+  },
+  "apiMapping": {
+    "$comment": "the hub's Expressive update renamed primary→primary-container and re-laddered the sizes (regular 56 / medium 80 / large 96, small deprecated). The component API keeps its legacy names for backward compatibility; these entries pin what each API value means.",
+    "size.small": "md.comp.fab.small — hub: deprecated set, 'Not used in expressive FABs', variants table: 'Not recommended. Use a larger size.' Kept for backward compatibility.",
+    "size.medium": "md.comp.fab (the regular/default 56dp FAB — the hub's 'regular' size IS the API's medium; the hub has no 56dp 'small')",
+    "size.large": "md.comp.fab.large",
+    "size.extended": "md.comp.extended-fab.small — the 56dp labeled form (the API has no 80dp slot for extended-fab.medium)",
+    "labeled.small+label / medium+label": "md.comp.extended-fab.small — the smallest official labeled form is 56dp; a label lifts the 40dp small FAB up to it (there is no 40dp extended set)",
+    "labeled.large+label": "md.comp.extended-fab.large",
+    "colorway.primary": "md.comp.fab.primary-container — the hub's DEFAULT color style ('Primary container & On primary container (default)'). The API's 'primary' name predates the hub's rename of primary→primary-container, so it keeps meaning the container colorway",
+    "colorway.secondary / tertiary": "md.comp.fab.(secondary|tertiary)-container — same reasoning as primary",
+    "colorway.surface": "md.comp.fab.surface — hub: baseline color style, 'Not recommended with expressive FABs'; kept for backward compatibility"
+  },
+  "size": {
+    "small": {
+      "source": "md.comp.fab.small.container.* / md.comp.fab.small.icon.size [Deprecated]",
+      "height": 40,
+      "width": 40,
+      "iconSize": 24,
+      "shape": "medium"
+    },
+    "medium": {
+      "source": "md.comp.fab.container.height/width, md.comp.fab.icon.size, md.comp.fab.container.shape (regular set)",
+      "height": 56,
+      "width": 56,
+      "iconSize": 24,
+      "shape": "large"
+    },
+    "large": {
+      "source": "md.comp.fab.large.container.* / md.comp.fab.large.icon.size",
+      "height": 96,
+      "width": 96,
+      "iconSize": 36,
+      "shape": "extraLarge"
+    },
+    "extended": {
+      "source": "md.comp.extended-fab.small.* (container.height/shape, icon.size, leading-space, icon-label-space, trailing-space, label-text)",
+      "height": 56,
+      "iconSize": 24,
+      "shape": "large",
+      "leadingSpace": 16,
+      "iconLabelSpace": 8,
+      "trailingSpace": 16,
+      "typeRole": "titleMedium",
+      "typeRoleSource": "md.comp.extended-fab.small.label-text = md.sys.typescale.title-medium; androidx SmallExtendedFabTextStyle = TypographyKeyTokens.TitleMedium"
+    },
+    "extendedLarge": {
+      "source": "md.comp.extended-fab.large.*",
+      "height": 96,
+      "iconSize": 36,
+      "shape": "extraLarge",
+      "leadingSpace": 28,
+      "iconLabelSpace": 16,
+      "trailingSpace": 28,
+      "typeRole": "headlineSmall",
+      "typeRoleSource": "md.comp.extended-fab.large.label-text = md.sys.typescale.headline-small; androidx LargeExtendedFabTextStyle = TypographyKeyTokens.HeadlineSmall"
+    }
+  },
+  "notExposed": {
+    "$comment": "official token sets transcribed for completeness with no slot in the backward-compatible API — exposing them is a coordinator decision.",
+    "fabMedium80": {
+      "source": "md.comp.fab.medium.* — the NEW Expressive medium FAB (guidelines: 'Medium FAB (most recommended)')",
+      "height": 80,
+      "width": 80,
+      "iconSize": 28,
+      "shape": "largeIncreased"
+    },
+    "extendedMedium80": {
+      "source": "md.comp.extended-fab.medium.*",
+      "height": 80,
+      "iconSize": 28,
+      "shape": "largeIncreased",
+      "leadingSpace": 26,
+      "iconLabelSpace": 12,
+      "trailingSpace": 26,
+      "typeRole": "titleLarge",
+      "typeRoleSource": "md.comp.extended-fab.medium.label-text = md.sys.typescale.title-large; androidx MediumExtendedFabTextStyle = TitleLarge"
+    },
+    "plainColorStyles": {
+      "source": "md.comp.fab.(primary|secondary|tertiary) + md.comp.extended-fab.(primary|secondary|tertiary) — NEW Expressive color styles (hub color section: 'New primary, secondary, and tertiary color styles were created to match the corresponding color roles')",
+      "container": "md.sys.color.(primary|secondary|tertiary)",
+      "content": "md.sys.color.on-(primary|secondary|tertiary)",
+      "stateLayer": "same on-* color (hub FAB states: 'the state layer color is the same as the icon color')",
+      "elevation": "level3 rest / level4 hover / level3 focus / level3 pressed (identical shape to the *-container sets)",
+      "whyNotExposed": "the API's 'primary/secondary/tertiary' names are taken by the container colorways (the hub's renamed defaults); one name carrying both meanings would break every existing caller",
+      "deprecatedRowsInside": "the plain sets also carry [Deprecated] rows — lowered elevations (L1 rest/L2 hover), per-set container size/shape (56dp corner large), old label-large label type (superseded by the per-size extended-fab.(size).label-text sets), old focus-indicator colors (md.sys.color.secondary) — all superseded by the sets transcribed above, none applied"
+    },
+    "loweredElevation": {
+      "source": "md.comp.fab.surface.lowered.* (L1 rest, L2 hover — NOT marked deprecated in the surface set); the same rows ARE marked [Deprecated] inside the primary/secondary/tertiary sets; androidx FloatingActionButtonDefaults.loweredElevation() defaults = Level1 / Level1 / Level1 / Level2",
+      "whyNotExposed": "the API has no 'lowered' surface; the previous build wrongly applied L1 to the ENTIRE surface colorway — the hub's surface container.elevation is level3 like every other colorway, and that is what the rebuilt component applies"
+    }
+  },
+  "variant": {
+    "primary": {
+      "source": "md.comp.fab.primary-container.*",
+      "container": "primaryContainer",
+      "content": "onPrimaryContainer",
+      "stateLayer": "onPrimaryContainer",
+      "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
+      "hoverElevation": { "level": "level4" },
+      "disabledContainer": { "color": "onSurface", "opacity": 0.12 },
+      "disabledContent": { "color": "onSurface", "opacity": 0.38 },
+      "disabledElevation": { "level": "level0" },
+      "androidxDelta": "FloatingActionButtonDefaults.containerColor = FabPrimaryContainerTokens.ContainerColor and elevation() defaults come from the same token file (not vendored) — the Kt defaults agree with the hub rows quoted here",
+      "disabledSource": "no disabled rows exist in ANY hub FAB token set, and hub accessibility says 'Don't disable the FAB. If the action represented in the FAB is unavailable, the FAB shouldn't appear.' The disabled prop stays for API compatibility (fab-menu); treatment = the md.sys.state disabled defaults (container 12% / content 38%), matching the pre-rebuild classes. disabledElevation level0 is NOT a hub token — it follows the Button comp-set precedent (elevated button drops to level0 when disabled). Recorded here so the deviation is explicit."
+    },
+    "secondary": {
+      "source": "md.comp.fab.secondary-container.*",
+      "container": "secondaryContainer",
+      "content": "onSecondaryContainer",
+      "stateLayer": "onSecondaryContainer",
+      "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
+      "hoverElevation": { "level": "level4" },
+      "disabledContainer": { "color": "onSurface", "opacity": 0.12 },
+      "disabledContent": { "color": "onSurface", "opacity": 0.38 },
+      "disabledElevation": { "level": "level0" },
+      "androidxDelta": "same file/elevation() defaults as primary — agrees with the hub",
+      "disabledSource": "see variant.primary.disabledSource"
+    },
+    "tertiary": {
+      "source": "md.comp.fab.tertiary-container.*",
+      "container": "tertiaryContainer",
+      "content": "onTertiaryContainer",
+      "stateLayer": "onTertiaryContainer",
+      "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
+      "hoverElevation": { "level": "level4" },
+      "disabledContainer": { "color": "onSurface", "opacity": 0.12 },
+      "disabledContent": { "color": "onSurface", "opacity": 0.38 },
+      "disabledElevation": { "level": "level0" },
+      "androidxDelta": "same file/elevation() defaults as primary — agrees with the hub",
+      "disabledSource": "see variant.primary.disabledSource"
+    },
+    "surface": {
+      "source": "md.comp.fab.surface.* (Enabled/Container + state rows; the lowered rows are recorded under notExposed.loweredElevation)",
+      "container": "surfaceContainerHigh",
+      "content": "primary",
+      "stateLayer": "primary",
+      "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
+      "hoverElevation": { "level": "level4" },
+      "disabledContainer": { "color": "onSurface", "opacity": 0.12 },
+      "disabledContent": { "color": "onSurface", "opacity": 0.38 },
+      "disabledElevation": { "level": "level0" },
+      "androidxDelta": "no androidx surface-FAB composable or FabSurface tokens exist; the closest surface is loweredElevation() (Level1/Level2) — which matches the hub's OPTIONAL lowered tokens, NOT the default container elevation (level3). The hub default is applied. Legacy fab.tsx had applied L1 to the whole surface colorway — corrected here.",
+      "disabledSource": "see variant.primary.disabledSource",
+      "notTranscribed": "md.comp.fab.surface.container.surface-tint-layer.color (md.sys.color.surface-tint) — the hub marks it deprecated (opacity-based → tonal surfaces update); surfaces use the container role directly"
+    }
+  },
+  "stateLayers": {
+    "source": "per-state rows of every colorway set above + the hub FAB States section ('Hovered (8% state layer) - elevation 4; Focused (10%); Pressed (10%)')",
+    "hover": "md.sys.state.hover.state-layer-opacity (0.08)",
+    "focus": "md.sys.state.focus.state-layer-opacity (0.1)",
+    "pressed": "md.sys.state.pressed.state-layer-opacity (0.1)",
+    "rule": "the layer color is the colorway's content (on-*) color — identical to icon.color and (extended) label-text.color in every set",
+    "resolution": "opacities resolve through theme.ts STATE_LAYER_OPACITY (sys.json state.stateLayerOpacity); hover/focus render as flat blends on the element, pressed renders as the ripple (Android native at the pressed alpha, the ported ink elsewhere)"
+  },
+  "behavior": {
+    "pressScale": 0.97,
+    "pressScaleSource": "NOT a hub token — the previous build's Expressive press squash (scale 0.97, fast spatial spring, ./motion SPRING_FAST_SPATIAL), kept for parity. The FAB token sets define NO pressed shape, so unlike Button there is no corner morph.",
+    "pressFeedback": "single ripple strategy (./ripple header): Android native android.ripple at the pressed state-layer alpha; the ported ink on every other platform; hover/focus state layers on every platform",
+    "hoverElevationTransition": "the rest L3 → hover L4 box-shadow transition approximates the fast.effects spring via theme.ts springTransition (documented approximation, not a transcribed token)",
+    "minTouchTarget": "md.sys a11y 48dp (sys.json) — the 40dp small FAB lifts via hitSlop",
+    "extendedAnatomy": "hub extended-FAB guidelines: the icon is OPTIONAL on an extended FAB, and an extended FAB cannot show an icon WITHOUT a label; the container hugs the content (no fixed width). The API keeps `icon` required for backward compatibility.",
+    "textWrap": "hub extended-FAB guidelines: avoid wrapping or truncating the label; the container grows with the text"
+  }
+}

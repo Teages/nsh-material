@@ -1,0 +1,130 @@
+/**
+ * Test fixture for src/md3/card.test.tsx — mirrors radio.demo.tsx (at
+ * the repo root so the bundler applies the app's nsh.json theme when
+ * tests open it): a screen exercising the rebuilt Card (pressable cards
+ * with press counters, static cards, disabled cards) and Divider (full +
+ * inset rules), plus the container/outline/state-layer/disabled color
+ * rules through the exported `cardColors`/`dividerColors` resolvers.
+ *
+ * EVIDENCE BOUNDARY (coordinator ruling; radio.demo.tsx precedent): the
+ * headless API reads TEXT spans only. The cards' containers, the divider
+ * rule and all state layers are View-drawn — no span carries them — so
+ * color assertions run through fixture probes bound to the component's
+ * own RESOLVERS and verify the RESOLVER's values and reactivity, NOT the
+ * rendered visuals (pending the showcase / CDP runtime verification
+ * wave, docs/tokens.md). Probes are queried as `id:<probeID> >>
+ * text:<probeID>` (a bare top-level Text testID registers no span range
+ * — only nested texts do) and carry every resolved value as the probe
+ * text's COLOR — the headless engine does not populate span
+ * backgroundColor (coordinator-verified dead mechanism). All sections
+ * are in-flow (no upward-opening overlays — no scroll-clip risk).
+ */
+
+import { Scroll, Text, View, mount, signal } from "nsh";
+
+import { Card, cardColors, type CardVariant } from "./src/md3/card";
+import { Divider, dividerColors } from "./src/md3/divider";
+
+/** A text probe for one resolved color (spanStyle reads it via
+ * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the
+ * header — span backgroundColor is a dead mechanism headlessly). A null
+ * color renders without one, so the span's color reads undefined. */
+function Probe(props: { id: string; color: string | null | undefined }) {
+  return (
+    <View testID={props.id}>
+      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color ?? undefined }}>
+        {props.id}
+      </Text>
+    </View>
+  );
+}
+
+/** A pressable card with a press COUNTER — the enabled-reports-first
+ * evidence (the counter must move on every real press). */
+function PressCard(props: { id: string; variant: CardVariant; disabled?: boolean }) {
+  const presses = signal(0);
+  return (
+    <View style={{ flexDirection: "column", rowGap: 4 }}>
+      <Card
+        variant={props.variant}
+        disabled={props.disabled}
+        onPress={() => presses.update((n) => n + 1)}
+        testID={`card-${props.id}`}
+      >
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#1d1b20" }}>
+          {`${props.id} card`}
+        </Text>
+      </Card>
+      <Text testID={`presses-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+        {`${props.id} presses: ${presses()}`}
+      </Text>
+    </View>
+  );
+}
+
+/** A static (non-actionable) card — no onPress, no role, no ripple. */
+function StaticCard(props: { id: string; variant: CardVariant }) {
+  return (
+    <Card variant={props.variant} testID={`card-static-${props.variant}`}>
+      <Text style={{ fontSize: 14, lineHeight: 20, color: "#1d1b20" }}>
+        {`static ${props.id}`}
+      </Text>
+    </Card>
+  );
+}
+
+function CardDemoApp() {
+  const cc = cardColors;
+  const dc = dividerColors;
+  return (
+    <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
+      <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>
+        {/* Pressable cards: every variant wired to its own counter
+            (enabled-reports-first), then a disabled one whose counter
+            must stay at zero. */}
+        <PressCard id="elevated" variant="elevated" />
+        <PressCard id="filled" variant="filled" />
+        <PressCard id="outlined" variant="outlined" />
+        <PressCard id="disabled" variant="elevated" disabled />
+
+        {/* Static cards: presses must reject (non-actionable cards
+            don't ripple). */}
+        <StaticCard id="filled" variant="filled" />
+        <StaticCard id="outlined" variant="outlined" />
+
+        {/* Resolver probes — the containers/outlines/state layers
+            (see the header's evidence boundary): every resolved value
+            rides the probe text's COLOR. */}
+        <Probe id="probe-filled-container" color={cc("filled").container} />
+        <Probe id="probe-elevated-container" color={cc("elevated").container} />
+        <Probe id="probe-outlined-container" color={cc("outlined").container} />
+        <Probe id="probe-outlined-outline" color={cc("outlined").outline} />
+        <Probe id="probe-outlined-focus-outline" color={cc("outlined", { focused: true }).focusOutline} />
+        <Probe id="probe-filled-hover-layer" color={cc("filled", { hovered: true }).hoverLayer} />
+        <Probe id="probe-filled-focus-layer" color={cc("filled", { focused: true }).focusLayer} />
+        <Probe id="probe-elevated-hover-layer" color={cc("elevated", { hovered: true }).hoverLayer} />
+        <Probe id="probe-pressed-base" color={cc("filled").pressedBase} />
+        <Probe id="probe-pressed-ripple" color={cc("filled").pressedRipple} />
+        <Probe id="probe-disabled-elevated-container" color={cc("elevated", { disabled: true }).container} />
+        <Probe id="probe-disabled-outlined-outline" color={cc("outlined", { disabled: true }).disabledOutline} />
+        <Probe id="probe-disabled-outlined-container" color={cc("outlined", { disabled: true }).container} />
+        {/* Filled's surface-variant row is not resolvable (themeGap):
+            the resolver falls back to the enabled container + the
+            whole-card opacity — the container probe carries the enabled
+            color, the gap itself is pinned through the JSON data. */}
+        <Probe id="probe-disabled-filled-container" color={cc("filled", { disabled: true }).container} />
+        <Probe id="probe-divider-color" color={dc().color} />
+
+        {/* Dividers: full width, then the three inset modes (the
+            margins themselves are pinned through the pure
+            dividerInsetMargins() helper in the tests). */}
+        <Divider testID="divider-full" />
+        <Divider inset="start" testID="divider-start" />
+        <Divider inset="end" testID="divider-end" />
+        <Divider inset="both" testID="divider-both" />
+      </View>
+    </Scroll>
+  );
+}
+
+mount(CardDemoApp);

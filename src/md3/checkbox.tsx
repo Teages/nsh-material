@@ -1,58 +1,81 @@
 /**
- * MD3 tri-state checkbox for nsh.
+ * MD3 tri-state checkbox for nsh, rebuilt on the token-data architecture
+ * (L1 ./tokens/checkbox.json + sys.json → L2 ./theme.ts → this renderer;
+ * ./button.tsx is the reference implementation this follows).
  *
- * An 18×18 box (`rounded-md-xs`) with a 2px outline: unchecked it is
- * transparent with an `md-on-surface-variant` border; checked it fills with
- * `md-primary` and shows a white (md-on-primary) check icon; mixed fills the
- * same `md-primary` box and shows a 10×2 md-on-primary dash bar instead of
- * the check (the M3 indeterminate mark). Toggling plays an expressive pop on
- * the box — mixed → checked pops too: a quick squash, then a springy return
- * (SPRING_FAST_SPATIAL slightly overshoots). The press target is 40×40
- * (the box centered inside it).
+ * ── Where every value comes from (sources cited in the JSON) ───────────
+ * - Geometry: the hub ships ONE size — an 18dp container at a 2dp corner
+ *   with an 18dp icon, a 40dp corner-full state layer and a 48dp target
+ *   (measurements table). The 40dp press host lifts to the target with
+ *   hitSlopForTarget (4pt).
+ * - Colors: the hub's per-state rows — unselected outline
+ *   on-surface-variant at rest SWAPPING to on-surface in
+ *   hover/focus/pressed; selected container primary with the on-primary
+ *   check; the error set on md-error; disabled = on-surface @38%
+ *   (outline unchecked, box checked) with a SURFACE mark (hub + androidx
+ *   agree).
+ * - State layers: selection-aware — unselected layers tint on-surface,
+ *   selected primary, error error, at the md.sys.state opacities. The
+ *   PRESSED rows are genuinely different data (unselected pressed =
+ *   primary, selected pressed = on-surface — the hub swaps them vs
+ *   hover; androidx colors the ripple with the box color instead: the
+ *   hub wins, the delta is recorded in the JSON).
+ * - Mixed/indeterminate: the hub defines no indeterminate rows; androidx
+ *   draws it with the SELECTED rows and gravitates the check path into a
+ *   centered 9dp dash (drawCheck, 25%→75% of the width, 2dp stroke) —
+ *   mixed resolves through the selected rows and renders that 9×2dp bar.
  *
- * Check motion (radio.tsx dot precedent): the check never hard-cuts in or
- * out — checked it springs in (scale + opacity, SPRING_FAST_EFFECTS,
- * ./motion's "selection pops" effects spring) and unchecked it fades out
- * over EXIT_OVERLAY (200ms emphasized-accelerate, the §338 exit pairing).
- * The values start from the mount state, so a checkbox mounted checked
- * doesn't play the entrance. The mixed dash keeps its `<If>`: it swaps
- * with the check (the M3 indeterminate mark has no pop of its own) and
- * stays centered — the resident check layer is absolute, so it takes no
- * layout space beside it.
+ * ── Single press-feedback strategy (Button precedent) ──────────────────
+ * The 40dp state-layer CIRCLE is the press host: Android draws the
+ * native `android.ripple` (the pressed row color at the pressed alpha),
+ * every other platform renders the ported ./ripple ink clipped by the
+ * circle itself (overflow hidden). Hover/focus are flat state-layer
+ * blends on the host (no overlay children). The box's per-state OUTLINE
+ * color rows (on-surface in hover/focus/pressed) are container data —
+ * not the state layer — so they ride interaction signals on the host
+ * (onHoverIn/onFocus/onPressDown) folded into the same resolver read;
+ * a child view cannot carry the host's state styles.
  *
- * Press feedback is the MD3 state layer (./tokens) on the transparent
- * 40×40 target: the `md-on-surface` content color tinted at hover 8% /
- * focus 12% / pressed 12% on the root (PATTERN B; the former
- * `active:opacity-70` approximation was replaced by it). Android: native
- * ripple via `android.ripple` (./tokens `rippleColor` — the `md-on-surface`
- * content color at the 12% pressed state-layer alpha); non-Android
- * platforms ignore the `android` bag and keep the state layers.
+ * ── Tri-state press rule (unchanged, hub guidelines) ───────────────────
+ * Pressing a boolean checkbox flips it; pressing a MIXED one selects all
+ * (onChange(true) — "checking an indeterminate checkbox checks all child
+ * items"). The component stays controlled: parents derive `checked` from
+ * their children and fan the resolved boolean out, which yields the
+ * familiar mixed → all → none → mixed cycle.
  *
- * Tri-state press rule: pressing a boolean checkbox flips it
- * (`onChange(!checked)`); pressing a mixed one selects all (`onChange(true)`)
- * — the universal select-all convention, since a mixed parent means "some
- * selected". There is no built-in cycle: parents derive `checked` from their
- * children (all → true, none → false, else "mixed") and fan the resolved
- * boolean out to them in `onChange`, which yields the familiar
- * mixed → all → none → mixed cycle as children change.
+ * ── Check motion (recorded in the JSON's motion block) ─────────────────
+ * The check is resident (radio.tsx dot precedent): it springs in (scale +
+ * opacity, SPRING_FAST_EFFECTS, ./motion's "selection pops") and fades
+ * out over EXIT_OVERLAY (200ms emphasized-accelerate, the §338 exit
+ * pairing); the values start from the mount state, so a checkbox mounted
+ * checked doesn't play the entrance. The mixed dash swaps with the check
+ * (androidx morphs the path; Icon+View marks approximate it). The toggle
+ * pop (squash → springy return) is the legacy Expressive character, kept.
  *
- * States (component-catalog §Checkbox, incl. Compose `TriStateCheckbox`):
- * - unchecked: transparent container, `md-on-surface-variant` outline
- * - checked:   `md-primary` container, no outline, `md-on-primary` check
- * - mixed:     `md-primary` container, no outline, `md-on-primary` dash
- * - disabled:  container `md-on-surface/12`, outline `md-on-surface/38`,
- *              check/dash `md-on-surface` at 38% opacity
+ * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
+ * (the body runs once per mount) — every role()/props/signal read sits
+ * inside a JSX expression or behind a `computed`, so theme, appearance,
+ * state and interaction switches all re-resolve the colors.
  *
- * Accessibility: state goes through `accessibilityState.checked` (nsh's
- * `AccessibilityState.checked` is `boolean | "mixed"` — the "mixed" literal
- * is announced as indeterminate)/`.disabled`; `accessibilityLabel` names the
- * control (fallback "Checkbox", above — callers should pass the adjacent
- * visible label).
+ * Deviations from the token data are listed in ./tokens/checkbox.json
+ * (motion block + notExposed) — headline: the check mark renders through
+ * ./icon's procedural stroke (1.5dp round at 18) vs androidx's 2dp
+ * square-cap stroke, because icon.tsx is not owned by this component.
  */
 
-import { createAnimatedValue, createMotion, effect, token, View } from "nsh";
+import { computed, createAnimatedValue, createMotion, effect, signal, View, platform } from "nsh";
+
 import { Icon } from "./icon";
-import { rippleColor } from "./tokens";
+import { createRipple } from "./ripple";
+import {
+  STATE_LAYER_OPACITY,
+  type RoleName,
+  hitSlopForTarget,
+  role,
+  spring,
+  springTransition,
+  withAlpha,
+} from "./theme";
 import {
   DURATION,
   EASING_STANDARD,
@@ -60,41 +83,178 @@ import {
   SPRING_FAST_EFFECTS,
   SPRING_FAST_SPATIAL,
 } from "./motion";
+import data from "./tokens/checkbox.json";
 
 export type CheckboxProps = {
-  /** Whether the box is checked; `"mixed"` renders the indeterminate dash. */
+  /** Whether the box is checked; `"mixed"` renders the indeterminate dash
+   * (resolves through the selected color rows — androidx evidence). */
   checked?: boolean | "mixed";
   /** Called with the next state when pressed: `!checked` for boolean
    * states, `true` when mixed (pressing a mixed box selects all). */
   onChange?: (next: boolean) => void;
-  /** Takes no presses and shows the disabled colors. */
+  /** Takes no presses and shows the disabled colors (on-surface @38% rows;
+   * error is ignored while disabled — no disabled+error rows exist). */
   disabled?: boolean;
+  /** The hub error set: an error-colored outline (unchecked), container and
+   * mark (checked) and error state layers. No error+mixed rows exist in
+   * either source, so an error mixed box renders plain mixed colors. */
+  error?: boolean;
   /** What screen readers read for the control. Defaults to "Checkbox": the
    * box draws no text, so with no label at all the control would be unnamed
    * in the accessibility tree — pass the visible row's label ("Sync", …). */
   accessibilityLabel?: string;
-  /** On the 40×40 press target. */
+  /** On the 40×40 press host. */
   testID?: string;
-  /** Extra classes for the press target, merged after the component's own. */
+  /** Extra classes for the press host, merged after the component's own. */
   class?: string;
-  /** Style passthrough for the press target. */
+  /** Style passthrough for the press host. */
   style?: any;
 };
 
+/** The interaction a color row resolves for (the hub has per-state outline
+ * rows; hover/focus/pressed swap the unselected outline to on-surface). */
+export type CheckboxInteraction = "rest" | "hover" | "focus" | "pressed";
+
+export interface CheckboxColorState {
+  checked?: boolean | "mixed";
+  disabled?: boolean;
+  error?: boolean;
+  /** The interaction rows to resolve (ignored while disabled — the engine
+   * skips hover/focus/active there). Defaults to "rest". */
+  interaction?: CheckboxInteraction;
+}
+
+export interface CheckboxColors {
+  /** The 18dp box fill (null = transparent — no unselected container token). */
+  box: string | null;
+  /** The box outline color (null = no outline — selected width is 0). */
+  outline: string | null;
+  outlineWidth: number;
+  /** The check/dash color (on-primary selected, surface disabled-checked,
+   * error rows on-error). */
+  mark: string;
+  /** The hover/focus state-layer color for the 40dp circle. */
+  stateLayer: string;
+  /** The pressed/ripple color — the hub's swapped pressed rows (unselected
+   * primary, selected on-surface), NOT the hover/focus color. */
+  pressedLayer: string;
+}
+
+/** Typed views over the JSON data (JSON values arrive widened to string;
+ * the casts document the schema, which is ours and reviewed by tests). */
+interface OutlineRow {
+  rest: RoleName;
+  hover: RoleName;
+  focus: RoleName;
+  pressed: RoleName;
+}
+interface MarkRow {
+  color: RoleName;
+  opacity: number;
+}
+interface EnabledColorRow {
+  container: RoleName | null;
+  outline: OutlineRow | null;
+  outlineWidth: number;
+  mark: MarkRow;
+  stateLayer: RoleName;
+  pressedLayer: RoleName;
+}
+interface DisabledColorRow {
+  box: { color: RoleName; opacity: number } | null;
+  outline: { color: RoleName; opacity: number } | null;
+  outlineWidth: number;
+  mark: MarkRow;
+}
+interface CheckboxGeometry {
+  container: { size: number; corner: number };
+  icon: { size: number };
+  stateLayer: { size: number; shape: string };
+}
+
+const COLORS = data.color as unknown as {
+  unselected: EnabledColorRow;
+  selected: EnabledColorRow;
+  errorUnselected: EnabledColorRow;
+  errorSelected: EnabledColorRow;
+  disabled: { unchecked: DisabledColorRow; checked: DisabledColorRow };
+};
+const GEOMETRY = data.geometry as unknown as CheckboxGeometry;
+const MIXED = data.color.mixed as unknown as { dashWidth: number; dashHeight: number };
+
+/** Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ink. */
+const IS_ANDROID = platform.os === "android";
+
+/** The colors of a Checkbox for a selection/error/disabled/interaction
+ * state, resolved through the theme roles (null = transparent / none).
+ * Exported because the headless tests can only read TEXT spans (spanStyle)
+ * and a checkbox's content is a Canvas icon + Views — the fixture binds
+ * probe Texts to this same resolver; the CDP probe is the visual
+ * cross-check (docs/tokens.md). Pure data resolution: call it inside
+ * JSX/computed when it must be reactive. */
+export function checkboxColors(state: CheckboxColorState): CheckboxColors {
+  // Mixed renders the indeterminate dash through the SELECTED rows —
+  // androidx boxColor/borderColor/checkmarkColor share the checked rows
+  // for ToggleableState.Indeterminate (see the JSON's color.mixed).
+  const checked = state.checked === true || state.checked === "mixed";
+  if (state.disabled) {
+    // Disabled wins over error: no disabled+error rows exist in either
+    // source (both color every disabled state from on-surface).
+    const row = checked ? COLORS.disabled.checked : COLORS.disabled.unchecked;
+    const enabled = checked ? COLORS.selected : COLORS.unselected;
+    return {
+      box: row.box === null ? null : withAlpha(role(row.box.color), row.box.opacity),
+      outline:
+        row.outline === null ? null : withAlpha(role(row.outline.color), row.outline.opacity),
+      outlineWidth: row.outlineWidth,
+      mark: withAlpha(role(row.mark.color), row.mark.opacity),
+      // Unused while disabled (the engine skips hover/focus/active);
+      // the enabled same-selection rows, reported for completeness.
+      stateLayer: role(enabled.stateLayer),
+      pressedLayer: role(enabled.pressedLayer),
+    };
+  }
+  const row = checked
+    ? state.error
+      ? COLORS.errorSelected
+      : COLORS.selected
+    : state.error
+      ? COLORS.errorUnselected
+      : COLORS.unselected;
+  const interaction: CheckboxInteraction = state.interaction ?? "rest";
+  const outlineColor = row.outline === null ? null : row.outline[interaction];
+  return {
+    box: row.container === null ? null : role(row.container),
+    outline: outlineColor === null ? null : role(outlineColor),
+    outlineWidth: row.outlineWidth,
+    mark: withAlpha(role(row.mark.color), row.mark.opacity),
+    stateLayer: role(row.stateLayer),
+    pressedLayer: role(row.pressedLayer),
+  };
+}
+
+/** The MD3 tri-state checkbox: an 18dp box at a 2dp corner centered in the
+ * 40dp corner-full state-layer circle (the press host), lifted to the
+ * 48dp target with hitSlop. */
 export function Checkbox(props: CheckboxProps) {
+  const ripple = createRipple();
   const pop = createMotion();
+
+  // Interaction signals feeding the box's per-state OUTLINE rows (a child
+  // view cannot carry the host's state styles — see the header). The state
+  // LAYERS on the host stay on StateStyleProps (native, no JS).
+  const hovered = signal(false);
+  const focused = signal(false);
+  const pressed = signal(false);
 
   // The check's entrance/exit (radio.tsx dot precedent): two animated
   // values bound to the resident check layer below, started from the mount
   // state so mounting checked doesn't play the entrance (animation.md
   // §Animated values; runs on the UI thread — reduced motion is not
-  // special-cased, like ./radio).
+  // special-cased, like ./radio and ./segmented-button).
   const checkScale = createAnimatedValue(props.checked === true ? 1 : 0);
   const checkOpacity = createAnimatedValue(props.checked === true ? 1 : 0);
-  // Checked: spring in (SPRING_FAST_EFFECTS — ./motion "selection pops").
-  // Unchecked/mixed: quick fade-out over EXIT_OVERLAY (200ms emphasized
-  // accelerate, ./motion — the §338 exit pairing). A new animation
-  // interrupts the running one smoothly (animation.md §Animated values).
   effect(() => {
     if (props.checked === true) {
       checkScale.spring(1, SPRING_FAST_EFFECTS);
@@ -107,7 +267,8 @@ export function Checkbox(props: CheckboxProps) {
 
   const toggle = () => {
     if (props.disabled) return;
-    // Expressive pop: quick squash to 85%, then a springy return.
+    // Expressive pop: quick squash to 85%, then a springy return (the
+    // legacy character, recorded in the JSON's motion.pressPop).
     void pop.scale
       .keyframes([1, 0.85], { duration: DURATION.short2, easing: EASING_STANDARD })
       .then((finished) => {
@@ -118,50 +279,141 @@ export function Checkbox(props: CheckboxProps) {
     props.onChange?.(props.checked === "mixed" ? true : !(props.checked ?? false));
   };
 
+  // Every color the renderer touches, folded into one reactive read —
+  // props (selection/error/disabled) AND the interaction signals (the
+  // box's per-state outline rows) track through it.
+  const colors = computed(() =>
+    checkboxColors({
+      checked: props.checked,
+      disabled: props.disabled,
+      error: props.error,
+      interaction: pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest",
+    }),
+  );
+
   return (
-    // 40×40 target + hitSlop 4 = 48dp effective touch target (catalog §89
-    // Buttons a11y: "Minimum touch target 48x48dp"; button.tsx hitSlop
-    // precedent).
     <View
       role="checkbox"
-      class={`h-10 w-10 items-center justify-center rounded-md-xs hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12 ${props.class ?? ""}`}
-      style={props.style}
       disabled={props.disabled}
-      hitSlop={4}
       accessibilityState={{ checked: props.checked ?? false, disabled: props.disabled }}
       accessibilityLabel={props.accessibilityLabel ?? "Checkbox"}
-      onPress={toggle}
+      // The 40dp state-layer circle + hitSlop 4 = the 48dp target (hub
+      // measurements "Target size: 48dp"; hitSlopForTarget precedent).
+      hitSlop={hitSlopForTarget(GEOMETRY.stateLayer.size, GEOMETRY.stateLayer.size)}
       testID={props.testID}
-      android={{ ripple: { color: rippleColor("md-on-surface"), foreground: true } }}
+      onPress={props.disabled ? undefined : toggle}
+      onHoverIn={() => {
+        if (!props.disabled) hovered.set(true);
+      }}
+      onHoverOut={() => {
+        hovered.set(false);
+        ripple.touchProps.onHoverOut();
+      }}
+      onHoverMove={ripple.touchProps.onHoverMove}
+      onFocus={() => {
+        if (!props.disabled) focused.set(true);
+      }}
+      onBlur={() => {
+        focused.set(false);
+      }}
+      onTouchStart={(e) => {
+        if (!props.disabled) ripple.touchProps.onTouchStart(e);
+      }}
+      onPressDown={() => {
+        if (!props.disabled) {
+          pressed.set(true);
+          ripple.touchProps.onPressDown();
+        }
+      }}
+      onPressUp={() => {
+        pressed.set(false);
+        ripple.touchProps.onPressUp();
+      }}
+      onLayout={ripple.touchProps.onLayout}
+      android={{
+        ripple: {
+          // The hub's swapped PRESSED row (unselected primary / selected
+          // on-surface) at the pressed state-layer alpha.
+          color: withAlpha(colors().pressedLayer, STATE_LAYER_OPACITY.pressed),
+          foreground: true,
+        },
+      }}
+      class={props.class}
+      style={[
+        {
+          width: GEOMETRY.stateLayer.size,
+          height: GEOMETRY.stateLayer.size,
+          // md.comp.checkbox.state-layer.shape = corner-full: a circle.
+          borderRadius: GEOMETRY.stateLayer.size / 2,
+          alignItems: "center",
+          justifyContent: "center",
+          // Clips the non-Android ink to the circle (the ripple contract).
+          overflow: "hidden",
+        },
+        props.style,
+      ]}
+      hoverStyle={{
+        backgroundColor: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.hover),
+      }}
+      focusStyle={{
+        backgroundColor: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.focus),
+      }}
     >
+      {/* The pressed ink (non-Android): clipped by this view's own
+          corner-full frame (overflow:hidden above); color = the hub's
+          pressed row, selection-aware. */}
+      {IS_ANDROID ? null : ripple.ink(colors().pressedLayer)}
       <View
-        disabled={props.disabled}
-        class={`relative h-[18px] w-[18px] items-center justify-center rounded-md-xs border-2 ${
-          props.checked
-            ? "border-transparent bg-md-primary disabled:bg-md-on-surface/12"
-            : "border-md-on-surface-variant disabled:border-md-on-surface/38"
-        }`}
-        style={pop.style}
+        style={[
+          {
+            width: GEOMETRY.container.size,
+            height: GEOMETRY.container.size,
+            // md.comp.checkbox.container.shape = rounded corners 2dp.
+            borderRadius: GEOMETRY.container.corner,
+            borderWidth: colors().outline ? colors().outlineWidth : 0,
+            borderColor: colors().outline ?? undefined,
+            backgroundColor: colors().box ?? undefined,
+            alignItems: "center",
+            justifyContent: "center",
+            // The box color/border transition (androidx FastEffects out /
+            // DefaultEffects in; a CSS transition can't branch per
+            // direction — FastEffects for both, recorded delta).
+            transitionProperty: "backgroundColor, borderColor",
+            ...springTransition(spring("fastEffects")),
+          },
+          pop.style,
+        ]}
       >
         {/* The check is always in the tree (values above — no <If> hard
             cut, radio.tsx dot precedent); absolute so it takes no layout
             space and the mixed dash below stays centered. */}
         <View
-          class="absolute inset-0 items-center justify-center"
-          style={{ opacity: checkOpacity, transform: [{ scale: checkScale }] }}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: checkOpacity,
+            transform: [{ scale: checkScale }],
+          }}
         >
-          <Icon
-            name="check"
-            size={16}
-            color={props.disabled ? token("md-on-surface") : token("md-on-primary")}
-            class={props.disabled ? "opacity-[0.38]" : ""}
-          />
+          {/* icon.size = 18dp: the mark fills the container. Procedural
+              stroke deviation recorded (notExposed.checkStrokeWidth). */}
+          <Icon name="check" size={GEOMETRY.icon.size} color={colors().mark} />
         </View>
         <If when={props.checked === "mixed"}>
+          {/* The androidx-derived indeterminate mark: a centered line from
+              25% to 75% of the container (9dp) with the 2dp stroke, square
+              ends (drawCheck gravitation; see the JSON's color.mixed). */}
           <View
-            class={`h-[2px] w-[10px] rounded-md-full ${
-              props.disabled ? "bg-md-on-surface opacity-[0.38]" : "bg-md-on-primary"
-            }`}
+            style={{
+              width: MIXED.dashWidth,
+              height: MIXED.dashHeight,
+              backgroundColor: colors().mark,
+            }}
           />
         </If>
       </View>

@@ -1,0 +1,152 @@
+{
+  "$comment": "md.comp.fab-menu.* — the official M3 Expressive FAB menu token sets, transcribed from the hub components/fab-menu/{specs,guidelines,accessibility,overview}.md snapshots (2026-05-18) and cross-checked against androidx material3 FloatingActionButtonMenu.kt (v0_11_0 file set, which supplies the motion scheme the hub tables leave silent). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. The ANCHOR's closed-state metrics/colors come from ./tokens/fab.json (the FAB token sets) — this file only owns the menu-specific sets: the common geometry, the three close-button color sets (plain primary/secondary/tertiary) and the three list-item color sets (*-container). NOTE the hub RENAMED the legacy layout: items are 56dp title-medium rows in a *-container color set (the pre-rebuild build drew 48dp label-large neutral md-surface-container pills — corrected here, delta recorded under apiMapping.legacy).",
+  "version": 1,
+  "source": {
+    "hub": "md3-reference-hub docs/components/fab-menu/specs.md — md.comp.fab-menu (common, 15 tokens) + md.comp.fab-menu.(primary|secondary|tertiary).close-button (15 each) + md.comp.fab-menu.(primary-container|secondary-container|tertiary-container) list items (19 each); guidelines.md (color pairing, 2–6 items, extended-FAB ban, appearing/transform, margins); accessibility.md (48dp targets, toggle-menu labeling, focus order)",
+    "androidx": "androidx-material3 FloatingActionButtonMenu.kt (FloatingActionButtonMenu, FloatingActionButtonMenuItem, ToggleFloatingActionButton + defaults; MotionSchemeKeyTokens stagger)"
+  },
+  "apiMapping": {
+    "$comment": "the component API predates the hub sets; these entries pin what each API value means.",
+    "fabVariant.primary": "close-button color set md.comp.fab-menu.primary.close-button + item set md.comp.fab-menu.primary-container (guidelines: 'Use the primary FAB menu color set with the primary or primary container FAB color styles')",
+    "fabVariant.secondary": "md.comp.fab-menu.secondary.close-button + md.comp.fab-menu.secondary-container",
+    "fabVariant.tertiary": "md.comp.fab-menu.tertiary.close-button + md.comp.fab-menu.tertiary-container",
+    "fabVariant.surface": "no surface set exists (the hub ships three color sets, none surface) — maps to the PRIMARY sets, which are also the androidx defaults (containerColor = colorScheme.primaryContainer)",
+    "label (extended anchor)": "hub guidelines: 'Don't open a FAB menu from an extended FAB or any other component' — the prop stays for backward compatibility; while open the anchor collapses to the official 56dp icon-only close button (see motion.toggle)"
+  },
+  "legacy": {
+    "$comment": "what the pre-rebuild build drew, corrected by this rebuild (coordinator ruling 2026-10-30: 'keeps the legacy look' is not a reason to skip spec values).",
+    "items": "48pt pills, bg-md-surface-container, label-large, icon 20, paddings 16, 8pt row gap, 12pt gap to the anchor — replaced by the official 56dp title-medium *-container rows (24/8/24 paddings, 4dp between-space, 8dp gap to the anchor)",
+    "anchorWhileOpen": "the anchor kept its FAB colorway with only the add icon rotating — replaced by the official FAB→close-button transform (plain primary container, on-primary icon at 20dp)"
+  },
+  "common": {
+    "closeButton": {
+      "source": "md.comp.fab-menu.close-button.* (common set)",
+      "height": 56,
+      "width": 56,
+      "iconSize": 20,
+      "elevation": "level3",
+      "shape": "full",
+      "betweenSpace": 8,
+      "betweenSpaceApplies": "the gap between the item column and the anchor button (androidx FabMenuPaddingBottom = CloseButtonBetweenSpace)"
+    },
+    "menuItem": {
+      "source": "md.comp.fab-menu.menu-item.* (common set)",
+      "height": 56,
+      "minWidth": 56,
+      "labelText": "titleMedium",
+      "labelTextSource": "md.sys.typescale.title-medium; androidx LocalTextStyle = MaterialTheme.typography.titleMedium",
+      "iconSize": 24,
+      "elevation": "level0",
+      "shape": "full",
+      "leadingSpace": 24,
+      "iconLabelSpace": 8,
+      "trailingSpace": 24,
+      "betweenSpace": 4,
+      "betweenSpaceApplies": "the vertical gap between adjacent items (androidx FabMenuItemSpacingVertical)"
+    },
+    "androidxDelta": "androidx additionally pins FabMenuItemMinWidth = ListItemContainerHeight (56dp) and lays items out with Arrangement.spacedBy(iconLabelSpace, CenterHorizontally) — the hub defines no minWidth token; the 56dp floor is recorded here and applied"
+  },
+  "closeButtonColor": {
+    "$comment": "the hub's three close-button color sets. The plain colors are deliberate: 'Contrasting close button and item colors' (overview) — the close button is the PLAIN primary/secondary/tertiary while the items are the *-container sets. shadow-color (md.sys.color.shadow) rides the sys.json elevation levels' baked rgba shadows, like every other comp set.",
+    "primary": {
+      "source": "md.comp.fab-menu.primary.close-button.*",
+      "container": "primary",
+      "content": "onPrimary",
+      "stateLayer": "onPrimary",
+      "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
+      "hoverElevation": { "level": "level4" }
+    },
+    "secondary": {
+      "source": "md.comp.fab-menu.secondary.close-button.*",
+      "container": "secondary",
+      "content": "onSecondary",
+      "stateLayer": "onSecondary",
+      "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
+      "hoverElevation": { "level": "level4" }
+    },
+    "tertiary": {
+      "source": "md.comp.fab-menu.tertiary.close-button.*",
+      "container": "tertiary",
+      "content": "onTertiary",
+      "stateLayer": "onTertiary",
+      "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
+      "hoverElevation": { "level": "level4" }
+    },
+    "stateRule": "per-state rows: hovered.icon.color = focused.icon.color = pressed.icon.color = the enabled icon color in every set; the state layer rides the content color (same rule as the FAB sets)"
+  },
+  "itemColor": {
+    "$comment": "the hub's three list-item color sets (one per color configuration).",
+    "primary": {
+      "source": "md.comp.fab-menu.primary-container.list-item.*",
+      "container": "primaryContainer",
+      "content": "onPrimaryContainer",
+      "stateLayer": "onPrimaryContainer",
+      "elevation": { "rest": "level0", "focus": "level3", "pressed": "level3" },
+      "hoverElevation": { "level": "level4" }
+    },
+    "secondary": {
+      "source": "md.comp.fab-menu.secondary-container.list-item.*",
+      "container": "secondaryContainer",
+      "content": "onSecondaryContainer",
+      "stateLayer": "onSecondaryContainer",
+      "elevation": { "rest": "level0", "focus": "level3", "pressed": "level3" },
+      "hoverElevation": { "level": "level4" }
+    },
+    "tertiary": {
+      "source": "md.comp.fab-menu.tertiary-container.list-item.*",
+      "container": "tertiaryContainer",
+      "content": "onTertiaryContainer",
+      "stateLayer": "onTertiaryContainer",
+      "elevation": { "rest": "level0", "focus": "level3", "pressed": "level3" },
+      "hoverElevation": { "level": "level4" }
+    },
+    "stateRule": "icon.color = label-text.color = the content color in every state (hovered/focused/pressed rows repeat the enabled colors); the L0 rest → L4 hover lift mirrors the FAB sets"
+  },
+  "disabled": {
+    "$comment": "no disabled rows exist in ANY hub fab-menu token set and the accessibility snapshot does not cover disabled items; treatment = the md.sys.state defaults, matching the Button/Fab comp-set precedents.",
+    "container": { "color": "onSurface", "opacity": 0.12 },
+    "content": { "color": "onSurface", "opacity": 0.38 },
+    "disabledSource": "md.sys.state disabled defaults (container 12% / content 38%) per the button.json/fab.json disabledSource precedent; the anchor additionally drops its shadow (Fab disabledElevation precedent). Rows rest at L0 so only the anchor's shadow needs dropping.",
+    "androidxDelta": "androidx renders no disabled state for menu items either (no disabled param on FloatingActionButtonMenuItem); the itemDisabled gating is a legacy API affordance kept for callers"
+  },
+  "stateLayers": {
+    "source": "per-state rows of every color set above (md.sys.state.hover/focus/pressed.state-layer-opacity)",
+    "hover": "md.sys.state.hover.state-layer-opacity (0.08)",
+    "focus": "md.sys.state.focus.state-layer-opacity (0.1)",
+    "pressed": "md.sys.state.pressed.state-layer-opacity (0.1)",
+    "rule": "the layer color is the set's content color (identical to icon.color and label-text.color in every set)",
+    "resolution": "hover/focus render as flat blends on the element (theme.ts STATE_LAYER_OPACITY); pressed renders as the single ripple — Android native android.ripple at the pressed alpha, the ported ink elsewhere"
+  },
+  "motion": {
+    "$comment": "the hub fab-menu docs specify NO motion tokens; the official stagger lives in the androidx implementation and is transcribed here as evidence (androidx-applies rule), with the engine mapping recorded per value.",
+    "stagger": {
+      "source": "androidx FloatingActionButtonMenu.kt: the visible item COUNT animates with MotionSchemeKeyTokens.SlowEffects (visibilityThreshold 1); each item's width factor springs with FastSpatial and its alpha with FastEffects",
+      "countSpring": "slowEffects",
+      "itemWidthSpring": "fastSpatial",
+      "itemAlphaSpring": "fastEffects",
+      "applied": "per-item entrance = FastEffects ALPHA SPRING (restored 2026-10-30; an interim ~150ms standard-timing projection was adopted under a now-disproved 'headless springs never resolve' hypothesis and reverted) + FastSpatial translateY rise (12pt; the width-spring render since AnimatedValue cannot bind width), each delayed index×40ms (STAGGER_MS, the count-spring approximation). The stagger is strictly cosmetic — opacity/translate only, never the rows' presence.",
+      "rootCause": "the R3a item-text test failures were fixture geometry, not motion: upward menus above the first Scroll rows are clipped at the scroll content origin by the headless screen engine (nsh-testing screen.rs shown()) — matching real-platform viewport clipping — fixed by a top spacer in fab-menu.demo.tsx; headless springs DO resolve (headless/animation.rs runs the spring graph frame-by-frame)",
+      "exit": "not applied — rows unmount instantly on close (legacy behavior; the official springs the count back to 0)"
+    },
+    "toggle": {
+      "source": "androidx ToggleFloatingActionButton (progress springs with FastSpatial; content 'typically an Icon that switches from an Add to a Close sign at 50% checked progress'; containerColor lerps primaryContainer → primary, containerSize/containerCornerRadius/iconSize lerp to the close-button 56dp/full/20dp values) + hub guidelines Behavior/Appearing ('The FAB should transform into the close button of the FAB menu', transition originating from the FAB's top trailing corner)",
+      "progressSpring": "fastSpatial",
+      "applied": "discrete endpoints: the anchor is ONE persistent host whose container/content colors and shape swap with the open state, the color/elevation lerp approximated by the fast-effects background/boxShadow/borderRadius transition (theme.ts springTransition — documented approximation, not the spring); the Add→Close swap renders as the close glyph rotating −135°↔0° (SPRING_FAST_SPATIAL — the legacy 135° add rotation; the two glyphs are the same cross 45° apart, so the rotation is the swap); the icon size swaps discretely 24↔20 (the Canvas size is not animatable); the labeled anchor collapses to the icon-only 56dp close button with an instant width change (the hub marks extended FABs not used with the menu, so this path is a non-recommended usage)"
+    }
+  },
+  "behavior": {
+    "scrim": "NONE — no scrim token exists in any hub fab-menu set and androidx draws none; taps outside do not close (legacy behavior kept). Escape-to-close is a legacy addition with no hub/androidx counterpart (androidx handles only Tab focus order), kept per the preserve-legacy rule.",
+    "alignment": "items right-aligned above the anchor — androidx horizontalAlignment = Alignment.End (default); hub: 'The FAB menu should be aligned to the trailing edge of the window'",
+    "itemCount": "2–6 items (guidelines; not enforced by the API)",
+    "itemLabels": "items always carry label text; icons optional ('Only remove the icon if necessary')",
+    "itemHugging": "rows hug their contents — no fixed widths, no truncation (guidelines); the 56dp minWidth is the only floor (androidx sizeIn)",
+    "margins": "hub measurements: the FAB keeps 16dp screen margins; the gap between the FAB and the menu 'can vary, but 4dp is recommended' (web measurement) — the applied gap is the common set's close-button between-space (8dp), the only token; androidx additionally pads the button by a non-token 16dp (total 24dp) — recorded as an androidxDelta, not applied",
+    "a11y": {
+      "anchor": "hub accessibility (Android): the close button is labeled 'Toggle menu', role button, with an expanded/collapsed state — applied as the anchor's default accessibilityLabel (overridable via anchorLabel) + accessibilityState.expanded",
+      "items": "each item labeled with its UI text, role menuitem/button semantics",
+      "minTouchTarget": "md.sys a11y 48dp (sys.json) — every element is 56dp, no hitSlop needed",
+      "focusOrder": "hub: focus lands on the close button, then moves top item → bottom (androidx implements Tab-to-first-item); the engine's focus machinery owns tab order — no manual focus wiring applied"
+    },
+    "adaptive": "guidelines: larger FABs and 24dp margins on large windows; items may scroll behind the close button on short screens — display concerns of the host app; the component renders the static column (no scroll container in the API), recorded not applied"
+  }
+}

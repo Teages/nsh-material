@@ -78,3 +78,16 @@ Android `labelFor/paneTitle`、Web `aria-controls`）。
 
 跟踪方式：nsh 上游为 `longbridge/nsh`（submodule）；提案被接受后在 `SPEC_SOURCES.md`
 §6 与本文件同步移除对应近似项。
+
+## 2026-10-29 · found while porting the ink ripple
+
+**`onMouseMove`'s payload arrives empty on web.** `nsh-platform-web`'s
+`nsh_event` (src/lib.rs, the `let payload = match kind` block) has no
+`EventKind::MouseMove` arm, so the `{x, y}` that `nsh.js` sends
+(`this.event(el._id, "onMouseMove", { x, y })`) falls into
+`_ => EventPayload::None` and the JS handler receives `{}` — the
+documented local `x`/`y` (types.d.ts `onMouseMove?: (e: Point)`) are
+`undefined`. Reproduced on nsh 0.3.0 (76fa8a7) with a probe app
+(`JSON.stringify(p)` → `{}`). Workaround in this repo: `onHoverMove`
+(payload `{ position, pagePosition }` is bridged) — see src/md3/ripple.tsx.
+Fix upstream: add a `MouseMove` arm building the point like the Scroll arm.

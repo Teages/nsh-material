@@ -1,209 +1,431 @@
 /**
- * MD3 switch for nsh.
+ * MD3 switch for nsh, rebuilt on the token-data architecture
+ * (L1 ./tokens/switch.json + sys.json → L2 ./theme.ts → this renderer).
+ * The hub's md.comp.switch set is the authoritative data (ONE set, 78
+ * tokens — the hub ships no alternative switch forms); androidx Switch.kt
+ * supplies the behavior evidence the hub tables leave silent (handle
+ * offsets/travel, the press snap vs toggle springs). Every deviation and
+ * legacy correction is cited in ./tokens/switch.json (sources, apiMapping,
+ * color.*.iconAndroidxDelta, motion, legacy, notExposed) and docs/tokens.md.
  *
- * A 52×32 pill track (`rounded-md-full`) with a spring-animated thumb:
- * off the track is `md-surface-container-highest` with a 2px `md-outline`
- * border and a 16px `md-outline` thumb; on it is `md-primary` with no border
- * and a 24px `md-on-primary` thumb. With `icons` (catalog §Switch:
- * "Show on/off icons") the on thumb holds a 16px `md-primary` check and the
- * off thumb a 12px `md-on-surface-variant` close — both live in the thumb
- * as resident absolute layers (centered per thumb size) and trade places
- * with a quick opacity crossfade (100ms = DURATION.short2 over
- * EASING_STANDARD, ./motion — the M3 utility pairing for small on-screen
- * transitions; the old exclusive `<If>` hard cut is gone). Both layers
- * fade out while disabled or without `icons`, preserving "none while
- * disabled". The thumb slides 12pt with SPRING_FAST_SPATIAL
- * and, while the switch is pressed, the thumb scales up Expressive-style
- * (`group-active:scale-125`, ≈28pt). Pressing the switch also arms a
- * LayoutAnimation (spring) for the next commit, so the thumb's 16↔24 size
- * step glides instead of jumping. The press target is 40pt tall (the track
- * centered inside it).
+ * ── Where every value comes from ───────────────────────────────────────
+ * - Track 52×32, corner full, 2dp outline (unselected only — the set has
+ *   no selected-outline token; androidx draws Color.Transparent).
+ * - Handle 16 unselected / 24 selected / 24 with-icon / 28 pressed, corner
+ *   full. Positions (hub-silent, androidx ThumbNode): rest inset
+ *   (32−size)/2 from the track edge, checked offset 24 from the start,
+ *   pressed inset = the 2dp outline width. Rendered as a content-box
+ *   margin (restInset − outlineWidth) + a translateX of
+ *   checkedOffset − restInset (16 plain, 20 with-icon) with a CENTER-origin
+ *   press scale of 28/size — which lands the grown handle exactly on the
+ *   androidx pressed geometry (off 2..30, on 22..50).
+ * - Icons (props.icons = the hub's "icon on selected AND unselected"
+ *   configuration): 16dp glyphs in both handles, which therefore take the
+ *   24dp with-icon size in both states. Colors per the set: selected icon
+ *   md.sys.color.primary (HUB WINS — androidx says on-primary-container,
+ *   recorded as iconAndroidxDelta), unselected icon
+ *   surface-container-highest; glyphs check/close per the guidelines'
+ *   "an X and a checkmark".
+ * - Per-state handle colors: hover/focus/pressed swap the handle to
+ *   primary-container (selected) / on-surface-variant (unselected) — the
+ *   selected switch's real interaction feedback, since its state-layer
+ *   color equals its track color (the set says so; the blend is a no-op).
+ * - Disabled per the set's per-state rows: selected = on-surface track
+ *   @0.12 + surface handle @1 + icon on-surface @0.38; unselected =
+ *   surface-container-highest track @0.12 + outline on-surface @0.12
+ *   (androidx composites it with the track opacity — delta recorded) +
+ *   on-surface handle @0.38 + icon surface-container-highest @0.38.
+ * - State layers: hover 0.08 / focus 0.1 (sys.json) as FLAT blends on the
+ *   track itself, colors primary (selected) / on-surface (unselected).
  *
- * States (component-catalog §Switch; disabled percentages per
- * ./tokens DISABLED — container = on-surface 12%):
- * - off:      track `md-surface-container-highest` + `md-outline` border,
- *             thumb `md-outline`
- * - on:       track `md-primary`, thumb `md-on-primary`
- * - disabled: track and border `md-on-surface/12` (the disabled container
- *             AND outline = on-surface 12%), thumb `md-on-surface/38`
- *             (disabled content)
+ * ── Single press-feedback strategy (Button/Fab precedent) ─────────────
+ * The TRACK is the press host (role="switch", hitSlop lifted to the 48dp
+ * target). PRESSED feedback = the Material ink: Android's native
+ * android.ripple at the pressed state-layer color/alpha, the ported
+ * ./ripple ink elsewhere, clipped by the track's own rounded frame
+ * (overflow hidden). NO state-layer overlay children; hover/focus are the
+ * flat blends above. Deviations recorded in the JSON's stateLayer.applied:
+ * the official 40dp circle (androidx: an UNBOUNDED 40dp circle centered on
+ * the thumb) is rendered host-frame-clipped (52×32) — neither official
+ * shape is expressible through the view-bounded ripple/ink.
+ * The official pressed HANDLE state (color swap + 28dp growth) rides the
+ * press events: the growth is an instant scale set (androidx presses use
+ * SnapSpec) and the color a signal-driven swap (a child cannot follow the
+ * host's native active state); both spring/transition back on release.
  *
- * Press feedback is the MD3 state layer on the track as the container
- * (PATTERN A in ./tokens): the track's content color — `md-on-surface` in
- * the off state, `md-on-primary` in the on state — layered at hover 8% /
- * focus 12% / pressed 12% by an overlay inside the `group` root; the
- * former `active:opacity-80` approximation was replaced by it. Android:
- * native ripple via `android.ripple` (./tokens `rippleColor` — the track's
- * content color at the 12% pressed state-layer alpha, following the on/off
- * state); non-Android platforms ignore the `android` bag and keep the
- * state layers.
+ * ── Motion (androidx evidence; hub-silent) ─────────────────────────────
+ * Toggle: translateX springs with SPRING_FAST_SPATIAL (the transcribed
+ * FastSpatial preset) and the 16↔24 size change rides a width/height CSS
+ * transition over the same spring (AnimatedValue cannot bind width — the
+ * Button corner-morph projection). Press: instant growth (SnapSpec),
+ * spring back on release. Icon crossfade: SPRING_FAST_EFFECTS opacity
+ * springs (the segmented-button check precedent; no official timing).
  *
- * Accessibility: state goes through `accessibilityState.checked`/`.disabled`;
- * `accessibilityLabel` names the control (fallback "Switch", above —
- * callers should pass the adjacent visible label).
+ * ── Icon crossfade contract ────────────────────────────────────────────
+ * Both glyphs live in the handle as resident absolute layers trading
+ * places on the fast-effects spring; both fade out while disabled or
+ * without `icons` ("none while disabled" — the legacy rule, kept). The
+ * layers are hidden from accessibility (decorative).
+ *
+ * EVIDENCE BOUNDARY: the headless tests read TEXT spans only and the
+ * switch renders none — color assertions run against the exported
+ * `switchColors` resolver through fixture probes (fab-menu precedent);
+ * they verify the RESOLVER + token data, not the rendered visuals
+ * (pending the CDP runtime verification wave, docs/tokens.md).
+ *
+ * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
+ * (the body runs once per mount) — every props/signal read sits inside a
+ * JSX expression, a `computed`, or an `effect`, so controlled `checked`
+ * flips, `icons` changes and theme switches re-resolve everything.
  */
 
-import { createAnimatedValue, effect, LayoutAnimation, token, View } from "nsh";
+import { computed, createAnimatedValue, effect, signal, View, platform } from "nsh";
+
 import { Icon } from "./icon";
-import { DURATION, EASING_STANDARD, SPRING_FAST_SPATIAL } from "./motion";
-import { rippleColor } from "./tokens";
+import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "./motion";
+import { createRipple } from "./ripple";
+import {
+  STATE_LAYER_OPACITY,
+  type RoleName,
+  blend,
+  cornerRadius,
+  hitSlopForTarget,
+  role,
+  spring,
+  springTransition,
+  withAlpha,
+} from "./theme";
+import switchData from "./tokens/switch.json";
 
-/** Horizontal distance the thumb travels, in points. */
-const TRAVEL = 12;
-
-export type SwitchProps = {
-  /** Whether the switch is on. */
-  checked: boolean;
+export interface SwitchProps {
+  /** Whether the switch is on (controlled: the caller owns the state and
+   * flips it from `onChange`, like Button's contract; defaults false). */
+  checked?: boolean;
   /** Called with the next state when pressed. */
   onChange?: (next: boolean) => void;
-  /** Shows the state icons (catalog §Switch `icons` — "Show on/off
-   * icons"): a 16px check in the on thumb, a 12px close in the off thumb,
-   * crossfading between states (./switch header); neither while disabled. */
+  /** Shows the state icons — the hub's "Icon on selected and unselected
+   * switch" configuration: a 16dp check in the on-handle and a 16dp close
+   * in the off-handle (both handles 24dp while showing); neither while
+   * disabled. */
   icons?: boolean;
   /** Takes no presses and shows the disabled colors. */
   disabled?: boolean;
   /** What screen readers read for the control. Defaults to "Switch": the
    * track draws no text, so with no label at all the control would be
    * unnamed in the accessibility tree — pass the visible row's label
-   * ("Wi-Fi", …). */
+   * ("Wi-Fi", …) per the hub's labeling guidance. */
   accessibilityLabel?: string;
-  /** On the press target around the track. */
+  /** On the press target (the track). */
   testID?: string;
-  /** Extra classes for the press target, merged after the component's own. */
+  /** Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles). */
   class?: string;
-  /** Style passthrough for the press target. */
+  /** Extra style, merged over the component's own (wins). */
   style?: any;
-};
+}
 
+/** Typed view over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests). */
+interface HandleStateColors {
+  rest: RoleName;
+  hover: RoleName;
+  focus: RoleName;
+  pressed: RoleName;
+}
+interface ColorSet {
+  track: RoleName;
+  trackOutline: RoleName | null;
+  handle: HandleStateColors;
+  icon: { enabled: RoleName };
+  stateLayer: RoleName;
+}
+interface DisabledSide {
+  track: { color: RoleName; opacity: number };
+  trackOutline: { color: RoleName; opacity: number } | null;
+  handle: { color: RoleName; opacity: number };
+  icon: { color: RoleName; opacity: number };
+}
+interface SwitchTokenData {
+  track: { width: number; height: number; outlineWidth: number; shape: "full" };
+  handle: {
+    unselected: number;
+    selected: number;
+    withIcon: number;
+    pressed: number;
+    checkedOffsetFromStart: number;
+  };
+  icon: { size: number };
+  color: { selected: ColorSet; unselected: ColorSet; disabled: { trackOpacity: number; selected: DisabledSide; unselected: DisabledSide } };
+  behavior: { minTouchTarget: number };
+}
+
+const DATA = switchData as unknown as SwitchTokenData;
+const COLORS = DATA.color;
+
+/** Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ported ink. */
+const IS_ANDROID = platform.os === "android";
+
+/** The state a resolver call resolves. Precedence mirrors the engine's
+ * state-style order: disabled first, then pressed > focused > hovered. */
+export interface SwitchColorState {
+  checked?: boolean;
+  disabled?: boolean;
+  hovered?: boolean;
+  focused?: boolean;
+  pressed?: boolean;
+}
+
+/** The colors of a Switch for an interaction/value state, resolved
+ * through the theme roles (`null` outline = not drawn — the set has no
+ * selected-outline token). Exported because the headless tests can only
+ * read TEXT spans (spanStyle) and the switch renders none — the fixture
+ * binds probe Texts to this same resolver; the CDP probe is the visual
+ * cross-check (docs/tokens.md verification status). Pure data resolution:
+ * call it inside JSX/computed when it must be reactive. */
+export function switchColors(state: SwitchColorState): {
+  track: string;
+  trackOutline: string | null;
+  handle: string;
+  icon: string;
+  stateLayer: string;
+} {
+  const checked = state.checked ?? false;
+  if (state.disabled) {
+    const d = checked ? COLORS.disabled.selected : COLORS.disabled.unselected;
+    return {
+      track: withAlpha(role(d.track.color), d.track.opacity),
+      trackOutline: d.trackOutline === null ? null : withAlpha(role(d.trackOutline.color), d.trackOutline.opacity),
+      handle: withAlpha(role(d.handle.color), d.handle.opacity),
+      icon: withAlpha(role(d.icon.color), d.icon.opacity),
+      // Unused while disabled (the engine skips hover/focus/active);
+      // reported for completeness.
+      stateLayer: role((checked ? COLORS.selected : COLORS.unselected).stateLayer),
+    };
+  }
+  const enabled = checked ? COLORS.selected : COLORS.unselected;
+  const handleRow: RoleName = state.pressed
+    ? enabled.handle.pressed
+    : state.focused
+      ? enabled.handle.focus
+      : state.hovered
+        ? enabled.handle.hover
+        : enabled.handle.rest;
+  return {
+    track: role(enabled.track),
+    trackOutline: enabled.trackOutline === null ? null : role(enabled.trackOutline),
+    handle: role(handleRow),
+    icon: role(enabled.icon.enabled),
+    stateLayer: role(enabled.stateLayer),
+  };
+}
+
+/** The handle's resting diameter for a value + icons configuration. */
+function restHandleSize(icons: boolean, checked: boolean): number {
+  if (icons) return DATA.handle.withIcon;
+  return checked ? DATA.handle.selected : DATA.handle.unselected;
+}
+
+/** The track's rest inset for a handle size (androidx thumbPaddingStart). */
+function restInset(handleSize: number): number {
+  return (DATA.track.height - handleSize) / 2;
+}
+
+/** The handle's travel: checked offset − rest inset (16 plain, 20 with-icon). */
+function travel(icons: boolean): number {
+  return DATA.handle.checkedOffsetFromStart - restInset(restHandleSize(icons, true));
+}
+
+/**
+ * The MD3 switch: a 52×32 full-round track with a spring-animated handle,
+ * rebuilt on the token stack (see the header).
+ *
+ * The track IS the press host — role="switch" (its accessibility role),
+ * hitSlop-lifted to the 48dp target, overflow hidden so the pressed ink
+ * clips to the track's own rounded frame. The handle renders inside it as
+ * a vertically-centered child whose translateX springs between the
+ * androidx-derived offsets; its press growth is a center-origin scale that
+ * reproduces the official pressed geometry exactly.
+ */
 export function Switch(props: SwitchProps) {
-  const x = createAnimatedValue(props.checked ? TRAVEL : 0);
-  // Spring the thumb to its side whenever `checked` changes (the first run
-  // restates where it already is, so nothing moves on mount).
+  const ripple = createRipple();
+  // Interaction signals for the CHILD handle's per-state colors (the
+  // track's own hover/focus blends are native state styles; a child
+  // cannot follow the host's native states). Ripple composes its own
+  // handlers with these.
+  const hovered = signal(false);
+  const focused = signal(false);
+  const pressed = signal(false);
+
+  // All colors for one state, resolved once (reactive: re-reads on
+  // value/disabled/interaction/theme changes inside the JSX below).
+  const colors = computed(() =>
+    switchColors({
+      checked: props.checked,
+      disabled: props.disabled,
+      hovered: hovered(),
+      focused: focused(),
+      pressed: pressed(),
+    }),
+  );
+
+  // The handle slide (androidx: FastSpatial on a checked change). The
+  // first run restates the mount state, so nothing moves on mount.
+  const x = createAnimatedValue(props.checked ? travel(!!props.icons) : 0);
   effect(() => {
-    x.spring(props.checked ? TRAVEL : 0, SPRING_FAST_SPATIAL);
+    x.spring(props.checked ? travel(!!props.icons) : 0, SPRING_FAST_SPATIAL);
   });
 
-  // On/off icon crossfade (catalog §Switch `icons`): both icons are
-  // resident absolute layers in the thumb (below), trading places with a
-  // quick opacity crossfade — timing over DURATION.short2 + EASING_STANDARD
-  // (./motion; the M3 utility pairing for small on-screen transitions).
-  // `icons` off or `disabled` fades both layers to 0, preserving "none
-  // while disabled". Values start from the mount state, so mounting
-  // doesn't flash the icons (animation.md §Animated values).
+  // The press growth (androidx: SnapSpec while pressed, FastSpatial on
+  // release) as a center-origin scale — 28/16 = 1.75 off, 28/24 ≈ 1.167
+  // on — which lands the grown handle exactly on the official pressed
+  // geometry (off 2..30, on 22..50 in track coordinates).
+  const grow = createAnimatedValue(1);
+
+  // The on/off icon crossfade: resident layers trading places on the
+  // fast-effects spring; both fade out while disabled or without icons.
+  // Values start from the mount state, so mounting doesn't flash.
   const onIconOpacity = createAnimatedValue(
-    !!props.icons && !props.disabled && props.checked ? 1 : 0,
+    !!props.icons && !props.disabled && !!props.checked ? 1 : 0,
   );
   const offIconOpacity = createAnimatedValue(
     !!props.icons && !props.disabled && !props.checked ? 1 : 0,
   );
   effect(() => {
     const show = !!props.icons && !props.disabled;
-    onIconOpacity.timing(show && props.checked ? 1 : 0, {
-      duration: DURATION.short2,
-      easing: EASING_STANDARD,
-    });
-    offIconOpacity.timing(show && !props.checked ? 1 : 0, {
-      duration: DURATION.short2,
-      easing: EASING_STANDARD,
-    });
+    onIconOpacity.spring(show && props.checked ? 1 : 0, SPRING_FAST_EFFECTS);
+    offIconOpacity.spring(show && !props.checked ? 1 : 0, SPRING_FAST_EFFECTS);
   });
 
+  /** The flat state-layer composite for the track's hover/focus styles:
+   * the layer color over the track color (for the selected switch the set
+   * makes the layer = the track color, so the blend is the no-op the spec
+   * defines — the handle carries the feedback). */
+  const trackLayerBackground = (alpha: number): string =>
+    blend(colors().track, colors().stateLayer, alpha);
+
   return (
-    // 40pt-tall target (52pt track) + hitSlop 4 = 48dp effective touch target
-    // (catalog §89 Buttons a11y: "Minimum touch target 48x48dp"; button.tsx
-    // hitSlop precedent).
     <View
       role="switch"
-      class={`group h-10 items-center ${props.class ?? ""}`}
-      style={props.style}
       disabled={props.disabled}
-      hitSlop={4}
-      accessibilityState={{ checked: props.checked, disabled: props.disabled }}
-      accessibilityLabel={props.accessibilityLabel ?? "Switch"}
       onPress={() => {
-        if (props.disabled) return;
-        // Arm a layout animation for the commit this press triggers: the
-        // thumb resizes 16↔24 with `checked`, and the spring glides that
-        // frame change instead of jumping (animation.md — LayoutAnimation
-        // animates the NEXT commit's frame changes; spring preset,
-        // default springDamping 0.7). LayoutAnimation is global to the
-        // next frame's WHOLE layout, so it is armed only from this
-        // component's own press — external `checked` updates (a controlled
-        // parent) re-render without it, keeping the blast radius to presses
-        // on this switch.
-        LayoutAnimation.spring();
-        props.onChange?.(!props.checked);
+        if (!props.disabled) props.onChange?.(!props.checked);
       }}
+      accessibilityState={{ checked: !!props.checked, disabled: !!props.disabled }}
+      accessibilityLabel={props.accessibilityLabel ?? "Switch"}
+      hitSlop={hitSlopForTarget(DATA.track.width, DATA.track.height)}
       testID={props.testID}
+      onTouchStart={(e) => {
+        if (!props.disabled) ripple.touchProps.onTouchStart(e);
+      }}
+      onHoverMove={(e) => {
+        ripple.touchProps.onHoverMove(e);
+        if (!hovered()) hovered.set(true);
+      }}
+      onHoverOut={() => {
+        ripple.touchProps.onHoverOut();
+        hovered.set(false);
+      }}
+      onPressDown={() => {
+        if (!props.disabled) {
+          ripple.touchProps.onPressDown();
+          pressed.set(true);
+          // Instant growth (androidx presses with SnapSpec).
+          grow.set(DATA.handle.pressed / restHandleSize(!!props.icons, !!props.checked));
+        }
+      }}
+      onPressUp={() => {
+        ripple.touchProps.onPressUp();
+        pressed.set(false);
+        // The release glides back (androidx springs with FastSpatial).
+        grow.spring(1, SPRING_FAST_SPATIAL);
+      }}
+      onLayout={ripple.touchProps.onLayout}
+      onFocus={() => focused.set(true)}
+      onBlur={() => focused.set(false)}
       android={{
         ripple: {
-          // The track's content color per state (PATTERN A parity):
-          // on-primary while on, on-surface while off.
-          color: props.checked ? rippleColor("md-on-primary") : rippleColor("md-on-surface"),
+          // The pressed state-layer color per state (primary selected /
+          // on-surface unselected) at the sys pressed alpha.
+          color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
           foreground: true,
         },
       }}
+      class={props.class}
+      style={[
+        {
+          width: DATA.track.width,
+          height: DATA.track.height,
+          borderRadius: cornerRadius(DATA.track.shape, DATA.track.height),
+          borderWidth: DATA.track.outlineWidth,
+          borderColor: colors().trackOutline ?? "transparent",
+          backgroundColor: colors().track,
+          flexDirection: "row",
+          alignItems: "center",
+          transitionProperty: "backgroundColor, borderColor",
+          ...springTransition(spring("fastSpatial")),
+          overflow: "hidden",
+        },
+        props.style,
+      ]}
+      hoverStyle={{ backgroundColor: trackLayerBackground(STATE_LAYER_OPACITY.hover) }}
+      focusStyle={{ backgroundColor: trackLayerBackground(STATE_LAYER_OPACITY.focus) }}
     >
+      {/* The pressed ink (non-Android): clipped by this view's own rounded
+          frame (overflow:hidden above); color = the pressed state-layer
+          color (a no-op blend on the selected track, per the set). */}
+      {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
       <View
-        disabled={props.disabled}
-        class={`relative h-8 w-[52px] flex-row items-center rounded-md-full border-2 ${
-          // Disabled: container AND outline = md-on-surface/12 (spec:
-          // disabled container 12% — was the wrong /38 container token;
-          // ./tokens DISABLED.containerPct), thumb stays on-surface/38.
-          props.checked
-            ? "border-transparent bg-md-primary disabled:border-md-on-surface/12 disabled:bg-md-on-surface/12"
-            : "border-md-outline bg-md-surface-container-highest disabled:border-md-on-surface/12 disabled:bg-md-on-surface/12"
-        }`}
+        accessibilityElementsHidden
+        style={{
+          // restInset(OFF-state handle size) − outlineWidth in border-box
+          // coordinates — keyed to the OFF size so a toggle slides the
+          // handle purely via the springing translateX (no margin jump);
+          // the checked offset lands the RIGHT edge per androidx
+          // ThumbNode (the 16dp handle insets 8, the 24dp one 4).
+          marginLeft: restInset(restHandleSize(!!props.icons, false)) - DATA.track.outlineWidth,
+          width: restHandleSize(!!props.icons, !!props.checked),
+          height: restHandleSize(!!props.icons, !!props.checked),
+          borderRadius: cornerRadius("full", restHandleSize(!!props.icons, !!props.checked)),
+          backgroundColor: colors().handle,
+          transform: [{ translateX: x }, { scale: grow }],
+          transitionProperty: "width, height, backgroundColor",
+          ...springTransition(spring("fastSpatial")),
+        }}
       >
-        {/* State layer on the track (PATTERN A, ./tokens) — first child,
-            under the thumb; the root is the `group`. */}
-        {!props.disabled ? (
-          <View
-            accessibilityElementsHidden
-            class={`absolute inset-0 rounded-md-full ${
-              props.checked
-                ? "bg-md-on-primary/0 transition-colors duration-150 group-hover:bg-md-on-primary/8 group-focus:bg-md-on-primary/12 group-active:bg-md-on-primary/12"
-                : "bg-md-on-surface/0 transition-colors duration-150 group-hover:bg-md-on-surface/8 group-focus:bg-md-on-surface/12 group-active:bg-md-on-surface/12"
-            }`}
-          />
-        ) : null}
+        {/* On/off icons — resident absolute layers (no layout footprint;
+            each centers in the current handle) trading places on the
+            fast-effects spring; both fade while disabled or without
+            icons. Decorative (hidden from accessibility). */}
         <View
-          disabled={props.disabled}
-          class={`relative items-center justify-center rounded-md-full group-active:scale-125 ${
-            props.checked
-              ? "bg-md-on-primary disabled:bg-md-on-surface/38"
-              : "bg-md-outline disabled:bg-md-on-surface/38"
-          }`}
+          accessibilityElementsHidden
           style={{
-            // 6pt after the 2pt border = 8pt from the track's outer edge;
-            // + TRAVEL puts the 24pt on-thumb 8pt from the other end.
-            marginLeft: 6,
-            width: props.checked ? 24 : 16,
-            height: props.checked ? 24 : 16,
-            transform: [{ translateX: x }],
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: onIconOpacity,
           }}
         >
-          {/* On/off icons (catalog §Switch `icons` — "Show on/off icons"):
-              both live here as resident absolute layers (no layout
-              footprint; each centers in the current thumb — the 16pt check
-              fits the 24pt on-thumb, the 12pt close the 16pt off-thumb)
-              and crossfade via the opacity values above; both fade out
-              while disabled or without `icons`. The layers are hidden from
-              accessibility (decorative), like the state layer overlay. */}
-          <View
-            accessibilityElementsHidden
-            class="absolute inset-0 items-center justify-center"
-            style={{ opacity: onIconOpacity }}
-          >
-            <Icon name="check" size={16} color={token("md-primary")} />
-          </View>
-          <View
-            accessibilityElementsHidden
-            class="absolute inset-0 items-center justify-center"
-            style={{ opacity: offIconOpacity }}
-          >
-            <Icon name="close" size={12} color={token("md-on-surface-variant")} />
-          </View>
+          <Icon name="check" size={DATA.icon.size} color={colors().icon} />
+        </View>
+        <View
+          accessibilityElementsHidden
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: offIconOpacity,
+          }}
+        >
+          <Icon name="close" size={DATA.icon.size} color={colors().icon} />
         </View>
       </View>
     </View>

@@ -1,226 +1,505 @@
 /**
- * MD3 progress indicators — linear and circular, determinate and
- * indeterminate (material-3 component-catalog.md §Progress Indicator), plus
- * the M3 Expressive wavy indicators: the linear WavyLinearProgress bar and
- * the circular CircularWavyProgress ring.
+ * MD3 progress indicators for nsh, rebuilt on the token-data architecture
+ * (L1 ./tokens/progress.json → L2 ./theme.ts → this renderer). Linear and
+ * circular, flat and wavy, determinate and indeterminate — the hub's MERGED
+ * md.comp.progress-indicator sets (specs.md lastmod 2026-02-27) are the
+ * authoritative data; androidx ProgressIndicator.kt / WavyProgressIndicator.kt
+ * supply the behavior evidence the hub tables leave silent (draw math,
+ * indeterminate choreography, wavy amplitude envelope, wave speed).
  *
- * Both indicators draw on a `<Canvas>`: the track is a full-width/full-circle
- * stroke in `md-surface-container-highest` and the active indicator is a
- * `md-primary` stroke starting at the top (-90°) / left. On
- * `CircularProgress` both colors can be overridden per instance with
- * `color` (arc) and `trackColor` (track) — when left out, the reactive
- * theme tokens above apply. Determinate redraws
- * natively when `value` (0..1) or the theme changes; the canvas exposes
- * `role="progressbar"` with the percentage for assistive technologies.
+ * ── Where every value comes from (all in ./tokens/progress.json) ───────
+ * - Colors (the merged common set): active indicator + stop indicator
+ *   md.sys.color.primary, track md.sys.color.secondary-container — the
+ *   deprecated linear set's surface-container-highest track is superseded
+ *   (the legacy change the merged set exists to make). `color`/`trackColor`
+ *   props override per instance; without them the draw resolves the roles
+ *   through theme.ts `role()`, so theme/appearance switches re-record the
+ *   canvas (reactive reads inside the draw closure).
+ * - Geometry: linear height 4 / wavy 10; circular size 40 / wavy 48
+ *   (LEGACY CHANGE: the old 48 default was the deprecated circular set);
+ *   strokes 4; stop indicator 4 (0 trailing space); the Expressive 4dp
+ *   track↔active-indicator gap on both forms, with androidx's exact
+ *   round-cap adjustment (linear gap+stroke fraction, circular gap sweep).
+ * - The linear stop indicator: a 4dp dot at the trailing end of the TRACK
+ *   on determinate linear forms (never indeterminate/circular per the
+ *   hub); drawn while the track exists, opt-out via `stopIndicator={false}`
+ *   for ≥3:1 surfaces (guidelines' contrast rule; androidx draws it
+ *   unconditionally — delta recorded in the JSON).
+ * - Wavy defaults are the token rows: linear amplitude 3 / wavelength 40
+ *   determinate, 20 indeterminate; circular amplitude 1.6 / wavelength 15
+ *   (the wave count derives: waves = round(2πr / wavelength); `waves`
+ *   stays as an explicit override).
  *
- * Indeterminate approximations (per plan; the full MD3 two-phase dash/dwell
- * cycle is out of scope):
- * - linear — a 30%-of-width rounded bar sweeps left→right over the track
- *   (one-way loop, linear, 1.8 s), driven by an animated value the canvas
- *   reads while drawing (canvas.md §Driving drawings with animated values) —
- *   no JS per frame;
- * - circular — a 270° arc rotates a full turn (linear, 1.4 s) the same way;
- * - circular wavy — the wave's phase travels around the ring on the shared
- *   seamless 2.4 s cycle while the amplitude breathes (CircularWavyProgress
- *   below); the determinate-arc form (`indeterminate={false}`) is static.
+ * ── Indeterminate choreography (androidx evidence; hub-silent) ─────────
+ * - Linear: the official TWO-LINE cycle (1750ms): head/tail pairs at
+ *   0-1000 / 250-1250 and 650-1500 / 900-1750ms with EmphasizedAccelerate
+ *   ramps and explicit holds — four infinite keyframes values; the track
+ *   is split around the lines with the 4dp gap. The androidx draw-time
+ *   conditionals (`head > 0 ? head+gap`, `tail > gap`, the head passing
+ *   1−gap) cannot branch inside a static node graph, so they are emulated
+ *   as piecewise-interpolated nodes and the segments vanish through
+ *   FADING LINE WIDTHS (a zero-width stroke renders nothing on any
+ *   engine — no phantom dots at the cycle seams).
+ * - Circular: the 6s cycle — global rotation 0→1080° linear, an
+ *   additional +360° in four 90°/300ms EmphasizedDecelerate steps (holds
+ *   between), and the arc progress sweeping 0.1→0.87→0.1 (Standard easing
+ *   to the max). The indeterminate ring draws NO track unless `trackColor`
+ *   is passed (androidx default transparent — legacy delta: the old build
+ *   always drew one).
+ * - Wavy: the wave phase travels one wavelength per second (androidx
+ *   waveSpeed default), zero JS per frame (a linear cycle value through
+ *   interpolated sine tables). Determinate forms flatline the amplitude
+ *   outside 0.1..0.95 (androidx indicatorAmplitude), timed with the
+ *   androidx DurationLong2/Standard/EmphasizedAccelerate pair on value
+ *   changes.
+ * - DOCUMENTED APPROXIMATION (CircularWavyProgress indeterminate): androidx
+ *   drives the wavy ring as a ROTATING WAVY ARC; a per-frame-varying arc
+ *   topology cannot be a static nsh node graph, so the loop keeps the
+ *   closed-ring form (wave traveling at the official speed with token
+ *   geometry). Recorded in the JSON (motion.wavy +
+ *   legacy.circularIndeterminate).
+ * - The pre-rebuild wavy BREATHING envelope (sin² pulse) was invented and
+ *   is removed: androidx indeterminate amplitude is constant.
  *
- * WavyLinearProgress is the Expressive companion to the straight linear
- * indicator (keep using LinearProgress for the standard 4 pt bar and for any
- * determinate value — the linear wavy form is indeterminate only). Its wave
- * travels left→right while the amplitude breathes with an eased pulse — the
- * flattens-and-swells signature of M3 Expressive.
+ * ── Display-only contract ──────────────────────────────────────────────
+ * Progress indicators take no presses (no press machinery, no ripple);
+ * every form carries role="progressbar" (the hub accessibility page, and
+ * androidx keeps progressSemantics on indeterminate forms too) with
+ * accessibilityValue 0..100 on determinate ones; labels default "Loading"
+ * (callers pass the process per the labeling guidance).
  *
- * CircularWavyProgress wraps the same idea around a ring: the stroke follows
- * r(θ) = R + amplitude·sin(waves·θ + φ) — a closed wavy path with round
- * joins over the straight circular track — while φ advances two 2π turns per
- * the shared seamless cycle and the amplitude breathes with the same eased
- * envelope. Indeterminate by default: like LoadingIndicator, the wavy loop
- * promises no value, so it sets no `progressbar` role and announces only its
- * label. `indeterminate={false}` renders a determinate arc that spans
- * `value` with the wave frozen at full amplitude — an approximation, since
- * the official determinate form was never fetched (see DOCUMENTED
- * APPROXIMATION below).
+ * EVIDENCE BOUNDARY: the headless tests read TEXT spans only and the
+ * indicators render none — color assertions run through the exported
+ * `progressColors` resolver via fixture probes (switch/slider precedent);
+ * geometry is pinned through the exported pure helpers + JSON data pins.
  *
- * INVALID INPUT POLICY (CircularWavyProgress): `size`, `strokeWidth`,
- * `amplitude` and `waves` follow the same discipline — defaults for
- * NaN/±Infinity (48 / 4 / 2.5 / 7), drawable clamps otherwise:
- * - size        → clamped to [12, 400];
- * - strokeWidth → clamped to [1, size/4];
- * - amplitude   → clamped to [0.5, size/4 − strokeWidth/4];
- * - waves       → clamped to 3..24, fractional counts rounded.
- * The base radius is derived, never given: R = size/2 − strokeWidth/2 −
- * amplitude, so a crest (+ amplitude, plus half the stroke) exactly reaches
- * the canvas edge while a valley (− amplitude) never crosses the center.
+ * INVALID INPUT POLICY: `value` clamps into 0..1 (NaN/±Infinity report 0,
+ * androidx progressBarRangeInfo semantics); the wavy geometry props take
+ * the documented defaults for NaN/±Infinity and drawable clamps otherwise
+ * (see wavyLinearGeometry / wavyRingGeometry below). The hard circular
+ * size clamp stays [12, 400] so escape-hatch uses keep working (Button's
+ * 18dp in-button spinner); the hub's 24..240 range is placement guidance
+ * (recorded in the JSON's behavior.circularSizeRange).
  *
- * INVALID INPUT POLICY (WavyLinearProgress): `height`, `amplitude` and
- * `wavelength` must be drawable numbers. NaN/±Infinity → the documented
- * defaults (8 / 2.5 / 16); finite values are clamped into drawable ranges —
- * height to ≥ 4 (the straight bar's own minimum), amplitude to
- * [0.5, height/2 − 1] (a visible wave that always fits: the stroke is
- * min(4, h − 2·amp), which needs h − 2·amp ≥ 2, and 2·amp ≤ h − 2
- * guarantees it), wavelength to [8, 400] (a crest spacing the 2-pt wave
- * sampler can represent, and never a division by zero in k = 2π/λ).
- * The determinate/straight indicators are unchanged: they draw fine at any
- * finite height and stay ungoverned.
- *
- * DOCUMENTED APPROXIMATION: the official `LinearWavyProgressIndicator` and
- * `CircularWavyProgressIndicator` API pages were never fetched. Only their
- * presence in the live Compose package summary is verified
- * (docs/expressive-matrix.md §Sources, presence list); the behavior and
- * every default here — the bar's 8 pt height, 2.5 pt amplitude, 16 pt
- * wavelength and pacing, and the ring's 48 pt size, 7 waves, 2.5 pt
- * amplitude, 4 pt stroke and pacing — are modeled on announcement-level
- * M3 Expressive material, not on a fetched spec page.
+ * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
+ * — every prop read that may change lives in a JSX expression, the draw
+ * closure (which re-records on reactive changes), or an effect.
  */
 
-import { Canvas, cleanup, createAnimatedValue, token } from "nsh";
+import type { AnimatedNode, KeyframeValue } from "nsh";
+import { Canvas, cleanup, createAnimatedValue, effect } from "nsh";
 
-export type LinearProgressProps = {
-  /** Progress from 0 to 1; leave out for the indeterminate animation. */
-  value?: number;
-  /** Track thickness in points (default 4). */
-  height?: number;
-  testID?: string;
-  /** Extra classes, merged after the indicator's own (later classes win). */
-  class?: string;
-  style?: any;
-};
+import {
+  EASING_EMPHASIZED_ACCELERATE,
+  EASING_EMPHASIZED_DECELERATE,
+  EASING_STANDARD,
+} from "./motion";
+import { role, type RoleName } from "./theme";
+import progressData from "./tokens/progress.json";
 
-export type CircularProgressProps = {
-  /** Progress from 0 to 1; leave out for the indeterminate animation. */
-  value?: number;
-  /** Rendered square edge in points (default 48). */
-  size?: number;
-  /** Stroke thickness in points (default 4). */
-  strokeWidth?: number;
-  /** Arc color, for both the determinate and the indeterminate indicator;
-   * defaults to the theme-reactive `md-primary` token. */
-  color?: string;
-  /** Track color (hidden at full progress); defaults to the theme-reactive
-   * `md-surface-container-highest` token. */
-  trackColor?: string;
-  testID?: string;
-  /** Extra classes, merged after the indicator's own (later classes win). */
-  class?: string;
-  style?: any;
-};
+/* ═══════════════════════ token data (L1 → typed view) ═════════════════ */
 
-export function LinearProgress(props: LinearProgressProps) {
-  return (
-    <>
-      {props.value === undefined ? (
-        <IndeterminateLinear
-          height={props.height ?? 4}
-          testID={props.testID}
-          class={props.class}
-          style={props.style}
-        />
-      ) : (
-        <DeterminateLinear
-          value={props.value}
-          height={props.height ?? 4}
-          testID={props.testID}
-          class={props.class}
-          style={props.style}
-        />
-      )}
-    </>
-  );
+interface LinearMotionLine {
+  headDelay: number;
+  headDuration: number;
+  tailDelay: number;
+  tailDuration: number;
+}
+interface ProgressTokenData {
+  common: { color: { activeIndicator: RoleName; track: RoleName; stopIndicator: RoleName } };
+  linear: {
+    height: number;
+    withWaveHeight: number;
+    thickness: number;
+    trackThickness: number;
+    stopSize: number;
+    trackActiveSpace: number;
+    stopTrailingSpace: number;
+    waveAmplitude: number;
+    waveWavelength: number;
+    indeterminateWaveWavelength: number;
+  };
+  circular: {
+    size: number;
+    withWaveSize: number;
+    thickness: number;
+    trackThickness: number;
+    trackActiveSpace: number;
+    waveAmplitude: number;
+    waveWavelength: number;
+  };
+  motion: {
+    linearIndeterminate: { cycle: number; lines: LinearMotionLine[] };
+    circularIndeterminate: {
+      cycle: number;
+      globalRotationDegrees: number;
+      additionalRotation: number[];
+      additionalRotationStepMs: number;
+      additionalRotationHoldMs: number;
+      progressMin: number;
+      progressMax: number;
+    };
+    wavy: {
+      determinateEnvelope: { flatBelow: number; flatAbove: number; durationMs: number };
+    };
+  };
 }
 
-export function CircularProgress(props: CircularProgressProps) {
-  return (
-    <>
-      {props.value === undefined ? (
-        <IndeterminateRing
-          size={props.size ?? 48}
-          strokeWidth={props.strokeWidth ?? 4}
-          color={props.color}
-          trackColor={props.trackColor}
-          testID={props.testID}
-          class={props.class}
-          style={props.style}
-        />
-      ) : (
-        <DeterminateRing
-          value={props.value}
-          size={props.size ?? 48}
-          strokeWidth={props.strokeWidth ?? 4}
-          color={props.color}
-          trackColor={props.trackColor}
-          testID={props.testID}
-          class={props.class}
-          style={props.style}
-        />
-      )}
-    </>
-  );
+/** Typed view over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests). */
+const DATA = progressData as unknown as ProgressTokenData;
+
+const TWO_PI = Math.PI * 2;
+
+/* ═══════════════════════ resolution (L2) ══════════════════════════════ */
+
+/** The colors of every progress-indicator form — the hub's MERGED common
+ * set (one row set for linear + circular, flat + wavy). Exported because
+ * the headless tests can only read TEXT spans (spanStyle) and the
+ * indicators render none — the fixture binds probe Texts to this same
+ * resolver (switch/slider precedent); the CDP probe is the visual
+ * cross-check (docs/tokens.md verification status). Pure data resolution:
+ * call it inside JSX/computed when it must be theme-reactive. */
+export function progressColors(): {
+  activeIndicator: string;
+  track: string;
+  stopIndicator: string;
+} {
+  return {
+    activeIndicator: role(DATA.common.color.activeIndicator),
+    track: role(DATA.common.color.track),
+    stopIndicator: role(DATA.common.color.stopIndicator),
+  };
 }
 
-/** Shared props of the four internal implementations. The ring colors are
- * `undefined` for the linear indicators, which always draw the tokens. */
-type ImplProps = {
-  color?: string;
-  trackColor?: string;
-  testID?: string;
-  class?: string;
-  style?: any;
-};
+/* ═══════════════════════ pure geometry (exported for tests) ═══════════ */
 
-/** Clamps a progress value to 0..1. */
-function clamp01(value: number): number {
+/** Clamps a progress value into 0..1; NaN reports 0 and infinite values
+ * coerce into the range (androidx progressBarRangeInfo: coerceIn + the
+ * "if NaN then 0" guard). */
+export function clamp01(value: number): number {
+  if (Number.isNaN(value)) return 0;
   return Math.min(1, Math.max(0, value));
 }
 
-/** Clamps one wavy-geometry prop into its drawable range (the invalid-input
- * policy in the header): `undefined` and non-finite values (NaN / ±Infinity)
- * take the documented default; finite values are clamped to [min, max]. */
+/** Clamps one wavy-geometry prop into its drawable range: `undefined` and
+ * non-finite values (NaN / ±Infinity) take the documented default; finite
+ * values are clamped to [min, max]. */
 function clampWavy(value: number | undefined, fallback: number, min: number, max: number): number {
   if (value === undefined || !Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, value));
 }
 
-const TWO_PI = Math.PI * 2;
+export interface LinearSegments {
+  /** Round-cap insets of the bar (half the stroke). */
+  barStart: number;
+  barEnd: number;
+  frac: number;
+  /** androidx gapSizeFraction: (gap + stroke) / width (round caps). */
+  gapFraction: number;
+  /** The active indicator span (round-cap inset). */
+  activeStart: number;
+  activeEnd: number;
+  /** The track's leading edge: androidx trackStartFraction = progress +
+   * min(progress, gapSizeFraction), clamped before the stop dot / bar end. */
+  trackStart: number;
+  /** The stop-indicator dot (center x, radius; trailing space applied). */
+  stopCenterX: number;
+  stopRadius: number;
+}
 
-/** One wavy cycle in ms: the wave travels exactly two wavelengths while the
- * amplitude breathes flat→full→flat→full→flat. Both motions return to their
- * start values, so the infinite loop is seamless. */
-const WAVY_CYCLE_MS = 2400;
+/** Determinate linear draw geometry — androidx drawLinearIndicator math
+ * (round caps inset by half the stroke; the gap adjusts by the stroke;
+ * the track start follows the head until it clears the gap). Pure: no
+ * role() reads, callable anywhere. */
+export function linearSegments(
+  width: number,
+  value: number,
+  stroke: number,
+  stop: boolean,
+): LinearSegments {
+  const cap = stroke / 2;
+  const barStart = cap;
+  const barEnd = Math.max(barStart, width - cap);
+  const span = barEnd - barStart;
+  const frac = clamp01(value);
+  const gapFraction = width > 0 ? (DATA.linear.trackActiveSpace + stroke) / width : 0;
+  const activeStart = barStart;
+  const activeEnd = barStart + span * frac;
+  const stopRadius = DATA.linear.stopSize / 2;
+  const stopCenterX = width - stopRadius - DATA.linear.stopTrailingSpace;
+  const trackLimit = stop
+    ? stopCenterX - stopRadius - DATA.linear.trackActiveSpace
+    : barEnd;
+  const trackStart = Math.min(
+    barStart + span * (frac + Math.min(frac, gapFraction)),
+    barEnd,
+    trackLimit,
+  );
+  return { barStart, barEnd, frac, gapFraction, activeStart, activeEnd, trackStart, stopCenterX, stopRadius };
+}
 
-/** Samples per cycle for the interpolated tables below (≥32 per sine turn
- * keeps the linear-interpolation error under ~0.5% of the amplitude). */
-const WAVY_TABLE_STEPS = 64;
+export interface CircularArc {
+  radius: number;
+  center: number;
+  /** The active arc, degrees clockwise from 12 o'clock (270°). */
+  startDeg: number;
+  sweepDeg: number;
+  /** The track arc behind it: both ends retreat by min(sweep, gap sweep),
+   * androidx drawCircularIndicator: gapSweep = (gap + stroke)/(π·d)·360°. */
+  trackStartDeg: number;
+  trackSweepDeg: number;
+}
 
-const WAVY_INPUT: number[] = Array.from(
-  { length: WAVY_TABLE_STEPS + 1 },
-  (_, i) => i / WAVY_TABLE_STEPS,
-);
-/** cos/sin of the wave phase (two full 2π turns per cycle). sin(kx − φ) is
- * split with the identity sin(kx)cosφ − cos(kx)sinφ so the whole wave is
- * three interpolated nodes plus constant per-vertex coefficients — no sine
- * of an animated node is ever needed. */
-const WAVY_COS = WAVY_INPUT.map((s) => Math.cos(2 * TWO_PI * s));
-const WAVY_SIN = WAVY_INPUT.map((s) => Math.sin(2 * TWO_PI * s));
-/** Amplitude envelope sin²(2πs): an eased pulse, 0 at s = 0, ½, 1. */
-const WAVY_ENVELOPE = WAVY_INPUT.map((s) => Math.sin(2 * Math.PI * s) ** 2);
+/** Determinate circular draw geometry — androidx-exact. Pure: no role()
+ * reads, callable anywhere. */
+export function circularArcGeometry(size: number, value: number, stroke: number): CircularArc {
+  const radius = Math.max(0, size / 2 - stroke / 2);
+  const frac = clamp01(value);
+  const startDeg = 270;
+  const sweepDeg = frac * 360;
+  const gapDeg = size > 0 ? ((DATA.circular.trackActiveSpace + stroke) / (Math.PI * size)) * 360 : 0;
+  const gapAppliedDeg = Math.min(sweepDeg, gapDeg);
+  return {
+    radius,
+    center: size / 2,
+    startDeg,
+    sweepDeg,
+    trackStartDeg: startDeg + sweepDeg + gapAppliedDeg,
+    trackSweepDeg: 360 - sweepDeg - gapAppliedDeg * 2,
+  };
+}
 
-export type WavyLinearProgressProps = {
-  /** Full drawn height in points (default 8 — intentionally taller than the
-   * straight bar's 4 so the wave has room to bulge; a documented divergence).
-   * NaN/±Infinity → default; finite values < 4 → 4. */
+export interface WavyLinearGeometry {
+  height: number;
+  amplitude: number;
+  wavelength: number;
+  /** The wave stroke: the 4dp thickness while the wave fits the height. */
+  stroke: number;
+}
+
+/** Wavy-linear geometry: height defaults to the 10dp with-wave row (finite
+ * values < 4 clamp to 4 — the straight bar's own minimum), amplitude to
+ * the 3dp row clamped to [0.5, height/2 − 1] (the wave always fits), and
+ * the wavelength to the 40dp determinate / 20dp indeterminate rows clamped
+ * to [8, 400]. Pure: no role() reads, callable anywhere. */
+export function wavyLinearGeometry(
+  height: number | undefined,
+  amplitude: number | undefined,
+  wavelength: number | undefined,
+  determinate: boolean,
+): WavyLinearGeometry {
+  const h = clampWavy(height, DATA.linear.withWaveHeight, 4, Number.POSITIVE_INFINITY);
+  const amp = clampWavy(amplitude, DATA.linear.waveAmplitude, 0.5, h / 2 - 1);
+  const resolvedWavelength = clampWavy(
+    wavelength,
+    determinate ? DATA.linear.waveWavelength : DATA.linear.indeterminateWaveWavelength,
+    8,
+    400,
+  );
+  // The guard guarantees 0.5 ≤ amp ≤ h/2 − 1, so the stroke stays ≥ 2pt
+  // and the bulging wave (plus half the stroke) never leaves the canvas.
+  const stroke = Math.max(2, Math.min(DATA.linear.thickness, h - 2 * amp));
+  return { height: h, amplitude: amp, wavelength: resolvedWavelength, stroke };
+}
+
+export interface WavyRingGeometry {
+  size: number;
+  strokeWidth: number;
+  amplitude: number;
+  /** Base radius: R = size/2 − stroke/2 − amplitude (a crest exactly
+   * reaches the edge; a valley never crosses the center). */
+  radius: number;
+  /** Whole waves around the ring (the loop stays seamless): the explicit
+   * `waves` override clamped to 3..24, else round(2πr / wavelength) from
+   * the 15dp row. */
+  waves: number;
+}
+
+/** Wavy-ring geometry: size defaults to the 48dp with-wave row (clamped
+ * [12, 400]), stroke to the 4dp row ([1, size/4]), amplitude to the 1.6dp
+ * row ([0.5, size/4 − stroke/4]), and the wave count to the wavelength
+ * derivation. Pure: no role() reads, callable anywhere. */
+export function wavyRingGeometry(
+  size: number | undefined,
+  strokeWidth: number | undefined,
+  amplitude: number | undefined,
+  waves: number | undefined,
+  wavelength: number | undefined,
+): WavyRingGeometry {
+  const s = clampWavy(size, DATA.circular.withWaveSize, 12, 400);
+  const stroke = clampWavy(strokeWidth, DATA.circular.thickness, 1, s / 4);
+  const amp = clampWavy(amplitude, DATA.circular.waveAmplitude, 0.5, s / 4 - stroke / 4);
+  const radius = s / 2 - stroke / 2 - amp;
+  const waveCount =
+    waves !== undefined && Number.isFinite(waves)
+      ? Math.round(Math.min(24, Math.max(3, waves)))
+      : Math.max(
+          3,
+          Math.round((TWO_PI * radius) / clampWavy(wavelength, DATA.circular.waveWavelength, 8, 400)),
+        );
+  return { size: s, strokeWidth: stroke, amplitude: amp, radius, waves: waveCount };
+}
+
+/* ═══════════════════════ animated primitives (L3) ═════════════════════ */
+
+/** Samples per sine turn for the interpolated tables (≥32 keeps the
+ * linear-interpolation error under ~0.5% of the amplitude). */
+const PHASE_STEPS = 64;
+const PHASE_INPUT: number[] = Array.from({ length: PHASE_STEPS + 1 }, (_, i) => i / PHASE_STEPS);
+const PHASE_SIN = PHASE_INPUT.map((s) => Math.sin(TWO_PI * s));
+
+/** sin(angle) as a static node chain: the angle (radians) normalizes with
+ * mod (never negative for the positive divisor) into 0..1 and reads the
+ * interpolated sine table — zero JS per frame, any angle. */
+function sinNode(angleRad: AnimatedNode): AnimatedNode {
+  return angleRad
+    .div(TWO_PI)
+    .mod(1)
+    .interpolate({ inputRange: PHASE_INPUT, outputRange: PHASE_SIN });
+}
+
+/** The wave phase: 0→1 linearly per second — androidx waveSpeed default
+ * ("one wave length per second"), so the phase advances exactly 2π per
+ * 1000ms. The infinite loop must not outlive the indicator. */
+function wavePhase(): AnimatedNode {
+  const phase = createAnimatedValue(0);
+  void phase.keyframes([{ offset: 0, value: 0 }, { offset: 1, value: 1 }], {
+    duration: 1000,
+    easing: "linear",
+    iterations: "infinite",
+  });
+  cleanup(() => void phase.stop());
+  return phase;
+}
+
+/** One androidx indeterminate line position (a head or a tail): holds 0
+ * until `delay`, ramps 0→1 over `dur` with EmphasizedAccelerate, then
+ * holds 1 — one infinite 1750ms keyframes loop per position (nsh keyframes
+ * are per-segment eased, offsets = fractions of the cycle). */
+function linePositionNode(line: { delay: number; duration: number }, cycle: number): AnimatedNode {
+  const v = createAnimatedValue(0);
+  // No duplicate offsets: the hold-at-0 keyframe is skipped when the delay
+  // is 0, the hold-at-1 when the ramp ends exactly at the cycle end.
+  const rampEnd = (line.delay + line.duration) / cycle;
+  const frames: KeyframeValue[] = [];
+  // No duplicate offsets: the hold-at-0 keyframe is skipped when the delay
+  // is 0, the hold-at-1 when the ramp ends exactly at the cycle end.
+  if (line.delay > 0) {
+    frames.push({ offset: 0, value: 0 });
+    frames.push({ offset: line.delay / cycle, value: 0, easing: EASING_EMPHASIZED_ACCELERATE });
+  } else {
+    frames.push({ offset: 0, value: 0, easing: EASING_EMPHASIZED_ACCELERATE });
+  }
+  frames.push({ offset: rampEnd, value: 1 });
+  if (rampEnd < 1) {
+    frames.push({ offset: 1, value: 1 });
+  }
+  void v.keyframes(frames, { duration: cycle, iterations: "infinite" });
+  cleanup(() => void v.stop());
+  return v;
+}
+
+/** androidx's `head > 0 ? head + gap : 0` segment start as a piecewise
+ * node: 0 at head = 0 (no phantom gap at the cycle start), head+gap
+ * through the ramp (knots on the y = x+gap line), pinned at 1 once the
+ * head reaches 1−gap (the segment then collapses through its width —
+ * see segmentWidth). */
+function segmentStartAfter(head: AnimatedNode, gapFraction: number): AnimatedNode {
+  const g = gapFraction;
+  return head.interpolate({
+    inputRange: [0, g, 1 - g, Math.min(1, 1 - g + 0.002), 1],
+    outputRange: [0, 2 * g, 1, 1, 1],
+  });
+}
+
+/** androidx's `tail < 1 ? tail − gap : 1` segment end as a piecewise node
+ * (knots on the y = x−gap line; the exact-1 instant differs by the gap —
+ * an invisible sub-glyph of the cycle seam). */
+function segmentEndBefore(tail: AnimatedNode, gapFraction: number): AnimatedNode {
+  const g = gapFraction;
+  return tail.interpolate({
+    inputRange: [0, g, 0.5, 1],
+    outputRange: [0, 0, 0.5 - g, 1 - g],
+  });
+}
+
+/** Track segment 1 (right of line 1's head) exists from t=0 — full width
+ * until the head reaches 1−gap, then gone (androidx
+ * `firstLineHead < 1f − gapSizeFraction`). */
+function collapseAfter(head: AnimatedNode, gapFraction: number, stroke: number): AnimatedNode {
+  const g = gapFraction;
+  return head.interpolate({
+    inputRange: [0, 1 - g, Math.min(1, 1 - g + 0.002), 1],
+    outputRange: [stroke, stroke, 0, 0],
+  });
+}
+
+/** The indeterminate track segments can't branch per frame (static node
+ * graph), so a segment's presence rides a LINE WIDTH node that fades out
+ * exactly where androidx skips the draw: before its tail clears the gap
+ * (`tail > gap`), and once the following head inverts the span
+ * (`head + gap > tail − gap`; segment 3 has no following head — only the
+ * gap start matters). A zero-width stroke renders nothing on any engine —
+ * no phantom dots at the cycle seams. */
+function segmentWidth(tail: AnimatedNode, head: AnimatedNode | null, gapFraction: number, stroke: number): AnimatedNode {
+  const g = gapFraction;
+  const started = tail.interpolate({
+    inputRange: [0, g, Math.min(1, g + 0.002), 1],
+    outputRange: [0, 0, stroke, stroke],
+  });
+  if (head === null) return started;
+  // d = (tail − head) − 2·gap: positive while the span is valid, ≤ −0.2%
+  // once inverted (extrapolation clamps both sides).
+  const notInverted = tail
+    .sub(head)
+    .sub(2 * g)
+    .interpolate({ inputRange: [-0.002, 0], outputRange: [0, stroke] });
+  return started.mul(notInverted).div(stroke);
+}
+
+/** The determinate wavy amplitude envelope (androidx
+ * WavyProgressIndicatorDefaults.indicatorAmplitude): 0 at progress ≤ 0.1
+ * or ≥ 0.95, else 1 — the change tweens DurationLong2 (500ms) with
+ * Standard easing increasing / EmphasizedAccelerate decreasing. */
+function amplitudeEnvelope(readValue: () => number): AnimatedNode {
+  const flat = DATA.motion.wavy.determinateEnvelope;
+  const targetOf = (value: number) =>
+    value <= flat.flatBelow || value >= flat.flatAbove ? 0 : 1;
+  const initialTarget = targetOf(clamp01(readValue()));
+  const env = createAnimatedValue(initialTarget);
+  let current = initialTarget;
+  effect(() => {
+    const target = targetOf(clamp01(readValue()));
+    if (target !== current) {
+      const increase = target > current;
+      current = target;
+      void env.timing(target, {
+        duration: flat.durationMs,
+        easing: increase ? EASING_STANDARD : EASING_EMPHASIZED_ACCELERATE,
+      });
+    }
+  });
+  cleanup(() => void env.stop());
+  return env;
+}
+
+/* ═══════════════════════ public props + components (L4) ═══════════════ */
+
+export type ProgressShape = "flat" | "wavy";
+
+export type LinearProgressProps = {
+  /** Progress from 0 to 1; leave out for the indeterminate animation. */
+  value?: number;
+  /** Track thickness in points (default 4; the hub's wavy height 10
+   * applies when `shape` is "wavy" and no height is given). */
   height?: number;
-  /** Wave color; defaults to the theme-reactive `md-primary` token. */
-  color?: string;
-  /** Track color; defaults to the theme-reactive
-   * `md-surface-container-highest` token. */
-  trackColor?: string;
-  /** Wave height above/below the centerline in points (default 2.5).
-   * NaN/±Infinity → default; otherwise clamped to [0.5, height/2 − 1] so
-   * the wave always fits the bar. */
-  amplitude?: number;
-  /** Distance between wave crests in points (default 16). NaN/±Infinity →
-   * default; otherwise clamped to [8, 400]. */
-  wavelength?: number;
+  /** Active-indicator shape — the hub Configuration table's flat (default)
+   * / wavy axis. */
+  shape?: ProgressShape;
+  /** The 4dp stop-indicator dot at the track's end (determinate only;
+   * default true — required below 3:1 track contrast, removable above). */
+  stopIndicator?: boolean;
   testID?: string;
   /** Announced to assistive technologies (default "Loading"). */
   accessibilityLabel?: string;
@@ -229,160 +508,203 @@ export type WavyLinearProgressProps = {
   style?: any;
 };
 
-export function WavyLinearProgress(props: WavyLinearProgressProps) {
-  // The single driver: 0 → 1 over one seamless cycle. The canvas derives the
-  // traveling phase, the eased amplitude envelope and both phase quadratures
-  // from it by table interpolation — zero JS per frame.
-  const cycle = createAnimatedValue(0);
-  void cycle.keyframes([0, 1], {
-    duration: WAVY_CYCLE_MS,
-    easing: "linear",
-    iterations: "infinite",
-  });
-  // The infinite loop must not outlive the indicator.
-  cleanup(() => void cycle.stop());
-
-  // Reactive closures so later prop changes re-shape the canvas. All three
-  // pass the invalid-input policy in the header: defaults for NaN/±Infinity,
-  // drawable clamps otherwise (never a degenerate wave or a zero division).
-  const height = () => clampWavy(props.height, 8, 4, Number.POSITIVE_INFINITY);
-  const amplitude = () => clampWavy(props.amplitude, 2.5, 0.5, height() / 2 - 1);
-  const wavelength = () => clampWavy(props.wavelength, 16, 8, 400);
-
-  return (
-    <Canvas
-      testID={props.testID}
-      role="progressbar"
-      accessibilityLabel={props.accessibilityLabel ?? "Loading"}
-      class={`w-full ${props.class ?? ""}`}
-      style={{ height: height(), ...props.style }}
-      draw={(cx, { width }) => {
-        const h = height();
-        const mid = h / 2;
-        // The guard guarantees 0.5 ≤ amp ≤ h/2 − 1, so the stroke
-        // min(4, h − 2·amp) stays ≥ 2 pt and the bulging wave (plus half
-        // the stroke) never leaves the canvas.
-        const amp = amplitude();
-        const stroke = Math.max(2, Math.min(4, h - 2 * amp));
-        const capR = stroke / 2;
-        const x0 = capR;
-        const x1 = Math.max(x0, width - capR); // keep the round caps in-bounds
-        cx.lineWidth = stroke;
-        cx.lineCap = "round";
-        cx.lineJoin = "round";
-        // Straight track along the centerline, as on the straight indicator.
-        cx.strokeStyle = props.trackColor ?? token("md-surface-container-highest");
-        cx.beginPath();
-        cx.moveTo(x0, mid);
-        cx.lineTo(x1, mid);
-        cx.stroke();
-        // Wave: phase advances two 2π turns per cycle (two wavelengths).
-        const cosPhi = cycle.interpolate({ inputRange: WAVY_INPUT, outputRange: WAVY_COS });
-        const sinPhi = cycle.interpolate({ inputRange: WAVY_INPUT, outputRange: WAVY_SIN });
-        const envelope = cycle.interpolate({
-          inputRange: WAVY_INPUT,
-          outputRange: WAVY_ENVELOPE,
-        });
-        const k = TWO_PI / wavelength();
-        cx.strokeStyle = props.color ?? token("md-primary");
-        cx.beginPath();
-        // Sample points every ~2 pt (record-time only; the canvas re-records
-        // on resize), then run a quadratic through the midpoints so the
-        // polyline reads as a smooth wave.
-        const steps = Math.max(16, Math.ceil((x1 - x0) / 2));
-        const xs: number[] = [];
-        const ys: any[] = [];
-        for (let i = 0; i <= steps; i++) {
-          const x = x0 + ((x1 - x0) * i) / steps;
-          const a = k * x; // constant per vertex: sin a, cos a fold into nodes
-          xs.push(x);
-          ys.push(
-            cosPhi
-              .mul(Math.sin(a))
-              .sub(sinPhi.mul(Math.cos(a))) // = sin(kx − φ)
-              .mul(envelope) // eased 0↔amp pulse
-              .mul(amp)
-              .add(mid),
-          );
-        }
-        cx.moveTo(xs[0], ys[0]);
-        for (let i = 1; i < steps; i++) {
-          cx.quadraticCurveTo(
-            xs[i],
-            ys[i],
-            (xs[i] + xs[i + 1]) / 2,
-            ys[i].add(ys[i + 1]).div(2),
-          );
-        }
-        cx.lineTo(xs[steps], ys[steps]);
-        cx.stroke();
-      }}
-    />
-  );
-}
-
-export type CircularWavyProgressProps = {
-  /** Rendered square edge in points — the ring's outer diameter (default
-   * 48). NaN/±Infinity → default; finite values clamped to [12, 400]. */
-  size?: number;
-  /** Wave color; defaults to the theme-reactive `md-primary` token. */
-  color?: string;
-  /** Track color; defaults to the theme-reactive
-   * `md-surface-container-highest` token. */
-  trackColor?: string;
-  /** Radial wave depth above/below the base radius in points (default 2.5).
-   * NaN/±Infinity → default; otherwise clamped to
-   * [0.5, size/4 − strokeWidth/4] so a crest fits the canvas and a valley
-   * never reaches the center. */
-  amplitude?: number;
-  /** Wave count around the ring (default 7). NaN/±Infinity → default;
-   * otherwise clamped to 3..24 (fractional counts round to the nearest
-   * whole wave). */
-  waves?: number;
-  /** Stroke thickness in points (default 4). NaN/±Infinity → default;
-   * otherwise clamped to [1, size/4]. */
-  strokeWidth?: number;
-  /** Leave true (the default) for the looping wavy ring — the wavy family
-   * is indeterminate first. `false` renders a determinate arc that spans
-   * `value` (0..1) with the wave frozen at full amplitude; a documented
-   * approximation, since the official determinate form was never fetched. */
-  indeterminate?: boolean;
-  /** Determinate progress from 0 to 1; only used when `indeterminate` is
-   * false. */
+export type CircularProgressProps = {
+  /** Progress from 0 to 1; leave out for the indeterminate animation. */
   value?: number;
+  /** Rendered square edge in points (default 40; the wavy row 48 applies
+   * when `shape` is "wavy" and no size is given). */
+  size?: number;
+  /** Stroke thickness in points (default 4). */
+  strokeWidth?: number;
+  /** Arc color; defaults to the theme-reactive active-indicator role. */
+  color?: string;
+  /** Track color. The indeterminate ring draws NO track unless this is
+   * passed (androidx default transparent — pass a color to restore one). */
+  trackColor?: string;
+  /** Active-indicator shape — the hub Configuration table's flat (default)
+   * / wavy axis. */
+  shape?: ProgressShape;
   testID?: string;
-  /** Announced to assistive technologies (default "Loading"). The
-   * indeterminate loop sets no role — it promises no value, exactly like
-   * LoadingIndicator; the determinate form is a `progressbar` reporting the
-   * percentage. */
+  /** Announced to assistive technologies (default "Loading"). */
   accessibilityLabel?: string;
   /** Extra classes, merged after the indicator's own (later classes win). */
   class?: string;
   style?: any;
 };
 
-export function CircularWavyProgress(props: CircularWavyProgressProps) {
+export type WavyLinearProgressProps = {
+  /** Progress from 0 to 1 (determinate wavy — an official hub
+   * configuration); leave out for the indeterminate two-line wavy loop. */
+  value?: number;
+  /** Full drawn height in points (default the 10dp with-wave row).
+   * NaN/±Infinity → default; finite values < 4 → 4. */
+  height?: number;
+  /** Wave color; defaults to the theme-reactive active-indicator role. */
+  color?: string;
+  /** Track color; defaults to the theme-reactive track role. */
+  trackColor?: string;
+  /** Wave height above/below the centerline in points (default the 3dp
+   * row). NaN/±Infinity → default; otherwise clamped to
+   * [0.5, height/2 − 1] so the wave always fits the bar. */
+  amplitude?: number;
+  /** Distance between wave crests in points (default the 40dp determinate
+   * / 20dp indeterminate rows). NaN/±Infinity → default; otherwise
+   * clamped to [8, 400]. */
+  wavelength?: number;
+  /** The 4dp stop-indicator dot at the track's end (determinate only;
+   * default true). */
+  stopIndicator?: boolean;
+  testID?: string;
+  /** Announced to assistive technologies (default "Loading"). */
+  accessibilityLabel?: string;
+  /** Extra classes, merged after the indicator's own (later classes win). */
+  class?: string;
+  style?: any;
+};
+
+export type CircularWavyProgressProps = {
+  /** Rendered square edge in points — the ring's outer diameter (default
+   * the 48dp with-wave row). NaN/±Infinity → default; finite values
+   * clamped to [12, 400]. */
+  size?: number;
+  /** Wave color; defaults to the theme-reactive active-indicator role. */
+  color?: string;
+  /** Track color; the indeterminate loop draws NO track unless this is
+   * passed (androidx default transparent). */
+  trackColor?: string;
+  /** Radial wave depth above/below the base radius in points (default the
+   * 1.6dp row). NaN/±Infinity → default; otherwise clamped to
+   * [0.5, size/4 − strokeWidth/4]. */
+  amplitude?: number;
+  /** Wave count around the ring — an explicit override (clamped 3..24);
+   * when absent the count derives from `wavelength`
+   * (waves = round(2πr / wavelength)). */
+  waves?: number;
+  /** Distance between wave crests in points (default the 15dp row); the
+   * wave count derives from it when `waves` is not given. */
+  wavelength?: number;
+  /** Stroke thickness in points (default 4). NaN/±Infinity → default;
+   * otherwise clamped to [1, size/4]. */
+  strokeWidth?: number;
+  /** Leave true (the default) for the looping wavy ring — the wavy family
+   * is indeterminate first. `false` renders the determinate wavy arc
+   * spanning `value` (0..1) with the amplitude envelope. */
+  indeterminate?: boolean;
+  /** Determinate progress from 0 to 1; only used when `indeterminate` is
+   * false. */
+  value?: number;
+  testID?: string;
+  /** Announced to assistive technologies (default "Loading"). */
+  accessibilityLabel?: string;
+  /** Extra classes, merged after the indicator's own (later classes win). */
+  class?: string;
+  style?: any;
+};
+
+/** The MD3 linear progress indicator: the 4dp flat bar (determinate with
+ * gap + stop dot, or the official two-line indeterminate cycle), or the
+ * Expressive wavy form via `shape="wavy"` (the hub's Shape configuration —
+ * the same renderers `WavyLinearProgress` drives). */
+export function LinearProgress(props: LinearProgressProps) {
+  const wavy = props.shape === "wavy";
+  const height = props.height ?? (wavy ? DATA.linear.withWaveHeight : DATA.linear.height);
+  const stop = props.stopIndicator ?? true;
   return (
     <>
-      {props.indeterminate === false ? (
-        <DeterminateWavyRing
-          value={props.value ?? 0}
-          size={props.size}
-          strokeWidth={props.strokeWidth}
-          amplitude={props.amplitude}
-          waves={props.waves}
-          color={props.color}
-          trackColor={props.trackColor}
+      {props.value === undefined ? (
+        wavy ? (
+          <IndeterminateWavyLinear
+            height={height}
+            testID={props.testID}
+            accessibilityLabel={props.accessibilityLabel}
+            class={props.class}
+            style={props.style}
+          />
+        ) : (
+          <IndeterminateLinear
+            height={height}
+            testID={props.testID}
+            accessibilityLabel={props.accessibilityLabel}
+            class={props.class}
+            style={props.style}
+          />
+        )
+      ) : wavy ? (
+        <DeterminateWavyLinear
+          value={props.value}
+          height={height}
+          stop={stop}
           testID={props.testID}
+          accessibilityLabel={props.accessibilityLabel}
           class={props.class}
           style={props.style}
         />
       ) : (
-        <IndeterminateWavyRing
-          size={props.size}
-          strokeWidth={props.strokeWidth}
-          amplitude={props.amplitude}
-          waves={props.waves}
+        <DeterminateLinear
+          value={props.value}
+          height={height}
+          stop={stop}
+          testID={props.testID}
+          accessibilityLabel={props.accessibilityLabel}
+          class={props.class}
+          style={props.style}
+        />
+      )}
+    </>
+  );
+}
+
+/** The MD3 circular progress indicator: the 40dp flat ring (determinate
+ * with gap, or the 6s rotation/sweep indeterminate cycle), or the
+ * Expressive wavy form via `shape="wavy"` (48dp default — the same
+ * renderers `CircularWavyProgress` drives). */
+export function CircularProgress(props: CircularProgressProps) {
+  const wavy = props.shape === "wavy";
+  const size = props.size ?? (wavy ? DATA.circular.withWaveSize : DATA.circular.size);
+  const strokeWidth = props.strokeWidth ?? DATA.circular.thickness;
+  return (
+    <>
+      {props.value === undefined ? (
+        wavy ? (
+          <IndeterminateWavyRing
+            size={size}
+            strokeWidth={strokeWidth}
+            color={props.color}
+            trackColor={props.trackColor}
+            testID={props.testID}
+            accessibilityLabel={props.accessibilityLabel}
+            class={props.class}
+            style={props.style}
+          />
+        ) : (
+          <IndeterminateRing
+            size={size}
+            strokeWidth={strokeWidth}
+            color={props.color}
+            trackColor={props.trackColor}
+            testID={props.testID}
+            accessibilityLabel={props.accessibilityLabel}
+            class={props.class}
+            style={props.style}
+          />
+        )
+      ) : wavy ? (
+        <DeterminateWavyRing
+          value={props.value}
+          size={size}
+          strokeWidth={strokeWidth}
+          color={props.color}
+          trackColor={props.trackColor}
+          testID={props.testID}
+          accessibilityLabel={props.accessibilityLabel}
+          class={props.class}
+          style={props.style}
+        />
+      ) : (
+        <DeterminateRing
+          value={props.value}
+          size={size}
+          strokeWidth={strokeWidth}
           color={props.color}
           trackColor={props.trackColor}
           testID={props.testID}
@@ -395,106 +717,580 @@ export function CircularWavyProgress(props: CircularWavyProgressProps) {
   );
 }
 
-/** Internal wavy-ring props: the four geometry props stay raw (possibly
- * undefined) so the internals can apply the guard policy reactively. */
-type WavyRingProps = ImplProps & {
-  size?: number;
-  strokeWidth?: number;
-  amplitude?: number;
-  waves?: number;
-};
+/** The Expressive wavy linear indicator (the hub's wavy Shape at the wavy
+ * geometry): indeterminate by default; pass `value` for the determinate
+ * wavy bar (gap + stop dot + the 0.1/0.95 amplitude flatline). */
+export function WavyLinearProgress(props: WavyLinearProgressProps) {
+  const height = props.height ?? DATA.linear.withWaveHeight;
+  const stop = props.stopIndicator ?? true;
+  return (
+    <>
+      {props.value !== undefined ? (
+        <DeterminateWavyLinear
+          value={props.value}
+          height={height}
+          amplitude={props.amplitude}
+          wavelength={props.wavelength}
+          color={props.color}
+          trackColor={props.trackColor}
+          stop={stop}
+          testID={props.testID}
+          accessibilityLabel={props.accessibilityLabel}
+          class={props.class}
+          style={props.style}
+        />
+      ) : (
+        <IndeterminateWavyLinear
+          height={height}
+          amplitude={props.amplitude}
+          wavelength={props.wavelength}
+          color={props.color}
+          trackColor={props.trackColor}
+          testID={props.testID}
+          accessibilityLabel={props.accessibilityLabel}
+          class={props.class}
+          style={props.style}
+        />
+      )}
+    </>
+  );
+}
 
-/** Samples per wave around the ring: 8 keeps the midpoint-quadratic
- * polyline smooth at any wave count (7 waves → 56 vertices, 24 → 192, all
- * evaluated natively per frame). */
-const RING_SAMPLES_PER_WAVE = 8;
+/** The Expressive wavy ring (the hub's circular wavy geometry): the
+ * indeterminate closed loop by default; `indeterminate={false}` renders
+ * the determinate wavy arc spanning `value`. */
+export function CircularWavyProgress(props: CircularWavyProgressProps) {
+  return (
+    <>
+      {props.indeterminate === false ? (
+        <DeterminateWavyRing
+          value={props.value ?? 0}
+          size={props.size}
+          strokeWidth={props.strokeWidth}
+          amplitude={props.amplitude}
+          waves={props.waves}
+          wavelength={props.wavelength}
+          color={props.color}
+          trackColor={props.trackColor}
+          testID={props.testID}
+          accessibilityLabel={props.accessibilityLabel}
+          class={props.class}
+          style={props.style}
+        />
+      ) : (
+        <IndeterminateWavyRing
+          size={props.size}
+          strokeWidth={props.strokeWidth}
+          amplitude={props.amplitude}
+          waves={props.waves}
+          wavelength={props.wavelength}
+          color={props.color}
+          trackColor={props.trackColor}
+          testID={props.testID}
+          accessibilityLabel={props.accessibilityLabel}
+          class={props.class}
+          style={props.style}
+        />
+      )}
+    </>
+  );
+}
 
-/** CircularWavyProgress guard policy (the header's INVALID INPUT POLICY):
- * resolves the four wavy-ring props into drawable geometry. NaN/±Infinity
- * take the defaults (48 / 4 / 2.5 / 7); finite values are clamped — size to
- * [12, 400], strokeWidth to [1, size/4], amplitude to
- * [0.5, size/4 − strokeWidth/4], waves to an integer 3..24. The base radius
- * is derived, never given: R = size/2 − strokeWidth/2 − amplitude, so a
- * crest (+ amplitude, plus half the stroke) exactly reaches the canvas edge
- * while a valley (− amplitude) never crosses the center. */
-function wavyRingGeometry(
-  size?: number,
-  strokeWidth?: number,
-  amplitude?: number,
-  waves?: number,
-) {
-  const s = clampWavy(size, 48, 12, 400);
-  const stroke = clampWavy(strokeWidth, 4, 1, s / 4);
-  const amp = clampWavy(amplitude, 2.5, 0.5, s / 4 - stroke / 4);
+/* ═══════════════════════ internal implementations ═════════════════════ */
+
+/** Shared props of the internal implementations: the color overrides stay
+ * `undefined` when unset (the draw resolves the roles); the wavy geometry
+ * props stay raw (possibly undefined) so the guard policy applies
+ * reactively. */
+interface ImplProps {
+  color?: string;
+  trackColor?: string;
+  testID?: string;
+  accessibilityLabel?: string;
+  class?: string;
+  style?: any;
+}
+
+/** The ink/track colors for a draw: the per-instance overrides win, else
+ * the merged common roles resolve (reactive — the draw re-records on
+ * theme/appearance changes). The stop dot has no per-instance override
+ * (no legacy prop) — it rides the common row. */
+function drawColors(props: ImplProps): { ink: string; track: string; stop: string } {
+  const resolved = progressColors();
   return {
-    size: s,
-    strokeWidth: stroke,
-    amplitude: amp,
-    waves: Math.round(clampWavy(waves, 7, 3, 24)),
-    radius: s / 2 - stroke / 2 - amp,
+    ink: props.color ?? resolved.activeIndicator,
+    track: props.trackColor ?? resolved.track,
+    stop: resolved.stopIndicator,
   };
 }
 
-function IndeterminateWavyRing(props: WavyRingProps & { accessibilityLabel?: string }) {
-  // The same seamless driver as WavyLinearProgress: 0 → 1 over one cycle;
-  // the canvas derives the wave phase (two 2π turns) and the eased amplitude
-  // envelope from it by table interpolation — zero JS per frame.
-  const cycle = createAnimatedValue(0);
-  void cycle.keyframes([0, 1], {
-    duration: WAVY_CYCLE_MS,
-    easing: "linear",
-    iterations: "infinite",
-  });
-  // The infinite loop must not outlive the indicator.
-  cleanup(() => void cycle.stop());
+/* ── linear · flat ─────────────────────────────────────────────────────── */
 
-  // Reactive closures so later prop changes re-shape the canvas (guards in
-  // wavyRingGeometry, header policy).
-  const geo = () =>
-    wavyRingGeometry(props.size, props.strokeWidth, props.amplitude, props.waves);
-
+function DeterminateLinear(
+  props: ImplProps & { value: number; height: number; stop: boolean },
+) {
   return (
     <Canvas
       testID={props.testID}
-      // No progressbar role: the wavy loop promises no value, exactly like
-      // LoadingIndicator — only the label is announced.
+      role="progressbar"
+      accessibilityLabel={props.accessibilityLabel ?? "Loading"}
+      accessibilityValue={{
+        min: 0,
+        max: 100,
+        now: Math.round(clamp01(props.value) * 100),
+      }}
+      class={`w-full ${props.class ?? ""}`}
+      style={{ height: props.height, ...props.style }}
+      draw={(cx, { width }) => {
+        const colors = drawColors(props);
+        const h = props.height;
+        const mid = h / 2;
+        const seg = linearSegments(width, props.value, h, props.stop);
+        cx.lineCap = "round";
+        if (seg.frac < 1 && seg.trackStart < seg.barEnd - 0.5) {
+          cx.lineWidth = h;
+          cx.strokeStyle = colors.track;
+          cx.beginPath();
+          cx.moveTo(seg.trackStart, mid);
+          cx.lineTo(seg.barEnd, mid);
+          cx.stroke();
+        }
+        if (props.stop && seg.frac < 1) {
+          cx.fillStyle = colors.stop;
+          cx.beginPath();
+          cx.arc(seg.stopCenterX, mid, seg.stopRadius, 0, TWO_PI);
+          cx.fill();
+        }
+        if (seg.frac > 0) {
+          cx.lineWidth = h;
+          cx.strokeStyle = colors.ink;
+          cx.beginPath();
+          cx.moveTo(seg.activeStart, mid);
+          cx.lineTo(seg.activeEnd, mid);
+          cx.stroke();
+        }
+      }}
+    />
+  );
+}
+
+/** The official indeterminate linear: two EmphasizedAccelerate lines
+ * chasing each other over the 1750ms cycle, the track split around them
+ * with the 4dp gap (androidx drawIndeterminateLinearIndicator; the
+ * presence conditionals are the node emulations above). */
+function IndeterminateLinear(props: ImplProps & { height: number }) {
+  const motion = DATA.motion.linearIndeterminate;
+  const l1 = motion.lines[0];
+  const l2 = motion.lines[1];
+  const head1 = linePositionNode({ delay: l1.headDelay, duration: l1.headDuration }, motion.cycle);
+  const tail1 = linePositionNode({ delay: l1.tailDelay, duration: l1.tailDuration }, motion.cycle);
+  const head2 = linePositionNode({ delay: l2.headDelay, duration: l2.headDuration }, motion.cycle);
+  const tail2 = linePositionNode({ delay: l2.tailDelay, duration: l2.tailDuration }, motion.cycle);
+  return (
+    <Canvas
+      testID={props.testID}
+      role="progressbar"
+      accessibilityLabel={props.accessibilityLabel ?? "Loading"}
+      class={`w-full ${props.class ?? ""}`}
+      style={{ height: props.height, ...props.style }}
+      draw={(cx, { width }) => {
+        const colors = drawColors(props);
+        const h = props.height;
+        const mid = h / 2;
+        const gapFraction = linearSegments(width, 0, h, false).gapFraction;
+        const span = width - h; // barEnd − barStart (round caps inset h/2)
+        const at = (f: AnimatedNode) => f.mul(span).add(h / 2);
+        cx.lineCap = "round";
+        // Track segment 1: from line 1's head to the end (full width at
+        // the cycle start, collapsing once the head nears the end).
+        cx.lineWidth = collapseAfter(head1, gapFraction, h);
+        cx.strokeStyle = colors.track;
+        cx.beginPath();
+        cx.moveTo(at(segmentStartAfter(head1, gapFraction)), mid);
+        cx.lineTo(width - h / 2, mid);
+        cx.stroke();
+        // Line 1.
+        cx.lineWidth = h;
+        cx.strokeStyle = colors.ink;
+        cx.beginPath();
+        cx.moveTo(at(tail1), mid);
+        cx.lineTo(at(head1), mid);
+        cx.stroke();
+        // Track segment 2: between the lines (right of line 2's head, left
+        // of line 1's tail).
+        cx.lineWidth = segmentWidth(tail1, head2, gapFraction, h);
+        cx.strokeStyle = colors.track;
+        cx.beginPath();
+        cx.moveTo(at(segmentStartAfter(head2, gapFraction)), mid);
+        cx.lineTo(at(segmentEndBefore(tail1, gapFraction)), mid);
+        cx.stroke();
+        // Line 2.
+        cx.lineWidth = h;
+        cx.strokeStyle = colors.ink;
+        cx.beginPath();
+        cx.moveTo(at(tail2), mid);
+        cx.lineTo(at(head2), mid);
+        cx.stroke();
+        // Track segment 3: left of line 2's tail (no following head).
+        cx.lineWidth = segmentWidth(tail2, null, gapFraction, h);
+        cx.strokeStyle = colors.track;
+        cx.beginPath();
+        cx.moveTo(h / 2, mid);
+        cx.lineTo(at(segmentEndBefore(tail2, gapFraction)), mid);
+        cx.stroke();
+      }}
+    />
+  );
+}
+
+/* ── circular · flat ───────────────────────────────────────────────────── */
+
+function DeterminateRing(
+  props: ImplProps & { value: number; size: number; strokeWidth: number },
+) {
+  return (
+    <Canvas
+      testID={props.testID}
+      role="progressbar"
+      accessibilityLabel={props.accessibilityLabel ?? "Loading"}
+      accessibilityValue={{
+        min: 0,
+        max: 100,
+        now: Math.round(clamp01(props.value) * 100),
+      }}
+      class={`shrink-0 ${props.class ?? ""}`}
+      style={{ width: props.size, height: props.size, ...props.style }}
+      draw={(cx) => {
+        const colors = drawColors(props);
+        const arc = circularArcGeometry(props.size, props.value, props.strokeWidth);
+        const c = arc.center;
+        const rad = Math.PI / 180;
+        cx.lineWidth = props.strokeWidth;
+        cx.lineCap = "round";
+        if (arc.trackSweepDeg > 0.5) {
+          cx.strokeStyle = colors.track;
+          cx.beginPath();
+          cx.arc(c, c, arc.radius, arc.trackStartDeg * rad, (arc.trackStartDeg + arc.trackSweepDeg) * rad);
+          cx.stroke();
+        }
+        if (arc.sweepDeg > 0) {
+          cx.strokeStyle = colors.ink;
+          cx.beginPath();
+          cx.arc(c, c, arc.radius, arc.startDeg * rad, (arc.startDeg + arc.sweepDeg) * rad);
+          cx.stroke();
+        }
+      }}
+    />
+  );
+}
+
+/** The official indeterminate ring: the 6s cycle — global rotation 1080°
+ * linear, an additional +360° in four 90°/300ms decelerate steps (holds
+ * between), and the arc progress sweeping 0.1→0.87→0.1 (Standard easing
+ * to the max). The whole canvas rotation composes into the start angle;
+ * no track unless `trackColor` is passed (androidx default transparent). */
+function IndeterminateRing(props: ImplProps & { size: number; strokeWidth: number }) {
+  const motion = DATA.motion.circularIndeterminate;
+  const global = createAnimatedValue(0);
+  void global.keyframes(
+    [{ offset: 0, value: 0 }, { offset: 1, value: motion.globalRotationDegrees }],
+    { duration: motion.cycle, easing: "linear", iterations: "infinite" },
+  );
+  cleanup(() => void global.stop());
+  // The additional rotation: each 90° step ramps over stepMs with
+  // EmphasizedDecelerate, then holds until the next (androidx keyframes:
+  // 90°@300ms hold@1500 → 180°@1800 hold@3000 → 270°@3300 hold@4500 →
+  // 360°@4800 hold@6000).
+  const additional = createAnimatedValue(0);
+  const additionalFrames: KeyframeValue[] = [{ offset: 0, value: 0 }];
+  motion.additionalRotation.forEach((deg, i) => {
+    additionalFrames.push({
+      offset: (motion.additionalRotationStepMs + motion.additionalRotationHoldMs * i) / motion.cycle,
+      value: deg,
+      easing: EASING_EMPHASIZED_DECELERATE,
+    });
+    if (i < motion.additionalRotation.length - 1) {
+      additionalFrames.push({
+        offset: (motion.additionalRotationHoldMs * (i + 1)) / motion.cycle,
+        value: deg,
+      });
+    }
+  });
+  additionalFrames.push({ offset: 1, value: 360 });
+  void additional.keyframes(additionalFrames, {
+    duration: motion.cycle,
+    iterations: "infinite",
+  });
+  cleanup(() => void additional.stop());
+  const progress = createAnimatedValue(motion.progressMin);
+  void progress.keyframes(
+    [
+      { offset: 0, value: motion.progressMin },
+      { offset: 0.5, value: motion.progressMax, easing: EASING_STANDARD },
+      { offset: 1, value: motion.progressMin },
+    ],
+    { duration: motion.cycle, iterations: "infinite" },
+  );
+  cleanup(() => void progress.stop());
+  return (
+    <Canvas
+      testID={props.testID}
+      role="progressbar"
+      accessibilityLabel={props.accessibilityLabel ?? "Loading"}
+      class={`shrink-0 ${props.class ?? ""}`}
+      style={{ width: props.size, height: props.size, ...props.style }}
+      draw={(cx) => {
+        const colors = drawColors(props);
+        const c = props.size / 2;
+        const r = Math.max(0, c - props.strokeWidth / 2);
+        // The arc starts at 12 o'clock and sweeps clockwise; androidx
+        // rotates the whole canvas (global + additional) — composed here
+        // into the start angle.
+        const startRad = global.add(additional).add(270).mul(Math.PI / 180);
+        const sweepRad = progress.mul(TWO_PI);
+        cx.lineWidth = props.strokeWidth;
+        cx.lineCap = "round";
+        if (props.trackColor !== undefined) {
+          // androidx draws the (normally transparent) track behind the
+          // arc with the same gap sweep as the determinate form;
+          // min(sweep, gap) rides a piecewise node on the progress value.
+          const gapRad =
+            ((DATA.circular.trackActiveSpace + props.strokeWidth) / (Math.PI * props.size)) * TWO_PI;
+          const gapApplied = progress.interpolate({
+            inputRange: [0, gapRad / TWO_PI, 1],
+            outputRange: [0, gapRad, gapRad],
+          });
+          const trackStart = startRad.add(sweepRad).add(gapApplied);
+          cx.strokeStyle = colors.track;
+          cx.beginPath();
+          cx.arc(c, c, r, trackStart, trackStart.add(TWO_PI).sub(sweepRad).sub(gapApplied.mul(2)));
+          cx.stroke();
+        }
+        cx.strokeStyle = colors.ink;
+        cx.beginPath();
+        cx.arc(c, c, r, startRad, startRad.add(sweepRad));
+        cx.stroke();
+      }}
+    />
+  );
+}
+
+/* ── linear · wavy ─────────────────────────────────────────────────────── */
+
+function DeterminateWavyLinear(
+  props: ImplProps & {
+    value: number;
+    height: number;
+    stop: boolean;
+    amplitude?: number;
+    wavelength?: number;
+  },
+) {
+  // The wave phase (2π/s) and the amplitude envelope (timed on value
+  // changes) are nodes; the vertices re-record when `value` changes.
+  const phase = wavePhase();
+  const env = amplitudeEnvelope(() => props.value);
+  return (
+    <Canvas
+      testID={props.testID}
+      role="progressbar"
+      accessibilityLabel={props.accessibilityLabel ?? "Loading"}
+      accessibilityValue={{
+        min: 0,
+        max: 100,
+        now: Math.round(clamp01(props.value) * 100),
+      }}
+      class={`w-full ${props.class ?? ""}`}
+      style={{ height: props.height, ...props.style }}
+      draw={(cx, { width }) => {
+        const colors = drawColors(props);
+        const g = wavyLinearGeometry(props.height, props.amplitude, props.wavelength, true);
+        const mid = g.height / 2;
+        const seg = linearSegments(width, props.value, g.stroke, props.stop);
+        const k = TWO_PI / g.wavelength;
+        cx.lineCap = "round";
+        cx.lineJoin = "round";
+        if (seg.frac < 1 && seg.trackStart < seg.barEnd - 0.5) {
+          cx.lineWidth = g.stroke;
+          cx.strokeStyle = colors.track;
+          cx.beginPath();
+          cx.moveTo(seg.trackStart, mid);
+          cx.lineTo(seg.barEnd, mid);
+          cx.stroke();
+        }
+        if (props.stop && seg.frac < 1) {
+          cx.fillStyle = colors.stop;
+          cx.beginPath();
+          cx.arc(seg.stopCenterX, mid, seg.stopRadius, 0, TWO_PI);
+          cx.fill();
+        }
+        if (seg.frac > 0) {
+          cx.lineWidth = g.stroke;
+          cx.strokeStyle = colors.ink;
+          cx.beginPath();
+          const steps = Math.max(8, Math.ceil((seg.activeEnd - seg.activeStart) / 2));
+          const amp = env.mul(g.amplitude);
+          for (let i = 0; i <= steps; i++) {
+            const x = seg.activeStart + ((seg.activeEnd - seg.activeStart) * i) / steps;
+            const y = sinNode(phase.mul(-TWO_PI).add(k * x)).mul(amp).add(mid);
+            if (i === 0) {
+              cx.moveTo(x, y);
+            } else {
+              cx.lineTo(x, y);
+            }
+          }
+          cx.stroke();
+        }
+      }}
+    />
+  );
+}
+
+/** The indeterminate wavy linear: the SAME two-line choreography as the
+ * flat form, each line a wave sampled at fixed fractional positions
+ * between its node endpoints (the phase is anchored to absolute x, so the
+ * shape travels through the moving segment at the official 1 λ/s).
+ * Amplitude is constant (androidx) — the pre-rebuild breathing is gone. */
+function IndeterminateWavyLinear(
+  props: ImplProps & { height: number; amplitude?: number; wavelength?: number },
+) {
+  const motion = DATA.motion.linearIndeterminate;
+  const l1 = motion.lines[0];
+  const l2 = motion.lines[1];
+  const head1 = linePositionNode({ delay: l1.headDelay, duration: l1.headDuration }, motion.cycle);
+  const tail1 = linePositionNode({ delay: l1.tailDelay, duration: l1.tailDuration }, motion.cycle);
+  const head2 = linePositionNode({ delay: l2.headDelay, duration: l2.headDuration }, motion.cycle);
+  const tail2 = linePositionNode({ delay: l2.tailDelay, duration: l2.tailDuration }, motion.cycle);
+  const phase = wavePhase();
+  return (
+    <Canvas
+      testID={props.testID}
+      role="progressbar"
+      accessibilityLabel={props.accessibilityLabel ?? "Loading"}
+      class={`w-full ${props.class ?? ""}`}
+      style={{ height: props.height, ...props.style }}
+      draw={(cx, { width }) => {
+        const colors = drawColors(props);
+        const g = wavyLinearGeometry(props.height, props.amplitude, props.wavelength, false);
+        const mid = g.height / 2;
+        const gapFraction = linearSegments(width, 0, g.stroke, false).gapFraction;
+        const span = width - g.stroke; // barEnd − barStart
+        const barStart = g.stroke / 2;
+        const k = TWO_PI / g.wavelength;
+        cx.lineCap = "round";
+        cx.lineJoin = "round";
+        // The straight track segments (androidx splits the track around
+        // the lines with the gap — the same node emulations as flat).
+        const trackSeg = (from: AnimatedNode, to: AnimatedNode | number, widthNode: AnimatedNode) => {
+          cx.lineWidth = widthNode;
+          cx.strokeStyle = colors.track;
+          cx.beginPath();
+          cx.moveTo(atX(from, barStart, span), mid);
+          if (typeof to === "number") {
+            cx.lineTo(barStart + span * to, mid);
+          } else {
+            cx.lineTo(atX(to, barStart, span), mid);
+          }
+          cx.stroke();
+        };
+        trackSeg(segmentStartAfter(head1, gapFraction), 1, collapseAfter(head1, gapFraction, g.stroke));
+        // Line 1 as a wave: vertices at fixed fractions between the moving
+        // endpoints; sin(k·x − 2π·phase) through the node tables.
+        const waveLine = (tail: AnimatedNode, head: AnimatedNode) => {
+          cx.lineWidth = g.stroke;
+          cx.strokeStyle = colors.ink;
+          cx.beginPath();
+          const steps = 24;
+          for (let i = 0; i <= steps; i++) {
+            const f = i / steps;
+            const x = tail
+              .mul(span * (1 - f))
+              .add(head.mul(span * f))
+              .add(barStart);
+            const y = sinNode(x.mul(k).sub(phase.mul(TWO_PI))).mul(g.amplitude).add(mid);
+            if (i === 0) {
+              cx.moveTo(x, y);
+            } else {
+              cx.lineTo(x, y);
+            }
+          }
+          cx.stroke();
+        };
+        waveLine(tail1, head1);
+        cx.lineWidth = segmentWidth(tail1, head2, gapFraction, g.stroke);
+        cx.strokeStyle = colors.track;
+        cx.beginPath();
+        cx.moveTo(atX(segmentStartAfter(head2, gapFraction), barStart, span), mid);
+        cx.lineTo(atX(segmentEndBefore(tail1, gapFraction), barStart, span), mid);
+        cx.stroke();
+        waveLine(tail2, head2);
+        cx.lineWidth = segmentWidth(tail2, null, gapFraction, g.stroke);
+        cx.strokeStyle = colors.track;
+        cx.beginPath();
+        cx.moveTo(barStart, mid);
+        cx.lineTo(atX(segmentEndBefore(tail2, gapFraction), barStart, span), mid);
+        cx.stroke();
+      }}
+    />
+  );
+}
+
+/** A track-segment fraction → x (shared by the indeterminate forms). */
+function atX(f: AnimatedNode, barStart: number, span: number): AnimatedNode {
+  return f.mul(span).add(barStart);
+}
+
+/* ── circular · wavy ───────────────────────────────────────────────────── */
+
+/** Samples per wave around the ring: 8 keeps the midpoint-quadratic
+ * polyline smooth at any wave count (all vertices evaluated natively). */
+const RING_SAMPLES_PER_WAVE = 8;
+
+/** The indeterminate wavy ring: the closed wavy loop with the wave
+ * traveling at the official 1 λ/s and the hub geometry (amplitude 1.6,
+ * count from wavelength 15). DOCUMENTED APPROXIMATION of androidx's
+ * rotating wavy arc (per-frame-varying topology cannot be a static node
+ * graph — see the header / JSON). No track unless `trackColor` is passed. */
+function IndeterminateWavyRing(
+  props: ImplProps & {
+    size?: number;
+    strokeWidth?: number;
+    amplitude?: number;
+    waves?: number;
+    wavelength?: number;
+  },
+) {
+  const phase = wavePhase();
+  const geo = () =>
+    wavyRingGeometry(props.size, props.strokeWidth, props.amplitude, props.waves, props.wavelength);
+  return (
+    <Canvas
+      testID={props.testID}
+      role="progressbar"
       accessibilityLabel={props.accessibilityLabel ?? "Loading"}
       class={`shrink-0 ${props.class ?? ""}`}
       style={{ width: geo().size, height: geo().size, ...props.style }}
       draw={(cx, { width }) => {
+        const colors = drawColors(props);
         const { strokeWidth, amplitude, waves, radius: r } = geo();
         const c = width / 2;
         cx.lineWidth = strokeWidth;
         cx.lineCap = "round";
         cx.lineJoin = "round";
-        // Straight circular track underneath (as on the straight ring).
-        cx.strokeStyle = props.trackColor ?? token("md-surface-container-highest");
-        cx.beginPath();
-        cx.arc(c, c, r, 0, TWO_PI);
-        cx.stroke();
-        // Phase quadratures + envelope, shared by every vertex (the tables
-        // from WavyLinearProgress).
-        const cosPhi = cycle.interpolate({ inputRange: WAVY_INPUT, outputRange: WAVY_COS });
-        const sinPhi = cycle.interpolate({ inputRange: WAVY_INPUT, outputRange: WAVY_SIN });
-        const envelope = cycle.interpolate({
-          inputRange: WAVY_INPUT,
-          outputRange: WAVY_ENVELOPE,
-        });
-        // r(θ) = r + amplitude·envelope·sin(waves·θ + φ). The identity
-        // sin(waves·θ + φ) = sin(waves·θ)cosφ − cos(waves·θ)sinφ folds the
-        // per-vertex sine/cosine into record-time constants, leaving only
-        // the three shared phase/envelope nodes to evaluate per frame.
+        if (props.trackColor !== undefined) {
+          cx.strokeStyle = colors.track;
+          cx.beginPath();
+          cx.arc(c, c, r, 0, TWO_PI);
+          cx.stroke();
+        }
+        // r(θ) = r + amplitude·sin(waves·θ − 2π·phase): the integer wave
+        // count keeps the loop closed for any phase (seamless travel).
         const n = waves * RING_SAMPLES_PER_WAVE;
-        const xs: any[] = [];
-        const ys: any[] = [];
+        const xs: AnimatedNode[] = [];
+        const ys: AnimatedNode[] = [];
         for (let i = 0; i < n; i++) {
           const theta = (TWO_PI * i) / n;
-          const radial = envelope
-            .mul(
-              cosPhi
-                .mul(Math.sin(waves * theta))
-                .sub(sinPhi.mul(Math.cos(waves * theta))),
-            )
+          const radial = sinNode(phase.mul(-TWO_PI).add(waves * theta))
             .mul(amplitude)
             .add(r);
           xs.push(radial.mul(Math.cos(theta)).add(c));
@@ -504,7 +1300,7 @@ function IndeterminateWavyRing(props: WavyRingProps & { accessibilityLabel?: str
         // endpoint is mid(vertex n−1, vertex 0), the moveTo point.
         const midX = (i: number, j: number) => xs[i].add(xs[j]).div(2);
         const midY = (i: number, j: number) => ys[i].add(ys[j]).div(2);
-        cx.strokeStyle = props.color ?? token("md-primary");
+        cx.strokeStyle = colors.ink;
         cx.beginPath();
         cx.moveTo(midX(n - 1, 0), midY(n - 1, 0));
         for (let i = 0; i < n; i++) {
@@ -517,15 +1313,30 @@ function IndeterminateWavyRing(props: WavyRingProps & { accessibilityLabel?: str
   );
 }
 
-function DeterminateWavyRing(props: WavyRingProps & { value: number }) {
-  // Reactive closures, same as the indeterminate ring; a determinate draw
-  // creates no animation loop, so there is nothing to clean up.
+/** The determinate wavy arc: spans `value` from the top with the
+ * amplitude envelope flatlining outside 0.1..0.95 (androidx
+ * indicatorAmplitude), the 4dp-gap track behind, the wave traveling at
+ * 1 λ/s. The wave number is waves/radius (exact closure for the derived
+ * count). */
+function DeterminateWavyRing(
+  props: ImplProps & {
+    value: number;
+    size?: number;
+    strokeWidth?: number;
+    amplitude?: number;
+    waves?: number;
+    wavelength?: number;
+  },
+) {
+  const phase = wavePhase();
+  const env = amplitudeEnvelope(() => props.value);
   const geo = () =>
-    wavyRingGeometry(props.size, props.strokeWidth, props.amplitude, props.waves);
+    wavyRingGeometry(props.size, props.strokeWidth, props.amplitude, props.waves, props.wavelength);
   return (
     <Canvas
       testID={props.testID}
       role="progressbar"
+      accessibilityLabel={props.accessibilityLabel ?? "Loading"}
       accessibilityValue={{
         min: 0,
         max: 100,
@@ -533,190 +1344,45 @@ function DeterminateWavyRing(props: WavyRingProps & { value: number }) {
       }}
       class={`shrink-0 ${props.class ?? ""}`}
       style={{ width: geo().size, height: geo().size, ...props.style }}
-      draw={(cx, { width }) => {
+      draw={(cx) => {
+        const colors = drawColors(props);
         const { strokeWidth, amplitude, waves, radius: r } = geo();
-        const c = width / 2;
+        const size = geo().size;
         const frac = clamp01(props.value);
+        const c = size / 2;
         cx.lineWidth = strokeWidth;
         cx.lineCap = "round";
         cx.lineJoin = "round";
-        if (frac < 1) {
-          cx.strokeStyle = props.trackColor ?? token("md-surface-container-highest");
+        const arc = circularArcGeometry(size, props.value, strokeWidth);
+        const rad = Math.PI / 180;
+        if (arc.trackSweepDeg > 0.5) {
+          cx.strokeStyle = colors.track;
           cx.beginPath();
-          cx.arc(c, c, r, 0, TWO_PI);
+          cx.arc(c, c, r, arc.trackStartDeg * rad, (arc.trackStartDeg + arc.trackSweepDeg) * rad);
           cx.stroke();
         }
         if (frac > 0) {
-          // Documented approximation: the wave is frozen at full amplitude
-          // (the official determinate form was never fetched) and the arc
-          // spans `value` from the top, clockwise — like DeterminateRing.
           const sweep = frac * TWO_PI;
-          const steps = Math.max(8, Math.round(waves * RING_SAMPLES_PER_WAVE * frac));
-          const xs: number[] = [];
-          const ys: number[] = [];
+          const steps = Math.max(8, waves * RING_SAMPLES_PER_WAVE);
+          const amp = env.mul(amplitude);
+          const k = waves / r;
+          cx.strokeStyle = colors.ink;
+          cx.beginPath();
           for (let i = 0; i <= steps; i++) {
-            const theta = -Math.PI / 2 + (sweep * i) / steps;
-            const radial = r + amplitude * Math.sin(waves * theta);
-            xs.push(c + radial * Math.cos(theta));
-            ys.push(c + radial * Math.sin(theta));
+            const f = i / steps;
+            const theta = -Math.PI / 2 + sweep * f;
+            const arcLen = sweep * r * f;
+            const radial = sinNode(phase.mul(-TWO_PI).add(k * arcLen)).mul(amp).add(r);
+            const x = radial.mul(Math.cos(theta)).add(c);
+            const y = radial.mul(Math.sin(theta)).add(c);
+            if (i === 0) {
+              cx.moveTo(x, y);
+            } else {
+              cx.lineTo(x, y);
+            }
           }
-          cx.strokeStyle = props.color ?? token("md-primary");
-          cx.beginPath();
-          cx.moveTo(xs[0], ys[0]);
-          for (let i = 1; i < steps; i++) {
-            cx.quadraticCurveTo(
-              xs[i],
-              ys[i],
-              (xs[i] + xs[i + 1]) / 2,
-              (ys[i] + ys[i + 1]) / 2,
-            );
-          }
-          cx.lineTo(xs[steps], ys[steps]);
           cx.stroke();
         }
-      }}
-    />
-  );
-}
-
-function DeterminateLinear(
-  props: ImplProps & { value: number; height: number },
-) {
-  return (
-    <Canvas
-      testID={props.testID}
-      role="progressbar"
-      accessibilityValue={{
-        min: 0,
-        max: 100,
-        now: Math.round(clamp01(props.value) * 100),
-      }}
-      class={`w-full ${props.class ?? ""}`}
-      style={{ height: props.height, ...props.style }}
-      draw={(cx, { width }) => {
-        const h = props.height;
-        const r = h / 2;
-        const frac = clamp01(props.value);
-        cx.lineWidth = h;
-        cx.lineCap = "round";
-        if (frac < 1) {
-          cx.strokeStyle = token("md-surface-container-highest");
-          cx.beginPath();
-          cx.moveTo(r, r);
-          cx.lineTo(width - r, r);
-          cx.stroke();
-        }
-        if (frac > 0) {
-          cx.strokeStyle = token("md-primary");
-          cx.beginPath();
-          cx.moveTo(r, r);
-          cx.lineTo(r + (width - 2 * r) * frac, r);
-          cx.stroke();
-        }
-      }}
-    />
-  );
-}
-
-function IndeterminateLinear(props: ImplProps & { height: number }) {
-  // 0..1 across one sweep; the canvas evaluates the derived node per frame.
-  const sweep = createAnimatedValue(0);
-  void sweep.keyframes([0, 1], { duration: 1800, easing: "linear", iterations: "infinite" });
-  // The infinite loop must not outlive the indicator.
-  cleanup(() => void sweep.stop());
-  return (
-    <Canvas
-      testID={props.testID}
-      role="progressbar"
-      class={`w-full ${props.class ?? ""}`}
-      style={{ height: props.height, ...props.style }}
-      draw={(cx, { width }) => {
-        const h = props.height;
-        const r = h / 2;
-        cx.lineWidth = h;
-        cx.lineCap = "round";
-        cx.strokeStyle = token("md-surface-container-highest");
-        cx.beginPath();
-        cx.moveTo(r, r);
-        cx.lineTo(width - r, r);
-        cx.stroke();
-        // The bar (with its round caps) starts fully left of the track and
-        // exits fully right of it before the loop restarts.
-        const len = Math.max(width * 0.3, 2 * h);
-        const x = sweep.mul(width + 2 * h + len).sub(len + h);
-        cx.strokeStyle = token("md-primary");
-        cx.beginPath();
-        cx.moveTo(x, r);
-        cx.lineTo(x.add(len), r);
-        cx.stroke();
-      }}
-    />
-  );
-}
-
-function DeterminateRing(props: ImplProps & { value: number; size: number; strokeWidth: number }) {
-  return (
-    <Canvas
-      testID={props.testID}
-      role="progressbar"
-      accessibilityValue={{
-        min: 0,
-        max: 100,
-        now: Math.round(clamp01(props.value) * 100),
-      }}
-      class={`shrink-0 ${props.class ?? ""}`}
-      style={{ width: props.size, height: props.size, ...props.style }}
-      draw={(cx, { width }) => {
-        const c = width / 2;
-        const r = Math.max(0, c - props.strokeWidth / 2);
-        const frac = clamp01(props.value);
-        cx.lineWidth = props.strokeWidth;
-        cx.lineCap = "round";
-        if (frac < 1) {
-          cx.strokeStyle = props.trackColor ?? token("md-surface-container-highest");
-          cx.beginPath();
-          cx.arc(c, c, r, 0, Math.PI * 2);
-          cx.stroke();
-        }
-        if (frac > 0) {
-          // Starts at the top and sweeps clockwise.
-          cx.strokeStyle = props.color ?? token("md-primary");
-          cx.beginPath();
-          cx.arc(c, c, r, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2);
-          cx.stroke();
-        }
-      }}
-    />
-  );
-}
-
-function IndeterminateRing(props: ImplProps & { size: number; strokeWidth: number }) {
-  // The rotation is a node the canvas reads while drawing, so the arc spins
-  // natively without re-recording the drawing or running any JS per frame.
-  const rotation = createAnimatedValue(0);
-  void rotation.keyframes([0, 360], { duration: 1400, easing: "linear", iterations: "infinite" });
-  // The infinite loop must not outlive the indicator.
-  cleanup(() => void rotation.stop());
-  return (
-    <Canvas
-      testID={props.testID}
-      role="progressbar"
-      class={`shrink-0 ${props.class ?? ""}`}
-      style={{ width: props.size, height: props.size, ...props.style }}
-      draw={(cx, { width }) => {
-        const c = width / 2;
-        const r = Math.max(0, c - props.strokeWidth / 2);
-        cx.lineWidth = props.strokeWidth;
-        cx.lineCap = "round";
-        cx.strokeStyle = props.trackColor ?? token("md-surface-container-highest");
-        cx.beginPath();
-        cx.arc(c, c, r, 0, Math.PI * 2);
-        cx.stroke();
-        const start = rotation.mul(Math.PI / 180).sub(Math.PI / 2);
-        cx.strokeStyle = props.color ?? token("md-primary");
-        cx.beginPath();
-        cx.arc(c, c, r, start, start.add((270 * Math.PI) / 180));
-        cx.stroke();
       }}
     />
   );

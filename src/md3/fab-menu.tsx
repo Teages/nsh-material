@@ -1,98 +1,147 @@
 /**
- * MD3 Expressive FAB menu for nsh: `FabMenu` — a FAB that expands into a
- * vertical menu of labeled pill items above it (matrix §
- * FloatingActionButtonMenu + ToggleFloatingActionButton).
+ * MD3 Expressive FAB menu for nsh, rebuilt on the token-data architecture
+ * (L1 ./tokens/fab-menu.json + ./tokens/fab.json + sys.json → L2
+ * ./theme.ts; ./fab.tsx is the anchor reference, ./segmented-button.tsx
+ * the per-row press-host reference).
  *
- * Official Compose counterpart (fetched live from the androidx source,
- * compose/material3/src/commonMain/kotlin/androidx/compose/material3/
- * FloatingActionButtonMenu.kt, all `@ExperimentalMaterial3ExpressiveApi`):
+ * ── Where every value comes from (fab-menu.json cites sources) ────────
+ * - Hub docs/components/fab-menu/ (all four snapshots, 2026-05-18): ONE
+ *   common set (md.comp.fab-menu) + THREE color configurations, each with
+ *   a close-button set (plain primary/secondary/tertiary — "Contrasting
+ *   close button and item colors") and a list-item set
+ *   (*-container). Items: 56dp full-round rows, title-medium label, 24dp
+ *   icon, 24/8/24 paddings, 4dp between items, elevation L0 → L4 on
+ *   hover, L3 focused/pressed. Close button: 56×56, icon 20, elevation
+ *   L3 → L4 on hover. The 8dp close-button between-space separates the
+ *   item column from the anchor (androidx maps the same token).
+ * - The color set follows the anchor's `fabVariant` (guidelines: pair
+ *   the menu set with the FAB color style); `surface` maps to the
+ *   primary sets — no surface set exists (fab-menu.json apiMapping).
+ * - Color DELTA vs the legacy build: items were neutral
+ *   md-surface-container pills; the official sets (primary-container by
+ *   default) now apply — recorded in fab-menu.json (legacy + the ruling
+ *   that spec values are applied even when they change the look).
  *
- *   fun FloatingActionButtonMenu(
- *       expanded: Boolean,
- *       button: @Composable () -> Unit,
- *       modifier, horizontalAlignment: Alignment.Horizontal = Alignment.End,
- *       content: FloatingActionButtonMenuScope.() -> Unit)
+ * ── The anchor transform (hub Behavior: "The FAB should transform into
+ * the close button of the FAB menu") ──────────────────────────────────
+ * The anchor is ONE persistent press host rendering BOTH official
+ * endpoints from data: closed = the FAB itself (./tokens/fab.json
+ * medium/extended rows + the `fabVariant` colorway — the same sets Fab
+ * renders); open = the close button (56×56 full-round, plain primary
+ * container, on-primary icon at 20dp). The color/elevation/shape lerp
+ * rides the fast-effects background/boxShadow/borderRadius transition
+ * (theme.ts springTransition — documented approximation of the official
+ * FastSpatial progress spring, fab-menu.json motion.toggle). The
+ * official Add→Close swap renders as the close glyph rotating
+ * −135°↔0° (SPRING_FAST_SPATIAL) — the legacy 135° add rotation; the
+ * two glyphs are the same cross 45° apart, so closed it draws exactly
+ * the plus. Deviations: the 24↔20 icon size swaps discretely (the
+ * procedural Canvas size is not animatable), and a labeled anchor
+ * collapses to the icon-only close button with an instant width change
+ * (the hub marks extended FABs not used with the menu — non-recommended
+ * usage; the legacy build kept the label visible).
  *
- *   fun FloatingActionButtonMenuScope.FloatingActionButtonMenuItem(
- *       onClick: () -> Unit, text: @Composable () -> Unit,
- *       icon: @Composable () -> Unit, modifier,
- *       containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
- *       contentColor: Color = contentColorFor(containerColor))
+ * ── The stagger (androidx evidence; the hub motion tables are silent) ─
+ * Officially the visible item COUNT springs with SlowEffects while each
+ * item expands its width (FastSpatial) and alpha (FastEffects). Engine
+ * mapping (fab-menu.json motion.stagger): per-item entrance — the alpha
+ * rides the official FastEffects SPRING and the width expansion renders
+ * as a 12pt FastSpatial spring rise (AnimatedValue cannot bind width;
+ * rows hug their content) — each delayed index×40ms (the legacy
+ * approximation of the count spring). The stagger is strictly cosmetic —
+ * opacity/translate only, never the rows' presence. Exits stay instant
+ * (legacy; the official springs the count back). [An interim ~150ms
+ * alpha-timing projection (2026-10-30) under a since-disproved "headless
+ * springs never resolve" hypothesis was reverted the same day: the R3a
+ * item-text failures were fixture geometry — upward menus above the
+ * first Scroll rows clip at the scroll content origin — fixed by a top
+ * spacer in fab-menu.demo.tsx.]
  *
- *   fun ToggleFloatingActionButton(checked: Boolean, onCheckedChange, …)
+ * ── Single press-feedback strategy (Button/Fab precedent) ────────────
+ * The ANCHOR and EACH ROW are their own press hosts: Android draws the
+ * native `android.ripple` (the set's content color at the pressed
+ * state-layer alpha), every other platform renders the ported ./ripple
+ * ink, clipped by the host's own rounded frame (overflow hidden).
+ * Hover/focus are flat state-layer blends on the element itself —
+ * state-layer overlay children are banned. Pressed elevation: rows lift
+ * L0→L3 and the anchor stays at its rest L3 (activeStyle carries the
+ * pressed shadow only where it differs from rest; the ripple carries the
+ * pressed tint on every platform).
  *
- * Doc comments, verbatim: the menu's `expanded` "will trigger a staggered
- * animation of the FAB Menu Items"; the toggle FAB's content is "typically
- * an Icon that switches from an Add to a Close sign at 50% checked
- * progress". Internally the official stagger animates the visible item
- * COUNT with a SlowEffects spring while each item expands its width with a
- * FastSpatial spring and its alpha with a FastEffects spring; the toggle
- * FAB drives its progress with FastSpatial.
+ * ── Preserved legacy behavior (hub-silent → keep) ─────────────────────
+ * `open` is CONTROLLED (onChange reports; the caller owns state). Item
+ * press → onAction(id) then close; Escape closes while open (scoped
+ * keymap + cleanup, keyboard dismissed first; no hub/androidx
+ * counterpart — androidx wires only Tab focus order). NO scrim: none
+ * exists in any hub set and androidx draws none; taps outside don't
+ * close. Disabled FABs never open (and an open state forced by the
+ * caller while disabled renders no items); itemDisabled rows render the
+ * md.sys.state disabled defaults (container 12% / content 38% — no
+ * disabled rows exist in any hub set) and take no presses.
  *
- * Our mapping (documented approximations):
- * - The anchor is our `Fab` (./fab, all four `fabVariant` colorways; a
- *   `label` turns it into the extended form). Its "add" icon rotates 135°
- *   with SPRING_FAST_SPATIAL (./motion) when open — a plus at 135° reads as
- *   the close sign the official swaps in (the icon itself is procedural and
- *   cannot cross-fade, so rotation is the morph).
- * - The stagger is a per-item ENTRANCE delay: each row fades in
- *   (`EASING_EMPHASIZED_DECELERATE`, short4) and rises
- *   (`SPRING_FAST_SPATIAL`) 40 ms after the previous one
- *   (`Animated.delay` per index). Chosen over `LayoutAnimation`: nsh's
- *   `LayoutAnimation` animates frame changes as a group and cannot delay
- *   per item, while the official effect is explicitly per-item staggered.
- * - Items are 48-pt pill rows (`bg-md-surface-container`, `rounded-md-full`,
- *   icon + `text-md-label-lg` label; NO shadow — the mapping table's only
- *   FAB-menu entry is the close button, at L3, and that is the ./fab
- *   anchor's own `ELEVATION.L3`; official menu items carry no shadow).
- *   DELTA vs the official
- *   default `containerColor = primaryContainer`: the brief's neutral
- *   surface container keeps the pills quieter under the colorful anchor.
- *   State layer (audit FIX-1b): rows show the standard MD3 feedback — an
- *   `md-on-surface` overlay (hover 8%, focus/pressed 12%, `duration-150` =
- *   DURATION.short3) replacing the `active:bg-md-on-surface/8` press tint.
- *   Android: native ripple via `android.ripple` (./tokens `rippleColor` —
- *   the row's `md-on-surface` content color at the 12% pressed state-layer
- *   alpha); non-Android platforms ignore the `android` bag and keep the
- *   state layers.
- * - Rows hang ABOVE the FAB, right-aligned (`items-end`, Compose's default
- *   `horizontalAlignment = Alignment.End`).
- * - NO SCRIM — the official menu has none, and taps outside do not close
- *   it; item presses, a FAB press, or Escape close it. Escape uses a
- *   `keymap` binding scoped to the open state (effect + cleanup — the
- *   menu.tsx "always" pattern); closing dismisses the keyboard first so it
- *   never lingers over the menu.
- * - `open` is CONTROLLED (caller state via `onChange`), matching the
- *   official `expanded` + `onCheckedChange` wiring of the sample, where the
- *   menu and the toggle FAB share one hoisted state.
+ * ── Icon contract (Button precedent) ──────────────────────────────────
+ * A row's `icon` accepts an icon NAME (rendered at the 24dp token, in
+ * the set's content color — disabled included) or a JSX element
+ * (escape hatch: caller owns size and color; element icons fade at the
+ * disabled content opacity while disabled).
  *
- * `disabled` FABs never open (and an open state forced by the caller while
- * disabled renders no items). `itemDisabled` rows render at 38% opacity and
- * take no presses.
+ * EVIDENCE BOUNDARY: the headless tests read TEXT spans only — color
+ * assertions run against the exported resolvers (fixture probes) and
+ * verify the RESOLVER + token data, not the rendered nodes; rendered
+ * visuals are the CDP verification wave's job (docs/tokens.md).
+ *
+ * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component
+ * bodies (the body runs once per mount) — open/variant resolution lives
+ * in `computed`s and every reactive read sits inside a JSX expression.
  */
 
-import { Animated, cleanup, createMotion, effect, Keyboard, keymap, Text, token, View } from "nsh";
-import { Fab } from "./fab";
-import type { FabVariant } from "./fab";
-import { Icon } from "./icon";
-import type { IconName } from "./icon";
-import { DURATION, EASING_EMPHASIZED_DECELERATE, SPRING_FAST_SPATIAL } from "./motion";
-import { rippleColor } from "./tokens";
-import { TYPESCALE, typeStyle } from "./typography";
+import type { JSX } from "nsh";
+import { Animated, cleanup, computed, createMotion, effect, Keyboard, keymap } from "nsh";
+import { Text, View, platform } from "nsh";
 
-/** Delay between successive item entrances. */
-const STAGGER_MS = 40;
+import { Icon, type IconName } from "./icon";
+import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "./motion";
+import { createRipple } from "./ripple";
+import {
+  STATE_LAYER_OPACITY,
+  type CornerToken,
+  type ElevationLevel,
+  type RoleName,
+  type TypeRole,
+  blend,
+  cornerRadius,
+  elevationStyle,
+  hitSlopForTarget,
+  role,
+  spring,
+  springTransition,
+  typeStyle,
+  withAlpha,
+} from "./theme";
+
+import type { FabVariant } from "./fab";
+
+import fabData from "./tokens/fab.json";
+import data from "./tokens/fab-menu.json";
+
+export type { FabVariant };
+
+/** An item icon slot: a name from ./icon (sized + colored by the
+ * component) or a caller-built element (caller owns size and color). */
+export type FabMenuItemIcon = IconName | JSX.Element;
 
 /** One FAB menu entry. */
 export interface FabMenuItem {
   id: string;
   label: string;
-  /** Optional leading icon (`IconName`), drawn in `md-on-surface-variant`. */
-  icon?: IconName;
+  /** Optional leading icon: a name (recommended — colored per the set and
+   * disabled state) or an element (caller owns its color). */
+  icon?: FabMenuItemIcon;
 }
 
 export interface FabMenuProps {
-  /** The menu's entries, in order (first at the top). */
+  /** The menu's entries, in order (first at the top). Guidelines: 2–6
+   * closely related actions (not enforced). */
   items: FabMenuItem[];
   /** Whether the menu is open — CONTROLLED; the FAB press reports
    * `onChange(!open)` instead of mutating internal state. */
@@ -101,53 +150,219 @@ export interface FabMenuProps {
   onChange?: (open: boolean) => void;
   /** Called with a pressed item's id (before the closing `onChange(false)`). */
   onAction?: (id: string) => void;
-  /** The anchor FAB's label (turns it into the extended form). */
+  /** The anchor FAB's label (turns it into the extended form). The hub
+   * marks extended FABs not used with the menu — kept for backward
+   * compatibility; while open the anchor collapses to the icon-only
+   * 56dp close button (fab-menu.json motion.toggle). */
   label?: string;
-  /** Screen-reader label for the anchor FAB, passed through as the inner
-   * Fab's `accessibilityLabel`. The icon-only form (no `label`) draws no
-   * text, so callers should provide `anchorLabel` — catalog §125 FAB a11y:
-   * "Always provide `aria-label` since FABs are icon-only." Unneeded in the
-   * extended form, which already shows the visible `label`. */
+  /** Screen-reader label for the anchor FAB (default "Toggle menu" —
+   * hub accessibility, Android labeling: toggle menu + expanded state,
+   * applied through accessibilityState.expanded). */
   anchorLabel?: string;
-  /** Anchor FAB colorway (default `"primary"`). */
+  /** The anchor FAB's colorway — picks the menu color set (guidelines:
+   * pair the menu set with the FAB color style; `surface` maps to the
+   * primary sets, fab-menu.json apiMapping). */
   fabVariant?: FabVariant;
   /** Disables the anchor FAB; no menu can open. */
   disabled?: boolean;
-  /** Rows whose id maps to true render disabled and take no presses. */
+  /** Rows whose id maps to true render with the md.sys.state disabled
+   * defaults and take no presses. */
   itemDisabled?: (id: string) => boolean;
   /** Test id: the anchor gets `<testID>-fab`, the column `<testID>-menu`,
    * each row `<testID>-item-<id>`. */
   testID?: string;
-  /** Extra classes for the wrapper, merged after the component's own. */
+  /** Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles). */
   class?: string;
-  /** Style passthrough for the wrapper. */
+  /** Extra style, merged over the component's own (wins). */
   style?: any;
 }
 
-/** Anchor icon color per `fabVariant` — the variant's `on-*` token (fab.tsx's table). */
-type FabMenuIconToken =
-  | "md-on-primary-container"
-  | "md-on-secondary-container"
-  | "md-on-tertiary-container"
-  | "md-primary";
+/** Typed views over the JSON data (JSON values arrive widened to string;
+ * the casts document the schema, which is ours and reviewed by tests). */
 
-const FAB_ICON_TOKEN: Record<FabVariant, FabMenuIconToken> = {
-  primary: "md-on-primary-container",
-  secondary: "md-on-secondary-container",
-  tertiary: "md-on-tertiary-container",
-  surface: "md-primary",
+/** Mirrors of fab.tsx's private views over the same ./tokens/fab.json
+ * rows — the anchor's closed state IS the FAB. */
+interface FabSizeData {
+  height: number;
+  width?: number;
+  iconSize: number;
+  shape: CornerToken | "full";
+  leadingSpace?: number;
+  iconLabelSpace?: number;
+  trailingSpace?: number;
+  typeRole?: TypeRole;
+}
+/** The color/elevation shape shared by the FAB colorway rows and the
+ * close-button rows — the anchor morphs between the two. */
+interface AnchorSet {
+  container: RoleName;
+  content: RoleName;
+  stateLayer: RoleName;
+  elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel };
+  hoverElevation: { level: ElevationLevel };
+}
+interface FabVariantData extends AnchorSet {
+  disabledContainer: { color: RoleName; opacity: number };
+  disabledContent: { color: RoleName; opacity: number };
+  disabledElevation: { level: ElevationLevel };
+}
+type MenuSetData = AnchorSet;
+interface CommonData {
+  closeButton: {
+    height: number;
+    width: number;
+    iconSize: number;
+    shape: CornerToken | "full";
+    betweenSpace: number;
+  };
+  menuItem: {
+    height: number;
+    minWidth: number;
+    labelText: TypeRole;
+    iconSize: number;
+    shape: CornerToken | "full";
+    leadingSpace: number;
+    iconLabelSpace: number;
+    trailingSpace: number;
+    betweenSpace: number;
+  };
+}
+
+const FAB_SIZES = fabData.size as unknown as Record<"medium" | "extended", FabSizeData>;
+const FAB_VARIANTS = fabData.variant as unknown as Record<FabVariant, FabVariantData>;
+const CLOSE_SETS = data.closeButtonColor as unknown as Record<
+  "primary" | "secondary" | "tertiary",
+  MenuSetData
+>;
+const ITEM_SETS = data.itemColor as unknown as Record<
+  "primary" | "secondary" | "tertiary",
+  MenuSetData
+>;
+const COMMON = data.common as unknown as CommonData;
+const DISABLED = data.disabled as unknown as {
+  container: { color: RoleName; opacity: number };
+  content: { color: RoleName; opacity: number };
+};
+/** fab.json behavior.pressScale — the Expressive press squash (no pressed
+ * shape exists in any FAB or fab-menu set, so no corner morph rides it). */
+const FAB_PRESS_SCALE = (fabData.behavior as unknown as { pressScale: number }).pressScale;
+
+/** fabVariant → menu color set (fab-menu.json apiMapping: `surface` has
+ * no set — it pairs with the primary sets, the androidx defaults). */
+const SET_FOR_VARIANT: Record<FabVariant, "primary" | "secondary" | "tertiary"> = {
+  primary: "primary",
+  secondary: "secondary",
+  tertiary: "tertiary",
+  surface: "primary",
 };
 
-/** A FAB that expands into a vertical menu of pill items above it (see the
- * header for the official counterpart and the approximations). */
+/** Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ink. */
+const IS_ANDROID = platform.os === "android";
+
+/** Delay between successive item entrances — the legacy approximation of
+ * the official SlowEffects count spring (fab-menu.json motion.stagger). */
+const STAGGER_MS = 40;
+/** The entrance rise (rendered in place of the official width expansion —
+ * AnimatedValue cannot bind width; fab-menu.json motion.stagger). */
+const ITEM_ENTER_RISE = 12;
+
+/** Resolved colors for one element state. `stateLayer` is unused while
+ * disabled (the engine skips hover/focus/active) and reported for
+ * completeness. */
+export interface FabMenuColors {
+  container: string;
+  content: string;
+  stateLayer: string;
+}
+
+/** The ANCHOR's resolved colors for one state: closed = the `fabVariant`
+ * colorway (./tokens/fab.json), open = the close-button set
+ * (md.comp.fab-menu.<set>.close-button), disabled = the md.sys.state
+ * defaults. Exported because the headless API reads TEXT spans only —
+ * fixture probes bind these values as probe COLORS, verifying the
+ * RESOLVER + token data, not the rendered nodes (evidence boundary in
+ * the header). Pure resolution: call inside JSX/computed when it must be
+ * reactive. */
+export function fabMenuAnchorColors(state: {
+  open?: boolean;
+  disabled?: boolean;
+  variant?: FabVariant;
+}): FabMenuColors {
+  const set: AnchorSet = state.open
+    ? CLOSE_SETS[SET_FOR_VARIANT[state.variant ?? "primary"]]
+    : FAB_VARIANTS[state.variant ?? "primary"];
+  if (state.disabled) {
+    return {
+      container: withAlpha(role(DISABLED.container.color), DISABLED.container.opacity),
+      content: withAlpha(role(DISABLED.content.color), DISABLED.content.opacity),
+      stateLayer: role(set.stateLayer),
+    };
+  }
+  return {
+    container: role(set.container),
+    content: role(set.content),
+    stateLayer: role(set.stateLayer),
+  };
+}
+
+/** One ITEM row's resolved colors: the set for the `fabVariant`
+ * (md.comp.fab-menu.<set> list items), disabled = the md.sys.state
+ * defaults. Same evidence boundary as [[fabMenuAnchorColors]]. */
+export function fabMenuItemColors(state: {
+  disabled?: boolean;
+  variant?: FabVariant;
+}): FabMenuColors {
+  const set = ITEM_SETS[SET_FOR_VARIANT[state.variant ?? "primary"]];
+  if (state.disabled) {
+    return {
+      container: withAlpha(role(DISABLED.container.color), DISABLED.container.opacity),
+      content: withAlpha(role(DISABLED.content.color), DISABLED.content.opacity),
+      stateLayer: role(set.stateLayer),
+    };
+  }
+  return {
+    container: role(set.container),
+    content: role(set.content),
+    stateLayer: role(set.stateLayer),
+  };
+}
+
+/** Renders an item icon slot per the icon contract (name → sized + colored
+ * Icon; element → untouched, fading at the disabled content opacity while
+ * disabled — named icons arrive pre-colored). */
+function renderItemIcon(
+  spec: FabMenuItemIcon | undefined,
+  size: number,
+  color: string,
+  disabledOpacity: number | null,
+): JSX.Element | null {
+  if (spec === undefined) return null;
+  const icon =
+    typeof spec === "string" ? (
+      <Icon name={spec as IconName} size={size} color={color} />
+    ) : (
+      spec
+    );
+  return disabledOpacity === null ? icon : <View style={{ opacity: disabledOpacity }}>{icon}</View>;
+}
+
+/** A FAB that transforms into the close button of a vertical menu of
+ * *-container rows above it (see the header for the sources and the
+ * engine mappings). */
 export function FabMenu(props: FabMenuProps) {
-  // The anchor icon: "add" rotating 135° into a close affordance while
-  // open, per the expressive fast spatial spring (split-button's chevron
-  // pattern; see header for the official Add→Close swap).
+  const ripple = createRipple();
+  const press = createMotion();
   const icon = createMotion();
+
+  // The Add→Close swap as the legacy rotation morph (fab-menu.json
+  // motion.toggle): the close glyph rests at −135° while closed — which
+  // draws exactly the add/plus cross — and springs to 0° (the close
+  // sign) while open, the fast spatial spring both ways.
   effect(() => {
     Animated.spring(icon.rotate, {
-      toValue: props.open ? 135 : 0,
+      toValue: props.open ? 0 : -135,
       ...SPRING_FAST_SPATIAL,
     }).start();
   });
@@ -163,117 +378,278 @@ export function FabMenu(props: FabMenuProps) {
     cleanup(unbind);
   });
 
+  // Reactive resolution (the body runs once): the closed anchor's FAB
+  // metrics flip with the label; the color/elevation sets flip with the
+  // open state.
+  const closed = computed(() => FAB_SIZES[props.label != null ? "extended" : "medium"]);
+  const anchorSet = computed<AnchorSet>(() =>
+    props.open
+      ? CLOSE_SETS[SET_FOR_VARIANT[props.fabVariant ?? "primary"]]
+      : FAB_VARIANTS[props.fabVariant ?? "primary"],
+  );
+  const anchorColors = () =>
+    fabMenuAnchorColors({ open: props.open, variant: props.fabVariant });
+  // Disabled content color for the icon/label (disabledStyle only reaches
+  // the container; fab.tsx's contentColor precedent).
+  const anchorContent = () =>
+    props.disabled
+      ? withAlpha(role(DISABLED.content.color), DISABLED.content.opacity)
+      : anchorColors().content;
+  // The extended form's label typescale (icon-only forms carry no label;
+  // the ternary narrows a local, not two separate computed calls).
+  const labelTypeStyle = computed(() => {
+    const typeRole = closed().typeRole;
+    return typeRole ? typeStyle(typeRole) : undefined;
+  });
+
   return (
     <View
       testID={props.testID}
-      class={`relative self-start ${props.class ?? ""}`}
-      style={props.style}
+      class={props.class}
+      style={[{ position: "relative", alignSelf: "flex-start" }, props.style]}
     >
       <If when={props.open && !props.disabled}>
         <View
           role="menu"
           testID={props.testID ? `${props.testID}-menu` : undefined}
-          class="absolute bottom-full right-0 z-10 mb-3 flex-col items-end gap-2"
+          style={{
+            // Hangs ABOVE the anchor, right-aligned (androidx default
+            // horizontalAlignment = Alignment.End; hub: trailing edge).
+            position: "absolute",
+            bottom: "100%",
+            right: 0,
+            zIndex: 10,
+            alignItems: "flex-end",
+            rowGap: COMMON.menuItem.betweenSpace,
+            marginBottom: COMMON.closeButton.betweenSpace,
+          }}
         >
           <Each of={props.items} key={(item) => item.id}>
-            {(item, index) => (
-              <FabMenuItemRow
-                item={item()}
-                index={index()}
-                disabled={props.itemDisabled?.(item().id) ?? false}
-                testID={props.testID ? `${props.testID}-item-${item().id}` : undefined}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  props.onAction?.(item().id);
-                  props.onChange?.(false);
-                }}
-              />
-            )}
+            {(item, index) => {
+              // Per-row state — runs once per row; rows persist across
+              // prop changes, so the ripple instance and the entrance
+              // animation values live for the row's lifetime.
+              const rowRipple = createRipple();
+              const motion = createMotion({ initial: { opacity: 0, translateY: ITEM_ENTER_RISE } });
+              const rowDisabled = () => props.itemDisabled?.(item().id) ?? false;
+              const colors = () =>
+                fabMenuItemColors({ disabled: rowDisabled(), variant: props.fabVariant });
+              const set = () => ITEM_SETS[SET_FOR_VARIANT[props.fabVariant ?? "primary"]];
+              /** The flat state-layer composite for hover/focus (theme
+               * helper: the opaque container gets a pre-blended
+               * background). */
+              const layered = (alpha: number): string =>
+                blend(colors().container, colors().stateLayer, alpha);
+
+              // Staggered entrance, played once on mount (mount = open;
+              // unmount cleanup stops a mid-flight animation). The alpha is
+              // the official FastEffects spring; the rise keeps the
+              // official FastSpatial spring — both strictly cosmetic
+              // (opacity/translate only, never the rows' presence).
+              effect(() => {
+                const enter = Animated.parallel([
+                  // The official per-item alpha spring (FastEffects).
+                  Animated.spring(motion.opacity, { toValue: 1, ...SPRING_FAST_EFFECTS }),
+                  // The official per-item width spring (FastSpatial),
+                  // rendered as the rise (see header §stagger).
+                  Animated.spring(motion.translateY, { toValue: 0, ...SPRING_FAST_SPATIAL }),
+                ]);
+                const i = index();
+                const delayed =
+                  i > 0 ? Animated.sequence([Animated.delay(i * STAGGER_MS), enter]) : enter;
+                delayed.start();
+                cleanup(() => delayed.stop());
+              });
+
+              return (
+                <View
+                  role="menuitem"
+                  accessibilityLabel={item().label}
+                  accessibilityState={{ disabled: rowDisabled() }}
+                  testID={props.testID ? `${props.testID}-item-${item().id}` : undefined}
+                  disabled={rowDisabled()}
+                  onPress={
+                    rowDisabled()
+                      ? undefined
+                      : () => {
+                          Keyboard.dismiss();
+                          props.onAction?.(item().id);
+                          props.onChange?.(false);
+                        }
+                  }
+                  onTouchStart={(e) => {
+                    if (!rowDisabled()) rowRipple.touchProps.onTouchStart(e);
+                  }}
+                  onHoverMove={rowRipple.touchProps.onHoverMove}
+                  onHoverOut={rowRipple.touchProps.onHoverOut}
+                  onPressDown={() => {
+                    if (!rowDisabled()) rowRipple.touchProps.onPressDown();
+                  }}
+                  onPressUp={rowRipple.touchProps.onPressUp}
+                  onLayout={rowRipple.touchProps.onLayout}
+                  android={{
+                    ripple: {
+                      color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+                      foreground: true,
+                    },
+                  }}
+                  style={[
+                    {
+                      height: COMMON.menuItem.height,
+                      minWidth: COMMON.menuItem.minWidth,
+                      paddingLeft: COMMON.menuItem.leadingSpace,
+                      paddingRight: COMMON.menuItem.trailingSpace,
+                      columnGap: COMMON.menuItem.iconLabelSpace,
+                      borderRadius: cornerRadius(
+                        COMMON.menuItem.shape,
+                        COMMON.menuItem.height,
+                      ),
+                      backgroundColor: colors().container,
+                      ...elevationStyle(set().elevation.rest),
+                      flexDirection: "row",
+                      alignItems: "center",
+                      transitionProperty: "backgroundColor, boxShadow",
+                      ...springTransition(spring("fastEffects")),
+                      // Clips this row's ink to its own rounded frame.
+                      overflow: "hidden",
+                    },
+                    motion.style,
+                  ]}
+                  activeStyle={elevationStyle(set().elevation.pressed)}
+                  hoverStyle={{
+                    backgroundColor: layered(STATE_LAYER_OPACITY.hover),
+                    ...elevationStyle(set().hoverElevation.level),
+                  }}
+                  focusStyle={{
+                    backgroundColor: layered(STATE_LAYER_OPACITY.focus),
+                    ...elevationStyle(set().elevation.focus),
+                  }}
+                >
+                  {/* The pressed ink (non-Android): clipped by this row's
+                   * own frame; color = the set's content color. */}
+                  {IS_ANDROID ? null : rowRipple.ink(colors().stateLayer)}
+                  {renderItemIcon(
+                    item().icon,
+                    COMMON.menuItem.iconSize,
+                    colors().content,
+                    rowDisabled() && typeof item().icon !== "string"
+                      ? DISABLED.content.opacity
+                      : null,
+                  )}
+                  <Text style={[typeStyle(COMMON.menuItem.labelText), { color: colors().content }]}>
+                    {item().label}
+                  </Text>
+                </View>
+              );
+            }}
           </Each>
         </View>
       </If>
-      <Fab
-        variant={props.fabVariant}
-        size={props.label != null ? "extended" : "medium"}
-        label={props.label}
-        // Icon-only anchor needs an accessible name (catalog §125 FAB a11y);
-        // extended form has its visible label, anchorLabel is simply unset.
-        accessibilityLabel={props.anchorLabel}
+      {/* The anchor: ONE persistent host for the FAB ↔ close-button
+       * transform (see header §anchor). */}
+      <View
+        role="button"
         disabled={props.disabled}
         onPress={props.disabled ? undefined : () => props.onChange?.(!props.open)}
+        accessibilityLabel={props.anchorLabel ?? "Toggle menu"}
+        accessibilityState={{ disabled: props.disabled, expanded: props.open }}
+        hitSlop={hitSlopForTarget(closed().height, closed().height)}
         testID={props.testID ? `${props.testID}-fab` : undefined}
-        icon={
-          <View style={icon.style}>
-            <Icon
-              name="add"
-              size={24}
-              color={
-                props.disabled
-                  ? token("md-on-surface")
-                  : token(FAB_ICON_TOKEN[props.fabVariant ?? "primary"])
-              }
-            />
-          </View>
-        }
-      />
-    </View>
-  );
-}
-
-/** One pill row with its own staggered entrance (mount = open, so the
- * effect plays once; unmount cleanup stops a mid-flight animation). */
-function FabMenuItemRow(props: {
-  item: FabMenuItem;
-  index: number;
-  disabled: boolean;
-  onPress?: () => void;
-  testID?: string;
-}) {
-  // Fade + rise, delayed by `index * STAGGER_MS` (header §stagger).
-  const motion = createMotion({ initial: { opacity: 0, translateY: 12 } });
-  effect(() => {
-    const enter = Animated.parallel([
-      Animated.timing(motion.opacity, {
-        toValue: 1,
-        duration: DURATION.short4,
-        easing: EASING_EMPHASIZED_DECELERATE,
-      }),
-      Animated.spring(motion.translateY, { toValue: 0, ...SPRING_FAST_SPATIAL }),
-    ]);
-    const delayed =
-      props.index > 0
-        ? Animated.sequence([Animated.delay(props.index * STAGGER_MS), enter])
-        : enter;
-    delayed.start();
-    cleanup(() => delayed.stop());
-  });
-
-  return (
-    <View
-      role="menuitem"
-      accessibilityLabel={props.item.label}
-      accessibilityState={{ disabled: props.disabled }}
-      testID={props.testID}
-      disabled={props.disabled}
-      onPress={props.disabled ? undefined : props.onPress}
-      style={motion.style}
-      // No shadow (mapping table §276: FAB-menu items aren't listed; only
-      // the close button is, at L3 — and that is the ./fab anchor's shadow).
-      class={`group relative h-12 flex-row items-center gap-3 rounded-md-full bg-md-surface-container px-4 ${
-        props.disabled ? "opacity-38" : ""
-      }`}
-      android={{ ripple: { color: rippleColor("md-on-surface"), foreground: true } }}
-    >
-      <View
-        pointerEvents="none"
-        class="absolute inset-0 rounded-md-full bg-md-on-surface/0 transition-colors duration-150 group-hover:bg-md-on-surface/8 group-focus:bg-md-on-surface/12 group-active:bg-md-on-surface/12"
-      />
-      {props.item.icon ? (
-        <Icon name={props.item.icon} size={20} color={token("md-on-surface-variant")} />
-      ) : null}
-      <Text class="text-md-label-lg text-md-on-surface" style={typeStyle(TYPESCALE.labelLg)}>
-        {props.item.label}
-      </Text>
+        onTouchStart={(e) => {
+          if (!props.disabled) ripple.touchProps.onTouchStart(e);
+        }}
+        onHoverMove={ripple.touchProps.onHoverMove}
+        onHoverOut={ripple.touchProps.onHoverOut}
+        onPressDown={() => {
+          if (!props.disabled) {
+            ripple.touchProps.onPressDown();
+            Animated.spring(press.scale, { toValue: FAB_PRESS_SCALE, ...SPRING_FAST_SPATIAL }).start();
+          }
+        }}
+        onPressUp={() => {
+          ripple.touchProps.onPressUp();
+          if (!props.disabled) {
+            Animated.spring(press.scale, { toValue: 1, ...SPRING_FAST_SPATIAL }).start();
+          }
+        }}
+        onLayout={ripple.touchProps.onLayout}
+        android={{
+          ripple: {
+            color: withAlpha(anchorColors().stateLayer, STATE_LAYER_OPACITY.pressed),
+            foreground: true,
+          },
+        }}
+        hoverStyle={{
+          backgroundColor: blend(
+            anchorColors().container,
+            anchorColors().stateLayer,
+            STATE_LAYER_OPACITY.hover,
+          ),
+          // Every FAB colorway and close-button set hovers L3 → L4.
+          ...elevationStyle(anchorSet().hoverElevation.level),
+        }}
+        focusStyle={{
+          backgroundColor: blend(
+            anchorColors().container,
+            anchorColors().stateLayer,
+            STATE_LAYER_OPACITY.focus,
+          ),
+        }}
+        disabledStyle={{
+          backgroundColor: withAlpha(
+            role(DISABLED.container.color),
+            DISABLED.container.opacity,
+          ),
+          // No disabled rows in the hub sets: shadow dropped per the
+          // Button/Fab precedent (fab-menu.json disabled.disabledSource).
+          boxShadow: "none",
+        }}
+        style={[
+          {
+            height: props.open ? COMMON.closeButton.height : closed().height,
+            width: props.open
+              ? COMMON.closeButton.width
+              : props.label != null
+                ? undefined
+                : closed().width,
+            paddingLeft: !props.open && props.label != null ? closed().leadingSpace : undefined,
+            paddingRight: !props.open && props.label != null ? closed().trailingSpace : undefined,
+            columnGap: !props.open && props.label != null ? closed().iconLabelSpace : undefined,
+            borderRadius: props.open
+              ? cornerRadius(COMMON.closeButton.shape, COMMON.closeButton.height)
+              : cornerRadius(closed().shape, closed().height),
+            backgroundColor: anchorColors().container,
+            ...elevationStyle(anchorSet().elevation.rest),
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            alignSelf: "flex-start",
+            // The transform: container color, elevation shadow and (for a
+            // labeled anchor) the corner radius ride the fast-effects
+            // transition approximating the official FastSpatial progress
+            // spring (fab-menu.json motion.toggle).
+            transitionProperty: "backgroundColor, boxShadow, borderRadius",
+            ...springTransition(spring("fastEffects")),
+            overflow: "hidden",
+          },
+          press.style,
+          props.style,
+        ]}
+      >
+        {/* The pressed ink (non-Android): clipped by this view's own
+         * rounded frame; color = the active set's content color. */}
+        {IS_ANDROID ? null : ripple.ink(anchorColors().stateLayer)}
+        <View style={icon.style}>
+          <Icon
+            name="close"
+            size={props.open ? COMMON.closeButton.iconSize : closed().iconSize}
+            color={anchorContent()}
+          />
+        </View>
+        {!props.open && props.label != null ? (
+          <Text style={[labelTypeStyle(), { color: anchorContent() }]}>{props.label}</Text>
+        ) : null}
+      </View>
     </View>
   );
 }

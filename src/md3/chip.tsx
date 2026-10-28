@@ -1,110 +1,333 @@
 /**
- * MD3 Chip — a compact element representing an input, an attribute or an
- * action (material-3 component-catalog.md §Chips).
+ * MD3 Chip — the four official token sets (md.comp.assist-chip /
+ * filter-chip / input-chip / suggestion-chip), rebuilt on the token-data
+ * architecture (L1 ./tokens/chip.json + sys.json → L2 ./theme.ts → this
+ * renderer; ./button.tsx is the reference implementation this follows).
  *
- * Variants:
- * - "assist"      — a shortcut/smart suggestion; pressable.
- * - "filter"      — a filter tag; `selected` fills `md-secondary-container`,
- *                   drops the outline and swaps the leading icon for a check.
- *                   Pressable filter chips expose the selection to screen
- *                   readers through `accessibilityState.selected`.
- * - "input"       — a user-input token (e.g. an email recipient); removable
- *                   through `onDelete`'s trailing ✕. Per the M3 chip spec the
- *                   flat input chip has a transparent container + outline,
- *                   like assist — the catalog documents no input-specific fill.
- * - "suggestion"  — a suggested response/query; pressable.
- * - `elevated`     — an optional elevation treatment for assist/filter/
- *                   suggestion chips (ignored for input, which stays the
- *                   flat transparent-container + outline token): the
- *                   unselected container becomes `md-surface-container-low`
- *                   with the outline removed (border kept transparent so
- *                   the 32px metrics match the flat chip — the selected
- *                   state's own trick), plus the M3 Level 1 rest shadow.
- *                   Source: typography-and-shape.md §280 Component
- *                   Elevation Mapping — level 1 includes "elevated chips";
- *                   ELEVATION.L1 from ./tokens. The selected look is
- *                   unchanged (`md-secondary-container` fill).
+ * ── Where every value comes from (sources cited in the JSON) ───────────
+ * - Geometry: one container per set — 32dp at corner-small (8dp), 18dp
+ *   icons, label-large labels. Padding is per-side per the hub
+ *   measurements: 16dp at the plain edges, 8dp on a side that carries an
+ *   element (icon / check / ✕), 8dp between elements (the legacy build
+ *   used a uniform 16px — delta recorded in the JSON). The 32dp chip
+ *   lifts to the 48dp target with hitSlop 8; the ✕ lifts its 18dp glyph
+ *   to the hub's 48dp close-icon target with hitSlop 15.
+ * - Colors: per-set rows — assist tints on-surface over an
+ *   outline-variant outline with a primary icon and on-surface label;
+ *   suggestion is the same shape with on-surface-variant content; filter
+ *   fills secondary-container when selected (outline width 0) with the
+ *   selected label/icon row on-secondary-container and the UNSELECTED
+ *   leading icon on PRIMARY (the 2024 leading/trailing token split);
+ *   input gained its own selected rows in the hub update (the icon stays
+ *   mounted and recolors to primary — no check swap).
+ * - PRESSED rows are transcribed data: the FILTER set genuinely swaps
+ *   them vs hover/focus (unselected pressed ripples on-secondary-
+ *   container, selected pressed ripples on-surface-variant — the checkbox
+ *   pattern); assist/suggestion/input pressed rows equal their hover/focus
+ *   rows.
+ * - Elevated form (assist/filter/suggestion — the hub defines no elevated
+ *   input set): container surface-container-low, elevation L1 rest / L2
+ *   hover / L1 focus / L1 pressed, no outline. Flat chips stay level 0
+ *   EXCEPT the selected flat filter chip, whose hover row lifts to L1.
+ * - Disabled: on-surface @0.12 containers/outlines (selected containers
+ *   fill on-surface @0.12 too), content on-surface @0.38, elevated
+ *   shadow dropped (level 0 row + the Button/FAB precedent).
+ * - `selected` on assist/suggestion has no rows of its own — the legacy
+ *   "styles as a selected filter chip" borrow resolves through the filter
+ *   rows (recorded in the JSON's apiMapping). `selected` on input uses
+ *   the input set's own rows.
  *
- * Check motion (radio.tsx dot precedent): a selected filter chip's check
- * is resident in the tree — it springs in (scale + opacity,
- * SPRING_FAST_EFFECTS, ./motion's "selection pops" effects spring) when
- * the chip selects and fades out over EXIT_OVERLAY when it deselects (the
- * §338 exit pairing). With a leading `icon` the two share one slot (the
- * icon keeps its old hard swap while selected; the slot keeps both
- * metrics, min 18pt); without one the check occupies its slot only while
- * selected, exactly as before (its entrance still plays there — the layer
- * mounts reading the 0 value, then the effect springs it). Values start
- * from the mount state, so a chip mounted selected doesn't play the
- * entrance.
+ * ── Single press-feedback strategy (Button precedent) ──────────────────
+ * The chip root is the press host: Android draws the native
+ * `android.ripple` (the PRESSED row color at the pressed alpha), every
+ * other platform renders the ported ./ripple ink clipped by the host's
+ * own 8dp-corner frame (overflow hidden). Hover/focus are flat state
+ * layers on the element itself (no overlay children). The trailing ✕ is
+ * its own innermost press host with the same strategy — presses reach
+ * only the innermost pressable, so onDelete never triggers onPress (the
+ * components.test fx-chip contract). The hub sets define NO pressed
+ * shape-morph rows, so there is no activeStyle (the androidx Expressive
+ * shape ladder that does is recorded in the JSON, hub wins).
  *
- * Shared anatomy: 32px tall, `rounded-md-sm` (8), 1px `md-outline` border
- * (`border-transparent` when selected — keeps the metrics identical),
- * `text-md-label-lg`, 16px horizontal padding, 8px gaps. A `hitSlop` of 8
- * grows the 32px chip toward the 48px minimum touch target, and the trailing
- * delete hit area grows from its 24px glyph box to 40×40 the same way (the
- * plain-number `hitSlop` approach `IconButton` uses). Press feedback is a
- * true MD3 state layer (./tokens): an `md-on-surface` tint overlay clipped
- * to the chip's shape at hover 8% / focus 12% / pressed 12% (the overlay
- * previously stopped at the 8% hover value while pressed), and the delete
- * ✕ tints its root the same way. This reads correctly on both the
- * transparent and the selected containers. Android: native ripple via
- * `android.ripple` (./tokens `rippleColor` — the content color at the 12%
- * pressed state-layer alpha: on-surface, on-secondary-container when
- * selected); non-Android platforms ignore the `android` bag and keep the
- * state layers. `disabled` dims the chip and
- * removes press handling. Presses only reach the innermost pressable view
- * (touch-and-gestures.md), so pressing the delete ✕ never triggers the
- * chip's own `onPress`.
+ * ── Check motion (recorded in the JSON's motion block) ─────────────────
+ * The selected check is resident: it springs in (scale + opacity,
+ * SPRING_FAST_EFFECTS, ./motion's "selection pops") and fades out over
+ * EXIT_OVERLAY (the §338 exit pairing). With a leading icon the two share
+ * one 18dp slot (the icon hard-swaps off while a check-contract variant
+ * is selected — filter plus the assist/suggestion borrow; input keeps
+ * its icon). Values start from the mount state, so a chip mounted
+ * selected doesn't play the entrance.
+ *
+ * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
+ * (the body runs once per mount) — every role()/props read sits inside a
+ * JSX expression or behind a `computed`, so theme, appearance, selection
+ * and interaction switches all re-resolve the colors.
  */
 
-import { createAnimatedValue, effect, Text, View, token } from "nsh";
+import { computed, createAnimatedValue, effect, platform, signal, Text, View } from "nsh";
 import type { JSX, PressEvent } from "nsh";
-import { Icon } from "./icon";
+
+import { Icon, type IconName } from "./icon";
+import { createRipple } from "./ripple";
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./motion";
-import { ELEVATION, rippleColor } from "./tokens";
-import { TYPESCALE, typeStyle } from "./typography";
+import {
+  STATE_LAYER_OPACITY,
+  blend,
+  type CornerToken,
+  type ElevationLevel,
+  type RoleName,
+  cornerRadius,
+  elevationStyle,
+  hitSlopForTarget,
+  role,
+  spring,
+  springTransition,
+  typeStyle,
+  withAlpha,
+} from "./theme";
+import data from "./tokens/chip.json";
 
 export type ChipVariant = "assist" | "filter" | "input" | "suggestion";
+/** An icon slot: a name from ./icon (sized + colored per the variant's
+ * rows) or a caller-built element (caller owns size and color). */
+export type ChipIcon = IconName | JSX.Element;
 
-export type ChipProps = {
-  /** Kind of chip (default `"assist"`). */
+export interface ChipProps {
+  /** Which token set renders (default `"assist"`). */
   variant?: ChipVariant;
   /** The chip's text. */
   label: string;
-  /** Leading element (typically `<Icon name="…" size={18}/>`); a selected
-   * filter chip shows a check instead. */
-  icon?: JSX.Element;
-  /** Selection state — styles as a selected filter chip. */
+  /** Leading icon: a name (recommended — colored per the variant's rows)
+   * or an element. A selected filter chip (and the assist/suggestion
+   * borrow) swaps this slot for a check; a selected input chip keeps it,
+   * recolored per its selected row. */
+  icon?: ChipIcon;
+  /** Selection state — filter: the set's selected rows + the check;
+   * input: the set's own selected rows; assist/suggestion: the recorded
+   * legacy borrow of the filter selected rows. */
   selected?: boolean;
-  /** Elevated-chip look (assist/filter/suggestion only — ignored for
-   * input): unselected container `md-surface-container-low`, no outline,
-   * M3 Level 1 rest shadow (typography-and-shape.md §280 "elevated chips";
-   * ELEVATION.L1, ./tokens). The selected look is unchanged. */
+  /** Elevated-chip look (assist/filter/suggestion only — the hub defines
+   * no elevated input set): container surface-container-low, no outline,
+   * L1 rest / L2 hover / L1 focus+pressed. */
   elevated?: boolean;
-  /** Shows a trailing ✕ (40×40 hit area) and calls back when pressed. */
+  /** Shows a trailing ✕ (48dp target) and calls back when pressed; the
+   * innermost-pressable rule keeps it from firing `onPress`. */
   onDelete?: () => void;
   /** What screen readers read for the delete button (default `"Remove"`). */
   deleteLabel?: string;
-  /** Blocks presses and dims the chip. */
+  /** Blocks presses and applies the disabled rows (on-surface @12%/38%). */
   disabled?: boolean;
-  /** Press handler (assist/filter/suggestion chips). */
+  /** Press handler (the chip body — assist/filter/suggestion presses). */
   onPress?: (e?: PressEvent) => void;
   testID?: string;
-  /** Extra classes, merged after the chip's own (later classes win). */
+  /** Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles). */
   class?: string;
+  /** Extra style, merged over the component's own (wins). */
   style?: any;
-};
+}
 
+/** The interaction a color row resolves for (the flat focus-outline rows
+ * differ from rest in every set; hover/pressed keep the rest outline). */
+export type ChipInteraction = "rest" | "hover" | "focus" | "pressed";
+
+export interface ChipColorState {
+  variant?: ChipVariant;
+  selected?: boolean;
+  elevated?: boolean;
+  disabled?: boolean;
+  /** The interaction rows to resolve (ignored while disabled — the engine
+   * skips hover/focus/active there). Defaults to "rest". */
+  interaction?: ChipInteraction;
+}
+
+export interface ChipColors {
+  /** The container fill (null = transparent — the flat unselected sets). */
+  container: string | null;
+  /** The outline color (null = no outline — selected/elevated width 0). */
+  outline: string | null;
+  outlineWidth: number;
+  /** The label-text color. */
+  label: string;
+  /** The leading-icon color (also the selected check's color). */
+  leadingIcon: string;
+  /** The trailing-icon color (the ✕). */
+  trailingIcon: string;
+  /** The hover/focus state-layer color. */
+  stateLayer: string;
+  /** The pressed (ripple) color — the FILTER set's swapped row. */
+  pressedLayer: string;
+  /** The rest elevation of the resolved form (flat or elevated). */
+  elevation: ElevationLevel;
+  /** The hover elevation of the resolved form (L2 elevated, L1 on a
+   * selected flat filter chip, else L0). */
+  hoverElevation: ElevationLevel;
+}
+
+/** Typed views over the JSON data (JSON values arrive widened to string;
+ * the casts document the schema, which is ours and reviewed by tests). */
+interface ElevationLadder {
+  flat: Record<"rest" | "hover" | "focus" | "pressed", ElevationLevel>;
+  elevated: Record<"rest" | "hover" | "focus" | "pressed", ElevationLevel>;
+}
+interface EnabledRow {
+  container: RoleName | null;
+  elevatedContainer: RoleName;
+  outline: { rest: RoleName; focus: RoleName } | null;
+  outlineWidth: number;
+  label: RoleName;
+  leadingIcon: RoleName;
+  trailingIcon: RoleName;
+  stateLayer: RoleName;
+  pressedLayer: RoleName;
+  elevation: ElevationLadder;
+}
+interface DisabledRow {
+  container: { color: RoleName; opacity: number } | null;
+  elevatedContainer: { color: RoleName; opacity: number };
+  outline: { color: RoleName; opacity: number } | null;
+  outlineWidth: number;
+  label: { color: RoleName; opacity: number };
+  leadingIcon: { color: RoleName; opacity: number };
+  trailingIcon: { color: RoleName; opacity: number };
+}
+interface ChipData {
+  geometry: {
+    container: { height: number; corner: CornerToken };
+    icon: { size: number };
+    spacing: { edge: number; edgeWithElement: number; between: number };
+    chipTarget: { min: number };
+    deleteTarget: { min: number };
+  };
+  color: {
+    assist: { enabled: EnabledRow; disabled: DisabledRow };
+    suggestion: { enabled: EnabledRow; disabled: DisabledRow };
+    filter: {
+      enabled: { unselected: EnabledRow; selected: EnabledRow };
+      disabled: { unselected: DisabledRow; selected: DisabledRow };
+    };
+    input: {
+      enabled: { unselected: EnabledRow; selected: EnabledRow };
+      disabled: { unselected: DisabledRow; selected: DisabledRow };
+    };
+  };
+}
+
+const CHIP = data as unknown as ChipData;
+const GEOMETRY = CHIP.geometry;
+
+/** Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ink. */
+const IS_ANDROID = platform.os === "android";
+
+/** The colors of a Chip for a variant/selection/elevation/disabled/
+ * interaction state, resolved through the theme roles (null = transparent
+ * / no outline). Exported because the headless tests can only read TEXT
+ * spans (spanStyle) and the chip's containers/layers are View-drawn — the
+ * fixture binds probe Texts to this same resolver (the label IS a real
+ * span, so label colors assert on the component too). Pure data
+ * resolution: call it inside JSX/computed when it must be reactive. */
+export function chipColors(state: ChipColorState): ChipColors {
+  const variant = state.variant ?? "assist";
+  const selected = state.selected ?? false;
+  const elevated = state.elevated === true && variant !== "input";
+  if (state.disabled) {
+    const set = COLORS_DISABLED(variant, selected);
+    return {
+      // The ELEVATED form's disabled container is its own row (on-surface
+      // @0.12); the flat sets have no disabled container row (transparent).
+      container: elevated
+        ? withAlpha(role(set.elevatedContainer.color), set.elevatedContainer.opacity)
+        : set.container === null
+          ? null
+          : withAlpha(role(set.container.color), set.container.opacity),
+      outline:
+        set.outline === null
+          ? null
+          : withAlpha(role(set.outline.color), set.outline.opacity),
+      outlineWidth: set.outlineWidth,
+      label: withAlpha(role(set.label.color), set.label.opacity),
+      leadingIcon: withAlpha(role(set.leadingIcon.color), set.leadingIcon.opacity),
+      trailingIcon: withAlpha(role(set.trailingIcon.color), set.trailingIcon.opacity),
+      // Unused while disabled (the engine skips hover/focus/active); the
+      // enabled same-selection rows, reported for completeness.
+      stateLayer: role(ENABLED_ROW(variant, selected, elevated).stateLayer),
+      pressedLayer: role(ENABLED_ROW(variant, selected, elevated).pressedLayer),
+      elevation: "level0",
+      hoverElevation: "level0",
+    };
+  }
+  const row = ENABLED_ROW(variant, selected, elevated);
+  const interaction: ChipInteraction = state.interaction ?? "rest";
+  const outlineRole = row.outline === null ? null : row.outline[interaction === "focus" ? "focus" : "rest"];
+  const ladder = elevated ? row.elevation.elevated : row.elevation.flat;
+  return {
+    // The elevated form swaps the container to its surface-container-low /
+    // secondary-container row; the flat form stays transparent-or-filled.
+    container: elevated ? role(row.elevatedContainer) : row.container === null ? null : role(row.container),
+    outline: outlineRole === null ? null : role(outlineRole),
+    outlineWidth: row.outlineWidth,
+    label: role(row.label),
+    leadingIcon: role(row.leadingIcon),
+    trailingIcon: role(row.trailingIcon),
+    stateLayer: role(row.stateLayer),
+    pressedLayer: role(row.pressedLayer),
+    elevation: ladder.rest,
+    hoverElevation: ladder.hover,
+  };
+}
+
+/** The enabled color row a state resolves to (filter/input carry their
+ * own selected rows; assist/suggestion borrow the filter selected row —
+ * the recorded legacy semantic, see the JSON's apiMapping.selected). */
+function ENABLED_ROW(variant: ChipVariant, selected: boolean, elevated: boolean): EnabledRow {
+  const c = CHIP.color;
+  if (variant === "filter") return c.filter.enabled[selected ? "selected" : "unselected"];
+  if (variant === "input") return c.input.enabled[selected ? "selected" : "unselected"];
+  return selected ? c.filter.enabled.selected : c[variant].enabled;
+}
+
+/** The disabled color row a state resolves to (assist/suggestion have one
+ * row; filter/input split unselected/selected — the selected containers
+ * fill on-surface @0.12 while the unselected side only dims its outline). */
+function COLORS_DISABLED(variant: ChipVariant, selected: boolean): DisabledRow {
+  const c = CHIP.color;
+  if (variant === "filter") return c.filter.disabled[selected ? "selected" : "unselected"];
+  if (variant === "input") return c.input.disabled[selected ? "selected" : "unselected"];
+  return c[variant].disabled;
+}
+
+/** Whether a selection check replaces the leading slot: the filter set's
+ * contract plus the assist/suggestion borrow — the input set keeps its
+ * icon when selected (its selected.leading-icon row recolors it). */
+function hasCheckContract(variant: ChipVariant): boolean {
+  return variant !== "input";
+}
+
+/** The MD3 chip: a 32dp corner-small container with a label-large label,
+ * an optional leading icon (check when selected per the set's contract),
+ * an optional trailing ✕, the single ripple press strategy and the hub's
+ * per-state rows.
+ *
+ * Reactivity + press feedback: identical to Button (see its notes) —
+ * colors resolve in a `computed`/JSX, hover/focus are flat state layers
+ * on the element, the PRESSED indication is the ink (Android native
+ * ripple, ported ink elsewhere), and the host's own rounded frame clips
+ * it. There is no pressed shape morph (the hub chip sets define none). */
 export function Chip(props: ChipProps) {
-  // Elevated is a variant-level treatment for pressable/filter chips; the
-  // input chip keeps its spec'd flat transparent-container + outline look.
-  const elevated = props.elevated === true && (props.variant ?? "assist") !== "input";
-  // Selected-check motion (radio.tsx dot precedent): the check is resident;
-  // scale + opacity spring in on select (SPRING_FAST_EFFECTS — ./motion
-  // "selection pops") and fade out on deselect over EXIT_OVERLAY (§338
-  // exit pairing). Created once per chip from the mount state, so a chip
-  // mounted selected doesn't play the entrance (animation.md §Animated
-  // values).
+  const ripple = createRipple();
+  const deleteRipple = createRipple();
+
+  // Props can change after mount — read them through functions inside
+  // JSX/computed, never freeze them in body-level consts.
+  const variant = () => props.variant ?? "assist";
+  const elevated = () => props.elevated === true && variant() !== "input";
+  const selected = () => props.selected ?? false;
+
+  // Selection-check motion (radio.tsx dot precedent): resident, springs in
+  // on select (SPRING_FAST_EFFECTS), fades out over EXIT_OVERLAY; created
+  // once per chip from the mount state (a chip mounted selected doesn't
+  // play the entrance — animation.md §Animated values).
   const checkScale = createAnimatedValue(props.selected ? 1 : 0);
   const checkOpacity = createAnimatedValue(props.selected ? 1 : 0);
   effect(() => {
@@ -116,6 +339,55 @@ export function Chip(props: ChipProps) {
       checkOpacity.timing(0, EXIT_OVERLAY);
     }
   });
+
+  // Interaction signals feeding the flat focus-outline rows (a child view
+  // cannot carry the host's state styles — the checkbox precedent). The
+  // state LAYERS stay on StateStyleProps (native, no JS).
+  const hovered = signal(false);
+  const focused = signal(false);
+  const pressed = signal(false);
+
+  // Every color the renderer touches, folded into one reactive read.
+  const colors = computed(() =>
+    chipColors({
+      variant: variant(),
+      selected: props.selected,
+      elevated: elevated(),
+      disabled: props.disabled,
+      interaction: pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest",
+    }),
+  );
+
+  /** The flat state-layer composite for hover/focus (theme helper: a null
+   * container gets the layer color at alpha, an opaque one a pre-blended
+   * background). Reactive through `colors()`. */
+  const layerBackground = (alpha: number): string => {
+    const c = colors();
+    return c.container === null
+      ? withAlpha(c.stateLayer, alpha)
+      : blend(c.container, c.stateLayer, alpha);
+  };
+
+  // Leading-element presence decides the 8dp edge padding (the hub's
+  // "left/right padding with icon"); a selected check counts.
+  const hasLeading = () => props.icon !== undefined || (hasCheckContract(variant()) && selected());
+  const hasTrailing = () => props.onDelete !== undefined;
+
+  /** Renders the leading icon slot per the icon contract (name → sized +
+   * colored Icon per the variant rows; element → untouched). */
+  const leadElement = () =>
+    typeof props.icon === "string" ? (
+      <Icon name={props.icon as IconName} size={GEOMETRY.icon.size} color={colors().leadingIcon} />
+    ) : (
+      props.icon
+    );
+
+  const deleteTargetHitSlop = hitSlopForTarget(
+    GEOMETRY.icon.size,
+    GEOMETRY.icon.size,
+    GEOMETRY.deleteTarget.min,
+  );
+
   return (
     <View
       testID={props.testID}
@@ -126,84 +398,172 @@ export function Chip(props: ChipProps) {
           ? { selected: props.selected }
           : undefined
       }
-      onPress={props.onPress}
-      hitSlop={8}
-      class={`group relative h-8 flex-row items-center gap-2 overflow-hidden rounded-md-sm px-4 disabled:opacity-40 ${
-        props.selected
-          ? "border border-transparent bg-md-secondary-container"
-          : elevated
-            ? // Elevated: no outline (border kept transparent — same-metrics
-              // trick the selected state uses) + container-low container.
-              "border border-transparent bg-md-surface-container-low"
-            : "border border-md-outline"
-      } ${props.class ?? ""}`}
-      // ELEVATION.L1 = the elevated chip's M3 level-1 rest elevation
-      // (typography-and-shape.md §280; applied as a boxShadow style array
-      // per ./tokens' policy — never a class-name builder).
-      style={elevated ? [{ boxShadow: ELEVATION.L1 }, props.style] : props.style}
+      onPress={props.disabled ? undefined : props.onPress}
+      hitSlop={hitSlopForTarget(GEOMETRY.container.height, GEOMETRY.container.height)}
+      onTouchStart={(e) => {
+        if (!props.disabled && props.onPress) ripple.touchProps.onTouchStart(e);
+      }}
+      onHoverMove={props.onPress ? ripple.touchProps.onHoverMove : undefined}
+      onHoverOut={() => {
+        hovered.set(false);
+        if (props.onPress) ripple.touchProps.onHoverOut();
+      }}
+      onHoverIn={() => {
+        if (!props.disabled && props.onPress) hovered.set(true);
+      }}
+      onFocus={() => {
+        if (!props.disabled) focused.set(true);
+      }}
+      onBlur={() => {
+        focused.set(false);
+      }}
+      onPressDown={() => {
+        if (!props.disabled && props.onPress) {
+          pressed.set(true);
+          ripple.touchProps.onPressDown();
+        }
+      }}
+      onPressUp={() => {
+        pressed.set(false);
+        if (props.onPress) ripple.touchProps.onPressUp();
+      }}
+      onLayout={ripple.touchProps.onLayout}
       android={
         props.onPress
           ? {
               ripple: {
-                color: rippleColor(props.selected ? "md-on-secondary-container" : "md-on-surface"),
+                // The set's PRESSED row at the pressed state-layer alpha
+                // (the filter set's row is the swapped one).
+                color: withAlpha(colors().pressedLayer, STATE_LAYER_OPACITY.pressed),
                 foreground: true,
               },
             }
           : undefined
       }
+      class={props.class}
+      style={[
+        {
+          height: GEOMETRY.container.height,
+          paddingLeft: hasLeading() ? GEOMETRY.spacing.edgeWithElement : GEOMETRY.spacing.edge,
+          paddingRight: hasTrailing() ? GEOMETRY.spacing.edgeWithElement : GEOMETRY.spacing.edge,
+          borderRadius: cornerRadius(GEOMETRY.container.corner, GEOMETRY.container.height),
+          borderWidth: colors().outline ? colors().outlineWidth : 0,
+          borderColor: colors().outline ?? undefined,
+          backgroundColor: colors().container ?? undefined,
+          ...elevationStyle(colors().elevation),
+          flexDirection: "row",
+          alignItems: "center",
+          columnGap: GEOMETRY.spacing.between,
+          alignSelf: "flex-start",
+          transitionProperty: "backgroundColor, borderColor, boxShadow",
+          ...springTransition(spring("fastEffects")),
+          // Clips the non-Android ink to the chip's rounded frame.
+          overflow: "hidden",
+        },
+        props.style,
+      ]}
+      hoverStyle={{
+        backgroundColor: layerBackground(STATE_LAYER_OPACITY.hover),
+        ...elevationStyle(colors().hoverElevation),
+      }}
+      focusStyle={{
+        backgroundColor: layerBackground(STATE_LAYER_OPACITY.focus),
+      }}
+      disabledStyle={elevated() ? { boxShadow: "none" } : {}}
     >
-      {props.onPress ? (
-        <View
-          pointerEvents="none"
-          class="absolute inset-0 rounded-md-sm bg-md-on-surface/0 transition-colors duration-150 group-hover:bg-md-on-surface/8 group-focus:bg-md-on-surface/12 group-active:bg-md-on-surface/12"
-        />
-      ) : null}
-      {/* Leading slot: the selection check is resident (motion above).
-          With an `icon` both share one slot — the icon keeps its hard swap
-          (unmounts while selected, exactly the old ternary) while the
-          absolute check layer springs in over it; the slot keeps the
-          larger of the two metrics (min 18pt, the documented icon size),
-          so resting widths match the old check-or-icon ternary. Without
-          an `icon` the check occupies its slot only while selected,
-          exactly as before (its entrance still plays there — the layer
-          mounts reading the 0 value, then the effect springs it). */}
+      {/* The pressed ink (non-Android): clipped by this view's own rounded
+          frame (overflow:hidden above); color = the set's pressed row. */}
+      {IS_ANDROID || !props.onPress ? null : ripple.ink(colors().pressedLayer)}
+      {/* Leading slot: with an `icon` the icon and the check share one
+          18dp slot (the icon hard-swaps off while a check-contract variant
+          is selected; the resident check layer springs in over it). The
+          input chip keeps its icon when selected (its selected row
+          recolors it — no check). Without an `icon` the check occupies
+          the slot only while selected (its entrance still plays — the
+          layer mounts reading the 0 value, then the effect springs it). */}
       {props.icon ? (
-        <View class="relative min-h-[18px] min-w-[18px] shrink-0 items-center justify-center">
-          <If when={!props.selected}>{props.icon}</If>
-          <View
-            class="absolute inset-0 items-center justify-center"
-            style={{ opacity: checkOpacity, transform: [{ scale: checkScale }] }}
-          >
-            <Icon name="check" size={18} color={token("md-on-secondary-container")} />
-          </View>
+        <View
+          style={{
+            position: "relative",
+            minWidth: GEOMETRY.icon.size,
+            minHeight: GEOMETRY.icon.size,
+            flexShrink: 0,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <If when={!(hasCheckContract(variant()) && selected())}>{leadElement()}</If>
+          <If when={hasCheckContract(variant())}>
+            <View
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: checkOpacity,
+                transform: [{ scale: checkScale }],
+              }}
+            >
+              <Icon name="check" size={GEOMETRY.icon.size} color={colors().leadingIcon} />
+            </View>
+          </If>
         </View>
       ) : (
-        <If when={props.selected}>
+        <If when={hasCheckContract(variant()) && selected()}>
           <View style={{ opacity: checkOpacity, transform: [{ scale: checkScale }] }}>
-            <Icon name="check" size={18} color={token("md-on-secondary-container")} />
+            <Icon name="check" size={GEOMETRY.icon.size} color={colors().leadingIcon} />
           </View>
         </If>
       )}
-      <Text
-        class={`text-md-label-lg ${
-          props.selected ? "text-md-on-secondary-container" : "text-md-on-surface"
-        }`}
-        style={typeStyle(TYPESCALE.labelLg)}
-      >
-        {props.label}
-      </Text>
+      <Text style={[typeStyle("labelLarge"), { color: colors().label }]}>{props.label}</Text>
       {props.onDelete ? (
         <View
           role="button"
           disabled={props.disabled}
-          onPress={() => props.onDelete?.()}
-          hitSlop={8}
+          onPress={props.disabled ? undefined : () => props.onDelete?.()}
           accessibilityLabel={props.deleteLabel ?? "Remove"}
           testID={props.testID ? `${props.testID}-delete` : undefined}
-          class="-mr-3 size-6 items-center justify-center rounded-md-full hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
-          android={{ ripple: { color: rippleColor("md-on-surface"), foreground: true } }}
+          hitSlop={deleteTargetHitSlop}
+          onTouchStart={(e) => {
+            if (!props.disabled) deleteRipple.touchProps.onTouchStart(e);
+          }}
+          onHoverMove={deleteRipple.touchProps.onHoverMove}
+          onHoverOut={deleteRipple.touchProps.onHoverOut}
+          onPressDown={() => {
+            if (!props.disabled) deleteRipple.touchProps.onPressDown();
+          }}
+          onPressUp={deleteRipple.touchProps.onPressUp}
+          onLayout={deleteRipple.touchProps.onLayout}
+          android={{
+            ripple: {
+              color: withAlpha(colors().trailingIcon, STATE_LAYER_OPACITY.pressed),
+              foreground: true,
+            },
+          }}
+          style={[
+            {
+              width: GEOMETRY.icon.size,
+              height: GEOMETRY.icon.size,
+              borderRadius: GEOMETRY.icon.size / 2,
+              alignItems: "center",
+              justifyContent: "center",
+              overflow: "hidden",
+            },
+          ]}
+          hoverStyle={{
+            backgroundColor: withAlpha(colors().trailingIcon, STATE_LAYER_OPACITY.hover),
+          }}
+          focusStyle={{
+            backgroundColor: withAlpha(colors().trailingIcon, STATE_LAYER_OPACITY.focus),
+          }}
         >
-          <Icon name="close" size={18} color={token("md-on-surface-variant")} />
+          {/* The pressed ink (non-Android): clipped by this view's own
+              circular frame; color = the trailing-icon row. */}
+          {IS_ANDROID ? null : deleteRipple.ink(colors().trailingIcon)}
+          <Icon name="close" size={GEOMETRY.icon.size} color={colors().trailingIcon} />
         </View>
       ) : null}
     </View>

@@ -9,6 +9,7 @@
  */
 
 import { Scroll, Text, View, signal, token } from "nsh";
+import type { JSX } from "nsh";
 import { TextField } from "../../md3/text-field";
 import { SearchBar } from "../../md3/search-bar";
 import { SearchView } from "../../md3/search-view";
@@ -19,6 +20,17 @@ import { List, ListItem } from "../../md3/list";
 import { Button } from "../../md3/button";
 import { Icon } from "../../md3/icon";
 import { DemoSection } from "../ui";
+
+/** A state caption bound to a stable testID (the CDP probe reads it via
+ * data-testid; a bare Text testID registers no DOM hook on web — the
+ * selection.tsx convention). */
+function Caption(props: { testID: string; children?: JSX.Element }) {
+  return (
+    <View testID={props.testID}>
+      <Text class="text-md-body-sm text-md-on-surface-variant">{props.children}</Text>
+    </View>
+  );
+}
 
 const PLANETS = [
   { id: "mercury", name: "Mercury", note: "Closest to the Sun", icon: "star", color: "md-on-surface-variant" },
@@ -32,6 +44,12 @@ export function InputsPage() {
   const email = signal("");
   const password = signal("");
   const query = signal("");
+  // Visual-verification demos (R7): a prefix/suffix field with its own
+  // state, and a dedicated SearchBar instance for the probe (the planets
+  // bar above stays driven by `query`).
+  const price = signal("");
+  const barQuery = signal("");
+  const barFocused = signal(false);
   const picked = signal("Tap a planet");
   const date = signal<string | undefined>(undefined);
   const dialogOpen = signal(false);
@@ -52,6 +70,7 @@ export function InputsPage() {
   const svQuery = signal("");
   const svSubmitted = signal("");
   const svPicked = signal("Tap a result");
+  const svFocused = signal(false);
 
   const dateCaption = () => (date() === undefined ? "No date selected" : `${date()} · ${formatLongISO(date()!)}`);
   const dialogCaption = () =>
@@ -127,6 +146,7 @@ export function InputsPage() {
               variant="outlined"
               label="Password"
               accessibilityLabel="Password"
+              testID="demo-textfield-error"
               value={password()}
               onChange={(next) => password.set(next)}
               error={passwordShort()}
@@ -139,9 +159,42 @@ export function InputsPage() {
               }
               supportingText={passwordShort() ? "Password is too short" : "Good to go"}
             />
+            <TextField
+              variant="outlined"
+              label="Rent"
+              accessibilityLabel="Rent"
+              value={price()}
+              onChange={(next) => price.set(next)}
+              prefix="$"
+              suffix=" USD"
+              supportingText="Prefix and suffix ride the input-text color rows"
+              testID="demo-textfield-prefix"
+            />
+            <TextField
+              variant="filled"
+              label="Employee ID"
+              accessibilityLabel="Employee ID"
+              value="MD3-4242"
+              disabled
+              supportingText="Filled disabled: container @4%, content @38%"
+              testID="demo-textfield-disabled"
+            />
+            <TextField
+              variant="outlined"
+              label="Region"
+              accessibilityLabel="Region"
+              value="EU-West"
+              disabled
+              supportingText="Outlined disabled: outline @12%, content @38%"
+              testID="demo-textfield-disabled-outlined"
+            />
             <Text class="text-md-body-sm text-md-on-surface-variant" numberOfLines={1}>
               Name: {name() || "—"} · Email: {email() || "—"} · Password: {password().length} characters
             </Text>
+            <Caption testID="demo-textfield-value">{`Typed: ${name() || "—"}`}</Caption>
+            <Caption testID="demo-textfield-error-caption">
+              {`Password: ${password().length} characters`}
+            </Caption>
           </View>
         </DemoSection>
 
@@ -175,6 +228,18 @@ export function InputsPage() {
               </Each>
             </List>
             <Text class="text-md-body-sm text-md-on-surface-variant">{searchStatus()}</Text>
+            <View class="gap-2 self-stretch">
+              <SearchBar
+                value={barQuery()}
+                onChange={(next) => barQuery.set(next)}
+                onFocusChange={(focused) => barFocused.set(focused)}
+                placeholder="Type to raise the clear affordance"
+                accessibilityLabel="Search bar demo"
+                testID="demo-searchbar"
+              />
+              <Caption testID="demo-searchbar-caption">{`query: ${barQuery()}`}</Caption>
+              <Caption testID="demo-searchbar-focus">{`focus: ${barFocused() ? "yes" : "no"}`}</Caption>
+            </View>
           </View>
         </DemoSection>
 
@@ -236,6 +301,8 @@ export function InputsPage() {
               <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-searchview-status">
                 {searchViewStatus()}
               </Text>
+              <Caption testID="demo-searchview-caption">{`query: ${svQuery()}`}</Caption>
+              <Caption testID="demo-searchview-focus">{`focus: ${svFocused() ? "yes" : "no"}`}</Caption>
               <Button
                 variant="tonal"
                 label="Open search"
@@ -248,6 +315,7 @@ export function InputsPage() {
               onOpenChange={(o) => svOpen.set(o)}
               query={svQuery()}
               onChange={(next) => svQuery.set(next)}
+              onFocusChange={(focused) => svFocused.set(focused)}
               placeholder="Search planets"
               onSubmit={(q) => svSubmitted.set(q)}
               results={

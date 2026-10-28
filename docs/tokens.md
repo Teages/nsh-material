@@ -1,0 +1,518 @@
+# Token stack — provenance, conflicts, decisions
+
+The record behind `src/md3/tokens/*.json` (L1 design data), `src/md3/theme.ts`
+(L2 resolution) and the rebuilt `src/md3/button.tsx` (L4 reference component).
+Every value in the data files cites its source; this file records the
+conflicts, the rulings and the framework deviations.
+
+## Source hierarchy (ruling order)
+
+1. **Hub** — `.agents/skills/material-3/references/md3-reference-hub`
+   (m3.material.io snapshot 2026-05-21): the requirement source.
+2. **AndroidX** — `.agents/skills/material-3/references/androidx-material3`
+   (commonMain tokens; per-file `VERSION` headers, `v0_11_0` except
+   `TypeScaleTokens.kt` at `31.0.11`): concrete value/behavior evidence.
+3. **Legacy mirror** — removed official mirror `typography-and-shape.md`
+   (visible in git history): the only official source of the elevation
+   CSS box-shadow strings, kept in `sys.json` with that provenance.
+
+Where hub and AndroidX disagree, the hub wins and the delta is recorded in
+the data file (`androidxDelta` fields) — never silently merged.
+
+## Foundation (sys.json)
+
+| Area | Values | Source | Notes |
+|---|---|---|---|
+| Color roles | 33 roles (`md-*` in theme.json, incl. new `md-surface-tint` = primary) | hub color/roles + androidx ColorSchemeKeyTokens | Fixed roles (12) not yet transcribed — unused by any current component |
+| Shape corners | none 0 · xs 4 · sm 8 · md 12 · lg 16 · lg-inc 20 · xl 28 · xl-inc 32 · xxl 48 · full = half min side | hub corner-radius-scale | unchanged from the pre-rebuild library |
+| Typescale | 15 baseline + 15 emphasized rows | androidx v31.0.11 | hub numeric tables are snapshot placeholders (lost TOKEN_TABLEs). **Deltas vs the classic M3 table**: display-lg tracking −0.2 (classic −0.25), title-md 0.2 (0.15), body-md 0.2 (0.25). Emphasized set: display/headline/title-lg/body → weight 500; title-md/sm + labels → weight 700 |
+| Elevation | levels 0–5: 0/1/3/6/8/12 dp | dp: hub elevation/tokens (= androidx ElevationTokens); boxShadow strings: legacy mirror §255 | hub snapshot carries dp only |
+| Motion springs | expressive + standard schemes (fast/default/slow × spatial/effects) | androidx Expressive/StandardMotionTokens | expressive scheme is the GM3 default |
+| Easing + duration | standard family + emphasized decelerate/accelerate; 16 duration steps 50–1000 ms | hub motion tokens-specs | hub: physics system supersedes easing/duration for component motion; emphasized (two-segment path) has no CSS bezier — hub directs standard as fallback |
+| State | state layers hover 8% / focus 10% / pressed 10% / dragged 16%; disabled 12%/38% generic | hub states + androidx StateTokens (agree) | **changed from the pre-rebuild 12%/12%**; buttons' disabled container is the component token 0.10 |
+| A11y / layout | 48 dp min touch target; 4 dp grid | hub states / grids-spacing | hitSlop lifts sub-48 views |
+
+## Button (button.json) — and what it fixed
+
+All from hub `md.comp.button.*` (sizes xsmall…xlarge + color sets), cross-checked
+against androidx `Button*Tokens.kt`. The pre-rebuild implementation's
+misalignments, now corrected:
+
+- **Rest shape**: pill (`full`) for every size — lg/xl rested at 16.
+- **Press morph direction**: corners SHRINK on press — xs/sm→8, md→12, lg/xl→16,
+  animated (spring `fast.spatial`); the old build morphed lg/xl UP to a pill,
+  instant-class-swap for the rest.
+- **Per-size typescale**: label-lg (xs/sm), title-md (md), headline-sm (lg),
+  headline-lg (xl) — old: label-md/label-lg/title-lg/headline-md.
+- **Icon sizes**: 20/20/24/32/40 — old: 18 or 24 everywhere.
+- **Padding**: 12/16/24/48/64 leading+trailing — old: 16/24/32/48/64.
+- **Outlined**: `outline-variant` border (1/1/1/2/3 dp per size) +
+  `on-surface-variant` content — old: `outline` border + `primary` content.
+- **Disabled**: container `on-surface` @0.10 (not 12%), content @0.38.
+- **Elevated**: level 1 at rest, none disabled; **hover elevation not applied**
+  (hub marks the L2-on-hover token "No longer part of the design spec").
+- **minWidth 58** (androidx ButtonDefaults; not in the hub tables).
+
+### Recorded source conflicts (hub wins, androidx delta kept)
+
+| Token | Hub | AndroidX v0_11_0 | Applied |
+|---|---|---|---|
+| text button label/icon | `primary` | `on-surface-variant` (all rows, no selected rows) | hub (`primary`) — flagged as a live divergence between the two sources |
+| filled/tonal disabled content | `on-surface` @0.38 | `on-surface-variant` @0.38 | hub |
+| elevated disabled container | `on-surface` @0.10 | agrees | — |
+
+## Framework deviations (documented, not silent)
+
+1. **Spring → CSS transition** (`springTransition`): nsh transitions are
+   bezier/tween and AnimatedValue cannot bind `borderRadius`, so the
+   `fast.spatial` press morph runs on an APPROXIMATION — duration = 2%-band
+   settle time, overshoot folded into control point y₁ (easeOutBack-style).
+   The true spring parameters stay in the data; the approximation is a
+   documented deviation, not "the spring".
+2. **State layer rendering**: opaque containers use a pre-composited flat
+   `blend()` background via `hoverStyle`/`focusStyle` (equal to the spec
+   sandwich for opaque containers under alpha compositing — runtime
+   pixel-equality NOT yet verified); transparent variants (text/outlined)
+   return the layer color at alpha, compositing over the parent — the
+   spec's own rendering for those variants. Semi-transparent containers
+   would need the overlay approach (none yet).
+3. **Pressed state = ink ripple everywhere** (updated 2026-10-29): Android
+   uses the native `android.ripple`; every other platform uses the PORTED
+   ink ripple (`src/md3/ripple.tsx`) — an expanding circle from the press
+   point at the pressed alpha, clipped by the host's own rounded frame
+   (`overflow:hidden`), fading on release; every press restarts it at its
+   own origin (rapid-click safe: a finishing fade never collapses a newer
+   press's ink). The origin resolves as touch position → hover position
+   (`onHoverMove`, host-local) → center (keyboard). A real mouse on web
+   fires no touch events, and `onMouseMove`'s documented `{x,y}` payload
+   arrives EMPTY on web (upstream nsh bug, recorded in
+   docs/nsh-upstream-proposals.md — nsh_event has no MouseMove arm), hence
+   hover tracking. The former flat pressed blend on non-Android was
+   REMOVED (Android/material-web parity). Timing is an approximation of
+   material-web's ripple (no numeric spec in either snapshot).
+   State-layer OVERLAY CHILDREN are banned for press/hover states: they
+   lag LayoutAnimation on native (button-group bug, fixed 2026-10-29) —
+   the element's own state styles always cover its animating frame.
+4. **Leading space applied uniformly**: androidx shrinks the 40 dp baseline
+   start to 16 dp only with a leading icon; equals that size's token anyway.
+5. **Expression-level reactivity**: component bodies run once; reactive
+   reads must sit in JSX expressions or `computed()` (see CONVENTIONS.md).
+
+## IconButton (tokens/icon-button.json) — rebuilt 2026-10-30 (R1a)
+
+All from the hub `md.comp.icon-button.*` ACTIVE sets — the pre-rebuild code
+implemented the DEPRECATED sets (superseded, recorded not transcribed):
+
+- **Corrected colors**: filled-unselected = `surface-container`/`on-surface-variant`
+  (was surface-container-HIGHEST/on-surface-variant→primary icon); tonal SELECTED
+  = `secondary`/`on-secondary` (was the secondary-container pair); outlined
+  border = `outline-variant` (was `outline`); disabled container 0.10 (was 0.12).
+- **Sizes transcribed but NOT exposed** (API kept pre-rebuild): xs–xl
+  32/40/56/96/136, icons 20/24/24/32/40, narrow/default/wide widths, square
+  shapes per size, pressed shapes 8/8/12/16/16, selected shape inversion —
+  recorded in the JSON (`sizesNote`/`widthsNote`) awaiting a specced API
+  extension (coordinator backlog: add `size`/`shape` props like Button).
+- **a11y behavior change (spec-forced)**: toggles report `accessibilityState.
+  checked` (was `selected`); androidx uses Role.Checkbox for the same semantics.
+- **Rulings recorded as deltas**: standard disabled container — hub set has no
+  row, hub states section caption ("10% state layer") applied, androidx renders
+  transparent (androidxDelta); outlined disabled outline — hub full-alpha
+  `outline-variant` applied, androidx dims to 38%.
+- **Deviations**: selected-icon treatment (filled icon / semibold) impossible
+  with the single procedural stroke set (`iconContractNote` gap). `checkedStyle`
+  unused — selection-dependent hover/focus LAYER COLORS compute in JSX instead.
+- **Evidence boundary**: probes verify the resolver (`iconButtonColors`), not
+  component visuals (see docs/rebuild-waves.md rulings).
+
+## FAB (tokens/fab.json) — rebuilt 2026-10-30 (R1b)
+
+Hub Expressive re-mapping vs the legacy API, recorded in `apiMapping`:
+
+- API `medium` = the hub's REGULAR 56dp FAB (corner large 16); `large` = 96
+  (corner extra-large 28 — was 32); `small` = 40 hub-DEPRECATED (kept for
+  compat); `extended` = extended-fab.small (title-medium label, 16/8/16 — was
+  label-large + 20/12); labeled `large` = extended-fab.large (headline-small).
+  The 80dp hub medium forms + new plain primary/secondary/tertiary color
+  styles are transcribed in `notExposed` (no API slot — data ready).
+- **Colorways**: API primary/secondary/tertiary keep mapping to the hub's
+  DEFAULT *-container styles (the hub renamed, not redefined them); surface =
+  baseline `md.comp.fab.surface` (hub: not recommended with expressive FABs).
+- **Elevation**: every colorway rests L3, hover L4 (hub KEEPS FAB hover
+elevation — unlike buttons; now wired via hoverStyle, the legacy build
+  couldn't). Legacy surface-at-L1 was the LOWERED variant misapplied — fixed,
+  delta recorded.
+- **Disabled**: NO disabled rows in any hub FAB set + hub a11y "Don't disable
+  the FAB" — treatment = md.sys defaults (12%/38%, shadow dropped per the
+  Button elevated precedent), `disabledSource` records the deviation.
+- Press squash 0.97 kept for parity (not a token); no corner morph (FAB sets
+  define no pressed shape). Hover L3→L4 animates via springTransition
+  approximation (fast.effects).
+
+## SegmentedButton (tokens/segmented-button.json) — rebuilt 2026-10-30 (R2a)
+
+- The hub ships ONE set (`md.comp.outlined-segmented-button`, 46 tokens) and
+  marks the component not-recommended (→ connected button groups); ruling:
+  the set is the active data, deprecation recorded (`deprecation.*`), visuals
+  applied (no replacement set exists).
+- Sizes: hub 40dp only; API md=56 is an apiMapping legacy size mirroring sm.
+  Spacing 12dp (hub Measurements + androidx ContentPadding — legacy 16
+  superseded). Colors: outline `outline` @1dp (this set did NOT move to
+  outline-variant); selected secondary-container pair; unselected container
+  transparent (androidx Color.Transparent) — the legacy group surface fill
+  DROPPED (recorded).
+- Disabled: content on-surface@0.38, outline on-surface@0.12 (both sources
+  agree); containers hub-silent → androidx applied (selected keeps fill,
+  unselected transparent), delta recorded. Outline dims only when EVERY
+  segment disabled; per-segment divider dims with its segment (shared-border
+  approximation of androidx per-segment borders).
+- androidx additions applied: 58dp min width, vertical-only hitSlop (48dp
+  target without stealing neighbors' touches), check motion kept as the
+  legacy spring (androidx fadeIn/scaleIn delta recorded).
+
+## SplitButton (tokens/split-button.json) — rebuilt 2026-10-30 (R2b)
+
+- Hub has 5 size sets (32/40/56/96/136); API sm/md → small/medium; xs/lg/xl
+  additive. Trailing toggle widths 48/48/56/96/136; menu-icon optical
+  offsets (−1…−6) transcribed AND applied (translateX spring, 0 when open).
+- Shape: outer corners full at all states; INNER corners morph rest
+  4/4/4/8/12 → hovered/pressed 8/12/12/20/20; trailing inner corners → FULL
+  when selected (androidx TrailingCheckedShape = CircleShape). Applied as
+  per-corner radii — the nsh engine supports them (verified against types).
+- Colors: hub reuses button unselected rows; disabled content hub
+  on-surface@0.38 (androidx on-surface-variant — hub applied); outlined
+  border outline-variant (rebuild corrects legacy md-outline); disabled
+  outline full-alpha (androidx dims — recorded, not applied).
+- Motion: hub split sets carry NO motion tokens → androidx DefaultEffects
+  morph spring (family difference vs buttons' fast.spatial recorded);
+  chevron rotation pinned to the standard scheme fastSpatial (sourceNote).
+  Divider: no official token — legacy approximation transcribed (content@20%
+  / md-outline / disabled on-surface@12%).
+- Non-Android pressed blend REMOVED in favor of the ink (fixes interim
+  double-feedback); per-segment ink / native ripple; a11y now reports
+  {checked, expanded, disabled} (androidx toggle model) with checkedStyle
+  driving the selected corner.
+
+## ConnectedButtonGroup (tokens/button-group.json) — rebuilt 2026-10-30 (R2c)
+
+- GEOMETRY per the hub connected sets (coordinator ruling applied after an
+  initial transcribe-not-apply rejection): each segment is its own rounded
+  rect — outer corners full (height/2), facing/inner corners small(8) rest →
+  extra-small(4) pressed → full selected; between-space 2dp ALL sizes; the
+  legacy joined pill + outline + dividers + surface groupFill REMOVED as
+  pre-spec approximations (legacyDelta — a fill would paint the intentional
+  gaps; unselected segments composite over the app surface).
+- Metrics: md = title-medium/24dp icons/24dp sides (button-set deferral,
+  applied); sm = label-large/20dp icons/16dp sides (button small set;
+  androidx pins no per-size content metrics — evidence recorded). XS inner
+  corner hub-internal conflict (table 8 vs annotation 4) — table wins.
+- EXPANSION: expandOnPress now the spec behavior — pressed segment gains
+  exactly 15% of its resting width (neighbors fund proportionally,
+  segmentGrow weights; hub standard sets + androidx ExpandedRatio agree);
+  legacy 1.5/0.75 ratios kept as legacyGrow notApplied. One LayoutAnimation
+  config (0.9 ratio, 250ms) — LayoutAnimationConfig takes damping RATIO only
+  (engine surface, recorded).
+- Colors: hub defines none for groups ("use button color styles") —
+  projected from the replaced segmented set + legacy (selected
+  secondary-container pair, unselected on-surface, outline/divider outline);
+  recorded as a projection. a11y: segments report selected (hub).
+
+## FloatingToolbar (tokens/floating-toolbar.json) — rebuilt 2026-10-30 (R3b)
+
+- GEOMETRY ruling applied: hub floating set pins 64dp cross-size +
+  corner-full in BOTH states — the legacy 48↔80 height/shape morph REMOVED
+  (legacyDelta); expansion grows the main axis only. Items are 48dp
+  corner-full cells (androidx ContentPadding kdoc + hub a11y min-target).
+- Elevation conflict: hub level3 vs androidx Level0-with-TODO → hub applied
+  (androidxDelta). Container surface-container (was -high, legacyDelta).
+  State layers on-variant (selected on-secondary-container) — token rows
+  replace the legacy on-surface layering. Disabled = content-only fade
+  0.38 (was whole-cell 38%).
+- notExposed: vibrant colorway (33 tokens), FAB set (15), leading/trailing
+  slots, scrollBehavior/exit directions (caller-controlled expanded),
+  force-expand. Expanded labeled metrics = recorded house projections
+  (hub-silent). labelMedium typescale = house continuity.
+
+## FabMenu (tokens/fab-menu.json) — rebuilt 2026-10-30 (R3a, closed)
+
+- Hub common set applied: close button 56/icon 20/L3/full; items 56 high
+  (56 min-width androidx), title-medium, icon 24, L0 rest → hover L4,
+  focus/pressed L3, 24/8/24 paddings, 4dp between; 6 color sets (close =
+  PLAIN primary/secondary/tertiary per hub "contrasting"; items =
+  *-container, primaryContainer default = androidx). Legacy 48pt neutral
+  pills replaced per the geometry ruling (legacy block). Scrim: hub-silent,
+  androidx draws none → NONE recorded; Escape kept (legacy addition).
+  Anchor = ONE persistent host morphing FAB↔close-button (color/elevation/
+  radius lerp on springTransition fastEffects — approximation); add→close
+  glyph rotation preserved; icon 24↔20 discrete (Canvas size not
+  animatable); stagger = per-item 40ms; width-spring rendered as 12pt rise
+  (Animated can't bind width); exit instant (legacy).
+- **R3a incident record (closed, 2026-10-30):** two item-text tests failed
+  at handoff; root cause was FIXTURE GEOMETRY — the headless screen engine
+  (nsh-testing screen.rs `shown()`) clips scroll content ABOVE the
+  vertical scroll's content origin, and the demo's first Scroll rows open
+  their upward menus (`bottom: 100%`, 184dp above the anchor) into that
+  clipped region (matches real-platform clipping at scroll origin). Fixed
+  by a ≥184dp top spacer in fab-menu.demo.tsx. The interim "alpha must
+  ride Animated.timing because headless springs never resolve" deviation
+  was an UNFOUNDED workaround and is REVERTED: the item alpha rides the
+  official FastEffects spring again (springs DO resolve headless —
+  headless/animation.rs runs the spring graph frame-by-frame; opacity
+  never gates text-span registration). rootCause recorded in
+  tokens/fab-menu.json motion.stagger. SCROLL-CLIP fixture ruling now
+  ships in every fixture-bearing brief.
+
+## Checkbox (tokens/checkbox.json) — rebuilt 2026-10-30 (R4a)
+
+- Hub ships ONE size: 18dp box @2dp corner, 18dp icon, 40dp corner-full
+  state layer (the press host), 48dp target via hitSlop 4. Per-state
+  OUTLINE rows applied: unselected on-surface-variant at rest SWAPPING to
+  on-surface in hover/focus/pressed (rides JS hover/focus/pressed signals
+  on the host — a child view cannot carry the host's state styles).
+- Selection-aware layers: unselected on-surface, selected primary, error
+  error; the PRESSED rows are swapped data vs hover (unselected pressed =
+  PRIMARY, selected pressed = ON-SURFACE — hub wins over androidx's
+  box-color ripple, androidxDelta recorded). Error set on md-error with
+  on-error marks. NEW additive prop `error?: boolean`.
+- Mixed = the SELECTED rows + androidx drawCheck dash (9×2 square-ended,
+  25%→75% of 18dp) — hub ships no indeterminate tokens. error+mixed →
+  plain mixed; error+disabled → disabled wins (no rows; recorded).
+- Disabled: on-surface @0.38 outline/box with a SURFACE mark on checked
+  (hub+androidx agree) — legacy corrections: corner 2dp (was 4), icon 18
+  (was 16), circular state layer (was 2dp-rounded square), disabled
+  checked box @0.38+surface mark (was @0.12 box + on-surface@38% mark).
+- Motion: resident check layer (scale+opacity SPRING_FAST_EFFECTS in,
+  EXIT_OVERLAY 200ms emphasized-accelerate out); androidx morphs the path
+  (approximated); Expressive press pop (0.85 squash keyframes →
+  SPRING_FAST_SPATIAL return) kept; box color transition FastEffects BOTH
+  directions (androidx out=FastEffects/in=DefaultEffects — CSS can't
+  branch; delta recorded). notExposed: check stroke 1.5dp round
+  (procedural icon limit) vs androidx 2dp square cap; focusIndicator rows
+  (values absent — Button precedent).
+- **Coordinator fix at landing:** the agent's build never wired `onPress`
+  (the component was inert; the "passing" disabled test was a false
+  pass) — wired `onPress={disabled ? undefined : toggle}`; test sites
+  converted to field-wise toBe; resolver-sanity rewritten as pure JSON
+  structure pins (raw role() calls from test code are unthemed even with
+  a fixture open — values ride probes only, R2 ruling extension).
+
+## Radio (tokens/radio.json) — rebuilt 2026-10-30 (R4b)
+
+- Hub 26-token set: 20dp glyph / 2dp stroke / dot 12dp nominal → 10dp
+  rendered (androidx canvas math, derivation recorded); 40dp state layer,
+  48dp target via hitSlop 4. Row metrics (48 height, 12 gap, 8 padding,
+  body-large label) stay pre-rebuild API values — the hub tokenizes the
+  glyph only (per-field source note).
+- Selection-ASYMMETRIC pressed pair applied: selected pressed layer =
+  on-surface, unselected pressed = primary (legacy used on-surface for
+  both); the ripple color and ported ink are selection-aware.
+- Unselected glyph darkens on-surface-variant → on-surface under
+  hover/focus/press; disabled glyph on-surface @0.38, the adjacent label
+  on-surface NEVER dims (no disabled label row — real-span asserted).
+- Single-select no-deselect: a group's already-selected row press is a
+  no-op (hub a11y + material-web behavior); bare Radio still reports
+  every press (documented contract — the group enforces the rule).
+  Additive `RadioGroupOption.disabled?` (segmented-button precedent).
+- a11y upgraded: role=radiogroup/radio labeled by adjacent text (was
+  role=button + selected); glyph hidden from the a11y tree inside rows.
+- Ripple: bare Radio = androidx's exact UNBOUNDED ripple (borderless, r20);
+  group rows = bounded per-row press host (segmented precedent; androidx
+  per-control ripple recorded as a projection). Dot motion: scale+opacity
+  SPRING_FAST_EFFECTS + EXIT_OVERLAY exit vs androidx radius-on-
+  FastSpatial (delta recorded); ring color rides the defaultEffects
+  springTransition approximation; androidx's disabled snap not reproduced
+  by the CSS approximation (recorded). notExposed: focus indicator,
+  density (hub warns against), roving-tabindex keyboard nav.
+
+## Switch (tokens/switch.json) — rebuilt 2026-10-30 (R4c)
+
+- ONE hub set (78 tokens; no alternative forms exist). Track 52×32
+  corner-full, 2dp outline unselected only (androidx draws Transparent
+  selected — recorded); handle 16 off / 24 on / 24 with-icon / 28 pressed;
+  icons 16dp both states; per-state HANDLE colors (hover/focus/pressed →
+  primary-container / on-surface-variant); disabled rows per-state
+  (selected handle surface @1 — not the legacy 0.38 catch-all).
+- Icon color: hub primary vs androidx on-primary-container — hub applied,
+  delta recorded. Disabled unselected outline @0.12 = androidx composite
+  (hub gives color only — delta recorded). `checked` widened to optional
+  (default false; backward compatible).
+- Handle geometry = androidx ThumbNode applied: rest inset (32−size)/2,
+  checked offset 24, travel 16/20, pressed inset = outline width —
+  rendered as margin + springing translateX + center-origin press scale
+  (28/size) landing exactly on the androidx pressed geometry; press
+  growth instant `set` (androidx SnapSpec), release SPRING_FAST_SPATIAL;
+  toggle size change = width/height CSS transition over the spring
+  (AnimatedValue can't bind width — Button corner-morph projection).
+- State layer: the official 40dp UNBOUNDED circle renders host-clipped
+  52×32 (view-bounded ripple/ink can't express either official shape —
+  stateLayer.applied records it). Icon crossfade = legacy resident layer
+  retimed SPRING_FAST_EFFECTS (hub+androidx silent; segmented precedent).
+- Legacy corrections: 12px glyphs → 16dp; unselected icon on-surface-
+  variant → surface-container-highest; overlay state layers → ripple
+  strategy + hub layer colors; per-state disabled; travel 12 → 16/20.
+  notExposed: deprecated prior-design rows (20dp handle, level1
+  elevation, shadow color, 0.38 catch-all), focusIndicator, high-contrast
+  overrides. Coordinator fix at landing: disabled-row data pins →
+  field-wise; demo probe key union gained trackOutline.
+
+## Actions showcase (R3c) — consolidated 2026-10-30
+
+buttons.tsx demos the rebuilt surfaces: IconButton 4 variants × selected ×
+disabled (named icons), Fab colorways + labeled extended/large, SegmentedButton
+sm + multi, ConnectedButtonGroup multiple + resting-sm connected geometry,
+SplitButton 4 variants + xs/sm/lg/xl sizes. Probe-critical testIDs and
+first-match order preserved (grep-verified vs tools/probe-button-style.mjs).
+Compile + App.test regression green in the final suite run; REAL component
+visuals still pending the CDP wave (see rebuild-waves handoff).
+
+## Slider (tokens/slider.json) — rebuilt 2026-10-30 (R5a), closed 2026-10-31
+
+- Common set (96 tokens) + five Expressive size sets (xs/s/m/l/xl; API
+  default xs = the legacy look). Segmented tracks with the 6dp+half-handle
+  gap; outer corners 8/8/12/16/28, inner corners 0 (hub wins over
+  androidx's private 2dp — delta). Handle narrows 4→2dp SNAPPED under any
+  interaction. End-stop indicator 4dp on-secondary-container whenever its
+  inactive segment exists (3:1 contrast rule). Value indicator
+  token-verified inverse-surface/inverse-on-surface, label-large size with
+  body-large weight/tracking verbatim mix (14/20/400/0.5), bottom-space
+  12dp (was 4). Disabled rows @0.38/0.12. NO ripple (hub deprecates the
+  state-layer rows b/323475024; the pressed cue is handle-shrink +
+  value-appear) — documented deviation from the press-host strategy.
+- Additive props: size, stops (per-step dots), insetIcon (m/l/xl).
+  Hub-internal delta recorded (M handle 44 vs Measurements 52 — token set
+  wins). Latent legacy reactivity bug fixed (body-level consts froze track
+  fractions). `-translate-x-1/2` class carry-over on the value bubble
+  (no numeric equivalent — commented). Corner-shrinking + vertical forms
+  in notExposed.
+- **Range-mode grab race — RESOLVED + VERIFIED (2026-10-31; slider
+  11/11, check clean, full suite 244/244):** the failure was an
+  async-measure GRAB RACE, not a semantics question. slider.tsx decided
+  the grabbed end only inside the async track.measure().then at grant;
+  the headless engine can dispatch a responder move between grant and
+  that resolution (nsh-testing/headless/pointer.rs), which drove the
+  STALE dragEnd (previous gesture's slot) to the finger — the late
+  nearestEnd then grabbed that already-moved end (trace: slot 0 dragged
+  100→47 at the finger, d0≈0.7px vs d1≈117px → slot 0 held → final
+  0..80). Fix (fast e9430b43): synchronous grab+seek at grant from
+  last-measured geometry; the async measure refreshes geometry only
+  (first gesture keeps the measure-then-seek path). Test expectation
+  verified correct per our API. **androidx ruling (pinned Slider.kt
+  v2_3_5, recorded as slider.json apiMapping.rangeAndroidxDelta):**
+  RangeSlider captures the thumb at POINTER DOWN (nearest; tie → thumb
+  right of the press), re-picks by drag direction when both thumbs are
+  within slop of the down, and CLAMPS thumbs against each other — NO
+  crossing, sorted reports. Our claim-time nearest grab (tie→slot 0
+  held), slot-order reports and crossing stay as a documented
+  pre-rebuild byte-compat divergence (the prior "androidx models the
+  same" claim was wrong). Theme-switch,
+  data pins, step, disabled, platform branches all green.
+
+## Card + Divider (tokens/card.json) — rebuilt 2026-10-30 (R5b)
+
+- Containers filled surface-container-highest / elevated
+  surface-container-low / outlined surface; corner medium 12; paddings 16;
+  rest L0/L1/L0 with hover lifting ONE level; state layers on-surface
+  constant; outlined 1dp outline-variant border swapping to on-surface on
+  focus; press host ONLY when onPress ("non-actionable cards don't
+  ripple"), single ripple otherwise.
+- **surfaceVariant ruling (coordinator, 2026-10-30):** the hub's filled
+  disabled row names md.sys.color.surface-variant, absent from the
+  baseline theme — added to theme.json (light #e7e0ec / dark #49454f) +
+  ROLE_TOKEN; the exact row (surfaceVariant@0.38) now applies like
+  elevated's; the interim whole-card-opacity fallback retired. androidx
+  composite quirks recorded as deltas, not merged.
+- Divider: the 2-token set (1dp outline-variant) + measurements inset
+  semantics (start 16/0, both 16/16, end mirror 0/16); inset modes drop
+  the fixed width so margins carve the rule (the legacy w-full + margin
+  overflowed).
+
+## Chip + Badge (tokens/chip.json) — rebuilt 2026-10-30 (R5c)
+
+- All four chip sets transcribed (assist/filter 51, input 107,
+  suggestion 51 tokens). Flat outlines outline-variant@1dp (legacy used
+  outline). Filter leading icon split applied (unselected leading =
+  primary, 2024 update; deprecated with-icon rows recorded). Input
+  SELECTED rows applied (secondary-container fill, width-0 outline,
+  leading icon stays and recolors primary). Per-side padding 16 plain /
+  8 with element; 48dp delete target (was 40). Filter's swapped pressed
+  pair applied as data. Elevations: elevated L1→L2 hover, flat selected
+  filter L1 hover lift, disabled elevated → L0. No pressed shape morph
+  (hub defines none; androidx Expressive ladder recorded). Selected /
+  elevated draw no border (width-0 rows). assist/suggestion `selected`
+  borrows the filter rows (apiMapping). Check motion on the radio
+  precedent; a11y role delta recorded (androidx Role.Checkbox vs kept
+  role=button + selected state).
+- Badge: dot 6×6 / pill 14–16 with 4dp padding from the measurements
+  (placement top 0 / right 0, large −2/−4; androidx's leading-edge grow
+  recorded as delta — nsh pins the trailing edge); fx-chip-delete
+  contract preserved (components.test.tsx).
+- Coordinator fixes at landing: IconName casts (slider/chip), chip test
+  "transparent" → "#00000000" (resolver emits 8-digit hex).
+
+## Verification status
+
+- **R5 (2026-10-30, containers+selection cluster):** `nsh check` clean
+  (after coordinator TS fixes: unsupported `key` prop on View, IconName
+  casts, toBeUndefined); **243/244** — slider 10/11 (the range-mode
+  slot-grab test OPEN, diagnosis in rebuild-waves.md handoff), card 11/11
+  (incl. the surfaceVariant exact-row ruling), chip+badge 16/16. Agents'
+  self-reports claimed clean validation they could not run (no nsh) —
+  several test-helper/TS defects surfaced at coordinator verification;
+  the enabled-reports-first + field-wise + probe rulings held.
+- **R4 (2026-10-30, selection cluster):** `nsh check` clean; **206/206
+  tests** (R3's 172 + checkbox 12 + radio 11 + switch 11). Coordinator
+  integration fixes at landing (checkbox onPress wiring — the inert-
+  component False-Pass catch: a disabled-gating test can false-pass on
+  a non-pressable view; always assert an ENABLED control reports
+  first); all evidence rulings respected.
+- **R3 (2026-10-30, CLOSED):** `nsh check` clean; **172 tests: 172
+  passed** — fab-menu 15/15 after the fixture scroll-clip fix + FastEffects
+  alpha spring restoration (see the FabMenu incident record), floating-
+  toolbar 12/12, showcase consolidation green in the same run.
+- **R2 (2026-10-30)**: `nsh check` clean; **145/145 tests** (R1's 107 + 11
+  segmented + 11 split + 12 button-group + 1 pure-resolver). Three fixup
+  rounds, all test/fixture-level: dead span-backgroundColor reads →
+  color-encoded probes; byte-equality on annotated JSON rows → field-wise;
+  pure-data tests scoped to short-circuit null rows (token() is undefined
+  unthemed — disabled/selected resolver branches need the themed app).
+- **R1 (2026-10-30)**: `nsh check` clean after coordinator integration fix
+  (fab label-type narrowing via computed). **107 tests ran, 102 green** at
+  that checkpoint — 8/8 fab; the 5 icon-button probe-fixture failures were
+  fixed the same day (targeted re-run 20/20); the R2 full suite supersedes
+  this count.
+- Button baseline: `nsh check` clean; **91/91 headless tests** (80 legacy + 11 in
+  `src/md3/button.test.tsx`: variant colors via spanStyle, appearance
+  switching (`app.setColorScheme`), per-size typescale, disabled/loading
+  gating, icon contract, withAlpha/blend math, hitSlop/corner/spring
+  helpers, keyboard tab+return activation (macos platform), android/web
+  platform branches).
+- **Runtime verification — `tools/probe-button-style.mjs` (CDP, packaged web
+  build, mobile emulation OFF — real mouse events, light scheme pinned):
+  30/30 PASS**, sampled from live computed styles:
+  rest radius per size 16/20/28/48/68 (= half height, pill); square
+  configuration 16 (md) / 28 (lg); outlined border 1px `outline-variant`
+  on the web renderer's `.nsh-border` overlay child (borders draw on an
+  overlay — encode.rs — not the host element); filled = no border;
+  elevated dual-shadow vs filled `none`; **hover bg = exact flat blend
+  rgb(115,94,171)** (= blend(primary, on-primary, 8%)); **press morph
+  28→12 (md round) and 28→16 (lg square) through visible intermediates**;
+  **the ported ink appears exactly at the OFF-CENTER press point (real
+  mouse: press@{24,28} → ink@{24,28}) at α 0.10 in the content color and
+  fades on release; a RAPID second press mid-fade re-triggers it at the
+  new origin (x=73 = 0.75×width, α rising)**; while held the root carries
+  only the hover layer; release restores;
+  disabled container `rgba(29,27,32,0.1)` + content `0.38`;
+  **regression (split-button)**: trailing capsule rest = primary fill,
+  hover = opaque blend (was see-through — class tints replaced the fill);
+  **regression (button-group)**: held edge segment tint = the element's
+  own background, zero painted overlay children (the former overlay
+  child lagged the LayoutAnimation spring on native).
+  Runbook: package web build, serve :8799, Chrome CDP :9222, then
+  `node tools/probe-button-style.mjs` (same setup as cdp-smoke.mjs).
+- NOT yet verified: Android ripple appearance on a real device/emulator
+  (the strategy is engine-documented and code-gated, and the android
+  headless branch renders + presses); emphasized typescale in use (no
+  consumer yet); native (non-web) rendering of the style-based button —
+  the showcase `nsh dev` pass is the remaining visual check (bug-2's
+  overlay-lag was reported on native and is fixed BY CONSTRUCTION — the
+  state layer is the element's own background — but a native visual pass
+  has not been made).

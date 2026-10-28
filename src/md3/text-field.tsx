@@ -1,75 +1,145 @@
 /**
- * MD3 text field for nsh: `TextField` with the "outlined" (default) and
- * "filled" variants (.agents/skills/material-3/references/component-catalog.md
- * §Text Field):
+ * MD3 text field for nsh, rebuilt on the token-data architecture
+ * (L1 ./tokens/text-field.json — the merged md.comp.filled-text-field and
+ * md.comp.outlined-text-field sets → L2 ./theme.ts → this renderer;
+ * ./button.tsx is the reference implementation this follows).
  *
- * - Outlined: transparent container, min height 56, `rounded-md-sm`, a 1px
- *   `md-outline` border that becomes a 2px `md-primary` (focused) or
- *   `md-error` border. The 2px active border is an absolutely-positioned
- *   overlay so the border-width swap never shifts layout.
- * - Filled: `md-surface-container-highest` fill with square bottom corners
- *   (`rounded-t-md-sm`) and a bottom active indicator — 1px
- *   `md-on-surface-variant` idle, 2px `md-primary` focused / `md-error` on
- *   error. The indicator is a thin absolute line; its height change moves
- *   no layout.
+ * ── Where every value comes from (all in ./tokens/text-field.json) ─────
+ * - Geometry: container minHeight 56 (the hub REMOVED the fixed-height
+ *   token for the dynamic variants — the note on the 56dp row — so the
+ *   box grows for multi-line); corner extra-small 4dp, top-only for
+ *   filled (guidelines: rounded top corners, square bottom corners);
+ *   outlined border 1dp → 3dp focused (the hub's 3dp row beats androidx's
+ *   2dp — delta recorded); filled active indicator 1dp → 2dp focused,
+ *   error recolors without thickening (androidx thickness rule: focused ?
+ *   focusedThickness : unfocusedThickness); icons 24dp with 16/12
+ *   horizontal paddings and a 16dp icon-text gap; 8dp vertical paddings
+ *   (the 56dp arithmetic: 8 + 16 label line + 24 input line + 8); the
+ *   supporting row rides a 4dp top padding with a 16dp counter gap.
+ * - Colors: the hub's per-state rows — the filled container is
+ *   surface-container-highest with an on-surface hover state layer (an
+ *   androidx-absent row the hub adds); the outlined container is
+ *   transparent with the outline tinting on-surface in hover, primary at
+ *   3dp in focus; the error sets recolor label/indicator/outline/
+ *   trailing-icon/supporting, and error.HOVER shifts to
+ *   on-error-container; disabled = on-surface @0.38 content on a @0.04
+ *   container (filled) / @0.12 outline (outlined). Precedence follows
+ *   androidx's `when` order: disabled > error (refined by error.focus/
+ *   error.hover) > focus > hover > rest.
+ * - Typescale: label body-large → body-small populated; input and
+ *   prefix/suffix body-large; supporting text body-small — applied via
+ *   theme.ts typeStyle next to no classes (style-first policy).
  *
- * Floating label (M3's signature text-field transition): focus is tracked
- * with a local signal from the base `Input`'s `onFocus`/`onBlur` (see
- * forms-and-keyboard.md); the label floats (small `text-md-body-sm` above
- * the input) when the field is focused or filled, and otherwise the input's
- * placeholder stands in for it (`text-md-body-lg`, `md-on-surface-variant`).
- * The label element is permanent and ANIMATED between the two rests: a
- * spring progress value (SPRING_FAST_EFFECTS, ./motion — typography-and-shape.md
- * §289 spring-based motion; the standard scheme, not the bouncy expressive
- * one, suits a utility form control, and a spring reverses mid-flight
- * smoothly when focus taps rapid-fire) drives translateY + scale + opacity
- * on the label and a counter-shift on the input row, so both rests keep
- * the exact pre-animation layout (the derivation lives with the label
- * element). The 16 → 12 px size step is a transform-scale approximation —
- * font size is not a bindable channel (animation.md); color stays an
- * instant class swap, imperceptible during the brief move.
+ * ── Interaction semantics (no ripple — a field is focus-driven) ────────
+ * The hub defines NO pressed rows for text fields: the container takes no
+ * presses and draws no ink. Hover/focus are expressed through the token
+ * rows themselves: the filled hover layer pre-blends into the container's
+ * background via the native `hoverStyle` (never an overlay child —
+ * CONVENTIONS ruling), while the per-state label/outline/indicator/icon
+ * colors need JS because a child cannot carry the host's state styles —
+ * the onHoverIn/onHoverOut signals and the Input's onFocus/onBlur fold
+ * into the same `textFieldColors` resolver read (checkbox.tsx precedent).
  *
- * State layer (audit FIX-1b): the field container carries a hover-only MD3
- * state layer — an `md-on-surface` 8% tint on an absolute overlay matching
- * the variant's top rounding (`duration-150` = DURATION.short3). Focus is
- * already expressed by the border/active indicator, so no focus/pressed
- * tint is added; the container itself takes no presses.
+ * ── Floating label (M3's signature text-field transition) ──────────────
+ * The label is permanent and ANIMATED between its two rests (the legacy
+ * mechanism, re-derived on the token geometry): a spring progress value
+ * (SPRING_FAST_EFFECTS, ./motion — the hub sets have no motion rows; the
+ * spring reverses mid-flight when focus taps rapid-fire) drives
+ * translateY + scale + opacity on the label and a counter-shift on the
+ * input row. The 16 → 12px size step is a transform-scale approximation —
+ * font size is not a bindable channel (animation.md); both rests land at
+ * the exact token layout (8 + label 16 + input 24 + 8 = 56 idle-centered,
+ * the derivation lives in the JSON's geometry.vertical).
  *
- * States: error colors win over focus; disabled shows `md-on-surface/38`
- * content on a `md-on-surface/12` container/border and blocks edits
- * (`disabled` + `readonly` on the base input). `supportingText` renders
- * below the field, `md-error` while in error.
+ * ── New capabilities (additive; Button precedents) ─────────────────────
+ * - `prefix` / `suffix`: the hub's input-text.prefix/suffix color rows
+ *   (guidelines: currency symbol / unit or email domain).
+ * - `maxChars`: the character counter — "n / max" beside the supporting
+ *   text (4dp top padding, 16dp gap), colored with the supporting-text
+ *   rows, accessibilityLabel "character count …". VISUAL ONLY: it does
+ *   not cap input (androidx composes the counter in the caller; no
+ *   blocking row exists — Input.maxLength would truncate and is not set).
+ * - `multiline`: the hub's growing multi-line configuration, riding the
+ *   nsh Input primitive (the fixed-height text-area form has no
+ *   transcribed rows — recorded in the JSON's notExposed).
+ * - `leadingIcon`/`trailingIcon` widen to accept an icon NAME (rendered
+ *   at the 24dp token in the resolver's per-state colors — the spec-true
+ *   path) or a JSX element (the legacy contract: caller owns size/color).
  *
- * Icons are caller-provided elements (typically `<Icon name="…" />` from
- * ./icon); color them to match the state — `md-on-surface-variant` idle,
- * `md-primary` focused, `md-error` on error — since the icon draws its own
- * color.
+ * ── The outlined notch (Canvas-drawn segmented outline) ───────────────
+ * The outlined label rests IN the border notch, as the hub anatomy draws
+ * it: the border is a Canvas path (one absolute inset-0 canvas), not a
+ * View border, so the notch is a gap in the recorded path. The label's
+ * Text reports its advance width via onLayout; the draw records the
+ * rounded-rect outline from the gap's trailing edge clockwise back to
+ * its leading edge — gapStart = content padding − 4dp (the label text
+ * aligns with the input text; the hub's 'left/right padding populated
+ * label text 4dp' pads the gap), gapEnd = gapStart + labelWidth + 8dp
+ * (androidx's outlineCutout clip rect, OutlinedTextField.kt:588-621,
+ * OutlinedTextFieldInnerPadding = 4.dp). The gap sweeps open with the
+ * float spring as CanvasNumber nodes — the platform animates the notch
+ * natively, per frame, without re-running the draw (canvas.md 'Driving
+ * drawings with animated values'). The floated label STRADDLES the
+ * border line (its body-small line centered on the top edge, translateY
+ * −16); no state transition shifts layout (a stroke-width change
+ * redraws, it never reflows). Geometry helper: notchGeometry (pure,
+ * unit-pinned).
  *
- * Accessibility: the input's screen-reader name is `accessibilityLabel`,
- * defaulting to `label` — the visible floating label is not associated
- * with the input (nsh has no label-for mechanism; it only doubles as the
- * placeholder while the field is empty).
+ * ── Deviations from the token data (framework limits, recorded) ────────
+ * - The error "alert" announcement (androidx defaultErrorSemantics) has
+ *   no nsh accessibilityState channel — recorded gap (JSON
+ *   notExposed.errorLiveAnnouncement); callers put the error message in
+ *   `supportingText` per the hub's labeling rules.
+ * - The gap sweep anchors at its leading edge while opening (androidx
+ *   clips statically; material-web animates the notch with the label —
+ *   JSON notExposed.borderNotch.residualDelta).
+ * - Caret color IS applied: the hub's caret.color (primary; error.focus →
+ *   error) rides the Input's selectionColor channel.
+ * - The stroke WIDTH change (1↔3dp) re-records rather than animating
+ *   (the sweep is animated; the width snap is imperceptible on a focus
+ *   event).
  *
- * Focus: pass `inputRef={(node) => …}` to receive the base input's node and
- * call imperative methods on it (`node.focus()` / `node.blur()`, see
- * jsx-and-components.md §Refs) — e.g. to focus the field from a button or
- * after validation. `autoFocus` focuses the field natively when it first
- * appears (the base `Input`'s prop, forwarded).
+ * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
+ * (the body runs once per mount) — every role()/props/signal read sits
+ * inside a JSX expression or the `colors` computed, so theme, appearance,
+ * state and interaction switches all re-resolve the colors.
  */
 
-import { createAnimatedValue, effect, signal } from "nsh";
+import type { JSX, YNode } from "nsh";
+import { computed, createAnimatedValue, effect, signal } from "nsh";
+import { Canvas } from "nsh";
 import { Input } from "nsh/base";
 import { Text, View } from "nsh";
-import type { JSX, YNode } from "nsh";
+
+import { Icon, type IconName } from "./icon";
+import {
+  STATE_LAYER_OPACITY,
+  type CornerToken,
+  type RoleName,
+  type TypeRole,
+  cornerRadius,
+  role,
+  spring,
+  springTransition,
+  stateLayerBackground,
+  typeStyle,
+  withAlpha,
+} from "./theme";
 import { SPRING_FAST_EFFECTS } from "./motion";
-import { TYPESCALE, typeStyle } from "./typography";
+import data from "./tokens/text-field.json";
 
 export type TextFieldVariant = "filled" | "outlined";
 
+/** An icon slot: a name from ./icon (sized + colored per state by the
+ * component) or a caller-built element (caller owns size and color). */
+export type FieldIcon = IconName | JSX.Element;
+
 export interface TextFieldProps {
-  /** "outlined" (default, transparent with a border) or "filled" (surface container fill). */
+  /** "outlined" (default, transparent with a border) or "filled" (surface
+   * container fill with a bottom indicator). */
   variant?: TextFieldVariant;
-  /** Floating label; sits inline as the placeholder while the field is idle. */
+  /** Floating label; stands in as the placeholder while the field is idle.
+   * Hub guidelines: every text field should have one. */
   label?: string;
   /** What screen readers read for the input. Defaults to the `label`: nsh
    * has no label-for association (the floating label is a separate text
@@ -82,13 +152,30 @@ export interface TextFieldProps {
   onChange?: (next: string) => void;
   /** Shown while the input is empty (overrides the idle label). */
   placeholder?: string;
-  /** Leading icon element (typically `<Icon name="…" />`); color it per state. */
-  leadingIcon?: JSX.Element;
-  /** Trailing icon element, held in a 24px area. */
-  trailingIcon?: JSX.Element;
-  /** Error state: error-colored border, label and supporting text. */
+  /** Leading icon: a name from ./icon (colored per state) or an element
+   * (caller owns its color). */
+  leadingIcon?: FieldIcon;
+  /** Trailing icon: a name from ./icon (colored per state) or an element.
+   * An INTERACTIVE trailing icon needs its own press host — an element
+   * with a role="button" child works; the hub's a11y rules ask for a
+   * function label ("Show password"). */
+  trailingIcon?: FieldIcon;
+  /** Static text before the input (e.g. a currency symbol) — the hub's
+   * input-text.prefix rows. */
+  prefix?: string;
+  /** Static text after the input (e.g. a unit or email domain). */
+  suffix?: string;
+  /** Character counter: renders "n / max" after the supporting text with
+   * the supporting-text colors and a "character count" accessibility
+   * label. Display-only — input is NOT capped. */
+  maxChars?: number;
+  /** Multi-line input (the hub's growing configuration; the container
+   * grows past its 56dp minimum). */
+  multiline?: boolean;
+  /** Error state: error-colored label, indicator/outline, trailing icon
+   * and supporting text; error+hover shifts to on-error-container. */
   error?: boolean;
-  /** Blocks edits and focus, and applies the disabled colors. */
+  /** Blocks edits and focus, and applies the disabled rows. */
   disabled?: boolean;
   /** Receives the base input's node for imperative calls — `node.focus()` /
    * `node.blur()` (jsx-and-components.md §Refs) — to focus the field
@@ -97,181 +184,596 @@ export interface TextFieldProps {
   /** Focuses the field natively when it first appears (the base `Input`'s
    * `autoFocus`, forwarded). */
   autoFocus?: boolean;
-  /** Helper text below the field (`md-error` while in error). */
+  /** Helper text below the field; in error it reads the error colors
+   * (the hub: the error message displays as supporting text). */
   supportingText?: string;
-  /** Extra classes, merged after the component's own (can override). */
+  /** Extra classes, merged after the component's own (layout only —
+   * visual overrides go through `style`). */
   class?: string;
-  /** Extra style, merged over the component's own. */
+  /** Extra style, merged over the component's own (wins). */
   style?: any;
   testID?: string;
 }
 
-/** The MD3 text field: a labeled, single-line text input in two variants. */
+/* ═══════════════════════════════════════════════════════════════════════
+ * Typed views over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests).
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+/** A color cell: a role name, or a {color, opacity} pair for the disabled
+ * rows (the hub's disabled groups restate color+opacity per row). */
+type ColorSpec = RoleName | { color: RoleName; opacity: number };
+
+/** One state group of one variant (the transcribed hub rows). */
+interface FieldStateRow {
+  container: RoleName | null;
+  /** The outlined border, or null (filled has no outline; the transparent
+   * outlined container is `container: null`). */
+  outline: ColorSpec | null;
+  outlineWidth: number;
+  label: ColorSpec;
+  input: ColorSpec;
+  placeholder: ColorSpec;
+  prefix: ColorSpec;
+  suffix: ColorSpec;
+  leadingIcon: ColorSpec;
+  trailingIcon: ColorSpec;
+  supporting: ColorSpec;
+  caret: RoleName;
+  /** The filled bottom indicator (absent on outlined). */
+  indicator?: ColorSpec | null;
+  indicatorHeight?: number;
+  /** The filled hover state layer (absent on outlined — no rows exist). */
+  stateLayer?: RoleName | null;
+}
+
+interface FieldVariantData {
+  rest: FieldStateRow;
+  hover: FieldStateRow;
+  focus: FieldStateRow;
+  error: FieldStateRow;
+  errorFocus: FieldStateRow;
+  errorHover: FieldStateRow;
+  disabled: FieldStateRow;
+}
+
+interface FieldGeometry {
+  container: { minHeight: number; shape: { outlined: string; filled: string; cornerValue: number } };
+  outline: { restWidth: number; focusWidth: number };
+  activeIndicator: { restHeight: number; focusHeight: number };
+  icons: { size: number; hPaddingNoIcons: number; hPaddingWithIcons: number; iconTextGap: number };
+  vertical: {
+    containerVerticalPadding: number;
+    labelSlotLineHeight: number;
+    labelIdleShift: number;
+    rowIdleShift: number;
+  };
+  supporting: { topPadding: number; counterGap: number; hPadding: number };
+  outlinedPopulatedLabelHPadding: { value: number };
+  labelFloatShift: { value: number };
+  typescale: {
+    labelRole: TypeRole;
+    labelPopulatedRole: TypeRole;
+    labelSizeIdle: number;
+    labelSizeFloating: number;
+    inputRole: TypeRole;
+    supportingRole: TypeRole;
+  };
+}
+
+const COLOR = data.color as unknown as { filled: FieldVariantData; outlined: FieldVariantData };
+const GEOMETRY = data.geometry as unknown as FieldGeometry;
+
+/** The corner radius of a variant's container shape (4dp; top-only for
+ * filled — the renderer splits extraSmallTop since sys.json defines no
+ * separate key). */
+function containerCorners(variant: TextFieldVariant): {
+  borderTopLeftRadius: number;
+  borderTopRightRadius: number;
+  borderBottomLeftRadius: number;
+  borderBottomRightRadius: number;
+} {
+  const r = cornerRadius(
+    (variant === "outlined"
+      ? GEOMETRY.container.shape.outlined
+      : GEOMETRY.container.shape.filled.replace("Top", "")) as CornerToken,
+    GEOMETRY.container.minHeight,
+  );
+  // ENGINE per-corner keys (camelCase — vendored nsh-core style.rs
+  // BorderTopLeftRadius & co, applied via the style applier; the invented
+  // short forms were warned-and-dropped at runtime). split-button.tsx's
+  // actions probe asserts computed per-corner radii with these keys.
+  return variant === "outlined"
+    ? { borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomLeftRadius: r, borderBottomRightRadius: r }
+    : { borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 };
+}
+
+/** A color cell resolved through the theme roles. Pure data — call it
+ * inside JSX/computed when it must be reactive. */
+function resolveColor(spec: ColorSpec): string {
+  return typeof spec === "string" ? role(spec) : withAlpha(role(spec.color), spec.opacity);
+}
+
+/** The state a field resolves through. `disabled` wins over `error`; for
+ * enabled fields the interaction follows focus first (focus > hover >
+ * rest), with the error groups refined per interaction. */
+export interface TextFieldColorState {
+  focused?: boolean;
+  hovered?: boolean;
+  error?: boolean;
+  disabled?: boolean;
+}
+
+/** The resolved colors of one field state — every value the renderer
+ * draws. Exported because the headless tests can only read TEXT spans:
+ * the fixture binds probe Texts to this same resolver (the checkbox/
+ * progress precedent); the CDP probe is the visual cross-check
+ * (docs/tokens.md verification status). */
+export interface TextFieldColors {
+  /** The container fill (null for the transparent outlined container). */
+  container: string | null;
+  /** The outlined border color (null for filled). */
+  outline: string | null;
+  /** The SPEC outline width: 1dp rest/hover/error/disabled, 3dp focused
+   * (the hub row; androidx draws 2dp — delta recorded in the JSON). */
+  outlineWidth: number;
+  /** The filled bottom indicator color (null for outlined). */
+  indicator: string | null;
+  /** The filled indicator height: 1dp rest/hover/error(unfocused)/
+   * disabled, 2dp focused (androidx thickness rule). */
+  indicatorHeight: number;
+  /** The filled hover state-layer color (null on outlined — the hub
+   * defines no outlined state-layer rows). */
+  stateLayer: string | null;
+  label: string;
+  input: string;
+  placeholder: string;
+  prefix: string;
+  suffix: string;
+  leadingIcon: string;
+  trailingIcon: string;
+  supporting: string;
+  /** The caret color (the Input's selectionColor channel). */
+  caret: string;
+}
+
+/** The color resolver for a text field state (color.precedence: disabled >
+ * error(focused ? errorFocus : hovered ? errorHover : error) > focus >
+ * hover > rest — androidx's `when` order with the hub's refined groups). */
+export function textFieldColors(
+  variant: TextFieldVariant,
+  state: TextFieldColorState,
+): TextFieldColors {
+  const v = COLOR[variant];
+  if (state.disabled) {
+    // Disabled wins over error: no disabled+error rows exist in either
+    // source. The layer reports the enabled rest row for completeness
+    // (the engine skips hover while disabled).
+    const row = v.disabled;
+    return {
+      container: row.container == null ? null : resolveColor(row.container),
+      outline: row.outline == null ? null : resolveColor(row.outline),
+      outlineWidth: row.outlineWidth,
+      indicator: row.indicator == null ? null : resolveColor(row.indicator),
+      indicatorHeight: row.indicatorHeight ?? 0,
+      stateLayer: v.rest.stateLayer == null ? null : role(v.rest.stateLayer),
+      label: resolveColor(row.label),
+      input: resolveColor(row.input),
+      placeholder: resolveColor(row.placeholder),
+      prefix: resolveColor(row.prefix),
+      suffix: resolveColor(row.suffix),
+      leadingIcon: resolveColor(row.leadingIcon),
+      trailingIcon: resolveColor(row.trailingIcon),
+      supporting: resolveColor(row.supporting),
+      caret: role(row.caret),
+    };
+  }
+  const row = state.error
+    ? state.focused
+      ? v.errorFocus
+      : state.hovered
+        ? v.errorHover
+        : v.error
+    : state.focused
+      ? v.focus
+      : state.hovered
+        ? v.hover
+        : v.rest;
+  return {
+    container: row.container == null ? null : resolveColor(row.container),
+    outline: row.outline == null ? null : resolveColor(row.outline),
+    outlineWidth: row.outlineWidth,
+    indicator: row.indicator == null ? null : resolveColor(row.indicator),
+    indicatorHeight: row.indicatorHeight ?? 0,
+    stateLayer: row.stateLayer == null ? null : role(row.stateLayer),
+    label: resolveColor(row.label),
+    input: resolveColor(row.input),
+    placeholder: resolveColor(row.placeholder),
+    prefix: resolveColor(row.prefix),
+    suffix: resolveColor(row.suffix),
+    leadingIcon: resolveColor(row.leadingIcon),
+    trailingIcon: resolveColor(row.trailingIcon),
+    supporting: resolveColor(row.supporting),
+    caret: role(row.caret),
+  };
+}
+
+/** Renders an icon slot per the icon contract: a NAME renders as an Icon
+ * at the 24dp token in the state's icon color; an element renders as-is
+ * inside the fixed 24dp slot box (escape hatch). */
+function renderIconSlot(spec: FieldIcon | undefined, color: string): JSX.Element | null {
+  if (spec === undefined) return null;
+  return (
+    <View
+      style={{
+        width: GEOMETRY.icons.size,
+        height: GEOMETRY.icons.size,
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+      }}
+    >
+      {typeof spec === "string" ? (
+        <Icon name={spec as IconName} size={GEOMETRY.icons.size} color={color} />
+      ) : (
+        spec
+      )}
+    </View>
+  );
+}
+
+/** The outlined notch geometry for one record: the gap's edges on the
+ * top border run. `contentPadding` is the field's horizontal content
+ * padding (16/12) — also where the floated label's TEXT sits (guidelines:
+ * label text aligns with the input text), so the gap starts 4dp to its
+ * left (the hub's populated-label padding; androidx's
+ * OutlinedTextFieldInnerPadding). `progress` sweeps the gap open with the
+ * float progress (0 = closed); the edges clamp to the field like
+ * androidx's coerceAtLeast(0)/coerceAtMost(width). Pure — unit-pinned. */
+export function notchGeometry(
+  contentPadding: number,
+  labelWidth: number,
+  progress: number,
+  fieldWidth: number = Infinity,
+): { gapStart: number; gapEnd: number; gapWidth: number } {
+  const pad = GEOMETRY.outlinedPopulatedLabelHPadding.value;
+  // A zero-width (unmeasured) label never opens the notch — androidx's
+  // `if (labelWidth > 0f)` guard (OutlinedTextField.kt:590).
+  const full = labelWidth > 0 ? Math.max(0, labelWidth + pad * 2) : 0;
+  const gapEnd = Math.min(
+    Math.max(0, Math.min(contentPadding - pad, fieldWidth)) + full * Math.max(0, Math.min(1, progress)),
+    fieldWidth,
+  );
+  const gapStart = Math.max(0, Math.min(contentPadding - pad, fieldWidth));
+  return { gapStart, gapEnd, gapWidth: gapEnd - gapStart };
+}
+
+/** The MD3 text field: a labeled text input in the outlined and filled
+ * variants, with prefix/suffix, character counter and multi-line
+ * configurations. See the header for sources and deviations. */
 export function TextField(props: TextFieldProps) {
   const focused = signal(false);
-  // Floating = focused or filled; re-evaluated when either changes.
+  const hovered = signal(false);
+  // The measured advance width of the label text (onLayout) — sizes the
+  // outlined notch (androidx measures the label for its cutout the same
+  // way, internal/TextFieldImpl.kt:275-277).
+  const labelWidth = signal(0);
+  // Floating = focused or populated (the hub's "label text in populated
+  // field" anatomy; focus shows the populated form).
   const floating = () => focused() || props.value !== "";
   const outlined = () => (props.variant ?? "outlined") === "outlined";
+  const variant = () => (outlined() ? "outlined" : "filled");
+  const hasLeading = () => props.leadingIcon !== undefined;
+  const hasTrailing = () => props.trailingIcon !== undefined;
+  const hasIcons = () => hasLeading() || hasTrailing();
+  const hasSupportingRow = () => props.supportingText != null || props.maxChars != null;
 
-  // Floating label color: error > focus > disabled > idle. Instant class
-  // swap (not animated): color retints in <50 ms while the label is moving;
-  // the disabled 38% dim is an OPACITY class that must not fight the
-  // animated opacity binding — it lands on the inner Text so the two
-  // multiply (checkbox.tsx nests its dim the same way).
-  const labelColor = () =>
-    props.disabled
-      ? "text-md-on-surface opacity-38"
-      : props.error
-        ? "text-md-error"
-        : focused()
-          ? "text-md-primary"
-          : "text-md-on-surface-variant";
+  // All drawn colors, re-resolved on theme/appearance/state/interaction
+  // changes (the computed tracks the signals AND the reactive props).
+  const colors = computed(() =>
+    textFieldColors(variant(), {
+      focused: focused(),
+      hovered: hovered(),
+      error: props.error,
+      disabled: props.disabled,
+    }),
+  );
 
   // The label's motion progress: 0 = idle (the placeholder stands in for
-  // the label), 1 = floating (the label rests above the input). A spring,
-  // not a fixed-duration timing: a new animation continues the value's
-  // velocity (animation.md), so rapid focus/blur taps reverse mid-flight;
-  // SPRING_FAST_EFFECTS is the standard-scheme fast spring ./motion reserves
-  // for brief indicator moves (typography-and-shape.md §289: "Two schemes:
-  // standard (utilitarian) and expressive (bouncy)" — utilitarian fits a
-  // form control). Skipped entirely without a label: t then never leaves 0,
-  // so every binding below rests at its idle value and the row keeps the
+  // the label), 1 = floating. A spring, not a fixed-duration timing: a new
+  // animation continues the value's velocity (animation.md), so rapid
+  // focus/blur taps reverse mid-flight; SPRING_FAST_EFFECTS is the
+  // standard-scheme fast spring ./motion reserves for brief indicator
+  // moves (the hub sets define no motion rows — JSON motion.labelFloat).
+  // Skipped entirely without a label: t then never leaves 0, so every
+  // binding below rests at its idle value and the row keeps the
   // label-less layout.
   const t = createAnimatedValue(0);
   effect(() => {
     if (props.label == null) return;
     t.spring(floating() ? 1 : 0, SPRING_FAST_EFFECTS);
   });
-  // Idle → floating: the label starts +12 px down (≈ one body-lg line,
-  // sitting over the input's placeholder line; exact overlap is unnecessary
-  // because the label rests at opacity 0), scale 16/12 → 1, opacity 0 → 1.
-  // Scale stands in for the font-size step body-lg 16 → body-sm 12 (font
-  // size cannot be bound or animated — animation.md's bindable channels are
-  // opacity/color/transform) — an approximation in kind, exact at both
-  // rests: native text re-rasterizes at the animated scale, and at rest the
-  // sizes read as real 16 px / 12 px type.
-  const labelShift = t.interpolate({ inputRange: [0, 1], outputRange: [12, 0] });
-  const labelScale = t.interpolate({ inputRange: [0, 1], outputRange: [16 / 12, 1] });
+  // Idle → floating: the label starts +12px down (centered in the 56dp
+  // box) and rises to STRADDLE the border line: −16 puts its body-small
+  // line (16) centered on the top edge (−8..8), inside the notch the
+  // canvas cuts for it (the JSON's geometry rows carry both shifts and
+  // their derivations), scaling from the idle body-large size down to
+  // the floated body-small size (an approximation in kind of the
+  // font-size step — exact at both rests), opacity 0 → 1.
+  const labelShift = t.interpolate({
+    inputRange: [0, 1],
+    outputRange: [GEOMETRY.vertical.labelIdleShift, GEOMETRY.labelFloatShift.value],
+  });
+  const labelScale = t.interpolate({
+    inputRange: [0, 1],
+    outputRange: [
+      GEOMETRY.typescale.labelSizeIdle / GEOMETRY.typescale.labelSizeFloating,
+      1,
+    ],
+  });
   const labelOpacity = t.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
-  // The input row counter-shifts by HALF the label's 18 px slot (16 px
-  // body-sm line + pb-0.5): with the slot permanently in flow,
-  // justify-center would center [slot + row] and leave the row 9 px lower
-  // at idle and 9 px higher while floating than the pre-animation layout
-  // (both rests centered the row over just its own height); shifting the
-  // row by −slot/2 while idle restores both rests exactly. Assumes slot +
-  // row fit the min-h-14 box (single-line labels — anything longer grows
-  // the field today too). A getter: label-less fields must apply no
-  // transform at all (reactivity.md — props are read where used).
-  const rowShift = t.interpolate({ inputRange: [0, 1], outputRange: [-9, 0] });
+  // The input row counter-shifts by HALF the label's 16px slot (the
+  // legacy derivation kept): with the slot permanently in flow,
+  // justify-center would center [slot + row] and leave the row 8px lower
+  // at idle and 8px higher while floating than the pre-animation layout;
+  // shifting the row by −slot/2 while idle restores both rests exactly
+  // (8 + 16 + 24 + 8 = 56 floated, the row centered idle). A getter:
+  // label-less fields must apply no transform at all (reactivity.md —
+  // props are read where used).
+  const rowShift = t.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-GEOMETRY.vertical.rowIdleShift, 0],
+  });
   const rowStyle = () =>
     props.label != null ? { transform: [{ translateY: rowShift }] } : undefined;
+
+  // Horizontal padding: 12 with icons, 16 without (the measurements
+  // table); vertical padding 8 both sides (the 56dp arithmetic).
+  const hPadding = () =>
+    hasIcons() ? GEOMETRY.icons.hPaddingWithIcons : GEOMETRY.icons.hPaddingNoIcons;
+
+  // The label Text itself stays in the POPULATED body-small style at
+  // every rest — the idle body-large size is the scale transform's
+  // size-idle/size-floating start, which re-rasterizes the text at the
+  // real 16px at rest; swapping the style itself would snap mid-flight
+  // (the legacy derivation, kept).
+  const labelTextStyle = () => typeStyle(GEOMETRY.typescale.labelPopulatedRole);
 
   return (
     <View testID={props.testID} class={`self-stretch ${props.class ?? ""}`} style={props.style}>
       <View
         disabled={props.disabled}
-        // Shape (audit P1-7): both variants use corner `small` (8) on the top
-        // corners only — the component mapping table (typography-and-shape.md
-        // §193) rows "Text fields → small (top corners)"; small = 8 per the
-        // corner scale (typography-and-shape.md §167). Previously medium (12).
-        class={`group relative min-h-14 flex-col justify-center px-4 py-1 ${
-          outlined()
-            ? "rounded-md-sm border border-md-outline disabled:border-md-on-surface/12"
-            : "rounded-t-md-sm bg-md-surface-container-highest disabled:bg-md-on-surface/12"
-        }`}
+        testID={props.testID != null ? `${props.testID}-field` : undefined}
+        onHoverIn={() => {
+          if (!props.disabled) hovered.set(true);
+        }}
+        onHoverOut={() => hovered.set(false)}
+        style={[
+          {
+            position: "relative",
+            minHeight: GEOMETRY.container.minHeight,
+            paddingLeft: hPadding(),
+            paddingRight: hPadding(),
+            paddingTop: GEOMETRY.vertical.containerVerticalPadding,
+            paddingBottom: GEOMETRY.vertical.containerVerticalPadding,
+            justifyContent: "center",
+            ...containerCorners(variant()),
+            backgroundColor: colors().container ?? undefined,
+            transitionProperty: "backgroundColor",
+            ...springTransition(spring("fastEffects")),
+          },
+        ]}
+        hoverStyle={
+          // The filled hover state layer: a flat pre-blend on the
+          // container itself (stateLayerBackground) — never an overlay
+          // child (CONVENTIONS ruling). The outlined variant has NO
+          // state-layer rows; its hover rides the outline/label colors.
+          !outlined() && colors().container != null && colors().stateLayer != null
+            ? {
+                backgroundColor: stateLayerBackground(
+                  colors().container!,
+                  colors().stateLayer!,
+                  STATE_LAYER_OPACITY.hover,
+                ),
+              }
+            : undefined
+        }
       >
-        {/* State-layer overlay mirrors the root's rounding so the tint never
-            spills past the field's corners. */}
-        <View
-          pointerEvents="none"
-          class={`absolute inset-0 bg-md-on-surface/0 transition-colors duration-150 group-hover:bg-md-on-surface/8 ${
-            outlined() ? "rounded-md-sm" : "rounded-t-md-sm"
-          }`}
-        />
         {outlined() ? (
-          // 2px focus/error ring over the 1px border (no layout shift);
-          // mirrors the outlined root's rounding.
-          <If when={focused() || props.error}>
-            <View
-              pointerEvents="none"
-              class={`absolute inset-0 rounded-md-sm border-2 ${
-                props.error ? "border-md-error" : "border-md-primary"
-              }`}
-            />
-          </If>
+          // The outlined border: ONE Canvas-drawn segmented path carrying
+          // every state row (rest 1dp on-surface(outline), hover 1dp
+          // on-surface, focus 3dp primary, error colors, disabled on-surface
+          // @0.12) WITH the measured label notch — a stroke-width change
+          // redraws, it never reflows. Reactive reads (theme, state,
+          // hover/focus/error/disabled, the measured label) re-record the
+          // drawing; the notch sweep rides CanvasNumber nodes derived from
+          // the float spring, so the platform animates the gap natively,
+          // per frame, without re-running this draw (canvas.md 'Driving
+          // drawings with animated values'). The stroke centers on the
+          // path (inset = width/2), so the outer edge hugs the bounds and
+          // the corner radius shrinks by the inset to keep the hub's 4dp
+          // outer radius.
+          <Canvas
+            pointerEvents="none"
+            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+            draw={(cx, { width, height }) => {
+              const c = colors();
+              const sw = c.outlineWidth;
+              const inset = sw / 2;
+              const r = Math.max(0, GEOMETRY.container.shape.cornerValue - inset);
+              // The full-open gap (progress 1); the sweep animates gapEnd.
+              const { gapStart, gapEnd } = notchGeometry(hPadding(), labelWidth(), 1, width);
+              const sweepEnd = t.interpolate({
+                inputRange: [0, 1],
+                outputRange: [gapStart, gapEnd],
+              });
+              const x0 = inset;
+              const x1 = width - inset;
+              const y0 = inset;
+              const y1 = height - inset;
+              cx.beginPath();
+              // From the gap's trailing (right) edge clockwise around the
+              // field back to its leading edge. At t = 0 both edges meet
+              // (gapStart) and the path is the complete border.
+              cx.moveTo(sweepEnd, y0);
+              cx.lineTo(x1 - r, y0);
+              cx.arcTo(x1, y0, x1, y0 + r, r);
+              cx.lineTo(x1, y1 - r);
+              cx.arcTo(x1, y1, x1 - r, y1, r);
+              cx.lineTo(x0 + r, y1);
+              cx.arcTo(x0, y1, x0, y1 - r, r);
+              cx.lineTo(x0, y0 + r);
+              cx.arcTo(x0, y0, x0 + r, y0, r);
+              cx.lineTo(gapStart, y0);
+              cx.strokeStyle = c.outline ?? "transparent";
+              cx.lineWidth = sw;
+              cx.stroke();
+            }}
+          />
         ) : (
-          // Bottom active indicator: 1px idle, 2px focused/error.
+          // The filled bottom active indicator: 1dp idle/hover,
+          // 2dp focused/error-focus, on-surface @0.38 disabled; error
+          // recolors WITHOUT thickening (androidx thickness rule). The
+          // bottom-anchored absolute line's height change moves no layout.
           <View
             pointerEvents="none"
-            class={`absolute bottom-0 left-0 right-0 ${
-              props.disabled
-                ? "h-px bg-md-on-surface/12"
-                : props.error
-                  ? "h-0.5 bg-md-error"
-                  : focused()
-                    ? "h-0.5 bg-md-primary"
-                    : "h-px bg-md-on-surface-variant"
-            }`}
+            style={{
+              position: "absolute",
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: colors().indicatorHeight,
+              backgroundColor: colors().indicator ?? undefined,
+              transitionProperty: "backgroundColor, height",
+              ...springTransition(spring("fastEffects")),
+            }}
           />
         )}
-        {/* The floating label is PERMANENT — no <If> hard cut (checkbox.tsx's
-            "always in the tree" precedent). A wrapper carries the animated
-            transform + opacity; the Text inside keeps the color/dim classes,
-            so the disabled 38% dim multiplies with the animated opacity
-            instead of competing for one property. Rests: t = 1 (floating)
-            is the pre-animation flow slot exactly — 16 px body-sm line +
-            pb-0.5 above the row, scale 1, opacity 1; t = 0 (idle) the label
-            rests invisible over the placeholder line and the placeholder
-            alone carries the idle look, as before. transform-origin left:
-            M3 labels anchor their left edge while floating. */}
+        {/* The floating label is PERMANENT — no hard cut (checkbox.tsx's
+            "always in the tree" precedent). The wrapper carries the
+            animated transform + opacity + the slot height; the Text
+            inside stays in the populated body-small token style (the
+            idle body-large size is the scale transform's start — exact
+            at both rests). transform-origin top left: M3 labels anchor
+            their leading edge while floating. */}
         {props.label != null ? (
           <View
-            class="pb-0.5"
             style={{
+              height: GEOMETRY.vertical.labelSlotLineHeight,
               opacity: labelOpacity,
               transformOrigin: "top left",
               transform: [{ translateY: labelShift }, { scale: labelScale }],
             }}
           >
-            <Text class={`text-md-body-sm ${labelColor()}`} style={typeStyle(TYPESCALE.bodySm)}>
+            <Text
+              onLayout={(b) => labelWidth.set(b.size.width)}
+              style={[labelTextStyle(), { color: colors().label }]}
+            >
               {props.label}
             </Text>
           </View>
         ) : null}
-        <View class="flex-row items-center gap-3" style={rowStyle()}>
-          {props.leadingIcon}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            columnGap: GEOMETRY.icons.iconTextGap,
+            // Spread (not `transform:`): the helper already returns the
+            // { transform: […] } fragment (or undefined for label-less
+            // fields) — a nested key would double-wrap.
+            ...rowStyle(),
+          }}
+        >
+          {renderIconSlot(props.leadingIcon, colors().leadingIcon)}
+          {props.prefix != null ? (
+            <Text
+              style={[
+                typeStyle(GEOMETRY.typescale.inputRole),
+                { color: colors().prefix, flexShrink: 0 },
+              ]}
+            >
+              {props.prefix}
+            </Text>
+          ) : null}
           <Input
             ref={props.inputRef}
             autoFocus={props.autoFocus}
+            testID={props.testID != null ? `${props.testID}-input` : undefined}
             value={props.value}
             onChange={props.onChange}
             placeholder={props.placeholder ?? props.label}
             accessibilityLabel={props.accessibilityLabel ?? props.label}
             disabled={props.disabled}
             readonly={props.disabled}
+            multiline={props.multiline}
             onFocus={() => focused.set(true)}
             onBlur={() => focused.set(false)}
-            class="min-w-0 flex-1 bg-transparent text-md-body-lg text-md-on-surface placeholder:text-md-on-surface-variant disabled:text-md-on-surface disabled:opacity-38"
-            style={typeStyle(TYPESCALE.bodyLg)}
+            style={[
+              typeStyle(GEOMETRY.typescale.inputRole),
+              {
+                minWidth: 0,
+                flex: 1,
+                color: colors().input,
+                placeholderColor: colors().placeholder,
+                // The caret rides the selection channel (the hub's
+                // caret.color: primary; error.focus → error).
+                selectionColor: colors().caret,
+                ...(props.multiline ? { textAlignVertical: "top" as const } : {}),
+              },
+            ]}
           />
-          {props.trailingIcon ? (
-            <View class="h-6 w-6 items-center justify-center">{props.trailingIcon}</View>
+          {props.suffix != null ? (
+            <Text
+              style={[
+                typeStyle(GEOMETRY.typescale.inputRole),
+                { color: colors().suffix, flexShrink: 0 },
+              ]}
+            >
+              {props.suffix}
+            </Text>
           ) : null}
+          {renderIconSlot(props.trailingIcon, colors().trailingIcon)}
         </View>
       </View>
-      {props.supportingText != null ? (
-        <Text
-          class={`mt-1 px-4 text-md-body-sm ${
-            props.disabled
-              ? "text-md-on-surface opacity-38"
-              : props.error
-                ? "text-md-error"
-                : "text-md-on-surface-variant"
-          }`}
-          style={typeStyle(TYPESCALE.bodySm)}
+      {/* The supporting row: helper text + character counter, 4dp top
+          padding, 16dp between (the measurements table); both share the
+          supporting-text rows — in error the whole row reads error
+          (androidx themes the counter with the supporting color). */}
+      {hasSupportingRow() ? (
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            columnGap: GEOMETRY.supporting.counterGap,
+            marginTop: GEOMETRY.supporting.topPadding,
+            paddingLeft: GEOMETRY.supporting.hPadding,
+            paddingRight: GEOMETRY.supporting.hPadding,
+          }}
         >
-          {props.supportingText}
-        </Text>
+          {props.supportingText != null ? (
+            <Text
+              style={[
+                typeStyle(GEOMETRY.typescale.supportingRole),
+                { color: colors().supporting, flexShrink: 1 },
+              ]}
+            >
+              {props.supportingText}
+            </Text>
+          ) : null}
+          {props.maxChars != null ? (
+            <Text
+              testID={props.testID != null ? `${props.testID}-counter` : undefined}
+              accessibilityLabel={`character count ${props.value.length} of ${props.maxChars}`}
+              style={[
+                typeStyle(GEOMETRY.typescale.supportingRole),
+                { color: colors().supporting, flexShrink: 0 },
+              ]}
+            >
+              {`${props.value.length} / ${props.maxChars}`}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );

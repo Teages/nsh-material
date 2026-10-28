@@ -1,0 +1,141 @@
+{
+  "$comment": "MD3 system tokens (md.sys.*) — design data, independent of TS. Sources are named per section; every divergence between sources is recorded in docs/tokens.md. Color VALUES live in /theme.json (light+dark cssVars); this file carries the role inventory and non-color foundations.",
+  "version": 1,
+  "sources": {
+    "hub": ".agents/skills/material-3/references/md3-reference-hub (m3.material.io snapshot 2026-05-21) — the requirement source",
+    "androidx": ".agents/skills/material-3/references/androidx-material3 (commonMain tokens; per-file VERSION headers, v0_11_0 unless noted) — evidence source",
+    "legacyMirror": "removed official mirror typography-and-shape.md (CSS shadow values §255) — values preserved here, see docs/tokens.md"
+  },
+  "color": {
+    "source": "hub styles/color/roles + androidx ColorSchemeKeyTokens; values in /theme.json under md-<role>",
+    "roles": [
+      "primary", "on-primary", "primary-container", "on-primary-container",
+      "secondary", "on-secondary", "secondary-container", "on-secondary-container",
+      "tertiary", "on-tertiary", "tertiary-container", "on-tertiary-container",
+      "error", "on-error", "error-container", "on-error-container",
+      "surface", "on-surface", "on-surface-variant",
+      "surface-container-lowest", "surface-container-low", "surface-container",
+      "surface-container-high", "surface-container-highest",
+      "surface-dim", "surface-bright", "surface-tint",
+      "inverse-surface", "inverse-on-surface", "inverse-primary",
+      "outline", "outline-variant", "scrim"
+    ],
+    "surfaceTintValue": "primary (baseline scheme: surface-tint aliases the primary role)",
+    "notTranscribed": "fixed roles (primary-fixed, on-primary-fixed, primary-fixed-dim, secondary/tertiary variants) — see docs/tokens.md"
+  },
+  "shape": {
+    "source": "hub styles/shape/corner-radius-scale",
+    "corner": {
+      "none": 0,
+      "extraSmall": 4,
+      "small": 8,
+      "medium": 12,
+      "large": 16,
+      "largeIncreased": 20,
+      "extraLarge": 28,
+      "extraLargeIncreased": 32,
+      "extraExtraLarge": 48
+    },
+    "full": "corner radius equals half the container's smaller side (clamped by the renderer)"
+  },
+  "type": {
+    "source": "androidx TypeScaleTokens.kt (VERSION 31.0.11) — hub numeric tables are absent from the snapshot (TOKEN_TABLE placeholders); classic-table deltas in docs/tokens.md",
+    "axis": { "size": "pt", "lineHeight": "pt", "weight": "100..900", "tracking": "pt" },
+    "baseline": {
+      "displayLarge":  { "size": 57, "lineHeight": 64, "weight": 400, "tracking": -0.2 },
+      "displayMedium": { "size": 45, "lineHeight": 52, "weight": 400, "tracking": 0 },
+      "displaySmall":  { "size": 36, "lineHeight": 44, "weight": 400, "tracking": 0 },
+      "headlineLarge": { "size": 32, "lineHeight": 40, "weight": 400, "tracking": 0 },
+      "headlineMedium":{ "size": 28, "lineHeight": 36, "weight": 400, "tracking": 0 },
+      "headlineSmall": { "size": 24, "lineHeight": 32, "weight": 400, "tracking": 0 },
+      "titleLarge":    { "size": 22, "lineHeight": 28, "weight": 400, "tracking": 0 },
+      "titleMedium":   { "size": 16, "lineHeight": 24, "weight": 500, "tracking": 0.2 },
+      "titleSmall":    { "size": 14, "lineHeight": 20, "weight": 500, "tracking": 0.1 },
+      "bodyLarge":     { "size": 16, "lineHeight": 24, "weight": 400, "tracking": 0.5 },
+      "bodyMedium":    { "size": 14, "lineHeight": 20, "weight": 400, "tracking": 0.2 },
+      "bodySmall":     { "size": 12, "lineHeight": 16, "weight": 400, "tracking": 0.4 },
+      "labelLarge":    { "size": 14, "lineHeight": 20, "weight": 500, "tracking": 0.1 },
+      "labelMedium":   { "size": 12, "lineHeight": 16, "weight": 500, "tracking": 0.5 },
+      "labelSmall":    { "size": 11, "lineHeight": 16, "weight": 500, "tracking": 0.5 }
+    },
+    "emphasized": {
+      "displayLarge":  { "size": 57, "lineHeight": 64, "weight": 500, "tracking": 0 },
+      "displayMedium": { "size": 45, "lineHeight": 52, "weight": 500, "tracking": 0 },
+      "displaySmall":  { "size": 36, "lineHeight": 44, "weight": 500, "tracking": 0 },
+      "headlineLarge": { "size": 32, "lineHeight": 40, "weight": 500, "tracking": 0 },
+      "headlineMedium":{ "size": 28, "lineHeight": 36, "weight": 500, "tracking": 0 },
+      "headlineSmall": { "size": 24, "lineHeight": 32, "weight": 500, "tracking": 0 },
+      "titleLarge":    { "size": 22, "lineHeight": 28, "weight": 500, "tracking": 0 },
+      "titleMedium":   { "size": 16, "lineHeight": 24, "weight": 700, "tracking": 0.15 },
+      "titleSmall":    { "size": 14, "lineHeight": 20, "weight": 700, "tracking": 0.1 },
+      "bodyLarge":     { "size": 16, "lineHeight": 24, "weight": 500, "tracking": 0.15 },
+      "bodyMedium":    { "size": 14, "lineHeight": 20, "weight": 500, "tracking": 0.25 },
+      "bodySmall":     { "size": 12, "lineHeight": 16, "weight": 500, "tracking": 0.4 },
+      "labelLarge":    { "size": 14, "lineHeight": 20, "weight": 700, "tracking": 0.1 },
+      "labelMedium":   { "size": 12, "lineHeight": 16, "weight": 700, "tracking": 0.5 },
+      "labelSmall":    { "size": 11, "lineHeight": 16, "weight": 700, "tracking": 0.5 }
+    }
+  },
+  "elevation": {
+    "source": "dp levels: hub styles/elevation/tokens + androidx ElevationTokens (identical); boxShadow CSS: legacyMirror §255 (exact official strings; hub snapshot carries dp only)",
+    "levels": {
+      "level0": { "dp": 0,  "boxShadow": null },
+      "level1": { "dp": 1,  "boxShadow": "0 1px 2px rgba(0,0,0,0.30), 0 1px 3px 1px rgba(0,0,0,0.15)" },
+      "level2": { "dp": 3,  "boxShadow": "0 1px 2px rgba(0,0,0,0.30), 0 2px 6px 2px rgba(0,0,0,0.15)" },
+      "level3": { "dp": 6,  "boxShadow": "0 4px 8px 3px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.30)" },
+      "level4": { "dp": 8,  "boxShadow": "0 6px 10px 4px rgba(0,0,0,0.15), 0 2px 3px rgba(0,0,0,0.30)" },
+      "level5": { "dp": 12, "boxShadow": "0 8px 12px 6px rgba(0,0,0,0.15), 0 4px 4px rgba(0,0,0,0.30)" }
+    },
+    "shadowColorRole": "scrim (md.sys.color.shadow is not in the baseline scheme; black at 0.30/0.15 in the CSS strings)"
+  },
+  "motion": {
+    "source": "springs: androidx ExpressiveMotionTokens + StandardMotionTokens (expressive scheme is the GM3 default); easing+duration: hub styles/motion/easing-and-duration/tokens-specs. Hub note: the physics (spring) system supersedes easing/duration for component motion; easing/duration remain for transitions",
+    "spring": {
+      "expressive": {
+        "defaultSpatial": { "stiffness": 380,  "damping": 0.8 },
+        "fastSpatial":    { "stiffness": 800,  "damping": 0.6 },
+        "slowSpatial":    { "stiffness": 200,  "damping": 0.8 },
+        "defaultEffects": { "stiffness": 1600, "damping": 1 },
+        "fastEffects":    { "stiffness": 3800, "damping": 1 },
+        "slowEffects":    { "stiffness": 800,  "damping": 1 }
+      },
+      "standard": {
+        "defaultSpatial": { "stiffness": 700,  "damping": 0.9 },
+        "fastSpatial":    { "stiffness": 1400, "damping": 0.9 },
+        "slowSpatial":    { "stiffness": 300,  "damping": 0.9 },
+        "defaultEffects": { "stiffness": 1600, "damping": 1 },
+        "fastEffects":    { "stiffness": 3800, "damping": 1 },
+        "slowEffects":    { "stiffness": 800,  "damping": 1 }
+      }
+    },
+    "easing": {
+      "standard":            [0.2, 0, 0, 1],
+      "standardDecelerate":  [0, 0, 0, 1],
+      "standardAccelerate":  [0.3, 0, 1, 1],
+      "emphasizedDecelerate":[0.05, 0.7, 0.1, 1],
+      "emphasizedAccelerate":[0.3, 0, 0.8, 0.15]
+    },
+    "emphasizedEasing": "two-segment path (M0,0 C0.05,0,0.133,0.06,0.167,0.4 C0.208,0.82,0.25,1,1,1) — no single CSS bezier; hub directs to use standard as fallback",
+    "duration": {
+      "short1": 50,  "short2": 100,  "short3": 150,  "short4": 200,
+      "medium1": 250, "medium2": 300, "medium3": 350, "medium4": 400,
+      "long1": 450,  "long2": 500,  "long3": 550,  "long4": 600,
+      "extraLong1": 700, "extraLong2": 800, "extraLong3": 900, "extraLong4": 1000
+    }
+  },
+  "state": {
+    "source": "hub foundations/interaction/states/state-layers + androidx StateTokens.kt — the two agree",
+    "stateLayerOpacity": { "hover": 0.08, "focus": 0.1, "pressed": 0.1, "dragged": 0.16 },
+    "stateLayerRule": "the layer uses the content (on-*) color of the container; only one state layer at a time; layer is 40dp while the interactive target is 48dp",
+    "disabled": { "containerOpacity": 0.12, "contentOpacity": 0.38, "note": "generic foundation default — component token sets override (buttons: 0.10 container, see comp/button.json)" },
+    "focusIndicator": { "thicknessToken": "md.sys.state.focus-indicator.thickness", "outerOffsetToken": "md.sys.state.focus-indicator.outer-offset", "note": "values not in either snapshot; buttons render the focus state layer only" }
+  },
+  "a11y": {
+    "source": "hub foundations/interaction/states/state-layers (interactive target), foundations/overview/assistive-technology",
+    "minTouchTarget": 48
+  },
+  "layout": {
+    "source": "hub styles/layout grids-spacing (4dp baseline grid)",
+    "grid": 4
+  }
+}

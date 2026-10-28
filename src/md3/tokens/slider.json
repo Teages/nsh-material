@@ -1,0 +1,190 @@
+{
+  "$comment": "md.comp.slider.* — the official M3 slider token sets (96 common tokens + one size set per XS/S/M/L/XL), transcribed from the hub components/sliders/specs.md snapshot (lastmod 2026-05-08, snapshot 2026-05-21) and cross-checked against androidx material3 tokens/SliderTokens.kt (VERSION v2_3_5) + Slider.kt (ThumbContent interaction narrowing, drawTrack gap/inside-corner/stop-indicator geometry, stepsToTickFractions, defaultSliderColors). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. The hub ships the M3 Expressive slider: five sizes, horizontal AND vertical orientation, the standard/centered/range variants, the stops configuration (the former 'discrete' slider), an optional inset icon, the handle that NARROWS on press/focus (4→2dp) and the value indicator (inverse-surface pill) — the deprecated-with-tick-marks/label-container/state-layer token generations are transcribed but not exposed (see notExposed).",
+  "version": 1,
+  "source": {
+    "hub": "md3-reference-hub docs/components/sliders/ — specs.md (md.comp.slider 96 tokens + the five size sets + Anatomy/Color/States/Measurements), guidelines.md (standard/centered/range use, stops semantics 'the slider handle snaps to the closest stop', the end-stop contrast rule, inset-icon don'ts), accessibility.md (handle shrink + value appear on press, keyboard table, labeling), overview.md (M3 Expressive update May 2025: orientation/sizes/inset icon; Dec 2023 refresh: handle narrows, track shape adjusts at the edges)",
+    "androidx": "androidx-material3 tokens/SliderTokens.kt (v2_3_5) + Slider.kt (SliderDefaults.colors, ThumbContent interaction->width/2 narrowing, drawTrack segment/gap/inside-corner math, drawStopIndicator, stepsToTickFractions, sliderSemantics setProgress)"
+  },
+  "apiMapping": {
+    "$comment": "the pre-rebuild API stays byte-compatible (value/value2/min/max/step/onChange/onChangeRange/labeled/disabled/accessibilityLabel/testID/class/style); the Expressive additions are size, stops and insetIcon.",
+    "value": "the first end's value (single-mode: THE value). The controlled source of truth; drags/taps/keys report through the callbacks, never own the state.",
+    "value2": "its PRESENCE turns on RANGE mode (hub variant table 'Range — Available'): two handles, the active track drawn between the SORTED pair, slots may cross while dragging. A DELIBERATE divergence from androidx, kept for pre-rebuild byte-compatibility — androidx thumbs never cross and its reports are sorted (rangeAndroidxDelta below).",
+    "min/max": "the track range (androidx trackRange). Default 0/100 (pre-rebuild API values — no hub row defines defaults).",
+    "step": "value granularity — the value always rounds onto the step grid measured from min (pre-rebuild semantics, kept; NOT androidx's `steps`, which counts discrete values BETWEEN endpoints: 'a range from 0 to 10 with 4 steps allows 2, 4, 6, 8'). The stops configuration draws one stop indicator per step-grid point.",
+    "onChange": "continuous single-mode reports (androidx onValueChange fires per drag delta too).",
+    "onChangeRange": "range-mode's callback with BOTH slots in slot order (androidx onValueChange gives the SORTED start..endInclusive — ours keeps slot order so crossing drags are representable).",
+    "rangeAndroidxDelta": "androidx RangeSlider semantics the API deliberately diverges from (Slider.kt v2_3_5, coordinator-verified): (a) the thumb is captured at POINTER DOWN via RangeSliderLogic.compareOffsets(down.x) — strictly nearest thumb, an exact tie taking the thumb to the RIGHT of the press (draggingStart = rawOffsetStart > posX); (b) at drag-slop-cross, when BOTH thumbs sit within pointerSlop of the down position (stacked thumbs), the captured thumb is RE-DECIDED by drag direction (overSlop.x < 0 → start, else end); (c) RangeSliderState.onDrag CLAMPS the thumbs against each other (start coerceIn(minPx, rawOffsetEnd), end coerceIn(rawOffsetStart, maxPx); userStart coerceAtMost(endValue), userEnd coerceAtLeast(startValue)) — thumbs NEVER cross and onValueChange reports the sorted SliderRange; (d) a tap (no slop-cross) seeks the captured nearest thumb to the tap position, and a drag jumps the thumb to the finger at start (initialOffset = posX − rawOffset[thumb]) then follows relatively. OURS: the grab is decided at claim time by the NEAREST end to the GRANT point (an exact tie takes slot 0) and held for the whole gesture; no direction re-decision; slots may cross; onChangeRange reports SLOT order [value, value2]. Grab TIMING (nsh engine fact, headless pointer.rs): a move can be dispatched between the grant and the track measure resolution, so the grant-time seek runs SYNCHRONOUSLY from the last-measured geometry and the async measure only refreshes originX/width once a grab was made.",
+    "labeled": "the value indicator (hub value-indicator token group, 'Pressed (ripple)' group — the bubble appears while the handle is pressed/dragged; accessibility.md: 'the value appears to provide a visual cue that the handle is being pressed'). Default false (the pre-rebuild API's opt-in kept).",
+    "disabled": "hub Disabled state rows: active track on-surface @0.38, inactive track on-surface @0.12, handle on-surface @0.38; takes no touches/keys.",
+    "size": "NEW prop (additive) — the hub's five size sets: md.comp.slider.{xsmall,small,medium,large,xlarge}.*. Default xs (the hub: 'XS (existing default)'; the pre-rebuild 16dp track + 44dp handle IS the XS configuration, so the default look is unchanged).",
+    "stops": "NEW prop (additive) — the hub's stops configuration ('The discrete slider is now the stops configuration', overview May 2025): one 4dp stop indicator per selectable step-grid value, active side on-primary / inactive side on-secondary-container. The trailing END stop indicator is NOT this prop — the hub guidelines make it part of the standard track ('All sliders have stops at the end of the inactive track to ensure at least a 3:1 contrast'; androidx's default Track draws it unconditionally) and it renders whenever its inactive segment exists.",
+    "insetIcon": "NEW prop (additive) — the hub's inset icon configuration ('Optional inset icon; standard slider only', guidelines 'Don't use an inset icon on a centered slider'; range is also excluded by the same standard-only rule). Renders at sizes m/l/xl ONLY — the hub Measurements table gives inset-icon sizes 24/24/32dp for M/L/XL and '--' for XS/S.",
+    "accessibilityLabel": "accessibility.md labeling: 'The accessibility label for a slider is typically the same as the slider's adjacent text label… It should have the slider role.' The track draws no text, so the fallback stays 'Slider' (a generic name beats none; callers pass the adjacent label).",
+    "noVerticalProp": "the hub's vertical orientation is transcribed in notExposed.verticalOrientation — not on the API (the drag machinery, the root geometry and the fixtures are horizontal; exposing it half-built would ship a broken axis).",
+    "noCenteredProp": "the hub's centered variant ('select a value from a positive and negative value range', the track growing from the middle) is transcribed in notExposed.centeredVariant — not on the API.",
+    "noRippleProp": "the slider carries NO ripple: its pressed indication is the handle narrowing + the value indicator (accessibility.md 'The slider handle shrinks in width and the value appears'); the hub's state-layer token rows are all [Deprecated] per b/323475024 and androidx draws no ripple on the thumb/track (only the optional inset FOCUS ring). The library's single-ripple strategy governs press-host CONTROLS; the slider is a drag control whose press cue is the spec's own."
+  },
+  "size": {
+    "$comment": "the five Expressive size sets, verbatim. Track height = active/inactive.track.height; trackCorner = active.track.shape.leading / inactive.track.shape.trailing (the numeric corner the per-size set carries — the common set's corner-full row is the superseded generation); handle height = active.handle.height; handleWidth = the common handle.width (4dp, every size).",
+    "source": "md.comp.slider.{xsmall,small,medium,large,xlarge}.{active,inactive}.track.height, .active.track.shape.leading, .{active,inactive}.track.shape.trailing, .active.handle.height + md.comp.slider.handle.width; cross-checked against the hub Measurements table (Track height 16/24/40/56/96, Handle height 44/44/52/68/108, Handle width 4, Track shape 8/8/12/16/28, Inset icon size --/--/24/24/32); androidx SliderTokens.{Active,Inactive}TrackHeight per size agree on the track rows.",
+    "xs": { "track": 16, "trackCorner": 8, "handle": 44, "handleWidth": 4 },
+    "s": { "track": 24, "trackCorner": 8, "handle": 44, "handleWidth": 4 },
+    "m": {
+      "track": 40,
+      "trackCorner": 12,
+      "handle": 44,
+      "handleWidth": 4,
+      "insetIconSize": 24,
+      "insetIconPadding": 6,
+      "hubInternalDelta": "the medium TOKEN SET pins active.handle.height = 44dp but the hub Measurements table row says handle height 52dp for M — the token set wins (it is the machine-readable source; the table contradicts the L size token 68 too); the 52dp reading is recorded here, not applied"
+    },
+    "l": { "track": 56, "trackCorner": 16, "handle": 68, "handleWidth": 4, "insetIconSize": 24, "insetIconPadding": 6 },
+    "xl": { "track": 96, "trackCorner": 28, "handle": 108, "handleWidth": 4, "insetIconSize": 32, "insetIconPadding": 8 },
+    "insetIconNote": "insetIconSize/insetIconPadding come from md.comp.slider.{medium,large}.icon.size/padding (24/6) and .xlarge.icon.size/padding (32/8); XS and S have NO icon rows (Measurements '--') — an insetIcon passed at xs/s is not rendered",
+    "iconColorNote": "NO hub or androidx row colors the inset icon; it sits ON the active track (primary), so the hub Color section's on-primary role is applied — an interpretation recorded here, UNVERIFIED as an exact token mapping"
+  },
+  "common": {
+    "$comment": "the common md.comp.slider.* geometry rows, size-independent.",
+    "source": "md.comp.slider.handle.{height,width,shape} + active.handle.{leading-space,trailing-space,padding}; md.comp.slider.stop-indicator.{size,shape,trailing-space,color,color-selected}; md.comp.slider.active/inactive.track.{height,shape,color}; md.comp.slider.active.track.{outer-corner,inner-corner}.corner-size",
+    "gap": 6,
+    "gapSource": "md.comp.slider.active.handle.leading-space / trailing-space = 6dp — androidx draws the thumb↔track gap from exactly these: ThumbTrackGapSize = SliderTokens.ActiveHandleLeadingSpace (Slider.kt), with startGap = thumbWidth/2 + gap each side of the thumb center",
+    "handleShape": "full",
+    "handleElevation": "level1 [Deprecated per b/323475024] with shadow-color md.sys.color.shadow [Deprecated] — NOT applied (androidx draws the flat handle; the elevation generation is retiring)",
+    "stopIndicator": {
+      "size": 4,
+      "shape": "full",
+      "trailingSpace": 4,
+      "trailingSpaceSource": "md.comp.slider.stop-indicator.trailing-space = 4dp",
+      "trailingSpaceAndroidxDelta": "androidx StopIndicatorTrailingSpace = 6dp — hub wins (4dp), delta recorded; unused by the renderer (the end stop insets by the track CORNER radius per androidx drawTrack's stopIndicatorOffset = end − cornerSize, not by this space — the row is transcribed for completeness)",
+      "color": "onSecondaryContainer",
+      "colorSource": "md.comp.slider.stop-indicator.color = md.sys.color.on-secondary-container (the INACTIVE side) + inactive.stop-indicator.container.color = on-secondary-container (the same row's current-generation name)",
+      "colorSelected": "onPrimary",
+      "colorSelectedSource": "md.comp.slider.stop-indicator.color-selected = md.sys.color.on-primary + active.stop-indicator.container.color = on-primary",
+      "androidxDelta": "androidx defaultSliderColors wires the ticks SWAPPED (activeTickColor = InactiveTrackColor = secondary-container, inactiveTickColor = ActiveTrackColor = primary) and colors the default END stop with the ACTIVE track color (colors.trackColor(enabled, active = true) = primary) — the hub's stop-indicator rows win on both: active side on-primary, inactive side on-secondary-container, end stop on the inactive side on-secondary-container"
+    },
+    "handleWidthRest": 4,
+    "handleWidthRestSource": "md.comp.slider.handle.width = 4dp + active.handle.width = 4dp (androidx HandleWidth/ActiveHandleWidth 4dp)",
+    "handleWidthInteracted": 2,
+    "handleWidthInteractedSource": "md.comp.slider.pressed.handle.width = 2dp + focus.handle.width = 2dp (the hover row stays 4dp); androidx ThumbContent halves the thumb width while ANY interaction (press, drag or focus) is active — thumbSize.copy(width = width / 2) — and overview.md Dec 2023: 'Slider handle adjusts width upon selection'",
+    "trackInnerCorner": 0,
+    "trackInnerCornerSource": "md.comp.slider.active.track.inner-corner.corner-size = rounded corners 0 (the edge facing the handle across the gap is SQUARE); the outer corners carry the per-size trackCorner (active.track.outer-corner.corner-size = full generation, superseded by the per-size numeric rows)",
+    "trackInnerCornerAndroidxDelta": "androidx TrackInsideCornerSize = 2.dp (private) — hub wins (0dp), delta recorded",
+    "trackElevation": "level0 [Deprecated per b/323475024] — not applied (flat tracks)"
+  },
+  "color": {
+    "$comment": "per-state color rows. The current generation changes NO colors across hover/focus/pressed — only the handle WIDTH reacts (see common.handleWidthInteracted); the deprecated per-state track/stop rows from the older generation agree with the rest values where transcribed.",
+    "enabled": {
+      "source": "md.comp.slider.active.track.color = md.sys.color.primary; inactive.track.color = md.sys.color.secondary-container; handle.color = primary (androidx HandleColor/ActiveTrackColor/InactiveTrackColor agree)",
+      "activeTrack": "primary",
+      "inactiveTrack": "secondaryContainer",
+      "handle": "primary",
+      "stopActive": "onPrimary",
+      "stopInactive": "onSecondaryContainer",
+      "focusNote": "focus.active.track.color = primary / focus.inactive.track.color = secondary-container [androidx FocusActiveTrackColor/FocusInactiveTrackColor agree] — identical to rest; nothing to resolve",
+      "pressedNote": "pressed.active.track.color = primary / pressed.inactive.track.color = secondary-container [androidx agree] — identical to rest; nothing to resolve"
+    },
+    "disabled": {
+      "source": "md.comp.slider.disabled.active.track.color/opacity = on-surface @0.38; disabled.inactive.track.color/opacity = on-surface @0.12; disabled.handle.color/opacity = on-surface @0.38 (androidx DisabledActiveTrackColor/Opacity 0.38, DisabledInactiveTrackColor/Opacity 0.12, DisabledHandleColor/Opacity 0.38 — agree row-for-row); disabled.active.stop-indicator.container.color = inverse-on-surface @0.38 + disabled.inactive.stop-indicator.container.color = on-surface @0.38 (md.comp.slider.disabled.stop-indicator.container.opacity)",
+      "activeTrack": { "color": "onSurface", "opacity": 0.38 },
+      "inactiveTrack": { "color": "onSurface", "opacity": 0.12 },
+      "handle": { "color": "onSurface", "opacity": 0.38 },
+      "stopActive": { "color": "inverseOnSurface", "opacity": 0.38 },
+      "stopInactive": { "color": "onSurface", "opacity": 0.38 },
+      "widthNote": "disabled.handle.width = 4dp — the disabled handle rests at the FULL width (androidx DisabledHandleWidth 4dp); the narrowing is an interaction cue a disabled slider never shows"
+    },
+    "stateLayerGeneration": "the hover/focus/pressed STATE-LAYER rows (state-layer.size 40dp, .color primary, the per-state opacities) are ALL [Deprecating per b/323475024] — the current pressed cue is the handle narrowing + the value indicator (accessibility.md), not a state layer; transcribed under notExposed.deprecatedStateLayerGeneration, not applied"
+  },
+  "valueIndicator": {
+    "$comment": "the CURRENT value-indicator rows (hub 'Pressed (ripple)' group) — these verify what the pre-rebuild build had guessed (its header marked the inverse-surface container UNVERIFIED against the vendored references; the snapshot now carries the rows).",
+    "source": "md.comp.slider.value-indicator.container.color = md.sys.color.inverse-surface; value-indicator.label.label-text.color = md.sys.color.inverse-on-surface; .size = md.sys.typescale.label-large.size; .line-height = label-large.line-height; .tracking = md.sys.typescale.BODY-large.tracking; .weight = body-large.weight; value-indicator.active.bottom-space = 12dp; androidx ValueIndicatorContainerColor = InverseSurface, ValueIndicatorLabelTextColor = InverseOnSurface, ValueIndicatorLabelTextFont = LabelLarge, ValueIndicatorActiveBottomSpace = 12dp",
+    "container": "inverseSurface",
+    "text": "inverseOnSurface",
+    "bottomSpace": 12,
+    "typeMix": { "sizeAndLineHeight": "labelLarge", "weightAndTracking": "bodyLarge" },
+    "typeMixNote": "the hub rows mix scales VERBATIM: size/line-height from label-large (14/20) but tracking/weight from body-large (0.5/400 — label-large's own would be 0.1/500); transcribed exactly, composed through theme.ts typeStyle of both rows",
+    "containerGeometry": "no active row sizes the indicator container (the old label.container.height 28dp is [Deprecating]; the Measurements table's 'Label container height 44dp / width 48dp' belongs to the same retiring generation) — the pill shrink-wraps its label at the pre-rebuild paddings (8/2) and extra-small corner, recorded under legacy",
+    "androidxDelta": "androidx types the label font as LabelLarge WHOLESALE (weight 500/tracking 0.1); the hub's body-large tracking/weight rows win — applied as the mixed row above"
+  },
+  "behavior": {
+    "$comment": "interaction + a11y rules with sources; numeric values that are pre-rebuild API values (no hub row) say so.",
+    "dragSemantics": "a press or drag SEEKS to the pointer (androidx pressOffset/drag logic: the value jumps to the touch and follows it); continuous onChange reports while dragging; the direction-locked claim (claim on horizontal intent only, then hold) is the pre-rebuild machinery KEPT — it lets a vertical scroll own a mostly-vertical drag that started on the slider",
+    "rangeNearestEnd": "in range mode a gesture grabs the handle NEAREST the touch and keeps it for the whole gesture (the pre-rebuild rule, kept; slots may cross — the drawn track sorts them)",
+    "keyboard": "hub accessibility keyboard table: Tab moves focus to the handle ('Initial focus lands directly on the handle'); Arrows 'increase and decrease the value by one value or one stop indicator'; Home/End 'set the slider to the first and last values'. Applied through the root's keymap while focused (never while disabled): left/right step ∓/± one step, home→min, end→max, all through the step-grid clamp",
+    "a11yRole": "accessibility.md: 'It should have the slider role' — nsh exposes the adjustable role (its increment/decrement semantics); accessibilityValue carries min/max/now",
+    "valueAppearsOnPress": "accessibility.md Interaction & style: 'The slider handle shrinks in width and the value appears to provide a visual cue to the user that the handle is being pressed. … When tapped or dragged, the handle width shrinks to provide interaction feedback, and the value appears.' Applied: the width narrows on press/drag/focus ALWAYS; the value indicator additionally appears when the caller opts in with labeled (the value-cue is a configuration per the hub's 'Value Indicator: No (default), Yes')",
+    "endStopContrast": "guidelines: 'All sliders have stops at the end of the inactive track to ensure at least a 3:1 contrast with the background. If the inactive track has this level of contrast already, the end stops can be removed.' Applied as the always-on trailing end stop (removed only when its segment does not exist — value at max)",
+    "stopSnap": "guidelines: 'Stop indicators show which predetermined values can be chosen on the slider. The slider handle snaps to the closest stop.' — with a `step` the value ALREADY snaps to the step grid (clampStep), which IS the stop grid; the renderer caps the stops layer at 100 dots (the guidelines' crowding warning is also the guard against an unsane step flooding the tree)",
+    "minTouchTarget": 48,
+    "minTouchTargetSource": "sys.json a11y.minTouchTarget — the slider root (handle-height tall: 44 at xs/s/m) lifts via hitSlopForTarget (+2); no hub row sizes the slider touch target beyond the geometry"
+  },
+  "motion": {
+    "$comment": "the hub slider token sets define NO motion/spring rows and androidx's thumb narrowing SNAPS (ThumbContent switches the Spacer size with no animateDpAsState) — so the slider carries no invented springs. The value indicator's enter/exit keep the pre-rebuild transient pair (recorded, not transcribed).",
+    "handleWidth": "SNAPS between 4dp and 2dp — androidx ThumbContent evidence (interactions.isNotEmpty() switches the size directly); no transition applied, no token invented",
+    "valueIndicatorEnter": "fade + 4pt rise at the ENTER_TRANSIENT pairing (emphasized decelerate, 150ms, ./motion) — the pre-rebuild mechanism kept verbatim; no token row exists",
+    "valueIndicatorExit": "fade at EXIT_OVERLAY (emphasized accelerate, 200ms) with unmount after the fade — the tooltip mount/exit pattern; no token row exists",
+    "cornerShrinkingNote": "androidx enableCornerShrinking shrinks the track's OUTER corners as the handle approaches the edges (overview Dec 2023: 'Slider tracks adjust in shape when sliding to the edge') — recorded under notExposed.trackCornerShrinking, not applied (needs per-frame corner interpolation the View stack cannot express without a custom draw)"
+  },
+  "notExposed": {
+    "$comment": "official rows/forms transcribed for completeness with no slot in the backward-compatible API — exposing them is a coordinator decision.",
+    "verticalOrientation": {
+      "source": "hub specs Configuration table 'Orientation: Horizontal (default) / Vertical' + overview May 2025 + guidelines vertical imagery; androidx VerticalSlider (orientation == Vertical reverses the thumb axis, VerticalThumbSize = 44×4 transposed)",
+      "whyNotExposed": "the drag machinery, root geometry, stop/track layout and fixtures are horizontal-only; a vertical axis needs its own claim-direction logic and measurement pass — recorded, not half-built"
+    },
+    "centeredVariant": {
+      "source": "hub specs variants table ('Centered — available') + guidelines 'Centered sliders select a value from a positive and negative value range. Use this when zero, or the default value, is in the middle of the range'; androidx CenteredTrack (isCentered: the active track grows from the center axis, the leading segment inactive)",
+      "whyNotExposed": "a third track topology (center-anchored active span + per-side gaps); no API demand yet — recorded",
+      "guideline": "guidelines: 'Don't use an inset icon on a centered slider' — the inset-icon prop's standard-only rule cites this"
+    },
+    "deprecatedTickMarkGeneration": {
+      "source": "md.comp.slider.with-tick-marks.container.size 2dp / shape full / active.container.color on-primary / inactive.container.color on-surface-variant / opacities 0.38 — every row [Deprecated for less confusing token name] or [Deprecating per b/323475024]",
+      "whyNotExposed": "superseded by the stop-indicator rows (md.comp.slider.{active,inactive}.stop-indicator.container.*) which the stops prop implements"
+    },
+    "deprecatedLabelGeneration": {
+      "source": "md.comp.slider.label.container.height 28dp / container.color primary / elevation level0 + label.label-text.{font,size,line-height,weight,tracking,color} (label-medium / inverse-on-surface) — all [Deprecating per b/323475024] / [Deprecate per NTC update]",
+      "whyNotExposed": "superseded by value-indicator.* (an inverse-surface pill, label-large-size text); the pre-rebuild pill's geometry keeps the legacy paddings recorded under legacy"
+    },
+    "deprecatedStateLayerGeneration": {
+      "source": "md.comp.slider.{hover,focus,pressed}.state-layer.{color,opacity} (primary @ md.sys.state opacities) + state-layer.size 40dp — all [Deprecating per b/323475024]",
+      "whyNotExposed": "the current pressed cue is the handle narrowing + the value indicator (accessibility.md); androidx draws no thumb/track ripple (only the optional inset focus ring). No state layer, no ripple on this component"
+    },
+    "deprecatedStopRows": {
+      "source": "md.comp.slider.{hover,focus,pressed}.stop.color (primary) / disabled.stop-indicator.color (on-surface) / .color-selected (inverse-on-surface) — the older stop-naming generation, [Deprecate(d)] per NTC update / replaced by the container-color rows",
+      "whyNotExposed": "the current-generation disabled rows (disabled.{active,inactive}.stop-indicator.container.color) are the applied ones; the enabled stop rows carry no per-state colors (only width reacts)"
+    },
+    "deprecatedHandleOverlapOutline": {
+      "source": "md.comp.slider.with-overlap.handle.outline.color on-primary / outline.width 1dp — [Deprecating per b/323475024]",
+      "whyNotExposed": "the overlap outline (range handles meeting) retired with the generation"
+    },
+    "focusIndicator": {
+      "source": "androidx draws an INSET focus ring around the thumb (LocalRippleThemeConfiguration Focus.InsetRing, insetFocusRingPadding) whose numeric padding is a private insetFocusRingPadding; the hub set has no focus-indicator rows",
+      "whyNotExposed": "no numeric token exists in either snapshot; nsh renders no focus ring on non-input controls (library precedent). The keyboard-focus cue here is the handle's own narrowing (focus.handle.width = 2dp — applied)"
+    },
+    "density": {
+      "source": "the hub's configuration table ships no density rows for sliders",
+      "whyNotExposed": "no density API exists in the library"
+    },
+    "sizeTokensOnOtherPlatforms": {
+      "source": "hub specs footnote: S/M/L/XL 'Available on Android Views (MDC-Android). Available as tokens on other platforms.* … To change the size, swap the default size tokens md.comp.slider.xsmall.[...] with those of the desired size'",
+      "whyNotExposed": "the size prop IS that token swap, applied at render time"
+    },
+    "trackCornerShrinking": {
+      "source": "androidx drawTrack enableCornerShrinking + Track(trackCornerSize) overload; overview Dec 2023 'Slider tracks adjust in shape when sliding to the edge'",
+      "whyNotExposed": "per-frame outer-corner interpolation as the handle nears the edges — the View stack (static per-corner radii) cannot interpolate radius with position without a custom draw; recorded as the known visual delta"
+    },
+    "androidxStepsModel": {
+      "source": "androidx `steps: Int` counts discrete values BETWEEN endpoints (0..10 with steps = 4 → 2,4,6,8; stepsToTickFractions = steps + 2 points including both endpoints) and keyboard page-walks by actualSteps/10",
+      "whyNotExposed": "our API's `step` granularity model is kept (pre-rebuild compatibility); the stops grid derives from it. A steps-count prop would be a second, conflicting discrete model"
+    }
+  },
+  "legacy": {
+    "$comment": "what the pre-rebuild slider drew (src/md3/slider.tsx, class-based) and what replaces it — the visual delta reviewable without git archaeology. Behavior kept: the direction-locked drag claim, measure-on-grant, nearest-end range grabs, tap seek, keyboard map, value-label mount/exit pattern, adjustable role + accessibilityValue.",
+    "track": "full-width inactive track UNDER the active track (no gap) → segmented tracks with the 6dp+half-handle gap around the handle, per-corner radii (outer = size corner, inner = 0)",
+    "trackShape": "rounded-md-full (pill at 16dp) → the per-size numeric corners (xs stays 8 = the same pill; m/l/xl are NOT pills: 12/16/28 corners on 40/56/96 heights)",
+    "handle": "always 4dp wide → narrows to 2dp while pressed/dragged/focused (androidx halves on any interaction; snap, no transition)",
+    "endStop": "none → 4dp on-secondary-container dot inset by the track corner at the trailing end whenever its inactive segment exists (guidelines contrast rule)",
+    "stops": "none → optional per-step 4dp dots (active on-primary / inactive on-secondary-container, disabled rows applied)",
+    "valueLabel": "inverse-surface pill, label-md text (12/16, weight 500, tracking 0.5), mb-1 (4dp) — marked UNVERIFIED in its header → now token-true: label-large size/line-height (14/20) with body-large weight/tracking (400/0.5), 12dp bottom space, container/text colors VERIFIED (value-indicator rows)",
+    "disabled": "inactive md-on-surface/12, active+handle md-on-surface/38 — the hub rows agree exactly (kept, now resolved through the JSON)",
+    "sizes": "one implicit size (16 track / 44 handle = xs) → the five-set ladder with xs default (the default look is unchanged except gap/end-stop/handle-narrowing)"
+  }
+}

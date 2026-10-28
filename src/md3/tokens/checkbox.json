@@ -1,0 +1,168 @@
+{
+  "$comment": "md.comp.checkbox.* — the official M3 checkbox token set (81 tokens), transcribed from the hub components/checkbox/specs.md snapshot (2026-05-18) and cross-checked against androidx material3 tokens/CheckboxTokens.kt (VERSION 14_1_0) + Checkbox.kt (color composition, ripple wiring, check/dash drawing). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. The hub snapshot carries NO Expressive rename/re-ladder for the checkbox (one size, no size ladder) and NO indeterminate (mixed) rows — mixed resolves through androidx behavior evidence, recorded under color.mixed.",
+  "version": 1,
+  "source": {
+    "hub": "md3-reference-hub docs/components/checkbox/specs.md — md.comp.checkbox (81 tokens) + measurements table + color/states sections; guidelines.md (parent-child indeterminate semantics); accessibility.md (label selection, 48dp targets, keyboard); overview.md ('New indeterminate states as well as error states')",
+    "androidx": "androidx-material3 tokens/CheckboxTokens.kt (VERSION 14_1_0) + Checkbox.kt (CheckboxColors.defaultCheckboxColors composition, rippleColor = indicatorColor(state), drawCheck gravitation, colorAnimationSpecForState)"
+  },
+  "apiMapping": {
+    "$comment": "the pre-rebuild API (checked/onChange/disabled/accessibilityLabel/testID/class/style) stays; the hub's error states are the one new capability.",
+    "checked": "boolean | \"mixed\" — androidx ToggleableState Off/On/Indeterminate; \"mixed\" renders the indeterminate dash and announces accessibilityState.checked = \"mixed\" (indeterminate)",
+    "onChange(next: boolean)": "press semantics: a boolean checkbox flips; a MIXED one selects all (onChange(true)) — hub guidelines: 'Checking an indeterminate checkbox checks all child items'. Parents derive checked from their children (the component stays controlled).",
+    "error": "NEW prop (additive) — the hub error rows: unselected.error.outline.color, selected.error.container.color, selected.error.icon.color + the error state-layer rows. No error+mixed rows exist in either source (see color.error.mixedGap).",
+    "noLabelProp": "hub anatomy is exactly two parts — container + icon; the adjacent text label is the CALLER's element (accessibility.md: users select the text label OR the checkbox; label color on-surface, unchanged while selected). androidx TriStateCheckbox likewise takes no label. No label slot in the API.",
+    "noIconProp": "the checkbox's icon IS the check/dash mark (hub anatomy part 2); there is no caller icon slot to keep compatible or add.",
+    "noSizeOrShapeProps": "the hub defines ONE size (18dp container / 40dp state layer / 48dp target, corner 2dp) — no expressive size ladder, no shape variant; nothing to expose"
+  },
+  "geometry": {
+    "container": {
+      "source": "md.comp.checkbox.container.width/height/size + container.shape ('rounded corners 2dp'); androidx ContainerSize = 18dp, ContainerShape = RoundedCornerShape(2dp)",
+      "size": 18,
+      "corner": 2,
+      "legacyDelta": "the legacy build drew the box at rounded-md-xs (4dp, the sys corner-extra-small class); the hub's component corner is 2dp — applied"
+    },
+    "icon": {
+      "source": "md.comp.checkbox.icon.size = 18dp; androidx IconSize = 18dp; hub measurements 'Icon alignment: Center-aligned'",
+      "size": 18,
+      "legacyDelta": "the legacy build rendered the check Icon at 16 inside the 18dp box; the 18dp icon token is applied (the mark fills the container)"
+    },
+    "stateLayer": {
+      "source": "md.comp.checkbox.state-layer.size = 40dp + state-layer.shape = md.sys.shape.corner.full; androidx StateLayerSize = 40dp, StateLayerShape = CornerFull",
+      "size": 40,
+      "shape": "full",
+      "legacyDelta": "the legacy press host rounded its corners 2dp (rounded-md-xs); the state layer is a corner-full 40dp CIRCLE — applied"
+    }
+  },
+  "color": {
+    "$comment": "per-state rows of md.comp.checkbox. 'stateLayer' = the hover/focus state-layer color; 'pressedLayer' = the pressed (ripple) row — the hub's pressed rows are GENUINELY DIFFERENT from hover/focus (swapped selection colors), transcribed as data. Opacities resolve through theme.ts STATE_LAYER_OPACITY (sys.json state.stateLayerOpacity: hover 0.08 / focus 0.1 / pressed 0.1), never duplicated here.",
+    "unselected": {
+      "source": "unselected.outline.color/width + unselected.(hover|focus|pressed).outline.color/width + unselected.(hover|focus).state-layer.color + unselected.pressed.state-layer.color + unselected.icon.color",
+      "container": null,
+      "containerSource": "no unselected container token — androidx draws Color.Transparent (defaultCheckboxColors.uncheckedBoxColor)",
+      "outline": { "rest": "onSurfaceVariant", "hover": "onSurface", "focus": "onSurface", "pressed": "onSurface" },
+      "outlineWidth": 2,
+      "mark": { "color": "onSurface", "opacity": 1 },
+      "markSource": "md.comp.checkbox.unselected.icon.color = on-surface — a row the hub flags 'Checkbox changed how rendering was specified, if these are needed, copy to your own tokens'; never drawn (the mark is invisible unchecked), kept for resolver completeness",
+      "stateLayer": "onSurface",
+      "pressedLayer": "primary",
+      "pressedLayerSource": "md.comp.checkbox.unselected.pressed.state-layer.color = md.sys.color.primary — the hub's pressed rows are swapped vs hover/focus (an unchecked press ripples PRIMARY, the color the box is about to become)",
+      "androidxDelta": "CheckboxTokens v14_1_0 agrees on every outline row (UnselectedOutlineColor OnSurfaceVariant; hover/focus/pressed OnSurface @2dp). The PRESSED RIPPLE disagrees: androidx colors it with the box color (CheckboxColors.indicatorColor(state) — primary when checked, TRANSPARENT unchecked, radius StateLayerSize/2 unbounded); the hub's swapped rows win and are applied"
+    },
+    "selected": {
+      "source": "selected.container.color + selected.outline.width + selected.icon.color + selected.(hover|focus).container.color + selected.(hover|focus|pressed).icon.color + selected.(hover|focus).state-layer.color + selected.pressed.state-layer.color",
+      "container": "primary",
+      "outline": null,
+      "outlineWidth": 0,
+      "mark": { "color": "onPrimary", "opacity": 1 },
+      "stateLayer": "primary",
+      "pressedLayer": "onSurface",
+      "pressedLayerSource": "md.comp.checkbox.selected.pressed.state-layer.color = md.sys.color.on-surface — the swapped pressed row for the checked side",
+      "androidxDelta": "CheckboxTokens v14_1_0 agrees (SelectedContainerColor Primary, SelectedIconColor OnPrimary, all selected outline widths 0dp, hover/focus containers Primary); the pressed ripple again differs (androidx = the primary box color via indicatorColor), the hub row wins"
+    },
+    "errorUnselected": {
+      "source": "unselected.error.outline.color + the error.(hover|focus|pressed).state-layer.color rows (all md.sys.color.error); the error hover/focus/pressed outline-WIDTH rows are hub-flagged 'Redundant values' — the 2dp width carries over from unselected.outline.width",
+      "container": null,
+      "outline": { "rest": "error", "hover": "error", "focus": "error", "pressed": "error" },
+      "outlineWidth": 2,
+      "mark": { "color": "onSurface", "opacity": 1 },
+      "markSource": "no error mark row exists for the unselected box (no check is drawn unchecked); mirrors color.unselected.mark",
+      "stateLayer": "error",
+      "pressedLayer": "error",
+      "androidxDelta": "CheckboxTokens v14_1_0 agrees (UnselectedErrorOutlineColor = Error, all error state rows Error)"
+    },
+    "errorSelected": {
+      "source": "selected.error.container.color + selected.error.icon.color + selected.error.(hover|focus|pressed).container.color + selected.error.(hover|focus|pressed).icon.color + the error state-layer rows",
+      "container": "error",
+      "outline": null,
+      "outlineWidth": 0,
+      "mark": { "color": "onError", "opacity": 1 },
+      "stateLayer": "error",
+      "pressedLayer": "error",
+      "androidxDelta": "CheckboxTokens v14_1_0 agrees (SelectedErrorContainerColor = Error, SelectedErrorIconColor = OnError, per-state error rows Error/OnError)"
+    },
+    "mixed": {
+      "source": "NO hub token set — the hub ships no indeterminate rows (overview.md announces the state; the token table has no rows for it). androidx supplies the behavior evidence: CheckboxColors.boxColor/borderColor/checkmarkColor resolve ToggleableState.Indeterminate through the SELECTED rows (checkedBoxColor / checkedBorderColor / checkedCheckmarkColor), and defaultCheckboxColors resolves the DISABLED indeterminate through the checked disabled rows (disabledIndeterminateBoxColor/BorderColor = OnSurface@0.38, disabledCheckmarkColor = SelectedDisabledIconColor).",
+      "applied": "checked === \"mixed\" resolves through the color.selected rows (enabled) and the color.disabled.checked rows (disabled); the mark swaps to the dash below",
+      "dashWidth": 9,
+      "dashWidthSource": "androidx Checkbox.kt drawCheck: with crossCenterGravitation = 1 (Indeterminate) the check path's three points lerp onto y = 0.5 — a centered line from 25% to 75% of the container width = 9dp at 18dp. The 2dp SQUARE stroke cap visually extends the glyph ±1dp; the flat bar models the 9dp path",
+      "dashHeight": 2,
+      "dashHeightSource": "the check stroke width — androidx CheckboxDefaults.StrokeWidth = 2dp (checkmarkStroke), the same 2dp the hub transcribes for the outline",
+      "dashCap": "square",
+      "dashCapSource": "androidx draws the check stroke with StrokeCap.Square — the bar renders square-ended; the legacy rounded-full ends are superseded",
+      "legacyDelta": "the legacy build drew a 10×2 rounded-full dash; the androidx-derived mark is 9×2 square-ended"
+    },
+    "disabled": {
+      "source": "unselected.disabled.outline.color/width + unselected.disabled.container.opacity (0.38) + selected.disabled.container.color/opacity (on-surface @0.38) + selected.disabled.container.outline.width (0) + selected.disabled.icon.color (md.sys.color.surface) — hub rows cross-checked against CheckboxTokens v14_1_0 row-for-row",
+      "interactionNote": "the engine skips hover/focus/active while disabled; the resolver pins interaction to rest and reports the enabled same-selection layer colors for completeness",
+      "errorNote": "no disabled+error rows exist in either source — disabled wins (both sources color every disabled state from on-surface); error is ignored while disabled",
+      "unchecked": {
+        "box": null,
+        "outline": { "color": "onSurface", "opacity": 0.38 },
+        "outlineWidth": 2,
+        "mark": { "color": "primary", "opacity": 0.38 },
+        "markSource": "md.comp.checkbox.disabled.unselected.icon.color = primary @0.38 [deprecated rendering row, 'Checkbox changed how rendering was specified'] — never drawn (no mark unchecked), returned for completeness",
+        "androidxDelta": "defaultCheckboxColors.disabledUncheckedBorderColor = OnSurface @ UnselectedDisabledContainerOpacity (0.38) — agrees; box transparent"
+      },
+      "checked": {
+        "box": { "color": "onSurface", "opacity": 0.38 },
+        "outline": null,
+        "outlineWidth": 0,
+        "mark": { "color": "surface", "opacity": 1 },
+        "markSource": "md.comp.checkbox.selected.disabled.icon.color = md.sys.color.surface; androidx SelectedDisabledIconColor = Surface — the check/dash CUTS against the 38% on-surface box instead of fading",
+        "androidxDelta": "defaultCheckboxColors.disabledCheckedBoxColor = OnSurface @ SelectedDisabledContainerOpacity (0.38) and disabledCheckmarkColor = SelectedDisabledIconColor (Surface) — agrees; mixed disabled resolves here too (disabledIndeterminate*)"
+      },
+      "legacyDelta": "the legacy build drew the disabled CHECKED box at on-surface @0.12 with an on-surface check at 38% opacity; the hub/androidx rows are on-surface @0.38 with a SURFACE mark — applied (the legacy 12% was the sys generic containerOpacity, not a checkbox row)"
+    }
+  },
+  "stateLayerOpacity": "hover/focus/pressed rows reference md.sys.state.{hover,focus,pressed}.state-layer-opacity — resolved through ./theme STATE_LAYER_OPACITY (sys.json state.stateLayerOpacity: 0.08 / 0.1 / 0.1), never duplicated here",
+  "focusIndicator": {
+    "color": "secondary",
+    "colorSource": "md.comp.checkbox.focus.indicator.color = md.sys.color.secondary; androidx FocusIndicatorColor = Secondary",
+    "thicknessToken": "md.sys.state.focus-indicator.thickness",
+    "outerOffsetToken": "md.sys.state.focus-indicator.outer-offset",
+    "status": "notExposed — the numeric thickness/offset values are in NEITHER snapshot (sys.json focusIndicator note); nsh renders the focus STATE LAYER only (button.tsx / segmented-button.tsx precedent). Recorded, not applied."
+  },
+  "notExposed": {
+    "$comment": "official rows transcribed for completeness with no slot in the renderer — exposing them is a coordinator decision.",
+    "deprecatedIconRenderingRows": {
+      "source": "md.comp.checkbox.unselected.icon.color, unselected.hover.icon.color, unselected.focus.icon.color, unselected.pressed.icon.color, disabled.selected.icon.color (= primary) + disabled.selected.icon.opacity (0.38), disabled.unselected.icon.color (= primary) + disabled.unselected.icon.opacity (0.38)",
+      "whyNotExposed": "every one is flagged 'Checkbox changed how rendering was specified, if these are needed, copy to your own tokens' — the hub's current rendering has no unselected mark and disables via container opacity + the surface mark (color.disabled.checked). color.unselected.mark and color.disabled.unchecked.mark cite them for resolver completeness only"
+    },
+    "redundantErrorOutlineWidthRows": {
+      "source": "unselected.error.(hover|focus|pressed).outline.width — hub-flagged 'Redundant values. Please use md.comp.checkbox.unselected.outline.width or md.comp.checkbox.selected.outline.width tokens instead.'",
+      "whyNotExposed": "the plain width rows already carry the 2dp; nothing to expose"
+    },
+    "checkStrokeWidth": {
+      "source": "androidx CheckboxDefaults.StrokeWidth = 2dp (the outline stroke AND the checkmark stroke, StrokeCap.Square)",
+      "whyNotExposed": "the mark renders through ./icon's procedural 'check' (lineWidth 2 on the 24-grid → 1.5dp at size 18, round caps); icon.tsx is wave-1-owned, so the exact 2dp square-cap stroke is a RECORDED deviation, not configurable. The 2dp measurement lives in color.mixed.dashHeight for the dash, which IS drawn as a plain view"
+    }
+  },
+  "behavior": {
+    "minTouchTarget": 48,
+    "minTouchTargetSource": "hub measurements 'Target size: 48dp' = sys.json a11y.minTouchTarget; androidx draws Modifier.minimumInteractiveComponentSize(). The 40dp state-layer host lifts with hitSlopForTarget(40, 40) = 4",
+    "stateLayerTarget": "the 40dp corner-full circle is the press host (the state layer itself); the 18dp box is centered in it (hub measurements: icon/box center-aligned)",
+    "pressSemantics": "tri-state press rule (hub guidelines parent-child section): boolean flips via onChange(!checked); mixed selects all (onChange(true)). There is no built-in cycle: parents derive checked from their children and fan the resolved boolean out — yielding mixed → all → none → mixed as children change",
+    "adjacentLabel": "hub guidelines/accessibility: the adjacent text label is on-surface and stays on-surface in every state; users must be able to select the label OR the checkbox — the label is the caller's element (API note in apiMapping.noLabelProp)",
+    "keyboard": "hub accessibility keyboard table: Space or Enter activates the focused checkbox (nsh press machinery delivers both to role=\"checkbox\" hosts)",
+    "a11yState": "accessibilityState.checked carries true/false/\"mixed\" (\"mixed\" announces indeterminate) + .disabled"
+  },
+  "motion": {
+    "$comment": "the hub checkbox token set defines NO motion rows; androidx supplies the evidence, and the library's established selection-motion precedents (./motion) fill the gaps. All entries are recorded deviations, not transcribed tokens.",
+    "check": "the mark layer is resident (radio.tsx dot precedent): scale + opacity spring in on SPRING_FAST_EFFECTS (./motion 'selection pops') and fade out over EXIT_OVERLAY (200ms emphasized-accelerate, the §338 exit pairing); values start from the mount state so a checkbox mounted checked doesn't play the entrance",
+    "androidxDelta": "androidx animates the check DRAW FRACTION along the path (MotionSchemeKeyTokens.DefaultSpatial) with a 100ms snap delay leaving Off, and MORPHS the check into the dash via crossCenterGravitation; nsh renders Icon + View marks, so the morph is approximated by the resident-check/dash swap (legacy mechanism, kept)",
+    "boxColorTransition": "the box's backgroundColor/borderColor transition approximates a spring via theme.ts springTransition; androidx colorAnimationSpecForState: box OUT = FastEffects, box IN = DefaultEffects — a CSS transition cannot branch per direction, so FastEffects is applied for both (recorded delta)",
+    "pressPop": "the legacy expressive toggle pop (squash to 0.85 over DURATION.short2/EASING_STANDARD, spring back on SPRING_FAST_SPATIAL) is kept for parity — no hub or androidx token defines it",
+    "pressedFeedback": "single ripple strategy (./ripple header): Android native android.ripple at the pressed row color @ md.sys.state.pressed.state-layer-opacity; the ported ink on every other platform, clipped by the 40dp circle itself (overflow hidden); hover/focus state layers on every platform"
+  },
+  "legacy": {
+    "$comment": "what the pre-rebuild checkbox drew (src/md3/checkbox.tsx, class-based) and what replaces it. Kept so the visual delta is reviewable without git archaeology.",
+    "box": "18×18 rounded-md-xs (4dp) 2px border → 18×18 at the hub's 2dp component corner, same 2dp width",
+    "checkIcon": "Icon 'check' at size 16, on-primary → size 18 (the hub icon token), on-primary; stroke 1.5dp round (icon.tsx grid) vs androidx 2dp square — recorded under notExposed.checkStrokeWidth",
+    "dash": "10×2 rounded-full bar → androidx-derived 9×2 square-ended bar (color.mixed)",
+    "disabled": "checked box on-surface/12 + check on-surface @38% opacity; unchecked outline on-surface/38 → hub/androidx rows: checked box on-surface @0.38 with a SURFACE mark, unchecked outline on-surface @0.38 (same as legacy there)",
+    "stateLayerShape": "2dp-rounded 40×40 press target → 40dp corner-full circle",
+    "stateLayers": "md-on-surface layers for every selection state → selection-aware rows: unselected hover/focus on-surface, selected hover/focus primary, error error; PRESSED rows are their own swapped pair (unselected primary / selected on-surface) — the legacy android.ripple (rippleColor('md-on-surface')) tinted on-surface in every state",
+    "outlineStates": "rest-only on-surface-variant outline → the hub's per-state rows applied: the outline reads on-surface in hover/focus/pressed (interaction signals feed the resolver; a child view cannot carry the host's state styles)",
+    "error": "none — the hub error set is new (prop error, additive)"
+  }
+}

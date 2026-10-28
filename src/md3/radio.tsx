@@ -1,171 +1,512 @@
 /**
- * MD3 radio button and radio group for nsh.
+ * MD3 Expressive radio button + radio group for nsh, rebuilt on the
+ * token-data architecture (L1 ./tokens/radio.json + sys.json → L2
+ * ./theme.ts → this renderer; ./button.tsx is the reference
+ * implementation this follows).
  *
- * Radio: a 20×20 circle (`rounded-md-full`) with a 2px outline — unchecked it
- * is `md-on-surface-variant`; checked the outline turns `md-primary` and a
- * 10px `md-primary` dot appears in the middle. The press target is 40×40.
+ * ── Where every value comes from (radio.json cites sources) ───────────
+ * - The hub ships ONE set, md.comp.radio-button (26 tokens): the glyph
+ *   (icon.size 20dp, stroke 2dp, dot 12dp→10dp rendered), its state
+ *   layer (40dp circle) and the touch target (48dp). There is no
+ *   Expressive size ladder and no label tokens — the adjacent label has
+ *   a COLOR rule only (on-surface, never dimming); its body-large type
+ *   and the 12/8 row gaps are pre-rebuild API values recorded in the
+ *   JSON's behavior block.
+ * - Colors: selected glyph = primary in EVERY state; unselected glyph =
+ *   on-surface-variant resting, darkening to on-surface under
+ *   hover/focus/press; disabled glyph = on-surface @0.38 (hub = androidx).
+ *   The pressed state layers are the set's one asymmetric pair: a
+ *   selected radio layers ON-SURFACE, an unselected one layers PRIMARY
+ *   (hover/focus layer with the icon color instead).
+ * - Motion: the dot is resident and springs in/out (selection pops,
+ *   ./motion) — androidx animates the dot RADIUS on FastSpatial instead
+ *   (delta recorded); the glyph color transitions on the default-effects
+ *   approximation (androidx animateColorAsState DefaultEffects).
  *
- * RadioGroup renders its options as 48px-tall pressable rows of a Radio and
- * a `text-md-body-lg` label, 4px apart, selecting one `id` at a time.
+ * ── Single press-feedback strategy (same as Button) ───────────────────
+ * The PRESSED indication is the Material ink ripple: Android's native
+ * `android.ripple` — for the bare Radio transcribed exactly from
+ * androidx (borderless, radius = state-layer/2, a 40dp circle) — or the
+ * ported ./ripple ink elsewhere, clipped by the host's own rounded
+ * frame (overflow hidden). Hover/focus are flat state layers (the
+ * 40dp circle's color at md.sys.state alphas): native
+ * hoverStyle/focusStyle on the bare Radio's host; on a group row the
+ * ROW is the press host (hub a11y: label-or-circle selection), so the
+ * row's hover/focus signals paint the circle inside it. No state-layer
+ * overlay children (CONVENTIONS.md); activeStyle carries nothing (the
+ * ripple replaces the pressed layer).
  *
- * States (component-catalog §Radio Button):
- * - unchecked: `md-on-surface-variant` outline, no dot
- * - checked:   `md-primary` outline, `md-primary` dot
- * - disabled:  outline `md-on-surface/38`, dot `md-on-surface/38`
+ * ── Selection semantics ───────────────────────────────────────────────
+ * Single-select per hub accessibility: selecting one deselects the
+ * others, and a group can never deselect — pressing an ALREADY-SELECTED
+ * row is a no-op (onChange is not called; hub keyboard: "If already
+ * selected, does nothing"; material-web fires no change event either).
+ * A bare Radio reports every press (its caller owns the state; the
+ * group enforces the rule). A11y roles follow the hub labeling table:
+ * group = radiogroup, each row = radio labeled by its adjacent label
+ * (upgraded from the legacy role=button + selected rows); the glyph is
+ * hidden from accessibility inside rows.
  *
- * Press feedback is the MD3 state layer (./tokens) on the transparent
- * press targets: the `md-on-surface` content color tinted at hover 8% /
- * focus 12% / pressed 12% on the root (PATTERN B; the former
- * `active:opacity-70` approximations were replaced by it). Android: native
- * ripple via `android.ripple` (./tokens `rippleColor` — the `md-on-surface`
- * content color at the 12% pressed state-layer alpha); non-Android
- * platforms ignore the `android` bag and keep the state layers.
- *
- * Dot motion (audit P1): the dot is always in the tree — no `<If>` hard
- * cut. Checking springs it in (scale + opacity 0→1, `SPRING_FAST_EFFECTS`,
- * ./motion — the "selection pops" effects spring); unchecking fades it out
- * with a `timing` over `EXIT_OVERLAY` (200ms emphasized-accelerate, the
- * pairing typography-and-shape.md §338 suggests for exits). Animated values run on
- * the UI thread (animation.md §Animated values); like ./switch, reduced
- * motion is not special-cased.
- *
- * Accessibility: state goes through `accessibilityState.checked`/`.disabled`;
- * `accessibilityLabel` names the control (fallback "Radio", above — callers
- * should pass the visible label; RadioGroup passes each option's `label`).
- * RadioGroup rows additionally expose the selection on the row itself
- * (`accessibilityState.selected`, row id === group value), so screen readers
- * announce "selected" for the chosen row as they do for a selected radio.
+ * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component
+ * bodies (bodies run once per mount) — every role()/props read sits
+ * inside a JSX expression or an accessor closure; per-row state (the
+ * ripple instance, the hover/focus signals, the dot's animated values)
+ * lives inside the Each row, which persists across selection changes.
  */
 
-import { createAnimatedValue, effect, Text, View } from "nsh";
+import { createAnimatedValue, effect, signal } from "nsh";
+import type { GestureResponderEvent } from "nsh";
+import { Text, View, platform } from "nsh";
+
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./motion";
-import { rippleColor } from "./tokens";
-import { TYPESCALE, typeStyle } from "./typography";
+import { createRipple } from "./ripple";
+import {
+  STATE_LAYER_OPACITY,
+  type CornerToken,
+  type RoleName,
+  type TypeRole,
+  cornerRadius,
+  hitSlopForTarget,
+  role,
+  spring,
+  springTransition,
+  typeStyle,
+  withAlpha,
+} from "./theme";
+import data from "./tokens/radio.json";
 
-export type RadioProps = {
-  /** Whether the dot is shown. */
-  checked: boolean;
-  /** Called when pressed. */
-  onChange?: () => void;
-  /** Takes no presses and shows the disabled colors. */
+/** Typed views over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests). */
+interface SizeData {
+  icon: number;
+  stateLayer: number;
+  target: number;
+  strokeWidth: number;
+  dotSize: number;
+  dotRendered: number;
+}
+interface StateLayerMap {
+  hover: RoleName;
+  focus: RoleName;
+  pressed: RoleName;
+}
+interface ColorData {
+  selected: { icon: RoleName; stateLayer: StateLayerMap };
+  unselected: { icon: { rest: RoleName; interacted: RoleName }; stateLayer: StateLayerMap };
+  disabled: {
+    selected: { color: RoleName; opacity: number };
+    unselected: { color: RoleName; opacity: number };
+  };
+  adjacentLabel: { color: RoleName };
+}
+interface BehaviorData {
+  minTouchTarget: number;
+  rowHeight: number;
+  labelGap: number;
+  rowPadding: number;
+  rowShape: CornerToken;
+  labelType: TypeRole;
+}
+
+const SIZES = data.size as unknown as SizeData;
+const COLORS = data.color as unknown as ColorData;
+const BEHAVIOR = data.behavior as unknown as BehaviorData;
+
+/** Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ink. */
+const IS_ANDROID = platform.os === "android";
+
+export interface RadioColorsState {
+  /** The hub's `selected` states. */
+  selected?: boolean;
+  /** The hub's `disabled` icon rows (on-surface @0.38). */
   disabled?: boolean;
-  /** What screen readers read for the control. Defaults to "Radio": the
-   * circle draws no text, so with no label at all the control would be
-   * unnamed in the accessibility tree — pass the visible row's label. */
-  accessibilityLabel?: string;
-  /** On the 40×40 press target. */
-  testID?: string;
-  /** Extra classes for the press target, merged after the component's own. */
-  class?: string;
-  /** Style passthrough for the press target. */
-  style?: any;
-};
+  /** A pointer is over it or it holds focus — the hover/focus icon rows
+   * (the pressed icon rows equal them; see the JSON's asymmetry note). */
+  interacted?: boolean;
+}
 
-export function Radio(props: RadioProps) {
-  // The dot never mounts/unmounts (no <If> hard cut): two animated values
-  // (scale, opacity) bound to its style, started from the initial state so
-  // mounting doesn't play the entrance.
-  const scale = createAnimatedValue(props.checked ? 1 : 0);
-  const opacity = createAnimatedValue(props.checked ? 1 : 0);
-  // Checked: spring in (SPRING_FAST_EFFECTS — ./motion "selection pops").
-  // Unchecked: quick fade-out over EXIT_OVERLAY (200ms emphasized
-  // accelerate, ./motion). A new animation interrupts the running one
-  // smoothly (animation.md §Animated values).
+export interface RadioColors {
+  /** The glyph color (ring + selected dot): the enabled icon rows, or
+   * on-surface @0.38 while disabled. */
+  icon: string;
+  /** The dot's color — equals `icon` (the dot shows only while
+   * selected); spelled out for probe clarity. */
+  dot: string;
+  /** The hover state-layer composite (the layer color at md.sys.state
+   * hover alpha 0.08), selection-aware. */
+  hoverLayer: string;
+  /** The focus state-layer composite (alpha 0.1), selection-aware. */
+  focusLayer: string;
+  /** The pressed state-layer BASE color (no alpha) — the ink input on
+   * non-Android platforms; the ripple/ink applies the 0.1 alpha itself. */
+  pressedBase: string;
+  /** The Android native ripple color (pressedBase at the 0.1 alpha). */
+  pressedRipple: string;
+  /** The adjacent label: on-surface in every state (the hub set has no
+   * disabled label row — the label does not dim). */
+  label: string;
+}
+
+/** The radio's colors for a state, resolved through the theme roles.
+ * Exported because the headless tests can only read TEXT spans
+ * (spanStyle): the fixture binds probe Texts to this same resolver —
+ * that verifies the RESOLVER's values and reactivity, not the rendered
+ * visuals (the ring/dot are Views; docs/tokens.md). Pure data
+ * resolution: call it inside JSX/computed when it must be reactive. */
+export function radioColors(state: RadioColorsState = {}): RadioColors {
+  const selected = state.selected ?? false;
+  const set = selected ? COLORS.selected : COLORS.unselected;
+  const disabledRow = selected ? COLORS.disabled.selected : COLORS.disabled.unselected;
+  const icon = state.disabled
+    ? withAlpha(role(disabledRow.color), disabledRow.opacity)
+    : selected
+      ? role(COLORS.selected.icon)
+      : role(state.interacted ? COLORS.unselected.icon.interacted : COLORS.unselected.icon.rest);
+  const pressedBase = role(set.stateLayer.pressed);
+  return {
+    icon,
+    dot: icon,
+    hoverLayer: withAlpha(role(set.stateLayer.hover), STATE_LAYER_OPACITY.hover),
+    focusLayer: withAlpha(role(set.stateLayer.focus), STATE_LAYER_OPACITY.focus),
+    pressedBase,
+    pressedRipple: withAlpha(pressedBase, STATE_LAYER_OPACITY.pressed),
+    label: role(COLORS.adjacentLabel.color),
+  };
+}
+
+/** The radio glyph: the 40dp state-layer circle with the 20dp ring and
+ * the resident dot. Rendered once per mount; the dot springs in
+ * (scale + opacity, SPRING_FAST_EFFECTS — ./motion "selection pops")
+ * when it selects and fades out over EXIT_OVERLAY when it deselects,
+ * with values started from the mount state so a radio mounted checked
+ * doesn't play the entrance. `layerColor` paints the circle's state
+ * layer (a group row's hover/focus signals; the bare Radio paints its
+ * own host natively and passes undefined). */
+function RadioGlyph(props: {
+  selected: boolean;
+  iconColor: string;
+  layerColor: string | undefined;
+  hidden: boolean;
+}) {
+  const dotScale = createAnimatedValue(props.selected ? 1 : 0);
+  const dotOpacity = createAnimatedValue(props.selected ? 1 : 0);
   effect(() => {
-    if (props.checked) {
-      scale.spring(1, SPRING_FAST_EFFECTS);
-      opacity.spring(1, SPRING_FAST_EFFECTS);
+    if (props.selected) {
+      dotScale.spring(1, SPRING_FAST_EFFECTS);
+      dotOpacity.spring(1, SPRING_FAST_EFFECTS);
     } else {
-      scale.timing(0, EXIT_OVERLAY);
-      opacity.timing(0, EXIT_OVERLAY);
+      dotScale.timing(0, EXIT_OVERLAY);
+      dotOpacity.timing(0, EXIT_OVERLAY);
     }
   });
-
   return (
-    // 40×40 target + hitSlop 4 = 48dp effective touch target (catalog §89
-    // Buttons a11y: "Minimum touch target 48x48dp"; button.tsx hitSlop
-    // precedent). RadioGroup rows are h-12 (48dp) already.
     <View
-      role="radio"
-      class={`h-10 w-10 items-center justify-center rounded-md-full hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12 ${props.class ?? ""}`}
-      style={props.style}
-      disabled={props.disabled}
-      hitSlop={4}
-      accessibilityState={{ checked: props.checked, disabled: props.disabled }}
-      accessibilityLabel={props.accessibilityLabel ?? "Radio"}
-      onPress={() => {
-        if (!props.disabled) props.onChange?.();
+      accessibilityElementsHidden={props.hidden || undefined}
+      style={{
+        width: SIZES.stateLayer,
+        height: SIZES.stateLayer,
+        borderRadius: cornerRadius("full", SIZES.stateLayer),
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: props.layerColor,
       }}
-      testID={props.testID}
-      android={{ ripple: { color: rippleColor("md-on-surface"), foreground: true } }}
     >
+      {/* The ring: the hub's 20dp icon box with androidx's 2dp stroke
+          (inside the bounds, like the canvas math). Its color transitions
+          on the default-effects approximation (androidx
+          animateColorAsState DefaultEffects). */}
       <View
-        disabled={props.disabled}
-        class={`h-5 w-5 items-center justify-center rounded-md-full border-2 ${
-          props.checked
-            ? "border-md-primary disabled:border-md-on-surface/38"
-            : "border-md-on-surface-variant disabled:border-md-on-surface/38"
-        }`}
+        style={{
+          width: SIZES.icon,
+          height: SIZES.icon,
+          borderRadius: cornerRadius("full", SIZES.icon),
+          borderWidth: SIZES.strokeWidth,
+          borderColor: props.iconColor,
+          alignItems: "center",
+          justifyContent: "center",
+          transitionProperty: "borderColor",
+          ...springTransition(spring("defaultEffects")),
+        }}
       >
-        {/* Always in the tree; opacity+scale (above) carry the in/out. */}
+        {/* The dot: androidx draws 12dp nominal − half the stroke =
+            10dp rendered (see radio.json dotRendered); always in the
+            tree — opacity + scale carry the in/out. */}
         <View
-          disabled={props.disabled}
-          class="h-2.5 w-2.5 rounded-md-full bg-md-primary disabled:bg-md-on-surface/38"
-          style={{ opacity, transform: [{ scale }] }}
+          style={{
+            width: SIZES.dotRendered,
+            height: SIZES.dotRendered,
+            borderRadius: cornerRadius("full", SIZES.dotRendered),
+            backgroundColor: props.iconColor,
+            opacity: dotOpacity,
+            transform: [{ scale: dotScale }],
+          }}
         />
       </View>
     </View>
   );
 }
 
-export type RadioGroupOption = { id: string; label: string };
+export interface RadioProps {
+  /** Whether the dot is shown. */
+  checked: boolean;
+  /** Called when pressed. The bare Radio reports EVERY press — the
+   * single-select no-deselect rule is the RadioGroup's (its selected
+   * rows swallow the re-press); a bare Radio's caller owns its state. */
+  onChange?: () => void;
+  /** Takes no presses and shows the disabled glyph (on-surface @0.38). */
+  disabled?: boolean;
+  /** What screen readers read for the control. Defaults to "Radio": the
+   * circle draws no text, so with no label at all the control would be
+   * unnamed in the accessibility tree — pass the visible row's label. */
+  accessibilityLabel?: string;
+  /** On the 40×40 press target (hitSlop lifts it to the 48dp minimum). */
+  testID?: string;
+  /** Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles). */
+  class?: string;
+  /** Extra style, merged over the component's own (wins). */
+  style?: any;
+}
 
-export type RadioGroupProps = {
+/** A single radio button: the 40dp state-layer circle IS the press
+ * host, lifted to the 48dp target with hitSlop. Pressed feedback per
+ * the single ripple strategy — Android: androidx's exact unbounded
+ * ripple (borderless, radius 20, selection-aware pressed color); other
+ * platforms: the ported ink clipped by the circle. Hover/focus paint
+ * the circle's state layer natively (hoverStyle/focusStyle) and drive
+ * the glyph's interacted color through JS signals (child views cannot
+ * react to the host's native state styles). */
+export function Radio(props: RadioProps) {
+  const ripple = createRipple();
+  const hovered = signal(false);
+  const focused = signal(false);
+  /** Colors for the host's own styles: selection/disabled-aware, per
+   * JSX evaluation (reactive to props + theme). */
+  const colors = () =>
+    radioColors({ selected: props.checked, disabled: props.disabled });
+  /** The glyph darkens while hovered/focused (unselected rows only). */
+  const glyphColors = () =>
+    radioColors({
+      selected: props.checked,
+      disabled: props.disabled,
+      interacted: hovered() || focused(),
+    });
+
+  /** The ripple handlers composed with the hover tracking (ripple's
+   * onHoverOut must still run — it clears the ink origin). */
+  const onHoverOut = () => {
+    hovered.set(false);
+    ripple.touchProps.onHoverOut();
+  };
+  const onTouchStart = (e: GestureResponderEvent) => {
+    if (!props.disabled) ripple.touchProps.onTouchStart(e);
+  };
+  const onPressDown = () => {
+    if (!props.disabled) ripple.touchProps.onPressDown();
+  };
+
+  return (
+    <View
+      role="radio"
+      disabled={props.disabled}
+      accessibilityState={{ checked: props.checked, disabled: props.disabled }}
+      accessibilityLabel={props.accessibilityLabel ?? "Radio"}
+      testID={props.testID}
+      hitSlop={hitSlopForTarget(SIZES.stateLayer, SIZES.stateLayer)}
+      onPress={() => {
+        if (!props.disabled) props.onChange?.();
+      }}
+      onTouchStart={onTouchStart}
+      onHoverIn={() => hovered.set(true)}
+      onHoverOut={onHoverOut}
+      onHoverMove={ripple.touchProps.onHoverMove}
+      onFocus={() => focused.set(true)}
+      onBlur={() => focused.set(false)}
+      onPressDown={onPressDown}
+      onPressUp={ripple.touchProps.onPressUp}
+      onLayout={ripple.touchProps.onLayout}
+      android={{
+        // androidx RadioButton.kt: ripple(bounded = false,
+        // radius = StateLayerSize / 2) — the 40dp circle.
+        ripple: {
+          color: colors().pressedRipple,
+          borderless: true,
+          radius: SIZES.stateLayer / 2,
+        },
+      }}
+      class={props.class}
+      style={[
+        {
+          width: SIZES.stateLayer,
+          height: SIZES.stateLayer,
+          borderRadius: cornerRadius("full", SIZES.stateLayer),
+          alignItems: "center",
+          justifyContent: "center",
+          // Clips the (non-Android) ink at the circle.
+          overflow: "hidden",
+        },
+        props.style,
+      ]}
+      hoverStyle={{ backgroundColor: colors().hoverLayer }}
+      focusStyle={{ backgroundColor: colors().focusLayer }}
+    >
+      {/* The pressed ink (non-Android): clipped by this view's own
+          circle; color = the selection-aware pressed state layer. */}
+      {IS_ANDROID ? null : ripple.ink(colors().pressedBase)}
+      <RadioGlyph
+        selected={props.checked}
+        iconColor={glyphColors().icon}
+        layerColor={undefined}
+        hidden={false}
+      />
+    </View>
+  );
+}
+
+export interface RadioGroupOption {
+  id: string;
+  label: string;
+  /** This row takes no presses and shows the disabled glyph (its label
+   * does NOT dim — the hub set has no disabled label row). */
+  disabled?: boolean;
+}
+
+export interface RadioGroupProps {
   /** The choices, in order. Each row's `label` also names its radio for
-   * screen readers. */
+   * screen readers (hub labeling table). */
   options: RadioGroupOption[];
   /** The selected option's `id`. */
   value: string;
-  /** Called with the chosen option's `id`. */
+  /** Called with the chosen option's `id`. Pressing the ALREADY-SELECTED
+   * option calls nothing (the group can never deselect — hub
+   * accessibility; see the header). */
   onChange?: (id: string) => void;
-  /** On the group; each row gets `${testID}-${id}` (or just `id` when omitted). */
+  /** On the group; each row gets `${testID}-${id}` (or just `id` when
+   * omitted). */
   testID?: string;
-  /** Extra classes for the group, merged after the component's own. */
+  /** Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles). */
   class?: string;
-  /** Style passthrough for the group. */
+  /** Extra style, merged over the component's own (wins). */
   style?: any;
-};
+}
 
+/** A single-select group of radios: `role="radiogroup"` with one
+ * `role="radio"` row per option (the whole row — circle + label — is
+ * the press host, per hub accessibility). The pressed feedback is the
+ * row's ripple (Android native at the selection-aware pressed alpha;
+ * the ported ink clipped by the row's rounded frame elsewhere), and
+ * the row's hover/focus signals paint the 40dp circle's state layer
+ * inside it — the row itself carries no background layer (the state
+ * layer belongs to the radio's circle). */
 export function RadioGroup(props: RadioGroupProps) {
   return (
     <View
       role="radiogroup"
-      class={`flex-col gap-1 ${props.class ?? ""}`}
-      style={props.style}
       testID={props.testID}
+      class={props.class}
+      style={[{ flexDirection: "column" }, props.style]}
     >
-      {props.options.map((option) => (
-        <View
-          role="button"
-          accessibilityState={{ selected: props.value === option.id }}
-          class="h-12 flex-row items-center gap-3 rounded-md-md px-2 hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
-          onPress={() => props.onChange?.(option.id)}
-          testID={props.testID ? `${props.testID}-${option.id}` : option.id}
-          android={{ ripple: { color: rippleColor("md-on-surface"), foreground: true } }}
-        >
-          <Radio
-            checked={props.value === option.id}
-            onChange={() => props.onChange?.(option.id)}
-            accessibilityLabel={option.label}
-          />
-          <Text
-            class="text-md-body-lg text-md-on-surface"
-            style={typeStyle(TYPESCALE.bodyLg)}
-          >
-            {option.label}
-          </Text>
-        </View>
-      ))}
+      <Each of={props.options} key={(o) => o.id}>
+        {(o) => {
+          // Per-row state — runs once per row; rows persist across
+          // selection changes, so the ripple instance, the hover/focus
+          // signals and the dot's animated values live for the row's
+          // lifetime.
+          const ripple = createRipple();
+          const hovered = signal(false);
+          const focused = signal(false);
+          const selected = () => props.value === o().id;
+          const disabled = () => o().disabled === true;
+          const colors = () =>
+            radioColors({
+              selected: selected(),
+              disabled: disabled(),
+              interacted: hovered() || focused(),
+            });
+          /** The glyph circle's state layer while the ROW is hovered or
+           * focused (the press host is the row; the layer is the
+           * circle's). */
+          const layerColor = () => {
+            if (disabled()) return undefined;
+            return hovered() ? colors().hoverLayer : focused() ? colors().focusLayer : undefined;
+          };
+
+          const onHoverOut = () => {
+            hovered.set(false);
+            ripple.touchProps.onHoverOut();
+          };
+          const onTouchStart = (e: GestureResponderEvent) => {
+            if (!disabled()) ripple.touchProps.onTouchStart(e);
+          };
+          const onPressDown = () => {
+            if (!disabled()) ripple.touchProps.onPressDown();
+          };
+
+          return (
+            <View
+              role="radio"
+              disabled={disabled()}
+              accessibilityState={{ checked: selected(), disabled: disabled() }}
+              accessibilityLabel={o().label}
+              testID={props.testID ? `${props.testID}-${o().id}` : o().id}
+              onPress={() => {
+                // Single-select, no deselect: an already-selected row is
+                // a no-op (hub keyboard rule; material-web fires no
+                // change event on a selected radio either).
+                if (disabled() || selected()) return;
+                props.onChange?.(o().id);
+              }}
+              onTouchStart={onTouchStart}
+              onHoverIn={() => hovered.set(true)}
+              onHoverOut={onHoverOut}
+              onHoverMove={ripple.touchProps.onHoverMove}
+              onFocus={() => focused.set(true)}
+              onBlur={() => focused.set(false)}
+              onPressDown={onPressDown}
+              onPressUp={ripple.touchProps.onPressUp}
+              onLayout={ripple.touchProps.onLayout}
+              android={{
+                // The row is the press host (segmented-button per-row
+                // precedent): a bounded foreground ripple over the row
+                // frame — the bare Radio keeps androidx's exact
+                // unbounded circle ripple (see Radio above).
+                ripple: { color: colors().pressedRipple, foreground: true },
+              }}
+              style={[
+                {
+                  minHeight: BEHAVIOR.rowHeight,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  columnGap: BEHAVIOR.labelGap,
+                  paddingLeft: BEHAVIOR.rowPadding,
+                  paddingRight: BEHAVIOR.rowPadding,
+                  // The row's press silhouette; clips the ink.
+                  borderRadius: cornerRadius(BEHAVIOR.rowShape, BEHAVIOR.rowHeight),
+                  overflow: "hidden",
+                },
+              ]}
+            >
+              {/* The pressed ink (non-Android): clipped by this row's
+                  rounded frame; color = the selection-aware pressed
+                  state layer. */}
+              {IS_ANDROID ? null : ripple.ink(colors().pressedBase)}
+              <RadioGlyph
+                selected={selected()}
+                iconColor={colors().icon}
+                layerColor={layerColor()}
+                hidden
+              />
+              {/* The adjacent label: on-surface at body-large, never
+                  dimming (the hub's adjacent-label rule). */}
+              <Text style={[typeStyle(BEHAVIOR.labelType), { color: colors().label }]}>
+                {o().label}
+              </Text>
+            </View>
+          );
+        }}
+      </Each>
     </View>
   );
 }
