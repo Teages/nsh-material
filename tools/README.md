@@ -6,6 +6,13 @@ gallery's main flows still work end-to-end: boot, the Buttons / Selection /
 Containers pages, and the full dialog open → scrim → Escape close cycle.
 Screenshots for every step land in `artifacts/` at the repo root.
 
+`probe-button-morph.mjs` is a focused runtime probe built on the same
+drivers: it holds a real CDP mouse press on the lg Button and samples
+`border-radius` over time, proving the pressed corner-morph interpolates
+(`transition-all duration-150`). Same prerequisites and environment as the
+smoke (run it after `cdp-smoke.mjs` against the same Chrome/server); it
+prints `ANIMATED` / `NOT ANIMATED` and the sampled curve.
+
 It is a single Node script with **zero dependencies** — Node 24+ supplies the
 WebSocket client. It never launches or kills browsers: you start Chrome
 yourself, the script only attaches to the existing remote-debugging endpoint.
