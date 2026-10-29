@@ -23,7 +23,8 @@ SearchBar→SearchView 形变、Slider value-label 宽度自适应。
 `style={{ width: av }}`），与 translate/scale 同级走 UI thread 布局。实现上布局重算每帧
 发生，风险点在性能（相对 transform 合成的代价）——可先提供 opt-in 或仅对绝对定位元素生效。
 
-**预期收益**：ButtonGroup 的 `expandOnPress` 压缩邻项（现为 1.5/0.75 flex 比值近似）、
+**预期收益**：ButtonGroup 的 `expandOnPress` 邻项压缩对齐官方 spring 语义（原 1.5/0.75
+flex 比值近似已随 token 重建退役——规范的 15% 宽度乘数已实现，见附表）、
 FloatingToolbar 的逐项宽度 stagger（现固定 40ms delay 近似）、drawer/搜索形变均可对齐
 Compose 官方 spring 语义；audit 报告 §3 #5 的全部"已记录近似"可消除。
 
@@ -70,7 +71,7 @@ Android `labelFor/paneTitle`、Web `aria-controls`）。
 
 | 近似 | 位置 | 等待提案 |
 |---|---|---|
-| ButtonGroup flex 比值扩展（1.5/0.75） | button-group.tsx | 提案 1 |
+| ~~ButtonGroup flex 比值扩展（1.5/0.75）~~ — 已退役：token 重建按规范 15% 宽度乘数实现（`legacyGrow, notApplied`） | button-group.tsx | — |
 | FloatingToolbar 固定 40ms stagger | fab-menu.tsx / floating-toolbar.tsx | 提案 1 |
 | Drawer 滑距冻结挂载宽 | navigation-drawer.tsx | 提案 1（非必需） |
 | AppBar elevate 阈值轮询 100ms | top-app-bar.tsx | 提案 2 |
@@ -91,3 +92,40 @@ documented local `x`/`y` (types.d.ts `onMouseMove?: (e: Point)`) are
 (`JSON.stringify(p)` → `{}`). Workaround in this repo: `onHoverMove`
 (payload `{ position, pagePosition }` is bridged) — see src/md3/ripple.tsx.
 Fix upstream: add a `MouseMove` arm building the point like the Scroll arm.
+
+---
+
+## 2026-10-29 · found in the R12 picker style probe
+
+**Wrapped text drops its word-boundary spaces in `textContent` — and the
+mirrored `aria-label` collapses with it.** The web renderer lays a wrapped
+`Text` out as per-word boxes; the space between two boxes is dropped from
+the DOM text instead of surviving as a separator, so a 2-line caption reads
+`… → 2026-11-12 ·November 12, 2026` (the space after `·` is gone). The
+wrapper div's `aria-label` mirrors the same collapsed string, so screen
+readers read the collapsed text too. Single-line text is unaffected.
+Evidence: docs/tokens.md §R12（"R12 verification" 记录 + "Verifier engine
+findings (BIND R13 briefs)"，word-box caption collapse + a11y gap）；
+复现/读取探针 tools/probe-r12-style.mjs（`captionTextOf` + `squash()`
+空白不敏感比较，range-complete 断言逐字记录了实际串）；包裹换行的 caption
+见 artifacts/r12-style/{light,dark}/ 的 04/05 截图。影响范围：一切多行
+Text——a11y 读出被折叠的 token；依赖 DOM 文本匹配的测试/探针在 UI 实际
+渲染的字符串上失配。期望行为：`textContent`/`aria-label` 保留作者原始
+字符串。Fix upstream：textContent（与 a11y label）改为从布局前的源文本
+组装，或在相邻 word box 之间回插一个分隔空格。
+
+**Cmd/Ctrl+A does not select a focused input's text in the packaged web
+build.** A meta-modified `a` keydown/keyUp delivered to a focused native
+`<input>` leaves the selection collapsed — read back
+`selectionStart = selectionEnd = 1` on a 2-char value (the caret moved, so
+the event was delivered and handled, but no select-all ran) — and with the
+field at `maxLength` the follow-up keystroke cannot append either, making
+the value effectively un-replaceable by keyboard. A real mouse triple-click
+DOES select the full value (`0..2`). Evidence: docs/tokens.md §R12
+（"Verifier engine findings (BIND R13 briefs)"，Cmd+A dead → triple-click
+selects 0..2）；tools/probe-r12-style.mjs 的可用选择路径与超范围分钟链
+（`selectAllByTripleClick`）。影响范围：一切受控/`maxLength` 输入框中
+"先全选再输入"的编辑流（时间输入、验证码框）。期望行为：标准 select-all
+编辑命令能到达聚焦输入框。Fix upstream：排查 web 渲染器的按键桥接是否有
+keydown 处理器在事件到达聚焦输入框前吞掉了原生编辑命令，并在桥接层为
+聚焦输入框实现 select-all。

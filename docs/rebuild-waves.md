@@ -79,10 +79,10 @@ truth. A successor coordinator reads AGENTS.md + this file + docs/tokens.md,
 verifies the tree state, and continues (nsh runs belong to the verification
 owner, not the coordinator).
 
-- **Coordinator (2026-10-29, current):** 13c28419-2ea9-400f-af18-e01d6e77f506
+- **Coordinator (2026-10-29, current):** df6a8b48-a9ca-4d56-90e9-fb401569d16
   (zcode GLM-5.3, serverId srv_5OqbfOYbFywY, workspace wks_5bf4656d6f69b43d;
-  succeeded d0e04c73 ← f873f0c5 ← 6ce716ac ← 94df4b25; parent supervisor
-  60f03860). **Operating regime (supersedes earlier "coordinator
+  succeeded 13c28419 ← d0e04c73 ← f873f0c5 ← 6ce716ac ← 94df4b25; parent
+  supervisor 60f03860). **Operating regime (supersedes earlier "coordinator
   runs nsh" text):** coordinator owns architecture, splitting, briefs,
   rulings, doc updates ONLY. Investigation / implementation / verification /
   commits go to worker-fast agents — per refreshed profiles (2026-10-29):
@@ -163,6 +163,17 @@ owner, not the coordinator).
      OPEN with explicit owners/next tasks. Phase completion (R13a) ≠
      whole-task completion — the whole task ends when the parent and
      successor jointly confirm the final report.
+- **In flight (2026-10-29, coordinator df6a8b48, backlog execution):**
+  tree CLEAN at **ec424cd** (handoff-refresh of the 13c28419 rotation;
+  never pushed). Lane 1: LINEAR hairline experiment — 81665d5e (sole
+  nsh owner; pre-registered alpha0-vs-width0 pixel comparison on the
+  packaged build; infra verified by the coordinator: :8798 serves
+  /private/tmp/r12v-demo-web, :8799 serves .nsh/out/nsh-md3e, CDP
+  :9222; both builds carry current progress.tsx, unchanged since
+  6098451). Lane 2: docs sweep + upstream notes — 1d081c3d (markdown
+  only; expressive-matrix Button-row staleness check, containers
+  caption investigate-only, nsh-upstream-proposals word-box + Cmd+A
+  additions). Git owner on standby: 6c4a482e (serialized, no push).
 - **Open issues / backlog (post-R13 adjudication by coordinator 13c28419;
   R13a evidence incorporated; nothing silently passed):**
   1. LINEAR indeterminate segmentWidth=0 web hairline — UNVERIFIED
@@ -175,8 +186,15 @@ owner, not the coordinator).
      (dialog.tsx:283); nsh has NO portal primitive; fix = app-root
      window-anchored host + hoisted state for UNANCHORED overlays
      (menus/tooltips are trigger-anchored, need coordinate translation).
-     Coordinator ruling input: DEFER as architecture work (cosmetic,
-     phone pixel-exact). DECISION OWNER: successor/user.
+     Coordinator ruling (df6a8b48, 2026-10-29): DEFERRED as
+     architecture follow-up — out of token-migration scope, no new
+     cross-library overlay refactor started. No minimal in-scope
+     compat fix exists: any correctness fix rehosts overlay rendering
+     at the app root (context + state hoisting across every overlay
+     family) on a portal-like primitive nsh lacks; trigger-anchored
+     menus/tooltips additionally need coordinate translation into the
+     host space. DEFERRED ≠ fixed: phone-scope pixel evidence does
+     not cover desktop window widths (>900px panes).
   3. switch.tsx:392 transitionProperty "width" silently dropped —
      engine limit; next switch touch.
   4. split-button.tsx stale header — RESOLVED at R13 (false positive:
