@@ -2,8 +2,10 @@
  * LINEAR indeterminate width-gate A/B replay (coordinator-authorized experiment
  * #3 fixture, backlog #1) — NOT a product demo; opened only by the
  * /tmp/linhair3-* CDP driver against its own packaged web build (`nsh package
- * --target web -o /tmp/linhair3-web playground/linear-gate-replay.tsx`), never
- * by the app or the headless suite. Never committed.
+ * --target web -o /tmp/linhair3-web
+ * tools/archive/fixtures/linear-gate-replay.tsx`), never by the app or the
+ * headless suite. Historical experiment input, archived under
+ * tools/archive/fixtures/; conclusions in docs/records/linear-hairline/.
  *
  * Design (HANDOFF-EXP3.md, coordinator-approved): drive the real draw's node
  * chains from FIXED inputs (no animation, no phase inference) and render each
@@ -15,7 +17,7 @@
  *
  * SOURCE FIDELITY: the draw closures and every module-private helper below are
  * verbatim copies of src/progress.tsx at HEAD 1d4775d (line-by-line
- * verification recorded in artifacts/linear-hairline/EVIDENCE.md layer 3). The
+ * verification recorded in docs/records/linear-hairline/EVIDENCE.md layer 3). The
  * ONLY deviations from verbatim, both design-sanctioned:
  *  1. the gate application site (gateWidth/gateAlpha below) — the exact
  *     object of the experiment;
@@ -30,9 +32,9 @@
 import type { AnimatedNode, CanvasRenderingContext2D } from "nsh";
 import { Canvas, Scroll, Text, View, createAnimatedValue, mount } from "nsh";
 
-import { EASING_EMPHASIZED_ACCELERATE } from "../../src/motion";
-import { linearSegments, wavyLinearGeometry } from "../../src/progress";
-import progressData from "../../src/tokens/progress.json";
+import { EASING_EMPHASIZED_ACCELERATE } from "../../../src/motion";
+import { linearSegments, wavyLinearGeometry } from "../../../src/progress";
+import progressData from "../../../src/tokens/progress.json";
 
 /* ── fixed experiment inputs ──────────────────────────────────────────── */
 

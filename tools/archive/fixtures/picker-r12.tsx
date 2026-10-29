@@ -4,18 +4,19 @@
  * docked DatePicker with a disabledDates knob (the CDP disabled positive control
  * — the disabled cell refuses a real press while an enabled one fires) and an
  * EXTERNAL controlled-value update (the parent sets the value from outside; the
- * shown month re-anchors and the selection moves). Lives in playground/ like the
- * other fixture screens; it is opened only by tools/probe-r12-style.mjs against
- * its own packaged web build (`nsh package playground/picker-r12.tsx --target
- * web`), never by the app or the headless suite. Captions are View-wrapped (a
+ * shown month re-anchors and the selection moves). Historical R12 probe input, archived with the other one-off fixtures under
+ * tools/archive/fixtures/; it is opened only by
+ * tools/archive/probe-r12-style.mjs against its own packaged web build
+ * (`nsh package tools/archive/fixtures/picker-r12.tsx --target web`), never
+ * by the app or the headless suite. Captions are View-wrapped (a
  * bare Text testID registers no DOM hook on web — the probe-inputs-style
  * ruling).
  */
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Button } from "../../src/button";
-import { DatePicker, isoOf, todayISO } from "../../src/date-picker";
+import { Button } from "../../../src/button";
+import { DatePicker, isoOf, todayISO } from "../../../src/date-picker";
 
 /** Today + 2 (local noon): a real, in-month, in-range day the knob
  * forbids as a selection — today is the 29th, so +2 stays in the month. */
