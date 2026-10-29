@@ -74,7 +74,7 @@ import { cleanup, createMotion, effect, keymap, signal, Keyboard, Text, View } f
 
 import { Icon, type IconName } from "./icon";
 import { Button } from "./button";
-import { ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { createScrimFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
 import {
   type CornerToken,
   type ElevationLevel,
@@ -272,12 +272,10 @@ type DialogOverlayProps = DialogProps & { onExited: () => void };
  * — which play when `createMotion` runs, i.e. when this body runs —
  * animate every opening. */
 function DialogOverlay(props: DialogOverlayProps) {
-  // Scrim: fade in/out at the overlay pairings' timing.
-  const scrim = createMotion({
-    enter: "fadeIn",
-    duration: ENTER_OVERLAY.duration,
-    easing: ENTER_OVERLAY.easing,
-  });
+  // Scrim: one opacity spring on the default-effects token (androidx's
+  // ScrimAlphaAnimation spec — see createScrimFade; NOT the enter/exit
+  // screen pairings, which snap an opacity).
+  const scrim = createScrimFade();
   const card = createMotion({ enter: CARD_ENTER });
 
   // Exit bookkeeping: `exiting` marks an exit in flight (a re-open then
@@ -290,12 +288,9 @@ function DialogOverlay(props: DialogOverlayProps) {
   effect(() => {
     if (props.open) {
       seq.n++;
+      scrim.fadeIn(); // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false;
-        void scrim.play("fadeIn", {
-          duration: ENTER_OVERLAY.duration,
-          easing: ENTER_OVERLAY.easing,
-        });
         void card.play(CARD_ENTER);
       }
       return;
@@ -304,10 +299,7 @@ function DialogOverlay(props: DialogOverlayProps) {
     const s = seq.n;
     void (async () => {
       await Promise.all([
-        scrim.play("fadeOut", {
-          duration: EXIT_OVERLAY.duration,
-          easing: EXIT_OVERLAY.easing,
-        }),
+        scrim.fadeOut(),
         card.play(CARD_EXIT),
       ]);
       // Only the latest exit unmounts, and only while still closed.

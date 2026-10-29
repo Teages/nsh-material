@@ -32,7 +32,10 @@
  *   (optical centering) and centers when open — the offset rides the same
  *   motion's translateX channel as the 180° rotation. Rotation scheme is
  *   fixed by the hub ("standard motion scheme (not the expressive motion
- *   scheme)"), resolved as spring("fastSpatial", "standard").
+ *   scheme)"), resolved as springConfig("fastSpatial", "standard") —
+ *   springConfig converts the token's damping FRACTION (androidx ζ 0.9)
+ *   into the damping coefficient nsh's Animated.spring integrates; the
+ *   raw token read ζ ≈ 0.012 and the chevron rang visibly for seconds.
  *
  * ── Deviations (recorded, not silent) ─────────────────────────────────
  * - JOINED-PILL TREATMENT (kept from the previous build): the hub lays the
@@ -90,6 +93,7 @@ import {
   hitSlopForTarget,
   role,
   spring,
+  springConfig,
   springTransition,
   stateLayerBackground,
   typeStyle,
@@ -258,13 +262,14 @@ export function SplitButton(props: SplitButtonProps) {
   // The chevron: rotates 180° when the menu opens, and the icon's optical
   // offset (-menuIconOffset while collapsed, 0 when open — hub
   // Measurements/States) rides translateX. Both on the hub's STANDARD
-  // scheme spring (fast.spatial); the initial translateX starts collapsed
-  // so mounting never plays the offset slide.
+  // scheme spring (fastSpatial — springConfig: sys.json's damping is the
+  // androidx fraction, nsh's Animated takes the coefficient); the initial
+  // translateX starts collapsed so mounting never plays the offset slide.
   const chevron = createMotion({
     initial: { translateX: -SIZES[props.size ?? "md"].menuIconOffset },
   });
   effect(() => {
-    const spec = { ...spring("fastSpatial", "standard"), mass: 1 };
+    const spec = springConfig("fastSpatial", "standard");
     const opened = open();
     Animated.spring(chevron.rotate, { toValue: opened ? 180 : 0, ...spec }).start();
     Animated.spring(chevron.translateX, {

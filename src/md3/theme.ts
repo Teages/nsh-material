@@ -183,9 +183,33 @@ export interface SpringSpec {
 export type SpringToken = keyof typeof sys.motion.spring.expressive;
 
 /** The spring parameters of a motion token ("fastSpatial", …), in the
- * expressive (GM3 default) or standard scheme. */
+ * expressive (GM3 default) or standard scheme. NOTE: `damping` is the
+ * androidx damping FRACTION (dampingRatio ζ, 0..1 — MotionTokens.kt's
+ * values), NOT the damping coefficient nsh's `Animated.spring` takes —
+ * pass the spec through `springConfig()` for Animated springs. For the
+ * CSS-transition projection see `springTransition`. */
 export function spring(name: SpringToken, scheme: "expressive" | "standard" = "expressive"): SpringSpec {
   return sys.motion.spring[scheme][name];
+}
+
+/** A motion token as an nsh spring config (spread it over a `toValue`):
+ * converts the token's damping FRACTION ζ into the damping COEFFICIENT
+ * c = ζ·2·√(k·m) that `Animated.spring` integrates (its defaults 170/26
+ * follow the same convention). Spreading the raw `spring()` token turns
+ * ζ 0.9 into c 0.9 ≈ ζ 0.012 — a near-undamped wobble that visibly rings
+ * for seconds (the split-button chevron bug this fixed). Mass defaults to
+ * 1: androidx normalizes it out of the tokens. */
+export function springConfig(
+  name: SpringToken,
+  scheme: "expressive" | "standard" = "expressive",
+  mass = 1,
+): { stiffness: number; damping: number; mass: number } {
+  const s = spring(name, scheme);
+  return {
+    stiffness: s.stiffness,
+    damping: s.damping * 2 * Math.sqrt(s.stiffness * mass),
+    mass,
+  };
 }
 
 /** Easing token names (sys.json motion.easing keys). */

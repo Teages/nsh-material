@@ -84,6 +84,7 @@ import { cleanup, createMotion, effect, keymap, signal, Keyboard, platform, Scro
 
 import { Icon, type IconName } from "./icon";
 import {
+  createScrimFade,
   ENTER_OVERLAY,
   EXIT_OVERLAY,
   SPRING_DEFAULT_SPATIAL,
@@ -565,11 +566,10 @@ type DrawerOverlayProps = NavigationDrawerProps & {
 function DrawerOverlay(props: DrawerOverlayProps) {
   const open = () => props.open ?? true;
   const w = props.width ?? CONTAINER.width;
-  const scrim = createMotion({
-    enter: "fadeIn",
-    duration: ENTER_OVERLAY.duration,
-    easing: ENTER_OVERLAY.easing,
-  });
+  // The scrim: one opacity spring on the default-effects token (see
+  // createScrimFade; NOT the enter/exit screen pairings, which snap an
+  // opacity).
+  const scrim = createScrimFade();
   const panel = createMotion({ enter: panelEnter(w) });
 
   // Release of a drag-to-close: thresholds are engineering approximations
@@ -603,13 +603,10 @@ function DrawerOverlay(props: DrawerOverlayProps) {
   effect(() => {
     if (open()) {
       seq.n++;
+      scrim.fadeIn(); // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false;
         void panel.play(panelEnter(w));
-        void scrim.play("fadeIn", {
-          duration: ENTER_OVERLAY.duration,
-          easing: ENTER_OVERLAY.easing,
-        });
       }
       return;
     }
@@ -622,10 +619,7 @@ function DrawerOverlay(props: DrawerOverlayProps) {
       const from = await panel.translateX.getValue();
       await Promise.all([
         panel.play(panelExit(w, from)),
-        scrim.play("fadeOut", {
-          duration: EXIT_OVERLAY.duration,
-          easing: EXIT_OVERLAY.easing,
-        }),
+        scrim.fadeOut(),
       ]);
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !open()) props.onExited();

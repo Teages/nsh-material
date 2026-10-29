@@ -141,7 +141,7 @@ import { Input } from "nsh/base";
 import { Button, IconButton } from "./button";
 import { Chip } from "./chip";
 import { Icon } from "./icon";
-import { ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { createScrimFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
@@ -918,11 +918,10 @@ type TimePickerDialogOverlayProps = TimePickerDialogProps & { onExited: () => vo
  * motions replay on every opening AND the draft seeds from the current
  * `value` at mount — the DRAFT + CONFIRM POLICY's re-seed-on-open. */
 function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
-  const scrim = createMotion({
-    enter: "fadeIn",
-    duration: ENTER_OVERLAY.duration,
-    easing: ENTER_OVERLAY.easing,
-  });
+  // The scrim: one opacity spring on the default-effects token (see
+  // createScrimFade; NOT the enter/exit screen pairings, which snap an
+  // opacity).
+  const scrim = createScrimFade();
   const card = createMotion({ enter: CARD_ENTER });
 
   // The draft + its validity are the overlay's own state: a fresh mount
@@ -939,12 +938,9 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
   effect(() => {
     if (props.open) {
       seq.n++;
+      scrim.fadeIn(); // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false;
-        void scrim.play("fadeIn", {
-          duration: ENTER_OVERLAY.duration,
-          easing: ENTER_OVERLAY.easing,
-        });
         void card.play(CARD_ENTER);
       }
       return;
@@ -953,10 +949,7 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
     const s = seq.n;
     void (async () => {
       await Promise.all([
-        scrim.play("fadeOut", {
-          duration: EXIT_OVERLAY.duration,
-          easing: EXIT_OVERLAY.easing,
-        }),
+        scrim.fadeOut(),
         card.play(CARD_EXIT),
       ]);
       // Only the latest exit unmounts, and only while still closed.

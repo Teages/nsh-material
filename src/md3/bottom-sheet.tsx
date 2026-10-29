@@ -114,7 +114,6 @@ import type { JSX, ViewStyle } from "nsh";
 import {
   cleanup,
   createAnimatedValue,
-  createMotion,
   effect,
   Keyboard,
   keymap,
@@ -122,7 +121,7 @@ import {
   View,
 } from "nsh";
 import {
-  ENTER_OVERLAY,
+  createScrimFade,
   EXIT_OVERLAY,
   SPRING_DEFAULT_SPATIAL,
   SWIPE_DISMISS_DISTANCE,
@@ -384,23 +383,22 @@ type SheetSurfaceProps = BottomSheetProps & {
 };
 
 /** The modal surface: scrim + docked sheet. Mounted fresh per open
- * (BottomSheet's `<If>` re-creates it), so the scrim's `enter` fade —
- * which plays when `createMotion` runs, i.e. when this body runs —
- * animates every opening. The sheet itself enters by the spring on the
- * passed-in `y` (BottomSheet's open-effect). */
+ * (BottomSheet's `<If>` re-creates it); the scrim's spring starts from 0
+ * and the open-effect below fades it in, so every opening animates. The
+ * sheet itself enters by the spring on the passed-in `y` (BottomSheet's
+ * open-effect). */
 function SheetSurface(props: SheetSurfaceProps) {
-  const scrim = createMotion({
-    enter: "fadeIn",
-    duration: ENTER_OVERLAY.duration,
-    easing: ENTER_OVERLAY.easing,
-  });
+  // The scrim: one opacity spring on the default-effects token (see
+  // createScrimFade; NOT the enter/exit screen pairings, which snap an
+  // opacity). Mounted fresh per open; fadeIn() runs from the open-effect
+  // below, so mounting never plays a fade by itself.
+  const scrim = createScrimFade();
 
-  // Exit bookkeeping (dialog.tsx's): `exiting` marks an exit in flight
-  // (a re-open then replays the scrim's fade-in); `seq` invalidates stale
-  // exits — only the LATEST exit may report the unmount. A re-open
-  // mid-exit: the open-effect has re-parked and re-sprung `y` (interrupting
-  // the exit timing), so only the scrim's fade-in is replayed here.
-  let exiting = false;
+  // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits — only
+  // the LATEST exit may report the unmount. A re-open mid-exit: the
+  // open-effect has re-parked and re-sprung `y` (interrupting the exit
+  // timing), and the scrim's fadeIn() re-targets its own spring — no
+  // replay machinery needed.
   const seq = { n: 0 };
 
   // The sheet's laid-out height, for the drag-to-dismiss distance
@@ -450,16 +448,9 @@ function SheetSurface(props: SheetSurfaceProps) {
   effect(() => {
     if (props.open) {
       seq.n++;
-      if (exiting) {
-        exiting = false;
-        void scrim.play("fadeIn", {
-          duration: ENTER_OVERLAY.duration,
-          easing: ENTER_OVERLAY.easing,
-        });
-      }
+      scrim.fadeIn(); // re-targets an in-flight exit smoothly (one spring)
       return;
     }
-    exiting = true;
     const s = seq.n;
     void (async () => {
       await Promise.all([
@@ -467,10 +458,7 @@ function SheetSurface(props: SheetSurfaceProps) {
           duration: EXIT_OVERLAY.duration,
           easing: EXIT_OVERLAY.easing,
         }),
-        scrim.play("fadeOut", {
-          duration: EXIT_OVERLAY.duration,
-          easing: EXIT_OVERLAY.easing,
-        }),
+        scrim.fadeOut(),
       ]);
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open) props.onExited();

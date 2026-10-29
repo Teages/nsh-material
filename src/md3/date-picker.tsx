@@ -110,7 +110,7 @@ import {
   WEEKDAY_LETTERS,
   WEEKDAY_NAMES,
 } from "./calendar";
-import { ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { createScrimFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
 import { createRipple } from "./ripple";
 import {
   blend,
@@ -725,11 +725,10 @@ type DialogSurfaceProps = DatePickerDialogProps & {
  * motions — which play when `createMotion` runs, i.e. when this body runs
  * — animate every opening. */
 function DialogSurface(props: DialogSurfaceProps) {
-  const scrim = createMotion({
-    enter: "fadeIn",
-    duration: ENTER_OVERLAY.duration,
-    easing: ENTER_OVERLAY.easing,
-  });
+  // The scrim: one opacity spring on the default-effects token (see
+  // createScrimFade; NOT the enter/exit screen pairings, which snap an
+  // opacity).
+  const scrim = createScrimFade();
   const card = createMotion({ enter: CARD_ENTER });
 
   // Exit bookkeeping (the R10 Dialog pattern): `exiting` marks an exit in
@@ -740,12 +739,9 @@ function DialogSurface(props: DialogSurfaceProps) {
   effect(() => {
     if (props.open) {
       seq.n++;
+      scrim.fadeIn(); // re-targets an in-flight exit smoothly (one spring)
       if (exiting) {
         exiting = false;
-        void scrim.play("fadeIn", {
-          duration: ENTER_OVERLAY.duration,
-          easing: ENTER_OVERLAY.easing,
-        });
         void card.play(CARD_ENTER);
       }
       return;
@@ -754,10 +750,7 @@ function DialogSurface(props: DialogSurfaceProps) {
     const s = seq.n;
     void (async () => {
       await Promise.all([
-        scrim.play("fadeOut", {
-          duration: EXIT_OVERLAY.duration,
-          easing: EXIT_OVERLAY.easing,
-        }),
+        scrim.fadeOut(),
         card.play(CARD_EXIT),
       ]);
       // Only the latest exit unmounts, and only while still closed.

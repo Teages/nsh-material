@@ -21,6 +21,10 @@
  *   Animated.spring(x, { toValue: 1, ...SPRING_DEFAULT_SPATIAL });
  */
 
+import { Animated, createMotion } from "nsh";
+
+import { springConfig } from "./theme";
+
 /** A spring without its target: spread it over a `toValue`. */
 export type SpringPreset = Omit<
   import("nsh").SpringConfig,
@@ -168,6 +172,50 @@ export const EXIT_OVERLAY = {
   duration: DURATION.short4,
   easing: EASING_EMPHASIZED_ACCELERATE,
 } as const;
+
+/**
+ * The modal overlays' scrim fade (dialog, bottom sheet, modal drawer, the
+ * picker dialogs): one opacity spring on the DEFAULT EFFECTS token —
+ * sys.json spring.*.defaultEffects (stiffness 1600, dampingFraction 1.0:
+ * critically damped, monotonic, no overshoot). Sources:
+ * - hub, motion overview: "Effects spring tokens are used to animate
+ *   properties such as color and opacity animations, where there shouldn't
+ *   be any overshoot" — opacity is an EFFECTS property, not a transition
+ *   for the exit-screen easing.
+ * - androidx ModalBottomSheet.kt animates its scrim alpha with
+ *   MotionSchemeKeyTokens.DefaultEffects ("ScrimAlphaAnimation"), one spec
+ *   for both directions; DefaultEffects is identical in both schemes.
+ * NOT the §338 enter/exit-screen pairings (ENTER_OVERLAY/EXIT_OVERLAY):
+ * those ease SPATIAL transitions — on an opacity, emphasized accelerate's
+ * near-zero initial velocity covers <20% of the fade by half-time and
+ * collapses the rest in the last ~40 ms ("nothing moves, then it snaps
+ * away" — the reported scrim bug). The pairings remain right for the
+ * overlay PANELS (card scale/fade, sheet slide), where the hub still
+ * directs the legacy easing/duration system at transitions.
+ *
+ * fadeIn()/fadeOut() re-target ONE spring, so an open interrupting a close
+ * (or vice versa) continues from the current value and velocity — no
+ * restart snap. fadeIn() is safe to call on every open; fadeOut() resolves
+ * when the fade ends (await it before unmounting).
+ */
+export function createScrimFade() {
+  const motion = createMotion({ initial: { opacity: 0 } });
+  const spec = springConfig("defaultEffects");
+  return {
+    /** Style fragment binding the animated opacity — spread it on the
+     * scrim View after its static styles. */
+    style: motion.style,
+    /** Fade the scrim in (spring to 1). */
+    fadeIn(): void {
+      Animated.spring(motion.opacity, { toValue: 1, ...spec }).start();
+    },
+    /** Fade the scrim out (spring to 0); resolves `true` when the fade
+     * finished, `false` if something stopped it (a re-open's fadeIn). */
+    fadeOut(): Promise<boolean> {
+      return Animated.spring(motion.opacity, { toValue: 0, ...spec }).start();
+    },
+  };
+}
 
 /**
  * Transient enter pairing — a light, short-lived element coming in
