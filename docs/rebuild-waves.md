@@ -169,8 +169,9 @@ owner, not the coordinator).
   fixes + backlog rulings: expressive-matrix Button rows, upstream
   notes word-box/Cmd+A, overlay DEFERRED ruling) → 2216349 (linear
   hairline CLOSED CONFIRMED + FIXED: 6 width gates → globalAlpha,
-  artifacts/linear-hairline/ evidence + replayable regression probes,
-  linear-gate-replay.demo.tsx carrier) → 703e4fd (containers captions:
+  artifacts/linear-hairline/ evidence + re-runnable mechanism diagnostic
+  probes (manual interpretation required), linear-gate-replay.demo.tsx
+  carrier) → 703e4fd (containers captions:
   rotating wavy arc, official seven-shape morph). Verification on the
   final frozen tree (= 703e4fd): `nsh check` exit 0 · targeted
   progress 17/17 · full **426/426 exit 0** (6m31s,
@@ -200,9 +201,10 @@ owner, not the coordinator).
      confined to provably-closed gate intervals, 0 diff in open
      intervals, 14/14 replication mapping verified against
      progress.tsx). Fix: all six width gates → globalAlpha gates with
-     post-stroke reset; evidence + replayable regression probes under
-     artifacts/linear-hairline/ (execution commands + coverage
-     boundary in EVIDENCE.md; no wording-keyword pins).
+     post-stroke reset; evidence + a re-runnable mechanism diagnostic
+     under artifacts/linear-hairline/ (execution commands + coverage
+     boundary in EVIDENCE.md; manual interpretation required — NOT an
+     automated regression gate; no wording-keyword pins).
   2. Overlay HOST layer not window-wide at 900px web — SCOPE NOW
      DOCUMENTED (R13a): scrim is parent-relative absolute
      (dialog.tsx:283); nsh has NO portal primitive; fix = app-root
