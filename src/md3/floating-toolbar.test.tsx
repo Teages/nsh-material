@@ -47,7 +47,7 @@ const DARK = {
 };
 
 test("expand/collapse cycle: controlled prop reveals and removes the labels", async () => {
-  const app = await open("../../floating-toolbar.demo.tsx");
+  const app = await open("../../playground/floating-toolbar.tsx");
   // Collapsed: the icons-only pill — no label spans in the tree.
   expect(app.texts()).toContain("Expanded: false");
   expect(app.texts()).not.toContain("Share");
@@ -65,7 +65,7 @@ test("expand/collapse cycle: controlled prop reveals and removes the labels", as
 });
 
 test("item presses report through onChange (selection) and onItemPress (count)", async () => {
-  const app = await open("../../floating-toolbar.demo.tsx");
+  const app = await open("../../playground/floating-toolbar.tsx");
   expect(app.texts()).toContain("Selected: share");
   expect(app.texts()).toContain("Presses: 0");
   await app.press("id:ft-main-edit");
@@ -79,7 +79,7 @@ test("item presses report through onChange (selection) and onItemPress (count)",
 });
 
 test("selected pill: real labels re-color per the standard set", async () => {
-  const app = await open("../../floating-toolbar.demo.tsx");
+  const app = await open("../../playground/floating-toolbar.tsx");
   await app.press("id:ft-expand");
   await app.waitFor("text:Share");
   // The selected item's label is on-secondary-container, the others
@@ -101,7 +101,7 @@ test("selected pill: real labels re-color per the standard set", async () => {
 });
 
 test("disabled gating: presses are swallowed and the disabled tokens show", async () => {
-  const app = await open("../../floating-toolbar.demo.tsx");
+  const app = await open("../../playground/floating-toolbar.tsx");
   await app.press("id:ft-expand");
   await app.waitFor("text:Copy");
   // The disabled item is not pressable...
@@ -123,7 +123,7 @@ test("disabled gating: presses are swallowed and the disabled tokens show", asyn
 });
 
 test("vertical direction: presses land and selection reports", async () => {
-  const app = await open("../../floating-toolbar.demo.tsx");
+  const app = await open("../../playground/floating-toolbar.tsx");
   expect(app.texts()).toContain("V: like");
   await app.press("id:ft-v-star");
   await app.waitFor("text:V: star");
@@ -134,7 +134,7 @@ test("vertical direction: presses land and selection reports", async () => {
 });
 
 test("resolver probes: selected/unselected/disabled colors per floating-toolbar.json", async () => {
-  const app = await open("../../floating-toolbar.demo.tsx");
+  const app = await open("../../playground/floating-toolbar.tsx");
   // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the
   // component's own `floatingToolbarColors` resolver — the resolver +
   // data, not the real item nodes (see the fixture header) — and every
@@ -183,7 +183,7 @@ test("resolver probes: selected/unselected/disabled colors per floating-toolbar.
 });
 
 test("theme switching: the resolver is reactive to the system appearance", async () => {
-  const app = await open("../../floating-toolbar.demo.tsx");
+  const app = await open("../../playground/floating-toolbar.tsx");
   expect(app.spanStyle("id:probe-sel-content >> text:probe-sel-content").color).toBe(
     LIGHT.onSecondaryContainer,
   );
@@ -210,7 +210,7 @@ test("theme switching: the resolver is reactive to the system appearance", async
 });
 
 test("icon contract: named + element icons render (Canvas) and presses land", async () => {
-  const app = await open("../../floating-toolbar.demo.tsx");
+  const app = await open("../../playground/floating-toolbar.tsx");
   // Icon slots draw on Canvas (unreadable by spanStyle) — the contract
   // check is that they render (named AND the caller-built element) and
   // presses still land.
@@ -223,7 +223,7 @@ test("icon contract: named + element icons render (Canvas) and presses land", as
 });
 
 test("label typescale: expanded labels render label-md (12/500)", async () => {
-  const app = await open("../../floating-toolbar.demo.tsx");
+  const app = await open("../../playground/floating-toolbar.tsx");
   await app.press("id:ft-expand");
   await app.waitFor("text:Share");
   const s = app.spanStyle("id:ft-main-share >> text:Share");
@@ -342,11 +342,11 @@ test("resolver surface: exported colors shape matches the fixture probes", () =>
 });
 
 test("platforms: android (native ripple) and web (ink) both render and press", async () => {
-  const android = await open("../../floating-toolbar.demo.tsx", { platform: "android" });
+  const android = await open("../../playground/floating-toolbar.tsx", { platform: "android" });
   await android.press("id:ft-main-edit");
   await android.waitFor("text:Selected: edit");
 
-  const web = await open("../../floating-toolbar.demo.tsx", { platform: "web" });
+  const web = await open("../../playground/floating-toolbar.tsx", { platform: "web" });
   await web.press("id:ft-main-del");
   await web.waitFor("text:Selected: del");
   await web.hover("id:ft-main-share"); // hover state layer path must not throw

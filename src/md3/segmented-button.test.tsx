@@ -44,7 +44,7 @@ const LIGHT = {
 const DARK = { onSurface: "#e6e0e9ff", onSecondaryContainer: "#e8def8ff" };
 
 test("single-select: pressing keeps one id and moves the selection (real labels re-color)", async () => {
-  const app = await open("../../segmented-button.demo.tsx");
+  const app = await open("../../playground/segmented-button.tsx");
   expect(app.texts()).toContain("Plan: days");
   // Initial selection: Days carries the selected content color, the
   // others the unselected one (real spans of the real component).
@@ -66,7 +66,7 @@ test("single-select: pressing keeps one id and moves the selection (real labels 
 });
 
 test("multiple: presses toggle ids in and out of the value array", async () => {
-  const app = await open("../../segmented-button.demo.tsx");
+  const app = await open("../../playground/segmented-button.tsx");
   expect(app.texts()).toContain("Filters: 0");
   await app.press("id:seg-multi-low");
   await app.waitFor("text:Filters: 1");
@@ -84,7 +84,7 @@ test("multiple: presses toggle ids in and out of the value array", async () => {
 });
 
 test("resolver probes: selected/unselected/disabled colors per segmented-button.json", async () => {
-  const app = await open("../../segmented-button.demo.tsx");
+  const app = await open("../../playground/segmented-button.tsx");
   // EVIDENCE BOUNDARY: these probes read the component's own
   // `segmentedButtonColors` resolver — the resolver + data, not the real
   // segment nodes (see the fixture header). All COLOR-ENCODED: the
@@ -131,7 +131,7 @@ test("segmented button resolver: the unselected container resolves null (pure da
 });
 
 test("disabled: presses are swallowed and the disabled tokens show on the real label", async () => {
-  const app = await open("../../segmented-button.demo.tsx");
+  const app = await open("../../playground/segmented-button.tsx");
   expect(app.enabled("id:seg-disabled-days")).toBe(false);
   await expect(() => app.press("id:seg-disabled-days")).rejects.toThrow();
   expect(app.texts()).toContain("Pick: days");
@@ -147,7 +147,7 @@ test("disabled: presses are swallowed and the disabled tokens show on the real l
 });
 
 test("theme switching: the resolver is reactive to the system appearance", async () => {
-  const app = await open("../../segmented-button.demo.tsx");
+  const app = await open("../../playground/segmented-button.tsx");
   expect(app.spanStyle("id:probe-sel-content >> text:probe-sel-content").color).toBe(
     LIGHT.onSecondaryContainer,
   );
@@ -174,7 +174,7 @@ test("theme switching: the resolver is reactive to the system appearance", async
 });
 
 test("icon contract: named icons render (Canvas) and the group stays pressable", async () => {
-  const app = await open("../../segmented-button.demo.tsx");
+  const app = await open("../../playground/segmented-button.tsx");
   // Icon slots with names draw on Canvas (unreadable by spanStyle) —
   // the contract check is that they render and presses still land.
   await app.press("id:seg-icon-night");
@@ -184,7 +184,7 @@ test("icon contract: named icons render (Canvas) and the group stays pressable",
 });
 
 test("presses: every group reports through onChange and the sm size selects too", async () => {
-  const app = await open("../../segmented-button.demo.tsx");
+  const app = await open("../../playground/segmented-button.tsx");
   await app.press("id:seg-sm-weeks");
   await app.waitFor("text:Scale: weeks");
   await app.press("id:seg-sm-months");
@@ -192,7 +192,7 @@ test("presses: every group reports through onChange and the sm size selects too"
 });
 
 test("label typescale: segments render label-large (14/500) on the real spans", async () => {
-  const app = await open("../../segmented-button.demo.tsx");
+  const app = await open("../../playground/segmented-button.tsx");
   const label = app.spanStyle("id:seg-single-days >> text:Days");
   expect(label.fontSize).toBe(typeStyle("labelLarge").fontSize);
   expect(label.fontSize).toBe(14);
@@ -280,11 +280,11 @@ test("touch targets: the 40dp sm size lifts to 48 vertically (connected group �
 });
 
 test("platforms: android (native ripple) and web (ink) both render and press", async () => {
-  const android = await open("../../segmented-button.demo.tsx", { platform: "android" });
+  const android = await open("../../playground/segmented-button.tsx", { platform: "android" });
   await android.press("id:seg-single-weeks");
   await android.waitFor("text:Plan: weeks");
 
-  const web = await open("../../segmented-button.demo.tsx", { platform: "web" });
+  const web = await open("../../playground/segmented-button.tsx", { platform: "web" });
   await web.press("id:seg-single-months");
   await web.waitFor("text:Plan: months");
   await web.hover("id:seg-single-days"); // hover state layer path must not throw

@@ -62,7 +62,7 @@ const DISABLED = {
 };
 
 test("variants: the action label carries the variant content token and presses count", async () => {
-  const app = await open("../../split-button.demo.tsx");
+  const app = await open("../../playground/split-button.tsx");
   const cases: Array<[id: string, label: string, color: string]> = [
     ["filled", "Save", LIGHT.onPrimary],
     ["tonal", "Share", LIGHT.onSecondaryContainer],
@@ -79,7 +79,7 @@ test("variants: the action label carries the variant content token and presses c
 });
 
 test("resolver probes: container/content/divider/outline follow md.comp.button.* (evidence boundary: the RESOLVER, not the nodes)", async () => {
-  const app = await open("../../split-button.demo.tsx");
+  const app = await open("../../playground/split-button.tsx");
   // Every resolved value rides the probe text's COLOR (the headless
   // engine does not populate span backgroundColor — see the fixture
   // header). Containers (opaque rows):
@@ -105,7 +105,7 @@ test("resolver probes: container/content/divider/outline follow md.comp.button.*
 });
 
 test("sizes: label typescale follows the cross-referenced button type tokens", async () => {
-  const app = await open("../../split-button.demo.tsx");
+  const app = await open("../../playground/split-button.tsx");
   // [label, expected fontSize, expected weight] — cross-ref from
   // md.comp.button.(size) (button.json), see the JSON's behavior.crossRef.
   const rows: Array<[string, number, number]> = [
@@ -185,7 +185,7 @@ test("touch targets: hitSlop lifts the sub-48dp segments to the 48dp minimum", (
 });
 
 test("menu: action press, open, select closes + reports, toggle closes", async () => {
-  const app = await open("../../split-button.demo.tsx");
+  const app = await open("../../playground/split-button.tsx");
   // The trailing toggle's fixed accessibility label (hub a11y: label the
   // button to clearly indicate that there are more options).
   expect(app.shows("label:More options")).toBe(true);
@@ -209,7 +209,7 @@ test("menu: action press, open, select closes + reports, toggle closes", async (
 });
 
 test("disabled: both segments reject presses and the disabled tokens show", async () => {
-  const app = await open("../../split-button.demo.tsx");
+  const app = await open("../../playground/split-button.tsx");
   await expect(() => app.press("id:sb-disabled-action")).rejects.toThrow();
   await expect(() => app.press("id:sb-disabled-menu")).rejects.toThrow();
   expect(app.texts()).toContain("disabled:0");
@@ -227,7 +227,7 @@ test("disabled: both segments reject presses and the disabled tokens show", asyn
 });
 
 test("theme switching: role() is reactive to the system appearance", async () => {
-  const app = await open("../../split-button.demo.tsx");
+  const app = await open("../../playground/split-button.tsx");
   expect(app.spanStyle("id:sb-filled-action >> text:Save").color).toBe(LIGHT.onPrimary);
   await app.setColorScheme("dark");
   await app.waitUntil(() => app.spanStyle("id:sb-filled-action >> text:Save").color === DARK.onPrimary);
@@ -236,19 +236,19 @@ test("theme switching: role() is reactive to the system appearance", async () =>
 });
 
 test("icon contract: a named leading icon renders and the action stays pressable", async () => {
-  const app = await open("../../split-button.demo.tsx");
+  const app = await open("../../playground/split-button.tsx");
   await app.press("id:sb-icon-action");
   await app.waitFor("text:1");
 });
 
 test("platform branches: android (native ripple) and web (ink) render, press and open the menu", async () => {
-  const android = await open("../../split-button.demo.tsx", { platform: "android" });
+  const android = await open("../../playground/split-button.tsx", { platform: "android" });
   await android.press("id:sb-filled-action");
   await android.waitFor("text:filled:1");
   await android.press("id:sb-filled-menu");
   await android.waitFor("id:sb-filled-panel");
 
-  const web = await open("../../split-button.demo.tsx", { platform: "web" });
+  const web = await open("../../playground/split-button.tsx", { platform: "web" });
   await web.press("id:sb-filled-action");
   await web.waitFor("text:filled:1");
   await web.hover("id:sb-filled-action"); // hover state layer path must not throw

@@ -1,0 +1,202 @@
+/**
+ * Test fixture for src/md3/bottom-sheet.test.tsx — a screen exercising the
+ * rebuilt bottom sheet across the modal (scrim overlay + docked sheet) and
+ * standard (inline dock, open ignored) variants, the drag handle (labeled
+ * button, default close on modal), the dismissal paths (scrim / Escape / drag /
+ * handle), the dragHandle={false} anatomy and probe Texts bound to
+ * bottomSheetColors (the card, handle and scrim draw on Views, unreadable by
+ * spanStyle). Lives in playground/.
+ *
+ * ROOT-HOSTED MODAL (R7-h ruling; playground/navigation-drawer.tsx precedent):
+ * the modal sheets mount as SIBLINGS of the Scroll, directly under the app root
+ * — press-open mounts of deep-in-Scroll overlay subtrees have blown the engine's
+ * JS budget before; the trigger buttons live in the Scroll, the surfaces live at
+ * the root. The standard dock is in-flow (no mount machinery at all).
+ */
+
+import { Button } from "../src/md3/button";
+import {
+  BottomSheet,
+  bottomSheetColors,
+  type BottomSheetVariant,
+} from "../src/md3/bottom-sheet";
+import type { JSX } from "nsh";
+import { Scroll, Text, View, mount, signal } from "nsh";
+
+function Caption(props: { children: string }) {
+  return <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>{props.children}</Text>;
+}
+
+/** Press counter Text (positive control for the sheet's content rows). */
+function Count(props: { id: string; counts: () => Record<string, number> }) {
+  return (
+    <Text testID={`c-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+      {props.counts()[props.id] ?? 0}
+    </Text>
+  );
+}
+
+/** Probe Texts bound to the colors resolver (light-scheme pins; the real
+ * card/handle/scrim are Views — span-unreadable). The standard row's
+ * scrim slot is null → a fully transparent probe. */
+function ProbeRow(props: { id: string; variant: BottomSheetVariant }) {
+  const c = () => bottomSheetColors(props.variant);
+  const probe = (slot: string, color: () => string | null): JSX.Element => (
+    <View testID={`p-${props.id}-${slot}`}>
+      <Text
+        style={{ fontSize: 14, lineHeight: 20, color: color() ?? "#00000000" }}
+      >{`p-${props.id}-${slot}`}</Text>
+    </View>
+  );
+  return (
+    <View style={{ flexDirection: "column", rowGap: 8 }}>
+      {probe("container", () => c().container)}
+      {probe("handle", () => c().dragHandle)}
+      {probe("scrim", () => c().scrim)}
+    </View>
+  );
+}
+
+function BottomSheetDemoApp() {
+  const modalOpen = signal(false);
+  const noHandleOpen = signal(false);
+  const counts = signal<Record<string, number>>({});
+  const events = signal<string[]>([]);
+  const bump = (id: string) => counts.update((c) => ({ ...c, [id]: (c[id] ?? 0) + 1 }));
+  const log = (msg: string) => events.update((e) => [...e, msg]);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
+      <Scroll style={{ flex: 1 }}>
+        <View style={{ flexDirection: "column", rowGap: 24, padding: 16 }}>
+          {/* Headless screen engine: scroll content ABOVE the content
+              origin is clipped (nsh-testing screen.rs shown()) — the
+              first row's controls must sit below the scroll origin
+              (≥184dp of content above it; fab-menu precedent). */}
+          <View style={{ height: 200 }} />
+
+          {/* 1 — modal trigger + counters (the surface is root-hosted) */}
+          <Caption>Modal sheet (root-hosted overlay)</Caption>
+          <View style={{ flexDirection: "row", columnGap: 16, alignItems: "center" }}>
+            <Button
+              testID="dx-open"
+              label="Open sheet"
+              onPress={() => {
+                modalOpen.set(true);
+                log("open");
+              }}
+            />
+            <View style={{ flexDirection: "row", columnGap: 8 }}>
+              <Count id="share" counts={() => counts()} />
+              <Count id="del" counts={() => counts()} />
+            </View>
+          </View>
+
+          {/* 2 — standard dock: inline, `open` ignored, no dismissal
+              machinery; the handle speaks only through onHandlePress */}
+          <Caption>Standard dock (open ignored)</Caption>
+          <View style={{ flexDirection: "column", rowGap: 8 }}>
+            <BottomSheet
+              variant="standard"
+              open={false}
+              accessibilityLabel="Dock handle"
+              onHandlePress={() => log("std-handle")}
+              testID="sd"
+            >
+              <View style={{ flexDirection: "row", columnGap: 12, alignItems: "center" }}>
+                <Button
+                  testID="sd-act"
+                  label="Standard action"
+                  onPress={() => bump("sd")}
+                />
+                <Count id="sd" counts={() => counts()} />
+              </View>
+            </BottomSheet>
+          </View>
+
+          {/* 3 — no-handle modal trigger */}
+          <Caption>No-handle modal</Caption>
+          <Button
+            testID="dx-open-nohandle"
+            label="Open no-handle sheet"
+            onPress={() => {
+              noHandleOpen.set(true);
+              log("open-nohandle");
+            }}
+          />
+
+          {/* Colors resolver probes — md.comp.sheet.bottom's color rows
+              (see the header's evidence boundary). */}
+          <Caption>Sheet colors</Caption>
+          <View style={{ flexDirection: "row", columnGap: 24 }}>
+            <View style={{ flexDirection: "column", rowGap: 8 }}>
+              <Caption>modal</Caption>
+              <ProbeRow id="m" variant="modal" />
+            </View>
+            <View style={{ flexDirection: "column", rowGap: 8 }}>
+              <Caption>standard</Caption>
+              <ProbeRow id="s" variant="standard" />
+            </View>
+          </View>
+        </View>
+      </Scroll>
+
+      <Text testID="ev" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+        {events().length ? events().join("|"): "no events"}
+      </Text>
+
+      {/* The modal surface, root-hosted as a SIBLING of the Scroll
+          (playground/navigation-drawer.tsx precedent): the overlay positions
+          itself against the app root; the later sibling stacks over the
+          Scroll while open. Content presses keep it open (the caller
+          owns open — the counters bump, nothing dismisses). */}
+      <BottomSheet
+        open={modalOpen()}
+        onDismiss={() => {
+          modalOpen.set(false);
+          log("dismiss");
+        }}
+        testID="mx"
+      >
+        <Text style={{ fontSize: 16, lineHeight: 24, color: "#000000" }}>Sheet actions</Text>
+        <View style={{ flexDirection: "row", columnGap: 12, paddingTop: 8 }}>
+          <Button
+            testID="mx-act-share"
+            label="Share"
+            onPress={() => bump("share")}
+          />
+          <Button
+            testID="mx-act-del"
+            label="Delete"
+            onPress={() => bump("del")}
+          />
+        </View>
+        {/* Filler: keeps the card ≈220dp tall so the drag test's 100pt
+            downward drag starts at the card middle AND stays on screen
+            (a bottom-anchored card's middle + drag must clear the bottom
+            edge; it also puts the drag past the 0.4×height distance
+            threshold on the real measured height). */}
+        <View style={{ height: 80 }} />
+      </BottomSheet>
+
+      {/* The no-handle modal: dragHandle={false} drops the handle row
+          entirely (hub: the handle is optional anatomy); dismissal rides
+          the scrim/Escape only. */}
+      <BottomSheet
+        open={noHandleOpen()}
+        onDismiss={() => {
+          noHandleOpen.set(false);
+          log("dismiss-nohandle");
+        }}
+        dragHandle={false}
+        testID="mn"
+      >
+        <Text style={{ fontSize: 16, lineHeight: 24, color: "#000000", paddingBottom: 16 }}>
+          No handle here
+        </Text>
+      </BottomSheet>
+    </View>
+  );
+}
+
+mount(BottomSheetDemoApp);

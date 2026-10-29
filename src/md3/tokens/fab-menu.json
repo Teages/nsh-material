@@ -125,7 +125,7 @@
       "itemWidthSpring": "fastSpatial",
       "itemAlphaSpring": "fastEffects",
       "applied": "per-item entrance = FastEffects ALPHA SPRING (restored 2026-10-30; an interim ~150ms standard-timing projection was adopted under a now-disproved 'headless springs never resolve' hypothesis and reverted) + FastSpatial translateY rise (12pt; the width-spring render since AnimatedValue cannot bind width), each delayed index×40ms (STAGGER_MS, the count-spring approximation). The stagger is strictly cosmetic — opacity/translate only, never the rows' presence.",
-      "rootCause": "the R3a item-text test failures were fixture geometry, not motion: upward menus above the first Scroll rows are clipped at the scroll content origin by the headless screen engine (nsh-testing screen.rs shown()) — matching real-platform viewport clipping — fixed by a top spacer in fab-menu.demo.tsx; headless springs DO resolve (headless/animation.rs runs the spring graph frame-by-frame)",
+      "rootCause": "the R3a item-text test failures were fixture geometry, not motion: upward menus above the first Scroll rows are clipped at the scroll content origin by the headless screen engine (nsh-testing screen.rs shown()) — matching real-platform viewport clipping — fixed by a top spacer in playground/fab-menu.tsx; headless springs DO resolve (headless/animation.rs runs the spring graph frame-by-frame)",
       "exit": "not applied — rows unmount instantly on close (legacy behavior; the official springs the count back to 0)"
     },
     "toggle": {

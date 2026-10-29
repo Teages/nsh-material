@@ -45,7 +45,7 @@ const DARK = {
 };
 
 test("selection: an ENABLED tab reports through onPress before any disabled test (false-pass guard)", async () => {
-  const app = await open("../../tabs.demo.tsx");
+  const app = await open("../../playground/tabs.tsx");
   expect(app.texts()).toContain("icon: home");
   await app.press("id:tb-favorites");
   expect(app.texts()).toContain("icon: favorites");
@@ -54,7 +54,7 @@ test("selection: an ENABLED tab reports through onPress before any disabled test
 });
 
 test("labels: the real spans carry the primary-set colors at the title-small typescale", async () => {
-  const app = await open("../../tabs.demo.tsx");
+  const app = await open("../../playground/tabs.tsx");
   // active label-text.color = md.sys.color.primary — #6750a4 light
   const active = app.spanStyle("id:tb >> text:Home");
   expect(active.color).toBe(LIGHT.primary);
@@ -68,14 +68,14 @@ test("labels: the real spans carry the primary-set colors at the title-small typ
 });
 
 test("selection swaps the real label colors with the selection", async () => {
-  const app = await open("../../tabs.demo.tsx");
+  const app = await open("../../playground/tabs.tsx");
   await app.press("id:tb-profile");
   expect(app.spanStyle("id:tb >> text:Profile").color).toBe(LIGHT.primary);
   expect(app.spanStyle("id:tb >> text:Home").color).toBe(LIGHT.onSurfaceVariant);
 });
 
 test("secondary labels: on-surface active / on-surface-variant inactive (the spec-forced change)", async () => {
-  const app = await open("../../tabs.demo.tsx");
+  const app = await open("../../playground/tabs.tsx");
   // md.comp.secondary-navigation-tab.active.label-text.color =
   // md.sys.color.on-surface — the legacy build rendered md-primary here
   expect(app.spanStyle("id:ts >> text:Overview").color).toBe(LIGHT.onSurface);
@@ -91,7 +91,7 @@ test("secondary labels: on-surface active / on-surface-variant inactive (the spe
 });
 
 test("resolver probes: the enabled rows resolve through the theme (light)", async () => {
-  const app = await open("../../tabs.demo.tsx");
+  const app = await open("../../playground/tabs.tsx");
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
   // indicator = primary (both sets); divider = outline-variant (the hub's
   // standalone-divider redirect — see the JSON's divider.ruling)
@@ -121,7 +121,7 @@ test("resolver probes: the enabled rows resolve through the theme (light)", asyn
 });
 
 test("interaction rows: the inactive tab darkens under any interaction, the active stays primary", async () => {
-  const app = await open("../../tabs.demo.tsx");
+  const app = await open("../../playground/tabs.tsx");
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
   // with-label-text.inactive.(hover|focus|pressed).label-text.color =
   // on-surface (androidx agrees on all three)
@@ -135,7 +135,7 @@ test("interaction rows: the inactive tab darkens under any interaction, the acti
 });
 
 test("appearance: the probes re-resolve under the dark scheme", async () => {
-  const app = await open("../../tabs.demo.tsx");
+  const app = await open("../../playground/tabs.tsx");
   await app.setColorScheme("dark");
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
   expect(at("probe-p-indicator")).toBe(DARK.primary);
@@ -150,7 +150,7 @@ test("appearance: the probes re-resolve under the dark scheme", async () => {
 });
 
 test("disabled: the positive control reports first, the disabled tab rejects presses", async () => {
-  const app = await open("../../tabs.demo.tsx");
+  const app = await open("../../playground/tabs.tsx");
   // positive control: an enabled tab of the SAME row reports
   await app.press("id:tg-enabled-tab");
   expect(app.texts()).toContain("gate: enabled-tab");
@@ -161,7 +161,7 @@ test("disabled: the positive control reports first, the disabled tab rejects pre
 });
 
 test("disabled: the projection dims content to 0.38, the indicator stays undimmed", async () => {
-  const app = await open("../../tabs.demo.tsx");
+  const app = await open("../../playground/tabs.tsx");
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
   // no hub rows exist — the projection applies md.sys 0.38 to the state's
   // REST content colors (nav-bar disabled precedent)
@@ -173,7 +173,7 @@ test("disabled: the projection dims content to 0.38, the indicator stays undimme
 });
 
 test("scrollable: every tab renders and selection reports through the Scroll", async () => {
-  const app = await open("../../tabs.demo.tsx");
+  const app = await open("../../playground/tabs.tsx");
   expect(app.texts()).toContain("Chocolate");
   expect(app.texts()).toContain("Pistachio");
   expect(app.texts()).toContain("scroll: chocolate");
@@ -182,7 +182,7 @@ test("scrollable: every tab renders and selection reports through the Scroll", a
 });
 
 test("leading composition and badge slots render and stay pressable", async () => {
-  const app = await open("../../tabs.demo.tsx");
+  const app = await open("../../playground/tabs.tsx");
   // the LeadingIconTab rows press and report like stacked ones
   expect(app.texts()).toContain("leading: map");
   await app.press("id:tl-list");

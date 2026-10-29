@@ -31,7 +31,7 @@ const DARK = {
 };
 
 test("presses: the enabled modal sheet reports its content actions before anything else is asserted", async () => {
-  const app = await open("../../bottom-sheet.demo.tsx");
+  const app = await open("../../playground/bottom-sheet.tsx");
   await app.press("id:dx-open");
   await app.waitFor("id:mx-scrim");
   // Positive control first (checkbox false-pass precedent): an enabled
@@ -45,7 +45,7 @@ test("presses: the enabled modal sheet reports its content actions before anythi
 });
 
 test("dismissal: the scrim tap and Escape both take the onDismiss path", async () => {
-  const app = await open("../../bottom-sheet.demo.tsx");
+  const app = await open("../../playground/bottom-sheet.tsx");
   // Scrim tap:
   await app.press("id:dx-open");
   await app.waitFor("id:mx-scrim");
@@ -61,7 +61,7 @@ test("dismissal: the scrim tap and Escape both take the onDismiss path", async (
 });
 
 test("handle: the labeled button dismisses the modal (hub: cycle presets or close)", async () => {
-  const app = await open("../../bottom-sheet.demo.tsx");
+  const app = await open("../../playground/bottom-sheet.tsx");
   await app.press("id:dx-open");
   await app.waitFor("id:mx-scrim");
   // Press via the accessibility LABEL — proves the handle is the labeled
@@ -73,7 +73,7 @@ test("handle: the labeled button dismisses the modal (hub: cycle presets or clos
 });
 
 test("drag: a downward drag dismisses; an upward drag settles back", async () => {
-  const app = await open("../../bottom-sheet.demo.tsx");
+  const app = await open("../../playground/bottom-sheet.tsx");
   // Downward drag: the synthetic drag releases at ~10pt/frame (≈600pt/s),
   // which alone passes SWIPE_DISMISS_VELOCITY (500), and 100pt also
   // passes the distance criterion on the demo card's height (both
@@ -94,7 +94,7 @@ test("drag: a downward drag dismisses; an upward drag settles back", async () =>
 });
 
 test("variants: the standard dock ignores open and has no dismissal machinery; dragHandle={false} drops the handle", async () => {
-  const app = await open("../../bottom-sheet.demo.tsx");
+  const app = await open("../../playground/bottom-sheet.tsx");
   // Standard dock: rendered inline with open={false} (the drawer's
   // standard ruling), no scrim, and its content reports presses.
   expect(app.shows("id:sd")).toBe(true);
@@ -119,7 +119,7 @@ test("variants: the standard dock ignores open and has no dismissal machinery; d
 });
 
 test("colors: the resolver rows — full-alpha handle (deprecated 0.4 NOT applied), scrim @ 0.32, no standard scrim", async () => {
-  const app = await open("../../bottom-sheet.demo.tsx");
+  const app = await open("../../playground/bottom-sheet.tsx");
   // Resolver probes (card/handle/scrim are Views — span-unreadable).
   expect(app.spanStyle("id:p-m-container >> text:p-m-container").color).toBe(
     LIGHT.surfaceContainerLow,
@@ -140,7 +140,7 @@ test("colors: the resolver rows — full-alpha handle (deprecated 0.4 NOT applie
 });
 
 test("appearance: dark scheme re-resolves the reactive probes (the scrim stays black)", async () => {
-  const app = await open("../../bottom-sheet.demo.tsx");
+  const app = await open("../../playground/bottom-sheet.tsx");
   await app.setColorScheme("dark");
   expect(app.spanStyle("id:p-m-container >> text:p-m-container").color).toBe(
     DARK.surfaceContainerLow,

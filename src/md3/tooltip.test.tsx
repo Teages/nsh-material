@@ -21,7 +21,7 @@
  * probe text's COLOR — the headless engine does not populate span
  * backgroundColor. Structure and timing constants are pinned FIELD-WISE
  * on the JSON data (pure, no theme read); behavior runs on the real
- * components in ./tooltip.demo.tsx (surfaces root-hosted per the R7-h
+ * components in ./playground/tooltip.tsx (surfaces root-hosted per the R7-h
  * ruling). Hover steps run on `platform: "web"` opens (the headless
  * hover is desktop/web-only and REJECTS on phone platforms). 17 tests.
  */
@@ -70,7 +70,7 @@ const probe = (app: { spanStyle(id: string): { color?: string } }, id: string) =
 /* ─── positive controls FIRST (the checkbox unwired-onPress precedent) ─── */
 
 test("positive control: a long press reveals the plain tooltip and a wrapper press hides it", async () => {
-  const app = await open("../../tooltip.demo.tsx", { clock: {} });
+  const app = await open("../../playground/tooltip.tsx", { clock: {} });
   expect(app.shows("id:tt-plain-tooltip")).toBe(false);
   // The touch reveal (hub §Behavior "tap and hold the element on mobile").
   await app.longPress("id:tt-plain");
@@ -88,7 +88,7 @@ test("positive control: a long press reveals the plain tooltip and a wrapper pre
 });
 
 test("positive control: the persistent rich tooltip's action fires exactly once and dismisses", async () => {
-  const app = await open("../../tooltip.demo.tsx", { clock: {} });
+  const app = await open("../../playground/tooltip.tsx", { clock: {} });
   expect(app.texts()).toContain("persistent actions:0 dynamic actions:0");
   await app.longPress("id:rt-persistent");
   await app.waitFor("id:rt-persistent-action");
@@ -100,7 +100,7 @@ test("positive control: the persistent rich tooltip's action fires exactly once 
 /* ─── the plain tooltip: hover reveal + transient timing ─── */
 
 test("the plain tooltip reveals on hover and lingers 1.5s after the pointer leaves (web)", async () => {
-  const app = await open("../../tooltip.demo.tsx", { platform: "web", clock: {} });
+  const app = await open("../../playground/tooltip.tsx", { platform: "web", clock: {} });
   expect(app.shows("id:tt-plain-tooltip")).toBe(false);
   // Hub §Behavior: "hover on the parent element on desktop".
   await app.hover("id:tt-plain");
@@ -121,7 +121,7 @@ test("the plain tooltip reveals on hover and lingers 1.5s after the pointer leav
 });
 
 test("the plain tooltip auto-hides after the 1500ms transient duration (touch)", async () => {
-  const app = await open("../../tooltip.demo.tsx", { clock: {} });
+  const app = await open("../../playground/tooltip.tsx", { clock: {} });
   await app.longPress("id:tt-plain");
   await app.waitFor("id:tt-plain-tooltip");
   // No hover on a phone platform: the transient timer runs from the
@@ -136,7 +136,7 @@ test("the plain tooltip auto-hides after the 1500ms transient duration (touch)",
 /* ─── the rich tooltip: persistence matrix ─── */
 
 test("a rich tooltip with an action stays open until dismissed (no timer, wrapper taps ignored)", async () => {
-  const app = await open("../../tooltip.demo.tsx", { clock: {} });
+  const app = await open("../../playground/tooltip.tsx", { clock: {} });
   await app.longPress("id:rt-persistent");
   await app.waitFor("id:rt-persistent-action");
   // Persistence: ~1.7 s after the reveal — well past the 1500ms
@@ -155,7 +155,7 @@ test("a rich tooltip with an action stays open until dismissed (no timer, wrappe
 });
 
 test("escape hides the persistent rich tooltip; the binding unbinds on hide", async () => {
-  const app = await open("../../tooltip.demo.tsx", { clock: {} });
+  const app = await open("../../playground/tooltip.tsx", { clock: {} });
   await app.longPress("id:rt-persistent");
   await app.waitFor("id:rt-persistent-action");
   // Escape takes the dialog.tsx close path (Keyboard.dismiss() + hide);
@@ -171,7 +171,7 @@ test("escape hides the persistent rich tooltip; the binding unbinds on hide", as
 });
 
 test("an explicitly timed rich tooltip hides on a wrapper tap and auto-hides", async () => {
-  const app = await open("../../tooltip.demo.tsx", { clock: {} });
+  const app = await open("../../playground/tooltip.tsx", { clock: {} });
   // Transient variant with an explicit 600ms window: the reveal survives
   // its own long-press release…
   await app.longPress("id:rt-timed");
@@ -189,7 +189,7 @@ test("an explicitly timed rich tooltip hides on a wrapper tap and auto-hides", a
 });
 
 test("the transient rich tooltip reveals on hover and lingers (web)", async () => {
-  const app = await open("../../tooltip.demo.tsx", { platform: "web", clock: {} });
+  const app = await open("../../playground/tooltip.tsx", { platform: "web", clock: {} });
   // Hover reveals a TRANSIENT rich tooltip (hub §Behavior)…
   await app.hover("id:rt-transient");
   await app.waitFor("id:rt-transient-tooltip");
@@ -201,7 +201,7 @@ test("the transient rich tooltip reveals on hover and lingers (web)", async () =
 });
 
 test("hover does NOT reveal a persistent actionable rich tooltip (hub ruling)", async () => {
-  const app = await open("../../tooltip.demo.tsx", { platform: "web", clock: {} });
+  const app = await open("../../playground/tooltip.tsx", { platform: "web", clock: {} });
   // Hub §Persistent rich tooltips: "Hovering doesn't trigger the
   // tooltip" — only the long press (or the controlled open) reveals it.
   await app.hover("id:rt-persistent");
@@ -217,7 +217,7 @@ test("hover does NOT reveal a persistent actionable rich tooltip (hub ruling)", 
 /* ─── the mid-show persistence flips (fixture signals) ─── */
 
 test("adding an action mid-show makes the rich tooltip persistent", async () => {
-  const app = await open("../../tooltip.demo.tsx", { clock: {} });
+  const app = await open("../../playground/tooltip.tsx", { clock: {} });
   // Start transient (no action, the 1500 default)…
   await app.longPress("id:rt-dynamic");
   await app.waitFor("id:rt-dynamic-tooltip");
@@ -239,7 +239,7 @@ test("adding an action mid-show makes the rich tooltip persistent", async () => 
 /* ─── resolver probes (evidence boundary — the RESOLVER, not the nodes) ─── */
 
 test("resolver probes: the plain inverse family + the rich surface-container family (light)", async () => {
-  const app = await open("../../tooltip.demo.tsx", { clock: {} });
+  const app = await open("../../playground/tooltip.tsx", { clock: {} });
   // NO direct resolver calls here: `role()` is unthemed in test scope even
   // with a fixture open (values ride probes only — the R2 ruling), and
   // richTooltipColors()'s withAlpha would throw on the undefined role. The
@@ -265,7 +265,7 @@ test("resolver probes: the plain inverse family + the rich surface-container fam
 });
 
 test("resolver probes: the rich action's hover/focus state-layer blends over the surface-container pill", async () => {
-  const app = await open("../../tooltip.demo.tsx", { clock: {} });
+  const app = await open("../../playground/tooltip.tsx", { clock: {} });
   // action.hover @0.08 / action.focus @0.10 (sys.state opacities).
   expect(probe(app, "p-rich-hover")).toBe(
     mix(LIGHT.surfaceContainer, LIGHT.primary, 0.08),
@@ -276,7 +276,7 @@ test("resolver probes: the rich action's hover/focus state-layer blends over the
 });
 
 test("theme switching: the resolvers (and their probes) follow the system appearance", async () => {
-  const app = await open("../../tooltip.demo.tsx", { clock: {} });
+  const app = await open("../../playground/tooltip.tsx", { clock: {} });
   expect(probe(app, "p-plain-container")).toBe(LIGHT.inverseSurface);
   expect(probe(app, "p-rich-container")).toBe(LIGHT.surfaceContainer);
   expect(probe(app, "p-rich-action")).toBe(LIGHT.primary);
@@ -385,13 +385,13 @@ test("data pins: the transient duration is the hub/androidx 1500ms", () => {
 /* ─── platform branches (snackbar precedent) ─── */
 
 test("platform branches: android (native ripple) and web (ink + hover) open, act and dismiss without error", async () => {
-  const android = await open("../../tooltip.demo.tsx", { platform: "android", clock: {} });
+  const android = await open("../../playground/tooltip.tsx", { platform: "android", clock: {} });
   await android.longPress("id:rt-persistent");
   await android.waitFor("id:rt-persistent-action");
   await android.press("id:rt-persistent-action");
   await android.waitFor("text:persistent actions:1 dynamic actions:0");
 
-  const web = await open("../../tooltip.demo.tsx", { platform: "web", clock: {} });
+  const web = await open("../../playground/tooltip.tsx", { platform: "web", clock: {} });
   // The hover reveal + the ink's hover-origin tracking must not throw.
   await web.hover("id:rt-timed");
   await web.waitFor("id:rt-timed-tooltip");

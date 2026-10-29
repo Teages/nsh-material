@@ -1,0 +1,82 @@
+{
+  "name": "nsh-md3e-playground",
+  "id": "com.example.nshmd3e.playground",
+  "version": "1.0.0",
+  "build": 1,
+  "theme": "../theme.json",
+  "tailwind": {
+    "radius": {
+      "md-xs": 4,
+      "md-sm": 8,
+      "md-md": 12,
+      "md-lg": 16,
+      "md-lg-inc": 20,
+      "md-xl": 28,
+      "md-xl-inc": 32,
+      "md-xxl": 48,
+      "md-full": 9999
+    },
+    "fontSize": {
+      "md-display-lg": [
+        57,
+        1.1228
+      ],
+      "md-display-md": [
+        45,
+        1.1556
+      ],
+      "md-display-sm": [
+        36,
+        1.2222
+      ],
+      "md-headline-lg": [
+        32,
+        1.25
+      ],
+      "md-headline-md": [
+        28,
+        1.2857
+      ],
+      "md-headline-sm": [
+        24,
+        1.3333
+      ],
+      "md-title-lg": [
+        22,
+        1.2727
+      ],
+      "md-title-md": [
+        16,
+        1.5
+      ],
+      "md-title-sm": [
+        14,
+        1.4286
+      ],
+      "md-body-lg": [
+        16,
+        1.5
+      ],
+      "md-body-md": [
+        14,
+        1.4286
+      ],
+      "md-body-sm": [
+        12,
+        1.3333
+      ],
+      "md-label-lg": [
+        14,
+        1.4286
+      ],
+      "md-label-md": [
+        12,
+        1.3333
+      ],
+      "md-label-sm": [
+        11,
+        1.4545
+      ]
+    }
+  }
+}

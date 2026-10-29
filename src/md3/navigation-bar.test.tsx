@@ -31,7 +31,7 @@ const DARK = {
 };
 
 test("selection: an ENABLED item reports through onPress before any disabled test (false-pass guard)", async () => {
-  const app = await open("../../navigation-bar.demo.tsx");
+  const app = await open("../../playground/navigation-bar.tsx");
   expect(app.texts()).toContain("main: home");
   await app.press("id:nb-search");
   expect(app.texts()).toContain("main: search");
@@ -40,7 +40,7 @@ test("selection: an ENABLED item reports through onPress before any disabled tes
 });
 
 test("labels: the real spans carry the flexible-set colors at the label-medium typescale", async () => {
-  const app = await open("../../navigation-bar.demo.tsx");
+  const app = await open("../../playground/navigation-bar.tsx");
   // active label-text.color = md.sys.color.secondary (flexible set; the
   // baseline on-surface row is deprecated) — #625b71 light
   const active = app.spanStyle("id:nb >> text:Home");
@@ -54,14 +54,14 @@ test("labels: the real spans carry the flexible-set colors at the label-medium t
 });
 
 test("selection swaps the real label colors with the selection", async () => {
-  const app = await open("../../navigation-bar.demo.tsx");
+  const app = await open("../../playground/navigation-bar.tsx");
   await app.press("id:nb-search");
   expect(app.spanStyle("id:nb >> text:Search").color).toBe(LIGHT.secondary);
   expect(app.spanStyle("id:nb >> text:Home").color).toBe(LIGHT.onSurfaceVariant);
 });
 
 test("resolver probes: the enabled state rows resolve through the theme (light)", async () => {
-  const app = await open("../../navigation-bar.demo.tsx");
+  const app = await open("../../playground/navigation-bar.tsx");
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
   // indicator = secondary-container
   expect(at("probe-active-indicator")).toBe(LIGHT.secondaryContainer);
@@ -82,7 +82,7 @@ test("resolver probes: the enabled state rows resolve through the theme (light)"
 });
 
 test("appearance: the probes re-resolve under the dark scheme", async () => {
-  const app = await open("../../navigation-bar.demo.tsx");
+  const app = await open("../../playground/navigation-bar.tsx");
   await app.setColorScheme("dark");
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
   expect(at("probe-active-indicator")).toBe(DARK.secondaryContainer);
@@ -98,7 +98,7 @@ test("appearance: the probes re-resolve under the dark scheme", async () => {
 });
 
 test("disabled: the positive control reports first, the disabled item rejects presses", async () => {
-  const app = await open("../../navigation-bar.demo.tsx");
+  const app = await open("../../playground/navigation-bar.tsx");
   // positive control: an enabled item of the SAME bar reports
   await app.press("id:nb5-two");
   expect(app.texts()).toContain("five: two");
@@ -109,7 +109,7 @@ test("disabled: the positive control reports first, the disabled item rejects pr
 });
 
 test("disabled: the androidx treatment (content at 0.38, indicator undimmed)", async () => {
-  const app = await open("../../navigation-bar.demo.tsx");
+  const app = await open("../../playground/navigation-bar.tsx");
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
   // no hub rows exist — androidx dims the UNSELECTED content colors to
   // 0.38 for selected and unselected disabled items alike
@@ -121,14 +121,14 @@ test("disabled: the androidx treatment (content at 0.38, indicator undimmed)", a
 });
 
 test("badge slot: a badge element renders inside the item (icon anatomy position)", async () => {
-  const app = await open("../../navigation-bar.demo.tsx");
+  const app = await open("../../playground/navigation-bar.tsx");
   // the badge is a caller element (md.comp.badge.* via ./badge) — its
   // count text is a real span on the bar
   expect(app.texts()).toContain("3");
 });
 
 test("alwaysShowLabel=false: the unselected label unmounts and mounts on selection", async () => {
-  const app = await open("../../navigation-bar.demo.tsx");
+  const app = await open("../../playground/navigation-bar.tsx");
   // "Four" starts unselected (the bar's value is "one") — no label
   expect(app.texts()).not.toContain("Four");
   await app.press("id:nb5-four");

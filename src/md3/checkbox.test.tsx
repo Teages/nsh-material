@@ -52,7 +52,7 @@ const probe = (app: { spanStyle(id: string): { color?: string } }, id: string) =
   app.spanStyle(`id:${id} >> text:${id}`).color;
 
 test("toggle cycle: presses flip the boolean state and report through onChange", async () => {
-  const app = await open("../../checkbox.demo.tsx");
+  const app = await open("../../playground/checkbox.tsx");
   expect(app.texts()).toContain("sync: false");
   await app.press("id:cb-basic");
   await app.waitFor("text:sync: true");
@@ -61,7 +61,7 @@ test("toggle cycle: presses flip the boolean state and report through onChange",
 });
 
 test("mixed: pressing the indeterminate parent selects all (onChange(true))", async () => {
-  const app = await open("../../checkbox.demo.tsx");
+  const app = await open("../../playground/checkbox.tsx");
   expect(app.texts()).toContain("parent: mixed");
   await app.press("id:cb-parent");
   await app.waitFor("text:parent: true");
@@ -71,14 +71,14 @@ test("mixed: pressing the indeterminate parent selects all (onChange(true))", as
 });
 
 test("error rows are visual only: they still toggle", async () => {
-  const app = await open("../../checkbox.demo.tsx");
+  const app = await open("../../playground/checkbox.tsx");
   expect(app.texts()).toContain("error-unchecked: false");
   await app.press("id:cb-error-unchecked");
   await app.waitFor("text:error-unchecked: true");
 });
 
 test("disabled: presses are rejected in all three selection states", async () => {
-  const app = await open("../../checkbox.demo.tsx");
+  const app = await open("../../playground/checkbox.tsx");
   for (const id of ["disabled-unchecked", "disabled-checked", "disabled-mixed"]) {
     await expect(() => app.press(`id:cb-${id}`)).rejects.toThrow();
     expect(app.enabled(`id:cb-${id}`)).toBe(false);
@@ -90,7 +90,7 @@ test("disabled: presses are rejected in all three selection states", async () =>
 });
 
 test("resolver probes: the unselected set — rest outline, the hover/focus/pressed swap and the swapped pressed row (evidence boundary: the RESOLVER, not the nodes)", async () => {
-  const app = await open("../../checkbox.demo.tsx");
+  const app = await open("../../playground/checkbox.tsx");
   // md.comp.checkbox.unselected.outline.color = on-surface-variant at rest…
   expect(probe(app, "probe-unselected-outline-rest")).toBe(LIGHT.onSurfaceVariant);
   // …swapping to on-surface in hover, focus AND pressed (the per-state rows).
@@ -106,7 +106,7 @@ test("resolver probes: the unselected set — rest outline, the hover/focus/pres
 });
 
 test("resolver probes: selected + mixed + error + disabled follow the hub rows", async () => {
-  const app = await open("../../checkbox.demo.tsx");
+  const app = await open("../../playground/checkbox.tsx");
   // Selected: primary box, on-primary mark; layers swap (pressed = on-surface).
   expect(probe(app, "probe-selected-box")).toBe(LIGHT.primary);
   expect(probe(app, "probe-selected-mark")).toBe(LIGHT.onPrimary);
@@ -133,7 +133,7 @@ test("resolver probes: selected + mixed + error + disabled follow the hub rows",
 });
 
 test("theme switching: the resolver (and its probes) are reactive to the system appearance", async () => {
-  const app = await open("../../checkbox.demo.tsx");
+  const app = await open("../../playground/checkbox.tsx");
   expect(probe(app, "probe-unselected-outline-rest")).toBe(LIGHT.onSurfaceVariant);
   expect(probe(app, "probe-selected-box")).toBe(LIGHT.primary);
   expect(probe(app, "probe-error-selected-box")).toBe(LIGHT.error);
@@ -148,11 +148,11 @@ test("theme switching: the resolver (and its probes) are reactive to the system 
 });
 
 test("platform branches: android (native ripple) and web (ink) press and hover without error", async () => {
-  const android = await open("../../checkbox.demo.tsx", { platform: "android" });
+  const android = await open("../../playground/checkbox.tsx", { platform: "android" });
   await android.press("id:cb-basic");
   await android.waitFor("text:sync: true");
 
-  const web = await open("../../checkbox.demo.tsx", { platform: "web" });
+  const web = await open("../../playground/checkbox.tsx", { platform: "web" });
   await web.press("id:cb-parent");
   await web.waitFor("text:parent: true");
   // The hover + interaction-signal paths (state layer + outline swap)

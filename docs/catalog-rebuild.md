@@ -18,7 +18,7 @@ worker agents must follow. Read both fully before editing anything.
 - **完整列出，如实标注**：官网上有的条目和 catalog 里有的条目全部列出。没有实现的内容，在页面级或示例级显示 "Not implemented"。
 - **注册表是唯一的数据源**：导航、索引、详情、占位页和测试都从注册表生成；状态由数据推算，不手写。
 - **app 本身也按 M3 实现**：用自己的组件库，采用 M3 window size class 的自适应布局。
-- **不动测试夹具**：根目录的 `fixture.tsx` 和 `*.demo.tsx` 保持原样，和 catalog 没有依赖关系。
+- **不动测试夹具**：`playground/` 下的组件 fixture 和根目录的 `fixture.tsx`、`button-role.fixture.tsx` 保持原样，和 catalog 没有依赖关系。
 
 ## 2. 信息架构
 
@@ -568,9 +568,9 @@ No JSX in model.ts. `App.test.tsx`/`registry.test.ts` may import it directly.
   expression or a `computed()`.
 - `class` is layout-only for md3 components; visual overrides go through
   `style`. Never invent style keys outside nsh-core's whitelist.
-- Do not touch `src/md3/**`, root `*.demo.tsx`, `fixture.tsx`,
-  `theme.json`, `nsh.json`, `components.test.tsx`, `visual-check.tsx`.
-  The catalog only *consumes* `src/md3`.
+- Do not touch `src/md3/**`, `playground/` (component test fixtures),
+  root `fixture.tsx`, `theme.json`, `nsh.json`, `components.test.tsx`,
+  `visual-check.tsx`. The catalog only *consumes* `src/md3`.
 
 ### B.8 Migration map (current showcase pages → new entries)
 

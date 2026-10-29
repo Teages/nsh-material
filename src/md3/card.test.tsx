@@ -64,7 +64,7 @@ const probe = (app: { spanStyle(id: string): { color?: string } }, id: string) =
   app.spanStyle(`id:${id} >> text:${id}`).color;
 
 test("pressable cards report presses (enabled-reports-first): every variant's counter moves", async () => {
-  const app = await open("../../card.demo.tsx");
+  const app = await open("../../playground/card.tsx");
   // Fresh app: every counter at zero — the control actually reports.
   expect(app.texts()).toContain("elevated presses: 0");
   await app.press("id:card-elevated");
@@ -79,7 +79,7 @@ test("pressable cards report presses (enabled-reports-first): every variant's co
 });
 
 test("disabled + static cards take no presses (their counters/content stay put)", async () => {
-  const app = await open("../../card.demo.tsx");
+  const app = await open("../../playground/card.tsx");
   // The disabled card's counter is pinned at zero (the press rejects).
   expect(app.texts()).toContain("disabled presses: 0");
   expect(app.enabled("id:card-disabled")).toBe(false);
@@ -92,7 +92,7 @@ test("disabled + static cards take no presses (their counters/content stay put)"
 });
 
 test("resolver probes: the containers, the outlined per-state outline and the state layers follow the hub rows (evidence boundary: the RESOLVER, not the nodes)", async () => {
-  const app = await open("../../card.demo.tsx");
+  const app = await open("../../playground/card.tsx");
   // Containers (md.comp.*-card.container.color; hub = androidx).
   expect(probe(app, "probe-filled-container")).toBe(LIGHT.surfaceContainerHighest);
   expect(probe(app, "probe-elevated-container")).toBe(LIGHT.surfaceContainerLow);
@@ -116,7 +116,7 @@ test("resolver probes: the containers, the outlined per-state outline and the st
 });
 
 test("disabled probes: elevated swaps its container, outlined its border, filled applies the surfaceVariant row", async () => {
-  const app = await open("../../card.demo.tsx");
+  const app = await open("../../playground/card.tsx");
   // Elevated: disabled.container.color = surface @0.38 (hub = androidx).
   expect(probe(app, "probe-disabled-elevated-container")).toBe(withAlpha(LIGHT.surface.slice(0, 7), 0.38));
   // Outlined: border outline @0.12 (hub = androidx); the container has
@@ -131,7 +131,7 @@ test("disabled probes: elevated swaps its container, outlined its border, filled
 });
 
 test("theme switching: the resolvers (through their probes) are reactive to the system appearance", async () => {
-  const app = await open("../../card.demo.tsx");
+  const app = await open("../../playground/card.tsx");
   expect(probe(app, "probe-filled-container")).toBe(LIGHT.surfaceContainerHighest);
   expect(probe(app, "probe-outlined-outline")).toBe(LIGHT.outlineVariant);
   await app.setColorScheme("dark");
@@ -151,13 +151,13 @@ test("theme switching: the resolvers (through their probes) are reactive to the 
 });
 
 test("platform branches: android (native ripple) and web (ink) press, hover and render without error", async () => {
-  const android = await open("../../card.demo.tsx", { platform: "android" });
+  const android = await open("../../playground/card.tsx", { platform: "android" });
   await android.press("id:card-elevated");
   await android.waitFor("text:elevated presses: 1");
   await android.press("id:card-filled");
   await android.waitFor("text:filled presses: 1");
 
-  const web = await open("../../card.demo.tsx", { platform: "web" });
+  const web = await open("../../playground/card.tsx", { platform: "web" });
   await web.press("id:card-outlined");
   await web.waitFor("text:outlined presses: 1");
   // The hover paths (state layer + elevation lift, press host only)
@@ -167,7 +167,7 @@ test("platform branches: android (native ripple) and web (ink) press, hover and 
 });
 
 test("divider: the rule color rides outline-variant (probe); the inset margins follow the hub measurements (pure data helper)", async () => {
-  const app = await open("../../card.demo.tsx");
+  const app = await open("../../playground/card.tsx");
   expect(probe(app, "probe-divider-color")).toBe(LIGHT.outlineVariant);
   // All four rules render (full + three inset modes).
   expect(app.texts()).toContain("probe-divider-color");

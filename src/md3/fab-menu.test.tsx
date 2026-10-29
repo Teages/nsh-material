@@ -60,7 +60,7 @@ const DARK = { primaryContainer: "#4f378bff", onPrimaryContainer: "#eaddffff" };
 const DISABLED = { container: `${LIGHT.onSurface}1f`, content: `${LIGHT.onSurface}61` };
 
 test("menu cycle: the FAB opens, each item reports + closes, the FAB toggles shut", async () => {
-  const app = await open("../../fab-menu.demo.tsx");
+  const app = await open("../../playground/fab-menu.tsx");
   expect(app.shows("id:fm-primary-menu")).toBe(false);
   // The FAB press opens the menu (staggered rows all present).
   await app.press("id:fm-primary-fab");
@@ -84,7 +84,7 @@ test("menu cycle: the FAB opens, each item reports + closes, the FAB toggles shu
 });
 
 test("escape: closes the open menu (keyboard dismissed first — no crash)", async () => {
-  const app = await open("../../fab-menu.demo.tsx");
+  const app = await open("../../playground/fab-menu.tsx");
   await app.press("id:fm-secondary-fab");
   await app.waitFor("id:fm-secondary-menu");
   await app.keyboard.press("escape");
@@ -93,7 +93,7 @@ test("escape: closes the open menu (keyboard dismissed first — no crash)", asy
 });
 
 test("staggered items: every row is pressable and reports its own id (per open cycle)", async () => {
-  const app = await open("../../fab-menu.demo.tsx");
+  const app = await open("../../playground/fab-menu.tsx");
   for (const id of ["post", "story", "live"]) {
     await app.press("id:fm-tertiary-fab");
     await app.waitFor("id:fm-tertiary-menu");
@@ -104,7 +104,7 @@ test("staggered items: every row is pressable and reports its own id (per open c
 });
 
 test("item gating: the disabled row rejects presses; its siblings still work", async () => {
-  const app = await open("../../fab-menu.demo.tsx");
+  const app = await open("../../playground/fab-menu.tsx");
   await app.press("id:fm-gated-fab");
   await app.waitFor("id:fm-gated-menu");
   await expect(() => app.press("id:fm-gated-item-live")).rejects.toThrow();
@@ -119,7 +119,7 @@ test("item gating: the disabled row rejects presses; its siblings still work", a
 });
 
 test("disabled FAB: presses rejected; a forced open state renders no menu", async () => {
-  const app = await open("../../fab-menu.demo.tsx");
+  const app = await open("../../playground/fab-menu.tsx");
   await expect(() => app.press("id:fm-disabled-fab")).rejects.toThrow();
   expect(app.enabled("id:fm-disabled-fab")).toBe(false);
   expect(app.shows("id:fm-disabled-menu")).toBe(false);
@@ -131,7 +131,7 @@ test("disabled FAB: presses rejected; a forced open state renders no menu", asyn
 });
 
 test("anchor colors: the closed label carries the colorway content token (real span)", async () => {
-  const app = await open("../../fab-menu.demo.tsx");
+  const app = await open("../../playground/fab-menu.tsx");
   expect(app.spanStyle("id:fm-primary-fab >> text:Create").color).toBe(LIGHT.onPrimaryContainer);
   expect(app.spanStyle("id:fm-secondary-fab >> text:Share").color).toBe(LIGHT.onSecondaryContainer);
   expect(app.spanStyle("id:fm-tertiary-fab >> text:Edit").color).toBe(LIGHT.onTertiaryContainer);
@@ -140,7 +140,7 @@ test("anchor colors: the closed label carries the colorway content token (real s
 });
 
 test("item colors + typescale: the label span carries the set content token at title-medium (real span)", async () => {
-  const app = await open("../../fab-menu.demo.tsx");
+  const app = await open("../../playground/fab-menu.tsx");
   await app.press("id:fm-primary-fab");
   await app.waitFor("id:fm-primary-menu");
   // md.comp.fab-menu.primary-container.list-item.label-text.color =
@@ -162,7 +162,7 @@ test("item colors + typescale: the label span carries the set content token at t
 });
 
 test("resolver probes: anchor closed/open/disabled + item containers follow the hub sets (evidence boundary: the RESOLVER, not the nodes)", async () => {
-  const app = await open("../../fab-menu.demo.tsx");
+  const app = await open("../../playground/fab-menu.tsx");
   // Closed anchor = the FAB colorway containers (fab.json rows).
   expect(app.spanStyle("id:probe-primary-anchor-closed-container >> text:probe-primary-anchor-closed-container").color).toBe(LIGHT.primaryContainer);
   expect(app.spanStyle("id:probe-secondary-anchor-closed-container >> text:probe-secondary-anchor-closed-container").color).toBe(LIGHT.secondaryContainer);
@@ -189,7 +189,7 @@ test("resolver probes: anchor closed/open/disabled + item containers follow the 
 });
 
 test("theme switching: the resolvers (and the real spans) are reactive to the system appearance", async () => {
-  const app = await open("../../fab-menu.demo.tsx");
+  const app = await open("../../playground/fab-menu.tsx");
   expect(app.spanStyle("id:fm-primary-fab >> text:Create").color).toBe(LIGHT.onPrimaryContainer);
   await app.setColorScheme("dark");
   await app.waitUntil(
@@ -204,7 +204,7 @@ test("theme switching: the resolvers (and the real spans) are reactive to the sy
 });
 
 test("icon contract: a named item icon renders and the row stays pressable", async () => {
-  const app = await open("../../fab-menu.demo.tsx");
+  const app = await open("../../playground/fab-menu.tsx");
   await app.press("id:fm-icons-fab");
   await app.waitFor("id:fm-icons-menu");
   await app.press("id:fm-icons-item-post");
@@ -212,13 +212,13 @@ test("icon contract: a named item icon renders and the row stays pressable", asy
 });
 
 test("platform branches: android (native ripple) and web (ink) open, press and hover without error", async () => {
-  const android = await open("../../fab-menu.demo.tsx", { platform: "android" });
+  const android = await open("../../playground/fab-menu.tsx", { platform: "android" });
   await android.press("id:fm-icons-fab");
   await android.waitFor("id:fm-icons-menu");
   await android.press("id:fm-icons-item-post");
   await android.waitFor("text:Pick: post");
 
-  const web = await open("../../fab-menu.demo.tsx", { platform: "web" });
+  const web = await open("../../playground/fab-menu.tsx", { platform: "web" });
   await web.press("id:fm-icons-fab");
   await web.waitFor("id:fm-icons-menu");
   // The hover state-layer paths (anchor + row) must not throw.

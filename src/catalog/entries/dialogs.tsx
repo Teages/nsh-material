@@ -1,7 +1,7 @@
 /**
  * Dialogs — catalog entry (`docs/catalog-rebuild.md` §6 "Containment").
  * Ported from `showcase/pages/overlays.tsx` (basic + icon actions) and the
- * root `dialog.demo.tsx` form pattern (custom content). Full-screen is not
+ * root `playground/dialog.tsx` form pattern (custom content). Full-screen is not
  * in this library, so it keeps its example-level placeholder.
  */
 

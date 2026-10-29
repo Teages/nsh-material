@@ -49,7 +49,7 @@ const DARK = {
 };
 
 test("presses: an enabled item reports and closes before anything else is asserted", async () => {
-  const app = await open("../../menu.demo.tsx");
+  const app = await open("../../playground/menu.tsx");
   expect(app.shows("id:mx-sort")).toBe(false);
   // Open → the panel and its rows show.
   await app.press("id:dx-sort-open");
@@ -69,7 +69,7 @@ test("presses: an enabled item reports and closes before anything else is assert
 });
 
 test("dismissal: the catcher tap and Escape both take the onDismiss path", async () => {
-  const app = await open("../../menu.demo.tsx");
+  const app = await open("../../playground/menu.tsx");
   // Outside press (the invisible catcher 64pt beyond the anchor — hub
   // a11y: "Tapping … outside of the menu" closes it):
   await app.press("id:dx-sort-open");
@@ -87,7 +87,7 @@ test("dismissal: the catcher tap and Escape both take the onDismiss path", async
 });
 
 test("align top: the panel opens above the trigger and its rows report", async () => {
-  const app = await open("../../menu.demo.tsx");
+  const app = await open("../../playground/menu.tsx");
   // The choice trigger sits well below the scroll content origin (the
   // SCROLL-CLIP rule) so the upward-hanging panel shows headlessly.
   await app.press("id:dx-choice-open");
@@ -103,7 +103,7 @@ test("align top: the panel opens above the trigger and its rows report", async (
 });
 
 test("item states: the disabled row rejects presses; selection fills move (real spans)", async () => {
-  const app = await open("../../menu.demo.tsx");
+  const app = await open("../../playground/menu.tsx");
   await app.press("id:dx-sort-open");
   await app.waitFor("id:mx-sort");
   // Disabled (hub a11y: disabled items receive focus but aren't
@@ -128,7 +128,7 @@ test("item states: the disabled row rejects presses; selection fills move (real 
 });
 
 test("typescale: label-large rows on the label AND the trailing text", async () => {
-  const app = await open("../../menu.demo.tsx");
+  const app = await open("../../playground/menu.tsx");
   await app.press("id:dx-sort-open");
   await app.waitFor("id:mx-sort");
   // md.comp.menu.list-item.label-text.type = label-large (14/20, w500).
@@ -145,7 +145,7 @@ test("typescale: label-large rows on the label AND the trailing text", async () 
 });
 
 test("anatomy: the divider, the trailing slots and the disabled/icon rows render", async () => {
-  const app = await open("../../menu.demo.tsx");
+  const app = await open("../../playground/menu.tsx");
   await app.press("id:dx-sort-open");
   await app.waitFor("id:mx-sort");
   // The divider entry (1dp, between the selection group and the actions).
@@ -159,7 +159,7 @@ test("anatomy: the divider, the trailing slots and the disabled/icon rows render
 });
 
 test("resolver probes: the surface, item and state-layer rows (evidence boundary: the RESOLVER, not the nodes)", async () => {
-  const app = await open("../../menu.demo.tsx");
+  const app = await open("../../playground/menu.tsx");
   // The panel + divider (menuColors).
   expect(app.spanStyle("id:p-container >> text:p-container").color).toBe(LIGHT.surfaceContainer);
   expect(app.spanStyle("id:p-divider >> text:p-divider").color).toBe(LIGHT.outlineVariant);
@@ -191,7 +191,7 @@ test("resolver probes: the surface, item and state-layer rows (evidence boundary
 });
 
 test("appearance: dark scheme re-resolves the reactive probes and real spans", async () => {
-  const app = await open("../../menu.demo.tsx");
+  const app = await open("../../playground/menu.tsx");
   await app.setColorScheme("dark");
   expect(app.spanStyle("id:p-container >> text:p-container").color).toBe(DARK.surfaceContainer);
   expect(app.spanStyle("id:p-divider >> text:p-divider").color).toBe(DARK.outlineVariant);
