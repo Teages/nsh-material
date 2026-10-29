@@ -22,6 +22,7 @@
 import { expect, open, test } from "nsh/test";
 
 import switchData from "./tokens/switch.json";
+import { travel } from "./switch";
 import { cornerRadius, hitSlopForTarget, withAlpha } from "./theme";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
@@ -191,6 +192,16 @@ test("data pins: the geometry block (track 52×32/2dp/full, handle 16/24/28, ico
   expect(d.handle.checkedOffsetFromStart).toBe(24);
   expect(d.handle.checkedOffsetFromStart - (d.track.height - d.handle.unselected) / 2).toBe(16);
   expect(d.handle.checkedOffsetFromStart - (d.track.height - d.handle.withIcon) / 2).toBe(20);
+  // The COMPONENT's travel must match those pins — it computes from the
+  // same JSON but keys the rest inset to a handle size itself, so a wrong
+  // keying (ON instead of OFF) slips past the data pins above and clips
+  // the plain checked handle into the track's right rounded edge.
+  expect(travel(false)).toBe(
+    d.handle.checkedOffsetFromStart - (d.track.height - d.handle.unselected) / 2,
+  );
+  expect(travel(true)).toBe(
+    d.handle.checkedOffsetFromStart - (d.track.height - d.handle.withIcon) / 2,
+  );
   // md.comp.switch.(selected|unselected).icon.size + state-layer + target.
   expect(d.icon.size).toBe(16);
   expect(d.stateLayer.size).toBe(40);

@@ -15,10 +15,11 @@
  *   full. Positions (hub-silent, androidx ThumbNode): rest inset
  *   (32−size)/2 from the track edge, checked offset 24 from the start,
  *   pressed inset = the 2dp outline width. Rendered as a content-box
- *   margin (restInset − outlineWidth) + a translateX of
- *   checkedOffset − restInset (16 plain, 20 with-icon) with a CENTER-origin
- *   press scale of 28/size — which lands the grown handle exactly on the
- *   androidx pressed geometry (off 2..30, on 22..50).
+ *   margin (restInset(OFF) − outlineWidth) + a translateX of
+ *   checkedOffset − restInset(OFF) (16 plain, 20 with-icon — BOTH keyed
+ *   to the OFF-state inset, the size the margin is fixed to) with a
+ *   CENTER-origin press scale of 28/size — which lands the grown handle
+ *   exactly on the androidx pressed geometry (off 2..30, on 22..50).
  * - Icons (props.icons = the hub's "icon on selected AND unselected"
  *   configuration): 16dp glyphs in both handles, which therefore take the
  *   24dp with-icon size in both states. Colors per the set: selected icon
@@ -231,9 +232,17 @@ function restInset(handleSize: number): number {
   return (DATA.track.height - handleSize) / 2;
 }
 
-/** The handle's travel: checked offset − rest inset (16 plain, 20 with-icon). */
-function travel(icons: boolean): number {
-  return DATA.handle.checkedOffsetFromStart - restInset(restHandleSize(icons, true));
+/** The handle's travel: checked offset − the OFF-state rest inset (16
+ * plain, 20 with-icon). Keyed to the OFF size — the size the handle's
+ * margin is fixed to — so the springing translateX alone lands the grown
+ * ON handle on the checked geometry (24..48, right edge inset 4): plain
+ * left edge 8 + 16 = 24 ✓, with-icon 4 + 20 = 24 ✓. Keying it to the ON
+ * inset instead leaves the plain checked handle at 28..52 — flush into
+ * the track's right rounded edge (clipped bulge) and 2dp past it when
+ * press-grown. Exported for the headless geometry pins (the
+ * switchColors evidence-boundary pattern). */
+export function travel(icons: boolean): number {
+  return DATA.handle.checkedOffsetFromStart - restInset(restHandleSize(icons, false));
 }
 
 /**
