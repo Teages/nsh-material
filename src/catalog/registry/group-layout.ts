@@ -1,13 +1,16 @@
 /**
- * Group "Layout" (Foundations). No entry modules yet: P2 adds them
- * (`docs/catalog-rebuild.md` B.11).
+ * Group "Layout" (Foundations — `docs/catalog-rebuild.md` §2.5/B.11).
  */
 
 import type { CatalogGroup } from "../model";
+
+import { entry as windowSizeClasses } from "../entries/window-size-classes";
+import { entry as canonicalLayouts } from "../entries/canonical-layouts";
+import { entry as navigationSuite } from "../entries/navigation-suite";
 
 export const GROUP: CatalogGroup = {
   id: "layout",
   section: "foundations",
   title: "Layout",
-  entries: [],
+  entries: [windowSizeClasses, canonicalLayouts, navigationSuite],
 };

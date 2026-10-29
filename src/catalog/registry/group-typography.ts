@@ -1,13 +1,15 @@
 /**
- * Group "Typography" (Styles). No entry modules yet: P2 adds them
- * (`docs/catalog-rebuild.md` B.11).
+ * Group "Typography" (Styles — `docs/catalog-rebuild.md` §2.4/B.11).
  */
 
 import type { CatalogGroup } from "../model";
+
+import { entry as emphasizedType } from "../entries/emphasized-type";
+import { entry as typeScale } from "../entries/type-scale";
 
 export const GROUP: CatalogGroup = {
   id: "typography",
   section: "styles",
   title: "Typography",
-  entries: [],
+  entries: [typeScale, emphasizedType],
 };

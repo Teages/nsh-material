@@ -123,11 +123,14 @@ describe("registry data", () => {
       expect(entry.examples.length).toBeGreaterThan(0);
       expect(entry.title.length).toBeGreaterThan(0);
       expect(entry.description.length).toBeGreaterThan(0);
-      expect(entry.spec.length).toBeGreaterThan(0);
+      // Catalog-only entries have no mirror page to point at; everything else
+      // must name a real mirror path (B.11).
+      if (entry.spec.length === 0) expect(entry.catalogOnly).toBe(true);
+      else expect(entry.spec.length).toBeGreaterThan(0);
     }
   });
 
-  test("the Actions group holds the eight Actions entries in order", () => {
+  test("the components section holds its groups and entries in order", () => {
     expect(entryById("buttons").title).toBe("Buttons");
     expect(groupsOf("components").map((group) => group.id)).toEqual([
       "actions",
@@ -137,9 +140,10 @@ describe("registry data", () => {
       "selection",
       "text-inputs",
     ]);
-    expect(entriesOf("components").map((entry) => entry.id)).toEqual(
-      EXPECTED_ENTRY_IDS.actions,
+    const expected = groupsOf("components").flatMap(
+      (group) => EXPECTED_ENTRY_IDS[group.id],
     );
+    expect(entriesOf("components").map((entry) => entry.id)).toEqual(expected);
     expect(findEntry("buttons")).toBeTruthy();
     expect(findEntry("no-such-entry")).toBe(undefined);
   });
@@ -189,5 +193,19 @@ describe("status and coverage helpers", () => {
     expect(sectionCoverage(entries)).toEqual({ implemented: 1, total: 3 });
     expect(sectionCoverageLabel(entries)).toBe("1 of 3 entries implemented");
     expect(sectionCoverageLabel([])).toBe("0 of 0 entries implemented");
+  });
+});
+
+describe("completeness (P2: every inventory entry is registered)", () => {
+  test("all fifteen groups are populated with the full inventory, in order", () => {
+    let total = 0;
+    for (const group of GROUPS) {
+      expect(group.entries.map((entry) => entry.id)).toEqual(EXPECTED_ENTRY_IDS[group.id]);
+      total += group.entries.length;
+    }
+    expect(total).toBe(EXPECTED_TOTALS.total);
+    expect(entriesOf("components")).toHaveLength(EXPECTED_TOTALS.components);
+    expect(entriesOf("styles")).toHaveLength(EXPECTED_TOTALS.styles);
+    expect(entriesOf("foundations")).toHaveLength(EXPECTED_TOTALS.foundations);
   });
 });

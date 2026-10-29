@@ -1,13 +1,14 @@
 /**
- * Group "Icons" (Styles). No entry modules yet: P2 adds them
- * (`docs/catalog-rebuild.md` B.11).
+ * Group "Icons" (Styles — `docs/catalog-rebuild.md` §2.4/B.11).
  */
 
 import type { CatalogGroup } from "../model";
+
+import { entry as icons } from "../entries/icons";
 
 export const GROUP: CatalogGroup = {
   id: "icons",
   section: "styles",
   title: "Icons",
-  entries: [],
+  entries: [icons],
 };

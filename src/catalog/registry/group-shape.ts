@@ -1,14 +1,17 @@
 /**
- * Group "Shape" (Styles). No entry modules yet: P2 adds them
- * (`docs/catalog-rebuild.md` B.11) — corner radius scale, shape library and
- * shape morph are three entries, not one.
+ * Group "Shape" (Styles — `docs/catalog-rebuild.md` §2.4/B.11) — corner
+ * radius scale, shape library and shape morph are three entries, not one.
  */
 
 import type { CatalogGroup } from "../model";
+
+import { entry as cornerRadiusScale } from "../entries/corner-radius-scale";
+import { entry as shapeLibrary } from "../entries/shape-library";
+import { entry as shapeMorph } from "../entries/shape-morph";
 
 export const GROUP: CatalogGroup = {
   id: "shape",
   section: "styles",
   title: "Shape",
-  entries: [],
+  entries: [cornerRadiusScale, shapeLibrary, shapeMorph],
 };

@@ -621,6 +621,36 @@ verification and the commit; during parallel phases nobody else runs
 
 Never bump `version`/`build`. Never commit `.nsh/` or `target/`.
 
+Display-order correction: **Extended FAB precedes FAB** in the Actions group
+(inventory.ts, group-actions.ts and the index page). The Actions migration
+batch owns that fix; it must keep inventory and group order identical.
+
+### B.12 Example granularity and honest status
+
+A compound §6 row ("Sizes: XS…XL", "Toggle versions", "Widths: narrow /
+uniform / wide", "Toggle buttons: filled, elevated, tonal, outlined, with
+icon, every size") may stay ONE example **only if its single Demo visibly
+renders every sub-item that row's description names** (a Sizes demo shows all
+five sizes; a Widths demo shows all three widths). Otherwise the row MUST be
+split into one example per visually distinct variant, so the honest gaps stay
+visible as example-level placeholders. Never attach one ordinary demo to a
+compound row to make the whole family read as implemented.
+
+Splitting a compound row is explicitly allowed during migration: example ids
+are free, only entry ids are frozen by B.11. Keep every §6 sub-item
+represented in the entry, and keep catalog order.
+
+### B.13 Motion: fade through needs its exit
+
+The shell currently plays only `TRANSITION_FADE_THROUGH.enter`; the exit
+phase is missing, so a swap is fade-in rather than fade-through. The shell is
+shared, so this is its own task (not part of any parallel demo batch): keep
+the single content tree, fade the outgoing pane out, swap, fade the incoming
+pane in (a crossfade of two panes would need two live trees and is out of
+scope). Untilthen the Motion › Transitions "Top level (fade through)"
+example must not be marked ready with a note claiming full fade through;
+either implement the exit or leave the gap visible.
+
 ### B.10 Done criteria for every phase
 
 - `nsh check` and the full `nsh test` both exit 0 (report the exact tallies).
@@ -630,7 +660,7 @@ Never bump `version`/`build`. Never commit `.nsh/` or `target/`.
 ### B.11 Fixed entry inventory (58 entries — the expected list, NOT derived from the registry)
 
 `Components` — 39
-- Actions (8): buttons, button-groups, fab, extended-fab, fab-menu, icon-buttons, segmented-buttons, split-button
+- Actions (8): buttons, button-groups, **extended-fab, fab**, fab-menu, icon-buttons, segmented-buttons, split-button
 - Communication (6): badges, loading-indicator, progress-indicators, pull-to-refresh, snackbar, tooltips
 - Containment (8): bottom-sheets, cards, carousel, dialogs, divider, lists, scrollbar, side-sheets
 - Navigation (6): app-bars, navigation-bar, navigation-drawer, navigation-rail, tabs, toolbars
