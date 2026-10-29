@@ -10,16 +10,17 @@
  * value and desyncs from `accessibilityState` (button+checked, or a
  * checkbox without checked) the moment `selected` crosses undefined.
  *
- * Lives at the project root (like the other test fixtures) so the app
- * theme resolves when the test opens it; it is NOT part of the frozen
- * legacy demo set — it exists only for this headless role test, and the
- * aria-checked pairing is verified in the REAL web DOM by
- * tools/probe-buttons-a11y.mjs (headless cannot read the checked state).
+ * Lives in `playground/fixtures/` with the other test fixtures (the
+ * fixtures' `nsh.json` resolves the app theme when the test opens it); it
+ * is NOT part of the frozen legacy demo set — it exists only for this
+ * headless role test, and the aria-checked pairing is verified in the
+ * REAL web DOM by tools/probe-buttons-a11y.mjs (headless cannot read the
+ * checked state).
  */
 
 import { mount, signal, Text, View } from "nsh";
 
-import { Button } from "./src/button";
+import { Button } from "../../src/button";
 
 function ButtonRoleFixture() {
   const selected = signal<boolean | undefined>(undefined);

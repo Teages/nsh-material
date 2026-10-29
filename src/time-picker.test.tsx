@@ -148,7 +148,7 @@ test("data pins: the dial set is transcribed-NOT-applied and the deprecated rows
 });
 
 test("spans (light): the separator, the selector halves, the draft line and the error hint carry the set's roles", async () => {
-  const app = await open("../fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   // Seed the committed value while closed, open, flip to the 12h face —
   // the segments render (the 24h input has none, hub guidelines).
   await app.press("id:fx-timedialog-seed");
@@ -178,7 +178,7 @@ test("spans (light): the separator, the selector halves, the draft line and the 
 });
 
 test("typescale: display-large separator, title-medium segments, headline-small title, body-medium draft, body-small hint", async () => {
-  const app = await open("../fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   await app.press("id:fx-timedialog-open");
   await app.waitFor("id:fx-timedialog");
   // The dialog title: headline-small (the md.comp.dialog headline row).
@@ -210,7 +210,7 @@ test("typescale: display-large separator, title-medium segments, headline-small 
 });
 
 test("appearance: dark scheme re-resolves the same spans", async () => {
-  const app = await open("../fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   await app.setColorScheme("dark");
   await app.press("id:fx-timedialog-seed");
   await app.press("id:fx-timedialog-open");
@@ -233,7 +233,7 @@ test("appearance: dark scheme re-resolves the same spans", async () => {
 });
 
 test("12h face: a flip with a value re-seeds the buffers; the segments report through the draft", async () => {
-  const app = await open("../fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   await app.press("id:fx-timedialog-seed");
   await app.press("id:fx-timedialog-open");
   await app.waitFor("id:fx-timedialog");
@@ -256,7 +256,7 @@ test("12h face: a flip with a value re-seeds the buffers; the segments report th
 });
 
 test("steppers wrap across midnight: 00:01 → 00:00 → 23:59", async () => {
-  const app = await open("../fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   // Seed one minute past midnight, then step back over the boundary.
   await app.press("id:fx-timeinput-step-up");
   await app.waitFor("text:Time: 00:01 · Valid: yes · Step: default");
@@ -270,7 +270,7 @@ test("steppers wrap across midnight: 00:01 → 00:00 → 23:59", async () => {
 });
 
 test("dialog surface: the card swallows presses; the scrim tap dismisses without committing", async () => {
-  const app = await open("../fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   await app.press("id:fx-timedialog-open");
   await app.waitFor("id:fx-timedialog");
   // The card is a non-interactive container that swallows presses so they

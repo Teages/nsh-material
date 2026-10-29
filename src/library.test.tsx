@@ -1,10 +1,11 @@
 /**
  * Headless tests for the MD3 Expressive interactive components.
  *
- * Each test opens `fixture.tsx` (relative to this file — `open` resolves
- * entries against the test file, so `nsh test` works from the repo root),
- * drives one component with `fx-*` test IDs and asserts the controlled
- * state the fixture echoes into caption texts.
+ * Each test opens `../playground/fixtures/library.tsx` (relative to this
+ * file — `open` resolves entries against the test file, so `nsh test`
+ * works from the repo root), drives one component with `fx-*` test IDs
+ * and asserts the controlled state the fixture echoes into caption
+ * texts.
  *
  * SCOPE — this suite keeps only coverage the per-family suites do not
  * duplicate: the date/time picker boundaries, the snackbar host's queue
@@ -38,7 +39,7 @@ const HALF = TRACK / 2; // the drag's landing point, and 50% of every range
 const pointsFor = (fraction: number) => Math.round(fraction * TRACK) - HALF;
 
 test("slider with a non-zero min snaps to the last in-range step", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   expect(app.texts()).toContain("Offset: 20");
   // 20–80 by 7: 20, 27, … 76 are in range; the step grid's next value (83)
   // is not, so a seek to the very end reports 76 — the nearest step to 80
@@ -51,7 +52,7 @@ test("slider with a non-zero min snaps to the last in-range step", async () => {
 });
 
 test("a mostly vertical drag starting on the slider never seeks", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   expect(app.texts()).toContain("Drag: 0");
   // 4pt across is under the 6pt claim threshold and 160pt down is far from
   // horizontal intent: the slider must not claim, so nothing seeks — the
@@ -65,7 +66,7 @@ test("a mostly vertical drag starting on the slider never seeks", async () => {
 });
 
 test("a drag with horizontal intent claims and follows", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   expect(app.texts()).toContain("Drag: 0");
   // 40pt right vs 8pt down: horizontal intent dominates, the slider claims
   // and keeps the touch. The grant (the first claim) seeks to where the
@@ -99,7 +100,7 @@ test("a drag with horizontal intent claims and follows", async () => {
 const JUNE_15_2025 = new Date(2025, 5, 15, 12); // local noon, pinned clock
 
 test("invalid value strings render as no selection without crashing", async () => {
-  const app = await open("./fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   expect(app.texts()).toContain("Date: none");
   // "2023-02-29" (impossible day — JS would auto-roll it to March 1st):
   // the caption, normalized through the library's parseISODate, reads none,
@@ -120,7 +121,7 @@ test("invalid value strings render as no selection without crashing", async () =
 });
 
 test("month navigation rolls over the year and preserves the selection", async () => {
-  const app = await open("./fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   // June 2025 → next ×6 → December 2025 → next → January 2026 (rollover).
   for (let i = 0; i < 6; i++) await app.press("id:fx-datepicker-next");
   await app.waitFor("text:December 2025");
@@ -142,7 +143,7 @@ test("month navigation rolls over the year and preserves the selection", async (
 });
 
 test("a tightened min clamps the shown month and gates its days", async () => {
-  const app = await open("./fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   await app.press("id:fx-datepicker-day-2025-06-15");
   await app.waitFor("text:Date: 2025-06-15 · June 15, 2025");
   // Tighten min to 2025-08-01 mid-session: the shown month must jump from
@@ -162,7 +163,7 @@ test("a tightened min clamps the shown month and gates its days", async () => {
 });
 
 test("min/max boundary days are inert; navigation clamps at both ends", async () => {
-  const app = await open("./fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   // Picker B (min 2024-12-15, max 2025-01-15) opens CLAMPED: today (June
   // 2025) lies past its max, so the initial shown month is the MAX month —
   // the initial month honors the boundaries from both sides.
@@ -195,7 +196,7 @@ test("min/max boundary days are inert; navigation clamps at both ends", async ()
 });
 
 test("dialog confirm commits the draft and reopening re-seeds it", async () => {
-  const app = await open("./fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   await app.press("id:fx-datedialog-open");
   await app.waitFor("id:fx-datedialog");
   await app.waitFor("text:No date selected");
@@ -219,7 +220,7 @@ test("dialog confirm commits the draft and reopening re-seeds it", async () => {
 });
 
 test("dialog: garbage value seeds no draft; confirm then commits a clear", async () => {
-  const app = await open("./fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   // Feed the committed value garbage while the dialog is closed.
   await app.press("id:fx-datedialog-invalid");
   await app.press("id:fx-datedialog-open");
@@ -238,7 +239,7 @@ test("dialog: garbage value seeds no draft; confirm then commits a clear", async
 });
 
 test("dialog: a boundary update that invalidates the draft disables confirm", async () => {
-  const app = await open("./fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   await app.press("id:fx-datedialog-open");
   await app.waitFor("id:fx-datedialog");
   await app.press("id:fx-datedialog-picker-day-2025-06-15");
@@ -268,7 +269,7 @@ test("dialog: a boundary update that invalidates the draft disables confirm", as
 // no-selection anchor month) is deterministic.
 
 test("range selection completes across a month boundary", async () => {
-  const app = await open("./fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   expect(app.texts()).toContain("Range: none → none");
   // Seed near the boundary: the preset is a CONTROLLED range — the caption
   // reflects it and the shown month jumps to its end's month.
@@ -288,7 +289,7 @@ test("range selection completes across a month boundary", async () => {
 });
 
 test("range selection completes across the year boundary", async () => {
-  const app = await open("./fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   await app.press("id:fx-range-preset");
   await app.waitFor("text:December 2026");
   // Start late in December 2026 (fresh selection; the preset is discarded).
@@ -303,7 +304,7 @@ test("range selection completes across the year boundary", async () => {
 });
 
 test("same-day press clears; a completed range restarts fresh", async () => {
-  const app = await open("./fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   await app.press("id:fx-range-preset");
   await app.waitFor("text:December 2026");
   await app.press("id:fx-range-prev");
@@ -331,7 +332,7 @@ test("same-day press clears; a completed range restarts fresh", async () => {
 });
 
 test("range min/max block new endpoint presses but keep the committed start", async () => {
-  const app = await open("./fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   await app.press("id:fx-range-preset");
   await app.waitFor("text:December 2026");
   await app.press("id:fx-range-prev");
@@ -358,7 +359,7 @@ test("range min/max block new endpoint presses but keep the committed start", as
 });
 
 test("an externally controlled range update re-anchors the picker", async () => {
-  const app = await open("./fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   expect(app.texts()).toContain("Range: none → none");
   // The parent sets BOTH endpoints from outside: the caption reflects the
   // new controlled range, and the shown month jumps from today's (June
@@ -380,7 +381,7 @@ test("an externally controlled range update re-anchors the picker", async () => 
 // buffer sitting in its field across a segment press.
 
 test("time input steps exactly one minute with hostile minuteStep values", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   expect(app.texts()).toContain("Time: none · Valid: yes · Step: default");
   // NaN step: the clamp policy takes it to 1 — the stepper moves exactly
   // one minute and nothing formats a "NaN:NaN" draft.
@@ -403,7 +404,7 @@ test("time input steps exactly one minute with hostile minuteStep values", async
 });
 
 test("time dialog: the 12h face gates confirm on the visible hour and revalidates", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   await app.press("id:fx-timedialog-open");
   await app.waitFor("id:fx-timedialog");
   await app.waitFor("text:No time selected");
@@ -442,7 +443,7 @@ test("time dialog: the 12h face gates confirm on the visible hour and revalidate
 });
 
 test("time dialog: an out-of-range minute disables confirm over the stale draft", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   // Seed the committed value while the dialog is closed; opening drafts it.
   await app.press("id:fx-timedialog-seed");
   await app.press("id:fx-timedialog-open");
@@ -474,7 +475,7 @@ test("time dialog: an out-of-range minute disables confirm over the stale draft"
 });
 
 test("time dialog: a half-filled pair disables confirm until a quick pick reseeds", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   await app.press("id:fx-timedialog-open");
   await app.waitFor("id:fx-timedialog");
   // A parsing hour over an empty minute is HALF-FILLED — invalid even
@@ -492,7 +493,7 @@ test("time dialog: a half-filled pair disables confirm until a quick pick reseed
 });
 
 test("an external value change mid-edit reseeds the buffers and recomputes validity", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   // Half-filled hour: the clear semantics already emitted undefined, so
   // the echo reads none-and-invalid.
   await app.type("id:fx-timeinput-hour", "2");
@@ -507,7 +508,7 @@ test("an external value change mid-edit reseeds the buffers and recomputes valid
 });
 
 test("a disabled time input refuses typing and stepper presses", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   expect(app.texts()).toContain("Frozen time: 09:05 · 0");
   expect(app.enabled("id:fx-timedisabled-hour")).toBe(false);
   // The fields are not editable and the steppers refuse presses — nothing
@@ -519,7 +520,7 @@ test("a disabled time input refuses typing and stepper presses", async () => {
 });
 
 test("dismissing an invalid time dialog commits nothing; reopen reseeds the original", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   await app.press("id:fx-timedialog-open");
   await app.waitFor("id:fx-timedialog");
   // Sit on an invalid hour buffer ("25"): confirm is disabled, and Escape
@@ -549,7 +550,7 @@ test("dismissing an invalid time dialog commits nothing; reopen reseeds the orig
 // expose.
 
 test("a queued entry's timer starts when it becomes visible", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   // TIMING ASSUMPTION (system clock): A (0.9 s) auto-dismisses ≈0.9 s after
   // it becomes visible; B (2.6 s) only becomes visible at A's dismissal and
   // its timer must start THERE. Had B's timer started when it was queued
@@ -575,7 +576,7 @@ test("a queued entry's timer starts when it becomes visible", async () => {
 });
 
 test("an action press reports action and dismissal once, for the pressed entry", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   await app.press("id:fx-snackhost-queue-action");
   await app.waitFor("text:Uploaded");
   // The fixture's onAction REPLACES the queue synchronously (the realistic
@@ -599,7 +600,7 @@ test("an action press reports action and dismissal once, for the pressed entry",
 // clears the queue" can only be observed as: the spy counts stay flat
 // across a poll window (2 s) that outlasts the entry's whole 1.2 s duration.
 test("clearing the queue while visible produces no late onDismiss", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   await app.press("id:fx-snackhost-queue-short");
   await app.waitFor("text:Short toast");
   // Parent clears while the entry is visible (its 1.2 s timer is running):
@@ -615,7 +616,7 @@ test("clearing the queue while visible produces no late onDismiss", async () => 
 // while an entry is visible must silence its timer, observed as flat spy
 // counts across a poll window that outlasts the entry's duration.
 test("unmounting the host produces no further callbacks", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   await app.press("id:fx-snackhost-queue-short");
   await app.waitFor("text:Short toast");
   // Toggle the whole host subtree off mid-flight.
@@ -661,7 +662,7 @@ test("unmounting the host produces no further callbacks", async () => {
 //    synthesizable headlessly — a press fires once — so repeat behavior
 //    is documented, not tested.
 test("escape closes only the topmost of two stacked dialogs", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   await app.press("id:fx-nested-open");
   await app.waitFor("id:fx-nested-outer");
   // The outer dialog's confirm opens a second dialog WITHOUT closing the
@@ -684,7 +685,7 @@ test("escape closes only the topmost of two stacked dialogs", async () => {
 });
 
 test("slider keyboard: arrows step and home/end anchor while focused", async () => {
-  const app = await open("./fixture.tsx", { platform: "macos" });
+  const app = await open("../playground/fixtures/library.tsx", { platform: "macos" });
   expect(app.texts()).toContain("Level: 20");
   // First Tab stop in the fixture (tree order): the fx-slider root.
   await app.keyboard.press("tab");
@@ -699,7 +700,7 @@ test("slider keyboard: arrows step and home/end anchor while focused", async () 
 });
 
 test("slider keyboard respects the step grid and stays on it", async () => {
-  const app = await open("./fixture.tsx", { platform: "macos" });
+  const app = await open("../playground/fixtures/library.tsx", { platform: "macos" });
   // The capped slider's range is NOT on the step grid (min 0 max 10 step
   // 6 — in-range steps 0 and 6 only), exercising clampStep on every key.
   // It is the third Tab stop: fx-slider, fx-slider-drag, fx-slider-capped.
@@ -716,7 +717,7 @@ test("slider keyboard respects the step grid and stays on it", async () => {
 });
 
 test("slider keyboard does nothing while disabled", async () => {
-  const app = await open("./fixture.tsx", { platform: "macos" });
+  const app = await open("../playground/fixtures/library.tsx", { platform: "macos" });
   // Fifth stop: the disabled slider (fx-slider, drag, capped, offset).
   for (let i = 0; i < 5; i++) await app.keyboard.press("tab");
   await app.keyboard.press("end");
@@ -725,7 +726,7 @@ test("slider keyboard does nothing while disabled", async () => {
 });
 
 test("tabs keyboard: arrows move the selection while the tablist has focus", async () => {
-  const app = await open("./fixture.tsx", { platform: "macos" });
+  const app = await open("../playground/fixtures/library.tsx", { platform: "macos" });
   expect(app.texts()).toContain("Tab: albums");
   // Tab first (no-focus Shift+Tab is a no-op), landing on the fixture's
   // first stop (fx-slider — probe-verified). Shift+Tab then walks the
@@ -754,7 +755,7 @@ test("tabs keyboard: arrows move the selection while the tablist has focus", asy
 });
 
 test("secondary tabs keyboard: arrows move the selection too", async () => {
-  const app = await open("./fixture.tsx", { platform: "macos" });
+  const app = await open("../playground/fixtures/library.tsx", { platform: "macos" });
   expect(app.texts()).toContain("Section: overview");
   await app.keyboard.press("tab");
   await app.keyboard.press("shift+tab");
@@ -772,7 +773,7 @@ test("secondary tabs keyboard: arrows move the selection too", async () => {
 // direction: the parent follows CHILD changes back into mixed.
 
 test("tri-state parent returns to mixed as children change", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   // Opens mixed (one pre-checked child); unchecking it leaves the parent off.
   await app.waitFor("text:Parent: mixed · Selected: 1/3");
   await app.press("id:fx-tristate-c2");
@@ -795,7 +796,7 @@ test("tri-state parent returns to mixed as children change", async () => {
 // mid-show re-reads in BOTH directions.)
 
 test("an explicit autoHideMs hides the rich tooltip even with an action", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   // Action first: the reveal is the persistent actionable tooltip.
   await app.press("fx-rt-dynamic-give-action");
   await app.longPress("id:fx-rt-dynamic");
@@ -811,7 +812,7 @@ test("an explicit autoHideMs hides the rich tooltip even with an action", async 
 });
 
 test("removing the action mid-show starts the plain auto-hide timer", async () => {
-  const app = await open("./fixture.tsx");
+  const app = await open("../playground/fixtures/library.tsx");
   await app.press("fx-rt-dynamic-give-action");
   await app.longPress("id:fx-rt-dynamic");
   await app.waitFor("id:fx-rt-dynamic-action");

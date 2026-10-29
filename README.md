@@ -366,11 +366,15 @@ pages, coverage counts and placeholders. See
 
 ### Test layout
 
-- `components.test.tsx` — headless tests for the interactive components;
-  opens `fixture.tsx`, drives controls via `fx-*` test IDs
-  (`app.press("id:fx-button")`, `app.type(...)`) and asserts the controlled
-  state echoed into caption texts. Independent of the catalog.
-- `App.test.tsx` — the catalog shell tests: launch on the Components index,
+- `src/*.test.tsx` — per-family component suites; each opens the matching
+  `playground/fixtures/<name>.tsx` screen.
+- `src/library.test.tsx` — cross-family integration suite (picker
+  boundaries, snackbar queue timing, overlay stacking, slider gestures);
+  opens `playground/fixtures/library.tsx`, drives controls via `fx-*` test
+  IDs (`app.press("id:fx-button")`, `app.type(...)`) and asserts the
+  controlled state echoed into caption texts. Independent of the catalog.
+- `playground/App.test.tsx` — the catalog shell tests: launch on the
+  Components index,
   group headings, page-level and example-level placeholder counts for
   missing/partial entries, push/back navigation, section switching (including
   Styles › Motion), and the adaptive chrome. Entries and statuses are picked
@@ -381,5 +385,6 @@ pages, coverage counts and placeholders. See
   — per-section smoke tests that open every entry of the section and check
   its demos and placeholders.
 
-Run all of them with `nsh test`, or one file at a time with
-`nsh test App.test.tsx`.
+Run all of them with `tools/test-par.sh` (parallel; bare `nsh test` runs
+every file serially), or one file at a time with
+`nsh test playground/App.test.tsx`.

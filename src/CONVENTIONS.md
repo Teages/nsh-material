@@ -122,21 +122,19 @@ Default shadcn tokens (`primary`, `surface`, `radius`, …) stay untouched — `
 - Tests use `import { expect, open, test } from "nsh/test"` and drive UI with `app.press("text:…")` / `app.texts()` / `app.waitFor(...)` (see testing-and-trace.md).
 - TypeScript strict; no `any` except the `style` passthrough type; no console noise.
 
-## File map & ownership (waves — agents only touch files they own)
+## Repo layout
 
-| Wave | Owner | Files |
-|---|---|---|
-| 1 | W1 foundation | `theme.json`, `nsh.json`, `src/CONVENTIONS.md` (copy of this file), `src/motion.ts`, `src/icon.tsx` |
-| 2 | W2 buttons | `src/button.tsx`, `src/fab.tsx`, `src/segmented-button.tsx` |
-| 2 | W3 selection | `src/checkbox.tsx`, `src/radio.tsx`, `src/switch.tsx`, `src/slider.tsx` |
-| 2 | W4 containers | `src/card.tsx`, `src/chip.tsx`, `src/progress.tsx`, `src/badge.tsx`, `src/divider.tsx` |
-| 3 | W5 inputs | `src/text-field.tsx`, `src/search-bar.tsx` |
-| 3 | W6 navigation/lists | `src/top-app-bar.tsx`, `src/navigation-bar.tsx`, `src/navigation-rail.tsx`, `src/tabs.tsx`, `src/list.tsx` |
-| 3 | W7 overlays | `src/dialog.tsx`, `src/bottom-sheet.tsx`, `src/snackbar.tsx`, `src/menu.tsx`, `src/tooltip.tsx` |
-| 4 | W8 app shell | `App.tsx`, `src/showcase/registry.ts`, `src/showcase/shell.tsx`, `src/showcase/ui.tsx`, `src/showcase/pages/theme.tsx`, `src/showcase/pages/motion.tsx` |
-| 4 | W9 demos A | `src/showcase/pages/buttons.tsx`, `selection.tsx`, `containers.tsx` |
-| 4 | W10 demos B | `src/showcase/pages/inputs.tsx`, `navigation.tsx`, `lists.tsx`, `overlays.tsx` |
-| 5 | W11 integration | `src/index.ts`, `App.test.tsx`, `src/components.test.tsx` (+ fixture entries) |
+- `src/` — the component library, flat: one file per component group
+  (`button.tsx`) with its colocated `*.test.tsx`, the shared foundations
+  (`theme.ts`, `motion.ts`, `shape.ts`, `typography.ts`, `calendar.ts`,
+  `time.ts`, `ripple.tsx`, `icon.tsx`) and `tokens/*.json` design data.
+- `src/library.test.tsx` — the cross-family integration suite (picker
+  boundaries, snackbar queue timing, overlay stacking, slider gestures);
+  per-family suites live beside their components.
+- `playground/` — the catalog app (`App.tsx` → `shell.tsx`, `registry/`,
+  `entries/`, `ui/`) plus the headless test fixtures in `fixtures/*.tsx`
+  (including the library-wide `library.tsx`); see `playground/README.md`
+  and `docs/catalog-rebuild.md` for the catalog contract.
 
 The barrel file (`src/index.ts`) re-exports every public component module — import from it rather than component files (internal mechanism like `theme.ts`/`ripple.tsx` is imported directly).
 
@@ -167,13 +165,6 @@ The barrel file (`src/index.ts`) re-exports every public component module — im
 - **Snackbar** `message`, `actionLabel?`, `onAction?`, `open`, `onDismiss?` (auto after 4s); `md-inverse-surface` bg, `md-inverse-on-surface` text, `rounded-md-xs`, bottom-anchored.
 - **Menu** `open`, `onDismiss?`, `children` (MenuItems), `align?: "top"|"bottom"`; parent wraps trigger in `View` with `class="relative"`; menu absolutely positioned `md-surface-container` `rounded-md-xs` shadow, MenuItems: 48px rows `md-on-surface` with optional leading icon.
 - **Tooltip** `label`, children; long-press reveals `md-inverse-surface` `rounded-md-xs` `md-inverse-on-surface` `md-body-sm` pill above the child.
-
-## Showcase contract
-
-- `App.tsx`: `mount(App)`; root `View class="flex-1 bg-md-surface …"` with safe-area insets. Two-pane adaptive: window `md:` (≥768) shows `NavigationRail` + content; else `TopAppBar` + content + `NavigationBar`. Screen switching = signal-based stack (no nsh/base NavStack): `src/showcase/shell.tsx` exports `useNav()` (push/pop/depth) and renders category pages from `registry.ts`.
-- `registry.ts`: `export type Category = { id: string; title: string; icon: string; Page: Component }; export const CATEGORIES: Category[]` — one entry per page file below, in this order: buttons, selection, containers, inputs, navigation, lists, overlays, theme, motion.
-- Page contract: each `src/showcase/pages/<id>.tsx` exports `export function <Xxx>Page()` rendering a `Scroll` of demo sections. Shared helpers in `src/showcase/ui.tsx`: `DemoSection` (title + description + children on `md-surface-container-low` rounded card) and `Row` (horizontal wrap layout for variants).
-- Every page must render each component's variants and interactive states and wire real signals so demos actually work.
 
 ## Report format for every worker
 

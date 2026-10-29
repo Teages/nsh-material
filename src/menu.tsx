@@ -95,8 +95,8 @@
  * Compatibility: the public API is a backward-compatible superset of the
  * pre-rebuild one (Menu open/onDismiss/align/children/testID/class/style;
  * MenuItem label/icon/onPress/disabled/selected/testID/class/style) —
- * split-button.tsx, fixture.tsx, visual-check.tsx and the overlays
- * showcase keep compiling; testIDs unchanged. Additions: MenuDivider,
+ * split-button.tsx and playground/fixtures/library.tsx keep
+ * compiling; testIDs unchanged. Additions: MenuDivider,
  * MenuItem.trailingIcon/trailingText, icon slots widened to name|element,
  * menuColors()/menuItemColors() resolvers (the fixture-probe contract).
  * Reactivity: component bodies run once per mount — every reactive read

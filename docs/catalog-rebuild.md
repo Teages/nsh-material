@@ -18,7 +18,7 @@ worker agents must follow. Read both fully before editing anything.
 - **完整列出，如实标注**：官网上有的条目和 catalog 里有的条目全部列出。没有实现的内容，在页面级或示例级显示 "Not implemented"。
 - **注册表是唯一的数据源**：导航、索引、详情、占位页和测试都从注册表生成；状态由数据推算，不手写。
 - **app 本身也按 M3 实现**：用自己的组件库，采用 M3 window size class 的自适应布局。
-- **不动测试夹具**：`playground/` 下的组件 fixture 和根目录的 `fixture.tsx`、`button-role.fixture.tsx` 保持原样，和 catalog 没有依赖关系。
+- **不动测试夹具**：`playground/fixtures/` 下的组件 fixture（含 `library.tsx`、`button-role.tsx`）保持原样，和 catalog 没有依赖关系。
 
 ## 2. 信息架构
 
@@ -391,7 +391,7 @@ playground/
    - 窄屏下压栈后返回，回到索引页。
    - 切换到 Styles，能看到 Motion 分组的 3 个条目。
 3. **冒烟测试**：遍历所有 entry 打开一遍，检查不抛错。如果耗时太长，按 section 拆成几个测试文件。
-4. **现有的 `components.test.tsx` 和 `src/*.test.tsx`** 继续使用原来的夹具，不受影响。
+4. **现有的 `src/library.test.tsx` 和 `src/*.test.tsx`** 继续使用原来的夹具，不受影响。
 
 ## 9. 实施阶段（每一阶段在 `nsh check` 和 `nsh test` 通过后提交一次）
 
@@ -570,9 +570,8 @@ No JSX in model.ts. `App.test.tsx`/`registry.test.ts` may import it directly.
   expression or a `computed()`.
 - `class` is layout-only for md3 components; visual overrides go through
   `style`. Never invent style keys outside nsh-core's whitelist.
-- Do not touch `src/**`, `playground/` (component test fixtures),
-  root `fixture.tsx`, `theme.json`, `nsh.json`, `components.test.tsx`,
-  `visual-check.tsx`. The catalog only *consumes* `src`.
+- Do not touch `src/**`, `playground/` (test fixtures and the catalog),
+  `theme.json`, `nsh.json`. The catalog only *consumes* `src`.
 
 ### B.8 Migration map (current showcase pages → new entries)
 

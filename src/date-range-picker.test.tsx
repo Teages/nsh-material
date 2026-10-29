@@ -206,7 +206,7 @@ test("pure math: the 48dp target lifts the 40dp cell vertically only", () => {
 test("a11y: day labels carry the full date, the range role hint and ', today'; weekday headers are labeled", async () => {
   // The root fixture's fx-range mount, clock pinned to June 15 2025 so
   // todayISO() (the initial month + the today suffix) is deterministic.
-  const app = await open("../fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   expect(app.texts()).toContain("Range: none → none");
   // Weekday headers: the full weekday names label the columnheader cells.
   expect(app.shows("label:Sunday")).toBe(true);
@@ -234,7 +234,7 @@ test("a11y: day labels carry the full date, the range role hint and ', today'; w
 });
 
 test("typescale + colors: the spec-forced body-large day grid, the title-small subhead and the dark scheme on the real spans", async () => {
-  const app = await open("../fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   // Light scheme, real spans: the month subhead is TITLE-SMALL (14 — the
   // legacy title-medium was 16), weekday letters and day numbers are
   // BODY-LARGE (16 — legacy 12/14); plain day labels on-surface.

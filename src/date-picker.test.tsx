@@ -155,7 +155,7 @@ test("data pins: the captured-not-applied sets and the recorded deltas", () => {
 });
 
 test("docked typescale: body-large days and weekdays, the menu-button month label", async () => {
-  const app = await open("../fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   // Day numbers: md.comp.date-picker.docked.date.label-text.type =
   // body-large (16/24, w400) — the legacy build rode body-medium.
   const day = app.spanStyle("id:fx-datepicker-day-2025-06-15 >> text:15");
@@ -176,7 +176,7 @@ test("docked typescale: body-large days and weekdays, the menu-button month labe
 });
 
 test("docked day colors on the real spans: today, selected, plain (enabled control first)", async () => {
-  const app = await open("../fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   // Today, unselected: primary label (legacy on-surface) — read BEFORE the
   // press turns the cell selected.
   expect(app.spanStyle("id:fx-datepicker-day-2025-06-15 >> text:15").color).toBe(LIGHT.primary);
@@ -196,7 +196,7 @@ test("docked day colors on the real spans: today, selected, plain (enabled contr
 });
 
 test("gating after the enabled proof: disabled days and outside-month labels are inert and dimmed", async () => {
-  const app = await open("../fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   // Enabled control first on THIS picker: the max day reports.
   await app.press("id:fx-datemin-day-2025-01-15");
   await app.waitFor("text:Picked: 2025-01-15");
@@ -218,7 +218,7 @@ test("gating after the enabled proof: disabled days and outside-month labels are
 });
 
 test("modal anatomy: supporting text, headline-large draft, divider — and Escape dismisses", async () => {
-  const app = await open("../fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   await app.press("id:fx-datedialog-open");
   await app.waitFor("id:fx-datedialog");
   // The legacy headline prop renders as the modal header's SUPPORTING text
@@ -248,7 +248,7 @@ test("modal anatomy: supporting text, headline-large draft, divider — and Esca
 });
 
 test("appearance: dark scheme re-resolves today and selected", async () => {
-  const app = await open("../fixture.tsx", { clock: { time: JUNE_15_2025 } });
+  const app = await open("../playground/fixtures/library.tsx", { clock: { time: JUNE_15_2025 } });
   await app.setColorScheme("dark");
   // Today, unselected: dark primary.
   expect(app.spanStyle("id:fx-datepicker-day-2025-06-15 >> text:15").color).toBe(DARK.primary);

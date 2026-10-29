@@ -57,8 +57,8 @@
  *
  * Compatibility: the public API is a backward-compatible superset of the
  * pre-rebuild one (open/onDismiss/icon/headline/children/form/confirm/
- * dismiss/testID/class/style — fixture.tsx, components.test.tsx,
- * visual-check.tsx and the overlays showcase keep compiling; the
+ * dismiss/testID/class/style — playground/fixtures/library.tsx and
+ * src/library.test.tsx keep compiling; the
  * `<testID>`/-scrim/-confirm/-dismiss ids are unchanged). Additions:
  * `divider?: boolean`, `DialogAction.disabled?`, icon-name slots,
  * headline optional (the hub marks it optional), `-icon`/`-headline`/
@@ -241,7 +241,7 @@ export function Dialog(props: DialogProps) {
   // non-typing key, Escape included, as one the focused input may use, and
   // Escape-while-typing is exactly when the dialog must close. Nested
   // dialogs stack bindings; nsh runs only the newest per Escape (the
-  // fixture.tsx nested-dialogs precedent), so the topmost closes first.
+  // library.tsx nested-dialogs precedent), so the topmost closes first.
   effect(() => {
     if (!props.open) return;
     const unbind = keymap.bind(

@@ -253,11 +253,11 @@ test("toggle role: engagement follows optional selected across undefined (dedica
   // fixture drives the OPTIONAL boundary (undefined → false → true →
   // undefined) where a role frozen at mount desyncs from the reactive
   // checked state (button+checked, or a checkbox without checked).
-  // fixture: ../../button-role.fixture.tsx (a dedicated root fixture, not
+  // fixture: ../playground/fixtures/button-role.tsx (a dedicated fixture, not
   // a frozen legacy demo); the aria-checked pairing is verified in the
   // real web DOM by tools/probe-buttons-a11y.mjs — headless cannot read
   // the state.
-  const app = await open("../button-role.fixture.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/button-role.tsx", { clock: {} });
   // Plain at mount (selected undefined): button semantics, no checkbox.
   expect(app.shows("role:button[Mode target]")).toBe(true);
   expect(app.shows("role:checkbox[Mode target]")).toBe(false);

@@ -23,21 +23,21 @@ Each component `fixtures/<name>.tsx` (no `.demo` suffix) is a screen that
 one or more `src/*.test.tsx` files open with
 `open("../playground/fixtures/<name>.tsx")` (paths are written relative to
 the test file). They are not routes; the catalog has its own demo panels
-in `entries/`.
+in `entries/`. Two fixtures are library-wide rather than per-family:
+`library.tsx` mounts the whole interactive library (opened by
+`src/library.test.tsx` and the picker family suites), and `button-role.tsx`
+exercises the Button toggle-role regression (opened by
+`src/button.test.tsx`).
 
 ## Why fixtures/ has its own nsh.json
 
 The bundler reads the manifest **next to the opened entry** (`theme`,
 `tailwind`, `capabilities`), not the app root found by walking up. The
 root's `nsh.json`, `playground/nsh.json` and `playground/fixtures/nsh.json`
-all carry the same theme so every opened entry (root fixtures, playground
-fixtures, the app) bundles with the app tokens: their `"theme"` points at
+all carry the same theme so every opened entry (the fixtures and the app)
+bundles with the app tokens: their `"theme"` points at
 `theme.json` (`../../theme.json` from `fixtures/`) and their `"tailwind"`
 blocks are identical copies. **If you change the root manifest's `theme`
 or `tailwind`, mirror the change in the other two**, or fixtures will
 silently bundle with default tokens (symptom: `parseHex` of `undefined`
 at runtime).
-
-`fixture.tsx` and `button-role.fixture.tsx` stay at the repo root (they
-predate this folder and `components.test.tsx` / the date-picker tests open
-them by root-relative path).

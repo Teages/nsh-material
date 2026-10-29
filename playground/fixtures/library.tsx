@@ -4,10 +4,11 @@
  * A tiny app that mounts the library's interactive components with
  * `fx-*` test IDs and echoes every controlled state into a caption
  * `<Text>`, so `nsh/test` can drive a press/type and assert the state
- * changed. Opened by `components.test.tsx` via `open("./fixture.tsx")`;
- * it calls `mount()` exactly like `App.tsx` (that is how `open` starts
- * an entry). Imports go through the barrel (`./src/index`) so the
- * tests exercise the public exports too.
+ * changed. Opened by `src/library.test.tsx` and the picker family suites
+ * via `open("../playground/fixtures/library.tsx")`; it calls `mount()`
+ * exactly like `App.tsx` (that is how `open` starts an entry). Imports go
+ * through the barrel (`../../src/index`) so the tests exercise the public
+ * exports too.
  *
  * Layout: the inline controls live in a `Scroll` (they overflow the
  * 390×844 phone viewport; steps match anywhere in scrollable content),
@@ -55,9 +56,9 @@ import {
   TextField,
   TimeInput,
   TimePickerDialog,
-} from "./src/index";
-import type { SnackbarEntry, TimePickerVariant } from "./src/index";
-import { Icon } from "./src/icon";
+} from "../../src/index";
+import type { SnackbarEntry, TimePickerVariant } from "../../src/index";
+import { Icon } from "../../src/icon";
 
 export function FixtureApp() {
   const taps = signal(0);

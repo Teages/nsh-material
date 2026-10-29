@@ -44,8 +44,9 @@
  * ── Compatibility ──────────────────────────────────────────────────────
  * The public API is a backward-compatible superset of the pre-rebuild one
  * (headline/supporting/leading/trailing/onPress/disabled/selected/class/
- * style/testID): playground/search-view.tsx, fixture.tsx, visual-check.tsx and
- * the R7 search-view tests keep compiling and passing. Additions:
+ * style/testID): playground/fixtures/search-view.tsx and
+ * playground/fixtures/library.tsx keep compiling and passing with the R7
+ * search-view tests. Additions:
  * `overline`, `trailingText`, icon-name slots (leading/trailing accept an
  * IconName or an element, the Button contract), and List `variant:
  * "segmented"`.
