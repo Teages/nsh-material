@@ -1,0 +1,34 @@
+/**
+ * `StatusChip` — the trailing status pill of an index row (§4.1).
+ *
+ * Text-only, and its labels come from `statusLabel` / the `catalogOnly`
+ * flag: nothing here writes a status word itself. A ready entry shows no
+ * chip at all, so the whole row stays one trailing column.
+ */
+
+import { Text, View } from "nsh";
+
+import { statusLabel, type Status } from "../model";
+
+function Pill(props: { label: string }) {
+  return (
+    <View class="rounded-md-full border border-md-outline-variant px-2 py-1">
+      <Text class="text-md-label-sm text-md-on-surface-variant">{props.label}</Text>
+    </View>
+  );
+}
+
+export function StatusChip(props: { status: Status; catalogOnly?: boolean }) {
+  return (
+    <If when={props.status !== "ready" || props.catalogOnly === true}>
+      <View class="flex-row items-center gap-1">
+        <If when={props.status !== "ready"}>
+          <Pill label={statusLabel(props.status)} />
+        </If>
+        <If when={props.catalogOnly === true}>
+          <Pill label="Catalog only" />
+        </If>
+      </View>
+    </If>
+  );
+}

@@ -1,12 +1,12 @@
 /**
- * MD3 Expressive showcase — entry point.
+ * MD3 Expressive catalog — entry point.
  *
- * The app itself (adaptive navigation shell, registry and demo pages)
- * lives in `src/showcase/`.
+ * The app itself (adaptive shell, registry and pages) lives in
+ * `src/catalog/`; see `docs/catalog-rebuild.md`.
  */
 
 import { mount } from "nsh";
 
-import { App } from "./src/showcase/shell";
+import { App } from "./src/catalog/shell";
 
 mount(App);
