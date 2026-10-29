@@ -3,8 +3,8 @@
 Coordinator plan + shared contract for all worker agents. Read this file fully before doing anything.
 
 > **2026-10 rebuild architecture (supersedes the class-first rules below where
-> they conflict).** The library is being rebuilt on a token-data stack;
-> `Button` (button.tsx) is the reference implementation:
+> they conflict).** The library has been rebuilt on a token-data stack (R1–R12
+> closed); `Button` (button.tsx) is the reference implementation:
 >
 > 1. **L1 — design data**: `src/md3/tokens/*.json` (sys foundations + per-
 >    component comp sets), values transcribed with sources; color VALUES stay
@@ -138,7 +138,7 @@ Default shadcn tokens (`primary`, `surface`, `radius`, …) stay untouched — `
 | 4 | W10 demos B | `src/showcase/pages/inputs.tsx`, `navigation.tsx`, `lists.tsx`, `overlays.tsx` |
 | 5 | W11 integration | `src/md3/index.ts`, `App.test.tsx`, `src/md3/components.test.tsx` (+ fixture entries) |
 
-No barrel file (`src/md3/index.ts`) exists until Wave 5 — import directly from component files meanwhile.
+The barrel file (`src/md3/index.ts`) re-exports every public component module — import from it rather than component files (internal mechanism like `theme.ts`/`ripple.tsx` is imported directly).
 
 ## Component API sketches
 

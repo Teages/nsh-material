@@ -68,7 +68,7 @@ token-stack rebuild happens in their wave below. `IconButton` inside
 | R12a | fast | `src/md3/date-picker.tsx`, `tokens/date-picker.json`, `date-picker.test.tsx`, `calendar.ts` (sole owner — untouched in the end) | ✅ CLOSED 2026-10-29 (docked 360×456 + modal 524 dialog; datePickerDayColors/datePickerColors; full 426/426; probe-r12 light 74+8 rotated / dark 81/81) |
 | R12b | fast | `src/md3/date-range-picker.tsx`, `tokens/date-range-picker.json`, `date-range-picker.test.tsx` (calendar.ts read-only, zero overlap) | ✅ CLOSED 2026-10-29 (band→secondary-container; dateRangePickerColors; harness-only rotated FAILs re-verified green) |
 | R12c | fast | `src/md3/time-picker.tsx`, `tokens/time-picker.json`, `time-picker.test.tsx`, `time.ts` (untouched) | ✅ CLOSED 2026-10-29 (96×72 filled fields + radio AM/PM selector; timeInputColors; dial set not-applied; editing machinery byte-identical) |
-| R13 | fast | retire `src/md3/tokens.ts` + `src/md3/shape.ts` review, final `CONVENTIONS.md`/`index.ts` pass, showcase sweep | ⬜ |
+| R13 | fast | retire `src/md3/tokens.ts` + `src/md3/shape.ts` review, final `CONVENTIONS.md`/`index.ts` pass, showcase sweep | ✅ CLOSED 2026-10-29 (81665d5e; tokens.ts deleted zero-importer; shape.ts kept, deprecated built-ins retired with coverage mapping; CONVENTIONS 2 factual fixes; barrel 37/37 verified; sweep clean; check 0 + full 426/426 zero-delta) |
 
 ⏳ = in flight · 🔧 = landed, fix in flight · ✅ = landed + coordinator-verified (`nsh check` + tests green)
 
@@ -106,80 +106,95 @@ owner, not the coordinator).
   grounds — else record an explicit UNVERIFIED scope; walkthrough
   artifacts 01-06 are tracked evidence (restore to HEAD if pipelines
   overwrite; new captures under artifacts/<wave>-*).
-- **CURRENT STATE (2026-10-29, coordinator 13c28419):** R1–R11 ALL CLOSED +
-  COMMITTED; tree CLEAN at **4a583c6** (ahead 12, never pushed). Session
-  commits: 7682ffc R7 closure · 9940fdc geo plan · 18c3e1a geo-m1 official
-  shape set · 6098451 geo-m2 rotating wavy arc · 5f52c55 R8 navigation
-  family · 46b2550 R9 drawer/tabs/list · 1482b10 R10 dialog/sheet/snackbar ·
-  b019db4 R11 menu/tooltips · 6f489b4 handoff refresh · 4a583c6 test-suite
-  runtime optimization (earlier: 102835f checkpoint, 5a2cb81 skill snapshot).
-  **Suite baseline is now 403/403, ~6m17s end-to-end** (was 444/8m00s;
-  mapping + method in docs/test-suite-optimization.md; frozen-tree closing
-  evidence /tmp/topt-final.log, `nsh check` exit 0; production/demo/fixture
-  files untouched by that change). Probe boards ×2 schemes all green at
-  b019db4 (smoke 6 · button 36 · actions 55 · selection 74 · inputs 46 ·
-  navigation 53 · r9 44 · r10 34 · r11 28) — frozen-tree evidence reuse
-  stays valid for boards whose files do not change.
-  Evidence pointers: docs/tokens.md per-wave sections — R8/R9/R10/R11
-  carry VERIFIER ENGINE FINDINGS that BIND future test/probe briefs;
-  docs/verification-r7.md (R7 CLOSED); docs/expressive-geometry-plan.md
-  §6 (geo rulings); artifacts/geo-m1-* · geo-m2-* · r7-notch-*;
-  /tmp/r{7h,8v,9v,10v,11v}* logs + geom1/geom2 summaries (volatile).
-- **In flight: R12 MILESTONE COMMIT (2026-10-29).** R12 CLOSED — all
-  boards green, zero product defects: `nsh check` exit=0 · targeted
-  7/7+8/8+8/8 + components 35/35 · **full suite 426/426** exit=0
-  (/tmp/r12v-full.log = closing evidence; no production file changed
-  after it) · probe-r12 light 74 frozen + rotated 7 re-verified **8/8**
-  (one stale pass corrected to the true last-valid-commit state) ·
-  **dark 81/81** · inputs board **46/46 ×2** (only changed board;
-  other 8 reuse frozen-tree evidence). All 7 rotated FAILs confirmed
-  harness-layer by direct DOM reads FIRST (word-box caption collapse,
-  .nsh-border child border, Cmd+A dead → triple-click) — engine
-  findings recorded in docs/tokens.md R12 section (BIND R13 briefs).
-  Verification-owner history: fb9fcf1b delivered check/targeted/full/
-  light-74+7 then archived at the parent-ordered loop rotation;
-  successor 1d081c3d (clean fast) closed light-8 + dark-81 + inputs×2,
-  idle. Integration landed pre-suite in the green tree: date-picker
-  theme imports, RangeData.label hoist, test selector fixes, inputs.tsx
-  h-560, root picker-r12.demo.tsx, tools/probe-r12-style.mjs; docs
-  tokens.md R12 section + this handoff ride in the milestone commit.
-  Sole git owner committing now (single milestone commit, short
-  imperative subject, NO push). Frozen probe processes stay alive for
-  R13 (:8798 pid 25376, :8799 pid 25378, CDP :9222 pid 25380).
-  Archived: implementers 7618fbc4/a39ef131/84d2161a, verifier
-  fb9fcf1b. Idle: 1d081c3d (small ctx), 98519936, old git owner
-  707eeb98. Previous coordinator d0e04c73 formally exited. History:
-  the user's test-suite optimization insert is DONE and committed
-  (4a583c6). The user's nsh run/dev PIDs are not ours — never touch.
-- **NEXT (R13 final wave, after the commit lands):** retire
-  `src/md3/tokens.ts` (ALL picker importers retired in R12 — verify
-  ZERO remaining importers repo-wide with a full grep, then delete the
-  file; if any importer remains, retire it first) + `src/md3/shape.ts`
-  review + final `CONVENTIONS.md`/`index.ts` pass + showcase/docs sweep
-  + backlog rulings (list below; R12 additions: aria-label mirrors
-  collapsed word-box text — nsh a11y note; time-dialog steppers wrap
-  recorded; DateRangePickerDialog modal chrome transcribed-not-applied).
-- **Open issues / backlog (verify scope at R13; nothing silent):**
-  LINEAR indeterminate segmentWidth=0 web hairline — UNVERIFIED
-  hypothesis (controlled alpha0-vs-width0 pixel comparison on a packaged
-  build; confirmed → small fix + independent commit); overlay HOST layer
-  not window-wide at 900px web (cosmetic, phone pixel-exact — R13 sweep);
-  switch.tsx:392 transitionProperty "width" silently dropped (engine
-  limit; next switch touch or R13); split-button.tsx stale header
-  comment (inherits R11a menu rebuild); R8b navigation-bar icon slots
-  may now widen to name|element (unblocked by R9a drawer — R13 polish);
-  IconButton 5-size/shape API (transcribed not exposed); FAB 80dp
-  medium + plain color styles (fab.json notExposed); expressive-matrix
-  Button-row staleness; containers.tsx progress captions; headless
-  spanStyle.backgroundColor does not populate (encoded-probe Text
-  workaround stands); Android native-ripple device verification pending
-  (all waves); RTL mirroring framework gap; sys focus-indicator values
-  UNPUBLISHED (transcribed-not-applied); text-field/snackbar/tooltip
-  live-region + role gaps (framework limits; androidx parity recorded);
-  androidx.graphics.shapes vendoring conditional (geo Option B only);
-  wavy-ring Option 1 closed-loop fallback documented if perf ever busts;
-  deprecated-shape 90-vertex fallback documented (Cookie4Sided passed at
-  72 — unused).
+- **CURRENT STATE (2026-10-29, coordinator 13c28419):** R1–R12 ALL
+  CLOSED + COMMITTED; tree CLEAN at **8393be1** (ahead 13, never
+  pushed). Session commits: 7682ffc R7 closure · 9940fdc geo plan ·
+  18c3e1a geo-m1 official shape set · 6098451 geo-m2 rotating wavy arc
+  · 5f52c55 R8 navigation family · 46b2550 R9 drawer/tabs/list ·
+  1482b10 R10 dialog/sheet/snackbar · b019db4 R11 menu/tooltips ·
+  6f489b4 handoff refresh · 4a583c6 test-suite runtime optimization ·
+  **8393be1 R12 pickers** (35 files +4439/−634 incl. 21 probe-evidence
+  PNGs; earlier: 102835f checkpoint, 5a2cb81 skill snapshot).
+  **Suite baseline is now 426/426** (~6.5 min; = 403 post-optimization
+  + 23 R12 family tests). Probe boards: smoke 6 · button 36 · actions
+  55 · selection 74 · inputs 46 (re-verified ×2 at R12) · navigation 53
+  · r9 44 · r10 34 · r11 28 · **r12 light 74+8 rotated / dark 81**
+  (frozen-tree evidence reuse valid for unchanged files; /tmp/r12v-*
+  logs). Evidence pointers: docs/tokens.md per-wave sections (R12
+  carries the newest VERIFIER ENGINE FINDINGS that BIND R13 briefs);
+  docs/verification-r7.md; docs/expressive-geometry-plan.md §6;
+  artifacts/geo-m1-* · geo-m2-* · r7-notch-* · r12-style/*.
+- **In flight: R13 MILESTONE COMMIT (2026-10-29, rotation boundary).**
+  R13 CLOSED green (81665d5e, implementer+sole-nsh-owner): tokens.ts
+  DELETED on a zero-importer repo-wide sweep; shape.ts KEPT (production
+  importer loading-indicator) with audit-era deprecated built-ins
+  retired under coverage mapping; CONVENTIONS.md 2 factual fixes;
+  index.ts barrel verified 37/37 (comment-only change); showcase sweep
+  clean; 900px overlay-host scope documented (backlog item 2).
+  Verification: check exit 0 · targeted loading-indicator 11/11 · full
+  **426/426 zero-delta** (6m30s; /tmp/r13v-*.log + artifacts/r13-final/
+  = closing evidence; no probe board re-runs — removed exports had zero
+  consumers, active tables byte-identical). Sole git owner committing
+  the R13 milestone now (6c4a482e, idle/reused — NOT archived; one
+  commit, no push); a follow-up handoff-refresh commit records the
+  final SHA. R12 git history: 8393be1 via 6c4a482e. Fast roster:
+  archived 7618fbc4/a39ef131/84d2161a (R12 implementers), fb9fcf1b
+  (first R12 verifier, loop rotation); idle 1d081c3d (R12 verifier 2,
+  small ctx), 81665d5e (R13a), 98519936 (test-perf), 707eeb98 (old pi
+  git owner, healthy). Frozen probe processes alive for the successor:
+  :8798 pid 25376, :8799 pid 25378, CDP :9222 pid 25380. Previous
+  coordinator d0e04c73 formally exited. The user's nsh run/dev PIDs
+  are not ours — never touch.
+- **NEXT (successor coordinator — opened by parent 60f03860 at the
+  13c28419 rotation; 13c28419 stops writing at this boundary):**
+  1. Record the R13 commit SHA + final tree state (the handoff-refresh
+     commit below carries it). 2. Backlog execution per the adjudicated
+     list above — SMALL, evidence-first tasks only: item 1 (LINEAR
+     hairline experiment, frozen probes alive) and item 2 decision
+     (defer vs schedule) first; items 5–7 optional polish; item 8
+     upstream-notes additions (word-box aria-label, Cmd+A) are cheap
+     docs tasks. 3. Nothing in the backlog was auto-passed: R1–R13
+     waves are CLOSED with evidence; the backlog items above remain
+     OPEN with explicit owners/next tasks. Phase completion (R13a) ≠
+     whole-task completion — the whole task ends when the parent and
+     successor jointly confirm the final report.
+- **Open issues / backlog (post-R13 adjudication by coordinator 13c28419;
+  R13a evidence incorporated; nothing silently passed):**
+  1. LINEAR indeterminate segmentWidth=0 web hairline — UNVERIFIED
+     hypothesis; NEXT TASK (successor, small fast): controlled
+     alpha0-vs-width0 pixel comparison on a packaged build (frozen
+     probe processes :8798/:8799/:9222 alive); confirmed → small fix +
+     independent commit; refuted → close with evidence.
+  2. Overlay HOST layer not window-wide at 900px web — SCOPE NOW
+     DOCUMENTED (R13a): scrim is parent-relative absolute
+     (dialog.tsx:283); nsh has NO portal primitive; fix = app-root
+     window-anchored host + hoisted state for UNANCHORED overlays
+     (menus/tooltips are trigger-anchored, need coordinate translation).
+     Coordinator ruling input: DEFER as architecture work (cosmetic,
+     phone pixel-exact). DECISION OWNER: successor/user.
+  3. switch.tsx:392 transitionProperty "width" silently dropped —
+     engine limit; next switch touch.
+  4. split-button.tsx stale header — RESOLVED at R13 (false positive:
+     header documents the R11 menu integration accurately).
+  5. R8b navigation-bar icon slots widen to name|element — polish
+     item, NOT done at R13 (out of sweep scope); successor optional.
+  6. API extensions transcribed-not-exposed (await user demand):
+     IconButton 5-size/shape API; FAB 80dp medium + plain color styles;
+     DateRangePickerDialog modal chrome (R12 transcribed-not-applied).
+  7. Showcase/docs polish: expressive-matrix Button-row staleness;
+     containers.tsx progress captions; expressive-geometry-plan §4.1
+     historical wording (deliberately untouched).
+  8. Framework gaps recorded (no action possible in-repo): headless
+     spanStyle.backgroundColor; Android native-ripple device
+     verification (needs real device); RTL mirroring; sys
+     focus-indicator UNPUBLISHED; live-region/role gaps;
+     switch width-transition; R12 word-box caption collapse (aria-label
+     mirrors collapsed text — candidate for docs/nsh-upstream-
+     proposals.md, successor small task); Cmd+A dead in packaged web
+     input; time-dialog steppers wrap (recorded, expected).
+  9. Conditional/documented (no action unless triggered):
+     androidx.graphics.shapes vendoring (geo Option B); wavy-ring
+     closed-loop fallback; deprecated-shape 90-vertex fallback.
 - **Accepted baseline (do not reopen):** Button + ripple (user-accepted
   2026-10-30); R1–R11 closed waves per the table above; SCROLL-CLIP
   fixture rule; hub>androidx source hierarchy; 15% button-group

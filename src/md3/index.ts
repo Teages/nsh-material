@@ -15,7 +15,7 @@
 // Foundation
 export * from "./icon"; // Icon, IconProps, IconName
 export * from "./motion"; // SPRING_*/EASING_*/DURATION presets, SpringPreset
-export * from "./shape"; // Shape/Vertex, CIRCLE/SOFT_STAR_4/SQUIRCLE/SOFT_STAR_6, morphPolygonPoints/morphKeyframes
+export * from "./shape"; // Shape/Vertex, LOADING_INDICATOR_SHAPES, buildShape, morphPolygonPoints/morphKeyframes
 
 // Buttons
 export * from "./button"; // Button, IconButton + their props/variant/size types

@@ -831,6 +831,42 @@ loop boundary; the successor closed every board).
   div data-testid hooks on the packaged build — read the actual DOM
   before declaring a hook missing.
 
+## R13 — final wave: tokens.ts retirement, shape.ts final pass, sweep (2026-10-29)
+
+- **tokens.ts DELETED** — repo-wide importer sweep across all
+  .ts/.tsx (src/ + root demos/tests/App, every path form) returned
+  ZERO (the 77 "tokens" import hits are the L1 `./tokens/<name>.json`
+  DIRECTORY — a different module; symbol sweep clean; index.ts never
+  re-exported it; no test data-pinned its contents). The MD3E_PLAN
+  token-stack migration is COMPLETE: every component reads L1 JSON →
+  theme.ts → ripple/press machinery → thin renderer.
+- **shape.ts KEPT** (production importer: loading-indicator's
+  LOADING_INDICATOR_SHAPES / VERTEX_COUNT / morphKeyframes / Shape).
+  Audit-era deprecated built-ins (star, squircle, CIRCLE, SOFT_STAR_4,
+  SQUIRCLE, SOFT_STAR_6) retired per geometry-plan §4.1 and shape.ts's
+  own final-pass note: four had zero importers; CIRCLE/SQUIRCLE
+  survived only as two hand-written-constant fixture pins (deleted;
+  retained coverage = the official-set normalization + star-convexity
+  loop over all 7 shapes, buildShape byte-determinism pin, Sunny
+  golden pin). morphPolygonPoints kept for one-off callers.
+- **CONVENTIONS.md** — two factual fixes ("is being rebuilt" → R1–R12
+  closed; stale "no barrel file" line). **index.ts** — barrel verified
+  complete: all 37 public component modules exported;
+  ripple/theme/calendar/time/typography correctly internal.
+- **Showcase sweep** — no stale captions, dead demos, or wrong R12
+  geometry. Overlay HOST layer (900px web) scope DOCUMENTED: scrim is
+  parent-relative absolute (dialog.tsx:283); nsh has no portal
+  primitive; real fix = app-root window-anchored host + hoisted state
+  for unanchored overlays (trigger-anchored menus/tooltips would need
+  coordinate translation) — deferred as architecture work (backlog
+  item 2, decision owner successor/user).
+- **R13 verification** (2026-10-29): `nsh check` exit 0 · targeted
+  loading-indicator 11/11 · full **426/426 zero-delta** vs the R12
+  baseline (6m30s; /tmp/r13v-{check,targeted-li,full}.log +
+  artifacts/r13-final/). No probe board re-runs: removed exports had
+  zero consumers and the active shape tables are byte-identical
+  (re-proven in-suite by the deterministic-rebuild pin).
+
 ## Verification status
 
 - **R5 (2026-10-30, containers+selection cluster):** `nsh check` clean

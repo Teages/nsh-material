@@ -29,9 +29,7 @@
 import { expect, open, test } from "nsh/test";
 
 import {
-  CIRCLE,
   LOADING_INDICATOR_SHAPES,
-  SQUIRCLE,
   VERTEX_COUNT,
   buildShape,
   sampleMorph,
@@ -255,10 +253,6 @@ test("data pins: the shape record — the official sequence APPLIED via material
   expect(d.shapes.cornerRounding).toContain("RETIRED");
   expect(d.shapes.cornerRounding).toContain("tangent-arc");
   expect(d.shapes.morphSource).toContain("morphKeyframes");
-  // The deprecated alias fixtures keep their contracts (audit-era tables,
-  // now on the 72-vertex grid).
-  expect(CIRCLE.every((r) => r === 1)).toBe(true);
-  expect(Math.max(...SQUIRCLE)).toBe(1);
 });
 
 test("geometry: the official expansion is deterministic, the grid catches every Sunny tip, and sampleMorph wraps + interpolates", () => {

@@ -37,14 +37,18 @@
  * `sampleMorph(shapes, t)` — a static sample of an N-ary morph cycle
  * (tests + preview).
  *
- * Minimal usage — a checkbox's selected-state icon morphing from a circle
- * to the official 4-point cookie at progress `t` (0..1), inside a `Canvas`
- * draw already translated to the shape's center:
+ * Minimal usage — a selected-state icon morphing from the Oval to the
+ * official 4-point cookie at progress `t` (0..1), inside a `Canvas` draw
+ * already translated to the shape's center:
  * ```tsx
- * import { buildShape, morphPolygonPoints } from "../md3/shape";
+ * import { LOADING_INDICATOR_SHAPES, morphPolygonPoints } from "../md3/shape";
  *
- * const cookie = buildShape(materialShapesData.shapes.cookie4Sided);
- * const points = morphPolygonPoints(CIRCLE, cookie, t, 18);
+ * const points = morphPolygonPoints(
+ *   LOADING_INDICATOR_SHAPES[6], // Oval
+ *   LOADING_INDICATOR_SHAPES[5], // Cookie4Sided
+ *   t,
+ *   18,
+ * );
  * cx.beginPath();
  * points.forEach(([x, y], i) => (i === 0 ? cx.moveTo(x, y) : cx.lineTo(x, y)));
  * cx.closePath();
@@ -482,57 +486,7 @@ export const LOADING_INDICATOR_SHAPES: readonly Shape[] = (
   (loadingIndicatorData as unknown as { shapes: { officialSequence: readonly string[] } }).shapes
 ).officialSequence.map((name) => buildShape(resolveRef(name)));
 
-// ── Deprecated built-ins (audit-era approximations) ────────────────────
-
-/** A soft k-point star: radius swings between `valley` and 1, peaking every
- * `360 / petals` degrees; `sharpness` (an exponent) rounds the tips.
- * @deprecated audit-era hand-tuned approximation, superseded by the
- * official constructions (`buildShape` + tokens/material-shapes.json);
- * kept until the last importer migrates (retired in shape.ts's final pass,
- * R13). */
-export function star(petals: number, valley: number, sharpness: number): Shape {
-  const radii: number[] = [];
-  for (let i = 0; i < VERTEX_COUNT; i++) {
-    const theta = (i / VERTEX_COUNT) * TWO_PI;
-    const pulse = Math.pow((1 + Math.cos(petals * theta)) / 2, sharpness);
-    radii.push(valley + (1 - valley) * pulse);
-  }
-  return radii;
-}
-
-/** Rounded square: superellipse |cos θ|^4 + |sin θ|^4 raised to −¼, with
- * corners on the diagonals, normalized to the unit circle.
- * @deprecated audit-era hand-tuned approximation, superseded by the
- * official constructions (`buildShape` + tokens/material-shapes.json);
- * kept until the last importer migrates (R13). */
-export function squircle(): Shape {
-  const radii: number[] = [];
-  let max = 0;
-  for (let i = 0; i < VERTEX_COUNT; i++) {
-    const theta = (i / VERTEX_COUNT) * TWO_PI;
-    const r = Math.pow(
-      Math.pow(Math.abs(Math.cos(theta)), 4) + Math.pow(Math.abs(Math.sin(theta)), 4),
-      -0.25,
-    );
-    radii.push(r);
-    if (r > max) max = r;
-  }
-  return radii.map((r) => r / max);
-}
-
-/** Built-in audit-era approximation shapes (the pre-official LoadingIndicator
- * morph set), on the shared 72-vertex grid.
- * @deprecated superseded by `LOADING_INDICATOR_SHAPES` (the official
- * seven-shape cycle); kept as documented aliases + test fixtures until R13. */
-export const CIRCLE: Shape = Array.from({ length: VERTEX_COUNT }, () => 1);
-/** @deprecated see CIRCLE. */
-export const SOFT_STAR_4: Shape = star(4, 0.55, 1.4);
-/** @deprecated see CIRCLE. */
-export const SQUIRCLE: Shape = squircle();
-/** @deprecated see CIRCLE. */
-export const SOFT_STAR_6: Shape = star(6, 0.68, 1.2);
-
-// ── Morph math (unchanged contracts, now fed the official set) ─────────
+// ── Morph math (unchanged contracts, fed the official set) ─────────────
 
 /** Polar → Cartesian on the shape's own vertex grid (`radii.length`
  * vertices; the same angle every table was sampled at), y down like
