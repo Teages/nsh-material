@@ -1,9 +1,9 @@
 /**
  * Custom brand color — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
- * P2 keeps the complete checklist with no demos.
+ * The library ships one static baseline scheme in `theme.json` and exposes
+ * no brand-color override, so the example stays an honest placeholder.
  */
-
 import type { Entry } from "../model";
 
 export const entry: Entry = {

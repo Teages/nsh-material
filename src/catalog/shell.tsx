@@ -39,7 +39,7 @@
  */
 
 import type { JSX } from "nsh";
-import { computed, createMotion, effect, signal, View, windowSize } from "nsh"; // `If`/`Each` are globals
+import { cleanup, computed, createMotion, effect, signal, View, windowSize } from "nsh"; // `If`/`Each` are globals
 
 import { Icon } from "../md3/icon";
 import { IconButton } from "../md3/button";
@@ -125,58 +125,91 @@ const contentKey = () => {
   return `${state.section}:${state.entry ?? ""}`;
 };
 
-/** A one-row keyed list for the narrow content (index or detail). */
-const contentRoutes = computed<Route[]>(() => {
-  const state = nav();
-  return [{ key: `page:${contentKey()}`, section: state.section, entry: state.entry, rail: false }];
-});
-
 /** The expanded index column's identity: only the section rebuilds it. */
 const indexRoutes = computed<Route[]>(() => {
   const state = nav();
   return [{ key: `index:${state.section}`, section: state.section, entry: null, rail: true }];
 });
 
-/** The expanded detail column's identity: section or entry. */
-const detailRoutes = computed<Route[]>(() => {
-  const state = nav();
-  return [{ key: `detail:${contentKey()}`, section: state.section, entry: state.entry, rail: true }];
-});
+/** The route a content key names (the key is `section:entry`, entry empty
+ * on an index/overview page). */
+function pageRoute(key: string, rail: boolean): Route {
+  const separator = key.indexOf(":");
+  return {
+    key: `${rail ? "detail" : "page"}:${key}`,
+    section: key.slice(0, separator) as SectionId,
+    entry: key.slice(separator + 1) || null,
+    rail,
+  };
+}
 
-/** Plays M3 fade through on the pane it wraps whenever `track` changes. */
-function FadeThrough(props: { track: () => unknown; children?: JSX.Element }) {
-  const pane = createMotion();
-  // The launch render does not fade the app in; every later change does.
-  let launched = false;
-  effect(() => {
-    props.track();
-    if (!launched) {
-      launched = true;
-      return;
-    }
-    void pane.play({ ...TRANSITION_FADE_THROUGH.enter });
-  });
-  return (
-    <View class="flex-1 flex-col" style={pane.style}>
-      {props.children}
-    </View>
+/** One keyed page inside a `FadeThrough` (mounted only after the exit). */
+function RoutePage(props: { route: Route }) {
+  const entry = props.route.entry === null ? undefined : findEntry(props.route.entry);
+  if (entry) return <DetailPage entry={entry} />;
+  return props.route.rail ? (
+    <SectionOverview section={props.route.section} onSelect={openEntry} />
+  ) : (
+    <IndexPage section={props.route.section} onSelect={openEntry} />
   );
 }
 
-/** The narrow content: the index, or the pushed entry's page. */
-function NarrowContent() {
+/**
+ * Plays the full M3 fade-through on the pane it wraps: the OUTGOING page
+ * fades out (`exit`), the content swaps to the last requested route, then
+ * the INCOMING page fades in (`enter`). One pane the whole time — never two
+ * live content trees, never a crossfade.
+ *
+ * `shown` is the key of the route currently mounted; it lags `props.track`
+ * by the exit. `generation` implements "latest wins": a navigation that
+ * arrives mid-transition supersedes the pending swap, so the pane always
+ * converges on the last requested route and never stays at exit opacity.
+ * Navigation back to the page already on screen during its exit restores it
+ * with the enter phase instead of completing the swap.
+ */
+function FadeThrough(props: { track: () => string; children: (key: string) => JSX.Element }) {
+  const pane = createMotion();
+  const shown = signal(props.track());
+  // The launch render does not fade the app in; every later change does.
+  let launched = false;
+  // Latest-wins guard: only the newest transition may swap the content.
+  let generation = 0;
+
+  effect(() => {
+    let live = true;
+    cleanup(() => {
+      live = false;
+    });
+    const target = props.track();
+    if (!launched) {
+      launched = true;
+      shown.set(target);
+      return;
+    }
+    generation += 1;
+    const mine = generation;
+
+    if (target === shown()) {
+      // The route returned to the page on screen (e.g. back during the
+      // exit): finish its exit as an enter instead of swapping to itself.
+      void pane.play({ ...TRANSITION_FADE_THROUGH.enter });
+      return;
+    }
+
+    void (async () => {
+      await pane.play({ ...TRANSITION_FADE_THROUGH.exit });
+      if (!live || mine !== generation) return;
+      // The swap is synchronous: the new keyed page mounts before the
+      // enter starts, so the outgoing page is never visible at exit end.
+      shown.set(target);
+      await pane.play({ ...TRANSITION_FADE_THROUGH.enter });
+    })();
+  });
+
   return (
-    <Each of={contentRoutes()} key={(route) => route.key}>
-      {(route) => {
-        const page = route();
-        const entry = page.entry === null ? undefined : findEntry(page.entry);
-        return entry ? (
-          <DetailPage entry={entry} />
-        ) : (
-          <IndexPage section={page.section} onSelect={openEntry} />
-        );
-      }}
-    </Each>
+    <View class="flex-1 flex-col" style={pane.style}>
+      {props.children(shown())}
+    </View>
   );
 }
 
@@ -209,7 +242,14 @@ function NarrowChrome(props: { rail: boolean }) {
         />
         <View class="flex-1 flex-col">
           <FadeThrough track={contentKey}>
-            <NarrowContent />
+            {(key) => {
+              const route = pageRoute(key, false);
+              return (
+                <Each of={[route]} key={(item) => item.key}>
+                  {(item) => <RoutePage route={item()} />}
+                </Each>
+              );
+            }}
           </FadeThrough>
         </View>
         <If when={!props.rail}>
@@ -253,17 +293,14 @@ function ExpandedChrome() {
         </View>
         <View class="flex-1 flex-col" testID="detail-column">
           <FadeThrough track={contentKey}>
-            <Each of={detailRoutes()} key={(route) => route.key}>
-              {(route) => {
-                const page = route();
-                const entry = page.entry === null ? undefined : findEntry(page.entry);
-                return entry ? (
-                  <DetailPage entry={entry} />
-                ) : (
-                  <SectionOverview section={page.section} onSelect={openEntry} />
-                );
-              }}
-            </Each>
+            {(key) => {
+              const route = pageRoute(key, true);
+              return (
+                <Each of={[route]} key={(item) => item.key}>
+                  {(item) => <RoutePage route={item()} />}
+                </Each>
+              );
+            }}
           </FadeThrough>
         </View>
       </View>

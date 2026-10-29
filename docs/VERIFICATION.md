@@ -1,10 +1,40 @@
 # Delivery verification record
 
-How the MD3 Expressive library + showcase app was verified for delivery:
-the command battery, what the 80-test suite covers (and deliberately does
-not), where the visual evidence comes from, and framework issues discovered
-along the way. Reproduce the visual battery with `tools/cdp-smoke.mjs`
-(see `tools/README.md`).
+How the MD3 Expressive library + catalog app was verified: the command
+battery, what the test suite covers (and deliberately does not), where the
+visual evidence comes from, and framework issues discovered along the way.
+The command battery and coverage sections below record the historical
+pre-catalog-rebuild delivery; see [Catalog rebuild](#catalog-rebuild-current-app)
+for the current app and gate. Reproduce the visual battery with
+`tools/cdp-smoke.mjs` (see `tools/README.md`).
+
+## Catalog rebuild (current app)
+
+The legacy showcase (`src/showcase/`, plus `visual-check.tsx`, the
+screenshot cycler built on its shell and category registry) has been
+removed. `App.tsx` is now the thin `mount(App)` entry for
+`src/catalog/shell.tsx`, and the registry under `src/catalog/registry/` is
+the single source of truth for the three destinations, groups, entries,
+derived status/coverage and placeholders (spec:
+`docs/catalog-rebuild.md`).
+
+Tests are split by concern:
+
+- `App.test.tsx` — catalog shell behaviour.
+- `src/catalog/registry.test.ts` — registry/data invariants and derived
+  status.
+- `src/catalog/actions.test.tsx`, `communication.test.tsx`,
+  `containment.test.tsx`, `navigation.test.tsx`, `selection.test.tsx`,
+  `styles.test.tsx`, `foundations.test.tsx` — per-section entry sweeps.
+- `components.test.tsx` — unchanged component behaviour, via `fixture.tsx`.
+
+Gate and commit process: run `nsh check` and the full `nsh test` suite from
+the repo root; both must exit 0 before a catalog commit. A single file runs
+with `nsh test <file>`; capture the real code, e.g.
+`nsh test App.test.tsx; echo "EXIT:$?"`. Do not pipe without
+`set -o pipefail`. Git writes are serialized to one verifier agent: commit
+only after the green gate, never push without separate authorization, and
+never bump `nsh.json` version/build as part of a catalog change.
 
 ## (a) Final command battery
 
@@ -16,12 +46,15 @@ command (e.g. `tee`), not nsh's, and a failing step would look green.
 | Command | Purpose | Exit code / result |
 |---|---|---|
 | `nsh check` | TypeScript type check over `**/*.ts,tsx` | 0 |
-| `nsh test` | headless suite — `App.test.tsx` + `components.test.tsx` (80 tests) | 0 — 80 passed, 0 failed (1m 30s) |
+| `nsh test` | headless suite — `components.test.tsx` + `App.test.tsx` + `src/catalog/*.test.tsx` (current; see [Catalog rebuild](#catalog-rebuild-current-app)) | historical pre-rebuild run: 0 — 80 passed, 0 failed (1m 30s); re-run for the current tally |
 | `nsh build` | bundle + compile to QuickJS bytecode | 0 — 198.5 KB js / 704.8 KB bytecode |
 | `nsh package App.tsx --target web` | produce `.nsh/out/nsh-md3e` for the CDP smoke | 0 — 13.2 MB site |
 
-Recorded from the last TS-affecting change; subsequent edits were docs-only
-(.md). An independent verification run is appended below when available.
+The numbers in this table are the historical pre-catalog-rebuild run
+(recorded from the last TS-affecting change at that time; subsequent edits
+were docs-only). Do not treat them as a current suite tally — the catalog
+rebuild changed the test layout, so re-run the gate and record its own exit
+codes. An independent verification run is appended below when available.
 
 Visual smoke on the packaged build (requires the static server and Chrome
 setup from `tools/README.md`):
@@ -35,20 +68,23 @@ Exit 0 = all six steps passed; screenshots land in `artifacts/`.
 
 ## (b) Test coverage summary
 
-80 tests: 73 in `components.test.tsx` (driving `fixture.tsx`, which mounts
-the components **through the public barrel**) + 7 in `App.test.tsx`
-(shell/showcase smoke). Per component family:
+The historical pre-rebuild suite was 80 tests: 73 in `components.test.tsx`
+(driving `fixture.tsx`, which mounts the components **through the public
+barrel**) + 7 in `App.test.tsx` (then the showcase shell smoke). The component
+coverage below still applies to `components.test.tsx`; shell coverage now
+lives in `App.test.tsx` and the `src/catalog/*.test.tsx` section sweeps. Per
+component family:
 
 | Family | Covered by tests | Not covered by tests |
 |---|---|---|
 | Foundation | `Icon` rendered everywhere as fixture chrome (no dedicated behavioral test) | icon glyph geometry; `motion` presets only as animation config, never as timing asserts |
-| Buttons | filled-button press counting; `loading` gating (3 tests incl. rapid toggles); disabled gating; `IconButton` toggle; `SegmentedButton`; `ConnectedButtonGroup`; `SplitButton` (action + menu) | `Fab`/`FAB` and `FabMenu` (showcase + CDP smoke only) |
+| Buttons | filled-button press counting; `loading` gating (3 tests incl. rapid toggles); disabled gating; `IconButton` toggle; `SegmentedButton`; `ConnectedButtonGroup`; `SplitButton` (action + menu) | `Fab`/`FAB` and `FabMenu` (catalog demos + CDP smoke only) |
 | Selection | `Checkbox` state + tri-state parent (select-all/mixed, 3 tests); `Switch`; `RadioGroup`; `Slider` — tap seek, drag follow + step rounding, off-grid max, non-zero min, disabled, vertical-drag rejection, horizontal-intent capture (7 tests) | standalone `Radio` (exercised via `RadioGroup` only) |
-| Containers | `Chip` input delete (no chip press leak) | `Card`, `Badge`, `LinearProgress`, `CircularProgress`, `WavyLinearProgress`, `CircularWavyProgress`, `LoadingIndicator`, `ContainedLoadingIndicator`, `Divider` — presence via showcase + CDP smoke only |
-| Inputs | `TextField` echo; `SearchView` type/clear/submit/escape/back-arrow (3); `DatePicker` invalid values, month rollover, min clamp, boundary inertness (4); `DateRangePicker` completion across month/year, same-day clear, min/max endpoint blocking, external re-anchor (5); `TimeInput`/`TimePickerDialog` minuteStep, 12h gating, out-of-range confirm gating, half-filled draft, external reseed, disabled, invalid dismissal (8) | `SearchBar` standalone (driven via the App search test) |
-| Navigation & lists | `Tabs` press + keyboard (4); `NavigationDrawer` modal select/persist (1); `List`/`ListItem` as fixture substrate | `FloatingToolbar` (showcase only); `TopAppBar`/`NavigationBar`/`NavigationRail` driven indirectly by the 7 App shell tests (`nav-*`/`rail-*` destinations) |
+| Containers | `Chip` input delete (no chip press leak) | `Card`, `Badge`, `LinearProgress`, `CircularProgress`, `WavyLinearProgress`, `CircularWavyProgress`, `LoadingIndicator`, `ContainedLoadingIndicator`, `Divider` — presence via catalog demos + CDP smoke only |
+| Inputs | `TextField` echo; `SearchView` type/clear/submit/escape/back-arrow (3); `DatePicker` invalid values, month rollover, min clamp, boundary inertness (4); `DateRangePicker` completion across month/year, same-day clear, min/max endpoint blocking, external re-anchor (5); `TimeInput`/`TimePickerDialog` minuteStep, 12h gating, out-of-range confirm gating, half-filled draft, external reseed, disabled, invalid dismissal (8) | `SearchBar` standalone (no dedicated behavioral test; exercised through the catalog Search demos) |
+| Navigation & lists | `Tabs` press + keyboard (4); `NavigationDrawer` modal select/persist (1); `List`/`ListItem` as fixture substrate | `FloatingToolbar` (catalog demo only); `TopAppBar`/`NavigationBar`/`NavigationRail` driven indirectly by the catalog shell tests (`nav-*`/`rail-*` destinations) |
 | Overlays | `Dialog` confirm/scrim-tap/Escape/stacked top-most (4); Escape closes bottom sheet, menu, modal drawer, search view, rich tooltip (5 more); `BottomSheet` item press; `Menu` open/select/close; `Snackbar` auto-dismiss/reopen (2); `SnackbarHost` queue/timer/action/unmount (5); `RichTooltip` persistent/escape/wrapper-tap/auto-hide/action-mutations (6) | — |
-| Shell/App | home grid, category card open/back, bottom-bar → theme page, every category open/back, live search filter, narrow↔wide chrome swap, wide-from-start rail (7) | actual pixel layout of the adaptive chrome |
+| Shell/App | catalog shell: launch on the Components index, group headings, missing/partial placeholder counts, push/back, section switching (incl. Styles › Motion), adaptive chrome (pre-rebuild: 7 showcase smoke tests) | actual pixel layout of the adaptive chrome |
 
 **Not covered anywhere (accepted gaps):**
 
@@ -65,8 +101,10 @@ the components **through the public barrel**) + 7 in `App.test.tsx`
 
 ## (c) Evidence boundary
 
-**Web (Chrome CDP) screenshots are the visual evidence base.** Pages were
-verified in an emulated 390×844 viewport (`Emulation.setEmulatedMedia` for
+**Web (Chrome CDP) screenshots are the visual evidence base.** The matrix
+below is the pre-catalog-rebuild evidence, captured against the old showcase
+pages; it has not been re-captured for the catalog information architecture.
+Pages were verified in an emulated 390×844 viewport (`Emulation.setEmulatedMedia` for
 appearance) with strict testID-scoped caption reads and viewport-bounds
 asserts. Coverage differs by page and appearance, so it is stated as a
 per-page × appearance matrix rather than a blanket claim:
@@ -141,8 +179,8 @@ upstream.
 ## Appendix: README component-row audit (barrel check)
 
 Checked every public export of `src/md3/index.ts` (48 names / 36 components)
-for a README Components-table row and a showcase demo usage
-(`src/showcase/pages/*`). The intermediate audit found three exports without
+for a README Components-table row and a catalog demo usage
+(`src/catalog/entries/*`). The intermediate audit found three exports without
 README rows; all three rows have since been added — **result: closed, no
 remaining gaps.**
 
@@ -153,7 +191,7 @@ remaining gaps.**
   after `NavigationDrawer` (previously exported and demoed on the Navigation
   page without a row).
 
-All 48 barrel exports now have both a README row and a showcase demo. Not
+All 48 barrel exports now have both a README row and a catalog demo. Not
 gaps from the start: `Fab` is demoed via its `FAB` alias; standalone `Radio`
 is demoed via `RadioGroup`.
 

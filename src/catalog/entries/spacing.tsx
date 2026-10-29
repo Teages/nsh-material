@@ -1,11 +1,10 @@
 /**
  * Spacing — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
- * P2 keeps the complete checklist with no demos. `nsh.json` declares radius
- * and font size scales but no spacing scale, so this library has no spacing
- * tokens to show yet — the example stays "Not implemented".
+ * `nsh.json` declares radius and font size scales but no spacing scale, so
+ * this library has no spacing tokens to show — the example stays
+ * "Not implemented" and the description says why.
  */
-
 import type { Entry } from "../model";
 
 export const entry: Entry = {

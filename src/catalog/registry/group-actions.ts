@@ -19,5 +19,5 @@ export const GROUP: CatalogGroup = {
   id: "actions",
   section: "components",
   title: "Actions",
-  entries: [buttons, buttonGroups, fab, extendedFab, fabMenu, iconButtons, segmentedButtons, splitButton],
+  entries: [buttons, buttonGroups, extendedFab, fab, fabMenu, iconButtons, segmentedButtons, splitButton],
 };

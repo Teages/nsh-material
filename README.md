@@ -4,7 +4,7 @@ A Material Design 3 **Expressive** component library and theme for [nsh](https:/
 
 - **`src/md3/`** — 36 components (buttons, selection, containers, inputs, navigation, lists, overlays) plus procedural stroke icons and MD3 Expressive motion presets.
 - **`theme.json`** — the baseline M3 color scheme (purple seed) in light and dark values.
-- **A showcase app** (`App.tsx` + `src/showcase/`) that renders every component, adapts between a navigation rail (wide windows) and a bottom navigation bar (phones), and follows the system's light/dark appearance.
+- **A catalog app** (`App.tsx` + `src/catalog/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every implemented component — with missing examples marked honestly. The design spec is [`docs/catalog-rebuild.md`](docs/catalog-rebuild.md).
 
 All colors come from theme tokens that switch light/dark automatically — there is nothing to toggle in your code.
 
@@ -331,11 +331,55 @@ nsh build    # bundle and compile to QuickJS bytecode
 nsh run      # run in a development host (--target for mobile/desktop/browser)
 ```
 
-**Running the showcase:** `nsh dev` launches `App.tsx`, which mounts the showcase — an adaptive shell (navigation rail on wide windows, bottom navigation bar on phones) with a home grid of nine categories: Buttons, Selection, Containers, Inputs, Navigation, Lists, Overlays, Theme and Motion. Every demo is wired to real signals, so variants and states can be exercised live.
+### Running the catalog app
 
-**Test layout:**
+`nsh dev` launches `App.tsx`, a thin `mount(App)` entry pointing at
+`src/catalog/shell.tsx`. The app is an m3.material.io-shaped catalog: the
+registry is the single source of truth for navigation, index pages, detail
+pages, coverage counts and placeholders. See
+[`docs/catalog-rebuild.md`](docs/catalog-rebuild.md) for the design spec.
 
-- `components.test.tsx` — headless tests for the interactive components; opens `fixture.tsx`, drives controls via `fx-*` test IDs (`app.press("id:fx-button")`, `app.type(...)`) and asserts the controlled state echoed into caption texts.
-- `App.test.tsx` — showcase smoke tests (home grid renders, a category card opens, back returns home, the bottom `NavigationBar` switches pages) against a 390×844 phone-sized viewport.
+- **Three top-level destinations, in m3.material.io order:** Foundations,
+  Styles and Components. The app launches on the Components index.
+- **Components** are grouped Actions / Communication / Containment /
+  Navigation / Selection / Text inputs, in the m3 left-nav order. **Styles**
+  includes Color, Elevation, Icons, Motion, Shape, Spacing and Typography;
+  **Foundations** covers Layout and Interaction.
+- **Three levels below the destination:** Section → Group → Entry → Example.
+  An index page lists each group and its entries; a detail page shows one
+  section per example.
+- **Status is derived, never written by hand.** Every entry is `ready` (all
+  examples render a demo), `partial` (some do) or `missing` (none do), with
+  coverage printed as "N of M examples"; section coverage is "N of M entries
+  implemented".
+- **Two placeholder levels.** A completely missing entry shows a page-level
+  "Not implemented" plus the full example checklist, one example-level
+  placeholder per example. A partial entry shows example-level placeholders
+  only where its demo is missing.
+- **Adaptive shell:** compact (< 600 pt) uses the bottom navigation bar,
+  medium (600–839 pt) uses the navigation rail, expanded (≥ 840 pt) uses the
+  rail plus a list-detail layout (index column + detail column). Each
+  destination remembers its last opened entry; page changes play M3
+  fade-through, and safe-area insets are applied once at the root.
+- Every demo is wired to real signals, so variants and states can be
+  exercised live.
 
-Run both with `nsh test`.
+### Test layout
+
+- `components.test.tsx` — headless tests for the interactive components;
+  opens `fixture.tsx`, drives controls via `fx-*` test IDs
+  (`app.press("id:fx-button")`, `app.type(...)`) and asserts the controlled
+  state echoed into caption texts. Independent of the catalog.
+- `App.test.tsx` — the catalog shell tests: launch on the Components index,
+  group headings, page-level and example-level placeholder counts for
+  missing/partial entries, push/back navigation, section switching (including
+  Styles › Motion), and the adaptive chrome. Entries and statuses are picked
+  from the registry, not hardcoded.
+- `src/catalog/registry.test.ts` — pure registry/data invariants (unique ids,
+  non-empty example checklists, derived status and coverage).
+- `src/catalog/{actions,communication,containment,navigation,selection,styles,foundations}.test.tsx`
+  — per-section smoke tests that open every entry of the section and check
+  its demos and placeholders.
+
+Run all of them with `nsh test`, or one file at a time with
+`nsh test App.test.tsx`.

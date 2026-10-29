@@ -158,9 +158,11 @@ describe("registry data", () => {
     expect(entry.note).toBeTruthy();
     expect(entry.note ?? "").toMatch(/no longer recommended/i);
     expect(entry.note ?? "").toMatch(/connected button group/i);
-    // Only that entry carries the note.
+    // A note is reserved for real deprecations: no other entry may borrow
+    // this wording for something that is not deprecated.
+    const deprecated = new Set(["segmented-buttons", "navigation-drawer"]);
     for (const other of ALL_ENTRIES) {
-      if (other.id === entry.id) continue;
+      if (deprecated.has(other.id)) continue;
       expect(other.note ?? "").not.toMatch(/no longer recommended/i);
     }
   });

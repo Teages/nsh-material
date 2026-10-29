@@ -7,8 +7,9 @@
  * the mirror), so `spec` is empty and the entry says so with
  * `catalogOnly`. `SpecRef` therefore has nothing to cite for it.
  *
- * P2 keeps the complete checklist with no demos: every example renders its
- * placeholder until the demo migration (P3) adds a `Demo` here.
+ * This library has no scroll-field component (the wheel form of the time
+ * picker is not implemented either), so every example keeps its honest
+ * example-level placeholder.
  */
 
 import type { Entry } from "../model";

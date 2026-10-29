@@ -16,8 +16,8 @@ export const EXPECTED_ENTRY_IDS: Record<string, string[]> = {
   actions: [
     "buttons",
     "button-groups",
-    "fab",
     "extended-fab",
+    "fab",
     "fab-menu",
     "icon-buttons",
     "segmented-buttons",

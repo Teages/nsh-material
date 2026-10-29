@@ -3,11 +3,116 @@
  * "Selection"). Covers the date input and the date range picker, which
  * §2.3 folds into this entry.
  *
- * P2 keeps the complete checklist with no demos: every example renders its
- * placeholder until the demo migration (P3) adds a `Demo` here.
+ * Ported from `showcase/pages/inputs.tsx`. `DatePicker` (docked grid with
+ * min/max/disabledDates), `DatePickerDialog` (modal, draft + confirm) and
+ * `DateRangePicker` (start → end state machine) all render; there is no
+ * typed date-input variant, so "Date input" stays a placeholder.
  */
 
+import type { JSX } from "nsh";
+import { signal, Text, View } from "nsh";
+
+import { Button, DatePicker, DatePickerDialog, DateRangePicker } from "../../md3";
 import type { Entry } from "../model";
+
+function Caption(props: { testID?: string; children?: JSX.Element }) {
+  return (
+    <View testID={props.testID}>
+      <Text class="text-md-body-sm text-md-on-surface-variant">{props.children}</Text>
+    </View>
+  );
+}
+
+function DockedDatePickerDemo() {
+  const date = signal<string | undefined>("2026-01-15");
+  return (
+    <View class="flex-col gap-4 self-stretch">
+      <View class="items-center self-stretch rounded-md-md border border-md-outline-variant py-4">
+        <DatePicker
+          value={date()}
+          onChange={(iso) => date.set(iso)}
+          min="2024-01-01"
+          max="2030-12-31"
+          testID="demo-datepicker"
+        />
+      </View>
+      <Caption testID="demo-datepicker-value">Selected: {date() ?? "none"}</Caption>
+    </View>
+  );
+}
+
+function ModalDatePickerDemo() {
+  const open = signal(false);
+  const date = signal<string | undefined>("2026-01-15");
+  return (
+    <View class="relative h-[560px] self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+      <View class="flex-1 items-center justify-center gap-3 px-4">
+        <Text class="text-md-body-md text-md-on-surface-variant">
+          Committed: {date() ?? "none"}
+        </Text>
+        <Button
+          variant="tonal"
+          label="Pick a date"
+          onPress={() => open.set(true)}
+          testID="demo-datepicker-dialog-open"
+        />
+      </View>
+      <DatePickerDialog
+        open={open()}
+        onDismiss={() => open.set(false)}
+        value={date()}
+        onChange={(iso) => date.set(iso)}
+        headline="Select date"
+        confirm={{ label: "OK", onPress: () => open.set(false) }}
+        testID="demo-datepicker-dialog"
+      />
+    </View>
+  );
+}
+
+function ConstraintDatePickerDemo() {
+  const date = signal<string | undefined>("2026-01-15");
+  return (
+    <View class="flex-col gap-4 self-stretch">
+      <View class="items-center self-stretch rounded-md-md border border-md-outline-variant py-4">
+        <DatePicker
+          value={date()}
+          onChange={(iso) => date.set(iso)}
+          min="2026-01-10"
+          max="2026-02-20"
+          disabledDates={["2026-01-12", "2026-01-13"]}
+          testID="demo-datepicker-constraint"
+        />
+      </View>
+      <Caption testID="demo-datepicker-constraint-caption">
+        Selectable 2026-01-10 … 2026-02-20; 12 and 13 January are disabled. Selected:{" "}
+        {date() ?? "none"}
+      </Caption>
+    </View>
+  );
+}
+
+function RangeDatePickerDemo() {
+  const range = signal<{ start?: string; end?: string }>({
+    start: "2026-01-05",
+    end: "2026-01-10",
+  });
+  return (
+    <View class="flex-col gap-4 self-stretch">
+      <View class="items-center self-stretch rounded-md-md border border-md-outline-variant py-4">
+        <DateRangePicker
+          start={range().start}
+          end={range().end}
+          onChange={(next) => range.set(next)}
+          testID="demo-daterange"
+        />
+      </View>
+      <Caption testID="demo-daterange-value">
+        Range: {range().start ?? "—"} → {range().end ?? "—"}
+      </Caption>
+    </View>
+  );
+}
 
 export const entry: Entry = {
   id: "date-pickers",
@@ -17,13 +122,19 @@ export const entry: Entry = {
   description: "Date pickers let people select a date, or a range of dates.",
   spec: "components/date-pickers",
   examples: [
-    { id: "docked", title: "Docked", source: "catalog" },
-    { id: "modal-dialog", title: "Modal dialog", source: "catalog" },
+    { id: "docked", title: "Docked", source: "catalog", Demo: DockedDatePickerDemo },
+    {
+      id: "modal-dialog",
+      title: "Modal dialog",
+      source: "catalog",
+      Demo: ModalDatePickerDemo,
+    },
     {
       id: "selectable-dates-constraint",
       title: "Selectable-dates constraint",
       description: "A calendar that limits which days can be picked.",
       source: "catalog",
+      Demo: ConstraintDatePickerDemo,
     },
     {
       id: "date-input",
@@ -31,6 +142,6 @@ export const entry: Entry = {
       description: "The modal input variant, where a date is typed into text fields.",
       source: "spec",
     },
-    { id: "date-range", title: "Date range", source: "catalog" },
+    { id: "date-range", title: "Date range", source: "catalog", Demo: RangeDatePickerDemo },
   ],
 };

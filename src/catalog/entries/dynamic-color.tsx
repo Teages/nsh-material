@@ -1,9 +1,10 @@
 /**
  * Dynamic color — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
- * P2 keeps the complete checklist with no demos.
+ * The library has no runtime scheme generation (no source-color extraction
+ * or user-generated palette API), so both examples stay honest
+ * example-level placeholders.
  */
-
 import type { Entry } from "../model";
 
 export const entry: Entry = {
