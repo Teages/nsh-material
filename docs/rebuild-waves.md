@@ -118,7 +118,13 @@ owner, not the coordinator).
   docs/verification-r7.md (R7 CLOSED); docs/expressive-geometry-plan.md
   §6 (geo rulings); artifacts/geo-m1-* · geo-m2-* · r7-notch-*;
   /tmp/r{7h,8v,9v,10v,11v}* logs + geom1/geom2 summaries (volatile).
-- **In flight: NONE.** R11 implementers archived (e1fab698, 5bb07c33);
+- **In flight: NONE.** **URGENT INSERT (user priority, 2026-10-29):
+  test-suite runtime optimization — DONE, committed separately:**
+  444→403 tests, 8m00s→**6m17s** (−21.5%), open() 366→326; full
+  mapping + method + remaining yield in
+  docs/test-suite-optimization.md (new suite baseline = 403/403,
+  ~6m17s). Implementer 98519936 (first zcode/GLM-5.3-Flash fast,
+  build mode); R12 still NOT started. R11 implementers archived (e1fab698, 5bb07c33);
   verifier e493e4bc archived at handoff. Idle retainers with LARGE
   contexts (prefer fresh fasts; archive rather than reuse): 91801856
   (R7 fixer), f2089ceb (R7 verifier), 300112b4 (geo research). Sole Git

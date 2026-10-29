@@ -5,192 +5,27 @@
  * entries against the test file, so `nsh test` works from the repo root),
  * drives one component with `fx-*` test IDs and asserts the controlled
  * state the fixture echoes into caption texts.
+ *
+ * SCOPE — this suite keeps only coverage the per-family suites do not
+ * duplicate: the date/time picker boundaries, the snackbar host's queue
+ * timing and unmount silence, the Escape-closes-only-the-top-overlay
+ * stacking rule, the slider gesture-direction/keyboard/non-zero-min
+ * behaviors, the child-driven tri-state recompute, and the rich tooltip's
+ * mid-show policy flips. Plain toggles, echoes and open/close round-trips
+ * live with their families (src/md3/*.test.tsx).
  */
 
 import { expect, open, test } from "nsh/test";
 
-test("filled button counts presses", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Taps: 0");
-  await app.press("id:fx-button");
-  await app.press("id:fx-button");
-  expect(app.texts()).toContain("Taps: 2");
-});
-
-// --- Loading button ---------------------------------------------------------
+// --- Slider -----------------------------------------------------------------
 //
-// The fixture's fx-loading is a filled Button whose `loading` comes from a
-// signal: `fx-loading-toggle` starts a fake save that a 5 s timer then
-// clears, so gating and recovery are both drivable headlessly.
-//
-// The 5 s window is a measured necessity, not taste: a press step resolves
-// only once the app is quiet (no renders for 100 ms, no native animation,
-// 2 s at most), and the loading spinner is an endless animation — so a
-// press that starts it holds the step for the full 2 s cap while timers
-// keep running. With the original 600 ms window the whole yes-state (and
-// its reset) elapsed inside the toggle press, before any waitFor could
-// poll. 5 s also lets the yes-state survive the gated test's second capped
-// press (~4 s in).
-//
-// BOUNDARY — what these tests prove and do not:
-// - PROVEN: press gating while `loading` (the handler never runs),
-//   recovery to pressability after `loading` clears, and that rapid
-//   load cycles cannot leave the button stuck gated — all on the real
-//   system clock, via observable press outcomes and caption state.
-// - NOT PROVEN: that the spinner's animation resources are released when
-//   a loading button unmounts. The headless harness has no leak detector
-//   (no canvas/animation handle counts, no memory telemetry), so no test
-//   here can prove resource-level cleanup. Release on unmount is
-//   delegated to nsh's reactive disposal: effects, timers and animated
-//   values created inside a component go away with the component
-//   (reactivity.md, "A component goes away…").
-// - The mount/unmount SMOKE test below is the honest closest check: it
-//   rapidly mounts and unmounts a subtree containing a live loading
-//   button and asserts only that the app keeps working (sibling presses
-//   still land and count) — it is labeled a smoke test precisely because
-//   passing it does not demonstrate the absence of leaks.
+// The family suite (src/md3/slider.test.tsx) pins tap-seek, clamp-drag
+// reporting, step-grid snapping on a divisible range, disabled gating and
+// range-crossing. What only THIS fixture has: a non-zero min with a step
+// grid that overruns the max, the gesture-claim direction rules, and the
+// keyboard walk (the headless API cannot SET focus, so the keyboard tests
+// need this fixture's tab order; see the Keyboard section below).
 
-test("presses during loading are gated, and work again after", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Saved: 0 · Loading: no");
-  await app.press("id:fx-loading-toggle");
-  await app.waitFor("text:Saved: 0 · Loading: yes");
-  // While loading the button is not `disabled` — it simply has no onPress —
-  // so a press may be refused outright or land as a no-op; either way the
-  // handler must never run.
-  try {
-    await app.press("id:fx-loading");
-  } catch {
-    // A refused press is fine — what matters is that nothing counted.
-  }
-  expect(app.texts()).toContain("Saved: 0 · Loading: yes");
-  // The fake save ends when its 5 s timer fires; the button takes presses
-  // again.
-  await app.waitFor("text:Saved: 0 · Loading: no");
-  await app.press("id:fx-loading");
-  await app.waitFor("text:Saved: 1 · Loading: no");
-});
-
-test("rapid loading toggles leave the button pressable", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Saved: 0 · Loading: no");
-  // Two quick load cycles: each toggle starts the fixture's 5 s
-  // auto-reset. A stuck gate or a leaked timer would leave loading stuck
-  // on — and the final press gated.
-  for (let cycle = 0; cycle < 2; cycle++) {
-    await app.press("id:fx-loading-toggle");
-    await app.waitFor("text:Saved: 0 · Loading: yes");
-    await app.waitFor("text:Saved: 0 · Loading: no", { timeout: 5000 });
-  }
-  await app.press("id:fx-loading");
-  await app.waitFor("text:Saved: 1 · Loading: no");
-});
-
-// Lifecycle SMOKE — not leak detection. The fixture's fx-loading-section
-// flips an <If> branch containing a button that is ALREADY loading when
-// the branch mounts (its endless spinner animation is live from the first
-// frame) and stays loading while mounted, so each flip mounts or unmounts
-// a mid-spin button. Flipping three times churns mount→unmount→mount in a
-// row; the sibling button sits OUTSIDE the branch. This proves only that
-// the app keeps working around the churn (the sibling takes presses and
-// its counter advances, both while the spinner is mounted and after it is
-// torn down) — it does not and cannot assert that animation resources
-// were released; see the boundary note above.
-test("mount/unmount smoke: sibling presses survive a churning loading subtree", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Sibling: 0");
-  // Three fast flips: mount (spinner starts), unmount (mid-spin), mount
-  // again. Each press step may hold up to its 2 s settle cap because the
-  // spinner animation never ends — that is the churn this test exists for.
-  for (let flip = 0; flip < 3; flip++) {
-    await app.press("id:fx-loading-section");
-  }
-  // An odd number of flips leaves the section mounted and spinning: the
-  // sibling must still take presses while the live spinner runs nearby.
-  await app.press("id:fx-loading-sibling");
-  await app.waitFor("text:Sibling: 1");
-  // One more flip unmounts the spinning subtree; the sibling keeps working
-  // afterwards too.
-  await app.press("id:fx-loading-section");
-  await app.press("id:fx-loading-sibling");
-  await app.waitFor("text:Sibling: 2");
-});
-
-test("icon button toggles its selected state", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Star: off");
-  await app.press("id:fx-iconbutton");
-  await app.waitFor("text:Star: on");
-  await app.press("id:fx-iconbutton");
-  await app.waitFor("text:Star: off");
-});
-
-test("checkbox reports its checked state", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Box: unchecked");
-  await app.press("id:fx-checkbox");
-  await app.waitFor("text:Box: checked");
-});
-
-test("tri-state parent selects all when pressed while mixed", async () => {
-  const app = await open("./fixture.tsx");
-  // One child pre-checked → the derived parent opens mixed.
-  await app.waitFor("text:Parent: mixed · Selected: 1/3");
-  // Pressing a mixed parent selects all (universal convention).
-  await app.press("id:fx-tristate-parent");
-  await app.waitFor("text:Parent: on · Selected: 3/3");
-  // Pressing the now-checked parent clears every child.
-  await app.press("id:fx-tristate-parent");
-  await app.waitFor("text:Parent: off · Selected: 0/3");
-});
-
-test("tri-state parent returns to mixed as children change", async () => {
-  const app = await open("./fixture.tsx");
-  // Opens mixed (one pre-checked child); unchecking it leaves the parent off.
-  await app.waitFor("text:Parent: mixed · Selected: 1/3");
-  await app.press("id:fx-tristate-c2");
-  await app.waitFor("text:Parent: off · Selected: 0/3");
-  // Re-checking it: two presses round-trip off → on, and the parent is
-  // back to mixed while only part of the children are on.
-  await app.press("id:fx-tristate-c2");
-  await app.waitFor("text:Parent: mixed · Selected: 1/3");
-});
-
-test("switch reports its on state", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Power: off");
-  await app.press("id:fx-switch");
-  await app.waitFor("text:Power: on");
-});
-
-test("segmented button selects one segment", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Plan: days");
-  await app.press("id:fx-segmented-weeks");
-  await app.waitFor("text:Plan: weeks");
-  await app.press("id:fx-segmented-months");
-  await app.waitFor("text:Plan: months");
-});
-
-test("text field echoes typed text", async () => {
-  const app = await open("./fixture.tsx");
-  // The idle caption reads "Echo: " — texts() keeps trailing spaces, so
-  // match by prefix.
-  expect(app.texts().some((t) => t.startsWith("Echo:"))).toBe(true);
-  await app.type("id:fx-textfield", "Ada");
-  await app.waitFor("text:Echo: Ada");
-  expect(app.value("id:fx-textfield")).toBe("Ada");
-});
-
-test("slider seeks to a tap", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Level: 20");
-  // A press lands at the view's middle; the slider seeks there (0–100 → 50).
-  await app.press("id:fx-slider");
-  await app.waitFor("text:Level: 50");
-});
-
-// --- Slider drags -----------------------------------------------------------
 //
 // `app.drag` lands the finger at the view's middle (the track is 358pt
 // wide in the fixture: 390 − 2×16 padding), so a drag's grant seeks to the
@@ -201,39 +36,6 @@ const TRACK = 358; // fixture track width in points
 const HALF = TRACK / 2; // the drag's landing point, and 50% of every range
 
 const pointsFor = (fraction: number) => Math.round(fraction * TRACK) - HALF;
-
-const captionValue = (texts: string[], prefix: string) =>
-  Number(texts.find((t) => t.startsWith(prefix))?.slice(prefix.length));
-
-test("slider drag follows the finger and rounds to the step", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Drag: 0");
-  // Drag from the middle to the far end: 0–100 step 5 must land on 100.
-  await app.drag("id:fx-slider-drag", { x: pointsFor(1) });
-  await app.waitFor("text:Drag: 100");
-  // A shorter drag: grant re-seeks to the middle (50), moving 89pt further
-  // ends at 50 + 89/358·100 = 74.86 → the nearest step is 75.
-  await app.drag("id:fx-slider-drag", { x: pointsFor(0.749) });
-  await app.waitFor("text:Drag: 75");
-  // Drag far past the left edge: clamps to the range floor, on-grid.
-  await app.drag("id:fx-slider-drag", { x: -TRACK });
-  await app.waitFor("text:Drag: 0");
-});
-
-test("slider stays on the step grid when max is off it", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Capped: 0");
-  // 0–10 by 6: the only in-range steps are 0 and 6. A drag to the very end
-  // must report the nearest in-range step (6) — never 10 and never 12, the
-  // out-of-range step the un-clamped rounding used to produce.
-  await app.drag("id:fx-slider-capped", { x: pointsFor(1) });
-  await app.waitFor("text:Capped: 6");
-  // Belt and braces: the reported value never leaves the range.
-  expect(captionValue(app.texts(), "Capped: ")).toBeLessThanOrEqual(10);
-  // And back to the start edge: exactly the min.
-  await app.drag("id:fx-slider-capped", { x: -HALF });
-  await app.waitFor("text:Capped: 0");
-});
 
 test("slider with a non-zero min snaps to the last in-range step", async () => {
   const app = await open("./fixture.tsx");
@@ -246,23 +48,6 @@ test("slider with a non-zero min snaps to the last in-range step", async () => {
   // And a drag to the start edge reports the min itself.
   await app.drag("id:fx-slider-offset", { x: -TRACK });
   await app.waitFor("text:Offset: 20");
-});
-
-test("disabled slider takes no press and no drag", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Frozen: 40 · 0");
-  expect(app.enabled("id:fx-slider-disabled")).toBe(false);
-  // A press on a disabled view is refused; even a leaked one would hit the
-  // seek's disabled gate (and the fixture would count it).
-  await expect(() => app.press("id:fx-slider-disabled")).rejects.toThrow();
-  // A raw drag gesture is not refused, but the responder never grants and
-  // the seek gate holds: no change, no onChange.
-  try {
-    await app.drag("id:fx-slider-disabled", { x: 120 });
-  } catch {
-    // A refused step is fine too — what matters is that nothing changed.
-  }
-  expect(app.texts()).toContain("Frozen: 40 · 0");
 });
 
 test("a mostly vertical drag starting on the slider never seeks", async () => {
@@ -288,138 +73,6 @@ test("a drag with horizontal intent claims and follows", async () => {
   // there: 50 + 40/358·100 = 61.2 → the nearest step of 5 is 60.
   await app.drag("id:fx-slider-drag", { x: 40, y: 8 });
   await app.waitFor("text:Drag: 60");
-});
-
-// --- Radio group, chip, disabled controls ---------------------------------
-
-test("radio group selects another option", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Pick: a");
-  await app.press("id:fx-radio-b");
-  await app.waitFor("text:Pick: b");
-  await app.press("id:fx-radio-c");
-  await app.waitFor("text:Pick: c");
-});
-
-test("chip delete removes without pressing the chip", async () => {
-  const app = await open("./fixture.tsx");
-  // Pressing the chip body fires only the chip's own onPress.
-  await app.press("id:fx-chip");
-  await app.waitFor("text:Chip taps: 1 · Removed: 0");
-  // Pressing the trailing ✕ fires only onDelete — the innermost pressable
-  // takes the press, so the chip's onPress must not also fire.
-  await app.press("id:fx-chip-delete");
-  await app.waitFor("text:Chip taps: 1 · Removed: 1");
-});
-
-test("disabled button and switch take no presses", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.enabled("id:fx-button-disabled")).toBe(false);
-  await expect(() => app.press("id:fx-button-disabled")).rejects.toThrow();
-  expect(app.texts()).toContain("Disabled taps: 0");
-  expect(app.enabled("id:fx-switch-disabled")).toBe(false);
-  await expect(() => app.press("id:fx-switch-disabled")).rejects.toThrow();
-  expect(app.texts()).toContain("Disabled flips: 0");
-});
-
-// --- Overlays: isolation and lifecycle ------------------------------------
-
-test("dialog confirm keeps the scrim out; a scrim tap dismisses", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Confirmed: 0 · Dismissed: 0");
-  await app.press("id:fx-dialog-open");
-  await app.waitFor("id:fx-dialog");
-  // A button inside the card runs only its own handler: confirm closes the
-  // dialog without ever calling onDismiss.
-  await app.press("id:fx-dialog-confirm");
-  await app.waitFor("text:Confirmed: 1 · Dismissed: 0");
-  // The close plays the exit animation out before the overlay unmounts.
-  await app.waitFor("id:fx-dialog", { state: "gone" });
-  // Reopen and press the card itself (its middle is body text): the card
-  // swallows the press, so nothing fires and the dialog stays open.
-  await app.press("id:fx-dialog-open");
-  await app.waitFor("id:fx-dialog");
-  await app.press("id:fx-dialog");
-  expect(app.shows("id:fx-dialog")).toBe(true);
-  expect(app.texts()).toContain("Confirmed: 1 · Dismissed: 0");
-  // The card is lifted off the window's center (mb-96 in the fixture), so a
-  // press at the scrim's middle lands on the scrim: it dismisses.
-  await app.press("id:fx-dialog-scrim");
-  await app.waitFor("id:fx-dialog", { state: "gone" });
-  expect(app.texts()).toContain("Confirmed: 1 · Dismissed: 1");
-});
-
-test("snackbar auto-dismisses and reopens", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Snack: closed");
-  await app.press("id:fx-snackbar-open");
-  await app.waitFor("text:Snack: open");
-  // The fixture's snackbar auto-dismisses after 500 ms.
-  await app.waitFor("text:Snack: closed", { timeout: 5000 });
-  // And it opens again cleanly afterwards.
-  await app.press("id:fx-snackbar-open");
-  await app.waitFor("text:Snack: open");
-});
-
-test("menu opens, selects an item and closes", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Choice: A");
-  await app.press("id:fx-menu-open");
-  await app.waitFor("id:fx-menu");
-  await app.press("id:fx-menu-b");
-  await app.waitFor("text:Choice: B");
-  // The close plays the exit animation out before the panel unmounts.
-  await app.waitFor("id:fx-menu", { state: "gone" });
-});
-
-test("bottom sheet opens and an item press closes it", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Sheet: none");
-  await app.press("id:fx-sheet-open");
-  await app.waitFor("id:fx-sheet");
-  await app.wait(600); // let the entrance spring settle before pressing
-  await app.press("id:fx-sheet-share");
-  await app.waitFor("text:Sheet: shared");
-  // The close plays the exit animation out before the sheet unmounts.
-  await app.waitFor("id:fx-sheet", { state: "gone" });
-});
-
-// --- Connected button group & split button (Expressive phase B) -----------
-
-test("connected button group selects one action", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Group: All");
-  await app.press("id:fx-buttongroup-Starred");
-  await app.waitFor("text:Group: Starred");
-  await app.press("id:fx-buttongroup-Shared");
-  await app.waitFor("text:Group: Shared");
-  // Pressing the selected segment again re-fires the action and keeps it
-  // selected (single select — one id at a time).
-  await app.press("id:fx-buttongroup-Shared");
-  await app.waitFor("text:Group: Shared");
-});
-
-test("split button fires the action and picks from its menu", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Split: 0 · Pick: none");
-  // Leading segment: the primary action counts.
-  await app.press("id:fx-splitbutton-action");
-  await app.waitFor("text:Split: 1 · Pick: none");
-  // Trailing toggle: the chevron opens the attached menu.
-  await app.press("id:fx-splitbutton-menu");
-  await app.waitFor("id:fx-splitbutton-panel");
-  await app.waitFor("text:Save as draft");
-  // Selecting an item closes the menu and reports the pick.
-  await app.press("id:fx-splitbutton-item-draft");
-  await app.waitFor("text:Split: 1 · Pick: draft");
-  // The close plays the (Menu's) exit animation out before the panel unmounts.
-  await app.waitFor("id:fx-splitbutton-panel", { state: "gone" });
-  // The menu opens again cleanly, and the toggle closes it too.
-  await app.press("id:fx-splitbutton-menu");
-  await app.waitFor("id:fx-splitbutton-panel");
-  await app.press("id:fx-splitbutton-menu");
-  await app.waitFor("id:fx-splitbutton-panel", { state: "gone" });
-  expect(app.texts()).toContain("Split: 1 · Pick: draft");
 });
 
 // --- Date pickers (DatePicker / DatePickerDialog) --------------------------
@@ -895,20 +548,6 @@ test("dismissing an invalid time dialog commits nothing; reopen reseeds the orig
 // that clock — not internal timer handles, which the harness does not
 // expose.
 
-test("snackbar host shows the first queued entry, then the second", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Host: on · A:0 D:0 · Last: none");
-  // Two entries queued at once, maxVisible 1: only the FIRST is visible.
-  await app.press("id:fx-snackhost-queue-static");
-  await app.waitFor("text:First toast");
-  expect(app.shows("text:Second toast")).toBe(false);
-  // The parent pops the front: the second entry becomes visible in turn.
-  await app.press("id:fx-snackhost-pop");
-  await app.waitFor("text:Second toast");
-  // The popped entry exits (slide down + fade) before its row unmounts.
-  await app.waitFor("text:First toast", { state: "gone" });
-});
-
 test("a queued entry's timer starts when it becomes visible", async () => {
   const app = await open("./fixture.tsx");
   // TIMING ASSUMPTION (system clock): A (0.9 s) auto-dismisses ≈0.9 s after
@@ -996,22 +635,18 @@ test("unmounting the host produces no further callbacks", async () => {
 // 1. ESCAPE CLOSES OVERLAYS — each overlay (dialog, bottom sheet, menu,
 //    modal drawer) binds `"escape"` via keymap while open — with
 //    `when: "always"`, so the binding fires even while a text input holds
-//    the keyboard focus: the engine treats EVERY non-typing key (Escape
-//    included) as one the focused input may use (keymap.rs `edits_text`'s
-//    catch-all), so the default `when` would drop Escape exactly in a
-//    form dialog — see the form-dialog test below. The binding takes the
-//    same path as its scrim tap (Keyboard.dismiss() + onDismiss). keymap
-//    shortcuts fire on EVERY platform with a hardware keyboard (testing
-//    doc §Steps, app.keyboard.press), so these run on the default headless
-//    platform. They cannot collide with the framework's own Escape
-//    behavior (Escape closes the newest nsh/base Dialog, else goes back —
-//    web.md §Keyboard): our overlays are in-tree Views, not nsh/base
-//    Dialogs, the fixture root is not a stack, so the framework has
-//    nothing to close or pop; and while a binding is active the platform
-//    consumes the key (nsh Keymap docs), so the fallback never runs. When
-//    TWO overlays are open at once, both bindings exist and nsh runs the
-//    newest — the later-mounted overlay's — so one Escape closes only the
-//    topmost (the nested-dialogs test below).
+//    the keyboard focus. The single-overlay close paths are pinned by the
+//    family suites (dialog/menu/bottom-sheet/navigation-drawer each test
+//    Escape on their own demo); what only THIS suite pins is the stacking
+//    rule: when TWO overlays are open at once, both bindings exist and nsh
+//    runs the newest — the later-mounted overlay's — so one Escape closes
+//    only the topmost (the nested-dialogs test below). The binding takes
+//    the same path as its scrim tap (Keyboard.dismiss() + onDismiss).
+//    They cannot collide with the framework's own Escape behavior (Escape
+//    closes the newest nsh/base Dialog, else goes back — web.md §Keyboard):
+//    our overlays are in-tree Views, not nsh/base Dialogs, the fixture
+//    root is not a stack, and while a binding is active the platform
+//    consumes the key (nsh Keymap docs), so the fallback never runs.
 //
 // 2. FOCUS-SCOPED ARROWS — tabs and slider bind left/right/home/end only
 //    while they hold the keyboard focus, and the headless test API has no
@@ -1025,70 +660,6 @@ test("unmounting the host produces no further callbacks", async () => {
 //    stop). A held key's auto-repeat (slider repeat: true) is not
 //    synthesizable headlessly — a press fires once — so repeat behavior
 //    is documented, not tested.
-test("escape closes the dialog", async () => {
-  const app = await open("./fixture.tsx");
-  await app.press("id:fx-dialog-open");
-  await app.waitFor("id:fx-dialog");
-  await app.keyboard.press("escape");
-  await app.waitFor("id:fx-dialog", { state: "gone" });
-  expect(app.shows("id:fx-dialog-scrim")).toBe(false);
-  // The dismiss path ran (same path as a scrim tap).
-  expect(app.texts()).toContain("Confirmed: 0 · Dismissed: 1");
-});
-
-test("escape closes the bottom sheet", async () => {
-  const app = await open("./fixture.tsx");
-  await app.press("id:fx-sheet-open");
-  await app.waitFor("id:fx-sheet");
-  await app.keyboard.press("escape");
-  await app.waitFor("id:fx-sheet", { state: "gone" });
-  expect(app.shows("id:fx-sheet-scrim")).toBe(false);
-});
-
-test("escape closes the menu", async () => {
-  const app = await open("./fixture.tsx");
-  await app.press("id:fx-menu-open");
-  await app.waitFor("id:fx-menu");
-  await app.keyboard.press("escape");
-  await app.waitFor("id:fx-menu", { state: "gone" });
-  // Nothing was chosen — dismissal, not selection.
-  expect(app.texts()).toContain("Choice: A");
-});
-
-test("escape closes the modal drawer", async () => {
-  const app = await open("./fixture.tsx");
-  await app.press("id:fx-drawer-open");
-  await app.waitFor("id:fx-drawer");
-  await app.keyboard.press("escape");
-  await app.waitFor("id:fx-drawer", { state: "gone" });
-  expect(app.shows("id:fx-drawer-scrim")).toBe(false);
-});
-
-test("escape closes the form dialog while its text field holds the focus", async () => {
-  const app = await open("./fixture.tsx");
-  await app.press("id:fx-formdialog-open");
-  await app.waitFor("id:fx-formdialog");
-  // autoFocus puts the focus in the field (fresh mount per open) and
-  // typing keeps it there — the exact state where the DEFAULT keymap
-  // `when` would NOT fire: the engine treats every non-typing key,
-  // Escape included, as one the focused input may use (keymap.rs
-  // edits_text's catch-all). The dialog binds when:"always", so Escape
-  // still hears the binding and takes the scrim-tap close path.
-  await app.type("id:fx-formdialog-field", "Road trip");
-  expect(app.value("id:fx-formdialog-field")).toBe("Road trip");
-  await app.keyboard.press("escape");
-  await app.waitFor("id:fx-formdialog", { state: "gone" });
-  expect(app.shows("id:fx-formdialog-scrim")).toBe(false);
-  // The close path ran onDismiss (not the confirm — nothing saved), and
-  // the field went with the dialog. Keyboard.dismiss() runs first in that
-  // same path; like the search view's, the dismiss step itself has no
-  // headless observable — the dismissal-counting caption is the
-  // observable, and the dismiss-then-close ordering is asserted by
-  // inspection against the documented contract (dialog.tsx header).
-  await app.waitFor("text:Saved: — · Form dismissed: 1");
-  expect(app.shows("id:fx-formdialog-field")).toBe(false);
-});
-
 test("escape closes only the topmost of two stacked dialogs", async () => {
   const app = await open("./fixture.tsx");
   await app.press("id:fx-nested-open");
@@ -1110,19 +681,6 @@ test("escape closes only the topmost of two stacked dialogs", async () => {
   await app.keyboard.press("escape");
   await app.waitFor("id:fx-nested-outer", { state: "gone" });
   await app.waitFor("text:Nested: outer closed · inner closed · Dismissed: 1/1");
-});
-
-test("modal drawer selects an item and stays open; selection persists after close", async () => {
-  const app = await open("./fixture.tsx");
-  await app.press("id:fx-drawer-open");
-  await app.waitFor("id:fx-drawer");
-  await app.press("id:fx-drawer-item-star");
-  expect(app.texts()).toContain("Drawer: star");
-  // Per M3, item selection does not close a modal drawer — the caller
-  // would. Escape (the keymap binding) closes it here.
-  await app.keyboard.press("escape");
-  await app.waitFor("id:fx-drawer", { state: "gone" });
-  expect(app.texts()).toContain("Drawer: star");
 });
 
 test("slider keyboard: arrows step and home/end anchor while focused", async () => {
@@ -1207,190 +765,34 @@ test("secondary tabs keyboard: arrows move the selection too", async () => {
   expect(app.texts()).toContain("Section: overview");
 });
 
-test("tabs and secondary tabs select on press and share the value machinery", async () => {
-  const app = await open("./fixture.tsx");
-  await app.press("id:fx-tabs-artists");
-  expect(app.texts()).toContain("Tab: artists");
-  await app.press("id:fx-tabs-sec-reviews");
-  expect(app.texts()).toContain("Section: reviews");
-  // The variant is visual (h-12 vs h-16, text-only label-lg labels, 2px
-  // indicator): the headless API exposes no view geometry or non-text
-  // style (spanStyle reads TEXT spans only), so metrics are asserted by
-  // inspection/CDP, not here — the catalog distinguishes the variants' ROLES
-  // (material-3 component-catalog.md §Tabs), this suite proves the shared
-  // state machinery works for both.
-});
-
-// --- Search view ------------------------------------------------------------
+// --- Tri-state parent -------------------------------------------------------
 //
-// fx-searchview is the expanded search surface. Its close paths (back
-// arrow, Escape keymap binding) funnel through ONE close() helper —
-// Keyboard.dismiss() + onOpenChange(false) — so the caption's "Search:
-// closed" echo is the observable for "a close path ran" (Keyboard.dismiss
-// itself has no headless observable; the dismissed-then-closed ordering is
-// asserted by inspection against the documented contract). Submit (the
-// return key, submitBehavior "submit") reports onSubmit and KEEPS the view
-// open — collapsing after search is the caller's call, and the fixture
-// deliberately does not. The query OUTLIVES a close: the caller owns it,
-// so a reopen shows the text as it was left.
+// The family suite (checkbox.test.tsx) pins the mixed→all parent press;
+// what only THIS fixture pins is the derived recompute in the other
+// direction: the parent follows CHILD changes back into mixed.
 
-test("search view types, echoes the query, clears and submits", async () => {
+test("tri-state parent returns to mixed as children change", async () => {
   const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("Search: closed · Query: — · Submitted: none");
-  await app.press("id:fx-searchview-open");
-  await app.waitFor("id:fx-searchview");
-  // Typing drives the controlled query; the caption echoes it live.
-  await app.type("id:fx-searchview-input", "Ma");
-  expect(app.value("id:fx-searchview-input")).toBe("Ma");
-  await app.waitFor("text:Search: open · Query: Ma · Submitted: none");
-  // The default trailing clear button exists only while the query is
-  // non-empty, and clears to the empty string.
-  await app.press("id:fx-searchview-clear");
-  await app.waitFor("text:Search: open · Query: — · Submitted: none");
-  expect(app.shows("id:fx-searchview-clear")).toBe(false);
-  // Submit reports the query through onSubmit and the view STAYS open.
-  await app.type("id:fx-searchview-input", "Mars");
-  await app.submit("id:fx-searchview-input");
-  await app.waitFor("text:Search: open · Query: Mars · Submitted: Mars");
-  expect(app.shows("id:fx-searchview")).toBe(true);
+  // Opens mixed (one pre-checked child); unchecking it leaves the parent off.
+  await app.waitFor("text:Parent: mixed · Selected: 1/3");
+  await app.press("id:fx-tristate-c2");
+  await app.waitFor("text:Parent: off · Selected: 0/3");
+  // Re-checking it: two presses round-trip off → on, and the parent is
+  // back to mixed while only part of the children are on.
+  await app.press("id:fx-tristate-c2");
+  await app.waitFor("text:Parent: mixed · Selected: 1/3");
 });
 
-test("the back arrow closes the search view and a reopen keeps the query", async () => {
-  const app = await open("./fixture.tsx");
-  await app.press("id:fx-searchview-open");
-  await app.waitFor("id:fx-searchview");
-  await app.type("id:fx-searchview-input", "Ma");
-  await app.press("id:fx-searchview-back");
-  await app.waitFor("id:fx-searchview", { state: "gone" });
-  await app.waitFor("text:Search: closed · Query: Ma · Submitted: none");
-  // The whole surface is gone — not just visually covered.
-  expect(app.shows("id:fx-searchview-input")).toBe(false);
-  // Reopen: the caller-owned query is still there.
-  await app.press("id:fx-searchview-open");
-  await app.waitFor("id:fx-searchview");
-  expect(app.value("id:fx-searchview-input")).toBe("Ma");
-});
-
-test("escape closes the search view while its input has focus, and it reopens", async () => {
-  const app = await open("./fixture.tsx");
-  await app.press("id:fx-searchview-open");
-  await app.waitFor("id:fx-searchview");
-  // Typing leaves the keyboard focus in the view's own input; Escape must
-  // still hear the keymap binding (a text input does not consume Escape)
-  // and take the same close() path as the back arrow.
-  await app.type("id:fx-searchview-input", "Ma");
-  await app.keyboard.press("escape");
-  await app.waitFor("id:fx-searchview", { state: "gone" });
-  await app.waitFor("text:Search: closed · Query: Ma · Submitted: none");
-  expect(app.shows("id:fx-searchview-input")).toBe(false);
-  // Reopen and close again: the binding re-binds per open.
-  await app.press("id:fx-searchview-open");
-  await app.waitFor("id:fx-searchview");
-  await app.keyboard.press("escape");
-  await app.waitFor("id:fx-searchview", { state: "gone" });
-});
-
-// --- Rich tooltip -----------------------------------------------------------
+// --- Rich tooltip: mid-show policy flips ------------------------------------
 //
-// fx-richtooltip: LONG-PRESS trigger with an action. The actionable official
-// rich tooltip is PERSISTENT (rememberTooltipState(isPersistent = true) —
-// "ideally … when there is actionable content"), so with an action and no
-// explicit autoHideMs the component runs NO auto-hide timer; its dismissal
-// paths are the action press and Escape (keymap when:"always", dialog.tsx's
-// close path: Keyboard.dismiss() then hide). A wrapper tap deliberately does
-// NOT hide an actionable tooltip; the no-action conveniences (wrapper tap
-// hides, default/explicit auto-hide) live on fx-richtooltip-plain.
-//
-// EVENT ORDERING — why the long-press reveal is not self-canceling: the
-// harness's longPress fires onLongPress and nothing else, and in nsh a
-// completed long press NEVER synthesizes the follow-up press
-// (touch-and-gestures.md: "The press handler does not follow"), so the
-// finger lift ending the reveal gesture cannot fire the wrapper's onPress —
-// no reveal-timestamp guard is needed. The hazard the ordering review
-// suspected lived in the wrapper's own onPress (it hid on ANY wrapper tap
-// while shown); the fix is the wrapper-tap policy above, which makes the
-// actionable variant immune to even the NEXT tap.
-
-test("a rich tooltip with an action stays open until dismissed", async () => {
-  const app = await open("./fixture.tsx");
-  expect(app.texts()).toContain("RT actions: 0");
-  // Reveal via the fixture's long-press trigger (fx-richtooltip: action +
-  // no autoHideMs → the persistent actionable tooltip).
-  await app.longPress("id:fx-richtooltip");
-  await app.waitFor("id:fx-richtooltip-action");
-  // Persistence: 1.5 s after the reveal — well past any brief auto-hide —
-  // the tooltip must still be up. No timer runs at all in this state.
-  await app.wait(1500);
-  expect(app.shows("id:fx-richtooltip-action")).toBe(true);
-  // A wrapper tap must NOT dismiss an actionable tooltip (no accidental
-  // dismissal mid-action-click); Escape and the action are its paths out.
-  await app.press("id:fx-richtooltip");
-  expect(app.shows("id:fx-richtooltip-action")).toBe(true);
-  // The action fires exactly once and dismisses the tooltip.
-  await app.press("id:fx-richtooltip-action");
-  await app.waitFor("id:fx-richtooltip-action", { state: "gone" });
-  await app.waitFor("text:RT actions: 1");
-  expect(app.shows("id:fx-richtooltip-tooltip")).toBe(false);
-});
-
-test("escape hides the persistent rich tooltip", async () => {
-  const app = await open("./fixture.tsx");
-  await app.longPress("id:fx-richtooltip");
-  await app.waitFor("id:fx-richtooltip-action");
-  // Escape takes the dialog.tsx close path (Keyboard.dismiss() + hide);
-  // the binding carries when:"always", so it would hear the key even with
-  // an input focused (the tooltip itself holds none).
-  await app.keyboard.press("escape");
-  await app.waitFor("id:fx-richtooltip-action", { state: "gone" });
-  // The binding unbound on hide: a second Escape is inert — the action
-  // counter stays at 0 (nothing re-fired), the tooltip stays gone.
-  await app.keyboard.press("escape");
-  expect(app.shows("id:fx-richtooltip-tooltip")).toBe(false);
-  expect(app.texts()).toContain("RT actions: 0");
-});
-
-test("a plain rich tooltip hides on a wrapper tap and auto-hides", async () => {
-  const app = await open("./fixture.tsx");
-  // Plain variant (no action, explicit 600 ms autoHideMs): the reveal
-  // survives its own long-press release…
-  await app.longPress("id:fx-richtooltip-plain");
-  await app.waitFor("id:fx-richtooltip-plain-tooltip");
-  // …and a wrapper tap hides it early (the no-action convenience).
-  await app.press("id:fx-richtooltip-plain");
-  await app.waitFor("id:fx-richtooltip-plain-tooltip", { state: "gone" });
-  // Reveal again: this time the auto-hide timer runs out (600 ms; the
-  // wait's 3 s ceiling stands clear of it, like the snackbar timings).
-  await app.longPress("id:fx-richtooltip-plain");
-  await app.waitFor("id:fx-richtooltip-plain-tooltip");
-  await app.waitFor("id:fx-richtooltip-plain-tooltip", { state: "gone", timeout: 3000 });
-});
-
 // fx-rt-dynamic drives `action` and `autoHideMs` from fixture signals —
 // the persistence policy must be read per effect run, not captured at
 // component creation (the same bug class as the floating-toolbar direction
 // fix): a body capture would freeze plain-or-persistent for the tooltip's
-// lifetime, so mid-show flips would never respond.
-
-test("adding an action mid-show makes the rich tooltip persistent", async () => {
-  const app = await open("./fixture.tsx");
-  // Start plain: no action + 800 ms autoHideMs — it auto-hides.
-  await app.longPress("id:fx-rt-dynamic");
-  await app.waitFor("id:fx-rt-dynamic-tooltip");
-  // Within the 800 ms window, give it an action: the effect re-runs, its
-  // cleanup kills the pending timer, and the tooltip goes PERSISTENT.
-  await app.press("fx-rt-dynamic-give-action");
-  await app.waitFor("id:fx-rt-dynamic-action");
-  // The frozen-policy bug would have hidden it at ~800 ms; persistent,
-  // it must still be up well past that window.
-  await app.wait(1200);
-  expect(app.shows("id:fx-rt-dynamic-tooltip")).toBe(true);
-  // The action is pressable while shown: it fires exactly once and
-  // dismisses the tooltip.
-  await app.press("id:fx-rt-dynamic-action");
-  await app.waitFor("id:fx-rt-dynamic-action", { state: "gone" });
-  await app.waitFor("text:RT dyn actions: 1");
-  expect(app.shows("id:fx-rt-dynamic-tooltip")).toBe(false);
-});
+// lifetime, so mid-show flips would never respond. (The static plain /
+// actionable / escape / explicit-timer behaviors are pinned by
+// src/md3/tooltip.test.tsx; these two tests are the only coverage of the
+// mid-show re-reads in BOTH directions.)
 
 test("an explicit autoHideMs hides the rich tooltip even with an action", async () => {
   const app = await open("./fixture.tsx");

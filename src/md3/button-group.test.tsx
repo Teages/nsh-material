@@ -258,26 +258,10 @@ test("expansion weights: pressed +15% of its resting share, neighbors fund propo
   expect(single / single).toBe(1);
 });
 
-test("expansion mechanism: the weights ride the padding-free shell (R4d root cause pinned)", () => {
-  // The engine floors every flex item's basis at its padding+border sum,
-  // so the weights MUST live on a padding-free shell wrapping each
-  // segment (button-group.tsx); on the padded segment itself the
-  // redistribution dilutes to a fraction of the contracted 15% (R4d:
-  // ≈3.7% measured on the packaged web build). The headless API cannot
-  // read styles or layout, so the enforceable pin here is the token
-  // data: the widthMultiplier status must keep describing the shell —
-  // if someone reverts the component to bare flexBasis-0 weights they
-  // must edit this row, and this test fails when they do.
-  const status = (
-    bgData.motion as {
-      pressExpand: { widthMultiplier: { status: string } };
-    }
-  ).pressExpand.widthMultiplier.status;
-  expect(status).toContain("shell");
-  expect(status).toContain("padding");
-  expect(status).toContain("1+ratio");
-  expect(status).toContain("1−ratio/(count−1)");
-});
+// The former "expansion mechanism (R4d root cause pinned)" test asserted
+// only the widthMultiplier row's DESCRIPTION wording — it passed even if
+// the component regressed to bare flexBasis weights. The enforceable pin
+// is segmentGrow above (the exact function the renderer consumes).
 
 test("data: button-group.json pins the hub tokens (geometry, metrics, colors, disabled, motion)", () => {
   const size = bgData.size as unknown as Record<

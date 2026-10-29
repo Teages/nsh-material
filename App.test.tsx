@@ -20,22 +20,6 @@ test("home shows the gallery title and category cards", async () => {
   expect(texts).toContain("Containers");
 });
 
-test("a category card opens its page and back returns home", async () => {
-  const app = await open("./App.tsx");
-  await app.press("id:category-buttons");
-  await app.waitFor("text:Common buttons");
-  await app.press("id:back");
-  await app.waitFor("text:Material 3 Expressive");
-});
-
-test("the bottom bar opens the theme page and back returns home", async () => {
-  const app = await open("./App.tsx");
-  await app.press("id:nav-theme");
-  await app.waitFor("text:Color roles");
-  await app.press("id:back");
-  await app.waitFor("text:Material 3 Expressive");
-});
-
 // One stable, page-unique heading per category (each page's first
 // DemoSection title — none of these strings appears in the app chrome).
 const PAGES: [string, string][] = [
@@ -75,6 +59,13 @@ test("the search bar live-filters the planet list", async () => {
   await app.clear("id:demo-search");
   await app.waitFor("text:Venus");
   expect(app.shows("text:Mercury")).toBe(true);
+  // The bottom bar's other destinations work from here too (the bar is
+  // already exercised by nav-inputs above): theme page opens and back
+  // returns home.
+  await app.press("id:nav-theme");
+  await app.waitFor("text:Color roles");
+  await app.press("id:back");
+  await app.waitFor("text:Material 3 Expressive");
 });
 
 test("resizing to a wide viewport swaps the bottom bar for the rail", async () => {

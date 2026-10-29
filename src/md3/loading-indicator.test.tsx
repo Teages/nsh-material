@@ -58,7 +58,7 @@ const DARK = {
 const probeStyle = (app: { spanStyle(sel: string): { color: string } }, id: string) =>
   app.spanStyle(`id:${id} >> text:${id}`).color;
 
-test("variant flip: the press swaps plain ⇄ contained and the indicator stays mounted", async () => {
+test("variant flip: a press swaps plain → contained and the indicator stays mounted (dynamic-update smoke)", async () => {
   const app = await open("../../loading-indicator.demo.tsx");
   expect(app.texts()).toContain("variant: plain");
   expect(app.shows("id:demo-indicator")).toBe(true);
@@ -67,22 +67,17 @@ test("variant flip: the press swaps plain ⇄ contained and the indicator stays 
   // Same testID across the flip — the slot re-rendered with the
   // contained variant (container + inner hidden canvas).
   expect(app.shows("id:demo-indicator")).toBe(true);
-  await app.press("id:variant-toggle");
-  await app.waitFor("text:variant: plain");
 });
 
-test("footprint cycle: presses walk the requested sizes, including out-of-range requests", async () => {
+test("footprint cycle: a press re-renders a new requested size (dynamic-update smoke)", async () => {
   const app = await open("../../loading-indicator.demo.tsx");
   expect(app.texts()).toContain("size: 48");
-  // 48 → 96 → 24 → 300 → 8 (the last two request outside the
-  // guidelines' 24–240 range; the component clamps to 240/24 — engine
-  // geometry, pinned through the JSON data test + inspection).
-  for (const size of [96, 24, 300, 8]) {
-    await app.press("id:size-step");
-    await app.waitFor(`text:size: ${size}`);
-  }
+  // One dynamic step proves the size prop drives the render. The rest of
+  // the demo's cycle only echoed the REQUESTED size (the 24–240 clamp is
+  // engine geometry the caption never showed) — the clamp is pinned by the
+  // `data pins: the geometry block` JSON test (range 24–240).
   await app.press("id:size-step");
-  await app.waitFor("text:size: 48");
+  await app.waitFor("text:size: 96");
   // The opt-in legacy track ring renders (presence only — its color is a
   // caller color, never a token).
   expect(app.shows("id:demo-tracked")).toBe(true);

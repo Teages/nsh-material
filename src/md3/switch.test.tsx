@@ -277,25 +277,19 @@ test("data pins: the color sets (selected/unselected/disabled, per-state handles
   expect(withAlpha("#e6e0e9", 0.38)).toBe(DISABLED.sch.a38);
 });
 
-test("data pins: motion (androidx fastSpatial toggle, SnapSpec press, fastEffects crossfade), state-layer rendering and the deprecated/not-exposed records", () => {
+test("data pins: the APPLIED motion (androidx fastSpatial toggle, SnapSpec press, fastEffects crossfade) and state-layer rendering", () => {
   const d = switchData as unknown as {
     motion: {
-      toggle: { translateSpring: string; sizeSpring: string; source: string };
-      press: { source: string; applied: string };
+      toggle: { translateSpring: string; sizeSpring: string };
+      press: { applied: string };
       iconCrossfade: { applied: string };
     };
     stateLayer: { size: number; opacityMapping: string; applied: string };
-    legacy: Record<string, string>;
-    notExposed: {
-      deprecatedPriorDesign: { handle: string; handleElevation: string; whyNotExposed: string };
-      focusIndicator: { status: string };
-    };
   };
-  // androidx evidence: FastSpatial toggles, SnapSpec while pressed.
+  // androidx evidence, applied rows only: these are the values the
+  // component CONSUMES when configuring its springs and state layer.
   expect(d.motion.toggle.translateSpring).toBe("fastSpatial");
   expect(d.motion.toggle.sizeSpring).toBe("fastSpatial");
-  expect(d.motion.toggle.source).toContain("FastSpatial");
-  expect(d.motion.press.source).toContain("SnapSpec");
   expect(d.motion.press.applied).toContain("1.75");
   expect(d.motion.iconCrossfade.applied).toContain("SPRING_FAST_EFFECTS");
   // The state-layer opacities resolve through sys.json, never duplicated;
@@ -303,14 +297,4 @@ test("data pins: motion (androidx fastSpatial toggle, SnapSpec press, fastEffect
   expect(d.stateLayer.opacityMapping).toContain("STATE_LAYER_OPACITY");
   expect(d.stateLayer.applied).toContain("ripple");
   expect(d.stateLayer.applied).toContain("UNBOUNDED");
-  // The legacy corrections are recorded (icons 12px close → 16dp, the
-  // overlay state layer → the single ripple strategy, geometry).
-  expect(d.legacy.icons).toContain("12px");
-  expect(d.legacy.stateLayer).toContain("overlay");
-  expect(d.legacy.geometry).toContain("travel 12");
-  // The old-design rows live in notExposed, not applied.
-  expect(d.notExposed.deprecatedPriorDesign.handle).toContain("20dp");
-  expect(d.notExposed.deprecatedPriorDesign.handleElevation).toContain("level1");
-  expect(d.notExposed.deprecatedPriorDesign.whyNotExposed).toContain("two generations");
-  expect(d.notExposed.focusIndicator.status).toContain("notExposed");
 });
