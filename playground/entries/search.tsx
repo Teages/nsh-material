@@ -1,0 +1,142 @@
+/**
+ * Search — catalog entry (`docs/catalog-rebuild.md` §6 "Text inputs").
+ *
+ * SearchBar (the unfocused entry pill) and SearchView in both focused
+ * layouts: full-screen and docked. Ported from
+ * `src/showcase/pages/inputs.tsx` (the Search / Search view sections).
+ * Each focused view mounts inside its own relative, clipped stage so its
+ * absolute surface resolves against the stage.
+ */
+
+import { signal, Text, token, View } from "nsh";
+
+import { Button, Icon, List, ListItem, SearchBar, SearchView } from "../../src/md3";
+import type { Entry } from "../model";
+
+const PLANETS = [
+  { id: "mercury", name: "Mercury", note: "Closest to the Sun", color: "md-on-surface-variant" },
+  { id: "venus", name: "Venus", note: "Hottest atmosphere", color: "md-primary" },
+  { id: "earth", name: "Earth", note: "Home of nsh", color: "md-tertiary" },
+  { id: "mars", name: "Mars", note: "The red planet", color: "md-error" },
+] as const;
+
+function SearchBarDemo() {
+  const query = signal("");
+  const picked = signal("Tap a planet");
+  const matches = () => {
+    const q = query().trim().toLowerCase();
+    return PLANETS.filter((p) => p.name.toLowerCase().includes(q));
+  };
+  return (
+    <View class="flex-col gap-4">
+      <SearchBar
+        value={query()}
+        onChange={(next) => query.set(next)}
+        placeholder="Search planets"
+        testID="demo-search-bar"
+      />
+      <List class="overflow-hidden rounded-md-md border border-md-outline-variant">
+        <Each of={matches()} key={(p) => p.id}>
+          {(p) => (
+            <ListItem
+              headline={p().name}
+              supporting={p().note}
+              leading={
+                <View class="h-10 w-10 items-center justify-center">
+                  <Icon name="star" size={24} color={token(p().color)} />
+                </View>
+              }
+              onPress={() => picked.set(p().name)}
+              testID={`demo-search-bar-item-${p().id}`}
+            />
+          )}
+        </Each>
+      </List>
+      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-search-bar-status">
+        {`${matches().length} of ${PLANETS.length} planets · ${picked()}`}
+      </Text>
+    </View>
+  );
+}
+
+function SearchViewDemo(props: { layout: "fullScreen" | "docked"; testID: string }) {
+  const open = signal(false);
+  const query = signal("");
+  const picked = signal("Tap a result");
+  const matches = () => {
+    const q = query().trim().toLowerCase();
+    return PLANETS.filter((p) => p.name.toLowerCase().includes(q));
+  };
+  return (
+    <View class="relative h-96 w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+      <View class="flex-1 flex-col items-center justify-center gap-3 px-4">
+        <Text class="text-md-body-md text-md-on-surface-variant" testID={`${props.testID}-status`}>
+          {`${open() ? "Search view open" : "Search view closed"} · ${picked()}`}
+        </Text>
+        <Button
+          variant="tonal"
+          label="Open search"
+          onPress={() => open.set(true)}
+          testID={`${props.testID}-open`}
+        />
+      </View>
+      <SearchView
+        open={open()}
+        onOpenChange={(next) => open.set(next)}
+        layout={props.layout}
+        query={query()}
+        onChange={(next) => query.set(next)}
+        placeholder="Search planets"
+        results={
+          <View class="flex-col">
+            <If when={matches().length === 0}>
+              <Text class="p-4 text-md-body-md text-md-on-surface-variant">
+                No planets match “{query()}”
+              </Text>
+            </If>
+            <List>
+              <Each of={matches()} key={(p) => p.id}>
+                {(p) => (
+                  <ListItem
+                    headline={p().name}
+                    supporting={p().note}
+                    leading={
+                      <View class="h-10 w-10 items-center justify-center">
+                        <Icon name="star" size={24} color={token(p().color)} />
+                      </View>
+                    }
+                    onPress={() => picked.set(p().name)}
+                    testID={`${props.testID}-item-${p().id}`}
+                  />
+                )}
+              </Each>
+            </List>
+          </View>
+        }
+        testID={props.testID}
+      />
+    </View>
+  );
+}
+
+function FullScreenSearchViewDemo() {
+  return <SearchViewDemo layout="fullScreen" testID="demo-searchview-full" />;
+}
+
+function DockedSearchViewDemo() {
+  return <SearchViewDemo layout="docked" testID="demo-searchview-docked" />;
+}
+
+export const entry: Entry = {
+  id: "search",
+  section: "components",
+  group: "Text inputs",
+  title: "Search",
+  description: "Search lets people enter a keyword or phrase to find relevant information.",
+  spec: "components/search",
+  examples: [
+    { id: "search-bar", title: "Search bar", source: "catalog", Demo: SearchBarDemo },
+    { id: "full-screen-search-view", title: "Full-screen search view", source: "catalog", Demo: FullScreenSearchViewDemo },
+    { id: "docked-search-view", title: "Docked search view", source: "catalog", Demo: DockedSearchViewDemo },
+  ],
+};

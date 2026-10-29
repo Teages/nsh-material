@@ -349,19 +349,17 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 ## 7. 文件布局与命名
 
 ```
-App.tsx                         # 只调用 mount，入口改为 ./src/catalog/shell
-src/catalog/
-  shell.tsx                     # 外壳、导航状态、过渡动画
-  model.ts                      # 类型、computeStatus、coverage
+playground/
+  App.tsx                      # 入口：mount(shell 的 App)；根 App.tsx 只是转发到这里的 stub
+  shell.tsx                    # 外壳、导航状态、过渡动画
+  model.ts                     # 类型、computeStatus、coverage
   registry/
-    index.ts                    # SECTIONS：顺序、标题、图标
+    index.ts                   # SECTIONS：顺序、标题、图标
     components.ts styles.ts foundations.ts
-  components/<entry-id>.tsx     # 导出 examples: Example[]，Demo 写在同一个文件里
-  styles/<entry-id>.tsx
-  foundations/<entry-id>.tsx
+  entries/<entry-id>.tsx       # 导出 entry: Entry，Demo 写在同一个文件里
   ui/
     index-page.tsx detail-page.tsx
-    demo-panel.tsx not-implemented.tsx
+    demo-panel.tsx placeholder.tsx
     status-chip.tsx spec-ref.tsx
 ```
 
@@ -377,7 +375,7 @@ src/catalog/
 
 ## 8. 测试
 
-1. **`src/catalog/registry.test.ts`**（纯数据，不打开 app）：
+1. **`playground/registry.test.ts`**（纯数据，不打开 app）：
    - id 全局唯一，示例 id 在条目内唯一。
    - 每个条目都有非空的 `examples`。
    - status 推算正确。
@@ -415,7 +413,7 @@ Decisions that refine (not contradict) section A. Follow these exactly.
 
 ### B.1 Layout deviation
 
-Entries live in one flat directory, `src/catalog/entries/<entry-id>.tsx`
+Entries live in one flat directory, `playground/entries/<entry-id>.tsx`
 (instead of `components/`, `styles/`, `foundations/` subdirs). Entry ids are
 globally unique, so a flat directory keeps imports short and lets several
 agents work on disjoint files without touching the same import paths.
@@ -425,8 +423,8 @@ Foundations **is** included (section A default), with the two groups from §2.5.
 ### B.2 Files and ownership
 
 ```
-App.tsx                     # mount(App) from ./src/catalog/shell — nothing else
-src/catalog/
+playground/App.tsx          # mount(App) from ./shell — the real entry
+playground/
   model.ts                  # types, status/coverage helpers (no JSX, no data)
   shell.tsx                 # adaptive shell, nav state, transitions
   registry/
@@ -456,7 +454,7 @@ Rules:
 - Entry module shape (the only convention that matters for migration):
 
 ```tsx
-// src/catalog/entries/buttons.tsx
+// playground/entries/buttons.tsx
 import type { Entry } from "../model";
 
 function FilledDemo() { return <Row>...</Row>; }
@@ -593,7 +591,7 @@ logic; only the page chrome and grouping change.
 
 **Commit gate (non-negotiable):** a commit requires the complete `nsh check`
 AND the complete `nsh test` (whole repo, currently 426+ tests, ~7 min) to exit
-0. Targeted runs (`nsh test App.test.tsx`, `nsh test src/catalog/registry.test.ts`)
+0. Targeted runs (`nsh test App.test.tsx`, `nsh test playground/registry.test.ts`)
 are for iteration only and never authorize a commit. Preserve real exit codes
 (`set -o pipefail` or `cmd; echo "EXIT:$?"`) — a piped `tail` must not hide a
 failure. One designated verifier/committer worker performs full-gate
@@ -680,7 +678,7 @@ either implement the exit or leave the gap visible.
 - Layout (3): window-size-classes, canonical-layouts, navigation-suite
 - Interaction (1): states
 
-`src/catalog/registry/inventory.ts` exports this map
+`playground/registry/inventory.ts` exports this map
 (`EXPECTED_ENTRY_IDS: Record<group-id, string[]>`, in display order) plus
 `EXPECTED_TOTALS = { foundations: 4, styles: 15, components: 39, total: 58 }`.
 

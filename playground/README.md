@@ -1,10 +1,26 @@
 # playground/
 
-Component test fixtures for `src/md3/*.test.tsx`. Each `<name>.tsx` is a
-screen that one or more tests open with `open("../playground/<name>.tsx")`
-(paths in tests are written relative to the test file, e.g.
-`../../playground/<name>.tsx` from `src/md3/`). They are not part of the
-app; the catalog (`src/catalog/`) has its own demo panels.
+The MD3 Expressive playground app and the component-library test fixtures.
+
+## The app
+
+`App.tsx` is the entry: it mounts the catalog shell (`shell.tsx`), the
+adaptive chrome whose navigation state drives pages built from `registry/`
+(the single source of truth for the index), `entries/` (one demo page per
+catalog entry) and `ui/` (page scaffolding). See `docs/catalog-rebuild.md`.
+
+The repo root's `App.tsx` is only a forwarding stub: the nsh toolchain
+resolves the app entry next to the root `nsh.json` (`nsh test` walks up
+from a test file to the nearest `nsh.json`/`App.tsx`), so it must stay
+there. The catalog app tests live beside the app (`playground/*.test.tsx`);
+the component library's tests stay in `src/md3`.
+
+## Component fixtures
+
+Each component `<name>.tsx` (no `.demo` suffix) is a screen that one or
+more `src/md3/*.test.tsx` files open with `open("../../playground/<name>.tsx")`
+(paths are written relative to the test file). They are not part of the
+app; the catalog has its own demo panels in `entries/`.
 
 ## Why playground/ has its own nsh.json
 

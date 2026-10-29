@@ -4,7 +4,7 @@ A Material Design 3 **Expressive** component library and theme for [nsh](https:/
 
 - **`src/md3/`** — 36 components (buttons, selection, containers, inputs, navigation, lists, overlays) plus procedural stroke icons and MD3 Expressive motion presets.
 - **`theme.json`** — the baseline M3 color scheme (purple seed) in light and dark values.
-- **A catalog app** (`App.tsx` + `src/catalog/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly. The design spec is [`docs/catalog-rebuild.md`](docs/catalog-rebuild.md).
+- **A catalog app** (`App.tsx` + `playground/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly. The design spec is [`docs/catalog-rebuild.md`](docs/catalog-rebuild.md).
 
 All colors come from theme tokens that switch light/dark automatically — there is nothing to toggle in your code.
 
@@ -334,7 +334,7 @@ nsh run      # run in a development host (--target for mobile/desktop/browser)
 ### Running the catalog app
 
 `nsh dev` launches `App.tsx`, a thin `mount(App)` entry pointing at
-`src/catalog/shell.tsx`. The app is an m3.material.io-shaped catalog: the
+`playground/shell.tsx`. The app is an m3.material.io-shaped catalog: the
 registry is the single source of truth for navigation, index pages, detail
 pages, coverage counts and placeholders. See
 [`docs/catalog-rebuild.md`](docs/catalog-rebuild.md) for the design spec.
@@ -375,9 +375,9 @@ pages, coverage counts and placeholders. See
   missing/partial entries, push/back navigation, section switching (including
   Styles › Motion), and the adaptive chrome. Entries and statuses are picked
   from the registry, not hardcoded.
-- `src/catalog/registry.test.ts` — pure registry/data invariants (unique ids,
+- `playground/registry.test.ts` — pure registry/data invariants (unique ids,
   non-empty example checklists, derived status and coverage).
-- `src/catalog/{actions,communication,containment,navigation,selection,styles,foundations}.test.tsx`
+- `playground/{actions,communication,containment,navigation,selection,styles,foundations}.test.tsx`
   — per-section smoke tests that open every entry of the section and check
   its demos and placeholders.
 

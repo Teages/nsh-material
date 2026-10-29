@@ -16,7 +16,7 @@ and are not current acceptance.
 The legacy showcase (`src/showcase/`, plus `visual-check.tsx`, the
 screenshot cycler built on its shell and category registry) has been
 removed. `App.tsx` is now the thin `mount(App)` entry for
-`src/catalog/shell.tsx`, and the registry under `src/catalog/registry/` is
+`playground/shell.tsx`, and the registry under `playground/registry/` is
 the single source of truth for the three destinations, groups, entries,
 derived status/coverage and placeholders (spec:
 `docs/catalog-rebuild.md`).
@@ -24,9 +24,9 @@ derived status/coverage and placeholders (spec:
 Tests are split by concern:
 
 - `App.test.tsx` — catalog shell behaviour.
-- `src/catalog/registry.test.ts` — registry/data invariants and derived
+- `playground/registry.test.ts` — registry/data invariants and derived
   status.
-- `src/catalog/actions.test.tsx`, `communication.test.tsx`,
+- `playground/actions.test.tsx`, `communication.test.tsx`,
   `containment.test.tsx`, `navigation.test.tsx`, `selection.test.tsx`,
   `styles.test.tsx`, `foundations.test.tsx` — per-section entry sweeps.
 - `components.test.tsx` — unchanged component behaviour, via `fixture.tsx`.
@@ -72,7 +72,7 @@ command (e.g. `tee`), not nsh's, and a failing step would look green.
 | Command | Purpose | Exit code / result |
 |---|---|---|
 | `nsh check` | TypeScript type check over `**/*.ts,tsx` | 0 |
-| `nsh test` | headless suite — `components.test.tsx` + `App.test.tsx` + `src/catalog/*.test.tsx` (current; see [Catalog rebuild](#catalog-rebuild-current-app)) | historical pre-rebuild run: 0 — 80 passed, 0 failed (1m 30s); re-run for the current tally |
+| `nsh test` | headless suite — `components.test.tsx` + `App.test.tsx` + `playground/*.test.tsx` (current; see [Catalog rebuild](#catalog-rebuild-current-app)) | historical pre-rebuild run: 0 — 80 passed, 0 failed (1m 30s); re-run for the current tally |
 | `nsh build` | bundle + compile to QuickJS bytecode | 0 — 198.5 KB js / 704.8 KB bytecode |
 | `nsh package App.tsx --target web` | produce `.nsh/out/nsh-md3e` for the web visual tool | 0 — 13.2 MB site |
 
@@ -98,7 +98,7 @@ The historical pre-rebuild suite was 80 tests: 73 in `components.test.tsx`
 (driving `fixture.tsx`, which mounts the components **through the public
 barrel**) + 7 in `App.test.tsx` (then the showcase shell smoke). The component
 coverage below still applies to `components.test.tsx`; shell coverage now
-lives in `App.test.tsx` and the `src/catalog/*.test.tsx` section sweeps. Per
+lives in `App.test.tsx` and the `playground/*.test.tsx` section sweeps. Per
 component family:
 
 | Family | Covered by tests | Not covered by tests |
@@ -207,7 +207,7 @@ upstream.
 
 Checked every public export of `src/md3/index.ts` (48 names / 36 components)
 for a README Components-table row and a catalog demo usage
-(`src/catalog/entries/*`). The intermediate audit found three exports without
+(`playground/entries/*`)). The intermediate audit found three exports without
 README rows; all three rows have since been added — **result: closed, no
 remaining gaps.**
 

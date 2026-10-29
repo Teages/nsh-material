@@ -81,7 +81,7 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 ## What we are building
 
 1. **`src/md3/`** — an M3 Expressive component library in TSX for the nsh framework (native, no React, no npm; imports resolve through the nsh toolchain: `import { View, Text, signal } from "nsh"`).
-2. **Showcase app** — `App.tsx` (repo root) + `src/showcase/` renders every component, adaptive (navigation rail on wide windows / bottom navigation bar on phones), follows system light/dark.
+2. **Playground app** — `playground/App.tsx` (entry; the root `App.tsx` is a stub) with `playground/shell.tsx` + `playground/entries/` renders every component, adaptive (navigation rail on wide windows / bottom navigation bar on phones), follows system light/dark.
 3. **Tests** — `App.test.tsx` + component tests driven headlessly via `nsh/test`.
 
 Validation commands: `nsh check` (type check), `nsh test` (headless tests). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).

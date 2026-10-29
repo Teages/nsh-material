@@ -166,7 +166,7 @@ test("platform branches: android (ripple feedback) and web (state layer) both re
 // ─── Button toggle rows (md.comp.button.*.toggle.*, catalog gap-closing)
 // The frozen root fixture has no toggle buttons, so the INTERACTIVE
 // toggle behavior (press flips selected and re-colors the label) is
-// driven against the real catalog entry in ../catalog/actions.test.tsx;
+// driven against the real catalog entry in ../../playground/actions.test.tsx;
 // the data and geometry are pinned here as pure token checks.
 
 test("toggle data: the four container variants carry toggle rows; text has none", () => {

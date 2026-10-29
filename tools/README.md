@@ -3,7 +3,7 @@
 ## catalog-visual.mjs — current acceptance evidence
 
 `catalog-visual.mjs` produces reproducible visual evidence for the **current**
-catalog (`App.tsx` → `src/catalog/shell.tsx`). It owns its processes end to
+catalog (`App.tsx` → `playground/shell.tsx`). It owns its processes end to
 end: packages the web target, serves `.nsh/out/nsh-md3e` on an ephemeral
 127.0.0.1 port, launches a fresh headless system Chrome with a temporary
 profile, and drives the app over CDP at fixed widths and color schemes.
