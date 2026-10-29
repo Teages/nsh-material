@@ -4,9 +4,9 @@
 
 import type { CatalogGroup } from "../model";
 
-import { entry as windowSizeClasses } from "../entries/window-size-classes";
-import { entry as canonicalLayouts } from "../entries/canonical-layouts";
-import { entry as navigationSuite } from "../entries/navigation-suite";
+import { entry as windowSizeClasses } from "../entries/foundations/window-size-classes";
+import { entry as canonicalLayouts } from "../entries/foundations/canonical-layouts";
+import { entry as navigationSuite } from "../entries/foundations/navigation-suite";
 
 export const GROUP: CatalogGroup = {
   id: "layout",

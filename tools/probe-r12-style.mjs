@@ -15,7 +15,7 @@
  * step logs the presses sent and the caption/month actually read.
  *
  * Two builds are probed, in one Chrome page each:
- *   PART A — playground/picker-r12.tsx packaged on FIXTURE_URL (default :8798):
+ *   PART A — playground/fixtures/picker-r12.tsx packaged on FIXTURE_URL (default :8798):
  *     the docked DatePicker card (360×456, surface-container-high, corner
  *     large 16, md.sys level-3 shadow, the 12dp side insets), 48dp day
  *     cells, today's 1dp primary ring + primary label, the disabledDates
@@ -70,7 +70,7 @@
  *
  * Prerequisites (never launched by this script):
  *   nsh package App.tsx --target web             # served on :8799
- *   nsh package playground/picker-r12.tsx --target web # served on :8798
+ *   nsh package playground/fixtures/picker-r12.tsx --target web # served on :8798
  *   Chrome headless with --remote-debugging-port=9222
  * Run:  node tools/probe-r12-style.mjs            # light
  *       SCHEME=dark node tools/probe-r12-style.mjs

@@ -10,10 +10,10 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { entry as canonicalLayouts } from "./entries/canonical-layouts";
-import { entry as navigationSuite } from "./entries/navigation-suite";
-import { entry as states } from "./entries/states";
-import { entry as windowSizeClasses } from "./entries/window-size-classes";
+import { entry as canonicalLayouts } from "./entries/foundations/canonical-layouts";
+import { entry as navigationSuite } from "./entries/foundations/navigation-suite";
+import { entry as states } from "./entries/foundations/states";
+import { entry as windowSizeClasses } from "./entries/foundations/window-size-classes";
 
 const ENTRIES = [windowSizeClasses, canonicalLayouts, navigationSuite, states];
 

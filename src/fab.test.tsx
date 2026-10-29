@@ -29,7 +29,7 @@ const LIGHT = {
 };
 
 test("colorways: extended label colors follow the colorway content tokens", async () => {
-  const app = await open("../playground/fab.tsx");
+  const app = await open("../playground/fixtures/fab.tsx");
   // label-text.color = icon.color = state-layer color in every FAB set,
   // so the span pins the whole color row per colorway.
   const cases: Array<[id: string, label: string, color: string]> = [
@@ -70,7 +70,7 @@ test("sizes: fab.json pins the hub height/width/icon/shape tokens per form", () 
 });
 
 test("extended form: label shows, at the hub typescale (title-medium; headline-small on large)", async () => {
-  const app = await open("../playground/fab.tsx");
+  const app = await open("../playground/fixtures/fab.tsx");
   expect(app.texts()).toContain("Create");
   expect(app.texts()).toContain("Get started");
   // md.comp.extended-fab.small.label-text = title-medium (16/24, w500)
@@ -85,13 +85,13 @@ test("extended form: label shows, at the hub typescale (title-medium; headline-s
 });
 
 test("icon contract: a named icon renders and the FAB stays pressable", async () => {
-  const app = await open("../playground/fab.tsx");
+  const app = await open("../playground/fixtures/fab.tsx");
   await app.press("id:f-icon-name");
   expect(app.texts()).toContain("1");
 });
 
 test("presses: each size reports through onPress", async () => {
-  const app = await open("../playground/fab.tsx");
+  const app = await open("../playground/fixtures/fab.tsx");
   await app.press("id:f-size-small");
   await app.press("id:f-size-medium");
   await app.press("id:f-size-large");
@@ -102,7 +102,7 @@ test("presses: each size reports through onPress", async () => {
 });
 
 test("disabled: presses are rejected and the label shows the disabled token", async () => {
-  const app = await open("../playground/fab.tsx");
+  const app = await open("../playground/fixtures/fab.tsx");
   await expect(() => app.press("id:f-disabled")).rejects.toThrow();
   expect(app.enabled("id:f-disabled")).toBe(false);
   // on-surface (#1d1b20) at 0.38 alpha → #1d1b2061 (md.sys.state defaults;

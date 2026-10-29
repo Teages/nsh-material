@@ -4,8 +4,8 @@
 
 import type { CatalogGroup } from "../model";
 
-import { entry as emphasizedType } from "../entries/emphasized-type";
-import { entry as typeScale } from "../entries/type-scale";
+import { entry as emphasizedType } from "../entries/styles/emphasized-type";
+import { entry as typeScale } from "../entries/styles/type-scale";
 
 export const GROUP: CatalogGroup = {
   id: "typography",

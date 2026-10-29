@@ -10,14 +10,14 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { entry as badges } from "./entries/badges";
-import { entry as loadingIndicator } from "./entries/loading-indicator";
-import { entry as progressIndicators } from "./entries/progress-indicators";
-import { entry as pullToRefresh } from "./entries/pull-to-refresh";
-import { entry as snackbar } from "./entries/snackbar";
-import { entry as tooltips } from "./entries/tooltips";
-import { entry as search } from "./entries/search";
-import { entry as textFields } from "./entries/text-fields";
+import { entry as badges } from "./entries/components/badges";
+import { entry as loadingIndicator } from "./entries/components/loading-indicator";
+import { entry as progressIndicators } from "./entries/components/progress-indicators";
+import { entry as pullToRefresh } from "./entries/components/pull-to-refresh";
+import { entry as snackbar } from "./entries/components/snackbar";
+import { entry as tooltips } from "./entries/components/tooltips";
+import { entry as search } from "./entries/components/search";
+import { entry as textFields } from "./entries/components/text-fields";
 
 const ENTRIES = [
   badges,

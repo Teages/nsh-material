@@ -50,7 +50,7 @@ const LIGHT = {
 const DARK = { onPrimary: "#381e72ff", primary: "#d0bcffff", onSurfaceVariant: "#cac4d0ff" };
 
 test("variants: press works and label colors follow the color-role tokens", async () => {
-  const app = await open("../playground/button.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/button.tsx", { clock: {} });
   const cases: Array<[id: string, label: string, color: string]> = [
     ["filled", "filled", LIGHT.onPrimary],
     ["tonal", "tonal", LIGHT.onSecondaryContainer],
@@ -66,7 +66,7 @@ test("variants: press works and label colors follow the color-role tokens", asyn
 });
 
 test("theme switching: role() is reactive to the system appearance", async () => {
-  const app = await open("../playground/button.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/button.tsx", { clock: {} });
   expect(app.spanStyle("id:b-filled >> text:filled").color).toBe(LIGHT.onPrimary);
   await app.setColorScheme("dark");
   await app.waitUntil(
@@ -79,7 +79,7 @@ test("theme switching: role() is reactive to the system appearance", async () =>
 });
 
 test("sizes: label typescale follows the per-size type tokens", async () => {
-  const app = await open("../playground/button.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/button.tsx", { clock: {} });
   // [label, expected fontSize, expected weight] per md.comp.button.(size)
   const rows: Array<[string, number, number]> = [
     ["SXS", 14, 500], // label-large
@@ -96,14 +96,14 @@ test("sizes: label typescale follows the per-size type tokens", async () => {
 });
 
 test("disabled: presses are rejected and the label shows the disabled token", async () => {
-  const app = await open("../playground/button.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/button.tsx", { clock: {} });
   await expect(() => app.press("id:b-disabled")).rejects.toThrow();
   // on-surface (#1d1b20) at 0.38 alpha → #1d1b2061
   expect(app.spanStyle("id:b-disabled >> text:Disabled").color).toBe("#1d1b2061");
 });
 
 test("loading: not pressable while loading, released after it ends", async () => {
-  const app = await open("../playground/button.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/button.tsx", { clock: {} });
   await expect(() => app.press("id:b-loading")).rejects.toThrow();
   await app.press("id:b-loading-off");
   await app.press("id:b-loading");
@@ -111,7 +111,7 @@ test("loading: not pressable while loading, released after it ends", async () =>
 });
 
 test("icon contract: name slots render and stay pressable", async () => {
-  const app = await open("../playground/button.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/button.tsx", { clock: {} });
   await app.press("id:b-icon-name");
   expect(app.texts()).toContain("1");
 });
@@ -146,18 +146,18 @@ test("geometry: rest corner resolves to half the height; fast.spatial approx is 
 
 test("keyboard: tab focuses the first button and return activates it (macos)", async () => {
   // Keyboard focus traversal is a macOS/web behavior (testing-and-trace.md).
-  const app = await open("../playground/button.tsx", { platform: "macos", clock: {} });
+  const app = await open("../playground/fixtures/button.tsx", { platform: "macos", clock: {} });
   await app.keyboard.press("tab");
   await app.keyboard.press("enter");
   expect(app.texts()).toContain("1");
 });
 
 test("platform branches: android (ripple feedback) and web (state layer) both render and press", async () => {
-  const android = await open("../playground/button.tsx", { platform: "android", clock: {} });
+  const android = await open("../playground/fixtures/button.tsx", { platform: "android", clock: {} });
   await android.press("id:b-filled");
   expect(android.texts()).toContain("1");
 
-  const web = await open("../playground/button.tsx", { platform: "web", clock: {} });
+  const web = await open("../playground/fixtures/button.tsx", { platform: "web", clock: {} });
   await web.press("id:b-filled");
   expect(web.texts()).toContain("1");
   await web.hover("id:b-filled"); // hover state layer path must not throw
@@ -289,7 +289,7 @@ test("toggle role: engagement follows optional selected across undefined (dedica
 // against the real IconButtons in ../playground/icon-button.tsx.
 
 test("icon buttons: content colors follow md.comp.icon-button.* (unselected + selected)", async () => {
-  const app = await open("../playground/icon-button.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/icon-button.tsx", { clock: {} });
   const cases: Array<[id: string, color: string]> = [
     ["probe-standard-content", LIGHT.onSurfaceVariant],
     ["probe-filled-content", LIGHT.onSurfaceVariant],
@@ -306,7 +306,7 @@ test("icon buttons: content colors follow md.comp.icon-button.* (unselected + se
 });
 
 test("icon buttons: container colors per variant and toggle state (resolver values, color-encoded)", async () => {
-  const app = await open("../playground/icon-button.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/icon-button.tsx", { clock: {} });
   // The probe spans ENCODE the resolved container color in their `color`
   // (this engine build does not surface span backgroundColors — see the
   // header): same mechanism as the content probes.
@@ -335,7 +335,7 @@ test("icon button resolver: transparent states carry no container or outline (pu
 });
 
 test("icon button toggle: press flips selected, re-colors and reports", async () => {
-  const app = await open("../playground/icon-button.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/icon-button.tsx", { clock: {} });
   expect(app.texts()).toContain("Selected: no");
   expect(app.spanStyle("id:probe-toggle-content >> text:probe-toggle-content").color).toBe(LIGHT.onSurfaceVariant);
   await app.press("id:ib-toggle");
@@ -350,7 +350,7 @@ test("icon button toggle: press flips selected, re-colors and reports", async ()
 });
 
 test("icon button disabled: presses are rejected and the disabled tokens show", async () => {
-  const app = await open("../playground/icon-button.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/icon-button.tsx", { clock: {} });
   await expect(() => app.press("id:ib-disabled")).rejects.toThrow();
   await expect(() => app.press("id:ib-disabled-selected")).rejects.toThrow();
   expect(app.texts()).toContain("Taps: 0");
@@ -366,21 +366,21 @@ test("icon button disabled: presses are rejected and the disabled tokens show", 
 });
 
 test("icon button icon contract: named icons render and the button stays pressable", async () => {
-  const app = await open("../playground/icon-button.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/icon-button.tsx", { clock: {} });
   await app.press("id:ib-filled");
   await app.press("id:ib-outlined-selected");
   expect(app.texts()).toContain("Taps: 2");
 });
 
 test("icon button accessibility: the accessibility label is surfaced and pressable", async () => {
-  const app = await open("../playground/icon-button.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/icon-button.tsx", { clock: {} });
   expect(app.shows("label:Add to favorites")).toBe(true);
   await app.press("label:Add to favorites");
   await app.waitFor("text:Selected: yes");
 });
 
 test("icon buttons: role() is reactive to the system appearance", async () => {
-  const app = await open("../playground/icon-button.tsx", { clock: {} });
+  const app = await open("../playground/fixtures/icon-button.tsx", { clock: {} });
   expect(app.spanStyle("id:probe-filled-sel-content >> text:probe-filled-sel-content").color).toBe(LIGHT.onPrimary);
   await app.setColorScheme("dark");
   await app.waitUntil(
@@ -396,11 +396,11 @@ test("icon buttons: role() is reactive to the system appearance", async () => {
 });
 
 test("icon buttons: android (ripple) and web platforms render and press", async () => {
-  const android = await open("../playground/icon-button.tsx", { platform: "android", clock: {} });
+  const android = await open("../playground/fixtures/icon-button.tsx", { platform: "android", clock: {} });
   await android.press("id:ib-filled");
   expect(android.texts()).toContain("Taps: 1");
 
-  const web = await open("../playground/icon-button.tsx", { platform: "web", clock: {} });
+  const web = await open("../playground/fixtures/icon-button.tsx", { platform: "web", clock: {} });
   await web.press("id:ib-toggle");
   await web.waitFor("text:Selected: yes");
   await web.hover("id:ib-filled"); // hover state layer path must not throw

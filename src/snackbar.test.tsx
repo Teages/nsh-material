@@ -63,7 +63,7 @@ const probe = (app: { spanStyle(id: string): { color?: string } }, id: string) =
 /* ─── positive controls FIRST (the checkbox unwired-onPress precedent) ─── */
 
 test("positive control: the action press reports onAction and does NOT dismiss the standalone", async () => {
-  const app = await open("../playground/snackbar.tsx");
+  const app = await open("../playground/fixtures/snackbar.tsx");
   expect(app.texts()).toContain("action:0 dismiss:0");
   await app.press("id:sb-open-basic");
   await app.waitFor("id:sb-basic");
@@ -81,7 +81,7 @@ test("positive control: the action press reports onAction and does NOT dismiss t
 });
 
 test("a numeric duration auto-dismisses through onDismiss and reopens cleanly", async () => {
-  const app = await open("../playground/snackbar.tsx");
+  const app = await open("../playground/fixtures/snackbar.tsx");
   await app.press("id:sb-open-timed");
   // The demo's 300 ms pill can complete its whole lifecycle (enter,
   // timer, exit) before the headless show-poll lands — wait for the
@@ -95,7 +95,7 @@ test("a numeric duration auto-dismisses through onDismiss and reopens cleanly", 
 });
 
 test("duration presets: an indefinite snackbar does not auto-dismiss while its action goes unpressed", async () => {
-  const app = await open("../playground/snackbar.tsx");
+  const app = await open("../playground/fixtures/snackbar.tsx");
   await app.press("id:sb-open-indef");
   await app.waitFor("id:sb-indef");
   // A poll window that would expose any short-default regression mapped
@@ -111,7 +111,7 @@ test("duration presets: an indefinite snackbar does not auto-dismiss while its a
 });
 
 test("the close affordance (withDismissAction) dismisses once through onDismiss", async () => {
-  const app = await open("../playground/snackbar.tsx");
+  const app = await open("../playground/fixtures/snackbar.tsx");
   await app.press("id:sb-open-dismiss");
   await app.waitFor("id:sb-dismiss");
   // The hub icon rows / androidx withDismissAction: the trailing close
@@ -122,7 +122,7 @@ test("the close affordance (withDismissAction) dismisses once through onDismiss"
 });
 
 test("Escape dismisses an open snackbar (hub keyboard table)", async () => {
-  const app = await open("../playground/snackbar.tsx");
+  const app = await open("../playground/fixtures/snackbar.tsx");
   await app.press("id:sb-open-esc");
   await app.waitFor("id:sb-esc");
   await app.keyboard.press("escape");
@@ -150,7 +150,7 @@ test("duration resolver: presets, explicit numbers and the androidx default rule
 /* ─── the host's controlled queue ─── */
 
 test("host: the first entry shows, the action auto-completes it, then the second appears", async () => {
-  const app = await open("../playground/snackbar.tsx");
+  const app = await open("../playground/fixtures/snackbar.tsx");
   expect(app.texts()).toContain("A:0 D:0 last:none");
   await app.press("id:sh-two");
   await app.waitFor("text:First host toast");
@@ -167,7 +167,7 @@ test("host: the first entry shows, the action auto-completes it, then the second
 });
 
 test("host: the close affordance reports onDismiss alone; a clearable entry times out through onDismiss", async () => {
-  const app = await open("../playground/snackbar.tsx");
+  const app = await open("../playground/fixtures/snackbar.tsx");
   await app.press("id:sh-action");
   await app.waitFor("text:Host uploaded");
   // The entry's close affordance (withDismissAction): onDismiss(id) once,
@@ -185,7 +185,7 @@ test("host: the close affordance reports onDismiss alone; a clearable entry time
 });
 
 test("host: clearing the queue while visible produces no late report (smoke)", async () => {
-  const app = await open("../playground/snackbar.tsx");
+  const app = await open("../playground/fixtures/snackbar.tsx");
   await app.press("id:sh-clearable");
   await app.waitFor("text:Clearable toast");
   // Parent clears while the 1200 ms timer runs: the row unmounts and its
@@ -200,7 +200,7 @@ test("host: clearing the queue while visible produces no late report (smoke)", a
 /* ─── resolver probes (evidence boundary — the RESOLVER, not the nodes) ─── */
 
 test("resolver probes: the inverse-family rows light — container, message, action, icon and the ink colors", async () => {
-  const app = await open("../playground/snackbar.tsx");
+  const app = await open("../playground/fixtures/snackbar.tsx");
   // md.comp.snackbar.container.color = md.sys.color.inverse-surface.
   expect(probe(app, "p-container")).toBe(LIGHT.inverseSurface);
   // supporting-text.color = md.sys.color.inverse-on-surface.
@@ -219,7 +219,7 @@ test("resolver probes: the inverse-family rows light — container, message, act
 });
 
 test("resolver probes: the hover/focus state-layer blends over the inverse-surface pill", async () => {
-  const app = await open("../playground/snackbar.tsx");
+  const app = await open("../playground/fixtures/snackbar.tsx");
   // action.hover @0.08 / action.focus @0.10 (sys.state opacities).
   expect(probe(app, "p-action-hover")).toBe(
     mix(LIGHT.inverseSurface, LIGHT.inversePrimary, 0.08),
@@ -237,7 +237,7 @@ test("resolver probes: the hover/focus state-layer blends over the inverse-surfa
 });
 
 test("theme switching: the resolver (and its probes) follow the system appearance", async () => {
-  const app = await open("../playground/snackbar.tsx");
+  const app = await open("../playground/fixtures/snackbar.tsx");
   expect(probe(app, "p-container")).toBe(LIGHT.inverseSurface);
   expect(probe(app, "p-action")).toBe(LIGHT.inversePrimary);
   await app.setColorScheme("dark");
@@ -304,13 +304,13 @@ test("data pins: the content rows (action, icon, message) and durations are tran
 /* ─── platform branches (checkbox precedent) ─── */
 
 test("platform branches: android (native ripple) and web (ink) open, act and dismiss without error", async () => {
-  const android = await open("../playground/snackbar.tsx", { platform: "android" });
+  const android = await open("../playground/fixtures/snackbar.tsx", { platform: "android" });
   await android.press("id:sb-open-basic");
   await android.waitFor("id:sb-basic");
   await android.press("id:sb-basic-action");
   await android.waitFor("text:action:1 dismiss:0");
 
-  const web = await open("../playground/snackbar.tsx", { platform: "web" });
+  const web = await open("../playground/fixtures/snackbar.tsx", { platform: "web" });
   await web.press("id:sb-open-dismiss");
   await web.waitFor("id:sb-dismiss");
   // The hover path (state layers + ink origin tracking) must not throw.

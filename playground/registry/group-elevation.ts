@@ -5,7 +5,7 @@
 
 import type { CatalogGroup } from "../model";
 
-import { entry as elevationLevels } from "../entries/elevation-levels";
+import { entry as elevationLevels } from "../entries/styles/elevation-levels";
 
 export const GROUP: CatalogGroup = {
   id: "elevation",

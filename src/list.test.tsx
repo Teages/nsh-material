@@ -36,7 +36,7 @@ const DARK = {
 };
 
 test("presses: an ENABLED row reports through onPress before anything else is asserted (false-pass guard)", async () => {
-  const app = await open("../playground/list.tsx");
+  const app = await open("../playground/fixtures/list.tsx");
   await app.press("id:li-a");
   expect(app.texts()).toContain("picked: alpha");
   // the selection follows the press (li-b started selected)
@@ -47,7 +47,7 @@ test("presses: an ENABLED row reports through onPress before anything else is as
 });
 
 test("spans: the real text rows carry the hub color rows at the label typescales", async () => {
-  const app = await open("../playground/list.tsx");
+  const app = await open("../playground/fixtures/list.tsx");
   // label-text.color = on-surface; body-large 16/400
   const headline = app.spanStyle("id:list >> text:Alpha");
   expect(headline.color).toBe(LIGHT.onSurface);
@@ -74,7 +74,7 @@ test("spans: the real text rows carry the hub color rows at the label typescales
 });
 
 test("selection: a press swaps the real span colors to the secondary-container pair", async () => {
-  const app = await open("../playground/list.tsx");
+  const app = await open("../playground/fixtures/list.tsx");
   // Bravo starts selected (secondary-container content pair)
   expect(app.spanStyle("id:list >> text:Bravo").color).toBe(LIGHT.onSecondaryContainer);
   await app.press("id:li-a");
@@ -88,7 +88,7 @@ test("selection: a press swaps the real span colors to the secondary-container p
 });
 
 test("resolver probes: the enabled rows resolve through the theme (light)", async () => {
-  const app = await open("../playground/list.tsx");
+  const app = await open("../playground/fixtures/list.tsx");
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
   // container = surface; content = on-surface / on-surface-variant
   expect(at("probe-container")).toBe(LIGHT.surface);
@@ -109,7 +109,7 @@ test("resolver probes: the enabled rows resolve through the theme (light)", asyn
 });
 
 test("resolver probes: the selected rows swap to the secondary-container pair", async () => {
-  const app = await open("../playground/list.tsx");
+  const app = await open("../playground/fixtures/list.tsx");
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
   expect(at("probe-sel-container")).toBe(LIGHT.secondaryContainer);
   expect(at("probe-sel-headline")).toBe(LIGHT.onSecondaryContainer);
@@ -124,7 +124,7 @@ test("resolver probes: the selected rows swap to the secondary-container pair", 
 });
 
 test("appearance: the probes re-resolve under the dark scheme", async () => {
-  const app = await open("../playground/list.tsx");
+  const app = await open("../playground/fixtures/list.tsx");
   await app.setColorScheme("dark");
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
   expect(at("probe-container")).toBe(DARK.surface);
@@ -142,7 +142,7 @@ test("appearance: the probes re-resolve under the dark scheme", async () => {
 });
 
 test("disabled: the enabled control reports first, disabled rows reject presses", async () => {
-  const app = await open("../playground/list.tsx");
+  const app = await open("../playground/fixtures/list.tsx");
   // positive control: an enabled row of the SAME list reports
   await app.press("id:li-live");
   expect(app.texts()).toContain("picked: live");
@@ -156,7 +156,7 @@ test("disabled: the enabled control reports first, disabled rows reject presses"
 });
 
 test("disabled: the hub treatment (content on-surface @0.38, the selected container goes translucent)", async () => {
-  const app = await open("../playground/list.tsx");
+  const app = await open("../playground/fixtures/list.tsx");
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
   // disabled content = on-surface @0.38 (no whole-row opacity)
   expect(at("probe-dis-headline")).toBe("#1d1b2061");
@@ -275,7 +275,7 @@ test("data pins: the expressive shape ladder and the color rows name the hub tok
 });
 
 test("additive slots: overline, trailing text and icon names render; segmented rows mount", async () => {
-  const app = await open("../playground/list.tsx");
+  const app = await open("../playground/fixtures/list.tsx");
   // the three-line row renders all three text rows (overline + headline +
   // supporting); the trailing text and icon-name slots mount
   expect(app.texts()).toContain("Over");

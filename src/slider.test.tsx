@@ -80,7 +80,7 @@ const lineOf = (texts: string[], prefix: string): string | undefined =>
   texts.find((t) => t.startsWith(prefix));
 
 test("enabled control reports FIRST: a clamp-drag walks the value with MANY reports; a center tap seeks 50 with EXACTLY one; a short drag lands in the directional window", async () => {
-  const app = await open("../playground/slider.tsx");
+  const app = await open("../playground/fixtures/slider.tsx");
   expect(app.texts()).toContain("main value: 10");
   // A drag far past the right end clamps to the max — and the counter
   // proves the CONTINUOUS reporting (a multi-frame drag reports per move;
@@ -104,7 +104,7 @@ test("enabled control reports FIRST: a clamp-drag walks the value with MANY repo
 });
 
 test("step-grid snapping: min 0 / max 10 / step 3 clamps-drags to 0 and tops out at 9 — never the off-grid max", async () => {
-  const app = await open("../playground/slider.tsx");
+  const app = await open("../playground/fixtures/slider.tsx");
   expect(app.texts()).toContain("step value: 3");
   // Drag far left: the seek clamps to the first grid point.
   await app.drag("id:slider-step", { x: -400, y: 0 });
@@ -118,7 +118,7 @@ test("step-grid snapping: min 0 / max 10 / step 3 clamps-drags to 0 and tops out
 });
 
 test("range mode: an exact tie takes slot 0 and HOLDS it; the report stays in slot order and slots may CROSS", async () => {
-  const app = await open("../playground/slider.tsx");
+  const app = await open("../playground/fixtures/slider.tsx");
   expect(app.texts()).toContain("range range: 80..80");
   // Both handles mount on 80, so a grab ANYWHERE ties nearestEnd exactly
   // (d0 == d1 ⇒ slot 0) and holds it for the whole gesture — the claim
@@ -136,7 +136,7 @@ test("range mode: an exact tie takes slot 0 and HOLDS it; the report stays in sl
 });
 
 test("disabled: rejects presses, reports enabled=false, and its value freezes (gating asserted AFTER the enabled rows report)", async () => {
-  const app = await open("../playground/slider.tsx");
+  const app = await open("../playground/fixtures/slider.tsx");
   // The enabled rows of this same fixture report (the R4a inert-control
   // lesson: gating tests are meaningless against an inert component).
   await app.drag("id:slider-main", { x: 400, y: 0 });
@@ -149,7 +149,7 @@ test("disabled: rejects presses, reports enabled=false, and its value freezes (g
 });
 
 test("resolver probes: enabled rows (primary / secondary-container / on-primary / on-secondary-container / inverse indicator)", async () => {
-  const app = await open("../playground/slider.tsx");
+  const app = await open("../playground/fixtures/slider.tsx");
   // md.comp.slider.active.track.color = primary; inactive =
   // secondary-container; handle = primary.
   expect(app.spanStyle("id:probe-en-activeTrack >> text:probe-en-activeTrack").color).toBe(
@@ -179,7 +179,7 @@ test("resolver probes: enabled rows (primary / secondary-container / on-primary 
 });
 
 test("resolver probes: disabled rows (on-surface @0.38 tracks + handle, @0.12 inactive track, @0.38 stops)", async () => {
-  const app = await open("../playground/slider.tsx");
+  const app = await open("../playground/fixtures/slider.tsx");
   expect(app.spanStyle("id:probe-off-activeTrack >> text:probe-off-activeTrack").color).toBe(
     off(LIGHT.onSurface, 0.38),
   );
@@ -198,7 +198,7 @@ test("resolver probes: disabled rows (on-surface @0.38 tracks + handle, @0.12 in
 });
 
 test("theme switching: the resolvers follow the system appearance (probes flip dark and back)", async () => {
-  const app = await open("../playground/slider.tsx");
+  const app = await open("../playground/fixtures/slider.tsx");
   expect(app.spanStyle("id:probe-en-activeTrack >> text:probe-en-activeTrack").color).toBe(
     LIGHT.primary,
   );
@@ -231,13 +231,13 @@ test("theme switching: the resolvers follow the system appearance (probes flip d
 });
 
 test("platform branches: android and web drag, seek and report without error (the slider has NO ripple branch — its pressed cue is the handle narrowing)", async () => {
-  const android = await open("../playground/slider.tsx", { platform: "android" });
+  const android = await open("../playground/fixtures/slider.tsx", { platform: "android" });
   await android.drag("id:slider-main", { x: 400, y: 0 });
   await android.waitFor("text:main value: 100");
   await android.press("id:slider-main");
   await android.waitFor("text:main value: 50");
 
-  const web = await open("../playground/slider.tsx", { platform: "web" });
+  const web = await open("../playground/fixtures/slider.tsx", { platform: "web" });
   await web.drag("id:slider-main", { x: 400, y: 0 });
   await web.waitFor("text:main value: 100");
   // The labeled row's drag mounts the transient value indicator (its

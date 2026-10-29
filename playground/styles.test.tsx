@@ -15,21 +15,21 @@
 import { describe, expect, open, test } from "nsh/test";
 
 import theme from "../theme.json";
-import { entry as baselineScheme } from "./entries/baseline-scheme";
-import { entry as colorRoles } from "./entries/color-roles";
-import { entry as cornerRadiusScale } from "./entries/corner-radius-scale";
-import { entry as customBrandColor } from "./entries/custom-brand-color";
-import { entry as dynamicColor } from "./entries/dynamic-color";
-import { entry as elevationLevels } from "./entries/elevation-levels";
-import { entry as emphasizedType } from "./entries/emphasized-type";
-import { entry as icons } from "./entries/icons";
-import { entry as motionEasing } from "./entries/motion-easing";
-import { entry as motionOverview } from "./entries/motion-overview";
-import { entry as motionTransitions } from "./entries/motion-transitions";
-import { entry as shapeLibrary } from "./entries/shape-library";
-import { entry as shapeMorph } from "./entries/shape-morph";
-import { entry as spacing } from "./entries/spacing";
-import { entry as typeScale } from "./entries/type-scale";
+import { entry as baselineScheme } from "./entries/styles/baseline-scheme";
+import { entry as colorRoles } from "./entries/styles/color-roles";
+import { entry as cornerRadiusScale } from "./entries/styles/corner-radius-scale";
+import { entry as customBrandColor } from "./entries/styles/custom-brand-color";
+import { entry as dynamicColor } from "./entries/styles/dynamic-color";
+import { entry as elevationLevels } from "./entries/styles/elevation-levels";
+import { entry as emphasizedType } from "./entries/styles/emphasized-type";
+import { entry as icons } from "./entries/styles/icons";
+import { entry as motionEasing } from "./entries/styles/motion-easing";
+import { entry as motionOverview } from "./entries/styles/motion-overview";
+import { entry as motionTransitions } from "./entries/styles/motion-transitions";
+import { entry as shapeLibrary } from "./entries/styles/shape-library";
+import { entry as shapeMorph } from "./entries/styles/shape-morph";
+import { entry as spacing } from "./entries/styles/spacing";
+import { entry as typeScale } from "./entries/styles/type-scale";
 import type { Entry } from "./model";
 
 const ENTRIES: Entry[] = [

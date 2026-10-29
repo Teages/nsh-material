@@ -1,0 +1,253 @@
+/**
+ * Test fixture for src/snackbar.test.tsx — mirrors
+ * playground/navigation-drawer.tsx: a screen exercising the rebuilt Snackbar
+ * across its dismissal paths (action, timer, Escape, close affordance), the
+ * duration semantics (numeric / "short" / "indefinite" presets; "long" is pinned
+ * at the resolver level — 10 s won't fit a test), and the SnackbarHost's
+ * controlled queue (two entries through a maxVisible-1 window, an action entry
+ * that auto-completes, a close-affordance entry), plus probe Texts bound to
+ * snackbarColors.
+ *
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/checkbox.tsx precedent): the
+ * headless API reads TEXT spans only — the pill (View), the message (a themed
+ * span) and the close icon (Canvas) expose no container colors — so every color
+ * assertion runs through resolver probes bound to snackbarColors(). Probes are
+ * queried as `id:<probeID> >> text:<probeID>` and carry each resolved value as
+ * the probe text's COLOR (span backgroundColor is a dead mechanism headlessly).
+ * Behavior (presses, timers, callbacks) runs on the REAL components below.
+ *
+ * ROOT-HOSTED SURFACES (R7-h ruling; search-view/navigation-drawer.demo
+ * precedent): the Snackbar pills and the SnackbarHost mount as SIBLINGS of the
+ * Scroll, directly under the app root — press-open mounts of deep-in-Scroll
+ * overlay subtrees have blown the engine's JS budget before; the trigger buttons
+ * live in the Scroll, the surfaces live at the root. A 200dp top spacer keeps
+ * the scroll content clear of the headless clip band (the SCROLL-CLIP ruling,
+ * fab-menu precedent).
+ */
+
+import { computed, mount, signal, Scroll, Text, View } from "nsh";
+
+import { Button } from "../../src/button";
+import { Snackbar, snackbarColors } from "../../src/snackbar";
+import { SnackbarHost, type SnackbarEntry } from "../../src/snackbar-host";
+
+/** A text probe for one resolved color (spanStyle reads it via
+ * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
+ * span backgroundColor is a dead mechanism headlessly). */
+function Probe(props: { id: string; color: string }) {
+  return (
+    <View testID={props.id}>
+      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
+    </View>
+  );
+}
+
+/** A labelled trigger button (its own testID + a stable label). */
+function Trigger(props: { id: string; label: string; onPress: () => void }) {
+  return (
+    <Button variant="outlined" size="sm" label={props.label} testID={props.id} onPress={props.onPress} />
+  );
+}
+
+function SnackbarDemoApp() {
+  // ── Standalone: shared event counters (the pills only REPORT — the
+  //    caller owns `open`, the snackbar contract).
+  const actionCount = signal(0);
+  const dismissCount = signal(0);
+  const basicOpen = signal(false);
+  const timedOpen = signal(false);
+  const indefOpen = signal(false);
+  const dismissOpen = signal(false);
+  const escOpen = signal(false);
+
+  // ── Host: the parent owns the queue (the host only reports); onDismiss
+  //    removes, onAction counts. Mirrors fixture.tsx's fx-snackhost block.
+  const queue = signal<SnackbarEntry[]>([]);
+  const hostActions = signal(0);
+  const hostDismissals = signal(0);
+  const hostLast = signal("none");
+  const hostDismiss = (id: string) => {
+    hostDismissals.update((n) => n + 1);
+    hostLast.set(id);
+    queue.update((q) => q.filter((e) => e.id !== id));
+  };
+  const hostAction = (id: string) => {
+    hostActions.update((n) => n + 1);
+    hostLast.set(id);
+  };
+
+  // Resolver accessor for the probes (body runs once — the computed keeps
+  // the reads reactive for the theme-switch test).
+  const pc = computed(() => snackbarColors());
+
+  return (
+    <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
+      <Scroll style={{ flex: 1 }}>
+        <View style={{ flexDirection: "column", rowGap: 20, padding: 16 }}>
+          {/* Headless clip clearance (SCROLL-CLIP ruling; fab-menu precedent). */}
+          <View style={{ height: 200 }} />
+
+          {/* ── Standalone snackbars ── */}
+          <View style={{ flexDirection: "column", rowGap: 8 }}>
+            <Text testID="sb-caption" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+              {`action:${actionCount()} dismiss:${dismissCount()}`}
+            </Text>
+            <View style={{ flexDirection: "row", columnGap: 8, flexWrap: "wrap" }}>
+              <Trigger
+                id="sb-open-basic"
+                label="Action snackbar"
+                onPress={() => basicOpen.set(true)}
+              />
+              <Trigger
+                id="sb-open-timed"
+                label="Timed snackbar (300ms)"
+                onPress={() => timedOpen.set(true)}
+              />
+              <Trigger
+                id="sb-open-indef"
+                label="Indefinite snackbar"
+                onPress={() => indefOpen.set(true)}
+              />
+              <Trigger
+                id="sb-open-dismiss"
+                label="Close-affordance snackbar"
+                onPress={() => dismissOpen.set(true)}
+              />
+              <Trigger
+                id="sb-open-esc"
+                label="Escape snackbar"
+                onPress={() => escOpen.set(true)}
+              />
+            </View>
+          </View>
+
+          {/* ── SnackbarHost (the queue lives HERE — the parent owns it) ── */}
+          <View style={{ flexDirection: "column", rowGap: 8 }}>
+            <Text testID="sh-caption" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+              {`A:${hostActions()} D:${hostDismissals()} last:${hostLast()}`}
+            </Text>
+            <View style={{ flexDirection: "row", columnGap: 8, flexWrap: "wrap" }}>
+              <Trigger
+                id="sh-two"
+                label="Queue A+B"
+                onPress={() =>
+                  queue.set([
+                    { id: "a", message: "First host toast", actionLabel: "OK", duration: 60000 },
+                    { id: "b", message: "Second host toast", duration: "long" },
+                  ])
+                }
+              />
+              <Trigger
+                id="sh-action"
+                label="Queue action entry"
+                onPress={() =>
+                  queue.set([
+                    {
+                      id: "act",
+                      message: "Host uploaded",
+                      actionLabel: "Undo",
+                      withDismissAction: true,
+                      duration: 60000,
+                    },
+                  ])
+                }
+              />
+              <Trigger
+                id="sh-clearable"
+                label="Queue clearable (1.2s)"
+                onPress={() =>
+                  queue.set([{ id: "clr", message: "Clearable toast", duration: 1200 }])
+                }
+              />
+              <Trigger id="sh-clear" label="Clear queue" onPress={() => queue.set([])} />
+            </View>
+          </View>
+
+          {/* ── Resolver probes (evidence boundary — see the header): the
+              container/message/action/icon rows and the action/icon
+              state-layer colors at full alpha. */}
+          <View style={{ flexDirection: "column", rowGap: 4 }}>
+            <Probe id="p-container" color={pc().container} />
+            <Probe id="p-message" color={pc().message} />
+            <Probe id="p-action" color={pc().action} />
+            <Probe id="p-action-layer" color={pc().actionLayer} />
+            <Probe id="p-icon" color={pc().icon} />
+            <Probe id="p-icon-layer" color={pc().iconLayer} />
+            <Probe id="p-action-ripple" color={pc().actionRipple} />
+            <Probe id="p-icon-ripple" color={pc().iconRipple} />
+            <Probe id="p-action-hover" color={pc().actionHover} />
+            <Probe id="p-action-focus" color={pc().actionFocus} />
+            <Probe id="p-icon-hover" color={pc().iconHover} />
+            <Probe id="p-icon-focus" color={pc().iconFocus} />
+          </View>
+
+          <View style={{ height: 40 }} />
+        </View>
+      </Scroll>
+
+      {/* The snackbar surfaces, root-hosted (header note): absolute bottom
+          anchoring against the app root. */}
+      <Snackbar
+        open={basicOpen()}
+        message="Photo archived"
+        actionLabel="Undo"
+        duration="short"
+        onAction={() => actionCount.update((n) => n + 1)}
+        onDismiss={() => {
+          dismissCount.update((n) => n + 1);
+          basicOpen.set(false);
+        }}
+        testID="sb-basic"
+      />
+      <Snackbar
+        open={timedOpen()}
+        message="Saved in Vacation album"
+        duration={300}
+        onDismiss={() => {
+          dismissCount.update((n) => n + 1);
+          timedOpen.set(false);
+        }}
+        testID="sb-timed"
+      />
+      <Snackbar
+        open={indefOpen()}
+        message="Draft saved"
+        actionLabel="Keep"
+        duration="indefinite"
+        onAction={() => actionCount.update((n) => n + 1)}
+        onDismiss={() => indefOpen.set(false)}
+        testID="sb-indef"
+      />
+      <Snackbar
+        open={dismissOpen()}
+        message="Dismiss me with the close button"
+        withDismissAction
+        duration="indefinite"
+        onDismiss={() => {
+          dismissCount.update((n) => n + 1);
+          dismissOpen.set(false);
+        }}
+        testID="sb-dismiss"
+      />
+      <Snackbar
+        open={escOpen()}
+        message="Press Escape"
+        duration="indefinite"
+        onDismiss={() => {
+          dismissCount.update((n) => n + 1);
+          escOpen.set(false);
+        }}
+        testID="sb-esc"
+      />
+
+      <SnackbarHost
+        queue={queue()}
+        onDismiss={hostDismiss}
+        onAction={hostAction}
+        testID="sh-host"
+      />
+    </View>
+  );
+}
+
+mount(SnackbarDemoApp);

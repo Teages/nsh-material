@@ -5,9 +5,9 @@
 
 import type { CatalogGroup } from "../model";
 
-import { entry as cornerRadiusScale } from "../entries/corner-radius-scale";
-import { entry as shapeLibrary } from "../entries/shape-library";
-import { entry as shapeMorph } from "../entries/shape-morph";
+import { entry as cornerRadiusScale } from "../entries/styles/corner-radius-scale";
+import { entry as shapeLibrary } from "../entries/styles/shape-library";
+import { entry as shapeMorph } from "../entries/styles/shape-morph";
 
 export const GROUP: CatalogGroup = {
   id: "shape",

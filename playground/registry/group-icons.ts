@@ -4,7 +4,7 @@
 
 import type { CatalogGroup } from "../model";
 
-import { entry as icons } from "../entries/icons";
+import { entry as icons } from "../entries/styles/icons";
 
 export const GROUP: CatalogGroup = {
   id: "icons",

@@ -6,8 +6,8 @@
 
 import type { CatalogGroup } from "../model";
 
-import { entry as search } from "../entries/search";
-import { entry as textFields } from "../entries/text-fields";
+import { entry as search } from "../entries/components/search";
+import { entry as textFields } from "../entries/components/text-fields";
 
 export const GROUP: CatalogGroup = {
   id: "text-inputs",

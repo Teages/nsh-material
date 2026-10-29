@@ -1,0 +1,58 @@
+/**
+ * FAB menu — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
+ *
+ * The basic demo is the legacy showcase's controlled FAB menu: the anchor
+ * rotates its add icon into a close sign and the items stagger open above
+ * it. "Go live" is disabled and takes no presses.
+ */
+
+import { signal, Text, View } from "nsh";
+
+import { Button, FabMenu, type FabMenuItem } from "../../../src";
+import type { Entry } from "../../model";
+
+const FAB_MENU_ITEMS: FabMenuItem[] = [
+  { id: "post", label: "New post", icon: "edit" },
+  { id: "story", label: "New story", icon: "camera" },
+  { id: "live", label: "Go live", icon: "play" },
+];
+
+function BasicDemo() {
+  const open = signal(false);
+  const pick = signal("none");
+  return (
+    <View class="flex-col gap-3">
+      <View class="flex-row flex-wrap items-center gap-3">
+        <Button
+          variant="tonal"
+          label={open() ? "Close menu" : "Open menu"}
+          testID="demo-fabmenu-toggle"
+          onPress={() => open.update((v) => !v)}
+        />
+        <Text class="text-md-body-md text-md-on-surface-variant">Last action: {pick()}</Text>
+      </View>
+      <View class="relative h-64 self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+        <View class="absolute right-4 bottom-4">
+          <FabMenu
+            items={FAB_MENU_ITEMS}
+            open={open()}
+            onChange={(next) => open.set(next)}
+            onAction={(id) => pick.set(id)}
+            itemDisabled={(id) => id === "live"}
+            testID="demo-fabmenu"
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export const entry: Entry = {
+  id: "fab-menu",
+  section: "components",
+  group: "Actions",
+  title: "FAB menu",
+  description: "The FAB menu opens from a FAB to show related actions.",
+  spec: "components/fab-menu",
+  examples: [{ id: "basic", title: "Basic", source: "catalog", Demo: BasicDemo }],
+};

@@ -63,7 +63,7 @@ const probe = (app: { spanStyle(id: string): { color?: string } }, id: string) =
   app.spanStyle(`id:${id} >> text:${id}`).color;
 
 test("press cycle: assist and suggestion chips report every press (the controls report before any gating test)", async () => {
-  const app = await open("../playground/chip.tsx");
+  const app = await open("../playground/fixtures/chip.tsx");
   expect(app.texts()).toContain("assist: taps 0");
   expect(app.texts()).toContain("suggestion: taps 0");
   await app.press("id:chip-assist");
@@ -75,7 +75,7 @@ test("press cycle: assist and suggestion chips report every press (the controls 
 });
 
 test("filter chip: presses toggle the selection (bare and name-icon rows)", async () => {
-  const app = await open("../playground/chip.tsx");
+  const app = await open("../playground/fixtures/chip.tsx");
   expect(app.texts()).toContain("filter: selected false");
   await app.press("id:chip-filter");
   await app.waitFor("text:filter: selected true");
@@ -91,7 +91,7 @@ test("filter chip: presses toggle the selection (bare and name-icon rows)", asyn
 });
 
 test("input chip delete: the ✕ fires onDelete WITHOUT the chip's onPress (innermost pressable wins)", async () => {
-  const app = await open("../playground/chip.tsx");
+  const app = await open("../playground/fixtures/chip.tsx");
   expect(app.texts()).toContain("input: taps 0 · removed 0");
   // The chip body reports its own press…
   await app.press("id:chip-input");
@@ -104,7 +104,7 @@ test("input chip delete: the ✕ fires onDelete WITHOUT the chip's onPress (inne
 });
 
 test("disabled chips reject presses across the sets (including the disabled ✕)", async () => {
-  const app = await open("../playground/chip.tsx");
+  const app = await open("../playground/fixtures/chip.tsx");
   for (const id of ["chip-off-assist", "chip-off-filter", "chip-off-input", "chip-off-input-delete"]) {
     expect(app.enabled(id)).toBe(false);
     await expect(() => app.press(`id:${id}`)).rejects.toThrow();
@@ -115,7 +115,7 @@ test("disabled chips reject presses across the sets (including the disabled ✕)
 });
 
 test("labels are real spans: per-variant/selection/disabled colors + label-large typescale", async () => {
-  const app = await open("../playground/chip.tsx");
+  const app = await open("../playground/fixtures/chip.tsx");
   // Assist: on-surface (md.comp.assist-chip.label-text.color)…
   expect(app.spanStyle("id:chip-assist >> text:Assist").color).toBe(LIGHT.onSurface);
   // …suggestion: on-surface-VARIANT (its set's row)…
@@ -139,7 +139,7 @@ test("labels are real spans: per-variant/selection/disabled colors + label-large
 });
 
 test("resolver probes: the assist/suggestion sets — outline-variant rest outline swapping to the focus row, the layers, the elevated container and the recorded selected borrow", async () => {
-  const app = await open("../playground/chip.tsx");
+  const app = await open("../playground/fixtures/chip.tsx");
   // Flat assist: transparent container + outline-VARIANT outline (the Aug
   // 2024 stroke update — NOT md-outline)…
   expect(probe(app, "probe-assist-container")).toBe("#00000000");
@@ -162,7 +162,7 @@ test("resolver probes: the assist/suggestion sets — outline-variant rest outli
 });
 
 test("resolver probes: the filter set — selected fill, the SWAPPED pressed pair, the leading/trailing icon rows, the hover composite", async () => {
-  const app = await open("../playground/chip.tsx");
+  const app = await open("../playground/fixtures/chip.tsx");
   // Unselected: transparent + outline-variant; hover/focus layer tints
   // on-surface-variant…
   expect(probe(app, "probe-filter-container")).toBe("#00000000");
@@ -197,7 +197,7 @@ test("resolver probes: the filter set — selected fill, the SWAPPED pressed pai
 });
 
 test("resolver probes: the input set's own selected rows + the disabled rows", async () => {
-  const app = await open("../playground/chip.tsx");
+  const app = await open("../playground/fixtures/chip.tsx");
   // Unselected input: outline-variant, on-surface-variant layer (no
   // pressed swap in this set)…
   expect(probe(app, "probe-input-outline-rest")).toBe(LIGHT.outlineVariant);
@@ -220,7 +220,7 @@ test("resolver probes: the input set's own selected rows + the disabled rows", a
 });
 
 test("badge: visibility rules (dot default, zero hides, showZero, forced dot, 99+ cap, wrapped toggle)", async () => {
-  const app = await open("../playground/chip.tsx");
+  const app = await open("../playground/fixtures/chip.tsx");
   // Pill and cap render their counts as real text…
   expect(app.texts()).toContain("7");
   expect(app.texts()).toContain("99+");
@@ -239,7 +239,7 @@ test("badge: visibility rules (dot default, zero hides, showZero, forced dot, 99
 });
 
 test("badge colors + typescale: the pill's text is a real on-error label-small span; the dot color rides the resolver probes", async () => {
-  const app = await open("../playground/chip.tsx");
+  const app = await open("../playground/fixtures/chip.tsx");
   const pill = app.spanStyle("id:badge-pill >> text:7");
   expect(pill.color).toBe(LIGHT.onError);
   // label-small: 11pt / weight 500 (sys.json type.baseline).
@@ -253,7 +253,7 @@ test("badge colors + typescale: the pill's text is a real on-error label-small s
 });
 
 test("theme switching: the resolvers (and the real label spans) are reactive to the system appearance", async () => {
-  const app = await open("../playground/chip.tsx");
+  const app = await open("../playground/fixtures/chip.tsx");
   expect(probe(app, "probe-filter-selected-container")).toBe(LIGHT.secondaryContainer);
   expect(probe(app, "probe-assist-outline-rest")).toBe(LIGHT.outlineVariant);
   expect(app.spanStyle("id:chip-suggestion >> text:Suggestion").color).toBe(LIGHT.onSurfaceVariant);
@@ -274,13 +274,13 @@ test("theme switching: the resolvers (and the real label spans) are reactive to 
 });
 
 test("platform branches: android (native ripple) and web (ink) press, delete and hover without error", async () => {
-  const android = await open("../playground/chip.tsx", { platform: "android" });
+  const android = await open("../playground/fixtures/chip.tsx", { platform: "android" });
   await android.press("id:chip-filter");
   await android.waitFor("text:filter: selected true");
   await android.press("id:chip-input-delete");
   await android.waitFor("text:input: taps 0 · removed 1");
 
-  const web = await open("../playground/chip.tsx", { platform: "web" });
+  const web = await open("../playground/fixtures/chip.tsx", { platform: "web" });
   await web.press("id:chip-assist");
   await web.waitFor("text:assist: taps 1");
   await web.press("id:chip-input-delete");

@@ -46,7 +46,7 @@ const DARK = {
 };
 
 test("positive control first: the leading action is enabled and reports presses", async () => {
-  const app = await open("../playground/top-app-bar.tsx");
+  const app = await open("../playground/fixtures/top-app-bar.tsx");
   // The enabled control reports BEFORE any visual/state probing (the
   // checkbox inert-component false-pass precedent).
   expect(app.enabled("id:tab-back")).toBe(true);
@@ -59,7 +59,7 @@ test("positive control first: the leading action is enabled and reports presses"
 });
 
 test("sizes: per-size title typography renders on the real bars", async () => {
-  const app = await open("../playground/top-app-bar.tsx");
+  const app = await open("../playground/fixtures/top-app-bar.tsx");
   // small → md.comp.app-bar.small: title-large (22/28).
   const small = app.spanStyle("text:Library");
   expect(small.fontSize).toBe(typeStyle("titleLarge").fontSize);
@@ -78,7 +78,7 @@ test("sizes: per-size title typography renders on the real bars", async () => {
 });
 
 test("subtitles: per-size subtitle typography and the on-surface-variant color", async () => {
-  const app = await open("../playground/top-app-bar.tsx");
+  const app = await open("../playground/fixtures/top-app-bar.tsx");
   // small subtitle: label-medium (12/16).
   const small = app.spanStyle("text:3 unread");
   expect(small.fontSize).toBe(typeStyle("labelMedium").fontSize);
@@ -99,7 +99,7 @@ test("subtitles: per-size subtitle typography and the on-surface-variant color",
 });
 
 test("center-aligned: the merged configuration renders (title present)", async () => {
-  const app = await open("../playground/top-app-bar.tsx");
+  const app = await open("../playground/fixtures/top-app-bar.tsx");
   // The hub merged the center-aligned variant into the small bar's
   // centered-text configuration; spanStyle cannot read textAlign, so the
   // headless check is presence (the alignment projection is pinned in the
@@ -111,7 +111,7 @@ test("center-aligned: the merged configuration renders (title present)", async (
 });
 
 test("collapse on scroll: the large bar springs to the small phase and back", async () => {
-  const app = await open("../playground/top-app-bar.tsx");
+  const app = await open("../playground/fixtures/top-app-bar.tsx");
   // Expanded: display-small (36).
   expect(app.spanStyle("text:Your trip").fontSize).toBe(36);
   // Scroll past the collapse threshold (152 − 64 = 88dp; the demo sets
@@ -128,7 +128,7 @@ test("collapse on scroll: the large bar springs to the small phase and back", as
 });
 
 test("resolver probes: bar colors per the common set (light)", async () => {
-  const app = await open("../playground/top-app-bar.tsx");
+  const app = await open("../playground/fixtures/top-app-bar.tsx");
   // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the component's
   // own `topAppBarColors` resolver — the resolver + data, not the real
   // bar nodes (see the fixture header) — encoded as probe Text COLORS.
@@ -156,7 +156,7 @@ test("resolver probes: bar colors per the common set (light)", async () => {
 });
 
 test("theme switching: the resolver follows the system appearance", async () => {
-  const app = await open("../playground/top-app-bar.tsx");
+  const app = await open("../playground/fixtures/top-app-bar.tsx");
   expect(app.spanStyle("id:probe-scrolled >> text:probe-scrolled").color).toBe(
     LIGHT.surfaceContainer,
   );
@@ -297,11 +297,11 @@ test("resolver surface: exported colors shape matches the fixture probes", () =>
 });
 
 test("platforms: android (native ripple inside the slot buttons) and web (ink) render and press", async () => {
-  const android = await open("../playground/top-app-bar.tsx", { platform: "android" });
+  const android = await open("../playground/fixtures/top-app-bar.tsx", { platform: "android" });
   await android.press("id:tab-back");
   await android.waitFor("text:Presses: 1");
 
-  const web = await open("../playground/top-app-bar.tsx", { platform: "web" });
+  const web = await open("../playground/fixtures/top-app-bar.tsx", { platform: "web" });
   await web.press("id:tab-small-menu");
   await web.waitFor("text:Presses: 1");
   // The hover path (port ink origin tracking) must not throw on a bar.

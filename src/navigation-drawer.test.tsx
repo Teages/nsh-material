@@ -30,7 +30,7 @@ const DARK = {
 };
 
 test("presses: the enabled modal drawer reports every destination before anything else is asserted", async () => {
-  const app = await open("../playground/navigation-drawer.tsx");
+  const app = await open("../playground/fixtures/navigation-drawer.tsx");
   await app.press("id:dx-open");
   await app.waitFor("id:mx-scrim");
   // Positive control first (checkbox false-pass precedent): an enabled
@@ -51,7 +51,7 @@ test("presses: the enabled modal drawer reports every destination before anythin
 });
 
 test("dismissal: the scrim tap and Escape both take the onDismiss path", async () => {
-  const app = await open("../playground/navigation-drawer.tsx");
+  const app = await open("../playground/fixtures/navigation-drawer.tsx");
   // Scrim tap (the "outside press"):
   await app.press("id:dx-open");
   await app.waitFor("id:mx-scrim");
@@ -67,7 +67,7 @@ test("dismissal: the scrim tap and Escape both take the onDismiss path", async (
 });
 
 test("colors: the per-state rows — on-secondary-container active layers, on-surface inactive hover/focus, the inactive.pressed on-secondary-container RULING", async () => {
-  const app = await open("../playground/navigation-drawer.tsx");
+  const app = await open("../playground/fixtures/navigation-drawer.tsx");
   // Resolver probes (icons/pills are Canvas/Views — span-unreadable).
   expect(app.spanStyle("id:p-s-icon >> text:p-s-icon").color).toBe(LIGHT.onSecondaryContainer);
   expect(app.spanStyle("id:p-s-label >> text:p-s-label").color).toBe(LIGHT.onSecondaryContainer);
@@ -91,7 +91,7 @@ test("colors: the per-state rows — on-secondary-container active layers, on-su
 });
 
 test("typescale: label-large rows — the selected label on the prominent weight, inactive on the baseline", async () => {
-  const app = await open("../playground/navigation-drawer.tsx");
+  const app = await open("../playground/fixtures/navigation-drawer.tsx");
   await app.press("id:dx-open");
   await app.waitFor("id:mx-scrim");
   const active = app.spanStyle("id:mx-item-inbox >> text:Inbox");
@@ -103,7 +103,7 @@ test("typescale: label-large rows — the selected label on the prominent weight
 });
 
 test("appearance: dark scheme re-resolves the reactive spans and probes", async () => {
-  const app = await open("../playground/navigation-drawer.tsx");
+  const app = await open("../playground/fixtures/navigation-drawer.tsx");
   await app.setColorScheme("dark");
   expect(app.spanStyle("id:p-s-label >> text:p-s-label").color).toBe(DARK.onSecondaryContainer);
   expect(app.spanStyle("id:p-u-label >> text:p-u-label").color).toBe(DARK.onSurfaceVariant);
@@ -115,7 +115,7 @@ test("appearance: dark scheme re-resolves the reactive spans and probes", async 
 });
 
 test("variants: the dismissible dock gates on open; the standard dock ignores it", async () => {
-  const app = await open("../playground/navigation-drawer.tsx");
+  const app = await open("../playground/fixtures/navigation-drawer.tsx");
   // Dismissible: open-gated (the hub's dismissible STANDARD drawer —
   // opened/closed by a menu icon; legacyDelta.variants records the
   // rename). Open by default, toggle hides it, toggle brings it back.
@@ -135,7 +135,7 @@ test("variants: the dismissible dock gates on open; the standard dock ignores it
 });
 
 test("anatomy: headline row, section label, divider, element icon, badge and icon-less items all render", async () => {
-  const app = await open("../playground/navigation-drawer.tsx");
+  const app = await open("../playground/fixtures/navigation-drawer.tsx");
   // Headline: the hub headline rows (title-small, on-surface-variant).
   const headline = app.spanStyle("id:dx-rich >> text:Mail");
   expect(headline.fontSize).toBe(14);
@@ -156,7 +156,7 @@ test("anatomy: headline row, section label, divider, element icon, badge and ico
 });
 
 test("dismissal: a leftward drag past the threshold closes the modal (pan-to-dismiss)", async () => {
-  const app = await open("../playground/navigation-drawer.tsx");
+  const app = await open("../playground/fixtures/navigation-drawer.tsx");
   await app.press("id:dx-open");
   await app.waitFor("id:mx-scrim");
   // Drag the sheet toward its anchoring (left) edge past

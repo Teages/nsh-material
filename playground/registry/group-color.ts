@@ -6,10 +6,10 @@
 
 import type { CatalogGroup } from "../model";
 
-import { entry as baselineScheme } from "../entries/baseline-scheme";
-import { entry as colorRoles } from "../entries/color-roles";
-import { entry as customBrandColor } from "../entries/custom-brand-color";
-import { entry as dynamicColor } from "../entries/dynamic-color";
+import { entry as baselineScheme } from "../entries/styles/baseline-scheme";
+import { entry as colorRoles } from "../entries/styles/color-roles";
+import { entry as customBrandColor } from "../entries/styles/custom-brand-color";
+import { entry as dynamicColor } from "../entries/styles/dynamic-color";
 
 export const GROUP: CatalogGroup = {
   id: "color",

@@ -39,7 +39,7 @@ const DARK = {
 const BODY = "This will reset all settings to their defaults. This cannot be undone.";
 
 test("presses: the enabled actions report first (positive control), then close the dialog", async () => {
-  const app = await open("../playground/dialog.tsx");
+  const app = await open("../playground/fixtures/dialog.tsx");
   await app.press("id:dx-open");
   await app.waitFor("id:mx");
   // Positive control first (checkbox false-pass precedent): the confirm
@@ -57,7 +57,7 @@ test("presses: the enabled actions report first (positive control), then close t
 });
 
 test("dismissal: the scrim tap and Escape walk onDismiss; the card swallows presses", async () => {
-  const app = await open("../playground/dialog.tsx");
+  const app = await open("../playground/fixtures/dialog.tsx");
   // The card swallows presses (the no-op handler): nothing fires, the
   // dialog stays open.
   await app.press("id:dx-open");
@@ -79,7 +79,7 @@ test("dismissal: the scrim tap and Escape walk onDismiss; the card swallows pres
 });
 
 test("a11y: the overlay reports the alert role labeled with the headline; Escape fires while a form field holds the focus", async () => {
-  const app = await open("../playground/dialog.tsx");
+  const app = await open("../playground/fixtures/dialog.tsx");
   expect(app.shows("label:Reset settings?")).toBe(false);
   await app.press("id:dx-open");
   await app.waitFor("id:mx");
@@ -101,7 +101,7 @@ test("a11y: the overlay reports the alert role labeled with the headline; Escape
 });
 
 test("typescale: headline-small headline, body-medium supporting text, label-large actions", async () => {
-  const app = await open("../playground/dialog.tsx");
+  const app = await open("../playground/fixtures/dialog.tsx");
   await app.press("id:dx-open");
   await app.waitFor("id:mx");
   const headline = app.spanStyle("id:mx-headline >> text:Reset settings?");
@@ -117,7 +117,7 @@ test("typescale: headline-small headline, body-medium supporting text, label-lar
 });
 
 test("colors: the resolver probes (evidence boundary) and the real spans agree", async () => {
-  const app = await open("../playground/dialog.tsx");
+  const app = await open("../playground/fixtures/dialog.tsx");
   // md.comp.dialog color rows via dialogColors() — the card and scrim
   // draw on Views, unreadable by spanStyle.
   expect(app.spanStyle("id:p-container >> text:p-container").color).toBe(LIGHT.container);
@@ -135,7 +135,7 @@ test("colors: the resolver probes (evidence boundary) and the real spans agree",
 });
 
 test("anatomy: icon NAME slot, divider, form slot — and the DISABLED confirming action refuses presses", async () => {
-  const app = await open("../playground/dialog.tsx");
+  const app = await open("../playground/fixtures/dialog.tsx");
   await app.press("id:dx-anatomy-open");
   await app.waitFor("id:ax");
   // The icon name renders in the slot (Canvas — presence only); the
@@ -158,7 +158,7 @@ test("anatomy: icon NAME slot, divider, form slot — and the DISABLED confirmin
 });
 
 test("cycle: close + reopen replays the entrance (the overlay remounts fresh per open)", async () => {
-  const app = await open("../playground/dialog.tsx");
+  const app = await open("../playground/fixtures/dialog.tsx");
   for (let i = 0; i < 2; i++) {
     await app.press("id:dx-open");
     await app.waitFor("id:mx");
@@ -169,7 +169,7 @@ test("cycle: close + reopen replays the entrance (the overlay remounts fresh per
 });
 
 test("appearance: dark scheme re-resolves the probes and the real spans", async () => {
-  const app = await open("../playground/dialog.tsx");
+  const app = await open("../playground/fixtures/dialog.tsx");
   await app.setColorScheme("dark");
   expect(app.spanStyle("id:p-container >> text:p-container").color).toBe(DARK.container);
   expect(app.spanStyle("id:p-scrim >> text:p-scrim").color).toBe(DARK.scrim);

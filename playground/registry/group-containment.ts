@@ -6,14 +6,14 @@
 
 import type { CatalogGroup } from "../model";
 
-import { entry as bottomSheets } from "../entries/bottom-sheets";
-import { entry as cards } from "../entries/cards";
-import { entry as carousel } from "../entries/carousel";
-import { entry as dialogs } from "../entries/dialogs";
-import { entry as divider } from "../entries/divider";
-import { entry as lists } from "../entries/lists";
-import { entry as scrollbar } from "../entries/scrollbar";
-import { entry as sideSheets } from "../entries/side-sheets";
+import { entry as bottomSheets } from "../entries/components/bottom-sheets";
+import { entry as cards } from "../entries/components/cards";
+import { entry as carousel } from "../entries/components/carousel";
+import { entry as dialogs } from "../entries/components/dialogs";
+import { entry as divider } from "../entries/components/divider";
+import { entry as lists } from "../entries/components/lists";
+import { entry as scrollbar } from "../entries/components/scrollbar";
+import { entry as sideSheets } from "../entries/components/side-sheets";
 
 export const GROUP: CatalogGroup = {
   id: "containment",

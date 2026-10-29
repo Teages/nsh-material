@@ -7,7 +7,9 @@ The MD3 Expressive playground app and the component-library test fixtures.
 `App.tsx` is the entry: it mounts the catalog shell (`shell.tsx`), the
 adaptive chrome whose navigation state drives pages built from `registry/`
 (the single source of truth for the index), `entries/` (one demo page per
-catalog entry) and `ui/` (page scaffolding). See `docs/catalog-rebuild.md`.
+catalog entry, in section-routed subdirectories `foundations/`, `styles/`,
+`components/` mirroring the three destinations) and `ui/` (page
+scaffolding). See `docs/catalog-rebuild.md`.
 
 The repo root's `App.tsx` is only a forwarding stub: the nsh toolchain
 resolves the app entry next to the root `nsh.json` (`nsh test` walks up
@@ -17,21 +19,24 @@ the component library's tests stay in `src`.
 
 ## Component fixtures
 
-Each component `<name>.tsx` (no `.demo` suffix) is a screen that one or
-more `src/*.test.tsx` files open with `open("../../playground/<name>.tsx")`
-(paths are written relative to the test file). They are not part of the
-app; the catalog has its own demo panels in `entries/`.
+Each component `fixtures/<name>.tsx` (no `.demo` suffix) is a screen that
+one or more `src/*.test.tsx` files open with
+`open("../playground/fixtures/<name>.tsx")` (paths are written relative to
+the test file). They are not routes; the catalog has its own demo panels
+in `entries/`.
 
-## Why playground/ has its own nsh.json
+## Why fixtures/ has its own nsh.json
 
 The bundler reads the manifest **next to the opened entry** (`theme`,
-`tailwind`, `capabilities`), not the app root found by walking up. Before
-this folder existed the fixtures sat at the repo root, next to `nsh.json`,
-which is why they got the app's theme. This folder's `nsh.json` keeps that
-true: its `"theme"` points at `../theme.json` and its `"tailwind"` block
-mirrors the root `nsh.json`. **If you change the root manifest's `theme`
-or `tailwind`, mirror the change here**, or fixtures will silently bundle
-with default tokens (symptom: `parseHex` of `undefined` at runtime).
+`tailwind`, `capabilities`), not the app root found by walking up. The
+root's `nsh.json`, `playground/nsh.json` and `playground/fixtures/nsh.json`
+all carry the same theme so every opened entry (root fixtures, playground
+fixtures, the app) bundles with the app tokens: their `"theme"` points at
+`theme.json` (`../../theme.json` from `fixtures/`) and their `"tailwind"`
+blocks are identical copies. **If you change the root manifest's `theme`
+or `tailwind`, mirror the change in the other two**, or fixtures will
+silently bundle with default tokens (symptom: `parseHex` of `undefined`
+at runtime).
 
 `fixture.tsx` and `button-role.fixture.tsx` stay at the repo root (they
 predate this folder and `components.test.tsx` / the date-picker tests open

@@ -356,7 +356,10 @@ playground/
   registry/
     index.ts                   # SECTIONS：顺序、标题、图标
     components.ts styles.ts foundations.ts
-  entries/<entry-id>.tsx       # 导出 entry: Entry，Demo 写在同一个文件里
+  entries/
+    foundations/<entry-id>.tsx styles/<entry-id>.tsx components/<entry-id>.tsx
+                                 # 导出 entry: Entry，Demo 写在同一个文件里；
+                                 # 目录按路由 section 分层
   ui/
     index-page.tsx detail-page.tsx
     demo-panel.tsx placeholder.tsx
@@ -413,10 +416,10 @@ Decisions that refine (not contradict) section A. Follow these exactly.
 
 ### B.1 Layout deviation
 
-Entries live in one flat directory, `playground/entries/<entry-id>.tsx`
-(instead of `components/`, `styles/`, `foundations/` subdirs). Entry ids are
-globally unique, so a flat directory keeps imports short and lets several
-agents work on disjoint files without touching the same import paths.
+Entries live in section-routed subdirectories,
+`playground/entries/<section>/<entry-id>.tsx` (mirroring the three
+destinations Foundations / Styles / Components). Entry ids are globally
+unique, so imports stay unambiguous while the tree matches the routes.
 
 Foundations **is** included (section A default), with the two groups from §2.5.
 
@@ -435,7 +438,8 @@ playground/
     group-color.ts group-elevation.ts group-icons.ts group-motion.ts
     group-shape.ts group-spacing.ts group-typography.ts
     group-layout.ts group-interaction.ts
-  entries/<entry-id>.tsx    # ONE module per entry: exports `entry: Entry`
+  entries/<section>/<entry-id>.tsx
+                            # ONE module per entry: exports `entry: Entry`
   ui/
     index-page.tsx  detail-page.tsx  demo-panel.tsx
     placeholder.tsx  status-chip.tsx  spec-ref.tsx
@@ -454,7 +458,7 @@ Rules:
 - Entry module shape (the only convention that matters for migration):
 
 ```tsx
-// playground/entries/buttons.tsx
+// playground/entries/components/buttons.tsx
 import type { Entry } from "../model";
 
 function FilledDemo() { return <Row>...</Row>; }

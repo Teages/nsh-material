@@ -34,7 +34,7 @@ const DARK = {
 };
 
 test("presses: the enabled rail reports every destination before anything else is asserted", async () => {
-  const app = await open("../playground/navigation-rail.tsx");
+  const app = await open("../playground/fixtures/navigation-rail.tsx");
   // Positive control first (checkbox false-pass precedent): an enabled
   // destination reports through onChange (its per-section counter
   // increments) and the selection colors follow the presses.
@@ -48,7 +48,7 @@ test("presses: the enabled rail reports every destination before anything else i
 });
 
 test("presses: each destination counts its own presses only", async () => {
-  const app = await open("../playground/navigation-rail.tsx");
+  const app = await open("../playground/fixtures/navigation-rail.tsx");
   await app.press("id:r1-starred");
   await app.press("id:r1-starred");
   await app.press("id:r1-settings");
@@ -63,7 +63,7 @@ test("presses: each destination counts its own presses only", async () => {
 });
 
 test("colors: the expressive rows — active label secondary, on-secondary-container state layers, secondary-container indicator", async () => {
-  const app = await open("../playground/navigation-rail.tsx");
+  const app = await open("../playground/fixtures/navigation-rail.tsx");
   // Resolver probes (icons/indicators are Canvas/Views — span-unreadable).
   expect(app.spanStyle("id:p-vs-icon >> text:p-vs-icon").color).toBe(LIGHT.onSecondaryContainer);
   expect(app.spanStyle("id:p-vs-label >> text:p-vs-label").color).toBe(LIGHT.secondary);
@@ -84,7 +84,7 @@ test("colors: the expressive rows — active label secondary, on-secondary-conta
 });
 
 test("typescale: vertical items use label-medium, expanded items label-large", async () => {
-  const app = await open("../playground/navigation-rail.tsx");
+  const app = await open("../playground/fixtures/navigation-rail.tsx");
   const vertical = app.spanStyle("id:r1-inbox >> text:Inbox");
   expect(vertical.fontSize).toBe(12);
   expect(vertical.fontWeight).toBe(500);
@@ -94,7 +94,7 @@ test("typescale: vertical items use label-medium, expanded items label-large", a
 });
 
 test("appearance: dark scheme re-resolves the reactive spans", async () => {
-  const app = await open("../playground/navigation-rail.tsx");
+  const app = await open("../playground/fixtures/navigation-rail.tsx");
   await app.setColorScheme("dark");
   expect(app.spanStyle("id:r1-inbox >> text:Inbox").color).toBe(DARK.secondary);
   expect(app.spanStyle("id:r1-starred >> text:Starred").color).toBe(DARK.onSurfaceVariant);
@@ -104,7 +104,7 @@ test("appearance: dark scheme re-resolves the reactive spans", async () => {
 });
 
 test("expanded: presses land and the modal container tokens pin", async () => {
-  const app = await open("../playground/navigation-rail.tsx");
+  const app = await open("../playground/fixtures/navigation-rail.tsx");
   await app.press("id:r3-starred");
   expect(app.texts()).toContain("1");
   expect(app.spanStyle("id:r3-starred >> text:Starred").color).toBe(LIGHT.onSecondaryContainer);
@@ -123,7 +123,7 @@ test("expanded: presses land and the modal container tokens pin", async () => {
 });
 
 test("wide rail: 96dp container pin, the header FAB works, item presses land past the header", async () => {
-  const app = await open("../playground/navigation-rail.tsx");
+  const app = await open("../playground/fixtures/navigation-rail.tsx");
   const collapsed = railData.container.collapsed;
   expect(collapsed.width).toBe(96);
   expect(collapsed.narrowWidth).toBe(80);
@@ -136,7 +136,7 @@ test("wide rail: 96dp container pin, the header FAB works, item presses land pas
 });
 
 test("alwaysShowLabel=false: labels still resolve per state (the fade is runtime-verified)", async () => {
-  const app = await open("../playground/navigation-rail.tsx");
+  const app = await open("../playground/fixtures/navigation-rail.tsx");
   // Headless text-span registration is not gated by opacity (fab-menu
   // precedent), so presence holds; colors still follow selection.
   expect(app.texts()).toContain("Settings");
