@@ -30,7 +30,7 @@ Specs were **not** written from memory. Consulted, in order:
      - <https://developer.android.com/reference/kotlin/androidx/compose/material3/ButtonGroup.composable>
      - <https://developer.android.com/reference/kotlin/androidx/compose/material3/HorizontalFloatingToolbar.composable>
      - androidx source (fetched live from android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/, `?format=TEXT`): `Tooltip.kt` (RichTooltip signature + slot fonts/colors, 4 dp anchor spacing, 320 dp max width, 36 dp action-label minimum, `rememberTooltipState(isPersistent)` doc comment) and `FloatingActionButtonMenu.kt` (menu/item/toggle-FAB signatures, `Alignment.End` default, stagger implemented as visible-item-count SlowEffects spring + per-item FastSpatial width/FastEffects alpha springs, "Icon that switches from an Add to a Close sign at 50% checked progress").
-3. **Our inventory** — `ls src`, file headers, prop types (`MD3E_PLAN.md` file map cross-checked).
+3. **Our inventory** — `ls src`, file headers, prop types (`docs/records/MD3E_PLAN.md` file map, historical, cross-checked).
 
 **Presence findings worth calling out** (grep of the live package summary):
 

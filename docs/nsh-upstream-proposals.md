@@ -1,6 +1,6 @@
 # nsh 上游能力提议（M3 Expressive 实现驱动）
 
-来源：`docs/audit/AUDIT_REPORT.md` §3 能力缺口分析（2026-10-28）。nsh v0.3.0（vendored，
+来源：`docs/records/audit/AUDIT_REPORT.md` §3 能力缺口分析（2026-10-28）。nsh v0.3.0（vendored，
 submodule `fe02208a`）。按影响排序；前两项在本库已有可用变通，属增强项而非阻塞项。
 
 ---

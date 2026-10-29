@@ -177,7 +177,7 @@ typography-and-shape.md：Type Scale 7（基线表 11，Emphasized 31）· Shape
 
 ## 4. 组件规范符合度
 
-详见 **`docs/audit/AUDIT_REPORT.md`**（逐组件矩阵 + 行号证据）。本文件不重复组件级结论。
+详见 **`docs/records/audit/AUDIT_REPORT.md`**（逐组件矩阵 + 行号证据）。本文件不重复组件级结论。
 
 ---
 
