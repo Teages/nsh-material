@@ -66,15 +66,18 @@
  * inverse-PRIMARY) are corrected by the hub rows. The close affordance
  * layers inverse-on-surface per its own hub rows.
  *
- * Motion: enter = slideInUp+fadeIn (motion.ts TRANSIENT pairing), exit =
- * slideOutDown+fadeOut (EXIT_OVERLAY) before unmount. Neither snapshot
- * publishes snackbar motion tokens (recorded in the JSON
- * behavior.motion); the pairing expresses the hub's bottom-edge
- * expansion pattern. Reduced-motion follows the system natively.
+ * Motion (motion.ts createSnackbarMotion): the 64pt rise/fall on the
+ * expressive fast-spatial spring + the fade on the fast-effects spring —
+ * androidx SnackbarHost.kt animates opacity with
+ * MotionSchemeKeyTokens.FastEffects and its spatial companion (their
+ * 0.8→1 scale; our documented slide displacement) with FastSpatial, one
+ * spec per channel for both directions. Reduced-motion follows the
+ * system natively.
  */
 
 import type { ViewStyle } from "nsh";
 import {
+  Animated,
   cleanup,
   computed,
   createMotion,
@@ -86,7 +89,6 @@ import {
   Text,
   View,
 } from "nsh";
-import { ENTER_TRANSIENT, EXIT_OVERLAY } from "./motion";
 import { Icon } from "./icon";
 import { createRipple } from "./ripple";
 import {
@@ -95,6 +97,7 @@ import {
   elevationStyle,
   hitSlopForTarget,
   role,
+  springConfig,
   stateLayerBackground,
   withAlpha,
 } from "./theme";
@@ -110,29 +113,48 @@ const IS_ANDROID = platform.os === "android";
 
 /* ═══════════════ L1→L2: transcribed data, resolved once per pill ═══════════════ */
 
-/** Snackbar enter: slideInUp + fadeIn combined — up from the presets'
- * 64pt below while fading in, at the transient pairing's timing
- * (motion.ts). Shared with ./snackbar-host's rows. */
-export const SNACKBAR_ENTER: import("nsh").MotionSpec = {
-  duration: ENTER_TRANSIENT.duration,
-  easing: ENTER_TRANSIENT.easing,
-  keyframes: [
-    { opacity: 0, translateY: 64 },
-    { opacity: 1, translateY: 0 },
-  ],
-};
+/** The snackbar's rise/fall travel (pt) — the pre-rebuild build's
+ * engineering displacement (tokens/snackbar.json behavior.motion; the
+ * hub publishes no number), kept over androidx's 0.8→1 scale: a scale
+ * needs a transform origin an absolutely-positioned pill can't share
+ * across platforms. */
+const SLIDE = 64;
 
-/** Snackbar exit: slideOutDown + fadeOut combined — dropping 64pt while
- * fading, at the overlay exit pairing's timing (motion.ts). Shared with
- * ./snackbar-host's rows. */
-export const SNACKBAR_EXIT: import("nsh").MotionSpec = {
-  duration: EXIT_OVERLAY.duration,
-  easing: EXIT_OVERLAY.easing,
-  keyframes: [
-    { opacity: 1, translateY: 0 },
-    { opacity: 0, translateY: 64 },
-  ],
-};
+/** The snackbar's motion: TWO springs, re-targeted per phase — the alpha
+ * on the fast-effects token (androidx SnackbarHost.kt's animatedOpacity
+ * with MotionSchemeKeyTokens.FastEffects) and the rise/fall on the
+ * expressive fast-spatial spring (their animatedScale's FastSpatial —
+ * our documented slide displacement instead of their scale). One spec
+ * per channel for both directions, so an open interrupting a close (or
+ * vice versa) continues from the current value and velocity.
+ *
+ * `atRest` (the host's DEPARTING snapshots): born on screen — initial
+ * opacity 1 / translateY 0 — and only ever exits. Live rows start hidden
+ * below and enter() from their open-effect. Shared by ./snackbar's
+ * standalone pill and ./snackbar-host's rows. */
+export function createSnackbarMotion(opts: { atRest?: boolean } = {}) {
+  const pill = createMotion({
+    initial: { opacity: opts.atRest ? 1 : 0, translateY: opts.atRest ? 0 : SLIDE },
+  });
+  return {
+    /** Style fragment binding both animated channels — spread it on the
+     * pill View after its static styles. */
+    style: pill.style,
+    /** Rise + fade in. */
+    enter(): void {
+      Animated.spring(pill.opacity, { toValue: 1, ...springConfig("fastEffects") }).start();
+      Animated.spring(pill.translateY, { toValue: 0, ...springConfig("fastSpatial") }).start();
+    },
+    /** Drop + fade out; resolves when BOTH springs settle (await it
+     * before unmounting) or `false` if something stopped them. */
+    exit(): Promise<boolean> {
+      return Animated.parallel([
+        Animated.spring(pill.opacity, { toValue: 0, ...springConfig("fastEffects") }),
+        Animated.spring(pill.translateY, { toValue: SLIDE, ...springConfig("fastSpatial") }),
+      ]).start();
+    },
+  };
+}
 
 /** The androidx SnackbarDuration presets, as prop values. */
 export type SnackbarDurationName = "short" | "long" | "indefinite";
@@ -441,30 +463,25 @@ export function Snackbar(props: SnackbarProps) {
 type SnackbarPillProps = SnackbarProps & { onExited: () => void };
 
 /** The snackbar pill. Mounted fresh per open (Snackbar's `<If>`
- * re-creates it), so the `enter` motion — which plays when `createMotion`
- * runs, i.e. when this body runs — animates every appearance. */
+ * re-creates it); the springs start hidden below and the open-effect
+ * below enters, so every appearance animates. */
 function SnackbarPill(props: SnackbarPillProps) {
-  const pill = createMotion({ enter: SNACKBAR_ENTER });
+  const pill = createSnackbarMotion();
   const colors = computed(() => snackbarColors());
 
-  // Exit bookkeeping (dialog.tsx's): `exiting` marks an exit in flight (a
-  // re-open then replays the entrance); `seq` invalidates stale exits —
-  // only the LATEST exit may report the unmount.
-  let exiting = false;
+  // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits —
+  // only the LATEST exit may report the unmount. A re-open mid-exit
+  // re-targets the two springs (no replay machinery).
   const seq = { n: 0 };
   effect(() => {
     if (props.open) {
       seq.n++;
-      if (exiting) {
-        exiting = false;
-        void pill.play(SNACKBAR_ENTER);
-      }
+      pill.enter();
       return;
     }
-    exiting = true;
     const s = seq.n;
     void (async () => {
-      await pill.play(SNACKBAR_EXIT);
+      await pill.exit();
       // Only the latest exit unmounts, and only while still closed.
       if (s === seq.n && !props.open) props.onExited();
     })();

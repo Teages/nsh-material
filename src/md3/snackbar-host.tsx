@@ -56,13 +56,13 @@
  * inverse-surface, corner extra-small, elevation level 3, 48dp min
  * height — with the inverse-primary text action (ripple + own-frame
  * state layers per the hub rows; the pre-rebuild overlay-child layer is
- * gone) and the inverse-on-surface close affordance. Rows play the
- * shared SNACKBAR_ENTER/EXIT specs.
+ * gone) and the inverse-on-surface close affordance. Rows ride the
+ * shared createSnackbarMotion springs (./snackbar).
  *
  * ## MOTION + THE EXITING OVERLAY (audit overlay-exit fix)
  *
- * Entries slide up + fade in (./snackbar's SNACKBAR_ENTER) and, when they
- * leave, slide down + fade out (SNACKBAR_EXIT) BEFORE the row unmounts.
+ * Entries rise + fade in (./snackbar's createSnackbarMotion().enter) and,
+ * when they leave, drop + fade out (exit()) BEFORE the row unmounts.
  * The host has no unmount of its own to delay — removal is the parent's
  * queue change — so the host keeps an EXITING OVERLAY: a snapshot map of
  * entries that have left the visible window and are playing their exit.
@@ -145,7 +145,6 @@ import {
   cleanup,
   computed,
   createAnimatedValue,
-  createMotion,
   effect,
   Keyboard,
   signal,
@@ -153,8 +152,7 @@ import {
   View,
 } from "nsh";
 import {
-  SNACKBAR_ENTER,
-  SNACKBAR_EXIT,
+  createSnackbarMotion,
   SnackbarPillBody,
   snackbarColors,
   snackbarContainerStyle,
@@ -230,11 +228,19 @@ function SnackbarHostEntry(props: {
   onAction?: (id: string) => void;
   testID?: string;
 }) {
-  // LIVE rows enter with the shared snackbar enter spec; DEPARTING rows
-  // start at rest (they are already on screen) and only ever exit.
-  const pill = createMotion(props.departing ? {} : { enter: SNACKBAR_ENTER });
+  // LIVE rows start hidden below and enter from the effects below;
+  // DEPARTING rows start at rest (they are already on screen) and only
+  // ever exit. (./snackbar's createSnackbarMotion({ atRest }).)
+  const pill = createSnackbarMotion({ atRest: props.departing });
   // The pill's colors (./snackbar's resolver) — one computed per row.
   const colors = computed(() => snackbarColors());
+
+  // LIVE rows enter on mount (the pill starts hidden below; the springs
+  // play from the effect — the fab-menu stagger precedent). DEPARTING
+  // rows are born at rest (createSnackbarMotion's atRest) and never enter.
+  effect(() => {
+    if (!props.departing) pill.enter();
+  });
 
   // Swipe-to-dismiss (header §SWIPE-TO-DISMISS): the row's horizontal drag
   // value, pan-bound below on LIVE rows. DEPARTING rows never bind it —
@@ -356,7 +362,7 @@ function SnackbarHostEntry(props: {
       return;
     }
     void (async () => {
-      await pill.play(SNACKBAR_EXIT);
+      await pill.exit();
       if (props.departing) props.onExited?.(entryId);
     })();
   });

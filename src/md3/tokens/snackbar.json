@@ -101,9 +101,10 @@
       "oneAtATime": "hub guidelines §Frequency: 'Only one snackbar may be displayed at a time' and §Behavior: consecutive snackbars appear one at a time — the HOST default maxVisible=1 honors this; the maxVisible>1 stacking mode is a pre-rebuild extension kept for compatibility (recorded as a deliberate divergence from the hub guidance; androidx's SnackbarHostState also serializes)"
     },
     "motion": {
-      "enter": "slideInUp + fadeIn over the motion.ts TRANSIENT pairing (emphasized-decelerate, short3 150ms), 64pt travel — ENGINEERING: neither snapshot publishes snackbar motion tokens (both motion token files have zero snackbar rows); the hub transition-patterns.md names snackbars under the bottom-edge expansion pattern ('a snackbar at the bottom of the screen expands upwards') which this pairing expresses",
-      "exit": "slideOutDown + fadeOut over the motion.ts EXIT_OVERLAY pairing (emphasized-accelerate, short4 200ms) — the shared §338 element-exits pairing; the unmount waits for the exit",
-      "legacyDelta": "carried verbatim from the pre-rebuild build (its audit fix): the specs are the motion.ts presets written out (the presets are single-channel)"
+      "enter": "the 64pt rise on the expressive fast-spatial spring + the fade on the fast-effects spring (motion.ts createSnackbarMotion; ./snackbar exports it, ./snackbar-host shares it) — the hub transition-patterns.md names snackbars under the bottom-edge expansion pattern ('a snackbar at the bottom of the screen expands upwards'), which the rise expresses",
+      "exit": "the mirror — the same two springs re-targeted (drop + fade); the unmount waits for both",
+      "source": "androidx SnackbarHost.kt: animatedOpacity(MotionSchemeKeyTokens.FastEffects) + animatedScale(FastSpatial), one spec per channel for BOTH directions (FadeInFadeOut). Supersedes the previous transient/exit-pairing keyframes — the earlier 'neither snapshot publishes snackbar motion tokens' note predates this evidence in the vendored snapshot",
+      "legacyDelta": "the 64pt slide travel is the pre-rebuild build's engineering displacement (the hub publishes no number), kept over androidx's 0.8→1 scale: a scale needs a transform origin an absolutely-positioned pill cannot share across nsh platforms"
     },
     "hostDivergence": {
       "controlledCallbacks": "the HOST is a controlled renderer over a parent-owned queue (queue/onDismiss/onAction/maxVisible), NOT androidx's SnackbarHostState mutex+ suspend showSnackbar() returning SnackbarResult. Documented divergence kept for API compatibility (the brief's ruling); the entry lifecycle semantics (timer starts at visibility, action auto-completes, id-captured callback pairs) mirror the Compose behavior"

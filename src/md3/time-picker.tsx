@@ -141,7 +141,7 @@ import { Input } from "nsh/base";
 import { Button, IconButton } from "./button";
 import { Chip } from "./chip";
 import { Icon } from "./icon";
-import { createScrimFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
@@ -919,9 +919,9 @@ type TimePickerDialogOverlayProps = TimePickerDialogProps & { onExited: () => vo
  * `value` at mount — the DRAFT + CONFIRM POLICY's re-seed-on-open. */
 function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
   // The scrim: one opacity spring on the default-effects token (see
-  // createScrimFade; NOT the enter/exit screen pairings, which snap an
+  // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
-  const scrim = createScrimFade();
+  const scrim = createSpringFade("defaultEffects");
   const card = createMotion({ enter: CARD_ENTER });
 
   // The draft + its validity are the overlay's own state: a fresh mount

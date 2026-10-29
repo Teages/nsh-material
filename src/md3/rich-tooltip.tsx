@@ -96,17 +96,15 @@
  * — is approximated with that fixed width (JSON notApplied.richMaxWidth). No caret (the hub set has
  * no caret rows; the androidx default is caret-less — JSON
  * behavior.caret), no flip/clamp positioning (no window-bounds channel),
- * no cross-tooltip mutex. Enter = fadeIn (motion.ts transient pairing,
- * 150ms), exit = fadeOut (overlay exit pairing, 200ms) before unmount;
- * the androidx FastSpatial-scale + FastEffects-alpha pair is
- * recorded-not-applied (JSON behavior.motion).
+ * no cross-tooltip mutex. Enter/exit = the fast-effects opacity spring
+ * (createSpringFade("fastEffects") — the plain tooltip's androidx
+ * citation applies; JSON behavior.motion).
  */
 
 import type { JSX, ViewStyle } from "nsh";
 import {
   cleanup,
   computed,
-  createMotion,
   effect,
   Keyboard,
   keymap,
@@ -115,7 +113,7 @@ import {
   Text,
   View,
 } from "nsh";
-import { ENTER_TRANSIENT, EXIT_OVERLAY } from "./motion";
+import { createSpringFade } from "./motion";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
@@ -373,41 +371,27 @@ const SUBHEAD_GAP = data.rich.subhead.gapBelow as number;
 const TEXT_ACTION_GAP = data.rich.supportingText.gapBelowWithAction as number;
 
 /** The pill (headline → text → action). Mounted fresh per show
- * (RichTooltip's `<If>` re-creates it), so the `enter` fade — which plays
- * when `createMotion` runs, i.e. when this body runs — animates every
- * appearance. */
+ * (RichTooltip's `<If>` re-creates it); the fade spring starts from 0 and
+ * the shown-effect below fades it in, so every appearance animates. */
 function RichTooltipPill(props: RichTooltipPillProps) {
-  const pill = createMotion({
-    enter: "fadeIn",
-    duration: ENTER_TRANSIENT.duration,
-    easing: ENTER_TRANSIENT.easing,
-  });
+  // The alpha axis of androidx's tooltip pair (their FastEffects — the
+  // plain tooltip's citation applies here too; see createSpringFade).
+  const pill = createSpringFade("fastEffects");
   const colors = computed(() => richTooltipColors());
 
-  // Exit bookkeeping (dialog.tsx's): `exiting` marks a fade-out in flight
-  // (a re-show then replays the fade-in); `seq` invalidates stale fades —
-  // only the LATEST may report the unmount.
-  let exiting = false;
+  // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale fades —
+  // only the LATEST may report the unmount. A re-show during a fade-out
+  // just re-targets the one spring (no replay machinery).
   const seq = { n: 0 };
   effect(() => {
     if (props.shown) {
       seq.n++;
-      if (exiting) {
-        exiting = false;
-        void pill.play("fadeIn", {
-          duration: ENTER_TRANSIENT.duration,
-          easing: ENTER_TRANSIENT.easing,
-        });
-      }
+      pill.fadeIn();
       return;
     }
-    exiting = true;
     const s = seq.n;
     void (async () => {
-      await pill.play("fadeOut", {
-        duration: EXIT_OVERLAY.duration,
-        easing: EXIT_OVERLAY.easing,
-      });
+      await pill.fadeOut();
       // Only the latest fade unmounts, and only while still hidden.
       if (s === seq.n && !props.shown) props.onExited();
     })();

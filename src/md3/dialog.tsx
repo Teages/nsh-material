@@ -74,7 +74,7 @@ import { cleanup, createMotion, effect, keymap, signal, Keyboard, Text, View } f
 
 import { Icon, type IconName } from "./icon";
 import { Button } from "./button";
-import { createScrimFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
 import {
   type CornerToken,
   type ElevationLevel,
@@ -273,9 +273,9 @@ type DialogOverlayProps = DialogProps & { onExited: () => void };
  * animate every opening. */
 function DialogOverlay(props: DialogOverlayProps) {
   // Scrim: one opacity spring on the default-effects token (androidx's
-  // ScrimAlphaAnimation spec — see createScrimFade; NOT the enter/exit
+  // ScrimAlphaAnimation spec — see createSpringFade; NOT the enter/exit
   // screen pairings, which snap an opacity).
-  const scrim = createScrimFade();
+  const scrim = createSpringFade("defaultEffects");
   const card = createMotion({ enter: CARD_ENTER });
 
   // Exit bookkeeping: `exiting` marks an exit in flight (a re-open then

@@ -121,7 +121,7 @@ import {
   View,
 } from "nsh";
 import {
-  createScrimFade,
+  createSpringFade,
   EXIT_OVERLAY,
   SPRING_DEFAULT_SPATIAL,
   SWIPE_DISMISS_DISTANCE,
@@ -389,10 +389,10 @@ type SheetSurfaceProps = BottomSheetProps & {
  * open-effect). */
 function SheetSurface(props: SheetSurfaceProps) {
   // The scrim: one opacity spring on the default-effects token (see
-  // createScrimFade; NOT the enter/exit screen pairings, which snap an
+  // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity). Mounted fresh per open; fadeIn() runs from the open-effect
   // below, so mounting never plays a fade by itself.
-  const scrim = createScrimFade();
+  const scrim = createSpringFade("defaultEffects");
 
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits — only
   // the LATEST exit may report the unmount. A re-open mid-exit: the

@@ -84,7 +84,7 @@ import { cleanup, createMotion, effect, keymap, signal, Keyboard, platform, Scro
 
 import { Icon, type IconName } from "./icon";
 import {
-  createScrimFade,
+  createSpringFade,
   ENTER_OVERLAY,
   EXIT_OVERLAY,
   SPRING_DEFAULT_SPATIAL,
@@ -567,9 +567,9 @@ function DrawerOverlay(props: DrawerOverlayProps) {
   const open = () => props.open ?? true;
   const w = props.width ?? CONTAINER.width;
   // The scrim: one opacity spring on the default-effects token (see
-  // createScrimFade; NOT the enter/exit screen pairings, which snap an
+  // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
-  const scrim = createScrimFade();
+  const scrim = createSpringFade("defaultEffects");
   const panel = createMotion({ enter: panelEnter(w) });
 
   // Release of a drag-to-close: thresholds are engineering approximations

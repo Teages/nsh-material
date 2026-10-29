@@ -36,11 +36,10 @@
  *
  * ## MOTION + A11Y
  *
- * Enter = fadeIn at motion.ts's transient pairing (150 ms), exit = the
- * overlay exit pairing (200 ms) before unmount; neither snapshot
- * publishes tooltip motion tokens (JSON behavior.motion; androidx's
- * FastSpatial-scale+FastEffects-alpha pair is recorded-not-applied — no
- * spring channel in createMotion). The pill takes no touches
+ * Enter/exit = one opacity spring on the fast-effects token (motion.ts
+ * createSpringFade("fastEffects") — androidx Tooltip.kt animates the
+ * tooltip's alpha with MotionSchemeKeyTokens.FastEffects, one spec for
+ * both directions; JSON behavior.motion). The pill takes no touches
  * (`pointerEvents="none"`) and carries the label as its
  * accessibilityLabel. The hub's "Tooltip role" and the live-region
  * announcement are KNOWN FRAMEWORK GAPS (JSON notExposed — nsh has no
@@ -62,8 +61,8 @@
  */
 
 import type { JSX, ViewStyle } from "nsh";
-import { cleanup, computed, createMotion, effect, signal, Text, View } from "nsh";
-import { ENTER_TRANSIENT, EXIT_OVERLAY } from "./motion";
+import { cleanup, computed, effect, signal, Text, View } from "nsh";
+import { createSpringFade } from "./motion";
 import { cornerRadius, role } from "./theme";
 import { TYPESCALE, typeStyle } from "./typography";
 import data from "./tokens/tooltip.json";
@@ -179,40 +178,28 @@ const PILL_FRAME: ViewStyle = {
 };
 
 /** The tooltip pill. Mounted fresh per show (Tooltip's `<If>` re-creates
- * it), so the `enter` fade — which plays when `createMotion` runs, i.e.
- * when this body runs — animates every appearance. */
+ * it); the fade spring starts from 0 and the shown-effect below fades it
+ * in, so every appearance animates. */
 function TooltipPill(props: TooltipPillProps) {
-  const pill = createMotion({
-    enter: "fadeIn",
-    duration: ENTER_TRANSIENT.duration,
-    easing: ENTER_TRANSIENT.easing,
-  });
+  // The alpha axis of androidx's tooltip pair (their FastEffects — see
+  // createSpringFade; their FastSpatial scale stays notApplied — the
+  // JSON's notApplied row).
+  const pill = createSpringFade("fastEffects");
   const colors = computed(() => tooltipColors());
 
-  // Exit bookkeeping (dialog.tsx's): `exiting` marks a fade-out in flight
-  // (a re-show then replays the fade-in); `seq` invalidates stale fades —
-  // only the LATEST may report the unmount.
-  let exiting = false;
+  // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale fades —
+  // only the LATEST may report the unmount. A re-show during a fade-out
+  // just re-targets the one spring (no replay machinery).
   const seq = { n: 0 };
   effect(() => {
     if (props.shown) {
       seq.n++;
-      if (exiting) {
-        exiting = false;
-        void pill.play("fadeIn", {
-          duration: ENTER_TRANSIENT.duration,
-          easing: ENTER_TRANSIENT.easing,
-        });
-      }
+      pill.fadeIn();
       return;
     }
-    exiting = true;
     const s = seq.n;
     void (async () => {
-      await pill.play("fadeOut", {
-        duration: EXIT_OVERLAY.duration,
-        easing: EXIT_OVERLAY.easing,
-      });
+      await pill.fadeOut();
       // Only the latest fade unmounts, and only while still hidden.
       if (s === seq.n && !props.shown) props.onExited();
     })();

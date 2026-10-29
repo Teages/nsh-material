@@ -110,7 +110,7 @@ import {
   WEEKDAY_LETTERS,
   WEEKDAY_NAMES,
 } from "./calendar";
-import { createScrimFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
 import { createRipple } from "./ripple";
 import {
   blend,
@@ -726,9 +726,9 @@ type DialogSurfaceProps = DatePickerDialogProps & {
  * — animate every opening. */
 function DialogSurface(props: DialogSurfaceProps) {
   // The scrim: one opacity spring on the default-effects token (see
-  // createScrimFade; NOT the enter/exit screen pairings, which snap an
+  // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
-  const scrim = createScrimFade();
+  const scrim = createSpringFade("defaultEffects");
   const card = createMotion({ enter: CARD_ENTER });
 
   // Exit bookkeeping (the R10 Dialog pattern): `exiting` marks an exit in

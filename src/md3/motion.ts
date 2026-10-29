@@ -174,33 +174,38 @@ export const EXIT_OVERLAY = {
 } as const;
 
 /**
- * The modal overlays' scrim fade (dialog, bottom sheet, modal drawer, the
- * picker dialogs): one opacity spring on the DEFAULT EFFECTS token —
- * sys.json spring.*.defaultEffects (stiffness 1600, dampingFraction 1.0:
- * critically damped, monotonic, no overshoot). Sources:
- * - hub, motion overview: "Effects spring tokens are used to animate
- *   properties such as color and opacity animations, where there shouldn't
- *   be any overshoot" — opacity is an EFFECTS property, not a transition
- *   for the exit-screen easing.
- * - androidx ModalBottomSheet.kt animates its scrim alpha with
- *   MotionSchemeKeyTokens.DefaultEffects ("ScrimAlphaAnimation"), one spec
- *   for both directions; DefaultEffects is identical in both schemes.
- * NOT the §338 enter/exit-screen pairings (ENTER_OVERLAY/EXIT_OVERLAY):
- * those ease SPATIAL transitions — on an opacity, emphasized accelerate's
- * near-zero initial velocity covers <20% of the fade by half-time and
- * collapses the rest in the last ~40 ms ("nothing moves, then it snaps
- * away" — the reported scrim bug). The pairings remain right for the
- * overlay PANELS (card scale/fade, sheet slide), where the hub still
- * directs the legacy easing/duration system at transitions.
+ * A fade on the motion physics system — one opacity spring, spec-chosen:
+ * - "defaultEffects" — the modal overlays' SCRIM (dialog, bottom sheet,
+ *   modal drawer, the picker dialogs). androidx ModalBottomSheet.kt
+ *   animates its scrim alpha with MotionSchemeKeyTokens.DefaultEffects
+ *   ("ScrimAlphaAnimation"), one spec for both directions;
+ *   DefaultEffects is identical in both schemes (stiffness 1600,
+ *   dampingFraction 1.0 — critically damped, monotonic, no overshoot).
+ * - "fastEffects" — the transient pills' fades (tooltip, rich tooltip,
+ *   snackbar). androidx Tooltip.kt animates the tooltip's alpha with
+ *   MotionSchemeKeyTokens.FastEffects ("tooltip transition: alpha") and
+ *   SnackbarHost.kt its snackbar opacity with FastEffects — again one
+ *   spec per direction (stiffness 3800, dampingFraction 1.0).
  *
- * fadeIn()/fadeOut() re-target ONE spring, so an open interrupting a close
+ * Per the hub, opacity is an EFFECTS property: "Effects spring tokens are
+ * used to animate properties such as color and opacity animations, where
+ * there shouldn't be any overshoot." NOT the §338 enter/exit-screen
+ * pairings (ENTER_OVERLAY/EXIT_OVERLAY): those ease SPATIAL transitions —
+ * on an opacity, emphasized accelerate's near-zero initial velocity
+ * covers <20% of the fade by half-time and collapses the rest in the last
+ * ~40 ms ("nothing moves, then it snaps away" — the reported scrim bug).
+ * The pairings remain right for the overlays' PANELS (card scale/fade,
+ * sheet slide), where the hub still directs the legacy easing/duration
+ * system at transitions.
+ *
+ * fadeIn()/fadeOut() re-target ONE spring, so a show interrupting a hide
  * (or vice versa) continues from the current value and velocity — no
- * restart snap. fadeIn() is safe to call on every open; fadeOut() resolves
- * when the fade ends (await it before unmounting).
+ * restart snap. fadeIn() is safe to call on every show; fadeOut()
+ * resolves when the fade ends (await it before unmounting).
  */
-export function createScrimFade() {
+export function createSpringFade(token: "defaultEffects" | "fastEffects") {
   const motion = createMotion({ initial: { opacity: 0 } });
-  const spec = springConfig("defaultEffects");
+  const spec = springConfig(token);
   return {
     /** Style fragment binding the animated opacity — spread it on the
      * scrim View after its static styles. */

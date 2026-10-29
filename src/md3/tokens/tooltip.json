@@ -125,9 +125,9 @@
       "flip": "hub rich §Placement: 'positioned to the bottom right… adjust position to avoid going off screen… in increments of 8dp' + androidx window-edge flip/clamp — NOT APPLIED: no window-bounds channel in the renderer (the other anchored popovers here have the same limit, recorded)"
     },
     "motion": {
-      "enter": "fadeIn over the motion.ts TRANSIENT pairing (emphasized-decelerate, short3 150ms)",
-      "exit": "fadeOut over the motion.ts EXIT_OVERLAY pairing (emphasized-accelerate, short4 200ms); the unmount waits for the exit",
-      "source": "ENGINEERING pairing (the snackbar ruling): neither snapshot publishes tooltip motion token rows; the pairing is motion.ts's documented transient-element standard. androidxDelta.motion: the M3 TooltipBox animates scale 0.8→1 on FastSpatial + alpha on FastEffects (Tooltip.kt) — notApplied (createMotion is keyframe/timing-based; no spring channel; the fade approximates the alpha axis). Reduced-motion follows the system natively"
+      "enter": "one opacity spring on the fast-effects token, both directions (motion.ts createSpringFade(\"fastEffects\"))",
+      "exit": "the same spring re-targeted to 0; the unmount waits for it",
+      "source": "androidx Tooltip.kt: the tooltip's alpha animates with MotionSchemeKeyTokens.FastEffects ('tooltip transition: alpha'), one spec per direction (Tooltip.kt 'Define the animation specifications from the motion tokens'). Supersedes the previous ENGINEERING transient-pairing fade — the earlier 'neither snapshot publishes tooltip motion token rows' note predates this evidence in the vendored snapshot. Reduced-motion follows the system natively"
     },
     "caret": {
       "$comment": "transcribed for the record, NOT applied — the hub publishes NO caret tokens in either set (9 + 35 rows contain none); androidx ships the caret as an API surface whose DEFAULT IS NULL (no caret).",
@@ -140,7 +140,7 @@
     "richContainerShadowColor": "md.comp.rich-tooltip.container.shadow-color = md.sys.color.shadow — the md.sys.color.shadow role is ruled out repo-wide (elevationStyle boxShadow strings bake their shadow colors; docs/tokens.md backlog); the level2 elevation's baked shadows stand",
     "plainMaxWidth": "androidx plainTooltipMaxWidth 200dp — the plain pill keeps its INTRINSIC nowrap width: the engine measures absolutely-positioned children against the anchor's box, so a max-width cannot widen a short label and cannot wrap-engineer a long one (the nowrap single-line IS the hub guidance 'Avoid wrapping text to multiple lines'); a >200dp label simply renders long (recorded)",
     "richMaxWidth": "androidx richTooltipMaxWidth 320dp + the official intrinsic sizing — approximated with a FIXED 280dp pill width (the pre-rebuild engine constraint: an absolute auto-width pill collapses to the anchor's box and wraps one word per line; 280 sits under the 320 cap). Recorded, not silently merged",
-    "motionSpringPair": "androidx TooltipBox FastSpatial scale + FastEffects alpha — no spring channel in createMotion (keyframe/timing only); the motion.ts fade pairing stands (behavior.motion)",
+    "motionSpringPair": "androidx TooltipBox FastSpatial scale + FastEffects alpha — the ALPHA half IS applied since the createSpringFade migration (behavior.motion); the FastSpatial SCALE stays notApplied (the pill has no scale channel)",
     "positioningFlip": "hub rich bottom-right + 8dp-increment adjustment, androidx window-edge flip/clamp and below-anchor fallback — no window-bounds channel in the renderer (behavior.positioning.flip)",
     "globalMutex": "hub 'Triggering a new tooltip immediately closes any other open tooltip' / androidx GlobalMutatorMutex — no cross-component registry exists; one tooltip per wrapper (the pre-rebuild scope)"
   },
