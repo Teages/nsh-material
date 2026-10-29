@@ -79,7 +79,7 @@ truth. A successor coordinator reads AGENTS.md + this file + docs/tokens.md,
 verifies the tree state, and continues (nsh runs belong to the verification
 owner, not the coordinator).
 
-- **Coordinator (2026-10-29, current):** df6a8b48-a9ca-4d56-90e9-fb401569d16
+- **Coordinator (2026-10-29, current):** df6a8b48-a9ca-4d56-90e9-bfb401569d16
   (zcode GLM-5.3, serverId srv_5OqbfOYbFywY, workspace wks_5bf4656d6f69b43d;
   succeeded 13c28419 ← d0e04c73 ← f873f0c5 ← 6ce716ac ← 94df4b25; parent
   supervisor 60f03860). **Operating regime (supersedes earlier "coordinator
@@ -176,11 +176,19 @@ owner, not the coordinator).
   additions). Git owner on standby: 6c4a482e (serialized, no push).
 - **Open issues / backlog (post-R13 adjudication by coordinator 13c28419;
   R13a evidence incorporated; nothing silently passed):**
-  1. LINEAR indeterminate segmentWidth=0 web hairline — UNVERIFIED
-     hypothesis; NEXT TASK (successor, small fast): controlled
-     alpha0-vs-width0 pixel comparison on a packaged build (frozen
-     probe processes :8798/:8799/:9222 alive); confirmed → small fix +
-     independent commit; refuted → close with evidence.
+  1. LINEAR indeterminate segmentWidth=0 web hairline — CLOSED
+     CONFIRMED + FIXED (2026-10-29, fasts 81665d5e → 8dcd10ff at the
+     213k-ctx rotation): engine-level controlled A/B (width gate → 0
+     leaves a 1px full-strength hairline, 804 px bit-identical; alpha
+     gate 0 px; same-frame lineWidth=0 assignment ignored, redrawn at
+     the previous width) + component-level deterministic fixed-phase
+     replay (12 phases × flat/wavy × width-vs-alpha, 599 leaked px
+     confined to provably-closed gate intervals, 0 diff in open
+     intervals, 14/14 replication mapping verified against
+     progress.tsx). Fix: all six width gates → globalAlpha gates with
+     post-stroke reset; evidence + replayable regression probes under
+     artifacts/linear-hairline/ (execution commands + coverage
+     boundary in EVIDENCE.md; no wording-keyword pins).
   2. Overlay HOST layer not window-wide at 900px web — SCOPE NOW
      DOCUMENTED (R13a): scrim is parent-relative absolute
      (dialog.tsx:283); nsh has NO portal primitive; fix = app-root

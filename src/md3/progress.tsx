@@ -38,8 +38,10 @@
  *   conditionals (`head > 0 ? head+gap`, `tail > gap`, the head passing
  *   1−gap) cannot branch inside a static node graph, so they are emulated
  *   as piecewise-interpolated nodes and the segments vanish through
- *   FADING LINE WIDTHS (a zero-width stroke renders nothing on any
- *   engine — no phantom dots at the cycle seams).
+ *   GATE nodes carried by animated globalAlpha (the web canvas IGNORES a
+ *   `lineWidth = 0` assignment and a width gate leaks full-strength
+ *   strokes at gate-closed positions — artifacts/linear-hairline/; alpha 0
+ *   renders nothing on any engine — no phantom dots at the cycle seams).
  * - Circular: the 6s cycle — global rotation 0→1080° linear, an
  *   additional +360° in four 90°/300ms EmphasizedDecelerate steps (holds
  *   between), and the arc progress sweeping 0.1→0.87→0.1 (Standard easing
@@ -446,12 +448,17 @@ function collapseAfter(head: AnimatedNode, gapFraction: number, stroke: number):
 }
 
 /** The indeterminate track segments can't branch per frame (static node
- * graph), so a segment's presence rides a LINE WIDTH node that fades out
+ * graph), so a segment's presence rides a GATE node that reaches 0
  * exactly where androidx skips the draw: before its tail clears the gap
  * (`tail > gap`), and once the following head inverts the span
  * (`head + gap > tail − gap`; segment 3 has no following head — only the
- * gap start matters). A zero-width stroke renders nothing on any engine —
- * no phantom dots at the cycle seams. */
+ * gap start matters). The gate carries through animated globalAlpha, NOT
+ * stroke width: the web canvas IGNORES a `lineWidth = 0` assignment
+ * (Canvas2D setter semantics — the stroke repaints at the previous
+ * width), which leaks full-strength strokes at gate-closed positions
+ * (engine probe + component-level A/B replay: artifacts/linear-hairline/);
+ * alpha 0 renders nothing on every engine — no phantom dots at the cycle
+ * seams. */
 function segmentWidth(tail: AnimatedNode, head: AnimatedNode | null, gapFraction: number, stroke: number): AnimatedNode {
   const g = gapFraction;
   const started = tail.interpolate({
@@ -969,12 +976,14 @@ function IndeterminateLinear(props: ImplProps & { height: number }) {
         cx.lineCap = "round";
         // Track segment 1: from line 1's head to the end (full width at
         // the cycle start, collapsing once the head nears the end).
-        cx.lineWidth = collapseAfter(head1, gapFraction, h);
+        cx.lineWidth = h;
+        cx.globalAlpha = collapseAfter(head1, gapFraction, h).div(h);
         cx.strokeStyle = colors.track;
         cx.beginPath();
         cx.moveTo(at(segmentStartAfter(head1, gapFraction)), mid);
         cx.lineTo(width - h / 2, mid);
         cx.stroke();
+        cx.globalAlpha = 1;
         // Line 1.
         cx.lineWidth = h;
         cx.strokeStyle = colors.ink;
@@ -984,12 +993,14 @@ function IndeterminateLinear(props: ImplProps & { height: number }) {
         cx.stroke();
         // Track segment 2: between the lines (right of line 2's head, left
         // of line 1's tail).
-        cx.lineWidth = segmentWidth(tail1, head2, gapFraction, h);
+        cx.lineWidth = h;
+        cx.globalAlpha = segmentWidth(tail1, head2, gapFraction, h).div(h);
         cx.strokeStyle = colors.track;
         cx.beginPath();
         cx.moveTo(at(segmentStartAfter(head2, gapFraction)), mid);
         cx.lineTo(at(segmentEndBefore(tail1, gapFraction)), mid);
         cx.stroke();
+        cx.globalAlpha = 1;
         // Line 2.
         cx.lineWidth = h;
         cx.strokeStyle = colors.ink;
@@ -998,12 +1009,14 @@ function IndeterminateLinear(props: ImplProps & { height: number }) {
         cx.lineTo(at(head2), mid);
         cx.stroke();
         // Track segment 3: left of line 2's tail (no following head).
-        cx.lineWidth = segmentWidth(tail2, null, gapFraction, h);
+        cx.lineWidth = h;
+        cx.globalAlpha = segmentWidth(tail2, null, gapFraction, h).div(h);
         cx.strokeStyle = colors.track;
         cx.beginPath();
         cx.moveTo(h / 2, mid);
         cx.lineTo(at(segmentEndBefore(tail2, gapFraction)), mid);
         cx.stroke();
+        cx.globalAlpha = 1;
       }}
     />
   );
@@ -1206,8 +1219,9 @@ function IndeterminateWavyLinear(
         cx.lineJoin = "round";
         // The straight track segments (androidx splits the track around
         // the lines with the gap — the same node emulations as flat).
-        const trackSeg = (from: AnimatedNode, to: AnimatedNode | number, widthNode: AnimatedNode) => {
-          cx.lineWidth = widthNode;
+        const trackSeg = (from: AnimatedNode, to: AnimatedNode | number, gateNode: AnimatedNode) => {
+          cx.lineWidth = g.stroke;
+          cx.globalAlpha = gateNode.div(g.stroke);
           cx.strokeStyle = colors.track;
           cx.beginPath();
           cx.moveTo(atX(from, barStart, span), mid);
@@ -1217,6 +1231,7 @@ function IndeterminateWavyLinear(
             cx.lineTo(atX(to, barStart, span), mid);
           }
           cx.stroke();
+          cx.globalAlpha = 1;
         };
         trackSeg(segmentStartAfter(head1, gapFraction), 1, collapseAfter(head1, gapFraction, g.stroke));
         // Line 1 as a wave: vertices at fixed fractions between the moving
@@ -1242,19 +1257,23 @@ function IndeterminateWavyLinear(
           cx.stroke();
         };
         waveLine(tail1, head1);
-        cx.lineWidth = segmentWidth(tail1, head2, gapFraction, g.stroke);
+        cx.lineWidth = g.stroke;
+        cx.globalAlpha = segmentWidth(tail1, head2, gapFraction, g.stroke).div(g.stroke);
         cx.strokeStyle = colors.track;
         cx.beginPath();
         cx.moveTo(atX(segmentStartAfter(head2, gapFraction), barStart, span), mid);
         cx.lineTo(atX(segmentEndBefore(tail1, gapFraction), barStart, span), mid);
         cx.stroke();
+        cx.globalAlpha = 1;
         waveLine(tail2, head2);
-        cx.lineWidth = segmentWidth(tail2, null, gapFraction, g.stroke);
+        cx.lineWidth = g.stroke;
+        cx.globalAlpha = segmentWidth(tail2, null, gapFraction, g.stroke).div(g.stroke);
         cx.strokeStyle = colors.track;
         cx.beginPath();
         cx.moveTo(barStart, mid);
         cx.lineTo(atX(segmentEndBefore(tail2, gapFraction), barStart, span), mid);
         cx.stroke();
+        cx.globalAlpha = 1;
       }}
     />
   );

@@ -498,9 +498,15 @@ visuals still pending the CDP wave (see rebuild-waves handoff).
   zero-width-stroke gate is WEB-UNSAFE — web canvas ignores
   `lineWidth = 0` (spec: keeps previous value → hairline ring;
   fixture-proven). Shipped gate = globalAlpha (0 renders nothing
-  everywhere; extents matched predictions exactly). BACKLOG: verify
-  the LINEAR indeterminate's segmentWidth trick for the same web
-  hairline exposure (pre-existing, untouched by m2).
+  everywhere; extents matched predictions exactly). BACKLOG CLOSED
+  (linear-hairline, 2026-10-29): the LINEAR indeterminate's
+  segmentWidth/collapseAfter width gates CONFIRMED leaking
+  full-strength track strokes at gate-closed positions on the packaged
+  web engine (engine probe + component-level fixed-phase A/B replay,
+  artifacts/linear-hairline/ — 599 leak px, exact track color, zero
+  diff at open positions); the six linear gates now ride animated
+  globalAlpha like the arc (same-file fix; regression coverage = the
+  re-runnable A/B probe, artifacts/linear-hairline/).
 - **Evidence:** check clean, full 315/315 (+2 pins); cdp-smoke 6/6 ×2
   on the final package (the only probe referencing progress testIDs);
   per-frame angular profiles ~430 frames/scheme — extent 35°↔318°
