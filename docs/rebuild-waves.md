@@ -163,17 +163,31 @@ owner, not the coordinator).
      OPEN with explicit owners/next tasks. Phase completion (R13a) ≠
      whole-task completion — the whole task ends when the parent and
      successor jointly confirm the final report.
-- **In flight (2026-10-29, coordinator df6a8b48, backlog execution):**
-  tree CLEAN at **ec424cd** (handoff-refresh of the 13c28419 rotation;
-  never pushed). Lane 1: LINEAR hairline experiment — 81665d5e (sole
-  nsh owner; pre-registered alpha0-vs-width0 pixel comparison on the
-  packaged build; infra verified by the coordinator: :8798 serves
-  /private/tmp/r12v-demo-web, :8799 serves .nsh/out/nsh-md3e, CDP
-  :9222; both builds carry current progress.tsx, unchanged since
-  6098451). Lane 2: docs sweep + upstream notes — 1d081c3d (markdown
-  only; expressive-matrix Button-row staleness check, containers
-  caption investigate-only, nsh-upstream-proposals word-box + Cmd+A
-  additions). Git owner on standby: 6c4a482e (serialized, no push).
+- **Backlog execution COMPLETE (2026-10-29, coordinator df6a8b48 —
+  supersedes the CURRENT STATE / NEXT blocks above):** HEAD **703e4fd**,
+  tree clean, never pushed. Session stack: 1d4775d (docs staleness
+  fixes + backlog rulings: expressive-matrix Button rows, upstream
+  notes word-box/Cmd+A, overlay DEFERRED ruling) → 2216349 (linear
+  hairline CLOSED CONFIRMED + FIXED: 6 width gates → globalAlpha,
+  artifacts/linear-hairline/ evidence + replayable regression probes,
+  linear-gate-replay.demo.tsx carrier) → 703e4fd (containers captions:
+  rotating wavy arc, official seven-shape morph). Verification on the
+  final frozen tree (= 703e4fd): `nsh check` exit 0 · targeted
+  progress 17/17 · full **426/426 exit 0** (6m31s,
+  /tmp/linhair-full.log; docs-only 1d4775d rode the frozen ec424cd
+  evidence per the docs-only precedent). Replication evidence
+  boundary: component-level replay used a 14/14-verified copy of the
+  production draw closures (production exports imported where
+  possible; `linePositionNode` replaced by its exact value model) —
+  mapping table + per-phase gate states in artifacts/linear-hairline/
+  EVIDENCE.md layer 3; the replay probe is mechanism-level coverage,
+  not a headless-suite claim. Fast roster at closure: 81665d5e
+  ARCHIVED (213k rotation after HANDOFF-EXP3.md); idle 8dcd10ff
+  (exp3+fix, sole nsh owner), 1d081c3d (docs/captions; owner of the
+  R12 probe processes :8798/:8799/:9222 — cleanup at closure),
+  6c4a482e (git owner, 4 session commits). Remaining backlog below is
+  documented-only (deferred/framework-limited/awaiting demand) — no
+  open work items in this session's scope.
 - **Open issues / backlog (post-R13 adjudication by coordinator 13c28419;
   R13a evidence incorporated; nothing silently passed):**
   1. LINEAR indeterminate segmentWidth=0 web hairline — CLOSED
