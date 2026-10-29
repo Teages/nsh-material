@@ -33,9 +33,26 @@ Tests are split by concern:
 
 Current catalog visual evidence comes from `node tools/catalog-visual.mjs`
 (see `tools/README.md`), which writes the PNG matrix plus `manifest.json` to
-`artifacts/catalog/`. The catalog suite tally will be recorded after the
-final full gate; do not reuse the historical pre-rebuild 80-test figure as
-the current tally.
+`artifacts/catalog/`. The final catalog gate ran on commit `2bfeb78`:
+
+| Command | Exit | Result |
+|---|---|---|
+| `nsh check` | 0 | clean |
+| `nsh test` | 0 | **509 tests: 509 passed, 0 failed (8m 59s)** |
+| `node tools/catalog-visual.mjs` | 0 | 15/15 captures, `artifacts/catalog/manifest.json` `pass: true` |
+
+The 15-capture evidence set is: the six system-theme home shots (390×844,
+700×900, 1200×900 in light and dark), plus details for Buttons (partial),
+FAB menu (ready), Carousel (missing, 6 example placeholders),
+Styles › Motion › Transitions (partial), Styles › Color roles (ready, light
+and dark side-by-side), App bars (partial), and the compact Buttons push →
+back → index return. The runner asserts the page identity before every shot,
+and asserts honestly-typed coverage: a ready detail has no
+`not-implemented*` nodes; a partial detail has example-level placeholders; a
+missing detail has the page-level placeholder (Carousel: exactly six example
+placeholders). `manifest.json` carries each capture's real registry status,
+asserted test IDs and the generation `gitHead`. Do not reuse the historical
+pre-rebuild 80-test figure as the current tally.
 
 Gate and commit process: run `nsh check` and the full `nsh test` suite from
 the repo root; both must exit 0 before a catalog commit. A single file runs

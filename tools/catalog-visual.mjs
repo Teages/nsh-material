@@ -394,6 +394,49 @@ async function assertTids(tids) {
   for (const tid of tids) await waitFor(tidExists(tid), 12000, `assert test id ${tid}`);
 }
 
+/** Honesty assertions beyond test-id presence: the rendered placeholders
+ * must match the entry's derived registry status. */
+async function assertStatus(name, status, placeholderRule) {
+  if (status === "section") return ["section page: no entry status claim"];
+
+  const examples = await evalJs(`document.querySelectorAll('[data-testid^="example-"]').length`);
+  const placeholders = await evalJs(
+    `document.querySelectorAll('[data-testid^="not-implemented-"]:not([data-testid="not-implemented-page"])').length`,
+  );
+
+  if (status === "ready") {
+    const anyPlaceholder = await evalJs(`document.querySelectorAll('[data-testid^="not-implemented"]').length`);
+    if (anyPlaceholder !== 0) throw new Error(`${name}: expected ready (no placeholders) but found ${anyPlaceholder}`);
+    if (examples < 1) throw new Error(`${name}: expected ready to render at least one example-* element`);
+    return [`ready: 0 not-implemented* elements`, `ready: ${examples} example-* element(s)`];
+  }
+
+  if (status === "partial") {
+    if (placeholders < 1) throw new Error(`${name}: expected partial to render at least one example-level placeholder`);
+    return [`partial: ${placeholders} example-level placeholder(s)`];
+  }
+
+  if (status === "missing") {
+    const pagePlaceholder = await evalJs(`document.querySelectorAll('[data-testid="not-implemented-page"]').length`);
+    if (pagePlaceholder !== 1) throw new Error(`${name}: expected missing to render exactly one page-level placeholder, found ${pagePlaceholder}`);
+    if (placeholders < 1) throw new Error(`${name}: expected missing to render example-level placeholders`);
+    const assertions = [
+      `missing: 1 page-level placeholder`,
+      `missing: ${placeholders} example-level placeholder(s)`,
+    ];
+    if (placeholderRule) {
+      const found = await evalJs(`document.querySelectorAll('[data-testid^="${placeholderRule.prefix}"]').length`);
+      if (found !== placeholderRule.count) {
+        throw new Error(`${name}: expected ${placeholderRule.count} '${placeholderRule.prefix}*' placeholders, found ${found}`);
+      }
+      assertions.push(`missing: exactly ${found} '${placeholderRule.prefix}*' placeholders`);
+    }
+    return assertions;
+  }
+
+  throw new Error(`${name}: unknown expected status '${status}'`);
+}
+
 // ---------------------------------------------------------------------------
 // Capture matrix
 // ---------------------------------------------------------------------------
@@ -401,16 +444,17 @@ async function assertTids(tids) {
 const captures = [];
 let passedCount = 0;
 
-async function shot(name, { width, height, scheme, page, assert: tids, scrollTo: scrollTid }) {
+async function shot(name, { width, height, scheme, page, status = "section", assert: tids, scrollTo: scrollTid, placeholderRule }) {
   await assertTids(tids);
+  const assertions = await assertStatus(name, status, placeholderRule);
   if (scrollTid) await scrollTo(scrollTid);
   else await settle(300);
   const png = await send("Page.captureScreenshot", { format: "png", fromSurface: true });
   const file = join(ARTIFACTS, `${name}.png`);
   writeFileSync(file, Buffer.from(png.data, "base64"));
-  captures.push({ file: `artifacts/catalog/${name}.png`, width, height, scheme, page, testIds: tids });
+  captures.push({ file: `artifacts/catalog/${name}.png`, width, height, scheme, page, status, testIds: tids, assertions });
   passedCount += 1;
-  console.log(`PASS ${passedCount} ${name} (${width}x${height} ${scheme}, ${tids.join(", ")}) — ${file}`);
+  console.log(`PASS ${passedCount} ${name} (${width}x${height} ${scheme}, status=${status}, ${tids.join(", ")}) — ${file}`);
 }
 
 async function runMatrix(url) {
@@ -441,39 +485,49 @@ async function runMatrix(url) {
     });
   }
 
-  // 7. Ready detail: Buttons.
+  // 7. Partial detail: Buttons (9 of 15 examples).
   await freshHome(url, 1200, 900, "light");
   await openDetail("components", "buttons", 1200);
   await shot("1200-light-detail-buttons", {
-    width: 1200, height: 900, scheme: "light", page: "Buttons detail (ready)",
+    width: 1200, height: 900, scheme: "light", page: "Buttons detail (partial)", status: "partial",
     assert: ["detail-page", "entry-coverage", "example-buttons-filled", "example-buttons-elevated"],
     scrollTo: "example-buttons-filled",
   });
 
-  // 8. Missing detail: Carousel (page placeholder + example placeholders).
+  // 8. Ready detail: FAB menu (1 of 1 example).
+  await freshHome(url, 1200, 900, "light");
+  await openDetail("components", "fab-menu", 1200);
+  await shot("1200-light-detail-fab-menu", {
+    width: 1200, height: 900, scheme: "light", page: "FAB menu detail (ready)", status: "ready",
+    assert: ["detail-page", "entry-coverage", "example-fab-menu-basic", "demo-fabmenu-toggle"],
+    scrollTo: "example-fab-menu-basic",
+  });
+
+  // 9. Missing detail: Carousel (page placeholder + exactly 6 example placeholders).
   await freshHome(url, 1200, 900, "light");
   await openDetail("components", "carousel", 1200);
   await shot("1200-light-detail-carousel", {
-    width: 1200, height: 900, scheme: "light", page: "Carousel detail (missing)",
+    width: 1200, height: 900, scheme: "light", page: "Carousel detail (missing)", status: "missing",
     assert: ["detail-page", "not-implemented-page", "not-implemented-carousel-multi-browse"],
     scrollTo: "not-implemented-page",
+    placeholderRule: { prefix: "not-implemented-carousel-", count: 6 },
   });
 
-  // 9. Styles › Motion › Transitions (partial, top-level demo).
+  // 10. Styles › Motion › Transitions (partial, top-level demo).
   await freshHome(url, 1200, 900, "light");
   await openDetail("styles", "motion-transitions", 1200);
   await shot("1200-light-detail-motion-transitions", {
-    width: 1200, height: 900, scheme: "light", page: "Styles > Motion > Transitions",
+    width: 1200, height: 900, scheme: "light", page: "Styles > Motion > Transitions (partial)", status: "partial",
     assert: ["detail-page", "example-motion-transitions-top-level", "demo-fade-through-pane"],
     scrollTo: "example-motion-transitions-top-level",
   });
 
-  // 10–11. Color roles, light scheme then dark scheme (both render both columns).
+  // 11–12. Color roles (ready, 7 of 7), light scheme then dark scheme.
   for (const scheme of ["light", "dark"]) {
     await freshHome(url, 1200, 900, scheme);
     await openDetail("styles", "color-roles", 1200);
     await shot(`1200-${scheme}-detail-color-roles`, {
-      width: 1200, height: 900, scheme, page: "Styles > Color roles (side-by-side schemes)",
+      width: 1200, height: 900, scheme, page: "Styles > Color roles (ready, side-by-side schemes)", status: "ready",
       assert: [
         "detail-page", "example-color-roles-primary",
         "demo-color-primary-light-md-primary", "demo-color-primary-dark-md-primary",
@@ -482,20 +536,20 @@ async function runMatrix(url) {
     });
   }
 
-  // 12. Partial entry: App bars, showing example-level placeholders.
+  // 13. Partial entry: App bars, showing example-level placeholders.
   await freshHome(url, 1200, 900, "light");
   await openDetail("components", "app-bars", 1200);
   await shot("1200-light-detail-app-bars", {
-    width: 1200, height: 900, scheme: "light", page: "App bars detail (partial)",
+    width: 1200, height: 900, scheme: "light", page: "App bars detail (partial)", status: "partial",
     assert: ["detail-page", "example-app-bars-small", "not-implemented-app-bars-adaptive-actions"],
     scrollTo: "not-implemented-app-bars-adaptive-actions",
   });
 
-  // 13–14. Narrow push/pop: Buttons detail, then back to the index.
+  // 14–15. Narrow push/pop: Buttons detail, then back to the index.
   await freshHome(url, 390, 844, "light");
   await openDetail("components", "buttons", 390);
   await shot("390-light-detail-buttons", {
-    width: 390, height: 844, scheme: "light", page: "Buttons detail (narrow push)",
+    width: 390, height: 844, scheme: "light", page: "Buttons detail (partial, narrow push)", status: "partial",
     assert: ["detail-page", "entry-coverage", "example-buttons-filled", "back"],
     scrollTo: "example-buttons-filled",
   });
@@ -519,7 +573,13 @@ function gitHead() {
 }
 
 function gitDirty() {
-  const r = spawnSync("git", ["status", "--porcelain"], { cwd: REPO, encoding: "utf8" });
+  // Dirty means tracked APP/source changes: the tool itself and its generated
+  // evidence do not change the built app, and artifacts are untracked output.
+  const r = spawnSync(
+    "git",
+    ["status", "--porcelain", "--untracked-files=no", "--", ".", ":(exclude)artifacts", ":(exclude)tools"],
+    { cwd: REPO, encoding: "utf8" },
+  );
   return r.status === 0 ? r.stdout.trim().length > 0 : true;
 }
 
