@@ -142,7 +142,7 @@ export function ContainersPage() {
 
         <DemoSection
           title="Progress"
-          description="Linear and circular indicators: determinate at 25 / 60 / 90 / 70%, plus indeterminate loops. The wavy bar and ring are the M3 Expressive variants — the wave travels while the amplitude breathes."
+          description="Linear and circular indicators: determinate at 25 / 60 / 90 / 70%, plus indeterminate loops. The wavy bar and ring are the M3 Expressive variants — the wave travels one wavelength per second; the wavy ring's indeterminate is the official rotating wavy arc (6 s rotation + sweep choreography)."
         >
           <View class="flex-col w-full gap-3">
             <LinearProgress value={0.25} testID="demo-progress-linear-25" />
@@ -219,7 +219,7 @@ export function ContainersPage() {
 
         <DemoSection
           title="Loading indicator"
-          description="The M3 Expressive shape-morphing indicator: circle → 4-point star → squircle → 6-point star, one morph per second while the form slowly rotates. The contained variant wraps the same morph in a filled circle with a track ring."
+          description="The M3 Expressive shape-morphing indicator: the official seven-shape morph (SoftBurst → Cookie9Sided → Pentagon → Pill → Sunny → Cookie4Sided → Oval) at the androidx 650 ms cadence, with a 90° quarter-turn per morph on a slow global spin. The contained variant wraps the same morph in a filled circle with a track ring."
         >
           <Row>
             <View class="items-center gap-2">
