@@ -16,14 +16,20 @@ There is **no package.json and no npm**: imports like `nsh` and `nsh/test` resol
 ## Commands
 
 ```sh
-nsh check   # type check (TypeScript 7 native compiler, downloaded on first use)
-nsh test    # run headless tests (*.test.tsx importing nsh/test)
-nsh dev     # run with hot reload on this system's native host
-nsh build   # bundle and compile to QuickJS bytecode
-nsh run     # run in a development host (use --target for mobile/desktop/browser)
+nsh check           # type check (TypeScript 7 native compiler, downloaded on first use)
+tools/test-par.sh   # run the full headless suite in parallel (518 tests: 9m -> ~1m)
+nsh test <file>     # run one test file while iterating; --filter NAME narrows to named tests
+nsh dev             # run with hot reload on this system's native host
+nsh build           # bundle and compile to QuickJS bytecode
+nsh run             # run in a development host (use --target for mobile/desktop/browser)
 ```
 
-Always run `nsh check` and `nsh test` after changes and ensure both pass before committing.
+Always run `nsh check` and `tools/test-par.sh` after changes and ensure both pass
+before committing. Use `nsh test` directly only for a single file or `--filter`
+iteration: bare `nsh test` runs every file serially and takes ~9 minutes. Tests
+opening animation-heavy demos (infinite loops, ripples, timers) use the manual
+clock (`open(..., { clock: {} })` + `app.clock.runFor`) so steps don't burn the
+engine's 2s settle-per-step; follow that pattern in new tests.
 
 ## Framework Conventions
 
@@ -41,7 +47,8 @@ Always run `nsh check` and `nsh test` after changes and ensure both pass before 
 - Commit at each verified refactor milestone (user directive 2026-10-31):
   the coordinating agent owns architecture and designates ONE worker-fast
   agent for commits and verification (max 3 fast agents concurrent; Git
-  write operations serialized). Commit only after `nsh check` + `nsh test`
+  write operations serialized). Commit only after `nsh check` +
+  `tools/test-par.sh`
   are green; if known failures stay open, the milestone is NOT complete —
   record an explicit checkpoint in the commit/docs and commit only with
   explicit user authorization. Never push without separate user
