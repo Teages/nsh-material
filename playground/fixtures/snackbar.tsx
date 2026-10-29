@@ -61,7 +61,7 @@ function SnackbarDemoApp() {
   const escOpen = signal(false);
 
   // ── Host: the parent owns the queue (the host only reports); onDismiss
-  //    removes, onAction counts. Mirrors fixture.tsx's fx-snackhost block.
+  //    removes, onAction counts. Mirrors library.tsx's fx-snackhost block.
   const queue = signal<SnackbarEntry[]>([]);
   const hostActions = signal(0);
   const hostDismissals = signal(0);

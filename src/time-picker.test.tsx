@@ -7,7 +7,7 @@
  * the 12h face's buffer re-seed + segment reporting, the midnight wrap in
  * the steppers and the dialog surface's press-swallow + scrim dismissal.
  *
- * Scope discipline: the root components.test.tsx keeps the time BOUNDARY
+ * Scope discipline: the library.test.tsx keeps the time BOUNDARY
  * tests (hostile minuteStep clamps, confirm gating on the visible buffers,
  * clear semantics, stale-draft, quick-pick reseed, disabled inputs,
  * Escape-while-invalid) — none are duplicated here; this file pins what
@@ -36,7 +36,7 @@ const DARK = {
 };
 
 /** The ERROR text the rebuild renders while the visible pair is invalid —
- * the exact string root components.test.tsx pins on the 12h face. */
+ * the exact string library.test.tsx pins on the 12h face. */
 const ERROR_12H = "Enter a valid time: hour 1–12, minute 0–59.";
 
 /** Typed views over the JSON data (JSON values arrive widened to string;

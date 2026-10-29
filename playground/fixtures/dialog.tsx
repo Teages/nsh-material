@@ -12,7 +12,7 @@
  * app root — press-open mounts of deep-in-Scroll overlay subtrees have blown the
  * engine's JS budget before; the trigger buttons live in the Scroll, the
  * surfaces live at the root. The basic dialog lifts its card off the window's
- * center (`marginBottom: 384`, the fixture.tsx fx-dialog precedent) so a press
+ * center (`marginBottom: 384`, the library.tsx fx-dialog precedent) so a press
  * at the scrim testID's middle lands on the scrim, not on the card.
  */
 
@@ -119,7 +119,7 @@ function DialogDemoApp() {
       {/* The basic dialog, root-hosted as a SIBLING of the Scroll: the
           overlay positions itself against the app root; the later sibling
           stacks over the Scroll while open. The card lifts off the center
-          (marginBottom 384 — fixture.tsx fx-dialog) so the scrim press at
+          (marginBottom 384 — library.tsx fx-dialog) so the scrim press at
           the overlay's middle lands on the scrim. */}
       <Dialog
         open={open()}

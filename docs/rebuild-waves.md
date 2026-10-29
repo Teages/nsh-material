@@ -53,7 +53,7 @@ token-stack rebuild happens in their wave below. `IconButton` inside
 | R6b | fast | `src/md3/loading-indicator.tsx`, `tokens/loading-indicator.json`, `loading-indicator.test.tsx` | ✅ check + full 270/270 + 4-probe ×2-scheme green (2026-10-31) |
 | R7a | fast | `src/md3/text-field.tsx`, `tokens/text-field.json`, `text-field.test.tsx` | ✅ CLOSED 2026-10-31 (runtime visual + headless via R7c closure; 312/312 full) |
 | R7b | fast | `src/md3/search-bar.tsx`, `tokens/search-bar.json`, `search-bar.test.tsx` | ✅ CLOSED 2026-10-31 (keep-focus ruling; inputs 46/46×2 re-verified) |
-| R7c | fast | `src/md3/search-view.tsx`, `tokens/search-view.json`, `search-view.test.tsx` | ✅ CLOSED 2026-10-31 — 10 headless failures fixed by root-sibling demo rehost (fixture defect, no production change); R7 CLOSED in docs/verification-r7.md |
+| R7c | fast | `src/md3/search-view.tsx`, `tokens/search-view.json`, `search-view.test.tsx` | ✅ CLOSED 2026-10-31 — 10 headless failures fixed by root-sibling demo rehost (fixture defect, no production change); R7 CLOSED in docs/records/verification-r7.md |
 | R8a | fast | `src/md3/top-app-bar.tsx`, `tokens/top-app-bar.json`, `top-app-bar.test.tsx` | ✅ CLOSED 2026-10-31 (batch + verify: 347/347, nav probe 53/53×2) |
 | R8b | fast | `src/md3/navigation-bar.tsx`, `tokens/navigation-bar.json`, `navigation-bar.test.tsx` | ✅ CLOSED 2026-10-31 (active label secondary; indicator center-expansion) |
 | R8c | fast | `src/md3/navigation-rail.tsx` (+drawer shared rows), `tokens/navigation-rail.json`, `navigation-rail.test.tsx` | ✅ CLOSED 2026-10-31 (sharedDrawerMenuItem block for R9a; modal modalColor fix at verify) |
@@ -123,7 +123,7 @@ owner, not the coordinator).
   (frozen-tree evidence reuse; R13 had zero consumer-visible
   production change). Evidence pointers: docs/tokens.md per-wave
   sections (R12/R13 carry the newest verifier engine findings that
-  BIND successor briefs); docs/verification-r7.md;
+  BIND successor briefs); docs/records/verification-r7.md;
   docs/expressive-geometry-plan.md §6; artifacts/geo-* · r7-notch-* ·
   r12-style/* · r13-final/.
 - **In flight: NONE — coordinator rotation boundary (2026-10-29).**

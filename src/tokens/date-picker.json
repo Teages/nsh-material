@@ -162,7 +162,7 @@
   "grid": {
     "weeks": 6,
     "weeksSource": "the fixed 6-week grid: androidx DatePicker.kt MaxCalendarRows = 6 (private const); the hub table publishes no row-count row. The grid always renders 42 slots so its height never jumps (legacy behavior kept).",
-    "navigation": "prev/next icon buttons page months; min/max clamp the navigable months (a chevron disables at the boundary month) AND disable out-of-range days; disabledDates days are inert — the legacy contract, kept byte-for-byte (root components.test.tsx boundary tests)"
+    "navigation": "prev/next icon buttons page months; min/max clamp the navigable months (a chevron disables at the boundary month) AND disable out-of-range days; disabledDates days are inert — the legacy contract, kept byte-for-byte (library.test.tsx boundary tests)"
   },
   "behavior": {
     "pressFeedback": "single ripple strategy (./ripple header): every pressable day cell carries the Material ink — Android's native android.ripple (the cell's state-layer color at the pressed alpha), the ported ink elsewhere, clipped by the cell's own rounded frame (overflow:hidden). Hover/focus are the cell's own flat state layers (stateLayerBackground). No state-layer overlay children anywhere.",
@@ -212,7 +212,7 @@
     "headerPaddings": "androidx DatePickerTitlePadding/DatePickerHeadlinePadding (24/12/16 and 24/12/12) are internal (private) values grounding the modal header insets — recorded as engineering grounding, not a conflict (the hub publishes no header padding rows)"
   },
   "legacyDelta": {
-    "$comment": "visual/API changes against the pre-rebuild date-picker.tsx — all spec-forced or precedent-forced; the API stays backward compatible (index.ts, fixture.tsx + root components.test.tsx's 19 boundary tests, inputs.tsx showcase and date-range-picker.tsx keep compiling and passing).",
+    "$comment": "visual/API changes against the pre-rebuild date-picker.tsx — all spec-forced or precedent-forced; the API stays backward compatible (index.ts, library.tsx + library.test.tsx's 19 boundary tests, inputs.tsx showcase and date-range-picker.tsx keep compiling and passing).",
     "dockedSurface": "the docked picker gains its spec container: a 360×456 surface-container-high card (corner-large, level-3 shadow) — the legacy build rendered a bare 280px grid with no surface",
     "width": "docked grid 280px → the 360dp docked container; the dialog card 328px → the 360dp modal container (both container.width rows)",
     "dayCells": "docked day cells 40→48dp (modal stays 40dp — the sets differ); docked cell count unchanged (42 slots, 6 weeks)",
@@ -222,11 +222,11 @@
     "unselectedStateLayer": "unselected day state layers md-on-surface → on-surface-variant (the sets' unselected state-layer rows); today layers primary, selected layers on-primary (the legacy build had only on-surface/on-primary layers)",
     "outsideMonth": "outside-month slots rendered BLANK → dimmed on-surface@0.38 labels in the DOCKED grid (the docked set's outside-month rows); the modal grid keeps blank slots (its set has no outside-month rows). Outside-month labels are non-interactive (the legacy blank-slot behavior kept).",
     "dialogHeader": "the dialog's headline-sm title + body-md draft re-map onto the modal header anatomy: the headline prop renders as the SUPPORTING text (label-large, on-surface-variant, above) and the draft renders as the HEADLINE (headline-large, on-surface-variant) — the modal set's own slots; both texts keep their content and testIDs",
-    "dialogMotion": "the dialog gains the overlay enter/exit pairing (the legacy build unmounted instantly; root components.test.tsx already tolerates the exit — 'The close plays the exit animation out before the dialog unmounts')",
+    "dialogMotion": "the dialog gains the overlay enter/exit pairing (the legacy build unmounted instantly; library.test.tsx already tolerates the exit — 'The close plays the exit animation out before the dialog unmounts')",
     "dialogEscape": "Escape closes the dialog while open (additive keymap binding, the R10 Dialog ruling; the legacy build had no Escape path)",
     "dialogDivider": "a 1dp outline-variant divider may render above the confirm action (the modal anatomy's Divider; only when confirm exists)",
     "inkRipple": "day cells' pressed feedback: the selected day's state-layer OVERLAY CHILD (banned mechanism) and the flat active classes are replaced by the single ink strategy — element-own hover/focus layers + createRipple ink (Android native android.ripple), the button/menu precedent",
     "styles": "Tailwind classes → structured token styles (rebuild convention); ./tokens (tokens.ts) loses one importer (ELEVATION → elevationStyle; rippleColor → withAlpha(role, STATE_LAYER_OPACITY.pressed))",
-    "testIDs": "unchanged contract: <testID>, -prev, -next, -grid, -day-<iso>, -scrim, -picker, -picker-day-<iso>, -confirm, -draft (fixture.tsx + root components.test.tsx depend); additive: -supporting (the headline-prop text), -divider; outside-month labels now carry -day-<iso> ids too (non-pressable dimmed labels)"
+    "testIDs": "unchanged contract: <testID>, -prev, -next, -grid, -day-<iso>, -scrim, -picker, -picker-day-<iso>, -confirm, -draft (library.tsx + library.test.tsx depend); additive: -supporting (the headline-prop text), -divider; outside-month labels now carry -day-<iso> ids too (non-pressable dimmed labels)"
   }
 }

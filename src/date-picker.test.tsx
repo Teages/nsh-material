@@ -12,8 +12,8 @@
  * Views, so those assertions run on the real label spans (content colors)
  * plus the JSON data pins; the CDP probe is the visual cross-check
  * (docs/tokens.md verification status). The family has NO dedicated demo
- * fixture — the shared root fixture.tsx hosts the pickers (the same nodes
- * components.test.tsx's 19 date/time boundary tests drive), so this file
+ * fixture — the shared library.tsx hosts the pickers (the same nodes
+ * library.test.tsx's 19 date/time boundary tests drive), so this file
  * pins what the REBUILD newly guarantees and never re-tests the boundary
  * behaviors (invalid values, rollover, min/max clamps, the range machine,
  * the draft/commit cycle). Enabled controls report BEFORE any disabled

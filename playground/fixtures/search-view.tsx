@@ -6,16 +6,16 @@
  * the explicit trailing element replacing the default clear affordance, submit +
  * the focus report, and the exported `searchViewColors` resolver.
  *
- * ROOT-HOSTED SURFACES (R7-h ruling; fixture.tsx's overlay pattern): the
+ * ROOT-HOSTED SURFACES (R7-h ruling; library.tsx's overlay pattern): the
  * SearchView surfaces mount as SIBLINGS of the Scroll, directly under the app
  * root — the overlays position themselves against the app root/window, not
- * against a flow box (fixture.tsx "Overlay triggers … outside the Scroll"
+ * against a flow box (library.tsx "Overlay triggers … outside the Scroll"
  * precedent). The previous build hosted each surface inside a clipped preview
  * Box deep in the Scroll; headlessly, mounting that subtree inside a press-batch
  * signal write exceeded the engine's 2000 ms JS budget and the whole commit was
  * discarded (the caption echoes never flipped; /tmp/r7h-e1..e3 logs: query state
  * and the divided header only shift the margin, the host is the driver). The
- * same press-open mount commits at the root host — components.test.tsx's
+ * same press-open mount commits at the root host — library.test.tsx's
  * fx-searchview flows prove it green on the same engine. The in-flow rows keep
  * the captions + triggers; only the surface host moved, so every interactive
  * assertion is unchanged.
@@ -351,7 +351,7 @@ function SearchViewDemoApp() {
         </View>
       </Scroll>
 
-      {/* The surfaces, root-hosted as SIBLINGS of the Scroll (fixture.tsx
+      {/* The surfaces, root-hosted as SIBLINGS of the Scroll (library.tsx
           "Overlay triggers … outside the Scroll" precedent — the overlays
           position themselves against the app root/window). Closed, a
           surface renders nothing, so at most one absolute face exists;

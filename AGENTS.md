@@ -37,12 +37,12 @@ engine's 2s settle-per-step; follow that pattern in new tests.
 - **Styling:** Tailwind-like utility classes via the `class` prop, including CSS variables like `rounded-(--radius)` and theme tokens (`bg-background`, `text-foreground`, `bg-primary`).
 - **Components:** `View` (container/interactive, use `role="button"` + `onPress` for buttons) and `Text` (all text must be inside `Text`).
 - **Safe areas:** respect insets with `pt-[env(safe-area-inset-top)]` etc. at the root view.
-- **Tests:** use `open("./App.tsx")` from `nsh/test`, then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/fixtures/<name>.tsx` (no `.demo` suffix); `src` tests open them via `../playground/fixtures/<name>.tsx`. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` and `playground/fixtures/nsh.json` mirror the root theme — keep all three manifests' `theme`/`tailwind` in sync. Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests stay in `src`.
+- **Tests:** use `open("./App.tsx")` from `nsh/test`, then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/fixtures/<name>.tsx` (no `.demo` suffix); `src` tests open them via `../playground/fixtures/<name>.tsx`. The library-wide integration fixture is `playground/fixtures/library.tsx`, opened by `src/library.test.tsx` and the picker family suites. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` and `playground/fixtures/nsh.json` mirror the root theme — keep all three manifests' `theme`/`tailwind` in sync (`playground/manifests.test.ts` guards the drift). Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests stay in `src`.
 
 ## Git
 
 - Commits: short imperative subject line, no trailing period.
-- `.nsh/` and `target/` stay out of version control.
+- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. Historical probe scripts live in `tools/archive/` (do not cite as current acceptance); frozen verification records live in `docs/records/` (kept verbatim — never edit them to match refactors).
 - Bump `version` / `build` in `nsh.json` only when asked.
 - Commit at each verified refactor milestone (user directive 2026-10-31):
   the coordinating agent owns architecture and designates ONE worker-fast

@@ -181,7 +181,7 @@
     "precisionPointer": "androidx's shouldUsePrecisionPointerComponentSizing flag switches trailing icon size (24dp) and selectable-item padding (16/10dp) — flag-gated off in the snapshot defaults; recorded-not-applied"
   },
   "legacyDelta": {
-    "$comment": "visual/API changes against the pre-rebuild menu.tsx — spec-forced or precedent-forced; the public API stays backward compatible (split-button.tsx, fixture.tsx, visual-check.tsx and the overlays showcase keep compiling).",
+    "$comment": "visual/API changes against the pre-rebuild menu.tsx — spec-forced or precedent-forced; the public API stays backward compatible (split-button.tsx, library.tsx, visual-check.tsx and the overlays showcase keep compiling).",
     "minWidth": "180px → 112dp (measurements 'Container width | 112dp min'; androidx 112.dp)",
     "horizontalPadding": "16 → 12dp (measurements 'Left/right padding | 12dp'; androidx 12.dp)",
     "iconSize": "20 → 24dp (measurements 'Leading/trailing icon size | 24dp'; the hub baseline rows beat androidx's 20dp)",

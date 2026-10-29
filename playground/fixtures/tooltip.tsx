@@ -15,7 +15,7 @@
  * is a dead mechanism headlessly). Behavior (long presses, hovers, timers,
  * callbacks) runs on the REAL components below.
  *
- * ROOT-HOSTED SURFACES (R7-h ruling; fixture.tsx fx-richtooltip precedent): the
+ * ROOT-HOSTED SURFACES (R7-h ruling; library.tsx fx-richtooltip precedent): the
  * tooltip wrappers mount as SIBLINGS of the Scroll, directly under the app root
  * — their pills open UPWARD from the wrapper, and press-open mounts of
  * deep-in-Scroll overlay subtrees have blown the engine's JS budget before. The
@@ -49,7 +49,7 @@ function Trigger(props: { id: string; label: string; onPress: () => void }) {
 }
 
 /** A 48×48 wrapper tile the tooltips anchor to (sizable, scroll-free
- * long-press + hover target — the fixture.tsx fx-richtooltip pattern). */
+ * long-press + hover target — the library.tsx fx-richtooltip pattern). */
 function Tile(props: { id: string; glyph: string; class?: string; children?: JSX.Element }) {
   return (
     <View
@@ -172,7 +172,7 @@ function TooltipDemoApp() {
 
         {/* The dynamic rich tooltip: BOTH `action` and `autoHideMs` read
             fixture signals, so the persistence policy flips mid-show
-            (the components.test.tsx fx-rt-dynamic contract). */}
+            (the library.test.tsx fx-rt-dynamic contract). */}
         <RichTooltip
           text="Dynamic tooltip"
           action={
