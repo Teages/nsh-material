@@ -77,6 +77,30 @@ describe("actions demos", () => {
     expect(app.spanStyle(label).color).toBe("#49454fff");
   });
 
+  test("buttons: the toggle reports checkbox semantics, plain buttons stay buttons", async () => {
+    const app = await openEntry("buttons");
+    // An engaged toggle is a checkbox to assistive technology (role +
+    // accessibilityState.checked) — never button+checked, which the web
+    // mapping renders as the invalid role="button" aria-checked combo
+    // (ARIA's button role has no checked state; the W3C APG button
+    // pattern's aria-pressed does not exist in nsh v0.3.0, so the valid
+    // combination is the androidx ToggleButton one, Role.Checkbox).
+    expect(app.shows("role:checkbox[Filled]")).toBe(true);
+    expect(app.shows("role:checkbox[Filled selected]")).toBe(true);
+    // Plain buttons keep BUTTON semantics: exactly one role=button is
+    // named "Filled" (the toggle no longer matches it).
+    expect(app.count("role:button[Filled]")).toBe(1);
+    // The role is stable across the toggle — flipping the state re-colors
+    // the label but never demotes the control to a plain button, and it
+    // still takes presses in both roles.
+    await app.press("id:demo-buttons-toggle-filled");
+    await app.waitFor("text:Filled toggle: selected — selecting swaps the toggle colors and squares the resting corners.");
+    expect(app.shows("role:checkbox[Filled]")).toBe(true);
+    expect(app.count("role:button[Filled]")).toBe(1);
+    await app.press("id:demo-buttons-toggle-filled");
+    await app.waitFor("text:Filled toggle: unselected — selecting swaps the toggle colors and squares the resting corners.");
+  });
+
   test("buttons: the outlined toggle selected state fills inverse-surface content", async () => {
     const app = await openEntry("buttons");
     expect(app.spanStyle("id:demo-buttons-toggle-outlined >> text:Outlined").color).toBe("#49454fff");

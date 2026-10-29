@@ -65,6 +65,35 @@ Android `labelFor/paneTitle`、Web `aria-controls`）。
    提议修正 web 渲染器）。
 4. **keymap `edits_text` catch-all 与 `.d.ts` 文档矛盾**（Escape 语义靠实证）。
 
+## 提案 5：toggle 的 Web aria 映射（aria-pressed / button+checked）
+
+**需求**：M3 Expressive 的 toggle 语义（Button `selected`、IconButton
+`selected`）需要向辅助技术报告开/关状态。nsh 的 a11y 面是
+`accessibilityState.checked`（无 pressed 状态、无 `togglebutton` 角色），
+框架跨平台约定是 `role=button + checked = toggle`。
+
+**现状**：同一约定各平台映射不一，仅 Web 无效：
+
+- Linux/GTK：`Button` 角色下 checked 映射为 **Pressed** 状态（access.rs
+  注释自述“as ARIA's aria-pressed”）✓
+- Windows：checked 驱动 **Toggle pattern** ✓；macOS：AXButton 可携带
+  Checked value ✓；Android：checked 状态位 ✓
+- **Web**：`updateAria`（web/nsh.js）无条件把 checked 写成
+  `aria-checked`——产出 `role="button" aria-checked="…"`，而 ARIA button
+  角色不支持 checked 态（W3C APG button pattern 规定 toggle 用
+  `aria-pressed`）；无 `aria-pressed` 路径。
+
+**提议**（二选一或并列）：① web 映射在 `role=button` 时把 checked 写为
+`aria-pressed`（对齐 GTK 的 Pressed 处理）；② 新增 `togglebutton`
+a11y 角色（映射 web `role="button" aria-pressed`、GTK ToggleButton 语义）。
+
+**本库变通**（等待期间，已实施）：`Button` 的 engaged toggle 改报
+`checkbox` 角色 + checked（`src/md3/button.tsx`；web 产出有效的
+`role="checkbox" aria-checked`，且与 androidx ToggleButton.kt 的
+`Role.Checkbox` 一致）；真实 DOM 验证工具
+tools/probe-buttons-a11y.mjs。注：`IconButton` 的 selected 仍是
+button+checked（框架约定，原生四平台有效），待上游修复后可回迁。
+
 ---
 
 ## 附：本库为等待上述能力而保留的近似清单
@@ -76,6 +105,7 @@ Android `labelFor/paneTitle`、Web `aria-controls`）。
 | Drawer 滑距冻结挂载宽 | navigation-drawer.tsx | 提案 1（非必需） |
 | AppBar elevate 阈值轮询 100ms | top-app-bar.tsx | 提案 2 |
 | Tabs `controls:` 记录于 label | tabs.tsx | 提案 3 |
+| Button toggle 报 checkbox 角色（web 的 button+aria-checked 无效） | button.tsx | 提案 5 |
 
 跟踪方式：nsh 上游为 `longbridge/nsh`（submodule）；提案被接受后在 `SPEC_SOURCES.md`
 §6 与本文件同步移除对应近似项。

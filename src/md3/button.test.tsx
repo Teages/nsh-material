@@ -248,6 +248,41 @@ test("toggle shapes: selected inverts the resting configuration per size", () =>
   expect(cornerRadius(sizes.md.selectedShapeSquare, sizes.md.height)).toBe(28);
 });
 
+test("toggle role: engagement follows optional selected across undefined (dedicated fixture)", async () => {
+  // The catalog demos start at `false` and never cross undefined; this
+  // fixture drives the OPTIONAL boundary (undefined → false → true →
+  // undefined) where a role frozen at mount desyncs from the reactive
+  // checked state (button+checked, or a checkbox without checked).
+  // fixture: ../../button-role.fixture.tsx (a dedicated root fixture, not
+  // a frozen legacy demo); the aria-checked pairing is verified in the
+  // real web DOM by tools/probe-buttons-a11y.mjs — headless cannot read
+  // the state.
+  const app = await open("../../button-role.fixture.tsx");
+  // Plain at mount (selected undefined): button semantics, no checkbox.
+  expect(app.shows("role:button[Mode target]")).toBe(true);
+  expect(app.shows("role:checkbox[Mode target]")).toBe(false);
+  // undefined → false: engages the toggle — the role must swap with it.
+  await app.press("id:set-false");
+  await app.waitFor("text:unchecked");
+  expect(app.shows("role:checkbox[Mode target]")).toBe(true);
+  expect(app.shows("role:button[Mode target]")).toBe(false);
+  // false → true: the role holds; the checked state flips (read in the
+  // DOM by the probe, not headlessly).
+  await app.press("id:set-true");
+  await app.waitFor("text:checked");
+  expect(app.shows("role:checkbox[Mode target]")).toBe(true);
+  expect(app.shows("role:button[Mode target]")).toBe(false);
+  // true → undefined: back to plain — the role must swap BACK (a
+  // checkbox without checked would be the mirror desync).
+  await app.press("id:set-undefined");
+  await app.waitFor("text:plain");
+  expect(app.shows("role:button[Mode target]")).toBe(true);
+  expect(app.shows("role:checkbox[Mode target]")).toBe(false);
+  // The never-toggle control keeps plain button semantics throughout.
+  expect(app.shows("role:button[Plain]")).toBe(true);
+  expect(app.shows("role:checkbox[Plain]")).toBe(false);
+});
+
 // ─── IconButton (token-stack rebuild, R1a) ─────────────────────────────
 // Colors resolve through the component's own `iconButtonColors` (fixture
 // probes) because the headless API reads TEXT spans only; behavior runs

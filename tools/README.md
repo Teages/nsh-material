@@ -26,6 +26,30 @@ HEAD, ISO timestamp, per-shot file/size/scheme/page/asserted test ids, and a
 top-level `pass`). `artifacts/catalog/` is committed evidence; PNGs are
 viewport captures at `deviceScaleFactor: 1`.
 
+---
+
+## probe-buttons-a11y.mjs — Button toggle a11y in the live web DOM
+
+`probe-buttons-a11y.mjs` verifies the **Button** toggle accessibility fix
+against the REAL DOM the nsh web runtime produces (what the headless suite
+cannot read): it packages the web target, serves the build, launches its own
+headless Chrome and asserts the live ARIA attributes of the catalog's Buttons
+entry — the toggle renders `role="checkbox"` with `aria-checked="false/true"`
+(flip via real mouse press AND keyboard Enter, role stable across the
+toggle), the resting-selected toggles report checked, plain buttons keep
+`role="button"` with no checked state, and no
+`[role="button"][aria-checked]` element remains anywhere on the page (the
+invalid combo the fix removed; the page also carries no
+`[role="button"][aria-pressed]` — not because that combo is invalid, it is
+the W3C APG toggle-button pattern, but because this implementation reports
+toggles as checkboxes and must not rely on the attribute nsh v0.3.0 cannot
+set). Same lifecycle ownership as `catalog-visual.mjs`; exit 0 only when
+every assertion held.
+
+```sh
+node tools/probe-buttons-a11y.mjs   # SKIP_BUILD=1 reuses the packaged build
+```
+
 Env overrides:
 
 - `SKIP_BUILD=1` — reuse the existing packaged web build instead of running

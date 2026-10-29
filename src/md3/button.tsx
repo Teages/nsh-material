@@ -293,13 +293,14 @@ function LoadingSlot(props: { icon?: JSX.Element; spinner: JSX.Element }) {
  * root carries overflow:hidden so its (morphing) corner clips the ink.
  *
  * Toggle behavior (M3 Expressive): passing `selected` at all makes the
- * button a toggle — it reports `accessibilityState.checked`, uses the
- * variant's TOGGLE color rows (a toggle-filled button rests
- * surface-container/on-surface-variant, selected fills primary), and
- * inverts its resting shape (round → the per-size selected corner,
- * square → full); pressed still wins with the shared pressed shape. The
- * text variant has no toggle per the hub spec ("There is no toggle text
- * button") — `selected` is a documented no-op there. */
+ * button a toggle — it reports `accessibilityState.checked` under the
+ * `checkbox` role (see the body comment for why button+checked is not a
+ * valid combo), uses the variant's TOGGLE color rows (a toggle-filled
+ * button rests surface-container/on-surface-variant, selected fills
+ * primary), and inverts its resting shape (round → the per-size selected
+ * corner, square → full); pressed still wins with the shared pressed
+ * shape. The text variant has no toggle per the hub spec ("There is no
+ * toggle text button") — `selected` is a documented no-op there. */
 export function Button(props: ButtonProps) {
   const variant = props.variant ?? "filled";
   const size = props.size ?? "md";
@@ -330,9 +331,25 @@ export function Button(props: ButtonProps) {
    * toggle rows (text has none). */
   const engaged = () => props.selected !== undefined && v.toggle !== null && v.toggle !== undefined;
 
+  // Accessibility role: an engaged toggle reports `checkbox` +
+  // `accessibilityState.checked`, NOT `button` + checked — ARIA's button
+  // role supports no checked state (the W3C APG button pattern expresses
+  // toggles with `aria-pressed`, which nsh v0.3.0 has no pressed state
+  // for), and the web mapping renders button+checked as the invalid
+  // `role="button" aria-checked` combo. `checkbox` + checked is valid on
+  // every platform mapping (web role=checkbox + aria-checked, GTK
+  // Checked, AXCheckBox value, UIA Toggle pattern, Android checked state)
+  // and matches androidx's ToggleButton (Role.Checkbox). Plain buttons
+  // keep role="button" (and carry no checked state). The ternary lives
+  // in the JSX expression, not a body local: nsh runs component bodies
+  // once per mount, so a frozen `const` would desync the role from the
+  // (reactive) checked state when `selected` crosses the undefined
+  // boundary (undefined→false must swap the role, false→undefined must
+  // swap it back).
+
   return (
     <View
-      role="button"
+      role={engaged() ? "checkbox" : "button"}
       disabled={props.disabled}
       onPress={props.loading ? undefined : props.onPress}
       accessibilityState={
