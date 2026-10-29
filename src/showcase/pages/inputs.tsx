@@ -267,7 +267,7 @@ export function InputsPage() {
           title="Date picker dialog"
           description="A modal picker with draft semantics — pick days freely, then confirm to commit the selection."
         >
-          <View class="relative h-[480px] self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+          <View class="relative h-[560px] self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
             <View class="flex-1 items-center justify-center gap-3 px-4">
               <Text class="text-md-body-md text-md-on-surface-variant">{dialogCaption()}</Text>
               <Button

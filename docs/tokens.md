@@ -749,6 +749,88 @@ Implementation batch (2 fasts) + sole verification owner.
   renders per-line leaf spans; headless app.hover fires onHoverIn
   (proven); catcher press-by-id works at negative coords.
 
+## R12 — picker family: date-picker / date-range-picker / time-picker (2026-10-29)
+
+Implementation batch (3 fasts, no nsh, calendar.ts + time.ts ended up
+untouched) + sole verification owner (rotated once at the parent-ordered
+loop boundary; the successor closed every board).
+
+- **DatePicker + DatePickerDialog** (date-picker.json): docked (96 rows)
+  + modal (111) applied row-level with per-field sources; modal-input
+  (22) transcribed-not-applied; docked month/year-menu + year-selection
+  rows captured as counted groups; deprecated surface-tint quoted.
+  Spec-forced (legacyDelta): docked 280px bare grid → 360×456
+  container-high card corner-large L3; dialog 328→360 fixed 524 high;
+  day cells 48dp docked (modal 40 + hitSlop→48); day/weekday labels
+  body-large; today = primary label + 1dp primary outline; unselected
+  layers on-surface-variant; outside-month dimmed inert labels (docked
+  only — modal set has no such rows); dialog on the R10 Dialog pattern
+  (scrim 32%, motion, Escape always). Rulings: modal height 524 (hub)
+  vs 568 (androidx) — hub applied, delta recorded; docked 40-in-48
+  state-layer row pinned-not-applied (overlay-children ban — element
+  styles cover the 48dp cell; day.stateLayerRenderingNote). Additive:
+  datePickerDayColors({selected,today,disabled}) + datePickerColors();
+  testIDs preserved + -supporting/-divider. tokens.ts loses ELEVATION +
+  rippleColor importers.
+- **DateRangePicker** (date-range-picker.json): the modal set's
+  range-selection rows applied (the only official range spec); modal
+  surface chrome / docked set / year rows transcribed-not-applied —
+  the embedded grid is not the 360-wide modal form factor (a full
+  DateRangePickerDialog is a recorded coordinator non-goal). Hub wins:
+  container 524 vs androidx 568 (delta). Androidx applied where hub
+  silent: disabled-date projection 0.38 incl. committed-endpoint
+  dimming. Spec-forced: band primary-container→secondary-container
+  with on-secondary-container labels; day/weekday body-large; month
+  subhead title-small on-surface-variant; layers 8/10/10; today ring
+  extends to band/disabled cells; ", today" label suffix; 48dp
+  vertical-only hitSlop (segmented-button ruling). Additive:
+  dateRangePickerColors(); testIDs unchanged. tokens.ts loses
+  rippleColor importer.
+- **TimeInput + TimePickerDialog** (time-picker.json): time-input 75
+  rows applied (hub + androidx agree on every shared row); the 99-row
+  dial set transcribed-not-applied (coordinator-accepted
+  non-implementation); container rows realized by the dialog card
+  (apiMapping — the hub input picker is always modal); no disabled rows
+  in either source → 0.38/0.12 projection (FAB precedent). Spec-forced:
+  fields 64×56 outlined → 96×72 filled surface-container-highest,
+  display-medium digits, 24dp display-large separator; native vertical
+  52×72 AM/PM selector (tertiary-container pair, 1dp outline, divider,
+  title-medium, role="radio" halves, per-half ink) replaces the
+  SegmentedButton host; per-field garbage rings dropped (invalid shows
+  via error hint only; caller `error` prop keeps outlines); card
+  fixed-328 → minWidth-328 content-driven; dialog motion adopted.
+  Editing machinery byte-identical to legacy (buffers, blur
+  normalization, validity flips, confirm gating, Escape, quick picks);
+  draft/draftValid moved into the per-open overlay (re-seed-on-open =
+  mount guarantee). Steppers wrap under the fields inside the dialog
+  (96+96+24+52 > 280 content width) — recorded. Additive:
+  timeInputColors() + -headline/-separator testIDs. tokens.ts loses its
+  ELEVATION importer — **all picker tokens.ts importers now retired**.
+- **R12 verification** (2026-10-29): `nsh check` exit=0 (PIPESTATUS);
+  targeted 7/7 + 8/8 + 8/8 + root components 35/35; full **426/426**
+  exit=0 (/tmp/r12v-full.log = closing evidence; no production file
+  changed after it). probe-r12 light 74 PASS frozen + the rotated 7
+  re-verified **8/8** (one stale light pass corrected: the old #51 had
+  pinned a swallowed-typing artifact; it now pins the true
+  last-valid-commit `10:09 · 10:09 AM`); **dark full board 81/81**;
+  inputs board **46/46 ×2** (only changed board — other 8 reuse
+  frozen-tree evidence). All 7 rotated FAILs confirmed harness-layer by
+  direct DOM reads BEFORE any predicate was written: word-box caption
+  collapse (two-line caption drops the boundary space), border on the
+  .nsh-border overlay child (host reads 0px), Cmd+A select-all dead →
+  triple-click selects 0..2. Zero product defects; integration fixes
+  landed pre-suite in the green tree (date-picker theme imports,
+  RangeData.label hoist, test selector fixes, inputs.tsx h-480→560,
+  new root picker-r12.demo.tsx).
+- **Verifier engine findings (BIND R13 briefs):** multi-line captions
+  render as word-boxes that DROP boundary spaces — compare
+  squash-whitespace with ordered tokens; the a11y note: aria-label
+  mirrors the collapsed text (nsh a11y gap, recorded). Cmd+A is dead in
+  the packaged web input (selection stays collapsed at 1,1; maxLength
+  blocks append) — triple-click selects 0..2. Text testIDs DO register
+  div data-testid hooks on the packaged build — read the actual DOM
+  before declaring a hook missing.
+
 ## Verification status
 
 - **R5 (2026-10-30, containers+selection cluster):** `nsh check` clean

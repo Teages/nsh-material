@@ -65,9 +65,9 @@ token-stack rebuild happens in their wave below. `IconButton` inside
 | R10c | fast | `src/md3/snackbar.tsx` + `src/md3/snackbar-host.tsx`, `tokens/snackbar.json`, `snackbar.test.tsx` | ✅ CLOSED 2026-10-29 (actioned=indefinite default; live-region gap recorded) |
 | R11a | fast | `src/md3/menu.tsx`, `tokens/menu.json`, `menu.test.tsx` | ✅ CLOSED 2026-10-29 (444/444; probe-r11 28/28×2; anchoring verified) |
 | R11b | fast | `src/md3/tooltip.tsx` + `src/md3/rich-tooltip.tsx`, `tokens/tooltip.json`, `tooltip.test.tsx` | ✅ CLOSED 2026-10-29 (long-press CDP-proven; 3 real defects fixed at verify) |
-| R12a | fast | `src/md3/date-picker.tsx`, `tokens/date-picker.json`, `date-picker.test.tsx` | ⬜ |
-| R12b | fast | `src/md3/date-range-picker.tsx`, `tokens/date-range-picker.json`, `date-range-picker.test.tsx` | ⬜ |
-| R12c | fast | `src/md3/time-picker.tsx`, `tokens/time-picker.json`, `time-picker.test.tsx` | ⬜ |
+| R12a | fast | `src/md3/date-picker.tsx`, `tokens/date-picker.json`, `date-picker.test.tsx`, `calendar.ts` (sole owner — untouched in the end) | ✅ CLOSED 2026-10-29 (docked 360×456 + modal 524 dialog; datePickerDayColors/datePickerColors; full 426/426; probe-r12 light 74+8 rotated / dark 81/81) |
+| R12b | fast | `src/md3/date-range-picker.tsx`, `tokens/date-range-picker.json`, `date-range-picker.test.tsx` (calendar.ts read-only, zero overlap) | ✅ CLOSED 2026-10-29 (band→secondary-container; dateRangePickerColors; harness-only rotated FAILs re-verified green) |
+| R12c | fast | `src/md3/time-picker.tsx`, `tokens/time-picker.json`, `time-picker.test.tsx`, `time.ts` (untouched) | ✅ CLOSED 2026-10-29 (96×72 filled fields + radio AM/PM selector; timeInputColors; dial set not-applied; editing machinery byte-identical) |
 | R13 | fast | retire `src/md3/tokens.ts` + `src/md3/shape.ts` review, final `CONVENTIONS.md`/`index.ts` pass, showcase sweep | ⬜ |
 
 ⏳ = in flight · 🔧 = landed, fix in flight · ✅ = landed + coordinator-verified (`nsh check` + tests green)
@@ -79,18 +79,20 @@ truth. A successor coordinator reads AGENTS.md + this file + docs/tokens.md,
 verifies the tree state, and continues (nsh runs belong to the verification
 owner, not the coordinator).
 
-- **Coordinator (outgoing 2026-10-29):** d0e04c73-1998-4820-be51-ffaa1cf27228
-  (serverId srv_5OqbfOYbFywY, workspace wks_5bf4656d6f69b43d; succeeded
-  f873f0c5 ← 6ce716ac ← 94df4b25). Rotated out at the 200k context line
-  per parent policy. **Operating regime (supersedes earlier "coordinator
+- **Coordinator (2026-10-29, current):** 13c28419-2ea9-400f-af18-e01d6e77f506
+  (zcode GLM-5.3, serverId srv_5OqbfOYbFywY, workspace wks_5bf4656d6f69b43d;
+  succeeded d0e04c73 ← f873f0c5 ← 6ce716ac ← 94df4b25; parent supervisor
+  60f03860). **Operating regime (supersedes earlier "coordinator
   runs nsh" text):** coordinator owns architecture, splitting, briefs,
   rulings, doc updates ONLY. Investigation / implementation / verification /
-  commits go to worker-fast agents (pi / zai-coding-cn/glm-5.3-flashx,
-  thinking high), ≤3 concurrent, file-disjoint clusters. Exactly ONE
+  commits go to worker-fast agents — per refreshed profiles (2026-10-29):
+  zcode / account:bigmodel-team-coding-plan/GLM-5.3-Flash, modeId yolo,
+  thinking high (the old pi zai glm-5.3-flashx model is RETIRED — do not
+  spawn it). ≤3 concurrent, file-disjoint clusters. Exactly ONE
   verification owner at a time is the only agent running nsh, serially.
-  ONE designated fast — 707eeb98 — is the sole Git owner (serialized;
-  pre-flight exact-status + diff --check + staged-scope review; short
-  imperative subjects; NO push; commit at every verified milestone).
+  Git owner: 707eeb98 (pi, healthy, reusable) OR a fresh worker-fast fast
+  designated at commit time — serialized either way; short imperative
+  subjects; NO push; commit at every verified milestone.
   **Cost/verification rules that BIND (parent rulings):** capture-once
   (ONE tee'd full run; extract failures via rg on that log; targeted
   file/--filter runs otherwise; NEVER a full re-run for grep; closing
@@ -104,42 +106,59 @@ owner, not the coordinator).
   grounds — else record an explicit UNVERIFIED scope; walkthrough
   artifacts 01-06 are tracked evidence (restore to HEAD if pipelines
   overwrite; new captures under artifacts/<wave>-*).
-- **CURRENT STATE (2026-10-29, handoff):** R1–R11 ALL CLOSED + COMMITTED;
-  tree CLEAN at **b019db4** (ahead 10, never pushed). Session commits:
-  7682ffc R7 closure · 9940fdc geo plan · 18c3e1a geo-m1 official shape
-  set · 6098451 geo-m2 rotating wavy arc · 5f52c55 R8 navigation family ·
-  46b2550 R9 drawer/tabs/list · 1482b10 R10 dialog/sheet/snackbar ·
-  b019db4 R11 menu/tooltips (earlier: 102835f checkpoint, 5a2cb81 skill
-  snapshot). Final suite **444/444**, check clean (PIPESTATUS exit 0);
-  probe boards ×2 schemes all green: smoke 6 · button 36 · actions 55 ·
-  selection 74 · inputs 46 · navigation 53 · r9 44 · r10 34 · r11 28.
+- **CURRENT STATE (2026-10-29, coordinator 13c28419):** R1–R11 ALL CLOSED +
+  COMMITTED; tree CLEAN at **4a583c6** (ahead 12, never pushed). Session
+  commits: 7682ffc R7 closure · 9940fdc geo plan · 18c3e1a geo-m1 official
+  shape set · 6098451 geo-m2 rotating wavy arc · 5f52c55 R8 navigation
+  family · 46b2550 R9 drawer/tabs/list · 1482b10 R10 dialog/sheet/snackbar ·
+  b019db4 R11 menu/tooltips · 6f489b4 handoff refresh · 4a583c6 test-suite
+  runtime optimization (earlier: 102835f checkpoint, 5a2cb81 skill snapshot).
+  **Suite baseline is now 403/403, ~6m17s end-to-end** (was 444/8m00s;
+  mapping + method in docs/test-suite-optimization.md; frozen-tree closing
+  evidence /tmp/topt-final.log, `nsh check` exit 0; production/demo/fixture
+  files untouched by that change). Probe boards ×2 schemes all green at
+  b019db4 (smoke 6 · button 36 · actions 55 · selection 74 · inputs 46 ·
+  navigation 53 · r9 44 · r10 34 · r11 28) — frozen-tree evidence reuse
+  stays valid for boards whose files do not change.
   Evidence pointers: docs/tokens.md per-wave sections — R8/R9/R10/R11
   carry VERIFIER ENGINE FINDINGS that BIND future test/probe briefs;
   docs/verification-r7.md (R7 CLOSED); docs/expressive-geometry-plan.md
   §6 (geo rulings); artifacts/geo-m1-* · geo-m2-* · r7-notch-*;
   /tmp/r{7h,8v,9v,10v,11v}* logs + geom1/geom2 summaries (volatile).
-- **In flight: NONE.** **URGENT INSERT (user priority, 2026-10-29):
-  test-suite runtime optimization — DONE, committed separately:**
-  444→403 tests, 8m00s→**6m17s** (−21.5%), open() 366→326; full
-  mapping + method + remaining yield in
-  docs/test-suite-optimization.md (new suite baseline = 403/403,
-  ~6m17s). Implementer 98519936 (first zcode/GLM-5.3-Flash fast,
-  build mode); R12 still NOT started. R11 implementers archived (e1fab698, 5bb07c33);
-  verifier e493e4bc archived at handoff. Idle retainers with LARGE
-  contexts (prefer fresh fasts; archive rather than reuse): 91801856
-  (R7 fixer), f2089ceb (R7 verifier), 300112b4 (geo research). Sole Git
-  owner for hire: 707eeb98 (healthy). No session-owned processes; the
-  user's nsh run/dev PIDs are not ours — never touch.
-- **NEXT (do NOT start — parent opens the successor coordinator on the
-  worker profile):** R12 batch — R12a date-picker · R12b date-range-picker
-  · R12c time-picker (3 parallel implementation fasts, no nsh, no
-  showcase, no index/theme edits; grep the picker showcase host first;
-  src/md3/calendar.ts is a SHARED helper — freeze or single-owner it) →
-  ONE verification fast (capture-once; real picker-family probe coverage
-  ×2 + 9-probe regression ×2) → commit. **Then R13 final wave:** retire
-  src/md3/tokens.ts (7 importers retired across R10/R11 — verify ZERO
-  remaining importers, then delete) + shape.ts review + final
-  CONVENTIONS.md/index.ts pass + showcase/docs sweep + backlog rulings.
+- **In flight: R12 MILESTONE COMMIT (2026-10-29).** R12 CLOSED — all
+  boards green, zero product defects: `nsh check` exit=0 · targeted
+  7/7+8/8+8/8 + components 35/35 · **full suite 426/426** exit=0
+  (/tmp/r12v-full.log = closing evidence; no production file changed
+  after it) · probe-r12 light 74 frozen + rotated 7 re-verified **8/8**
+  (one stale pass corrected to the true last-valid-commit state) ·
+  **dark 81/81** · inputs board **46/46 ×2** (only changed board;
+  other 8 reuse frozen-tree evidence). All 7 rotated FAILs confirmed
+  harness-layer by direct DOM reads FIRST (word-box caption collapse,
+  .nsh-border child border, Cmd+A dead → triple-click) — engine
+  findings recorded in docs/tokens.md R12 section (BIND R13 briefs).
+  Verification-owner history: fb9fcf1b delivered check/targeted/full/
+  light-74+7 then archived at the parent-ordered loop rotation;
+  successor 1d081c3d (clean fast) closed light-8 + dark-81 + inputs×2,
+  idle. Integration landed pre-suite in the green tree: date-picker
+  theme imports, RangeData.label hoist, test selector fixes, inputs.tsx
+  h-560, root picker-r12.demo.tsx, tools/probe-r12-style.mjs; docs
+  tokens.md R12 section + this handoff ride in the milestone commit.
+  Sole git owner committing now (single milestone commit, short
+  imperative subject, NO push). Frozen probe processes stay alive for
+  R13 (:8798 pid 25376, :8799 pid 25378, CDP :9222 pid 25380).
+  Archived: implementers 7618fbc4/a39ef131/84d2161a, verifier
+  fb9fcf1b. Idle: 1d081c3d (small ctx), 98519936, old git owner
+  707eeb98. Previous coordinator d0e04c73 formally exited. History:
+  the user's test-suite optimization insert is DONE and committed
+  (4a583c6). The user's nsh run/dev PIDs are not ours — never touch.
+- **NEXT (R13 final wave, after the commit lands):** retire
+  `src/md3/tokens.ts` (ALL picker importers retired in R12 — verify
+  ZERO remaining importers repo-wide with a full grep, then delete the
+  file; if any importer remains, retire it first) + `src/md3/shape.ts`
+  review + final `CONVENTIONS.md`/`index.ts` pass + showcase/docs sweep
+  + backlog rulings (list below; R12 additions: aria-label mirrors
+  collapsed word-box text — nsh a11y note; time-dialog steppers wrap
+  recorded; DateRangePickerDialog modal chrome transcribed-not-applied).
 - **Open issues / backlog (verify scope at R13; nothing silent):**
   LINEAR indeterminate segmentWidth=0 web hairline — UNVERIFIED
   hypothesis (controlled alpha0-vs-width0 pixel comparison on a packaged

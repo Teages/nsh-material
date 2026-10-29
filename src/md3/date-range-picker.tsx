@@ -1,13 +1,27 @@
 /**
- * MD3 date range picker for nsh: `DateRangePicker`, a docked month grid
- * for a start→end selection, per catalog §Date Picker (range config) and
- * the fast-follow noted in docs/expressive-matrix.md §5. It reuses the
- * strict date layer of ./date-picker (see that file's DATE SEMANTICS
- * header — it applies here verbatim): local ISO `"YYYY-MM-DD"` strings,
- * `undefined` = unset, garbage strings treated as unset, lexicographic
- * comparisons on normalized strings.
+ * MD3 date range picker for nsh, rebuilt on the token-data architecture
+ * (L1 ./tokens/date-range-picker.json + sys.json → L2 ./theme.ts → this
+ * renderer; ./button.tsx is the reference layering, ./menu.tsx the
+ * per-row press-host precedent). The strict date layer of ./calendar
+ * (see that module's DATE SEMANTICS header — it applies verbatim) is
+ * IMPORTED, unchanged: local ISO `"YYYY-MM-DD"` strings, `undefined` =
+ * unset, garbage strings treated as unset, lexicographic comparisons on
+ * normalized strings.
  *
- * ## RANGE STATE MACHINE (day presses)
+ * ── Which official data governs a RANGE grid ───────────────────────────
+ * The hub ships range-selection rows ONLY inside the modal set
+ * (md.comp.date-picker.modal.range-selection.*); the docked set has none.
+ * Those rows (plus the modal set's shared day-grid rows) are APPLIED to
+ * the embedded bare grid this component renders — JSON blocks `day`,
+ * `label`, `band`, `todayOutline`, `stateLayers`, `weekdays`, `subhead`,
+ * `disabled`. The modal SURFACE chrome (container, 128dp range header,
+ * headline, text buttons) and the docked/year/menu rows are transcribed-
+ * NOT-applied (JSON modalSurface/dockedSet/yearSelection/menuRows): the
+ * callers own the surface the grid embeds into. Every value's source is
+ * cited in the JSON; the notes below carry only the renderer's decisions.
+ *
+ * ## RANGE STATE MACHINE (day presses) — the legacy contract, pinned by
+ * the root components.test boundary suite
  *
  * The selection is controlled — `start`/`end` in, `onChange({ start, end })`
  * out; navigating months never touches it. Presses walk this machine:
@@ -20,49 +34,74 @@
  *                                 (`{ start: undefined, end: undefined }`)
  * - complete (`start` + `end`)  → press = fresh `start`
  *
- * ## CONSTRAINTS & DECISIONS
+ * (androidx DateRangePickerState.setSelection agrees at the state level:
+ * start ≤ end enforced, an end without a start clears both — JSON
+ * behavior.rangeMachine.)
+ *
+ * ## CONSTRAINTS & DECISIONS (unchanged contracts)
  *
  * - `min`/`max` clamp the navigable months (prev/next IconButtons disable
- *   at the boundary months) AND disable out-of-range days — same rules as
- *   `DatePicker`. Days in `disabledDates` cannot be ENDPOINTS: their presses
- *   are swallowed (`disabled` + no `onPress`, like `DatePicker`).
+ *   at the boundary months) AND disable out-of-range days. Days in
+ *   `disabledDates` cannot be ENDPOINTS: their presses are swallowed.
  * - DECISION: a completed range MAY SPAN disabled (or out-of-range) days —
  *   the in-between band is purely geometric and does not re-validate the
- *   days it covers. (Endpoints are always validated at press time.) Note a
- *   committed endpoint stays an endpoint even if constraints change later;
- *   constraints gate new presses, not committed state.
- * - The grid is the same fixed 6-week layout as `DatePicker` (height never
- *   jumps); slots outside the shown month are blank, non-interactive views.
- * - a11y: each enabled day is a 40 pt `role="button"` labeled with the long
- *   local date plus its selection role ("start of selected range" / "in
- *   selected range" / "end of selected range"); endpoints report
- *   `accessibilityState.selected`.
- * - Press feedback is the MD3 state layer (audit FIX-1b): selected endpoint
- *   days carry an `md-on-primary` overlay (hover 8%, focus/pressed 12%,
- *   `duration-150` = DURATION.short3), enabled in-band days an
- *   `md-on-primary-container` overlay on their full-bleed band, and other
- *   enabled days tint with `md-on-surface` at the same rates. Android:
- *   native ripple via `android.ripple` (./tokens `rippleColor` — the day
- *   cell's content color at the 12% pressed state-layer alpha, on-primary
- *   endpoint / on-primary-container in-band / on-surface otherwise);
- *   non-Android platforms ignore the `android` bag and keep the state
- *   layers.
+ *   days it covers. Constraints gate new presses, not committed state; a
+ *   committed endpoint disabled by a later boundary change dims per the
+ *   androidx disabled rows (JSON disabled.selectedContainerOpacity).
+ * - The grid is the fixed 6-week layout (height never jumps); slots
+ *   outside the shown month are blank, non-interactive views.
  *
- * ## HELPER REUSE
+ * ## Visuals (spec-forced changes vs the legacy build — JSON legacyDelta)
  *
- * The whole strict date layer (`parseISODate`, `isoOf`, `noonDate`,
- * `normalizeISO`, `daysInMonth`, `monthIndexOf`, `clampMonthIndex`,
- * `isSelectableISO`, `formatLongISO`, `todayISO`, the name tables) lives in
- * ./calendar and is IMPORTED from there — the DATE SEMANTICS header of
- * ./date-picker (mirrored in ./calendar's own) applies here verbatim. The
- * two grids share one implementation, so they cannot drift.
+ * Endpoints are `primary` 40dp circles with `on-primary` labels; in-range
+ * days carry the `secondary-container` active-indicator band (full-bleed
+ * per-cell squares — the band's corner-full ENDS sit under the endpoint
+ * circles, the androidx rectangle-between-circles rendering) with
+ * `on-secondary-container` labels (legacy: primary-container pair);
+ * today keeps a 1dp `primary` outline whenever it is not selected (also
+ * on band and disabled cells — androidx Day: `today && !selected`);
+ * day numbers and weekday headers are BODY-LARGE, the month subhead is
+ * TITLE-SMALL on-surface-variant. Hover/focus are flat state layers on
+ * the cell element (on-surface-variant unselected / on-primary selected /
+ * primary today / on-primary-container in-range at the sys.state rates);
+ * the PRESSED indication is the ink ripple — Android's native
+ * `android.ripple`, the ported ./ripple ink elsewhere — per cell (the
+ * legacy overlay children and their 12% pressed rate are gone). Disabled
+ * days: `on-surface` @0.38 labels (selected endpoints keep a primary
+ * circle @0.38 with `on-primary` @0.38 labels — the androidx DisabledAlpha
+ * fallback; the band stays full-alpha, no row in either source). The
+ * 48dp touch target rides VERTICAL-ONLY hitSlop (the connected-segmented-
+ * button ruling: a symmetric slop would push a cell into its flush
+ * neighbors).
  *
- * v1 conventions (documented approximations): en-US month/weekday names and
- * the `"March 14, 2024"` long format; `startWeekday: 0` = Sunday-first
- * (default), `1` = Monday-first.
+ * ## a11y
+ *
+ * The grid reports role "grid" of "row"s with "columnheader" weekday
+ * cells (the hub labeling table); each enabled day is a `role="button"`
+ * labeled with the long local date, its range role ("start of selected
+ * range" / "in selected range" / "end of selected range") and ", today"
+ * appended when it is today (androidx dayContentDescription stack);
+ * endpoints report `accessibilityState.selected`.
+ *
+ * v1 conventions (documented approximations, ./calendar): en-US
+ * month/weekday names and the `"March 14, 2024"` long format;
+ * `startWeekday: 0` = Sunday-first (default), `1` = Monday-first.
+ *
+ * Reactivity: component bodies run once per mount — every reactive read
+ * (`role()`, signals, props on DayCell) lives inside a JSX expression or
+ * the accessor it calls. DayCell is a component (not an inline IIFE) so
+ * each cell keeps ONE ripple instance for its lifetime: the legacy inline
+ * cells would have re-created every ripple on each selection change and
+ * cut a running ink mid-press.
+ *
+ * Compatibility: the public API is byte-compatible
+ * (start/end/onChange/min/max/disabledDates/startWeekday/testID/class/
+ * style; the `<testID>`/-prev/-next/-grid/-day-<iso> ids unchanged);
+ * additive: the dateRangePickerColors() resolver (the fixture-probe
+ * contract, ./menu precedent). No tokens.ts import remains.
  */
 
-import { effect, signal, Text, untracked, View } from "nsh";
+import { effect, platform, signal, Text, untracked, View } from "nsh";
 
 import { IconButton } from "./button";
 import {
@@ -81,12 +120,22 @@ import {
   WEEKDAY_NAMES,
 } from "./calendar";
 import { Icon } from "./icon";
-import { rippleColor } from "./tokens";
-import { TYPESCALE, typeStyle } from "./typography";
-
-// ---------------------------------------------------------------------------
-// DateRangePicker (docked)
-// ---------------------------------------------------------------------------
+import { createRipple } from "./ripple";
+import {
+  STATE_LAYER_OPACITY,
+  type CornerToken,
+  hitSlopForTarget,
+  type RoleName,
+  type TypeRole,
+  cornerRadius,
+  role,
+  spring,
+  springTransition,
+  stateLayerBackground,
+  typeStyle,
+  withAlpha,
+} from "./theme";
+import data from "./tokens/date-range-picker.json";
 
 export interface DateRangePickerProps {
   /** Range start as a local ISO `"YYYY-MM-DD"` string; `undefined` = unset. */
@@ -112,14 +161,262 @@ export interface DateRangePickerProps {
   style?: any;
 }
 
-/** A 40pt day cell payload; `null` = blank slot outside the shown month. */
+/** Typed view over the JSON data (JSON values arrive widened to string;
+ * the cast documents the schema, which is ours and reviewed by tests). */
+interface RangeData {
+  grid: { width: number; columns: number; weeks: number };
+  header: { gap: number; spaceBelow: number };
+  subhead: { color: RoleName; typeRole: TypeRole };
+  label: { typeRole: TypeRole; unselected: RoleName; selected: RoleName; today: RoleName; inRange: RoleName };
+  weekdays: { color: RoleName; typeRole: TypeRole; cellSize: number };
+  day: {
+    size: number;
+    shape: CornerToken;
+    selectedContainer: RoleName;
+  };
+  band: { container: RoleName };
+  todayOutline: { color: RoleName; width: number };
+  stateLayers: { unselected: RoleName; selected: RoleName; today: RoleName; inRange: RoleName };
+  disabled: { contentOpacity: number; selectedContainerOpacity: number };
+}
+
+const D = data as unknown as RangeData;
+
+/** Android gets its pressed feedback from the native ripple (see the
+ * header); other platforms render the ported ink. */
+const IS_ANDROID = platform.os === "android";
+
+/** The colors of one day cell, resolved through the theme roles.
+ * Exported because the headless tests can only read TEXT spans
+ * (spanStyle) while the cell fill, the band and the state layers draw on
+ * Views — probe Texts can bind this same resolver; the CDP probe is the
+ * visual cross-check (docs/tokens.md verification status). Precedence is
+ * the androidx dayContentColor order: selected > inRange > today >
+ * unselected. Pure data resolution: call it inside JSX/computed when it
+ * must be reactive. */
+export function dateRangePickerColors(state: {
+  selected?: boolean;
+  inRange?: boolean;
+  today?: boolean;
+  disabled?: boolean;
+}): {
+  /** The day number's color. */
+  label: string;
+  /** The cell fill: the endpoint circle (primary), the in-range band
+   * (secondary-container) or null = transparent (the surface shows
+   * through). */
+  container: string | null;
+  /** The state-layer/ink color (the cell's content role, JSON
+   * stateLayers.precedence). */
+  layer: string;
+  /** The today outline color, or null when no outline draws (androidx
+   * Day: `today && !selected`, regardless of enabled/in-range). */
+  outline: string | null;
+} {
+  const selected = state.selected ?? false;
+  const inRange = state.inRange ?? false;
+  const today = state.today ?? false;
+  const layerFor = () =>
+    selected
+      ? role(D.stateLayers.selected)
+      : inRange
+        ? role(D.stateLayers.inRange)
+        : today
+          ? role(D.stateLayers.today)
+          : role(D.stateLayers.unselected);
+  if (state.disabled) {
+    // androidx dayContentColor: selected && !enabled takes the disabled
+    // SELECTED content color; every other disabled cell (in-range, today,
+    // plain) takes the plain disabled color. The band container stays
+    // full-alpha (no disabled row in either source — JSON disabled).
+    return {
+      label: selected
+        ? withAlpha(role(D.label.selected), D.disabled.contentOpacity)
+        : withAlpha(role(D.label.unselected), D.disabled.contentOpacity),
+      container: selected
+        ? withAlpha(role(D.day.selectedContainer), D.disabled.selectedContainerOpacity)
+        : inRange
+          ? role(D.band.container)
+          : null,
+      // Unused while disabled (the engine skips hover/focus/active);
+      // reported for completeness.
+      layer: layerFor(),
+      outline: today && !selected ? role(D.todayOutline.color) : null,
+    };
+  }
+  if (selected) {
+    return {
+      label: role(D.label.selected),
+      container: role(D.day.selectedContainer),
+      layer: layerFor(),
+      outline: null,
+    };
+  }
+  if (inRange) {
+    return {
+      label: role(D.label.inRange),
+      container: role(D.band.container),
+      layer: layerFor(),
+      outline: today ? role(D.todayOutline.color) : null,
+    };
+  }
+  if (today) {
+    return {
+      label: role(D.label.today),
+      container: null,
+      layer: layerFor(),
+      outline: role(D.todayOutline.color),
+    };
+  }
+  return { label: role(D.label.unselected), container: null, layer: layerFor(), outline: null };
+}
+
+/** A 40dp day cell payload; `null` = blank slot outside the shown month. */
 type DaySlot = { iso: string; day: number } | null;
 
-/** Docked month grid for a start→end range. Visuals: endpoints are
- * `md-primary` filled circles with `md-on-primary` text; in-between days
- * carry a full-bleed `md-primary-container` band with
- * `md-on-primary-container` text (no rounding — the band runs edge to
- * edge, per the documented approximation). */
+/** One day cell: the press host (ink ripple, state layers, disabled
+ * gating) and the selection visuals for a single day. A COMPONENT, not an
+ * inline render, so its body — and its ripple instance — runs once per
+ * mount instead of once per parent re-evaluation (a fresh ripple per
+ * selection change would cut a running ink mid-press). Props are read
+ * through `props.` inside JSX/accessors: every reactive read stays
+ * reactive (jsx-and-components.md — never destructure in the param list). */
+function DayCell(props: {
+  /** The cell's local ISO date (normalized upstream, static per cell). */
+  iso: string;
+  /** The day number shown. */
+  day: number;
+  /** Today as a local ISO string (the picker's mount-time today). */
+  today: string;
+  /** Range endpoints, normalized or undefined — reactive. */
+  start?: string;
+  end?: string;
+  /** Selection constraints, normalized or undefined — reactive. */
+  min?: string;
+  max?: string;
+  disabledDates?: string[];
+  /** The range state machine's accept path (DateRangePicker.pressDay). */
+  onSelect: (iso: string) => void;
+  testID?: string;
+}) {
+  const ripple = createRipple();
+
+  // 48dp target, vertical only (the connected-segmented-button ruling —
+  // a symmetric slop would push the target into the flush neighbors).
+  const verticalSlop = (): { top: number; bottom: number } | undefined => {
+    const v = hitSlopForTarget(D.day.size, D.day.size);
+    return v === undefined ? undefined : { top: v, bottom: v };
+  };
+
+  // The cell's state accessors — called from JSX so selection/constraint
+  // and theme changes re-resolve (reactivity rule).
+  const startHit = () => props.iso === props.start;
+  const endHit = () => props.iso === props.end;
+  const band = () => !startHit() && !endHit() && props.start !== undefined && props.end !== undefined && props.iso > props.start! && props.iso < props.end!;
+  const enabled = () => isSelectableISO(props.iso, props.min, props.max, props.disabledDates);
+  const colors = () =>
+    dateRangePickerColors({
+      selected: startHit() || endHit(),
+      inRange: band(),
+      today: props.iso === props.today,
+      disabled: !enabled(),
+    });
+
+  /** a11y: long date + range role hint + ", today" (the header's a11y
+   * block; androidx dayContentDescription stack). */
+  const label = () => {
+    const s = startHit();
+    const e = endHit();
+    const hint = s
+      ? e
+        ? "selected range start and end"
+        : "start of selected range"
+      : e
+        ? "end of selected range"
+        : band()
+          ? "in selected range"
+          : undefined;
+    const todaySuffix = props.iso === props.today ? ", today" : "";
+    return hint === undefined
+      ? `${formatLongISO(props.iso)}${todaySuffix}`
+      : `${formatLongISO(props.iso)}, ${hint}${todaySuffix}`;
+  };
+
+  // The today ring draws on band and disabled cells too (androidx Day:
+  // border when today && !selected — JSON todayOutline.appliesWhen).
+  const outlineColor = () => colors().outline;
+
+  return (
+    <View
+      role="button"
+      disabled={!enabled()}
+      onPress={enabled() ? () => props.onSelect(props.iso) : undefined}
+      accessibilityLabel={label()}
+      accessibilityState={{ selected: startHit() || endHit(), disabled: !enabled() }}
+      hitSlop={verticalSlop()}
+      testID={props.testID}
+      onTouchStart={(e) => {
+        if (enabled()) ripple.touchProps.onTouchStart(e);
+      }}
+      onHoverMove={ripple.touchProps.onHoverMove}
+      onHoverOut={ripple.touchProps.onHoverOut}
+      onPressDown={() => {
+        if (enabled()) ripple.touchProps.onPressDown();
+      }}
+      onPressUp={ripple.touchProps.onPressUp}
+      onLayout={ripple.touchProps.onLayout}
+      android={{
+        ripple: {
+          // The cell's content role at the pressed alpha (JSON stateLayers).
+          color: withAlpha(colors().layer, STATE_LAYER_OPACITY.pressed),
+          foreground: true,
+        },
+      }}
+      style={[
+        {
+          width: D.day.size,
+          height: D.day.size,
+          alignItems: "center",
+          justifyContent: "center",
+          // Band cells clip SQUARE so the per-cell band tiles seamlessly
+          // (JSON band.shapeNote); every other cell is the 40dp circle.
+          borderRadius: band() ? 0 : cornerRadius(D.day.shape, D.day.size),
+          backgroundColor: colors().container ?? undefined,
+          borderWidth: outlineColor() !== null ? D.todayOutline.width : 0,
+          borderColor: outlineColor() ?? undefined,
+          transitionProperty: "backgroundColor, borderColor",
+          ...springTransition(spring("defaultEffects")),
+          overflow: "hidden",
+        },
+      ]}
+      hoverStyle={{
+        backgroundColor: stateLayerBackground(
+          colors().container,
+          colors().layer,
+          STATE_LAYER_OPACITY.hover,
+        ),
+      }}
+      focusStyle={{
+        backgroundColor: stateLayerBackground(
+          colors().container,
+          colors().layer,
+          STATE_LAYER_OPACITY.focus,
+        ),
+      }}
+    >
+      {/* The pressed ink (non-Android): clipped by this cell's own frame
+          (overflow:hidden above; square on band cells). */}
+      {IS_ANDROID ? null : ripple.ink(colors().layer)}
+      <Text style={[typeStyle(D.label.typeRole), { color: colors().label }]}>
+        {props.day}
+      </Text>
+    </View>
+  );
+}
+
+/** Docked month grid for a start→end range. The selection is controlled;
+ * see the header's RANGE STATE MACHINE for the press transitions and the
+ * JSON for every token source. */
 export function DateRangePicker(props: DateRangePickerProps) {
   const startWd = () => props.startWeekday ?? 0;
   const today = todayISO(); // local date when the picker mounted
@@ -173,19 +470,18 @@ export function DateRangePicker(props: DateRangePickerProps) {
     const hi = normalizeISO(props.max);
     return hi !== undefined && shownIndex() >= monthIndexOf(hi);
   };
-  const isEnabled = (iso: string) =>
-    isSelectableISO(iso, props.min, props.max, props.disabledDates);
 
   const monthLabel = () => `${MONTH_NAMES[shown().m]} ${shown().y}`;
 
-  /** 42 slots for the shown month; leading/trailing blanks pad the weeks. */
+  /** `grid.weeks` × 7 slots for the shown month; leading/trailing blanks
+   * pad the weeks (the constant grid keeps the height stable). */
   const slots = (): DaySlot[] => {
     const { y, m } = shown();
     const firstWeekday = noonDate(y, m, 1).getDay();
     const offset = (firstWeekday - startWd() + 7) % 7;
     const total = daysInMonth(y, m);
     const out: DaySlot[] = [];
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < D.grid.weeks * D.grid.columns; i++) {
       const day = i - offset + 1;
       out.push(day >= 1 && day <= total ? { iso: isoOf(noonDate(y, m, day)), day } : null);
     }
@@ -206,24 +502,27 @@ export function DateRangePicker(props: DateRangePickerProps) {
     }
   };
 
-  const isStart = (iso: string) => iso === startDate();
-  const isEnd = (iso: string) => iso === endDate();
-  /** Purely geometric in-between test (lexicographic works on normalized
-   * ISO strings); deliberately ignores disabledDates — DECISION above. */
-  const inBand = (iso: string) => {
-    const s = startDate();
-    const e = endDate();
-    return s !== undefined && e !== undefined && iso > s && iso < e;
-  };
-
   const chevron = (dir: "back" | "forward") => (
     <Icon name={dir === "back" ? "arrow-back" : "arrow-forward"} size={20} />
   );
 
   return (
-    <View testID={props.testID} class={`w-[280px] flex-col ${props.class ?? ""}`} style={props.style}>
-      <View class="flex-row items-center gap-1 pb-1">
-        <Text class="flex-1 text-md-title-md text-md-on-surface" style={typeStyle(TYPESCALE.titleMd)}>
+    <View
+      testID={props.testID}
+      class={props.class}
+      style={[{ width: D.grid.width, flexDirection: "column" }, props.style]}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          columnGap: D.header.gap,
+          paddingBottom: D.header.spaceBelow,
+        }}
+      >
+        <Text
+          style={[typeStyle(D.subhead.typeRole), { color: role(D.subhead.color), flex: 1 }]}
+        >
           {monthLabel()}
         </Text>
         <IconButton
@@ -244,19 +543,22 @@ export function DateRangePicker(props: DateRangePickerProps) {
         />
       </View>
       <View role="grid" testID={props.testID ? `${props.testID}-grid` : undefined}>
-        {/* flex-row is what lays the 7 weekday headers side by side (the
-            week rows below declare it too); a bare role="row" has no
-            default direction and would stack them vertically. GEOMETRY
-            BOUNDARY: the headless harness cannot assert layout, so this is
-            verified visually (CDP screenshot), not in components.test. */}
-        <View role="row" class="flex-row">
+        {/* Weekday headers: role row/columnheader per the hub labeling
+            table; the letters rotate with startWeekday, the a11y labels
+            carry the full weekday names (the S/T disambiguation). */}
+        <View role="row" style={{ flexDirection: "row" }}>
           {WEEKDAY_LETTERS.map((_, i) => (
             <View
               role="columnheader"
               accessibilityLabel={WEEKDAY_NAMES[(i + startWd()) % 7]}
-              class="h-10 w-10 items-center justify-center"
+              style={{
+                width: D.weekdays.cellSize,
+                height: D.weekdays.cellSize,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
             >
-              <Text class="text-md-label-md text-md-on-surface" style={typeStyle(TYPESCALE.labelMd)}>
+              <Text style={[typeStyle(D.weekdays.typeRole), { color: role(D.weekdays.color) }]}>
                 {WEEKDAY_LETTERS[(i + startWd()) % 7]}
               </Text>
             </View>
@@ -264,102 +566,31 @@ export function DateRangePicker(props: DateRangePickerProps) {
         </View>
         {slots()
           .reduce<DaySlot[][]>((rows, slot, i) => {
-            if (i % 7 === 0) rows.push([]);
+            if (i % D.grid.columns === 0) rows.push([]);
             rows[rows.length - 1]!.push(slot);
             return rows;
           }, [])
           .map((week) => (
-            <View role="row" class="flex-row">
+            <View role="row" style={{ flexDirection: "row" }}>
               {week.map((slot) =>
                 slot === null ? (
-                  <View role="none" class="h-10 w-10" />
+                  <View
+                    role="none"
+                    style={{ width: D.day.size, height: D.day.size }}
+                  />
                 ) : (
-                  (() => {
-                    const startHit = isStart(slot.iso);
-                    const endHit = isEnd(slot.iso);
-                    const band = !startHit && !endHit && inBand(slot.iso);
-                    const enabled = isEnabled(slot.iso);
-                    const isToday = slot.iso === today;
-                    const selected = startHit || endHit;
-                    // a11y: long date + selection role hint ("March 14,
-                    // 2024, start of selected range").
-                    const roleHint = startHit
-                      ? endHit
-                        ? "selected range start and end"
-                        : "start of selected range"
-                      : endHit
-                        ? "end of selected range"
-                        : band
-                          ? "in selected range"
-                          : undefined;
-                    const label =
-                      roleHint === undefined
-                        ? formatLongISO(slot.iso)
-                        : `${formatLongISO(slot.iso)}, ${roleHint}`;
-                    return (
-                      <View
-                        role="button"
-                        disabled={!enabled}
-                        onPress={enabled ? () => pressDay(slot.iso) : undefined}
-                        accessibilityLabel={label}
-                        accessibilityState={{ selected, disabled: !enabled }}
-                        testID={props.testID ? `${props.testID}-day-${slot.iso}` : undefined}
-                        class={
-                          "group relative h-10 w-10 items-center justify-center " +
-                          (selected
-                            ? "rounded-md-full bg-md-primary"
-                            : band
-                              ? // Full-bleed band: no rounding, edge to edge.
-                                "bg-md-primary-container"
-                              : enabled
-                                ? "rounded-md-full" +
-                                  (isToday ? " border border-md-outline" : "") +
-                                  " hover:bg-md-on-surface/8 focus:bg-md-on-surface/12 active:bg-md-on-surface/12"
-                                : "rounded-md-full")
-                        }
-                        android={{
-                          ripple: {
-                            // The cell's content color per state (state-layer
-                            // parity): on-primary endpoints, on-primary-container
-                            // in-band cells, on-surface otherwise.
-                            color: rippleColor(
-                              selected ? "md-on-primary" : band ? "md-on-primary-container" : "md-on-surface",
-                            ),
-                            foreground: true,
-                          },
-                        }}
-                      >
-                        {selected ? (
-                          <View
-                            pointerEvents="none"
-                            class="absolute inset-0 rounded-md-full bg-md-on-primary/0 transition-colors duration-150 group-hover:bg-md-on-primary/8 group-focus:bg-md-on-primary/12 group-active:bg-md-on-primary/12"
-                          />
-                        ) : band && enabled ? (
-                          <View
-                            pointerEvents="none"
-                            class="absolute inset-0 bg-md-on-primary-container/0 transition-colors duration-150 group-hover:bg-md-on-primary-container/8 group-focus:bg-md-on-primary-container/12 group-active:bg-md-on-primary-container/12"
-                          />
-                        ) : null}
-                        <Text
-                          class={
-                            "text-md-body-md " +
-                            (selected
-                              ? "text-md-on-primary"
-                              : band
-                                ? enabled
-                                  ? "text-md-on-primary-container"
-                                  : "text-md-on-primary-container opacity-38"
-                                : !enabled
-                                  ? "text-md-on-surface opacity-38"
-                                  : "text-md-on-surface")
-                          }
-                          style={typeStyle(TYPESCALE.bodyMd)}
-                        >
-                          {slot.day}
-                        </Text>
-                      </View>
-                    );
-                  })()
+                  <DayCell
+                    iso={slot.iso}
+                    day={slot.day}
+                    today={today}
+                    start={startDate()}
+                    end={endDate()}
+                    min={normalizeISO(props.min)}
+                    max={normalizeISO(props.max)}
+                    disabledDates={props.disabledDates}
+                    onSelect={pressDay}
+                    testID={props.testID ? `${props.testID}-day-${slot.iso}` : undefined}
+                  />
                 ),
               )}
             </View>
