@@ -106,25 +106,30 @@ owner, not the coordinator).
   grounds — else record an explicit UNVERIFIED scope; walkthrough
   artifacts 01-06 are tracked evidence (restore to HEAD if pipelines
   overwrite; new captures under artifacts/<wave>-*).
-- **CURRENT STATE (2026-10-29, coordinator 13c28419):** R1–R12 ALL
-  CLOSED + COMMITTED; tree CLEAN at **8393be1** (ahead 13, never
-  pushed). Session commits: 7682ffc R7 closure · 9940fdc geo plan ·
-  18c3e1a geo-m1 official shape set · 6098451 geo-m2 rotating wavy arc
-  · 5f52c55 R8 navigation family · 46b2550 R9 drawer/tabs/list ·
-  1482b10 R10 dialog/sheet/snackbar · b019db4 R11 menu/tooltips ·
-  6f489b4 handoff refresh · 4a583c6 test-suite runtime optimization ·
-  **8393be1 R12 pickers** (35 files +4439/−634 incl. 21 probe-evidence
-  PNGs; earlier: 102835f checkpoint, 5a2cb81 skill snapshot).
-  **Suite baseline is now 426/426** (~6.5 min; = 403 post-optimization
-  + 23 R12 family tests). Probe boards: smoke 6 · button 36 · actions
-  55 · selection 74 · inputs 46 (re-verified ×2 at R12) · navigation 53
-  · r9 44 · r10 34 · r11 28 · **r12 light 74+8 rotated / dark 81**
-  (frozen-tree evidence reuse valid for unchanged files; /tmp/r12v-*
-  logs). Evidence pointers: docs/tokens.md per-wave sections (R12
-  carries the newest VERIFIER ENGINE FINDINGS that BIND R13 briefs);
-  docs/verification-r7.md; docs/expressive-geometry-plan.md §6;
-  artifacts/geo-m1-* · geo-m2-* · r7-notch-* · r12-style/*.
-- **In flight: R13 MILESTONE COMMIT (2026-10-29, rotation boundary).**
+- **CURRENT STATE (2026-10-29, coordinator 13c28419 at rotation):**
+  R1–R13 ALL CLOSED + COMMITTED — the MD3E_PLAN token-stack migration
+  is COMPLETE. Tree CLEAN at **43a050e** (ahead 14, never pushed).
+  Session commits: 7682ffc R7 closure · 9940fdc geo plan · 18c3e1a
+  geo-m1 · 6098451 geo-m2 · 5f52c55 R8 navigation · 46b2550 R9
+  drawer/tabs/list · 1482b10 R10 dialog/sheet/snackbar · b019db4 R11
+  menu/tooltips · 6f489b4 handoff refresh · 4a583c6 test-suite
+  optimization · 8393be1 R12 pickers (35 files +4439/−634) · 43a050e
+  R13 retirement/finalize (11 files +772/−267 incl. evidence; earlier:
+  102835f checkpoint, 5a2cb81 skill snapshot). **Suite baseline
+  426/426** (re-verified zero-delta at R13, 6m30s; /tmp/r13v-*.log +
+  artifacts/r13-final/). Probe boards: smoke 6 · button 36 · actions
+  55 · selection 74 · inputs 46 (re-verified ×2 at R12) · navigation
+  53 · r9 44 · r10 34 · r11 28 · r12 light 74+8 rotated / dark 81
+  (frozen-tree evidence reuse; R13 had zero consumer-visible
+  production change). Evidence pointers: docs/tokens.md per-wave
+  sections (R12/R13 carry the newest verifier engine findings that
+  BIND successor briefs); docs/verification-r7.md;
+  docs/expressive-geometry-plan.md §6; artifacts/geo-* · r7-notch-* ·
+  r12-style/* · r13-final/.
+- **In flight: NONE — coordinator rotation boundary (2026-10-29).**
+  R13 committed **43a050e** via sole git owner 6c4a482e (pre-flight
+  exact-match, explicit staging incl. the deletion, no push; then this
+  handoff-refresh commit). R12 committed 8393be1 via the same owner.
   R13 CLOSED green (81665d5e, implementer+sole-nsh-owner): tokens.ts
   DELETED on a zero-importer repo-wide sweep; shape.ts KEPT (production
   importer loading-indicator) with audit-era deprecated built-ins
@@ -134,10 +139,10 @@ owner, not the coordinator).
   Verification: check exit 0 · targeted loading-indicator 11/11 · full
   **426/426 zero-delta** (6m30s; /tmp/r13v-*.log + artifacts/r13-final/
   = closing evidence; no probe board re-runs — removed exports had zero
-  consumers, active tables byte-identical). Sole git owner committing
-  the R13 milestone now (6c4a482e, idle/reused — NOT archived; one
-  commit, no push); a follow-up handoff-refresh commit records the
-  final SHA. R12 git history: 8393be1 via 6c4a482e. Fast roster:
+  consumers, active tables byte-identical). The R13 milestone commit
+  landed via 6c4a482e (idle/reused — NOT archived; one commit, no
+  push); this handoff-refresh commit records the final SHA. R12 git
+  history: 8393be1 via 6c4a482e. Fast roster:
   archived 7618fbc4/a39ef131/84d2161a (R12 implementers), fb9fcf1b
   (first R12 verifier, loop rotation); idle 1d081c3d (R12 verifier 2,
   small ctx), 81665d5e (R13a), 98519936 (test-perf), 707eeb98 (old pi
