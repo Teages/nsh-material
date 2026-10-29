@@ -4,7 +4,7 @@ A Material Design 3 **Expressive** component library and theme for [nsh](https:/
 
 - **`src/md3/`** — 36 components (buttons, selection, containers, inputs, navigation, lists, overlays) plus procedural stroke icons and MD3 Expressive motion presets.
 - **`theme.json`** — the baseline M3 color scheme (purple seed) in light and dark values.
-- **A catalog app** (`App.tsx` + `src/catalog/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every implemented component — with missing examples marked honestly. The design spec is [`docs/catalog-rebuild.md`](docs/catalog-rebuild.md).
+- **A catalog app** (`App.tsx` + `src/catalog/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly. The design spec is [`docs/catalog-rebuild.md`](docs/catalog-rebuild.md).
 
 All colors come from theme tokens that switch light/dark automatically — there is nothing to toggle in your code.
 

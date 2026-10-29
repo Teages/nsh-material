@@ -608,7 +608,7 @@ verification and the commit; during parallel phases nobody else runs
    Commit: `Rebuild catalog skeleton with m3 ia`.
 2. **P2 styles + foundations stubs** — remaining entry modules (checklists
    only), style/foundations group modules wired, plus the completeness test
-   (all 14 groups populated with their full inventory).
+   (all 15 groups populated with their full inventory).
    Commit: `Add styles and foundations catalog entries`.
 3. **P3 components demos** — migrate demos for Components section, in
    parallel batches by group; each batch is its own commit, e.g.
@@ -691,5 +691,5 @@ either implement the exit or leave the gap visible.
 3. entry ids and example ids are unique; every entry has a non-empty
    `examples` list; `computeStatus`/`coverageLabel` behave on fixtures;
 4. an empty group means "not yet populated", which is allowed only until P2,
-   where a final test asserts all 14 groups are populated and the totals are
+   where a final test asserts all 15 groups are populated and the totals are
    4 / 15 / 39 / 58.

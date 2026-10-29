@@ -105,7 +105,8 @@ export const entry: Entry = {
     {
       id: "palette",
       title: "Palette",
-      description: "Every baseline color role token, in its light and dark scheme.",
+      description:
+        "Every baseline color role token in the active appearance, rendered as live swatches; Color roles shows the light and dark values side by side.",
       source: "spec",
       Demo: PaletteDemo,
     },

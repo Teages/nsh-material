@@ -1,10 +1,61 @@
-# tools/ — CDP smoke driver
+# tools/ — browser verification drivers
 
-`cdp-smoke.mjs` drives the **packaged web build** of the showcase
-(`.nsh/out/nsh-md3e`) through the Chrome DevTools Protocol and proves the
-gallery's main flows still work end-to-end: boot, the Buttons / Selection /
+## catalog-visual.mjs — current acceptance evidence
+
+`catalog-visual.mjs` produces reproducible visual evidence for the **current**
+catalog (`App.tsx` → `src/catalog/shell.tsx`). It owns its processes end to
+end: packages the web target, serves `.nsh/out/nsh-md3e` on an ephemeral
+127.0.0.1 port, launches a fresh headless system Chrome with a temporary
+profile, and drives the app over CDP at fixed widths and color schemes.
+
+Every capture asserts its expected `data-testid` **before** the screenshot,
+so a missing page is a hard failure (exit 1) rather than a silent blank PNG.
+It proves: compact/medium/expanded home layouts, light/dark system schemes,
+ready detail pages, missing/partial placeholders, both color-role columns at
+both schemes, and narrow push → back → pop.
+
+Prerequisites: **Node 24+** (built-in WebSocket/fetch, zero dependencies) and
+a system Google Chrome/Chromium.
+
+```sh
+node tools/catalog-visual.mjs
+```
+
+Outputs `artifacts/catalog/*.png` plus `artifacts/catalog/manifest.json` (git
+HEAD, ISO timestamp, per-shot file/size/scheme/page/asserted test ids, and a
+top-level `pass`). `artifacts/catalog/` is committed evidence; PNGs are
+viewport captures at `deviceScaleFactor: 1`.
+
+Env overrides:
+
+- `SKIP_BUILD=1` — reuse the existing packaged web build instead of running
+  `nsh package App.tsx --target web`.
+- `CHROME_PATH=/path/to/chrome` — use a specific Chrome/Chromium binary.
+
+The script cleans up after itself on success, failure, SIGINT and SIGTERM:
+Chrome and its process group are stopped, the temp profile is removed, and
+the static server is closed. It never attaches to, restarts or kills the
+user's regular browser.
+
+---
+
+## HISTORICAL — do not cite as current acceptance
+
+**`cdp-smoke.mjs` and every `probe-*.mjs` below were written for the deleted
+showcase.** The old showcase and old QA entry no longer exist, so these
+scripts do not drive the current catalog and their old runs must not be
+presented as passing evidence for it. They are kept only as historical
+references for their CDP techniques and past findings. Use
+`catalog-visual.mjs` for current visual acceptance, and `nsh test` for the
+headless suite.
+
+### cdp-smoke.mjs
+
+`cdp-smoke.mjs` drove the **then-current packaged web build** of the showcase
+(`.nsh/out/nsh-md3e`) through the Chrome DevTools Protocol and proved the
+gallery's main flows still worked end-to-end: boot, the Buttons / Selection /
 Containers pages, and the full dialog open → scrim → Escape close cycle.
-Screenshots for every step land in `artifacts/` at the repo root.
+Screenshots for every step landed in `artifacts/` at the repo root.
 
 `probe-button-morph.mjs` is a focused runtime probe built on the same
 drivers: it holds a real CDP mouse press on the lg Button and samples
@@ -50,7 +101,7 @@ It is a single Node script with **zero dependencies** — Node 24+ supplies the
 WebSocket client. It never launches or kills browsers: you start Chrome
 yourself, the script only attaches to the existing remote-debugging endpoint.
 
-## Prerequisites
+### Historical prerequisites
 
 1. **Node 24+** (built-in `WebSocket`, no npm install).
 2. **The packaged web build** served on port 8799:

@@ -43,7 +43,8 @@ test("launch lands on the Components index with its groups", async () => {
   for (const entry of COMPONENTS) {
     expect(app.shows(`id:entry-${entry.id}`)).toBe(true);
     expect(texts).toContain(entry.title);
-    expect(texts).toContain(`${entry.description} ${coverageLabel(entry)}`);
+    expect(texts).toContain(entry.description);
+    expect(texts).toContain(coverageLabel(entry));
   }
   expect(texts).toContain(sectionCoverageLabel(COMPONENTS));
 });

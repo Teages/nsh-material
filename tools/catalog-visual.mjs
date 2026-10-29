@@ -1,0 +1,568 @@
+#!/usr/bin/env node
+/**
+ * catalog-visual.mjs — reproducible visual evidence for the CURRENT catalog.
+ *
+ * Owns every process end to end:
+ *   1. packages App.tsx for the web target (unless SKIP_BUILD=1),
+ *   2. serves `.nsh/out/nsh-md3e` on an ephemeral 127.0.0.1 port,
+ *   3. launches a fresh headless Chrome with a temporary profile,
+ *   4. drives the app over CDP at deterministic widths + schemes,
+ *   5. asserts the expected data-testid before every screenshot.
+ *
+ * Output: artifacts/catalog/*.png + artifacts/catalog/manifest.json.
+ * Exit 0 only when every capture asserted; exit 1 on the first missing page.
+ *
+ * Requirements: Node 24+ (built-in WebSocket/fetch, zero dependencies) and
+ * a system Chrome/Chromium (override with CHROME_PATH).
+ *
+ * Env: SKIP_BUILD=1   reuse the existing packaged web build
+ *      CHROME_PATH=/path/to/chrome
+ */
+
+import { spawn, spawnSync } from "node:child_process";
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { dirname, extname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const OUT_DIR = join(REPO, ".nsh", "out", "nsh-md3e");
+const ARTIFACTS = join(REPO, "artifacts", "catalog");
+const SKIP_BUILD = process.env.SKIP_BUILD === "1";
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------------------------------------------------------------------------
+// Process lifecycle
+// ---------------------------------------------------------------------------
+
+let server = null;
+let chrome = null;
+let profileDir = null;
+let ws = null;
+let cleaned = false;
+const chromeErr = [];
+
+async function cleanup() {
+  if (cleaned) return;
+  cleaned = true;
+
+  if (ws) {
+    try { ws.close(); } catch {}
+    ws = null;
+  }
+
+  if (server) {
+    const s = server;
+    server = null;
+    try { s.closeAllConnections?.(); } catch {}
+    await new Promise((r) => { try { s.close(r); } catch { r(); } });
+  }
+
+  if (chrome && chrome.pid) {
+    const pid = chrome.pid;
+    const alive = () => { try { process.kill(pid, 0); return true; } catch { return false; } };
+    const groupKill = (sig) => {
+      try {
+        if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore" });
+        else process.kill(-pid, sig);
+      } catch {
+        try { chrome.kill(sig); } catch {}
+      }
+    };
+    groupKill("SIGTERM");
+    for (let i = 0; i < 50 && alive(); i++) await sleep(100);
+    if (alive()) {
+      groupKill("SIGKILL");
+      for (let i = 0; i < 30 && alive(); i++) await sleep(100);
+    }
+    chrome = null;
+  }
+
+  if (profileDir) {
+    const dir = profileDir;
+    profileDir = null;
+    try { rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }); } catch {}
+  }
+}
+
+const onSignal = (code) => {
+  void cleanup().then(() => process.exit(code));
+};
+process.on("SIGINT", () => onSignal(130));
+process.on("SIGTERM", () => onSignal(143));
+process.on("exit", () => {
+  // Best-effort synchronous fallback if something exits without cleanup().
+  if (chrome?.pid) {
+    try { process.platform === "win32" ? spawnSync("taskkill", ["/pid", String(chrome.pid), "/T", "/F"], { stdio: "ignore" }) : process.kill(-chrome.pid, "SIGKILL"); } catch {}
+  }
+  if (profileDir) { try { rmSync(profileDir, { recursive: true, force: true }); } catch {} }
+  if (server) { try { server.closeAllConnections?.(); server.close(); } catch {} }
+});
+
+// ---------------------------------------------------------------------------
+// Build + static server
+// ---------------------------------------------------------------------------
+
+function packageWeb() {
+  if (SKIP_BUILD) {
+    console.log("SKIP_BUILD=1 — reusing the existing packaged web build");
+  } else {
+    console.log("packaging App.tsx --target web …");
+    const r = spawnSync("nsh", ["package", "App.tsx", "--target", "web"], { cwd: REPO, stdio: "inherit" });
+    if (r.error) throw new Error(`could not run nsh: ${r.error.message}`);
+    if (r.status !== 0) throw new Error(`nsh package failed with exit ${r.status}`);
+  }
+  if (!existsSync(join(OUT_DIR, "index.html"))) {
+    throw new Error(`packaged web build missing: ${join(OUT_DIR, "index.html")}`);
+  }
+}
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".wasm": "application/wasm",
+  ".nshc": "application/octet-stream",
+  ".webmanifest": "application/manifest+json",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+};
+
+async function startServer() {
+  server = createServer((req, res) => {
+    try {
+      const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+      const rel = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
+      const file = resolve(OUT_DIR, rel);
+      if (file !== OUT_DIR && !file.startsWith(OUT_DIR + sep)) {
+        res.writeHead(403).end("forbidden");
+        return;
+      }
+      if (!existsSync(file) || !statSync(file).isFile()) {
+        res.writeHead(404, { "content-type": "text/plain" }).end("not found");
+        return;
+      }
+      res.writeHead(200, {
+        "content-type": MIME[extname(file).toLowerCase()] ?? "application/octet-stream",
+        "content-length": statSync(file).size,
+        "cache-control": "no-store",
+      });
+      if (req.method === "HEAD") { res.end(); return; }
+      createReadStream(file).on("error", () => res.destroy()).pipe(res);
+    } catch (err) {
+      res.writeHead(500, { "content-type": "text/plain" }).end(String(err?.message ?? err));
+    }
+  });
+  await new Promise((res, rej) => {
+    server.once("error", rej);
+    server.listen(0, "127.0.0.1", res);
+  });
+  return `http://127.0.0.1:${server.address().port}/`;
+}
+
+// ---------------------------------------------------------------------------
+// Headless Chrome (fresh profile, never the user's browser)
+// ---------------------------------------------------------------------------
+
+function findChrome() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const candidates = [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary",
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/snap/bin/chromium",
+  ];
+  for (const candidate of candidates) if (existsSync(candidate)) return candidate;
+  for (const name of ["google-chrome", "chromium", "chromium-browser"]) {
+    const r = spawnSync("which", [name], { encoding: "utf8" });
+    if (r.status === 0) return r.stdout.trim();
+  }
+  throw new Error("no Chrome/Chromium found — set CHROME_PATH");
+}
+
+function launchChrome() {
+  const exe = findChrome();
+  profileDir = mkdtempSync(join(tmpdir(), "nsh-catalog-visual-"));
+  const args = [
+    "--headless=new",
+    "--remote-debugging-address=127.0.0.1",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profileDir}`,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-default-apps",
+    "--disable-dev-shm-usage",
+    "--disable-extensions",
+    "--disable-gpu",
+    "--disable-sync",
+    "--hide-scrollbars",
+    "--mute-audio",
+    "--window-size=1200,900",
+    "about:blank",
+  ];
+  chrome = spawn(exe, args, { detached: true, stdio: ["ignore", "ignore", "pipe"] });
+  chrome.stderr.on("data", (chunk) => {
+    chromeErr.push(chunk.toString());
+    if (chromeErr.length > 40) chromeErr.shift();
+  });
+  chrome.once("exit", (code) => { if (code && code !== 0) chromeErr.push(`chrome exited ${code}\n`); });
+  return { exe, portFile: join(profileDir, "DevToolsActivePort") };
+}
+
+async function waitChromePort(portFile) {
+  const deadline = Date.now() + 20000;
+  while (Date.now() < deadline) {
+    if (chrome?.exitCode !== null) {
+      throw new Error(`Chrome exited before CDP was ready (${chrome.exitCode}):\n${chromeErr.join("").slice(-2000)}`);
+    }
+    if (existsSync(portFile)) {
+      const lines = readFileSync(portFile, "utf8").trim().split(/\r?\n/);
+      if (lines[0] && /^\d+$/.test(lines[0])) return Number(lines[0]);
+    }
+    await sleep(100);
+  }
+  throw new Error(`Chrome did not write DevToolsActivePort:\n${chromeErr.join("").slice(-2000)}`);
+}
+
+async function pageWebSocketUrl(port) {
+  const base = `http://127.0.0.1:${port}`;
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    try {
+      const targets = await (await fetch(`${base}/json/list`)).json();
+      const page = targets.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
+      if (page) return page.webSocketDebuggerUrl;
+      await fetch(`${base}/json/new?about:blank`, { method: "PUT" });
+    } catch {}
+    await sleep(150);
+  }
+  throw new Error("Chrome has no page target");
+}
+
+// ---------------------------------------------------------------------------
+// CDP helpers
+// ---------------------------------------------------------------------------
+
+let nextId = 0;
+const pending = new Map();
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = ++nextId;
+  pending.set(id, { resolve, reject });
+  ws.send(JSON.stringify({ id, method, params }));
+});
+
+async function connect(wsUrl) {
+  ws = new WebSocket(wsUrl);
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error("CDP WebSocket failed")); });
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (!msg.id || !pending.has(msg.id)) return;
+    const { resolve, reject } = pending.get(msg.id);
+    pending.delete(msg.id);
+    if (msg.error) reject(new Error(`${msg.error.message ?? "CDP error"} (${msg.error.code})`));
+    else resolve(msg.result);
+  };
+  await send("Page.enable");
+  await send("Runtime.enable");
+}
+
+const evalJs = async (expression) => {
+  const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) {
+    throw new Error("page eval failed: " + (r.exceptionDetails.exception?.description ?? r.exceptionDetails.text ?? ""));
+  }
+  return r.result?.value;
+};
+
+async function pump() {
+  try {
+    await send("Page.captureScreenshot", {
+      format: "png",
+      clip: { x: 0, y: 0, width: 10, height: 10, scale: 1 },
+    });
+  } catch {}
+}
+
+async function waitFor(expression, timeout = 15000, label = expression) {
+  const deadline = Date.now() + timeout;
+  let lastError = null;
+  while (Date.now() < deadline) {
+    try {
+      if (await evalJs(expression)) return;
+    } catch (err) {
+      lastError = err;
+    }
+    await pump();
+    await sleep(200);
+  }
+  throw new Error(`timeout waiting for ${label}${lastError ? ` (${lastError.message})` : ""}`);
+}
+
+const tidExists = (tid) => `!!document.querySelector('[data-testid="${tid}"]')`;
+const tidGone = (tid) => `!document.querySelector('[data-testid="${tid}"]')`;
+
+async function clickTestId(tid) {
+  await waitFor(tidExists(tid), 15000, `test id ${tid}`);
+  try {
+    await evalJs(`document.querySelector('[data-testid="${tid}"]')?.scrollIntoView({block:'center', inline:'nearest'})`);
+  } catch {}
+  await pump();
+  await sleep(180);
+  const rect = JSON.parse(await evalJs(`(() => {
+    const el = document.querySelector('[data-testid="${tid}"]');
+    if (!el) return "null";
+    const b = el.getBoundingClientRect();
+    const x = Math.max(1, Math.min(b.x + b.width / 2, window.innerWidth - 2));
+    const y = Math.max(1, Math.min(b.y + b.height / 2, window.innerHeight - 2));
+    return JSON.stringify({ x, y });
+  })()`));
+  if (!rect) throw new Error(`cannot click missing test id ${tid}`);
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
+  await pump();
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
+  await pump();
+  await sleep(220);
+}
+
+async function setViewport(width, height, scheme) {
+  await send("Emulation.setDeviceMetricsOverride", {
+    width, height, deviceScaleFactor: 1, mobile: false, screenWidth: width, screenHeight: height,
+  });
+  await send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-color-scheme", value: scheme }],
+  });
+}
+
+async function freshHome(url, width, height, scheme) {
+  await setViewport(width, height, scheme);
+  await send("Page.navigate", { url });
+  try {
+    await waitFor(tidExists("index-page"), 30000, "Components index");
+  } catch (err) {
+    const diag = await evalJs(`document.getElementById('status')?.innerText || document.body.innerText || ""`).catch(() => "");
+    throw new Error(`${err.message} — page says: ${String(diag).slice(0, 400)}`);
+  }
+  const dark = await evalJs(`matchMedia('(prefers-color-scheme: dark)').matches`);
+  if (dark !== (scheme === "dark")) throw new Error(`color-scheme emulation is not ${scheme}`);
+  await settle(300);
+}
+
+async function settle(ms = 600) {
+  await pump();
+  await sleep(Math.max(250, Math.floor(ms / 2)));
+  await pump();
+  await sleep(Math.max(250, Math.floor(ms / 2)));
+}
+
+async function openSection(section, width) {
+  if (section === "components") return;
+  await clickTestId(`${width < 600 ? "nav" : "rail"}-${section}`);
+  await waitFor(tidExists("index-page"), 10000, `${section} index`);
+  await settle(300);
+}
+
+async function openDetail(section, entryId, width) {
+  await openSection(section, width);
+  await clickTestId(`entry-${entryId}`);
+  await waitFor(tidExists("detail-page"), 15000, `${entryId} detail page`);
+  await waitFor(tidExists("entry-coverage"), 10000, `${entryId} coverage line`);
+  await settle(600);
+}
+
+async function scrollTo(tid) {
+  await waitFor(tidExists(tid), 10000, `test id ${tid}`);
+  try {
+    await evalJs(`document.querySelector('[data-testid="${tid}"]')?.scrollIntoView({block:'center', inline:'nearest'})`);
+  } catch {}
+  await settle(400);
+}
+
+async function assertTids(tids) {
+  for (const tid of tids) await waitFor(tidExists(tid), 12000, `assert test id ${tid}`);
+}
+
+// ---------------------------------------------------------------------------
+// Capture matrix
+// ---------------------------------------------------------------------------
+
+const captures = [];
+let passedCount = 0;
+
+async function shot(name, { width, height, scheme, page, assert: tids, scrollTo: scrollTid }) {
+  await assertTids(tids);
+  if (scrollTid) await scrollTo(scrollTid);
+  else await settle(300);
+  const png = await send("Page.captureScreenshot", { format: "png", fromSurface: true });
+  const file = join(ARTIFACTS, `${name}.png`);
+  writeFileSync(file, Buffer.from(png.data, "base64"));
+  captures.push({ file: `artifacts/catalog/${name}.png`, width, height, scheme, page, testIds: tids });
+  passedCount += 1;
+  console.log(`PASS ${passedCount} ${name} (${width}x${height} ${scheme}, ${tids.join(", ")}) — ${file}`);
+}
+
+async function runMatrix(url) {
+  // 1–2. Compact home, both schemes.
+  for (const scheme of ["light", "dark"]) {
+    await freshHome(url, 390, 844, scheme);
+    await shot(`390-${scheme}-home`, {
+      width: 390, height: 844, scheme, page: "Components index",
+      assert: ["index-page", "section-coverage", "entry-buttons", "nav-components"],
+    });
+  }
+
+  // 3–4. Medium home (rail), both schemes.
+  for (const scheme of ["light", "dark"]) {
+    await freshHome(url, 700, 900, scheme);
+    await shot(`700-${scheme}-home`, {
+      width: 700, height: 900, scheme, page: "Components index (medium rail)",
+      assert: ["index-page", "section-coverage", "entry-buttons", "rail-components"],
+    });
+  }
+
+  // 5–6. Expanded home (index + overview columns), both schemes.
+  for (const scheme of ["light", "dark"]) {
+    await freshHome(url, 1200, 900, scheme);
+    await shot(`1200-${scheme}-home`, {
+      width: 1200, height: 900, scheme, page: "Components index (expanded columns)",
+      assert: ["index-page", "section-overview", "overview-coverage", "entry-buttons"],
+    });
+  }
+
+  // 7. Ready detail: Buttons.
+  await freshHome(url, 1200, 900, "light");
+  await openDetail("components", "buttons", 1200);
+  await shot("1200-light-detail-buttons", {
+    width: 1200, height: 900, scheme: "light", page: "Buttons detail (ready)",
+    assert: ["detail-page", "entry-coverage", "example-buttons-filled", "example-buttons-elevated"],
+    scrollTo: "example-buttons-filled",
+  });
+
+  // 8. Missing detail: Carousel (page placeholder + example placeholders).
+  await freshHome(url, 1200, 900, "light");
+  await openDetail("components", "carousel", 1200);
+  await shot("1200-light-detail-carousel", {
+    width: 1200, height: 900, scheme: "light", page: "Carousel detail (missing)",
+    assert: ["detail-page", "not-implemented-page", "not-implemented-carousel-multi-browse"],
+    scrollTo: "not-implemented-page",
+  });
+
+  // 9. Styles › Motion › Transitions (partial, top-level demo).
+  await freshHome(url, 1200, 900, "light");
+  await openDetail("styles", "motion-transitions", 1200);
+  await shot("1200-light-detail-motion-transitions", {
+    width: 1200, height: 900, scheme: "light", page: "Styles > Motion > Transitions",
+    assert: ["detail-page", "example-motion-transitions-top-level", "demo-fade-through-pane"],
+    scrollTo: "example-motion-transitions-top-level",
+  });
+
+  // 10–11. Color roles, light scheme then dark scheme (both render both columns).
+  for (const scheme of ["light", "dark"]) {
+    await freshHome(url, 1200, 900, scheme);
+    await openDetail("styles", "color-roles", 1200);
+    await shot(`1200-${scheme}-detail-color-roles`, {
+      width: 1200, height: 900, scheme, page: "Styles > Color roles (side-by-side schemes)",
+      assert: [
+        "detail-page", "example-color-roles-primary",
+        "demo-color-primary-light-md-primary", "demo-color-primary-dark-md-primary",
+      ],
+      scrollTo: "example-color-roles-primary",
+    });
+  }
+
+  // 12. Partial entry: App bars, showing example-level placeholders.
+  await freshHome(url, 1200, 900, "light");
+  await openDetail("components", "app-bars", 1200);
+  await shot("1200-light-detail-app-bars", {
+    width: 1200, height: 900, scheme: "light", page: "App bars detail (partial)",
+    assert: ["detail-page", "example-app-bars-small", "not-implemented-app-bars-adaptive-actions"],
+    scrollTo: "not-implemented-app-bars-adaptive-actions",
+  });
+
+  // 13–14. Narrow push/pop: Buttons detail, then back to the index.
+  await freshHome(url, 390, 844, "light");
+  await openDetail("components", "buttons", 390);
+  await shot("390-light-detail-buttons", {
+    width: 390, height: 844, scheme: "light", page: "Buttons detail (narrow push)",
+    assert: ["detail-page", "entry-coverage", "example-buttons-filled", "back"],
+    scrollTo: "example-buttons-filled",
+  });
+  await clickTestId("back");
+  await waitFor(tidGone("detail-page"), 12000, "detail page popped");
+  await waitFor(tidExists("index-page"), 12000, "Components index returned");
+  await settle(500);
+  await shot("390-light-back-index", {
+    width: 390, height: 844, scheme: "light", page: "Components index (narrow pop)",
+    assert: ["index-page", "section-coverage", "entry-buttons", "nav-components"],
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+
+function gitHead() {
+  const r = spawnSync("git", ["rev-parse", "--short", "HEAD"], { cwd: REPO, encoding: "utf8" });
+  return r.status === 0 ? r.stdout.trim() : "unknown";
+}
+
+function gitDirty() {
+  const r = spawnSync("git", ["status", "--porcelain"], { cwd: REPO, encoding: "utf8" });
+  return r.status === 0 ? r.stdout.trim().length > 0 : true;
+}
+
+let failure = null;
+let appUrl = "";
+try {
+  packageWeb();
+
+  rmSync(ARTIFACTS, { recursive: true, force: true });
+  mkdirSync(ARTIFACTS, { recursive: true });
+
+  appUrl = await startServer();
+  console.log(`serving ${OUT_DIR} at ${appUrl}`);
+
+  const { exe, portFile } = launchChrome();
+  console.log(`launched ${exe} (profile ${profileDir})`);
+  const port = await waitChromePort(portFile);
+  await connect(await pageWebSocketUrl(port));
+  console.log(`CDP attached on 127.0.0.1:${port}`);
+
+  await runMatrix(appUrl);
+  console.log(`ALL CAPTURES PASSED — ${passedCount} screenshots`);
+} catch (err) {
+  failure = err?.message ?? String(err);
+  console.error(`CATALOG VISUAL FAIL — ${failure}`);
+} finally {
+  const manifest = {
+    gitHead: gitHead(),
+    gitDirty: gitDirty(),
+    generatedAt: new Date().toISOString(),
+    pass: failure === null && captures.length > 0,
+    ...(failure ? { error: failure } : {}),
+    captures,
+  };
+  try {
+    mkdirSync(ARTIFACTS, { recursive: true });
+    writeFileSync(join(ARTIFACTS, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+    console.log(`manifest ${join(ARTIFACTS, "manifest.json")} (pass=${manifest.pass})`);
+  } catch (err) {
+    console.error(`could not write manifest: ${err?.message ?? err}`);
+  }
+  await cleanup();
+  console.log("cleanup complete: Chrome stopped, temp profile removed, static server closed");
+}
+
+if (failure) process.exitCode = 1;

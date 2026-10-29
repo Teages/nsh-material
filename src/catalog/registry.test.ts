@@ -81,7 +81,8 @@ describe("registry vs inventory", () => {
         expect(entry.section).toBe(group.section);
       }
     }
-    // P1 populates Actions only; the completeness test lands in P2.
+    // The final registry state populates every group from the fixed inventory;
+    // the totals below pin the complete all-groups counts.
     expect(populated).toBeGreaterThan(0);
   });
 

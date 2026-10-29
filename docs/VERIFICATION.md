@@ -5,8 +5,11 @@ battery, what the test suite covers (and deliberately does not), where the
 visual evidence comes from, and framework issues discovered along the way.
 The command battery and coverage sections below record the historical
 pre-catalog-rebuild delivery; see [Catalog rebuild](#catalog-rebuild-current-app)
-for the current app and gate. Reproduce the visual battery with
-`tools/cdp-smoke.mjs` (see `tools/README.md`).
+for the current app and gate. Current catalog visual evidence is reproduced
+with `node tools/catalog-visual.mjs` (see `tools/README.md`); screenshots and
+`manifest.json` land in `artifacts/catalog/`. The historical
+`tools/cdp-smoke.mjs` and `probe-*.mjs` scripts targeted the deleted showcase
+and are not current acceptance.
 
 ## Catalog rebuild (current app)
 
@@ -28,6 +31,12 @@ Tests are split by concern:
   `styles.test.tsx`, `foundations.test.tsx` — per-section entry sweeps.
 - `components.test.tsx` — unchanged component behaviour, via `fixture.tsx`.
 
+Current catalog visual evidence comes from `node tools/catalog-visual.mjs`
+(see `tools/README.md`), which writes the PNG matrix plus `manifest.json` to
+`artifacts/catalog/`. The catalog suite tally will be recorded after the
+final full gate; do not reuse the historical pre-rebuild 80-test figure as
+the current tally.
+
 Gate and commit process: run `nsh check` and the full `nsh test` suite from
 the repo root; both must exit 0 before a catalog commit. A single file runs
 with `nsh test <file>`; capture the real code, e.g.
@@ -48,7 +57,7 @@ command (e.g. `tee`), not nsh's, and a failing step would look green.
 | `nsh check` | TypeScript type check over `**/*.ts,tsx` | 0 |
 | `nsh test` | headless suite — `components.test.tsx` + `App.test.tsx` + `src/catalog/*.test.tsx` (current; see [Catalog rebuild](#catalog-rebuild-current-app)) | historical pre-rebuild run: 0 — 80 passed, 0 failed (1m 30s); re-run for the current tally |
 | `nsh build` | bundle + compile to QuickJS bytecode | 0 — 198.5 KB js / 704.8 KB bytecode |
-| `nsh package App.tsx --target web` | produce `.nsh/out/nsh-md3e` for the CDP smoke | 0 — 13.2 MB site |
+| `nsh package App.tsx --target web` | produce `.nsh/out/nsh-md3e` for the web visual tool | 0 — 13.2 MB site |
 
 The numbers in this table are the historical pre-catalog-rebuild run
 (recorded from the last TS-affecting change at that time; subsequent edits
@@ -56,15 +65,15 @@ were docs-only). Do not treat them as a current suite tally — the catalog
 rebuild changed the test layout, so re-run the gate and record its own exit
 codes. An independent verification run is appended below when available.
 
-Visual smoke on the packaged build (requires the static server and Chrome
-setup from `tools/README.md`):
+Visual evidence on the packaged build (current catalog):
 
 ```sh
-node tools/cdp-smoke.mjs              # light
-SCHEME=dark node tools/cdp-smoke.mjs  # dark
+node tools/catalog-visual.mjs
 ```
 
-Exit 0 = all six steps passed; screenshots land in `artifacts/`.
+Exit 0 = every asserted capture passed; screenshots and `manifest.json` land
+in `artifacts/catalog/`. The old showcase-only `node tools/cdp-smoke.mjs`
+commands are historical and are not current acceptance.
 
 ## (b) Test coverage summary
 
@@ -146,8 +155,9 @@ Summary: every category page has been rendered and interaction-verified at
 least once in light; dark coverage is complete for the 5 smoke views;
 remaining dark views not re-captured after the final fixes.
 
-The consolidated, rerunnable smoke is `tools/cdp-smoke.mjs`; its six
-screenshots per scheme land in `artifacts/`.
+The historical showcase's consolidated smoke was `tools/cdp-smoke.mjs`; its
+six screenshots per scheme landed in `artifacts/`. The current catalog visual
+tool is `tools/catalog-visual.mjs`, writing to `artifacts/catalog/`.
 
 ## (d) Known framework issues (documented, local only)
 
@@ -207,4 +217,8 @@ is demoed via `RadioGroup`.
 
 Pixel spot-checks on the saved artifacts: Home (light), Containers (dark), and the post-fix Date picker / Time picker / Rich tooltip renders — reviewed and accepted. Known limitations (native pixel capture blocked by TCC; remaining fast-follow components) acknowledged.
 
-**Joint confirmation: the current delivery is accepted as complete.** No further component expansion within this engagement window.
+**Joint confirmation (historical pre-rebuild delivery): that delivery was
+accepted as complete.** This predates the catalog rebuild and is not evidence
+for the current catalog; the catalog suite tally is pending the final full
+gate. No further component expansion within that historical engagement
+window.

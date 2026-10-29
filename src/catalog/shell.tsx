@@ -48,7 +48,7 @@ import { NavigationRail } from "../md3/navigation-rail";
 import { TRANSITION_FADE_THROUGH } from "../md3/motion";
 import { TopAppBar } from "../md3/top-app-bar";
 import type { SectionId } from "./model";
-import { findEntry, SECTIONS, sectionById } from "./registry";
+import { findEntry, SECTIONS } from "./registry";
 import { DetailPage } from "./ui/detail-page";
 import { IndexPage, SectionOverview } from "./ui/index-page";
 
@@ -109,14 +109,15 @@ const DESTINATIONS = SECTIONS.map((section) => ({
   icon: section.icon,
 }));
 
-/** The narrow layouts' bar title: the open entry, else the section. */
+/** The narrow layouts' bar title: the open entry, else the app name (the
+ * index page already shows the section title as its heading). */
 const barTitle = computed(() => {
   const state = nav();
   if (state.entry !== null) {
     const entry = findEntry(state.entry);
     if (entry) return entry.title;
   }
-  return sectionById(state.section).title;
+  return "MD3 Expressive";
 });
 
 /** The narrow content's identity: any navigation change is a new page. */

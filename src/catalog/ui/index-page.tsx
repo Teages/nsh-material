@@ -1,11 +1,13 @@
 /**
  * `IndexPage` — a section's index (§4.1): one `List` per group, headed by the
- * group title, each row a `ListItem` whose headline is the entry title,
- * whose supporting line is the description plus the entry's coverage, and
- * whose trailing slot is the status chip.
+ * group title, each row a `ListItem` whose headline is the entry title and
+ * whose supporting line is the one-line description. The trailing slot is a
+ * right-aligned meta stack: derived coverage above the status chip. Coverage
+ * lives here, not in the supporting line, because ListItem's supporting line
+ * is spec-one-line and ellipsizes it away at 360pt.
  *
  * `SectionOverview` is the expanded layout's empty detail column (§5):
- * the section's coverage and the entries that still miss demos.
+ * the section's coverage and its incomplete entries (partial or missing).
  *
  * Every number and status word comes from `model.ts`; the pages never spell
  * one out. Rows are plain registry data, so they are built once per page
@@ -21,7 +23,6 @@ import {
   coverageLabel,
   incompleteEntries,
   sectionCoverageLabel,
-  statusLabel,
   type CatalogGroup,
   type Entry,
   type SectionId,
@@ -43,8 +44,15 @@ function EntryRow(props: {
   return (
     <ListItem
       headline={props.entry.title}
-      supporting={`${props.entry.description} ${coverageLabel(props.entry)}`}
-      trailing={<StatusChip status={computeStatus(props.entry)} catalogOnly={props.entry.catalogOnly} />}
+      supporting={props.entry.description}
+      trailing={
+        <View class="items-end gap-0.5">
+          <Text class="text-md-label-sm text-md-on-surface-variant" numberOfLines={1}>
+            {coverageLabel(props.entry)}
+          </Text>
+          <StatusChip status={computeStatus(props.entry)} catalogOnly={props.entry.catalogOnly} />
+        </View>
+      }
       selected={props.selected ? props.selected() === props.entry.id : false}
       onPress={() => props.onSelect(props.entry.id)}
       testID={props.testID}
@@ -97,7 +105,7 @@ export function SectionOverview(props: { section: SectionId; onSelect: (id: stri
           {sectionCoverageLabel(entries)}
         </Text>
       </View>
-      <Text class="text-md-title-sm text-md-on-surface">{statusLabel("missing")}</Text>
+      <Text class="text-md-title-sm text-md-on-surface">Incomplete entries</Text>
       <If when={missing.length > 0}>
         <List>
           {missing.map((entry) => (

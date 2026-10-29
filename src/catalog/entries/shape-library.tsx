@@ -89,11 +89,18 @@ export const entry: Entry = {
   note: "This library ships the seven official loading-indicator shapes; the remaining Material library shapes are not implemented.",
   examples: [
     {
-      id: "library",
-      title: "Shape library",
-      description: "The 35 Material shapes, from soft bursts and cookies to circles and squares.",
-      source: "spec",
+      id: "loading-indicator-shapes",
+      title: "Loading-indicator shapes",
+      description:
+        "The seven official loading-indicator shapes, from Soft burst and Cookie 9-sided to Cookie 4-sided and Oval.",
+      source: "catalog",
       Demo: ShapeLibraryDemo,
+    },
+    {
+      id: "material-shape-library",
+      title: "Material shape library",
+      description: "The remaining shapes of the 35-shape Material library are not implemented.",
+      source: "spec",
     },
   ],
 };
