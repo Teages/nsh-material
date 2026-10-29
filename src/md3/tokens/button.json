@@ -3,7 +3,13 @@
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/buttons/specs.md — md.comp.button.(xsmall|small|medium|large|xlarge) and md.comp.button.(filled|tonal|elevated|outlined|text)",
-    "androidx": "androidx-material3 tokens v0_11_0"
+    "androidx": "androidx-material3 tokens v0_11_0 (selected/toggle rows cross-checked against ButtonTokens.kt + ToggleButton.kt defaults)"
+  },
+  "toggle": {
+    "selectedShapeRule": "hub specs.md 'When selected': a toggle's resting shape inverts — a round-config button rests on the per-size selected.container.shape.round (medium/medium/large/extra-large/extra-large) and a square-config one on corner.full; the pressed shape still wins while pressed",
+    "textNote": "there is no toggle text button (hub specs.md states: 'There is no toggle text button'; the text token set has no selected rows — text.toggle is null by data)",
+    "filledUnselectedNote": "the hub color table gives the toggle-filled UNSELECTED state different colors from the default filled button (surface-container/on-surface-variant vs primary/on-primary); androidx ToggleButtonDefaults.colors uses FilledButtonTokens.UnselectedContainerColor (surface-container) — sources agree",
+    "outlinedSelectedNote": "the selected outlined toggle has a filled inverse-surface container and no outline rows (the fill replaces the border — androidx OutlinedToggleButtonDefaults.border returns null when checked); its selected disabled container is on-surface@0.1 (md.comp.button.outlined.selected.disabled.container.color, shared 0.1 opacity)"
   },
   "size": {
     "xs": {
@@ -17,7 +23,9 @@
       "trailingSpace": 12,
       "iconLabelSpace": 8,
       "pressedShape": "small",
-      "pressSpring": "fastSpatial"
+      "pressSpring": "fastSpatial",
+      "selectedShapeRound": "medium",
+      "selectedShapeSquare": "full"
     },
     "sm": {
       "height": 40,
@@ -30,7 +38,9 @@
       "trailingSpace": 16,
       "iconLabelSpace": 8,
       "pressedShape": "small",
-      "pressSpring": "fastSpatial"
+      "pressSpring": "fastSpatial",
+      "selectedShapeRound": "medium",
+      "selectedShapeSquare": "full"
     },
     "md": {
       "height": 56,
@@ -43,7 +53,9 @@
       "trailingSpace": 24,
       "iconLabelSpace": 8,
       "pressedShape": "medium",
-      "pressSpring": "fastSpatial"
+      "pressSpring": "fastSpatial",
+      "selectedShapeRound": "large",
+      "selectedShapeSquare": "full"
     },
     "lg": {
       "height": 96,
@@ -56,7 +68,9 @@
       "trailingSpace": 48,
       "iconLabelSpace": 12,
       "pressedShape": "large",
-      "pressSpring": "fastSpatial"
+      "pressSpring": "fastSpatial",
+      "selectedShapeRound": "extraLarge",
+      "selectedShapeSquare": "full"
     },
     "xl": {
       "height": 136,
@@ -69,7 +83,9 @@
       "trailingSpace": 64,
       "iconLabelSpace": 16,
       "pressedShape": "large",
-      "pressSpring": "fastSpatial"
+      "pressSpring": "fastSpatial",
+      "selectedShapeRound": "extraLarge",
+      "selectedShapeSquare": "full"
     }
   },
   "variant": {
@@ -81,7 +97,12 @@
       "disabledContent": { "color": "onSurface", "opacity": 0.38 },
       "elevation": { "rest": "level0", "focus": "level0", "pressed": "level0" },
       "hoverElevation": { "level": "level1", "status": "hub marks this token 'No longer part of the design spec' — not applied" },
-      "androidxDelta": "v0_11_0 disabled content = OnSurfaceVariant @0.38; hub says on-surface — hub applied"
+      "androidxDelta": "v0_11_0 disabled content = OnSurfaceVariant @0.38; hub says on-surface — hub applied",
+      "toggle": {
+        "unselected": { "container": "surfaceContainer", "content": "onSurfaceVariant", "stateLayer": "onSurfaceVariant" },
+        "selected": { "container": "primary", "content": "onPrimary", "stateLayer": "onPrimary" }
+      },
+      "toggleNote": "a toggle-filled button rests surface-container/on-surface-variant — unlike the default filled (primary/on-primary); hub color table, androidx ToggleButtonDefaults.colors agrees"
     },
     "tonal": {
       "container": "secondaryContainer",
@@ -91,7 +112,12 @@
       "disabledContent": { "color": "onSurface", "opacity": 0.38 },
       "elevation": { "rest": "level0", "focus": "level0", "pressed": "level0" },
       "hoverElevation": { "level": "level1", "status": "hub marks this token 'No longer part of the design spec' — not applied" },
-      "androidxDelta": "v0_11_0 disabled content = OnSurfaceVariant @0.38; hub says on-surface — hub applied"
+      "androidxDelta": "v0_11_0 disabled content = OnSurfaceVariant @0.38; hub says on-surface — hub applied",
+      "toggle": {
+        "unselected": { "container": "secondaryContainer", "content": "onSecondaryContainer", "stateLayer": "onSecondaryContainer" },
+        "selected": { "container": "secondary", "content": "onSecondary", "stateLayer": "onSecondary" }
+      },
+      "toggleNote": "unselected rows equal the default tonal; selected = secondary/on-secondary (hub color table; androidx TonalButtonTokens.Selected* = Secondary/OnSecondary)"
     },
     "elevated": {
       "container": "surfaceContainerLow",
@@ -100,7 +126,12 @@
       "disabledContainer": { "color": "onSurface", "opacity": 0.1 },
       "disabledContent": { "color": "onSurface", "opacity": 0.38 },
       "elevation": { "rest": "level1", "focus": "level1", "pressed": "level1", "disabled": "level0" },
-      "hoverElevation": { "level": "level2", "status": "hub marks this token 'No longer part of the design spec' — not applied" }
+      "hoverElevation": { "level": "level2", "status": "hub marks this token 'No longer part of the design spec' — not applied" },
+      "toggle": {
+        "unselected": { "container": "surfaceContainerLow", "content": "primary", "stateLayer": "primary" },
+        "selected": { "container": "primary", "content": "onPrimary", "stateLayer": "onPrimary" }
+      },
+      "toggleNote": "unselected rows equal the default elevated; selected = primary/on-primary. Neither source has selected elevation rows — androidx ElevatedToggleButtonDefaults.elevation keeps the ElevatedButton set (level1 rest, level0 disabled), so the variant's elevations apply unchanged when selected"
     },
     "outlined": {
       "container": null,
@@ -111,7 +142,23 @@
       "disabledContent": { "color": "onSurface", "opacity": 0.38 },
       "disabledOutline": { "color": "outlineVariant" },
       "elevation": { "rest": "level0", "focus": "level0", "pressed": "level0" },
-      "androidxDelta": "v0_11_0 agrees: outline = OutlineVariant (baseline M3 used md-outline — the hub token supersedes it)"
+      "androidxDelta": "v0_11_0 agrees: outline = OutlineVariant (baseline M3 used md-outline — the hub token supersedes it)",
+      "toggle": {
+        "unselected": {
+          "container": null,
+          "content": "onSurfaceVariant",
+          "stateLayer": "onSurfaceVariant",
+          "outlineColor": "outlineVariant"
+        },
+        "selected": {
+          "container": "inverseSurface",
+          "content": "inverseOnSurface",
+          "stateLayer": "inverseOnSurface",
+          "outlineColor": null,
+          "disabledContainer": { "color": "onSurface", "opacity": 0.1 }
+        }
+      },
+      "toggleNote": "unselected rows equal the default outlined; the selected toggle fills inverse-surface and drops the border (androidx OutlinedToggleButtonDefaults.border returns null when checked); the selected disabled container is on-surface@0.1 (md.comp.button.outlined.selected.disabled.container.color, shared disabled.container.opacity)"
     },
     "text": {
       "container": null,
@@ -120,7 +167,9 @@
       "disabledContainer": null,
       "disabledContent": { "color": "onSurface", "opacity": 0.38 },
       "elevation": { "rest": "level0", "focus": "level0", "pressed": "level0" },
-      "androidxDelta": "v0_11_0 TextButtonTokens label/icon = OnSurfaceVariant (no selected rows); hub says primary — hub applied, recorded as a live divergence between the two sources"
+      "androidxDelta": "v0_11_0 TextButtonTokens label/icon = OnSurfaceVariant (no selected rows); hub says primary — hub applied, recorded as a live divergence between the two sources",
+      "toggle": null,
+      "toggleNote": "there is no toggle text button (hub specs.md states; androidx TextButtonTokens has no selected rows either)"
     }
   },
   "behavior": {

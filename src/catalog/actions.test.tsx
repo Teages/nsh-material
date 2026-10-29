@@ -59,6 +59,53 @@ describe("actions demos", () => {
     await app.waitFor("text:Pressed: 1");
   });
 
+  test("buttons: the filled toggle flips state and follows the toggle color rows", async () => {
+    const app = await openEntry("buttons");
+    const label = "id:demo-buttons-toggle-filled >> text:Filled";
+    // A toggle-filled button rests surface-container content (on-surface-variant) —
+    // NOT the default filled label color (on-primary) — hub color table.
+    expect(app.spanStyle(label).color).toBe("#49454fff");
+    // The resting-selected twin already shows the selected fill's content.
+    expect(app.spanStyle("id:demo-buttons-toggle-filled-selected >> text:Filled selected").color).toBe(
+      "#ffffffff",
+    );
+    await app.press("id:demo-buttons-toggle-filled");
+    await app.waitFor("text:Filled toggle: selected — selecting swaps the toggle colors and squares the resting corners.");
+    expect(app.spanStyle(label).color).toBe("#ffffffff"); // on-primary
+    await app.press("id:demo-buttons-toggle-filled");
+    await app.waitFor("text:Filled toggle: unselected — selecting swaps the toggle colors and squares the resting corners.");
+    expect(app.spanStyle(label).color).toBe("#49454fff");
+  });
+
+  test("buttons: the outlined toggle selected state fills inverse-surface content", async () => {
+    const app = await openEntry("buttons");
+    expect(app.spanStyle("id:demo-buttons-toggle-outlined >> text:Outlined").color).toBe("#49454fff");
+    // The selected outlined toggle fills inverse-surface (its content is
+    // inverse-on-surface and the border is replaced by the fill).
+    expect(app.spanStyle("id:demo-buttons-toggle-outlined-selected >> text:Outlined selected").color).toBe(
+      "#f5eff7ff",
+    );
+    await app.press("id:demo-buttons-toggle-outlined");
+    await app.waitFor("text:Outlined toggle: selected — selecting swaps the toggle colors and squares the resting corners.");
+    expect(app.spanStyle("id:demo-buttons-toggle-outlined >> text:Outlined").color).toBe("#f5eff7ff");
+  });
+
+  test("buttons: the icon toggles share one state across styles", async () => {
+    const app = await openEntry("buttons");
+    await app.press("id:demo-buttons-toggle-icon-outlined");
+    await app.waitFor("text:One shared state across the styles: selected.");
+    await app.press("id:demo-buttons-toggle-icon-tonal");
+    await app.waitFor("text:One shared state across the styles: unselected.");
+  });
+
+  test("buttons: the size toggles share one state across all five sizes", async () => {
+    const app = await openEntry("buttons");
+    await app.press("id:demo-buttons-toggle-size-lg");
+    await app.waitFor("text:All five sizes share one state: selected — each morphs to its own selected corner.");
+    await app.press("id:demo-buttons-toggle-size-xs");
+    await app.waitFor("text:All five sizes share one state: unselected — each morphs to its own selected corner.");
+  });
+
   test("button groups: selecting a connected segment reports it", async () => {
     const app = await openEntry("button-groups");
     await app.press("id:demo-buttongroup-single-Starred");

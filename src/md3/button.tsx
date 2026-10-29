@@ -83,6 +83,19 @@ export type ButtonShape = "round" | "square";
  * caller-built element (caller owns size and color). */
 export type ButtonIcon = IconName | JSX.Element;
 
+/** One toggle-state color row (toggle.unselected / toggle.selected): the
+ * container/content/state-layer triple, an optional outline (only the
+ * outlined rows carry one; null = the fill replaces the border) and an
+ * optional disabled-container override (only the selected outlined toggle
+ * has one — it fills when it disables selected). */
+interface ToggleStateData {
+  container: RoleName | null;
+  content: RoleName;
+  stateLayer: RoleName;
+  outlineColor?: RoleName | null;
+  disabledContainer?: { color: RoleName; opacity: number } | null;
+}
+
 export interface ButtonProps {
   /** Visual emphasis: "filled" (default) > "tonal" > "elevated" > "outlined" > "text". */
   variant?: ButtonVariant;
@@ -104,6 +117,16 @@ export interface ButtonProps {
    * (like `disabled`) while keeping the variant colors and the label;
    * reports `accessibilityState.busy`. */
   loading?: boolean;
+  /** Toggle state: selected containers/colors and the inverted rest shape
+   * per the MD3 Expressive toggle spec. Passing it at all makes the button
+   * a toggle (its accessibility state reports `checked`); the caller flips
+   * it from `onPress` (controlled, like IconButton's contract). A toggle
+   * uses the TOGGLE color rows — a toggle-filled button rests
+   * surface-container/on-surface-variant, not primary/on-primary (hub
+   * color table). The text variant has no toggle per the hub spec
+   * ("There is no toggle text button") — `selected` is a documented no-op
+   * there. */
+  selected?: boolean;
   /** Stretch to the parent's width instead of hugging the content. */
   fullWidth?: boolean;
   onPress?: () => void;
@@ -126,6 +149,12 @@ interface VariantData {
   disabledContent: { color: RoleName; opacity: number };
   disabledOutline?: { color: RoleName };
   elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel; disabled?: ElevationLevel };
+  /** The toggle (selection) color rows, md.comp.button.*.toggle.* — null
+   * on "text" (the hub has no toggle text button). The UNSELECTED rows
+   * are the toggle's rest colors, which need not equal the default
+   * button's (toggle-filled rests surface-container, not primary). */
+  toggle?: { unselected: ToggleStateData; selected: ToggleStateData } | null;
+  toggleNote?: string;
 }
 interface SizeData {
   height: number;
@@ -139,6 +168,10 @@ interface SizeData {
   iconLabelSpace: number;
   pressedShape: CornerToken | "full";
   pressSpring: SpringToken;
+  /** The selected toggle's resting shape per configuration (hub
+   * md.comp.button.(size).selected.container.shape.(round|square)). */
+  selectedShapeRound: CornerToken | "full";
+  selectedShapeSquare: CornerToken | "full";
 }
 
 const VARIANTS = buttonData.variant as unknown as Record<ButtonVariant, VariantData>;
@@ -148,12 +181,20 @@ const SIZES = buttonData.size as unknown as Record<ButtonSize, SizeData>;
  * header); other platforms render the pressed state layer. */
 const IS_ANDROID = platform.os === "android";
 
-/** The enabled/rest corner radius of a size + shape, in pt. */
-function restCorner(size: ButtonSize, shape: ButtonShape): number {
+/** The enabled/rest corner radius of a size + shape + toggle state: a
+ * selected toggle inverts its configuration (specs.md "When selected" —
+ * round rests on the per-size selected corner, square on full). */
+function restCorner(size: ButtonSize, shape: ButtonShape, selected: boolean): number {
   const s = SIZES[size];
-  return shape === "square"
-    ? cornerRadius(s.shapeSquare, s.height)
-    : cornerRadius("full", s.height);
+  const token =
+    shape === "square"
+      ? selected
+        ? s.selectedShapeSquare
+        : s.shapeSquare
+      : selected
+        ? s.selectedShapeRound
+        : s.shapeRound;
+  return cornerRadius(token, s.height);
 }
 
 /** The pressed corner radius (the Expressive shape-shift target). */
@@ -161,16 +202,54 @@ function pressedCorner(size: ButtonSize): number {
   return cornerRadius(SIZES[size].pressedShape, SIZES[size].height);
 }
 
-/** The container background for a state, or null for the transparent
- * variants (outlined/text): the flat composite of the state layer over
- * the container color, per ./theme stateLayerBackground. */
-function layerBackground(
+/** The colors of a Button for a variant + toggle/disabled state, resolved
+ * through the theme roles (null = transparent / no border). Exported
+ * because the headless tests can only read TEXT spans (the label span
+ * color IS this resolver's `content` — same mechanism as the IconButton
+ * fixture probes). Pure data: call it inside JSX/computed when it must
+ * be reactive. The toggle rows engage only when the caller passed
+ * `selected` (making the button a toggle) — the resulting colors are the
+ * TOGGLE rows, which for filled differ from the default button's
+ * (surface-container vs primary). */
+export function buttonColors(
   variant: ButtonVariant,
-  alpha: number,
-): string | null {
+  state: { selected?: boolean; disabled?: boolean },
+): { container: string | null; content: string; stateLayer: string; outline: string | null } {
   const v = VARIANTS[variant];
-  if (v.container === null) return withAlpha(role(v.stateLayer), alpha);
-  return blend(role(v.container), role(v.stateLayer), alpha);
+  const st: VariantData | ToggleStateData =
+    state.selected !== undefined && v.toggle
+      ? state.selected
+        ? v.toggle.selected
+        : v.toggle.unselected
+      : v;
+
+  if (state.disabled) {
+    // Disabled rows are shared across the toggle states except where a
+    // toggle state carries its own container (the selected outlined
+    // toggle fills on-surface@0.1 instead of staying transparent).
+    const dc = st.disabledContainer ?? v.disabledContainer;
+    return {
+      container: dc === null ? null : withAlpha(role(dc.color), dc.opacity),
+      content: withAlpha(role(v.disabledContent.color), v.disabledContent.opacity),
+      stateLayer: role(st.stateLayer),
+      outline:
+        variant === "outlined" && dc === null && st.outlineColor !== null
+          ? role(st.outlineColor ?? v.outlineColor ?? "outlineVariant")
+          : null,
+    };
+  }
+  return {
+    container: st.container === null ? null : role(st.container),
+    content: role(st.content),
+    stateLayer: role(st.stateLayer),
+    // A selected outlined toggle's fill replaces the border (no selected
+    // outline rows in the hub set; androidx drops the border when checked
+    // — same convention as icon-button.json).
+    outline:
+      variant === "outlined" && st.outlineColor !== null
+        ? role(st.outlineColor ?? v.outlineColor ?? "outlineVariant")
+        : null,
+  };
 }
 
 /** Renders an icon slot per the icon contract (name → sized + colored Icon;
@@ -182,11 +261,6 @@ function renderIconSlot(
 ): JSX.Element | null {
   if (spec === undefined) return null;
   return typeof spec === "string" ? <Icon name={spec as IconName} size={size} color={color} /> : spec;
-}
-
-/** The loading spinner keeps the variant's own content color. */
-function loadingSpinnerColor(variant: ButtonVariant): string {
-  return role(VARIANTS[variant].stateLayer);
 }
 
 /** The leading slot while loading: with an icon, the icon stays mounted but
@@ -216,7 +290,16 @@ function LoadingSlot(props: { icon?: JSX.Element; spinner: JSX.Element }) {
  * PRESSED indication is the Material ink ripple — Android's native
  * `android.ripple`, the ported ./ripple ink elsewhere (the ink REPLACES
  * the former flat pressed blend, matching Android and material-web). The
- * root carries overflow:hidden so its (morphing) corner clips the ink. */
+ * root carries overflow:hidden so its (morphing) corner clips the ink.
+ *
+ * Toggle behavior (M3 Expressive): passing `selected` at all makes the
+ * button a toggle — it reports `accessibilityState.checked`, uses the
+ * variant's TOGGLE color rows (a toggle-filled button rests
+ * surface-container/on-surface-variant, selected fills primary), and
+ * inverts its resting shape (round → the per-size selected corner,
+ * square → full); pressed still wins with the shared pressed shape. The
+ * text variant has no toggle per the hub spec ("There is no toggle text
+ * button") — `selected` is a documented no-op there. */
 export function Button(props: ButtonProps) {
   const variant = props.variant ?? "filled";
   const size = props.size ?? "md";
@@ -225,14 +308,27 @@ export function Button(props: ButtonProps) {
   const s = SIZES[size];
   const ripple = createRipple();
 
-  const containerColor = computed(() =>
-    v.container === null ? null : role(v.container),
+  /** The button's colors for its current toggle/disabled state (null
+   * container = transparent; null outline = no border). Reading
+   * `props.selected`/`props.disabled` keeps it reactive. */
+  const colors = computed(() =>
+    buttonColors(variant, { selected: props.selected, disabled: props.disabled }),
   );
-  const labelColor = computed(() =>
-    props.disabled
-      ? withAlpha(role(v.disabledContent.color), v.disabledContent.opacity)
-      : role(v.content),
-  );
+
+  /** The flat state-layer composite for hover/focus over the CURRENT
+   * toggle state's container (theme helper: a null container gets the
+   * layer color at alpha, an opaque one a pre-blended background). Reads
+   * `colors()` → reactive to selection. */
+  const layeredBackground = (alpha: number): string | null => {
+    const c = colors();
+    return c.container === null
+      ? withAlpha(c.stateLayer, alpha)
+      : blend(c.container, c.stateLayer, alpha);
+  };
+
+  /** Toggle engagement: the caller passed `selected` and the variant has
+   * toggle rows (text has none). */
+  const engaged = () => props.selected !== undefined && v.toggle !== null && v.toggle !== undefined;
 
   return (
     <View
@@ -240,8 +336,9 @@ export function Button(props: ButtonProps) {
       disabled={props.disabled}
       onPress={props.loading ? undefined : props.onPress}
       accessibilityState={
-        props.loading || props.disabled
+        engaged() || props.loading || props.disabled
           ? {
+              ...(engaged() ? { checked: !!props.selected } : {}),
               ...(props.loading ? { busy: true } : {}),
               ...(props.disabled ? { disabled: true } : {}),
             }
@@ -261,7 +358,7 @@ export function Button(props: ButtonProps) {
       onLayout={ripple.touchProps.onLayout}
       android={{
         ripple: {
-          color: withAlpha(role(v.stateLayer), STATE_LAYER_OPACITY.pressed),
+          color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
           foreground: true,
         },
       }}
@@ -271,11 +368,10 @@ export function Button(props: ButtonProps) {
           height: s.height,
           paddingLeft: s.leadingSpace,
           paddingRight: s.trailingSpace,
-          borderRadius: restCorner(size, shape),
-          borderWidth: variant === "outlined" ? s.outlineWidth : 0,
-          borderColor:
-            variant === "outlined" ? role(v.outlineColor ?? "outlineVariant") : undefined,
-          backgroundColor: containerColor() ?? undefined,
+          borderRadius: restCorner(size, shape, engaged() && props.selected === true),
+          borderWidth: variant === "outlined" && colors().outline ? s.outlineWidth : 0,
+          borderColor: colors().outline ?? undefined,
+          backgroundColor: colors().container ?? undefined,
           ...elevationStyle(v.elevation.rest),
           flexDirection: "row",
           alignItems: "center",
@@ -291,26 +387,23 @@ export function Button(props: ButtonProps) {
         props.style,
       ]}
       hoverStyle={{
-        backgroundColor: layerBackground(variant, STATE_LAYER_OPACITY.hover) ?? undefined,
+        backgroundColor: layeredBackground(STATE_LAYER_OPACITY.hover) ?? undefined,
       }}
       focusStyle={{
-        backgroundColor: layerBackground(variant, STATE_LAYER_OPACITY.focus) ?? undefined,
+        backgroundColor: layeredBackground(STATE_LAYER_OPACITY.focus) ?? undefined,
       }}
       activeStyle={{ borderRadius: pressedCorner(size) }}
       disabledStyle={{
-        backgroundColor:
-          v.disabledContainer === null
-            ? undefined
-            : withAlpha(role(v.disabledContainer.color), v.disabledContainer.opacity),
-        ...(variant === "outlined" && v.disabledOutline
-          ? { borderColor: role(v.disabledOutline.color) }
-          : {}),
+        // The disabled container/content/outline colors come from the
+        // base style via `colors()` (disabled-aware); the patch only has
+        // to strip the elevated shadow.
         ...(v.elevation.disabled ? { boxShadow: "none" } : {}),
       }}
     >
       {/* The pressed ink (non-Android): clipped by this view's own rounded,
-       morphing frame (overflow:hidden above); color = content color. */}
-      {IS_ANDROID ? null : ripple.ink(role(v.stateLayer))}
+       morphing frame (overflow:hidden above); color = the state layer's
+       content color, selection-aware. */}
+      {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
       {props.loading ? (
         <LoadingSlot
           icon={typeof props.icon === "object" ? props.icon : undefined}
@@ -318,18 +411,18 @@ export function Button(props: ButtonProps) {
             <CircularProgress
               size={18}
               strokeWidth={2.5}
-              color={loadingSpinnerColor(variant)}
+              color={colors().stateLayer}
             />
           }
         />
       ) : (
-        renderIconSlot(props.icon, s.iconSize, labelColor())
+        renderIconSlot(props.icon, s.iconSize, colors().content)
       )}
       {props.children ??
         (props.label != null ? (
-          <Text style={[typeStyle(s.typeRole), { color: labelColor() }]}>{props.label}</Text>
+          <Text style={[typeStyle(s.typeRole), { color: colors().content }]}>{props.label}</Text>
         ) : null)}
-      {renderIconSlot(props.trailingIcon, s.iconSize, labelColor())}
+      {renderIconSlot(props.trailingIcon, s.iconSize, colors().content)}
     </View>
   );
 }

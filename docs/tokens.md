@@ -53,6 +53,33 @@ misalignments, now corrected:
   (hub marks the L2-on-hover token "No longer part of the design spec").
 - **minWidth 58** (androidx ButtonDefaults; not in the hub tables).
 
+### Toggle (selected) rows — md.comp.button.*.toggle.* + per-size selected shapes
+
+Added when the catalog's Buttons toggle examples were implemented (the
+`Button` exposes a controlled `selected`, IconButton-contract):
+
+- **Color rows** (hub specs.md color table): filled unselected
+  `surface-container`/`on-surface-variant` — the ONLY variant whose toggle
+  rest differs from its default button — selected `primary`/`on-primary`;
+  elevated selected `primary`/`on-primary`; tonal selected
+  `secondary`/`on-secondary`; outlined selected fills `inverse-surface`
+  with `inverse-on-surface` content and **no outline rows** (the fill
+  replaces the border — androidx `OutlinedToggleButtonDefaults.border`
+  returns null when checked). Selected state layers take the selected
+  content color. Text has **no toggle** ("There is no toggle text button").
+- **Disabled**: shared disabled rows except the outlined toggle, whose
+  selected disabled container is `on-surface`@0.1
+  (`outlined.selected.disabled.container.color`).
+- **Selected shapes** (per-size `selected.container.shape.round`):
+  medium/medium/large/extra-large/extra-large (xs…xl); square config
+  inverts to `corner.full` — resting-shape inversion per specs.md "When
+  selected"; the pressed shape still wins while pressed.
+- **androidx naming delta**: `Button*Tokens.SelectedContainerShapeRound =
+  CornerFull` / `…Square = <per-size corner>` names the SHAPES, not the
+  resting configurations (their round-suffix value = our square-config
+  selected shape); the values agree with the hub table. ToggleButton.kt
+  consumes them as checkedShape for the matching configuration.
+
 ### Recorded source conflicts (hub wins, androidx delta kept)
 
 | Token | Hub | AndroidX v0_11_0 | Applied |

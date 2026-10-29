@@ -27,6 +27,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { iconButtonColors } from "./button";
+import buttonData from "./tokens/button.json";
 import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAlpha } from "./theme";
 
 /** blend() is cross-checked against the CDP probe's live computed values
@@ -160,6 +161,91 @@ test("platform branches: android (ripple feedback) and web (state layer) both re
   await web.press("id:b-filled");
   expect(web.texts()).toContain("1");
   await web.hover("id:b-filled"); // hover state layer path must not throw
+});
+
+// ─── Button toggle rows (md.comp.button.*.toggle.*, catalog gap-closing)
+// The frozen root fixture has no toggle buttons, so the INTERACTIVE
+// toggle behavior (press flips selected and re-colors the label) is
+// driven against the real catalog entry in ../catalog/actions.test.tsx;
+// the data and geometry are pinned here as pure token checks.
+
+test("toggle data: the four container variants carry toggle rows; text has none", () => {
+  const variants = buttonData.variant as unknown as Record<
+    string,
+    { toggle?: unknown } | undefined
+  >;
+  for (const v of ["filled", "elevated", "tonal", "outlined"]) {
+    expect(variants[v]?.toggle).toBeTruthy();
+  }
+  // hub specs.md states: "There is no toggle text button".
+  expect(variants.text?.toggle).toBeNull();
+});
+
+test("toggle data: color rows follow the hub color table", () => {
+  const variants = buttonData.variant as unknown as Record<
+    string,
+    {
+      toggle?: {
+        unselected: { container: string | null; content: string; stateLayer: string; outlineColor?: string | null };
+        selected: {
+          container: string | null;
+          content: string;
+          stateLayer: string;
+          outlineColor?: string | null;
+          disabledContainer?: { color: string; opacity: number } | null;
+        };
+      } | null;
+    }
+  >;
+  // Toggle-filled rests DIFFERENTLY from the default filled button (the
+  // only variant where the unselected toggle rows diverge from the root).
+  const filled = variants.filled?.toggle;
+  expect(filled?.unselected.container).toBe("surfaceContainer");
+  expect(filled?.unselected.content).toBe("onSurfaceVariant");
+  expect(filled?.unselected.stateLayer).toBe("onSurfaceVariant");
+  expect(filled?.selected.container).toBe("primary");
+  expect(filled?.selected.content).toBe("onPrimary");
+  expect(filled?.selected.stateLayer).toBe("onPrimary");
+  // Elevated/tonal selected fills (hub color table).
+  expect(variants.elevated?.toggle?.selected.container).toBe("primary");
+  expect(variants.elevated?.toggle?.selected.content).toBe("onPrimary");
+  expect(variants.tonal?.toggle?.selected.container).toBe("secondary");
+  expect(variants.tonal?.toggle?.selected.content).toBe("onSecondary");
+  // The selected outlined toggle fills inverse-surface, drops the border
+  // and carries its own disabled container (on-surface@0.1).
+  const outlined = variants.outlined?.toggle;
+  expect(outlined?.unselected.outlineColor).toBe("outlineVariant");
+  expect(outlined?.selected.container).toBe("inverseSurface");
+  expect(outlined?.selected.content).toBe("inverseOnSurface");
+  expect(outlined?.selected.stateLayer).toBe("inverseOnSurface");
+  expect(outlined?.selected.outlineColor).toBeNull();
+  expect(outlined?.selected.disabledContainer).toEqual({ color: "onSurface", opacity: 0.1 });
+});
+
+test("toggle shapes: selected inverts the resting configuration per size", () => {
+  const sizes = buttonData.size as unknown as Record<
+    string,
+    { height: number; selectedShapeRound: Parameters<typeof cornerRadius>[0]; selectedShapeSquare: Parameters<typeof cornerRadius>[0] }
+  >;
+  // hub md.comp.button.(size).selected.container.shape.round =
+  // medium/medium/large/extra-large/extra-large; square = full everywhere.
+  const rows: Array<[string, string]> = [
+    ["xs", "medium"],
+    ["sm", "medium"],
+    ["md", "large"],
+    ["lg", "extraLarge"],
+    ["xl", "extraLarge"],
+  ];
+  for (const [size, shape] of rows) {
+    expect(sizes[size]?.selectedShapeRound).toBe(shape);
+    expect(sizes[size]?.selectedShapeSquare).toBe("full");
+  }
+  // Corner math: a selected round md toggle rests at 16 (not the 28 pill);
+  // a selected square one inverts to the full pill (half the height).
+  expect(cornerRadius(sizes.md.selectedShapeRound, sizes.md.height)).toBe(16);
+  expect(cornerRadius(sizes.xs.selectedShapeRound, sizes.xs.height)).toBe(12);
+  expect(cornerRadius(sizes.xl.selectedShapeRound, sizes.xl.height)).toBe(28);
+  expect(cornerRadius(sizes.md.selectedShapeSquare, sizes.md.height)).toBe(28);
 });
 
 // ─── IconButton (token-stack rebuild, R1a) ─────────────────────────────

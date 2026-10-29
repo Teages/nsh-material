@@ -2,9 +2,10 @@
  * Buttons — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
  *
  * The five emphasis variants, both shape configurations, all five
- * Expressive sizes and the icon contract have working demos. The `Button`
- * component exposes no toggle/selected state, so the §6 toggle-button row
- * is split per style and left as honest example-level placeholders (B.12).
+ * Expressive sizes, the icon contract and the toggle rows have working
+ * demos. Toggle buttons exist for the four container variants only (the
+ * hub has no toggle text button); each demo drives the `Button`'s
+ * controlled `selected` state so the color/shape swap is real (B.12).
  */
 
 import type { JSX } from "nsh";
@@ -123,6 +124,114 @@ function WithIconDemo() {
   );
 }
 
+/** One toggle style: a live controlled toggle plus one resting selected,
+ * so both toggle states of the variant are visible at once. */
+function toggleDemo(variant: Exclude<ButtonVariant, "text">, label: string, testID: string) {
+  return function ToggleDemo() {
+    const selected = signal(false);
+    const flip = () => selected.update((v) => !v);
+    return (
+      <View class="flex-col gap-3">
+        <Row>
+          <Button
+            variant={variant}
+            label={label}
+            selected={selected()}
+            onPress={flip}
+            testID={testID}
+          />
+          <Button
+            variant={variant}
+            label={`${label} selected`}
+            selected
+            testID={`${testID}-selected`}
+          />
+        </Row>
+        <Text class="text-md-body-sm text-md-on-surface-variant">
+          The resting selected twin shows the other toggle state.
+        </Text>
+        <Text class="text-md-body-sm text-md-on-surface-variant">
+          {label} toggle: {selected() ? "selected" : "unselected"} — selecting swaps the toggle colors and squares the resting corners.
+        </Text>
+      </View>
+    );
+  };
+}
+
+const ToggleFilledDemo = toggleDemo("filled", "Filled", "demo-buttons-toggle-filled");
+const ToggleElevatedDemo = toggleDemo("elevated", "Elevated", "demo-buttons-toggle-elevated");
+const ToggleTonalDemo = toggleDemo("tonal", "Tonal", "demo-buttons-toggle-tonal");
+const ToggleOutlinedDemo = toggleDemo("outlined", "Outlined", "demo-buttons-toggle-outlined");
+
+function ToggleWithIconDemo() {
+  const selected = signal(false);
+  const flip = () => selected.update((v) => !v);
+  return (
+    <View class="flex-col gap-3">
+      <Row>
+        <Button
+          variant="filled"
+          label="Save"
+          icon="favorite"
+          selected={selected()}
+          onPress={flip}
+          testID="demo-buttons-toggle-icon-filled"
+        />
+        <Button
+          variant="tonal"
+          label="Watch"
+          icon="bell"
+          selected={selected()}
+          onPress={flip}
+          testID="demo-buttons-toggle-icon-tonal"
+        />
+        <Button
+          variant="outlined"
+          label="Star"
+          icon="star"
+          selected={selected()}
+          onPress={flip}
+          testID="demo-buttons-toggle-icon-outlined"
+        />
+      </Row>
+      <Text class="text-md-body-sm text-md-on-surface-variant">
+        One shared state across the styles: {selected() ? "selected" : "unselected"}.
+      </Text>
+    </View>
+  );
+}
+
+function ToggleSizesDemo() {
+  const selected = signal(false);
+  const flip = () => selected.update((v) => !v);
+  const sizes = [
+    ["xs", "XS"],
+    ["sm", "S"],
+    ["md", "M"],
+    ["lg", "L"],
+    ["xl", "XL"],
+  ] as const;
+  return (
+    <View class="flex-col gap-3">
+      <Row>
+        {sizes.map(([size, name]) => (
+          <Button
+            variant="filled"
+            size={size}
+            label={name}
+            selected={selected()}
+            onPress={flip}
+            testID={`demo-buttons-toggle-size-${size}`}
+          />
+        ))}
+      </Row>
+      <Text class="text-md-body-sm text-md-on-surface-variant">
+        All five sizes share one state: {selected() ? "selected" : "unselected"} — each morphs to its own selected corner.
+      </Text>
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "buttons",
   section: "components",
@@ -149,38 +258,44 @@ export const entry: Entry = {
     {
       id: "toggle-filled",
       title: "Toggle filled",
-      description: "A filled button that keeps a selected state.",
+      description: "A filled button that keeps a selected state — unselected it rests surface-container, selected it fills primary.",
       source: "catalog",
+      Demo: ToggleFilledDemo,
     },
     {
       id: "toggle-elevated",
       title: "Toggle elevated",
       description: "An elevated button that keeps a selected state.",
       source: "catalog",
+      Demo: ToggleElevatedDemo,
     },
     {
       id: "toggle-tonal",
       title: "Toggle tonal",
-      description: "A tonal button that keeps a selected state.",
+      description: "A tonal button that keeps a selected state — selected it fills secondary.",
       source: "catalog",
+      Demo: ToggleTonalDemo,
     },
     {
       id: "toggle-outlined",
       title: "Toggle outlined",
-      description: "An outlined button that keeps a selected state.",
+      description: "An outlined button that keeps a selected state — selected it fills inverse-surface and drops its border.",
       source: "catalog",
+      Demo: ToggleOutlinedDemo,
     },
     {
       id: "toggle-with-icon",
       title: "Toggle with icon",
-      description: "Toggle buttons with a leading icon.",
+      description: "Toggle buttons with a leading icon, one per container style.",
       source: "catalog",
+      Demo: ToggleWithIconDemo,
     },
     {
       id: "toggle-sizes",
       title: "Toggle sizes",
       description: "Toggle buttons at XS, S, M, L and XL.",
       source: "catalog",
+      Demo: ToggleSizesDemo,
     },
   ],
 };
