@@ -1,12 +1,12 @@
 /**
- * Test fixture for src/md3/button.test.tsx — a screen exercising the rebuilt
+ * Test fixture for src/button.test.tsx — a screen exercising the rebuilt
  * Button across variants, sizes, shapes, states and the icon contract. Lives in
  * playground/ with the other component fixtures.
  */
 
 import { Scroll, mount, signal, Text, View } from "nsh";
 
-import { Button, type ButtonShape, type ButtonSize, type ButtonVariant } from "../src/md3/button";
+import { Button, type ButtonShape, type ButtonSize, type ButtonVariant } from "../src/button";
 
 function Counter(props: {
   id: string;

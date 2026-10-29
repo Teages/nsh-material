@@ -30,7 +30,7 @@
  * switching has real visual effect): the geometry asserts (§1–§4, §10)
  * are scheme-independent; the color asserts read the per-scheme table
  * below (authoritative source /theme.json md-* cssVars — the same table
- * src/md3/theme.ts resolves, same pattern as the sibling probes).
+ * src/theme.ts resolves, same pattern as the sibling probes).
  * Default light.
  */
 import { setTimeout as sleep } from "node:timers/promises";
@@ -38,7 +38,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 const SCHEME = process.env.SCHEME === "dark" ? "dark" : "light";
 
 // Expected values per scheme — AUTHORITATIVE source: /theme.json md-*
-// cssVars (rgb() as Chrome reports), the same values src/md3/theme.ts
+// cssVars (rgb() as Chrome reports), the same values src/theme.ts
 // resolves (same pattern as probe-actions-style.mjs). hoverBlend = the
 // exact flat blend(primary, on-primary, 8%). onSurface (as a bare rgb
 // triple) drives the state-layer/ink comparisons: the ported ripple's

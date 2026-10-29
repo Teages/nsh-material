@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/snackbar.test.tsx — mirrors
+ * Test fixture for src/snackbar.test.tsx — mirrors
  * playground/navigation-drawer.tsx: a screen exercising the rebuilt Snackbar
  * across its dismissal paths (action, timer, Escape, close affordance), the
  * duration semantics (numeric / "short" / "indefinite" presets; "long" is pinned
@@ -27,9 +27,9 @@
 
 import { computed, mount, signal, Scroll, Text, View } from "nsh";
 
-import { Button } from "../src/md3/button";
-import { Snackbar, snackbarColors } from "../src/md3/snackbar";
-import { SnackbarHost, type SnackbarEntry } from "../src/md3/snackbar-host";
+import { Button } from "../src/button";
+import { Snackbar, snackbarColors } from "../src/snackbar";
+import { SnackbarHost, type SnackbarEntry } from "../src/snackbar-host";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

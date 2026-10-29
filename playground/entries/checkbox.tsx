@@ -9,7 +9,7 @@
 import type { JSX } from "nsh";
 import { computed, signal, Text, View } from "nsh";
 
-import { Checkbox } from "../../src/md3";
+import { Checkbox } from "../../src";
 import type { Entry } from "../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {

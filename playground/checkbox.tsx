@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/checkbox.test.tsx — mirrors playground/fab-menu.tsx:
+ * Test fixture for src/checkbox.test.tsx — mirrors playground/fab-menu.tsx:
  * a screen exercising the rebuilt checkbox across the tri-state selection, the
  * error set, the disabled rows and the interaction-dependent outline swap.
  *
@@ -19,7 +19,7 @@
 
 import { Scroll, mount, signal, Text, View } from "nsh";
 
-import { Checkbox, checkboxColors, type CheckboxColorState } from "../src/md3/checkbox";
+import { Checkbox, checkboxColors, type CheckboxColorState } from "../src/checkbox";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

@@ -205,7 +205,7 @@ upstream.
 
 ## Appendix: README component-row audit (barrel check)
 
-Checked every public export of `src/md3/index.ts` (48 names / 36 components)
+Checked every public export of `src/index.ts` (48 names / 36 components)
 for a README Components-table row and a catalog demo usage
 (`playground/entries/*`)). The intermediate audit found three exports without
 README rows; all three rows have since been added — **result: closed, no

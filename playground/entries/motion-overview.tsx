@@ -3,7 +3,7 @@
  *
  * Ported from `src/showcase/pages/motion.tsx`: the playground rows animate
  * real `AnimatedValue`s with the library's `SPRING_*` presets from
- * `src/md3/motion.ts`. Spatial springs (movement on screen) and effects
+ * `src/motion.ts`. Spatial springs (movement on screen) and effects
  * springs (in-place scale changes) are shown side by side, and the third
  * demo compares the standard and expressive schemes' fast spatial springs
  * with `createMotionScheme`. Everything is press-driven, so mounting a
@@ -31,7 +31,7 @@ import {
   SPRING_SLOW_EFFECTS,
   SPRING_SLOW_SPATIAL,
   type SpringPreset,
-} from "../../src/md3";
+} from "../../src";
 import type { Entry } from "../model";
 
 /** How far a spring row travels, in points. */

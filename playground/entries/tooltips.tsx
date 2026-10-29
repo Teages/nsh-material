@@ -9,7 +9,7 @@
 
 import { signal, Text, token, View } from "nsh";
 
-import { Button, Icon, IconButton, RichTooltip, Tooltip } from "../../src/md3";
+import { Button, Icon, IconButton, RichTooltip, Tooltip } from "../../src";
 import type { Entry } from "../model";
 
 function PlainDemo() {

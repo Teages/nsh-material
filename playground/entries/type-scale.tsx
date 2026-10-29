@@ -10,7 +10,7 @@
 
 import { Text, View } from "nsh";
 
-import { typeStyle, type TypeRole } from "../../src/md3/theme";
+import { typeStyle, type TypeRole } from "../../src/theme";
 import type { Entry } from "../model";
 
 const ROWS: { label: string; role: TypeRole; cls: string }[] = [

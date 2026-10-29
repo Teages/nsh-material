@@ -4,7 +4,7 @@
  *
  * Ported from `src/showcase/pages/motion.tsx`: every row binds a real
  * `Animated.timing` to the library's easing presets and `DURATION` tokens
- * from `src/md3/motion.ts`. Press a track to run its curve; a new press
+ * from `src/motion.ts`. Press a track to run its curve; a new press
  * reverses it from where it is. The duration example lists every token, so
  * the four-step scale (and its effect variants) is visible rather than
  * implied.
@@ -21,7 +21,7 @@ import {
   EASING_STANDARD,
   EASING_STANDARD_ACCELERATE,
   EASING_STANDARD_DECELERATE,
-} from "../../src/md3";
+} from "../../src";
 import type { Entry } from "../model";
 
 /** How far an eased row travels, in points. */

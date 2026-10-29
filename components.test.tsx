@@ -12,14 +12,14 @@
  * stacking rule, the slider gesture-direction/keyboard/non-zero-min
  * behaviors, the child-driven tri-state recompute, and the rich tooltip's
  * mid-show policy flips. Plain toggles, echoes and open/close round-trips
- * live with their families (src/md3/*.test.tsx).
+ * live with their families (src/*.test.tsx).
  */
 
 import { expect, open, test } from "nsh/test";
 
 // --- Slider -----------------------------------------------------------------
 //
-// The family suite (src/md3/slider.test.tsx) pins tap-seek, clamp-drag
+// The family suite (src/slider.test.tsx) pins tap-seek, clamp-drag
 // reporting, step-grid snapping on a divisible range, disabled gating and
 // range-crossing. What only THIS fixture has: a non-zero min with a step
 // grid that overruns the max, the gesture-claim direction rules, and the
@@ -791,7 +791,7 @@ test("tri-state parent returns to mixed as children change", async () => {
 // fix): a body capture would freeze plain-or-persistent for the tooltip's
 // lifetime, so mid-show flips would never respond. (The static plain /
 // actionable / escape / explicit-timer behaviors are pinned by
-// src/md3/tooltip.test.tsx; these two tests are the only coverage of the
+// src/tooltip.test.tsx; these two tests are the only coverage of the
 // mid-show re-reads in BOTH directions.)
 
 test("an explicit autoHideMs hides the rich tooltip even with an action", async () => {

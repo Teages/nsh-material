@@ -9,7 +9,7 @@
 
 import { signal, Text, token, View } from "nsh";
 
-import { role, type RoleName } from "../../src/md3/theme";
+import { role, type RoleName } from "../../src/theme";
 import type { Entry } from "../model";
 
 /** A theme color token (the generated token map also carries numbers). */

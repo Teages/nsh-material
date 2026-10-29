@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/fab-menu.test.tsx — mirrors
+ * Test fixture for src/fab-menu.test.tsx — mirrors
  * playground/split-button.tsx: a screen exercising the rebuilt FAB menu across
  * the color configurations, the anchor transform, the staggered items, the
  * disabled gating and the icon contract.
@@ -25,7 +25,7 @@ import {
   fabMenuItemColors,
   type FabMenuItem,
   type FabVariant,
-} from "../src/md3/fab-menu";
+} from "../src/fab-menu";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

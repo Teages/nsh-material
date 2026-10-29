@@ -11,7 +11,7 @@
 
 import { computed, signal, Text, View, windowSize } from "nsh";
 
-import { Button, Card, type CardVariant, List, ListItem } from "../../src/md3";
+import { Button, Card, type CardVariant, List, ListItem } from "../../src";
 import type { Entry } from "../model";
 
 type InboxItem = { id: string; title: string; supporting: string; body: string };

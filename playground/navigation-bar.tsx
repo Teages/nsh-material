@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/navigation-bar.test.tsx — mirrors the other
+ * Test fixture for src/navigation-bar.test.tsx — mirrors the other
  * playground component fixtures: the rebuilt NavigationBar across selection, the
  * active icon pair, labels, badges, per-item disabled/alwaysShowLabel and the
  * interaction machinery.
@@ -22,8 +22,8 @@
 
 import { mount, signal, Text, View } from "nsh";
 
-import { Badge } from "../src/md3/badge";
-import { NavigationBar, navigationBarItemColors } from "../src/md3/navigation-bar";
+import { Badge } from "../src/badge";
+import { NavigationBar, navigationBarItemColors } from "../src/navigation-bar";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/menu.test.tsx — a screen exercising the rebuilt
+ * Test fixture for src/menu.test.tsx — a screen exercising the rebuilt
  * anchored dropdown across both align values, the item states (selected /
  * disabled), the trailing slots + divider anatomy, the dismissal paths
  * (outside-press catcher / Escape / item press) and probe Texts bound to
@@ -14,8 +14,8 @@
  * vertical Scroll's content above the scroll content origin.
  */
 
-import { Button } from "../src/md3/button";
-import { Menu, MenuDivider, MenuItem, menuItemColors, menuColors } from "../src/md3/menu";
+import { Button } from "../src/button";
+import { Menu, MenuDivider, MenuItem, menuItemColors, menuColors } from "../src/menu";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 

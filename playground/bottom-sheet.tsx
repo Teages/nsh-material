@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/bottom-sheet.test.tsx — a screen exercising the
+ * Test fixture for src/bottom-sheet.test.tsx — a screen exercising the
  * rebuilt bottom sheet across the modal (scrim overlay + docked sheet) and
  * standard (inline dock, open ignored) variants, the drag handle (labeled
  * button, default close on modal), the dismissal paths (scrim / Escape / drag /
@@ -14,12 +14,12 @@
  * the root. The standard dock is in-flow (no mount machinery at all).
  */
 
-import { Button } from "../src/md3/button";
+import { Button } from "../src/button";
 import {
   BottomSheet,
   bottomSheetColors,
   type BottomSheetVariant,
-} from "../src/md3/bottom-sheet";
+} from "../src/bottom-sheet";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 

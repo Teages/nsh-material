@@ -17,7 +17,7 @@
 
 import { Text, token, View } from "nsh";
 
-import { Icon } from "../../src/md3/icon";
+import { Icon } from "../../src/icon";
 
 export function PagePlaceholder() {
   return (

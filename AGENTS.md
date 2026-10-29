@@ -37,7 +37,7 @@ engine's 2s settle-per-step; follow that pattern in new tests.
 - **Styling:** Tailwind-like utility classes via the `class` prop, including CSS variables like `rounded-(--radius)` and theme tokens (`bg-background`, `text-foreground`, `bg-primary`).
 - **Components:** `View` (container/interactive, use `role="button"` + `onPress` for buttons) and `Text` (all text must be inside `Text`).
 - **Safe areas:** respect insets with `pt-[env(safe-area-inset-top)]` etc. at the root view.
-- **Tests:** use `open("./App.tsx")` from `nsh/test`, then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/<name>.tsx` (no `.demo` suffix); `src/md3` tests open them via `../../playground/<name>.tsx`. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` mirrors the root theme — keep the two manifests' `theme`/`tailwind` in sync. Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests stay in `src/md3`.
+- **Tests:** use `open("./App.tsx")` from `nsh/test`, then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/<name>.tsx` (no `.demo` suffix); `src` tests open them via `../../playground/<name>.tsx`. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` mirrors the root theme — keep the two manifests' `theme`/`tailwind` in sync. Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests stay in `src`.
 
 ## Git
 

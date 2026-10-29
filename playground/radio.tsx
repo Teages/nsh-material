@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/radio.test.tsx — mirrors playground/fab-menu.tsx: a
+ * Test fixture for src/radio.test.tsx — mirrors playground/fab-menu.tsx: a
  * screen exercising the rebuilt Radio + RadioGroup — selection cycles (incl. the
  * no-deselect re-press rule), per-option disabled gating, bare-radio presses,
  * the icon/state-layer/label color rules and the real label spans.
@@ -20,7 +20,7 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Radio, RadioGroup, radioColors, type RadioGroupOption } from "../src/md3/radio";
+import { Radio, RadioGroup, radioColors, type RadioGroupOption } from "../src/radio";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/slider.test.tsx — mirrors playground/radio.tsx: a
+ * Test fixture for src/slider.test.tsx — mirrors playground/radio.tsx: a
  * screen exercising the rebuilt Slider — drag/seek value cycles with change
  * COUNTERS, step-grid snapping (including the non-divisible-range top), range
  * mode with slot-crossing, disabled gating, the labeled value indicator, the
@@ -25,7 +25,7 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Slider, sliderColors, type SliderSize } from "../src/md3/slider";
+import { Slider, sliderColors, type SliderSize } from "../src/slider";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

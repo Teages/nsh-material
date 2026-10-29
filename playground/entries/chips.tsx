@@ -13,7 +13,7 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Chip } from "../../src/md3";
+import { Chip } from "../../src";
 import type { Entry } from "../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {

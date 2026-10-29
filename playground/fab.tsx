@@ -1,12 +1,12 @@
 /**
- * Test fixture for src/md3/fab.test.tsx — a screen exercising the rebuilt FAB
+ * Test fixture for src/fab.test.tsx — a screen exercising the rebuilt FAB
  * across colorways, sizes, the extended form, the icon contract and the disabled
  * state. Lives in playground/.
  */
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Fab, type FabIcon, type FabSize, type FabVariant } from "../src/md3/fab";
+import { Fab, type FabIcon, type FabSize, type FabVariant } from "../src/fab";
 
 function Counter(props: {
   id: string;

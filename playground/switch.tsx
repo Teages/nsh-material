@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/switch.test.tsx — mirrors playground/fab-menu.tsx: a
+ * Test fixture for src/switch.test.tsx — mirrors playground/fab-menu.tsx: a
  * screen exercising the rebuilt Switch across the checked/unchecked/disabled
  * states, the icons configuration, the toggle gating and the exported
  * switchColors resolver.
@@ -19,7 +19,7 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Switch, switchColors, type SwitchColorState } from "../src/md3/switch";
+import { Switch, switchColors, type SwitchColorState } from "../src/switch";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

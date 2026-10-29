@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/card.test.tsx — mirrors playground/radio.tsx: a
+ * Test fixture for src/card.test.tsx — mirrors playground/radio.tsx: a
  * screen exercising the rebuilt Card (pressable cards with press counters,
  * static cards, disabled cards) and Divider (full + inset rules), plus the
  * container/outline/state-layer/disabled color rules through the exported
@@ -20,8 +20,8 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Card, cardColors, type CardVariant } from "../src/md3/card";
-import { Divider, dividerColors } from "../src/md3/divider";
+import { Card, cardColors, type CardVariant } from "../src/card";
+import { Divider, dividerColors } from "../src/divider";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

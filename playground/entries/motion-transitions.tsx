@@ -12,7 +12,7 @@
 
 import { cleanup, createMotion, signal, Text, View } from "nsh";
 
-import { Button, TRANSITION_FADE_THROUGH } from "../../src/md3";
+import { Button, TRANSITION_FADE_THROUGH } from "../../src";
 import type { Entry } from "../model";
 
 /** The three top-level pages the demo switches between. */

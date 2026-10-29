@@ -11,7 +11,7 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Button, type ButtonVariant } from "../../src/md3";
+import { Button, type ButtonVariant } from "../../src";
 import type { Entry } from "../model";
 
 function Row(props: { children?: JSX.Element }) {

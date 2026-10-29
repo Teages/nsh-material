@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/text-field.test.tsx — mirrors
+ * Test fixture for src/text-field.test.tsx — mirrors
  * playground/checkbox.tsx: a screen exercising the rebuilt text field across
  * both variants, the full state matrix (rest/hover/focus, the three error
  * groups, disabled), the new prefix/suffix/counter/multiline/icon-name
@@ -23,7 +23,7 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
-import { TextField, textFieldColors } from "../src/md3/text-field";
+import { TextField, textFieldColors } from "../src/text-field";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

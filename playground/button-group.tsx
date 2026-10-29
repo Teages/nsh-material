@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/button-group.test.tsx — a screen exercising the
+ * Test fixture for src/button-group.test.tsx — a screen exercising the
  * rebuilt ConnectedButtonGroup across its action-reporting semantics (single +
  * multiple), the expandOnPress press-expand mode, sizes, the disabled state, the
  * icon contract (named + element) and presses. Lives in playground/.
@@ -32,12 +32,12 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Icon } from "../src/md3/icon";
+import { Icon } from "../src/icon";
 import {
   ConnectedButtonGroup,
   buttonGroupColors,
   type ButtonGroupOption,
-} from "../src/md3/button-group";
+} from "../src/button-group";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`). Container colors are carried as the TEXT color

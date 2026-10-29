@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/floating-toolbar.test.tsx — a screen exercising the
+ * Test fixture for src/floating-toolbar.test.tsx — a screen exercising the
  * rebuilt FloatingToolbar: the controlled expand/collapse cycle, item presses
  * (onChange + onItemPress), selection pills, the disabled gate, the vertical
  * direction, the icon contract and presses. Lives in playground/.
@@ -24,12 +24,12 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Icon } from "../src/md3/icon";
+import { Icon } from "../src/icon";
 import {
   FloatingToolbar,
   floatingToolbarColors,
   type FloatingToolbarItem,
-} from "../src/md3/floating-toolbar";
+} from "../src/floating-toolbar";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`). Container colors are carried as the TEXT color (the

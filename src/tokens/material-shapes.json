@@ -1,0 +1,131 @@
+{
+  "$comment": "md.shapes — the Material 3 Expressive shape-library constructions used by the LoadingIndicator morph cycle, transcribed VERBATIM from androidx material3 MaterialShapes.kt (© 2024, handwritten — no VERSION header; re-diff against the vendored snapshot if the reference is ever refreshed; docs/expressive-geometry-plan.md §1.2 is the binding transcription table). The full androidx library declares 35 public shapes; this file carries the 7 the indeterminate LoadingIndicator cycles through (hub guidelines: 'a looping shape morph sequence composed of seven unique Material 3 shapes'). Numbers are androidx's exactly — no silent rounding, no silent merging with other library versions. Resolution lives in src/shape.ts buildShape().",
+  "version": 1,
+  "source": {
+    "androidx": "androidx-material3 MaterialShapes.kt: softBurst()/cookie9()/pentagon()/pill()/sunny()/cookie4()/oval() + the cornerRound15/50 caches and rotateNeg90/Matrix(scale(1f,0.64f)) constants (each public shape is .normalized() — see conventions.normalization for the documented divergence)",
+    "hub": "md3-reference-hub docs/styles/shape/overview-principles.md ('M3 has 35 shapes to easily apply to designs', 'Added 35 new shapes and shape morphing to Material Shape Library') — the hub carries NO numeric shape data, so androidx is the numeric evidence (hub-vs-androidx rule: hub silent, androidx applies)"
+  },
+  "conventions": {
+    "smoothing": "every corner carries an explicit smoothing field per the 35-shape library schema — ALL 7 indicator shapes use smoothing 0 (verified against every CornerRounding in the constructions: radius-only rounding), which degenerates each corner to a tangent circular arc implementable without androidx.graphics.shapes; smoothing != 0 throws in buildShape (androidx.graphics.shapes is NOT vendored — coordinator ruling 5, docs/expressive-geometry-plan.md §2.2)",
+    "gridPhaseDeg": "engineering field (coordinator ruling 7): rotates a shape's features relative to the shared 72-vertex sampling grid (clockwise degrees, applied before sampling) to tune morph-feature alignment; default 0 = verbatim; every non-zero value must be documented here with the visual evidence that demanded it",
+    "normalization": "shape.ts normalizes each shape to max radius 1 about its construction center (the shared-vertex radius-table contract: unit-circumscribed shapes are rotation-safe by construction). androidx .normalized() instead recenters/rescales by bounding box — a DOCUMENTED DIVERGENCE (plan §2.4): relative shape sizes here differ from androidx by the bounds-vs-max-radius ratio, sub-visible at the 38dp draw size",
+    "cornerCap": "[reconstruction — verify, plan §2.3] a rounding radius is capped at half the shorter adjacent edge (t = min(r/tan(alpha/2), edge/2)) so corner arcs never overlap; Pill's radius-1.000 corners rely on the cap",
+    "starVertexConvention": "[reconstruction — verify, plan §2.2] androidx.graphics.shapes' RoundedPolygon/star vertex placement is NOT vendored; the port places outer vertex 0 at -90deg (12 o'clock, y-down) with clockwise winding (angle increasing = clockwise on screen, matching atan2(y,x) angles in the doRepeat source). Validated by the wave's CDP visual evidence (shape recognizability), not by vendored math"
+  },
+  "shapes": {
+    "softBurst": {
+      "source": "MaterialShapes.kt softBurst(): customPolygon(listOf(PointNRound(Offset(0.193f, 0.277f), CornerRounding(0.053f)), PointNRound(Offset(0.176f, 0.055f), CornerRounding(0.053f))), reps = 10)",
+      "shape": {
+        "kind": "custom",
+        "reps": 10,
+        "mirror": false,
+        "points": [
+          { "x": 0.193, "y": 0.277, "corner": { "radius": 0.053, "smoothing": 0 } },
+          { "x": 0.176, "y": 0.055, "corner": { "radius": 0.053, "smoothing": 0 } }
+        ]
+      },
+      "transform": null,
+      "gridPhaseDeg": 0,
+      "notes": {
+        "anatomy": "a 2-point half-profile repeated 10x by ROTATION (36deg/step, no mirroring) — 20 vertices, a 10-point near-sharp burst (tiny 0.053 corner arcs)",
+        "androidxDelta": "none — construction verbatim"
+      }
+    },
+    "cookie9Sided": {
+      "source": "MaterialShapes.kt cookie9(): RoundedPolygon.star(numVerticesPerRadius = 9, innerRadius = .8f, rounding = cornerRound50).transformed(rotateNeg90); cornerRound50 = CornerRounding(radius = .5f)",
+      "shape": {
+        "kind": "star",
+        "numVerticesPerRadius": 9,
+        "innerRadius": 0.8,
+        "rounding": { "radius": 0.5, "smoothing": 0 }
+      },
+      "transform": { "rotateDeg": -90 },
+      "gridPhaseDeg": 0,
+      "notes": {
+        "anatomy": "a 9-tooth cookie: inner/outer ratio 0.8 with heavy 0.5 rounding — shallow rounded scallops; the -90deg pre-rotation aligns a tooth (androidx's deliberate alignment trick family, cf. its determinate circle pre-rotation comment)",
+        "androidxDelta": "star vertex placement is androidx.graphics.shapes-internal (see conventions.starVertexConvention); the -90deg transform is verbatim"
+      }
+    },
+    "pentagon": {
+      "source": "MaterialShapes.kt pentagon(): customPolygon(listOf(PointNRound(Offset(0.500f, -0.009f), CornerRounding(0.172f)), PointNRound(Offset(1.030f, 0.365f), CornerRounding(0.164f)), PointNRound(Offset(0.828f, 0.970f), CornerRounding(0.169f))), reps = 1, mirroring = true)",
+      "shape": {
+        "kind": "custom",
+        "reps": 1,
+        "mirror": true,
+        "points": [
+          { "x": 0.5, "y": -0.009, "corner": { "radius": 0.172, "smoothing": 0 } },
+          { "x": 1.03, "y": 0.365, "corner": { "radius": 0.164, "smoothing": 0 } },
+          { "x": 0.828, "y": 0.97, "corner": { "radius": 0.169, "smoothing": 0 } }
+        ]
+      },
+      "transform": null,
+      "gridPhaseDeg": 0,
+      "notes": {
+        "anatomy": "a 3-point half-profile mirrored once (apex up at -90deg, mirrored across the vertical axis; the on-axis apex is emitted once) — a 5-corner irregular pentagon with ~0.17 rounding",
+        "androidxDelta": "none — construction verbatim"
+      }
+    },
+    "pill": {
+      "source": "MaterialShapes.kt pill(): customPolygon(listOf(PointNRound(Offset(0.961f, 0.039f), CornerRounding(0.426f)), PointNRound(Offset(1.001f, 0.428f)) [CornerRounding.Unrounded], PointNRound(Offset(1.000f, 0.609f), CornerRounding(1.000f))), reps = 2, mirroring = true)",
+      "shape": {
+        "kind": "custom",
+        "reps": 2,
+        "mirror": true,
+        "points": [
+          { "x": 0.961, "y": 0.039, "corner": { "radius": 0.426, "smoothing": 0 } },
+          { "x": 1.001, "y": 0.428 },
+          { "x": 1.0, "y": 0.609, "corner": { "radius": 1.0, "smoothing": 0 } }
+        ]
+      },
+      "transform": null,
+      "gridPhaseDeg": 0,
+      "notes": {
+        "anatomy": "a stadium: 3-point half-profile mirrored (long axis on the -45/135deg diagonal); the radius-1.000 corners cap at half the adjacent edge (conventions.cornerCap) producing the full-round caps; doRepeat's mirrored/rotated copies overlap exactly at the section seams — coincident duplicates are dropped at expansion",
+        "androidxDelta": "none — construction verbatim; the cap + dedupe are resolution-side engineering, not data edits"
+      }
+    },
+    "sunny": {
+      "source": "MaterialShapes.kt sunny(): RoundedPolygon.star(numVerticesPerRadius = 8, innerRadius = .8f, rounding = cornerRound15)",
+      "shape": {
+        "kind": "star",
+        "numVerticesPerRadius": 8,
+        "innerRadius": 0.8,
+        "rounding": { "radius": 0.15, "smoothing": 0 }
+      },
+      "transform": null,
+      "gridPhaseDeg": 0,
+      "notes": {
+        "anatomy": "an 8-point sun: inner/outer 0.8 with light 0.15 rounding — crisp soft teeth (Cookie7 is its heavy-rounded sibling; VerySunny its customPolygon cousin)",
+        "androidxDelta": "star vertex placement per conventions.starVertexConvention; no transform (verbatim)"
+      }
+    },
+    "cookie4Sided": {
+      "source": "MaterialShapes.kt cookie4(): customPolygon(listOf(PointNRound(Offset(1.237f, 1.236f), CornerRounding(0.258f)), PointNRound(Offset(0.500f, 0.918f), CornerRounding(0.233f))), 4)",
+      "shape": {
+        "kind": "custom",
+        "reps": 4,
+        "mirror": false,
+        "points": [
+          { "x": 1.237, "y": 1.236, "corner": { "radius": 0.258, "smoothing": 0 } },
+          { "x": 0.5, "y": 0.918, "corner": { "radius": 0.233, "smoothing": 0 } }
+        ]
+      },
+      "transform": null,
+      "gridPhaseDeg": 0,
+      "notes": {
+        "anatomy": "a 4-tooth cookie: 2-point profile rotated 4x (90deg/step) — 8 vertices alternating outer tooth/valley with ~0.25 rounding; the sharpest valley of the set (sampled min radius ~0.57 of max) and the plan's named visual-fidelity risk at 72 vertices (ruling 4: escalate to 90 vertices — a documented buildShape(vertexCount) fallback — only if the CDP check fails)",
+        "androidxDelta": "none — construction verbatim"
+      }
+    },
+    "oval": {
+      "source": "MaterialShapes.kt oval(): RoundedPolygon.circle().transformed(Matrix().apply { scale(1f, 0.64f) }).transformed(rotateNeg45); circle() = RoundedPolygon.circle(numVertices = 10) with DEFAULT (unrounded) corners",
+      "shape": { "kind": "polygon", "numVertices": 10 },
+      "transform": { "scaleY": 0.64, "rotateDeg": -45 },
+      "gridPhaseDeg": 0,
+      "notes": {
+        "anatomy": "the androidx 'Oval' is a 10-VERTEX UNROUNDED polygon (a decagon — RoundedPolygon edges are straight lines) scaled y*0.64 then rotated -45deg: a tilted decagonal ellipse; long axis on the -45deg (up-right) diagonal",
+        "androidxDelta": "transform chain order verbatim (scale FIRST, then rotate, both about the shape center); hub carries no numeric shape data (androidx applies)"
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 # Token stack — provenance, conflicts, decisions
 
-The record behind `src/md3/tokens/*.json` (L1 design data), `src/md3/theme.ts`
-(L2 resolution) and the rebuilt `src/md3/button.tsx` (L4 reference component).
+The record behind `src/tokens/*.json` (L1 design data), `src/theme.ts`
+(L2 resolution) and the rebuilt `src/button.tsx` (L4 reference component).
 Every value in the data files cites its source; this file records the
 conflicts, the rulings and the framework deviations.
 
@@ -105,7 +105,7 @@ Added when the catalog's Buttons toggle examples were implemented (the
    would need the overlay approach (none yet).
 3. **Pressed state = ink ripple everywhere** (updated 2026-10-29): Android
    uses the native `android.ripple`; every other platform uses the PORTED
-   ink ripple (`src/md3/ripple.tsx`) — an expanding circle from the press
+   ink ripple (`src/ripple.tsx`) — an expanding circle from the press
    point at the pressed alpha, clipped by the host's own rounded frame
    (`overflow:hidden`), fading on release; every press restarts it at its
    own origin (rapid-click safe: a finishing fade never collapses a newer
@@ -932,7 +932,7 @@ loop boundary; the successor closed every board).
   fixed the same day (targeted re-run 20/20); the R2 full suite supersedes
   this count.
 - Button baseline: `nsh check` clean; **91/91 headless tests** (80 legacy + 11 in
-  `src/md3/button.test.tsx`: variant colors via spanStyle, appearance
+  `src/button.test.tsx`: variant colors via spanStyle, appearance
   switching (`app.setColorScheme`), per-size typescale, disabled/loading
   gating, icon contract, withAlpha/blend math, hitSlop/corner/spring
   helpers, keyboard tab+return activation (macos platform), android/web

@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/segmented-button.test.tsx — a screen exercising the
+ * Test fixture for src/segmented-button.test.tsx — a screen exercising the
  * rebuilt SegmentedButton across selection semantics (single + multiple), sizes,
  * the disabled state, the icon contract and presses. Lives in playground/.
  *
@@ -29,7 +29,7 @@ import {
   SegmentedButton,
   segmentedButtonColors,
   type SegmentedButtonOption,
-} from "../src/md3/segmented-button";
+} from "../src/segmented-button";
 
 /** A text probe carrying one resolved color as its Text color
  * (spanStyle reads it via `id:<id> >> text:<id>`; color-encoding — see the

@@ -7,7 +7,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, Dialog, TextField } from "../../src/md3";
+import { Button, Dialog, TextField } from "../../src";
 import type { Entry } from "../model";
 
 function BasicDialogDemo() {

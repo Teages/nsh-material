@@ -1,11 +1,11 @@
-# M3 Expressive support matrix — `src/md3` vs official Material 3
+# M3 Expressive support matrix — `src` vs official Material 3
 
 Authoritative gap analysis of our component library against the official M3 / M3 Expressive
 spec. Generated during the Expressive completeness phase; last re-audited line-by-line
-against the current `src/md3` tree after the fast-follow shipments (TS state at last full
+against the current `src` tree after the fast-follow shipments (TS state at last full
 typecheck: `tsc -p tsconfig.json --noEmit` clean).
 
-**Current inventory (recomputed from the tree):** 37 component files in `src/md3/*.tsx`,
+**Current inventory (recomputed from the tree):** 37 component files in `src/*.tsx`,
 plus 4 helper modules (`index.ts`, `motion.ts`, `calendar.ts`, `time.ts`); 38 `export *`
 barrel lines in `index.ts`; 7,927 lines total (7,419 `.tsx` + 508 `.ts`).
 
@@ -30,7 +30,7 @@ Specs were **not** written from memory. Consulted, in order:
      - <https://developer.android.com/reference/kotlin/androidx/compose/material3/ButtonGroup.composable>
      - <https://developer.android.com/reference/kotlin/androidx/compose/material3/HorizontalFloatingToolbar.composable>
      - androidx source (fetched live from android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/, `?format=TEXT`): `Tooltip.kt` (RichTooltip signature + slot fonts/colors, 4 dp anchor spacing, 320 dp max width, 36 dp action-label minimum, `rememberTooltipState(isPersistent)` doc comment) and `FloatingActionButtonMenu.kt` (menu/item/toggle-FAB signatures, `Alignment.End` default, stagger implemented as visible-item-count SlowEffects spring + per-item FastSpatial width/FastEffects alpha springs, "Icon that switches from an Add to a Close sign at 50% checked progress").
-3. **Our inventory** — `ls src/md3`, file headers, prop types (`MD3E_PLAN.md` file map cross-checked).
+3. **Our inventory** — `ls src`, file headers, prop types (`MD3E_PLAN.md` file map cross-checked).
 
 **Presence findings worth calling out** (grep of the live package summary):
 
@@ -60,7 +60,7 @@ Specs were **not** written from memory. Consulted, in order:
 |---|---|
 | **COMPLETE** | All official variants/states implemented per spec (minor cosmetic notes only) |
 | **APPROXIMATE** | Implemented; named deltas listed |
-| **MISSING** | No file in `src/md3/` |
+| **MISSING** | No file in `src/` |
 
 ## Matrix
 

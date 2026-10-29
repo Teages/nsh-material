@@ -16,7 +16,7 @@ import {
   CircularWavyProgress,
   LinearProgress,
   WavyLinearProgress,
-} from "../../src/md3";
+} from "../../src";
 import type { Entry } from "../model";
 
 function LinearDemo() {

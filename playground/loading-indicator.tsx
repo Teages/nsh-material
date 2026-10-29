@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/loading-indicator.test.tsx — mirrors
+ * Test fixture for src/loading-indicator.test.tsx — mirrors
  * playground/switch.tsx / playground/slider.tsx: a screen exercising the rebuilt
  * LoadingIndicator across the plain/contained variant flip, the footprint cycle
  * (with out-of-range requests for the clamp), the a11y label, and the exported
@@ -27,7 +27,7 @@ import {
   ContainedLoadingIndicator,
   LoadingIndicator,
   loadingIndicatorColors,
-} from "../src/md3/loading-indicator";
+} from "../src/loading-indicator";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

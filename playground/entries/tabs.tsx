@@ -9,7 +9,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Tabs, type TabItem, type TabsVariant } from "../../src/md3";
+import { Tabs, type TabItem, type TabsVariant } from "../../src";
 import type { Entry } from "../model";
 
 const TEXT_ITEMS: TabItem[] = [

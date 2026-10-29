@@ -1,6 +1,6 @@
 /**
  * Dedicated fixture for the Button toggle-role regression
- * (src/md3/button.test.tsx "toggle role" test).
+ * (src/button.test.tsx "toggle role" test).
  *
  * Exercises `selected` across the OPTIONAL boundary — undefined → false →
  * true → undefined — that the catalog demos (which start at `false` and
@@ -19,7 +19,7 @@
 
 import { mount, signal, Text, View } from "nsh";
 
-import { Button } from "./src/md3/button";
+import { Button } from "./src/button";
 
 function ButtonRoleFixture() {
   const selected = signal<boolean | undefined>(undefined);

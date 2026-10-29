@@ -9,7 +9,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { IconButton, List, ListItem } from "../../src/md3";
+import { IconButton, List, ListItem } from "../../src";
 import type { Entry } from "../model";
 
 const MAIL = [

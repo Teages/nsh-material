@@ -9,7 +9,7 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Radio, RadioGroup } from "../../src/md3";
+import { Radio, RadioGroup } from "../../src";
 import type { Entry } from "../model";
 
 const RADIO_OPTIONS = [

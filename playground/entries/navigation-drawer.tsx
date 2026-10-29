@@ -10,7 +10,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, NavigationDrawer, type NavigationDrawerItem } from "../../src/md3";
+import { Button, NavigationDrawer, type NavigationDrawerItem } from "../../src";
 import type { Entry } from "../model";
 
 const DRAWER_ITEMS: NavigationDrawerItem[] = [

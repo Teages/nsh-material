@@ -8,7 +8,7 @@
 
 import { Text, View } from "nsh";
 
-import { Divider } from "../../src/md3";
+import { Divider } from "../../src";
 import type { Entry } from "../model";
 
 function FullWidthDividerDemo() {

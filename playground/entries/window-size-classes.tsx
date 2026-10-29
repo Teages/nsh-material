@@ -7,7 +7,7 @@
 
 import { computed, Text, View, windowSize } from "nsh";
 
-import { Card } from "../../src/md3";
+import { Card } from "../../src";
 import type { Entry } from "../model";
 
 type WindowClass = "Compact" | "Medium" | "Expanded";

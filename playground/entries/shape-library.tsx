@@ -1,7 +1,7 @@
 /**
  * Shape library — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
- * `src/md3/shape.ts` ships the seven official Material shapes of the
+ * `src/shape.ts` ships the seven official Material shapes of the
  * loading indicator's morph cycle (Soft burst, Cookie 9-sided, Pentagon,
  * Pill, Sunny, Cookie 4-sided, Oval), each expanded from the verbatim
  * androidx constructions in `tokens/material-shapes.json`. The broader
@@ -12,8 +12,8 @@
 import { Canvas, signal, Text, View } from "nsh";
 import type { CanvasRenderingContext2D } from "nsh";
 
-import { LOADING_INDICATOR_SHAPES, toVertices, type Shape } from "../../src/md3";
-import { role } from "../../src/md3/theme";
+import { LOADING_INDICATOR_SHAPES, toVertices, type Shape } from "../../src";
+import { role } from "../../src/theme";
 import type { Entry } from "../model";
 
 const SHAPES: { name: string; shape: Shape }[] = [

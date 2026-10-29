@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/dialog.test.tsx — a screen exercising the token-stack
+ * Test fixture for src/dialog.test.tsx — a screen exercising the token-stack
  * dialog rebuild: the basic card (headline/supporting text/ confirm + dismiss),
  * the dismiss+confirm press paths with counters, the dismissal paths (scrim tap,
  * Escape, the card's press-swallow), the anatomy dialog (icon NAME slot,
@@ -16,9 +16,9 @@
  * at the scrim testID's middle lands on the scrim, not on the card.
  */
 
-import { Button } from "../src/md3/button";
-import { TextField } from "../src/md3/text-field";
-import { Dialog, dialogColors } from "../src/md3/dialog";
+import { Button } from "../src/button";
+import { TextField } from "../src/text-field";
+import { Dialog, dialogColors } from "../src/dialog";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 

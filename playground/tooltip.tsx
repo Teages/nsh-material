@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/tooltip.test.tsx — mirrors playground/snackbar.tsx: a
+ * Test fixture for src/tooltip.test.tsx — mirrors playground/snackbar.tsx: a
  * screen exercising the rebuilt plain Tooltip (R11b md.comp.plain-tooltip) and
  * RichTooltip (md.comp.rich-tooltip) across their reveal paths (long press,
  * desktop hover), the transient timing (the hub/androidx 1500ms default, the
@@ -26,9 +26,9 @@
 import type { JSX } from "nsh";
 import { computed, mount, signal, Scroll, Text, View } from "nsh";
 
-import { Button } from "../src/md3/button";
-import { RichTooltip, richTooltipColors } from "../src/md3/rich-tooltip";
-import { Tooltip, tooltipColors } from "../src/md3/tooltip";
+import { Button } from "../src/button";
+import { RichTooltip, richTooltipColors } from "../src/rich-tooltip";
+import { Tooltip, tooltipColors } from "../src/tooltip";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

@@ -1,0 +1,353 @@
+/**
+ * Targeted validation for the token-stack FloatingToolbar rebuild: the
+ * controlled expand/collapse cycle (labels enter/leave the tree), item
+ * presses reported through onChange AND onItemPress, the selected pill's
+ * real label colors, disabled gating, the vertical direction branch, the
+ * icon contract (named + element), hub tokens pinned from
+ * floating-toolbar.json (geometry, container colors, disabled rows,
+ * motion projection), colors through the component's own
+ * `floatingToolbarColors` resolver (probe fixtures), and theme-switch
+ * reactivity.
+ *
+ * EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): headless
+ * color probes bound to the resolver verify the RESOLVER and its
+ * reactivity, not the real item containers' rendered visuals — spanStyle
+ * reads TEXT spans only, and the headless engine NEVER populates span
+ * backgroundColor, so every probed color (content AND container) is
+ * encoded as a probe Text COLOR and asserted via .color (zero
+ * .backgroundColor reads in this file). The item LABELS are real
+ * component spans while expanded, so the label-color and typescale
+ * assertions below DO read the rendered component; container pixels and
+ * the LAYOUT frames (64dp container, 48dp items, 4dp between-space, the
+ * animated morph) remain pending the CDP runtime verification wave
+ * (docs/tokens.md). Theme values asserted here come from /theme.json —
+ * the test fails if either the data pipeline or theme.json drifts.
+ */
+
+import { expect, open, test } from "nsh/test";
+
+import ftData from "./tokens/floating-toolbar.json";
+import { cornerRadius, typeStyle } from "./theme";
+import { floatingToolbarColors } from "./floating-toolbar";
+
+/** theme.json light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+ * normalizes). */
+const LIGHT = {
+  surfaceContainer: "#f3edf7ff",
+  onSurfaceVariant: "#49454fff",
+  onSecondaryContainer: "#1d192bff",
+  secondaryContainer: "#e8def8ff",
+  // on-surface at the disabled content opacity 0.38:
+  disabledContent: "#1d1b2061",
+};
+const DARK = {
+  onSurfaceVariant: "#cac4d0ff",
+  onSecondaryContainer: "#e8def8ff",
+};
+
+test("expand/collapse cycle: controlled prop reveals and removes the labels", async () => {
+  const app = await open("../playground/floating-toolbar.tsx");
+  // Collapsed: the icons-only pill — no label spans in the tree.
+  expect(app.texts()).toContain("Expanded: false");
+  expect(app.texts()).not.toContain("Share");
+  await app.press("id:ft-expand");
+  await app.waitFor("text:Expanded: true");
+  await app.waitFor("text:Share");
+  expect(app.texts()).toContain("Edit");
+  expect(app.texts()).toContain("Save");
+  expect(app.texts()).toContain("Delete");
+  // Collapse again: the labels leave the tree.
+  await app.press("id:ft-expand");
+  await app.waitFor("text:Expanded: false");
+  await app.waitUntil(() => !app.texts().includes("Share"));
+  expect(app.texts()).not.toContain("Delete");
+});
+
+test("item presses report through onChange (selection) and onItemPress (count)", async () => {
+  const app = await open("../playground/floating-toolbar.tsx");
+  expect(app.texts()).toContain("Selected: share");
+  expect(app.texts()).toContain("Presses: 0");
+  await app.press("id:ft-main-edit");
+  await app.waitFor("text:Selected: edit");
+  await app.waitFor("text:Presses: 1");
+  // Pressing the CURRENT one re-fires the action (momentary semantics):
+  // the selection is idempotent but the press still counts.
+  await app.press("id:ft-main-edit");
+  await app.waitFor("text:Presses: 2");
+  expect(app.texts()).toContain("Selected: edit");
+});
+
+test("selected pill: real labels re-color per the standard set", async () => {
+  const app = await open("../playground/floating-toolbar.tsx");
+  await app.press("id:ft-expand");
+  await app.waitFor("text:Share");
+  // The selected item's label is on-secondary-container, the others
+  // on-surface-variant (real spans of the real component, expanded).
+  expect(app.spanStyle("id:ft-main-share >> text:Share").color).toBe(
+    LIGHT.onSecondaryContainer,
+  );
+  expect(app.spanStyle("id:ft-main-edit >> text:Edit").color).toBe(
+    LIGHT.onSurfaceVariant,
+  );
+  await app.press("id:ft-main-del");
+  await app.waitFor("text:Selected: del");
+  expect(app.spanStyle("id:ft-main-del >> text:Delete").color).toBe(
+    LIGHT.onSecondaryContainer,
+  );
+  expect(app.spanStyle("id:ft-main-share >> text:Share").color).toBe(
+    LIGHT.onSurfaceVariant,
+  );
+});
+
+test("disabled gating: presses are swallowed and the disabled tokens show", async () => {
+  const app = await open("../playground/floating-toolbar.tsx");
+  await app.press("id:ft-expand");
+  await app.waitFor("text:Copy");
+  // The disabled item is not pressable...
+  expect(app.enabled("id:ft-disabled-copy")).toBe(false);
+  await expect(() => app.press("id:ft-disabled-copy")).rejects.toThrow();
+  expect(app.texts()).toContain("Disabled presses: 0");
+  // ...and its label carries the disabled content color (on-surface
+  // @0.38 — the standard set's disabled rows) while the enabled
+  // selected one keeps the selected content color.
+  expect(app.spanStyle("id:ft-disabled-copy >> text:Copy").color).toBe(
+    LIGHT.disabledContent,
+  );
+  expect(app.spanStyle("id:ft-disabled-cut >> text:Cut").color).toBe(
+    LIGHT.onSecondaryContainer,
+  );
+  // Enabled items of the disabled group still report.
+  await app.press("id:ft-disabled-select");
+  await app.waitFor("text:Disabled presses: 1");
+});
+
+test("vertical direction: presses land and selection reports", async () => {
+  const app = await open("../playground/floating-toolbar.tsx");
+  expect(app.texts()).toContain("V: like");
+  await app.press("id:ft-v-star");
+  await app.waitFor("text:V: star");
+  // The vertical toolbar's labels follow the same controlled expanded
+  // flag (shared by every toolbar in the fixture).
+  await app.press("id:ft-expand");
+  await app.waitFor("text:Star");
+});
+
+test("resolver probes: selected/unselected/disabled colors per floating-toolbar.json", async () => {
+  const app = await open("../playground/floating-toolbar.tsx");
+  // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the
+  // component's own `floatingToolbarColors` resolver — the resolver +
+  // data, not the real item nodes (see the fixture header) — and every
+  // color is encoded as a probe Text COLOR (span backgroundColor is
+  // never populated headlessly).
+  expect(app.spanStyle("id:probe-sel-content >> text:probe-sel-content").color).toBe(
+    LIGHT.onSecondaryContainer,
+  );
+  // The selected container fill (secondary-container) and the unselected
+  // container fill (surface-container — the standard set applies the
+  // toolbar's own role to unselected buttons), carried by probe COLORS.
+  expect(app.spanStyle("id:probe-sel-container >> text:probe-sel-container").color).toBe(
+    LIGHT.secondaryContainer,
+  );
+  expect(app.spanStyle("id:probe-unsel-container >> text:probe-unsel-container").color).toBe(
+    LIGHT.surfaceContainer,
+  );
+  expect(app.spanStyle("id:probe-unsel-content >> text:probe-unsel-content").color).toBe(
+    LIGHT.onSurfaceVariant,
+  );
+  // Disabled content is on-surface @0.38 in BOTH selection states; the
+  // container keeps its per-state fill (no disabled container row), so
+  // the disabled container probes read the same fills as their
+  // selection states.
+  expect(
+    app.spanStyle("id:probe-sel-disabled-content >> text:probe-sel-disabled-content")
+      .color,
+  ).toBe(LIGHT.disabledContent);
+  expect(
+    app.spanStyle("id:probe-unsel-disabled-content >> text:probe-unsel-disabled-content")
+      .color,
+  ).toBe(LIGHT.disabledContent);
+  expect(
+    app.spanStyle("id:probe-sel-disabled-container >> text:probe-sel-disabled-container")
+      .color,
+  ).toBe(LIGHT.secondaryContainer);
+  expect(
+    app.spanStyle("id:probe-unsel-disabled-container >> text:probe-unsel-disabled-container")
+      .color,
+  ).toBe(LIGHT.surfaceContainer);
+  // The state layer rides the content color (on-surface-variant
+  // unselected — the corrected layer color, see the JSON's sourceNote).
+  expect(app.spanStyle("id:probe-unsel-state-layer >> text:probe-unsel-state-layer").color).toBe(
+    LIGHT.onSurfaceVariant,
+  );
+});
+
+test("theme switching: the resolver is reactive to the system appearance", async () => {
+  const app = await open("../playground/floating-toolbar.tsx");
+  expect(app.spanStyle("id:probe-sel-content >> text:probe-sel-content").color).toBe(
+    LIGHT.onSecondaryContainer,
+  );
+  expect(app.spanStyle("id:probe-unsel-content >> text:probe-unsel-content").color).toBe(
+    LIGHT.onSurfaceVariant,
+  );
+  await app.setColorScheme("dark");
+  await app.waitUntil(
+    () =>
+      app.spanStyle("id:probe-sel-content >> text:probe-sel-content").color ===
+      DARK.onSecondaryContainer,
+  );
+  await app.waitUntil(
+    () =>
+      app.spanStyle("id:probe-unsel-content >> text:probe-unsel-content").color ===
+      DARK.onSurfaceVariant,
+  );
+  await app.setColorScheme("light");
+  await app.waitUntil(
+    () =>
+      app.spanStyle("id:probe-sel-content >> text:probe-sel-content").color ===
+      LIGHT.onSecondaryContainer,
+  );
+});
+
+test("icon contract: named + element icons render (Canvas) and presses land", async () => {
+  const app = await open("../playground/floating-toolbar.tsx");
+  // Icon slots draw on Canvas (unreadable by spanStyle) — the contract
+  // check is that they render (named AND the caller-built element) and
+  // presses still land.
+  await app.press("id:ft-icon-night");
+  await app.waitFor("text:View: night");
+  await app.press("id:ft-icon-custom");
+  await app.waitFor("text:View: custom");
+  await app.press("id:ft-icon-day");
+  await app.waitFor("text:View: day");
+});
+
+test("label typescale: expanded labels render label-md (12/500)", async () => {
+  const app = await open("../playground/floating-toolbar.tsx");
+  await app.press("id:ft-expand");
+  await app.waitFor("text:Share");
+  const s = app.spanStyle("id:ft-main-share >> text:Share");
+  expect(s.fontSize).toBe(typeStyle("labelMedium").fontSize);
+  expect(s.fontSize).toBe(12);
+  expect(s.fontWeight).toBe(500);
+});
+
+test("data: floating-toolbar.json pins the hub tokens (geometry, colors, disabled, motion)", () => {
+  const container = ftData.container as unknown as {
+    crossSize: number;
+    contentPadding: number;
+    betweenSpace: number;
+    shape: string;
+    elevation: string;
+    externalSpace: { horizontal: number; vertical: number };
+  };
+  // md.comp.toolbar.floating: 64dp cross-size, 8dp content padding
+  // (androidx ContentPadding), 4dp between-space, corner-full, level3.
+  expect(container.crossSize).toBe(64);
+  expect(container.contentPadding).toBe(8);
+  expect(container.betweenSpace).toBe(4);
+  expect(container.shape).toBe("full");
+  expect(container.elevation).toBe("level3");
+  // Positioning guidance (16dp horizontal / 24dp vertical margins).
+  expect(container.externalSpace.horizontal).toBe(16);
+  expect(container.externalSpace.vertical).toBe(24);
+  // Radii math: corner-full = half the min side.
+  expect(cornerRadius(container.shape as Parameters<typeof cornerRadius>[0], container.crossSize)).toBe(32);
+
+  const items = ftData.items as unknown as {
+    iconSize: number;
+    cell: number;
+    shape: string;
+    typeRole: string;
+    expandedIconLabelSpace: number;
+    expandedPadding: number;
+    expandedStackSpace: number;
+  };
+  // 24dp icons in 48dp corner-full pills (androidx ContentPadding kdoc
+  // + hub accessibility min target + no-square-buttons guidance).
+  expect(items.iconSize).toBe(24);
+  expect(items.cell).toBe(48);
+  expect(items.shape).toBe("full");
+  expect(cornerRadius(items.shape as Parameters<typeof cornerRadius>[0], items.cell)).toBe(24);
+  // Expanded labeled metrics (hub-silent house projections, recorded).
+  expect(items.typeRole).toBe("labelMedium");
+  expect(items.expandedIconLabelSpace).toBe(8);
+  expect(items.expandedPadding).toBe(8);
+  expect(items.expandedStackSpace).toBe(4);
+
+  const color = ftData.color as unknown as {
+    toolbarContainer: string;
+    selected: { container: string; content: string; stateLayer: string };
+    unselected: { container: string; content: string; stateLayer: string };
+    disabled: { container: null; content: { color: string; opacity: number } };
+  };
+  // The container color lives in the STANDARD color set (surface-
+  // container); the floating set's own color rows are deprecated.
+  expect(color.toolbarContainer).toBe("surfaceContainer");
+  // Selected: secondary-container fill, on-secondary-container content,
+  // and the state layer rides the content color.
+  expect(color.selected.container).toBe("secondaryContainer");
+  expect(color.selected.content).toBe("onSecondaryContainer");
+  expect(color.selected.stateLayer).toBe(color.selected.content);
+  // Unselected: surface-container fill (the toolbar's own role),
+  // on-surface-variant content + state layer.
+  expect(color.unselected.container).toBe("surfaceContainer");
+  expect(color.unselected.content).toBe("onSurfaceVariant");
+  expect(color.unselected.stateLayer).toBe(color.unselected.content);
+  // Disabled rows: content on-surface @0.38; NO container override row
+  // (null = the item keeps its per-state fill) — field-wise (the row
+  // carries annotations; no byte-equality toEqual).
+  expect(color.disabled.container).toBeNull();
+  expect(color.disabled.content.color).toBe("onSurface");
+  expect(color.disabled.content.opacity).toBe(0.38);
+
+  // Motion: the fastSpatial projection of the expand morph (androidx
+  // animationSpec() = FastSpatial; the button-group mapping numbers).
+  const motion = ftData.motion as unknown as {
+    expandMorph: {
+      spring: string;
+      springDamping: number;
+      springDurationMs: number;
+      labelFade: { property: string; status: string };
+    };
+    scrollBehavior: { status: string };
+  };
+  expect(motion.expandMorph.spring).toBe("fastSpatial");
+  expect(motion.expandMorph.springDamping).toBe(0.9);
+  expect(motion.expandMorph.springDurationMs).toBe(250);
+  expect(motion.expandMorph.labelFade.property).toBe("opacity");
+  expect(motion.expandMorph.labelFade.status).toContain("applied");
+  // scrollBehavior/exit directions stay caller-driven (notExposed).
+  expect(motion.scrollBehavior.status).toContain("notExposed");
+
+  // The notExposed sets are transcribed, not wired: vibrant colorway +
+  // the FAB set (API unchanged).
+  const notExposed = ftData.notExposed as unknown as Record<string, unknown>;
+  expect("vibrantColorway" in notExposed).toBe(true);
+  expect("fabSet" in notExposed).toBe(true);
+
+  // Behavior + provenance pins.
+  expect(ftData.source.hub).toContain("toolbars/");
+});
+
+test("resolver surface: exported colors shape matches the fixture probes", () => {
+  // Pure data, no app/theme: the non-disabled calls only surface role()
+  // results and never call withAlpha, so the shape check is safe
+  // unthemed. The disabled branch resolves content through withAlpha —
+  // token() is undefined unthemed — and is out of scope for a pure data
+  // test (those rows are probed themed in the app tests above, incl. the
+  // container keeps-its-fill rows via the -container probes).
+  const colors = floatingToolbarColors({ selected: true });
+  expect(Object.keys(colors).sort()).toEqual(["container", "content", "stateLayer"]);
+});
+
+test("platforms: android (native ripple) and web (ink) both render and press", async () => {
+  const android = await open("../playground/floating-toolbar.tsx", { platform: "android" });
+  await android.press("id:ft-main-edit");
+  await android.waitFor("text:Selected: edit");
+
+  const web = await open("../playground/floating-toolbar.tsx", { platform: "web" });
+  await web.press("id:ft-main-del");
+  await web.waitFor("text:Selected: del");
+  await web.hover("id:ft-main-share"); // hover state layer path must not throw
+});

@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/chip.test.tsx — mirrors playground/checkbox.tsx: the
+ * Test fixture for src/chip.test.tsx — mirrors playground/checkbox.tsx: the
  * four chip token sets (assist / filter / input / suggestion) across selection,
  * elevation, disabled and delete states, plus the badge rows (dot / pill / cap /
  * visibility).
@@ -20,9 +20,9 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Badge, badgeColors } from "../src/md3/badge";
-import { Chip, chipColors } from "../src/md3/chip";
-import { STATE_LAYER_OPACITY, blend } from "../src/md3/theme";
+import { Badge, badgeColors } from "../src/badge";
+import { Chip, chipColors } from "../src/chip";
+import { STATE_LAYER_OPACITY, blend } from "../src/theme";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

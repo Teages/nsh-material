@@ -11,7 +11,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Badge, NavigationBar, type NavigationBarItem } from "../../src/md3";
+import { Badge, NavigationBar, type NavigationBarItem } from "../../src";
 import type { Entry } from "../model";
 
 const NAV_ITEMS: NavigationBarItem[] = [

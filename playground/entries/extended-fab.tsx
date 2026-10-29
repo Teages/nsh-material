@@ -8,7 +8,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { FAB, type FabSize } from "../../src/md3";
+import { FAB, type FabSize } from "../../src";
 import type { Entry } from "../model";
 
 /** One labeled form with a press counter. */

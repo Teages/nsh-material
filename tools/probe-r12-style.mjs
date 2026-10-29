@@ -89,10 +89,10 @@ const APP_URL = process.env.APP_URL ?? "http://127.0.0.1:8799/";
 /* ── Expected values, resolved from the L1 data files ──────────────────── */
 
 const cssVars = JSON.parse(readFileSync(join(REPO, "theme.json"))).cssVars[SCHEME];
-const SYS = JSON.parse(readFileSync(join(REPO, "src/md3/tokens/sys.json")));
-const DP = JSON.parse(readFileSync(join(REPO, "src/md3/tokens/date-picker.json")));
-const RP = JSON.parse(readFileSync(join(REPO, "src/md3/tokens/date-range-picker.json")));
-const TP = JSON.parse(readFileSync(join(REPO, "src/md3/tokens/time-picker.json")));
+const SYS = JSON.parse(readFileSync(join(REPO, "src/tokens/sys.json")));
+const DP = JSON.parse(readFileSync(join(REPO, "src/tokens/date-picker.json")));
+const RP = JSON.parse(readFileSync(join(REPO, "src/tokens/date-range-picker.json")));
+const TP = JSON.parse(readFileSync(join(REPO, "src/tokens/time-picker.json")));
 
 const hexOf = (role) => {
   const key = "md-" + role.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());

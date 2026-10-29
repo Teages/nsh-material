@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/search-bar.test.tsx — mirrors
+ * Test fixture for src/search-bar.test.tsx — mirrors
  * playground/progress.tsx: a screen exercising the rebuilt search bar across the
  * contained (default) and divided styles, the leading/trailing/avatar slots, the
  * default clear affordance, submit and the focus report, plus the exported
@@ -19,8 +19,8 @@
  * no spacer.
  */
 
-import { Icon } from "../src/md3/icon";
-import { SearchBar, searchBarColors } from "../src/md3/search-bar";
+import { Icon } from "../src/icon";
+import { SearchBar, searchBarColors } from "../src/search-bar";
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 /** A text probe for one resolved color (spanStyle reads it via

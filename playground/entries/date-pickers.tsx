@@ -12,7 +12,7 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Button, DatePicker, DatePickerDialog, DateRangePicker } from "../../src/md3";
+import { Button, DatePicker, DatePickerDialog, DateRangePicker } from "../../src";
 import type { Entry } from "../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {

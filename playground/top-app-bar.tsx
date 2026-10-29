@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/top-app-bar.test.tsx — a screen exercising the
+ * Test fixture for src/top-app-bar.test.tsx — a screen exercising the
  * rebuilt TopAppBar family: the leading-action positive control, per-size
  * title/subtitle typography, the center-aligned configuration, the
  * caller-controlled collapse cycle (a demo-owned AnimatedValue drives the bar's
@@ -25,8 +25,8 @@
 
 import { Scroll, Text, View, createAnimatedValue, mount, signal } from "nsh";
 
-import { IconButton } from "../src/md3/button";
-import { TopAppBar, topAppBarColors } from "../src/md3/top-app-bar";
+import { IconButton } from "../src/button";
+import { TopAppBar, topAppBarColors } from "../src/top-app-bar";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`). Colors are carried as the TEXT color (the

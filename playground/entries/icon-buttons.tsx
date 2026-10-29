@@ -10,7 +10,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { IconButton, type IconButtonVariant } from "../../src/md3";
+import { IconButton, type IconButtonVariant } from "../../src";
 import type { Entry } from "../model";
 
 /** Rest, selected and disabled states of one variant. */

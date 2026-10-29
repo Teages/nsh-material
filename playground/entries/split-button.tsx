@@ -10,7 +10,7 @@
 import type { JSX } from "nsh";
 import { computed, signal, Text, View } from "nsh";
 
-import { SplitButton, type IconName, type SplitButtonItem, type SplitButtonSize, type SplitButtonVariant } from "../../src/md3";
+import { SplitButton, type IconName, type SplitButtonItem, type SplitButtonSize, type SplitButtonVariant } from "../../src";
 import type { Entry } from "../model";
 
 const SAVE_ITEMS: SplitButtonItem[] = [

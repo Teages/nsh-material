@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/tabs.test.tsx — mirrors the other playground
+ * Test fixture for src/tabs.test.tsx — mirrors the other playground
  * component fixtures: the rebuilt Tabs across the two hub variants (primary /
  * secondary), the label-only vs icon-and-label row heights, the scrollable row,
  * the leading-icon composition (androidx LeadingIconTab), badge slots, per-item
@@ -27,8 +27,8 @@
 
 import { mount, signal, Scroll, Text, View } from "nsh";
 
-import { Badge } from "../src/md3/badge";
-import { Tabs, tabColors } from "../src/md3/tabs";
+import { Badge } from "../src/badge";
+import { Tabs, tabColors } from "../src/tabs";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

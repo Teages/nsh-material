@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/split-button.test.tsx — mirrors
+ * Test fixture for src/split-button.test.tsx — mirrors
  * playground/button.tsx: a screen exercising the rebuilt SplitButton across the
  * hub's four color configurations, five sizes, the menu behavior, the
  * leading-icon contract and the disabled state.
@@ -28,7 +28,7 @@ import {
   splitButtonColors,
   type SplitButtonSize,
   type SplitButtonVariant,
-} from "../src/md3/split-button";
+} from "../src/split-button";
 
 /** The attached menu's entries (IconNames used by the legacy fixture). */
 const ITEMS = [

@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/navigation-drawer.test.tsx — a screen exercising the
+ * Test fixture for src/navigation-drawer.test.tsx — a screen exercising the
  * rebuilt navigation drawer across the modal (scrim overlay + slide-in sheet),
  * dismissible (open-gated dock) and standard (permanent dock) variants, the
  * divider/sectionLabel entries, the headline row, the icon name|element + badge
@@ -14,13 +14,13 @@
  * subtree).
  */
 
-import { Button } from "../src/md3/button";
-import { Badge } from "../src/md3/badge";
+import { Button } from "../src/button";
+import { Badge } from "../src/badge";
 import {
   NavigationDrawer,
   navigationDrawerItemColors,
   type NavigationDrawerEntry,
-} from "../src/md3/navigation-drawer";
+} from "../src/navigation-drawer";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 

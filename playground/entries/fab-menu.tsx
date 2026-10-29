@@ -8,7 +8,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, FabMenu, type FabMenuItem } from "../../src/md3";
+import { Button, FabMenu, type FabMenuItem } from "../../src";
 import type { Entry } from "../model";
 
 const FAB_MENU_ITEMS: FabMenuItem[] = [

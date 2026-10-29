@@ -388,7 +388,7 @@ playground/
    - 窄屏下压栈后返回，回到索引页。
    - 切换到 Styles，能看到 Motion 分组的 3 个条目。
 3. **冒烟测试**：遍历所有 entry 打开一遍，检查不抛错。如果耗时太长，按 section 拆成几个测试文件。
-4. **现有的 `components.test.tsx` 和 `src/md3/*.test.tsx`** 继续使用原来的夹具，不受影响。
+4. **现有的 `components.test.tsx` 和 `src/*.test.tsx`** 继续使用原来的夹具，不受影响。
 
 ## 9. 实施阶段（每一阶段在 `nsh check` 和 `nsh test` 通过后提交一次）
 
@@ -558,7 +558,7 @@ No JSX in model.ts. `App.test.tsx`/`registry.test.ts` may import it directly.
 `not-implemented-page`, `not-implemented-<entry>-<example>`, `back`,
 `index-column` (expanded), `detail-column` (expanded).
 
-### B.7 Engine rules (from src/md3/CONVENTIONS.md — non-negotiable)
+### B.7 Engine rules (from src/CONVENTIONS.md — non-negotiable)
 
 - nsh, not React: `View`, `Text`, `Scroll`, `signal`, `computed`, `effect`,
   `Each`, `If`, `mount`, `windowSize`, `token`. All text inside `Text`.
@@ -566,9 +566,9 @@ No JSX in model.ts. `App.test.tsx`/`registry.test.ts` may import it directly.
   expression or a `computed()`.
 - `class` is layout-only for md3 components; visual overrides go through
   `style`. Never invent style keys outside nsh-core's whitelist.
-- Do not touch `src/md3/**`, `playground/` (component test fixtures),
+- Do not touch `src/**`, `playground/` (component test fixtures),
   root `fixture.tsx`, `theme.json`, `nsh.json`, `components.test.tsx`,
-  `visual-check.tsx`. The catalog only *consumes* `src/md3`.
+  `visual-check.tsx`. The catalog only *consumes* `src`.
 
 ### B.8 Migration map (current showcase pages → new entries)
 

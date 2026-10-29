@@ -2,7 +2,7 @@
 
 A Material Design 3 **Expressive** component library and theme for [nsh](https://github.com/nsh) TSX apps — native, no React, no npm. It ships:
 
-- **`src/md3/`** — 36 components (buttons, selection, containers, inputs, navigation, lists, overlays) plus procedural stroke icons and MD3 Expressive motion presets.
+- **`src/`** — 36 components (buttons, selection, containers, inputs, navigation, lists, overlays) plus procedural stroke icons and MD3 Expressive motion presets.
 - **`theme.json`** — the baseline M3 color scheme (purple seed) in light and dark values.
 - **A catalog app** (`App.tsx` + `playground/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly. The design spec is [`docs/catalog-rebuild.md`](docs/catalog-rebuild.md).
 
@@ -14,14 +14,14 @@ All colors come from theme tokens that switch light/dark automatically — there
 
 nsh has no package manager. To use the library in your own nsh app:
 
-1. Copy the **`src/md3/`** folder into your app.
+1. Copy the **`src/`** folder into your app.
 2. Copy **`theme.json`** into your app root.
 3. Merge the `"theme"` and `"tailwind"` keys from [`nsh.json`](nsh.json) into your app's `nsh.json`.
 
 Then import everything from the barrel:
 
 ```tsx
-import { Button, Card, Icon, SPRING_FAST_SPATIAL } from "./src/md3";
+import { Button, Card, Icon, SPRING_FAST_SPATIAL } from "./src";
 ```
 
 ## Quick start
@@ -30,7 +30,7 @@ A complete, runnable app: a card with a text field, a switch, and a button that 
 
 ```tsx
 import { mount, signal, Text, View } from "nsh";
-import { Button, Card, Switch, TextField } from "./src/md3";
+import { Button, Card, Switch, TextField } from "./src";
 
 function App() {
   const name = signal("");
@@ -111,7 +111,7 @@ The shipped values are the **baseline M3 scheme seeded from purple** (`#6750a4`)
 
 ## Components
 
-Grouped as in the barrel (`src/md3/index.ts`). Defaults in parentheses.
+Grouped as in the barrel (`src/index.ts`). Defaults in parentheses.
 
 ### Foundation
 
@@ -201,7 +201,7 @@ All overlays are **in-tree** (`absolute` positioned). All but `Tooltip` and `Ric
 | `Tooltip` | Plain tooltip above wrapped content: long-press shows, auto-hides after 2 s. | `label: string`, `children?` |
 | `RichTooltip` | Multi-line tooltip (`md-inverse-surface`, `rounded-md-md`) with an optional headline and a pressable action — the pill takes touches, unlike `Tooltip`. Long-press reveal + 3 s auto-hide, or `trigger: "controlled"`. | `text: string`, `headline?`, `action?: { label, onPress }` (pressable while shown, hides after), `trigger?: "longpress"(default) \| "controlled"`, `open?`, `onDismiss?`, `autoHideMs?` (3000), `children?`, `class?`, `style?`, `testID?` (pill `<testID>-tooltip`, action `<testID>-action`) |
 
-The anchoring pattern for `Menu` (from `src/md3/menu.tsx`):
+The anchoring pattern for `Menu` (from `src/menu.tsx`):
 
 ```tsx
 <View class="relative">
@@ -215,7 +215,7 @@ The anchoring pattern for `Menu` (from `src/md3/menu.tsx`):
 
 ## Motion
 
-All timing lives in `src/md3/motion.ts` — presets are plain config objects you spread into nsh's animation APIs. Six springs (spatial = bouncy expressive scheme, effects = standard scheme; each fast/default/slow), six MD3 easings, and the full `DURATION` scale (`DURATION.short4` = 200 … `DURATION.extraLong4` = 1000).
+All timing lives in `src/motion.ts` — presets are plain config objects you spread into nsh's animation APIs. Six springs (spatial = bouncy expressive scheme, effects = standard scheme; each fast/default/slow), six MD3 easings, and the full `DURATION` scale (`DURATION.short4` = 200 … `DURATION.extraLong4` = 1000).
 
 | Preset | Feel | Typical use |
 |---|---|---|
@@ -229,7 +229,7 @@ Usage with `createMotion` (this is exactly how `Fab` scales on press):
 
 ```tsx
 import { Animated, createMotion, View } from "nsh";
-import { SPRING_FAST_SPATIAL } from "./src/md3";
+import { SPRING_FAST_SPATIAL } from "./src";
 
 function Pressable() {
   const press = createMotion(); // exposes .scale and a ready-made .style
@@ -257,9 +257,9 @@ For a bare value: `const x = createAnimatedValue(0); x.spring(1, SPRING_FAST_SPA
 
 `check`, `close`, `add`, `remove`, `more-horiz`, `more-vert`, `arrow-back`, `arrow-forward`, `search`, `settings`, `home`, `favorite`, `star`, `share`, `delete`, `edit`, `menu`, `person`, `mail`, `phone`, `event`, `camera`, `image`, `play`, `pause`, `refresh`, `download`, `lock`, `bell`, `info`, `warning`, `check-circle`, `cancel`, `expand-more`, `expand-less`, `dark-mode`, `light-mode`, `palette`, `animation`
 
-**Adding an icon** (documented extension pattern in `src/md3/icon.tsx`):
+**Adding an icon** (documented extension pattern in `src/icon.tsx`):
 
-1. Add the name to the `IconName` union in `src/md3/icon.tsx`.
+1. Add the name to the `IconName` union in `src/icon.tsx`.
 2. Add a drawing function to the `ICONS` record. The context arrives pre-configured (color, lineWidth 2, round caps/joins, transform already scaled to 24×24 grid coordinates):
 
 ```ts

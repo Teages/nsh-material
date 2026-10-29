@@ -1,7 +1,7 @@
 /**
  * Shape morph — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
- * `src/md3/shape.ts` morphs between radius tables on a shared vertex grid
+ * `src/shape.ts` morphs between radius tables on a shared vertex grid
  * (`morphPolygonPoints`): because every shape of a morph puts a vertex at
  * the same angles, the interpolation can never self-intersect. The demo
  * samples the library's morph at five progress steps between the Soft
@@ -12,8 +12,8 @@
 import { Canvas, signal, Text, View } from "nsh";
 import type { CanvasRenderingContext2D } from "nsh";
 
-import { LOADING_INDICATOR_SHAPES, morphPolygonPoints, type Vertex } from "../../src/md3";
-import { role } from "../../src/md3/theme";
+import { LOADING_INDICATOR_SHAPES, morphPolygonPoints, type Vertex } from "../../src";
+import { role } from "../../src/theme";
 import type { Entry } from "../model";
 
 const FROM = LOADING_INDICATOR_SHAPES[0];

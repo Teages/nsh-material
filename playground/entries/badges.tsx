@@ -8,7 +8,7 @@
 
 import { signal, Text, token, View } from "nsh";
 
-import { Badge, Button, Icon, IconButton } from "../../src/md3";
+import { Badge, Button, Icon, IconButton } from "../../src";
 import type { Entry } from "../model";
 
 function SmallDotDemo() {

@@ -10,7 +10,7 @@
 
 import { signal, Text, token, View } from "nsh";
 
-import { Button, Icon, List, ListItem, SearchBar, SearchView } from "../../src/md3";
+import { Button, Icon, List, ListItem, SearchBar, SearchView } from "../../src";
 import type { Entry } from "../model";
 
 const PLANETS = [

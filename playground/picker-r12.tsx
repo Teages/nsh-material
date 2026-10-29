@@ -14,8 +14,8 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Button } from "../src/md3/button";
-import { DatePicker, isoOf, todayISO } from "../src/md3/date-picker";
+import { Button } from "../src/button";
+import { DatePicker, isoOf, todayISO } from "../src/date-picker";
 
 /** Today + 2 (local noon): a real, in-month, in-range day the knob
  * forbids as a selection — today is the 29th, so +2 stays in the month. */

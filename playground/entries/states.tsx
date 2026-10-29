@@ -10,7 +10,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, Card, Slider } from "../../src/md3";
+import { Button, Card, Slider } from "../../src";
 import type { Entry } from "../model";
 
 function HoverStateDemo() {

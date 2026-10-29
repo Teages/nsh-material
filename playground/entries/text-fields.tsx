@@ -14,7 +14,7 @@
 import type { JSX } from "nsh";
 import { signal, Text, token, View } from "nsh";
 
-import { Icon, TextField } from "../../src/md3";
+import { Icon, TextField } from "../../src";
 import type { Entry } from "../model";
 
 function FieldColumn(props: { children?: JSX.Element }) {

@@ -39,7 +39,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 const SCHEME = process.env.SCHEME === "dark" ? "dark" : "light";
 
 // Expected values per scheme — AUTHORITATIVE source: /theme.json md-* cssVars
-// (rgb() as Chrome reports), the same table src/md3/theme.ts role() resolves
+// (rgb() as Chrome reports), the same table src/theme.ts role() resolves
 // through. The rows below were re-derived from theme.json after the 0xde-class
 // hex-conversion errors (0xde = 222, not 223; #4a4458 = 74,68,88 — not
 // 77,67,87; #633b48 = 99,59,72 — not 83,67,87).

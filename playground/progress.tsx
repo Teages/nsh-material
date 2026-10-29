@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/progress.test.tsx — mirrors playground/switch.tsx: a
+ * Test fixture for src/progress.test.tsx — mirrors playground/switch.tsx: a
  * screen exercising the rebuilt progress indicators across determinate values,
  * the indeterminate↔determinate mode flips, the wavy forms and the hub's `shape`
  * configuration, plus the exported `progressColors` resolver.
@@ -31,7 +31,7 @@ import {
   LinearProgress,
   WavyLinearProgress,
   progressColors,
-} from "../src/md3/progress";
+} from "../src/progress";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

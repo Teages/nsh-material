@@ -6,7 +6,7 @@
  * `<Text>`, so `nsh/test` can drive a press/type and assert the state
  * changed. Opened by `components.test.tsx` via `open("./fixture.tsx")`;
  * it calls `mount()` exactly like `App.tsx` (that is how `open` starts
- * an entry). Imports go through the barrel (`./src/md3/index`) so the
+ * an entry). Imports go through the barrel (`./src/index`) so the
  * tests exercise the public exports too.
  *
  * Layout: the inline controls live in a `Scroll` (they overflow the
@@ -55,9 +55,9 @@ import {
   TextField,
   TimeInput,
   TimePickerDialog,
-} from "./src/md3/index";
-import type { SnackbarEntry, TimePickerVariant } from "./src/md3/index";
-import { Icon } from "./src/md3/icon";
+} from "./src/index";
+import type { SnackbarEntry, TimePickerVariant } from "./src/index";
+import { Icon } from "./src/icon";
 
 export function FixtureApp() {
   const taps = signal(0);

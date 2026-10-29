@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/search-view.test.tsx — mirrors
+ * Test fixture for src/search-view.test.tsx — mirrors
  * playground/search-bar.tsx: a screen exercising the rebuilt search view across
  * the full-screen (default) and docked layouts, the divided (baseline) style,
  * the hub's focused-search flow (an entry SearchBar whose focus opens the view),
@@ -30,11 +30,11 @@
  * bounds reads, so geometry pins are data assertions in the test).
  */
 
-import { Button } from "../src/md3/button";
-import { Icon } from "../src/md3/icon";
-import { SearchBar } from "../src/md3/search-bar";
-import { List, ListItem } from "../src/md3/list";
-import { SearchView, searchViewColors } from "../src/md3/search-view";
+import { Button } from "../src/button";
+import { Icon } from "../src/icon";
+import { SearchBar } from "../src/search-bar";
+import { List, ListItem } from "../src/list";
+import { SearchView, searchViewColors } from "../src/search-view";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 

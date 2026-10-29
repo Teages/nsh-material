@@ -1,7 +1,7 @@
 /**
  * Emphasized type — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
- * The library's token data (`src/md3/tokens/sys.json`) and `typeStyle()` do
+ * The library's token data (`src/tokens/sys.json`) and `typeStyle()` do
  * support the emphasized set, so this page renders all 15 emphasized roles
  * from it. A toggle compares the same specimen with the baseline row, which
  * makes the higher weight and tighter tracking visible instead of claimed.
@@ -9,7 +9,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { typeStyle, type TypeRole } from "../../src/md3/theme";
+import { typeStyle, type TypeRole } from "../../src/theme";
 import type { Entry } from "../model";
 
 const ROWS: { label: string; role: TypeRole; cls: string }[] = [

@@ -74,9 +74,9 @@ const REPO = fileURLToPath(new URL("..", import.meta.url));
 /* ── Expected values, resolved from the L1 data files ──────────────── */
 
 const cssVars = JSON.parse(readFileSync(join(REPO, "theme.json"))).cssVars[SCHEME];
-const TF = JSON.parse(readFileSync(join(REPO, "src/md3/tokens/text-field.json")));
-const SB = JSON.parse(readFileSync(join(REPO, "src/md3/tokens/search-bar.json")));
-const SYS = JSON.parse(readFileSync(join(REPO, "src/md3/tokens/sys.json")));
+const TF = JSON.parse(readFileSync(join(REPO, "src/tokens/text-field.json")));
+const SB = JSON.parse(readFileSync(join(REPO, "src/tokens/search-bar.json")));
+const SYS = JSON.parse(readFileSync(join(REPO, "src/tokens/sys.json")));
 
 /** Role name ("surfaceContainerHighest") → theme.json cssVar hex. */
 const hex = (roleName) => {

@@ -7,7 +7,7 @@
 
 import { Scroll, signal, Text, View } from "nsh";
 
-import { BottomSheet, Button, List, ListItem } from "../../src/md3";
+import { BottomSheet, Button, List, ListItem } from "../../src";
 import type { Entry } from "../model";
 
 function ModalSheetDemo() {

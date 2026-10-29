@@ -7,7 +7,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Card, type CardVariant } from "../../src/md3";
+import { Card, type CardVariant } from "../../src";
 import type { Entry } from "../model";
 
 function CardVariantDemo(props: { variant: CardVariant; label: string }) {

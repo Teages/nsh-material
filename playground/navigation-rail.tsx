@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/navigation-rail.test.tsx — a screen exercising the
+ * Test fixture for src/navigation-rail.test.tsx — a screen exercising the
  * rebuilt navigation rail across collapsed (narrow/wide, header, center
  * alignment, label fade) and expanded (standard/modal) variants, plus probe
  * Texts bound to navigationRailItemColors (icons and indicators draw on
@@ -9,13 +9,13 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
-import { Fab } from "../src/md3/fab";
+import { Fab } from "../src/fab";
 import {
   NavigationRail,
   navigationRailItemColors,
   type NavigationRailItem,
   type NavigationRailOrientation,
-} from "../src/md3/navigation-rail";
+} from "../src/navigation-rail";
 
 const ITEMS: NavigationRailItem[] = [
   // activeIcon exercises the filled/outlined pair fallback (no filled

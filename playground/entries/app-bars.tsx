@@ -16,7 +16,7 @@
 
 import { createAnimatedValue, signal, Text, View } from "nsh";
 
-import { Button, IconButton, TopAppBar } from "../../src/md3";
+import { Button, IconButton, TopAppBar } from "../../src";
 import type { Entry } from "../model";
 
 function SmallDemo() {

@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/md3/list.test.tsx — mirrors the other playground
+ * Test fixture for src/list.test.tsx — mirrors the other playground
  * component fixtures: the rebuilt List/ListItem across the one/two/three-line
  * layouts, the icon-name slots, trailing text, the expressive selection +
  * disabled treatments, the segmented variant and the interaction machinery.
@@ -26,7 +26,7 @@
 
 import { mount, signal, Scroll, Text, View } from "nsh";
 
-import { List, ListItem, listItemColors } from "../src/md3/list";
+import { List, ListItem, listItemColors } from "../src/list";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

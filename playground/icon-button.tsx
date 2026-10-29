@@ -1,5 +1,5 @@
 /**
- * Test fixture for the icon-button cases in src/md3/button.test.tsx — mirrors
+ * Test fixture for the icon-button cases in src/button.test.tsx — mirrors
  * playground/button.tsx.
  *
  * COLOR PROBES — EVIDENCE BOUNDARY (coordinator ruling): the probes call the
@@ -28,7 +28,7 @@
 
 import { Scroll, mount, signal, Text, View } from "nsh";
 
-import { IconButton, iconButtonColors, type IconButtonVariant } from "../src/md3/button";
+import { IconButton, iconButtonColors, type IconButtonVariant } from "../src/button";
 
 /** A text probe for one resolved color, ENCODED IN THE SPAN's `color`
  * (spanStyle reads it via `id:<id> >> text:<id>`; this engine build does not

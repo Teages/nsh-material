@@ -8,7 +8,7 @@
 
 import { computed, signal, Text, View } from "nsh";
 
-import { Button, ConnectedButtonGroup, type ButtonGroupOption } from "../../src/md3";
+import { Button, ConnectedButtonGroup, type ButtonGroupOption } from "../../src";
 import type { Entry } from "../model";
 
 const LIBRARY_ACTIONS: ButtonGroupOption[] = [

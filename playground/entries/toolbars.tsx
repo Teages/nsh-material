@@ -12,7 +12,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, Fab, FloatingToolbar, type FloatingToolbarItem } from "../../src/md3";
+import { Button, Fab, FloatingToolbar, type FloatingToolbarItem } from "../../src";
 import type { Entry } from "../model";
 
 const TOOLBAR_ITEMS: FloatingToolbarItem[] = [

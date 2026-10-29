@@ -12,7 +12,7 @@
 
 import { signal, Text, token, View } from "nsh";
 
-import { Icon, NavigationRail, type NavigationRailItem } from "../../src/md3";
+import { Icon, NavigationRail, type NavigationRailItem } from "../../src";
 import type { Entry } from "../model";
 
 const RAIL_ITEMS: NavigationRailItem[] = [

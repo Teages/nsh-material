@@ -14,7 +14,7 @@
  * attribution.
  *
  * SOURCE FIDELITY: the draw closures and every module-private helper below are
- * verbatim copies of src/md3/progress.tsx at HEAD 1d4775d (line-by-line
+ * verbatim copies of src/progress.tsx at HEAD 1d4775d (line-by-line
  * verification recorded in artifacts/linear-hairline/EVIDENCE.md layer 3). The
  * ONLY deviations from verbatim, both design-sanctioned:
  *  1. the gate application site (gateWidth/gateAlpha below) — the exact
@@ -30,9 +30,9 @@
 import type { AnimatedNode, CanvasRenderingContext2D } from "nsh";
 import { Canvas, Scroll, Text, View, createAnimatedValue, mount } from "nsh";
 
-import { EASING_EMPHASIZED_ACCELERATE } from "../src/md3/motion";
-import { linearSegments, wavyLinearGeometry } from "../src/md3/progress";
-import progressData from "../src/md3/tokens/progress.json";
+import { EASING_EMPHASIZED_ACCELERATE } from "../src/motion";
+import { linearSegments, wavyLinearGeometry } from "../src/progress";
+import progressData from "../src/tokens/progress.json";
 
 /* ── fixed experiment inputs ──────────────────────────────────────────── */
 
@@ -64,7 +64,7 @@ interface LineNodes {
   tail2: AnimatedNode;
 }
 
-/* ═══════ verbatim copies from src/md3/progress.tsx @ 1d4775d ══════════ */
+/* ═══════ verbatim copies from src/progress.tsx @ 1d4775d ══════════ */
 
 const TWO_PI = Math.PI * 2; // progress.tsx:158
 
@@ -149,7 +149,7 @@ function fixedLinePosition(tauMs: number, delay: number, duration: number): Anim
 }
 
 /** The imported constant IS the cubic-bezier tuple [0.3, 0, 0.8, 0.15]
- * (src/md3/motion.ts:105) — narrowed from the Easing union for the
+ * (src/motion.ts:105) — narrowed from the Easing union for the
  * solver. */
 const EA_CP = EASING_EMPHASIZED_ACCELERATE as [number, number, number, number];
 

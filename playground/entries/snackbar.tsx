@@ -11,7 +11,7 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Button, Snackbar } from "../../src/md3";
+import { Button, Snackbar } from "../../src";
 import type { Entry } from "../model";
 
 function Stage(props: { children?: JSX.Element }) {

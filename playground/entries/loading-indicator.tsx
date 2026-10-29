@@ -11,7 +11,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, ContainedLoadingIndicator, LoadingIndicator } from "../../src/md3";
+import { Button, ContainedLoadingIndicator, LoadingIndicator } from "../../src";
 import type { Entry } from "../model";
 
 function IndeterminateDemo() {

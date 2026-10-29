@@ -8,7 +8,7 @@
 
 import { computed, signal, Text, View } from "nsh";
 
-import { SegmentedButton, type SegmentedButtonOption } from "../../src/md3";
+import { SegmentedButton, type SegmentedButtonOption } from "../../src";
 
 import type { Entry } from "../model";
 
