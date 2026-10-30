@@ -4,14 +4,16 @@
  * Each demo mounts its own trigger and its own snackbar host inside a
  * relative, clipped stage (the `src/showcase/pages/overlays.tsx`
  * convention: the pill positions itself absolutely against the stage).
- * The "Custom" example has no API (the rebuilt Snackbar owns its anatomy;
- * no content slot) and stays an honest placeholder.
+ * The "Custom" example fills the library's `children` slot — caller
+ * content inside the spec surface (androidx SnackbarHost's snackbar
+ * slot) — styled with the inverse family and owning its own affordances.
+ * It opens on mount (indefinite) so the slot is visible without a press.
  */
 
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Button, Snackbar } from "../../../src";
+import { Button, Icon, Snackbar, snackbarColors } from "../../../src";
 import type { Entry } from "../../model";
 
 function Stage(props: { children?: JSX.Element }) {
@@ -149,6 +151,42 @@ function WithDismissActionDemo() {
   );
 }
 
+function CustomDemo() {
+  const open = signal(true);
+  return (
+    <Stage>
+      <Text class="text-md-body-md text-md-on-surface-variant">
+        Caller content inside the spec surface
+      </Text>
+      <Button
+        variant="tonal"
+        label="Show snackbar"
+        onPress={() => open.set(true)}
+        testID="demo-snackbar-custom-open"
+      />
+      <Snackbar
+        open={open()}
+        duration="indefinite"
+        onDismiss={() => open.set(false)}
+        testID="demo-snackbar-custom"
+      >
+        <View class="flex-row items-center gap-3">
+          <Icon name="check-circle" size={20} color={snackbarColors().icon} />
+          <Text class="flex-1 text-md-body-md text-md-inverse-on-surface">Upload complete</Text>
+          <View
+            role="button"
+            class="rounded-md-md px-2 py-1"
+            onPress={() => open.set(false)}
+            testID="demo-snackbar-custom-undo"
+          >
+            <Text class="text-md-body-md text-md-inverse-primary">Undo</Text>
+          </View>
+        </View>
+      </Snackbar>
+    </Stage>
+  );
+}
+
 export const entry: Entry = {
   id: "snackbar",
   section: "components",
@@ -162,6 +200,6 @@ export const entry: Entry = {
     { id: "indefinite", title: "Indefinite", source: "catalog", Demo: IndefiniteDemo },
     { id: "multi-line", title: "Multi-line", source: "catalog", Demo: MultiLineDemo },
     { id: "with-dismiss-action", title: "With dismiss action", source: "catalog", Demo: WithDismissActionDemo },
-    { id: "custom", title: "Custom", source: "catalog" },
+    { id: "custom", title: "Custom", source: "catalog", Demo: CustomDemo },
   ],
 };

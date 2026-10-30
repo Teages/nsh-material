@@ -3,10 +3,11 @@
  *
  * Ported from `showcase/pages/containers.tsx`. `Chip` exposes assist,
  * filter, input and suggestion token sets, the elevated form (assist /
- * filter / suggestion) and a leading icon slot. The §6 "Filter with leading
- * or trailing icon" row is split: the leading-icon half renders, the
- * trailing-icon half (only a delete ✕ exists) stays a placeholder. The hub
- * defines no corner-morph rows, so "Corner morphing" is a placeholder; the
+ * filter / suggestion), a leading icon slot and the general trailing
+ * icon slot (the §6 "Filter with leading or trailing icon" row renders
+ * both halves: the leading check swap and the trailing icon riding the
+ * set's selected/unselected trailing rows). The hub defines no
+ * corner-morph rows, so "Corner morphing" is a placeholder; the
  * chip-group row renders both a single-line and a reflowing group.
  */
 
@@ -142,6 +143,27 @@ function FilterLeadingIconChipDemo() {
       </Row>
       <Caption testID="demo-chip-filter-icon-caption">
         Leading icon: {starred() ? "a check replaces the star while selected" : "the star shows"}
+      </Caption>
+    </View>
+  );
+}
+
+function FilterTrailingIconChipDemo() {
+  const starred = signal(true);
+  return (
+    <View class="flex-col gap-3">
+      <Row>
+        <Chip
+          variant="filter"
+          label="Starred"
+          selected={starred()}
+          trailingIcon="close"
+          onPress={() => starred.update((v) => !v)}
+          testID="demo-chip-filter-trailing"
+        />
+      </Row>
+      <Caption testID="demo-chip-filter-trailing-caption">
+        Trailing remove icon: {starred() ? "selected — the slot rides on-secondary-container" : "unselected — on-surface-variant"}
       </Caption>
     </View>
   );
@@ -313,6 +335,7 @@ export const entry: Entry = {
       title: "Filter with trailing icon",
       description: "An icon after the label, alongside the check.",
       source: "catalog",
+      Demo: FilterTrailingIconChipDemo,
     },
     { id: "input", title: "Input", source: "catalog", Demo: InputChipDemo },
     {

@@ -3,10 +3,10 @@
  *
  * The two variants come first, then the feature checklist that §6 lists
  * once for both styles: each feature demo shows the filled and the
- * outlined form where it applies. Two examples stay honest placeholders:
- * `password` (the TextField has no secure-entry/obscure prop — faking a
- * masked value would not demonstrate the feature) and `connected-fields`
- * (no connected-fields API exists).
+ * outlined form where it applies. Every checklist row renders: `password`
+ * rides SecureTextField (the Input primitive's `masked` channel plus the
+ * visibility toggle) and `connected-fields` rides the ConnectedTextFields
+ * composition (one shared outline across the joined outlined fields).
  *
  * Demos ported from `src/showcase/pages/inputs.tsx`.
  */
@@ -14,7 +14,7 @@
 import type { JSX } from "nsh";
 import { signal, Text, token, View } from "nsh";
 
-import { Icon, TextField } from "../../../src";
+import { ConnectedTextFields, Icon, SecureTextField, TextField } from "../../../src";
 import type { Entry } from "../../model";
 
 function FieldColumn(props: { children?: JSX.Element }) {
@@ -204,6 +204,32 @@ function ErrorDemo() {
   );
 }
 
+function PasswordDemo() {
+  const password = signal("");
+  const revealed = signal(false);
+  return (
+    <FieldColumn>
+      <SecureTextField
+        variant="outlined"
+        label="Password"
+        accessibilityLabel="Password"
+        value={password()}
+        onChange={(next) => password.set(next)}
+        visible={revealed()}
+        onVisibleChange={(next) => revealed.set(next)}
+        supportingText="The entry stays masked until the toggle reveals it"
+        testID="demo-textfield-password"
+      />
+      <Text
+        class="text-md-body-sm text-md-on-surface-variant"
+        testID="demo-textfield-password-caption"
+      >
+        {revealed() ? "Visible" : "Masked"} · {password().length} characters
+      </Text>
+    </FieldColumn>
+  );
+}
+
 function MultiLineDemo() {
   const note = signal("");
   return (
@@ -259,6 +285,42 @@ function CharacterCounterDemo() {
   );
 }
 
+function ConnectedFieldsDemo() {
+  const amount = signal("");
+  const code = signal("");
+  return (
+    <FieldColumn>
+      <ConnectedTextFields
+        testID="demo-textfield-connected"
+        fields={[
+          {
+            label: "Amount",
+            accessibilityLabel: "Amount",
+            value: amount(),
+            onChange: (next) => amount.set(next),
+            prefix: "$",
+            testID: "demo-textfield-connected-amount",
+          },
+          {
+            label: "Currency",
+            accessibilityLabel: "Currency",
+            value: code(),
+            onChange: (next) => code.set(next),
+            suffix: " USD",
+            testID: "demo-textfield-connected-currency",
+          },
+        ]}
+      />
+      <Text
+        class="text-md-body-sm text-md-on-surface-variant"
+        testID="demo-textfield-connected-caption"
+      >
+        {`One outline · ${amount() || "0"} ${code() || "USD"}`}
+      </Text>
+    </FieldColumn>
+  );
+}
+
 export const entry: Entry = {
   id: "text-fields",
   section: "components",
@@ -274,9 +336,9 @@ export const entry: Entry = {
     { id: "prefix-and-suffix", title: "Prefix and suffix", source: "catalog", Demo: PrefixAndSuffixDemo },
     { id: "supporting-text", title: "Supporting text", source: "catalog", Demo: SupportingTextDemo },
     { id: "error", title: "Error", source: "catalog", Demo: ErrorDemo },
-    { id: "password", title: "Password", source: "catalog" },
+    { id: "password", title: "Password", source: "catalog", Demo: PasswordDemo },
     { id: "multi-line", title: "Multi-line (text area)", source: "catalog", Demo: MultiLineDemo },
     { id: "character-counter", title: "Character counter", source: "catalog", Demo: CharacterCounterDemo },
-    { id: "connected-fields", title: "Connected fields", source: "spec" },
+    { id: "connected-fields", title: "Connected fields", source: "spec", Demo: ConnectedFieldsDemo },
   ],
 };

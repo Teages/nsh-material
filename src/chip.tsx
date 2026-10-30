@@ -110,6 +110,17 @@ export interface ChipProps {
    * no elevated input set): container surface-container-low, no outline,
    * L1 rest / L2 hover / L1 focus+pressed. */
   elevated?: boolean;
+  /** General trailing icon: a name (rendered at the 18dp token in the
+   * variant's trailing-icon color row) or an element (caller owns size and
+   * color). The hub's anatomy carries ONE trailing element: input chips
+   * REQUIRE it (the remove affordance) and filter chips use it to remove
+   * the chip or open a menu (chips/guidelines.md "Trailing icon"); assist
+   * and suggestion sets define no trailing rows, so a name there rides the
+   * transcribed on-surface-variant legacy row. A slot renders either this
+   * (static — the compact-window guidance lets the whole-chip press carry
+   * the secondary action) or the interactive ✕ below — `onDelete` wins
+   * when both are given. */
+  trailingIcon?: ChipIcon;
   /** Shows a trailing ✕ (48dp target) and calls back when pressed; the
    * innermost-pressable rule keeps it from firing `onPress`. */
   onDelete?: () => void;
@@ -306,7 +317,8 @@ function hasCheckContract(variant: ChipVariant): boolean {
 
 /** The MD3 chip: a 32dp corner-small container with a label-large label,
  * an optional leading icon (check when selected per the set's contract),
- * an optional trailing ✕, the single ripple press strategy and the hub's
+ * an optional trailing element (the interactive ✕ or a general static
+ * icon), the single ripple press strategy and the hub's
  * per-state rows.
  *
  * Reactivity + press feedback: identical to Button (see its notes) —
@@ -371,7 +383,24 @@ export function Chip(props: ChipProps) {
   // Leading-element presence decides the 8dp edge padding (the hub's
   // "left/right padding with icon"); a selected check counts.
   const hasLeading = () => props.icon !== undefined || (hasCheckContract(variant()) && selected());
-  const hasTrailing = () => props.onDelete !== undefined;
+  // Trailing-element presence decides the 8dp edge padding (the hub's
+  // "left/right padding with icon"); the delete ✕ and the general
+  // trailing icon share the one slot (onDelete wins — see the prop docs).
+  const hasTrailing = () => props.onDelete !== undefined || props.trailingIcon !== undefined;
+
+  /** Renders the trailing icon slot per the icon contract (name → sized +
+   * colored Icon per the variant rows; element → untouched). Only mounted
+   * when `onDelete` is absent — the ✕ button owns the slot then. */
+  const trailElement = () =>
+    typeof props.trailingIcon === "string" ? (
+      <Icon
+        name={props.trailingIcon as IconName}
+        size={GEOMETRY.icon.size}
+        color={colors().trailingIcon}
+      />
+    ) : (
+      props.trailingIcon
+    );
 
   /** Renders the leading icon slot per the icon contract (name → sized +
    * colored Icon per the variant rows; element → untouched). */
@@ -564,6 +593,23 @@ export function Chip(props: ChipProps) {
               circular frame; color = the trailing-icon row. */}
           {IS_ANDROID ? null : deleteRipple.ink(colors().trailingIcon)}
           <Icon name="close" size={GEOMETRY.icon.size} color={colors().trailingIcon} />
+        </View>
+      ) : props.trailingIcon !== undefined ? (
+        // The general trailing slot: static at the 18dp token — the
+        // guidelines' compact-window ruling keeps the secondary action on
+        // the whole-chip press (no inner press host), the slot just marks
+        // the affordance and rides the variant's trailing-icon color row.
+        <View
+          testID={props.testID ? `${props.testID}-trailing` : undefined}
+          style={{
+            width: GEOMETRY.icon.size,
+            height: GEOMETRY.icon.size,
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
+        >
+          {trailElement()}
         </View>
       ) : null}
     </View>

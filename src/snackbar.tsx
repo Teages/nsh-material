@@ -33,6 +33,24 @@
  * `onAction` only — call `onDismiss` from your handler if the action
  * should also close the snackbar (the HOST auto-completes instead).
  *
+ * ## CUSTOM CONTENT
+ *
+ * `children` replaces the default text/action/dismiss row with
+ * caller-built content INSIDE the spec surface — androidx's custom
+ * snackbar slot (SnackbarHost.kt: "If you want to customize appearance
+ * of the Snackbar, you can pass your own version as a child of the
+ * SnackbarHost", the `snackbar: @Composable (SnackbarData) -> Unit`
+ * parameter whose default is `{ Snackbar(it) }`). The pill keeps every
+ * container row — inverse-surface, corner extra-small, elevation
+ * level3, the 16/16/14/14 padding, the rise/fall motion and the
+ * timer/Escape dismissal — while the content owns its own affordances:
+ * style it with the inverse family (md-inverse-* tokens) and call
+ * onDismiss from your own handlers. `message` stays the pill's
+ * accessibility label when given; children-only pills carry
+ * role="alert" unlabeled and read through the content's own Texts.
+ * The auto-dismiss DEFAULT still keys off `actionLabel` (children with
+ * none default to the 4000ms short rule — pass an explicit duration).
+ *
  * ## DISMISSAL PATHS
  *
  * - auto-dismiss timer → `onDismiss`
@@ -75,7 +93,7 @@
  * system natively.
  */
 
-import type { ViewStyle } from "nsh";
+import type { JSX, ViewStyle } from "nsh";
 import {
   Animated,
   cleanup,
@@ -393,8 +411,15 @@ export function SnackbarPillBody(props: {
 export interface SnackbarProps {
   /** Whether the snackbar shows. */
   open: boolean;
-  /** The message (the hub anatomy's supporting text). */
-  message: string;
+  /** The message (the hub anatomy's supporting text). REQUIRED for the
+   * default anatomy; optional when `children` replaces the body (then it
+   * is only the pill's accessibility label). */
+  message?: string;
+  /** Custom content replacing the default text/action/dismiss row
+   * inside the spec surface (androidx's custom snackbar slot — see the
+   * header's CUSTOM CONTENT). The pill keeps its container rows, motion
+   * and dismissal paths; the content owns its affordances. */
+  children?: JSX.Element;
   /** Label of the optional action button. */
   actionLabel?: string;
   /** Called when the action is pressed (NOT a dismissal — the caller
@@ -506,15 +531,21 @@ function SnackbarPill(props: SnackbarPillProps) {
         props.style,
       ]}
     >
-      <SnackbarPillBody
-        message={props.message}
-        actionLabel={props.actionLabel}
-        onActionPress={() => props.onAction?.()}
-        withDismissAction={props.withDismissAction}
-        onDismissPress={() => props.onDismiss?.()}
-        colors={colors}
-        testID={props.testID}
-      />
+      {props.children != null ? (
+        // Custom content rides INSTEAD of the default row (androidx's
+        // snackbar slot) — the pill frame around it is unchanged.
+        props.children
+      ) : (
+        <SnackbarPillBody
+          message={props.message ?? ""}
+          actionLabel={props.actionLabel}
+          onActionPress={() => props.onAction?.()}
+          withDismissAction={props.withDismissAction}
+          onDismissPress={() => props.onDismiss?.()}
+          colors={colors}
+          testID={props.testID}
+        />
+      )}
     </View>
   );
 }

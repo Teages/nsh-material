@@ -43,13 +43,35 @@
  * their children and fan the resolved boolean out, which yields the
  * familiar mixed → all → none → mixed cycle.
  *
+ * ── Rounded strokes (androidx Expressive; the catalog's gap) ────────────
+ * The hub ships one 2dp-corner box shape and no stroke rows, so the
+ * Expressive rounded-stroke treatment lives in the androidx source, which
+ * adds `checkmarkStroke`/`outlineStroke` Stroke overloads to Checkbox and
+ * TriStateCheckbox ("greater flexibility in visual customization") with
+ * rounded StrokeCap/StrokeJoin samples. `roundedStrokes` maps that
+ * treatment: the mark becomes the androidx `drawCheck` polyline (styling-
+ * fix fractions 0.25/0.5 → 0.4/0.65 → 0.75/0.3 of the icon size, drawn on
+ * a component-owned Canvas) stroked at CheckboxDefaults.StrokeWidth (2dp)
+ * with ROUND cap/join. The default keeps the shared icon check. The
+ * indeterminate dash follows the stroke: androidx draws it as the check
+ * path gravitated to the center line (cross point lerp'd to (0.5, 0.5),
+ * end Ys to 0.5, Xs pinned — "gravitate only Y for end"), so a rounded
+ * stroke renders it as a round-ended 9dp dash (the default dash stays the
+ * JSON's square 9×2dp View bar). The outline is NOT exposed: androidx
+ * applies `outlineStroke` when stroking a closed round rect and its joins
+ * are ignored there, so the token border (2dp at the 2dp corner) already
+ * is the rounded outline. Recorded in CHECKBOX_ROUNDED_STROKES (the
+ * tokens JSON is frozen; this block is the component's own row for it).
+ *
  * ── Check motion (recorded in the JSON's motion block) ─────────────────
  * The check is resident (radio.tsx dot precedent): it springs in (scale +
  * opacity, SPRING_FAST_EFFECTS, ./motion's "selection pops") and fades
  * out over EXIT_OVERLAY (200ms emphasized-accelerate, the §338 exit
  * pairing); the values start from the mount state, so a checkbox mounted
  * checked doesn't play the entrance. The mixed dash swaps with the check
- * (androidx morphs the path; Icon+View marks approximate it). The toggle
+ * (androidx morphs the path; Icon+View marks approximate it) — under
+ * rounded strokes ONE Canvas draws both (the gravitated path), so the
+ * mixed state counts as "shown" for the entrance values. The toggle
  * pop (squash → springy return) is the legacy Expressive character, kept.
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
@@ -58,12 +80,23 @@
  * state and interaction switches all re-resolve the colors.
  *
  * Deviations from the token data are listed in ./tokens/checkbox.json
- * (motion block + notExposed) — headline: the check mark renders through
- * ./icon's procedural stroke (1.5dp round at 18) vs androidx's 2dp
- * square-cap stroke, because icon.tsx is not owned by this component.
+ * (motion block + notExposed) — headline: the DEFAULT check mark renders
+ * through ./icon's procedural stroke (1.5dp round at 18) vs androidx's 2dp
+ * square-cap stroke, because icon.tsx is not owned by this component; the
+ * `roundedStrokes` branch owns its stroke instead (the block above).
  */
 
-import { computed, createAnimatedValue, createMotion, effect, signal, View, platform } from "nsh";
+import {
+  Canvas,
+  computed,
+  createAnimatedValue,
+  createMotion,
+  effect,
+  signal,
+  View,
+  platform,
+} from "nsh";
+import type { CanvasRenderingContext2D } from "nsh";
 
 import { Icon } from "./icon";
 import { createRipple } from "./ripple";
@@ -99,6 +132,14 @@ export type CheckboxProps = {
    * mark (checked) and error state layers. No error+mixed rows exist in
    * either source, so an error mixed box renders plain mixed colors. */
   error?: boolean;
+  /** The androidx Expressive rounded-strokes check (CheckboxRoundedStrokes
+   * sample): draws the `drawCheck` path at md 2dp with ROUND cap/join on a
+   * component-owned Canvas instead of the shared icon check. The mixed dash
+   * follows the stroke (the gravitated path — round ends); the default dash
+   * stays the JSON's square 9×2dp bar. The outline keeps its token border
+   * (androidx ignores StrokeJoin on the closed round-rect outline, so there
+   * is nothing further to round). */
+  roundedStrokes?: boolean;
   /** What screen readers read for the control. Defaults to "Checkbox": the
    * box draws no text, so with no label at all the control would be unnamed
    * in the accessibility tree — pass the visible row's label ("Sync", …). */
@@ -182,6 +223,36 @@ const COLORS = data.color as unknown as {
 const GEOMETRY = data.geometry as unknown as CheckboxGeometry;
 const MIXED = data.color.mixed as unknown as { dashWidth: number; dashHeight: number };
 
+/** The androidx Expressive rounded-strokes check treatment, cited against
+ * references/androidx-material3/Checkbox.kt (the tokens JSON is frozen, so
+ * this constant is the component's own row for it): CheckboxDefaults
+ * .StrokeWidth = 2dp; the rounded samples stroke with StrokeCap.Round +
+ * StrokeJoin.Round; the path is drawCheck's styling-fix fractions
+ * (leftX 0.25, leftY 0.5, crossX 0.4, crossY 0.65, rightX 0.75, rightY
+ * 0.3 — the same numbers the indeterminate gravitation lerps from). */
+export const CHECKBOX_ROUNDED_STROKES = {
+  strokeWidth: 2,
+  cap: "round",
+  join: "round",
+  path: { leftX: 0.25, leftY: 0.5, crossX: 0.4, crossY: 0.65, rightX: 0.75, rightY: 0.3 },
+} as const;
+
+/** The androidx drawCheck polyline for a box size, with the indeterminate
+ * center gravitation applied (0 = the check; 1 = the dash: the cross point
+ * lerps to the exact center and both end Ys to the vertical center while
+ * the end Xs stay pinned — "gravitate only Y for end to achieve center
+ * line"). Exported pure because the Canvas marks render no text (the
+ * evidence boundary) — the headless tests pin these points field-wise. */
+export function checkmarkPath(size: number, gravitation: number): Array<{ x: number; y: number }> {
+  const p = CHECKBOX_ROUNDED_STROKES.path;
+  const gravitate = (value: number): number => value + (0.5 - value) * gravitation;
+  return [
+    { x: size * p.leftX, y: size * gravitate(p.leftY) },
+    { x: size * gravitate(p.crossX), y: size * gravitate(p.crossY) },
+    { x: size * p.rightX, y: size * gravitate(p.rightY) },
+  ];
+}
+
 /** Android gets its pressed feedback from the native ripple (see the
  * header); other platforms render the ink. */
 const IS_ANDROID = platform.os === "android";
@@ -252,11 +323,18 @@ export function Checkbox(props: CheckboxProps) {
   // values bound to the resident check layer below, started from the mount
   // state so mounting checked doesn't play the entrance (animation.md
   // §Animated values; runs on the UI thread — reduced motion is not
-  // special-cased, like ./radio and ./segmented-button).
-  const checkScale = createAnimatedValue(props.checked === true ? 1 : 0);
-  const checkOpacity = createAnimatedValue(props.checked === true ? 1 : 0);
+  // special-cased, like ./radio and ./segmented-button). Under rounded
+  // strokes ONE Canvas draws both marks (check + gravitated dash), so
+  // mixed counts as shown; the default branch shows only the boolean
+  // check (the mixed View dash swaps unanimated beside it).
+  const markShown = () =>
+    props.roundedStrokes
+      ? props.checked === true || props.checked === "mixed"
+      : props.checked === true;
+  const checkScale = createAnimatedValue(markShown() ? 1 : 0);
+  const checkOpacity = createAnimatedValue(markShown() ? 1 : 0);
   effect(() => {
-    if (props.checked === true) {
+    if (markShown()) {
       checkScale.spring(1, SPRING_FAST_EFFECTS);
       checkOpacity.spring(1, SPRING_FAST_EFFECTS);
     } else {
@@ -400,14 +478,44 @@ export function Checkbox(props: CheckboxProps) {
             transform: [{ scale: checkScale }],
           }}
         >
-          {/* icon.size = 18dp: the mark fills the container. Procedural
-              stroke deviation recorded (notExposed.checkStrokeWidth). */}
-          <Icon name="check" size={GEOMETRY.icon.size} color={colors().mark} />
+        {/* icon.size = 18dp: the mark fills the container. Procedural
+            stroke deviation recorded (notExposed.checkStrokeWidth); the
+            rounded-strokes branch owns its 2dp round-cap stroke instead
+            (CHECKBOX_ROUNDED_STROKES). Distinct mark testIDs let the
+            headless tests pin WHICH branch is mounted (Canvas marks render
+            no text — the evidence boundary in the test file). */}
+        {props.roundedStrokes ? (
+          <Canvas
+            testID={props.testID ? `${props.testID}-mark-canvas` : undefined}
+            style={{ width: GEOMETRY.icon.size, height: GEOMETRY.icon.size }}
+            draw={(cx: CanvasRenderingContext2D) => {
+              const points = checkmarkPath(GEOMETRY.icon.size, props.checked === "mixed" ? 1 : 0);
+              cx.strokeStyle = colors().mark;
+              cx.lineWidth = CHECKBOX_ROUNDED_STROKES.strokeWidth;
+              cx.lineCap = CHECKBOX_ROUNDED_STROKES.cap;
+              cx.lineJoin = CHECKBOX_ROUNDED_STROKES.join;
+              cx.beginPath();
+              cx.moveTo(points[0].x, points[0].y);
+              cx.lineTo(points[1].x, points[1].y);
+              cx.lineTo(points[2].x, points[2].y);
+              cx.stroke();
+            }}
+          />
+        ) : (
+          <Icon
+            name="check"
+            size={GEOMETRY.icon.size}
+            color={colors().mark}
+            testID={props.testID ? `${props.testID}-mark-icon` : undefined}
+          />
+        )}
         </View>
-        <If when={props.checked === "mixed"}>
+        <If when={props.checked === "mixed" && !props.roundedStrokes}>
           {/* The androidx-derived indeterminate mark: a centered line from
               25% to 75% of the container (9dp) with the 2dp stroke, square
-              ends (drawCheck gravitation; see the JSON's color.mixed). */}
+              ends (drawCheck gravitation; see the JSON's color.mixed).
+              Under rounded strokes the Canvas above draws it round-ended
+              (the same gravitated path through the caller's stroke). */}
           <View
             style={{
               width: MIXED.dashWidth,

@@ -5,7 +5,8 @@
  * per-size typescale, the hub size-set geometry (heights, trailing toggle
  * width, inner-corner tokens, menu-icon offsets), the menu cycle (open →
  * select closes + reports → toggle closes), disabled gating, theme-switch
- * reactivity, the leading-icon contract and the platform press-feedback
+ * reactivity, the leading-icon contract, the icon-only leading action
+ * (label omitted) and the platform press-feedback
  * branches. Theme values asserted here come from /theme.json — the test
  * fails if either the data pipeline or theme.json drifts.
  *
@@ -239,6 +240,32 @@ test("icon contract: a named leading icon renders and the action stays pressable
   const app = await open("../playground/fixtures/split-button.tsx");
   await app.press("id:sb-icon-action");
   await app.waitFor("text:1");
+});
+
+test("icon-only: the label-less leading action reports presses and keeps the menu arm", async () => {
+  // The icon-only branch has no fixture probe (fixtures are frozen for
+  // this change) — the catalog's icon-only demo drives the REAL
+  // component: label omitted, icon kept (hub anatomy: the leading button
+  // is "icon, label text, or both"). NOTE: accessibilityLabel surfaces
+  // through `label:` queries on fixture pages (button.test.tsx "Add to
+  // favorites") but NOT on catalog detail pages — the same component's
+  // literal "More options" label fails shows()/waitFor() there too
+  // (observed engine limitation, recorded; the icon-only action's name
+  // rides actionAccessibilityLabel = "Save document").
+  const app = await open("../playground/App.tsx");
+  await app.press("id:entry-split-button");
+  await app.waitFor("id:detail-page");
+  // The component renders only suffixed ids (`<testID>-action` etc. —
+  // the wrapper View takes no testID), so probe the leading segment.
+  expect(app.shows("id:demo-splitbutton-icon-action")).toBe(true);
+  // The icon-only action reports like any leading action.
+  await app.press("id:demo-splitbutton-icon-action");
+  await app.waitFor("text:Action pressed: 1");
+  // The trailing chevron arm opens the attached menu unchanged.
+  await app.press("id:demo-splitbutton-icon-menu");
+  await app.waitFor("id:demo-splitbutton-icon-panel");
+  await app.press("id:demo-splitbutton-icon-item-draft");
+  await app.waitFor("id:demo-splitbutton-icon-panel", { state: "gone" });
 });
 
 test("platform branches: android (native ripple) and web (ink) render, press and open the menu", async () => {

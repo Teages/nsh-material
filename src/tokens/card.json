@@ -13,7 +13,7 @@
     "children": "caller content \u2014 cards are containers; androidx renders Card content as a plain Column (no slots, no own padding in either source; the hub measurements' 16dp paddings apply to the CONTAINER)",
     "noIconProp": "md.comp.*-card.icon.color/size (primary, 24dp) style the typical leading icon the CALLER renders \u2014 the card API has no icon slot (androidx: content is a Column); recorded under notExposed.iconRows",
     "divider.inset": "\"none\" (default, full width) | \"start\" (hub 'inset': left 16 / right 0) | \"end\" (mirror: left 0 / right 16 \u2014 no explicit hub row) | \"both\" (hub 'middle-inset': 16/16). The union API is kept; the geometry moves 72pt \u2192 the hub's 16dp",
-    "divider.orientation": "androidx VerticalDivider (same DividerTokens, width = thickness) is transcribed but not exposed \u2014 the hub set + measurements describe the horizontal rule only; exposing it is a coordinator decision (notExposed.dividerVertical)"
+    "divider.orientation": "androidx VerticalDivider (same DividerTokens, width = thickness) \u2014 EXPOSED 2026-10-30 as the `orientation` prop (\"horizontal\" | \"vertical\"): the hub overview's configuration list 'Ability to have vertical dividers' + the guidelines' Vertical divider section name the variant (the token set itself stays orientation-free \u2014 the same two tokens draw both rules); vertical renders as a fixed 1pt-width rule with alignSelf \"stretch\" (nsh's spelling of androidx's fillMaxHeight().width(thickness)) and the inset union stays horizontal-rule geometry (androidx VerticalDivider has no inset parameter; the hub margins are left/right) \u2014 retiring notExposed.dividerVertical"
   },
   "geometry": {
     "corner": {
@@ -190,7 +190,7 @@
     },
     "dividerVertical": {
       "source": "androidx VerticalDivider \u2014 same DividerTokens, width = thickness, fillMaxHeight",
-      "whyNotExposed": "the hub set + measurements describe the horizontal rule only; the API has no orientation slot (apiMapping.divider.orientation)"
+      "status": "RETIRED 2026-10-30 \u2014 implemented and exposed as the `orientation` prop (\"horizontal\" | \"vertical\"; apiMapping.divider.orientation), superseding the earlier 'the API has no orientation slot' reading; kept here for the review trail"
     }
   },
   "legacy": {

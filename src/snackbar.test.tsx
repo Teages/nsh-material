@@ -5,7 +5,9 @@
  * preset durations, Escape, the close affordance), the host's controlled
  * queue (first-entry visibility, action auto-completion ordering, the
  * close affordance's report, parent-driven clears, timer→onDismiss→
- * removal), the resolver's inverse-family colors INCLUDING the hub's
+ * removal), the custom-content slot (`children` replacing the default
+ * body — driven through the catalog's custom demo, since fixtures are
+ * frozen for that change), the resolver's inverse-family colors INCLUDING the hub's
  * inverse-primary action state layers, theme-switch reactivity, data pins
  * and the platform press-feedback branches (android ripple vs ink).
  *
@@ -128,6 +130,30 @@ test("Escape dismisses an open snackbar (hub keyboard table)", async () => {
   await app.keyboard.press("escape");
   await app.waitFor("id:sb-esc", { state: "gone" });
   expect(app.texts()).toContain("action:0 dismiss:1");
+});
+
+/* ─── custom content (androidx's custom snackbar slot) ─── */
+
+test("custom content (children): caller content replaces the default body inside the spec surface", async () => {
+  // The children slot has no fixture probe (fixtures are frozen for this
+  // change) — the catalog's custom demo drives the REAL component: it
+  // opens on mount (indefinite), so the branch executes headlessly.
+  const app = await open("../playground/App.tsx");
+  await app.press("id:entry-snackbar");
+  await app.waitFor("id:detail-page");
+  await app.waitFor("id:demo-snackbar-custom");
+  // The caller content renders inside the pill (androidx SnackbarHost's
+  // snackbar slot — the default `{ Snackbar(it) }` is swapped out; the
+  // surface rows stay component-owned).
+  expect(app.texts()).toContain("Upload complete");
+  // The custom affordance reports through the caller's own handler —
+  // here the demo's onDismiss.
+  await app.press("id:demo-snackbar-custom-undo");
+  await app.waitFor("id:demo-snackbar-custom", { state: "gone" });
+  // Re-opening remounts the pill with the same slot.
+  await app.press("id:demo-snackbar-custom-open");
+  await app.waitFor("id:demo-snackbar-custom");
+  expect(app.texts()).toContain("Upload complete");
 });
 
 /* ─── duration resolver (pure — no UI) ─── */

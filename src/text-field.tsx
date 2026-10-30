@@ -65,6 +65,35 @@
  * - `leadingIcon`/`trailingIcon` widen to accept an icon NAME (rendered
  *   at the 24dp token in the resolver's per-state colors — the spec-true
  *   path) or a JSX element (the legacy contract: caller owns size/color).
+ * - `masked`: the nsh Input primitive's secure-entry channel (one bullet
+ *   per character, engine-side) — the base SecureTextField builds on.
+ *
+ * ── SecureTextField (androidx SecureTextField.kt contract) ─────────────
+ * A TextField wrapper "specifically designed for password entry": the
+ * value rides the `masked` channel, single line only (androidx
+ * TextFieldLineLimits.SingleLine; the type omits `multiline`), and the
+ * trailing slot is OWNED by the visibility toggle — a press host whose
+ * accessibility label names the function per the hub's a11y page
+ * ("Show password" hidden / "Hide password" visible). androidx leaves the
+ * toggle composition to the caller (the PasswordTextField sample wires a
+ * trailing IconButton); this library bakes the default in. The eye glyphs
+ * are redrawn on the house 24-grid stroke style (./icon's set carries no
+ * visibility pair and is outside this file) and recolor through the
+ * resolver's trailing-icon rows via focus/hover signals the wrapper
+ * tracks (onFocusChange + its own hover host).
+ *
+ * ── ConnectedTextFields (the m3 page's connected-fields composition) ───
+ * Joins outlined fields edge-to-edge under ONE shared outline: each field
+ * keeps its Canvas border but the outer corners round per position
+ * (`connected` start/middle/end — `connectedCornerRadii`), the shared
+ * seam stays straight and the two neighboring strokes overlap into the
+ * one divider line, and the group coordinates the BORDER state (focus or
+ * error in any field restyles the whole ring; labels, inputs and carets
+ * stay per-field via `outlineState`). The pinned snapshot documents no
+ * connected-fields token rows (it is an image-only composition on the
+ * live page) — the values re-resolve the standard outlined rows, helper
+ * text stays outside the group, and deltas are recorded here rather than
+ * claimed as compliance.
  *
  * ── The outlined notch (Canvas-drawn segmented outline) ───────────────
  * The outlined label rests IN the border notch, as the hub anatomy draws
@@ -105,7 +134,7 @@
  * state and interaction switches all re-resolve the colors.
  */
 
-import type { JSX, YNode } from "nsh";
+import type { JSX, YNode, CanvasRenderingContext2D } from "nsh";
 import { computed, createAnimatedValue, effect, signal } from "nsh";
 import { Canvas } from "nsh";
 import { Input } from "nsh/base";
@@ -118,6 +147,7 @@ import {
   type RoleName,
   type TypeRole,
   cornerRadius,
+  hitSlopForTarget,
   role,
   spring,
   springTransition,
@@ -129,6 +159,37 @@ import { SPRING_FAST_EFFECTS } from "./motion";
 import data from "./tokens/text-field.json";
 
 export type TextFieldVariant = "filled" | "outlined";
+
+/** A field's position in a joined (connected-fields) group: the first
+ * field rounds its left corners, the last its right, middles none — the
+ * shared outline reads as one rounded rect. */
+export type ConnectedEdge = "start" | "middle" | "end";
+
+/** Per-corner radii of one field box (the engine's camelCase style keys —
+ * see containerCorners). */
+export interface CornerRadii {
+  borderTopLeftRadius: number;
+  borderTopRightRadius: number;
+  borderBottomLeftRadius: number;
+  borderBottomRightRadius: number;
+}
+
+/** The per-corner radii a connected edge gets from a base radius r (the
+ * 4dp extra-small corner). start = left pair, end = right pair, middle =
+ * square (both edges are seams), undefined = all four. Pure — unit-pinned;
+ * exported for the headless tests. */
+export function connectedCornerRadii(connected: ConnectedEdge | undefined, r: number): CornerRadii {
+  switch (connected) {
+    case "start":
+      return { borderTopLeftRadius: r, borderTopRightRadius: 0, borderBottomLeftRadius: r, borderBottomRightRadius: 0 };
+    case "end":
+      return { borderTopLeftRadius: 0, borderTopRightRadius: r, borderBottomLeftRadius: 0, borderBottomRightRadius: r };
+    case "middle":
+      return { borderTopLeftRadius: 0, borderTopRightRadius: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 };
+    default:
+      return { borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomLeftRadius: r, borderBottomRightRadius: r };
+  }
+}
 
 /** An icon slot: a name from ./icon (sized + colored per state by the
  * component) or a caller-built element (caller owns size and color). */
@@ -172,6 +233,25 @@ export interface TextFieldProps {
   /** Multi-line input (the hub's growing configuration; the container
    * grows past its 56dp minimum). */
   multiline?: boolean;
+  /** Secure entry: the Input primitive's `masked` channel hides the text
+   * (one engine-drawn bullet per character). SecureTextField builds on
+   * it; plain fields rarely need it directly. */
+  masked?: boolean;
+  /** Mirror of the field's focus (the base Input's onFocus/onBlur) — the
+   * hook a connected-fields group uses to coordinate the shared outline,
+   * or a caller's own focus chrome. */
+  onFocusChange?: (focused: boolean) => void;
+  /** Which slice of a joined (connected-fields) group this field draws:
+   * the outer corners round per position and the shared seam stays
+   * straight — the two neighboring edge strokes overlap into the one
+   * divider line. undefined = a standalone field. */
+  connected?: ConnectedEdge;
+  /** Overrides the state the outlined border resolves from (the Canvas
+   * path's color and width ONLY — label, input, caret and the rest stay
+   * per-field). A connected group passes the coordinated state so the
+   * shared outline reads as one control. Filled fields ignore it (no
+   * outline exists). */
+  outlineState?: TextFieldColorState;
   /** Error state: error-colored label, indicator/outline, trailing icon
    * and supporting text; error+hover shifts to on-error-container. */
   error?: boolean;
@@ -266,26 +346,23 @@ const GEOMETRY = data.geometry as unknown as FieldGeometry;
 
 /** The corner radius of a variant's container shape (4dp; top-only for
  * filled — the renderer splits extraSmallTop since sys.json defines no
- * separate key). */
-function containerCorners(variant: TextFieldVariant): {
-  borderTopLeftRadius: number;
-  borderTopRightRadius: number;
-  borderBottomLeftRadius: number;
-  borderBottomRightRadius: number;
-} {
+ * separate key), squared per the connected edge (joined fields round only
+ * their outward corners). */
+function containerCorners(variant: TextFieldVariant, connected?: ConnectedEdge): CornerRadii {
   const r = cornerRadius(
     (variant === "outlined"
       ? GEOMETRY.container.shape.outlined
       : GEOMETRY.container.shape.filled.replace("Top", "")) as CornerToken,
     GEOMETRY.container.minHeight,
   );
+  const radii = connectedCornerRadii(connected, r);
   // ENGINE per-corner keys (camelCase — vendored nsh-core style.rs
   // BorderTopLeftRadius & co, applied via the style applier; the invented
   // short forms were warned-and-dropped at runtime). split-button.tsx's
   // actions probe asserts computed per-corner radii with these keys.
   return variant === "outlined"
-    ? { borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomLeftRadius: r, borderBottomRightRadius: r }
-    : { borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 };
+    ? radii
+    : { ...radii, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 };
 }
 
 /** A color cell resolved through the theme roles. Pure data — call it
@@ -478,6 +555,12 @@ export function TextField(props: TextFieldProps) {
       disabled: props.disabled,
     }),
   );
+  // The SHARED-outline resolution: a connected group passes the
+  // coordinated border state (any-child focus/error) and the Canvas path
+  // resolves from it, so the joined ring reads as one control. Standalone
+  // fields resolve from their own colors.
+  const borderColors = () =>
+    props.outlineState ? textFieldColors("outlined", props.outlineState) : colors();
 
   // The label's motion progress: 0 = idle (the placeholder stands in for
   // the label), 1 = floating. A spring, not a fixed-duration timing: a new
@@ -557,7 +640,7 @@ export function TextField(props: TextFieldProps) {
             paddingTop: GEOMETRY.vertical.containerVerticalPadding,
             paddingBottom: GEOMETRY.vertical.containerVerticalPadding,
             justifyContent: "center",
-            ...containerCorners(variant()),
+            ...containerCorners(variant(), props.connected),
             backgroundColor: colors().container ?? undefined,
             transitionProperty: "backgroundColor",
             ...springTransition(spring("fastEffects")),
@@ -584,23 +667,28 @@ export function TextField(props: TextFieldProps) {
           // every state row (rest 1dp on-surface(outline), hover 1dp
           // on-surface, focus 3dp primary, error colors, disabled on-surface
           // @0.12) WITH the measured label notch — a stroke-width change
-          // redraws, it never reflows. Reactive reads (theme, state,
-          // hover/focus/error/disabled, the measured label) re-record the
-          // drawing; the notch sweep rides CanvasNumber nodes derived from
-          // the float spring, so the platform animates the gap natively,
-          // per frame, without re-running this draw (canvas.md 'Driving
-          // drawings with animated values'). The stroke centers on the
-          // path (inset = width/2), so the outer edge hugs the bounds and
-          // the corner radius shrinks by the inset to keep the hub's 4dp
-          // outer radius.
+          // redraws, it never reflows. A connected group overrides the
+          // state the path resolves from (borderColors — the shared ring
+          // reads as one control); the notch sweep rides CanvasNumber
+          // nodes derived from the float spring, so the platform animates
+          // the gap natively, per frame, without re-running this draw
+          // (canvas.md 'Driving drawings with animated values'). The
+          // stroke centers on the path (inset = width/2), so the outer
+          // edge hugs the bounds and the corner radius shrinks by the
+          // inset to keep the hub's 4dp outer radius; a connected edge
+          // squares its seam-side corners (its neighbor's mirror edge
+          // overlaps it into the one divider stroke).
           <Canvas
             pointerEvents="none"
             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
             draw={(cx, { width, height }) => {
-              const c = colors();
-              const sw = c.outlineWidth;
+              const bc = borderColors();
+              const sw = bc.outlineWidth;
               const inset = sw / 2;
-              const r = Math.max(0, GEOMETRY.container.shape.cornerValue - inset);
+              const corners = connectedCornerRadii(
+                props.connected,
+                Math.max(0, GEOMETRY.container.shape.cornerValue - inset),
+              );
               // The full-open gap (progress 1); the sweep animates gapEnd.
               const { gapStart, gapEnd } = notchGeometry(hPadding(), labelWidth(), 1, width);
               const sweepEnd = t.interpolate({
@@ -614,18 +702,23 @@ export function TextField(props: TextFieldProps) {
               cx.beginPath();
               // From the gap's trailing (right) edge clockwise around the
               // field back to its leading edge. At t = 0 both edges meet
-              // (gapStart) and the path is the complete border.
+              // (gapStart) and the path is the complete border. A squared
+              // (seam) corner is a plain lineTo.
               cx.moveTo(sweepEnd, y0);
-              cx.lineTo(x1 - r, y0);
-              cx.arcTo(x1, y0, x1, y0 + r, r);
-              cx.lineTo(x1, y1 - r);
-              cx.arcTo(x1, y1, x1 - r, y1, r);
-              cx.lineTo(x0 + r, y1);
-              cx.arcTo(x0, y1, x0, y1 - r, r);
-              cx.lineTo(x0, y0 + r);
-              cx.arcTo(x0, y0, x0 + r, y0, r);
+              cx.lineTo(x1 - corners.borderTopRightRadius, y0);
+              if (corners.borderTopRightRadius > 0)
+                cx.arcTo(x1, y0, x1, y0 + corners.borderTopRightRadius, corners.borderTopRightRadius);
+              cx.lineTo(x1, y1 - corners.borderBottomRightRadius);
+              if (corners.borderBottomRightRadius > 0)
+                cx.arcTo(x1, y1, x1 - corners.borderBottomRightRadius, y1, corners.borderBottomRightRadius);
+              cx.lineTo(x0 + corners.borderBottomLeftRadius, y1);
+              if (corners.borderBottomLeftRadius > 0)
+                cx.arcTo(x0, y1, x0, y1 - corners.borderBottomLeftRadius, corners.borderBottomLeftRadius);
+              cx.lineTo(x0, y0 + corners.borderTopLeftRadius);
+              if (corners.borderTopLeftRadius > 0)
+                cx.arcTo(x0, y0, x0 + corners.borderTopLeftRadius, y0, corners.borderTopLeftRadius);
               cx.lineTo(gapStart, y0);
-              cx.strokeStyle = c.outline ?? "transparent";
+              cx.strokeStyle = bc.outline ?? "transparent";
               cx.lineWidth = sw;
               cx.stroke();
             }}
@@ -706,8 +799,15 @@ export function TextField(props: TextFieldProps) {
             disabled={props.disabled}
             readonly={props.disabled}
             multiline={props.multiline}
-            onFocus={() => focused.set(true)}
-            onBlur={() => focused.set(false)}
+            masked={props.masked}
+            onFocus={() => {
+              focused.set(true);
+              props.onFocusChange?.(true);
+            }}
+            onBlur={() => {
+              focused.set(false);
+              props.onFocusChange?.(false);
+            }}
             style={[
               typeStyle(GEOMETRY.typescale.inputRole),
               {
@@ -775,6 +875,201 @@ export function TextField(props: TextFieldProps) {
           ) : null}
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * SecureTextField — the password field (androidx SecureTextField.kt
+ * contract: masked entry, single line, a visibility toggle the m3 a11y
+ * page requires to name its function).
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+/** The visibility glyphs on the house 24-grid (stroke 2, round caps — the
+ * ./icon drawing contract; that set carries no eye and is outside this
+ * file's change surface): an almond eye with a filled pupil, struck
+ * through while the text hides. */
+function drawEye(cx: CanvasRenderingContext2D, open: boolean) {
+  cx.beginPath();
+  cx.moveTo(2.5, 12);
+  cx.bezierCurveTo(5.5, 7.2, 18.5, 7.2, 21.5, 12);
+  cx.bezierCurveTo(18.5, 16.8, 5.5, 16.8, 2.5, 12);
+  cx.closePath();
+  cx.stroke();
+  cx.beginPath();
+  cx.arc(12, 12, 2.6, 0, Math.PI * 2);
+  cx.fill();
+  if (!open) {
+    cx.beginPath();
+    cx.moveTo(4.5, 4.5);
+    cx.lineTo(19.5, 19.5);
+    cx.stroke();
+  }
+}
+
+/** A visibility icon sized and colored like a resolver-drawn name icon
+ * (the same Canvas mechanics as ./icon's renderer). */
+function EyeIcon(props: { open: boolean; size: number; color: string }) {
+  return (
+    <Canvas
+      style={{ width: props.size, height: props.size }}
+      draw={(cx) => {
+        const scale = props.size / 24;
+        cx.scale(scale, scale);
+        cx.strokeStyle = props.color;
+        cx.fillStyle = props.color;
+        cx.lineWidth = 2;
+        cx.lineCap = "round";
+        cx.lineJoin = "round";
+        drawEye(cx, props.open);
+      }}
+    />
+  );
+}
+
+export interface SecureTextFieldProps extends Omit<TextFieldProps, "trailingIcon" | "multiline"> {
+  /** Whether the text displays. CONTROLLED when given; otherwise an
+   * internal signal starts hidden and the visibility toggle flips it. */
+  visible?: boolean;
+  /** Called with the next visibility after a toggle press. */
+  onVisibleChange?: (visible: boolean) => void;
+  /** What screen readers read while the text hides — the hub a11y page's
+   * function label, defaulting to "Show password"; override for other
+   * secure-content kinds. */
+  showLabel?: string;
+  /** What screen readers read while the text displays (default "Hide
+   * password"). */
+  hideLabel?: string;
+}
+
+/** The MD3 password field: a TextField with the value on the Input
+ * primitive's `masked` channel, single line only, and the trailing slot
+ * owned by the visibility toggle — a press host whose accessibility label
+ * names the function ("Show password" hidden / "Hide password" visible,
+ * the hub text-fields a11y rule). The toggle's eye recolors through the
+ * resolver's trailing-icon rows via the field's focus mirror and its own
+ * hover host. The type omits `multiline` (androidx
+ * TextFieldLineLimits.SingleLine) and `trailingIcon` (the slot is taken).
+ * Androidx also disables cut/copy/drag and sets KeyboardType.Password for
+ * the IME — nsh has no password keyboard type and no per-field context
+ * menu gating (the engine's masked editing already withholds the text
+ * from selection surfaces); recorded, not claimed. */
+export function SecureTextField(props: SecureTextFieldProps) {
+  const internalVisible = signal(false);
+  const visible = () => props.visible ?? internalVisible();
+  const toggle = () => {
+    const next = !visible();
+    internalVisible.set(next);
+    props.onVisibleChange?.(next);
+  };
+  // Focus/hover tracking so the toggle rides the trailing-icon rows (the
+  // element contract would otherwise fix the color at the caller's).
+  const focused = signal(false);
+  const hovered = signal(false);
+  const variant = () => (props.variant ?? "outlined") as TextFieldVariant;
+  const iconColor = () =>
+    textFieldColors(variant(), {
+      focused: focused(),
+      hovered: hovered(),
+      error: props.error,
+      disabled: props.disabled,
+    }).trailingIcon;
+
+  return (
+    <TextField
+      {...props}
+      trailingIcon={
+        <View
+          role="button"
+          disabled={props.disabled}
+          onPress={props.disabled ? undefined : toggle}
+          accessibilityLabel={
+            visible() ? (props.hideLabel ?? "Hide password") : (props.showLabel ?? "Show password")
+          }
+          testID={props.testID != null ? `${props.testID}-visibility` : undefined}
+          hitSlop={hitSlopForTarget(GEOMETRY.icons.size, GEOMETRY.icons.size, 48)}
+          onHoverIn={() => {
+            if (!props.disabled) hovered.set(true);
+          }}
+          onHoverOut={() => hovered.set(false)}
+          style={{
+            width: GEOMETRY.icons.size,
+            height: GEOMETRY.icons.size,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <EyeIcon open={visible()} size={GEOMETRY.icons.size} color={iconColor()} />
+        </View>
+      }
+      multiline={undefined}
+      onFocusChange={(next) => {
+        focused.set(next);
+        props.onFocusChange?.(next);
+      }}
+    />
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * ConnectedTextFields — the m3 page's connected-fields composition: N
+ * outlined fields joined under one shared outline. The pinned snapshot
+ * carries no token rows for it (image-only composition), so the values
+ * re-resolve the standard outlined rows and the deltas live in the
+ * header, not in claims of compliance.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+export interface ConnectedTextFieldsProps {
+  /** The joined fields, laid out edge-to-edge with an equal width share.
+   * The group forces `variant: "outlined"`, squares the seam corners and
+   * drops each field's `supportingText`/`maxChars` (the helper row would
+   * break the shared box — put helper text outside the group). */
+  fields: TextFieldProps[];
+  testID?: string;
+  /** Layout-only classes for the group row. */
+  class?: string;
+  /** Extra style, merged over the group's own (wins). */
+  style?: any;
+}
+
+/** Joins outlined fields into one control: each field keeps its Canvas
+ * border (`connected` squares its seam corners, so the neighboring edge
+ * strokes overlap into the one divider line) and the group coordinates
+ * the BORDER state — focus or error in any field restyles the whole ring
+ * (`outlineState`), while labels, inputs and carets stay per-field.
+ * Disabled is only coordinated when every field is disabled (a mixed
+ * group keeps the interactive border; the disabled fields still dim their
+ * own content). */
+export function ConnectedTextFields(props: ConnectedTextFieldsProps) {
+  const focusCount = signal(0);
+  const outlineState = (): TextFieldColorState => ({
+    focused: focusCount() > 0,
+    error: props.fields.some((f) => f.error === true),
+    disabled: props.fields.every((f) => f.disabled === true),
+  });
+  return (
+    <View
+      testID={props.testID}
+      class={props.class}
+      style={[{ flexDirection: "row", alignItems: "stretch" }, props.style]}
+    >
+      {props.fields.map((field, i) => {
+        const count = props.fields.length;
+        const edge: ConnectedEdge | undefined =
+          count <= 1 ? undefined : i === 0 ? "start" : i === count - 1 ? "end" : "middle";
+        return (
+          <TextField
+            {...field}
+            variant="outlined"
+            supportingText={undefined}
+            maxChars={undefined}
+            connected={edge}
+            outlineState={outlineState()}
+            onFocusChange={(next) => focusCount.set(focusCount() + (next ? 1 : -1))}
+            style={[{ flex: 1 }, field.style]}
+          />
+        );
+      })}
     </View>
   );
 }

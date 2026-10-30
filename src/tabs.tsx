@@ -46,11 +46,29 @@
  * selected tab by SNAP (AnimatedValue cannot bind width, and native
  * transitions have no width — the navigation-rail engine finding), which
  * is only observable in scrollable rows (fixed slots are equal-width).
- * Before the selected tab's first layout (headless tests never lay out)
- * the bar renders INSIDE the active tab instead — the legacy fallback,
- * remounting with a spring LayoutAnimation. Per-tab onLayout origins
- * (parent-relative frames) drive the slide in fixed AND scrollable rows,
- * replacing the legacy row-width slot math.
+ * Before the selected tab's first layout the bar renders INSIDE the
+ * active tab instead — the inline fallback, remounting with a spring
+ * LayoutAnimation. Per-tab onLayout origins (parent-relative frames)
+ * drive the slide in fixed AND scrollable rows, replacing the legacy
+ * row-width slot math. (Current engine builds fire onLayout in headless
+ * tests too, so the measured machinery is what tests observe; the inline
+ * fallback remains the real-device pre-first-layout path.)
+ *
+ * ── Custom indicator (androidx `indicator` param) ──────────────────────
+ * androidx's Primary/SecondaryTabRow take an `indicator` composable slot
+ * (TabIndicatorScope): the caller renders the selected-tab marker and "it
+ * should internally take care of sizing and positioning" — the default is
+ * TabRowDefaults.PrimaryIndicator/SecondaryIndicator. `indicator` maps
+ * that slot: a function of TabsIndicatorState (selection + measured
+ * tabPositions, androidx TabPosition's left/width) whose element renders
+ * in an absolute layer FILLING the tablist (row coordinates, travels with
+ * scroll content). While provided, the default machinery is fully
+ * suppressed — the sliding bar AND the unmeasured inline fallback (the
+ * caller owns motion and the pre-layout state; androidx always has
+ * positions, nsh has none until the selected row's first layout pass —
+ * a real first frame on device; callers must tolerate the empty list).
+ * The divider is a separate anatomy element and stays (androidx keeps the
+ * divider slot beside the indicator).
  *
  * ── Interaction content colors (checkbox precedent) ────────────────────
  * The hub swaps inactive content colors under hover/focus/pressed (→
@@ -140,6 +158,31 @@ export interface TabItem {
   disabled?: boolean;
 }
 
+/** One tab's measured frame in tablist coordinates (androidx TabPosition's
+ * left/width — nsh measures no content width, the inset/minimum-length
+ * rules being the DEFAULT indicator's business, not the caller's). */
+export interface TabPosition {
+  /** The tab's id (items order). */
+  id: string;
+  /** Left edge in the tablist's coordinate space (per-tab onLayout origin). */
+  x: number;
+  /** The tab's width. */
+  width: number;
+}
+
+/** What a custom `indicator` receives (androidx TabIndicatorScope mapped
+ * to data): the selection and the measured tab frames. */
+export interface TabsIndicatorState {
+  /** The selected tab's id (`value`). */
+  selectedId: string;
+  /** The selected tab's index in `items` (androidx selectedTabIndex). */
+  selectedIndex: number;
+  /** Measured frames in items order; EMPTY until the selected row's first
+   * layout pass (a real device's first frame) — callers must tolerate the
+   * empty list and provide their own pre-layout state. */
+  tabPositions: TabPosition[];
+}
+
 export interface TabsProps {
   /** The tabs, in order. */
   items: TabItem[];
@@ -160,6 +203,15 @@ export interface TabsProps {
    * tablist's accessibilityLabel ("Tabs, controls: …") — nsh has no
    * aria-controls attribute. */
   panelId?: string;
+  /** A custom active-indicator slot (androidx `indicator`): called with
+   * the selection + measured tab positions (TabsIndicatorState), its
+   * element renders in an absolute layer filling the tablist — the caller
+   * owns sizing, positioning and motion, and the pre-layout state
+   * (tabPositions is empty until the selected row's first layout pass; a
+   * real device's first frame has no positions yet). While set, the
+   * default indicator machinery (sliding bar and the unmeasured inline
+   * fallback) is fully suppressed; the divider stays. */
+  indicator?: (state: TabsIndicatorState) => JSX.Element;
   /** Extra classes, merged after the component's own (can override). */
   class?: string;
   /** Extra style, merged over the component's own (wins). */
@@ -360,6 +412,9 @@ function TabCell(props: {
   variant: () => TabsVariant;
   scrollable: () => boolean;
   selectedWithoutLayout: () => boolean;
+  /** A custom `indicator` is mounted: the default machinery (including
+   * this cell's inline fallback) stands down — the caller owns the mark. */
+  customIndicator: () => boolean;
   onSelect: (id: string) => void;
   reportLayout: (id: string, bounds: Bounds) => void;
   testID: string;
@@ -438,14 +493,17 @@ function TabCell(props: {
   };
 
   // The inline indicator fallback: until the selected tab reports its
-  // first layout (headless tests never lay out), the active tab carries
+  // first layout (a real device's first frame), the active tab carries
   // the bar itself — the inset rows applied as left/right offsets
   // (primary) or full width (secondary). pointerEvents none so presses
-  // pass through to the cell.
+  // pass through to the cell. Suppressed while a custom indicator slot is
+  // mounted; the `-indicator` testID lets headless tests pin its presence
+  // (the bars are Views — no text of their own).
   const inlineIndicator = () =>
-    props.active() && props.selectedWithoutLayout() ? (
+    props.active() && props.selectedWithoutLayout() && !props.customIndicator() ? (
       <View
         pointerEvents="none"
+        testID={`${props.testID}-indicator`}
         style={{
           position: "absolute",
           bottom: 0,
@@ -572,7 +630,8 @@ export function Tabs(props: TabsProps) {
   const focused = signal(false);
   // Per-tab layout origins (parent-relative frames — types.d.ts Bounds).
   // Drives the sliding indicator; empty until the first layout pass
-  // (headless tests never lay out → the inline fallback renders).
+  // (a device's first frame has no onLayout yet → the inline fallback
+  // renders).
   const layouts = signal<Record<string, Bounds>>({});
   // The sliding bar's width (snaps per selected tab — see the header).
   const barWidth = signal(0);
@@ -584,6 +643,22 @@ export function Tabs(props: TabsProps) {
   const reportLayout = (id: string, bounds: Bounds) => {
     layouts.update((all) => ({ ...all, [id]: bounds }));
   };
+
+  // The custom indicator's measured frames (androidx TabPosition list):
+  // laid-out tabs in items order, tablist coordinates. Empty until the
+  // first layout pass (an unmeasured first frame) — the caller owns the
+  // pre-layout fallback.
+  const positions = computed<TabPosition[]>(() => {
+    const all = layouts();
+    const out: TabPosition[] = [];
+    for (const tab of props.items) {
+      const bounds = all[tab.id];
+      if (bounds !== undefined) {
+        out.push({ id: tab.id, x: bounds.origin.x, width: bounds.size.width });
+      }
+    }
+    return out;
+  });
 
   // Slide the bar to the selected tab: its measured origin + the variant
   // geometry (inset 2dp per side for primary; full width for secondary).
@@ -612,9 +687,10 @@ export function Tabs(props: TabsProps) {
   // Selection from a press or an arrow key. While the row is unmeasured
   // (inline fallback) the bar remounts inside the active tab — animate
   // the remount with a spring (animation.md §LayoutAnimation); the
-  // sliding bar doesn't need it.
+  // sliding bar doesn't need it, and a custom indicator owns its own
+  // motion entirely (nothing of the default machinery remounts).
   const select = (id: string) => {
-    if (layouts()[id] === undefined) LayoutAnimation.spring();
+    if (!props.indicator && layouts()[id] === undefined) LayoutAnimation.spring();
     props.onChange?.(id);
   };
 
@@ -701,6 +777,7 @@ export function Tabs(props: TabsProps) {
             variant={variant}
             scrollable={scrollable}
             selectedWithoutLayout={() => layouts()[props.value] === undefined}
+            customIndicator={() => props.indicator !== undefined}
             onSelect={select}
             reportLayout={reportLayout}
             testID={props.testID ? `${props.testID}-${tab().id}` : tab().id}
@@ -722,10 +799,15 @@ export function Tabs(props: TabsProps) {
         }}
       />
       {/* The ONE sliding indicator (see the header for the motion and the
-          fallback; geometry per variant in the JSON). */}
-      {selectedHasLayout() ? (
+          fallback; geometry per variant in the JSON) — suppressed while a
+          custom indicator slot is mounted (androidx: the caller's
+          `indicator` replaces the default). The `-default-indicator`
+          testID lets headless tests pin its presence/absence (it renders
+          no text of its own). */}
+      {!props.indicator && selectedHasLayout() ? (
         <View
           pointerEvents="none"
+          testID={props.testID ? `${props.testID}-default-indicator` : undefined}
           style={{
             position: "absolute",
             bottom: 0,
@@ -746,6 +828,31 @@ export function Tabs(props: TabsProps) {
             transform: [{ translateX: x }],
           }}
         />
+      ) : null}
+      {/* The custom indicator slot: an absolute layer FILLING the tablist
+          (androidx "indicator will be placed to fill the entire TabRow")
+          — the caller's element positions itself in row coordinates from
+          TabsIndicatorState and travels with scroll content. The state
+          object is built inside the JSX so the slots re-invoke on
+          selection and layout changes. pointerEvents none: the marker
+          never takes presses (androidx places the indicator last and
+          under the tabs' input model). Like the sliding bar it paints on
+          top of the divider and the cells (androidx places indicator
+          placeables last). */}
+      {props.indicator ? (
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+        >
+          {props.indicator({
+            selectedId: props.value,
+            selectedIndex: Math.max(
+              0,
+              props.items.findIndex((t) => t.id === props.value),
+            ),
+            tabPositions: positions(),
+          })}
+        </View>
       ) : null}
     </View>
   );

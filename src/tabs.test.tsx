@@ -280,3 +280,27 @@ test("helpers: the row height and indicator length follow the hub rules", () => 
   expect(t.lineHeight).toBe(20);
   expect(t.fontWeight).toBe(500);
 });
+
+test("custom indicator: the slot replaces the default bar and follows the selection", async () => {
+  // Driven through the catalog app (the fixtures sit outside this task's
+  // file budget; playground/navigation.test.tsx is the pattern). Headless
+  // engines lay out (onLayout fires — the inline fallback never mounts
+  // here), so the DEFAULT rows show the sliding bar while the slot's
+  // measured branch is what runs.
+  const app = await open("../playground/App.tsx");
+  await app.press("id:entry-tabs");
+  await app.waitFor("id:detail-page");
+  // A default row mounts its sliding bar…
+  expect(app.shows("id:demo-tabs-primary-text-default-indicator")).toBe(true);
+  // …the custom slot suppresses it and mounts the caller's MEASURED pill
+  // (tabPositions populated — the pre-layout fallback branch stays off).
+  expect(app.shows("id:demo-tabs-custom-default-indicator")).toBe(false);
+  expect(app.shows("id:demo-tabs-custom-indicator")).toBe(true);
+  expect(app.shows("id:demo-tabs-custom-indicator-fallback")).toBe(false);
+  // The slot's state tracks the selection: pressing the custom row's tab
+  // updates the demo caption through the same onChange contract.
+  await app.press("id:demo-tabs-custom-favorites");
+  await app.waitFor("text:Selected: Favorites");
+  // The pill is still the caller's element after the selection moved.
+  expect(app.shows("id:demo-tabs-custom-indicator")).toBe(true);
+});

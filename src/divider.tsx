@@ -23,11 +23,31 @@
  * (card.json divider.inset.legacyDelta); API compatibility does not
  * lock wrong visuals.
  *
+ * ── Orientation (hub overview/guidelines + androidx Divider.kt) ───────
+ * The hub's token set is orientation-free — the same two tokens draw
+ * both rules — but the overview's configuration list is "Ability to have
+ * vertical dividers" and the guidelines carry a Vertical divider
+ * section; androidx splits the API into HorizontalDivider/VerticalDivider
+ * and the vertical variant is `fillMaxHeight().width(thickness)` on the
+ * SAME DividerTokens. nsh maps that onto one `orientation` prop:
+ * vertical = fixed 1pt width + alignSelf "stretch" (nsh's spelling of
+ * fillMaxHeight — a row parent's cross size; Compose needs bounded
+ * height constraints the same way, so in a height-definite column the
+ * caller gives the rule its height), and the inset union stays
+ * horizontal-rule geometry (the hub margins are left/right; androidx's
+ * VerticalDivider has no inset parameter) — ignored while vertical. No
+ * hairline unit exists in nsh, so the vertical rule is 1 logical point
+ * like the horizontal one (same recorded deviation,
+ * geometry.dividerThickness). card.json records the exposure
+ * (apiMapping.divider.orientation; the notExposed.dividerVertical row
+ * is retired 2026-10-30) — this prop is the exposure.
+ *
  * Reactivity note: the color read sits inside the JSX style expression,
  * so theme and appearance switches re-resolve (component bodies run
  * once per mount).
  */
 
+import type { ViewStyle } from "nsh";
 import { View } from "nsh";
 
 import { role, type RoleName } from "./theme";
@@ -35,11 +55,21 @@ import data from "./tokens/card.json";
 
 export type DividerInset = "none" | "start" | "end" | "both";
 
+export type DividerOrientation = "horizontal" | "vertical";
+
 export type DividerProps = {
   /** Which sides inset the rule (default "none", full width): "start" =
    * the hub's inset (16 left / 0 right), "both" = hub middle-inset
-   * (16/16), "end" = the mirror (0/16). */
+   * (16/16), "end" = the mirror (0/16). Horizontal-rule geometry —
+   * ignored while `orientation` is "vertical" (androidx's
+   * VerticalDivider has no inset parameter; the hub margins are
+   * left/right). */
   inset?: DividerInset;
+  /** "horizontal" (default — the full rule set above) or "vertical":
+   * the same two tokens drawn as a fixed-width rule that stretches with
+   * the parent row (androidx VerticalDivider; hub overview "Ability to
+   * have vertical dividers"). */
+  orientation?: DividerOrientation;
   /** Layout-only classes for the caller (visual overrides go through
    * `style`, which merges after the component's own styles). */
   class?: string;
@@ -86,10 +116,26 @@ export function dividerInsetMargins(inset: DividerInset | undefined): {
   }
 }
 
+/** The thickness-axis layout of one orientation, straight from the
+ * sources: horizontal = fixed height (the hub's 1dp thickness; the
+ * stretch is the width — the hub's "Divider full-width 100%"), vertical
+ * = fixed width + alignSelf "stretch" (androidx VerticalDivider:
+ * `fillMaxHeight().width(thickness)` on the same DividerTokens). Pure
+ * data (no theme reads) — safe to call from tests. */
+export function dividerOrientationStyle(orientation: DividerOrientation | undefined): ViewStyle {
+  return orientation === "vertical"
+    ? { width: DIVIDER.thickness, alignSelf: "stretch" }
+    : { height: DIVIDER.thickness };
+}
+
 /** A thin 1dp outline-variant rule that groups content in lists and
- * layouts. No interaction states — the hub set has none. */
+ * layouts, horizontal (default) or vertical. No interaction states —
+ * the hub set has none. */
 export function Divider(props: DividerProps) {
-  const margins = dividerInsetMargins(props.inset);
+  // The hub's inset margins are horizontal-rule geometry (left/right);
+  // androidx's VerticalDivider takes no insets — vertical zeroes them.
+  const vertical = props.orientation === "vertical";
+  const margins = vertical ? { marginLeft: 0, marginRight: 0 } : dividerInsetMargins(props.inset);
   const full = margins.marginLeft === 0 && margins.marginRight === 0;
   return (
     <View
@@ -97,15 +143,17 @@ export function Divider(props: DividerProps) {
       class={props.class}
       style={[
         {
-          height: DIVIDER.thickness,
+          ...dividerOrientationStyle(props.orientation),
           flexShrink: 0,
           backgroundColor: dividerColors().color,
           marginLeft: margins.marginLeft,
           marginRight: margins.marginRight,
-          // Full-width mode keeps the legacy w-full; inset modes let the
-          // margins carve the rule out of the stretched width (a fixed
-          // 100% width would overflow past the margins).
-          ...(full ? { width: "100%" } : {}),
+          // Horizontal full-width mode keeps the legacy w-full (a fixed
+          // 100% width would overflow past inset margins, so inset modes
+          // let the margins carve the rule out of the stretched width);
+          // vertical stretches through alignSelf instead — its width IS
+          // the thickness.
+          ...(vertical || !full ? {} : { width: "100%" }),
         },
         props.style,
       ]}

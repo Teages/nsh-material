@@ -54,6 +54,16 @@
  *   reports onChange(id). Compose leaves popup wiring to the caller.
  * - Menu-item icons stay IconName (MenuItem's surface); the LEADING
  *   action's icon slot accepts a NAME or element (Button precedent).
+ * - Icon-only leading action (hub anatomy: "The leading button in split
+ *   buttons can have an icon, label text, or both" — the customization
+ *   row lists Label + icon / Label / Icon): `label` is optional. The
+ *   icon-only segment centers its content at a 48dp min width
+ *   (androidx LeadingButton: LeadingButtonMinWidth = 48.dp with the
+ *   content in Arrangement.Center under the size's content padding; hub
+ *   Measurements: symmetrical buttons "centered normally"). The
+ *   trailing chevron arm is unchanged. An icon-only action has no text
+ *   name, so `actionAccessibilityLabel` supplies its accessible name
+ *   (the trailing toggle's fixed "More options" precedent).
  * - The trailing toggle reports accessibilityState {checked, expanded}
  *   (androidx models it as a toggle; the pre-rebuild build reported
  *   {expanded} only) plus the fixed accessibilityLabel "More options".
@@ -115,11 +125,18 @@ export interface SplitButtonItem {
 }
 
 export interface SplitButtonProps {
-  /** The leading action's label. */
-  label: string;
+  /** The leading action's label. OPTIONAL: omit it (keeping `icon`) for
+   * the hub anatomy's icon-only leading button — the segment then
+   * centers the icon at a 48dp min width (androidx LeadingButton).
+   * Supply `actionAccessibilityLabel` so the action keeps a name. */
+  label?: string;
   /** Optional leading icon of the action: a name (recommended — sized +
    * colored per the variant) or an element (caller owns size and color). */
   icon?: SplitButtonIcon;
+  /** Accessible name of the leading action, overriding the label text
+   * (Button's accessibilityLabel precedent). The only name an icon-only
+   * action has — pass it whenever `label` is omitted. */
+  actionAccessibilityLabel?: string;
   /** The attached menu's entries, in order. */
   items: SplitButtonItem[];
   /** Called when the leading action is pressed. */
@@ -191,6 +208,11 @@ const VARIANTS = splitButtonData.variant as unknown as Record<SplitButtonVariant
 /** Android gets its pressed feedback from the native ripple (see the
  * header); other platforms render the ink. */
 const IS_ANDROID = platform.os === "android";
+
+/** The icon-only leading segment's min width (androidx
+ * LeadingButtonMinWidth = 48.dp; the hub publishes no icon-only width
+ * row). */
+const ICON_ONLY_MIN_WIDTH = 48;
 
 /** The four-corner radii of one segment: the outer (pill) side at the
  * full radius, the inner (divider) side at `inner` — the hub's
@@ -336,6 +358,7 @@ export function SplitButton(props: SplitButtonProps) {
         <View
           role="button"
           disabled={props.disabled}
+          accessibilityLabel={props.actionAccessibilityLabel}
           onPress={props.disabled ? undefined : props.onAction}
           hitSlop={hitSlopForTarget(s().height, s().height)}
           testID={props.testID ? `${props.testID}-action` : undefined}
@@ -367,6 +390,13 @@ export function SplitButton(props: SplitButtonProps) {
               backgroundColor: colors().container ?? undefined,
               transitionProperty: "backgroundColor, borderColor, borderRadius",
               ...morph(),
+              // Icon-only (hub anatomy "Icon"): the symmetrical segment
+              // centers its content at the androidx leading min width
+              // (hub Measurements: symmetrical buttons "centered
+              // normally").
+              ...(props.label == null
+                ? { justifyContent: "center", minWidth: ICON_ONLY_MIN_WIDTH }
+                : {}),
             },
             segmentRadii(
               "leading",
@@ -401,7 +431,9 @@ export function SplitButton(props: SplitButtonProps) {
               Android's (see the header). */}
           {IS_ANDROID ? null : actionRipple.ink(colors().stateLayer)}
           {renderIconSlot(props.icon, s().leadingIconSize, contentColor())}
-          <Text style={[typeStyle(s().typeRole), { color: contentColor() }]}>{props.label}</Text>
+          {props.label != null ? (
+            <Text style={[typeStyle(s().typeRole), { color: contentColor() }]}>{props.label}</Text>
+          ) : null}
         </View>
 
         {/* The hairline divider of the joined treatment (the hub's 2dp

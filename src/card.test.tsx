@@ -280,7 +280,7 @@ test("data pins: the color rows (containers, constant on-surface state layers, o
   expect(variant.filled.disabledContainer?.themeGap).toContain("surfaceVariant");
 });
 
-test("data pins: divider rows (2-token set, 16dp inset semantics, vertical not exposed) and the legacy delta are recorded field-wise", () => {
+test("data pins: divider rows (2-token set, 16dp inset semantics, the vertical exposure retiring the gap) and the legacy delta are recorded field-wise", () => {
   const divider = data.divider as unknown as {
     color: string;
     thickness: number;
@@ -295,10 +295,20 @@ test("data pins: divider rows (2-token set, 16dp inset semantics, vertical not e
   expect(divider.inset.legacyDelta).toContain("72");
   expect(divider.inset.legacyDelta).toContain("16dp");
   expect(divider.inset.mirrorEnd).toContain("no hub row names a right-only inset");
+  // The orientation row records the 2026-10-30 exposure — the
+  // coordinator decision the divider prop implements.
+  const apiMapping = data.apiMapping as unknown as Record<string, string>;
+  expect(apiMapping["divider.orientation"]).toContain("EXPOSED 2026-10-30");
+  expect(apiMapping["divider.orientation"]).toContain("`orientation` prop");
 
-  const notExposed = data.notExposed as unknown as Record<string, { source: string; whyNotExposed: string }>;
-  // The android VerticalDivider evidence is recorded, not exposed.
+  const notExposed = data.notExposed as unknown as Record<
+    string,
+    { source: string; whyNotExposed?: string; status?: string }
+  >;
+  // The VerticalDivider evidence is recorded; the 2026-10-30 exposure
+  // RETIRED the gap (the row stays for the review trail).
   expect(notExposed.dividerVertical.source).toContain("VerticalDivider");
+  expect(notExposed.dividerVertical.status).toContain("RETIRED 2026-10-30");
   // Page margins (8dp/8dp/4dp) are parent-layout guidance.
   expect(notExposed.dividerPageMargins.whyNotExposed).toContain("parent-layout");
 });

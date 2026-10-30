@@ -2,8 +2,9 @@
  * Checkbox — catalog entry (`docs/catalog-rebuild.md` §6 "Selection").
  *
  * Ported from `showcase/pages/selection.tsx`. The real `Checkbox` renders a
- * boolean or `"mixed"` box plus error and disabled rows; the hub ships one
- * 2dp corner shape, so "Rounded strokes" stays an honest placeholder.
+ * boolean or `"mixed"` box plus error and disabled rows; "Rounded strokes"
+ * draws the androidx Expressive rounded-stroke check (`roundedStrokes`: the
+ * drawCheck path at 2dp, round cap/join — the mixed dash follows the stroke).
  */
 
 import type { JSX } from "nsh";
@@ -181,6 +182,42 @@ function ErrorCheckboxDemo() {
   );
 }
 
+function word3(state: boolean | "mixed"): string {
+  return state === true ? "on" : state === "mixed" ? "mixed" : "off";
+}
+
+function RoundedStrokesCheckboxDemo() {
+  const sync = signal(false);
+  const parent = signal<boolean | "mixed">("mixed");
+  return (
+    <View class="flex-col gap-2">
+      <Row>
+        <Checkbox
+          roundedStrokes
+          checked={sync()}
+          onChange={(next) => sync.set(next)}
+          accessibilityLabel="Rounded sync"
+          testID="demo-checkbox-rounded-sync"
+        />
+        <Text class="text-md-body-lg text-md-on-surface">Rounded-stroke check</Text>
+      </Row>
+      <Row>
+        <Checkbox
+          roundedStrokes
+          checked={parent()}
+          onChange={(next) => parent.set(next)}
+          accessibilityLabel="Rounded select all"
+          testID="demo-checkbox-rounded-parent"
+        />
+        <Text class="text-md-body-lg text-md-on-surface">Rounded tri-state</Text>
+      </Row>
+      <Caption testID="demo-checkbox-rounded-caption">
+        Sync: {word(sync())} · Select all: {word3(parent())} — 2dp rounded strokes.
+      </Caption>
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "checkbox",
   section: "components",
@@ -199,6 +236,7 @@ export const entry: Entry = {
       title: "Rounded strokes",
       description: "The check mark and box drawn with rounded strokes.",
       source: "catalog",
+      Demo: RoundedStrokesCheckboxDemo,
     },
   ],
 };

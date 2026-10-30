@@ -103,6 +103,33 @@ test("input chip delete: the ✕ fires onDelete WITHOUT the chip's onPress (inne
   await app.waitFor("text:input: taps 1 · removed 2");
 });
 
+test("trailing icon slot: the catalog's filter-with-trailing-icon demo renders (no placeholder) and the whole chip still carries the press", async () => {
+  // The real-component surface is the catalog entry (the fixtures are
+  // outside this change's file surface): the demo chip carries a static
+  // trailing "close" while the compact-window ruling keeps the secondary
+  // action on the whole-chip press.
+  const app = await open("../playground/App.tsx");
+  await app.press("id:entry-chips");
+  await app.waitFor("id:detail-page");
+  // The example panel renders the demo — no "Not implemented" slot.
+  expect(app.shows("id:example-chips-filter-with-trailing-icon")).toBe(true);
+  expect(app.shows("id:not-implemented-chips-filter-with-trailing-icon")).toBe(false);
+  // The chip body toggles selection with the trailing icon mounted (the
+  // static slot takes no presses — the caption flips through the demo's
+  // own caption text).
+  expect(app.texts()).toContain(
+    "Trailing remove icon: selected — the slot rides on-secondary-container",
+  );
+  await app.press("id:demo-chip-filter-trailing");
+  await app.waitFor(
+    "text:Trailing remove icon: unselected — on-surface-variant",
+  );
+  await app.press("id:demo-chip-filter-trailing");
+  await app.waitFor(
+    "text:Trailing remove icon: selected — the slot rides on-secondary-container",
+  );
+});
+
 test("disabled chips reject presses across the sets (including the disabled ✕)", async () => {
   const app = await open("../playground/fixtures/chip.tsx");
   for (const id of ["chip-off-assist", "chip-off-filter", "chip-off-input", "chip-off-input-delete"]) {
@@ -414,6 +441,35 @@ test("data pins: the color rows (outline swap, filter pressed swap, input select
   expect(STATE_LAYER_OPACITY.hover).toBe(0.08);
   expect(STATE_LAYER_OPACITY.focus).toBe(0.1);
   expect(STATE_LAYER_OPACITY.pressed).toBe(0.1);
+});
+
+test("data pins: the trailing-icon rows the general slot renders are transcribed field-wise (the filter set's 2024 with-trailing-icon split; assist/suggestion keep their legacy on-surface-variant row)", () => {
+  const color = data.color as unknown as {
+    assist: { enabled: { trailingIcon: string }; disabled: { trailingIcon: { color: string; opacity: number } } };
+    suggestion: { enabled: { trailingIcon: string } };
+    filter: {
+      enabled: { unselected: { trailingIcon: string }; selected: { trailingIcon: string } };
+      disabled: { unselected: { trailingIcon: { color: string; opacity: number } } };
+    };
+    input: {
+      enabled: { unselected: { trailingIcon: string }; selected: { trailingIcon: string } };
+      disabled: { unselected: { trailingIcon: { color: string; opacity: number } } };
+    };
+  };
+  // md.comp.filter-chip.with-trailing-icon.{unselected,selected}.trailing-icon.color.
+  expect(color.filter.enabled.unselected.trailingIcon).toBe("onSurfaceVariant");
+  expect(color.filter.enabled.selected.trailingIcon).toBe("onSecondaryContainer");
+  // md.comp.input-chip.with-trailing-icon.*: required slot (the remove
+  // affordance) with the same selection split.
+  expect(color.input.enabled.unselected.trailingIcon).toBe("onSurfaceVariant");
+  expect(color.input.enabled.selected.trailingIcon).toBe("onSecondaryContainer");
+  // Assist/suggestion define no trailing tokens in the hub — the
+  // transcribed legacy row the general slot falls back to.
+  expect(color.assist.enabled.trailingIcon).toBe("onSurfaceVariant");
+  expect(color.suggestion.enabled.trailingIcon).toBe("onSurfaceVariant");
+  // Disabled: on-surface @0.38 (the sets' shared dimming row).
+  expect(color.filter.disabled.unselected.trailingIcon).toEqual({ color: "onSurface", opacity: 0.38 });
+  expect(color.assist.disabled.trailingIcon).toEqual({ color: "onSurface", opacity: 0.38 });
 });
 
 test("data pins: badge rows (6dp dot / 16dp pill / 4dp padding / offsets / cap) are transcribed field-wise", () => {

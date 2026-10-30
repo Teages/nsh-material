@@ -24,7 +24,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { STATE_LAYER_OPACITY, hitSlopForTarget } from "./theme";
-import { notchGeometry } from "./text-field";
+import { connectedCornerRadii, notchGeometry } from "./text-field";
 import data from "./tokens/text-field.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
@@ -114,6 +114,45 @@ test("multiline: the growing configuration accepts text (the nsh Input primitive
   await app.waitFor("text:echo-multiline: hello");
 });
 
+test("password field: the catalog demo types, echoes, and the toggle's accessibility label flips between the hub's function pair", async () => {
+  // The real-component surface is the catalog entry (the fixtures are
+  // outside this change's file surface): SecureTextField rides the Input
+  // primitive's masked channel — engine-side bullets (crates/nsh-engine
+  // components tests cover the masking itself; the headless API cannot
+  // read the masked glyphs).
+  const app = await open("../playground/App.tsx");
+  await app.press("id:entry-text-fields");
+  await app.waitFor("id:detail-page");
+  // The example panel renders the demo — no "Not implemented" slot.
+  expect(app.shows("id:example-text-fields-password")).toBe(true);
+  expect(app.shows("id:not-implemented-text-fields-password")).toBe(false);
+  // Hidden by default; the toggle's label names the FUNCTION (the hub
+  // a11y page: "Show password" while hidden).
+  expect(app.texts()).toContain("Masked · 0 characters");
+  // Typing reaches the echo; the value is held by the caller either way.
+  await app.type("id:demo-textfield-password-input", "s3cret");
+  await app.waitFor("text:Masked · 6 characters");
+  // The toggle reveals and hides through the a11y pair; the echo (and
+  // the value) survive the flip.
+  await app.press("label:Show password");
+  await app.waitFor("text:Visible · 6 characters");
+  await app.press("label:Hide password");
+  await app.waitFor("text:Masked · 6 characters");
+});
+
+test("connected fields: the catalog demo types into both joined parts under the shared outline", async () => {
+  const app = await open("../playground/App.tsx");
+  await app.press("id:entry-text-fields");
+  await app.waitFor("id:detail-page");
+  expect(app.shows("id:example-text-fields-connected-fields")).toBe(true);
+  expect(app.shows("id:not-implemented-text-fields-connected-fields")).toBe(false);
+  expect(app.texts()).toContain("One outline · 0 USD");
+  await app.type("id:demo-textfield-connected-amount-input", "42");
+  await app.waitFor("text:One outline · 42 USD");
+  await app.type("id:demo-textfield-connected-currency-input", "EUR");
+  await app.waitFor("text:One outline · 42 EUR");
+});
+
 test("notch measurement: the onLayout advance width of a label text reports headlessly (the primitive that sizes the outlined notch)", async () => {
   const app = await open("../playground/fixtures/text-field.tsx");
   // The probe text 'Name' at body-small must measure to a non-zero width.
@@ -143,6 +182,37 @@ test("notch geometry: the pure gap edges match the hub/androidx derivation (gapS
   expect(notchGeometry(16, 60, -1).gapWidth).toBe(0);
   // A zero-width label never opens the notch (androidx: labelWidth > 0).
   expect(notchGeometry(16, 0, 1).gapWidth).toBe(0);
+});
+
+test("connected corners: the per-position radii the joined fields draw (outer corners round at 4dp, seams stay square — the shared outline reads as one rounded rect)", () => {
+  // Standalone: all four at the base radius.
+  expect(connectedCornerRadii(undefined, 4)).toEqual({
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
+    borderBottomLeftRadius: 4,
+    borderBottomRightRadius: 4,
+  });
+  // Start: the left pair rounds, the seam side squares.
+  expect(connectedCornerRadii("start", 4)).toEqual({
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 0,
+    borderBottomLeftRadius: 4,
+    borderBottomRightRadius: 0,
+  });
+  // End: mirrored.
+  expect(connectedCornerRadii("end", 4)).toEqual({
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 4,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 4,
+  });
+  // Middle: both edges are seams — fully square.
+  expect(connectedCornerRadii("middle", 4)).toEqual({
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+  });
 });
 
 test("resolver probes: the outlined rest set — transparent container, on-surface outline, on-surface-variant content, primary caret (evidence boundary: the RESOLVER, not the nodes)", async () => {

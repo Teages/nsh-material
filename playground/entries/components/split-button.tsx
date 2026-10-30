@@ -1,10 +1,10 @@
 /**
  * Split button — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
  *
- * All four variants, the uncheckable trailing toggle, the attached dropdown
- * menu, text only and all five sizes have demos. "Icon only" cannot be
- * rendered because `SplitButton` requires a label, so it keeps its
- * placeholder.
+ * All four variants, the uncheckable trailing toggle, the attached
+ * dropdown menu, text only, the icon-only leading action (label omitted;
+ * `actionAccessibilityLabel` supplies its accessible name) and all five
+ * sizes have demos.
  */
 
 import type { JSX } from "nsh";
@@ -106,6 +106,27 @@ function TextOnlyDemo() {
   );
 }
 
+function IconOnlyDemo() {
+  const actions = signal(0);
+  return (
+    <View class="flex-col gap-3">
+      <Row>
+        <SplitButton
+          icon="download"
+          actionAccessibilityLabel="Save document"
+          items={SAVE_ITEMS}
+          onAction={() => actions.update((n) => n + 1)}
+          testID="demo-splitbutton-icon"
+        />
+      </Row>
+      <Text class="text-md-body-sm text-md-on-surface-variant">
+        The leading action is icon-only; the trailing chevron still opens the menu.
+      </Text>
+      <Text class="text-md-body-sm text-md-on-surface-variant">Action pressed: {actions()}</Text>
+    </View>
+  );
+}
+
 function SizesDemo() {
   const last = signal("—");
   const button = (size: SplitButtonSize) => (
@@ -151,7 +172,7 @@ export const entry: Entry = {
     },
     { id: "dropdown-menu", title: "With dropdown menu", source: "catalog", Demo: DropdownMenuDemo },
     { id: "text-only", title: "Text only", source: "catalog", Demo: TextOnlyDemo },
-    { id: "icon-only", title: "Icon only", source: "catalog" },
+    { id: "icon-only", title: "Icon only", source: "catalog", Demo: IconOnlyDemo },
     { id: "sizes", title: "Sizes", description: "XS, S, M, L, XL.", source: "catalog", Demo: SizesDemo },
   ],
 };

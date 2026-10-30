@@ -1,9 +1,10 @@
 /**
  * Divider — catalog entry (`docs/catalog-rebuild.md` §6 "Containment").
- * Ported from `showcase/pages/containers.tsx`. The library's `Divider`
- * only draws the 1dp horizontal rule (with the hub's inset margins) and
- * has no vertical orientation, so the vertical example stays a
- * placeholder rather than borrowing a horizontal demo.
+ * Ported from `showcase/pages/containers.tsx`. Full-width, the three
+ * inset modes and the vertical orientation all have demos (vertical =
+ * the library's `orientation="vertical"`: the same 1pt outline-variant
+ * rule at a fixed width, stretching with the parent row — androidx
+ * VerticalDivider).
  */
 
 import { Text, View } from "nsh";
@@ -43,6 +44,31 @@ function InsetDividerDemo() {
   );
 }
 
+function VerticalDividerDemo() {
+  return (
+    <View class="w-full flex-col gap-3">
+      <Text class="text-md-body-md text-md-on-surface">
+        A vertical rule separates side-by-side content and stretches with the row.
+      </Text>
+      <View class="flex-row gap-4">
+        <View class="flex-1 flex-col gap-2">
+          <Text class="text-md-body-md text-md-on-surface">Paragraph</Text>
+          <Text class="text-md-body-sm text-md-on-surface-variant">
+            The leading column wraps running text.
+          </Text>
+        </View>
+        <Divider orientation="vertical" testID="demo-divider-vertical" />
+        <View class="flex-1 flex-col gap-2">
+          <Text class="text-md-body-md text-md-on-surface">Media</Text>
+          <Text class="text-md-body-sm text-md-on-surface-variant">
+            The trailing column holds imagery or a player.
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "divider",
   section: "components",
@@ -58,6 +84,6 @@ export const entry: Entry = {
       Demo: FullWidthDividerDemo,
     },
     { id: "inset", title: "Inset", source: "catalog", Demo: InsetDividerDemo },
-    { id: "vertical", title: "Vertical", source: "catalog" },
+    { id: "vertical", title: "Vertical", source: "catalog", Demo: VerticalDividerDemo },
   ],
 };

@@ -3,8 +3,9 @@
  *
  * Primary/secondary rows, stacked icon rows, the leading-icon composition
  * and both scrollable rows ported from `showcase/pages/navigation.tsx`.
- * The library exposes no custom-indicator slot, so that spec row stays an
- * honest example-level placeholder.
+ * "Custom indicator" drives the library's `indicator` slot (androidx
+ * `indicator`/TabIndicatorScope): a caller-drawn fully-rounded pill at
+ * half the selected tab's width, positioned from the measured tab frames.
  */
 
 import { signal, Text, View } from "nsh";
@@ -101,6 +102,79 @@ const ScrollableSecondaryDemo = tabsDemo({
   scrollable: true,
 });
 
+/** The custom indicator's pill: half the tab's width, fully rounded,
+ * sitting on the row's bottom edge — visibly not the default 3dp-top-corner
+ * inset bar (androidx FancyIndicator mapping). The two mount paths carry
+ * distinct testIDs so the headless tests can pin WHICH branch ran (the
+ * measured one, once the row's first layout pass reports). */
+function IndicatorPill(props: { testID: string; left?: number; width?: number; flex?: number }) {
+  return (
+    <View
+      testID={props.testID}
+      class="bg-md-secondary"
+      style={{
+        height: 4,
+        borderRadius: 999,
+        ...(props.flex !== undefined
+          ? { flex: props.flex }
+          : { position: "absolute", bottom: 0, left: props.left, width: props.width }),
+      }}
+    />
+  );
+}
+
+function CustomIndicatorTabsDemo() {
+  const value = signal(TEXT_ITEMS[0].id);
+  const selected = () =>
+    TEXT_ITEMS.find((item) => item.id === value())?.label ?? TEXT_ITEMS[0].label;
+  return (
+    <View class="w-full flex-col gap-3">
+      <View class="w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+        <Tabs
+          items={TEXT_ITEMS}
+          value={value()}
+          onChange={(id) => value.set(id)}
+          testID="demo-tabs-custom"
+          indicator={({ selectedId, selectedIndex, tabPositions }) => {
+            const pos = tabPositions.find((p) => p.id === selectedId);
+            if (pos !== undefined) {
+              return (
+                <IndicatorPill
+                  testID="demo-tabs-custom-indicator"
+                  left={pos.x + pos.width / 4}
+                  width={pos.width / 2}
+                />
+              );
+            }
+            // Unmeasured first frame: distribute by slot so the marker
+            // still renders — the recorded pre-layout delta.
+            return (
+              <View
+                style={{
+                  position: "absolute",
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  height: 4,
+                  flexDirection: "row",
+                }}
+              >
+                <View style={{ flex: selectedIndex }} />
+                <IndicatorPill testID="demo-tabs-custom-indicator-fallback" flex={1} />
+                <View style={{ flex: TEXT_ITEMS.length - selectedIndex - 1 }} />
+              </View>
+            );
+          }}
+        />
+        <View class="items-center bg-md-surface px-4 py-6">
+          <Text class="text-md-body-lg text-md-on-surface">{selected()} content</Text>
+        </View>
+      </View>
+      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {selected()}</Text>
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "tabs",
   section: "components",
@@ -132,6 +206,7 @@ export const entry: Entry = {
       title: "Custom indicator",
       description: "A custom indicator shape or color in place of the default one.",
       source: "spec",
+      Demo: CustomIndicatorTabsDemo,
     },
   ],
 };

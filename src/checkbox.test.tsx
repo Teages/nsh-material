@@ -22,6 +22,7 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { CHECKBOX_ROUNDED_STROKES, checkmarkPath } from "./checkbox";
 import { STATE_LAYER_OPACITY, hitSlopForTarget } from "./theme";
 import data from "./tokens/checkbox.json";
 
@@ -314,4 +315,75 @@ test("resolver sanity: the JSON rows the resolver folds are structurally complet
     expect([0, 2]).toContain(row.outlineWidth);
     expect(typeof row.mark.color).toBe("string");
   }
+});
+
+test("rounded strokes: the Expressive treatment constants are pinned field-wise (androidx Checkbox.kt)", () => {
+  // The hub snapshot ships no stroke rows (only the 2dp container corner),
+  // so the treatment cites the androidx source: CheckboxDefaults.StrokeWidth
+  // = 2dp; the rounded-strokes samples stroke with StrokeCap.Round +
+  // StrokeJoin.Round; the path is drawCheck's styling-fix fractions.
+  expect(CHECKBOX_ROUNDED_STROKES.strokeWidth).toBe(2);
+  expect(CHECKBOX_ROUNDED_STROKES.cap).toBe("round");
+  expect(CHECKBOX_ROUNDED_STROKES.join).toBe("round");
+  expect(CHECKBOX_ROUNDED_STROKES.path.leftX).toBe(0.25);
+  expect(CHECKBOX_ROUNDED_STROKES.path.leftY).toBe(0.5);
+  expect(CHECKBOX_ROUNDED_STROKES.path.crossX).toBe(0.4);
+  expect(CHECKBOX_ROUNDED_STROKES.path.crossY).toBe(0.65);
+  expect(CHECKBOX_ROUNDED_STROKES.path.rightX).toBe(0.75);
+  expect(CHECKBOX_ROUNDED_STROKES.path.rightY).toBe(0.3);
+  // The DEFAULT dash keeps its square JSON row (the View bar); only the
+  // rounded branch draws the dash through the round-cap stroke.
+  const mixed = data.color as unknown as { mixed: { dashCap: string } };
+  expect(mixed.mixed.dashCap).toBe("square");
+});
+
+test("rounded strokes: checkmarkPath draws the check and the gravitated dash (drawCheck geometry)", () => {
+  // The check at icon size 18 — fractions × 18 (the doubles are the IEEE
+  // products, asserted literally).
+  expect(checkmarkPath(18, 0)).toEqual([
+    { x: 4.5, y: 9 },
+    { x: 7.2, y: 11.700000000000001 },
+    { x: 13.5, y: 5.3999999999999995 },
+  ]);
+  // Gravitation 1 (mixed): the cross point lerps to the exact center and
+  // both end Ys to the vertical center while the end Xs stay pinned
+  // ("gravitate only Y for end") — a centered 9dp dash, i.e. the JSON's
+  // 25%..75% row, drawn round-ended through the stroke.
+  expect(checkmarkPath(18, 1)).toEqual([
+    { x: 4.5, y: 9 },
+    { x: 9, y: 9 },
+    { x: 13.5, y: 9 },
+  ]);
+});
+
+test("rounded strokes: the Canvas mark mounts only on the rounded branch and the box still toggles", async () => {
+  // Driven through the catalog app (the fixtures sit outside this task's
+  // file budget; playground/selection.test.tsx is the pattern): the entry
+  // page renders every example panel at once. The mark branches carry
+  // `-mark-icon` / `-mark-canvas` testIDs — Canvas marks render no text,
+  // so structural presence IS the branch evidence here.
+  const app = await open("../playground/App.tsx");
+  await app.press("id:entry-checkbox");
+  await app.waitFor("id:detail-page");
+  expect(app.shows("id:demo-checkbox-basic-mark-icon")).toBe(true);
+  expect(app.shows("id:demo-checkbox-basic-mark-canvas")).toBe(false);
+  expect(app.shows("id:demo-checkbox-rounded-sync-mark-canvas")).toBe(true);
+  expect(app.shows("id:demo-checkbox-rounded-sync-mark-icon")).toBe(false);
+  // The treatment is visual only: the rounded box toggles like any other…
+  // (the two ids share no prefix relation — the id: selector prefix-matches,
+  // so "rounded" would press BOTH rows at once).
+  await app.press("id:demo-checkbox-rounded-sync");
+  await app.waitFor("text:Sync: checked · Select all: mixed — 2dp rounded strokes.");
+  // …and the tri-state row follows the hub press rule: mixed selects all
+  // (onChange(true)), then the box is a plain boolean flip — it never
+  // returns to mixed without a remount (the parent derives nothing here).
+  await app.press("id:demo-checkbox-rounded-parent");
+  await app.waitFor("text:Sync: checked · Select all: on — 2dp rounded strokes.");
+  await app.press("id:demo-checkbox-rounded-parent");
+  await app.waitFor("text:Sync: checked · Select all: off — 2dp rounded strokes.");
+  await app.press("id:demo-checkbox-rounded-parent");
+  await app.waitFor("text:Sync: checked · Select all: on — 2dp rounded strokes.");
+  // The mark Canvas stays resident across the whole cycle — at mount the
+  // parent was MIXED, so the round-ended dash drew through this same node.
+  expect(app.shows("id:demo-checkbox-rounded-sync-mark-canvas")).toBe(true);
 });
