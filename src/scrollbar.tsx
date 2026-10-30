@@ -1,0 +1,423 @@
+/**
+ * MD3 2026 non-interactive scrollbar for nsh, rebuilt on the token-data
+ * architecture (L1 ./tokens/scrollbar.json → L2 ./theme.ts → this
+ * renderer). m3.material.io has NO scrollbar page (the catalog entry is
+ * catalogOnly), so the entire contract is androidx Material3
+ * `Scrollbar.kt` / `NonInteractiveScrollbarDefaults`: a VISUAL-ONLY thumb
+ * (it cannot be dragged), colorScheme.outline at 0.7 alpha, 4dp thick,
+ * 24dp minimum and 90% of the track maximum, 2dp main-axis inset, shown
+ * only when content is strictly larger than the viewport, fading in on
+ * scroll and out 400ms after the last scroll over 250ms.
+ *
+ * ── Two layers, both public ────────────────────────────────────────────
+ * - `Scrollbar` is presentational: give it offset/content/viewport sizes
+ *   (and optionally an animated `opacity`) and it draws the thumb through
+ *   the exported pure `scrollbarThumbGeometry` resolver.
+ * - `ScrollArea` is the real-scroll wrapper: it renders nsh's `<Scroll>`,
+ *   tracks the REAL ScrollEvent content/viewport sizes and offset, and
+ *   overlays the scrollbar with the androidx fade timer. It forwards the
+ *   Scroll behavior props. The platform scroll indicator is always off
+ *   inside a ScrollArea so there is exactly one scrollbar (this one).
+ *
+ * ── Accessibility ──────────────────────────────────────────────────────
+ * The scrollbar is visual-only by design and is hidden from assistive
+ * technologies (`accessibilityElementsHidden`); it deliberately does NOT
+ * claim role="scrollbar" or any press/action, because it cannot scroll
+ * the view (the androidx KDoc's first line: "This scrollbar cannot be
+ * interacted with to scroll the component"). The scroll view itself keeps
+ * the platform's scrolling accessibility.
+ *
+ * ── Evidence boundary ──────────────────────────────────────────────────
+ * Headless tests cannot read View pixels or a View's opacity, so the
+ * ScrollArea exposes `onScrollbarVisibilityChange` (a real state callback,
+ * not a test branch) and the demos echo the measured offset/content/
+ * viewport. The thumb geometry itself is pinned by pure resolver tests;
+ * the exact fade frame and the antialiased thumb pixels are visual-only
+ * (a packaged-build CDP/visual check).
+ */
+
+import type { AnimatedNode, ScrollEvent, ScrollProps } from "nsh";
+import { Scroll, cleanup, createAnimatedValue, effect, signal, View } from "nsh";
+
+import { EASING_STANDARD } from "./motion";
+import { role, type RoleName, withAlpha } from "./theme";
+import barData from "./tokens/scrollbar.json";
+
+interface ScrollbarData {
+  thumbOpacity: number;
+  thickness: number;
+  thumbMinLength: number;
+  thumbMaxLengthFraction: number;
+  mainAxisInset: number;
+  crossAxisInset: number;
+  fadeDurationMillis: number;
+  fadeDelayMillis: number;
+  thumbColor: RoleName;
+}
+
+const B = barData as unknown as ScrollbarData;
+
+/** The theme-resolved scrollbar colors: outline at the androidx 0.7 alpha
+ * for the thumb; the track is transparent by default. */
+export function scrollbarColors(): { thumb: string; track: string } {
+  return {
+    thumb: withAlpha(role(B.thumbColor), B.thumbOpacity),
+    track: "transparent",
+  };
+}
+
+export type ScrollbarOrientation = "vertical" | "horizontal";
+
+export interface ScrollbarGeometryInput {
+  offset: number;
+  contentSize: number;
+  viewportSize: number;
+  orientation?: ScrollbarOrientation;
+  thickness?: number;
+  thumbMinLength?: number;
+  thumbMaxLengthFraction?: number;
+  mainAxisInset?: number;
+  crossAxisInset?: number;
+}
+
+/** The drawn thumb geometry in the scroll view's box. `null` means draw
+ * nothing: content fits (strictly greater is required, androidx) or the
+ * track is shorter than the minimum thumb. */
+export interface ScrollbarThumbGeometry {
+  orientation: ScrollbarOrientation;
+  thickness: number;
+  /** The track's start along the main axis (the cross-axis size stays the
+   * full viewport minus 2 × crossAxisInset — only the thumb is drawn; the
+   * translucent track is optional). */
+  trackStart: number;
+  trackLength: number;
+  /** The thumb's start along the main axis. */
+  thumbStart: number;
+  thumbLength: number;
+  /** The thumb's start along the cross axis (end edge in LTR). */
+  crossStart: number;
+  /** The fraction of scrollable content scrolled, 0..1. */
+  fraction: number;
+}
+
+const finite = (n: number, fallback: number): number => (Number.isFinite(n) ? n : fallback);
+
+/** The pixel geometry rows, resolved exactly like androidx's draw pass. */
+export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): ScrollbarThumbGeometry | null {
+  const orientation = input.orientation ?? "vertical";
+  const content = finite(input.contentSize, 0);
+  const viewport = finite(input.viewportSize, 0);
+  const thickness = Math.max(0, finite(input.thickness ?? B.thickness, B.thickness));
+  const mainInset = Math.max(0, finite(input.mainAxisInset ?? B.mainAxisInset, B.mainAxisInset));
+  const crossInset = Math.max(0, finite(input.crossAxisInset ?? B.crossAxisInset, B.crossAxisInset));
+  const minLength = Math.max(0, finite(input.thumbMinLength ?? B.thumbMinLength, B.thumbMinLength));
+  const maxFraction = Math.min(
+    1,
+    Math.max(0, finite(input.thumbMaxLengthFraction ?? B.thumbMaxLengthFraction, B.thumbMaxLengthFraction)),
+  );
+
+  // androidx: skip drawing unless content is STRICTLY greater than the
+  // viewport and both sizes are valid.
+  if (content <= viewport || viewport <= 0 || content <= 0) return null;
+
+  const trackLength = viewport - 2 * mainInset;
+  if (trackLength <= 0 || trackLength < minLength) return null;
+
+  const maxLength = trackLength * maxFraction;
+  const thumbLength = Math.min(maxLength, Math.max(minLength, (trackLength * viewport) / content));
+  const maxOffset = content - viewport;
+  const rawFraction = maxOffset > 0 ? finite(input.offset, 0) / maxOffset : 0;
+  const fraction = Math.min(1, Math.max(0, rawFraction));
+  const thumbStart = mainInset + fraction * (trackLength - thumbLength);
+
+  return {
+    orientation,
+    thickness,
+    trackStart: mainInset,
+    trackLength,
+    thumbStart,
+    thumbLength,
+    crossStart: viewport - crossInset - thickness,
+    fraction,
+  };
+}
+
+export interface ScrollbarProps {
+  /** Current main-axis scroll offset in points. */
+  offset: number;
+  /** The content's main-axis size in points. */
+  contentSize: number;
+  /** The viewport's main-axis size in points. */
+  viewportSize: number;
+  orientation?: ScrollbarOrientation;
+  /** Thumb thickness (default 4dp). */
+  thickness?: number;
+  /** Minimum thumb length (default 24dp). */
+  thumbMinLength?: number;
+  /** Maximum thumb length as a fraction of the track (default 0.9). */
+  thumbMaxLengthFraction?: number;
+  /** Main-axis track inset (default 2dp). */
+  mainAxisInset?: number;
+  /** Cross-axis inset (default 0dp). */
+  crossAxisInset?: number;
+  /** Thumb color; defaults to the theme outline at 0.7 alpha. */
+  thumbColor?: string;
+  /** Optional track color (default transparent — androidx's default). */
+  trackColor?: string;
+  /** Bound to the fade animation (a number or an AnimatedNode). */
+  opacity?: number | AnimatedNode;
+  testID?: string;
+  class?: string;
+  style?: any;
+}
+
+/** The presentational, visual-only scrollbar (androidx
+ * nonInteractiveScrollbar). It takes sizes; it never handles touches. */
+export function Scrollbar(props: ScrollbarProps) {
+  const geometry = () =>
+    scrollbarThumbGeometry({
+      offset: props.offset,
+      contentSize: props.contentSize,
+      viewportSize: props.viewportSize,
+      orientation: props.orientation ?? "vertical",
+      thickness: props.thickness,
+      thumbMinLength: props.thumbMinLength,
+      thumbMaxLengthFraction: props.thumbMaxLengthFraction,
+      mainAxisInset: props.mainAxisInset,
+      crossAxisInset: props.crossAxisInset,
+    });
+
+  const isVertical = () => (props.orientation ?? "vertical") === "vertical";
+  const thumbColor = () => props.thumbColor ?? scrollbarColors().thumb;
+
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      testID={geometry() === null ? undefined : props.testID}
+      class={props.class}
+      style={[
+        {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          opacity: props.opacity ?? 1,
+        },
+        props.style,
+      ]}
+    >
+      {geometry() === null ? null : (
+        <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+          {props.trackColor !== undefined && props.trackColor !== "transparent" ? (
+            <View
+              style={{
+                position: "absolute",
+                ...(isVertical()
+                  ? {
+                      top: geometry()!.trackStart,
+                      height: geometry()!.trackLength,
+                      right: geometry()!.crossStart,
+                      width: geometry()!.thickness,
+                    }
+                  : {
+                      left: geometry()!.trackStart,
+                      width: geometry()!.trackLength,
+                      top: geometry()!.crossStart,
+                      height: geometry()!.thickness,
+                    }),
+                borderRadius: geometry()!.thickness / 2,
+                backgroundColor: props.trackColor,
+              }}
+            />
+          ) : null}
+          <View
+            testID={props.testID !== undefined ? `${props.testID}-thumb` : undefined}
+            style={{
+              position: "absolute",
+              ...(isVertical()
+                ? {
+                    top: geometry()!.thumbStart,
+                    height: geometry()!.thumbLength,
+                    right: geometry()!.crossStart,
+                    width: geometry()!.thickness,
+                  }
+                : {
+                    left: geometry()!.thumbStart,
+                    width: geometry()!.thumbLength,
+                    top: geometry()!.crossStart,
+                    height: geometry()!.thickness,
+                  }),
+              borderRadius: geometry()!.thickness / 2,
+              backgroundColor: thumbColor(),
+            }}
+          />
+        </View>
+      )}
+    </View>
+  );
+}
+
+export interface ScrollAreaProps extends ScrollProps {
+  /** Draw the custom scrollbar at all (default true). */
+  showScrollbar?: boolean;
+  /** androidx fade behavior (default true): show on scroll, fade out after
+   * 400ms idle over 250ms. `false` keeps it visible while content overflows. */
+  fade?: boolean;
+  fadeDelay?: number;
+  fadeDuration?: number;
+  thumbColor?: string;
+  trackColor?: string;
+  scrollbarTestID?: string;
+  /** Called whenever the scrollbar's effective visibility flips (a real
+   * state callback usable by callers — the demos echo it in a caption). */
+  onScrollbarVisibilityChange?: (visible: boolean) => void;
+}
+
+/** The real-scroll wrapper: nsh's `<Scroll>` plus the tracked, fading
+ * non-interactive scrollbar overlay. */
+export function ScrollArea(props: ScrollAreaProps) {
+  const offset = signal(0);
+  const contentSize = signal(0);
+  const viewportSize = signal(0);
+  const active = signal(false);
+  const fade = createAnimatedValue(0);
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const orientation = (): ScrollbarOrientation => (props.horizontal === true ? "horizontal" : "vertical");
+  const useFade = () => props.fade !== false;
+  const overflow = () => {
+    const c = contentSize();
+    const v = viewportSize();
+    return c > v && v > 0 && c > 0;
+  };
+  const visible = () =>
+    props.showScrollbar !== false && overflow() && (useFade() ? active() : true);
+
+  const reveal = () => {
+    if (props.showScrollbar === false) return;
+    if (idleTimer !== undefined) clearTimeout(idleTimer);
+    active.set(true);
+    if (!useFade()) {
+      fade.set(1);
+      return;
+    }
+    fade.set(1);
+    idleTimer = setTimeout(() => {
+      active.set(false);
+      void fade.timing(0, {
+        duration: props.fadeDuration ?? B.fadeDurationMillis,
+        easing: EASING_STANDARD,
+      });
+    }, props.fadeDelay ?? B.fadeDelayMillis);
+  };
+
+  const applyScroll = (e: ScrollEvent) => {
+    const horizontal = props.horizontal === true;
+    offset.set(horizontal ? e.offset.x : e.offset.y);
+    if (e.contentSize !== undefined) {
+      const c = horizontal ? e.contentSize.width : e.contentSize.height;
+      if (c > 0) contentSize.set(c);
+    }
+    if (e.size !== undefined) {
+      const v = horizontal ? e.size.width : e.size.height;
+      if (v > 0) viewportSize.set(v);
+    }
+    reveal();
+  };
+
+  // Effective visibility is derived state; report flips to the caller (a
+  // real integration point for captions/analytics, not a test branch).
+  let lastVisible: boolean | undefined;
+  effect(() => {
+    const next = visible();
+    if (next !== lastVisible) {
+      lastVisible = next;
+      props.onScrollbarVisibilityChange?.(next);
+    }
+  });
+
+  // A non-fading scrollbar is always visible while overflowing.
+  effect(() => {
+    if (!useFade() && overflow()) {
+      active.set(true);
+      fade.set(1);
+    }
+  });
+
+  cleanup(() => {
+    if (idleTimer !== undefined) clearTimeout(idleTimer);
+    void fade.stop();
+  });
+
+  return (
+    <View
+      testID={props.testID}
+      class={props.class}
+      onLayout={(b) => {
+        const v = orientation() === "vertical" ? b.size.height : b.size.width;
+        if (v > 0) viewportSize.set(v);
+      }}
+      style={[{ flexDirection: "column", position: "relative", flex: 1 }, props.style]}
+    >
+      <Scroll
+        testID={props.testID !== undefined ? `${props.testID}-scroll` : undefined}
+        horizontal={props.horizontal}
+        scrollable={props.scrollable}
+        bounces={props.bounces}
+        scrollbar={false}
+        contentInset={props.contentInset}
+        contentOffset={props.contentOffset}
+        decelerationRate={props.decelerationRate}
+        pagingEnabled={props.pagingEnabled}
+        snapToInterval={props.snapToInterval}
+        snapToOffsets={props.snapToOffsets}
+        snapToAlignment={props.snapToAlignment}
+        disableIntervalMomentum={props.disableIntervalMomentum}
+        keyboardShouldPersistTaps={props.keyboardShouldPersistTaps}
+        keyboardDismissMode={props.keyboardDismissMode}
+        scrollEventThrottle={props.scrollEventThrottle}
+        refreshIndicator={props.refreshIndicator}
+        refreshing={props.refreshing}
+        onRefresh={props.onRefresh}
+        scrollValue={props.scrollValue}
+        pullValue={props.pullValue}
+        onScroll={(e) => {
+          applyScroll(e);
+          props.onScroll?.(e);
+        }}
+        onScrollEnd={props.onScrollEnd}
+        onScrollDragStart={props.onScrollDragStart}
+        onScrollDragEnd={props.onScrollDragEnd}
+        onMomentumStart={props.onMomentumStart}
+        onMomentumEnd={props.onMomentumEnd}
+        style={{ flex: 1 }}
+      >
+        <View
+          onLayout={(b) => {
+            const c = orientation() === "vertical" ? b.size.height : b.size.width;
+            if (c > 0) contentSize.set(c);
+          }}
+          style={props.contentStyle}
+          class={props.contentClass}
+        >
+          {props.children}
+        </View>
+      </Scroll>
+      {props.showScrollbar !== false ? (
+        <Scrollbar
+          offset={offset()}
+          contentSize={contentSize()}
+          viewportSize={viewportSize()}
+          orientation={orientation()}
+          opacity={fade}
+          thumbColor={props.thumbColor}
+          trackColor={props.trackColor}
+          testID={props.scrollbarTestID}
+        />
+      ) : null}
+    </View>
+  );
+}

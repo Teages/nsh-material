@@ -1,11 +1,261 @@
 /**
  * Pull to refresh — catalog entry (`docs/catalog-rebuild.md` §2.3: catalog
- * only; §6 "Communication"). The m3 site has no page of its own for this
- * topic, so there is no spec path. Stub pass: the complete checklist, no
- * demos yet.
+ * only; §6 "Communication"). m3.material.io has no page for this topic, so
+ * `spec` is empty. All four examples mount the real library `PullToRefresh`
+ * (nsh's native refresh host + the androidx threshold/indicator semantics):
+ * the platform control, a contained loading indicator while refreshing,
+ * an indicator scaled by the pull value, and a fully caller-drawn
+ * indicator. Every demo also offers a button, since a desktop mouse cannot
+ * pull (website/docs/scrolling.md §Pull to refresh).
  */
 
+import { Text, View, signal } from "nsh";
+
+import { Button, ContainedLoadingIndicator, PullToRefresh } from "../../../src";
+import { role, withAlpha } from "../../../src/theme";
 import type { Entry } from "../../model";
+
+function Caption(props: { testID?: string; children?: unknown }) {
+  return (
+    <View testID={props.testID}>
+      <Text class="text-md-body-sm text-md-on-surface-variant">{props.children as never}</Text>
+    </View>
+  );
+}
+
+function Panel(props: { testID: string; children?: unknown }) {
+  return (
+    <View
+      testID={props.testID}
+      class="flex-col items-stretch gap-3 self-stretch rounded-md-md border border-md-outline-variant p-4"
+    >
+      {props.children as never}
+    </View>
+  );
+}
+
+function RowList() {
+  return (
+    <View class="flex-col gap-2 p-3">
+      {Array.from({ length: 10 }, (_, i) => (
+        <View class="rounded-md-sm border border-md-outline-variant p-2">
+          <Text>{`Content row ${i + 1}`}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function BasicDemo() {
+  const refreshing = signal(false);
+  const refreshes = signal(0);
+  return (
+    <Panel testID="demo-pull-basic">
+      <View style={{ height: 220, borderWidth: 1, borderColor: "transparent", borderRadius: 12, overflow: "hidden" }}>
+        <PullToRefresh
+          testID="demo-pull-basic-area"
+          refreshing={refreshing()}
+          onRefresh={() => {
+            refreshes.update((n) => n + 1);
+            refreshing.set(true);
+          }}
+        >
+          <RowList />
+        </PullToRefresh>
+      </View>
+      <Caption testID="demo-pull-basic-caption">
+        Refreshes: {refreshes()} · {refreshing() ? "refreshing" : "idle"}
+      </Caption>
+      <View class="flex-row gap-2">
+        <Button
+          label="Refresh"
+          variant="tonal"
+          onPress={() => {
+            refreshes.update((n) => n + 1);
+            refreshing.set(true);
+          }}
+          testID="demo-pull-basic-trigger"
+        />
+        <Button
+          label="Finish"
+          variant="outlined"
+          onPress={() => refreshing.set(false)}
+          testID="demo-pull-basic-finish"
+        />
+      </View>
+    </Panel>
+  );
+}
+
+function LoadingIndicatorDemo() {
+  const refreshing = signal(false);
+  const refreshes = signal(0);
+  return (
+    <Panel testID="demo-pull-indicator">
+      <View style={{ height: 220, borderRadius: 12, overflow: "hidden" }}>
+        <PullToRefresh
+          testID="demo-pull-indicator-area"
+          refreshing={refreshing()}
+          onRefresh={() => {
+            refreshes.update((n) => n + 1);
+            refreshing.set(true);
+          }}
+          contentStyle={{ paddingTop: 8 }}
+        >
+          <RowList />
+        </PullToRefresh>
+      </View>
+      <View class="flex-row items-center gap-3">
+        <ContainedLoadingIndicator size={28} testID="demo-pull-indicator-spinner" />
+        <Caption testID="demo-pull-indicator-caption">
+          Refreshes: {refreshes()} · {refreshing() ? "refreshing" : "idle"}
+        </Caption>
+      </View>
+      <View class="flex-row gap-2">
+        <Button
+          label="Refresh"
+          variant="tonal"
+          onPress={() => {
+            refreshes.update((n) => n + 1);
+            refreshing.set(true);
+          }}
+          testID="demo-pull-indicator-trigger"
+        />
+        <Button
+          label="Finish"
+          variant="outlined"
+          onPress={() => refreshing.set(false)}
+          testID="demo-pull-indicator-finish"
+        />
+      </View>
+    </Panel>
+  );
+}
+
+function ScalingDemo() {
+  const refreshing = signal(false);
+  const refreshes = signal(0);
+  return (
+    <Panel testID="demo-pull-scale">
+      <View style={{ height: 220, borderRadius: 12, overflow: "hidden" }}>
+        <PullToRefresh
+          testID="demo-pull-scale-area"
+          refreshing={refreshing()}
+          onRefresh={() => {
+            refreshes.update((n) => n + 1);
+            refreshing.set(true);
+          }}
+          indicator={(pull) => (
+            <View
+              testID="demo-pull-scale-indicator"
+              style={{
+                width: 160,
+                height: 44,
+                alignItems: "center",
+                justifyContent: "center",
+                transform: [{ scale: pull.interpolate({ inputRange: [0, 80], outputRange: [0.6, 1] }) }],
+              }}
+            >
+              <Text
+                style={{
+                  color: pull.interpolate({
+                    inputRange: [0, 80],
+                    outputRange: [withAlpha(role("primary"), 0), role("primary")],
+                  }),
+                }}
+              >
+                Pull to refresh
+              </Text>
+            </View>
+          )}
+        >
+          <RowList />
+        </PullToRefresh>
+      </View>
+      <Caption testID="demo-pull-scale-caption">
+        Refreshes: {refreshes()} · the indicator scales 0.6 → 1 as the pull reaches 80dp
+      </Caption>
+      <View class="flex-row gap-2">
+        <Button
+          label="Refresh"
+          variant="tonal"
+          onPress={() => {
+            refreshes.update((n) => n + 1);
+            refreshing.set(true);
+          }}
+          testID="demo-pull-scale-trigger"
+        />
+        <Button
+          label="Finish"
+          variant="outlined"
+          onPress={() => refreshing.set(false)}
+          testID="demo-pull-scale-finish"
+        />
+      </View>
+    </Panel>
+  );
+}
+
+function CustomIndicatorDemo() {
+  const refreshing = signal(false);
+  const refreshes = signal(0);
+  return (
+    <Panel testID="demo-pull-custom">
+      <View style={{ height: 220, borderRadius: 12, overflow: "hidden" }}>
+        <PullToRefresh
+          testID="demo-pull-custom-area"
+          refreshing={refreshing()}
+          onRefresh={() => {
+            refreshes.update((n) => n + 1);
+            refreshing.set(true);
+          }}
+          indicator={(pull) => (
+            <View
+              testID="demo-pull-custom-indicator"
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+                paddingHorizontal: 12,
+                height: 40,
+                borderRadius: 20,
+                backgroundColor: role("primaryContainer"),
+                opacity: pull.interpolate({ inputRange: [0, 40], outputRange: [0, 1] }),
+                transform: [
+                  { translateY: pull.interpolate({ inputRange: [0, 80], outputRange: [-12, 0] }) },
+                ],
+              }}
+            >
+              <Text style={{ color: role("onPrimaryContainer") }}>⟳ Custom indicator</Text>
+            </View>
+          )}
+        >
+          <RowList />
+        </PullToRefresh>
+      </View>
+      <Caption testID="demo-pull-custom-caption">
+        Refreshes: {refreshes()} · the caller draws the pill and follows pullValue
+      </Caption>
+      <View class="flex-row gap-2">
+        <Button
+          label="Refresh"
+          variant="tonal"
+          onPress={() => {
+            refreshes.update((n) => n + 1);
+            refreshing.set(true);
+          }}
+          testID="demo-pull-custom-trigger"
+        />
+        <Button
+          label="Finish"
+          variant="outlined"
+          onPress={() => refreshing.set(false)}
+          testID="demo-pull-custom-finish"
+        />
+      </View>
+    </Panel>
+  );
+}
 
 export const entry: Entry = {
   id: "pull-to-refresh",
@@ -16,9 +266,9 @@ export const entry: Entry = {
   spec: "",
   catalogOnly: true,
   examples: [
-    { id: "basic", title: "Basic", source: "catalog" },
-    { id: "with-loading-indicator", title: "With loading indicator", source: "catalog" },
-    { id: "scaling", title: "Scaling", source: "catalog" },
-    { id: "custom-indicator", title: "Custom indicator", source: "catalog" },
+    { id: "basic", title: "Basic", source: "catalog", Demo: BasicDemo },
+    { id: "with-loading-indicator", title: "With loading indicator", source: "catalog", Demo: LoadingIndicatorDemo },
+    { id: "scaling", title: "Scaling", source: "catalog", Demo: ScalingDemo },
+    { id: "custom-indicator", title: "Custom indicator", source: "catalog", Demo: CustomIndicatorDemo },
   ],
 };

@@ -163,13 +163,15 @@
  *
  * ## SCROLL POLICY (TimeScroll)
  *
- * The field is a drag wheel over the androidx ScrollField geometry (100dp
- * wide, 120dp tall — 136dp uncontained —, 52dp rows — 60dp uncontained):
- * a vertical drag moves the wheel by distance / row height, the row nearest
- * the centre is the selection, and the release snaps to it. No fling
- * inertia (androidx gets that from the native scroll view; notExposed.
- * scrollFieldMomentum records the delta). Every row is a real target and
- * the field reports through the same `onChange` as the rest of the family.
+ * TimeScroll now COMPOSES the generic ./scroll-field `ScrollField` — one
+ * wheel implementation for the whole library. The field keeps the androidx
+ * ScrollField geometry (100dp wide, 120dp tall — 136dp uncontained —, 52dp
+ * rows — 60dp uncontained), the vibrant time-picker colors/typescale, and
+ * the same testIDs/`onChange` contract; the generic wheel adds endless
+ * wrapping (androidx's infinite pager) and tap-to-select. A vertical drag
+ * moves by distance / row height; the release leaves the nearest row
+ * selected. No fling inertia (androidx gets that from the native scroll
+ * view; notExposed.scrollFieldMomentum records the delta).
  *
  * ## DRAFT + CONFIRM POLICY (TimePickerDialog)
  *
@@ -207,6 +209,7 @@ import { Canvas, cleanup, createMotion, effect, Keyboard, keymap, platform, sign
 import { Input } from "nsh/base";
 
 import { Button, IconButton } from "./button";
+import { ScrollField } from "./scroll-field";
 import { Chip } from "./chip";
 import { Icon } from "./icon";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
@@ -2269,114 +2272,6 @@ export function TimeScroll(props: TimeScrollProps) {
     return from12h(index + 1, period()) ?? hourValue();
   };
 
-  /** The wheel gesture's state lives in the BODY, not in the render
-   * closure: a value change re-evaluates the rows and re-invokes
-   * renderWheel, and a closure-held origin would reset mid-drag (the dial's
-   * pressOrigin rule). One wheel drags at a time, so one record serves
-   * both. */
-  const wheelDrag = { wheel: "", y: 0, index: 0, moved: false };
-
-  /** One wheel: the rows around the current index, the centred one in the
-   * selected color; a vertical drag moves the wheel by rows on release. */
-  const renderWheel = (opts: {
-    wheel: string;
-    label: string;
-    count: number;
-    index: () => number;
-    text: (index: number) => string;
-    onPick: (index: number) => void;
-    width: number;
-    height: number;
-  }) => {
-
-    const rows = () => {
-      const at = opts.index();
-      const list: { index: number; offset: number }[] = [];
-      for (let offset = -2; offset <= 2; offset++) {
-        const raw = at + offset;
-        if (raw < 0 || raw >= opts.count) continue;
-        list.push({ index: raw, offset });
-      }
-      return list;
-    };
-    return (
-      <View
-        role="adjustable"
-        disabled={props.disabled}
-        accessibilityLabel={`${groupLabel()} — ${opts.label}`}
-        accessibilityValue={{ text: opts.text(opts.index()) }}
-        testID={props.testID ? `${props.testID}-${opts.wheel}` : opts.wheel}
-        style={{
-          width: opts.width,
-          height: opts.height,
-          borderRadius: cornerRadius(V.geometry.shape, 0),
-          backgroundColor: c().scrollContainer,
-          overflow: "hidden",
-        }}
-        panActivation={{ activeOffsetY: 4, failOffsetX: 40 }}
-        onStartShouldSetResponder={() => !props.disabled}
-        onResponderGrant={(e) => {
-          wheelDrag.y = e.locationY;
-          wheelDrag.index = opts.index();
-          wheelDrag.wheel = opts.wheel;
-          wheelDrag.moved = false;
-        }}
-        onResponderMove={(e) => {
-          if (wheelDrag.wheel !== opts.wheel) return;
-          const delta = wheelDrag.y - e.locationY;
-          if (Math.abs(delta) < 4 && !wheelDrag.moved) return;
-          wheelDrag.moved = true;
-          const next = Math.min(
-            opts.count - 1,
-            Math.max(0, Math.round(wheelDrag.index + delta / itemH())),
-          );
-          if (next !== opts.index()) opts.onPick(next);
-        }}
-        onResponderRelease={() => {
-          wheelDrag.moved = false;
-          wheelDrag.wheel = "";
-        }}
-        onResponderTerminate={() => {
-          wheelDrag.moved = false;
-          wheelDrag.wheel = "";
-        }}
-      >
-        {rows().map((row) => {
-          const selected = () => row.index === opts.index();
-          return (
-            <View
-              testID={props.testID ? `${props.testID}-${opts.wheel}-${row.index}` : `${opts.wheel}-${row.index}`}
-              style={{
-                position: "absolute",
-                left: 0,
-                right: 0,
-                top: opts.height / 2 - itemH() / 2 + row.offset * itemH(),
-                height: itemH(),
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Text
-                style={[
-                  typeStyle(TS.labelTypeRole),
-                  {
-                    color: props.disabled
-                      ? withAlpha(c().scrollContent, D.disabled.contentOpacity)
-                      : selected()
-                        ? c().scrollSelectedContent
-                        : c().scrollContent,
-                  },
-                ]}
-              >
-                {opts.text(row.index)}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
-    );
-  };
-
   return (
     <View
       testID={props.testID}
@@ -2399,16 +2294,27 @@ export function TimeScroll(props: TimeScrollProps) {
         </View>
       ) : null}
       <View style={{ flexDirection: "row", alignItems: "center" }}>
-        {renderWheel({
-          wheel: "hour",
-          label: "hour",
-          count: hourItems(),
-          index: hourIndex,
-          text: (index) => String(hourAt(index)),
-          onPick: (index) => setHour(hourFromIndex(index)),
-          width: m().fieldW,
-          height: m().fieldH,
-        })}
+        <ScrollField
+          count={hourItems()}
+          value={hourIndex()}
+          onValueChange={(index) => setHour(hourFromIndex(index))}
+          formatItem={(index) => String(hourAt(index))}
+          itemHeight={itemH()}
+          height={m().fieldH}
+          width={m().fieldW}
+          shape={V.geometry.shape}
+          containerColor={c().scrollContainer}
+          contentColor={c().scrollContent}
+          selectedContentColor={c().scrollSelectedContent}
+          itemTypeRole={TS.labelTypeRole}
+          selectedTypeRole={TS.labelTypeRole}
+          disabled={props.disabled}
+          disabledContainerColor={c().scrollContainer}
+          disabledContentColor={withAlpha(c().scrollContent, D.disabled.contentOpacity)}
+          disabledSelectedContentColor={withAlpha(c().scrollContent, D.disabled.contentOpacity)}
+          accessibilityLabel={`${groupLabel()} — hour`}
+          testID={props.testID ? `${props.testID}-hour` : "hour"}
+        />
         <View style={{ width: m().sepW, alignItems: "center", justifyContent: "center" }}>
           <Text
             style={[
@@ -2419,16 +2325,27 @@ export function TimeScroll(props: TimeScrollProps) {
             :
           </Text>
         </View>
-        {renderWheel({
-          wheel: "minute",
-          label: "minute",
-          count: 60,
-          index: () => minuteValue(),
-          text: (index) => String(index).padStart(2, "0"),
-          onPick: setMinute,
-          width: m().fieldW,
-          height: m().fieldH,
-        })}
+        <ScrollField
+          count={60}
+          value={minuteValue()}
+          onValueChange={setMinute}
+          formatItem={(index) => String(index).padStart(2, "0")}
+          itemHeight={itemH()}
+          height={m().fieldH}
+          width={m().fieldW}
+          shape={V.geometry.shape}
+          containerColor={c().scrollContainer}
+          contentColor={c().scrollContent}
+          selectedContentColor={c().scrollSelectedContent}
+          itemTypeRole={TS.labelTypeRole}
+          selectedTypeRole={TS.labelTypeRole}
+          disabled={props.disabled}
+          disabledContainerColor={c().scrollContainer}
+          disabledContentColor={withAlpha(c().scrollContent, D.disabled.contentOpacity)}
+          disabledSelectedContentColor={withAlpha(c().scrollContent, D.disabled.contentOpacity)}
+          accessibilityLabel={`${groupLabel()} — minute`}
+          testID={props.testID ? `${props.testID}-minute` : "minute"}
+        />
         <If when={!is24()}>
           <PeriodSelector
             value={period}
