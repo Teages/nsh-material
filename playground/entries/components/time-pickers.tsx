@@ -1,22 +1,39 @@
 /**
  * Time pickers — catalog entry (`docs/catalog-rebuild.md` §6 "Selection").
  *
- * Ported from `showcase/pages/inputs.tsx`. The library implements the
- * input-mode time field (`TimeInput`, 24h and 12h) and the input-mode modal
- * dialog (`TimePickerDialog`); the clock dial and every vibrant/uncontained
- * style are not implemented, so those rows stay placeholders.
+ * Ported from `showcase/pages/inputs.tsx`. Every demo is REAL library
+ * surface (wave 7): `TimeInput` (the official text-input mode, standard and
+ * vibrant), `TimePicker` (the clock dial, 24h and 12h, standard / vibrant /
+ * uncontained), `SwitchableTimePicker` (dial ⇄ input with the official
+ * keyboard/clock toggle), `TimeScroll` (the Expressive scrolling fields)
+ * and `TimePickerDialog` (the input-mode modal). No demo-local picker
+ * markup: each example only wraps a library component in the catalog's
+ * section box and echoes the committed value.
  */
 
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Button, TimeInput, TimePickerDialog } from "../../../src";
+import { Button, SwitchableTimePicker, TimeInput, TimePicker, TimePickerDialog, TimeScroll } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
   return (
     <View testID={props.testID}>
       <Text class="text-md-body-sm text-md-on-surface-variant">{props.children}</Text>
+    </View>
+  );
+}
+
+/** The catalog's section box: every example sits in its own outlined
+ * panel (the surrounding page does not draw one). */
+function Panel(props: { testID: string; children?: JSX.Element }) {
+  return (
+    <View
+      testID={props.testID}
+      class="flex-col items-center gap-3 self-stretch rounded-md-md border border-md-outline-variant p-4"
+    >
+      {props.children}
     </View>
   );
 }
@@ -75,6 +92,136 @@ function TimeInputDemo() {
   );
 }
 
+/** 'Dial' — the 24-hour clock face (hour ring + inner 13–23 ring). */
+function DialDemo() {
+  const time = signal<string | undefined>("09:30");
+  const phase = signal("hour");
+  return (
+    <Panel testID="demo-dial">
+      {/* No testID on the picker itself: the dial's numbers then carry the
+       * documented ids verbatim (`dial-hour-7`, `dial-minute-45`, ...). */}
+      <TimePicker
+        value={time()}
+        onChange={(next) => time.set(next)}
+        onPhaseChange={(next) => phase.set(next)}
+        autoSwitchToMinute
+      />
+      <Caption testID="demo-dial-value">
+        Time: {time() ?? "none"} · Phase: {phase()}
+      </Caption>
+    </Panel>
+  );
+}
+
+/** 'Switchable' — one picker, dial ⇄ input via the official toggle. */
+function SwitchableDemo() {
+  const time = signal<string | undefined>("09:30");
+  const mode = signal("dial");
+  return (
+    <Panel testID="demo-switchable">
+      <SwitchableTimePicker
+        testID="switchable"
+        value={time()}
+        onChange={(next) => time.set(next)}
+        onModeChange={(next) => mode.set(next)}
+        variant={12}
+      />
+      <Caption testID="demo-switchable-value">
+        Time: {time() ?? "none"} · Mode: {mode()}
+      </Caption>
+    </Panel>
+  );
+}
+
+/** 'Vibrant' — the Expressive color/metric set on the dial. */
+function VibrantDemo() {
+  const time = signal<string | undefined>("18:45");
+  return (
+    <Panel testID="demo-vibrant">
+      <TimePicker
+        testID="vibrant"
+        vibrant
+        value={time()}
+        onChange={(next) => time.set(next)}
+      />
+      <Caption testID="demo-vibrant-value">Time: {time() ?? "none"}</Caption>
+    </Panel>
+  );
+}
+
+/** 'Vibrant input' — the same style on the text-input mode. */
+function VibrantInputDemo() {
+  const time = signal<string | undefined>("07:15");
+  return (
+    <Panel testID="demo-vibrant-input">
+      <View class="flex-col gap-2">
+        <TimeInput
+          testID="vibrant-input"
+          vibrant
+          value={time()}
+          onChange={(next) => time.set(next)}
+          variant={12}
+          label="Alarm"
+        />
+        <Caption testID="demo-vibrant-input-value">Time: {time() ?? "none"}</Caption>
+      </View>
+    </Panel>
+  );
+}
+
+/** 'Vibrant switchable' — vibrant colors across both modes. */
+function VibrantSwitchableDemo() {
+  const time = signal<string | undefined>("12:00");
+  const mode = signal("dial");
+  return (
+    <Panel testID="demo-vibrant-switchable">
+      <SwitchableTimePicker
+        testID="vibrant-switchable"
+        vibrant
+        value={time()}
+        onChange={(next) => time.set(next)}
+        onModeChange={(next) => mode.set(next)}
+      />
+      <Caption testID="demo-vibrant-switchable-value">
+        Time: {time() ?? "none"} · Mode: {mode()}
+      </Caption>
+    </Panel>
+  );
+}
+
+/** 'Vibrant scroll' — the Expressive scrolling hour/minute fields. */
+function VibrantScrollDemo() {
+  const time = signal<string | undefined>("08:20");
+  return (
+    <Panel testID="demo-vibrant-scroll">
+      <TimeScroll
+        testID="vibrant-scroll"
+        value={time()}
+        onChange={(next) => time.set(next)}
+        variant={12}
+        contained
+      />
+      <Caption testID="demo-vibrant-scroll-value">Time: {time() ?? "none"}</Caption>
+    </Panel>
+  );
+}
+
+/** 'Uncontained' — no container fill, elevation, shape or padding. */
+function UncontainedDemo() {
+  const time = signal<string | undefined>("10:10");
+  return (
+    <Panel testID="demo-uncontained">
+      <TimePicker
+        testID="uncontained"
+        contained={false}
+        value={time()}
+        onChange={(next) => time.set(next)}
+      />
+      <Caption testID="demo-uncontained-value">Time: {time() ?? "none"}</Caption>
+    </Panel>
+  );
+}
+
 export const entry: Entry = {
   id: "time-pickers",
   section: "components",
@@ -88,6 +235,7 @@ export const entry: Entry = {
       title: "Dial",
       description: "The dial face, where the hour and minute are picked by hand.",
       source: "spec",
+      Demo: DialDemo,
     },
     { id: "input", title: "Input", source: "catalog", Demo: TimeInputDemo },
     {
@@ -95,36 +243,42 @@ export const entry: Entry = {
       title: "Switchable",
       description: "One picker that toggles between the dial and the input.",
       source: "catalog",
+      Demo: SwitchableDemo,
     },
     {
       id: "vibrant",
       title: "Vibrant",
       description: "The vibrant color style applied to the dial.",
       source: "spec",
+      Demo: VibrantDemo,
     },
     {
       id: "vibrant-input",
       title: "Vibrant input",
       description: "The vibrant color style applied to the input.",
       source: "spec",
+      Demo: VibrantInputDemo,
     },
     {
       id: "vibrant-switchable",
       title: "Vibrant switchable",
       description: "The vibrant color style, switching between dial and input.",
       source: "spec",
+      Demo: VibrantSwitchableDemo,
     },
     {
       id: "vibrant-scroll",
       title: "Vibrant scroll",
       description: "The vibrant color style on a scrolling field.",
       source: "spec",
+      Demo: VibrantScrollDemo,
     },
     {
       id: "uncontained",
       title: "Uncontained",
       description: "A picker without its container fill or surface.",
       source: "spec",
+      Demo: UncontainedDemo,
     },
   ],
 };

@@ -17,6 +17,10 @@
  *
  * Env: SKIP_BUILD=1   reuse the existing packaged web build
  *      CHROME_PATH=/path/to/chrome
+ *      ONLY=<regex>   capture only the shots whose name matches (the other
+ *                     matrix steps are skipped, never asserted): for one
+ *                     surface's evidence while an unrelated entry's
+ *                     expectations are being re-baselined in parallel
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -30,6 +34,8 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = join(REPO, ".nsh", "out", "nsh-md3e");
 const ARTIFACTS = join(REPO, "artifacts", "catalog");
 const SKIP_BUILD = process.env.SKIP_BUILD === "1";
+/** Restricts the capture matrix to the shots whose name matches. */
+const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -337,6 +343,30 @@ async function clickTestId(tid) {
   await sleep(220);
 }
 
+/** A press that HOLDS before releasing. A press inside a scroll view only
+ * starts after ~130 ms (touch-and-gestures.md: the wait that lets a drag
+ * scroll instead), so a fast click's release can arrive first and press
+ * nothing — the dial number and the mode toggle sit in the catalog's scroll
+ * view. */
+async function pressTestId(tid) {
+  await waitFor(tidExists(tid), 15000, `test id ${tid}`);
+  await scrollTo(tid);
+  const rect = JSON.parse(await evalJs(`(() => {
+    const el = document.querySelector('[data-testid="${tid}"]');
+    if (!el) return "null";
+    const b = el.getBoundingClientRect();
+    const x = Math.max(1, Math.min(b.x + b.width / 2, window.innerWidth - 2));
+    const y = Math.max(1, Math.min(b.y + b.height / 2, window.innerHeight - 2));
+    return JSON.stringify({ x, y });
+  })()`));
+  if (!rect) throw new Error(`cannot press missing test id ${tid}`);
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
+  await sleep(320);
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
+  await pump();
+  await sleep(260);
+}
+
 async function setViewport(width, height, scheme) {
   await send("Emulation.setDeviceMetricsOverride", {
     width, height, deviceScaleFactor: 1, mobile: false, screenWidth: width, screenHeight: height,
@@ -444,11 +474,21 @@ async function assertStatus(name, status, placeholderRule) {
 const captures = [];
 let passedCount = 0;
 
-async function shot(name, { width, height, scheme, page, status = "section", assert: tids, scrollTo: scrollTid, placeholderRule }) {
+async function shot(name, { width, height, scheme, page, status = "section", assert: tids, scrollTo: scrollTid, placeholderRule, before }) {
+  if (ONLY !== null && !ONLY.test(name)) {
+    console.log(`SKIP ${name} (ONLY=${ONLY.source})`);
+    return;
+  }
   await assertTids(tids);
   const assertions = await assertStatus(name, status, placeholderRule);
   if (scrollTid) await scrollTo(scrollTid);
   else await settle(300);
+  // A capture may need the page driven first (press a dial number, flip the
+  // mode toggle); it runs AFTER the scroll so the target is on screen.
+  if (before) {
+    await before();
+    await settle(600);
+  }
   const png = await send("Page.captureScreenshot", { format: "png", fromSurface: true });
   const file = join(ARTIFACTS, `${name}.png`);
   writeFileSync(file, Buffer.from(png.data, "base64"));
@@ -560,6 +600,82 @@ async function runMatrix(url) {
   await shot("390-light-back-index", {
     width: 390, height: 844, scheme: "light", page: "Components index (narrow pop)",
     assert: ["index-page", "section-coverage", "entry-buttons", "nav-components"],
+  });
+
+  await runTimePickerCaptures();
+}
+
+/** Wave 7 — the TIME PICKER surface. The entry is fully demoed now, so the
+ * page must show ZERO placeholders (status "ready"), and the captures pin
+ * the dial's two phases, the switchable's two modes, the vibrant forms and
+ * the uncontained one. Driving is real: `dial-hour-7` is pressed over CDP
+ * and the second dial capture must show the MINUTE ring (the automatic
+ * hour→minute advance) — a visual check of the interaction contract. */
+async function runTimePickerCaptures() {
+  const dial = {
+    width: 1200, height: 900, scheme: "light", page: "Time pickers — dial (hour phase)", status: "ready",
+    assert: ["detail-page", "example-time-pickers-dial", "dial-hour-7", "dial-hour-12", "demo-dial-value"],
+    scrollTo: "example-time-pickers-dial",
+  };
+  await freshHome(appUrl, 1200, 900, "light");
+  await openDetail("components", "time-pickers", 1200);
+  await shot("1200-light-time-pickers-dial-hour", dial);
+
+  await shot("1200-light-time-pickers-dial-minute", {
+    ...dial,
+    page: "Time pickers — dial (minute phase, after pressing hour 7)",
+    // Only what exists BEFORE the press: the minute ring is the effect the
+    // `before` step creates, so it is asserted there instead.
+    assert: ["example-time-pickers-dial", "demo-dial-value"],
+    // The press advances the phase; the ring of 5-minute labels replaces the
+    // hour numbers (the interaction this capture exists to show).
+    before: async () => {
+      await pressTestId("dial-hour-7");
+      await waitFor(tidExists("dial-minute-45"), 8000, "minute ring after the hour press");
+      const value = await evalJs(`document.querySelector('[data-testid="demo-dial-value"]')?.innerText || ""`);
+      if (!String(value).includes("07:")) throw new Error(`dial press did not report 07:xx — panel says: ${value}`);
+    },
+  });
+
+  await shot("1200-light-time-pickers-switchable", {
+    width: 1200, height: 900, scheme: "light", page: "Time pickers — switchable (dial mode)", status: "ready",
+    assert: ["example-time-pickers-switchable", "switchable-toggle", "switchable-clock-dial-hour-7"],
+    scrollTo: "example-time-pickers-switchable",
+  });
+  await shot("1200-light-time-pickers-switchable-input", {
+    width: 1200, height: 900, scheme: "light", page: "Time pickers — switchable (input mode)", status: "ready",
+    // The fields appear when the toggle is pressed, so they are asserted in
+    // `before` (which runs after the scroll), not before it.
+    assert: ["example-time-pickers-switchable", "switchable-toggle"],
+    scrollTo: "example-time-pickers-switchable",
+    before: async () => {
+      await pressTestId("switchable-toggle");
+      await waitFor(tidExists("switchable-input-hour"), 8000, "input mode after the toggle");
+    },
+  });
+
+  await shot("1200-light-time-pickers-vibrant", {
+    width: 1200, height: 900, scheme: "light", page: "Time pickers — vibrant dial", status: "ready",
+    assert: ["example-time-pickers-vibrant", "vibrant-dial-hour-18-inner", "demo-vibrant-value"],
+    scrollTo: "example-time-pickers-vibrant",
+  });
+  await shot("1200-light-time-pickers-vibrant-scroll", {
+    width: 1200, height: 900, scheme: "light", page: "Time pickers — vibrant scroll field", status: "ready",
+    assert: ["example-time-pickers-vibrant-scroll", "vibrant-scroll-hour", "vibrant-scroll-minute"],
+    scrollTo: "example-time-pickers-vibrant-scroll",
+  });
+  await shot("1200-light-time-pickers-uncontained", {
+    width: 1200, height: 900, scheme: "light", page: "Time pickers — uncontained dial", status: "ready",
+    assert: ["example-time-pickers-uncontained", "uncontained-dial-hour-11", "demo-uncontained-value"],
+    scrollTo: "example-time-pickers-uncontained",
+  });
+  // A fresh page for the dark scheme: `freshHome` is what re-emulates it.
+  await freshHome(appUrl, 1200, 900, "dark");
+  await openDetail("components", "time-pickers", 1200);
+  await shot("1200-dark-time-pickers-dial", {
+    width: 1200, height: 900, scheme: "dark", page: "Time pickers — dial (dark scheme)", status: "ready",
+    assert: ["example-time-pickers-dial", "dial-hour-7"],
+    scrollTo: "example-time-pickers-dial",
   });
 }
 

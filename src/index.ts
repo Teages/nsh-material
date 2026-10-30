@@ -46,7 +46,7 @@ export * from "./search-bar"; // SearchBar
 export * from "./search-view"; // SearchView
 export * from "./date-picker"; // DatePicker, DatePickerDialog, DatePickerInputDialog + props/date-math types
 export * from "./date-range-picker"; // DateRangePicker + props type
-export * from "./time-picker"; // TimeInput, TimePickerDialog + props/time-math types
+export * from "./time-picker"; // TimePicker (dial), TimeInput, SwitchableTimePicker, TimeScroll, TimePickerDialog + dial geometry/metrics/props/time-math
 
 // Navigation & lists
 export * from "./top-app-bar"; // TopAppBar
