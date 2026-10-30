@@ -2,16 +2,24 @@
  * Menus — catalog entry (`docs/catalog-rebuild.md` §2.3/§6 "Selection").
  *
  * Ported from `showcase/pages/overlays.tsx`. `Menu` + `MenuItem` +
- * `MenuDivider` cover the basic, grouped and exposed-dropdown forms; the
- * panel has no inner scroll or height cap (tokens/menu.json notExposed
- * `scrolling`), no submenu API (cascading), and there is no editable or
- * multi-autocomplete field, so those examples stay placeholders.
+ * `MenuDivider` cover the basic, grouped and cascading forms; `Menu`
+ * `scrollable` provides the capped scrolling surface; `ExposedDropdown`,
+ * `AutocompleteField` and `MultiAutocompleteField` build the three
+ * field-triggered forms on the same menu.
  */
 
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Button, Menu, MenuDivider, MenuItem } from "../../../src";
+import {
+  AutocompleteField,
+  Button,
+  ExposedDropdown,
+  Menu,
+  MenuDivider,
+  MenuItem,
+  MultiAutocompleteField,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
@@ -141,6 +149,180 @@ function GroupedMenuDemo() {
   );
 }
 
+function CascadingMenuDemo() {
+  const open = signal(false);
+  const pick = signal("1.2");
+  return (
+    <View class="relative h-96 self-stretch overflow-visible rounded-md-md border border-md-outline-variant">
+      <View class="flex-col items-start gap-3 p-4">
+        <Text class="text-md-body-md text-md-on-surface-variant">Line spacing: {pick()}</Text>
+        <View class="relative">
+          <Button
+            variant="outlined"
+            label="Open cascading menu"
+            onPress={() => open.set(true)}
+            testID="demo-menu-cascade-open"
+          />
+          <Menu open={open()} onDismiss={() => open.set(false)} testID="demo-menu-cascade">
+            <MenuItem
+              label="Line spacing"
+              testID="demo-menu-cascade-spacing"
+              submenuTestID="demo-menu-cascade-sub"
+              submenu={
+                <>
+                  <MenuItem
+                    label="1.0"
+                    selected={pick() === "1.0"}
+                    testID="demo-menu-cascade-10"
+                    onPress={() => {
+                      pick.set("1.0");
+                      open.set(false);
+                    }}
+                  />
+                  <MenuItem
+                    label="1.2"
+                    selected={pick() === "1.2"}
+                    testID="demo-menu-cascade-12"
+                    onPress={() => {
+                      pick.set("1.2");
+                      open.set(false);
+                    }}
+                  />
+                  <MenuItem
+                    label="2.0"
+                    selected={pick() === "2.0"}
+                    testID="demo-menu-cascade-20"
+                    onPress={() => {
+                      pick.set("2.0");
+                      open.set(false);
+                    }}
+                  />
+                </>
+              }
+            />
+            <MenuItem label="Copy" onPress={() => open.set(false)} testID="demo-menu-cascade-copy" />
+          </Menu>
+        </View>
+        <Caption>The submenu opens beside the row, never over it.</Caption>
+      </View>
+    </View>
+  );
+}
+
+const SCROLL_CHOICES = Array.from({ length: 14 }, (_, i) =>
+  `Typeface ${String(i + 1).padStart(2, "0")}`,
+);
+
+function ScrollableMenuDemo() {
+  const open = signal(false);
+  const pick = signal("Typeface 01");
+  return (
+    <View class="relative h-96 self-stretch overflow-visible rounded-md-md border border-md-outline-variant">
+      <View class="flex-col items-start gap-3 p-4">
+        <Text class="text-md-body-md text-md-on-surface-variant">Font: {pick()}</Text>
+        <View class="relative">
+          <Button
+            variant="tonal"
+            label="Open scrollable menu"
+            onPress={() => open.set(true)}
+            testID="demo-menu-scroll-open"
+          />
+          <Menu
+            open={open()}
+            onDismiss={() => open.set(false)}
+            scrollable
+            testID="demo-menu-scroll"
+          >
+            {SCROLL_CHOICES.map((choice, index) => (
+              <MenuItem
+                label={choice}
+                selected={pick() === choice}
+                testID={`demo-menu-scroll-${index}`}
+                onPress={() => {
+                  pick.set(choice);
+                  open.set(false);
+                }}
+              />
+            ))}
+          </Menu>
+        </View>
+        <Caption>
+          The menu caps its height and scrolls with a persistent scrollbar. Groups use no
+          gaps while scrolling.
+        </Caption>
+      </View>
+    </View>
+  );
+}
+
+const FRUIT_CHOICES = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry"];
+
+function ExposedDropdownDemo() {
+  const value = signal("Apple");
+  return (
+    <View class="self-stretch rounded-md-md border border-md-outline-variant p-4">
+      <View class="flex-col items-start gap-3">
+        <ExposedDropdown
+          label="Fruit"
+          value={value()}
+          options={FRUIT_CHOICES}
+          onChange={(next) => value.set(next)}
+          testID="demo-menu-exposed"
+        />
+        <Caption testID="demo-menu-exposed-caption">Selected: {value()}</Caption>
+      </View>
+    </View>
+  );
+}
+
+function EditableExposedDropdownDemo() {
+  const query = signal("");
+  const selected = signal("none");
+  return (
+    <View class="self-stretch rounded-md-md border border-md-outline-variant p-4">
+      <View class="flex-col items-start gap-3">
+        <AutocompleteField
+          label="Search fruit"
+          placeholder="Type to filter"
+          value={query()}
+          options={FRUIT_CHOICES}
+          onChange={(next) => query.set(next)}
+          onSelect={(next) => {
+            query.set(next);
+            selected.set(next);
+          }}
+          testID="demo-menu-editable"
+        />
+        <Caption testID="demo-menu-editable-caption">
+          Query: {query()} · Selected: {selected()}
+        </Caption>
+      </View>
+    </View>
+  );
+}
+
+const PLACE_CHOICES = ["Berlin", "Lisbon", "London", "Madrid", "Paris", "Rome"];
+
+function MultiAutocompleteDemo() {
+  const values = signal<string[]>(["Berlin"]);
+  return (
+    <View class="self-stretch rounded-md-md border border-md-outline-variant p-4">
+      <View class="flex-col items-start gap-3">
+        <MultiAutocompleteField
+          label="Places"
+          values={values()}
+          options={PLACE_CHOICES}
+          onChange={(next) => values.set(next)}
+          testID="demo-menu-multi"
+        />
+        <Caption testID="demo-menu-multi-caption">
+          Cities: {values().join(", ") || "none"}
+        </Caption>
+      </View>
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "menus",
   section: "components",
@@ -156,25 +338,29 @@ export const entry: Entry = {
       title: "Cascading",
       description: "A menu item that opens a submenu.",
       source: "spec",
+      Demo: CascadingMenuDemo,
     },
-    { id: "scrollable", title: "Scrollable", source: "catalog" },
+    { id: "scrollable", title: "Scrollable", source: "catalog", Demo: ScrollableMenuDemo },
     {
       id: "exposed-dropdown",
       title: "Exposed dropdown",
       description: "A text field that opens a menu of choices in place of typing.",
       source: "spec",
+      Demo: ExposedDropdownDemo,
     },
     {
       id: "editable-exposed-dropdown",
       title: "Editable exposed dropdown",
       description: "A text field that accepts typing and also opens a menu of choices.",
       source: "spec",
+      Demo: EditableExposedDropdownDemo,
     },
     {
       id: "multi-autocomplete",
       title: "Multi-autocomplete",
       description: "A field that suggests matches and collects several of them as chips.",
       source: "spec",
+      Demo: MultiAutocompleteDemo,
     },
   ],
 };

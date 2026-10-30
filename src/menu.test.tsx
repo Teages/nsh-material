@@ -25,6 +25,7 @@
 import { expect, open, test } from "nsh/test";
 
 import menuData from "./tokens/menu.json";
+import { filterMenuOptions, menuMaxHeight } from "./menu";
 
 /** theme.json values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes; the
@@ -266,3 +267,231 @@ test("data pins: the menu.json rows the renderer consumes (field-wise)", async (
   expect(DATA.divider.verticalPadding).toBe(8);
   expect(DATA.divider.horizontalInset).toBe(12);
 });
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * Wave 5 gaps: cascading submenus, scrollable menus and the three
+ * exposed-dropdown/autocomplete fields.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+test("cascading: the submenu opens at the row's side and selection reports through the parent menu", async () => {
+  const app = await open("../playground/fixtures/menu-gaps.tsx");
+  await app.press("id:dx-cascade-open");
+  await app.waitFor("id:mx-cascade");
+  expect(app.shows("id:mx-cascade-sub")).toBe(false);
+  // Press the row: the side panel opens (hub guidelines: next to the
+  // parent item, without covering it).
+  await app.press("id:mx-cascade-spacing");
+  await app.waitFor("id:mx-cascade-sub");
+  await app.waitFor("text:1.0");
+  expect(app.shows("id:mx-cascade-copy")).toBe(true);
+  // REAL geometry: the submenu panel's onLayout origin.x equals the parent
+  // row's measured width — left:100% touches the row's trailing edge, so
+  // the submenu starts where the parent item ends and covers none of it.
+  await app.waitUntil(() => {
+    const caption = app.texts().find((t) => t.startsWith("row:"));
+    if (!caption) return false;
+    const [row, sub] = caption.replace("row:", "").split(" sub-x:").map(Number);
+    return row > 0 && sub > 0;
+  });
+  const caption = app.texts().find((t) => t.startsWith("row:"))!;
+  const [rowWidth, submenuX] = caption.replace("row:", "").split(" sub-x:").map(Number);
+  expect(rowWidth).toBeGreaterThan(0);
+  expect(submenuX).toBe(rowWidth);
+  // A submenu item reports through its own handler and closes the chain
+  // (the caller owns `open`, exactly like the parent menu's contract).
+  await app.press("id:mx-cascade-12");
+  await app.waitFor("text:Picked: 1.2");
+  await app.waitFor("id:mx-cascade", { state: "gone" });
+  expect(app.shows("id:mx-cascade-sub")).toBe(false);
+});
+
+test("cascading: a nested chain navigates and reports the leaf selection", async () => {
+  const app = await open("../playground/fixtures/menu-gaps.tsx");
+  await app.press("id:dx-cascade-open");
+  await app.waitFor("id:mx-cascade");
+  await app.press("id:mx-cascade-spacing");
+  await app.waitFor("id:mx-cascade-sub");
+  // The second level opens beside its own row; the first stays mounted.
+  await app.press("id:mx-cascade-custom");
+  await app.waitFor("id:mx-cascade-sub2");
+  expect(app.shows("id:mx-cascade-sub")).toBe(true);
+  await app.press("id:mx-cascade-115");
+  await app.waitFor("text:Picked: 1.15");
+  await app.waitFor("id:mx-cascade", { state: "gone" });
+});
+
+test("cascading: Escape closes the whole chain (submenu + parent)", async () => {
+  const app = await open("../playground/fixtures/menu-gaps.tsx");
+  await app.press("id:dx-cascade-open");
+  await app.waitFor("id:mx-cascade");
+  await app.press("id:mx-cascade-spacing");
+  await app.waitFor("id:mx-cascade-sub");
+  await app.keyboard.press("escape");
+  await app.waitFor("id:mx-cascade", { state: "gone" });
+  expect(app.shows("id:mx-cascade-sub")).toBe(false);
+  expect(app.texts()).toContain("open|dismiss");
+});
+
+test("cascading: desktop hover opens the submenu and focus follows the next row", async () => {
+  // Hover is a desktop/web input: the headless default is a phone.
+  const app = await open("../playground/fixtures/menu-gaps.tsx", { platform: "macos" });
+  await app.press("id:dx-cascade-open");
+  await app.waitFor("id:mx-cascade");
+  await app.hover("id:mx-cascade-spacing");
+  await app.waitFor("id:mx-cascade-sub");
+  // Moving onto a plain row closes the chain (hub guidelines Focus: "focus
+  // follows the current hovered or focused submenu").
+  await app.hover("id:mx-cascade-copy");
+  await app.waitUntil(() => !app.shows("id:mx-cascade-sub"));
+  expect(app.shows("id:mx-cascade-sub")).toBe(false);
+});
+
+test("scrollable: the height is capped and the last entry is reachable by scrolling", async () => {
+  const app = await open("../playground/fixtures/menu-gaps.tsx");
+  await app.press("id:dx-scroll-open");
+  await app.waitFor("id:mx-scroll");
+  // The panel's real frame honours the androidx-derived window cap
+  // (window height - 2 × MenuVerticalMargin 48dp) — not the full 20-row
+  // content height (20 × 48 + 16 = 976).
+  await app.waitUntil(() => {
+    const caption = app.texts().find((t) => t.startsWith("height:"));
+    return caption != null && !caption.startsWith("height:0 ");
+  });
+  const caption = app.texts().find((t) => t.startsWith("height:"))!;
+  const height = Number(caption.replace("height:", "").split(" cap:")[0]);
+  const cap = Number(caption.split(" cap:")[1]);
+  expect(height).toBeGreaterThan(0);
+  expect(height).toBeLessThan(976);
+  expect(height).toBeLessThanOrEqual(cap);
+  // The last row is outside the viewport until the menu scrolls; it is in
+  // the Scroll's content, so `shows` may find it, but pressing it must be
+  // reachable after a real scroll.
+  await app.scroll("id:mx-scroll", 480);
+  await app.waitFor("id:mx-scroll-19");
+  await app.press("id:mx-scroll-19");
+  await app.waitFor("text:Picked: Item 20");
+  await app.waitFor("id:mx-scroll", { state: "gone" });
+});
+
+test("exposed dropdown: the read-only field opens the menu, selection reports, Escape closes", async () => {
+  const app = await open("../playground/fixtures/menu-gaps.tsx");
+  expect(app.texts()).toContain("Fruit: Apple");
+  // Press the field trigger: the menu opens below it.
+  await app.press("id:dx-exposed");
+  await app.waitFor("id:dx-exposed-menu");
+  await app.waitFor("text:Banana");
+  await app.press("id:dx-exposed-opt-2");
+  await app.waitFor("text:Fruit: Banana");
+  await app.waitFor("id:dx-exposed-menu", { state: "gone" });
+  // Re-open and dismiss with Escape (the shared Menu keymap path).
+  await app.press("id:dx-exposed");
+  await app.waitFor("id:dx-exposed-menu");
+  await app.keyboard.press("escape");
+  await app.waitFor("id:dx-exposed-menu", { state: "gone" });
+  expect(app.texts()).toContain("Fruit: Banana");
+});
+
+test("exposed dropdown: the trigger is genuinely read-only — typing and paste cannot drift the value", async () => {
+  const app = await open("../playground/fixtures/menu-gaps.tsx");
+  await app.press("id:dx-exposed");
+  await app.waitFor("id:dx-exposed-menu");
+  await app.press("id:dx-exposed-opt-2");
+  await app.waitFor("text:Fruit: Banana");
+  // The real input buffer holds the selected value...
+  expect(app.value("id:dx-exposed-input")).toBe("Banana");
+  // ...and the input is NOT enabled for editing (nsh `enabled` is false
+  // for an input that is readonly — testing-and-trace.md line 366).
+  expect(app.enabled("id:dx-exposed-input")).toBe(false);
+  // Real typing and paste attempts: the readonly input rejects both, and
+  // neither the buffer nor the selection changes. (Headless cannot observe
+  // a physical keyboard/IME buffer; app.value IS the native input buffer.)
+  await expect(() => app.type("id:dx-exposed-input", "zzz")).rejects.toThrow();
+  expect(app.value("id:dx-exposed-input")).toBe("Banana");
+  await expect(() => app.paste("id:dx-exposed-input", { text: "zzz" })).rejects.toThrow();
+  expect(app.value("id:dx-exposed-input")).toBe("Banana");
+  expect(app.texts()).toContain("Fruit: Banana");
+  // Read-only does not break the field's job: it still opens and selects.
+  await app.press("id:dx-exposed");
+  await app.waitFor("id:dx-exposed-menu");
+  await app.press("id:dx-exposed-opt-0");
+  await app.waitFor("text:Fruit: Apple");
+  expect(app.value("id:dx-exposed-input")).toBe("Apple");
+});
+
+test("autocomplete: typing narrows the option list, choosing reports and closes", async () => {
+  const app = await open("../playground/fixtures/menu-gaps.tsx");
+  await app.press("id:dx-auto");
+  await app.waitFor("id:dx-auto-menu");
+  await app.waitFor("text:Banana");
+  // "ap" keeps Apple + Apricot and removes Banana/Blueberry/Cherry.
+  await app.type("id:dx-auto-field", "ap");
+  await app.waitFor("text:Apricot");
+  await app.waitUntil(() => !app.texts().includes("Banana"));
+  expect(app.shows("id:dx-auto-opt-2")).toBe(false);
+  expect(app.texts()).toContain("Apple");
+  await app.press("id:dx-auto-opt-0");
+  await app.waitFor("text:Query: Apple · Selected: Apple");
+  await app.waitFor("id:dx-auto-menu", { state: "gone" });
+});
+
+test("multi-autocomplete: options toggle several values, the menu stays open, chips remove", async () => {
+  const app = await open("../playground/fixtures/menu-gaps.tsx");
+  expect(app.texts()).toContain("Values: Apple");
+  await app.press("id:dx-multi");
+  await app.waitFor("id:dx-multi-menu");
+  await app.waitFor("text:Lisbon");
+  // Toggle Lisbon on: the menu STAYS open (hub guidelines multi-select).
+  await app.press("id:dx-multi-opt-1");
+  await app.waitFor("text:Values: Apple, Lisbon");
+  expect(app.shows("id:dx-multi-menu")).toBe(true);
+  // Toggle Rome on too; the selection is a set, not a replacement.
+  await app.press("id:dx-multi-opt-5");
+  await app.waitFor("text:Values: Apple, Lisbon, Rome");
+  // Toggling London off/on is idempotent per press.
+  await app.press("id:dx-multi-opt-2");
+  await app.waitFor("text:Values: Apple, Lisbon, Rome, London");
+  await app.press("id:dx-multi-opt-2");
+  await app.waitFor("text:Values: Apple, Lisbon, Rome");
+  // Dismiss, then remove the first chip (the Chip input variant's ✕).
+  await app.keyboard.press("escape");
+  await app.waitFor("id:dx-multi-menu", { state: "gone" });
+  await app.press("id:dx-multi-chip-0-delete");
+  await app.waitFor("text:Values: Lisbon, Rome");
+});
+
+test("wave 5 data pins: submenu indicator, androidx height cap and the scroll rule", async () => {
+  const DATA = menuData as unknown as {
+    submenu: {
+      indicator: { icon: string; color: string; size: number };
+      side: string;
+      offset: number;
+      shape: string;
+    };
+    containerMaxHeight: { verticalMargin: number };
+    scrollable: { scrollbar: boolean; gapsInScrollable: boolean };
+    fields: Record<string, unknown>;
+  };
+  // md.comp.menu.cascading-menu-indicator.icon.color / .size (deprecated
+  // rows, specs.md lines 413-414) + the guidelines side/no-overlap rule.
+  expect(DATA.submenu.indicator.color).toBe("onSurfaceVariant");
+  expect(DATA.submenu.indicator.size).toBe(24);
+  expect(DATA.submenu.indicator.icon).toBe("arrow-forward");
+  expect(DATA.submenu.side).toBe("right");
+  expect(DATA.submenu.offset).toBe(0);
+  expect(DATA.submenu.shape).toBe("extraSmall");
+  // androidx MenuVerticalMargin = 48dp (Menu.kt 2331-2332) applied to both
+  // visible-window edges (ExposedDropdownMenu.kt 1043-1062) — the hub
+  // publishes no max-height row.
+  expect(DATA.containerMaxHeight.verticalMargin).toBe(48);
+  expect(menuMaxHeight(1200)).toBe(1104);
+  expect(menuMaxHeight(80)).toBe(0);
+  // Hub guidelines Scrolling lines 294-298.
+  expect(DATA.scrollable.scrollbar).toBe(true);
+  expect(DATA.scrollable.gapsInScrollable).toBe(false);
+  // The filter contract (pure function) — substring, case-insensitive.
+  expect(filterMenuOptions(FRUIT, "ap")).toEqual(["Apple", "Apricot"]);
+  expect(filterMenuOptions(FRUIT, "  ")).toEqual(["Apple", "Apricot", "Banana", "Blueberry", "Cherry"]);
+  expect(filterMenuOptions(FRUIT, "zzz")).toEqual([]);
+});
+
+const FRUIT = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry"];

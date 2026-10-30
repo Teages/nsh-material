@@ -100,7 +100,8 @@
     "anchoring": "the API anchors the panel to a caller-provided `relative` parent (the legacy approach, kept): align 'bottom' (default) hangs the panel BELOW the trigger's bottom edge, align 'top' above its top edge, each at the 8dp anchorGap. The panel is left-aligned to the parent. Androidx positions through a platform popup window with a MenuPosition provider (edge-aware, clamps into the window); nsh has no anchor-measurement/popup-window layer — see notExposed.repositioning.",
     "a11y": "the panel carries role 'menu'; items role 'menuitem', accessibilityLabel = label ('The accessibility label should be the same as the menu item text') and accessibilityState {disabled, selected} (hub a11y table: disabled items receive focus but are not selectable — nsh `disabled` reports the state and blocks presses). Item icons are decorative (drawn on Canvas, no label). Initial focus on the first item and the arrow-key/type-ahead navigation are the framework's focus machinery (hub keyboard table), not re-implemented here (the dialog precedent).",
     "width": "the panel sizes to its content between minWidth 112 and maxWidth 280 (measurements 'Container width | 112dp min, 280dp max'); rows are full-bleed within the container (androidx classic Row: the state layer spans the full item width)",
-    "scrolling": "hub guidelines: 'Menus can scroll when all menu items can't display at once… persistent scrollbar' — notExposed.scrolling: the panel has no inner Scroll and no max height (the anchored absolute panel grows naturally; a height cap needs a window-height signal, the R10b detents gap)"
+    "scrolling": "hub guidelines: 'Menus can scroll when all menu items can't display at once… persistent scrollbar' — applied through Menu.scrollable (see the scrollable + containerMaxHeight blocks): entries mount in a native Scroll, the panel is capped at windowSize().height - 2x48dp, and the container's 8dp vertical padding stays outside the Scroll. Non-scrolling menus keep the legacy naturally-growing panel.",
+    "submenu": "a MenuItem with `submenu` draws the 24dp cascading indicator and opens its panel at the row's trailing edge (left:100%, top:0, 0dp offset — the hub's 'next to the parent item without overlapping it'). The menu keeps ONE open path (root → deepest), so nested submenus keep their ancestors mounted; pressing/hovering/focusing a row moves that path (hover/focus follow the pointer on desktop, press on touch). Escape and outside presses close the WHOLE chain through the parent Menu's existing dismissal; selecting a leaf reports through that MenuItem's own handler. Submenus keep the parent menu surface tokens; the parent panel drops its clip while a submenu is open."
   },
   "motion": {
     "$comment": "Neither source tokenizes the baseline menu's open/close transition (the hub motion system directs the overlay pairing; androidx animates the popup with scale/fade whose numbers are not token rows in the snapshot). The legacy build's values are kept — documented approximations, not token rows. The Expressive submenu-motion tokens (md.comp.menus active/submenu shapes) ride the not-applied menus block.",
@@ -124,7 +125,10 @@
       "source": "md.comp.menus.standard rows; androidx StandardMenuTokens v24.1.2",
       "containerColor": "surface-container-low (androidx agrees)",
       "itemContainerColor": "surface-container-low",
-      "label": "on-surface", "supportingText": "on-surface-variant", "trailingSupportingText": "on-surface-variant", "icons": "on-surface-variant",
+      "label": "on-surface",
+      "supportingText": "on-surface-variant",
+      "trailingSupportingText": "on-surface-variant",
+      "icons": "on-surface-variant",
       "selected": "container tertiary-container, content on-tertiary-container (androidx agrees)",
       "disabled": "on-surface @ 0.38 (androidx agrees)",
       "stateLayers": "hover/focus/pressed on-surface (enabled); selected states on-tertiary-container"
@@ -145,7 +149,7 @@
     "selectedRows": "md.comp.menu.list-item.selected.* — 'Deprecated to remove nested tokens' — values applied (see item.selected; androidx v0_210 MenuTokens still carries them for the classic dropdown)",
     "divider": "md.comp.menu.divider.color = md.sys.color.surface-variant and .divider.height = 1dp — 'Depcrecating all divider tokens nested across components. Please use the standalone divider component token md.comp.divider.color (thickness) as a replacement' — applied as the replacement (outline-variant, 1dp)",
     "surfaceTint": "md.comp.menu.container.surface-tint-layer.color = md.sys.color.surface-tint — 'Deprecated as part of the update from opacity based surfaces to tonal surfaces. Surfaces no longer use surface-tint layers for tinting, please use the desired surface role directly as the container color.'",
-    "cascadingMenuIndicator": "md.comp.menu.cascading-menu-indicator.icon.color = on-surface-variant / .icon.size = 24dp — deprecated; submenus are notExposed anyway"
+    "cascadingMenuIndicator": "md.comp.menu.cascading-menu-indicator.icon.color = on-surface-variant / .icon.size = 24dp — deprecated; APPLIED as the MenuItem.submenu trailing indicator (no replacement row exists for the baseline submenu affordance)."
   },
   "notExposed": {
     "$comment": "official data or behaviors transcribed for completeness with no slot in the backward-compatible API — exposing them is a coordinator decision.",
@@ -162,13 +166,10 @@
       "source": "hub accessibility dismissal 'Tapping … outside of the menu'; androidx popup windows dismiss on any outside hit",
       "whyNotExposed": "ENGINE LIMIT: absolute positioning resolves against the anchor's relative parent, so a window-wide catcher is unreachable from inside the anchor subtree — the catcher covers the anchor ±64pt (behavior.outsidePress); taps beyond it reach the page"
     },
-    "scrolling": "see behavior.scrolling — no inner Scroll/max-height (needs a window-height signal; the R10b detents gap)",
-    "keyboardNavigation": {
-      "source": "hub accessibility keyboard table (Tab to focus, Up/Down move, Space/Enter select, letters type-ahead, Escape closes) + 'initial focus on the first menu item'",
-      "whyNotExposed": "focus movement/type-ahead are the framework's focus machinery (the R10a dialog precedent: 'Initial focus … not re-implemented here'); Escape is implemented (behavior.dismissal)"
-    },
-    "submenus": "cascading menus (the deprecated cascading-menu-indicator rows + hub Submenus section) — no API; Compose has none either ('Submenus are not currently available on Jetpack Compose', hub guidelines)",
-    "multiSelect": "hub Single-/multi-select guidance ('Multi-select menus … stay open until the person dismisses') — a caller concern: `selected` is per-item and the caller keeps the menu open",
+    "scrolling": "EXPOSED as Menu.scrollable/maxHeight (see scrollable + containerMaxHeight): entries mount in a native Scroll with the desktop/platform indicator, capped at windowSize().height - 2x48dp. The headless evidence boundary: the native indicator is not persistent while idle on desktop (it shows on pointer movement) — the spec says persistent; the engine exposes only a boolean scrollbar channel.",
+    "keyboardNavigation": "The hub keyboard table (Tab/Up/Down/Space/Enter/Letters/Escape) is the framework focus machinery; Escape is implemented for the menu chain. The FIELD forms forward only Input.onChange/onFocus through TextField, so arrow/Enter traversal of the option list is a recorded boundary (filtering itself is fully applied). The exposed dropdown uses Input.readonly, so typing/paste are rejected by the platform while focus/selection stay available.",
+    "submenus": "EXPOSED as MenuItem.submenu/submenuTestID/onSubmenuLayout (see submenu). Engine boundaries: right-side placement only (no RTL mirroring), no edge clamping (the caller controls the anchor), no Expressive submenu corner-morph motion (the md.comp.menus family is transcribed not applied), and a submenu is not supported INSIDE a scrolling panel (the Scroll clips the side panel).",
+    "multiSelect": "EXPOSED as MultiAutocompleteField (values + onChange; selected values render as the Chip input variant with onDelete). A plain Menu remains per-item `selected` and caller-owned open, matching the legacy contract.",
     "contextMenuWiring": "nsh exposes a native context-menu channel (App.rightClick / Menu.popup in the test API); wiring this component to it would duplicate a platform surface — not attempted"
   },
   "androidxDelta": {
@@ -192,5 +193,38 @@
     "elevation": "ELEVATION.L2 from ./tokens.ts → elevationStyle(level2) from the JSON rows — one more legacy tokens.ts importer retired (rippleColor too: the native ripple color resolves the state-layer rows through the theme)",
     "typescale": "text-md-label-lg class + TYPESCALE.row → typeStyle(item.label.typeRole) from the JSON (same label-large values; structured styles per the rebuild convention)",
     "additive": "MenuDivider (the anatomy's divider rows); MenuItem.trailingIcon / trailingText (the baseline anatomy's trailing slots; icons widen to name|element per the Button precedent); menuColors()/menuItemColors() resolvers (the fixture-probe contract); -catch item testIDs; the panel/item testID contract is unchanged"
+  },
+  "submenu": {
+    "$comment": "Cascading submenus: the hub guidelines Submenus section ('Submenus should open next to the parent menu item without overlapping it', guidelines.md lines 208-212) + Focus ('focus follows the current hovered or focused submenu'; 'the corners of the focused submenu become more rounded, while the unfocused submenu becomes less rounded' — shape morphing, NOT applied: the applied baseline family publishes no submenu shape morph rows and the Expressive active-state motion is part of the transcribed-not-applied md.comp.menus family, see menus). The indicator rows are the baseline set's DEPRECATED md.comp.menu.cascading-menu-indicator.* entries (specs.md lines 413-414) — applied because the baseline anatomy's submenu affordance has no replacement row; size/color agree with the item's trailing-icon slots. The side panel reuses the container rows (surface-container, level2, extra-small corners, 112-280 width) — the same menu surface the guidelines show. Submenu placement uses a 0dp offset: the panel's leading edge meets the parent row's trailing edge (left:100%), so it never covers the parent item; no hub/androidx row publishes a submenu gap. ENGINE LIMIT: the panel opens to the RIGHT only (LTR); RTL mirroring and edge-clamping need anchor/window bounds (notExposed.repositioning).",
+    "indicator": {
+      "icon": "arrow-forward",
+      "color": "onSurfaceVariant",
+      "size": 24,
+      "source": "md.comp.menu.cascading-menu-indicator.icon.color = md.sys.color.on-surface-variant (specs.md line 413); .icon.size = 24dp (specs.md line 414) — deprecated rows with no replacement; applied as the trailing chevron. arrow-forward is the house 24-grid directional glyph (./icon has no separate chevron-right name)."
+    },
+    "side": "right",
+    "sideSource": "guidelines.md line 210: 'A submenu opens to the right of its parent menu item, and doesn't cover it.'; androidx note (guidelines line 204): 'Submenus are not currently available on Jetpack Compose' — no androidx row exists, so the hub guidance is the sole source.",
+    "offset": 0,
+    "offsetSource": "ENGINEERING CONSTANT: no hub/androidx submenu gap row exists. 0 makes the submenu's leading edge meet the parent row's trailing edge — the closest reading of 'next to the parent item without overlapping it'.",
+    "shape": "extraSmall",
+    "shapeSource": "the submenu is a menu surface: md.comp.menu.container.shape = md.sys.shape.corner.extra-small (the applied baseline container row). The Expressive 'focused submenu becomes more rounded' morph belongs to the not-applied md.comp.menus family."
+  },
+  "containerMaxHeight": {
+    "$comment": "The hub publishes NO menu max-height row: the Menu (baseline) measurements table (specs.md lines 480-492) carries only the 112-280dp WIDTH row, corner 4dp, item 48dp, paddings and divider rows. androidx supplies the vertical cap: ExposedDropdownMenu.kt calculateMaxHeight (lines 1043-1062) uses the visible window bounds inset by MenuVerticalMargin on both sides, and Menu.kt defines MenuVerticalMargin = 48.dp (lines 2331-2332). nsh has no anchor-bounds/visible-window-bounds API, so menuMaxHeight() uses the whole window minus both margins as the safe upper bound (windowSize().height - 2×48); the anchor-side split (max(heightAbove, heightBelow)) is recorded as an engine boundary.",
+    "verticalMargin": 48,
+    "verticalMarginSource": "androidx Menu.kt MenuVerticalMargin get() = 48.dp (lines 2331-2332); ExposedDropdownMenu.kt calculateMaxHeight lines 1043-1062 applies it to both visible-window edges.",
+    "applied": false,
+    "appliedNote": "The cap is opt-in through Menu.scrollable / Menu.maxHeight; non-scrolling menus keep the legacy naturally-growing panel (backward-compatible default)."
+  },
+  "scrollable": {
+    "$comment": "Hub guidelines Scrolling (guidelines.md lines 294-298): 'Menus can scroll when all menu items can't display at once. In this state, menus show a persistent scrollbar.' and 'Don't use gaps if a menu scrolls; this is currently unsupported.' Applied by Menu.scrollable: the entries mount in a real <Scroll scrollbar> (the engine's native indicator; desktop shows it on pointer movement rather than as an always-painted bar — an evidence boundary recorded in src/menu.test.tsx), inside the window-height cap above. The no-gaps rule is a demo/caller rule (MenuDivider stays legal; the Expressive gap is not exposed at all in the applied baseline family).",
+    "scrollbar": true,
+    "scrollbarSource": "guidelines.md line 296 ('persistent scrollbar'); nsh Scroll's scrollbar prop enables the platform's scroll indicator (website/docs/scrolling.md lines 100-104).",
+    "gapsInScrollable": false,
+    "gapsInScrollableSource": "guidelines.md line 298: 'Don't use gaps if a menu scrolls; this is currently unsupported.'"
+  },
+  "fields": {
+    "$comment": "Exposed-dropdown/autocomplete wiring over the same Menu. Hub guidelines Configurations (specs.md line 512): a baseline menu appears when a person interacts with a 'Text field'; Filtering (guidelines.md lines 288-292): 'A menu can include a text field to filter options. This pattern is also known as autocomplete.' Selecting (guidelines.md lines 306-316): single-select replaces the selection, multi-select stays open with many selected items. The field visuals are ./text-field.json (the read-only exposed dropdown is a normal TextField with the expand-more trailing icon; the editing forms use the same field). SPEC SILENCE: the hub defines no chip anatomy for the multi-autocomplete field itself — the selected values use the Chip component's input variant (./chip.json; its own rows), recorded here because the menus set publishes nothing for them. Keyboard arrows/Enter are the framework's focus machinery (notExposed.keyboardNavigation); TextField forwards only onChange/focus, so the library filters on text edits and records that boundary.",
+    "readOnlyTrigger": "The exposed dropdown uses the framework Input's native `readonly` channel (website/docs/forms-and-keyboard.md line 183: 'The user can select and copy the text but not change it'), wrapped in an outlined field shape. It is NOT simulated with a no-op onChange: the native text buffer keeps typed characters when a controlled value does not change. The input stays focusable/selectable and press opens the menu; typing/paste are rejected by the engine. Headless evidence: app.value is the real native buffer, app.enabled is false for a readonly input; physical keyboard/IME behavior is the platform's and not separately observable headlessly."
   }
 }

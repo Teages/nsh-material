@@ -104,11 +104,27 @@
  * expression or the accessor it calls.
  */
 
-import type { JSX } from "nsh";
-import { cleanup, createMotion, effect, Keyboard, keymap, platform, signal, Text, View } from "nsh";
+import type { Bounds, JSX } from "nsh";
+import { Input } from "nsh/base";
+import {
+  cleanup,
+  context,
+  createMotion,
+  effect,
+  Keyboard,
+  keymap,
+  platform,
+  Scroll,
+  signal,
+  Text,
+  View,
+  windowSize,
+} from "nsh";
 
+import { Chip } from "./chip";
 import { Icon, type IconName } from "./icon";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { TextField } from "./text-field";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
@@ -149,6 +165,17 @@ export interface MenuProps {
   class?: string;
   /** Style passthrough for the panel. */
   style?: any;
+  /** Scrolls the entries once they no longer fit (hub guidelines
+   * "Scrolling": "Menus can scroll when all menu items can't display at
+   * once … persistent scrollbar"; never use gaps in a scrolling menu).
+   * The height cap is `maxHeight` or the androidx-derived
+   * `menuMaxHeight(windowSize().height)`. */
+  scrollable?: boolean;
+  /** Overrides the scrollable height cap (points). Defaults to
+   * `menuMaxHeight(windowHeight)` — the androidx MenuVerticalMargin cap. */
+  maxHeight?: number;
+  /** Reports the panel's real frame (headless geometry evidence). */
+  onLayout?: (bounds: Bounds) => void;
 }
 
 export interface MenuItemProps {
@@ -170,6 +197,19 @@ export interface MenuItemProps {
   /** Fills the row with the secondary-container selection and draws the
    * trailing check. */
   selected?: boolean;
+  /** A cascading submenu (a list of `MenuItem`s) that opens at this row's
+   * side when the row is pressed, hovered or focused. The row draws the
+   * 24dp cascading-menu indicator in its trailing slot (the deprecated
+   * md.comp.menu.cascading-menu-indicator rows). Selection inside the
+   * submenu reports through the submenu items' own handlers — the same
+   * contract as the parent menu. */
+  submenu?: JSX.Element;
+  /** testID for the submenu panel (default `${testID}-submenu`). */
+  submenuTestID?: string;
+  /** Reports this row's real frame (headless geometry evidence). */
+  onLayout?: (bounds: Bounds) => void;
+  /** Reports the submenu panel's real frame relative to this row. */
+  onSubmenuLayout?: (bounds: Bounds) => void;
   testID?: string;
   /** Extra classes, merged after the component's own. */
   class?: string;
@@ -213,6 +253,14 @@ interface MenuData {
     disabled: { content: RoleName; opacity: number };
   };
   divider: { height: number; color: RoleName; verticalPadding: number; horizontalInset: number };
+  submenu: {
+    indicator: { color: RoleName; size: number; icon: IconName };
+    side: "right";
+    offset: number;
+    shape: CornerToken;
+  };
+  containerMaxHeight: { verticalMargin: number };
+  scrollable: { scrollbar: boolean };
 }
 
 const D = menuData as unknown as MenuData;
@@ -220,6 +268,42 @@ const D = menuData as unknown as MenuData;
 /** Android gets its pressed feedback from the native ripple (see the
  * header); other platforms render the ported ink. */
 const IS_ANDROID = platform.os === "android";
+
+/** The androidx-derived scroll cap: the visible window minus the
+ * MenuVerticalMargin (48dp) on both sides. androidx's
+ * ExposedDropdownMenu.calculateMaxHeight computes the same value from the
+ * visible window bounds; nsh has no anchor-bounds/window-bounds API, so
+ * the whole window minus the two margins is the safe upper bound. The hub
+ * publishes no menu max-height row (only the 112–280dp WIDTH row), so
+ * this is recorded as an androidx-sourced engineering constant in
+ * tokens/menu.json container.maxHeight. */
+export function menuMaxHeight(windowHeight: number): number {
+  return Math.max(0, windowHeight - 2 * D.containerMaxHeight.verticalMargin);
+}
+
+/** The submenu context: the open CHAIN from the root item to the deepest
+ * submenu (focus follows the hovered/focused submenu, hub guidelines
+ * "Focus"). Keeping the ancestors on the path is what lets a nested
+ * submenu open without unmounting its parent panel. */
+interface MenuContextValue {
+  /** The open tokens, root first; [] = no submenu open. */
+  path: () => readonly unknown[];
+  /** Opens `token` below `parent` (null = a root item), keeping the
+   * ancestors on the path; a stale parent resets the chain to `token`. */
+  openAt: (token: unknown, parent: unknown | null) => void;
+  /** Closes every submenu ([]). */
+  closeAll: () => void;
+}
+
+const MenuContext = context<MenuContextValue>({
+  path: () => [],
+  openAt: () => {},
+  closeAll: () => {},
+});
+
+/** The token of the submenu panel a MenuItem sits in (null at the root
+ * panel) — a nested item names its parent when it opens its own submenu. */
+const SubmenuScope = context<unknown | null>(null);
 
 /** The colors of a menu item for a selection/disabled state, resolved
  * through the theme roles. Exported because the headless tests can only
@@ -367,6 +451,20 @@ function MenuSurface(props: MenuSurfaceProps) {
   // ("top") grows from its bottom edge.
   const origin = () => (props.align === "top" ? "bottom" : "top");
   const panel = createMotion({ enter: PANEL_ENTER });
+  // The open cascading submenu (at most one). Submenus are absolutely
+  // positioned descendants of their row, so the panel drops its clipping
+  // WHILE one is open — otherwise the side panel would be cut off at the
+  // parent's edge. Rows keep their own overflow-hidden frames for the ink.
+  const submenuPath = signal<readonly unknown[]>([]);
+  const menuContext: MenuContextValue = {
+    path: () => submenuPath(),
+    openAt: (token, parent) => {
+      const current = submenuPath();
+      const at = parent == null ? -1 : current.indexOf(parent);
+      submenuPath.set(at >= 0 ? [...current.slice(0, at + 1), token] : [token]);
+    },
+    closeAll: () => submenuPath.set([]),
+  };
 
   // Exit bookkeeping (dialog.tsx's): `exiting` marks an exit in flight (a
   // re-open then replays the entrance); `seq` invalidates stale exits —
@@ -415,37 +513,52 @@ function MenuSurface(props: MenuSurfaceProps) {
         }}
       />
       {/* The panel: surface-container, extra-small corners, level-2 shadow,
-          112–280 wide, 8dp vertical content padding (JSON container). */}
-      <View
-        role="menu"
-        testID={props.testID}
-        class={props.class}
-        style={[
-          {
-            position: "absolute",
-            left: 0,
-            zIndex: 20,
-            minWidth: D.container.minWidth,
-            maxWidth: D.container.maxWidth,
-            paddingTop: D.container.verticalPadding,
-            paddingBottom: D.container.verticalPadding,
-            borderRadius: cornerRadius(D.container.shape, D.container.minWidth),
-            backgroundColor: role(D.container.color),
-            ...elevationStyle(D.container.elevation),
-            flexDirection: "column",
-            alignItems: "stretch",
-            overflow: "hidden",
-            ...(props.align === "top"
-              ? { bottom: "100%", marginBottom: D.container.anchorGap }
-              : { top: "100%", marginTop: D.container.anchorGap }),
-          },
-          panel.style,
-          { transformOrigin: origin() },
-          props.style,
-        ]}
-      >
-        {props.children}
-      </View>
+          112–280 wide, 8dp vertical content padding (JSON container). A
+          scrolling menu caps its height at the androidx-derived window
+          budget and puts the entries in a real Scroll (persistent native
+          indicator); submenu panels escape the clip while open. */}
+      <MenuContext.Provider value={menuContext}>
+        <View
+          role="menu"
+          testID={props.testID}
+          class={props.class}
+          onLayout={props.onLayout}
+          style={[
+            {
+              position: "absolute",
+              left: 0,
+              zIndex: 20,
+              minWidth: D.container.minWidth,
+              maxWidth: D.container.maxWidth,
+              paddingTop: D.container.verticalPadding,
+              paddingBottom: D.container.verticalPadding,
+              borderRadius: cornerRadius(D.container.shape, D.container.minWidth),
+              backgroundColor: role(D.container.color),
+              ...elevationStyle(D.container.elevation),
+              flexDirection: "column",
+              alignItems: "stretch",
+              overflow: submenuPath().length > 0 ? "visible" : "hidden",
+              ...(props.scrollable
+                ? { maxHeight: props.maxHeight ?? menuMaxHeight(windowSize().height) }
+                : {}),
+              ...(props.align === "top"
+                ? { bottom: "100%", marginBottom: D.container.anchorGap }
+                : { top: "100%", marginTop: D.container.anchorGap }),
+            },
+            panel.style,
+            { transformOrigin: origin() },
+            props.style,
+          ]}
+        >
+          {props.scrollable ? (
+            <Scroll scrollbar={D.scrollable.scrollbar} style={{ flexShrink: 1 }}>
+              {props.children}
+            </Scroll>
+          ) : (
+            props.children
+          )}
+        </View>
+      </MenuContext.Provider>
     </>
   );
 }
@@ -457,6 +570,13 @@ export function MenuItem(props: MenuItemProps) {
   // the accessors below so selection/disability and theme switches
   // re-resolve inside the JSX.
   const ripple = createRipple();
+  const menuCtx = MenuContext();
+  const parentToken = SubmenuScope();
+  // This row's submenu identity on the menu-wide open path (one CHAIN of
+  // open submenus — hub guidelines "Focus: focus follows the current
+  // hovered or focused submenu").
+  const token = {};
+  const submenuOpen = () => menuCtx.path().includes(token);
   const colors = () => menuItemColors({ selected: props.selected, disabled: props.disabled });
 
   /** The flat state-layer composite for hover/focus: a transparent row
@@ -465,6 +585,15 @@ export function MenuItem(props: MenuItemProps) {
   const layered = (layerColor: string, alpha: number): string => {
     const c = colors().container;
     return c === null ? withAlpha(layerColor, alpha) : blend(c, layerColor, alpha);
+  };
+
+  /** Hover/focus moves the chain's focus: a submenu row opens its panel,
+   * every other row closes whatever submenu was open (desktop/web; touch
+   * has no hover and opens by press). */
+  const focusRow = () => {
+    if (props.disabled) return;
+    if (props.submenu != null) menuCtx.openAt(token, parentToken);
+    else menuCtx.closeAll();
   };
 
   return (
@@ -486,9 +615,20 @@ export function MenuItem(props: MenuItemProps) {
           ? undefined
           : () => {
               Keyboard.dismiss();
+              if (props.submenu != null) {
+                // A cascading row opens/ closes its submenu instead of
+                // activating an action (the indicator's contract).
+                if (submenuOpen()) menuCtx.closeAll();
+                else menuCtx.openAt(token, parentToken);
+                return;
+              }
+              // Any press outside an open submenu closes the chain.
+              menuCtx.closeAll();
               props.onPress?.();
             }
       }
+      onHoverIn={focusRow}
+      onFocus={focusRow}
       onTouchStart={(e) => {
         if (!props.disabled) ripple.touchProps.onTouchStart(e);
       }}
@@ -498,7 +638,10 @@ export function MenuItem(props: MenuItemProps) {
         if (!props.disabled) ripple.touchProps.onPressDown();
       }}
       onPressUp={ripple.touchProps.onPressUp}
-      onLayout={ripple.touchProps.onLayout}
+      onLayout={(bounds) => {
+        ripple.touchProps.onLayout(bounds);
+        props.onLayout?.(bounds);
+      }}
       android={{
         ripple: {
           // The state-layer color at the pressed alpha: on-surface plain,
@@ -511,6 +654,7 @@ export function MenuItem(props: MenuItemProps) {
       class={props.class}
       style={[
         {
+          position: "relative",
           minHeight: D.item.height,
           flexDirection: "row",
           alignItems: "center",
@@ -520,7 +664,9 @@ export function MenuItem(props: MenuItemProps) {
           backgroundColor: colors().container ?? undefined,
           transitionProperty: "backgroundColor",
           ...springTransition(spring("defaultEffects")),
-          overflow: "hidden",
+          // The row clips its ink; while ITS submenu is open the frame
+          // must not clip the side panel (see the row's trailing panel).
+          overflow: submenuOpen() ? "visible" : "hidden",
         },
         props.style,
       ]}
@@ -561,6 +707,55 @@ export function MenuItem(props: MenuItemProps) {
         <Icon name="check" size={D.item.iconSize} color={colors().label} />
       ) : null}
       {renderIconSlot(props.trailingIcon, D.item.iconSize, colors().icon)}
+      {/* The cascading-menu indicator (md.comp.menu.cascading-menu-
+          indicator.icon.color = on-surface-variant, .size = 24dp; the
+          deprecated rows, applied here): trailing chevron on a row whose
+          `submenu` slot is set. */}
+      {props.submenu != null ? (
+        <Icon
+          name={D.submenu.indicator.icon}
+          size={D.submenu.indicator.size}
+          color={
+            props.disabled ? colors().icon : role(D.submenu.indicator.color)
+          }
+        />
+      ) : null}
+      {/* The submenu surface, at the row's side (left:100% = the row's
+          trailing edge, top:0 = the row's top) — hub guidelines: "Submenus
+          should open next to the parent menu item without overlapping it".
+          The token offset is 0: the panel touches the parent item's edge
+          instead of covering it. It paints above the parent panel (z 30)
+          and follows the same surface tokens. */}
+      {props.submenu != null ? (
+        <If when={submenuOpen()}>
+          <View
+            role="menu"
+            testID={props.submenuTestID ?? (props.testID ? `${props.testID}-submenu` : undefined)}
+            onLayout={props.onSubmenuLayout}
+            style={{
+              position: "absolute",
+              left: "100%",
+              top: 0,
+              marginLeft: D.submenu.offset,
+              zIndex: 30,
+              minWidth: D.container.minWidth,
+              maxWidth: D.container.maxWidth,
+              paddingTop: D.container.verticalPadding,
+              paddingBottom: D.container.verticalPadding,
+              borderRadius: cornerRadius(D.submenu.shape, D.container.minWidth),
+              backgroundColor: role(D.container.color),
+              ...elevationStyle(D.container.elevation),
+              flexDirection: "column",
+              alignItems: "stretch",
+              // A nested submenu (chain) must escape this panel too; with
+              // none open the panel clips its own selected-row corners.
+              overflow: menuCtx.path().length > 0 ? "visible" : "hidden",
+            }}
+          >
+            <SubmenuScope.Provider value={token}>{props.submenu}</SubmenuScope.Provider>
+          </View>
+        </If>
+      ) : null}
     </View>
   );
 }
@@ -582,5 +777,324 @@ export function MenuDivider(props: MenuDividerProps) {
         props.style,
       ]}
     />
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * Exposed-dropdown and autocomplete fields
+ * ═══════════════════════════════════════════════════════════════════════
+ *
+ * Three field-like triggers over the same anchored Menu:
+ *
+ * - ExposedDropdown: a READ-ONLY text field showing the current value and
+ *   the expand-more trailing icon; pressing it (or focusing its input)
+ *   opens the options menu. Hub guidelines Configurations: "A baseline
+ *   menu appears when a person interacts with … Text field"; androidx
+ *   ExposedDropdownMenuBox is the same field+popup pair.
+ * - AutocompleteField: an editable text field whose typing NARROWS the
+ *   option list ("A menu can include a text field to filter options…
+ *   also known as autocomplete", hub guidelines Filtering). Selecting an
+ *   option reports it and closes the menu.
+ * - MultiAutocompleteField: the multi-select form ("Multi-select menus
+ *   can have many selected items. They stay open until the person
+ *   dismisses the menu", hub guidelines Selecting; the selected values
+ *   render as input chips with the Chip component's remove affordance).
+ *
+ * The menu panel reuses Menu/MenuItem, so Escape, the outside-press
+ * catcher, selection fills and the disabled rows are the same code path.
+ * The editor reports the keyboard boundary: TextField does not forward
+ * arrow/Enter keys, so the field's filtering is driven by Input.onChange
+ * only; Up/Down/Enter inside the option list remain the framework's focus
+ * machinery (tokens/menu.json notExposed.keyboardNavigation) — the tests
+ * record that boundary instead of faking a key path.
+ */
+
+/** The autocomplete filter: case-insensitive substring, whole list when
+ * the query is blank. Pure — pinned by src/menu.test.tsx. */
+export function filterMenuOptions(options: readonly string[], query: string): string[] {
+  const q = query.trim().toLowerCase();
+  if (q === "") return options.slice();
+  return options.filter((option) => option.toLowerCase().includes(q));
+}
+
+export interface ExposedDropdownProps {
+  /** The field's floating label. */
+  label: string;
+  /** The committed value shown in the read-only field. */
+  value: string;
+  /** The options the menu lists. */
+  options: readonly string[];
+  /** Called with the chosen option. */
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  testID?: string;
+  /** The menu panel's testID (default `${testID}-menu`). */
+  menuTestID?: string;
+  class?: string;
+  style?: any;
+}
+
+/** The exposed dropdown: a read-only field + a value menu. */
+export function ExposedDropdown(props: ExposedDropdownProps) {
+  const open = signal(false);
+  const options = () => props.options;
+  return (
+    <View class={`relative self-stretch ${props.class ?? ""}`} style={props.style}>
+      {/* A genuinely read-only field trigger: the framework Input's
+          `readonly` channel (website/docs/forms-and-keyboard.md line 183:
+          "The user can select and copy the text but not change it") keeps
+          the input focusable and selectable while rejecting typing and
+          paste. It is NOT simulated with a no-op onChange — the native
+          text buffer would keep typed characters when the controlled
+          value does not change. The outlined chrome mirrors the
+          text-field rows (56dp, 1dp outline, extra-small 4dp corners,
+          16dp horizontal padding, bodyLarge input). */}
+      <View
+        role="combobox"
+        accessibilityLabel={props.label}
+        testID={props.testID}
+        disabled={props.disabled}
+        onPress={() => {
+          if (!props.disabled) open.set(true);
+        }}
+        style={{
+          position: "relative",
+          minHeight: 56,
+          flexDirection: "row",
+          alignItems: "center",
+          columnGap: 12,
+          paddingHorizontal: 16,
+          borderWidth: 1,
+          borderColor: role("outline"),
+          borderRadius: cornerRadius("extraSmall", 56),
+          backgroundColor: role("surface"),
+        }}
+      >
+        <Text
+          style={[
+            typeStyle("bodySmall"),
+            {
+              position: "absolute",
+              top: -8,
+              left: 12,
+              paddingHorizontal: 4,
+              backgroundColor: role("surface"),
+              color: role("onSurfaceVariant"),
+            },
+          ]}
+        >
+          {props.label}
+        </Text>
+        <Input
+          testID={props.testID != null ? `${props.testID}-input` : undefined}
+          value={props.value}
+          readonly
+          disabled={props.disabled}
+          accessibilityLabel={props.label}
+          onFocus={() => {
+            if (!props.disabled) open.set(true);
+          }}
+          style={[
+            typeStyle("bodyLarge"),
+            { flex: 1, color: role("onSurface"), selectionColor: role("primary") },
+          ]}
+        />
+        <Icon name="expand-more" size={24} color={role("onSurfaceVariant")} />
+      </View>
+      <Menu
+        open={open()}
+        onDismiss={() => open.set(false)}
+        testID={props.menuTestID ?? (props.testID ? `${props.testID}-menu` : undefined)}
+      >
+        <Each of={options()} key={(option) => option}>
+          {(option, index) => (
+            <MenuItem
+              label={option()}
+              selected={option() === props.value}
+              testID={props.testID != null ? `${props.testID}-opt-${index()}` : undefined}
+              onPress={() => {
+                props.onChange(option());
+                open.set(false);
+              }}
+            />
+          )}
+        </Each>
+      </Menu>
+    </View>
+  );
+}
+
+export interface AutocompleteFieldProps {
+  /** The field's floating label. */
+  label: string;
+  /** The field's text — also the filter query (controlled). */
+  value: string;
+  /** Called with the next text on every edit. */
+  onChange: (next: string) => void;
+  /** The full option list; the menu narrows it with `filterMenuOptions`. */
+  options: readonly string[];
+  /** Called with the chosen option (defaults to `onChange`). */
+  onSelect?: (option: string) => void;
+  /** Placeholder while the field is empty. */
+  placeholder?: string;
+  disabled?: boolean;
+  testID?: string;
+  /** The menu panel's testID (default `${testID}-menu`). */
+  menuTestID?: string;
+  class?: string;
+  style?: any;
+}
+
+/** The editable exposed dropdown: typing filters the menu (autocomplete). */
+export function AutocompleteField(props: AutocompleteFieldProps) {
+  const open = signal(false);
+  const filtered = () => filterMenuOptions(props.options, props.value);
+  return (
+    <View class={`relative self-stretch ${props.class ?? ""}`} style={props.style}>
+      <View
+        role="combobox"
+        accessibilityLabel={props.label}
+        testID={props.testID}
+        onPress={() => {
+          if (!props.disabled) open.set(true);
+        }}
+      >
+        <TextField
+          label={props.label}
+          placeholder={props.placeholder}
+          value={props.value}
+          trailingIcon="expand-more"
+          disabled={props.disabled}
+          onChange={(next) => {
+            props.onChange(next);
+            if (!props.disabled) open.set(true);
+          }}
+          onFocusChange={(focused) => {
+            if (focused && !props.disabled) open.set(true);
+          }}
+          testID={props.testID != null ? `${props.testID}-field` : undefined}
+        />
+      </View>
+      <Menu
+        open={open()}
+        onDismiss={() => open.set(false)}
+        testID={props.menuTestID ?? (props.testID ? `${props.testID}-menu` : undefined)}
+      >
+        <Each of={filtered()} key={(option) => option}>
+          {(option, index) => (
+            <MenuItem
+              label={option()}
+              testID={props.testID != null ? `${props.testID}-opt-${index()}` : undefined}
+              onPress={() => {
+                if (props.onSelect) props.onSelect(option());
+                else props.onChange(option());
+                open.set(false);
+              }}
+            />
+          )}
+        </Each>
+      </Menu>
+    </View>
+  );
+}
+
+export interface MultiAutocompleteFieldProps {
+  /** The field's floating label. */
+  label: string;
+  /** The selected values (rendered as removable input chips). */
+  values: readonly string[];
+  /** Called with the next selection after a toggle or a chip removal. */
+  onChange: (next: string[]) => void;
+  /** The full option list; the menu narrows it by the typed query. */
+  options: readonly string[];
+  disabled?: boolean;
+  testID?: string;
+  /** The menu panel's testID (default `${testID}-menu`). */
+  menuTestID?: string;
+  class?: string;
+  style?: any;
+}
+
+/** The multi-select autocomplete: chips for the selection, a filter field,
+ * and a menu that toggles entries and stays open (hub guidelines
+ * Selecting — multi-select). */
+export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
+  const open = signal(false);
+  const query = signal("");
+  const filtered = () => filterMenuOptions(props.options, query());
+  const toggle = (option: string) => {
+    const current = props.values;
+    props.onChange(
+      current.includes(option)
+        ? current.filter((value) => value !== option)
+        : [...current, option],
+    );
+  };
+  return (
+    <View class={`relative self-stretch ${props.class ?? ""}`} style={props.style}>
+      {props.values.length > 0 ? (
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            columnGap: 8,
+            rowGap: 8,
+            marginBottom: 8,
+          }}
+        >
+          <Each of={props.values} key={(value) => value}>
+            {(value, index) => (
+              <Chip
+                variant="input"
+                selected
+                label={value()}
+                onDelete={() => toggle(value())}
+                disabled={props.disabled}
+                testID={props.testID != null ? `${props.testID}-chip-${index()}` : undefined}
+              />
+            )}
+          </Each>
+        </View>
+      ) : null}
+      <View
+        role="combobox"
+        accessibilityLabel={props.label}
+        testID={props.testID}
+        onPress={() => {
+          if (!props.disabled) open.set(true);
+        }}
+      >
+        <TextField
+          label={props.label}
+          value={query()}
+          trailingIcon="expand-more"
+          disabled={props.disabled}
+          onChange={(next) => {
+            query.set(next);
+            if (!props.disabled) open.set(true);
+          }}
+          onFocusChange={(focused) => {
+            if (focused && !props.disabled) open.set(true);
+          }}
+          testID={props.testID != null ? `${props.testID}-field` : undefined}
+        />
+      </View>
+      <Menu
+        open={open()}
+        onDismiss={() => open.set(false)}
+        testID={props.menuTestID ?? (props.testID ? `${props.testID}-menu` : undefined)}
+      >
+        <Each of={filtered()} key={(option) => option}>
+          {(option, index) => (
+            <MenuItem
+              label={option()}
+              selected={props.values.includes(option())}
+              testID={props.testID != null ? `${props.testID}-opt-${index()}` : undefined}
+              onPress={() => toggle(option())}
+            />
+          )}
+        </Each>
+      </Menu>
+    </View>
   );
 }
