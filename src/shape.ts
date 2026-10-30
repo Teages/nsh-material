@@ -111,13 +111,31 @@ export interface ProfilePoint {
  * (see tokens/material-shapes.json for the per-shape citations). */
 export type MaterialShape =
   | {
-      /** Vertices on a unit circle (e.g. `RoundedPolygon.circle(10)` —
-       * UNROUNDED by default: a decagon, the Oval's base). Vertex 0 at
-       * −90°, clockwise winding (y down). */
+      /** A bare n-gon skeleton on the unit circle — the UNDERLYING
+       * polygon of an explicit low-level construction (e.g.
+       * `RoundedPolygon.circle(n)`'s substrate; see kind "circle" for
+       * the factory's actual rounded output). Edges are straight lines;
+       * UNROUNDED unless a corner says otherwise. Vertex 0 at −90°,
+       * clockwise winding (y down). Unused by the 7 cycle shapes since
+       * the circle-factory correction (the Oval moved to kind
+       * "circle") — schema completeness for the 35-shape library. */
       readonly kind: "polygon";
       readonly numVertices: number;
       readonly rounding?: CornerRounding;
       readonly perVertexRounding?: readonly (CornerRounding | undefined)[];
+    }
+  | {
+      /** `RoundedPolygon.Companion.circle(...)` — the graphics.shapes
+       * circle factory: "Creates a circular shape, approximating the
+       * rounding of the shape around the underlying polygon vertices"
+       * (official API reference,
+       * developer.android.com/reference/kotlin/androidx/graphics/shapes/
+       * RoundedPolygon.Companion, page last updated 2026-06-24) — a
+       * CIRCULAR silhouette, NOT the bare polygon. Expanded to a dense
+       * unit-circle outline: the sampler reads back the all-ones radius
+       * table to polyline precision (~4e-5), and transforms still apply
+       * (the Oval is this kind scaled y·0.64 then rotated −45°). */
+      readonly kind: "circle";
     }
   | {
       /** `RoundedPolygon.rectangle(width, height, …)` — corners at
@@ -313,6 +331,19 @@ function expandShape(shape: MaterialShape): { points: ExpandedPoint[]; center: V
         const a = ((-90 + (i * 360) / n) * Math.PI) / 180;
         const radius = i % 2 === 0 ? 1 : shape.innerRadius;
         points.push({ x: Math.cos(a) * radius, y: Math.sin(a) * radius, rounding: r });
+      }
+      return { points, center: [0, 0] };
+    }
+    case "circle": {
+      // The factory's output is a circular silhouette (official KDoc —
+      // the kind doc): a dense 1° unit-circle outline; ray-sampling
+      // reads back the all-ones radius table within ~4e-5 (transforms
+      // apply first — e.g. the Oval's scaleY/rotate).
+      const dense = 360;
+      const points: ExpandedPoint[] = [];
+      for (let i = 0; i < dense; i++) {
+        const a = (i / dense) * TWO_PI;
+        points.push({ x: Math.cos(a), y: Math.sin(a), rounding: 0 });
       }
       return { points, center: [0, 0] };
     }

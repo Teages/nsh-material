@@ -47,6 +47,8 @@ function Probe(props: { id: string; color: string }) {
 function Row(props: {
   id: string;
   variant: IconButtonVariant;
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
+  width?: "narrow" | "default" | "wide";
   selected?: boolean;
   disabled?: boolean;
   onPress?: () => void;
@@ -54,12 +56,53 @@ function Row(props: {
   return (
     <IconButton
       variant={props.variant}
+      size={props.size}
+      width={props.width}
       selected={props.selected}
       disabled={props.disabled}
       icon="favorite"
       testID={props.id}
       onPress={props.onPress}
     />
+  );
+}
+
+/** ONE IconButton whose size/width flip AFTER mount: each press cycles
+ * xs/narrow → lg/wide → sm/default. A hugging wrapper's `onLayout` reads
+ * the button's REAL rendered frame into the caption text — the headless
+ * API has no direct view-frame read (see the header), so this text is
+ * the observable that fails if the component ever captures size/width
+ * once at mount (component bodies run once; the resolution must sit in
+ * the component's `computed`s). */
+function DynamicGeometryProbe() {
+  const phase = signal(0);
+  const frame = signal("");
+  const phases = [
+    { size: "xs", width: "narrow" },
+    { size: "lg", width: "wide" },
+    { size: "sm", width: "default" },
+  ] as const;
+  return (
+    <View style={{ flexDirection: "column", alignItems: "flex-start", rowGap: 4 }}>
+      <View
+        onLayout={(e) => frame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
+      >
+        {/* phase() reads INSIDE the JSX expressions — a body-level capture
+            would freeze the probe at phase 0 (bodies run once). */}
+        <IconButton
+          variant="filled"
+          size={phases[phase()].size}
+          width={phases[phase()].width}
+          icon="favorite"
+          accessibilityLabel="Dynamic geometry"
+          testID="ib-dynamic"
+          onPress={() => phase.update((v) => (v + 1) % 3)}
+        />
+      </View>
+      <Text testID="c-dynamic-frame" style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>
+        {frame()}
+      </Text>
+    </View>
   );
 }
 
@@ -80,10 +123,12 @@ function IconButtonDemoApp() {
           <Row id="ib-filled" variant="filled" onPress={bump} />
           <Row id="ib-tonal" variant="tonal" onPress={bump} />
           <Row id="ib-outlined" variant="outlined" onPress={bump} />
+          <Row id="ib-tinted" variant="tinted" onPress={bump} />
           <Row id="ib-standard-selected" variant="standard" selected onPress={bump} />
           <Row id="ib-filled-selected" variant="filled" selected onPress={bump} />
           <Row id="ib-tonal-selected" variant="tonal" selected onPress={bump} />
           <Row id="ib-outlined-selected" variant="outlined" selected onPress={bump} />
+          <Row id="ib-tinted-selected" variant="tinted" selected onPress={bump} />
         </View>
 
         {/* Toggle: the caller flips `selected` from onPress (controlled,
@@ -113,7 +158,23 @@ function IconButtonDemoApp() {
         <View style={{ flexDirection: "row", columnGap: 8 }}>
           <Row id="ib-disabled" variant="filled" disabled onPress={bump} />
           <Row id="ib-disabled-selected" variant="outlined" selected disabled onPress={bump} />
+          <Row id="ib-tinted-disabled" variant="tinted" disabled onPress={bump} />
         </View>
+
+        {/* Expressive size/width configurations: non-default values must
+            render and stay pressable (geometry itself is asserted as pure
+            token math in button.test.tsx — the headless API reads spans,
+            not View frames). */}
+        <View style={{ flexDirection: "row", columnGap: 8, alignItems: "center" }}>
+          <Row id="ib-size-xs" variant="filled" size="xs" onPress={bump} />
+          <Row id="ib-size-lg" variant="filled" size="lg" onPress={bump} />
+          <Row id="ib-width-narrow" variant="filled" width="narrow" onPress={bump} />
+          <Row id="ib-width-wide" variant="filled" width="wide" onPress={bump} />
+        </View>
+
+        {/* The post-mount size/width flip probe (see the component's
+            comment) — pairs with the dynamic reactivity test. */}
+        <DynamicGeometryProbe />
 
         {/* Press counter shared by every pressable icon button. */}
         <Text testID="c-taps" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
@@ -128,10 +189,12 @@ function IconButtonDemoApp() {
           <Probe id="probe-filled-content" color={colors("filled").content} />
           <Probe id="probe-tonal-content" color={colors("tonal").content} />
           <Probe id="probe-outlined-content" color={colors("outlined").content} />
+          <Probe id="probe-tinted-content" color={colors("tinted").content} />
           <Probe id="probe-standard-sel-content" color={colors("standard", { selected: true }).content} />
           <Probe id="probe-filled-sel-content" color={colors("filled", { selected: true }).content} />
           <Probe id="probe-tonal-sel-content" color={colors("tonal", { selected: true }).content} />
           <Probe id="probe-outlined-sel-content" color={colors("outlined", { selected: true }).content} />
+          <Probe id="probe-tinted-sel-content" color={colors("tinted", { selected: true }).content} />
         </View>
 
         {/* Container probes — the resolved CONTAINER color encoded in
@@ -140,9 +203,11 @@ function IconButtonDemoApp() {
         <View style={{ flexDirection: "row", columnGap: 8 }}>
           <Probe id="probe-filled-container" color={colors("filled").container ?? ""} />
           <Probe id="probe-tonal-container" color={colors("tonal").container ?? ""} />
+          <Probe id="probe-tinted-container" color={colors("tinted").container ?? ""} />
           <Probe id="probe-filled-sel-container" color={colors("filled", { selected: true }).container ?? ""} />
           <Probe id="probe-tonal-sel-container" color={colors("tonal", { selected: true }).container ?? ""} />
           <Probe id="probe-outlined-sel-container" color={colors("outlined", { selected: true }).container ?? ""} />
+          <Probe id="probe-tinted-sel-container" color={colors("tinted", { selected: true }).container ?? ""} />
         </View>
 
         {/* Disabled probes: filled (content + container), the standard
@@ -161,6 +226,10 @@ function IconButtonDemoApp() {
           <Probe
             id="probe-standard-disabled-container"
             color={colors("standard", { disabled: true }).container ?? ""}
+          />
+          <Probe
+            id="probe-tinted-disabled-container"
+            color={colors("tinted", { disabled: true }).container ?? ""}
           />
           <Probe
             id="probe-outlined-sel-disabled-container"

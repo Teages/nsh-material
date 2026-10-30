@@ -447,18 +447,35 @@ export function Button(props: ButtonProps) {
 /* ═══════════════════════════════════════════════════════════════════════
  * IconButton — rebuilt on the token stack (md.comp.icon-button.*, see
  * ./tokens/icon-button.json): the same L1→L4 layering and the single
- * ripple strategy as Button above. The renderer exposes the SMALL
- * (default, 40dp) container; the xsmall/medium/large/xlarge size sets
- * and the narrow/wide widths are transcribed in the JSON but not yet
- * on the API (kept pre-rebuild: variant/selected/icon/label/…).
+ * ripple strategy as Button above. Expressive configurations are on the
+ * API: the five hub size sets via `size` (Button's xs/sm/md/lg/xl names)
+ * and the three hub width configurations via `width` (narrow/default/
+ * wide); the `tinted` variant is component-owned (see the JSON's
+ * variant.tinted.sourceNote — no hub or androidx token set exists).
  * ═══════════════════════════════════════════════════════════════════════ */
 
-export type IconButtonVariant = "standard" | "filled" | "tonal" | "outlined";
+export type IconButtonVariant = "standard" | "filled" | "tonal" | "outlined" | "tinted";
+
+/** The five hub size sets (md.comp.icon-button.xsmall…xlarge), named
+ * like Button's scale — "sm" (40dp) is the default. */
+export type IconButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
+
+/** The three hub width configurations (specs.md Measurements: "Default
+ * width size; Narrow width size; Wide width size") — the container grows
+ * around the icon via the width's per-size leading/trailing spaces. */
+export type IconButtonWidth = "narrow" | "default" | "wide";
 
 export interface IconButtonProps {
-  /** Emphasis: "standard" (icon only, default), "filled", "tonal" or
-   * "outlined" (contained). */
+  /** Emphasis: "standard" (icon only, default), "filled", "tonal",
+   * "outlined" (contained) or "tinted" (component-owned tint — see the
+   * JSON's variant.tinted.sourceNote). */
   variant?: IconButtonVariant;
+  /** The hub size set: "xs" (32dp), "sm" (40dp, default), "md" (56dp),
+   * "lg" (96dp) or "xl" (136dp). */
+  size?: IconButtonSize;
+  /** The hub width configuration: "narrow", "default" (the default) or
+   * "wide" — the container's horizontal padding around the icon. */
+  width?: IconButtonWidth;
   /** The icon: a name from ./icon (recommended — colored per the variant,
    * selection and disabled states) or an element (caller owns its color). */
   icon: ButtonIcon;
@@ -528,6 +545,26 @@ const ICON_BUTTON_VARIANTS = iconButtonData.variant as unknown as Record<
 >;
 const ICON_BUTTON_SIZES = iconButtonData.size as unknown as Record<string, IconButtonSizeData>;
 
+/** Button-scale names → the JSON's hub token-set keys (the JSON keeps the
+ * hub's md.comp.icon-button.(x)small… names; the API speaks Button). */
+const ICON_BUTTON_SIZE_KEYS: Record<IconButtonSize, string> = {
+  xs: "xsmall",
+  sm: "small",
+  md: "medium",
+  lg: "large",
+  xl: "xlarge",
+};
+
+/** The leading/trailing space pair per hub width configuration. */
+const ICON_BUTTON_WIDTH_SPACES: Record<
+  IconButtonWidth,
+  (s: IconButtonSizeData) => { leading: number; trailing: number }
+> = {
+  narrow: (s) => ({ leading: s.narrowLeadingSpace, trailing: s.narrowTrailingSpace }),
+  default: (s) => ({ leading: s.defaultLeadingSpace, trailing: s.defaultTrailingSpace }),
+  wide: (s) => ({ leading: s.wideLeadingSpace, trailing: s.wideTrailingSpace }),
+};
+
 /** The colors of an IconButton for a variant + toggle/disabled state,
  * resolved through the theme roles (null = transparent / no border).
  * Exported because the headless tests can only read TEXT spans
@@ -562,28 +599,53 @@ export function iconButtonColors(
   };
 }
 
-/** The icon-only actions of MD3: standard (icon only), filled, tonal and
- * outlined, in the Expressive round configuration at the small (40dp)
- * default size.
+/** The icon-only actions of MD3: standard (icon only), filled, tonal,
+ * outlined and the component-owned tinted (see the JSON's
+ * variant.tinted.sourceNote), in the Expressive round configuration at
+ * any of the five hub sizes (`size`, default sm/40dp) and the three hub
+ * width configurations (`width`, default) — width grows the container
+ * around the icon via the width's per-size leading/trailing spaces.
  *
  * Toggle behavior: passing `selected` at all makes the button a toggle —
  * it reports `accessibilityState.checked`, and the selected state swaps
  * the container/content/state-layer colors AND inverts the rest shape
- * (round full → corner-medium at the small size, per the JSON's
- * selectedShapeRound); pressed still wins with the shared pressed shape.
+ * (round full → the per-size selected.container.shape.round, per the
+ * JSON's selectedShapeRound); pressed still wins with the shared pressed
+ * shape.
  *
  * Reactivity + press feedback: identical to Button (see its notes) —
  * colors resolve in a `computed`/JSX, hover/focus are flat state layers
  * on the element, the PRESSED indication is the ink (Android native
  * ripple, ported ink elsewhere), and the host's own rounded frame clips
- * it. */
+ * it. The size/width/variant lookups sit inside `computed`s (geo/colors)
+ * for the same reason: bodies run once, so post-mount prop flips must
+ * re-resolve there or the frame/colors would freeze at mount. The 48dp
+ * accessibility target (hub: "Extra small and small icon buttons must
+ * have a target size of 48x48dp or larger") is lifted by hit-slop over
+ * BOTH axes — the narrow widths of the two small sizes are under 48dp
+ * wide. */
 export function IconButton(props: IconButtonProps) {
-  const variant = props.variant ?? "standard";
-  const s = ICON_BUTTON_SIZES.small;
   const ripple = createRipple();
 
+  /** The configured size set + width spaces and the resulting container
+   * width. The props are read INSIDE the computed — component bodies run
+   * once (CONVENTIONS.md expression-level reactivity), so a post-mount
+   * `size`/`width` flip must re-resolve here or the frame would freeze
+   * at the mount-time values. */
+  const geo = computed(() => {
+    const s = ICON_BUTTON_SIZES[ICON_BUTTON_SIZE_KEYS[props.size ?? "sm"]];
+    const spaces = ICON_BUTTON_WIDTH_SPACES[props.width ?? "default"](s);
+    return { s, width: s.iconSize + spaces.leading + spaces.trailing };
+  });
+
+  /** Colors for the configured variant + toggle/disabled state — the
+   * variant is read inside the computed for the same reason (the
+   * pre-extension code captured it in the body once). */
   const colors = computed(() =>
-    iconButtonColors(variant, { selected: props.selected, disabled: props.disabled }),
+    iconButtonColors(props.variant ?? "standard", {
+      selected: props.selected,
+      disabled: props.disabled,
+    }),
   );
 
   /** The flat state-layer composite for hover/focus (theme helper: a null
@@ -597,9 +659,13 @@ export function IconButton(props: IconButtonProps) {
   };
 
   /** Rest corner: the selected toggle's shape inverts (round full →
-   * selected corner); the pressed shape overrides it in activeStyle. */
-  const restRadius = () =>
-    cornerRadius(props.selected ? s.selectedShapeRound : s.shapeRound, s.height);
+   * selected corner); the pressed shape overrides it in activeStyle.
+   * Called from JSX style expressions, so the `props.selected` read
+   * re-runs with them. */
+  const restRadius = () => {
+    const { s } = geo();
+    return cornerRadius(props.selected ? s.selectedShapeRound : s.shapeRound, s.height);
+  };
 
   return (
     <View
@@ -615,7 +681,7 @@ export function IconButton(props: IconButtonProps) {
             }
           : undefined
       }
-      hitSlop={hitSlopForTarget(s.height, s.height)}
+      hitSlop={hitSlopForTarget(geo().width, geo().s.height)}
       testID={props.testID}
       onTouchStart={(e) => {
         if (!props.disabled) ripple.touchProps.onTouchStart(e);
@@ -636,16 +702,16 @@ export function IconButton(props: IconButtonProps) {
       class={props.class}
       style={[
         {
-          width: s.iconSize + s.defaultLeadingSpace + s.defaultTrailingSpace,
-          height: s.height,
+          width: geo().width,
+          height: geo().s.height,
           borderRadius: restRadius(),
-          borderWidth: colors().outline ? s.outlineWidth : 0,
+          borderWidth: colors().outline ? geo().s.outlineWidth : 0,
           borderColor: colors().outline ?? undefined,
           backgroundColor: colors().container ?? undefined,
           alignItems: "center",
           justifyContent: "center",
           transitionProperty: "backgroundColor, borderRadius, borderColor",
-          ...springTransition(spring(s.pressSpring)),
+          ...springTransition(spring(geo().s.pressSpring)),
           overflow: "hidden",
         },
         props.style,
@@ -656,13 +722,13 @@ export function IconButton(props: IconButtonProps) {
       focusStyle={{
         backgroundColor: layeredBackground(STATE_LAYER_OPACITY.focus) ?? undefined,
       }}
-      activeStyle={{ borderRadius: cornerRadius(s.pressedShape, s.height) }}
+      activeStyle={{ borderRadius: cornerRadius(geo().s.pressedShape, geo().s.height) }}
     >
       {/* The pressed ink (non-Android): clipped by this view's own rounded,
        morphing frame (overflow:hidden above); color = the state layer's
        content color, selection-aware. */}
       {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
-      {renderIconSlot(props.icon, s.iconSize, colors().content)}
+      {renderIconSlot(props.icon, geo().s.iconSize, colors().content)}
     </View>
   );
 }

@@ -28,6 +28,7 @@ import { expect, open, test } from "nsh/test";
 
 import { iconButtonColors } from "./button";
 import buttonData from "./tokens/button.json";
+import iconButtonData from "./tokens/icon-button.json";
 import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAlpha } from "./theme";
 
 /** blend() is cross-checked against the CDP probe's live computed values
@@ -404,4 +405,126 @@ test("icon buttons: android (ripple) and web platforms render and press", async 
   await web.press("id:ib-toggle");
   await web.waitFor("text:Selected: yes");
   await web.hover("id:ib-filled"); // hover state layer path must not throw
+});
+
+// ─── IconButton expressive extension (size/width props + tinted variant)
+// Same evidence boundary as the R1a cases above: colors read through the
+// fixture probes (resolver values, color-encoded), geometry reads as pure
+// token math (the headless API reads TEXT spans, not View frames).
+
+test("icon buttons tinted: content colors follow the component-owned role set", async () => {
+  const app = await open("../playground/fixtures/icon-button.tsx", { clock: {} });
+  // md-primary-container / md-on-primary-container at rest; selected
+  // promotes to primary/on-primary (the sets' container-promotion
+  // pattern; see the JSON's variant.tinted.sourceNote).
+  const cases: Array<[id: string, color: string]> = [
+    ["probe-tinted-content", "#21005dff"],
+    ["probe-tinted-sel-content", LIGHT.onPrimary],
+  ];
+  for (const [id, color] of cases) {
+    expect(app.spanStyle(`id:${id} >> text:${id}`).color).toBe(color);
+  }
+});
+
+test("icon buttons tinted: container colors (resolver values, color-encoded)", async () => {
+  const app = await open("../playground/fixtures/icon-button.tsx", { clock: {} });
+  const cases: Array<[id: string, color: string]> = [
+    ["probe-tinted-container", "#eaddffff"],
+    ["probe-tinted-sel-container", LIGHT.primary],
+  ];
+  for (const [id, color] of cases) {
+    expect(app.spanStyle(`id:${id} >> text:${id}`).color).toBe(color);
+  }
+});
+
+test("icon buttons tinted: disabled tokens match the shared contained rows", async () => {
+  const app = await open("../playground/fixtures/icon-button.tsx", { clock: {} });
+  await expect(() => app.press("id:ib-tinted-disabled")).rejects.toThrow();
+  // on-surface at the disabled alphas: container 0.10 → …1a, content 0.38 → …61
+  expect(app.spanStyle("id:probe-tinted-disabled-container >> text:probe-tinted-disabled-container").color).toBe("#1d1b201a");
+});
+
+test("icon button sizes: the five hub size sets ride the Button scale names (pure data)", () => {
+  const sizes = iconButtonData.size as unknown as Record<
+    string,
+    { height: number; iconSize: number }
+  >;
+  // md.comp.icon-button.(xsmall|small|medium|large|xlarge).container.height
+  // = 32/40/56/96/136; icon.size = 20/24/24/32/40.
+  const rows: Array<[key: string, height: number, icon: number]> = [
+    ["xsmall", 32, 20],
+    ["small", 40, 24],
+    ["medium", 56, 24],
+    ["large", 96, 32],
+    ["xlarge", 136, 40],
+  ];
+  for (const [key, height, icon] of rows) {
+    expect(sizes[key]?.height).toBe(height);
+    expect(sizes[key]?.iconSize).toBe(icon);
+  }
+});
+
+test("icon button widths: container width = icon + the width config's per-side spaces (pure data)", () => {
+  const sizes = iconButtonData.size as unknown as Record<
+    string,
+    {
+      iconSize: number;
+      narrowLeadingSpace: number;
+      narrowTrailingSpace: number;
+      defaultLeadingSpace: number;
+      defaultTrailingSpace: number;
+      wideLeadingSpace: number;
+      wideTrailingSpace: number;
+    }
+  >;
+  // Hub Measurements: five sizes × three widths; small default = 24+8+8
+  // = 40dp (the JSON's defaultWidth note).
+  const expected: Array<[key: string, narrow: number, def: number, wide: number]> = [
+    ["xsmall", 28, 32, 40],
+    ["small", 32, 40, 52],
+    ["medium", 48, 56, 72],
+    ["large", 64, 96, 128],
+    ["xlarge", 104, 136, 184],
+  ];
+  for (const [key, narrow, def, wide] of expected) {
+    const s = sizes[key];
+    expect(s.iconSize + s.narrowLeadingSpace + s.narrowTrailingSpace).toBe(narrow);
+    expect(s.iconSize + s.defaultLeadingSpace + s.defaultTrailingSpace).toBe(def);
+    expect(s.iconSize + s.wideLeadingSpace + s.wideTrailingSpace).toBe(wide);
+  }
+});
+
+test("icon button widths: sub-48dp narrow targets are lifted by hit-slop on BOTH axes", () => {
+  // hub specs.md Target sizes: "Extra small and small icon buttons must
+  // have a target size of 48x48dp or larger" — the narrow widths of the
+  // two small sizes (28×32, 32×40) are under 48 wide, so the slop grows
+  // past the height-only lift (4 for the 40dp default).
+  expect(hitSlopForTarget(28, 32)).toBe(10);
+  expect(hitSlopForTarget(32, 40)).toBe(8);
+  expect(hitSlopForTarget(40, 40)).toBe(4);
+  // The medium narrow form (48×56) already clears 48 on both axes.
+  expect(hitSlopForTarget(48, 56)).toBe(undefined);
+});
+
+test("icon button sizes and widths: non-default configurations render and stay pressable", async () => {
+  const app = await open("../playground/fixtures/icon-button.tsx", { clock: {} });
+  await app.press("id:ib-size-xs");
+  await app.press("id:ib-size-lg");
+  await app.press("id:ib-width-narrow");
+  await app.press("id:ib-width-wide");
+  expect(app.texts()).toContain("Taps: 4");
+});
+
+test("icon button size/width: ONE instance re-resolves its frame when the props flip after mount", async () => {
+  const app = await open("../playground/fixtures/icon-button.tsx", { clock: {} });
+  // The fixture's hugging wrapper reads the button's REAL rendered frame
+  // (onLayout → caption text): the only headless observable of a View's
+  // geometry. xs/narrow → 28x32, lg/wide → 128x96, sm/default → 40x40;
+  // a body-capture regression (size/width read once at mount) would
+  // freeze the frame at 28x32 and fail the later waits.
+  await app.waitFor("text:28x32");
+  await app.press("id:ib-dynamic");
+  await app.waitFor("text:128x96");
+  await app.press("id:ib-dynamic");
+  await app.waitFor("text:40x40");
 });

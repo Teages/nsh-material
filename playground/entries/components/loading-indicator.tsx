@@ -1,18 +1,34 @@
 /**
  * Loading indicator — catalog entry (`docs/catalog-rebuild.md` §6
- * "Communication"). The component is the indeterminate Expressive
- * shape-morph (plain + contained); determinate loading indicators are not
- * part of its API — see `progress-indicators` for determinate progress —
- * so those two examples stay honest example-level placeholders.
+ * "Communication"). All four examples are live: the indeterminate
+ * Expressive shape-morph (plain + contained, the hub's TWO configurations)
+ * and the determinate overload (plain + contained) — androidx's
+ * determinate overloads rendered as the optional `progress` prop: the
+ * morph freezes AT the value (static Circle → SoftBurst geometry,
+ * −progress·180° counterclockwise rotation, no looping) and the value is
+ * announced through the progressbar semantics. The hub variant table
+ * itself stays indeterminate-only; the determinate rows are the androidx
+ * evidence applied per coordinator direction (tokens
+ * loading-indicator.json `determinate`; guidelines: 'Don't transition a
+ * loading indicator into a progress indicator' — recorded as the usage
+ * rule it is).
  *
  * Demos ported from `src/showcase/pages/containers.tsx` (the Loading
- * indicator section).
+ * indicator section); the determinate Advance pattern mirrors the
+ * progress-indicators entry.
  */
 
 import { signal, Text, View } from "nsh";
 
 import { Button, ContainedLoadingIndicator, LoadingIndicator } from "../../../src";
 import type { Entry } from "../../model";
+
+/** The shared determinate step: +0.2 per press, wrapping 1.0 → 0.1 (the
+ * progress-indicators entry's Advance logic — the 0.95 threshold keeps
+ * the round() arithmetic inside 0..1). */
+function advance(value: { update(fn: (v: number) => number): void }) {
+  value.update((v) => (v >= 0.95 ? 0.1 : Math.round((v + 0.2) * 100) / 100));
+}
 
 function IndeterminateDemo() {
   const shown = signal(true);
@@ -61,6 +77,52 @@ function ContainedDemo() {
   );
 }
 
+function DeterminateDemo() {
+  const value = signal(0.4);
+  return (
+    <View class="flex-col items-start gap-3">
+      <View class="h-20 w-full flex-row items-center justify-center gap-4">
+        <LoadingIndicator progress={value()} testID="demo-loading-determinate" />
+        <LoadingIndicator size={32} progress={value()} testID="demo-loading-determinate-small" />
+      </View>
+      <Text class="text-md-body-md text-md-on-surface-variant">
+        {`Determinate · ${Math.round(value() * 100)}%`}
+      </Text>
+      <Button
+        variant="outlined"
+        label="Advance"
+        onPress={() => advance(value)}
+        testID="demo-loading-determinate-advance"
+      />
+    </View>
+  );
+}
+
+function DeterminateContainedDemo() {
+  const value = signal(0.4);
+  return (
+    <View class="flex-col items-start gap-3">
+      <View class="h-20 w-full flex-row items-center justify-center gap-4">
+        <ContainedLoadingIndicator progress={value()} testID="demo-loading-determinate-contained" />
+        <ContainedLoadingIndicator
+          size={32}
+          progress={value()}
+          testID="demo-loading-determinate-contained-small"
+        />
+      </View>
+      <Text class="text-md-body-md text-md-on-surface-variant">
+        {`Determinate · ${Math.round(value() * 100)}%`}
+      </Text>
+      <Button
+        variant="outlined"
+        label="Advance"
+        onPress={() => advance(value)}
+        testID="demo-loading-determinate-contained-advance"
+      />
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "loading-indicator",
   section: "components",
@@ -71,7 +133,12 @@ export const entry: Entry = {
   examples: [
     { id: "indeterminate", title: "Indeterminate", source: "catalog", Demo: IndeterminateDemo },
     { id: "contained", title: "Contained", source: "catalog", Demo: ContainedDemo },
-    { id: "determinate", title: "Determinate", source: "catalog" },
-    { id: "determinate-contained", title: "Determinate contained", source: "catalog" },
+    { id: "determinate", title: "Determinate", source: "catalog", Demo: DeterminateDemo },
+    {
+      id: "determinate-contained",
+      title: "Determinate contained",
+      source: "catalog",
+      Demo: DeterminateContainedDemo,
+    },
   ],
 };

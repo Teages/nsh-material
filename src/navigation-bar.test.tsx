@@ -6,13 +6,16 @@
  * for the View/Canvas colors (pill, container, icons — spanStyle cannot
  * read those), light/dark re-resolution, the JSON geometry pins and the
  * additive per-item capabilities (badge slot, alwaysShowLabel, disabled).
- * Theme values asserted here come from /theme.json — the test fails if
- * either the data pipeline or theme.json drifts.
+ * The short-bar wave (2026-10-30) adds the horizontal-item set
+ * (iconPosition "start") + centered arrangement pins and its label-color
+ * resolver rows. Theme values asserted here come from /theme.json — the
+ * test fails if either the data pipeline or theme.json drifts.
  */
 
 import { expect, open, test } from "nsh/test";
 
 import { type CornerToken, cornerRadius, typeStyle } from "./theme";
+import { navigationBarCenteredArrangement } from "./navigation-bar";
 import navData from "./tokens/navigation-bar.json";
 
 /** theme.json values the assertions below pin to (spanStyle reports
@@ -183,4 +186,80 @@ test("data pins: the label-medium typescale matches the hub row the JSON names",
   expect(colors.activeLabel).toBe("secondary");
   expect(colors.inactiveIcon).toBe("onSurfaceVariant");
   expect(colors.inactiveLabel).toBe("onSurfaceVariant");
+});
+
+test("short bar: the horizontal item set is field-exact (md.comp.nav-bar.item.horizontal.*)", () => {
+  const item = navData.item as unknown as {
+    horizontal: {
+      iconSize: number;
+      indicatorHeight: number;
+      indicatorVerticalPadding: number;
+      leadingSpace: number;
+      trailingSpace: number;
+      iconLabelSpace: number;
+      typeRole: string;
+      activeLabel: string;
+    };
+  };
+  const h = item.horizontal;
+  expect(h.iconSize).toBe(24);
+  // md.comp.nav-bar.item.horizontal.active-indicator.height = 40dp
+  expect(h.indicatorHeight).toBe(40);
+  // androidx StartIconIndicatorVerticalPadding = (40 − 24)/2
+  expect(h.indicatorVerticalPadding).toBe(8);
+  expect(h.leadingSpace).toBe(16);
+  expect(h.trailingSpace).toBe(16);
+  expect(h.iconLabelSpace).toBe(4);
+  expect(h.typeRole).toBe("labelMedium");
+  // androidx selectedTextColorStartIconPosition = the active-icon color
+  expect(h.activeLabel).toBe("onSecondaryContainer");
+  // corner.full of the 40dp pill = 20
+  expect(cornerRadius("full", h.indicatorHeight)).toBe(20);
+});
+
+test("short bar: the centered arrangement matches the androidx group widths", () => {
+  // calculateCenteredContentHorizontalPadding: the group occupies
+  // 10·(count+3)% of the bar (60/70/80/90% at 3/4/5/6), the ends split
+  // the rest; beyond 6 it fills the bar
+  expect(navigationBarCenteredArrangement(3)).toEqual({ group: 60, side: 20 });
+  expect(navigationBarCenteredArrangement(4)).toEqual({ group: 70, side: 15 });
+  expect(navigationBarCenteredArrangement(5)).toEqual({ group: 80, side: 10 });
+  expect(navigationBarCenteredArrangement(6)).toEqual({ group: 90, side: 5 });
+  expect(navigationBarCenteredArrangement(7)).toEqual({ group: 100, side: 0 });
+});
+
+test("short bar: the real start-icon labels carry the androidx start-position colors", async () => {
+  const app = await open("../playground/fixtures/navigation-bar.tsx");
+  // selected start label = the ACTIVE ICON color (on-secondary-container),
+  // NOT the top-position secondary row — androidx
+  // selectedTextColorStartIconPosition (ItemActiveIconColor)
+  expect(app.spanStyle("id:nbh >> text:Inbox").color).toBe(LIGHT.onSecondaryContainer);
+  // unselected = the shared inactive row
+  expect(app.spanStyle("id:nbh >> text:Saved").color).toBe(LIGHT.onSurfaceVariant);
+  // selection moves the colors across the horizontal bar
+  await app.press("id:nbh-saved");
+  expect(app.spanStyle("id:nbh >> text:Saved").color).toBe(LIGHT.onSecondaryContainer);
+  expect(app.spanStyle("id:nbh >> text:Inbox").color).toBe(LIGHT.onSurfaceVariant);
+  expect(app.texts()).toContain("horizontal: saved");
+});
+
+test("short bar: the start-position resolver probes re-resolve under dark", async () => {
+  const app = await open("../playground/fixtures/navigation-bar.tsx");
+  const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
+  expect(at("probe-start-active-label")).toBe(LIGHT.onSecondaryContainer);
+  expect(at("probe-start-inactive-label")).toBe(LIGHT.onSurfaceVariant);
+  await app.setColorScheme("dark");
+  expect(at("probe-start-active-label")).toBe(DARK.onSecondaryContainer);
+  expect(at("probe-start-inactive-label")).toBe(DARK.onSurfaceVariant);
+});
+
+test("short bar: horizontal items always display their labels (the ShortNavigationBarItem contract)", async () => {
+  const app = await open("../playground/fixtures/navigation-bar.tsx");
+  // start items always display labels (the ShortNavigationBarItem
+  // contract — the fixture passes no alwaysShowLabel overrides): every
+  // horizontal label is a real span before and after selection
+  expect(app.texts()).toContain("Trips");
+  await app.press("id:nbh-profile");
+  expect(app.texts()).toContain("Trips");
+  expect(app.texts()).toContain("horizontal: profile");
 });

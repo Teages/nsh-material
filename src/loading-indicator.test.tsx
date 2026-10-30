@@ -7,7 +7,9 @@
  * geometry / color / shape / motion / behavior / legacy / notExposed
  * data pins (field-wise), plus pure geometry pins over the official shape
  * expansion (shape.ts buildShape/LOADING_INDICATOR_SHAPES are headless-safe
- * pure functions).
+ * pure functions) and over the determinate overload's frozen morph
+ * (determinateShape/determinateRotationDegrees — the progress-driven
+ * Circle → SoftBurst lerp and the −180°·progress rotation).
  *
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only and the loading indicator renders none (its morph is a
@@ -28,6 +30,7 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { determinateRotationDegrees, determinateShape } from "./loading-indicator";
 import {
   LOADING_INDICATOR_SHAPES,
   VERTEX_COUNT,
@@ -376,7 +379,6 @@ test("data pins: behavior/a11y records (progressbar role, purpose label, contras
     legacy: Record<string, string>;
     notExposed: {
       polygons: { status: string };
-      determinate: { source: string; status: string };
       containerShape: { status: string };
       infiniteAnimationPolicy: { status: string };
     };
@@ -401,12 +403,160 @@ test("data pins: behavior/a11y records (progressbar role, purpose label, contras
   expect(d.legacy.pace).toContain("4666 ms");
   expect(d.legacy.a11y).toContain("progressSemantics()");
   expect(d.legacy.semanticsDuplication).toContain("accessibilityElementsHidden");
-  // Not exposed: the androidx polygons API, the determinate overloads
-  // ('Don't transition a loading indicator into a progress indicator'),
-  // containerShape (the token pins corner full), the animation policy.
+  // Not exposed: the androidx polygons API, containerShape (the token
+  // pins corner full), the animation policy. The determinate overloads
+  // LEFT this block — applied as the progress prop (the determinate
+  // data-pin test below).
   expect(d.notExposed.polygons.status).toContain("notExposed");
-  expect(d.notExposed.determinate.source).toContain("progress indicator");
-  expect(d.notExposed.determinate.status).toContain("indeterminate-only");
   expect(d.notExposed.containerShape.status).toContain("notExposed");
   expect(d.notExposed.infiniteAnimationPolicy.status).toContain("cleanup");
+});
+
+test("data pins: the determinate record — the androidx overload APPLIED (progress prop, Circle → SoftBurst one-morph identity, counterclockwise rotation, no spin, announced value)", () => {
+  const d = loadingIndicatorData as unknown as {
+    apiMapping: { progress: string };
+    determinate: {
+      source: string;
+      status: string;
+      shapes: { official: string };
+      geometry: string;
+      rotation: string;
+      scale: string;
+      a11y: string;
+    };
+    motion: { rotation: { counterclockwiseNote: string } };
+  };
+  // The determinate overloads are APPLIED as the optional `progress`
+  // prop (coordinator decision — the catalog's determinate examples);
+  // the guidelines' usage rule rides the apiMapping verbatim.
+  expect(d.apiMapping.progress).toContain("progress` prop");
+  expect(d.apiMapping.progress).toContain("Don't transition a loading indicator into a");
+  expect(d.determinate.status).toContain("applied");
+  expect(d.determinate.source).toContain("ProgressBarRangeInfo");
+  // TWO shapes, ONE morph, NO wrap (circularSequence = false) — vs the
+  // indeterminate sequence's 7 closing back to the first.
+  expect(d.determinate.shapes.official).toContain("DeterminateIndicatorPolygons");
+  expect(d.determinate.shapes.official).toContain("SoftBurst");
+  expect(d.determinate.shapes.official).toContain("circularSequence = false");
+  // (The circle row's source citation stays in the JSON only — prose
+  // keyword pins were rejected; the geometry is pinned independently in
+  // the oval/circle geometry tests below.)
+  // progress drives the morph DIRECTLY — the identity over its ONE
+  // morph; STATIC geometry, no timeline, no spring (no loops to settle).
+  expect(d.determinate.geometry).toContain("identity");
+  expect(d.determinate.geometry).toContain("STATIC");
+  // −progress × 180° counterclockwise; the indeterminate machinery
+  // (quarter-turns, accumulator, global spin) ABSENT in this mode.
+  expect(d.determinate.rotation).toContain("180°");
+  expect(d.determinate.rotation).toContain("ounterclockwise");
+  expect(d.determinate.rotation).toContain("global spin");
+  // Same 38/48 draw ratio; the VALUE is announced (vs the role-only
+  // indeterminate), NaN → 0.
+  expect(d.determinate.scale).toContain("38/48");
+  expect(d.determinate.a11y).toContain("accessibilityValue");
+  expect(d.determinate.a11y).toContain("NaN");
+  // The motion rotation note now carries BOTH applied directions.
+  expect(d.motion.rotation.counterclockwiseNote).toContain("Rotate clockwise");
+  expect(d.motion.rotation.counterclockwiseNote).toContain("Rotate counterclockwise");
+  expect(d.motion.rotation.counterclockwiseNote).toContain("determinate");
+});
+
+test("geometry: the determinate morph pins — circle at 0 → SoftBurst at 1 (per-vertex radius lerp, clamped endpoints), −180°·progress rotation", () => {
+  // The circle endpoint: the factory's CIRCULAR silhouette (kind
+  // "circle", rotated 360/20 = 18° — a no-op on the rotation-invariant
+  // table) on buildShape's shared 72-grid. The normalized table is
+  // all-ones to polyline precision (the 1° outline samples within
+  // ~4e-5; max 1 exact by normalization) — a FLAT table, unlike the
+  // indeterminate set (whose deepest valley, Cookie4Sided's ~0.571, is
+  // pinned in the shape-record test above).
+  const circle = buildShape({ shape: { kind: "circle" }, transform: { rotateDeg: 360 / 20 } });
+  expect(circle.length).toBe(72);
+  expect(Math.max(...circle)).toBe(1);
+  expect(Math.min(...circle) > 0.999).toBe(true);
+  // progress 0 = the circle exactly; 1 = SoftBurst (the official set's
+  // shape 0) exactly; 0.5 = the per-vertex midpoint. This is androidx's
+  // activeMorphIndex/adjustedProgress math collapsed to the identity
+  // over ONE morph (progress = 1 lands ON SoftBurst — the source pins
+  // the mod-1 snap-to-zero case to 1.0).
+  const at0 = determinateShape(0);
+  const at1 = determinateShape(1);
+  const half = determinateShape(0.5);
+  for (let v = 0; v < 72; v++) {
+    expect(at0[v]).toBe(circle[v]);
+    expect(at1[v]).toBe(LOADING_INDICATOR_SHAPES[0][v]);
+    expect(Math.abs(half[v] - (circle[v] + LOADING_INDICATOR_SHAPES[0][v]) / 2) <= 1e-12).toBe(
+      true,
+    );
+  }
+  // The INVALID INPUT POLICY (clamp01): NaN reports 0, out-of-range
+  // coerces — the endpoints, not NaN-poisoned geometry.
+  const nan = determinateShape(Number.NaN);
+  const over = determinateShape(7);
+  const under = determinateShape(-3);
+  for (let v = 0; v < 72; v++) {
+    expect(nan[v]).toBe(circle[v]);
+    expect(over[v]).toBe(LOADING_INDICATOR_SHAPES[0][v]);
+    expect(under[v]).toBe(circle[v]);
+  }
+  // The rotation: −progress × 180° counterclockwise, clamped like the
+  // shape (=== via boolean to dodge the -0/Object.is trap at NaN → 0).
+  expect(determinateRotationDegrees(0)).toBe(-0 + 0);
+  expect(determinateRotationDegrees(0.5)).toBe(-90);
+  expect(determinateRotationDegrees(1)).toBe(-180);
+  expect(determinateRotationDegrees(2)).toBe(-180);
+  expect(determinateRotationDegrees(Number.NaN) === 0).toBe(true);
+});
+
+test("geometry: the corrected oval (circle-factory silhouette, scaleY 0.64, rotate −45°) matches an independently computed ellipse", () => {
+  // Expected values computed INLINE from plain trig — the ellipse with
+  // semi-axes a = 1, b = 0.64 rotated φ = −45°; its radial function in
+  // grid direction θ (canvas frame, y down) is
+  //   r(θ) = a·b / sqrt((b·cos(θ−φ))² + (a·sin(θ−φ))²),
+  // so the long axis (θ = 315°/135°) reads a = 1, the short axis
+  // (θ = 45°) reads b = 0.64. Neither buildShape's output nor the JSON
+  // table feeds the expectation (no self-referential pinning) — this
+  // proves scaleY and rotate still apply correctly after the oval's
+  // polygon→circle kind swap. The 1°-outline polyline error is
+  // ≤ ~4e-5 relative; 1e-4 leaves margin.
+  const oval = LOADING_INDICATOR_SHAPES[6];
+  const a = 1;
+  const b = 0.64;
+  const phi = (-45 * Math.PI) / 180;
+  const rad = Math.PI / 180;
+  const at = (deg: number) =>
+    (a * b) / Math.sqrt((b * Math.cos((deg * rad) - phi)) ** 2 + (a * Math.sin((deg * rad) - phi)) ** 2);
+  for (const deg of [0, 45, 90, 135]) {
+    expect(Math.abs(oval[deg / 5] - at(deg)) <= 1e-4).toBe(true);
+  }
+  // The axis directions land exactly (sanity on the reference itself):
+  expect(at(135)).toBe(a);
+  expect(at(45)).toBe(b);
+});
+
+test("determinate mode: the static impl mounts (no timeline exists to settle), the mode flip remounts determinate ↔ indeterminate, the progress step re-resolves", async () => {
+  // Manual clock (the fixture still carries the indeterminate loops in
+  // other rows); the determinate rows draw STATICALLY — structural
+  // presence only, the frozen Circle → SoftBurst geometry and the
+  // −180°·progress rotation are pinned by the pure tests above (the
+  // headless API reads TEXT spans; canvases carry none — the
+  // evidence-boundary pattern, stated per test).
+  const app = await open("../playground/fixtures/loading-indicator.tsx", { clock: {} }); // manual: infinite loops elsewhere
+  expect(app.shows("id:demo-determinate")).toBe(true);
+  expect(app.shows("id:demo-determinate-contained")).toBe(true);
+  // One shared slot flips progress ↔ undefined: the JSX-expression
+  // branch unmounts one impl and mounts the other (bodies run once —
+  // the reactive rule), the loops dying via cleanup.
+  expect(app.shows("id:demo-mode")).toBe(true);
+  expect(app.texts()).toContain("mode: determinate");
+  await app.press("id:mode-toggle");
+  await app.waitFor("text:mode: indeterminate");
+  expect(app.shows("id:demo-mode")).toBe(true);
+  await app.press("id:mode-toggle");
+  await app.waitFor("text:mode: determinate");
+  expect(app.shows("id:demo-mode")).toBe(true);
+  // The progress step advances the signal the determinate rows read
+  // (0.4 → 0.6): the frozen geometry re-resolves per press — same
+  // JS-per-redraw class as progress.tsx's determinate forms.
+  await app.press("id:progress-step");
+  await app.waitFor("text:progress: 0.6");
 });

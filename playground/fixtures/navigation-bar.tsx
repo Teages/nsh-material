@@ -2,7 +2,9 @@
  * Test fixture for src/navigation-bar.test.tsx — mirrors the other
  * playground component fixtures: the rebuilt NavigationBar across selection, the
  * active icon pair, labels, badges, per-item disabled/alwaysShowLabel and the
- * interaction machinery.
+ * interaction machinery. The short-bar wave adds the horizontal-item
+ * (iconPosition "start") bar on the centered arrangement and its resolver
+ * probes.
  *
  * EVIDENCE BOUNDARY (coordinator ruling; playground/checkbox.tsx precedent): the
  * headless API reads TEXT spans only, and the bar's pill, container and icons
@@ -39,6 +41,7 @@ function Probe(props: { id: string; color: string }) {
 function DemoApp() {
   const value = signal("home");
   const five = signal("one");
+  const horizontal = signal("inbox");
 
   return (
     <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
@@ -49,6 +52,9 @@ function DemoApp() {
         </Text>
         <Text testID="status-five" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
           {`five: ${five()}`}
+        </Text>
+        <Text testID="status-horizontal" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`horizontal: ${horizontal()}`}
         </Text>
 
         {/* Resolver probes — enabled states (see the header's evidence
@@ -67,6 +73,18 @@ function DemoApp() {
         <Probe
           id="probe-focus-background"
           color={navigationBarItemColors({ selected: true }).focusBackground}
+        />
+
+        {/* Resolver probes — the START-icon (horizontal) item's label:
+            androidx selectedTextColorStartIconPosition resolves a selected
+            start label to the ACTIVE ICON color (on-secondary-container). */}
+        <Probe
+          id="probe-start-active-label"
+          color={navigationBarItemColors({ selected: true, iconPositionStart: true }).label}
+        />
+        <Probe
+          id="probe-start-inactive-label"
+          color={navigationBarItemColors({ selected: false, iconPositionStart: true }).label}
         />
 
         {/* Resolver probes — the disabled treatment (androidx: the
@@ -111,6 +129,29 @@ function DemoApp() {
         value={five()}
         onChange={(id) => five.set(id)}
         testID="nb5"
+      />
+
+      {/* The short bar with HORIZONTAL items (md.comp.nav-bar.item
+          .horizontal.*) on the centered arrangement: 4 destinations → the
+          group spans 70% of the bar. The active icon pair rides on
+          "Saved"; start items always show labels (the default). */}
+      <NavigationBar
+        items={[
+          { id: "inbox", label: "Inbox", icon: "mail", iconPosition: "start" },
+          {
+            id: "saved",
+            label: "Saved",
+            icon: "favorite",
+            iconPosition: "start",
+            activeIcon: "star",
+          },
+          { id: "trips", label: "Trips", icon: "event", iconPosition: "start" },
+          { id: "profile", label: "Profile", icon: "person", iconPosition: "start" },
+        ]}
+        arrangement="centered"
+        value={horizontal()}
+        onChange={(id) => horizontal.set(id)}
+        testID="nbh"
       />
     </View>
   );

@@ -4,9 +4,12 @@
  *
  * Standard and with-badges demos ported from
  * `showcase/pages/navigation.tsx` (one selection signal drives the bar and
- * the preview content). The expressive short bar and its horizontal-items
- * form have no API in this library, so those rows stay honest
- * example-level placeholders.
+ * the preview content). The expressive short bar is the library's own
+ * flexible NavigationBar in its ShortNavigationBar configuration (labels
+ * always visible — the `alwaysShowLabel` default); "Short with horizontal
+ * items" turns on the horizontal item set (`iconPosition: "start"`) on the
+ * centered arrangement, both added 2026-10-30 (docs/expressive-matrix.md
+ * ShortNavigationBar row).
  */
 
 import { signal, Text, View } from "nsh";
@@ -21,6 +24,25 @@ const NAV_ITEMS: NavigationBarItem[] = [
   { id: "profile", label: "Profile", icon: "person", alwaysShowLabel: false },
 ];
 
+// The short bar: labels ALWAYS visible, selected and unselected (androidx
+// ShortNavigationBarItem contract — no alwaysShowLabel overrides).
+const SHORT_ITEMS: NavigationBarItem[] = [
+  { id: "home", label: "Home", icon: "home" },
+  { id: "search", label: "Search", icon: "search" },
+  { id: "favorites", label: "Favorites", icon: "favorite" },
+  { id: "profile", label: "Profile", icon: "person" },
+];
+
+// The horizontal item set (md.comp.nav-bar.item.horizontal.*): start-icon
+// destinations on the centered arrangement (androidx's medium-window
+// ShortNavigationBar recommendation).
+const SHORT_HORIZONTAL_ITEMS: NavigationBarItem[] = [
+  { id: "home", label: "Home", icon: "home", iconPosition: "start" },
+  { id: "search", label: "Search", icon: "search", iconPosition: "start" },
+  { id: "favorites", label: "Favorites", icon: "favorite", iconPosition: "start" },
+  { id: "profile", label: "Profile", icon: "person", iconPosition: "start" },
+];
+
 const BADGE_ITEMS: NavigationBarItem[] = [
   { id: "home", label: "Home", icon: "home" },
   { id: "favorites", label: "Favorites", icon: "favorite", badge: <Badge count={3} /> },
@@ -28,8 +50,8 @@ const BADGE_ITEMS: NavigationBarItem[] = [
   { id: "profile", label: "Profile", icon: "person" },
 ];
 
-function labelOf(id: string) {
-  return NAV_ITEMS.find((item) => item.id === id)?.label ?? "Home";
+function labelOf(items: NavigationBarItem[], id: string) {
+  return items.find((item) => item.id === id)?.label ?? "Home";
 }
 
 function StandardDemo() {
@@ -38,7 +60,7 @@ function StandardDemo() {
     <View class="w-full flex-col gap-3">
       <View class="relative h-40 w-full overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest">
         <View class="flex-1 items-center justify-center pb-20">
-          <Text class="text-md-body-md text-md-on-surface-variant">{labelOf(value())} content area</Text>
+          <Text class="text-md-body-md text-md-on-surface-variant">{labelOf(NAV_ITEMS, value())} content area</Text>
         </View>
         <NavigationBar
           items={NAV_ITEMS}
@@ -48,7 +70,47 @@ function StandardDemo() {
           class="absolute bottom-0 left-0 right-0"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {labelOf(value())}</Text>
+      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {labelOf(NAV_ITEMS, value())}</Text>
+    </View>
+  );
+}
+
+function ShortDemo() {
+  const value = signal("home");
+  return (
+    <View class="w-full flex-col gap-3">
+      <View class="w-full overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest">
+        <NavigationBar
+          items={SHORT_ITEMS}
+          value={value()}
+          onChange={(id) => value.set(id)}
+          testID="demo-navbar-short"
+        />
+      </View>
+      <Text class="text-md-body-sm text-md-on-surface-variant">
+        Selected: {labelOf(SHORT_ITEMS, value())} · every label stays visible
+      </Text>
+    </View>
+  );
+}
+
+function ShortWithHorizontalItemsDemo() {
+  const value = signal("home");
+  return (
+    <View class="w-full flex-col gap-3">
+      <View class="w-full overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest">
+        <NavigationBar
+          items={SHORT_HORIZONTAL_ITEMS}
+          arrangement="centered"
+          value={value()}
+          onChange={(id) => value.set(id)}
+          testID="demo-navbar-short-horizontal"
+        />
+      </View>
+      <Text class="text-md-body-sm text-md-on-surface-variant">
+        Selected: {labelOf(SHORT_HORIZONTAL_ITEMS, value())} · the group is centered, the ends take
+        the extra space
+      </Text>
     </View>
   );
 }
@@ -66,8 +128,7 @@ function WithBadgesDemo() {
         />
       </View>
       <Text class="text-md-body-sm text-md-on-surface-variant">
-        Selected: {BADGE_ITEMS.find((item) => item.id === value())?.label ?? "Home"} · the pill
-        counts cap at 99+
+        Selected: {labelOf(BADGE_ITEMS, value())} · the pill counts cap at 99+
       </Text>
     </View>
   );
@@ -85,14 +146,17 @@ export const entry: Entry = {
     {
       id: "short",
       title: "Short",
-      description: "The expressive short bar, with icons only.",
-      source: "spec",
+      description: "The expressive short bar — the flexible bar with every label always visible.",
+      source: "catalog",
+      Demo: ShortDemo,
     },
     {
       id: "short-with-horizontal-items",
       title: "Short with horizontal items",
-      description: "A short bar whose destinations sit side by side.",
-      source: "spec",
+      description:
+        "A short bar whose destinations sit side by side — start-icon items on the centered arrangement.",
+      source: "catalog",
+      Demo: ShortWithHorizontalItemsDemo,
     },
     { id: "with-badges", title: "With badges", source: "catalog", Demo: WithBadgesDemo },
   ],

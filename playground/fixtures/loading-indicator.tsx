@@ -2,8 +2,10 @@
  * Test fixture for src/loading-indicator.test.tsx — mirrors
  * playground/switch.tsx / playground/slider.tsx: a screen exercising the rebuilt
  * LoadingIndicator across the plain/contained variant flip, the footprint cycle
- * (with out-of-range requests for the clamp), the a11y label, and the exported
- * loadingIndicatorColors resolver.
+ * (with out-of-range requests for the clamp), the a11y label, the exported
+ * loadingIndicatorColors resolver, and (additive) the determinate rows —
+ * the optional `progress` prop's static Circle → SoftBurst impl plus the
+ * mode flip on one shared slot.
  *
  * EVIDENCE BOUNDARY (coordinator ruling; switch/slider demo precedent): the
  * headless API reads TEXT spans only and the indicator renders none (the morph
@@ -62,6 +64,13 @@ function LoadingIndicatorDemoApp() {
   // re-resolving the render (the reactive rule: bodies run once).
   const contained = signal(false);
   const sizeStep = signal(0);
+  // Determinate rows (additive — the androidx determinate overload): the
+  // shared progress signal steps 0.4 → 0.6 → 0.8 → 1 → 0.1; the mode
+  // signal flips ONE slot between progress-given (determinate impl) and
+  // undefined (the looping impl) so the test exercises the JSX-expression
+  // mode branch (bodies run once — the reactive rule).
+  const progress = signal(0.4);
+  const modeDeterminate = signal(true);
   // The resolver is called inside the JSX attribute expressions below (a
   // body-level `const c = loadingIndicatorColors()` would freeze at
   // mount — reactivity.md: bodies run once); the theme-switch test rides
@@ -128,6 +137,43 @@ function LoadingIndicatorDemoApp() {
         <Probe id="probe-indicator" color={lc().indicator} />
         <Probe id="probe-contained-indicator" color={lc({ contained: true }).indicator} />
         <Probe id="probe-contained-container" color={lc({ contained: true }).container!} />
+
+        {/* Determinate rows (the androidx determinate overload — the
+            optional `progress` prop): the morph freezes AT the value (no
+            timeline runs in that mode); the frozen Circle → SoftBurst
+            geometry and the −180°·progress rotation are pinned through
+            the exported pure helpers (see the header — spans only). The
+            a11y VALUE (clamp01 → 0..100) rides the same policy. */}
+        <View
+          role="button"
+          testID="progress-step"
+          onPress={() => progress.update((v) => (v >= 0.95 ? 0.1 : Math.round((v + 0.2) * 100) / 100))}
+          style={{ padding: 8 }}
+        >
+          <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>step progress</Text>
+        </View>
+        <Caption id="caption-progress" text={`progress: ${progress()}`} />
+        <LoadingIndicator progress={progress()} testID="demo-determinate" />
+        <ContainedLoadingIndicator progress={progress()} testID="demo-determinate-contained" />
+
+        {/* The mode flip on ONE shared slot: progress given → the static
+            determinate impl; undefined → the looping impl remounts. */}
+        <View
+          role="button"
+          testID="mode-toggle"
+          onPress={() => modeDeterminate.set(!modeDeterminate())}
+          style={{ padding: 8 }}
+        >
+          <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+            {`flip mode (now: ${modeDeterminate() ? "determinate" : "indeterminate"})`}
+          </Text>
+        </View>
+        <Caption id="caption-mode" text={`mode: ${modeDeterminate() ? "determinate" : "indeterminate"}`} />
+        {modeDeterminate() ? (
+          <LoadingIndicator progress={0.5} testID="demo-mode" />
+        ) : (
+          <LoadingIndicator testID="demo-mode" />
+        )}
       </View>
     </Scroll>
   );

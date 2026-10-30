@@ -51,6 +51,32 @@
  * and plateaus at exact snapped quarter-turns. Both loops stop on unmount
  * (cleanup), like every looping indicator.
  *
+ * ── Determinate mode (androidx evidence; hub-silent) ───────────────────
+ * The OPTIONAL `progress` prop (0..1, coerced, NaN → 0; undefined = the
+ * indeterminate loop above) renders the androidx determinate overloads:
+ * the morph sequence is the TWO-shape Circle → SoftBurst pair
+ * (DeterminateIndicatorPolygons — the Circle is
+ * RoundedPolygon.Companion.circle(numVertices = 10), the graphics.shapes
+ * circle factory's CIRCULAR silhouette per the official KDoc ("approxim-
+ * ating the rounding of the shape around the underlying polygon
+ * vertices" — the audit-era decagon reading is retired), rotated
+ * 360/20 = 18° — a no-op on the rotation-invariant radius table, kept
+ * verbatim; resolved by shape.ts buildShape kind "circle"; the
+ * foundation library holds exactly the 7-cycle shapes), ONE morph with
+ * no wrap (morphSequence,
+ * circularSequence = false), so
+ * progress maps to it through the identity — the drawn shape is the
+ * per-vertex radius lerp AT progress: STATIC geometry, no timeline, no
+ * spring, and the rotation is −progress × 180° counterclockwise with the
+ * global spin absent (androidx draw: rotate(-progressValue * 180),
+ * 'Rotate counterclockwise'). Semantics announce the VALUE
+ * (ProgressBarRangeInfo(coerced, 0..1)) as nsh accessibilityValue
+ * 0..100 (progress.tsx determinate precedent) — vs the indeterminate
+ * role-only. The guidelines' 'Don't transition a loading indicator into
+ * a progress indicator' is recorded verbatim as the usage rule it is
+ * (tokens …determinate.source), not a ban on the overload — the
+ * coordinator directed the catalog's determinate examples.
+ *
  * ── Accessibility ──────────────────────────────────────────────────────
  * The hub accessibility page requires the PROGRESS BAR role ("It should
  * use the progress bar accessibility role") with a purpose label; androidx
@@ -75,8 +101,9 @@
 import { Canvas, cleanup, createAnimatedValue, View } from "nsh";
 import type { KeyframeValue } from "nsh";
 
+import { clamp01 } from "./progress";
 import type { Shape } from "./shape";
-import { LOADING_INDICATOR_SHAPES, VERTEX_COUNT, morphKeyframes } from "./shape";
+import { LOADING_INDICATOR_SHAPES, VERTEX_COUNT, buildShape, morphKeyframes, morphPolygonPoints } from "./shape";
 import { cornerRadius, role, type RoleName } from "./theme";
 import loadingIndicatorData from "./tokens/loading-indicator.json";
 
@@ -88,6 +115,17 @@ export type LoadingIndicatorProps = {
   /** Fill color; defaults to the theme-reactive `md-primary` token
    * (md.comp.loading-indicator.active-indicator.color). */
   color?: string;
+  /** DETERMINATE progress, 0..1 (androidx's determinate overload): the
+   * morph freezes into the progress-driven Circle → SoftBurst geometry
+   * (determinateShape) with the −progress·180° counterclockwise rotation
+   * and no global spin — no timeline runs, the value is announced through
+   * the progressbar semantics (accessibilityValue 0..100). Coerced into
+   * 0..1 (NaN reports 0). Omit for the indeterminate morph loop (the
+   * default). The guidelines' 'Don't transition a loading indicator into
+   * a progress indicator' is a usage rule: don't morph an in-flight
+   * loading indicator into progress semantics mid-wait (tokens
+   * …determinate.source). */
+  progress?: number;
   testID?: string;
   /** Announced to assistive technologies (default "Loading"); renders
    * with the progressbar role the hub accessibility page requires.
@@ -121,6 +159,12 @@ export type ContainedLoadingIndicatorProps = {
    * none — undefined (the default) renders no ring; a color renders the
    * legacy look for backward compatibility. */
   trackColor?: string;
+  /** DETERMINATE progress, 0..1 (androidx's determinate contained
+   * overload): the inner morph freezes into the progress-driven Circle →
+   * SoftBurst geometry with no looping; the container announces the value
+   * (accessibilityValue 0..100 — the inner canvas stays hidden). Coerced
+   * into 0..1 (NaN reports 0). Omit for the indeterminate morph loop. */
+  progress?: number;
   testID?: string;
   /** Announced to assistive technologies (default "Loading"); the role
    * and label ride the container (the inner canvas is hidden). */
@@ -163,6 +207,50 @@ const DATA = loadingIndicatorData as unknown as LoadingIndicatorTokenData;
  * (the audit-era 4-shape approximation: tokens …shapes.appliedRetired). */
 const RADII: readonly Shape[] = LOADING_INDICATOR_SHAPES;
 const SHAPE_COUNT = RADII.length; // also the number of morphs per cycle
+
+/** The determinate sequence (androidx DeterminateIndicatorPolygons): the
+ * Circle — RoundedPolygon.Companion.circle(numVertices = 10), the
+ * graphics.shapes circle factory's CIRCULAR silhouette (official KDoc:
+ * "approximating the rounding of the shape around the underlying polygon
+ * vertices"; the audit-era unrounded-decagon reading is RETIRED, tokens
+ * loading-indicator.json …shapes.circle carries the correction record) —
+ * rotated 360/20 = 18° ('Rotating the circle gets us a smoother morphing
+ * to the soft-burst shapes'): a no-op on the rotation-invariant radius
+ * table, kept verbatim. Morphing into SoftBurst — ONE morph, NO wrap
+ * (androidx morphSequence, circularSequence = false). The circle is not
+ * a foundation-library row (material-shapes.json holds exactly the
+ * 7-cycle shapes) — its construction is resolved by buildShape kind
+ * "circle" at module load. */
+const DETERMINATE_RADII: readonly Shape[] = [
+  buildShape({ shape: { kind: "circle" }, transform: { rotateDeg: 360 / 20 } }),
+  RADII[0],
+];
+
+/**
+ * The determinate morph's shape at `progress` (0..1 — coerced, NaN reports
+ * 0, androidx fastCoerceIn + the NaN guard): the per-vertex radius lerp
+ * from the Circle (0) to SoftBurst (1) — androidx's activeMorphIndex /
+ * adjustedProgress draw math collapses to the identity over its ONE
+ * determinate morph (tokens …determinate.geometry). Static: no animation
+ * runs in determinate mode. Pure data-in/data-out; exported because the
+ * headless tests can only read TEXT spans and the indicator renders none
+ * (the evidence-boundary pattern: pin the geometry-from-progress mapping
+ * here, structural presence through the fixture).
+ */
+export function determinateShape(progress: number): Shape {
+  const p = clamp01(progress);
+  const circle = DETERMINATE_RADII[0];
+  const burst = DETERMINATE_RADII[1];
+  return circle.map((r, v) => r + ((burst[v] ?? r) - r) * p);
+}
+
+/** The determinate whole-shape rotation at `progress`, in degrees:
+ * −progress × 180 COUNTerclockwise (androidx draw rotate(-progressValue *
+ * 180); the indeterminate's quarter-turns + global spin are absent).
+ * Clamped like determinateShape. */
+export function determinateRotationDegrees(progress: number): number {
+  return -clamp01(progress) * 180;
+}
 
 /** Per-vertex interpolate keyframes over 0 → SHAPE_COUNT: one output range
  * per vertex, ending with shape 0 again so the loop closes seamlessly at
@@ -255,11 +343,14 @@ export function loadingIndicatorColors(state: LoadingIndicatorColorState = {}): 
 }
 
 /**
- * The MD3 Expressive loading indicator: a shape-morphing, slowly spinning
- * form on a native two-timeline animation (see the header). Display-only:
- * no press machinery, no state layers.
+ * The INDETERMINATE MD3 Expressive loading indicator: a shape-morphing,
+ * slowly spinning form on a native two-timeline animation (see the
+ * header). Display-only: no press machinery, no state layers. Mounted by
+ * the public LoadingIndicator below when `progress` is undefined (the
+ * impl split mirrors progress.tsx: the mode branch is a JSX expression —
+ * a live flip unmounts these loops via cleanup).
  */
-export function LoadingIndicator(props: LoadingIndicatorProps) {
+function MorphingIndicator(props: LoadingIndicatorProps) {
   // Timeline 1 — the morph: 0 → SHAPE_COUNT through per-morph ramp+plateau
   // keyframes (rise+settle Béziers fitted to the official d0.6/s200 spring,
   // ruling 2) at the androidx 650 ms cadence. The timeline RESTARTS per
@@ -367,16 +458,135 @@ export function LoadingIndicator(props: LoadingIndicatorProps) {
 }
 
 /**
- * The contained MD3 loading indicator: the same morph on a filled circle
- * container (the hub's Contained configuration — 48dp, corner full,
- * primary-container fill, the indicator swapping to on-primary-container).
+ * The DETERMINATE MD3 Expressive loading indicator (androidx's determinate
+ * overload, mounted by the public LoadingIndicator when `progress` is
+ * given): the Circle → SoftBurst morph frozen AT progress — STATIC
+ * geometry, no timeline (the impl split from MorphingIndicator exists so
+ * none is even created), the whole shape rotated −progress·180°
+ * counterclockwise (tokens …determinate), the value announced through the
+ * progressbar semantics. Display-only.
+ */
+function DeterminateMorphingIndicator(
+  props: LoadingIndicatorProps & { progress: number },
+) {
+  // Reactive: a closure so a later `size` change resizes the canvas.
+  const size = () => clampFootprint(props.size ?? DATA.container.width);
+  return (
+    <Canvas
+      role="progressbar"
+      testID={props.testID}
+      accessibilityLabel={props.accessibilityLabel ?? "Loading"}
+      accessibilityValue={{
+        min: 0,
+        max: 100,
+        now: Math.round(clamp01(props.progress) * 100),
+      }}
+      accessibilityElementsHidden={props.accessibilityElementsHidden}
+      class={`shrink-0 ${props.class ?? ""}`}
+      style={{ width: size(), height: size(), ...props.style }}
+      draw={(cx, { width }) => {
+        const center = width / 2;
+        // The spec shape: 38/48 of the footprint, as in the indeterminate
+        // impl (androidx determinate scales by the same ActiveIndicatorScale
+        // — its extra calculateScaleFactor term is the bounds centering the
+        // radius tables' max-radius-1 normalization already covers, tokens
+        // …determinate.scale).
+        const shapeSize = width * INDICATOR_SCALE;
+        const corner = shapeSize * CORNER_FRACTION;
+        const pathRadius = Math.max(0, shapeSize / 2 - corner);
+        const color = props.color ?? loadingIndicatorColors().indicator;
+        const p = clamp01(props.progress);
+        cx.fillStyle = color;
+        cx.strokeStyle = color;
+        cx.lineWidth = 2 * corner;
+        cx.lineJoin = "round";
+        cx.save();
+        cx.translate(center, center);
+        // androidx draw: rotate(-progressValue * 180) — counterclockwise.
+        cx.rotate((determinateRotationDegrees(p) * Math.PI) / 180);
+        cx.beginPath();
+        // The Circle → SoftBurst radius lerp AT progress — androidx's
+        // activeMorphIndex/adjustedProgress math collapses to the identity
+        // over its ONE determinate morph (no wrap), with progress = 1
+        // landing exactly ON SoftBurst (the source pins the mod-1
+        // snap-to-zero case to 1.0; morphPolygonPoints extrapolates only
+        // outside 0..1, already clamped).
+        const points = morphPolygonPoints(
+          DETERMINATE_RADII[0],
+          DETERMINATE_RADII[1],
+          p,
+          pathRadius * 2,
+        );
+        for (let v = 0; v < VERTEX_COUNT; v++) {
+          const [x, y] = points[v];
+          if (v === 0) {
+            cx.moveTo(x, y);
+          } else {
+            cx.lineTo(x, y);
+          }
+        }
+        cx.closePath();
+        // Fill + the same 0.01 residual polish stroke as the loop.
+        cx.fill();
+        cx.stroke();
+        cx.restore();
+      }}
+    />
+  );
+}
+
+/**
+ * The public MD3 Expressive loading indicator: the indeterminate
+ * shape-morph loop by default; passing `progress` renders the androidx
+ * determinate overload instead (header "Determinate mode"). The mode
+ * branch is a JSX expression over the live prop — a progress ↔ undefined
+ * flip unmounts one impl and mounts the other (the loops die via
+ * cleanup, like every looping indicator).
+ */
+export function LoadingIndicator(props: LoadingIndicatorProps) {
+  return (
+    <>
+      {props.progress === undefined ? (
+        <MorphingIndicator
+          size={props.size}
+          color={props.color}
+          testID={props.testID}
+          accessibilityLabel={props.accessibilityLabel}
+          accessibilityElementsHidden={props.accessibilityElementsHidden}
+          class={props.class}
+          style={props.style}
+        />
+      ) : (
+        <DeterminateMorphingIndicator
+          progress={props.progress}
+          size={props.size}
+          color={props.color}
+          testID={props.testID}
+          accessibilityLabel={props.accessibilityLabel}
+          accessibilityElementsHidden={props.accessibilityElementsHidden}
+          class={props.class}
+          style={props.style}
+        />
+      )}
+    </>
+  );
+}
+/**
+ * The contained MD3 loading indicator: the same morph (the indeterminate
+ * loop, or the progress-frozen Circle → SoftBurst when `progress` is
+ * given — the mode split rides the inner LoadingIndicator) on a filled
+ * circle container (the hub's Contained configuration — 48dp, corner
+ * full, primary-container fill, the indicator swapping to
+ * on-primary-container).
  *
  * The container is a BACKGROUND, not a smaller stage: the inner canvas
  * takes the full footprint and its draw shrinks to the 38/48 ratio
  * (androidx renders the same Impl in both variants). The opt-in legacy
  * trackColor ring renders as a 3pt border; the default (undefined) draws
- * none — no track token exists. Role+label ride THIS view; the inner
- * canvas is hidden from the accessibility tree (one announced node).
+ * none — no track token exists. Role+label — and the determinate VALUE
+ * (androidx's ProgressBarRangeInfo rides the Box) — ride THIS view; the
+ * inner canvas is hidden from the accessibility tree (one announced
+ * node).
  */
 export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps) {
   // Reactive: as in LoadingIndicator above.
@@ -386,6 +596,11 @@ export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps)
       role="progressbar"
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel ?? "Loading"}
+      accessibilityValue={
+        props.progress === undefined
+          ? undefined
+          : { min: 0, max: 100, now: Math.round(clamp01(props.progress) * 100) }
+      }
       class={`shrink-0 items-center justify-center ${props.class ?? ""}`}
       style={{
         width: size(),
@@ -403,6 +618,7 @@ export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps)
       <LoadingIndicator
         size={size()}
         color={props.color ?? loadingIndicatorColors({ contained: true }).indicator}
+        progress={props.progress}
         accessibilityElementsHidden
       />
     </View>

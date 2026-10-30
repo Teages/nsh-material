@@ -7,13 +7,16 @@
   },
   "apiMapping": {
     "$comment": "the pre-rebuild API predates the hub's Expressive flexible/baseline split; names are unchanged (backward compatible) and each API surface is pinned to the set it now renders.",
-    "layout": "vertical items only — the compact-window configuration the hub makes the default; horizontal items are transcribed under notExposed (no API slot)",
+    "layout": "vertical items (iconPosition \"top\", default) equally distributed (arrangement \"equalWeight\", default) are the compact-window configuration the hub makes the default; the horizontal item (iconPosition \"start\", md.comp.nav-bar.item.horizontal.*) and the centered arrangement (androidx ShortNavigationBarArrangement.Centered) are exposed additively per the coordinator's short-bar directive (2026-10-30) — the prop names follow androidx (NavigationItemIconPosition / ShortNavigationBarArrangement)",
     "container": "md.comp.nav-bar.container.* — the flexible 64dp bar (the legacy build rendered the baseline 80dp; legacyDelta recorded here)",
     "item.indicator": "md.comp.nav-bar.item.vertical.active-indicator.* — 56×32 corner-full (the legacy build rendered the baseline 64×32; legacyDelta)",
     "colors.activeLabel": "md.comp.nav-bar.item.active.label-text.color = md.sys.color.secondary (the legacy build used the baseline row on-surface; legacyDelta)",
     "additive.disabled": "per-item disabled — no row exists in any hub nav-bar set; treatment = androidx NavigationBarItemColors disabled pair (inactive colors at DisabledAlpha)",
     "additive.alwaysShowLabel": "per-item label visibility — androidx NavigationBarItem.alwaysShowLabel semantics (hub silent)",
-    "additive.badge": "per-item badge slot rendering an md.comp.badge.* element (the baseline set's own badge rows are deprecated → see deprecated.badgeRows)"
+    "additive.badge": "per-item badge slot rendering an md.comp.badge.* element (the baseline set's own badge rows are deprecated → see deprecated.badgeRows)",
+    "additive.shortIdentity": "the flexible bar IS the Expressive short bar: hub specs 'the flexible nav bar, which is shorter and supports horizontal navigation items in medium windows'; androidx ShortNavigationBar passes containerHeight = NavigationBarTokens.ContainerHeight = 64dp (the same applied container row) and ShortNavigationBarItem always displays its labels (selected and unselected) — that is this API's alwaysShowLabel default (true), so a bar of default items IS the short-bar configuration",
+    "additive.arrangement": "bar-level arrangement \"equalWeight\" | \"centered\" — androidx ShortNavigationBarArrangement (ShortNavigationBarDefaults.arrangement = EqualWeight, the compact-window recommendation; Centered is the medium-window recommendation) → see behavior.arrangement",
+    "additive.iconPosition": "per-item iconPosition \"top\" | \"start\" — androidx NavigationItemIconPosition (Top default: the vertical item; Start: the horizontal item recommended for medium windows) → see item.horizontal"
   },
   "container": {
     "source": "md.comp.nav-bar.container.color/height/shape/elevation (+ shadow-color, ruled below)",
@@ -54,6 +57,27 @@
       "expand": "scaleX 0↔1 on spring fastSpatial (one-axis, transform-origin center — AnimatedValue cannot bind width, the Button corner-morph projection)",
       "appear": "opacity 0↔1 on spring fastEffects (the androidx alpha pair)",
       "legacyDelta": "the pre-rebuild build SLID one pill between slots (audit P1, not a spec behavior); replaced by the spec's per-item center expansion"
+    },
+    "horizontal": {
+      "source": "md.comp.nav-bar.item.horizontal.* (hub: 'For horizontal nav items, where elements are side-by-side') + androidx ShortNavigationBar.kt StartIcon* metrics derived from NavigationBarHorizontalItemTokens (v0_11_0); applied via per-item iconPosition \"start\" (see apiMapping.additive.iconPosition)",
+      "iconSize": 24,
+      "iconSizeSource": "androidx NavigationBarHorizontalItemTokens.IconSize = 24dp = the common md.comp.nav-bar.item.icon.size row (agree; shared item.iconSize applies)",
+      "indicatorHeight": 40,
+      "indicatorHeightSource": "md.comp.nav-bar.item.horizontal.active-indicator.height = 40dp = androidx NavigationBarHorizontalItemTokens.ActiveIndicatorHeight",
+      "indicatorVerticalPadding": 8,
+      "indicatorVerticalPaddingSource": "androidx StartIconIndicatorVerticalPadding = (ActiveIndicatorHeight − IconSize)/2 = (40−24)/2 = 8 — derived from published tokens, hub-silent (component constant)",
+      "leadingSpace": 16,
+      "leadingSpaceSource": "md.comp.nav-bar.item.horizontal.active-indicator.leading-space = 16dp = androidx StartIconIndicatorHorizontalPadding = ActiveIndicatorLeadingSpace",
+      "trailingSpace": 16,
+      "trailingSpaceSource": "md.comp.nav-bar.item.horizontal.active-indicator.trailing-space = 16dp = androidx ActiveIndicatorTrailingSpace",
+      "iconLabelSpace": 4,
+      "iconLabelSpaceSource": "md.comp.nav-bar.item.horizontal.active-indicator.icon-label-space = 4dp = androidx StartIconToLabelPadding = the common md.comp.nav-bar.item.active-indicator.icon-label-space row (agree)",
+      "typeRole": "labelMedium",
+      "typeRoleSource": "md.comp.nav-bar.item.horizontal.label-text.font = md.sys.typescale.label-medium",
+      "activeLabel": "onSecondaryContainer",
+      "activeLabelSource": "androidx ShortNavigationBarItemDefaults.colors(): selectedTextColorStartIconPosition = NavigationBarTokens.ItemActiveIconColor (on-secondary-container) — androidx itself flags the gap ('TODO: Replace with the correct token once it is available in NavigationBarTokens') and the hub common set publishes only md.comp.nav-bar.item.active.label-text.color = secondary with no per-position row; applied verbatim, recorded as an androidxAddition",
+      "pillWrapsContent": "androidx StartIconMeasurePolicy: totalIndicatorWidth = icon + label + icon-label space + leading + trailing spaces (no published width row — content-driven); the pill is an absolute layer in an unpadded host wrapping the padded icon+label row, the same scaleX/opacity spring pair animating it",
+      "cellPadding": "androidx startIconItemPadding = PaddingValues(0.dp) — the pill's own spaces replace the vertical item's 6dp container padding"
     }
   },
   "colors": {
@@ -82,6 +106,12 @@
     "a11y": "bar role tablist, items role tab reporting accessibilityState.selected (androidx Role.Tab + selectable(selected)); accessibilityLabel = the item label (hub: 'typically the same as the destination name'); whole item is the touch target (androidx selectable item); keyboard Space/Enter activates (hub keyboard table)",
     "itemCount": "hub guidelines: 3–5 destinations ('Don't use a navigation bar for fewer than three destinations. Instead, use tabs.') — a guideline, not enforced by the component",
     "equalWidth": "hub measurements: 'Vertical navigation items dynamically change width to equally fit the container' — flex 1 slots",
+    "arrangement": {
+      "source": "androidx ShortNavigationBarArrangement (EqualWeight | Centered) + CenteredContentMeasurePolicy.calculateCenteredContentHorizontalPadding (the in-source dp comment: 3 items → the group occupies 60% of the bar, 20% each end; 4 → 70%/15%; 5 → 80%/10%; 6 → 90%/5%; >6 → 100%/0) + hub measurements: horizontal items 'have a fixed width, so extra space is added to the ends of the navigation bar instead'",
+      "equalWeight": "default (androidx ShortNavigationBarDefaults.arrangement = EqualWeight; the compact-window recommendation) — items equally distributed, the hub's equalWidth row above",
+      "centered": "the medium-window recommendation — the item group is centered and occupies 10·(count+3)% of the bar width (60/70/80/90% at 3/4/5/6 items); rendered as flex spacers of (100−group)/2 flanking the group row so the published percentages are exact flex ratios (see navigationBarCenteredArrangement)",
+      "delta": "androidx lets one content-wider item exceed the group's equal share (up to the full width/count item max) and re-centers the group; the flex implementation gives the group exactly the published width with equal item shares — a wider item shrinks/wraps instead of widening the group (no measurement in the style engine)"
+    },
     "textScaling": "hub accessibility: labels may wrap up to 2x text sizing; the bar grows (minHeight) and keeps its padding — text renders unwrapped by default per the engine; wrap-on-scale rides the platform text pipeline (no token)"
   },
   "deprecated": {
@@ -104,17 +134,7 @@
     }
   },
   "notExposed": {
-    "$comment": "official token sets transcribed for completeness with no slot in the backward-compatible API — exposing them is a coordinator decision.",
-    "horizontalItems": {
-      "source": "md.comp.nav-bar.item.horizontal.* — 'For horizontal nav items, where elements are side-by-side' (medium windows)",
-      "labelText": "md.sys.typescale.label-medium",
-      "indicatorHeight": 40,
-      "indicatorLeadingSpace": 16,
-      "indicatorTrailingSpace": 16,
-      "iconLabelSpace": 4,
-      "androidxAddition": "androidx StartIcon metrics: indicator vertical padding (40−24)/2 = 8; start-icon-to-label padding = common icon-label space 4; the bar centers horizontal items with outer margins of 20%/15%/10% of the width at 3/4/5 items (ShortNavigationBar calculateCenteredContentHorizontalPadding)",
-      "whyNotExposed": "this component is the compact-window bar; the API renders vertical items only. A horizontal layout prop (or a medium-window adaptation) is an API decision for the coordinator; the rail (md.comp.navigation-rail) covers medium windows today"
-    },
+    "$comment": "official token sets transcribed for completeness with no slot in the backward-compatible API — exposing them is a coordinator decision. (The horizontalItems set that lived here was promoted to applied item.horizontal + behavior.arrangement by the 2026-10-30 short-bar directive.)",
     "hoverReducedIndicator": {
       "source": "hub accessibility.md §Cursor: 'When hovered, the active indicator appears in a reduced state providing a visual cue that the destination is interactive'",
       "whyNotExposed": "no size/alpha values are published for the 'reduced state' in either snapshot, and the cue needs a child element tracking the host's hover state (the interaction-state overlay pattern CONVENTIONS bans); the standard hover state layer provides the interactive cue instead"

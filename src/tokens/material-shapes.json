@@ -118,13 +118,13 @@
       }
     },
     "oval": {
-      "source": "MaterialShapes.kt oval(): RoundedPolygon.circle().transformed(Matrix().apply { scale(1f, 0.64f) }).transformed(rotateNeg45); circle() = RoundedPolygon.circle(numVertices = 10) with DEFAULT (unrounded) corners",
-      "shape": { "kind": "polygon", "numVertices": 10 },
+      "source": "MaterialShapes.kt oval(): RoundedPolygon.circle().transformed(Matrix().apply { scale(1f, 0.64f) }).transformed(rotateNeg45); circle() = RoundedPolygon.Companion.circle(numVertices = 10) — the graphics.shapes CIRCLE FACTORY: 'Creates a circular shape, approximating the rounding of the shape around the underlying polygon vertices' (official API reference https://developer.android.com/reference/kotlin/androidx/graphics/shapes/RoundedPolygon.Companion, page last updated 2026-06-24). CORRECTION RECORD: the earlier 'DEFAULT (unrounded) corners' reading — a straight-edged decagon — is RETIRED; the factory's output is a circular silhouette",
+      "shape": { "kind": "circle" },
       "transform": { "scaleY": 0.64, "rotateDeg": -45 },
       "gridPhaseDeg": 0,
       "notes": {
-        "anatomy": "the androidx 'Oval' is a 10-VERTEX UNROUNDED polygon (a decagon — RoundedPolygon edges are straight lines) scaled y*0.64 then rotated -45deg: a tilted decagonal ellipse; long axis on the -45deg (up-right) diagonal",
-        "androidxDelta": "transform chain order verbatim (scale FIRST, then rotate, both about the shape center); hub carries no numeric shape data (androidx applies)"
+        "anatomy": "the androidx 'Oval' is the circle factory's CIRCULAR silhouette scaled y*0.64 then rotated -45deg: a true tilted ellipse (semi-axes 1 × 0.64); long axis on the -45deg (up-right) diagonal. The numVertices count (10) shapes the factory's INTERNAL approximation only — the normalized radius table is the exact ellipse (buildShape resolves kind 'circle' to a 1°-step outline; sampled within ~4e-5 of exact)",
+        "androidxDelta": "transform chain order verbatim (scale FIRST, then rotate, both about the shape center); hub carries no numeric shape data (androidx applies); the max-radius-1 normalization stands (conventions.normalization)"
       }
     }
   }

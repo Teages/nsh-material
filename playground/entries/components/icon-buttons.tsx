@@ -1,16 +1,23 @@
 /**
  * Icon buttons — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
  *
- * The four emphasis variants and the four-style toggle set have demos, and
- * the exposed small (S) size gets its own demo. The rebuilt `IconButton`
- * exposes only the small container and no width/tinted prop, so the widths,
- * the other four sizes and "Tinted" stay honest example-level placeholders
- * (B.12 — the compound rows are split per variant).
+ * Every example has a demo: the four emphasis variants plus the
+ * component-owned "Tinted" (see `src/tokens/icon-button.json`
+ * variant.tinted.sourceNote — no hub or androidx token set exists), the
+ * four-style toggle set, the three hub width configurations and all five
+ * hub sizes (the `IconButton` size/width props landed with the
+ * expressive API extension, 2026-10-30). B.12 compound rows stay split
+ * per variant.
  */
 
 import { signal, Text, View } from "nsh";
 
-import { IconButton, type IconButtonVariant } from "../../../src";
+import {
+  IconButton,
+  type IconButtonSize,
+  type IconButtonVariant,
+  type IconButtonWidth,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 /** Rest, selected and disabled states of one variant. */
@@ -41,6 +48,61 @@ const StandardDemo = variantDemo("standard", "Standard", "demo-iconbutton-standa
 const FilledDemo = variantDemo("filled", "Filled", "demo-iconbutton-filled");
 const TonalDemo = variantDemo("tonal", "Tonal", "demo-iconbutton-tonal");
 const OutlinedDemo = variantDemo("outlined", "Outlined", "demo-iconbutton-outlined");
+const TintedDemo = variantDemo("tinted", "Tinted", "demo-iconbutton-tinted");
+
+/** One width configuration across the three readable sizes (filled, so
+ * the container — and with it the width — is visible). */
+function widthDemo(width: IconButtonWidth, caption: string, testID: string) {
+  return function IconButtonWidthDemo() {
+    return (
+      <View class="flex-col gap-3">
+        <View class="flex-row flex-wrap items-center gap-3">
+          <IconButton variant="filled" size="sm" width={width} icon="favorite" accessibilityLabel={`${caption} small`} testID={testID} />
+          <IconButton variant="filled" size="md" width={width} icon="favorite" accessibilityLabel={`${caption} medium`} />
+          <IconButton variant="filled" size="lg" width={width} icon="favorite" accessibilityLabel={`${caption} large`} />
+        </View>
+        <Text class="text-md-body-sm text-md-on-surface-variant">{caption}</Text>
+      </View>
+    );
+  };
+}
+
+const WidthNarrowDemo = widthDemo(
+  "narrow",
+  "Narrow width (filled, sizes S/M/L): 32, 48 and 64dp containers.",
+  "demo-iconbutton-width-narrow",
+);
+const WidthUniformDemo = widthDemo(
+  "default",
+  "Uniform width (the hub's default; filled, sizes S/M/L): 40, 56 and 96dp containers.",
+  "demo-iconbutton-width-uniform",
+);
+const WidthWideDemo = widthDemo(
+  "wide",
+  "Wide width (filled, sizes S/M/L): 52, 72 and 128dp containers.",
+  "demo-iconbutton-width-wide",
+);
+
+/** One hub size set: unselected and selected (the rest shape inverts at
+ * every size), with the container height called out. */
+function sizeDemo(size: IconButtonSize, caption: string, testID: string) {
+  return function IconButtonSizeDemo() {
+    return (
+      <View class="flex-col gap-3">
+        <View class="flex-row flex-wrap items-center gap-3">
+          <IconButton variant="filled" size={size} icon="favorite" accessibilityLabel={`${caption} unselected`} testID={testID} />
+          <IconButton variant="filled" size={size} selected icon="favorite" accessibilityLabel={`${caption} selected`} testID={`${testID}-selected`} />
+        </View>
+        <Text class="text-md-body-sm text-md-on-surface-variant">{caption}</Text>
+      </View>
+    );
+  };
+}
+
+const SizeXSDemo = sizeDemo("xs", "The 32dp extra-small container (XS); the 48dp target is lifted by hit-slop.", "demo-iconbutton-size-xs");
+const SizeMDemo = sizeDemo("md", "The 56dp medium container (M).", "demo-iconbutton-size-m");
+const SizeLDemo = sizeDemo("lg", "The 96dp large container (L).", "demo-iconbutton-size-l");
+const SizeXLDemo = sizeDemo("xl", "The 136dp extra-large container (XL).", "demo-iconbutton-size-xl");
 
 function ToggleVersionsDemo() {
   const selected = signal(false);
@@ -95,7 +157,7 @@ function SizeSDemo() {
         <IconButton variant="filled" icon="add" accessibilityLabel="Add" testID="demo-iconbutton-size-s" />
       </View>
       <Text class="text-md-body-sm text-md-on-surface-variant">
-        The exposed 40dp small container (S).
+        The 40dp small container (S) — the default size.
       </Text>
     </View>
   );
@@ -141,15 +203,15 @@ export const entry: Entry = {
       source: "catalog",
       Demo: ToggleVersionsDemo,
     },
-    { id: "tinted", title: "Tinted", source: "catalog" },
-    { id: "width-narrow", title: "Width: narrow", source: "catalog" },
-    { id: "width-uniform", title: "Width: uniform", source: "catalog" },
-    { id: "width-wide", title: "Width: wide", source: "catalog" },
-    { id: "size-xs", title: "Size XS", source: "catalog" },
+    { id: "tinted", title: "Tinted", source: "catalog", Demo: TintedDemo },
+    { id: "width-narrow", title: "Width: narrow", source: "catalog", Demo: WidthNarrowDemo },
+    { id: "width-uniform", title: "Width: uniform", source: "catalog", Demo: WidthUniformDemo },
+    { id: "width-wide", title: "Width: wide", source: "catalog", Demo: WidthWideDemo },
+    { id: "size-xs", title: "Size XS", source: "catalog", Demo: SizeXSDemo },
     { id: "size-s", title: "Size S", source: "catalog", Demo: SizeSDemo },
-    { id: "size-m", title: "Size M", source: "catalog" },
-    { id: "size-l", title: "Size L", source: "catalog" },
-    { id: "size-xl", title: "Size XL", source: "catalog" },
+    { id: "size-m", title: "Size M", source: "catalog", Demo: SizeMDemo },
+    { id: "size-l", title: "Size L", source: "catalog", Demo: SizeLDemo },
+    { id: "size-xl", title: "Size XL", source: "catalog", Demo: SizeXLDemo },
     { id: "animated-shape", title: "Animated shape", source: "catalog", Demo: AnimatedShapeDemo },
   ],
 };

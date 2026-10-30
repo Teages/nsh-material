@@ -6,10 +6,40 @@
  * on-surface active label — what the pre-rebuild build rendered)
  * "not recommended": this build applies the FLEXIBLE md.comp.nav-bar.*
  * sets (64dp bar, 56×32 indicator, secondary active label). The legacy
- * API is kept; additions are per-item `disabled`, `alwaysShowLabel` and
- * `badge` slots. (The Button icon-element escape hatch is NOT widened
- * onto items: ./navigation-drawer renders `item.icon` straight into
- * `<Icon name>` — a one-line guard there, or its rebuild, unblocks it.)
+ * API is kept; additions are per-item `disabled`, `alwaysShowLabel`,
+ * `badge` and `iconPosition`, plus the bar-level `arrangement`.
+ * (The Button icon-element escape hatch is NOT widened onto items:
+ * ./navigation-drawer renders `item.icon` straight into `<Icon name>` —
+ * a one-line guard there, or its rebuild, unblocks it.)
+ *
+ * ── Short-bar axes (androidx ShortNavigationBar, expressive) ───────────
+ * The flexible bar IS the Expressive "short" bar (hub specs: the flexible
+ * nav bar "is shorter and supports horizontal navigation items"; the
+ * 80dp baseline it replaced lives in the JSON's deprecated block, and
+ * androidx ShortNavigationBar passes the same ContainerHeight = 64dp).
+ * The androidx component exposes two knobs, adopted by name:
+ * - `arrangement` "equalWeight" | "centered" (ShortNavigationBarArrangement;
+ *   default EqualWeight — the compact-window recommendation). Centered is
+ *   the medium-window recommendation: the item group is centered on the
+ *   bar and occupies 10·(count+3)% of its width (60/70/80/90% at
+ *   3/4/5/6 items — androidx calculateCenteredContentHorizontalPadding),
+ *   the ends take the rest. Rendered as flex spacers flanking the group
+ *   row, so the published percentages are exact flex ratios (no percent
+ *   strings, no measurement).
+ * - per-item `iconPosition` "top" | "start" (NavigationItemIconPosition):
+ *   "start" is the horizontal item (md.comp.nav-bar.item.horizontal.*):
+ *   icon before a label-medium label in a 40dp-tall pill (16dp
+ *   leading/trailing spaces, 8dp vertical, 4dp icon-label gap) whose
+ *   SELECTED label color is the active-icon color (androidx
+ *   selectedTextColorStartIconPosition = ItemActiveIconColor; androidx
+ *   itself TODOs the missing token — the hub publishes no per-position
+ *   label row). Horizontal pills wrap their content like androidx's
+ *   StartIconMeasurePolicy; the same scaleX/opacity spring pair animates
+ *   them.
+ * ShortNavigationBarItem also always displays its labels (selected and
+ * unselected — the androidx contract); that is this API's `alwaysShowLabel`
+ * default (true), so the short-bar configuration is the defaults. A bar
+ * of default items with labels always on IS the short bar.
  *
  * ── Where every value comes from (all in ./tokens/navigation-bar.json,
  *    sources cited there and in docs/tokens.md) ─────────────────────────
@@ -104,6 +134,12 @@ export interface NavigationBarItem {
    * treatment (androidx: the inactive colors at 0.38; a selected item
    * keeps its undimmed indicator). No hub rows exist; androidxDelta. */
   disabled?: boolean;
+  /** Icon position (androidx NavigationItemIconPosition): "top" (default —
+   * the vertical/compact-window item: icon above the label, 56×32 pill)
+   * or "start" (the horizontal/medium-window item, md.comp.nav-bar.item
+   * .horizontal.*: icon before the label in a content-wrapping 40dp-tall
+   * pill; the selected label takes the active-icon color). */
+  iconPosition?: "top" | "start";
 }
 
 export interface NavigationBarProps {
@@ -113,6 +149,12 @@ export interface NavigationBarProps {
   value: string;
   /** Called with the pressed destination's id. */
   onChange?: (id: string) => void;
+  /** Item arrangement (androidx ShortNavigationBarArrangement):
+   * "equalWeight" (default — the compact-window recommendation: items
+   * equally distributed) or "centered" (the medium-window recommendation:
+   * the item group is centered on the bar, occupying 60/70/80/90% of the
+   * width at 3/4/5/6 items — the ends take the rest). */
+  arrangement?: "equalWeight" | "centered";
   /** Layout-only classes for the caller (visual overrides go through
    * `style`, which merges after the component's own styles). */
   class?: string;
@@ -133,6 +175,16 @@ interface NavigationBarData {
     iconLabelSpace: number;
     typeRole: TypeRole;
     indicator: { width: number; height: number; shape: CornerToken | "full"; color: RoleName };
+    horizontal: {
+      iconSize: number;
+      indicatorHeight: number;
+      indicatorVerticalPadding: number;
+      leadingSpace: number;
+      trailingSpace: number;
+      iconLabelSpace: number;
+      typeRole: TypeRole;
+      activeLabel: RoleName;
+    };
   };
   colors: {
     activeIcon: RoleName;
@@ -161,6 +213,12 @@ const IS_ANDROID = platform.os === "android";
 export function navigationBarItemColors(state: {
   selected?: boolean;
   disabled?: boolean;
+  /** The item renders its icon at the START position (the horizontal
+   * item): androidx ShortNavigationBarItemDefaults resolves a selected
+   * start-position label to the ACTIVE ICON color (on-secondary-container)
+   * instead of the top-position secondary row — the hub publishes no
+   * per-position label row; applied verbatim (androidxAddition). */
+  iconPositionStart?: boolean;
 }): {
   indicator: string;
   icon: string;
@@ -192,10 +250,11 @@ export function navigationBarItemColors(state: {
     };
   }
   const selected = state.selected ?? false;
+  const activeLabel = state.iconPositionStart ? D.colors.activeIcon : D.colors.activeLabel;
   return {
     indicator: role(D.item.indicator.color),
     icon: role(selected ? D.colors.activeIcon : D.colors.inactiveIcon),
-    label: role(selected ? D.colors.activeLabel : D.colors.inactiveLabel),
+    label: role(selected ? activeLabel : D.colors.inactiveLabel),
     stateLayer: layer,
     ripple: withAlpha(layer, STATE_LAYER_OPACITY.pressed),
     hoverBackground,
@@ -217,7 +276,16 @@ function NavigationBarItemCell(props: {
   const ripple = createRipple();
   const active = () => props.value() === item().id;
   const disabled = () => item().disabled === true;
-  const colors = computed(() => navigationBarItemColors({ selected: active(), disabled: disabled() }));
+  // The horizontal item (iconPosition "start" — see the header's short-bar
+  // axes): a row cell whose pill wraps the icon+label content.
+  const horizontal = () => item().iconPosition === "start";
+  const colors = computed(() =>
+    navigationBarItemColors({
+      selected: active(),
+      disabled: disabled(),
+      iconPositionStart: horizontal(),
+    }),
+  );
   const showLabel = () => item().alwaysShowLabel !== false || active();
 
   // The indicator's motion (see the header): one-axis expansion from the
@@ -235,6 +303,9 @@ function NavigationBarItemCell(props: {
 
   const pill = D.item.indicator;
   const pillRadius = cornerRadius(pill.shape, pill.height);
+  // The horizontal item's pill: corner-full of its own 40dp height
+  // (md.comp.nav-bar.item.horizontal.active-indicator.height).
+  const horizontalPillRadius = cornerRadius(pill.shape, D.item.horizontal.indicatorHeight);
 
   /** The icon pair with its badge anchor: a 24dp relative box centered in
    * the indicator slot; the badge pins to its top-trailing corner. */
@@ -290,12 +361,14 @@ function NavigationBarItemCell(props: {
       }}
       style={{
         flex: 1,
-        flexDirection: "column",
+        flexDirection: horizontal() ? "row" : "column",
         alignItems: "center",
         justifyContent: "center",
-        paddingTop: D.item.verticalPadding,
-        paddingBottom: D.item.verticalPadding,
-        rowGap: D.item.iconLabelSpace,
+        // The horizontal item carries NO cell padding (androidx
+        // startIconItemPadding = 0 — its pill provides the spaces).
+        paddingTop: horizontal() ? 0 : D.item.verticalPadding,
+        paddingBottom: horizontal() ? 0 : D.item.verticalPadding,
+        rowGap: horizontal() ? 0 : D.item.iconLabelSpace,
         // The cell clips its own pressed ink (the host-frame ripple bound,
         // JSON behavior.rippleBounds).
         overflow: "hidden",
@@ -306,48 +379,128 @@ function NavigationBarItemCell(props: {
       {/* The pressed ink (non-Android): clipped by this cell's frame
           (overflow:hidden above); color = the hub state-layer color. */}
       {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
-      {/* The indicator slot (56×32): the resident pill under the icon.
-          The pill is the SELECTION indicator (not an interaction state
-          layer) — it animates its own transform/opacity values. */}
-      <View
-        style={{
-          width: pill.width,
-          height: pill.height,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            borderRadius: pillRadius,
-            backgroundColor: colors().indicator,
-            opacity: appear,
-            transform: [{ scaleX: expand }],
-          }}
-        />
-        {iconBox()}
-      </View>
-      {/* A selected destination always shows its label (androidx
-          contract); alwaysShowLabel=false hides the unselected ones. */}
-      {showLabel() ? (
-        <Text style={[typeStyle(D.item.typeRole), { color: colors().label }]}>{item().label}</Text>
-      ) : null}
+      {horizontal() ? (
+        /* The horizontal item (md.comp.nav-bar.item.horizontal.*): the
+            pill WRAPS the icon+label row — 16dp leading/trailing spaces,
+            8dp vertical (androidx StartIconIndicatorVerticalPadding =
+            (40−24)/2), 4dp icon-label gap — landing 40dp tall. The pill
+            is an absolute layer inside an unpadded host so it spans the
+            full pill frame under either absolute-box semantics. */
+        <View style={{ position: "relative", flexDirection: "row", alignItems: "center" }}>
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              borderRadius: horizontalPillRadius,
+              backgroundColor: colors().indicator,
+              opacity: appear,
+              transform: [{ scaleX: expand }],
+            }}
+          />
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              columnGap: D.item.horizontal.iconLabelSpace,
+              paddingLeft: D.item.horizontal.leadingSpace,
+              paddingRight: D.item.horizontal.trailingSpace,
+              paddingTop: D.item.horizontal.indicatorVerticalPadding,
+              paddingBottom: D.item.horizontal.indicatorVerticalPadding,
+            }}
+          >
+            {iconBox()}
+            {showLabel() ? (
+              <Text style={[typeStyle(D.item.horizontal.typeRole), { color: colors().label }]}>
+                {item().label}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      ) : (
+        <>
+          {/* The indicator slot (56×32): the resident pill under the icon.
+              The pill is the SELECTION indicator (not an interaction state
+              layer) — it animates its own transform/opacity values. */}
+          <View
+            style={{
+              width: pill.width,
+              height: pill.height,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                borderRadius: pillRadius,
+                backgroundColor: colors().indicator,
+                opacity: appear,
+                transform: [{ scaleX: expand }],
+              }}
+            />
+            {iconBox()}
+          </View>
+          {/* A selected destination always shows its label (androidx
+              contract); alwaysShowLabel=false hides the unselected ones. */}
+          {showLabel() ? (
+            <Text style={[typeStyle(D.item.typeRole), { color: colors().label }]}>
+              {item().label}
+            </Text>
+          ) : null}
+        </>
+      )}
     </View>
   );
 }
 
+/** The centered arrangement's flex split, from androidx
+ * calculateCenteredContentHorizontalPadding: the item group occupies
+ * 10·(count+3)% of the bar width (60/70/80/90% at 3/4/5/6 items; beyond
+ * 6 it fills the bar) and the two ends split the rest evenly. Exported
+ * because the headless engine cannot read layout widths — the data pins
+ * assert this pure function, and the bar renders the split as flex
+ * spacers (group row = group flex, each spacer = side flex), so the
+ * published percentages are exact flex ratios. */
+export function navigationBarCenteredArrangement(itemCount: number): {
+  group: number;
+  side: number;
+} {
+  const group = itemCount > 6 ? 100 : Math.min(10 * (itemCount + 3), 100);
+  return { group, side: (100 - group) / 2 };
+}
+
 /** The bottom destination bar of phone layouts (the hub's flexible
- * md.comp.nav-bar): a surface-container strip, 64dp min height at
- * elevation level2, of equal-width destination cells. The caller owns
+ * md.comp.nav-bar — the Expressive SHORT bar): a surface-container strip,
+ * 64dp min height at elevation level2. `arrangement` picks the androidx
+ * ShortNavigationBarArrangement: "equalWeight" (default) distributes the
+ * cells across the full width; "centered" centers the group at the
+ * published width fraction, the ends taking the rest. The caller owns
  * the safe area (pad the bar's bottom via `class`/`style`, which merge
  * after the component's own styles). */
 export function NavigationBar(props: NavigationBarProps) {
+  const centered = () => (props.arrangement ?? "equalWeight") === "centered";
+  const flex = () => navigationBarCenteredArrangement(props.items.length);
+  const cells = () => (
+    <Each of={props.items} key={(item) => item.id}>
+      {(item) => (
+        <NavigationBarItemCell
+          item={item}
+          value={() => props.value}
+          onChange={props.onChange}
+          testID={props.testID}
+        />
+      )}
+    </Each>
+  );
   return (
     <View
       role="tablist"
@@ -365,16 +518,15 @@ export function NavigationBar(props: NavigationBarProps) {
         props.style,
       ]}
     >
-      <Each of={props.items} key={(item) => item.id}>
-        {(item) => (
-          <NavigationBarItemCell
-            item={item}
-            value={() => props.value}
-            onChange={props.onChange}
-            testID={props.testID}
-          />
-        )}
-      </Each>
+      {centered() ? (
+        <>
+          <View style={{ flex: flex().side }} />
+          <View style={{ flex: flex().group, flexDirection: "row" }}>{cells()}</View>
+          <View style={{ flex: flex().side }} />
+        </>
+      ) : (
+        cells()
+      )}
     </View>
   );
 }

@@ -3,7 +3,8 @@
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/icon-buttons/specs.md — md.comp.icon-button.(standard|filled|tonal|outlined) color sets + md.comp.icon-button.(xsmall|small|medium|large|xlarge) size sets (the current sets, not the deprecated ones)",
-    "androidx": "androidx-material3 tokens v0_11_0"
+    "androidx": "androidx-material3 tokens v0_11_0",
+    "tinted": "component-owned constants (see variant.tinted.sourceNote) — NEITHER the hub nor androidx ships a tinted token set"
   },
   "size": {
     "xsmall": {
@@ -178,6 +179,28 @@
       },
       "sourceNote": "outline rows: only the unselected state carries md.comp.icon-button.outlined.(unselected.)outline.color = outline-variant; the selected state has a filled inverse-surface container and no outline row (the border is replaced by the fill — androidx drops the border when checked). The disabled outline stays outline-variant at full opacity per the hub token; the disabled selected container is on-surface@0.1",
       "androidxDelta": "v0_11_0 OutlinedIconButtonTokens agrees on the colors, but dims the disabled border to 38% alpha (outlinedIconButtonVibrantBorder copies DisabledOpacity onto the outline); the hub disabled.outline token has no opacity — hub applied (full-alpha outline-variant). AndroidX agrees the border disappears when selected (outlinedIconToggleButtonBorder returns null when checked)"
+    },
+    "tinted": {
+      "unselected": {
+        "container": "primaryContainer",
+        "content": "onPrimaryContainer",
+        "stateLayer": "onPrimaryContainer",
+        "outline": null
+      },
+      "selected": {
+        "container": "primary",
+        "content": "onPrimary",
+        "stateLayer": "onPrimary",
+        "outline": null
+      },
+      "disabled": {
+        "container": { "color": "onSurface", "opacity": 0.1 },
+        "selectedContainer": { "color": "onSurface", "opacity": 0.1 },
+        "content": { "color": "onSurface", "opacity": 0.38 },
+        "outline": null
+      },
+      "sourceNote": "COMPONENT-OWNED (the catalog checklist's 'Tinted' example, docs/catalog-rebuild.md §6) — no hub token set exists: the hub publishes exactly FOUR color styles (specs.md Configurations 'Four color styles'; guidelines.md 'There are four icon button color styles, in order of emphasis: filled, tonal, outlined, standard'), so there are no tinted color rows to transcribe. The only pinned-source meaning of 'tinted' is androidx IconButton.kt's documented sample pair ('IconButton with a color tint', TintedIconButtonSample): a standard icon button whose container is TINTED via IconButtonDefaults.iconButtonColors(containerColor = …) — a usage pattern, not a token set. Derivation: the primary-container pair (the primary tint; tonal already owns the secondary-container pair) — role substitutions are hub-sanctioned by specs.md's color note ('Other color roles can be used as long as the container and text have a 3:1 contrast ratio. For example, tertiary and on tertiary.'); selected promotes the container to primary/on-primary following the sets' own pattern (tonal secondary-container→secondary, filled surface-container→primary); disabled rows = the shared rows every hub set uses",
+      "androidxDelta": "v0_11_0 has NO TintedIconButtonTokens — androidx renders 'tinted' only through the TintedIconButtonSample (custom IconButtonDefaults.iconButtonColors(containerColor …) on the standard button); the selected-promotion row is this component's extension of the sets' shared container-promotion pattern, not an androidx row"
     }
   },
   "stateLayerOpacity": "state-layer opacities reference md.sys.state.{hover,focus,pressed}.state-layer-opacity — resolved through ./theme STATE_LAYER_OPACITY (sys.json), never duplicated here",
@@ -185,8 +208,8 @@
     "touchTarget": 48,
     "touchTargetSource": "hub icon-buttons specs.md 'Extra small and small icon buttons must have a target size of 48x48dp or larger' + accessibility.md 'The target size of each icon button should be at least 48dp' = sys.json a11y.minTouchTarget; the 40dp small default is lifted by a 4pt hitSlop",
     "defaultWidth": "small container width = icon size + default leading + trailing space (24 + 8 + 8 = 40dp)",
-    "widthsNote": "narrow/wide leading/trailing spaces are transcribed per size (hub width configurations); the component exposes the default width only, keeping the pre-rebuild API surface",
-    "sizesNote": "xsmall/medium/large/xlarge size sets are transcribed; the component renders the small (default, 40dp) container only until a size prop is specced for the API",
+    "widthsNote": "narrow/wide leading/trailing spaces are transcribed per size (hub width configurations) and exposed via the `width` prop — 'narrow' | 'default' | 'wide' (hub Measurements caption 'Default width size; Narrow width size; Wide width size'; default 'default') — since the 2026-10-30 expressive API extension",
+    "sizesNote": "xsmall/small/medium/large/xlarge size sets are exposed via the `size` prop since the 2026-10-30 expressive API extension: 'xs' | 'sm' (default) | 'md' | 'lg' | 'xl' — Button's scale names (docs/tokens.md backlog: 'add size/shape props like Button') mapped onto the JSON's hub token-set keys (xsmall…xlarge)",
     "pressedShapeRule": "hub specs.md shape morph: 'Both round and square icon buttons should have the same pressed shape radius' — the pressed shape applies to every configuration and both toggle states, on the fast.spatial spring",
     "selectedShapeRule": "hub specs.md 'When selected': a toggle's resting shape inverts when selected (round config rests on the per-size selected.container.shape.round — corner.medium for small — and vice versa for the square config)",
     "iconContractNote": "hub guidelines.md: toggles communicate selection through the icon (filled style when selected, else a heavier weight); with a single procedural stroke set the component conveys selection through color + shape per the token sets — flagged as an expressive-fidelity gap in docs/tokens.md, not silently"

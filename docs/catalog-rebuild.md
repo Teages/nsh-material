@@ -228,7 +228,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
   - Sizes：XS、S、M、L、XL
   - With icon
   - Toggle buttons：filled、elevated、tonal、outlined，带图标的版本，以及各尺寸
-- **Button groups**：Standard group、Custom item、Connected single-select、Connected multi-select、Vertical ✗
+- **Button groups**：Standard group、Custom item、Connected single-select、Connected multi-select、Vertical ✓
 - **Extended FAB**：Small、Medium、Large、Text only、Animated expand/collapse
 - **FAB**：Small、Medium（baseline）、Large、Animated，以及 color variants（primary、secondary、tertiary、surface）
 - **FAB menu**：Basic
@@ -278,7 +278,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
   - Medium collapsing、Large collapsing
   - Medium flexible ✗、Large flexible ✗
   - Custom two rows ✗
-- **Navigation bar**：Standard、Short ✗、Short with horizontal items ✗、With badges
+- **Navigation bar**：Standard、Short ✓、Short with horizontal items ✓、With badges
 - **Navigation drawer**：Modal、Standard（permanent）、Dismissible
 - **Navigation rail**：Collapsed、Expanded、Modal、Dismissible modal、Responsive、Arrangements（top、center、bottom）、Horizontal
 - **Tabs**
@@ -286,7 +286,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
   - Secondary text、secondary icon
   - Text with icon、Leading icon
   - Scrollable primary、Scrollable secondary
-  - Custom indicator ✗
+  - Custom indicator ✓
 - **Toolbars**
   - Floating：horizontal、vertical，分 expandable、overflowing、scrollable 三种，以及 with FAB、centered with FAB
   - Docked（bottom app bar）✗：simple、with FAB、overflow、exit-always、arrangements、vibrant
@@ -325,7 +325,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
   - Filled、Outlined
   - 两种样式各有：icons、placeholder、prefix and suffix、supporting text、error、password、multi-line（text area）
   - Character counter
-  - Connected fields ✗
+  - Connected fields ✓
 
 ### Styles
 - **Color roles**：Primary、Secondary、Tertiary、Error 四组色族；Surface 和各级 surface container；Inverse；Outline。在浅色和深色下并排显示。
