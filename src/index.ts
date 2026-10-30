@@ -57,6 +57,8 @@ export * from "./navigation-rail"; // NavigationRail
 export * from "./navigation-drawer"; // NavigationDrawer + variant/props types
 export * from "./tabs"; // Tabs
 export * from "./list"; // List, ListItem
+export * from "./navigation-suite"; // NavigationSuite + destination/layout types
+export * from "./side-sheet"; // SideSheet + variant/action/props types
 
 // Overlays
 export * from "./dialog"; // Dialog, FullScreenDialog

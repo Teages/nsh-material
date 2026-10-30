@@ -10,6 +10,8 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { computeStatus } from "./model";
+
 import { entry as canonicalLayouts } from "./entries/foundations/canonical-layouts";
 import { entry as navigationSuite } from "./entries/foundations/navigation-suite";
 import { entry as states } from "./entries/foundations/states";
@@ -53,11 +55,11 @@ test("every foundations example renders a demo exactly when it has one", async (
     await backToIndex(app);
   }
 
-  // Navigation suite has no scaffold in the library: the whole page is an
-  // honest placeholder, and its single example is one too.
+  // Navigation suite: the responsive-destinations demo is real — the page
+  // is no longer a placeholder and the entry reads ready.
   await openEntry(app, navigationSuite.id);
-  expect(app.shows("id:not-implemented-page")).toBe(true);
-  expect(app.shows("id:not-implemented-navigation-suite-responsive-destinations")).toBe(true);
+  expect(computeStatus(navigationSuite)).toBe("ready");
+  expect(app.shows("id:not-implemented-page")).toBe(false);
 });
 
 test("window size class readout follows viewport resizes", async () => {

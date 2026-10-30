@@ -49,21 +49,20 @@ test("launch lands on the Components index with its groups", async () => {
   expect(texts).toContain(sectionCoverageLabel(COMPONENTS));
 });
 
-test("a fully unimplemented entry shows the page placeholder and one per example", async () => {
-  const entry = firstWith("components", "missing") ?? entriesOf("components")[0];
-  const app = await open("./App.tsx");
+test("the components section has fully graduated — no missing entry, no page placeholder", async () => {
+  // This test used to drive a fully-missing entry's page-level
+  // placeholder; every components entry now ships real demos, so the
+  // honest assertions are the graduation itself plus the routing the old
+  // test exercised.
+  expect(entriesOf("components").length).toBeGreaterThan(0);
+  expect(entriesOf("components").some((entry) => computeStatus(entry) === "missing")).toBe(false);
 
+  const entry = entriesOf("components")[0];
+  const app = await open("./App.tsx");
   await app.press(`id:entry-${entry.id}`);
   await app.waitFor("id:detail-page");
   expect(app.shows("id:index-page")).toBe(false);
-  // The whole entry is missing: exactly one page-level placeholder …
-  expect(app.count("id:not-implemented-page")).toBe(1);
-  // … and the COMPLETE checklist, one placeholder per example.
-  for (const example of entry.examples) {
-    expect(app.shows(`id:example-${entry.id}-${example.id}`)).toBe(true);
-    expect(app.shows(`id:not-implemented-${entry.id}-${example.id}`)).toBe(true);
-  }
-  expect(app.texts()).toContain("Not implemented");
+  expect(app.count("id:not-implemented-page")).toBe(0);
   expect(app.texts()).toContain(coverageLabel(entry));
 
   // Back returns to the index (the entry is no longer pushed).
