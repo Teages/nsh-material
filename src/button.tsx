@@ -49,11 +49,12 @@
  *   equals that size's token anyway (behavior.minWidthSource note).
  */
 
-import type { JSX } from "nsh";
+import type { Accessor, JSX } from "nsh";
 import { computed } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { Icon, type IconName } from "./icon";
+import { useMaterialTheme } from "./material-theme";
 import { CircularProgress } from "./progress";
 import { createRipple } from "./ripple";
 import {
@@ -181,6 +182,18 @@ const SIZES = buttonData.size as unknown as Record<ButtonSize, SizeData>;
  * header); other platforms render the pressed state layer. */
 const IS_ANDROID = platform.os === "android";
 
+/** A theme's color-role reader — `md.sys.color` from useMaterialTheme().
+ * Passing it in (instead of the resolver reading the context itself) is what
+ * lets the exported color helpers stay pure functions usable from a fixture
+ * or a test that has no component to look a context up from. */
+export type ColorRoles = Readonly<Record<RoleName, Accessor<string>>>;
+
+/** The role reader: the caller's theme when given, else `role()` (the app's
+ * static tokens / nearest scope) so the helpers keep working unchanged. */
+function roleReader(colors?: ColorRoles): (name: RoleName) => string {
+  return colors === undefined ? role : (name) => colors[name]();
+}
+
 /** The enabled/rest corner radius of a size + shape + toggle state: a
  * selected toggle inverts its configuration (specs.md "When selected" —
  * round rests on the per-size selected corner, square on full). */
@@ -214,7 +227,9 @@ function pressedCorner(size: ButtonSize): number {
 export function buttonColors(
   variant: ButtonVariant,
   state: { selected?: boolean; disabled?: boolean },
+  colors?: ColorRoles,
 ): { container: string | null; content: string; stateLayer: string; outline: string | null } {
+  const read = roleReader(colors);
   const v = VARIANTS[variant];
   const st: VariantData | ToggleStateData =
     state.selected !== undefined && v.toggle
@@ -229,25 +244,25 @@ export function buttonColors(
     // toggle fills on-surface@0.1 instead of staying transparent).
     const dc = st.disabledContainer ?? v.disabledContainer;
     return {
-      container: dc === null ? null : withAlpha(role(dc.color), dc.opacity),
-      content: withAlpha(role(v.disabledContent.color), v.disabledContent.opacity),
-      stateLayer: role(st.stateLayer),
+      container: dc === null ? null : withAlpha(read(dc.color), dc.opacity),
+      content: withAlpha(read(v.disabledContent.color), v.disabledContent.opacity),
+      stateLayer: read(st.stateLayer),
       outline:
         variant === "outlined" && dc === null && st.outlineColor !== null
-          ? role(st.outlineColor ?? v.outlineColor ?? "outlineVariant")
+          ? read(st.outlineColor ?? v.outlineColor ?? "outlineVariant")
           : null,
     };
   }
   return {
-    container: st.container === null ? null : role(st.container),
-    content: role(st.content),
-    stateLayer: role(st.stateLayer),
+    container: st.container === null ? null : read(st.container),
+    content: read(st.content),
+    stateLayer: read(st.stateLayer),
     // A selected outlined toggle's fill replaces the border (no selected
     // outline rows in the hub set; androidx drops the border when checked
     // — same convention as icon-button.json).
     outline:
       variant === "outlined" && st.outlineColor !== null
-        ? role(st.outlineColor ?? v.outlineColor ?? "outlineVariant")
+        ? read(st.outlineColor ?? v.outlineColor ?? "outlineVariant")
         : null,
   };
 }
@@ -282,9 +297,10 @@ function LoadingSlot(props: { icon?: JSX.Element; spinner: JSX.Element }) {
  * and text, in the five Expressive sizes.
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every role() read therefore lives in a
- * `computed` or directly inside a JSX expression, so theme and appearance
- * switches re-resolve the colors.
+ * (the body runs once per mount) — the theme is bound once with
+ * `useMaterialTheme()` and every color is READ (`md.sys.color.*()`) inside a
+ * `computed` or a JSX expression, so theme, provider and appearance switches
+ * re-resolve the colors.
  *
  * Press feedback: hover/focus are state layers on every platform; the
  * PRESSED indication is the Material ink ripple — Android's native
@@ -308,12 +324,20 @@ export function Button(props: ButtonProps) {
   const v = VARIANTS[variant];
   const s = SIZES[size];
   const ripple = createRipple();
+  /** The nearest Material theme's color roles (md.sys.color). Bound here, in
+   * the body, because a context lookup happens once. */
+  const md = useMaterialTheme();
 
   /** The button's colors for its current toggle/disabled state (null
    * container = transparent; null outline = no border). Reading
-   * `props.selected`/`props.disabled` keeps it reactive. */
+   * `props.selected`/`props.disabled` keeps it reactive; the roles come from
+   * the bound theme, so a provider change re-resolves them. */
   const colors = computed(() =>
-    buttonColors(variant, { selected: props.selected, disabled: props.disabled }),
+    buttonColors(
+      variant,
+      { selected: props.selected, disabled: props.disabled },
+      md.sys.color,
+    ),
   );
 
   /** The flat state-layer composite for hover/focus over the CURRENT
@@ -575,27 +599,29 @@ const ICON_BUTTON_WIDTH_SPACES: Record<
 export function iconButtonColors(
   variant: IconButtonVariant,
   state: { selected?: boolean; disabled?: boolean },
+  colors?: ColorRoles,
 ): { container: string | null; content: string; stateLayer: string; outline: string | null } {
+  const read = roleReader(colors);
   const v = ICON_BUTTON_VARIANTS[variant];
   const selected = state.selected ?? false;
   if (state.disabled) {
     const d = v.disabled;
     const row = (selected ? d.selectedContainer : d.container) ?? null;
     return {
-      container: row === null ? null : withAlpha(role(row.color), row.opacity),
-      content: withAlpha(role(d.content.color), d.content.opacity),
+      container: row === null ? null : withAlpha(read(row.color), row.opacity),
+      content: withAlpha(read(d.content.color), d.content.opacity),
       // Unused while disabled (the engine skips hover/focus/active);
       // reported for completeness.
-      stateLayer: role((selected ? v.selected : v.unselected).stateLayer),
-      outline: d.outline === null || row !== null ? null : role(d.outline),
+      stateLayer: read((selected ? v.selected : v.unselected).stateLayer),
+      outline: d.outline === null || row !== null ? null : read(d.outline),
     };
   }
   const st = selected ? v.selected : v.unselected;
   return {
-    container: st.container === null ? null : role(st.container),
-    content: role(st.content),
-    stateLayer: role(st.stateLayer),
-    outline: st.outline === null ? null : role(st.outline),
+    container: st.container === null ? null : read(st.container),
+    content: read(st.content),
+    stateLayer: read(st.stateLayer),
+    outline: st.outline === null ? null : read(st.outline),
   };
 }
 
@@ -641,11 +667,16 @@ export function IconButton(props: IconButtonProps) {
   /** Colors for the configured variant + toggle/disabled state — the
    * variant is read inside the computed for the same reason (the
    * pre-extension code captured it in the body once). */
+  const md = useMaterialTheme();
   const colors = computed(() =>
-    iconButtonColors(props.variant ?? "standard", {
-      selected: props.selected,
-      disabled: props.disabled,
-    }),
+    iconButtonColors(
+      props.variant ?? "standard",
+      {
+        selected: props.selected,
+        disabled: props.disabled,
+      },
+      md.sys.color,
+    ),
   );
 
   /** The flat state-layer composite for hover/focus (theme helper: a null

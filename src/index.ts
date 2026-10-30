@@ -68,7 +68,8 @@ export * from "./snackbar-host"; // SnackbarHost + SnackbarEntry/SnackbarHostPro
 export * from "./menu"; // Menu, MenuItem
 export * from "./tooltip"; // Tooltip
 export * from "./rich-tooltip"; // RichTooltip + RichTooltipAction/RichTooltipProps
-export * from "./color-scheme"; // createColorScheme/sourceColorFromPixels/schemeRole/ColorSchemeScope + ColorScheme(ColorSchemeOptions/SourceColorOptions/ColorSchemeVariant) types
+export * from "./color-scheme"; // createColorScheme/sourceColorFromPixels/schemeRole/ColorSchemeScope + ColorScheme(ColorSchemeOptions/SourceColorOptions/ColorSchemeVariant/Ref*) types
+export * from "./material-theme"; // useMaterialTheme/MaterialThemeProvider + MaterialTheme (md.sys.color/type/shape accessors)
 
 // Scroll family
 export * from "./scroll-field"; // ScrollField (generic wrapping wheel) + geometry/colors helpers

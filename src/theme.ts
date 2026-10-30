@@ -20,6 +20,7 @@
 import type { TextStyle, ViewStyle } from "nsh";
 import { colorScheme, token } from "nsh";
 
+import type { ColorScheme } from "./color-scheme";
 import { schemeContext } from "./color/scheme-context";
 import sys from "./tokens/sys.json";
 
@@ -83,15 +84,20 @@ export const ROLE_NAMES = Object.keys(ROLE_TOKEN) as RoleName[];
  * that called role(). Outside any scope (or under `scheme={null}`) this
  * is exactly `token()` — byte-identical to the pre-dynamic-color library.
  */
+/**
+ * The value of one color role under `scheme` (`null` = no scope: the app's
+ * static /theme.json tokens). This is THE resolver: `role()` and the
+ * `useMaterialTheme()` accessor tree (./material-theme) both call it, so
+ * their values cannot drift. Reactive on the appearance either way.
+ */
+export function roleValue(name: RoleName, scheme: ColorScheme | null): string {
+  if (scheme !== null) return scheme[colorScheme() === "dark" ? "dark" : "light"][name];
+  return token(ROLE_TOKEN[name]);
+}
+
 export function role(name: RoleName): string {
   const readScheme = schemeContext();
-  if (readScheme !== null) {
-    const scheme = readScheme();
-    if (scheme !== null) {
-      return scheme[colorScheme() === "dark" ? "dark" : "light"][name];
-    }
-  }
-  return token(ROLE_TOKEN[name]);
+  return roleValue(name, readScheme === null ? null : readScheme());
 }
 
 /** Parses `#rgb`, `#rrggbb` or `#rrggbbaa` to [r, g, b, a]; null if not hex. */

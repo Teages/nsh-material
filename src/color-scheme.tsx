@@ -9,10 +9,14 @@
  * ./color/ (see ./color/LICENSE and each file's PROVENANCE header).
  *
  * Three pieces:
- * - `createColorScheme(source, options)` — a light + dark role map for one
- *   source color (tonalSpot is the Material default; content/expressive/
- *   fidelity/vibrant/neutral/monochrome/rainbow/fruitSalad select the
- *   official variants; `contrast` is the official -1..1 level).
+ * - `createColorScheme(source, options)` — a light + dark role map PLUS the
+ *   full reference ladders (`ref`, md.ref.palette.*) for one source color
+ *   (tonalSpot is the Material default; content/expressive/fidelity/
+ *   vibrant/neutral/monochrome/rainbow/fruitSalad select the official
+ *   variants; `contrast` is the official -1..1 level). Memoized by
+ *   `argb|variant|contrast`: the HCT work is done once per distinct scheme
+ *   and the identity is stable, so a provider rebuilt from a seed in a
+ *   component body costs nothing and never re-notifies its consumers.
  * - `sourceColorFromPixels(pixels, options)` — content-based extraction:
  *   Celebi (Wu + WSMeans) quantization, then the official Score ranking.
  * - `ColorSchemeScope` — an nsh context provider. `role()` in ./theme
@@ -46,6 +50,7 @@ import {
   SchemeRainbow,
   SchemeTonalSpot,
   SchemeVibrant,
+  TonalPalette,
   argbFromHex,
   argbFromRgb,
   hexFromArgb,
@@ -74,6 +79,20 @@ export interface ColorSchemeOptions {
   contrast?: number;
 }
 
+/** The tones a reference palette is published at (md.ref.palette.*). */
+export const REF_TONES = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100] as const;
+export type RefTone = (typeof REF_TONES)[number];
+/** The reference palettes a scheme is built from (md.ref.palette.<name><tone>). */
+export type RefPalette =
+  | "primary"
+  | "secondary"
+  | "tertiary"
+  | "neutral"
+  | "neutralVariant"
+  | "error";
+/** A reference-token key, spelled like the MD3 token (`primary40`). */
+export type RefKey = `${RefPalette}${RefTone}`;
+
 /** All 34 system roles, for both appearances, as `#rrggbb`. */
 export interface ColorScheme {
   /** The normalized source color (`#rrggbb`). */
@@ -82,6 +101,17 @@ export interface ColorScheme {
   readonly contrast: number;
   readonly light: Readonly<Record<RoleName, string>>;
   readonly dark: Readonly<Record<RoleName, string>>;
+  /**
+   * The FULL tonal ladders the roles were resolved from — md.ref.palette.*,
+   * flat-keyed like the tokens (`ref.primary40`). Built eagerly with the
+   * roles (one HCT pass, see [[createColorScheme]]'s memo), because the
+   * algorithm is the expensive part and reading a reference tone must stay
+   * a pure lookup.
+   *
+   * The palettes are shared by both appearances (the official scheme keeps
+   * one palette set and picks tones per appearance).
+   */
+  readonly ref: Readonly<Record<RefKey, string>>;
 }
 
 /** The constructor surface shared by every official Scheme* variant. */
@@ -114,6 +144,38 @@ function rolesOf(dynamic: DynamicScheme): Readonly<Record<RoleName, string>> {
   return out;
 }
 
+/** The scheme's own palette for each reference-palette name. */
+const REF_PALETTES: Record<RefPalette, (s: DynamicScheme) => TonalPalette> = {
+  primary: (s) => s.primaryPalette,
+  secondary: (s) => s.secondaryPalette,
+  tertiary: (s) => s.tertiaryPalette,
+  neutral: (s) => s.neutralPalette,
+  neutralVariant: (s) => s.neutralVariantPalette,
+  error: (s) => s.errorPalette,
+};
+
+/** Every published reference tone of one DynamicScheme, flat-keyed. */
+function refOf(dynamic: DynamicScheme): Readonly<Record<RefKey, string>> {
+  const out = {} as Record<RefKey, string>;
+  for (const name of Object.keys(REF_PALETTES) as RefPalette[]) {
+    const palette = REF_PALETTES[name](dynamic);
+    for (const tone of REF_TONES) {
+      out[`${name}${tone}`] = hexFromArgb(palette.tone(tone));
+    }
+  }
+  return out;
+}
+
+/**
+ * Schemes already built, keyed by `argb|variant|contrast`. The algorithm
+ * (HCT/CAM16 per role + the full reference ladders) is the expensive part
+ * of this module, and a provider that builds its scheme from a seed in a
+ * component body would otherwise pay for it on every body run. Memoizing
+ * here also makes the identity stable, which is what keeps a scope's
+ * signal from re-notifying consumers with an equal scheme.
+ */
+const SCHEME_CACHE = new Map<string, ColorScheme>();
+
 /**
  * Builds a light + dark [[ColorScheme]] from a source color.
  * `source` accepts the same forms as `argbFromHex` (`#rgb`, `#rrggbb`,
@@ -129,14 +191,21 @@ export function createColorScheme(
   const rawContrast = options.contrast ?? 0;
   const contrast = Math.max(-1, Math.min(1, rawContrast));
   const argb = argbFromHex(source);
+  const key = `${argb}|${variant}|${contrast}`;
+  const cached = SCHEME_CACHE.get(key);
+  if (cached !== undefined) return cached;
   const hct = Hct.fromInt(argb);
-  return {
+  const lightScheme = new Ctor(hct, false, contrast);
+  const out: ColorScheme = {
     source: hexFromArgb(argb),
     variant,
     contrast,
-    light: rolesOf(new Ctor(hct, false, contrast)),
+    light: rolesOf(lightScheme),
     dark: rolesOf(new Ctor(hct, true, contrast)),
+    ref: refOf(lightScheme),
   };
+  SCHEME_CACHE.set(key, out);
+  return out;
 }
 
 /** One role of a scheme for the requested appearance. */

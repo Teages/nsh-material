@@ -1,0 +1,101 @@
+/**
+ * MaterialTheme facade fixture for `src/material-theme.test.tsx`.
+ *
+ * Mounts real library Buttons and Texts that read `useMaterialTheme()`:
+ * an unscoped baseline region, a provider-driven subtree, a nested provider,
+ * a seed-driven provider and a `null` scope. Signals move the outer
+ * provider's scheme, and one Text pins the documented boundary (an accessor
+ * read in a component BODY is read once).
+ *
+ * Every probe Text renders `md.sys.color.*()` inside its style, i.e. in a JSX
+ * expression — the only place nsh re-evaluates.
+ */
+
+import { computed, mount, signal, Text, View } from "nsh";
+
+import type { ColorScheme } from "../../src/index";
+import { Button, createColorScheme, MaterialThemeProvider, useMaterialTheme } from "../../src/index";
+
+const OUTER_SOURCE = "#6750a4";
+const NEXT_SOURCE = "#00ff00";
+const INNER_SOURCE = "#ff0000";
+
+/** The inner scope's fixed scheme (independent of the outer one). */
+const INNER: ColorScheme = createColorScheme(INNER_SOURCE);
+
+/** One themed probe pair: a Text whose color is the scheme's primary and a
+ * Button whose label is its onPrimary. */
+function Probes(props: { prefix: string }) {
+  const md = useMaterialTheme();
+  return (
+    <View class="flex-col">
+      <Text testID={`fx-${props.prefix}-text`} style={{ color: md.sys.color.primary() }}>
+        {`${props.prefix} primary`}
+      </Text>
+      <Button testID={`fx-${props.prefix}-button`} label={`${props.prefix} button`} />
+    </View>
+  );
+}
+
+function Frozen() {
+  // The documented boundary: a body read is read ONCE (nsh re-evaluates JSX
+  // expressions, not bodies). The test pins that this does NOT follow a
+  // scheme change, so the rule stays honest instead of silently misleading.
+  const md = useMaterialTheme();
+  const frozen = md.sys.color.primary();
+  return <Text testID="fx-frozen-text" style={{ color: frozen }}>{`frozen ${frozen}`}</Text>;
+}
+
+function TypeAndShape() {
+  const md = useMaterialTheme();
+  const body = md.sys.type.bodyLarge();
+  return (
+    <View class="flex-col">
+      <Text testID="fx-type-text" style={body}>{`type ${body.fontSize}`}</Text>
+      <Text testID="fx-shape-text">{`shape ${md.sys.shape.corner.large()}`}</Text>
+    </View>
+  );
+}
+
+function App() {
+  const source = signal(OUTER_SOURCE);
+  const outer = computed(() => createColorScheme(source()));
+
+  return (
+    <View class="flex-col gap-2">
+      <Probes prefix="base" />
+
+      <MaterialThemeProvider scheme={outer()}>
+        <Probes prefix="outer" />
+        <Text testID="fx-source-text">{`Source ${outer().source}`}</Text>
+        <Button
+          testID="fx-set-source"
+          label={`set ${NEXT_SOURCE}`}
+          onPress={() => source.set(NEXT_SOURCE)}
+        />
+
+        <MaterialThemeProvider scheme={INNER}>
+          <Probes prefix="inner" />
+        </MaterialThemeProvider>
+
+        <MaterialThemeProvider seed={source()}>
+          <Probes prefix="seed" />
+        </MaterialThemeProvider>
+
+        <MaterialThemeProvider scheme={null}>
+          <Probes prefix="null" />
+        </MaterialThemeProvider>
+
+        <MaterialThemeProvider scheme={INNER}>
+          <Frozen />
+        </MaterialThemeProvider>
+      </MaterialThemeProvider>
+
+      <MaterialThemeProvider scheme={outer()}>
+        <TypeAndShape />
+      </MaterialThemeProvider>
+    </View>
+  );
+}
+
+mount(App);
