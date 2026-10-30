@@ -27,11 +27,13 @@
  * `dot()` for filled accents so they match across icons.
  *
  * Usage: `<Icon name="check" size={24} />` — color defaults to the reactive
- * `md-on-surface` theme token (follows light/dark automatically).
+ * `onSurface` role (follows light/dark and any surrounding ColorSchemeScope).
  */
 
-import { Canvas, token } from "nsh";
+import { Canvas } from "nsh";
 import type { CanvasRenderingContext2D } from "nsh";
+
+import { role } from "./theme";
 
 export type IconName =
   | "check"
@@ -78,7 +80,7 @@ export type IconProps = {
   name: IconName;
   /** Rendered square edge in points (default 24; the drawing grid is 24×24). */
   size?: number;
-  /** Stroke/fill color; defaults to the `md-on-surface` theme token. */
+  /** Stroke/fill color; defaults to the `onSurface` role (scheme-aware). */
   color?: string;
   class?: string;
   testID?: string;
@@ -541,7 +543,7 @@ export function Icon(props: IconProps) {
       draw={(cx) => {
         const scale = (props.size ?? 24) / 24;
         cx.scale(scale, scale);
-        const color = props.color ?? token("md-on-surface");
+        const color = props.color ?? role("onSurface");
         cx.strokeStyle = color;
         cx.fillStyle = color;
         cx.lineWidth = 2;

@@ -1,10 +1,111 @@
 /**
  * Custom brand color — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
- * The library ships one static baseline scheme in `theme.json` and exposes
- * no brand-color override, so the example stays an honest placeholder.
+ * A product's brand color replaces the baseline source color: each brand
+ * runs the REAL scheme generator (src/color-scheme.tsx, official
+ * material-color-utilities) and the preview subtree is a real
+ * `ColorSchemeScope`. Switching brands changes every `role()` inside the
+ * scope, which the live role swatches and real library Buttons show.
+ *
+ * The baseline scheme stays the app default outside the scope — this demo
+ * scopes the brand instead of mutating global theme.json.
  */
+
+import { computed, signal, Text, View } from "nsh";
+
+import { Button, ColorSchemeScope, createColorScheme } from "../../../src/index";
+import { role, type RoleName } from "../../../src/theme";
 import type { Entry } from "../../model";
+
+type Brand = {
+  id: string;
+  name: string;
+  /** The brand's own source color (the brand asset, not a theme value). */
+  source: string;
+};
+
+const BRANDS: readonly Brand[] = [
+  { id: "acme", name: "Acme Blue", source: "#0061a4" },
+  { id: "verde", name: "Verde", source: "#2e7d32" },
+  { id: "ember", name: "Ember", source: "#b3261e" },
+];
+
+const SWATCHES: readonly RoleName[] = [
+  "primary",
+  "onPrimary",
+  "primaryContainer",
+  "onPrimaryContainer",
+  "secondary",
+  "secondaryContainer",
+  "tertiary",
+  "tertiaryContainer",
+  "surface",
+  "surfaceContainer",
+  "outline",
+  "inversePrimary",
+];
+
+function CustomBrandDemo() {
+  const index = signal(0);
+  const brand = computed(() => BRANDS[index()]);
+  const scheme = computed(() => createColorScheme(brand().source, { variant: "tonalSpot" }));
+
+  return (
+    <View class="w-full flex-col gap-4">
+      <Text class="text-md-body-sm text-md-on-surface-variant">
+        Pick a brand. Its source color generates the full light and dark scheme; the preview
+        below renders real components and role swatches from that scheme.
+      </Text>
+
+      <View class="flex-row flex-wrap gap-2">
+        <Each of={BRANDS} key={(option) => option.id}>
+          {(option) => (
+            <Button
+              testID={`demo-custom-brand-${option().id}`}
+              variant={brand().id === option().id ? "filled" : "outlined"}
+              size="sm"
+              label={option().name}
+              onPress={() => index.set(BRANDS.indexOf(option()))}
+            />
+          )}
+        </Each>
+      </View>
+
+      <Text testID="demo-custom-brand-source" class="text-md-title-sm text-md-on-surface">
+        {`Brand ${brand().name} · source ${brand().source}`}
+      </Text>
+
+      <ColorSchemeScope scheme={scheme()}>
+        <View testID="demo-custom-brand-preview" class="flex-col gap-3">
+          <View class="flex-row flex-wrap gap-2">
+            <Button testID="demo-custom-brand-button" variant="filled" label="Primary" />
+            <Button variant="tonal" label="Secondary" />
+            <Button variant="outlined" label="Outline" />
+          </View>
+          <View class="flex-row flex-wrap gap-2">
+            <Each of={SWATCHES} key={(name) => name}>
+              {(name) => (
+                <View class="w-24 flex-col gap-1">
+                  <View
+                    style={{ height: 36, borderRadius: 8, backgroundColor: role(name()) }}
+                  />
+                  <Text testID={`demo-custom-brand-value-${name()}`} class="text-md-label-sm text-md-on-surface-variant">
+                    {`${name()} ${role(name())}`}
+                  </Text>
+                </View>
+              )}
+            </Each>
+          </View>
+        </View>
+      </ColorSchemeScope>
+
+      <Text class="text-md-body-sm text-md-on-surface-variant">
+        Outside the scope the app keeps its baseline theme tokens — the brand never mutates
+        global theme.json.
+      </Text>
+    </View>
+  );
+}
 
 export const entry: Entry = {
   id: "custom-brand-color",
@@ -18,8 +119,10 @@ export const entry: Entry = {
     {
       id: "custom-brand",
       title: "Custom brand",
-      description: "A static scheme built from a brand color instead of the baseline color.",
+      description:
+        "A scheme generated from a brand source, applied to real components inside a ColorSchemeScope.",
       source: "spec",
+      Demo: CustomBrandDemo,
     },
   ],
 };

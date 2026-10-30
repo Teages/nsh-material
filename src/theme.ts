@@ -18,8 +18,9 @@
  */
 
 import type { TextStyle, ViewStyle } from "nsh";
-import { token } from "nsh";
+import { colorScheme, token } from "nsh";
 
+import { schemeContext } from "./color/scheme-context";
 import sys from "./tokens/sys.json";
 
 /** A theme token name accepted by [[token]] (from the generated Tokens map). */
@@ -70,8 +71,26 @@ const ROLE_TOKEN = {
 /** A system color role (`"primary"`, `"onSecondaryContainer"`, …). */
 export type RoleName = keyof typeof ROLE_TOKEN;
 
-/** The current value of a color role (reactive: follows theme + appearance). */
+/** Every system color role, in ROLE_TOKEN order. */
+export const ROLE_NAMES = Object.keys(ROLE_TOKEN) as RoleName[];
+
+/**
+ * The current value of a color role (reactive: follows theme + appearance).
+ *
+ * A surrounding `<ColorSchemeScope scheme={…}>` wins for EVERY role: the
+ * nearest scope's scheme supplies the value for the system appearance
+ * (`colorScheme()`), and changing that scheme re-renders the expression
+ * that called role(). Outside any scope (or under `scheme={null}`) this
+ * is exactly `token()` — byte-identical to the pre-dynamic-color library.
+ */
 export function role(name: RoleName): string {
+  const readScheme = schemeContext();
+  if (readScheme !== null) {
+    const scheme = readScheme();
+    if (scheme !== null) {
+      return scheme[colorScheme() === "dark" ? "dark" : "light"][name];
+    }
+  }
   return token(ROLE_TOKEN[name]);
 }
 
