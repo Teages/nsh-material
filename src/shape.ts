@@ -12,10 +12,22 @@
  * Oval, closing back to SoftBurst — hub guidelines anatomy + androidx
  * `IndeterminateIndicatorPolygons`), transcribed verbatim from androidx
  * MaterialShapes.kt into ./tokens/material-shapes.json (plan
- * docs/expressive-geometry-plan.md §1.2, coordinator ruling 1). All 7 are
- * star-convex about their construction center and use corner smoothing 0,
- * so each IS a radius function r(θ): `buildShape` expands a construction
- * (doRepeat rotation/mirroring → vertices → tangent-arc corners → closed
+ * docs/expressive-geometry-plan.md §1.2, coordinator ruling 1).
+ *
+ * The full androidx MaterialShapes library (35 public vals) is vendored in
+ * the same token file: `shapes` keeps the 7 indicator constructions
+ * (pinned by loading-indicator.test.tsx) and `libraryShapes` carries the
+ * other 28. 21 of those 28 resolve today (MATERIAL_SHAPES reports all 35
+ * with a status); 7 are transcribed but BLOCKED because their corners use
+ * smoothing != 0, whose androidx.graphics.shapes cubic parametrization is
+ * not vendored — `buildShape` throws for them instead of approximating
+ * (MATERIAL_SHAPE_BLOCKERS lists them). Every renderable construction uses
+ * corner smoothing 0, and the radius-table representation reads it as a
+ * radial function r(θ) about the construction center (the farthest boundary
+ * crossing per ray — exact for the star-shaped indicator set, the radial
+ * silhouette for the concave/stair-step library shapes such as
+ * PixelCircle/PixelTriangle and Boom's dense spikes). `buildShape` expands
+ * a construction (doRepeat rotation/mirroring → vertices → tangent-arc corners → closed
  * outline) and samples it onto the shared `VERTEX_COUNT` (72 @ 5°) grid,
  * normalized to max radius 1 (plan §2.4 Option A). Two documented
  * engineering notes:
@@ -60,10 +72,43 @@ import materialShapesData from "./tokens/material-shapes.json";
 import loadingIndicatorData from "./tokens/loading-indicator.json";
 
 /** The L1 library (JSON values arrive widened; the schema is ours and
- * reviewed by tests). Resolution layer for `ref` kinds and for
- * LOADING_INDICATOR_SHAPES. */
-const LIBRARY = materialShapesData as unknown as {
+ * reviewed by tests). `shapes` holds the 7 indicator cycle constructions
+ * (that key set is pinned by loading-indicator.test.tsx); `libraryShapes`
+ * holds the other 28 androidx public shapes. */
+const SHAPE_DATA = materialShapesData as unknown as {
   shapes: Record<string, MaterialShapeDef>;
+  libraryShapes: Record<string, MaterialShapeDef>;
+};
+
+/** ALL 35 vendored Material shape constructions — the 7 LoadingIndicator
+ * cycle shapes first (tokens/material-shapes.json `shapes`), then the other
+ * 28 androidx public shapes in `MaterialShapes` declaration order
+ * (`libraryShapes`). Consumers (the catalog shape library, tests) should
+ * read this map instead of hardcoding names. `status: "blocked"` entries
+ * carry corner smoothing != 0 and throw in `buildShape` (see
+ * MATERIAL_SHAPE_BLOCKERS) — they are transcribed data, not renderable
+ * geometry yet. */
+export const MATERIAL_SHAPES: Readonly<Record<string, MaterialShapeDef>> = {
+  ...SHAPE_DATA.shapes,
+  ...SHAPE_DATA.libraryShapes,
+};
+
+/** Library names in vendored order: the 7 indicator cycle shapes first,
+ * then the other 28 in androidx declaration order. */
+export const MATERIAL_SHAPE_NAMES: readonly string[] = Object.keys(MATERIAL_SHAPES);
+
+/** The constructions that cannot resolve yet: name → the exact blocker
+ * (androidx source + reason). Empty for a buildShape-able library. */
+const blockers: Record<string, string> = {};
+for (const name of MATERIAL_SHAPE_NAMES) {
+  const def = MATERIAL_SHAPES[name];
+  if (def.status === "blocked") blockers[name] = def.blocker ?? "blocked construction";
+}
+export const MATERIAL_SHAPE_BLOCKERS: Readonly<Record<string, string>> = blockers;
+
+/** Resolution layer for `ref` kinds and for LOADING_INDICATOR_SHAPES. */
+const LIBRARY: { shapes: Record<string, MaterialShapeDef> } = {
+  shapes: MATERIAL_SHAPES as Record<string, MaterialShapeDef>,
 };
 
 const TWO_PI = Math.PI * 2;
@@ -180,11 +225,18 @@ export interface ShapeTransform {
 }
 
 /** A full library entry: construction + optional transform + the
- * engineering grid phase (coordinator ruling 7; default 0 = verbatim). */
+ * engineering grid phase (coordinator ruling 7; default 0 = verbatim).
+ * `publicName` / `status` / `blocker` are library metadata: the androidx
+ * public val name (e.g. "Cookie9Sided"), whether the construction resolves
+ * ("blocked" = corner smoothing != 0, not vendored) and, when blocked, the
+ * exact reason `buildShape` throws. */
 export interface MaterialShapeDef {
   readonly shape: MaterialShape;
   readonly transform?: ShapeTransform | null;
   readonly gridPhaseDeg?: number;
+  readonly publicName?: string;
+  readonly status?: "verified" | "blocked";
+  readonly blocker?: string;
 }
 
 // ── Expansion: construction → vertices → tangent-arc outline → grid ────
@@ -449,10 +501,12 @@ function cornerArcOutline(points: readonly ExpandedPoint[]): readonly Vertex[] {
   return out;
 }
 
-/** Samples a closed outline (star-convex about `center` — verified for the
- * official set, plan §2.4) onto the shared angular grid: each grid ray
- * crosses the boundary exactly once, found by ray/segment intersection
- * (max hit over all segments); then normalized to max radius 1. */
+/** Samples a closed outline onto the shared angular grid: each grid ray's
+ * farthest boundary hit is found by ray/segment intersection (max hit over
+ * all segments), then normalized to max radius 1. For the star-convex
+ * indicator set (plan §2.4) that hit is THE boundary crossing; for the
+ * concave / stair-step library constructions it is the radial silhouette
+ * (documented approximation, docs/expressive-matrix.md Shape library row). */
 function sampleOutlineRadii(
   outline: readonly Vertex[],
   center: Vertex,

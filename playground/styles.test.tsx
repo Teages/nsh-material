@@ -159,8 +159,18 @@ describe("styles demos", () => {
 
   test("shape library: pressing a shape names it", async () => {
     const app = await openEntry("shape-library");
+    // The full renderable library: 28 of the 35 vendored androidx shapes (the
+    // other 7 are smoothing-blocked and listed in the demo footnote). The
+    // first seven indices stay the official loading-indicator cycle.
+    for (let index = 0; index < 28; index++) {
+      expect(app.shows(`id:demo-shape-library-${index}`)).toBe(true);
+    }
+    expect(app.shows("id:demo-shape-library-28")).toBe(false);
     await app.press("id:demo-shape-library-0");
     await app.waitFor("text:Selected: Soft burst");
+    // A late-index library shape (index 27 = Heart) names correctly too.
+    await app.press("id:demo-shape-library-27");
+    await app.waitFor("text:Selected: Heart");
   });
 
   test("shape morph: changing the target redraws the morph", async () => {
