@@ -1,0 +1,379 @@
+/**
+ * Test fixture for src/carousel.test.tsx — the library's Carousel mounted in
+ * every layout, plus probes for the parts the headless API cannot see.
+ *
+ * EVIDENCE BOUNDARY (docs/tokens.md, coordinator ruling): `nsh/test` reads
+ * text spans only — the rendered item frames, their 28dp corner clipping, the
+ * native scroll glide, the parallax translation and the fade-out pixels are
+ * visual. So this fixture exposes:
+ *   - every item's REAL rendered frame through `onLayout` → a caption text
+ *     (`<block>:size:<index>` = "<w>x<h>"), which verifies the component's
+ *     resolved keyline widths against the engine's layout;
+ *   - the selected index + last pressed item through captions;
+ *   - a Show all page (all items, vertically scrolling, with a Back control);
+ *   - a width-reactive carousel (the headless viewport can be resized).
+ * The pure geometry/parallax/fade math is pinned in carousel.test.tsx.
+ */
+
+import type { JSX } from "nsh";
+import { Scroll, Text, View, mount, signal } from "nsh";
+
+import {
+  Carousel,
+  carouselColors,
+  type CarouselItemContext,
+  type CarouselLayout,
+} from "../../src";
+import { role, type RoleName } from "../../src/theme";
+
+type BlockId = string;
+
+interface DemoItem {
+  id: string;
+  label: string;
+  background: RoleName;
+  foreground: RoleName;
+  aspectRatio?: number;
+}
+
+/** Six role pairs so the items read as distinct visuals (tokens only). */
+const ITEM_ROLES: { background: RoleName; foreground: RoleName }[] = [
+  { background: "primaryContainer", foreground: "onPrimaryContainer" },
+  { background: "secondaryContainer", foreground: "onSecondaryContainer" },
+  { background: "tertiaryContainer", foreground: "onTertiaryContainer" },
+  { background: "surfaceContainerHighest", foreground: "onSurface" },
+  { background: "errorContainer", foreground: "onErrorContainer" },
+  { background: "surfaceContainerHigh", foreground: "onSurface" },
+];
+
+const ASPECTS = [16 / 9, 9 / 16, 1, 3 / 4, 16 / 9, 9 / 16];
+
+function makeItems(count: number, withAspects: boolean): DemoItem[] {
+  const items: DemoItem[] = [];
+  for (let index = 0; index < count; index++) {
+    const palette = ITEM_ROLES[index % ITEM_ROLES.length];
+    items.push({
+      id: `item-${index}`,
+      label: `Item ${index + 1}`,
+      background: palette.background,
+      foreground: palette.foreground,
+      aspectRatio: withAspects ? ASPECTS[index % ASPECTS.length] : undefined,
+    });
+  }
+  return items;
+}
+
+/** One item's content: a token-colored panel whose real frame is reported
+ * through onLayout (the headless geometry observable). */
+function ItemContent(props: {
+  block: string;
+  item: DemoItem;
+  ctx: CarouselItemContext;
+  frames: (key: string) => string;
+  measured: (key: string, value: string) => void;
+}) {
+  return (
+    <View
+      onLayout={(bounds) =>
+        props.measured(
+          props.item.id,
+          `${Math.round(bounds.size.width)}x${Math.round(bounds.size.height)}`,
+        )
+      }
+      style={{
+        width: "100%",
+        height: "100%",
+        backgroundColor: role(props.item.background),
+        padding: 12,
+        justifyContent: "space-between",
+      }}
+    >
+      <Text
+        style={{
+          color: role(props.item.foreground),
+          fontSize: 16,
+          fontWeight: "700",
+        }}
+      >
+        {props.item.label}
+      </Text>
+      <View>
+        <Text
+          testID={`${props.block}:size:${props.ctx.index}`}
+          style={{
+            color: role(props.item.foreground),
+            fontSize: 11,
+          }}
+        >
+          {`${props.block} ${props.item.id} ${props.frames(props.item.id)}`}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** A text probe for one resolved color (spanStyle reads it via
+ * `id:<id> >> text:<id>`); the resolved value rides the COLOR. */
+function Probe(props: { id: string; color: string }) {
+  return (
+    <View testID={props.id}>
+      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>
+        {props.id}
+      </Text>
+    </View>
+  );
+}
+
+/** A carousel whose layout and alignment flip AFTER mount: the component must
+ * re-resolve its geometry and re-anchor the focal item, not freeze the
+ * mount-time arrangement. */
+function DynamicBlock() {
+  const LAYOUTS: CarouselLayout[] = ["multi-browse", "hero", "uncontained"];
+  const layoutIndex = signal(0);
+  const centered = signal(false);
+  const index = signal(0);
+  const frames = signal<Record<string, string>>({});
+  const measured = (key: string, value: string) =>
+    frames.update((current) =>
+      current[key] === value ? current : { ...current, [key]: value },
+    );
+  const framesFor = (key: string) => frames()[key] ?? "unmeasured";
+  const items = makeItems(6, false);
+  const layout = () => LAYOUTS[layoutIndex()];
+  const alignment = () => (centered() ? "center" : "start");
+  return (
+    <View style={{ width: "100%", flexDirection: "column", rowGap: 4 }}>
+      <Text testID="dyn:name">{`layout ${layout()} align ${alignment()}`}</Text>
+      <View
+        role="button"
+        testID="dyn:layout"
+        onPress={() =>
+          layoutIndex.update((current) => (current + 1) % LAYOUTS.length)
+        }
+        style={{ padding: 8 }}
+      >
+        <Text>Change layout</Text>
+      </View>
+      <View
+        role="button"
+        testID="dyn:align"
+        onPress={() => centered.update((current) => !current)}
+        style={{ padding: 8 }}
+      >
+        <Text>Change alignment</Text>
+      </View>
+      <Carousel
+        testID="dyn"
+        items={items}
+        layout={layout()}
+        alignment={alignment()}
+        itemHeight={160}
+        itemWidth={280}
+        renderItem={(item, ctx) => (
+          <ItemContent
+            block="dyn"
+            item={item}
+            ctx={ctx}
+            frames={framesFor}
+            measured={measured}
+          />
+        )}
+        onIndexChange={(next) => index.set(next)}
+        itemLabel={(item) => item.label}
+      />
+      <Text testID="dyn:caption">{`dyn index ${index()}`}</Text>
+    </View>
+  );
+}
+
+/** One carousel block: its carousel, its captions, and (optionally) the
+ * Show all page the button opens. */
+function Block(props: {
+  id: BlockId;
+  title: string;
+  layout: CarouselLayout;
+  count: number;
+  alignment?: "start" | "center";
+  aspects?: boolean;
+  itemHeight?: number;
+  preferredItemWidth?: number;
+  itemWidth?: number;
+  withShowAll?: boolean;
+  fading?: boolean;
+  width?: number;
+}) {
+  const index = signal(0);
+  const presses = signal("none");
+  const frames = signal<Record<string, string>>({});
+  const measured = (key: string, value: string) =>
+    frames.update((current) =>
+      current[key] === value ? current : { ...current, [key]: value },
+    );
+  const framesFor = (key: string) => frames()[key] ?? "unmeasured";
+  const showAllOpen = signal(false);
+  const items = makeItems(props.count, props.aspects === true);
+  const renderItem = (item: DemoItem, ctx: CarouselItemContext): JSX.Element => (
+    <ItemContent
+      block={props.id}
+      item={item}
+      ctx={ctx}
+      frames={framesFor}
+      measured={measured}
+    />
+  );
+
+  return (
+    <View
+      style={{
+        width: props.width ?? "100%",
+        flexDirection: "column",
+        rowGap: 4,
+        paddingBottom: 8,
+      }}
+    >
+      <Text style={{ fontSize: 14, fontWeight: "700" }}>{props.title}</Text>
+      <If when={!showAllOpen()}>
+        <View style={{ flexDirection: "column", rowGap: 4 }}>
+        <Carousel
+          testID={props.id}
+          items={items}
+          layout={props.layout}
+          alignment={props.alignment}
+          renderItem={renderItem}
+          onItemPress={(_item, pressed) => presses.set(`${pressed}`)}
+          onIndexChange={(next) => index.set(next)}
+          showAll={
+            props.withShowAll
+              ? { label: "Show all", onPress: () => showAllOpen.set(true) }
+              : undefined
+          }
+          fading={props.fading}
+          itemHeight={props.itemHeight}
+          preferredItemWidth={props.preferredItemWidth}
+          itemWidth={props.itemWidth}
+          itemLabel={(item) => item.label}
+        />
+        <Text testID={`${props.id}:caption`}>
+          {`${props.id} index ${index()} pressed ${presses()}`}
+        </Text>
+        </View>
+      </If>
+      <If when={showAllOpen()}>
+        <View style={{ flexDirection: "column", rowGap: 6 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Text
+              testID={`${props.id}:show-all-page`}
+              style={{ fontSize: 16, fontWeight: "700", flex: 1 }}
+            >
+              {`All ${items.length} items`}
+            </Text>
+            <View
+              role="button"
+              accessibilityLabel="Back"
+              testID={`${props.id}:back`}
+              onPress={() => showAllOpen.set(false)}
+              style={{ padding: 8 }}
+            >
+              <Text>Back</Text>
+            </View>
+          </View>
+          <Scroll testID={`${props.id}:show-all-scroll`} style={{ height: 220 }}>
+            <View style={{ flexDirection: "column", rowGap: 8 }}>
+              {items.map((item) => (
+                <View
+                  testID={`${props.id}:all:${item.id}`}
+                  style={{
+                    height: 56,
+                    borderRadius: 12,
+                    padding: 12,
+                    justifyContent: "center",
+                    backgroundColor: role(item.background as "primary"),
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: role(item.foreground as "onPrimary"),
+                      fontSize: 14,
+                    }}
+                  >
+                    {item.label}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </Scroll>
+        </View>
+      </If>
+    </View>
+  );
+}
+
+function CarouselFixture() {
+  return (
+    <Scroll style={{ flex: 1, backgroundColor: role("surface") }}>
+      <View style={{ flexDirection: "column", rowGap: 14, padding: 0 }}>
+        <Probe id="probe-item" color={carouselColors().item} />
+        <Probe id="probe-content" color={carouselColors().content} />
+        <Probe id="probe-hover" color={carouselColors().hoverLayer} />
+        <Probe id="probe-focus" color={carouselColors().focusLayer} />
+        <Probe id="probe-ripple" color={carouselColors().pressedRipple} />
+        <Probe id="probe-outline" color={carouselColors().outline} />
+        <Block
+          id="mb"
+          title="Multi-browse"
+          layout="multi-browse"
+          count={8}
+          withShowAll
+        />
+        <Block
+          id="unc"
+          title="Uncontained"
+          layout="uncontained"
+          count={6}
+          itemWidth={280}
+        />
+        <Block
+          id="hero-start"
+          title="Hero (start)"
+          layout="hero"
+          count={6}
+          itemHeight={160}
+        />
+        <Block
+          id="hero-center"
+          title="Hero (center)"
+          layout="hero"
+          alignment="center"
+          count={6}
+          itemHeight={160}
+        />
+        <Block
+          id="aspect"
+          title="Multi-aspect"
+          layout="multi-aspect"
+          count={5}
+          aspects
+          itemHeight={180}
+        />
+        <Block
+          id="fade"
+          title="Fading"
+          layout="fading"
+          count={6}
+          itemHeight={160}
+        />
+        <DynamicBlock />
+        <Block
+          id="narrow"
+          title="Narrow host (width-reactive)"
+          layout="multi-browse"
+          count={6}
+          width={280}
+          itemHeight={120}
+        />
+      </View>
+    </Scroll>
+  );
+}
+
+mount(CarouselFixture);

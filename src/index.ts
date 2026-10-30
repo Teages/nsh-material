@@ -73,3 +73,5 @@ export * from "./scroll-field"; // ScrollField (generic wrapping wheel) + geomet
 export * from "./scrollbar"; // Scrollbar (presentational) + ScrollArea (real Scroll + fade) + geometry helper
 export * from "./pull-to-refresh"; // PullToRefresh + pull progress/scale helpers
 export * from "./spacing"; // SPACING_TOKENS (+ SpacingToken/SpacingTokenEntry), spacing() — the md.sys.measurement.space* scale
+
+export * from "./carousel"; // Carousel + the ported keyline/geometry helpers
