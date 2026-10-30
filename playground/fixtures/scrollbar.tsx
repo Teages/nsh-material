@@ -6,9 +6,15 @@
  * assert the fade state without reading View opacity.
  */
 
+import type { Bounds } from "nsh";
 import { Text, View, mount, signal } from "nsh";
 
-import { ScrollArea } from "../../src";
+import { Button, ScrollArea } from "../../src";
+
+/** a "x,y wxh" frame caption (origin is in the scroll viewport box). */
+function frameText(frame: Bounds): string {
+  return `${Math.round(frame.origin.x)},${Math.round(frame.origin.y)} ${Math.round(frame.size.width)}x${Math.round(frame.size.height)}`;
+}
 
 function Caption(props: { testID: string; children?: unknown }) {
   return (
@@ -39,6 +45,12 @@ function ScrollbarApp() {
   const shortVisible = signal(false);
   const horizontalOffset = signal(0);
   const horizontalVisible = signal(false);
+  // Non-square frame probes: the cross-axis end edge is the bug surface.
+  const frameWidth = signal(300);
+  const vThumb = signal("");
+  const vTrack = signal("");
+  const hThumb = signal("");
+  const hTrack = signal("");
 
   return (
     <View class="flex-1 flex-col gap-3 p-4">
@@ -95,6 +107,43 @@ function ScrollbarApp() {
       <Caption testID="sb-horizontal-caption">
         offset:{Math.round(horizontalOffset())} visible:{horizontalVisible() ? "yes" : "no"}
       </Caption>
+
+      {/* ── non-square real-frame probes (cross-axis positioning) ────── */}
+      <View testID="sb-frame-v-wrap" style={{ width: frameWidth(), height: 200 }}>
+        <ScrollArea
+          testID="sb-frame-v"
+          scrollbarTestID="sb-frame-v-bar"
+          trackColor="#00000022"
+          onThumbLayout={(frame) => vThumb.set(frameText(frame))}
+          onTrackLayout={(frame) => vTrack.set(frameText(frame))}
+        >
+          <Rows count={30} />
+        </ScrollArea>
+      </View>
+      <Caption testID="sb-frame-v-thumb">vthumb:{vThumb()}</Caption>
+      <Caption testID="sb-frame-v-track">vtrack:{vTrack()}</Caption>
+      <Button label="Widen frame" variant="tonal" onPress={() => frameWidth.set(340)} testID="sb-frame-resize" />
+
+      <View testID="sb-frame-h-wrap" style={{ width: 300, height: 100 }}>
+        <ScrollArea
+          testID="sb-frame-h"
+          horizontal
+          scrollbarTestID="sb-frame-h-bar"
+          trackColor="#00000022"
+          onThumbLayout={(frame) => hThumb.set(frameText(frame))}
+          onTrackLayout={(frame) => hTrack.set(frameText(frame))}
+        >
+          <View class="flex-row gap-2 p-2">
+            {Array.from({ length: 16 }, (_, i) => (
+              <View class="h-20 w-24 items-center justify-center rounded-md-md border border-md-outline-variant">
+                <Text>{`Card ${i + 1}`}</Text>
+              </View>
+            ))}
+          </View>
+        </ScrollArea>
+      </View>
+      <Caption testID="sb-frame-h-thumb">hthumb:{hThumb()}</Caption>
+      <Caption testID="sb-frame-h-track">htrack:{hTrack()}</Caption>
     </View>
   );
 }

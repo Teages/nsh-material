@@ -9,12 +9,26 @@
 import { expect, open, test } from "nsh/test";
 
 import { scrollbarThumbGeometry } from "./scrollbar";
+
+/** A "x,y wxh" frame caption (a real onLayout frame, not a resolver value). */
+function parseFrame(text: string | undefined, prefix: string) {
+  if (text === undefined || !text.startsWith(prefix)) return null;
+  const m = /^(\d+),(\d+) (\d+)x(\d+)$/.exec(text.slice(prefix.length));
+  return m === null
+    ? null
+    : {
+        x: Number(m[1]),
+        y: Number(m[2]),
+        width: Number(m[3]),
+        height: Number(m[4]),
+      };
+}
 import barData from "./tokens/scrollbar.json";
 
 const round3 = (n: number): number => Math.round(n * 1000) / 1000;
 
 test("scrollbar geometry: thumb length follows the viewport/content ratio on the inset track", () => {
-  const g = scrollbarThumbGeometry({ offset: 0, contentSize: 1000, viewportSize: 200 });
+  const g = scrollbarThumbGeometry({ offset: 0, contentSize: 1000, viewportSize: 200, crossAxisSize: 300 });
   expect(g).not.toBeNull();
   expect(g!.thickness).toBe(4);
   // Track = 200 - 2*2 = 196; thumb = 196 * 200/1000 = 39.2.
@@ -22,28 +36,29 @@ test("scrollbar geometry: thumb length follows the viewport/content ratio on the
   expect(round3(g!.trackLength)).toBe(196);
   expect(round3(g!.thumbLength)).toBe(39.2);
   expect(round3(g!.thumbStart)).toBe(2);
-  // End edge: 200 - 0 (cross inset) - 4 (thickness).
-  expect(g!.crossStart).toBe(196);
+  // End edge uses the CROSS-axis viewport width (300), not the main-axis
+  // height (200): 300 - 0 (cross inset) - 4 (thickness) = 296.
+  expect(g!.crossStart).toBe(296);
   expect(g!.orientation).toBe("vertical");
 });
 
 test("scrollbar geometry: min/max clamps, offset fraction, and no bar when content fits", () => {
   // Huge content → the 24dp minimum.
-  expect(scrollbarThumbGeometry({ offset: 0, contentSize: 100000, viewportSize: 200 })!.thumbLength).toBe(24);
+  expect(scrollbarThumbGeometry({ offset: 0, contentSize: 100000, viewportSize: 200, crossAxisSize: 300 })!.thumbLength).toBe(24);
   // Barely overflowing → 0.9 of the track maximum (196 * 0.9).
-  expect(round3(scrollbarThumbGeometry({ offset: 0, contentSize: 200.5, viewportSize: 200 })!.thumbLength)).toBe(176.4);
+  expect(round3(scrollbarThumbGeometry({ offset: 0, contentSize: 200.5, viewportSize: 200, crossAxisSize: 300 })!.thumbLength)).toBe(176.4);
   // Halfway through the scrollable range moves the thumb halfway through
   // the free track (196 - thumbLength).
-  const mid = scrollbarThumbGeometry({ offset: 400, contentSize: 1000, viewportSize: 200 })!;
+  const mid = scrollbarThumbGeometry({ offset: 400, contentSize: 1000, viewportSize: 200, crossAxisSize: 300 })!;
   expect(round3(mid.fraction)).toBe(0.5);
   expect(round3(mid.thumbStart)).toBe(round3(2 + 0.5 * (196 - 39.2)));
   // Offsets outside the range clamp.
-  expect(scrollbarThumbGeometry({ offset: -50, contentSize: 1000, viewportSize: 200 })!.fraction).toBe(0);
-  expect(scrollbarThumbGeometry({ offset: 5000, contentSize: 1000, viewportSize: 200 })!.fraction).toBe(1);
+  expect(scrollbarThumbGeometry({ offset: -50, contentSize: 1000, viewportSize: 200, crossAxisSize: 300 })!.fraction).toBe(0);
+  expect(scrollbarThumbGeometry({ offset: 5000, contentSize: 1000, viewportSize: 200, crossAxisSize: 300 })!.fraction).toBe(1);
   // Fits exactly → nothing (androidx requires content > viewport).
-  expect(scrollbarThumbGeometry({ offset: 0, contentSize: 200, viewportSize: 200 })).toBeNull();
+  expect(scrollbarThumbGeometry({ offset: 0, contentSize: 200, viewportSize: 200, crossAxisSize: 300 })).toBeNull();
   // A track shorter than the minimum thumb → nothing.
-  expect(scrollbarThumbGeometry({ offset: 0, contentSize: 1000, viewportSize: 20 })).toBeNull();
+  expect(scrollbarThumbGeometry({ offset: 0, contentSize: 1000, viewportSize: 20, crossAxisSize: 300 })).toBeNull();
 });
 
 test("scrollbar geometry: horizontal orientation puts the track at the bottom edge", () => {
@@ -51,10 +66,12 @@ test("scrollbar geometry: horizontal orientation puts the track at the bottom ed
     offset: 100,
     contentSize: 1000,
     viewportSize: 300,
+    crossAxisSize: 100,
     orientation: "horizontal",
   })!;
   expect(g.orientation).toBe("horizontal");
-  expect(g.crossStart).toBe(296);
+  // Horizontal end edge is the viewport HEIGHT (100), not its width (300).
+  expect(g.crossStart).toBe(96);
   expect(g.trackLength).toBe(296);
 });
 
@@ -128,4 +145,66 @@ test("scroll area: horizontal scrolling tracks the x offset and shows its own ba
   const scrolled = app.texts().filter((t) => t.startsWith("offset:") && t !== "offset:0 visible:no");
   expect(scrolled.length).toBeGreaterThan(0);
   expect(app.shows("id:sb-horizontal-bar")).toBe(true);
+});
+
+/** Wait for a real frame caption to have been written (not the empty prefix). */
+async function waitFrame(app: Awaited<ReturnType<typeof open>>, testID: string, prefix: string) {
+  await app.waitUntil(() => {
+    const text = app.texts().find((t) => t.startsWith(prefix));
+    return parseFrame(text, prefix) !== null;
+  });
+  return parseFrame(app.texts().find((t) => t.startsWith(prefix)), prefix)!;
+}
+
+test("scroll area real frames: non-square vertical viewport puts thumb/track on the true right edge", async () => {
+  // Tall viewport so the frame probe rows appended below the fade rows are
+  // on screen (real layout of the same fixture; their own boxes stay fixed).
+  const app = await open("../playground/fixtures/scrollbar.tsx", { clock: {}, height: 2000 });
+  const thumb = await waitFrame(app, "sb-frame-v-thumb", "vthumb:");
+  const track = await waitFrame(app, "sb-frame-v-track", "vtrack:");
+  // 300 wide × 200 tall viewport: right = 300 - 0 - 4 = 296.
+  expect(thumb.x).toBe(296);
+  expect(thumb.width).toBe(4);
+  expect(thumb.x + thumb.width).toBe(300);
+  expect(track.x).toBe(296);
+  expect(track.width).toBe(4);
+  expect(track.x + track.width).toBe(300);
+  expect(track.y).toBe(2);
+  expect(track.height).toBe(196);
+});
+
+test("scroll area real frames: non-square horizontal viewport puts thumb/track on the true bottom edge", async () => {
+  const app = await open("../playground/fixtures/scrollbar.tsx", { clock: {}, height: 2000 });
+  const thumb = await waitFrame(app, "sb-frame-h-thumb", "hthumb:");
+  const track = await waitFrame(app, "sb-frame-h-track", "htrack:");
+  // 300 wide × 100 tall viewport: top = 100 - 0 - 4 = 96.
+  expect(thumb.y).toBe(96);
+  expect(thumb.height).toBe(4);
+  expect(thumb.y + thumb.height).toBe(100);
+  expect(track.y).toBe(96);
+  expect(track.height).toBe(4);
+  expect(track.y + track.height).toBe(100);
+  expect(track.x).toBe(2);
+  expect(track.width).toBe(296);
+});
+
+test("scroll area real frames: resizing the SAME mounted instance moves the cross-axis end edge", async () => {
+  const app = await open("../playground/fixtures/scrollbar.tsx", { clock: {}, height: 2000 });
+  const before = await waitFrame(app, "sb-frame-v-thumb", "vthumb:");
+  expect(before.x + before.width).toBe(300);
+  const beforeTrack = await waitFrame(app, "sb-frame-v-track", "vtrack:");
+  expect(beforeTrack.x + beforeTrack.width).toBe(300);
+
+  await app.press("id:sb-frame-resize");
+  await app.waitUntil(() => {
+    const text = app.texts().find((t) => t.startsWith("vthumb:"));
+    return parseFrame(text, "vthumb:")?.x === 336;
+  });
+  const after = parseFrame(app.texts().find((t) => t.startsWith("vthumb:")), "vthumb:")!;
+  const afterTrack = parseFrame(app.texts().find((t) => t.startsWith("vtrack:")), "vtrack:")!;
+  // The same instance is now 340 wide: right = 340 - 4 = 336.
+  expect(after.x).toBe(336);
+  expect(after.x + after.width).toBe(340);
+  expect(afterTrack.x).toBe(336);
+  expect(afterTrack.x + afterTrack.width).toBe(340);
 });

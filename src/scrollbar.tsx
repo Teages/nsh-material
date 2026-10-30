@@ -30,13 +30,15 @@
  * ── Evidence boundary ──────────────────────────────────────────────────
  * Headless tests cannot read View pixels or a View's opacity, so the
  * ScrollArea exposes `onScrollbarVisibilityChange` (a real state callback,
- * not a test branch) and the demos echo the measured offset/content/
- * viewport. The thumb geometry itself is pinned by pure resolver tests;
- * the exact fade frame and the antialiased thumb pixels are visual-only
- * (a packaged-build CDP/visual check).
+ * not a test branch), `onThumbLayout`/`onTrackLayout` report the thumb and
+ * track Views' REAL laid-out frames (Bounds), and the demos echo the
+ * measured offset/content/viewport. The exact fade frame and the
+ * antialiased pixels remain visual-only (a packaged-build CDP/visual
+ * check); the cross-axis end-edge placement is proven by the frame
+ * callbacks on non-square viewports.
  */
 
-import type { AnimatedNode, ScrollEvent, ScrollProps } from "nsh";
+import type { AnimatedNode, Bounds, ScrollEvent, ScrollProps } from "nsh";
 import { Scroll, cleanup, createAnimatedValue, effect, signal, View } from "nsh";
 
 import { EASING_STANDARD } from "./motion";
@@ -71,7 +73,14 @@ export type ScrollbarOrientation = "vertical" | "horizontal";
 export interface ScrollbarGeometryInput {
   offset: number;
   contentSize: number;
+  /** The viewport's extent along the scroll axis (height when vertical,
+   * width when horizontal). */
   viewportSize: number;
+  /** The viewport's extent PERPENDICULAR to the scroll axis (width when
+   * vertical, height when horizontal). It is the axis the thumb's thickness
+   * sits on, so a non-square viewport must pass its real cross size — never
+   * reuse `viewportSize` for it. */
+  crossAxisSize: number;
   orientation?: ScrollbarOrientation;
   thickness?: number;
   thumbMinLength?: number;
@@ -94,7 +103,11 @@ export interface ScrollbarThumbGeometry {
   /** The thumb's start along the main axis. */
   thumbStart: number;
   thumbLength: number;
-  /** The thumb's start along the cross axis (end edge in LTR). */
+  /** The thumb/track's cross-axis START coordinate (x for vertical, y for
+   * horizontal in LTR): `crossAxisSize - crossAxisInset - thickness`, so
+   * its far edge sits `crossAxisInset` from the viewport's cross-axis end
+   * edge. The renderer uses it as `left`/`top`; using a positive `right`
+   * would double-apply the flip and land on the wrong edge. */
   crossStart: number;
   /** The fraction of scrollable content scrolled, 0..1. */
   fraction: number;
@@ -107,6 +120,7 @@ export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): Scrollbar
   const orientation = input.orientation ?? "vertical";
   const content = finite(input.contentSize, 0);
   const viewport = finite(input.viewportSize, 0);
+  const crossAxisSize = finite(input.crossAxisSize, 0);
   const thickness = Math.max(0, finite(input.thickness ?? B.thickness, B.thickness));
   const mainInset = Math.max(0, finite(input.mainAxisInset ?? B.mainAxisInset, B.mainAxisInset));
   const crossInset = Math.max(0, finite(input.crossAxisInset ?? B.crossAxisInset, B.crossAxisInset));
@@ -137,7 +151,7 @@ export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): Scrollbar
     trackLength,
     thumbStart,
     thumbLength,
-    crossStart: viewport - crossInset - thickness,
+    crossStart: crossAxisSize - crossInset - thickness,
     fraction,
   };
 }
@@ -149,6 +163,10 @@ export interface ScrollbarProps {
   contentSize: number;
   /** The viewport's main-axis size in points. */
   viewportSize: number;
+  /** The viewport's cross-axis size in points (width vertical, height
+   * horizontal). Required so the thumb/track can sit on the true end edge
+   * of a non-square viewport. */
+  crossAxisSize: number;
   orientation?: ScrollbarOrientation;
   /** Thumb thickness (default 4dp). */
   thickness?: number;
@@ -166,6 +184,12 @@ export interface ScrollbarProps {
   trackColor?: string;
   /** Bound to the fade animation (a number or an AnimatedNode). */
   opacity?: number | AnimatedNode;
+  /** Reports the thumb's REAL laid-out frame (relative to the scroll
+   * viewport box) — observational only. */
+  onThumbLayout?: (frame: Bounds) => void;
+  /** Reports the track's REAL laid-out frame when a track color draws it —
+   * observational only. */
+  onTrackLayout?: (frame: Bounds) => void;
   testID?: string;
   class?: string;
   style?: any;
@@ -179,6 +203,7 @@ export function Scrollbar(props: ScrollbarProps) {
       offset: props.offset,
       contentSize: props.contentSize,
       viewportSize: props.viewportSize,
+      crossAxisSize: props.crossAxisSize,
       orientation: props.orientation ?? "vertical",
       thickness: props.thickness,
       thumbMinLength: props.thumbMinLength,
@@ -213,13 +238,14 @@ export function Scrollbar(props: ScrollbarProps) {
         <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
           {props.trackColor !== undefined && props.trackColor !== "transparent" ? (
             <View
+              onLayout={props.onTrackLayout}
               style={{
                 position: "absolute",
                 ...(isVertical()
                   ? {
                       top: geometry()!.trackStart,
                       height: geometry()!.trackLength,
-                      right: geometry()!.crossStart,
+                      left: geometry()!.crossStart,
                       width: geometry()!.thickness,
                     }
                   : {
@@ -235,13 +261,14 @@ export function Scrollbar(props: ScrollbarProps) {
           ) : null}
           <View
             testID={props.testID !== undefined ? `${props.testID}-thumb` : undefined}
+            onLayout={props.onThumbLayout}
             style={{
               position: "absolute",
               ...(isVertical()
                 ? {
                     top: geometry()!.thumbStart,
                     height: geometry()!.thumbLength,
-                    right: geometry()!.crossStart,
+                    left: geometry()!.crossStart,
                     width: geometry()!.thickness,
                   }
                 : {
@@ -271,6 +298,10 @@ export interface ScrollAreaProps extends ScrollProps {
   thumbColor?: string;
   trackColor?: string;
   scrollbarTestID?: string;
+  /** Reports the thumb's REAL laid-out frame (forwarded to Scrollbar). */
+  onThumbLayout?: (frame: Bounds) => void;
+  /** Reports the track's REAL laid-out frame (forwarded to Scrollbar). */
+  onTrackLayout?: (frame: Bounds) => void;
   /** Called whenever the scrollbar's effective visibility flips (a real
    * state callback usable by callers — the demos echo it in a caption). */
   onScrollbarVisibilityChange?: (visible: boolean) => void;
@@ -282,6 +313,7 @@ export function ScrollArea(props: ScrollAreaProps) {
   const offset = signal(0);
   const contentSize = signal(0);
   const viewportSize = signal(0);
+  const crossAxisSize = signal(0);
   const active = signal(false);
   const fade = createAnimatedValue(0);
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -323,7 +355,9 @@ export function ScrollArea(props: ScrollAreaProps) {
     }
     if (e.size !== undefined) {
       const v = horizontal ? e.size.width : e.size.height;
+      const cross = horizontal ? e.size.height : e.size.width;
       if (v > 0) viewportSize.set(v);
+      if (cross > 0) crossAxisSize.set(cross);
     }
     reveal();
   };
@@ -357,8 +391,11 @@ export function ScrollArea(props: ScrollAreaProps) {
       testID={props.testID}
       class={props.class}
       onLayout={(b) => {
-        const v = orientation() === "vertical" ? b.size.height : b.size.width;
+        const vertical = orientation() === "vertical";
+        const v = vertical ? b.size.height : b.size.width;
+        const cross = vertical ? b.size.width : b.size.height;
         if (v > 0) viewportSize.set(v);
+        if (cross > 0) crossAxisSize.set(cross);
       }}
       style={[{ flexDirection: "column", position: "relative", flex: 1 }, props.style]}
     >
@@ -411,8 +448,11 @@ export function ScrollArea(props: ScrollAreaProps) {
           offset={offset()}
           contentSize={contentSize()}
           viewportSize={viewportSize()}
+          crossAxisSize={crossAxisSize()}
           orientation={orientation()}
           opacity={fade}
+          onThumbLayout={props.onThumbLayout}
+          onTrackLayout={props.onTrackLayout}
           thumbColor={props.thumbColor}
           trackColor={props.trackColor}
           testID={props.scrollbarTestID}
