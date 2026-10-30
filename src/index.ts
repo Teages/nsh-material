@@ -15,7 +15,7 @@
 // Foundation
 export * from "./icon"; // Icon, IconProps, IconName
 export * from "./motion"; // SPRING_*/EASING_*/DURATION presets, SpringPreset
-export * from "./shape"; // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOADING_INDICATOR_SHAPES, buildShape, morphPolygonPoints/morphKeyframes
+export * from "./shape"; // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOADING_INDICATOR_SHAPES, buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
 
 // Buttons
 export * from "./button"; // Button, IconButton + their props/variant/size types

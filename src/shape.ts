@@ -17,24 +17,24 @@
  * The full androidx MaterialShapes library (35 public vals) is vendored in
  * the same token file: `shapes` keeps the 7 indicator constructions
  * (pinned by loading-indicator.test.tsx) and `libraryShapes` carries the
- * other 28. 21 of those 28 resolve today (MATERIAL_SHAPES reports all 35
- * with a status); 7 are transcribed but BLOCKED because their corners use
- * smoothing != 0, whose androidx.graphics.shapes cubic parametrization is
- * not vendored — `buildShape` throws for them instead of approximating
- * (MATERIAL_SHAPE_BLOCKERS lists them). Every renderable construction uses
- * corner smoothing 0, and the radius-table representation reads it as a
- * radial function r(θ) about the construction center (the farthest boundary
- * crossing per ray — exact for the star-shaped indicator set, the radial
- * silhouette for the concave/stair-step library shapes such as
- * PixelCircle/PixelTriangle and Boom's dense spikes). `buildShape` expands
- * a construction (doRepeat rotation/mirroring → vertices → tangent-arc corners → closed
- * outline) and samples it onto the shared `VERTEX_COUNT` (72 @ 5°) grid,
- * normalized to max radius 1 (plan §2.4 Option A). Two documented
- * engineering notes:
- * - Corner arcs: smoothing 0 degenerates androidx's corner cubics to
- *   tangent circular arcs (first-order geometry; the library's cubic
- *   parametrization is NOT vendored — plan §2.2 [reconstruction — verify]);
- *   `smoothing != 0` THROWS (needs androidx.graphics.shapes, ruling 5).
+ * other 28. All 35 resolve today (MATERIAL_SHAPES reports all 35 with a
+ * status): 28 use corner smoothing 0 and keep the byte-pinned tangent-arc
+ * expansion, while 7 use smoothing != 0 and are expanded with the official
+ * androidx.graphics.shapes corner-cubic parametrization transcribed below
+ * from RoundedPolygon.kt (vendored authority:
+ * .agents/skills/material-3/references/androidx-graphics-shapes/). The
+ * radius-table representation reads every outline as a radial function r(θ)
+ * about the construction center (the farthest boundary crossing per ray —
+ * exact for the star-shaped indicator set, the radial silhouette for the
+ * concave/stair-step library shapes such as PixelCircle/PixelTriangle and
+ * Boom's dense spikes). `buildShape` expands a construction (doRepeat
+ * rotation/mirroring → vertices → corners → closed outline) and samples it
+ * onto the shared `VERTEX_COUNT` (72 @ 5°) grid, normalized to max radius 1
+ * (plan §2.4 Option A). Two documented engineering notes:
+ * - Corner arcs: smoothing 0 keeps the tangent circular-arc path
+ *   (first-order geometry, byte-pinned by src/shape.test.tsx); smoothing
+ *   != 0 uses the official three-cubic parametrization (flanking curves +
+ *   inner circular arc, RoundedPolygon.kt RoundedCorner).
  * - Normalization: max-radius-1 about the construction center instead of
  *   androidx's bounds-centering `.normalized()` (plan §2.4 divergence).
  * The sequence itself lives in tokens/loading-indicator.json
@@ -84,10 +84,9 @@ const SHAPE_DATA = materialShapesData as unknown as {
  * cycle shapes first (tokens/material-shapes.json `shapes`), then the other
  * 28 androidx public shapes in `MaterialShapes` declaration order
  * (`libraryShapes`). Consumers (the catalog shape library, tests) should
- * read this map instead of hardcoding names. `status: "blocked"` entries
- * carry corner smoothing != 0 and throw in `buildShape` (see
- * MATERIAL_SHAPE_BLOCKERS) — they are transcribed data, not renderable
- * geometry yet. */
+ * read this map instead of hardcoding names. All 35 entries are
+ * `status: "verified"`; MATERIAL_SHAPE_BLOCKERS stays as the schema's
+ * empty safety net for a construction that cannot be expanded. */
 export const MATERIAL_SHAPES: Readonly<Record<string, MaterialShapeDef>> = {
   ...SHAPE_DATA.shapes,
   ...SHAPE_DATA.libraryShapes,
@@ -97,8 +96,9 @@ export const MATERIAL_SHAPES: Readonly<Record<string, MaterialShapeDef>> = {
  * then the other 28 in androidx declaration order. */
 export const MATERIAL_SHAPE_NAMES: readonly string[] = Object.keys(MATERIAL_SHAPES);
 
-/** The constructions that cannot resolve yet: name → the exact blocker
- * (androidx source + reason). Empty for a buildShape-able library. */
+/** Constructions that cannot resolve: name → the exact blocker (androidx
+ * source + reason). Empty for the current all-35-renderable library; kept
+ * so a future transcribed-but-unimplemented construction fails loudly. */
 const blockers: Record<string, string> = {};
 for (const name of MATERIAL_SHAPE_NAMES) {
   const def = MATERIAL_SHAPES[name];
@@ -228,8 +228,8 @@ export interface ShapeTransform {
  * engineering grid phase (coordinator ruling 7; default 0 = verbatim).
  * `publicName` / `status` / `blocker` are library metadata: the androidx
  * public val name (e.g. "Cookie9Sided"), whether the construction resolves
- * ("blocked" = corner smoothing != 0, not vendored) and, when blocked, the
- * exact reason `buildShape` throws. */
+ * (`status` is `"blocked"` only for a construction that cannot be expanded)
+ * and, when blocked, the exact reason `buildShape` throws. */
 export interface MaterialShapeDef {
   readonly shape: MaterialShape;
   readonly transform?: ShapeTransform | null;
@@ -241,25 +241,28 @@ export interface MaterialShapeDef {
 
 // ── Expansion: construction → vertices → tangent-arc outline → grid ────
 
-/** One expanded outline vertex: position + its corner rounding radius
- * (0 = sharp vertex). */
+/** One expanded outline vertex: position + its full androidx
+ * CornerRounding (radius 0 = sharp vertex; smoothing 0 = circular-arc
+ * corner; smoothing > 0 = three-cubic smoothed corner). */
 interface ExpandedPoint {
   readonly x: number;
   readonly y: number;
   readonly rounding: number;
+  readonly smoothing: number;
 }
 
-/** Validates one CornerRounding: smoothing ≠ 0 needs androidx.graphics.shapes
- * (NOT vendored — coordinator ruling 5) and throws; smoothing 0 returns the
- * radius for the tangent-arc corner math. */
-function roundingRadius(rounding: CornerRounding | undefined): number {
-  if (rounding === undefined) return 0;
-  if (rounding.smoothing !== undefined && rounding.smoothing !== 0) {
-    throw new Error(
-      `corner smoothing ${rounding.smoothing} needs androidx.graphics.shapes (not vendored — expressive-geometry ruling 5)`,
-    );
-  }
-  return rounding.radius;
+/** Reads a CornerRounding into the expanded-point fields. */
+function cornerRounding(rounding: CornerRounding | undefined): {
+  rounding: number;
+  smoothing: number;
+} {
+  if (rounding === undefined) return { rounding: 0, smoothing: 0 };
+  return { rounding: rounding.radius, smoothing: rounding.smoothing ?? 0 };
+}
+
+/** True when any corner requests the androidx three-cubic smoothing path. */
+function needsSmoothingCubics(points: readonly ExpandedPoint[]): boolean {
+  return points.some((p) => p.smoothing !== 0);
 }
 
 const CUSTOM_CENTER: Vertex = [0.5, 0.5];
@@ -273,11 +276,10 @@ function doRepeat(points: readonly ProfilePoint[], reps: number, mirroring: bool
     (Math.atan2(p.y - CUSTOM_CENTER[1], p.x - CUSTOM_CENTER[0]) * 180) / Math.PI;
   const distanceOf = (p: ProfilePoint) =>
     Math.hypot(p.x - CUSTOM_CENTER[0], p.y - CUSTOM_CENTER[1]);
-  const expand = (p: ProfilePoint, x: number, y: number): ExpandedPoint => ({
-    x,
-    y,
-    rounding: roundingRadius(p.corner),
-  });
+  const expand = (p: ProfilePoint, x: number, y: number): ExpandedPoint => {
+    const { rounding, smoothing } = cornerRounding(p.corner);
+    return { x, y, rounding, smoothing };
+  };
   if (mirroring) {
     const angles = points.map(angleOf);
     const distances = points.map(distanceOf);
@@ -355,7 +357,7 @@ function expandShape(shape: MaterialShape): { points: ExpandedPoint[]; center: V
         points.push({
           x: Math.cos(a),
           y: Math.sin(a),
-          rounding: roundingRadius(shape.perVertexRounding?.[i] ?? shape.rounding),
+          ...cornerRounding(shape.perVertexRounding?.[i] ?? shape.rounding),
         });
       }
       return { points, center: [0, 0] };
@@ -371,18 +373,18 @@ function expandShape(shape: MaterialShape): { points: ExpandedPoint[]; center: V
       const points = corners.map((c, i) => ({
         x: c[0],
         y: c[1],
-        rounding: roundingRadius(shape.perVertexRounding?.[i] ?? shape.rounding),
+        ...cornerRounding(shape.perVertexRounding?.[i] ?? shape.rounding),
       }));
       return { points, center: [0, 0] };
     }
     case "star": {
       const n = shape.numVerticesPerRadius * 2;
-      const r = roundingRadius(shape.rounding);
+      const rounding = cornerRounding(shape.rounding);
       const points: ExpandedPoint[] = [];
       for (let i = 0; i < n; i++) {
         const a = ((-90 + (i * 360) / n) * Math.PI) / 180;
         const radius = i % 2 === 0 ? 1 : shape.innerRadius;
-        points.push({ x: Math.cos(a) * radius, y: Math.sin(a) * radius, rounding: r });
+        points.push({ x: Math.cos(a) * radius, y: Math.sin(a) * radius, ...rounding });
       }
       return { points, center: [0, 0] };
     }
@@ -395,7 +397,7 @@ function expandShape(shape: MaterialShape): { points: ExpandedPoint[]; center: V
       const points: ExpandedPoint[] = [];
       for (let i = 0; i < dense; i++) {
         const a = (i / dense) * TWO_PI;
-        points.push({ x: Math.cos(a), y: Math.sin(a), rounding: 0 });
+        points.push({ x: Math.cos(a), y: Math.sin(a), rounding: 0, smoothing: 0 });
       }
       return { points, center: [0, 0] };
     }
@@ -425,7 +427,12 @@ function applyTransform(
 ): readonly ExpandedPoint[] {
   let out = points;
   if (transform?.scaleY !== undefined) {
-    out = out.map((p) => ({ x: p.x, y: center[1] + (p.y - center[1]) * transform.scaleY!, rounding: p.rounding }));
+    out = out.map((p) => ({
+      x: p.x,
+      y: center[1] + (p.y - center[1]) * transform.scaleY!,
+      rounding: p.rounding,
+      smoothing: p.smoothing,
+    }));
   }
   if (transform?.rotateDeg !== undefined) {
     const a = (transform.rotateDeg * Math.PI) / 180;
@@ -434,7 +441,12 @@ function applyTransform(
     out = out.map((p) => {
       const dx = p.x - center[0];
       const dy = p.y - center[1];
-      return { x: center[0] + dx * cos - dy * sin, y: center[1] + dx * sin + dy * cos, rounding: p.rounding };
+      return {
+        x: center[0] + dx * cos - dy * sin,
+        y: center[1] + dx * sin + dy * cos,
+        rounding: p.rounding,
+        smoothing: p.smoothing,
+      };
     });
   }
   return out;
@@ -445,8 +457,10 @@ function applyTransform(
  * center sits on the angle bisector at r/sin(α/2), tangent points at
  * t = r/tan(α/2) along the edges, `t` capped at half the shorter edge
  * (plan §2.3 [reconstruction — verify]; Pill's radius-1.000 caps need it).
- * smoothing != 0 needs androidx.graphics.shapes (NOT vendored — ruling 5)
- * and throws. Returns the closed outline point list (arcs ~7.5° steps). */
+ * This is the byte-pinned smoothing-0 path (src/shape.test.tsx hash). A
+ * shape with any smoothing != 0 instead uses the official androidx cubic
+ * path below (assembleShapeCubics). Returns the closed outline point list
+ * (arcs ~7.5° steps). */
 function cornerArcOutline(points: readonly ExpandedPoint[]): readonly Vertex[] {
   const n = points.length;
   const out: Vertex[] = [];
@@ -501,6 +515,352 @@ function cornerArcOutline(points: readonly ExpandedPoint[]): readonly Vertex[] {
   return out;
 }
 
+// ── androidx.graphics.shapes corner cubics (smoothing authority) ──────
+//
+// Verbatim transcription of RoundedPolygon.kt's private RoundedCorner.
+// Vendored source + provenance: .agents/skills/material-3/references/
+// androidx-graphics-shapes/README.md (retrieved 2026-10-30). Every formula
+// below cites the official member it mirrors; do not "simplify" values
+// (the 1e-4 DistanceEpsilon, the 4/3 arc constant, 2/3 anchor split are
+// androidx's, not tunables).
+
+/** androidx `DistanceEpsilon` (Utils.kt). */
+const CUBIC_DISTANCE_EPSILON = 1e-4;
+
+/** One cubic Bézier, anchors p0/p1 and controls c0/c1, in the same
+ * construction space as the expanded points (y down). Exported so tests
+ * can independently evaluate the official parametrization. */
+export interface CubicCurve {
+  readonly p0: Vertex;
+  readonly c0: Vertex;
+  readonly c1: Vertex;
+  readonly p1: Vertex;
+}
+
+const vsub = (a: Vertex, b: Vertex): Vertex => [a[0] - b[0], a[1] - b[1]];
+const vadd = (a: Vertex, b: Vertex): Vertex => [a[0] + b[0], a[1] + b[1]];
+const vmul = (a: Vertex, k: number): Vertex => [a[0] * k, a[1] * k];
+const vdot = (a: Vertex, b: Vertex): number => a[0] * b[0] + a[1] * b[1];
+/** Utils.kt `directionVector`: normalize, requiring a non-zero length. */
+const vdirection = (a: Vertex): Vertex => {
+  const d = Math.hypot(a[0], a[1]);
+  if (!(d > 0)) throw new Error("Required distance greater than zero");
+  return [a[0] / d, a[1] / d];
+};
+/** Utils.kt `interpolate(start, stop, fraction)`. */
+const vlerp = (a: Vertex, b: Vertex, f: number): Vertex => [
+  (1 - f) * a[0] + f * b[0],
+  (1 - f) * a[1] + f * b[1],
+];
+/** Utils.kt `Point.rotate90()`: (−y, x). */
+const vrotate90 = (a: Vertex): Vertex => [-a[1], a[0]];
+
+/** RoundedPolygon.kt `Cubic.straightLine`: controls at 1/3 and 2/3. */
+function straightLine(p0: Vertex, p1: Vertex): CubicCurve {
+  return {
+    p0,
+    c0: vlerp(p0, p1, 1 / 3),
+    c1: vlerp(p0, p1, 2 / 3),
+    p1,
+  };
+}
+
+/** RoundedPolygon.kt `Cubic.circularArc`: the smallest arc between two
+ * points equidistant from the center, as a cubic. */
+function circularArc(center: Vertex, p0: Vertex, p1: Vertex): CubicCurve {
+  const p0d = vdirection(vsub(p0, center));
+  const p1d = vdirection(vsub(p1, center));
+  const rotatedP0 = vrotate90(p0d);
+  const rotatedP1 = vrotate90(p1d);
+  const clockwise = vdot(rotatedP0, vsub(p1, center)) >= 0;
+  const cosa = vdot(p0d, p1d);
+  if (cosa > 0.999) return straightLine(p0, p1);
+  const k =
+    (Math.hypot(p0[0] - center[0], p0[1] - center[1]) * 4) / 3 *
+    ((Math.sqrt(2 * (1 - cosa)) - Math.sqrt(1 - cosa * cosa)) / (1 - cosa)) *
+    (clockwise ? 1 : -1);
+  return {
+    p0,
+    c0: vadd(p0, vmul(rotatedP0, k)),
+    c1: vsub(p1, vmul(rotatedP1, k)),
+    p1,
+  };
+}
+
+/** RoundedPolygon.kt `RoundedCorner.lineIntersection`: intersection of
+ * p0 + d0·k and p1 + d1·l, or null when (near-)parallel. */
+function lineIntersection(p0: Vertex, d0: Vertex, p1: Vertex, d1: Vertex): Vertex | null {
+  const rotatedD1 = vrotate90(d1);
+  const den = vdot(d0, rotatedD1);
+  if (Math.abs(den) < CUBIC_DISTANCE_EPSILON) return null;
+  const num = vdot(vsub(p1, p0), rotatedD1);
+  if (Math.abs(den) < CUBIC_DISTANCE_EPSILON * Math.abs(num)) return null;
+  return vadd(p0, vmul(d0, num / den));
+}
+
+/** RoundedPolygon.kt `RoundedCorner.computeFlankingCurve`: cubic from the
+ * linear edge to the inner circular arc; smoothing interpolates its end
+ * from the arc intersection (0) towards the arc midpoint (1). */
+function computeFlankingCurve(
+  actualRoundCut: number,
+  actualSmoothing: number,
+  corner: Vertex,
+  sideStart: Vertex,
+  circleSegmentIntersection: Vertex,
+  otherCircleSegmentIntersection: Vertex,
+  circleCenter: Vertex,
+  actualR: number,
+): CubicCurve {
+  const sideDirection = vdirection(vsub(sideStart, corner));
+  const curveStart = vadd(
+    corner,
+    vmul(sideDirection, actualRoundCut * (1 + actualSmoothing)),
+  );
+  const p = vlerp(
+    circleSegmentIntersection,
+    vmul(vadd(circleSegmentIntersection, otherCircleSegmentIntersection), 0.5),
+    actualSmoothing,
+  );
+  const curveEnd = vadd(circleCenter, vmul(vdirection(vsub(p, circleCenter)), actualR));
+  const circleTangent = vrotate90(vsub(curveEnd, circleCenter));
+  const anchorEnd =
+    lineIntersection(sideStart, sideDirection, curveEnd, circleTangent) ??
+    circleSegmentIntersection;
+  // "2/3 seems to come from design tools" — RoundedPolygon.kt.
+  const anchorStart = vmul(vadd(curveStart, vmul(anchorEnd, 2)), 1 / 3);
+  return { p0: curveStart, c0: anchorStart, c1: anchorEnd, p1: curveEnd };
+}
+
+/** RoundedPolygon.kt `RoundedCorner` state (init block). */
+interface CornerData {
+  readonly prev: Vertex;
+  readonly v: Vertex;
+  readonly next: Vertex;
+  readonly radius: number;
+  readonly smoothing: number;
+  readonly d1: Vertex;
+  readonly d2: Vertex;
+  readonly cosAngle: number;
+  readonly sinAngle: number;
+  readonly expectedRoundCut: number;
+}
+
+function cornerData(
+  prev: Vertex,
+  v: Vertex,
+  next: Vertex,
+  radius: number,
+  smoothing: number,
+): CornerData {
+  const v01 = vsub(prev, v);
+  const v21 = vsub(next, v);
+  const d01 = Math.hypot(v01[0], v01[1]);
+  const d21 = Math.hypot(v21[0], v21[1]);
+  if (d01 > 0 && d21 > 0) {
+    const d1 = vmul(v01, 1 / d01);
+    const d2 = vmul(v21, 1 / d21);
+    const cosAngle = vdot(d1, d2);
+    const sinAngle = Math.sqrt(1 - cosAngle * cosAngle);
+    // tan(A/2) = sinA/(1 + cosA), with tan(A/2) = radius/cut.
+    const expectedRoundCut =
+      sinAngle > 1e-3 ? (radius * (cosAngle + 1)) / sinAngle : 0;
+    return { prev, v, next, radius, smoothing, d1, d2, cosAngle, sinAngle, expectedRoundCut };
+  }
+  return {
+    prev,
+    v,
+    next,
+    radius: 0,
+    smoothing: 0,
+    d1: [0, 0],
+    d2: [0, 0],
+    cosAngle: 0,
+    sinAngle: 0,
+    expectedRoundCut: 0,
+  };
+}
+
+/** RoundedPolygon.kt `RoundedCorner.expectedCut`: smoothing 1 doubles the
+ * cut (space for the two flanking curves). */
+const expectedCut = (c: CornerData): number => (1 + c.smoothing) * c.expectedRoundCut;
+
+/** RoundedPolygon.kt `calculateActualSmoothingValue`: use full smoothing
+ * only when the side can afford the extra cut; otherwise scale it down. */
+function actualSmoothingValue(c: CornerData, allowedCut: number): number {
+  const round = c.expectedRoundCut;
+  const cut = expectedCut(c);
+  if (allowedCut > cut) return c.smoothing;
+  if (allowedCut > round) return (c.smoothing * (allowedCut - round)) / (cut - round);
+  return 0;
+}
+
+/** RoundedPolygon.kt `RoundedCorner.getCubics`: sharp point, or
+ * flanking0 + inner circular arc + reverse(flanking2). `allowedCut0/1`
+ * are the space available on the previous/next side after the global
+ * side-sharing pass. */
+function cornerCubics(c: CornerData, allowedCut0: number, allowedCut1: number): CubicCurve[] {
+  const allowedCut = Math.min(allowedCut0, allowedCut1);
+  if (
+    c.expectedRoundCut < CUBIC_DISTANCE_EPSILON ||
+    allowedCut < CUBIC_DISTANCE_EPSILON ||
+    c.radius < CUBIC_DISTANCE_EPSILON
+  ) {
+    return [straightLine(c.v, c.v)];
+  }
+  const actualRoundCut = Math.min(allowedCut, c.expectedRoundCut);
+  const actualSmoothing0 = actualSmoothingValue(c, allowedCut0);
+  const actualSmoothing1 = actualSmoothingValue(c, allowedCut1);
+  const actualR = (c.radius * actualRoundCut) / c.expectedRoundCut;
+  const centerDistance = Math.sqrt(actualR * actualR + actualRoundCut * actualRoundCut);
+  const center = vadd(c.v, vmul(vdirection(vadd(c.d1, c.d2)), centerDistance));
+  const circleIntersection0 = vadd(c.v, vmul(c.d1, actualRoundCut));
+  const circleIntersection2 = vadd(c.v, vmul(c.d2, actualRoundCut));
+  const flanking0 = computeFlankingCurve(
+    actualRoundCut,
+    actualSmoothing0,
+    c.v,
+    c.prev,
+    circleIntersection0,
+    circleIntersection2,
+    center,
+    actualR,
+  );
+  const flanking2Raw = computeFlankingCurve(
+    actualRoundCut,
+    actualSmoothing1,
+    c.v,
+    c.next,
+    circleIntersection2,
+    circleIntersection0,
+    center,
+    actualR,
+  );
+  const flanking2: CubicCurve = {
+    p0: flanking2Raw.p1,
+    c0: flanking2Raw.c1,
+    c1: flanking2Raw.c0,
+    p1: flanking2Raw.p0,
+  };
+  const arc = circularArc(center, flanking0.p1, flanking2.p0);
+  return [flanking0, arc, flanking2];
+}
+
+/** RoundedPolygon.kt's vertices→corners passes: compute every corner's
+ * expected cuts, then distribute each side's available length first to
+ * rounding, then to smoothing, and finally emit the cubics of every
+ * corner in ring order. */
+function assembleShapeCubics(points: readonly ExpandedPoint[]): CubicCurve[] {
+  const n = points.length;
+  const corners: CornerData[] = [];
+  for (let i = 0; i < n; i++) {
+    const prev = points[(i - 1 + n) % n];
+    const v = points[i];
+    const next = points[(i + 1) % n];
+    corners.push(cornerData([prev.x, prev.y], [v.x, v.y], [next.x, next.y], v.rounding, v.smoothing));
+  }
+  const cutAdjusts: { round: number; cut: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = corners[i];
+    const b = corners[(i + 1) % n];
+    const expectedRoundCutSide = a.expectedRoundCut + b.expectedRoundCut;
+    const expectedCutSide = expectedCut(a) + expectedCut(b);
+    const sideSize = Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1]);
+    if (expectedRoundCutSide > sideSize) {
+      cutAdjusts.push({ round: sideSize / expectedRoundCutSide, cut: 0 });
+    } else if (expectedCutSide > sideSize) {
+      cutAdjusts.push({
+        round: 1,
+        cut: (sideSize - expectedRoundCutSide) / (expectedCutSide - expectedRoundCutSide),
+      });
+    } else {
+      cutAdjusts.push({ round: 1, cut: 1 });
+    }
+  }
+  const cubics: CubicCurve[] = [];
+  for (let i = 0; i < n; i++) {
+    const c = corners[i];
+    const allowedCuts: number[] = [];
+    for (let delta = 0; delta <= 1; delta++) {
+      const adjust = cutAdjusts[(i + n - 1 + delta) % n];
+      allowedCuts.push(
+        c.expectedRoundCut * adjust.round +
+          (expectedCut(c) - c.expectedRoundCut) * adjust.cut,
+      );
+    }
+    cubics.push(...cornerCubics(c, allowedCuts[0], allowedCuts[1]));
+  }
+  return cubics;
+}
+
+/** Samples a cubic at parameter t using the official cubic Bézier form
+ * (Cubic.kt `pointOnCurve`), exported for tests. */
+export function cubicPoint(curve: CubicCurve, t: number): Vertex {
+  const u = 1 - t;
+  return [
+    curve.p0[0] * u * u * u +
+      curve.c0[0] * (3 * t * u * u) +
+      curve.c1[0] * (3 * t * t * u) +
+      curve.p1[0] * t * t * t,
+    curve.p0[1] * u * u * u +
+      curve.c0[1] * (3 * t * u * u) +
+      curve.c1[1] * (3 * t * t * u) +
+      curve.p1[1] * t * t * t,
+  ];
+}
+
+/** Subdivisions per cubic when flattening the official corner cubics into
+ * the ray-sampling outline. 16 keeps the flattening error far below the
+ * 72-grid step for every vendored shape. */
+export const CUBIC_SAMPLES = 16;
+
+function sampleCubics(cubics: readonly CubicCurve[]): readonly Vertex[] {
+  const out: Vertex[] = [];
+  const push = (p: Vertex) => {
+    const last = out[out.length - 1];
+    if (last === undefined || Math.hypot(p[0] - last[0], p[1] - last[1]) > 1e-9) out.push(p);
+  };
+  for (const curve of cubics) {
+    for (let s = 0; s <= CUBIC_SAMPLES; s++) push(cubicPoint(curve, s / CUBIC_SAMPLES));
+  }
+  while (out.length > 1) {
+    const first = out[0];
+    const last = out[out.length - 1];
+    if (Math.hypot(first[0] - last[0], first[1] - last[1]) <= 1e-9) out.pop();
+    else break;
+  }
+  return out;
+}
+
+/** Resolves a def (including `ref`) and returns the official androidx
+ * corner cubics in ring order, before grid sampling. Exported as the
+ * testable smoothing authority surface. */
+export function buildShapeCubics(def: MaterialShapeDef): {
+  cubics: readonly CubicCurve[];
+  center: Vertex;
+} {
+  const resolved = def.shape.kind === "ref" ? resolveRef(def.shape.name) : def;
+  const { points, center } = expandShape(resolved.shape);
+  const transformed = applyTransform(points, center, resolved.transform);
+  return { cubics: assembleShapeCubics(transformed), center };
+}
+
+/** The outline actually consumed by buildShape: the byte-pinned tangent
+ * arcs when every corner is smoothing 0, otherwise the flattened official
+ * cubics. Exported so geometry tests can compare against independently
+ * evaluated cubic points. */
+export function buildShapeOutline(def: MaterialShapeDef): {
+  outline: readonly Vertex[];
+  center: Vertex;
+} {
+  const resolved = def.shape.kind === "ref" ? resolveRef(def.shape.name) : def;
+  const { points, center } = expandShape(resolved.shape);
+  const transformed = applyTransform(points, center, resolved.transform);
+  const outline = needsSmoothingCubics(transformed)
+    ? sampleCubics(assembleShapeCubics(transformed))
+    : cornerArcOutline(transformed);
+  return { outline, center };
+}
+
 /** Samples a closed outline onto the shared angular grid: each grid ray's
  * farthest boundary hit is found by ray/segment intersection (max hit over
  * all segments), then normalized to max radius 1. For the star-convex
@@ -541,16 +901,17 @@ function sampleOutlineRadii(
 
 /**
  * Expands one Material shape construction into a radius table on the
- * shared `vertexCount` grid (default 72): doRepeat expansion →
- * tangent-arc corners → closed outline → grid sampling → normalize max
- * radius 1. Pure data-in/data-out; allocation-light, called once per
- * shape per record (see tokens/material-shapes.json for the constructions
- * and their verbatim citations).
+ * shared `vertexCount` grid (default 72): doRepeat expansion → corners →
+ * closed outline → grid sampling → normalize max radius 1. Corners use the
+ * byte-pinned tangent-arc path when every corner is smoothing 0, and the
+ * official androidx three-cubic smoothing path otherwise (buildShapeOutline).
+ * Pure data-in/data-out; allocation-light, called once per shape per record
+ * (see tokens/material-shapes.json for the constructions and their verbatim
+ * citations).
  */
 export function buildShape(def: MaterialShapeDef, vertexCount: number = VERTEX_COUNT): Shape {
   const resolved = def.shape.kind === "ref" ? resolveRef(def.shape.name) : def;
-  const { points, center } = expandShape(resolved.shape);
-  const outline = cornerArcOutline(applyTransform(points, center, resolved.transform));
+  const { outline, center } = buildShapeOutline(def);
   return sampleOutlineRadii(
     outline,
     center,

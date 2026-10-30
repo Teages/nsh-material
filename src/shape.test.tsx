@@ -2,29 +2,43 @@
  * Shape library tests — the 35 androidx `MaterialShapes` constructions
  * vendored in `tokens/material-shapes.json` and expanded by `shape.ts`.
  *
- * Three kinds of coverage:
- * - the library pin (35 official names; 28 renderable, 7 smoothing-blocked),
- * - expansion invariants for every renderable construction (72-vertex radius
- *   table, max radius exactly 1, finite positive radii, toVertices agrees),
- * - spot geometry derived INDEPENDENTLY from the androidx formulas (not read
- *   back from buildShape), so a re-derivation bug fails a real assertion.
+ * Coverage:
+ * - the library pin (35 official names, all renderable),
+ * - expansion invariants for every construction (72-vertex radius table,
+ *   max radius exactly 1, finite positive radii, toVertices agrees),
+ * - corner-smoothing math checked INDEPENDENTLY against the official
+ *   androidx.graphics.shapes parametrization (test-local recomputation of
+ *   RoundedCorner.getCubics / computeFlankingCurve / Cubic.circularArc),
+ *   including G1 continuity, smoothing-0 circular arcs, and the monotone
+ *   effect of smoothing,
+ * - spot geometry derived independently from the construction formulas.
  *
  * The 7 LoadingIndicator tables also get a recorded radius-table hash: the
  * library expansion must not perturb the indicator geometry.
+ *
+ * Evidence boundary: these are headless geometry assertions. They verify the
+ * official control points, G1 continuity, and the sampled radius tables, but
+ * cannot observe rasterized pixels or the catalog's rendered Canvas colors;
+ * the shape-library demo is the visual check for that surface.
  */
 
 import { expect, test } from "nsh/test";
 
 import {
+  CUBIC_SAMPLES,
   LOADING_INDICATOR_SHAPES,
   MATERIAL_SHAPES,
   MATERIAL_SHAPE_BLOCKERS,
   MATERIAL_SHAPE_NAMES,
   VERTEX_COUNT,
   buildShape,
+  buildShapeCubics,
+  buildShapeOutline,
   toVertices,
+  type CubicCurve,
   type MaterialShapeDef,
   type Shape,
+  type Vertex,
 } from "./shape";
 
 /** The 35 public vals of androidx `MaterialShapes`, in declaration order
@@ -67,11 +81,9 @@ const OFFICIAL_NAMES = [
   "heart",
 ];
 
-/** Constructions whose corners carry smoothing != 0 — transcribed but not
- * resolvable without androidx.graphics.shapes (plan §2.2). */
-const BLOCKED_NAMES = ["arrow", "diamond", "fan", "gem", "ghostish", "slanted", "softBoom"];
-
-const buildable = (name: string): boolean => MATERIAL_SHAPES[name].status !== "blocked";
+/** Constructions whose corners carry smoothing != 0 — now expanded with
+ * the official androidx.graphics.shapes cubic parametrization. */
+const SMOOTHED_NAMES = ["arrow", "diamond", "fan", "gem", "ghostish", "slanted", "softBoom"];
 
 /** nsh/test has no toBeCloseTo: compare the absolute difference. */
 function expectClose(actual: number, expected: number, tolerance: number): void {
@@ -136,27 +148,346 @@ function fingerprint(table: Shape): string {
   return hash.toString(16).padStart(8, "0");
 }
 
-test("library pin: 35 official MaterialShapes are vendored — 28 renderable, 7 smoothing-blocked", () => {
-  expect([...MATERIAL_SHAPE_NAMES].sort()).toEqual([...OFFICIAL_NAMES].sort());
-  expect(MATERIAL_SHAPE_NAMES.length).toBe(35);
-  expect(Object.keys(MATERIAL_SHAPES).length).toBe(35);
-  expect(Object.keys(MATERIAL_SHAPE_BLOCKERS).sort()).toEqual(BLOCKED_NAMES);
-  expect(MATERIAL_SHAPE_NAMES.filter(buildable).length).toBe(28);
+// ── Independent RoundedCorner transcription (test-local authority) ─────
+// Deliberately re-implements the official formulas from the vendored
+// RoundedPolygon.kt rather than importing shape.ts internals, so a
+// transcription slip in src/shape.ts fails a real numeric comparison.
 
-  // Every official name resolves to a vendored construction; the blocked
-  // entries carry their exact reason.
-  for (const name of OFFICIAL_NAMES) {
-    const def: MaterialShapeDef = MATERIAL_SHAPES[name];
-    expect(def !== undefined).toBe(true);
-    if (def.status === "blocked") {
-      expect(typeof def.blocker).toBe("string");
+const tSub = (a: Vertex, b: Vertex): Vertex => [a[0] - b[0], a[1] - b[1]];
+const tAdd = (a: Vertex, b: Vertex): Vertex => [a[0] + b[0], a[1] + b[1]];
+const tMul = (a: Vertex, k: number): Vertex => [a[0] * k, a[1] * k];
+const tDot = (a: Vertex, b: Vertex): number => a[0] * b[0] + a[1] * b[1];
+const tLen = (a: Vertex): number => Math.hypot(a[0], a[1]);
+const tDir = (a: Vertex): Vertex => tMul(a, 1 / tLen(a));
+const tLerp = (a: Vertex, b: Vertex, f: number): Vertex => [
+  (1 - f) * a[0] + f * b[0],
+  (1 - f) * a[1] + f * b[1],
+];
+const tRot90 = (a: Vertex): Vertex => [-a[1], a[0]];
+
+/** Test-local cubic Bézier evaluation (Cubic.kt pointOnCurve). */
+function tCubicPoint(curve: CubicCurve, t: number): Vertex {
+  const u = 1 - t;
+  return [
+    curve.p0[0] * u * u * u +
+      curve.c0[0] * (3 * t * u * u) +
+      curve.c1[0] * (3 * t * t * u) +
+      curve.p1[0] * t * t * t,
+    curve.p0[1] * u * u * u +
+      curve.c0[1] * (3 * t * u * u) +
+      curve.c1[1] * (3 * t * t * u) +
+      curve.p1[1] * t * t * t,
+  ];
+}
+
+function tStraightLine(p0: Vertex, p1: Vertex): CubicCurve {
+  return { p0, c0: tLerp(p0, p1, 1 / 3), c1: tLerp(p0, p1, 2 / 3), p1 };
+}
+
+function tCircularArc(center: Vertex, p0: Vertex, p1: Vertex): CubicCurve {
+  const p0d = tDir(tSub(p0, center));
+  const p1d = tDir(tSub(p1, center));
+  const rotatedP0 = tRot90(p0d);
+  const rotatedP1 = tRot90(p1d);
+  const clockwise = tDot(rotatedP0, tSub(p1, center)) >= 0;
+  const cosa = tDot(p0d, p1d);
+  if (cosa > 0.999) return tStraightLine(p0, p1);
+  const k =
+    (tLen(tSub(p0, center)) * 4) / 3 *
+    ((Math.sqrt(2 * (1 - cosa)) - Math.sqrt(1 - cosa * cosa)) / (1 - cosa)) *
+    (clockwise ? 1 : -1);
+  return { p0, c0: tAdd(p0, tMul(rotatedP0, k)), c1: tSub(p1, tMul(rotatedP1, k)), p1 };
+}
+
+function tLineIntersection(p0: Vertex, d0: Vertex, p1: Vertex, d1: Vertex): Vertex | null {
+  const rotatedD1 = tRot90(d1);
+  const den = tDot(d0, rotatedD1);
+  if (Math.abs(den) < 1e-4) return null;
+  const num = tDot(tSub(p1, p0), rotatedD1);
+  if (Math.abs(den) < 1e-4 * Math.abs(num)) return null;
+  return tAdd(p0, tMul(d0, num / den));
+}
+
+function tFlanking(
+  actualRoundCut: number,
+  smoothing: number,
+  corner: Vertex,
+  sideStart: Vertex,
+  intersection: Vertex,
+  otherIntersection: Vertex,
+  center: Vertex,
+  actualR: number,
+): CubicCurve {
+  const sideDirection = tDir(tSub(sideStart, corner));
+  const curveStart = tAdd(corner, tMul(sideDirection, actualRoundCut * (1 + smoothing)));
+  const p = tLerp(intersection, tMul(tAdd(intersection, otherIntersection), 0.5), smoothing);
+  const curveEnd = tAdd(center, tMul(tDir(tSub(p, center)), actualR));
+  const tangent = tRot90(tSub(curveEnd, center));
+  const anchorEnd = tLineIntersection(sideStart, sideDirection, curveEnd, tangent) ?? intersection;
+  return {
+    p0: curveStart,
+    c0: tMul(tAdd(curveStart, tMul(anchorEnd, 2)), 1 / 3),
+    c1: anchorEnd,
+    p1: curveEnd,
+  };
+}
+
+/** Official RoundedCorner.getCubics for one corner with explicit allowed
+ * cuts (the caller resolves the side-sharing pass). */
+function tCornerCubics(
+  p0: Vertex,
+  p1: Vertex,
+  p2: Vertex,
+  radius: number,
+  smoothing: number,
+  allowedCut0: number,
+  allowedCut1: number,
+): CubicCurve[] {
+  const d1 = tDir(tSub(p0, p1));
+  const d2 = tDir(tSub(p2, p1));
+  const cosAngle = tDot(d1, d2);
+  const sinAngle = Math.sqrt(1 - cosAngle * cosAngle);
+  const expectedRoundCut = sinAngle > 1e-3 ? (radius * (cosAngle + 1)) / sinAngle : 0;
+  const expectedCut = (1 + smoothing) * expectedRoundCut;
+  const allowedCut = Math.min(allowedCut0, allowedCut1);
+  if (expectedRoundCut < 1e-4 || allowedCut < 1e-4 || radius < 1e-4) {
+    return [tStraightLine(p1, p1)];
+  }
+  const actualRoundCut = Math.min(allowedCut, expectedRoundCut);
+  const actualSmoothing = (allowed: number): number => {
+    if (allowed > expectedCut) return smoothing;
+    if (allowed > expectedRoundCut) {
+      return (smoothing * (allowed - expectedRoundCut)) / (expectedCut - expectedRoundCut);
+    }
+    return 0;
+  };
+  const actualR = (radius * actualRoundCut) / expectedRoundCut;
+  const center = tAdd(
+    p1,
+    tMul(tDir(tAdd(d1, d2)), Math.sqrt(actualR * actualR + actualRoundCut * actualRoundCut)),
+  );
+  const intersection0 = tAdd(p1, tMul(d1, actualRoundCut));
+  const intersection2 = tAdd(p1, tMul(d2, actualRoundCut));
+  const flanking0 = tFlanking(
+    actualRoundCut,
+    actualSmoothing(allowedCut0),
+    p1,
+    p0,
+    intersection0,
+    intersection2,
+    center,
+    actualR,
+  );
+  const raw = tFlanking(
+    actualRoundCut,
+    actualSmoothing(allowedCut1),
+    p1,
+    p2,
+    intersection2,
+    intersection0,
+    center,
+    actualR,
+  );
+  const flanking2: CubicCurve = { p0: raw.p1, c0: raw.c1, c1: raw.c0, p1: raw.p0 };
+  return [flanking0, tCircularArc(center, flanking0.p1, flanking2.p0), flanking2];
+}
+
+const SQUARE_PROFILE: readonly { x: number; y: number }[] = [
+  { x: 0.9, y: 0.5 },
+  { x: 0.5, y: 0.9 },
+  { x: 0.1, y: 0.5 },
+  { x: 0.5, y: 0.1 },
+];
+
+/** A 4-corner test square on the customPolygon center (0.5, 0.5). */
+function squareDef(smoothing: number, radius = 0.1): MaterialShapeDef {
+  return {
+    shape: {
+      kind: "custom",
+      reps: 1,
+      mirror: false,
+      points: SQUARE_PROFILE.map((p) => ({
+        ...p,
+        corner: { radius, smoothing },
+      })),
+    },
+    transform: null,
+    gridPhaseDeg: 0,
+  };
+}
+
+/** Every corner of the test square has a 90deg turn and plenty of side
+ * room, so the official side-sharing pass yields allowedCut = expectedCut. */
+function squareExpectedCubics(smoothing: number, radius = 0.1): CubicCurve[] {
+  const expectedCut = (1 + smoothing) * radius; // 90deg: sin=1, cos=0
+  const out: CubicCurve[] = [];
+  for (let i = 0; i < SQUARE_PROFILE.length; i++) {
+    const prev = SQUARE_PROFILE[(i + 3) % 4];
+    const v = SQUARE_PROFILE[i];
+    const next = SQUARE_PROFILE[(i + 1) % 4];
+    out.push(
+      ...tCornerCubics(
+        [prev.x, prev.y],
+        [v.x, v.y],
+        [next.x, next.y],
+        radius,
+        smoothing,
+        expectedCut,
+        expectedCut,
+      ),
+    );
+  }
+  return out;
+}
+
+function expectCubicsClose(actual: readonly CubicCurve[], expected: readonly CubicCurve[]): void {
+  expect(actual.length).toBe(expected.length);
+  for (let i = 0; i < actual.length; i++) {
+    for (const key of ["p0", "c0", "c1", "p1"] as const) {
+      expectClose(actual[i][key][0], expected[i][key][0], 1e-9);
+      expectClose(actual[i][key][1], expected[i][key][1], 1e-9);
+    }
+  }
+}
+
+/** Sample a cubic densely for max-distance / continuity probes. */
+function sampleCurve(curve: CubicCurve, samples = 200): Vertex[] {
+  const out: Vertex[] = [];
+  for (let i = 0; i <= samples; i++) out.push(tCubicPoint(curve, i / samples));
+  return out;
+}
+
+/** Last/first non-zero cubic inside one corner (smoothing-0 corners wrap
+ * their real arc in zero-length flanking cubics). */
+function nonZero(cubics: readonly CubicCurve[]): CubicCurve[] {
+  return cubics.filter((c) => tLen(tSub(c.p1, c.p0)) > 1e-9);
+}
+
+function expectG1(a: VectorLike, b: VectorLike): void {
+  const la = tLen(a);
+  const lb = tLen(b);
+  if (la < 1e-9 || lb < 1e-9) return;
+  const cross = Math.abs(a[0] * b[1] - a[1] * b[0]) / (la * lb);
+  expect(cross).toBeLessThan(1e-6);
+  expect(tDot(a, b) > 0).toBe(true);
+}
+type VectorLike = Vertex;
+
+test("smoothing math: corner controls match an independent RoundedCorner transcription", () => {
+  const def = squareDef(0.5);
+  const actual = buildShapeCubics(def).cubics;
+  expectCubicsClose(actual, squareExpectedCubics(0.5));
+
+  // The flattened outline consumes exactly those cubics: independently
+  // evaluate every official control-point cubic and compare sample-for-sample.
+  const expectedOutline: Vertex[] = [];
+  for (const curve of squareExpectedCubics(0.5)) {
+    for (let s = 0; s <= CUBIC_SAMPLES; s++) {
+      const point = tCubicPoint(curve, s / CUBIC_SAMPLES);
+      const last = expectedOutline[expectedOutline.length - 1];
+      if (last === undefined || tLen(tSub(point, last)) > 1e-9) expectedOutline.push(point);
+    }
+  }
+  const first = expectedOutline[0];
+  const last = expectedOutline[expectedOutline.length - 1];
+  if (tLen(tSub(first, last)) <= 1e-9) expectedOutline.pop();
+  const outline = buildShapeOutline(def).outline;
+  expect(outline.length).toBe(expectedOutline.length);
+  for (let i = 0; i < outline.length; i++) {
+    expectClose(outline[i][0], expectedOutline[i][0], 1e-9);
+    expectClose(outline[i][1], expectedOutline[i][1], 1e-9);
+  }
+});
+
+test("smoothing math: G1 continuity across corner cubics and straight edges", () => {
+  for (const def of [squareDef(0.5), MATERIAL_SHAPES.fan, MATERIAL_SHAPES.slanted, MATERIAL_SHAPES.diamond, MATERIAL_SHAPES.arrow]) {
+    const cubics = buildShapeCubics(def as MaterialShapeDef).cubics;
+    const cornerCount = cubics.length / 3;
+    expect(Number.isInteger(cornerCount)).toBe(true);
+    for (let corner = 0; corner < cornerCount; corner++) {
+      const group = cubics.slice(corner * 3, corner * 3 + 3);
+      const nextGroup = cubics.slice(((corner + 1) % cornerCount) * 3, ((corner + 1) % cornerCount) * 3 + 3);
+      const here = nonZero(group);
+      const there = nonZero(nextGroup);
+      expect(here.length > 0 && there.length > 0).toBe(true);
+      // Inside a corner: each cubic leaves in the direction the next enters.
+      for (let j = 0; j + 1 < here.length; j++) {
+        expectG1(tSub(here[j].p1, here[j].c1), tSub(here[j + 1].c0, here[j + 1].p0));
+      }
+      // Across the straight edge: the corner's end tangent is the edge
+      // direction, and so is the next corner's start tangent.
+      const end = here[here.length - 1];
+      const start = there[0];
+      const edge = tSub(start.p0, end.p1);
+      expectG1(tSub(end.p1, end.c1), edge);
+      expectG1(tSub(start.c0, start.p0), edge);
     }
   }
 });
 
-test("expansion: every renderable construction yields a 72-vertex radius table with max radius exactly 1", () => {
+test("smoothing math: smoothing 0 stays on the tangent circular arc", () => {
+  const def = squareDef(0);
+  const cubics = buildShapeCubics(def).cubics;
+  for (let corner = 0; corner < 4; corner++) {
+    const prev = SQUARE_PROFILE[(corner + 3) % 4];
+    const v: Vertex = [SQUARE_PROFILE[corner].x, SQUARE_PROFILE[corner].y];
+    const next = SQUARE_PROFILE[(corner + 1) % 4];
+    const d1 = tDir(tSub([prev.x, prev.y], v));
+    const d2 = tDir(tSub([next.x, next.y], v));
+    const r = 0.1;
+    const center = tAdd(v, tMul(tDir(tAdd(d1, d2)), Math.sqrt(2) * r));
+    // Zero-length flanking cubics bracket the actual circular arc.
+    expect(tLen(tSub(cubics[corner * 3].p0, cubics[corner * 3].p1)) < 1e-9).toBe(true);
+    expect(tLen(tSub(cubics[corner * 3 + 1].p0, tAdd(v, tMul(d1, r)))) < 1e-9).toBe(true);
+    expect(tLen(tSub(cubics[corner * 3 + 1].p1, tAdd(v, tMul(d2, r)))) < 1e-9).toBe(true);
+    for (const point of sampleCurve(cubics[corner * 3 + 1], 64)) {
+      // Cubic approximation error to the true circle, well under 0.5% of r.
+      expectClose(tLen(tSub(point, center)), r, 5e-4 * r);
+    }
+  }
+});
+
+test("smoothing math: increasing smoothing moves the corner farther from the vertex", () => {
+  const vertex: Vertex = [SQUARE_PROFILE[0].x, SQUARE_PROFILE[0].y];
+  const maxDistance = (smoothing: number): number => {
+    const group = buildShapeCubics(squareDef(smoothing)).cubics.slice(0, 3);
+    let max = 0;
+    for (const curve of group) {
+      for (const point of sampleCurve(curve, 400)) max = Math.max(max, tLen(tSub(point, vertex)));
+    }
+    return max;
+  };
+  const none = maxDistance(0);
+  const half = maxDistance(0.5);
+  const full = maxDistance(1);
+  // smoothing 0 reaches the tangent point (r); smoothing k starts the
+  // flanking curve at r*(1+k) along the edge.
+  expectClose(none, 0.1, 1e-6);
+  expect(half > none + 0.02).toBe(true);
+  expect(full > half + 0.02).toBe(true);
+  expectClose(full, 0.2, 1e-6);
+});
+
+test("library pin: all 35 official MaterialShapes are vendored and verified", () => {
+  expect([...MATERIAL_SHAPE_NAMES].sort()).toEqual([...OFFICIAL_NAMES].sort());
+  expect(MATERIAL_SHAPE_NAMES.length).toBe(35);
+  expect(Object.keys(MATERIAL_SHAPES).length).toBe(35);
+  expect(Object.keys(MATERIAL_SHAPE_BLOCKERS)).toEqual([]);
+
+  // Every official name resolves to a verified vendored construction; the
+  // seven smoothing shapes carry the androidx.graphics.shapes citation.
+  for (const name of OFFICIAL_NAMES) {
+    const def: MaterialShapeDef = MATERIAL_SHAPES[name];
+    expect(def !== undefined).toBe(true);
+    expect(def.status === undefined || def.status === "verified").toBe(true);
+  }
+  for (const name of SMOOTHED_NAMES) {
+    expect(MATERIAL_SHAPES[name].status).toBe("verified");
+  }
+});
+
+test("expansion: every one of the 35 constructions yields a 72-vertex radius table with max radius exactly 1", () => {
   for (const name of MATERIAL_SHAPE_NAMES) {
-    if (!buildable(name)) continue;
     const table = buildShape(MATERIAL_SHAPES[name]);
     expect(table.length).toBe(VERTEX_COUNT);
     // Normalization contract: the construction's farthest sample IS 1.
@@ -175,13 +506,19 @@ test("expansion: every renderable construction yields a 72-vertex radius table w
   }
 });
 
-test("blocked: smoothing != 0 constructions throw instead of being silently approximated", () => {
-  for (const name of BLOCKED_NAMES) {
+test("formerly blocked: smoothing != 0 constructions now expand instead of throwing", () => {
+  for (const name of SMOOTHED_NAMES) {
     const def = MATERIAL_SHAPES[name];
-    expect(def.status).toBe("blocked");
-    expect(() => buildShape(def)).toThrow("smoothing");
-    expect(() => buildShape(def)).toThrow("androidx.graphics.shapes");
+    expect(def.status).toBe("verified");
+    const table = buildShape(def);
+    expect(table.length).toBe(VERTEX_COUNT);
+    expect(Math.max(...table)).toBe(1);
+    for (const radius of table) expect(Number.isFinite(radius) && radius > 0).toBe(true);
   }
+  // Slanted is the first shape with two different smoothing values: its
+  // outline is now a real cubic expansion, not a radial fallback.
+  const slanted = buildShape(MATERIAL_SHAPES.slanted);
+  expect(slanted.some((radius, i) => Math.abs(radius - slanted[(i + 1) % 72]) > 1e-3)).toBe(true);
 });
 
 test("geometry: Square is a rounded 1x1 with the corner arc at the diagonal", () => {

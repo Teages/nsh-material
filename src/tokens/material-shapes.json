@@ -1,12 +1,12 @@
 {
-  "$comment": "md.shapes — the Material 3 Expressive shape library: ALL 35 androidx MaterialShapes constructions are vendored here, transcribed VERBATIM from androidx material3 MaterialShapes.kt (© 2024, handwritten — no VERSION header; re-diff against the vendored snapshot if the reference is ever refreshed; docs/expressive-geometry-plan.md §1.2 is the binding transcription table). The file is split in two: `shapes` holds exactly the 7 indeterminate LoadingIndicator constructions (that key set is pinned by src/loading-indicator.test.tsx; hub guidelines: 'a looping shape morph sequence composed of seven unique Material 3 shapes'), and `libraryShapes` holds the other 28 public shapes in androidx declaration order. 21 of those 28 resolve; 7 are transcribed but BLOCKED on corner smoothing != 0 (Slanted 0.811/0.057, Fan 0.417, Arrow 1.000, Diamond 0.524, Gem 0.778, Ghostish 0.106, SoftBoom 1.000) because the androidx.graphics.shapes corner-cubic parametrization is NOT vendored — src/shape.ts buildShape() throws for them instead of approximating (plan §2.2 [reconstruction — verify]). Numbers are androidx's exactly — no silent rounding, no silent merging with other library versions. Resolution lives in src/shape.ts buildShape(); MATERIAL_SHAPES exposes all 35 entries (status 'verified' | 'blocked').",
+  "$comment": "md.shapes — the Material 3 Expressive shape library: ALL 35 androidx MaterialShapes constructions are vendored here, transcribed VERBATIM from androidx material3 MaterialShapes.kt (© 2024, handwritten — no VERSION header; re-diff against the vendored snapshot if the reference is ever refreshed; docs/expressive-geometry-plan.md §1.2 is the binding transcription table). The file is split in two: `shapes` holds exactly the 7 indeterminate LoadingIndicator constructions (that key set is pinned by src/loading-indicator.test.tsx; hub guidelines: 'a looping shape morph sequence composed of seven unique Material 3 shapes'), and `libraryShapes` holds the other 28 public shapes in androidx declaration order. All 28 resolve: the 7 corners with smoothing != 0 (Slanted 0.811/0.057, Fan 0.417, Arrow 1.000, Diamond 0.524, Gem 0.778, Ghostish 0.106, SoftBoom 1.000) are expanded with the OFFICIAL androidx.graphics.shapes corner-cubic parametrization, transcribed from the vendored RoundedPolygon.kt (provenance/sha256 in .agents/skills/material-3/references/androidx-graphics-shapes/README.md; per-entry smoothingSource below). Numbers are androidx's exactly — no silent rounding, no silent merging with other library versions. Resolution lives in src/shape.ts buildShape()/buildShapeCubics(); MATERIAL_SHAPES exposes all 35 entries (status 'verified' | 'blocked').",
   "version": 1,
   "source": {
     "androidx": "androidx-material3 MaterialShapes.kt: all 35 public vals (l.192-329) and their internal constructions (circle l.331-333 through heart l.703-713), the cornerRound15/20/30/50/100 caches (l.145-149) and rotateNeg45/90/135 + Matrix(scale(1f,0.64f)) / Matrix(scale(1f,0.742f)) constants (l.151-153); each public shape is .normalized() — see conventions.normalization for the documented divergence. The 7 indicator constructions stay in `shapes`; the remaining 28 are in `libraryShapes`.",
     "hub": "md3-reference-hub docs/styles/shape/overview-principles.md ('M3 has 35 shapes to easily apply to designs', 'Added 35 new shapes and shape morphing to Material Shape Library') — the hub carries NO numeric shape data, so androidx is the numeric evidence (hub-vs-androidx rule: hub silent, androidx applies)"
   },
   "conventions": {
-    "smoothing": "every corner carries an explicit smoothing field per the 35-shape library schema. ALL 7 indicator shapes use smoothing 0 (verified against every CornerRounding in the constructions: radius-only rounding), which degenerates each corner to a tangent circular arc implementable without androidx.graphics.shapes. 7 of the 28 libraryShapes entries carry smoothing != 0 (Slanted 0.811/0.057, Fan 0.417, Arrow 1.000, Diamond 0.524, Gem 0.778, Ghostish 0.106, SoftBoom 1.000): their constructions are vendored verbatim with status 'blocked', and buildShape throws for them (androidx.graphics.shapes is NOT vendored — coordinator ruling 5, docs/expressive-geometry-plan.md §2.2) rather than silently approximating the corner cubics. The other 21 libraryShapes use smoothing 0 and resolve.",
+    "smoothing": "every corner carries an explicit smoothing field per the 35-shape library schema. ALL 7 indicator shapes and 21 of the 28 libraryShapes use smoothing 0; their corners keep the byte-pinned tangent-arc path (src/shape.test.tsx hash). The other 7 libraryShapes use smoothing != 0 (Slanted 0.811/0.057, Fan 0.417, Arrow 1.000, Diamond 0.524, Gem 0.778, Ghostish 0.106, SoftBoom 1.000) and are expanded with the official androidx.graphics.shapes parametrization: RoundedCorner.expectedRoundCut/expectedCut, the per-side cutAdjusts sharing, computeFlankingCurve, Cubic.circularArc, all transcribed in src/shape.ts from .agents/skills/material-3/references/androidx-graphics-shapes/RoundedPolygon.kt (retrieved 2026-10-30, sha256 15be176fde87c926d259be8eb22aa80209430fa373fabc510fef33185203f48f). No invented smoothing approximation.",
     "gridPhaseDeg": "engineering field (coordinator ruling 7): rotates a shape's features relative to the shared 72-vertex sampling grid (clockwise degrees, applied before sampling) to tune morph-feature alignment; default 0 = verbatim; every non-zero value must be documented here with the visual evidence that demanded it",
     "normalization": "shape.ts normalizes each shape to max radius 1 about its construction center (the shared-vertex radius-table contract: unit-circumscribed shapes are rotation-safe by construction). androidx .normalized() instead recenters/rescales by bounding box — a DOCUMENTED DIVERGENCE (plan §2.4): relative shape sizes here differ from androidx by the bounds-vs-max-radius ratio, sub-visible at the 38dp draw size",
     "cornerCap": "[reconstruction — verify, plan §2.3] a rounding radius is capped at half the shorter adjacent edge (t = min(r/tan(alpha/2), edge/2)) so corner arcs never overlap; Pill's radius-1.000 corners rely on the cap",
@@ -155,8 +155,8 @@
     },
     "slanted": {
       "publicName": "Slanted",
-      "status": "blocked",
-      "blocker": "CornerRounding(0.189, smoothing 0.811) and CornerRounding(0.187, smoothing 0.057) — smoothing != 0 needs the androidx.graphics.shapes corner-cubic parametrization, which is NOT vendored; buildShape throws (plan §2.2) instead of approximating",
+      "status": "verified",
+      "smoothingSource": "androidx.graphics.shapes RoundedPolygon.kt RoundedCorner.getCubics / computeFlankingCurve / Cubic.circularArc — vendored at .agents/skills/material-3/references/androidx-graphics-shapes/RoundedPolygon.kt (retrieved 2026-10-30, sha256 15be176fde87c926d259be8eb22aa80209430fa373fabc510fef33185203f48f); transcribed in src/shape.ts assembleShapeCubics",
       "source": "MaterialShapes.kt Slanted (l.200-201) -> slanted() (l.339-347): customPolygon(listOf(PointNRound(Offset(0.926f, 0.970f), CornerRounding(0.189f, 0.811f)), PointNRound(Offset(-0.021f, 0.967f), CornerRounding(0.187f, 0.057f))), 2)",
       "shape": {
         "kind": "custom",
@@ -170,8 +170,8 @@
       "transform": null,
       "gridPhaseDeg": 0,
       "notes": {
-        "anatomy": "a 2-point profile rotated 2x (180deg/step) — the slanted square; transcribed for schema completeness, NOT resolved",
-        "androidxDelta": "none in the data — construction verbatim; resolution is BLOCKED (smoothing 0.811/0.057)"
+        "anatomy": "a 2-point profile rotated 2x (180deg/step) — the slanted square; transcribed for schema completeness and resolved through the official RoundedPolygon.kt corner cubics",
+        "androidxDelta": "none in the data — construction verbatim; smoothing resolved by RoundedPolygon.kt RoundedCorner (smoothing 0.811/0.057)"
       }
     },
     "arch": {
@@ -197,8 +197,8 @@
     },
     "fan": {
       "publicName": "Fan",
-      "status": "blocked",
-      "blocker": "CornerRounding(0.148, smoothing 0.417) — smoothing != 0 needs the androidx.graphics.shapes corner-cubic parametrization, which is NOT vendored; buildShape throws (plan §2.2) instead of approximating",
+      "status": "verified",
+      "smoothingSource": "androidx.graphics.shapes RoundedPolygon.kt RoundedCorner.getCubics / computeFlankingCurve / Cubic.circularArc — vendored at .agents/skills/material-3/references/androidx-graphics-shapes/RoundedPolygon.kt (retrieved 2026-10-30, sha256 15be176fde87c926d259be8eb22aa80209430fa373fabc510fef33185203f48f); transcribed in src/shape.ts assembleShapeCubics",
       "source": "MaterialShapes.kt Fan (l.208-209) -> fan() (l.358-368): customPolygon(listOf(PointNRound(Offset(1.004f, 1.000f), CornerRounding(0.148f, 0.417f)), PointNRound(Offset(0.000f, 1.000f), CornerRounding(0.151f)), PointNRound(Offset(0.000f, -0.003f), CornerRounding(0.148f)), PointNRound(Offset(0.978f, 0.020f), CornerRounding(0.803f))), 1)",
       "shape": {
         "kind": "custom",
@@ -214,14 +214,14 @@
       "transform": null,
       "gridPhaseDeg": 0,
       "notes": {
-        "anatomy": "a 4-point open fan profile (reps 1, no mirroring); transcribed for schema completeness, NOT resolved",
-        "androidxDelta": "none in the data — construction verbatim; resolution is BLOCKED (smoothing 0.417)"
+        "anatomy": "a 4-point open fan profile (reps 1, no mirroring); transcribed for schema completeness and resolved through the official RoundedPolygon.kt corner cubics",
+        "androidxDelta": "none in the data — construction verbatim; smoothing resolved by RoundedPolygon.kt RoundedCorner (smoothing 0.417)"
       }
     },
     "arrow": {
       "publicName": "Arrow",
-      "status": "blocked",
-      "blocker": "CornerRounding(0.215, smoothing 1.000) — smoothing != 0 needs the androidx.graphics.shapes corner-cubic parametrization, which is NOT vendored; buildShape throws (plan §2.2) instead of approximating",
+      "status": "verified",
+      "smoothingSource": "androidx.graphics.shapes RoundedPolygon.kt RoundedCorner.getCubics / computeFlankingCurve / Cubic.circularArc — vendored at .agents/skills/material-3/references/androidx-graphics-shapes/RoundedPolygon.kt (retrieved 2026-10-30, sha256 15be176fde87c926d259be8eb22aa80209430fa373fabc510fef33185203f48f); transcribed in src/shape.ts assembleShapeCubics",
       "source": "MaterialShapes.kt Arrow (l.212-213) -> arrow() (l.370-380): customPolygon(listOf(PointNRound(Offset(0.500f, 0.892f), CornerRounding(0.313f)), PointNRound(Offset(-0.216f, 1.050f), CornerRounding(0.207f)), PointNRound(Offset(0.499f, -0.160f), CornerRounding(0.215f, 1.000f)), PointNRound(Offset(1.225f, 1.060f), CornerRounding(0.211f))), 1)",
       "shape": {
         "kind": "custom",
@@ -237,8 +237,8 @@
       "transform": null,
       "gridPhaseDeg": 0,
       "notes": {
-        "anatomy": "a 4-point arrow head profile (reps 1, no mirroring); transcribed for schema completeness, NOT resolved",
-        "androidxDelta": "none in the data — construction verbatim; resolution is BLOCKED (smoothing 1.000)"
+        "anatomy": "a 4-point arrow head profile (reps 1, no mirroring); transcribed for schema completeness and resolved through the official RoundedPolygon.kt corner cubics",
+        "androidxDelta": "none in the data — construction verbatim; smoothing resolved by RoundedPolygon.kt RoundedCorner (smoothing 1.000)"
       }
     },
     "semiCircle": {
@@ -277,8 +277,8 @@
     },
     "diamond": {
       "publicName": "Diamond",
-      "status": "blocked",
-      "blocker": "CornerRounding(0.151, smoothing 0.524) — smoothing != 0 needs the androidx.graphics.shapes corner-cubic parametrization, which is NOT vendored; buildShape throws (plan §2.2) instead of approximating",
+      "status": "verified",
+      "smoothingSource": "androidx.graphics.shapes RoundedPolygon.kt RoundedCorner.getCubics / computeFlankingCurve / Cubic.circularArc — vendored at .agents/skills/material-3/references/androidx-graphics-shapes/RoundedPolygon.kt (retrieved 2026-10-30, sha256 15be176fde87c926d259be8eb22aa80209430fa373fabc510fef33185203f48f); transcribed in src/shape.ts assembleShapeCubics",
       "source": "MaterialShapes.kt Diamond (l.232-233) -> diamond() (l.413-421): customPolygon(listOf(PointNRound(Offset(0.500f, 1.096f), CornerRounding(0.151f, 0.524f)), PointNRound(Offset(0.040f, 0.500f), CornerRounding(0.159f))), 2)",
       "shape": {
         "kind": "custom",
@@ -292,8 +292,8 @@
       "transform": null,
       "gridPhaseDeg": 0,
       "notes": {
-        "anatomy": "a 2-point profile rotated 2x (180deg/step) — the diamond; transcribed for schema completeness, NOT resolved",
-        "androidxDelta": "none in the data — construction verbatim; resolution is BLOCKED (smoothing 0.524)"
+        "anatomy": "a 2-point profile rotated 2x (180deg/step) — the diamond; transcribed for schema completeness and resolved through the official RoundedPolygon.kt corner cubics",
+        "androidxDelta": "none in the data — construction verbatim; smoothing resolved by RoundedPolygon.kt RoundedCorner (smoothing 0.524)"
       }
     },
     "clamShell": {
@@ -319,8 +319,8 @@
     },
     "gem": {
       "publicName": "Gem",
-      "status": "blocked",
-      "blocker": "CornerRounding(0.241, smoothing 0.778) — smoothing != 0 needs the androidx.graphics.shapes corner-cubic parametrization, which is NOT vendored; buildShape throws (plan §2.2) instead of approximating",
+      "status": "verified",
+      "smoothingSource": "androidx.graphics.shapes RoundedPolygon.kt RoundedCorner.getCubics / computeFlankingCurve / Cubic.circularArc — vendored at .agents/skills/material-3/references/androidx-graphics-shapes/RoundedPolygon.kt (retrieved 2026-10-30, sha256 15be176fde87c926d259be8eb22aa80209430fa373fabc510fef33185203f48f); transcribed in src/shape.ts assembleShapeCubics",
       "source": "MaterialShapes.kt Gem (l.244-245) -> gem() (l.446-457): customPolygon(listOf(PointNRound(Offset(0.499f, 1.023f), CornerRounding(0.241f, 0.778f)), PointNRound(Offset(-0.005f, 0.792f), CornerRounding(0.208f)), PointNRound(Offset(0.073f, 0.258f), CornerRounding(0.228f)), PointNRound(Offset(0.433f, -0.000f), CornerRounding(0.491f))), 1, mirroring = true)",
       "shape": {
         "kind": "custom",
@@ -336,8 +336,8 @@
       "transform": null,
       "gridPhaseDeg": 0,
       "notes": {
-        "anatomy": "a 4-point mirrored gem profile; transcribed for schema completeness, NOT resolved",
-        "androidxDelta": "none in the data — construction verbatim; resolution is BLOCKED (smoothing 0.778)"
+        "anatomy": "a 4-point mirrored gem profile; transcribed for schema completeness and resolved through the official RoundedPolygon.kt corner cubics",
+        "androidxDelta": "none in the data — construction verbatim; smoothing resolved by RoundedPolygon.kt RoundedCorner (smoothing 0.778)"
       }
     },
     "verySunny": {
@@ -416,8 +416,8 @@
     },
     "ghostish": {
       "publicName": "Ghostish",
-      "status": "blocked",
-      "blocker": "CornerRounding(0.254, smoothing 0.106) — smoothing != 0 needs the androidx.graphics.shapes corner-cubic parametrization, which is NOT vendored; buildShape throws (plan §2.2) instead of approximating",
+      "status": "verified",
+      "smoothingSource": "androidx.graphics.shapes RoundedPolygon.kt RoundedCorner.getCubics / computeFlankingCurve / Cubic.circularArc — vendored at .agents/skills/material-3/references/androidx-graphics-shapes/RoundedPolygon.kt (retrieved 2026-10-30, sha256 15be176fde87c926d259be8eb22aa80209430fa373fabc510fef33185203f48f); transcribed in src/shape.ts assembleShapeCubics",
       "source": "MaterialShapes.kt Ghostish (l.276-277) -> ghostish() (l.526-537): customPolygon(listOf(PointNRound(Offset(0.500f, 0f), CornerRounding(1.000f)), PointNRound(Offset(1f, 0f), CornerRounding(1.000f)), PointNRound(Offset(1f, 1.140f), CornerRounding(0.254f, 0.106f)), PointNRound(Offset(0.575f, 0.906f), CornerRounding(0.253f))), reps = 1, mirroring = true)",
       "shape": {
         "kind": "custom",
@@ -433,8 +433,8 @@
       "transform": null,
       "gridPhaseDeg": 0,
       "notes": {
-        "anatomy": "a 4-point mirrored ghost profile; transcribed for schema completeness, NOT resolved",
-        "androidxDelta": "none in the data — construction verbatim; resolution is BLOCKED (smoothing 0.106)"
+        "anatomy": "a 4-point mirrored ghost profile; transcribed for schema completeness and resolved through the official RoundedPolygon.kt corner cubics",
+        "androidxDelta": "none in the data — construction verbatim; smoothing resolved by RoundedPolygon.kt RoundedCorner (smoothing 0.106)"
       }
     },
     "clover4Leaf": {
@@ -519,8 +519,8 @@
     },
     "softBoom": {
       "publicName": "SoftBoom",
-      "status": "blocked",
-      "blocker": "CornerRounding(0.439, smoothing 1.000) — smoothing != 0 needs the androidx.graphics.shapes corner-cubic parametrization, which is NOT vendored; buildShape throws (plan §2.2) instead of approximating",
+      "status": "verified",
+      "smoothingSource": "androidx.graphics.shapes RoundedPolygon.kt RoundedCorner.getCubics / computeFlankingCurve / Cubic.circularArc — vendored at .agents/skills/material-3/references/androidx-graphics-shapes/RoundedPolygon.kt (retrieved 2026-10-30, sha256 15be176fde87c926d259be8eb22aa80209430fa373fabc510fef33185203f48f); transcribed in src/shape.ts assembleShapeCubics",
       "source": "MaterialShapes.kt SoftBoom (l.300-301) -> softBoom() (l.590-601): customPolygon(listOf(PointNRound(Offset(0.733f, 0.454f)), PointNRound(Offset(0.839f, 0.437f), CornerRounding(0.532f)), PointNRound(Offset(0.949f, 0.449f), CornerRounding(0.439f, 1.000f)), PointNRound(Offset(0.998f, 0.478f), CornerRounding(0.174f))), reps = 16, mirroring = true)",
       "shape": {
         "kind": "custom",
@@ -536,8 +536,8 @@
       "transform": null,
       "gridPhaseDeg": 0,
       "notes": {
-        "anatomy": "a 16-section mirrored soft boom profile; transcribed for schema completeness, NOT resolved",
-        "androidxDelta": "none in the data — construction verbatim; resolution is BLOCKED (smoothing 1.000)"
+        "anatomy": "a 16-section mirrored soft boom profile; transcribed for schema completeness and resolved through the official RoundedPolygon.kt corner cubics",
+        "androidxDelta": "none in the data — construction verbatim; smoothing resolved by RoundedPolygon.kt RoundedCorner (smoothing 1.000)"
       }
     },
     "flower": {

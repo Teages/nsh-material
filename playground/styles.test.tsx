@@ -159,18 +159,23 @@ describe("styles demos", () => {
 
   test("shape library: pressing a shape names it", async () => {
     const app = await openEntry("shape-library");
-    // The full renderable library: 28 of the 35 vendored androidx shapes (the
-    // other 7 are smoothing-blocked and listed in the demo footnote). The
-    // first seven indices stay the official loading-indicator cycle.
-    for (let index = 0; index < 28; index++) {
+    // The complete library: all 35 vendored androidx shapes. The first seven
+    // indices stay the official loading-indicator cycle; ids 0-27 kept their
+    // old mapping, and the seven formerly smoothing-blocked shapes are 28-34.
+    for (let index = 0; index < 35; index++) {
       expect(app.shows(`id:demo-shape-library-${index}`)).toBe(true);
     }
-    expect(app.shows("id:demo-shape-library-28")).toBe(false);
+    expect(app.shows("id:demo-shape-library-35")).toBe(false);
     await app.press("id:demo-shape-library-0");
     await app.waitFor("text:Selected: Soft burst");
     // A late-index library shape (index 27 = Heart) names correctly too.
     await app.press("id:demo-shape-library-27");
     await app.waitFor("text:Selected: Heart");
+    // Formerly blocked smoothing shapes now render at the appended ids.
+    await app.press("id:demo-shape-library-28");
+    await app.waitFor("text:Selected: Slanted");
+    await app.press("id:demo-shape-library-34");
+    await app.waitFor("text:Selected: Soft boom");
   });
 
   test("shape morph: changing the target redraws the morph", async () => {
