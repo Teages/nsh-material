@@ -46,6 +46,24 @@ function Frozen() {
   return <Text testID="fx-frozen-text" style={{ color: frozen }}>{`frozen ${frozen}`}</Text>;
 }
 
+/** The tail section, kept in ONE component so the enclosing children list
+ * stays short (a long run of provider children is an nsh children-array
+ * edge case — see the test note). */
+function Tail() {
+  const md = useMaterialTheme();
+  return (
+    <View class="flex-col">
+      <Text testID="fx-tail-a" style={{ color: md.sys.color.primary() }}>
+        {`tail a ${md.sys.color.primary()}`}
+      </Text>
+      <MaterialThemeProvider scheme={INNER}>
+        <Frozen />
+      </MaterialThemeProvider>
+      <Text testID="fx-tail-b">tail b</Text>
+    </View>
+  );
+}
+
 function TypeAndShape() {
   const md = useMaterialTheme();
   const body = md.sys.type.bodyLarge();
@@ -86,9 +104,7 @@ function App() {
           <Probes prefix="null" />
         </MaterialThemeProvider>
 
-        <MaterialThemeProvider scheme={INNER}>
-          <Frozen />
-        </MaterialThemeProvider>
+        <Tail />
       </MaterialThemeProvider>
 
       <MaterialThemeProvider scheme={outer()}>

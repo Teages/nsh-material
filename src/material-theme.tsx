@@ -1,31 +1,24 @@
 /**
- * MaterialTheme — the token-system facade (`md.sys.*`) over the MD3 stack.
+ * MaterialTheme — the token-system facade (`md.*`) over the MD3 stack.
  *
- * `useMaterialTheme()` binds the NEAREST theme scope and returns the system
- * tokens as accessors:
+ * Three namespaces, all addressed by their FINAL token path:
+ * - `md.ref.palette.primary40()` — the reference layer (tonal ladders);
+ * - `md.sys.color.primary()` / `md.sys.type.bodyLarge()` /
+ *   `md.sys.shape.corner.large()` — the semantic layer;
+ * - `md.comp.*` — the component layer (component definitions, next slice).
  *
- * ```tsx
- * const md = useMaterialTheme();
- * <Text style={{ color: md.sys.color.onSurface() }} />
- * ```
+ * Every leaf is an ACCESSOR, so a token can be stored, passed as a prop,
+ * composed into a `computed()`, and read WHERE it reacts:
+ * nsh re-evaluates JSX expressions, not component bodies, so a value read in
+ * a body freezes at mount. Dropping an accessor straight into a style is a
+ * type error, which keeps the mistake from staying silent.
  *
- * Why accessors and not values: nsh re-evaluates JSX EXPRESSIONS, not
- * component bodies (a body runs once per mount), so a plain value read in a
- * body freezes at mount. An accessor can be stored, passed as a prop,
- * composed into a `computed()`, and read WHERE it reacts; and an accessor
- * cannot be dropped into a style by accident (that is a type error), so the
- * freeze mistake cannot stay silent.
+ * Each leaf also carries its `path`, which is what a token DEFAULT uses to
+ * express a reference (`(md) => md.sys.color.primary`) instead of a value.
  *
- * Resolution is read-time and appearance-aware: `md.sys.color.primary()`
- * reads the nearest scope's scheme for `colorScheme()` and falls back to the
- * app's static /theme.json tokens outside any scope — the SAME resolver as
- * `role()` (./theme `roleValue`), so the two cannot drift. The typescale and
- * the corner radii do not depend on the theme, so their accessors are shared
- * constant closures built once at module load.
- *
- * Scope contract (nsh): a provided context value is read once, when it is
- * looked up — so call this in a component body, and provide an ACCESSOR
- * (which `MaterialThemeProvider` does) rather than a value.
+ * Resolution walks the scope chain once per read (./theme-scope): the nearest
+ * assignment wins, an absent one keeps walking, and the bottom of the chain is
+ * the app's static `/theme.json` tokens (or the baseline ladder for `ref`).
  */
 
 import { effect, signal } from "nsh";
@@ -33,97 +26,130 @@ import type { Accessor, JSX, TextStyle } from "nsh";
 
 import type { ColorScheme, ColorSchemeVariant } from "./color-scheme";
 import { createColorScheme } from "./color-scheme";
-import { schemeContext } from "./color/scheme-context";
+import { REF_PALETTES, REF_TONES } from "./color/ref";
+import type { RefKey } from "./color/ref";
 import sys from "./tokens/sys.json";
-import { ROLE_NAMES, roleValue } from "./theme";
+import { ROLE_NAMES, cornerIn, refIn, roleIn, typeIn } from "./theme";
 import type { CornerToken, RoleName, TypeRole } from "./theme";
-import { typeStyle } from "./theme";
+import { themeScope } from "./theme-scope";
+import type { ThemeOverrides, ThemeScopeNode } from "./theme-scope";
 
-/** The MD3 system tokens (`md.sys.*`), every leaf an accessor. */
+/** A token: call it to read the value in the current scope; keep it (do not
+ * call it) to pass a reference to another token's definition. */
+export interface TokenNode<T> extends Accessor<T> {
+  /** The token's final (long) path, e.g. `sys.color.primary`. */
+  readonly path: string;
+}
+
+/** One namespace's leaves: `md.sys.color.primary` etc. */
+type TokenTree<T> = { readonly [K in keyof T]: TokenNode<T[K]> };
+
+/** The MD3 token namespaces (`md.ref` / `md.sys`). */
 export interface MaterialTheme {
+  readonly ref: {
+    /** `md.ref.palette.*` — the reference tones (`primary40`), from the
+     * nearest scope's scheme or the published baseline ladder. */
+    readonly palette: TokenTree<Record<RefKey, string>>;
+  };
   readonly sys: {
-    /** `md.sys.color.*` — the 34 system color roles (md.sys.color), for the
-     * current appearance and the nearest scheme scope. */
-    readonly color: Readonly<Record<RoleName, Accessor<string>>>;
-    /** `md.sys.type.*` — the baseline typescale as Text style fragments
-     * (`fontSize`, `lineHeight`, `fontWeight`, `letterSpacing`), so a role
-     * spreads straight into a style. */
-    readonly type: Readonly<Record<TypeRole, Accessor<TextStyle>>>;
-    /** `md.sys.shape.corner.*` — the fixed corner radii in pt. `full` is
-     * container-relative (half the smaller side), so it stays with
-     * `cornerRadius(corner, containerMinSide)`; the renderer knows the box,
-     * this facade does not. */
+    /** `md.sys.color.*` — the 34 system color roles for the current
+     * appearance and the nearest scope. */
+    readonly color: TokenTree<Record<RoleName, string>>;
+    /** `md.sys.type.*` — the baseline typescale as Text style fragments. */
+    readonly type: TokenTree<Record<TypeRole, TextStyle>>;
+    /** `md.sys.shape.corner.*` — fixed corner radii in pt (`full` is
+     * container-relative, so it stays with `cornerRadius()`). */
     readonly shape: {
-      readonly corner: Readonly<Record<CornerToken, Accessor<number>>>;
+      readonly corner: TokenTree<Record<CornerToken, number>>;
     };
   };
 }
 
-/** The typescale is theme-independent: one constant accessor per role. */
-const TYPE_DOMAIN = {} as Record<TypeRole, Accessor<TextStyle>>;
-for (const name of Object.keys(sys.type.baseline) as TypeRole[]) {
-  const style = typeStyle(name);
-  TYPE_DOMAIN[name] = () => style;
+/** Builds one accessor leaf with its path attached. */
+function leaf<T>(path: string, read: () => T): TokenNode<T> {
+  const node = (() => read()) as TokenNode<T>;
+  (node as { path: string }).path = path;
+  return node;
 }
 
-/** Corner radii are theme-independent: one constant accessor per corner. */
-const CORNER_DOMAIN = {} as Record<CornerToken, Accessor<number>>;
-for (const corner of Object.keys(sys.shape.corner) as CornerToken[]) {
-  const value = sys.shape.corner[corner];
-  CORNER_DOMAIN[corner] = () => value;
-}
-const SHAPE_DOMAIN = { corner: CORNER_DOMAIN } as const;
-
-/** One accessor per color role, bound to `scope` (null = static tokens).
- * Deliberately plain closures, not `computed()`: a computed created in a
- * component body is DISPOSED with that component, while a read inside a
- * binding already tracks the signals it touches — memoizing a lookup that is
- * itself one signal read buys nothing and would tie the tree's lifetime to
- * whichever component touched it first. */
-function colorDomain(
-  scope: Accessor<ColorScheme | null> | null,
-): Readonly<Record<RoleName, Accessor<string>>> {
-  const colors = {} as Record<RoleName, Accessor<string>>;
-  for (const name of ROLE_NAMES) {
-    colors[name] =
-      scope === null ? () => roleValue(name, null) : () => roleValue(name, scope());
-  }
-  return colors;
+/** Builds a namespace's leaves from a reader over its keys. */
+function tree<T extends string, V>(
+  prefix: string,
+  keys: readonly T[],
+  read: (key: T) => V,
+): TokenTree<Record<T, V>> {
+  const out = {} as Record<T, TokenNode<V>>;
+  for (const key of keys) out[key] = leaf(`${prefix}.${key}`, () => read(key));
+  return out as TokenTree<Record<T, V>>;
 }
 
-/** The theme outside every scope: the app's static /theme.json tokens. */
-const BASELINE: MaterialTheme = {
-  sys: { color: colorDomain(null), type: TYPE_DOMAIN, shape: SHAPE_DOMAIN },
-};
+const ROLE_KEYS = ROLE_NAMES as readonly RoleName[];
+const TYPE_KEYS = Object.keys(sys.type.baseline) as readonly TypeRole[];
+const CORNER_KEYS = Object.keys(sys.shape.corner) as readonly CornerToken[];
+const REF_KEYS = REF_PALETTES.flatMap((palette) =>
+  REF_TONES.map((tone) => `${palette}${tone}` as RefKey),
+);
+
+/** The token facade bound to one scope (null = above every provider). */
+function themeFor(node: ThemeScopeNode | null): MaterialTheme {
+  return {
+    ref: { palette: tree("ref.palette", REF_KEYS, (key) => refIn(node, key)) },
+    sys: {
+      color: tree("sys.color", ROLE_KEYS, (name) => roleIn(node, name)),
+      type: tree("sys.type", TYPE_KEYS, (role) => typeIn(node, role)),
+      shape: { corner: tree("sys.shape.corner", CORNER_KEYS, (corner) => cornerIn(node, corner)) },
+    },
+  };
+}
 
 /**
- * The nearest theme's tokens. Call it in a component body (a context lookup
- * is read once, at lookup); read the accessors in the JSX expression or
+ * The facade outside every provider. Built once at module load: its leaves are
+ * stateless reads of the app's static tokens, so it has no owner to be
+ * disposed with (unlike a `computed()` created in a component body, which nsh
+ * disposes with that component).
+ */
+const BASELINE: MaterialTheme = themeFor(null);
+
+/** One facade per scope. The PROVIDER builds its own facade in its body, so the
+ * lifetime is the scope's lifetime; a scope created by the low-level
+ * `ColorSchemeScope` has no prebuilt facade and gets a throwaway one per
+ * `useMaterialTheme()` call (still correct, just not shared). */
+const FACADES = new WeakMap<ThemeScopeNode, MaterialTheme>();
+
+/**
+ * The nearest theme's tokens. Call it in a component body (a context lookup is
+ * read once, at lookup); read the accessors in the JSX expression or
  * `computed()` where the value must follow a theme change.
  */
 export function useMaterialTheme(): MaterialTheme {
-  const scope = schemeContext();
-  if (scope === null) return BASELINE;
-  return { sys: { color: colorDomain(scope), type: TYPE_DOMAIN, shape: SHAPE_DOMAIN } };
+  const node = themeScope();
+  if (node === null) return BASELINE;
+  const built = FACADES.get(node);
+  if (built !== undefined) return built;
+  return themeFor(node);
 }
 
 export interface MaterialThemeProviderProps {
-  /** The scheme this subtree draws with. `null` restores the app's static
-   * tokens below the provider. */
+  /** The scheme this subtree draws with: a bulk `sys.color` assignment.
+   * `null` restores the app's static tokens below the provider. */
   scheme?: ColorScheme | null;
   /** Shorthand for `scheme={createColorScheme(seed, { variant, contrast })}`.
-   * The scheme is memoized (and cached by ./color-scheme), so passing a seed
-   * from a signal costs one HCT pass per distinct seed, not one per render. */
+   * The scheme is memoized (./color-scheme), so passing a seed from a signal
+   * costs one HCT pass per distinct seed, not one per render. */
   seed?: string;
   /** The scheme variant used with `seed` (default "tonalSpot"). */
   variant?: ColorSchemeVariant;
   /** The official contrast level used with `seed` (-1..1, default 0). */
   contrast?: number;
+  /** Per-token assignments, keyed by the FINAL token path
+   * (`sys.color.primary`, `ref.palette.primary40`). Nothing is deep-merged:
+   * each leaf is replaced whole, and an absent leaf keeps inheriting. */
+  overrides?: ThemeOverrides;
   children?: JSX.Element;
 }
 
-/** Resolves the provider's inputs; reads the props, so call it where they
- * must be tracked (the effect), not only in the body. */
+/** Resolves the provider's inputs; reads the props, so call it where they must
+ * be tracked (the effect), not only in the body. */
 function schemeFor(props: MaterialThemeProviderProps): ColorScheme | null {
   if (props.seed !== undefined) {
     return createColorScheme(props.seed, { variant: props.variant, contrast: props.contrast });
@@ -132,19 +158,34 @@ function schemeFor(props: MaterialThemeProviderProps): ColorScheme | null {
 }
 
 /**
- * Provides a Material theme (and with it `md.sys.*` and `role()`) to
- * everything below. Nested providers are independent; omitting both `scheme`
- * and `seed` (or passing `scheme={null}`) deliberately falls back to the
- * app's static tokens.
- *
- * The scheme is mirrored into a signal: a provided context value is read
- * once at lookup, so a changing prop has to arrive as an accessor — the same
- * contract as `ColorSchemeScope`, which stays the low-level primitive.
+ * Provides a Material theme to everything below: `md.*` and `role()` both read
+ * the nearest scope. Nested providers are independent; omitting `scheme` and
+ * `seed` (or passing `scheme={null}`) falls back to the app's static tokens,
+ * while `overrides` can still assign individual tokens.
  */
 export function MaterialThemeProvider(props: MaterialThemeProviderProps): JSX.Element {
-  const current = signal<ColorScheme | null>(schemeFor(props));
-  // The effect (not the body) reads the props, so a changed `scheme`/`seed`
-  // reaches every consumer instead of freezing at mount.
-  effect(() => current.set(schemeFor(props)));
-  return <schemeContext.Provider value={current}>{props.children}</schemeContext.Provider>;
+  const scheme = signal<ColorScheme | null>(schemeFor(props));
+  const overrides = signal<ThemeOverrides | null>(props.overrides ?? null);
+  const reset = signal(props.seed === undefined && props.scheme === null);
+  const parent = themeScope();
+  const node: ThemeScopeNode = {
+    scheme,
+    overrides,
+    // `scheme={null}` is the explicit reset (as in ColorSchemeScope); an
+    // OMITTED scheme inherits the enclosing scope. Mirrored into a signal so
+    // no accessor reads `props` after the render (a deferred prop read is
+    // both untracked and unsafe).
+    reset,
+    parent,
+  };
+  // The facade is built HERE, in the provider's body, so the scope owns it for
+  // exactly as long as the scope exists (nsh disposes a component's
+  // computations with the component). Consumers share it.
+  // FACADES.set(node, themeFor(node));
+  // The effect (not the body) reads the props, so a changed scheme/seed or a
+  // changed overrides object reaches every consumer instead of freezing.
+  effect(() => scheme.set(schemeFor(props)));
+  effect(() => overrides.set(props.overrides ?? null));
+  effect(() => reset.set(props.seed === undefined && props.scheme === null));
+  return <themeScope.Provider value={node}>{props.children}</themeScope.Provider>;
 }

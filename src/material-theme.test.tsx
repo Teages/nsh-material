@@ -22,6 +22,7 @@ import { describe, expect, open, test } from "nsh/test";
 import { createColorScheme } from "./color-scheme";
 import theme from "../theme.json";
 
+const OVERRIDES_FIXTURE = "../playground/fixtures/material-theme-overrides.tsx";
 const OUTER = createColorScheme("#6750a4");
 const NEXT = createColorScheme("#00ff00");
 const INNER = createColorScheme("#ff0000");
@@ -68,6 +69,41 @@ describe("MaterialTheme values", () => {
     expect(app.spanStyle("id:fx-seed-text >> text:seed primary").color).toBe(
       role(OUTER, "primary"),
     );
+  });
+
+  test("outside every scope md.ref is the published baseline ladder", async () => {
+    const app = await open(OVERRIDES_FIXTURE, { clock: {} });
+    // primary40 IS the baseline primary — the reference layer's own anchor.
+    expect(app.texts()).toContain("base ref #6750a4");
+    expect(app.spanStyle("id:fx-base-ref >> text:base ref #6750a4").color).toBe("#6750a4ff");
+  });
+
+  test("every leaf carries its final long path (references, next slice)", async () => {
+    const app = await open(OVERRIDES_FIXTURE, { clock: {} });
+    expect(app.texts()).toContain("base path sys.color.primary");
+  });
+
+  test("a per-token sys.color assignment beats the enclosing scheme", async () => {
+    const app = await open(OVERRIDES_FIXTURE, { clock: {} });
+    // Inside the outer scheme (#6750a4 → primary #65558f) the provider assigns
+    // sys.color.primary, which is more specific than the scheme.
+    expect(app.spanStyle("id:fx-ov >> text:ov #b00020").color).toBe("#b00020ff");
+    // A provider with no scheme at all INHERITS the assignment above it.
+    expect(app.spanStyle("id:fx-ovinherit >> text:ovinherit #b00020").color).toBe("#b00020ff");
+    // A nearer scheme answers before the farther explicit assignment.
+    expect(app.spanStyle(`id:fx-ovinner >> text:ovinner ${INNER.light.primary}`).color).toBe(
+      role(INNER, "primary"),
+    );
+    // The enclosing scheme still answers where nothing is assigned.
+    expect(app.spanStyle(`id:fx-scheme >> text:scheme ${OUTER.light.primary}`).color).toBe(
+      role(OUTER, "primary"),
+    );
+  });
+
+  test("an assignment replaces ONE leaf, siblings keep inheriting", async () => {
+    const app = await open(OVERRIDES_FIXTURE, { clock: {} });
+    // `sys.shape.corner.large` is overridden; `medium` still comes from the data.
+    expect(app.texts()).toContain("deep corners 3/12");
   });
 
   test("the typescale and the corner radii come from the token data", async () => {

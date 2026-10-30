@@ -1,0 +1,83 @@
+/**
+ * Theme-scope fixture for `src/material-theme.test.tsx` (the OVERRIDE cases).
+ *
+ * Kept separate from ./material-theme.tsx on purpose: one mount has a bounded
+ * node budget in the headless engine, and an oversized tree is silently
+ * truncated (the symptom is content missing from `app.texts()` with no error).
+ * Two focused fixtures stay well inside it.
+ *
+ * Covers: the reference layer's baseline ladder, leaf paths, a per-token
+ * `sys.color` assignment beating the enclosing scheme, inheritance through a
+ * provider with no scheme at all, a nearer scheme beating a farther explicit
+ * assignment, and a leaf-level replacement that leaves siblings inheriting.
+ */
+
+import { computed, mount, signal, Text, View } from "nsh";
+
+import { createColorScheme, MaterialThemeProvider, useMaterialTheme } from "../../src/index";
+
+const OUTER_SOURCE = "#6750a4";
+const INNER_SOURCE = "#ff0000";
+const OVERRIDE_PRIMARY = "#b00020";
+
+const INNER = createColorScheme(INNER_SOURCE);
+
+function Probe(props: { prefix: string }) {
+  const md = useMaterialTheme();
+  return (
+    <Text testID={`fx-${props.prefix}`} style={{ color: md.sys.color.primary() }}>
+      {`${props.prefix} ${md.sys.color.primary()}`}
+    </Text>
+  );
+}
+
+function RefProbe(props: { prefix: string }) {
+  const md = useMaterialTheme();
+  return (
+    <View class="flex-col">
+      <Text testID={`fx-${props.prefix}-ref`} style={{ color: md.ref.palette.primary40() }}>
+        {`${props.prefix} ref ${md.ref.palette.primary40()}`}
+      </Text>
+      <Text testID={`fx-${props.prefix}-corners`}>
+        {`${props.prefix} corners ${md.sys.shape.corner.large()}/${md.sys.shape.corner.medium()}`}
+      </Text>
+      <Text testID={`fx-${props.prefix}-path`}>
+        {`${props.prefix} path ${md.sys.color.primary.path}`}
+      </Text>
+    </View>
+  );
+}
+
+function App() {
+  const source = signal(OUTER_SOURCE);
+  const outer = computed(() => createColorScheme(source()));
+
+  return (
+    <View class="flex-col gap-2">
+      {/* Above every provider: the static tokens and the baseline ladder. */}
+      <RefProbe prefix="base" />
+
+      <MaterialThemeProvider scheme={outer()}>
+        <Probe prefix="scheme" />
+
+        <MaterialThemeProvider overrides={{ sys: { color: { primary: OVERRIDE_PRIMARY } } }}>
+          <Probe prefix="ov" />
+          {/* No scheme: the assignment above is inherited. */}
+          <MaterialThemeProvider>
+            <Probe prefix="ovinherit" />
+          </MaterialThemeProvider>
+          {/* A nearer scheme answers before the farther explicit assignment. */}
+          <MaterialThemeProvider scheme={INNER}>
+            <Probe prefix="ovinner" />
+          </MaterialThemeProvider>
+        </MaterialThemeProvider>
+
+        <MaterialThemeProvider overrides={{ sys: { shape: { corner: { large: 3 } } } }}>
+          <RefProbe prefix="deep" />
+        </MaterialThemeProvider>
+      </MaterialThemeProvider>
+    </View>
+  );
+}
+
+mount(App);

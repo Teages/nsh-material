@@ -20,9 +20,11 @@
 import type { TextStyle, ViewStyle } from "nsh";
 import { colorScheme, token } from "nsh";
 
-import type { ColorScheme } from "./color-scheme";
-import { schemeContext } from "./color/scheme-context";
+import { BASELINE_REF } from "./color/baseline";
+import type { RefKey } from "./color/ref";
 import sys from "./tokens/sys.json";
+import { pathValue, themeScope } from "./theme-scope";
+import type { ColorPair, ThemeScopeNode } from "./theme-scope";
 
 /** A theme token name accepted by [[token]] (from the generated Tokens map). */
 type ThemeToken = Parameters<typeof token>[0];
@@ -78,26 +80,57 @@ export const ROLE_NAMES = Object.keys(ROLE_TOKEN) as RoleName[];
 /**
  * The current value of a color role (reactive: follows theme + appearance).
  *
- * A surrounding `<ColorSchemeScope scheme={…}>` wins for EVERY role: the
- * nearest scope's scheme supplies the value for the system appearance
- * (`colorScheme()`), and changing that scheme re-renders the expression
- * that called role(). Outside any scope (or under `scheme={null}`) this
- * is exactly `token()` — byte-identical to the pre-dynamic-color library.
+ * Resolution walks the scope chain (./theme-scope) once per read, nearest
+ * first, and each scope may answer in either of two ways:
+ * 1. an explicit `sys.color.<role>` assignment (a literal string, which is
+ *    appearance-agnostic, or a `{ light, dark }` pair) — most specific;
+ * 2. its scheme, which assigns all 34 roles at once.
+ * Above every scope this is exactly `token()` — byte-identical to the
+ * pre-dynamic-color library. `role()` and `useMaterialTheme().sys.color`
+ * (./material-theme) both come through here, so their values cannot drift.
  */
-/**
- * The value of one color role under `scheme` (`null` = no scope: the app's
- * static /theme.json tokens). This is THE resolver: `role()` and the
- * `useMaterialTheme()` accessor tree (./material-theme) both call it, so
- * their values cannot drift. Reactive on the appearance either way.
- */
-export function roleValue(name: RoleName, scheme: ColorScheme | null): string {
-  if (scheme !== null) return scheme[colorScheme() === "dark" ? "dark" : "light"][name];
+export function role(name: RoleName): string {
+  return roleIn(themeScope(), name);
+}
+
+/** [[role]] bound to one scope (what the accessor tree needs). */
+export function roleIn(node: ThemeScopeNode | null, name: RoleName): string {
+  for (let scope = node; scope !== null; scope = scope.parent) {
+    const assigned = pathValue(scope.overrides(), ["sys", "color", name]);
+    if (assigned !== undefined) return asColor(assigned);
+    const scheme = scope.scheme();
+    if (scheme !== null) return scheme[colorScheme() === "dark" ? "dark" : "light"][name];
+    if (scope.reset()) break;
+  }
   return token(ROLE_TOKEN[name]);
 }
 
-export function role(name: RoleName): string {
-  const readScheme = schemeContext();
-  return roleValue(name, readScheme === null ? null : readScheme());
+/** A `sys.color.*` assignment (a literal or a light/dark pair) as one value. */
+function asColor(value: unknown): string {
+  if (typeof value === "string") return value;
+  const pair = value as ColorPair;
+  return colorScheme() === "dark" ? pair.dark : pair.light;
+}
+
+/**
+ * The value of a reference tone (`md.ref.palette.primary40`) in the nearest
+ * scope: an explicit `ref.palette.*` assignment, else the scope's scheme
+ * ladder, else the published baseline ladder (./color/baseline).
+ */
+export function refValue(key: RefKey): string {
+  return refIn(themeScope(), key);
+}
+
+/** [[refValue]] bound to one scope. */
+export function refIn(node: ThemeScopeNode | null, key: RefKey): string {
+  for (let scope = node; scope !== null; scope = scope.parent) {
+    const assigned = pathValue(scope.overrides(), ["ref", "palette", key]);
+    if (assigned !== undefined) return asColor(assigned);
+    const scheme = scope.scheme();
+    if (scheme !== null) return scheme.ref[key];
+    if (scope.reset()) break;
+  }
+  return BASELINE_REF[key];
 }
 
 /** Parses `#rgb`, `#rrggbb` or `#rrggbbaa` to [r, g, b, a]; null if not hex. */
@@ -172,6 +205,17 @@ export function cornerRadius(corner: CornerToken | "full", containerMinSide: num
   return sys.shape.corner[corner];
 }
 
+/** [[cornerRadius]]'s fixed corner honouring `sys.shape.corner.*` assignments
+ * in the nearest scope. */
+export function cornerIn(node: ThemeScopeNode | null, corner: CornerToken): number {
+  for (let scope = node; scope !== null; scope = scope.parent) {
+    const assigned = pathValue(scope.overrides(), ["sys", "shape", "corner", corner]);
+    if (assigned !== undefined) return assigned as number;
+    if (scope.reset()) break;
+  }
+  return sys.shape.corner[corner];
+}
+
 /** Elevation level names (sys.json elevation.levels keys). */
 export type ElevationLevel = keyof typeof sys.elevation.levels;
 
@@ -196,6 +240,22 @@ export function typeStyle(r: TypeRole, set: TypeSet = "baseline"): TextStyle {
     fontWeight: row.weight,
     letterSpacing: row.tracking,
   };
+}
+
+/** [[typeStyle]] honouring `sys.type.<role>` assignments in the nearest scope.
+ * A type style is ONE token: an assignment replaces the whole fragment (size,
+ * line height, weight, tracking), never a field at a time. */
+export function typeIn(
+  node: ThemeScopeNode | null,
+  r: TypeRole,
+  set: TypeSet = "baseline",
+): TextStyle {
+  for (let scope = node; scope !== null; scope = scope.parent) {
+    const assigned = pathValue(scope.overrides(), ["sys", "type", r]);
+    if (assigned !== undefined) return assigned as TextStyle;
+    if (scope.reset()) break;
+  }
+  return typeStyle(r, set);
 }
 
 /** A spring from the motion physics system (mass normalized to 1). */

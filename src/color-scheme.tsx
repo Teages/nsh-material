@@ -50,13 +50,15 @@ import {
   SchemeRainbow,
   SchemeTonalSpot,
   SchemeVibrant,
-  TonalPalette,
   argbFromHex,
   argbFromRgb,
   hexFromArgb,
 } from "./color";
 import type { DynamicColor, DynamicScheme } from "./color";
-import { schemeContext } from "./color/scheme-context";
+import { refLadder } from "./color/ref";
+import type { RefKey } from "./color/ref";
+import { NO_OVERRIDES, themeScope } from "./theme-scope";
+import type { ThemeScopeNode } from "./theme-scope";
 import { ROLE_NAMES, type RoleName } from "./theme";
 
 /** The official Material variants exposed by this API. */
@@ -79,19 +81,8 @@ export interface ColorSchemeOptions {
   contrast?: number;
 }
 
-/** The tones a reference palette is published at (md.ref.palette.*). */
-export const REF_TONES = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100] as const;
-export type RefTone = (typeof REF_TONES)[number];
-/** The reference palettes a scheme is built from (md.ref.palette.<name><tone>). */
-export type RefPalette =
-  | "primary"
-  | "secondary"
-  | "tertiary"
-  | "neutral"
-  | "neutralVariant"
-  | "error";
-/** A reference-token key, spelled like the MD3 token (`primary40`). */
-export type RefKey = `${RefPalette}${RefTone}`;
+export { REF_TONES } from "./color/ref";
+export type { RefKey, RefPalette, RefTone } from "./color/ref";
 
 /** All 34 system roles, for both appearances, as `#rrggbb`. */
 export interface ColorScheme {
@@ -145,25 +136,20 @@ function rolesOf(dynamic: DynamicScheme): Readonly<Record<RoleName, string>> {
 }
 
 /** The scheme's own palette for each reference-palette name. */
-const REF_PALETTES: Record<RefPalette, (s: DynamicScheme) => TonalPalette> = {
-  primary: (s) => s.primaryPalette,
-  secondary: (s) => s.secondaryPalette,
-  tertiary: (s) => s.tertiaryPalette,
-  neutral: (s) => s.neutralPalette,
-  neutralVariant: (s) => s.neutralVariantPalette,
-  error: (s) => s.errorPalette,
-};
+function palettesOf(dynamic: DynamicScheme): Parameters<typeof refLadder>[0] {
+  return {
+    primary: dynamic.primaryPalette,
+    secondary: dynamic.secondaryPalette,
+    tertiary: dynamic.tertiaryPalette,
+    neutral: dynamic.neutralPalette,
+    neutralVariant: dynamic.neutralVariantPalette,
+    error: dynamic.errorPalette,
+  };
+}
 
 /** Every published reference tone of one DynamicScheme, flat-keyed. */
 function refOf(dynamic: DynamicScheme): Readonly<Record<RefKey, string>> {
-  const out = {} as Record<RefKey, string>;
-  for (const name of Object.keys(REF_PALETTES) as RefPalette[]) {
-    const palette = REF_PALETTES[name](dynamic);
-    for (const tone of REF_TONES) {
-      out[`${name}${tone}`] = hexFromArgb(palette.tone(tone));
-    }
-  }
-  return out;
+  return refLadder(palettesOf(dynamic));
 }
 
 /**
@@ -284,10 +270,14 @@ export function sourceColorFromPixels(
 }
 
 /**
- * Provides a [[ColorScheme]] to everything under it. `role()` (./theme)
- * consults the nearest scope, so nested scopes are independent and
- * removing a scope restores the enclosing scheme or the static tokens.
- * Passing `null` deliberately restores the baseline tokens below it.
+ * Provides a [[ColorScheme]] to everything under it: the low-level scope, the
+ * bulk `sys.color` assignment of the theme chain (./theme-scope). `role()`
+ * (./theme) and `useMaterialTheme()` read the nearest scope, so nested scopes
+ * are independent and removing a scope restores the enclosing scheme or the
+ * static tokens. Passing `null` deliberately restores the baseline tokens.
+ *
+ * `MaterialThemeProvider` is the general form (`ref` + `sys` + `comp`
+ * assignments as well); this stays the minimal primitive.
  *
  * The scheme is mirrored into a signal inside the scope: changing the
  * `scheme` prop re-renders every consumer (component bodies run once, so
@@ -298,6 +288,20 @@ export function ColorSchemeScope(props: {
   children?: JSX.Element;
 }) {
   const current = signal<ColorScheme | null>(props.scheme);
-  effect(() => current.set(props.scheme));
-  return <schemeContext.Provider value={current}>{props.children}</schemeContext.Provider>;
+  const reset = signal(props.scheme === null);
+  const parent = themeScope();
+  const node: ThemeScopeNode = {
+    scheme: current,
+    overrides: NO_OVERRIDES,
+    // The established contract: `scheme={null}` RESETS the subtree to the
+    // static tokens instead of inheriting the enclosing scheme. Mirrored into
+    // a signal (see material-theme): never read props after the render.
+    reset,
+    parent,
+  };
+  effect(() => {
+    current.set(props.scheme);
+    reset.set(props.scheme === null);
+  });
+  return <themeScope.Provider value={node}>{props.children}</themeScope.Provider>;
 }
