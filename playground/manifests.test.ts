@@ -42,11 +42,23 @@ describe("manifest sync", () => {
   });
 
   test("the shared theme.json declares light/dark cssVars with matching keys", () => {
-    const cssVars = (theme as { cssVars: Record<string, Record<string, string>> }).cssVars;
+    const cssVars = (theme as { cssVars: Record<string, Record<string, string | number>> })
+      .cssVars;
     expect(cssVars).toBeTruthy();
-    const schemes = Object.keys(cssVars);
-    expect(schemes.length).toBeGreaterThanOrEqual(2);
+    // `cssVars.theme` is shadcn's SHARED section (the values both appearances
+    // get: the `md-space-*` length scale lives there); the two appearances
+    // themselves are the sections that must not drift apart.
+    const schemes = ["light", "dark"].filter((name) => cssVars[name] !== undefined);
+    expect(schemes).toEqual(["light", "dark"]);
     const [a, ...others] = schemes.map((s) => JSON.stringify(Object.keys(cssVars[s]).sort()));
     for (const s of others) expect(s).toBe(a);
+    // A shared token is never also overridden per appearance: that keeps
+    // "one scale, both appearances" unambiguous (no `dark:` fallback path).
+    for (const name of Object.keys(cssVars.theme ?? {})) {
+      const overridden = cssVars.light[name] !== undefined || cssVars.dark[name] !== undefined;
+      expect(`${name} overridden per appearance: ${overridden}`).toBe(
+        `${name} overridden per appearance: false`,
+      );
+    }
   });
 });

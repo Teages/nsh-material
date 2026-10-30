@@ -7,13 +7,17 @@
  * tonally without a shadow (`Surface`, which §2.6 folds into this entry).
  */
 
-import { signal, Text, token, View } from "nsh";
+import { signal, Text, token, type Tokens, View } from "nsh";
 
 import { elevationStyle, type ElevationLevel } from "../../../src/theme";
 import type { Entry } from "../../model";
 
-/** A theme color token (the generated token map also carries numbers). */
-type ColorToken = Extract<Parameters<typeof token>[0], `md-${string}`>;
+/** A theme color token (the generated token map also carries numbers — the
+ * `md-space-*` scale — so only the string-valued tokens are colors). */
+type ColorToken = {
+  [K in keyof Tokens]: Tokens[K] extends string ? K : never;
+}[keyof Tokens] &
+  `md-${string}`;
 
 const LEVELS: { level: ElevationLevel; n: number; dp: number }[] = [
   { level: "level0", n: 0, dp: 0 },

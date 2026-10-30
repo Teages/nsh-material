@@ -1,5 +1,21 @@
 {
   "cssVars": {
+    "theme": {
+      "md-space-0": 0,
+      "md-space-25": 2,
+      "md-space-50": 4,
+      "md-space-75": 6,
+      "md-space-100": 8,
+      "md-space-125": 10,
+      "md-space-200": 16,
+      "md-space-300": 24,
+      "md-space-400": 32,
+      "md-space-500": 40,
+      "md-space-600": 48,
+      "md-space-700": 56,
+      "md-space-800": 64,
+      "md-space-900": 72
+    },
     "light": {
       "md-primary": "#6750a4",
       "md-on-primary": "#ffffff",
