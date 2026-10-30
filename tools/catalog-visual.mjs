@@ -657,6 +657,22 @@ async function runMatrix(url) {
     assert: ["detail-page", "example-side-sheets-standard", "demo-side-sheet-standard", "demo-side-sheet-open"],
     scrollTo: "example-side-sheets-standard",
     before: async () => {
+      // The standard dock must allocate a real host height and a visible body,
+      // and the controlled close/reopen cycle must work on the catalog page.
+      const host = () => evalJs(`document.querySelector('[data-testid="demo-side-sheet-standard-host-frame"]')?.innerText || ""`);
+      const body = () => evalJs(`document.querySelector('[data-testid="demo-side-sheet-standard-body-frame"]')?.innerText || ""`);
+      const hostPx = async () => Number((/Host (\d+)/.exec(String(await host())) || [])[1] || 0);
+      const bodyPx = async () => Number((/Body \d+x(\d+)/.exec(String(await body())) || [])[1] || 0);
+      await waitFor(`(document.querySelector('[data-testid="demo-side-sheet-standard-host-frame"]')?.innerText || "").match(/Host (\\d+)/)`, 8000, "standard host frame caption");
+      if ((await hostPx()) < 300) throw new Error(`standard side-sheet host is collapsed: ${await host()}`);
+      if ((await bodyPx()) < 80) throw new Error(`standard side-sheet body is clipped: ${await body()}`);
+      await pressTestId("demo-side-sheet-standard-close");
+      await waitFor(tidExists("demo-side-sheet-standard-reopen"), 8000, "standard reopen control after close");
+      await waitFor(tidGone("demo-side-sheet-standard-body"), 8000, "standard body hidden after close");
+      await pressTestId("demo-side-sheet-standard-reopen");
+      await waitFor(tidExists("demo-side-sheet-standard-body"), 8000, "standard body restored after reopen");
+      await waitFor(`(document.querySelector('[data-testid="demo-side-sheet-standard-host-frame"]')?.innerText || "").match(/Host ([3-9]\\d\\d)/)`, 8000, "standard host restored after reopen");
+      if ((await bodyPx()) < 80) throw new Error(`reopened standard body is clipped: ${await body()}`);
       await pressTestId("demo-side-sheet-open");
       await waitFor(tidExists("demo-side-sheet-scrim"), 8000, "modal side-sheet scrim after Open");
     },

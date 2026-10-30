@@ -31,10 +31,56 @@ test("side sheets: both demos mount the real component and respond", async () =>
   }
   expect(app.shows("id:not-implemented-page")).toBe(false);
 
-  // Standard dock: a real bottom action updates the content-pane echo.
+  // Standard dock: the host has a determinate height, so the body has a
+  // real laid-out frame (not the collapsed header+actions-only case) and
+  // the long body text is visible inside it.
   expect(app.shows("id:demo-side-sheet-standard")).toBe(true);
+  expect(app.shows("id:demo-side-sheet-standard-reopen")).toBe(false);
+  const bodyHeight = () => {
+    for (const text of app.texts()) {
+      const match = /^Body \d+x(\d+)$/.exec(text);
+      if (match) return Number(match[1]);
+    }
+    return 0;
+  };
+  const hostHeight = () => {
+    for (const text of app.texts()) {
+      const match = /^Host (\d+)$/.exec(text);
+      if (match) return Number(match[1]);
+    }
+    return 0;
+  };
+  // The dock host must have real allocatable height (the h-96 frame), and
+  // the body content laid out inside it must be well above the collapsed
+  // header+actions-only case. The body text must also be visible.
+  await app.waitUntil(() => hostHeight() >= 300);
+  await app.waitUntil(() => bodyHeight() >= 80);
+  expect(hostHeight()).toBeGreaterThanOrEqual(300);
+  expect(bodyHeight()).toBeGreaterThan(80);
+  expect(app.shows("id:demo-side-sheet-standard-body-text")).toBe(true);
+
+  // A real bottom action updates the content-pane echo while open.
   await app.press("id:demo-side-sheet-standard-action-0");
   await app.waitFor("text:Applied 1 times · dismissed 0 times");
+
+  // Controlled open: the always-present close affordance hides the dock
+  // (body/headline/close gone) and exposes the caller's reopen control.
+  await app.press("id:demo-side-sheet-standard-close");
+  await app.waitFor("id:demo-side-sheet-standard-body", { state: "gone" });
+  await app.waitFor("id:demo-side-sheet-standard-headline", { state: "gone" });
+  await app.waitFor("id:demo-side-sheet-standard-close", { state: "gone" });
+  await app.waitFor("text:Applied 1 times · dismissed 1 times");
+  expect(app.shows("id:demo-side-sheet-standard-reopen")).toBe(true);
+
+  // Reopen restores the sheet and its measured body; actions still work.
+  await app.press("id:demo-side-sheet-standard-reopen");
+  await app.waitFor("id:demo-side-sheet-standard-body");
+  await app.waitUntil(() => hostHeight() >= 300);
+  await app.waitUntil(() => bodyHeight() >= 80);
+  expect(app.shows("id:demo-side-sheet-standard-body-text")).toBe(true);
+  expect(app.shows("id:demo-side-sheet-standard-reopen")).toBe(false);
+  await app.press("id:demo-side-sheet-standard-action-0");
+  await app.waitFor("text:Applied 2 times · dismissed 1 times");
 
   // Modal overlay: open, save (state echo + dismissal), then reopen and
   // dismiss with the always-present close affordance.

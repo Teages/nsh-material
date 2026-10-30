@@ -1,9 +1,11 @@
 # Acceptance report — closing the nine fully-missing catalog entries
 
 Date: 2026-10-30/31 · Repo: `nsh-md3e` · Branch `main` (unpushed) · Baseline HEAD at the
-start of this round: `723f24b` · Final code HEAD: `23ce238` · This docs/visual/report
-commit is the commit that adds this file (its SHA and exact tree are in that commit's gate
-receipt).
+start of this round: `723f24b` · Final code HEAD before the post-acceptance demo fix:
+`23ce238` · The docs/visual/report commit is `246dd9e`; one final follow-up commit
+(`this commit`) fixes the standard side-sheet catalog demo host/controlled-open defect found
+by independent acceptance (§4.4) and updates this record. Each commit's exact tree is in
+its own gate receipt.
 
 This record is self-contained. It replaces nothing: the previous round's
 `docs/acceptance-2026-10-30.md` (25 partial entries, 56 gaps) stays verbatim, and
@@ -21,9 +23,10 @@ This record is self-contained. It replaces nothing: the previous round's
   not survive the graduation and was rewritten to assert the graduation itself).
 - Every code commit was gated with `nsh check` **and** `tools/test-par.sh` on that
   commit's **exact tree**; logs and counts are in §2. No commit-then-gate.
-- Three review-found defects were fixed and given discriminating regressions before this
-  record: color pixel-format guessing (§4.1), the frozen side-sheet `leadingIcon` (§4.2)
-  and the scrollbar cross-axis position (§4.3).
+- Four review-found defects were fixed and given discriminating regressions: color
+  pixel-format guessing (§4.1), the frozen side-sheet `leadingIcon` (§4.2), the scrollbar
+  cross-axis position (§4.3) and the standard side-sheet catalog demo's collapsed host /
+  non-controlled close (§4.4).
 - Unpushed, no `nsh.json` version/build bump, `.nsh/`/`target/`/`.zcode/`/`artifacts/` not
   committed, the `source-code` submodule symlink never staged.
 
@@ -41,7 +44,8 @@ the repo root on the exact committed content.
 | `db14d55` | side sheets + navigation suite (incl. reactive fix) | `d9101e2c…` | check 0; **60 / 0 / 86 s** (`-missing-navsheet-`) |
 | `fc5ad99` | `sourceColorFromPixels` explicit format fix | `d0fc8858…` | check 0; **60 / 0 / 85 s** (`-missing-colorfix-`) |
 | `23ce238` | scrollbar cross-axis geometry fix | `80979bda…` | check 0; **60 / 0 / 86 s** (`-scrollbarfix-`) |
-| this commit | README / catalog checklist / expressive matrix / catalog-visual matrix / this report | exact tree in the commit's gate receipt | check 0 + `tools/test-par.sh` on the exact tree (log `/tmp/nsh-md3e-docs-{check,testpar}.log`) |
+| `246dd9e` | README / catalog checklist / expressive matrix / catalog-visual matrix / this report | `09e5eaa3…` | check 0; **60 / 0 / 86 s** (`-docs-`) |
+| this commit | standard side-sheet demo host height + controlled close/reopen, its catalog regression, the side-sheet visual drive and the §4.4 amendment | exact tree in this commit's gate receipt | check 0 + `tools/test-par.sh` on the exact tree (log `/tmp/nsh-md3e-sidefix-{check,testpar}.log`) |
 
 Counts inside the final 60-file suite (from `-scrollbarfix-testpar.log`):
 `src/carousel.test.tsx` 34/34 · `playground/carousel-catalog.test.tsx` 6/6 ·
@@ -108,6 +112,32 @@ instance 300→340 resize (right edge follows to 340). Mutation evidence: restor
 formula fails 5 tests including the real-frame ones; the fixed file is 10/10. The packaged
 screenshot now shows the visible thumb on the right edge with “scrollbar shown”.
 
+### 4.4 Standard side-sheet catalog demo collapsed + non-controlled close (this commit)
+
+Independent acceptance found the standard demo's root View had **no determinate height**.
+The dock is `height:100%` and the body is a flex `Scroll`, so the header + actions consumed
+the whole collapsed host (~`Host 197`) and the body text (“Choose the photos and albums…”)
+was clipped out of view. The fixture used a fixed 360 height, which is why the suite missed
+it. The entry also passed a hardcoded `open`, with `onDismiss` only incrementing a counter,
+so the always-present close affordance could not hide the sheet — contradicting the
+library's controlled `open` contract.
+
+Fix (demo only; `src/side-sheet.tsx` unchanged): a determinate `h-96` host with the primary
+pane beside it; a real `open` signal passed to the component, `onDismiss` sets it false and
+counts the dismissal, and a “Reopen side sheet” control appears while closed; the demo
+exposes the real laid-out host and body frames (`Host 382`, `Body 208x97`) plus the long
+body text node.
+
+Regression (`playground/navsheet-catalog.test.tsx`, real `open("./App.tsx")` page): host
+height ≥ 300, body height > 80, the long body text visible; pressing close removes the
+body/headline/close nodes, increments the dismissal count and shows the reopen control;
+reopen restores the body, re-measures host/body, hides the reopen control, and Apply still
+works. Discriminating evidence: temporarily removing only the `h-96` host makes the same
+test fail with the old `Host 197` measurement. Boundary: `nsh/test` exposes no Scroll
+viewport bounds, so the measured dock host height + the laid-out body frame + the visible
+text node are the headless proxy; the packaged visual capture is the pixel-level check (the
+new screenshot shows the body text and “Body 208x97 / Host 382”).
+
 ## 5. Test rewrites (stale, not weakened)
 
 - `playground/communication.test.tsx` (scroll integration): the pull-to-refresh placeholder
@@ -132,7 +162,7 @@ elements) plus real demo nodes and, for the interactive ones, a real drive befor
 - pull-to-refresh: press trigger → caption `refreshing`
 - scrollbar: real CDP wheel → caption `scrollbar shown`, thumb visible on the right edge
 - scroll-field: real drag moves the wheel → caption selection changes
-- side-sheets: press Open → modal scrim and dock visible
+- side-sheets: the standard dock asserts a non-collapsed host (`Host ≥ 300`) and visible body (`Body > 80`), presses close (reopen control appears, body gone) then reopen (body/host restored), then opens the modal → scrim and dock visible
 - navigation-suite (700): press the rail Search destination → caption `Selected destination: Search`
 - dynamic-color: press Next → source caption changes
 - custom-brand-color: switch to Verde → source caption changes
