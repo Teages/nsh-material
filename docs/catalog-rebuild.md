@@ -98,7 +98,7 @@ worker agents must follow. Read both fully before editing anything.
 | Motion | Overview（spring 的 motion scheme）、Easing and duration、Transitions |
 | Shape | Corner radius scale、Shape library、Shape morph |
 | Spacing | Spacing（如果没有间距 token，显示 ✗） |
-| Typography | Type scale、Emphasized type ✗（先按初判） |
+| Typography | Type scale、Emphasized type ✓（`styles/emphasized-type.tsx` 用 `typeStyle(role, "emphasized")` 渲染全部 15 个角色，可切回 baseline） |
 
 ### 2.5 Foundations
 
@@ -219,7 +219,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 
 ## 6. 示例清单
 
-清单来自 catalog 或 spec。每一项的状态以“是否有真实 Demo + 库行为”为准（有 Demo 不等于符合规范，见 `docs/expressive-matrix.md` 的逐条 delta）。标 **✗** 的是仍未实现、按基线范围被跳过的项（整组件缺失，或基线之外的单项，例如 States · Dragged）；它们都不是本轮 partial 缺口——本轮 partial 缺口已全部补齐，逐条结论与 delta 见 `docs/expressive-matrix.md`。
+清单来自 catalog 或 spec。每一项的状态以“是否有真实 Demo + 库行为”为准（有 Demo 不等于符合规范，见 `docs/expressive-matrix.md` 的逐条 delta）。标 **✗** 的是仍未实现、按范围跳过的**整组件/整条目**缺失项（Carousel、Pull to refresh、Scrollbar、Side sheets、Scroll field 入口、Dynamic color、Custom brand color、Spacing tokens、Navigation suite）；它们都不是本轮 partial 缺口——本轮 25 条 partial 基线的缺口已全部补齐，逐条结论与 delta 见 `docs/expressive-matrix.md` 与 `docs/acceptance-2026-10-30.md`。
 
 ### Actions
 - **Buttons**
@@ -342,9 +342,9 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 
 ### Foundations
 - **Window size classes**：Live readout，实时显示当前宽度所属的 class。
-- **Canonical layouts**：List-detail、Supporting pane ✗、Feed ✗。
+- **Canonical layouts**：List-detail、Supporting pane ✓、Feed ✓（`foundations/canonical-layouts.tsx` 三个示例都有真实 Demo）。
 - **Navigation suite**：随窗口宽度在 bar、rail、drawer 之间自动切换 ✗。
-- **States**：Hover、Focus、Pressed、Dragged ✗、Ripple。
+- **States**：Hover、Focus、Pressed、Dragged ✓、Ripple。Dragged 由库自己的拖动控件承载（`foundations/states.tsx` 的真实 `Slider` 拖动手柄：拖动时手柄收窄、value indicator 跟随），不是占位；**Card 专属边界**：Card 的 dragged state-layer token 仍为 `notExposed`（`src/card.test.tsx:316-323` 记录，见 `docs/expressive-matrix.md`）。
 
 ## 7. 文件布局与命名
 
