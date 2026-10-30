@@ -2,17 +2,24 @@
  * Navigation rail — catalog entry (`docs/catalog-rebuild.md` §6
  * "Navigation").
  *
- * Collapsed, expanded, expanded-modal and top/center arrangement demos
- * ported from `showcase/pages/navigation.tsx`. The rail has no standalone
- * modal open/close gate, no window-driven responsive switch, no bottom
- * arrangement and no horizontal orientation, so those rows stay honest
- * example-level placeholders (the §6 arrangements row is split per B.12 so
- * the missing bottom arrangement stays visible).
+ * Collapsed, expanded, expanded-modal, dismissible-modal, responsive,
+ * top/center/bottom arrangement and horizontal-item demos. Wave 5 closed
+ * the four placeholder rows: the rail now owns a dismissible modal
+ * overlay (scrim + Escape), a window-size-class responsive presentation,
+ * bottom group alignment and an explicit orientation API (horizontal
+ * ITEMS inside the always-vertical rail — the hub's "don't make it
+ * horizontal" ruling).
  */
 
 import { signal, Text, token, View } from "nsh";
 
-import { Icon, NavigationRail, type NavigationRailItem } from "../../../src";
+import {
+  Icon,
+  IconButton,
+  NavigationRail,
+  type NavigationRailItem,
+  type NavigationRailOrientation,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 const RAIL_ITEMS: NavigationRailItem[] = [
@@ -30,7 +37,8 @@ function railDemo(props: {
   testID: string;
   variant?: "collapsed" | "expanded";
   modal?: boolean;
-  alignment?: "top" | "center";
+  alignment?: "top" | "center" | "bottom";
+  orientation?: NavigationRailOrientation;
   width?: "narrow" | "wide";
   header?: boolean;
 }) {
@@ -46,6 +54,7 @@ function railDemo(props: {
             variant={props.variant}
             modal={props.modal}
             alignment={props.alignment}
+            orientation={props.orientation}
             width={props.width}
             header={
               props.header ? (
@@ -72,6 +81,82 @@ const ArrangementsCenteredDemo = railDemo({
   testID: "demo-rail-centered",
   alignment: "center",
 });
+const ArrangementsBottomDemo = railDemo({
+  testID: "demo-rail-bottom",
+  alignment: "bottom",
+});
+const HorizontalDemo = railDemo({
+  testID: "demo-rail-horizontal",
+  variant: "expanded",
+  orientation: "horizontal",
+});
+
+/** Dismissible expanded modal: the menu icon opens the rail over the
+ * body; the scrim tap (or Escape) calls onDismiss; item presses do not. */
+function DismissibleModalDemo() {
+  const value = signal("home");
+  const open = signal(false);
+  return (
+    <View class="w-full flex-col gap-3">
+      <View class="h-96 w-full flex-row overflow-hidden rounded-md-md border border-md-outline-variant">
+        <View class="flex-1 flex-col gap-3 bg-md-surface-container-low p-3">
+          <IconButton
+            variant="standard"
+            icon="menu"
+            accessibilityLabel="Open navigation rail"
+            testID="demo-rail-dismissible-menu"
+            onPress={() => open.set(true)}
+          />
+          <Text class="text-md-body-md text-md-on-surface-variant">{labelOf(value())} panel</Text>
+        </View>
+        <NavigationRail
+          items={RAIL_ITEMS}
+          value={value()}
+          onChange={(id) => value.set(id)}
+          dismissible
+          open={open()}
+          onDismiss={() => open.set(false)}
+          testID="demo-rail-dismissible"
+        />
+      </View>
+      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {labelOf(value())}</Text>
+    </View>
+  );
+}
+
+/** Responsive: the rail follows the M3 window size classes — compact is
+ * hidden behind the menu trigger (which opens the modal overlay), medium
+ * shows the collapsed rail, expanded shows the expanded rail. */
+function ResponsiveDemo() {
+  const value = signal("home");
+  const open = signal(false);
+  return (
+    <View class="w-full flex-col gap-3">
+      <View class="h-96 w-full flex-row overflow-hidden rounded-md-md border border-md-outline-variant">
+        <NavigationRail
+          items={RAIL_ITEMS}
+          value={value()}
+          onChange={(id) => value.set(id)}
+          responsive
+          open={open()}
+          onDismiss={() => open.set(false)}
+          testID="demo-rail-responsive"
+        />
+        <View class="flex-1 flex-col gap-3 bg-md-surface-container-low p-3">
+          <IconButton
+            variant="standard"
+            icon="menu"
+            accessibilityLabel="Open responsive navigation rail"
+            testID="demo-rail-responsive-menu"
+            onPress={() => open.set(true)}
+          />
+          <Text class="text-md-body-md text-md-on-surface-variant">{labelOf(value())} panel</Text>
+        </View>
+      </View>
+      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {labelOf(value())}</Text>
+    </View>
+  );
+}
 
 export const entry: Entry = {
   id: "navigation-rail",
@@ -84,8 +169,22 @@ export const entry: Entry = {
     { id: "collapsed", title: "Collapsed", source: "catalog", Demo: CollapsedDemo },
     { id: "expanded", title: "Expanded", source: "catalog", Demo: ExpandedDemo },
     { id: "modal", title: "Modal", source: "catalog", Demo: ModalDemo },
-    { id: "dismissible-modal", title: "Dismissible modal", source: "catalog" },
-    { id: "responsive", title: "Responsive", source: "catalog" },
+    {
+      id: "dismissible-modal",
+      title: "Dismissible modal",
+      description:
+        "The menu icon opens the expanded modal rail over the body; tapping the scrim or pressing Escape dismisses it.",
+      source: "catalog",
+      Demo: DismissibleModalDemo,
+    },
+    {
+      id: "responsive",
+      title: "Responsive",
+      description:
+        "The presentation follows the window size class: compact hides the rail behind a menu trigger, medium shows the collapsed rail, expanded shows the expanded rail.",
+      source: "catalog",
+      Demo: ResponsiveDemo,
+    },
     {
       id: "arrangements-top",
       title: "Arrangements — top",
@@ -103,9 +202,17 @@ export const entry: Entry = {
     {
       id: "arrangements-bottom",
       title: "Arrangements — bottom",
-      description: "Destinations aligned to the bottom of the rail.",
+      description: "Destinations aligned to the bottom of the rail; the menu/FAB header stays top-aligned.",
       source: "catalog",
+      Demo: ArrangementsBottomDemo,
     },
-    { id: "horizontal", title: "Horizontal", source: "catalog" },
+    {
+      id: "horizontal",
+      title: "Horizontal",
+      description:
+        "Horizontal items — icon and label side-by-side — inside the vertical rail; the rail itself stays vertical per the guidelines.",
+      source: "catalog",
+      Demo: HorizontalDemo,
+    },
   ],
 };

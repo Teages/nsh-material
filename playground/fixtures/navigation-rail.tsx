@@ -70,6 +70,17 @@ function NavigationRailDemoApp() {
   const fabCount = signal(0);
   const bump = (id: string) => counts.update((c) => ({ ...c, [id]: (c[id] ?? 0) + 1 }));
 
+  // Wave 5 axes: orientation override, dismissible modal, responsive and
+  // bottom alignment. The frame signals are the only headless geometry
+  // observers (onLayout captions).
+  const v7 = signal("inbox");
+  const modalOpen = signal(false);
+  const modalDismissals = signal(0);
+  const responsiveOpen = signal(false);
+  const responsiveDismissals = signal(0);
+  const horizontalFrame = signal("0x0");
+  const responsiveFrame = signal("0x0");
+
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 24, padding: 16 }}>
@@ -168,6 +179,112 @@ function NavigationRailDemoApp() {
         <Caption>Labels only on selection</Caption>
         <View style={{ flexDirection: "row", height: 300, columnGap: 16 }}>
           <NavigationRail items={ITEMS} value={v1()} alwaysShowLabel={false} testID="r6" />
+        </View>
+
+        {/* 7 — orientation API: variant collapsed + orientation horizontal
+             must use the expanded container (220–360) and the horizontal
+             item set (label-large). This is the naming-collision fix: the
+             old code derived "horizontal" from variant === "expanded". */}
+        <Caption>Orientation horizontal (collapsed variant)</Caption>
+        <View style={{ flexDirection: "row", height: 300, columnGap: 16 }}>
+          <View
+            onLayout={(e) => horizontalFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)}
+          >
+            <NavigationRail
+              items={ITEMS}
+              value={v7()}
+              onChange={(id) => v7.set(id)}
+              variant="collapsed"
+              orientation="horizontal"
+              testID="r7"
+            />
+          </View>
+          <Text testID="r7-frame" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+            {`ori ${horizontalFrame()}`}
+          </Text>
+        </View>
+
+        {/* 8 — dismissible modal: a menu trigger opens the rail over a
+             scrim; scrim tap / Escape dismiss; item presses do not. */}
+        <Caption>Dismissible modal</Caption>
+        <View style={{ flexDirection: "row", height: 420, columnGap: 16 }}>
+          <View testID="mx-body" style={{ flex: 1, flexDirection: "column", rowGap: 8 }}>
+            <View
+              role="button"
+              accessibilityLabel="Open navigation rail"
+              testID="mx-open"
+              onPress={() => modalOpen.set(true)}
+              style={{ padding: 8, backgroundColor: "#eeeeee", alignSelf: "flex-start" }}
+            >
+              <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>Open rail</Text>
+            </View>
+            <Text testID="mx-dismissals" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+              {`dismissals ${modalDismissals()}`}
+            </Text>
+          </View>
+          <NavigationRail
+            items={ITEMS}
+            value={v3()}
+            onChange={(id) => v3.set(id)}
+            dismissible
+            open={modalOpen()}
+            onDismiss={() => {
+              modalDismissals.update((n) => n + 1);
+              modalOpen.set(false);
+            }}
+            testID="mx"
+          />
+        </View>
+
+        {/* 9 — responsive: width class drives the presentation. Compact
+             hides the inline rail; the menu trigger opens the modal. */}
+        <Caption>Responsive</Caption>
+        <View style={{ flexDirection: "row", height: 360, columnGap: 16 }}>
+          <NavigationRail
+            items={ITEMS}
+            value={v5()}
+            onChange={(id) => v5.set(id)}
+            responsive
+            open={responsiveOpen()}
+            onDismiss={() => {
+              responsiveDismissals.update((n) => n + 1);
+              responsiveOpen.set(false);
+            }}
+            onLayout={(e) =>
+              responsiveFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
+            }
+            testID="rc"
+          />
+          <View style={{ flexDirection: "column", rowGap: 8 }}>
+            <View
+              role="button"
+              accessibilityLabel="Open responsive navigation rail"
+              testID="rc-menu"
+              onPress={() => responsiveOpen.set(true)}
+              style={{ padding: 8, backgroundColor: "#eeeeee", alignSelf: "flex-start" }}
+            >
+              <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>Menu</Text>
+            </View>
+            <Text testID="rc-frame" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+              {`rail ${responsiveFrame()}`}
+            </Text>
+            <Text testID="rc-dismissals" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+              {`dismissals ${responsiveDismissals()}`}
+            </Text>
+          </View>
+        </View>
+
+        {/* 10 — bottom alignment (androidx Arrangement.Bottom; hub lists
+             top/center only — recorded as an androidx extension). */}
+        <Caption>Bottom aligned</Caption>
+        <View style={{ flexDirection: "row", height: 360, columnGap: 16 }}>
+          <NavigationRail
+            items={ITEMS}
+            value={v5()}
+            onChange={(id) => v5.set(id)}
+            alignment="bottom"
+            testID="r8"
+          />
         </View>
 
         {/* Colors resolver probes (icon/indicator/state ride these, not the
