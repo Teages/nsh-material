@@ -7,9 +7,10 @@
  * icons — spanStyle cannot read those), light/dark re-resolution, the
  * one/two/three-line derivation + JSON geometry pins, the expressive shape
  * ladder and the additive capabilities (overline, trailing text, icon-name
- * slots, segmented variant). Theme values asserted here come from
- * /theme.json — the test fails if either the data pipeline or theme.json
- * drifts.
+ * slots, segmented variant, the md.comp.list.expand group, the long-press
+ * selection mode, swipe-to-dismiss with its disabled contract). Theme
+ * values asserted here come from /theme.json — the test fails if either
+ * the data pipeline or theme.json drifts.
  */
 
 import { expect, open, test } from "nsh/test";
@@ -286,4 +287,160 @@ test("additive slots: overline, trailing text and icon names render; segmented r
   expect(app.texts()).toContain("Segment A");
   expect(app.texts()).toContain("Segment B");
   expect(app.texts()).toContain("ALT");
+});
+
+const LIGHT_SURFACE_CONTAINER = "#f3edf7ff"; // theme.json md-surface-container (light)
+
+test("expand: the group toggles the folder and the chip resolves through md.comp.list.expand", async () => {
+  const app = await open("../playground/fixtures/list.tsx");
+  // closed at rest: no child rows, the caption tracks the state
+  expect(app.texts()).toContain("expand: closed");
+  expect(app.shows("id:lx-docs")).toBe(false);
+  // the chip probes resolve the token rows (surface collapsed /
+  // surface-container expanded, icon on-surface, items keep the surface)
+  const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
+  expect(at("probe-exp-chip-collapsed")).toBe(LIGHT.surface);
+  expect(at("probe-exp-chip-expanded")).toBe(LIGHT_SURFACE_CONTAINER);
+  expect(at("probe-exp-chip-icon")).toBe(LIGHT.onSurface);
+  expect(at("probe-exp-item")).toBe(LIGHT.surface);
+  // pressing the header reveals the children (positive control: the child
+  // press reports, so the revealed rows are the real ones)
+  await app.press("id:lx-head");
+  await app.waitUntil(() => app.texts().includes("expand: open"));
+  expect(app.shows("id:lx-docs")).toBe(true);
+  expect(app.shows("id:lx-movies")).toBe(true);
+  await app.press("id:lx-docs");
+  expect(app.texts()).toContain("picked: docs");
+  // collapse: the children leave the tree
+  await app.press("id:lx-head");
+  await app.waitUntil(() => !app.texts().includes("expand: open"));
+  expect(app.shows("id:lx-movies")).toBe(false);
+});
+
+test("long-press: enters the selection mode with the row selected; taps toggle; emptying or the toolbar action exits", async () => {
+  const app = await open("../playground/fixtures/list.tsx");
+  const mode = () => app.texts().find((t) => t.startsWith("mode: "))!;
+  // at rest the mode is off and a plain tap is NOT a selection
+  expect(mode()).toBe("mode: off · picked: none · tapped: none");
+  await app.press("id:lp-mail");
+  expect(mode()).toBe("mode: off · picked: none · tapped: Mail row");
+  // the long press selects the row AND enters the mode (hub
+  // interaction/selection.md); the press handler does not follow
+  await app.longPress("id:lp-mail");
+  await app.waitUntil(() => mode().startsWith("mode: on"));
+  expect(mode()).toContain("picked: mail");
+  // in the mode, taps toggle additional rows (the exit control appears)
+  await app.press("id:lp-star");
+  expect(mode()).toContain("picked: mail, star");
+  await app.press("id:lp-star");
+  expect(mode()).toContain("picked: mail");
+  // unselecting everything exits the mode
+  await app.press("id:lp-mail");
+  await app.waitUntil(() => mode().startsWith("mode: off"));
+  expect(mode()).toContain("picked: none");
+  // the toolbar action exits too
+  await app.longPress("id:lp-phone");
+  await app.waitUntil(() => mode().startsWith("mode: on"));
+  await app.press("id:mode-exit");
+  await app.waitUntil(() => mode().startsWith("mode: off"));
+  expect(mode()).toContain("picked: none");
+});
+
+test("swipe probe: a non-pressable row dismisses (mechanism isolation)", async () => {
+  const app = await open("../playground/fixtures/list.tsx");
+  await app.drag("id:sw-naked", { x: -300 });
+  await app.waitUntil(() => app.texts().some((t) => t.includes("dismissed: naked")));
+}, 15000);
+
+test("swipe: a leftward drag dismisses the row; the blocked direction springs back (the row stays pressable at rest)", async () => {
+  const app = await open("../playground/fixtures/list.tsx");
+  // positive control: the row is alive and hit-testable before anything
+  await app.press("id:sw-row-bravo");
+  expect(app.texts()).toContain("taps(bravo): 1");
+  // the direction-gated row (startToEnd) blocks the same leftward drag:
+  // no dismissal, and the press proves the row SPRANG BACK to rest — a
+  // row still displaced off its frame is not hit-testable
+  await app.drag("id:sw-locked", { x: -300 });
+  await app.press("id:sw-row-locked");
+  expect(app.texts()).toContain("taps(locked): 1");
+  expect(app.texts()).toContain("dismissed: none · 0 dismissed · 4 left");
+  // the drag harness always carries fling-level velocity, so the projected
+  // settle crosses the 56dp threshold (tokens/list.json §dismiss
+  // harnessDelta): the row flies off and the caller removes it — the
+  // dismiss counter is strictly per-event. ENGINE FINDING (observed, not
+  // worked around here): after an Each-row removal, subsequent synthetic
+  // presses in the demo stop landing — so the dismissal is this test's
+  // LAST interaction.
+  await app.drag("id:sw-alpha", { x: -300 });
+  await app.waitUntil(() =>
+    app.texts().includes("dismissed: alpha endToStart · 1 dismissed · 3 left"),
+  );
+  expect(app.texts()).toContain("dismissed: alpha endToStart · 1 dismissed · 3 left");
+  expect(app.shows("id:sw-row-alpha")).toBe(false);
+}, 20000);
+
+test("swipe disabled contract: a frozen row never claims a FULL swipe — the row stays, the counter stays 0, and the offsetRef reader reports 0", async () => {
+  // EVIDENCE BOUNDARY: the settle spring runs to completion inside a
+  // drag step (a step waits for the app to go quiet, and headless timers
+  // do not interleave with a step), so mid-flight displacement is NOT
+  // deterministically observable headlessly. What IS deterministic — and
+  // asserted here — is the final state after a FULL swipe past the 56dp
+  // threshold against a frozen row: the binding guard must have denied
+  // the gesture entirely. The reader values come from the component's
+  // own offsetRef diagnostic (the UI-thread animated value).
+  const app = await open("../playground/fixtures/list.tsx");
+  // positive control for the reader channel itself: at rest every row
+  // reports 0 through its offsetRef
+  await app.press("id:sw-read");
+  await app.waitUntil(() =>
+    app.texts().some((t) => t.startsWith("read: ") && t.includes("naked=0")),
+  );
+  // freeze alpha, then the FULL swipe past the threshold: no dismissal,
+  // the row is still mounted (exactly once), the onDismiss counter did
+  // not move, and the row's engine value is 0 (never displaced)
+  await app.press("id:sw-freeze");
+  await app.waitFor("text:Frozen: alpha");
+  await app.drag("id:sw-alpha", { x: -300 });
+  await app.press("id:sw-read");
+  await app.waitUntil(() =>
+    app.texts().some((t) => t.startsWith("read: ") && t.includes("alpha=0")),
+  );
+  expect(app.texts()).toContain("dismissed: none · 0 dismissed · 4 left");
+  expect(app.shows("id:sw-row-alpha")).toBe(true);
+  expect(app.count("id:sw-row-alpha")).toBe(1);
+  // the row is functional again the moment it is unfrozen: the same FULL
+  // swipe dismisses it exactly once (the counter never double-fires)
+  await app.press("id:sw-freeze");
+  await app.waitFor("text:Freeze: alpha");
+  await app.drag("id:sw-alpha", { x: -300 });
+  await app.waitUntil(() =>
+    app.texts().includes("dismissed: alpha endToStart · 1 dismissed · 3 left"),
+  );
+  expect(app.shows("id:sw-row-alpha")).toBe(false);
+}, 30000);
+
+test("data pins: the expand set and the dismiss thresholds name their sources", () => {
+  const data = listData as unknown as {
+    expand: {
+      containerShape: string;
+      trailingIconShape: string;
+      itemContainerColor: string;
+      collapsedChipContainerColor: string;
+      expandedChipContainerColor: string;
+      chipIconColor: string;
+      chipSize: number;
+    };
+    dismiss: { positionalThreshold: number; velocityThreshold: number };
+  };
+  // md.comp.list.expand (hub specs.md List - Expand)
+  expect(data.expand.containerShape).toBe("large");
+  expect(data.expand.trailingIconShape).toBe("full");
+  expect(data.expand.itemContainerColor).toBe("surface");
+  expect(data.expand.collapsedChipContainerColor).toBe("surface");
+  expect(data.expand.expandedChipContainerColor).toBe("surfaceContainer");
+  expect(data.expand.chipIconColor).toBe("onSurface");
+  expect(data.expand.chipSize).toBe(40); // renderer decision, cited in the JSON
+  // androidx SwipeToDismissBox (no md.comp.list set)
+  expect(data.dismiss.positionalThreshold).toBe(56);
+  expect(data.dismiss.velocityThreshold).toBe(125);
 });

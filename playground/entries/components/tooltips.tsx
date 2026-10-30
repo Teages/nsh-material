@@ -1,15 +1,17 @@
 /**
  * Tooltips — catalog entry (`docs/catalog-rebuild.md` §6 "Communication").
  *
- * Plain and rich tooltips exist; the plain tooltip has no caret and no
- * manual (controlled) invocation API, and the rich tooltip has no caret —
- * those examples stay honest placeholders. Rich manual invocation maps to
- * `trigger="controlled"`. Ported from `src/showcase/pages/overlays.tsx`.
+ * Plain and rich tooltips with their manual-invocation and caret examples:
+ * the plain tooltip's controlled API mirrors the rich one
+ * (`trigger="controlled"` + `open`), and the caret (plain ×4 placements +
+ * rich) rides the opt-in `caret` prop — androidx's caret mechanic (the hub
+ * set has no caret rows; see src/tooltip.tsx §CARET). Ported from
+ * `src/showcase/pages/overlays.tsx`.
  */
 
 import { signal, Text, token, View } from "nsh";
 
-import { Button, Icon, IconButton, RichTooltip, Tooltip } from "../../../src";
+import { Button, Icon, IconButton, RichTooltip, Tooltip, type TooltipCaretPlacement } from "../../../src";
 import type { Entry } from "../../model";
 
 function PlainDemo() {
@@ -29,6 +31,61 @@ function PlainDemo() {
       </Text>
     </View>
   );
+}
+
+function PlainManualInvocationDemo() {
+  const open = signal(false);
+  return (
+    <View class="flex-col items-start gap-3 pt-12">
+      <View class="flex-row flex-wrap items-center gap-3">
+        <Tooltip trigger="controlled" open={open()} label="Loved it" testID="demo-tooltip-manual">
+          <View class="h-12 w-12 items-center justify-center" testID="demo-tooltip-manual-trigger">
+            <Icon name="favorite" size={24} color={token("md-primary")} />
+          </View>
+        </Tooltip>
+        <Button
+          variant="tonal"
+          label={open() ? "Hide tooltip" : "Show tooltip"}
+          onPress={() => open.update((v) => !v)}
+          testID="demo-tooltip-manual-toggle"
+        />
+      </View>
+      <Text class="text-md-body-md text-md-on-surface-variant">
+        {open() ? "Tooltip is open" : "Tooltip is closed"}
+      </Text>
+    </View>
+  );
+}
+
+/** The caret placement demos share one body: the anchor sits centered in
+ * a roomy row so every placement (beside-include) keeps the pill on
+ * screen. */
+function PlainCaretDemo(props: { placement: TooltipCaretPlacement; label: string }) {
+  return (
+    <View class="flex-row items-center justify-center gap-4 px-16 pt-24 pb-8">
+      <Tooltip label={props.label} caret={props.placement} testID={`demo-tooltip-caret-${props.placement}`}>
+        <View class="h-12 w-12 items-center justify-center" testID={`demo-tooltip-caret-${props.placement}-trigger`}>
+          <Icon name="info" size={24} color={token("md-on-surface-variant")} />
+        </View>
+      </Tooltip>
+    </View>
+  );
+}
+
+function PlainCaretAboveDemo() {
+  return <PlainCaretDemo placement="above" label="Caret above" />;
+}
+
+function PlainCaretBelowDemo() {
+  return <PlainCaretDemo placement="below" label="Caret below" />;
+}
+
+function PlainCaretStartDemo() {
+  return <PlainCaretDemo placement="start" label="Caret start" />;
+}
+
+function PlainCaretEndDemo() {
+  return <PlainCaretDemo placement="end" label="Caret end" />;
 }
 
 function RichDemo() {
@@ -85,6 +142,28 @@ function RichManualInvocationDemo() {
   );
 }
 
+function RichWithCaretDemo() {
+  const restores = signal(0);
+  return (
+    <View class="flex-row flex-wrap items-center gap-4 pt-24">
+      <RichTooltip
+        caret="above"
+        headline="Photo archived"
+        text="Moved to your archive. Changed your mind?"
+        action={{ label: "Undo", onPress: () => restores.update((n) => n + 1) }}
+        testID="demo-richtooltip-caret"
+      >
+        <View class="h-12 w-12 items-center justify-center" testID="demo-richtooltip-caret-trigger">
+          <Icon name="image" size={24} color={token("md-on-surface-variant")} />
+        </View>
+      </RichTooltip>
+      <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-richtooltip-caret-count">
+        {`Restored ${restores()} times`}
+      </Text>
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "tooltips",
   section: "components",
@@ -94,13 +173,13 @@ export const entry: Entry = {
   spec: "components/tooltips",
   examples: [
     { id: "plain", title: "Plain", source: "catalog", Demo: PlainDemo },
-    { id: "plain-manual-invocation", title: "Plain manual invocation", source: "catalog" },
-    { id: "plain-caret-above", title: "Plain with caret above", source: "spec" },
-    { id: "plain-caret-below", title: "Plain with caret below", source: "spec" },
-    { id: "plain-caret-start", title: "Plain with caret start", source: "spec" },
-    { id: "plain-caret-end", title: "Plain with caret end", source: "spec" },
+    { id: "plain-manual-invocation", title: "Plain manual invocation", source: "catalog", Demo: PlainManualInvocationDemo },
+    { id: "plain-caret-above", title: "Plain with caret above", source: "spec", Demo: PlainCaretAboveDemo },
+    { id: "plain-caret-below", title: "Plain with caret below", source: "spec", Demo: PlainCaretBelowDemo },
+    { id: "plain-caret-start", title: "Plain with caret start", source: "spec", Demo: PlainCaretStartDemo },
+    { id: "plain-caret-end", title: "Plain with caret end", source: "spec", Demo: PlainCaretEndDemo },
     { id: "rich", title: "Rich", source: "catalog", Demo: RichDemo },
     { id: "rich-manual-invocation", title: "Rich manual invocation", source: "catalog", Demo: RichManualInvocationDemo },
-    { id: "rich-with-caret", title: "Rich with caret", source: "spec" },
+    { id: "rich-with-caret", title: "Rich with caret", source: "spec", Demo: RichWithCaretDemo },
   ],
 };

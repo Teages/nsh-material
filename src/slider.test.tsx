@@ -6,8 +6,14 @@
  * range mode (nearest-end grab, slot-order reports, slot crossing),
  * disabled gating, the state colors through the exported `sliderColors`
  * resolver probes (fixture), theme-switch reactivity, the platform
- * branches, and the geometry / color / value-indicator / behavior /
- * motion data pins (field-wise).
+ * branches, the geometry / color / value-indicator / behavior /
+ * motion data pins (field-wise), and the 2026-10-30 Expressive gaps —
+ * the centered variant (clamp-drags to both ends of a positive-and-
+ * negative range, center tap on 0), the vertical orientation (axis
+ * transposed drags + taps, the hub's zero-at-bottom default, the
+ * topToBottom flip, the vertical centered variant) and the thumb/track
+ * render slots (the fixture's caller TEXT reads the live slot state —
+ * the one headless-readable surface a slot adds).
  *
  * EVIDENCE BOUNDARY (coordinator ruling; radio.test.tsx precedent): the
  * headless API reads TEXT spans only. A slider renders NO text of its
@@ -15,9 +21,12 @@
  * value indicator mounts only while a drag is in flight — so every
  * color assertion runs through fixture probes bound to the component's
  * own `sliderColors` RESOLVER (playground/slider.tsx): they verify the
- * resolver's values and reactivity, NOT the rendered visuals (pending
- * the showcase / CDP runtime verification wave, docs/tokens.md). Probes
- * are queried as `id:<probeID> >> text:<probeID>` (a bare top-level
+ * resolver's values and reactivity, NOT the rendered visuals (docs/tokens.md).
+ * The centered/vertical TRACK TOPOLOGIES (center-anchored fill, segment
+ * gaps, end stops, the transposed layout) stay View-drawn — asserted by
+ * inspection only; their VALUE MATH (axis mapping, mirroring, snapping,
+ * reporting) is what the headless tests pin. Probes are queried as
+ * `id:<probeID> >> text:<probeID>` (a bare top-level
  * Text testID registers no span range — only nested texts do) and carry
  * every resolved value as the probe text's COLOR — this engine build
  * does not surface spanStyle().backgroundColor. The handle narrowing
@@ -78,6 +87,20 @@ const picksOf = (texts: string[], id: string): number => {
 /** The one caption line with the given prefix (for window regexes). */
 const lineOf = (texts: string[], prefix: string): string | undefined =>
   texts.find((t) => t.startsWith(prefix));
+
+/** Parses `"flip frame: WxH"` (the mounted SliderThumb bar's own laid-out
+ * size, from its forwarded onLayout) out of the fixture's captions. */
+const frameOf = (texts: string[]): { w: number; h: number } | undefined => {
+  const m = lineOf(texts, "flip frame: ")?.match(/^flip frame: (\d+)x(\d+)$/);
+  return m ? { w: +m[1], h: +m[2] } : undefined;
+};
+
+/** Parses `"flip pos: X,Y"` (the thumb anchor's page position, from the
+ * fixture's measure() probe). */
+const posOf = (texts: string[]): { x: number; y: number } | undefined => {
+  const m = lineOf(texts, "flip pos: ")?.match(/^flip pos: (-?\d+),(-?\d+)$/);
+  return m ? { x: +m[1], y: +m[2] } : undefined;
+};
 
 test("enabled control reports FIRST: a clamp-drag walks the value with MANY reports; a center tap seeks 50 with EXACTLY one; a short drag lands in the directional window", async () => {
   const app = await open("../playground/fixtures/slider.tsx");
@@ -246,6 +269,116 @@ test("platform branches: android and web drag, seek and report without error (th
   await web.drag("id:slider-labeled", { x: 200, y: 0 });
 });
 
+test("centered variant: the fill grows from the middle — clamp-drags reach both ends of a positive-and-negative range and the center tap lands on 0", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  expect(app.texts()).toContain("centered value: -25");
+  await app.drag("id:slider-centered", { x: 400, y: 0 });
+  await app.waitFor("text:centered value: 50");
+  await app.drag("id:slider-centered", { x: -400, y: 0 });
+  await app.waitFor("text:centered value: -50");
+  // The center tap-seek lands on the range midpoint — the center axis the
+  // centered fill grows from (the TOPOLOGY itself is View-drawn: asserted
+  // by inspection per the header's evidence boundary).
+  await app.press("id:slider-centered");
+  await app.waitFor("text:centered value: 0");
+  expect(picksOf(app.texts(), "centered")).toBeGreaterThanOrEqual(2);
+});
+
+test("vertical orientation: up increases with the hub's zero-at-bottom default, clamps both ends, and the tap seeks to the middle", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  expect(app.texts()).toContain("vertical value: 30");
+  // Screen up = max (bottom = min — the hub's vertical slider); the
+  // vertical claim must win OUTSIDE a Scroll (the fixture's vertical
+  // block; a vertical drag inside one would scroll — slider.tsx header).
+  await app.drag("id:slider-vertical", { x: 0, y: -400 });
+  await app.waitFor("text:vertical value: 100");
+  await app.drag("id:slider-vertical", { x: 0, y: 400 });
+  await app.waitFor("text:vertical value: 0");
+  // A tap seeks to the vertical middle (50 on 0..100) — the same measured
+  // path a horizontal tap uses, transposed.
+  await app.press("id:slider-vertical");
+  await app.waitFor("text:vertical value: 50");
+  expect(picksOf(app.texts(), "vertical")).toBeGreaterThanOrEqual(2);
+});
+
+test("topToBottom flips the vertical axis (androidx VerticalSlider's default): up DECREASES toward min", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  expect(app.texts()).toContain("vertical-ttb value: 30");
+  await app.drag("id:slider-vertical-ttb", { x: 0, y: -400 });
+  await app.waitFor("text:vertical-ttb value: 0");
+  await app.drag("id:slider-vertical-ttb", { x: 0, y: 400 });
+  await app.waitFor("text:vertical-ttb value: 100");
+});
+
+test("vertical centered: the fill grows from the middle of the vertical axis — up to max, down to min, tap to 0", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  expect(app.texts()).toContain("vertical-centered value: 0");
+  await app.drag("id:slider-vertical-centered", { x: 0, y: -400 });
+  await app.waitFor("text:vertical-centered value: 50");
+  await app.drag("id:slider-vertical-centered", { x: 0, y: 400 });
+  await app.waitFor("text:vertical-centered value: -50");
+  await app.press("id:slider-vertical-centered");
+  await app.waitFor("text:vertical-centered value: 0");
+});
+
+test("thumb slot: replaces the default bar and receives live state — the caller's text follows the drag, and reports continue", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  // The slot's caller TEXT renders the state fraction the component
+  // passes (androidx: the lambda receives the SliderState) — the one
+  // headless-readable surface a slot adds.
+  expect(app.texts()).toContain("thumb:10");
+  await app.drag("id:slider-slot-thumb", { x: 400, y: 0 });
+  await app.waitFor("text:thumb:100");
+  expect(app.texts()).toContain("slot-thumb value: 100");
+});
+
+test("track slot: replaces the whole default track, receives live state, and the root keeps the gestures", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  expect(app.texts()).toContain("track:10");
+  await app.drag("id:slider-slot-track", { x: 400, y: 0 });
+  await app.waitFor("text:track:100");
+  expect(app.texts()).toContain("slot-track value: 100");
+  // A tap still seeks under a custom track (the root owns the gestures).
+  await app.press("id:slider-slot-track");
+  await app.waitFor("text:track:50");
+});
+
+test("runtime orientation flip on ONE mounted instance: the thumb bar's laid-out frame swaps to the vertical geometry, the anchor's y rides the value up the axis, and it flips back — while vertical, a horizontal drag cannot claim", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  expect(app.texts()).toContain("flip value: 50");
+  // Horizontal: the mounted SliderThumb bar lays out 4 wide × handle (44)
+  // tall — a REAL frame observation on the instance itself.
+  await app.waitUntil(() => {
+    const f = frameOf(app.texts());
+    return f !== undefined && f.w === 4 && f.h === 44;
+  });
+  // Flip → vertical: the SAME mounted instance's bar transposes to the
+  // VerticalThumbSize geometry (44 wide × 4 tall).
+  await app.press("id:flip-toggle");
+  await app.waitUntil(() => {
+    const f = frameOf(app.texts());
+    return f !== undefined && f.w === 44 && f.h === 4;
+  });
+  const yMid = posOf(app.texts())!.y;
+  // Drag up → max: the thumb's y rides UP the vertical axis.
+  await app.drag("id:slider-flip", { x: 0, y: -400 });
+  await app.waitFor("text:flip value: 100");
+  await app.waitUntil(() => (posOf(app.texts())?.y ?? 1e9) < yMid);
+  // While vertical a HORIZONTAL drag cannot claim (the axis claim is
+  // dy-dominant) — the value stays put.
+  await app.drag("id:slider-flip", { x: 400, y: 0 });
+  expect(app.texts()).toContain("flip value: 100");
+  // Flip back: the horizontal bar geometry returns and a horizontal drag
+  // seeks again.
+  await app.press("id:flip-toggle");
+  await app.waitUntil(() => {
+    const f = frameOf(app.texts());
+    return f !== undefined && f.w === 4 && f.h === 44;
+  });
+  await app.drag("id:slider-flip", { x: -400, y: 0 });
+  await app.waitFor("text:flip value: 0");
+});
+
 test("data pins: the five Expressive size sets + common geometry are transcribed field-wise", () => {
   const size = data.size as unknown as Record<
     "xs" | "s" | "m" | "l" | "xl",
@@ -350,6 +483,93 @@ test("data pins: the color rows (enabled + disabled, hub wins over androidx) are
   expect(color.disabled.handle).toEqual({ color: "onSurface", opacity: 0.38 });
   expect(color.disabled.stopActive).toEqual({ color: "inverseOnSurface", opacity: 0.38 });
   expect(color.disabled.stopInactive).toEqual({ color: "onSurface", opacity: 0.38 });
+});
+
+test("centered variant: the fill grows from the middle — clamp-drags reach both ends of a ±range and the center tap lands on the axis value", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  expect(app.texts()).toContain("centered value: -25");
+  // The centered TOPOLOGY is View-drawn (evidence boundary — inspected,
+  // not headless-readable); the behavior pins: the ±50 range seeks through
+  // the same clamp/step path on both sides of the center axis, and the
+  // value crosses the axis (the leading-segment <If> flips at the min).
+  await app.drag("id:slider-centered", { x: 400, y: 0 });
+  await app.waitFor("text:centered value: 50");
+  await app.drag("id:slider-centered", { x: -400, y: 0 });
+  await app.waitFor("text:centered value: -50");
+  // The center tap-seek lands on the range midpoint — the value the
+  // centered fill grows from.
+  await app.press("id:slider-centered");
+  await app.waitFor("text:centered value: 0");
+});
+
+test("vertical orientation: drags transpose — up increases with the hub's zero-at-bottom default, clamps both ends, and a tap seeks", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  expect(app.texts()).toContain("vertical value: 30");
+  // Up = max (bottom = min — the guidelines' "Zero is at the bottom";
+  // androidx's topToBottom default true is the flipped one).
+  await app.drag("id:slider-vertical", { x: 0, y: -400 });
+  await app.waitFor("text:vertical value: 100");
+  await app.drag("id:slider-vertical", { x: 0, y: 400 });
+  await app.waitFor("text:vertical value: 0");
+  // A tap on the cell's middle seeks mid-range — the transposed press
+  // path (pagePosition.y through the same measured seek).
+  await app.press("id:slider-vertical");
+  await app.waitFor("text:vertical value: 50");
+});
+
+test("topToBottom flips the vertical axis (androidx VerticalSlider's default direction): up DECREASES toward the top-mounted min", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  expect(app.texts()).toContain("vertical-ttb value: 30");
+  await app.drag("id:slider-vertical-ttb", { x: 0, y: -400 });
+  await app.waitFor("text:vertical-ttb value: 0");
+  await app.drag("id:slider-vertical-ttb", { x: 0, y: 400 });
+  await app.waitFor("text:vertical-ttb value: 100");
+});
+
+test("vertical centered: the fill grows from the middle of the vertical axis — clamps both ends and the center tap lands on the axis value", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  expect(app.texts()).toContain("vertical-centered value: 0");
+  await app.drag("id:slider-vertical-centered", { x: 0, y: -400 });
+  await app.waitFor("text:vertical-centered value: 50");
+  await app.drag("id:slider-vertical-centered", { x: 0, y: 400 });
+  await app.waitFor("text:vertical-centered value: -50");
+  await app.press("id:slider-vertical-centered");
+  await app.waitFor("text:vertical-centered value: 0");
+});
+
+test("thumb render slot: replaces the default bar, receives LIVE state (the fraction text follows drags), and the drag host stays ours", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  expect(app.texts()).toContain("thumb:10");
+  expect(app.texts()).toContain("slot-thumb value: 10");
+  await app.drag("id:slider-slot-thumb", { x: 400, y: 0 });
+  await app.waitFor("text:thumb:100");
+  await app.waitFor("text:slot-thumb value: 100");
+  // The slot's fraction and the value agree on the way back — the state
+  // is the live one, rebuilt per evaluation (not a mount-time snapshot).
+  await app.drag("id:slider-slot-thumb", { x: -400, y: 0 });
+  await app.waitFor("text:thumb:0");
+});
+
+test("track render slot: replaces the whole default track layer, receives live state, and the slider keeps its gestures", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  expect(app.texts()).toContain("track:10");
+  await app.drag("id:slider-slot-track", { x: 400, y: 0 });
+  await app.waitFor("text:track:100");
+  // The slotted slider still seeks (the root keeps the gestures; only the
+  // track layer was replaced — androidx's track-slot contract).
+  await app.press("id:slider-slot-track");
+  await app.waitFor("text:track:50");
+});
+
+test("thumb+track slots compose the exported default bar (SliderThumb): both slot states stay live", async () => {
+  const app = await open("../playground/fixtures/slider.tsx");
+  expect(app.texts()).toContain("both:10");
+  await app.drag("id:slider-slot-both", { x: 400, y: 0 });
+  await app.waitFor("text:both:100");
+  // SliderThumb mounted inside the thumb slot without breaking the drag
+  // host (its bar drawing is View-only — the mount is the headless proof).
+  await app.press("id:slider-slot-both");
+  await app.waitFor("text:both:50");
 });
 
 test("data pins: the value indicator (mixed type row verbatim, 12dp bottom space), behavior and motion are recorded field-wise", () => {

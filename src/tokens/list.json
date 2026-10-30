@@ -16,7 +16,8 @@
     "disabled": "hub disabled rows applied per-content (on-surface @0.38; selected keeps the translucent on-surface container) — the pre-rebuild build dimmed the whole row to 40% opacity (legacyDelta; also hid the selected container entirely)",
     "container": "md.comp.list.container.* — the List surface now carries the corner-large shape (16) and the segmented variant (2dp gaps, additive `variant` prop); the pre-rebuild List was a flat square w-full surface (legacyDelta)",
     "stateLayers": "the pre-rebuild build drew hover/focus/pressed as a state-layer OVERLAY CHILD (banned by the rebuild architecture — lags LayoutAnimation on native); the rebuilt row carries them as its own state styles plus the single ripple strategy (Android native ripple, ported ./ripple ink elsewhere)",
-    "notExposed.expand": "md.comp.list.expand.* has no API slot (no expand/collapse interaction in scope) — recorded under notExposed"
+    "additive.expand": "md.comp.list.expand.* applied through the ListExpandGroup component (header row + folder-like children, corner-large group frame, the corner-full trailing-icon chip — see the expand section). Swipe-to-dismiss is NOT an md.comp.list set: androidx SwipeToDismissBox semantics, transcribed under dismiss",
+    "additive.longPress": "the foundation gesture set (docs/foundations/interaction/selection.md §Entering and exiting selection mode: 'To select an item and enter selection mode, long press the item') — applied as the ListItem `onLongPress` pass-through; the mode's state machine is the caller's composition"
   },
   "container": {
     "source": "md.comp.list.container.shape + md.comp.list.list-item.segmented.container.color + md.comp.list.segmented.gap",
@@ -155,8 +156,7 @@
     "trailingSlotTypography": "androidx styles the ENTIRE trailing slot with the trailing-supporting-text token (ProvideTextStyleFromToken) — element children included; here only the trailingText prop carries label-small (element slots keep their own typography) — recorded deviation, composition-compatible",
     "slots": "hub guidelines: leading = visual/selection elements, content = the largest-width slot, trailing = actions/selection controls; only ONE selection interaction per item; the content column flexes (flex 1) so it stays the widest slot"
   },
-  "divider": {
-    "$comment": "md.comp.list.divider.* — the hub deprecates ALL divider tokens nested in components in favor of the standalone md.comp.divider set, which ./divider.tsx already renders (card.json rows: 1dp outline-variant, inset 16/16 middle). List does not auto-insert dividers (children is a single JSX element; the caller composes <Divider /> — the pre-rebuild contract).",
+  "divider": {    "$comment": "md.comp.list.divider.* — the hub deprecates ALL divider tokens nested in components in favor of the standalone md.comp.divider set, which ./divider.tsx already renders (card.json rows: 1dp outline-variant, inset 16/16 middle). List does not auto-insert dividers (children is a single JSX element; the caller composes <Divider /> — the pre-rebuild contract).",
     "leadingSpace": 16,
     "trailingSpace": 16,
     "topSpace": 0,
@@ -165,6 +165,39 @@
     "legacyColorRow": "md.comp.list.divider.color = md.sys.color.outline + divider.height 1dp — hub annotation: 'Deprecating all divider tokens nested across components. Please use the standalone divider component token md.comp.divider.color' (= outline-variant) — transcribed, not applied (./divider.tsx owns the color)",
     "whyNotExposed": "callers compose <Divider inset=\"both\" /> between rows for the 16/16 inset geometry; auto-insertion would need child iteration the JSX contract does not offer"
   },
+  "expand": {
+    "$comment": "md.comp.list.expand.* — the 8-token Expand set (hub specs.md §List interactions/Expand + guidelines.md §Behavior/Expand & collapse: 'list items containing other list items can expand and collapse in a folder-like manner'), applied through ListExpandGroup. The set names only colors and shapes — where it is silent (chip geometry, glyphs, motion) the renderer decision is recorded with its basis.",
+    "containerShape": "large",
+    "containerShapeSource": "md.comp.list.expand.container.shape = md.sys.shape.corner.large — the group frame",
+    "trailingIconShape": "full",
+    "trailingIconShapeSource": "md.comp.list.expand.trailing-icon.shape = md.sys.shape.corner.full — the trailing chip is a circle",
+    "itemContainerColor": "surface",
+    "itemContainerColorSource": "md.comp.list.expand.expanded.list-item.container.color = md.sys.color.surface (the segmented row of the same token equals it) — expanded children keep the plain row surface",
+    "collapsedChipContainerColor": "surface",
+    "collapsedChipContainerColorSource": "md.comp.list.expand.collapsed.list-item.trailing-icon.container.color = md.sys.color.surface",
+    "expandedChipContainerColor": "surfaceContainer",
+    "expandedChipContainerColorSource": "md.comp.list.expand.expanded.list-item.trailing-icon.container.color = md.sys.color.surface-container",
+    "chipIconColor": "onSurface",
+    "chipIconColorSource": "md.comp.list.expand.collapsed/expanded.list-item.trailing-icon.icon.color = md.sys.color.on-surface (both states)",
+    "chipSize": 40,
+    "chipSizeSource": "NOT in the pinned set — renderer decision: the corner-full chip wraps the expressive 20dp icon with 10dp side padding (item.spacing.top); the press target is the WHOLE header row (≥56dp, hub slot targets ≥48dp), so the chip is a state indicator, not a separate target",
+    "glyphs": "expand-more collapsed / expand-less expanded — the token set names no glyphs; both are ./icon names, the swap records the state alongside the chip color",
+    "motion": "the reveal/collapse runs one LayoutAnimation spring (duration 250, springDamping 0.9 ≈ the fastSpatial projection over medium2 — the fab/floating-toolbar EXPAND_LAYOUT_SPRING precedent; Animated cannot bind height and native transitions have no width — the navigation-rail/tabs engine findings)",
+    "accessibility": "the header row reports accessibilityState.expanded (the hub lists accessibility page has no expand rows; the a11y state is the nsh AccessibilityState row) — additive ListItem `expanded` prop"
+  },
+  "dismiss": {
+    "$comment": "Swipe-to-dismiss has NO md.comp.list token set — the hub names the swipe gesture only (docs/foundations/interaction/gestures.md §Swipe: horizontal navigation 'complete actions'). The values are androidx SwipeToDismissBox.kt (snapshot fee45fa42fcd938da8c54fc9252e6a5af6709746), applied through SwipeToDismiss.",
+    "positionalThreshold": 56,
+    "positionalThresholdSource": "androidx SwipeToDismissBoxDefaults.positionalThreshold = 56.dp (SwipeToDismissBox.kt:372-376)",
+    "velocityThreshold": 125,
+    "velocityThresholdSource": "androidx DismissVelocityThreshold = 125.dp per second (SwipeToDismissBox.kt:405)",
+    "settleRule": "androidx settles an anchored drag: the projected position (value + velocity·0.2 — the nsh gestures doc's documented snap-projection idiom) crossing the positional threshold picks the target; direction gates per SwipeToDismissBoxValue StartToEnd/EndToStart (the enableDismissFromStartToEnd/EndToStart params). velocityThreshold is transcribed from the androidx source (it feeds the DEPRECATED constructor's velocityThreshold path) but is not separately applied — the projection carries the velocity influence, the SwipeToDismissBox composable itself anchors on the positional threshold",
+    "gesture": "the drag rides the slider's PanResponder recipe (claim on a horizontally dominant MOVE, never on touch-down) — the engine finding behind it: the bound-value pan (pan={{x}}) never engaged under app.drag when the finger lands on a pressable CHILD of the pan view (the only in-repo native-pan precedent, navigation-drawer, drags the pan view itself); the responder claim keeps the row's press alive and vertical scrolls win, matching the slider's scrolling-parent trade",
+    "settleSpring": "defaultSpatial",
+    "settleSpringSource": "renderer approximation, documented as such — androidx settles on the anchoredDraggable fling spring whose parameters are NOT in the pinned snapshot; defaultSpatial is applied as a navigation-grade settle motion (the drawer's enter/exit default-spatial spring precedent), not a press fastSpatial morph",
+    "background": "androidx backgroundContent is a CALLER slot ('stacked behind the content, exposed when the content is swiped'; 'you can/should use the state to have different backgrounds on each side') — SwipeToDismiss takes a `background` element slot; no md.comp.list color row applies, demos own the background styling",
+    "harnessDelta": "the headless drag harness moves 10 points per display frame, so an app.drag always carries fling-level velocity — the projection rule makes ANY past-threshold drag dismiss headlessly; the spring-back path is covered by the direction gate (a blocked direction never dismisses)"
+  },
   "notExposed": {
     "$comment": "transcribed token sets with no API slot; each names the composition path or the gap.",
     "avatar": "md.comp.list.list-item.leading-avatar.* (40dp corner-full, primary-container fill, title-medium label, on-primary-container) — avatars compose through the leading slot (a caller element owning its colors); no Avatar primitive exists in the library",
@@ -172,7 +205,6 @@
     "leadingVideo": "md.comp.list.list-item.leading-video.* (100×56, large 114×64, corner-small) — no video primitive in nsh",
     "supportingMultiline": "androidx's ListItemType also reaches three-line via MULTILINE supporting text (>30sp heuristic) — supporting is one-line ellipsized here (pre-rebuild contract); the hub heights make the geometry available if ever exposed",
     "dragged": "md.comp.list.list-item.dragged.* (baseline-only rows: on-surface layers @0.16, level4 elevation, label on-surface / on-secondary-container selected) + androidx ReorderListTokens defaults — no drag/reorder interaction in scope",
-    "expand": "md.comp.list.expand.* (8 tokens: expanded/collapsed container colors surface/surface-container, trailing-icon states, corner-large list / corner-full trailing-icon shape) — no expand/collapse API in scope",
     "focusIndicator": "md.comp.list.focus.indicator.color = md.sys.color.secondary with thickness/outline-offset = md.sys.state.focus-indicator.* — the sys VALUES are unpublished (sys.json focusIndicator note); search-bar precedent: transcribed-not-applied, revisit when a source publishes them",
     "selectedInteractionIconRecolor": "the hub's selected hover/focus/pressed ICON rows (on-surface) — see colors.selectedInteractionIconsSource"
   },

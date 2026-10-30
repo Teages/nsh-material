@@ -1,15 +1,18 @@
 /**
  * Lists — catalog entry (`docs/catalog-rebuild.md` §6 "Containment").
- * Ported from `showcase/pages/lists.tsx`. Only what the real `List` /
- * `ListItem` API supports gets a demo: line counts, press, child action,
- * single/multi selection and the segmented variant. Expansion, long-press
- * mode change and swipe to dismiss have no API in this library, so those
- * examples keep their placeholders.
+ * Ported from `showcase/pages/lists.tsx`. All eleven examples have demos:
+ * line counts, press, child action, single/multi selection, the segmented
+ * variant, the Expressive expand group (md.comp.list.expand through
+ * `ListExpandGroup`), the long-press selection mode (the foundation
+ * gestures/selection semantics through the ListItem `onLongPress` pass)
+ * and swipe-to-dismiss (androidx SwipeToDismissBox semantics through
+ * `SwipeToDismiss`).
  */
 
-import { signal, Text, View } from "nsh";
+import { signal, Text, token, View } from "nsh";
 
-import { IconButton, List, ListItem } from "../../../src";
+import { IconButton, List, ListExpandGroup, ListItem, SwipeToDismiss } from "../../../src";
+import { Icon } from "../../../src/icon";
 import type { Entry } from "../../model";
 
 const MAIL = [
@@ -212,6 +215,161 @@ function SegmentedListDemo() {
   );
 }
 
+/** The expand interaction (md.comp.list.expand): a segmented list whose
+ * folder-like group reveals its children. */
+function SegmentedExpansionListDemo() {
+  const open = signal(false);
+  const picked = signal("none");
+
+  return (
+    <View class="w-full flex-col gap-3">
+      <List
+        variant="segmented"
+        class="overflow-hidden border border-md-outline-variant"
+        testID="demo-list-expand-list"
+      >
+        <ListItem headline="Pictures" leading="image" testID="demo-list-expand-pictures" />
+        <ListExpandGroup
+          headline="Downloads"
+          supporting="Reveal the folder"
+          leading="download"
+          expanded={open()}
+          onExpandedChange={open.set}
+          testID="demo-list-expand-group"
+        >
+          <ListItem
+            headline="Documents"
+            onPress={() => picked.set("Documents")}
+            testID="demo-list-expand-documents"
+          />
+          <ListItem
+            headline="Movies"
+            onPress={() => picked.set("Movies")}
+            testID="demo-list-expand-movies"
+          />
+        </ListExpandGroup>
+      </List>
+      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-list-expand-status">
+        Folder {open() ? "open" : "closed"}
+        {open() ? ` · last: ${picked()}` : ""}
+      </Text>
+    </View>
+  );
+}
+
+/** The long-press selection mode (hub docs/foundations/interaction/
+ * selection.md): a long press selects the row and enters the mode; taps
+ * toggle rows; the mode exits through the toolbar action or by
+ * unselecting everything. */
+function LongPressModeListDemo() {
+  const mode = signal(false);
+  const chosen = signal<string[]>([]);
+  const tapped = signal("none");
+
+  const enterMode = (id: string) => {
+    mode.set(true);
+    chosen.update((all) => (all.includes(id) ? all : [...all, id]));
+  };
+  const toggleInMode = (id: string) => {
+    chosen.update((all) =>
+      all.includes(id) ? all.filter((other) => other !== id) : [...all, id],
+    );
+    // "To exit a selection mode, tap each selected item until they're
+    // unselected."
+    if (chosen().length === 0) mode.set(false);
+  };
+  const exitMode = () => {
+    // "…or tap an action on the toolbar."
+    mode.set(false);
+    chosen.set([]);
+  };
+
+  return (
+    <View class="w-full flex-col gap-3">
+      <If when={mode()}>
+        <View class="flex-row items-center justify-between" testID="demo-list-mode-bar">
+          <Text class="text-md-body-sm text-md-on-surface-variant">
+            {chosen().length} selected
+          </Text>
+          <IconButton
+            variant="standard"
+            icon="close"
+            accessibilityLabel="Exit selection mode"
+            onPress={exitMode}
+            testID="demo-list-mode-exit"
+          />
+        </View>
+      </If>
+      <List class="overflow-hidden border border-md-outline-variant" testID="demo-list-mode-list">
+        <Each of={MAIL} key={(item) => item.id}>
+          {(item) => (
+            <ListItem
+              headline={item().headline}
+              supporting={item().supporting}
+              leading={item().icon}
+              selected={mode() && chosen().includes(item().id)}
+              trailing={mode() && chosen().includes(item().id) ? "check-circle" : undefined}
+              onPress={() =>
+                mode() ? toggleInMode(item().id) : tapped.set(item().headline)
+              }
+              onLongPress={() => enterMode(item().id)}
+              testID={`demo-list-mode-${item().id}`}
+            />
+          )}
+        </Each>
+      </List>
+      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-list-mode-status">
+        Mode {mode() ? "on" : "off"} · picked: {chosen().join(", ") || "none"} · last tapped:{" "}
+        {tapped()}
+      </Text>
+    </View>
+  );
+}
+
+/** Swipe-to-dismiss (androidx SwipeToDismissBox): the delete background is
+ * the caller slot; a horizontal fling slides the row off and removes it
+ * from the list. */
+function SwipeDismissListDemo() {
+  const rows = signal(MAIL.map((mail) => mail.id));
+  const dismissed = signal("none");
+
+  const meta = (id: string) => MAIL.find((mail) => mail.id === id)!;
+
+  return (
+    <View class="w-full flex-col gap-3">
+      <List class="overflow-hidden border border-md-outline-variant" testID="demo-list-swipe-list">
+        <Each of={rows()} key={(id) => id}>
+          {(id) => (
+            <SwipeToDismiss
+              testID={`demo-list-swipe-${id()}`}
+              background={
+                <View class="flex-row items-center" style={{ gap: 8 }}>
+                  <Icon name="delete" size={20} color={token("md-on-surface-variant")} />
+                  <Text class="text-md-body-sm text-md-on-surface-variant">Dismiss</Text>
+                </View>
+              }
+              onDismiss={(direction) => {
+                dismissed.set(`${meta(id()).headline} · ${direction}`);
+                rows.update((all) => all.filter((other) => other !== id()));
+              }}
+            >
+              <ListItem
+                headline={meta(id()).headline}
+                supporting={meta(id()).supporting}
+                leading={meta(id()).icon}
+                testID={`demo-list-swipe-row-${id()}`}
+              />
+            </SwipeToDismiss>
+          )}
+        </Each>
+      </List>
+      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-list-swipe-status">
+        {rows().length} left · last dismissed: {dismissed()}
+      </Text>
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "lists",
   section: "components",
@@ -233,8 +391,23 @@ export const entry: Entry = {
     { id: "single-selection", title: "Single selection", source: "catalog", Demo: SingleSelectionListDemo },
     { id: "multi-selection", title: "Multi selection", source: "catalog", Demo: MultiSelectionListDemo },
     { id: "segmented", title: "Segmented", source: "spec", Demo: SegmentedListDemo },
-    { id: "segmented-with-expansion", title: "Segmented with expansion", source: "spec" },
-    { id: "long-press-mode-change", title: "Long-press mode change", source: "spec" },
-    { id: "swipe-to-dismiss", title: "Swipe to dismiss", source: "spec" },
+    {
+      id: "segmented-with-expansion",
+      title: "Segmented with expansion",
+      source: "spec",
+      Demo: SegmentedExpansionListDemo,
+    },
+    {
+      id: "long-press-mode-change",
+      title: "Long-press mode change",
+      source: "spec",
+      Demo: LongPressModeListDemo,
+    },
+    {
+      id: "swipe-to-dismiss",
+      title: "Swipe to dismiss",
+      source: "spec",
+      Demo: SwipeDismissListDemo,
+    },
   ],
 };

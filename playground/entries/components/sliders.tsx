@@ -1,18 +1,24 @@
 /**
  * Sliders — catalog entry (`docs/catalog-rebuild.md` §6 "Selection").
  *
- * Ported from `showcase/pages/selection.tsx`. The real `Slider` supports a
- * single value, range mode (`value2`), steps + stops, labeled dragging, five
- * sizes and one inset icon at the leading end of the track. It has no
- * vertical, centered, custom-thumb, custom-track or per-end/at-thumb icon
- * API, so those rows stay honest placeholders. The "Track icons" row is
- * split per B.12: only the leading inset icon renders.
+ * The real `Slider` (src/slider.tsx) supports a single value, range mode
+ * (`value2`), steps + stops, labeled dragging, five sizes, one inset icon
+ * at the leading end of the track, the centered variant (`centered`), the
+ * vertical orientation (`orientation` + `topToBottom` — the hub's
+ * "zero at the bottom" default) and the androidx-style render slots
+ * (`thumb`/`track`, each a function of the live slider state; the default
+ * bar is exported as `SliderThumb` for slots to compose). The "Track
+ * icons" row is split per B.12: the inset icon at the leading end
+ * (standard sliders, sizes M–XL), icons OUTSIDE both ends (the
+ * guidelines' plus/minus composition — they may replace the end stops'
+ * contrast job) and an icon riding AT the thumb (a thumb slot composing
+ * the default bar with an icon, androidx's own samples' pattern).
  */
 
 import type { JSX } from "nsh";
-import { signal, Text, View } from "nsh";
+import { signal, Text, token, View } from "nsh";
 
-import { Slider } from "../../../src";
+import { Icon, Slider, SliderThumb } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
@@ -82,6 +88,197 @@ function TrackIconInsetSliderDemo() {
       />
       <Caption testID="demo-slider-track-icon-caption">
         Value: {value()} — the inset icon sits inside the active track (sizes M–XL).
+      </Caption>
+    </View>
+  );
+}
+
+function CustomThumbDemo() {
+  const value = signal(40);
+  return (
+    <View class="w-full flex-col gap-3">
+      <Text class="text-md-body-md text-md-on-surface">Custom thumb</Text>
+      <Slider
+        value={value()}
+        min={0}
+        max={100}
+        size="m"
+        thumb={() => <View class="rounded-full bg-md-primary" style={{ width: 20, height: 20 }} />}
+        onChange={(next) => value.set(next)}
+        accessibilityLabel="Custom thumb slider"
+        testID="demo-slider-custom-thumb"
+      />
+      <Caption testID="demo-slider-custom-thumb-caption">
+        Value: {value()} — the thumb slot replaces the bar; the anchor positioning
+        stays the component's.
+      </Caption>
+    </View>
+  );
+}
+
+function CustomTrackAndThumbDemo() {
+  const value = signal(60);
+  return (
+    <View class="w-full flex-col gap-3">
+      <Text class="text-md-body-md text-md-on-surface">Custom track and thumb</Text>
+      <Slider
+        value={value()}
+        min={0}
+        max={100}
+        track={(s) => (
+          <View class="w-full items-center justify-center" style={{ height: "100%" }}>
+            <View class="h-2 w-full rounded-full bg-md-secondary-container">
+              <View
+                class="h-2 rounded-full bg-md-primary"
+                style={{ width: `${s.fraction * 100}%` }}
+              />
+            </View>
+          </View>
+        )}
+        thumb={() => <Icon name="favorite" size={20} color={token("md-primary")} />}
+        onChange={(next) => value.set(next)}
+        accessibilityLabel="Custom track and thumb slider"
+        testID="demo-slider-custom-track-and-thumb"
+      />
+      <Caption testID="demo-slider-custom-track-and-thumb-caption">
+        Value: {value()} — both slots replace the default layers; the state's
+        fraction drives the fill.
+      </Caption>
+    </View>
+  );
+}
+
+function TrackIconsBothEndsDemo() {
+  const value = signal(40);
+  return (
+    <View class="w-full flex-col gap-3">
+      <Text class="text-md-body-md text-md-on-surface">Track icons at both ends</Text>
+      {/* The guidelines' own composition: plus/minus icons OUTSIDE the
+          slider's ends ("icons or text can be added to the left and right
+          of the slider"; accessibility: they may replace the end stops'
+          contrast job). Decorative — the a11y button-role rule is for
+          INTERACTIVE icons outside the slider. */}
+      <View class="flex-row items-center gap-2">
+        <Icon name="remove" size={24} color={token("md-on-surface-variant")} />
+        <Slider
+          value={value()}
+          min={0}
+          max={100}
+          class="flex-1"
+          onChange={(next) => value.set(next)}
+          accessibilityLabel="Volume"
+          testID="demo-slider-track-icons-both-ends"
+        />
+        <Icon name="add" size={24} color={token("md-on-surface-variant")} />
+      </View>
+      <Caption testID="demo-slider-track-icons-both-ends-caption">
+        Value: {value()} — an icon at each end of the track, outside the slider.
+      </Caption>
+    </View>
+  );
+}
+
+function TrackIconAtThumbDemo() {
+  const value = signal(60);
+  return (
+    <View class="w-full flex-col gap-3">
+      <Text class="text-md-body-md text-md-on-surface">Track icon at the thumb</Text>
+      <Slider
+        value={value()}
+        min={0}
+        max={100}
+        size="m"
+        thumb={(s) => (
+          <View
+            class="w-full items-center"
+            style={{ height: "100%", justifyContent: "flex-end", rowGap: 2 }}
+          >
+            <Icon name="light-mode" size={16} color={token("md-on-surface")} />
+            <SliderThumb state={s} size="m" />
+          </View>
+        )}
+        onChange={(next) => value.set(next)}
+        accessibilityLabel="Track icon at the thumb slider"
+        testID="demo-slider-track-icon-at-thumb"
+      />
+      <Caption testID="demo-slider-track-icon-at-thumb-caption">
+        Value: {value()} — an icon riding at the thumb: the thumb slot composing
+        the default bar (SliderThumb) with an icon.
+      </Caption>
+    </View>
+  );
+}
+
+function CenteredSliderDemo() {
+  const value = signal(-20);
+  return (
+    <View class="w-full flex-col gap-3">
+      <Text class="text-md-body-md text-md-on-surface">Centered</Text>
+      <Slider
+        value={value()}
+        min={-50}
+        max={50}
+        centered
+        onChange={(next) => value.set(next)}
+        accessibilityLabel="Color temperature"
+        testID="demo-slider-centered"
+      />
+      <Caption testID="demo-slider-centered-caption">
+        Value: {value()} — the fill grows from the middle (0 is the default at the
+        center axis); end stops at both ends.
+      </Caption>
+    </View>
+  );
+}
+
+function VerticalSliderDemo() {
+  const value = signal(30);
+  return (
+    <View class="w-full flex-col gap-3">
+      <Text class="text-md-body-md text-md-on-surface">Vertical</Text>
+      <View class="flex-row items-center gap-4" style={{ height: 240 }}>
+        <Slider
+          value={value()}
+          min={0}
+          max={100}
+          size="m"
+          orientation="vertical"
+          style={{ height: "100%" }}
+          onChange={(next) => value.set(next)}
+          accessibilityLabel="Brightness"
+          testID="demo-slider-vertical"
+        />
+        <Text class="text-md-body-md text-md-on-surface">{value()}</Text>
+      </View>
+      <Caption testID="demo-slider-vertical-caption">
+        Value: {value()} — zero at the bottom (the hub's vertical default); drag
+        along the axis.
+      </Caption>
+    </View>
+  );
+}
+
+function VerticalCenteredSliderDemo() {
+  const value = signal(-25);
+  return (
+    <View class="w-full flex-col gap-3">
+      <Text class="text-md-body-md text-md-on-surface">Vertical centered</Text>
+      <View class="flex-row items-center gap-4" style={{ height: 240 }}>
+        <Slider
+          value={value()}
+          min={-50}
+          max={50}
+          centered
+          orientation="vertical"
+          style={{ height: "100%" }}
+          onChange={(next) => value.set(next)}
+          accessibilityLabel="Vertical centered slider"
+          testID="demo-slider-vertical-centered"
+        />
+        <Text class="text-md-body-md text-md-on-surface">{value()}</Text>
+      </View>
+      <Caption testID="demo-slider-vertical-centered-caption">
+        Value: {value()} — the vertical fill also grows from the middle.
       </Caption>
     </View>
   );
@@ -210,8 +407,13 @@ export const entry: Entry = {
       source: "catalog",
       Demo: DiscreteSliderDemo,
     },
-    { id: "custom-thumb", title: "Custom thumb", source: "catalog" },
-    { id: "custom-track-and-thumb", title: "Custom track and thumb", source: "catalog" },
+    { id: "custom-thumb", title: "Custom thumb", source: "catalog", Demo: CustomThumbDemo },
+    {
+      id: "custom-track-and-thumb",
+      title: "Custom track and thumb",
+      source: "catalog",
+      Demo: CustomTrackAndThumbDemo,
+    },
     {
       id: "track-icon-inset",
       title: "Track icon (inset)",
@@ -224,14 +426,16 @@ export const entry: Entry = {
       title: "Track icons at both ends",
       description: "An icon at each end of the track.",
       source: "catalog",
+      Demo: TrackIconsBothEndsDemo,
     },
     {
       id: "track-icon-at-thumb",
       title: "Track icon at the thumb",
       description: "An icon riding at the thumb.",
       source: "catalog",
+      Demo: TrackIconAtThumbDemo,
     },
-    { id: "centered", title: "Centered", source: "catalog" },
+    { id: "centered", title: "Centered", source: "catalog", Demo: CenteredSliderDemo },
     { id: "range", title: "Range", source: "catalog", Demo: RangeSliderDemo },
     {
       id: "range-with-steps",
@@ -244,12 +448,14 @@ export const entry: Entry = {
       title: "Vertical",
       description: "The slider standing on end.",
       source: "spec",
+      Demo: VerticalSliderDemo,
     },
     {
       id: "vertical-centered",
       title: "Vertical centered",
       description: "A vertical slider whose fill grows from the middle.",
       source: "spec",
+      Demo: VerticalCenteredSliderDemo,
     },
     {
       id: "sizes",

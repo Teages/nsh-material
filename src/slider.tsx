@@ -47,6 +47,62 @@
  *   the handle rests at its FULL 4dp width (disabled.handle.width — the
  *   narrowing is an interaction cue a disabled slider never shows).
  *
+ * ── Centered, vertical and the render slots (the 2026-10-30 gap wave) ─
+ * - CENTERED (`centered`): the hub's third variant ("Centered sliders
+ *   select a value from a positive and negative value range") drawn per
+ *   androidx CenteredTrack / drawTrack(isCentered): the active span runs
+ *   between the track's center axis (fraction 0.5) and the value with
+ *   square (inner-corner) edges on BOTH ends, the thumb gap on the side
+ *   the handle is on and the 6dp gap-token seam where the fill meets the
+ *   OPPOSITE inactive segment (androidx puts the active edge ON the
+ *   center axis and retreats the opposite segment by the gap token); the
+ *   inactive segments keep their outer corners and each carries its end
+ *   stop, so a centered slider shows a stop at BOTH ends (the guidelines
+ *   imagery). Single mode only — the hub/androidx have no centered range
+ *   — and `insetIcon` is ignored on it (guidelines: "Don't use an inset
+ *   icon on a centered slider").
+ * - VERTICAL (`orientation="vertical"`, `topToBottom`): the root
+ *   transposes into a track-thick, full-height column (androidx's track
+ *   Canvas: width TrackHeight, fillMaxHeight); the thumb transposes to
+ *   androidx VerticalThumbSize = DpSize(ThumbHeight, ThumbWidth) (44×4)
+ *   and its NARROWING halves the HEIGHT (ThumbContent:
+ *   thumbSize.copy(height = height / 2) when isVertical). Direction: the
+ *   default reads the hub's vertical slider — "Zero is at the bottom"
+ *   (bottom = min) — while androidx's VerticalSlider defaults
+ *   topToBottom = TRUE (top = min); the delta is recorded in
+ *   slider.json apiMapping.topToBottom and the prop exposes the flip.
+ *   The drag machinery transposes symmetrically: the claim requires
+ *   VERTICAL intent (|dy| >= 6 && |dy| > |dx| — a vertical slider must
+ *   claim what a horizontal one must not, so a surrounding vertical
+ *   Scroll competes for the touch; embedding one in a vertical scroll is
+ *   caller error, the mirror of the horizontal note), the grant measures
+ *   the axis once and every move converts y0+dy through the same
+ *   clamp/step path. Vertical applies to STANDARD sliders only
+ *   (guidelines: "Avoid using range sliders vertically"; androidx ships
+ *   no vertical range) — a range slider renders horizontal even when
+ *   orientation is vertical. The value indicator is horizontal-only (no
+ *   hub row places a vertical bubble — recorded, not improvised).
+ * - RENDER SLOTS (`thumb`, `track`): androidx's slot API verbatim — "the
+ *   thumb to be displayed on the slider, it is placed on top of the
+ *   track" / "the track … underneath the thumb", each a function of the
+ *   slider state (androidx SliderState's public surface mapped to data:
+ *   value, value2, fraction = coercedValueAsFraction, dragged =
+ *   isDragging, focused, disabled, orientation). While `track` is set the
+ *   WHOLE default track layer is suppressed (segments, end stops, the
+ *   stops configuration, the inset icon — androidx's track slot owns all
+ *   of that inside SliderDefaults.Track); the slot's element fills the
+ *   root's box in an absolute under-handles layer and the caller owns
+ *   every pixel (and may render text — the headless tests read it).
+ *   While `thumb` is set the default BAR is suppressed but the ANCHOR
+ *   stays ours: each handle still positions a 4dp box on its fraction,
+ *   the caller's element renders centered on the handle line, and the
+ *   value indicator keeps riding the active handle. Delta: androidx
+ *   MEASURES the custom thumb and feeds thumbWidth into the track gap;
+ *   ours keeps the standard 4dp-bar gap geometry under a custom thumb
+ *   (recorded UNMEASURED in slider.json apiMapping.thumb). The default
+ *   bar is exported as `SliderThumb` (androidx SliderDefaults.Thumb) so
+ *   a slot can compose it with caller art — an icon riding at the thumb.
+ *
  * ── Drag semantics (the pre-rebuild machinery, kept) ──────────────────
  * Direction-locked: the slider does not claim the touch on start — it
  * claims on move, once horizontal intent dominates
@@ -115,6 +171,36 @@ export type SliderSize = "xs" | "s" | "m" | "l" | "xl";
  * slider) or a caller-built element (caller owns size and color). */
 export type SliderIcon = IconName | JSX.Element;
 
+/** The layout axis (hub configuration "Orientation"; androidx
+ * state.orientation). */
+export type SliderOrientation = "horizontal" | "vertical";
+
+/** What a custom `thumb`/`track` slot receives — androidx SliderState's
+ * public surface mapped to data (Slider.kt: value, trackRange, the
+ * coercedValueAsFraction, isDragging; isFocused is androidx-internal but
+ * the default thumb's narrowing needs it). Built fresh inside the JSX
+ * expression that calls the slot, so every field is live per evaluation
+ * (reactivity.md: components do not re-render — slot FUNCTIONS do). */
+export interface SliderState {
+  /** The first end's value (single mode: THE value). */
+  value: number;
+  /** The second end's value in range mode; undefined otherwise. */
+  value2: number | undefined;
+  /** The rendered handle's fraction along the track, clamped 0..1
+   * (androidx coercedValueAsFraction). With a `thumb` slot in range mode
+   * the slot runs once PER HANDLE — `fraction` is that handle's; with a
+   * `track` slot it is slot 0's (the caller derives the rest from
+   * value/value2). */
+  fraction: number;
+  /** A drag is in flight (androidx isDragging). */
+  dragged: boolean;
+  /** The slider holds keyboard focus (drives the default bar's
+   * narrowing; androidx keeps isFocused internal). */
+  focused: boolean;
+  disabled: boolean;
+  orientation: SliderOrientation;
+}
+
 export interface SliderProps {
   /** The current value (the source of truth; seek calls report, never own).
    * In range mode this is the FIRST end (the "start" handle's slot). */
@@ -150,8 +236,40 @@ export interface SliderProps {
   stops?: boolean;
   /** Inset icon (standard sliders only, sizes m/l/xl — the hub gives XS
    * and S no icon rows): a name (colored on-primary on the active track)
-   * or an element. Ignored in range mode. */
+   * or an element. Ignored in range mode and on centered sliders
+   * (guidelines don't-use). */
   insetIcon?: SliderIcon;
+  /** The centered variant (hub variants table "Centered — Available";
+   * androidx SliderDefaults.CenteredTrack — "This track starts from the
+   * center of the slider"): the active fill grows from the track's
+   * midpoint toward the value — use it when zero (or the default) sits in
+   * the middle of a positive-and-negative range. Single mode only; a
+   * range slider ignores it. */
+  centered?: boolean;
+  /** Layout axis (hub configuration "Orientation: Horizontal (default),
+   * Vertical"; androidx funnels VerticalSlider through the same impl).
+   * Vertical roots a track-thick full-height column — the CALLER sizes
+   * the height — and applies to standard sliders only: a range slider
+   * renders horizontal (guidelines "Avoid using range sliders
+   * vertically"). */
+  orientation?: SliderOrientation;
+  /** Vertical direction (androidx VerticalSlider's `topToBottom`). The
+   * default FALSE is the hub's own vertical slider — "Zero is at the
+   * bottom" (bottom = min, top = max); androidx's default TRUE (top =
+   * min) loses, delta recorded in slider.json apiMapping.topToBottom. */
+  topToBottom?: boolean;
+  /** The thumb render slot (androidx `thumb` — "the thumb to be displayed
+   * on the slider, it is placed on top of the track. The lambda receives
+   * a [SliderState]"): replaces the default bar while the anchor
+   * positioning stays the component's. Compose the default bar with
+   * `SliderThumb`. */
+  thumb?: (state: SliderState) => JSX.Element;
+  /** The track render slot (androidx `track` — "the track to be displayed
+   * on the slider, it is placed underneath the thumb"): replaces the
+   * WHOLE default track layer — segments, end stops, the stops
+   * configuration and the inset icon (androidx keeps all of that inside
+   * SliderDefaults.Track). The element fills the root's box. */
+  track?: (state: SliderState) => JSX.Element;
   /** Shows the disabled colors and takes no touches or keys. */
   disabled?: boolean;
   /** What screen readers read for the control. Defaults to "Slider": the
@@ -300,23 +418,30 @@ export function sliderValueTextStyle(): TextStyle {
  * inactive `secondary-container`) with a vertical handle bar that
  * narrows while pressed/dragged/focused, segment gaps around the
  * handle, a trailing end stop, optional per-step stops, an optional
- * inset icon, five sizes and a range mode. Drag or tap to seek; arrows
- * step while keyboard-focused.
+ * inset icon, five sizes, a range mode, the centered variant, the vertical
+ * orientation and androidx-style thumb/track render slots. Drag or tap to
+ * seek; arrows step while keyboard-focused.
  */
 export function Slider(props: SliderProps) {
   let track: YNode | undefined;
   // Gesture state, kept in plain closures: measured once per drag on grant,
-  // then reused for every move.
+  // then reused for every move — per axis (a slider renders on ONE axis;
+  // the measure fills both, the seek reads the active one).
   let originX = 0;
   let width = 0;
+  let originY = 0;
+  let height = 0;
+  /** The measured length along the ACTIVE axis (the px denominator of
+   * every seek). */
+  const axisLen = () => (vertical() ? height : width);
   // The end the current gesture grabbed (decided at claim time by nearest
   // handle, then HELD for the whole gesture); the keyboard's active end is
   // the `activeEnd` signal (the last end a gesture or key drove).
   let dragEnd: End = 0;
   const activeEnd = signal<End>(0);
-  // Track width in points (root onLayout) — the per-step stops skip the
-  // dots that fall inside a handle's gap, which is a px test.
-  const trackWidth = signal(0);
+  // The active axis length in points (root onLayout — width horizontally,
+  // height vertically): the per-step stops' px tests read it.
+  const axisLength = signal(0);
 
   // Whether the slider root holds the keyboard focus (drives the arrow
   // bindings below AND the handle narrowing — focus.handle.width 2dp).
@@ -327,9 +452,43 @@ export function Slider(props: SliderProps) {
   // fade-out finishes (the value label reports back via `onExited`).
   const labelMounted = signal(false);
 
+  // The render slots, as accessors (the JSX gates re-read them).
+  const thumbSlot = () => props.thumb;
+  const trackSlot = () => props.track;
+  /** The slot state, built inside the CALLING JSX expression so every
+   * field is a live read (a closure choice rebuilds per change —
+   * jsx-and-components.md; an <If> branch would freeze it). */
+  const slotState = (fraction: number): SliderState => ({
+    value: props.value,
+    value2: props.value2,
+    fraction,
+    dragged: dragging(),
+    focused: focused(),
+    disabled: props.disabled === true,
+    orientation: vertical() ? "vertical" : "horizontal",
+  });
+
   // Range mode is "value2 is present" — evaluated per render (reactive).
   const isRange = () => props.value2 !== undefined;
   const sizeRow = () => SIZES[props.size ?? "xs"];
+  // The layout axes of the gap wave — both reactive prop reads. VERTICAL
+  // applies to STANDARD sliders only (guidelines "Avoid using range
+  // sliders vertically"; androidx ships no vertical range): a range slider
+  // renders horizontal. CENTERED applies to single mode only (no centered
+  // range in the hub/androidx).
+  const vertical = () => props.orientation === "vertical" && !isRange();
+  const centered = () => props.centered === true && !isRange();
+  // Vertical direction: the hub's own vertical slider reads "Zero is at
+  // the bottom" (bottom = min) — the DEFAULT; topToBottom = true flips to
+  // androidx's VerticalSlider default (top = min; delta recorded in
+  // slider.json apiMapping.topToBottom).
+  const minAtTop = () => vertical() && props.topToBottom === true;
+  /** An end's fraction measured from the TOP of a vertical track
+   * (bottom-to-top sliders mirror: max at top). */
+  const yFracOf = (end: End) => {
+    const f = end === 1 ? frac1() : frac0();
+    return minAtTop() ? f : 1 - f;
+  };
 
   /**
    * Clamps `raw` to the range and snaps it to the nearest step value that
@@ -364,6 +523,11 @@ export function Slider(props: SliderProps) {
   /** The two ends' fractions (accessors — reactive in JSX). */
   const frac0 = () => fracOf(props.value);
   const frac1 = () => fracOf(props.value2 ?? props.value);
+  /** The drawn active span (the SORTED pair in range mode; centered
+   * single mode draws between the CENTER axis and the value — androidx
+   * isCentered). */
+  const drawnLo = () => (centered() ? Math.min(frac0(), 0.5) : lo());
+  const drawnHi = () => (centered() ? Math.max(frac0(), 0.5) : hi());
   /** The drawn active span (the SORTED pair in range mode). */
   const lo = () => (isRange() ? Math.min(frac0(), frac1()) : 0);
   const hi = () => (isRange() ? Math.max(frac0(), frac1()) : frac0());
@@ -393,13 +557,19 @@ export function Slider(props: SliderProps) {
    * endGap = half handle + 6dp of a thumb center); px test, so it needs
    * the measured width (0 pre-layout → nothing skipped, harmless). */
   const inHandleGap = (g: number) => {
-    const w = trackWidth();
+    const w = axisLength();
     if (w <= 0) return false;
     const gap = COMMON.handleWidthRest / 2 + COMMON.gap;
     const px = g * w;
     const near = (f: number) => Math.abs(px - f * w) < gap;
     return isRange() ? near(frac0()) || near(frac1()) : near(frac0());
   };
+
+  /** A grid stop hides inside the centered SEAM — the 6dp gap-token dead
+   * zone at the center axis (androidx tickCenterGap: the fill's opposite
+   * edge retreats by the token, leaving no room for a dot). */
+  const inCenterSeam = (g: number) =>
+    centered() && axisLength() > 0 && Math.abs(g - 0.5) * axisLength() < COMMON.gap;
 
   /** The stops layer's hard cap (guidelines: "Avoid having too many stop
    * indicators on a slider, because it can become visually crowded") —
@@ -429,19 +599,29 @@ export function Slider(props: SliderProps) {
     return d0 <= d1 ? 0 : 1;
   };
 
-  /**
-   * Seeks to a position in the track container, in points. This is the
-   * CLAIM/TAP moment: in range mode it decides which end the gesture
-   * drives — the handle NEAREST the touch — and remembers it for the
-   * moves that follow (a drag never re-picks mid-gesture).
-   */
-  const seek = (xInView: number) => {
-    if (props.disabled || width <= 0) return;
+  /** Maps a position along the ACTIVE axis (points from the axis origin)
+   * to a value: clamped to the track, and mirrored on a bottom-to-top
+   * vertical slider (screen down = decreasing — the hub's "zero at the
+   * bottom"; topToBottom un-mirrors). */
+  const valueAt = (posInView: number) => {
     const min = props.min ?? 0;
     const max = props.max ?? 100;
-    const frac = Math.min(1, Math.max(0, xInView / width));
-    const next = clampStep(min + frac * (max - min));
-    dragEnd = isRange() ? nearestEnd(xInView) : 0;
+    const f = Math.min(1, Math.max(0, posInView / axisLen()));
+    const along = vertical() && !minAtTop() ? 1 - f : f;
+    return min + along * (max - min);
+  };
+
+  /**
+   * Seeks to a position in the track container, in points along the
+   * active axis. This is the CLAIM/TAP moment: in range mode it decides
+   * which end the gesture drives — the handle NEAREST the touch — and
+   * remembers it for the moves that follow (a drag never re-picks
+   * mid-gesture).
+   */
+  const seek = (posInView: number) => {
+    if (props.disabled || axisLen() <= 0) return;
+    const next = clampStep(valueAt(posInView));
+    dragEnd = isRange() ? nearestEnd(posInView) : 0;
     // Only signal on a real end change: in single mode this is always 0,
     // so seeks never re-render through `activeEnd` (the value change does
     // that anyway).
@@ -450,12 +630,9 @@ export function Slider(props: SliderProps) {
   };
 
   /** Applies `next` to the end the current gesture grabbed. */
-  const moveGrabbedEnd = (xInView: number) => {
-    if (props.disabled || width <= 0) return;
-    const min = props.min ?? 0;
-    const max = props.max ?? 100;
-    const frac = Math.min(1, Math.max(0, xInView / width));
-    applyEnd(dragEnd, clampStep(min + frac * (max - min)));
+  const moveGrabbedEnd = (posInView: number) => {
+    if (props.disabled || axisLen() <= 0) return;
+    applyEnd(dragEnd, clampStep(valueAt(posInView)));
   };
 
   /**
@@ -474,31 +651,38 @@ export function Slider(props: SliderProps) {
    * and runs the seek once, and earlier moves no-op on the width guard,
    * as before.
    */
-  const measureAndSeekAt = (pageX: number) => {
-    const known = width > 0;
-    if (known) seek(pageX - originX);
+  const measureAndSeekAt = (page: { x: number; y: number }) => {
+    const known = axisLen() > 0;
+    if (known) seek(vertical() ? page.y - originY : page.x - originX);
     void track?.measure().then((m) => {
       if (!m) return;
       originX = m.pagePosition.x;
       width = m.bounds.size.width;
-      if (!known) seek(pageX - originX);
+      originY = m.pagePosition.y;
+      height = m.bounds.size.height;
+      if (!known) seek(vertical() ? page.y - originY : page.x - originX);
     });
   };
 
   const responder = PanResponder.create({
-    // Never claim on touch down: a vertical scroll beginning on the slider
-    // must keep the touch and scroll the page. Claim on move instead, only
-    // once horizontal intent dominates (6pt across and more than vertical);
-    // the claim then holds until release, so a granted drag stays captured.
+    // Never claim on touch down: a scroll beginning on the slider must
+    // keep the touch. Claim on move instead, once the slider's OWN axis
+    // dominates (the vertical transpose claims on VERTICAL intent — see
+    // the header's note on the scrolling-parent trade).
     onStartShouldSetPanResponder: () => false,
-    onMoveShouldSetPanResponder: (_, g) =>
-      !props.disabled && Math.abs(g.dx) >= 6 && Math.abs(g.dx) > Math.abs(g.dy),
+    onMoveShouldSetPanResponder: (_, g) => {
+      if (props.disabled) return false;
+      return vertical()
+        ? Math.abs(g.dy) >= 6 && Math.abs(g.dy) > Math.abs(g.dx)
+        : Math.abs(g.dx) >= 6 && Math.abs(g.dx) > Math.abs(g.dy);
+    },
     onPanResponderGrant: (e) => {
       dragging.set(true);
-      measureAndSeekAt(e.pageX);
+      measureAndSeekAt({ x: e.pageX, y: e.pageY });
     },
     onPanResponderMove: (_, g) => {
-      if (width > 0) moveGrabbedEnd(g.x0 + g.dx - originX);
+      if (axisLen() > 0)
+        moveGrabbedEnd(vertical() ? g.y0 + g.dy - originY : g.x0 + g.dx - originX);
     },
     // Release (and the system stealing the touch) end the drag — and with
     // it the value indicator's shown state (its exit fade plays first).
@@ -537,9 +721,10 @@ export function Slider(props: SliderProps) {
 
   // Value-indicator mount/unmount (tooltip.tsx's pattern): drag start
   // mounts the indicator (its `enter` motion plays at creation); only the
-  // indicator's own finished fade-out unmounts it.
+  // indicator's own finished fade-out unmounts it. Horizontal-only — no
+  // hub row places a vertical bubble (recorded, not improvised).
   effect(() => {
-    if (props.labeled && dragging()) labelMounted.set(true);
+    if (props.labeled && dragging() && !vertical()) labelMounted.set(true);
   });
 
   // ── Geometry (all resolved inside JSX accessors — reactive) ──────────
@@ -549,10 +734,24 @@ export function Slider(props: SliderProps) {
   // (androidx keeps the gap on the rest width — the drawn bar narrows
   // inside an unchanged footprint).
   const gapPx = COMMON.handleWidthRest / 2 + COMMON.gap;
+  // ── Centered-seam gaps (androidx drawTrack(isCentered)) ──────────────
+  // A segment's inner edge carries the THUMB gap (half handle + 6dp) when
+  // the handle abuts it — at exactly 0.5 BOTH do (androidx's
+  // !isThumbAfter/BeforeCenter both hold) — else the 6dp gap-token seam:
+  // the active span's opposite edge sits ON the center axis and the
+  // segment beyond it retreats by the token.
+  const leadingGap = () => (!centered() || frac0() <= 0.5 ? gapPx : COMMON.gap);
+  const trailingGap = () => (!centered() || frac0() >= 0.5 ? gapPx : COMMON.gap);
+  const activeLeftGap = () => (isRange() || (centered() && frac0() < 0.5) ? gapPx : 0);
+  const activeRightGap = () => (centered() && frac0() <= 0.5 ? 0 : gapPx);
   // The inset icon renders only on standard sliders at sizes with icon
-  // rows (m/l/xl; the hub gives xs/s none).
+  // rows (m/l/xl; the hub gives xs/s none) — and never on centered
+  // sliders (guidelines don't-use).
   const insetIconSpec = () =>
-    props.insetIcon !== undefined && !isRange() && sizeRow().insetIconSize !== undefined
+    props.insetIcon !== undefined &&
+    !isRange() &&
+    !centered() &&
+    sizeRow().insetIconSize !== undefined
       ? props.insetIcon
       : undefined;
   const renderInsetIcon = (spec: SliderIcon | undefined): JSX.Element | null => {
@@ -568,6 +767,76 @@ export function Slider(props: SliderProps) {
     );
   };
 
+  /** One thumb-slot anchor: the component keeps the POSITIONING (a 4dp
+   * box centered on the handle's fraction; transposed on a vertical
+   * track) and the caller's element renders centered on the handle line.
+   * The slot is CALLED here — inside the JSX expression — so its state
+   * snapshot is rebuilt on every read change (a ternary choice, not an
+   * <If> branch, which builds once). */
+  const renderThumbSlot = (end: End) => {
+    const frac = end === 1 ? frac1() : frac0();
+    return vertical() ? (
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          top: `${yFracOf(end) * 100}%`,
+          marginTop: -COMMON.handleWidthRest / 2,
+          height: COMMON.handleWidthRest,
+          left: 0,
+          right: 0,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {thumbSlot()?.(slotState(frac))}
+      </View>
+    ) : (
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          left: `${frac * 100}%`,
+          marginLeft: -COMMON.handleWidthRest / 2,
+          width: COMMON.handleWidthRest,
+          top: 0,
+          height: sizeRow().handle,
+          alignItems: "center",
+        }}
+      >
+        {thumbSlot()?.(slotState(frac))}
+      </View>
+    );
+  };
+
+  // ── Vertical track geometry (screen fractions measured from the TOP;
+  // the direction flip lives in yFracOf, so the markup is
+  // direction-agnostic). Active span between its screen edges; inactive
+  // segments beyond them carry their outer corners + end stop at their
+  // outer end, the thumb gap on the handle side and the 6dp token seam on
+  // the center side (androidx drawTrack transposed).
+  const vScreen = () => {
+    const ys = yFracOf(0);
+    if (!centered()) {
+      return minAtTop() ? { aTop: 0, aBot: ys, ys } : { aTop: ys, aBot: 1, ys };
+    }
+    return { aTop: Math.min(ys, 0.5), aBot: Math.max(ys, 0.5), ys };
+  };
+  // Edge gaps: standard segments always face the handle; centered, the
+  // handle side carries the thumb gap and the opposite side retreats by
+  // the token (at exactly 0.5 both carry the thumb gap — androidx's
+  // !isThumbBefore/AfterCenter both hold there).
+  const vAboveGap = () => (centered() && vScreen().ys > 0.5 ? COMMON.gap : gapPx);
+  const vBelowGap = () => (centered() && vScreen().ys < 0.5 ? COMMON.gap : gapPx);
+  const vActiveTopGap = () =>
+    centered() ? (vScreen().ys < 0.5 ? gapPx : 0) : minAtTop() ? 0 : gapPx;
+  const vActiveBottomGap = () =>
+    centered() ? (vScreen().ys > 0.5 ? gapPx : 0) : minAtTop() ? gapPx : 0;
+  // Outer (rounded) ends: standard only — a centered active span is
+  // square on both edges (androidx isCentered: inside corners).
+  const vTopOuter = () => !centered() && minAtTop();
+  const vBottomOuter = () => !centered() && !minAtTop();
+
   return (
     <View
       {...responder.panHandlers}
@@ -577,36 +846,62 @@ export function Slider(props: SliderProps) {
       accessibilityValue={{ min: props.min ?? 0, max: props.max ?? 100, now: props.value }}
       accessibilityLabel={props.accessibilityLabel ?? "Slider"}
       testID={props.testID}
-      hitSlop={hitSlopForTarget(sizeRow().handle, sizeRow().handle)}
+      hitSlop={
+        vertical()
+          ? hitSlopForTarget(sizeRow().track, sizeRow().handle)
+          : hitSlopForTarget(sizeRow().handle, sizeRow().handle)
+      }
       class={props.class}
-      onLayout={(b: Bounds) => trackWidth.set(b.size.width)}
+      onLayout={(b: Bounds) => axisLength.set(vertical() ? b.size.height : b.size.width)}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
       onPress={(e) => {
         // A tap seeks to where it landed (the same measured path a drag uses).
-        if (e) measureAndSeekAt(e.pagePosition.x);
+        if (e) measureAndSeekAt({ x: e.pagePosition.x, y: e.pagePosition.y });
       }}
       style={[
-        {
-          width: "100%",
-          height: sizeRow().handle,
-          justifyContent: "center",
-        },
+        // Vertical: a track-thick full-height column (androidx's track
+        // Canvas: width TrackHeight, fillMaxHeight) — the CALLER sizes the
+        // height through style/class.
+        vertical()
+          ? { width: sizeRow().track, height: "100%" }
+          : { width: "100%", height: sizeRow().handle, justifyContent: "center" },
         props.style,
       ]}
     >
-      {/* ── The leading inactive segment (range mode only): from the
-          track's leading edge to the start handle's gap. Outer (leading)
-          corners round; the edge facing the handle is square. When it
-          exists, the LEADING end stop sits at the segment's start,
-          inset by the corner (androidx drawTrack). */}
-      <If when={isRange() && lo() > 0}>
+      {/* ── The caller's track slot (androidx `track`): its element fills
+          the root's box in an under-handles layer and owns every pixel —
+          the WHOLE default track layer (segments, end stops, the stops
+          configuration, the inset icon) is suppressed while it is set.
+          The ternary choice re-runs the slot on every read change, so its
+          state is live (an <If> branch would build it once). */}
+      {trackSlot() !== undefined ? (
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+        >
+          {trackSlot()?.(slotState(frac0()))}
+        </View>
+      ) : null}
+
+      {/* ── The leading inactive segment (range mode, or a centered slider
+          whose value left the track's start): from the track's leading
+          edge to the drawn span's start. Outer (leading) corners round;
+          the inner edge is square and carries the thumb gap when the
+          handle abuts it, else the centered seam (6dp). When it exists,
+          the LEADING end stop sits at the segment's start, inset by the
+          corner (androidx drawTrack). */}
+      <If
+        when={
+          trackSlot() === undefined && !vertical() && (isRange() || centered()) && drawnLo() > 0
+        }
+      >
         <View
           disabled={props.disabled}
           style={{
             position: "absolute",
             left: 0,
-            right: `${(1 - lo()) * 100}%`,
+            right: `${(1 - drawnLo()) * 100}%`,
             top: trackTop(),
             height: sizeRow().track,
           }}
@@ -614,7 +909,7 @@ export function Slider(props: SliderProps) {
           <View
             style={{
               flex: 1,
-              marginRight: gapPx,
+              marginRight: leadingGap(),
               backgroundColor: sliderColors().inactiveTrack,
               borderTopLeftRadius: sizeRow().trackCorner,
               borderBottomLeftRadius: sizeRow().trackCorner,
@@ -636,46 +931,51 @@ export function Slider(props: SliderProps) {
         </View>
       </If>
 
-      {/* ── The active span: leading-anchored (0..value single mode, or
-          between the sorted range slots), ending `gapPx` short of the
-          handle center. Leading corners round in single mode; in range
-          mode both edges face handles and stay square. At the spans'
-          minimum widths the inner views clamp to 0 and draw nothing. */}
-      <View
-        disabled={props.disabled}
-        style={{
-          position: "absolute",
-          left: `${lo() * 100}%`,
-          right: `${(1 - hi()) * 100}%`,
-          top: trackTop(),
-          height: sizeRow().track,
-        }}
-      >
-        <View
-          style={{
-            flex: 1,
-            marginLeft: isRange() ? gapPx : 0,
-            marginRight: gapPx,
-            backgroundColor: sliderColors().activeTrack,
-            borderTopLeftRadius: isRange() ? COMMON.trackInnerCorner : sizeRow().trackCorner,
-            borderBottomLeftRadius: isRange() ? COMMON.trackInnerCorner : sizeRow().trackCorner,
-            borderTopRightRadius: COMMON.trackInnerCorner,
-            borderBottomRightRadius: COMMON.trackInnerCorner,
-          }}
-        />
-      </View>
-
-      {/* ── The trailing inactive segment: from the (last) handle's gap
-          to the track end. Outer (trailing) corners round; the TRAILING
-          end stop sits at the segment's end, inset by the corner — the
-          guidelines' contrast anchor. Exists only below the max (the
-          segment — and the stop with it — disappears at the end). */}
-      <If when={hi() < 1}>
+      {/* ── The horizontal active span: leading-anchored (0..value single
+          mode, or between the sorted range slots), or — centered —
+          between the center axis and the value. Leading corners round in
+          standard single mode; range and centered edges face handles (or
+          the center seam) and stay square. At the spans' minimum widths
+          the inner views clamp to 0 and draw nothing. */}
+      <If when={trackSlot() === undefined && !vertical()}>
         <View
           disabled={props.disabled}
           style={{
             position: "absolute",
-            left: `${hi() * 100}%`,
+            left: `${drawnLo() * 100}%`,
+            right: `${(1 - drawnHi()) * 100}%`,
+            top: trackTop(),
+            height: sizeRow().track,
+          }}
+        >
+          <View
+            style={{
+              flex: 1,
+              marginLeft: activeLeftGap(),
+              marginRight: activeRightGap(),
+              backgroundColor: sliderColors().activeTrack,
+              borderTopLeftRadius:
+                isRange() || centered() ? COMMON.trackInnerCorner : sizeRow().trackCorner,
+              borderBottomLeftRadius:
+                isRange() || centered() ? COMMON.trackInnerCorner : sizeRow().trackCorner,
+              borderTopRightRadius: COMMON.trackInnerCorner,
+              borderBottomRightRadius: COMMON.trackInnerCorner,
+            }}
+          />
+        </View>
+      </If>
+
+      {/* ── The trailing inactive segment (horizontal): from the drawn
+          span's end to the track end. Outer (trailing) corners round; the
+          TRAILING end stop sits at the segment's end, inset by the corner
+          — the guidelines' contrast anchor. Exists only below the max
+          (the segment — and the stop with it — disappears at the end). */}
+      <If when={trackSlot() === undefined && !vertical() && drawnHi() < 1}>
+        <View
+          disabled={props.disabled}
+          style={{
+            position: "absolute",
+            left: `${drawnHi() * 100}%`,
             right: 0,
             top: trackTop(),
             height: sizeRow().track,
@@ -684,7 +984,7 @@ export function Slider(props: SliderProps) {
           <View
             style={{
               flex: 1,
-              marginLeft: gapPx,
+              marginLeft: trailingGap(),
               backgroundColor: sliderColors().inactiveTrack,
               borderTopRightRadius: sizeRow().trackCorner,
               borderBottomRightRadius: sizeRow().trackCorner,
@@ -706,28 +1006,146 @@ export function Slider(props: SliderProps) {
         </View>
       </If>
 
+      {/* ── The vertical track (standard sliders, transposed): the
+          above/below inactive segments around the active span, each with
+          its outer corners + end stop at its outer end; the active span's
+          outer end rounds in standard orientation, both edges stay square
+          when centered. */}
+      <If when={trackSlot() === undefined && vertical() && vScreen().aTop > 0}>
+        <View
+          disabled={props.disabled}
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: `${(1 - vScreen().aTop) * 100}%`,
+            left: 0,
+            right: 0,
+            alignItems: "center",
+          }}
+        >
+          <View
+            style={{
+              width: sizeRow().track,
+              flex: 1,
+              marginBottom: vAboveGap(),
+              backgroundColor: sliderColors().inactiveTrack,
+              borderTopLeftRadius: sizeRow().trackCorner,
+              borderTopRightRadius: sizeRow().trackCorner,
+            }}
+          >
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                top: sizeRow().trackCorner - COMMON.stopIndicator.size / 2,
+                left: (sizeRow().track - COMMON.stopIndicator.size) / 2,
+                width: COMMON.stopIndicator.size,
+                height: COMMON.stopIndicator.size,
+                borderRadius: cornerRadius(COMMON.stopIndicator.shape, COMMON.stopIndicator.size),
+                backgroundColor: sliderColors().stopInactive,
+              }}
+            />
+          </View>
+        </View>
+      </If>
+      <If when={trackSlot() === undefined && vertical()}>
+        <View
+          disabled={props.disabled}
+          style={{
+            position: "absolute",
+            top: `${vScreen().aTop * 100}%`,
+            bottom: `${(1 - vScreen().aBot) * 100}%`,
+            left: 0,
+            right: 0,
+            alignItems: "center",
+          }}
+        >
+          <View
+            style={{
+              width: sizeRow().track,
+              flex: 1,
+              marginTop: vActiveTopGap(),
+              marginBottom: vActiveBottomGap(),
+              backgroundColor: sliderColors().activeTrack,
+              borderTopLeftRadius: vTopOuter() ? sizeRow().trackCorner : COMMON.trackInnerCorner,
+              borderTopRightRadius: vTopOuter() ? sizeRow().trackCorner : COMMON.trackInnerCorner,
+              borderBottomLeftRadius: vBottomOuter()
+                ? sizeRow().trackCorner
+                : COMMON.trackInnerCorner,
+              borderBottomRightRadius: vBottomOuter()
+                ? sizeRow().trackCorner
+                : COMMON.trackInnerCorner,
+            }}
+          />
+        </View>
+      </If>
+      <If when={trackSlot() === undefined && vertical() && vScreen().aBot < 1}>
+        <View
+          disabled={props.disabled}
+          style={{
+            position: "absolute",
+            top: `${vScreen().aBot * 100}%`,
+            bottom: 0,
+            left: 0,
+            right: 0,
+            alignItems: "center",
+          }}
+        >
+          <View
+            style={{
+              width: sizeRow().track,
+              flex: 1,
+              marginTop: vBelowGap(),
+              backgroundColor: sliderColors().inactiveTrack,
+              borderBottomLeftRadius: sizeRow().trackCorner,
+              borderBottomRightRadius: sizeRow().trackCorner,
+            }}
+          >
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                bottom: sizeRow().trackCorner - COMMON.stopIndicator.size / 2,
+                left: (sizeRow().track - COMMON.stopIndicator.size) / 2,
+                width: COMMON.stopIndicator.size,
+                height: COMMON.stopIndicator.size,
+                borderRadius: cornerRadius(COMMON.stopIndicator.shape, COMMON.stopIndicator.size),
+                backgroundColor: sliderColors().stopInactive,
+              }}
+            />
+          </View>
+        </View>
+      </If>
+
       {/* ── The stops configuration: one 4dp dot per step-grid value,
           active side inside the drawn span, skipping the dots that fall
-          in a handle's gap (androidx tick-gap rule) — the handles draw
-          over the layer regardless. */}
-      <If when={props.stops === true}>
+          in a handle's gap or (centered) the center seam (androidx
+          tick-gap rules) — the handles draw over the layer regardless.
+          Vertical dots transpose onto the axis (screen fraction flipped
+          with the direction). */}
+      <If when={trackSlot() === undefined && props.stops === true}>
         <View
           pointerEvents="none"
           style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
         >
           {stopFractions().map((g) =>
-            inHandleGap(g) ? null : (
+            inHandleGap(g) || inCenterSeam(g) ? null : (
               <View
                 style={{
                   position: "absolute",
-                  left: `${g * 100}%`,
+                  left: vertical() ? "50%" : `${g * 100}%`,
+                  top: vertical()
+                    ? `${(minAtTop() ? g : 1 - g) * 100}%`
+                    : (sizeRow().handle - COMMON.stopIndicator.size) / 2,
                   marginLeft: -COMMON.stopIndicator.size / 2,
-                  top: (sizeRow().handle - COMMON.stopIndicator.size) / 2,
+                  marginTop: vertical() ? -COMMON.stopIndicator.size / 2 : 0,
                   width: COMMON.stopIndicator.size,
                   height: COMMON.stopIndicator.size,
                   borderRadius: cornerRadius(COMMON.stopIndicator.shape, COMMON.stopIndicator.size),
                   backgroundColor:
-                    g >= lo() && g <= hi() ? sliderColors().stopActive : sliderColors().stopInactive,
+                    g >= drawnLo() && g <= drawnHi()
+                      ? sliderColors().stopActive
+                      : sliderColors().stopInactive,
                 }}
               />
             ),
@@ -737,49 +1155,74 @@ export function Slider(props: SliderProps) {
 
       {/* ── The inset icon: inside the track's leading end (sizes m/l/xl,
           standard sliders only). Icon padding from the leading edge;
-          drawn under the handles. */}
-      <If when={insetIconSpec() !== undefined}>
+          drawn under the handles. Vertical transposes: pinned just inside
+          the track's min end (the hub rows size the icon, none moves it
+          per value — the horizontal build pins it the same way). */}
+      <If when={trackSlot() === undefined && insetIconSpec() !== undefined}>
         <View
           pointerEvents="none"
-          style={{
-            position: "absolute",
-            left: sizeRow().insetIconPadding,
-            top: trackTop(),
-            height: sizeRow().track,
-            justifyContent: "center",
-          }}
+          style={
+            vertical()
+              ? {
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  alignItems: "center",
+                  ...(minAtTop()
+                    ? { top: sizeRow().insetIconPadding }
+                    : { bottom: sizeRow().insetIconPadding }),
+                }
+              : {
+                  position: "absolute",
+                  left: sizeRow().insetIconPadding,
+                  top: trackTop(),
+                  height: sizeRow().track,
+                  justifyContent: "center",
+                }
+          }
         >
           {renderInsetIcon(insetIconSpec())}
         </View>
       </If>
 
-      {/* ── The handles: 4dp-wide anchors centered on their values
-          (marginLeft -half), each holding a bar that NARROWS to 2dp
-          while pressed/dragged/focused (snap, per androidx
-          ThumbContent; the anchor keeps the gap geometry stable).
-          Disabled rests at the full width (disabled.handle.width).
-          Single mode renders exactly one (the pre-range DOM); range
-          mode renders both ends. */}
-      <Handle
-        disabled={props.disabled}
-        interacted={dragging() || focused()}
-        color={sliderColors().handle}
-        frac={frac0()}
-        height={sizeRow().handle}
-        width={sizeRow().handleWidth}
-      />
-      <If when={isRange()}>
+      {/* ── The handles: 4dp-wide anchors centered on their values (the
+          anchor keeps the gap geometry stable while the inner bar NARROWS
+          4→2 — pressed/dragged/focused, snapping per androidx
+          ThumbContent; disabled rests at the full width). Vertical
+          transposes the anchor and the bar (VerticalThumbSize 44×4; the
+          bar's HEIGHT narrows). While a `thumb` slot is set the default
+          bars are suppressed but the anchors stay ours (the ternary
+          re-runs the slot per read change). */}
+      <If when={thumbSlot() === undefined}>
         <Handle
           disabled={props.disabled}
           interacted={dragging() || focused()}
           color={sliderColors().handle}
-          frac={frac1()}
+          frac={frac0()}
+          yFrac={yFracOf(0)}
+          vertical={vertical()}
           height={sizeRow().handle}
           width={sizeRow().handleWidth}
         />
+        <If when={isRange()}>
+          <Handle
+            disabled={props.disabled}
+            interacted={dragging() || focused()}
+            color={sliderColors().handle}
+            frac={frac1()}
+            height={sizeRow().handle}
+            width={sizeRow().handleWidth}
+          />
+        </If>
       </If>
+      {thumbSlot() !== undefined ? (
+        <>
+          {renderThumbSlot(0)}
+          {isRange() ? renderThumbSlot(1) : null}
+        </>
+      ) : null}
 
-      <If when={labelMounted()}>
+      <If when={labelMounted() && !vertical()}>
         <ValueIndicator
           shown={dragging()}
           onExited={() => labelMounted.set(false)}
@@ -792,13 +1235,23 @@ export function Slider(props: SliderProps) {
   );
 }
 
-/** One handle: a 4dp anchor centered on `frac` (marginLeft −half keeps the
- * position fixed while the inner bar's width snaps 4↔2). */
+/** One handle: a 4dp anchor centered on its fraction (marginLeft −half
+ * keeps the position fixed while the inner bar snaps 4↔2 — horizontal the
+ * bar's WIDTH, vertical the bar's HEIGHT, per ThumbContent's isVertical
+ * `thumbSize.copy(height = height / 2)`). Vertical transposes the whole
+ * box to androidx VerticalThumbSize = DpSize(ThumbHeight, ThumbWidth)
+ * (44×4): a full-width anchor at `yFrac` from the top holding a
+ * handle-length bar. ONE tree — the orientation lives inside the style
+ * expressions (a body-level branch would freeze a mounted handle on its
+ * mount-time axis; components run once, styles re-evaluate). */
 function Handle(props: {
   disabled?: boolean;
   interacted: boolean;
   color: string;
   frac: number;
+  /** Vertical: the fraction measured from the TOP of the track. */
+  yFrac?: number;
+  vertical?: boolean;
   height: number;
   width: number;
 }) {
@@ -806,25 +1259,95 @@ function Handle(props: {
     <View
       disabled={props.disabled}
       pointerEvents="none"
-      style={{
-        position: "absolute",
-        top: 0,
-        height: props.height,
-        width: props.width,
-        marginLeft: -props.width / 2,
-        left: `${props.frac * 100}%`,
-        alignItems: "center",
-      }}
+      style={
+        props.vertical === true
+          ? {
+              position: "absolute",
+              top: `${(props.yFrac ?? 0) * 100}%`,
+              marginTop: -props.width / 2,
+              height: props.width,
+              left: 0,
+              right: 0,
+              alignItems: "center",
+              justifyContent: "center",
+            }
+          : {
+              position: "absolute",
+              top: 0,
+              height: props.height,
+              width: props.width,
+              marginLeft: -props.width / 2,
+              left: `${props.frac * 100}%`,
+              alignItems: "center",
+            }
+      }
     >
       <View
-        style={{
-          width: sliderHandleWidth(props.disabled === true ? false : props.interacted),
-          height: "100%",
-          borderRadius: cornerRadius("full", props.width),
-          backgroundColor: props.color,
-        }}
+        style={
+          props.vertical === true
+            ? {
+                width: props.height,
+                height: sliderHandleWidth(props.disabled === true ? false : props.interacted),
+                borderRadius: cornerRadius("full", props.width),
+                backgroundColor: props.color,
+              }
+            : {
+                width: sliderHandleWidth(props.disabled === true ? false : props.interacted),
+                height: "100%",
+                borderRadius: cornerRadius("full", props.width),
+                backgroundColor: props.color,
+              }
+        }
       />
     </View>
+  );
+}
+
+/** The DEFAULT thumb bar (androidx SliderDefaults.Thumb): the 4dp handle
+ * bar that NARROWS to 2dp while pressed/dragged/focused (snap — no
+ * transition; disabled rests at the full width, disabled.handle.width).
+ * Exported so a custom `thumb` slot can compose the default bar with
+ * caller art (androidx's own samples compose SliderDefaults.Thumb inside
+ * custom thumb slots — the track-icon-at-thumb example). Horizontal bars
+ * fill the component's handle-height anchor (height 100%, width 4→2);
+ * vertical bars transpose (androidx VerticalThumbSize: width 44, height
+ * 4→2 — ThumbContent halves the HEIGHT when isVertical). Reads
+ * sliderColors() reactively — call it from JSX/slots, not bodies. */
+export function SliderThumb(props: {
+  state: SliderState;
+  size?: SliderSize;
+  /** Standard container observation, forwarded to the bar (native-components
+   * `onLayout` rule) — headless tests pin the bar's real laid-out frame. */
+  onLayout?: (bounds: Bounds) => void;
+}) {
+  const row = () => SIZES[props.size ?? "xs"];
+  const narrow = () =>
+    sliderHandleWidth(
+      props.state.disabled === true ? false : props.state.dragged || props.state.focused,
+    );
+  // ONE tree — the orientation lives inside the style expression (a
+  // body-level branch would freeze a mounted thumb on its mount-time
+  // axis; components run once, styles re-evaluate).
+  return (
+    <View
+      pointerEvents="none"
+      onLayout={props.onLayout}
+      style={
+        props.state.orientation === "vertical"
+          ? {
+              width: row().handle,
+              height: narrow(),
+              borderRadius: cornerRadius("full", COMMON.handleWidthRest),
+              backgroundColor: sliderColors().handle,
+            }
+          : {
+              width: narrow(),
+              height: "100%",
+              borderRadius: cornerRadius("full", COMMON.handleWidthRest),
+              backgroundColor: sliderColors().handle,
+            }
+      }
+    />
   );
 }
 

@@ -23,12 +23,28 @@
  * on the JSON data (pure, no theme read); behavior runs on the real
  * components in ./playground/tooltip.tsx (surfaces root-hosted per the R7-h
  * ruling). Hover steps run on `platform: "web"` opens (the headless
- * hover is desktop/web-only and REJECTS on phone platforms). 17 tests.
+ * hover is desktop/web-only and REJECTS on phone platforms). 24 tests.
+ *
+ * CARET + CONTROLLED (androidx surface — src/tooltip.tsx §CARET/§CONTROLLED):
+ * the caret's geometry is pinned through the exported PURE resolvers
+ * (tooltipCaretGeometry / tooltipPillPlacement), and its REACTIVE
+ * resolution — placement flips and the rich pill's async anchor
+ * measurement — is asserted on the real caret's laid-out frame via the
+ * fixture's `caretOnLayout` captions (the icon-button
+ * DynamicGeometryProbe precedent: the headless API has no view-frame
+ * read, so a body-capture regression fails the later waits).
  */
 
 import { expect, open, test } from "nsh/test";
 
-import { TOOLTIP_TRANSIENT_MS } from "./tooltip";
+import {
+  TOOLTIP_CARET_HEIGHT,
+  TOOLTIP_CARET_SQUARE,
+  TOOLTIP_CARET_WIDTH,
+  TOOLTIP_TRANSIENT_MS,
+  tooltipCaretGeometry,
+  tooltipPillPlacement,
+} from "./tooltip";
 import data from "./tokens/tooltip.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
@@ -401,4 +417,197 @@ test("platform branches: android (native ripple) and web (ink + hover) open, act
   await web.waitFor("id:rt-persistent-action");
   await web.press("id:rt-persistent-action");
   await web.waitFor("text:persistent actions:1 dynamic actions:0");
+});
+
+/* ─── the caret (androidx surface — pure resolvers + real-frame probes) ─── */
+
+/** Reads a fixture caret caption (`<id>:x,y` — the caret's REAL laid-out
+ * origin within the pill, written by `caretOnLayout`; the icon-button
+ * DynamicGeometryProbe precedent). */
+const caretFrame = (app: { texts(): string[] }, id: string) => {
+  const hit = app.texts().find((t) => t.startsWith(`${id}:`));
+  if (hit == null) throw new Error(`caret caption ${id} is not on screen`);
+  return hit.slice(id.length + 1);
+};
+
+test("caret geometry: the four placements pin the androidx 16×8 caret on the anchor-facing edge (pure resolvers)", () => {
+  // androidx TooltipDefaults.caretSize = DpSize(16.dp, 8.dp); the rotated
+  // square's diagonal is the 16 base, its half-diagonal the 8 protrusion.
+  expect(TOOLTIP_CARET_WIDTH).toBe(16);
+  expect(TOOLTIP_CARET_HEIGHT).toBe(8);
+  expect(Math.abs(TOOLTIP_CARET_SQUARE - 16 / Math.SQRT2)).toBeLessThan(1e-9);
+  const half = TOOLTIP_CARET_SQUARE / 2;
+
+  // Above: caret on the pill's bottom edge, midpoint, apex down.
+  const above = tooltipCaretGeometry("above");
+  expect(above.edge).toBe("bottom");
+  expect(above.inset).toEqual({ left: "50%", bottom: -half });
+  expect(above.translate).toEqual({ x: -half, y: 0 });
+
+  // Below: mirrored to the top edge (the protruding top half).
+  const below = tooltipCaretGeometry("below");
+  expect(below.edge).toBe("top");
+  expect(below.inset).toEqual({ left: "50%", top: -half });
+  expect(below.translate).toEqual({ x: -half, y: 0 });
+
+  // Start: pill left of the anchor — caret on the TRAILING (right) edge,
+  // vertically centered.
+  const start = tooltipCaretGeometry("start");
+  expect(start.edge).toBe("trailing");
+  expect(start.inset).toEqual({ top: "50%", right: -half });
+  expect(start.translate).toEqual({ x: 0, y: -half });
+
+  // End: caret on the LEADING (left) edge.
+  const end = tooltipCaretGeometry("end");
+  expect(end.edge).toBe("leading");
+  expect(end.inset).toEqual({ top: "50%", left: -half });
+  expect(end.translate).toEqual({ x: 0, y: -half });
+
+  for (const g of [above, below, start, end]) {
+    expect(g.base).toBe(16);
+    expect(g.protrusion).toBe(8);
+    expect(g.squareSide).toBe(TOOLTIP_CARET_SQUARE);
+    expect(g.rotationDeg).toBe(45);
+  }
+
+  // An absolute along-edge offset (the rich pill's anchor mid) moves the
+  // caret center there — the box's left/top inset shifts back by half so
+  // its CENTER lands on the offset, and the translate correction drops.
+  const anchored = tooltipCaretGeometry("above", 24);
+  expect(anchored.inset).toEqual({ left: 24 - half, bottom: -half });
+  expect(anchored.translate).toEqual({ x: 0, y: 0 });
+});
+
+test("caret placement: the pill frame follows the placement (pure resolvers)", () => {
+  // The 4dp anchor gap rides the FACING side on every placement (androidx
+  // SpacingBetweenTooltipAndAnchor), and the side placements vertically
+  // center via top 50% + the pill's half height (12 = the plain 24dp
+  // frame's half).
+  expect(tooltipPillPlacement(undefined)).toEqual({
+    class: "absolute bottom-full z-50 self-center",
+    style: { marginBottom: 4 },
+  });
+  expect(tooltipPillPlacement("above")).toEqual(tooltipPillPlacement(undefined));
+  expect(tooltipPillPlacement("below")).toEqual({
+    class: "absolute top-full z-50 self-center",
+    style: { marginTop: 4 },
+  });
+  expect(tooltipPillPlacement("start", { halfHeight: 12 })).toEqual({
+    class: "absolute right-full z-50",
+    style: { top: "50%", transform: [{ translateY: -12 }], marginRight: 4 },
+  });
+  expect(tooltipPillPlacement("end", { halfHeight: 12 })).toEqual({
+    class: "absolute left-full z-50",
+    style: { top: "50%", transform: [{ translateY: -12 }], marginLeft: 4 },
+  });
+  // The rich pill keeps its leading alignment above/below (androidx
+  // rememberRichTooltipPositionProvider anchors x at the anchor's left).
+  expect(tooltipPillPlacement("above", { align: "leading" }).class).toBe(
+    "absolute bottom-full z-50 left-0",
+  );
+  expect(tooltipPillPlacement("below", { align: "leading" }).class).toBe(
+    "absolute top-full z-50 left-0",
+  );
+});
+
+test("data pins: the caret rows are transcribed field-wise (androidx caretSize)", () => {
+  const caret = data.behavior.caret as unknown as {
+    size: { width: number; height: number };
+    placements: string[];
+  };
+  // androidx TooltipDefaults.caretSize = DpSize(16.dp, 8.dp).
+  expect(caret.size.width).toBe(16);
+  expect(caret.size.height).toBe(8);
+  // The placements the androidx caret samples exercise.
+  expect(caret.placements).toContain("above");
+  expect(caret.placements).toContain("below");
+  expect(caret.placements).toContain("start");
+  expect(caret.placements).toContain("end");
+});
+
+test("the controlled plain tooltip shows and hides from open alone — no timer, no hover wiring", async () => {
+  const app = await open("../playground/fixtures/tooltip.tsx", { platform: "web", clock: {} });
+  expect(app.shows("id:tt-manual-tooltip")).toBe(false);
+  await app.press("id:tt-manual-toggle");
+  await app.waitFor("id:tt-manual-tooltip");
+  // No `caret` prop → caret-less (androidx's null default).
+  expect(app.shows("id:tt-manual-caret")).toBe(false);
+  // Controlled mode runs NO transient timer: pushed well past the 1500
+  // default, the tooltip is still up (a timer regression hides it under
+  // the clock).
+  await app.wait(600);
+  await app.clock.runFor(1400);
+  expect(app.shows("id:tt-manual-tooltip")).toBe(true);
+  await app.press("id:tt-manual-toggle");
+  await app.waitFor("id:tt-manual-tooltip", { state: "gone" });
+  // And no hover wiring while closed (controlled wrappers carry no
+  // hover/long-press handlers — the caller owns visibility).
+  await app.hover("id:tt-manual");
+  await app.wait(200);
+  expect(app.shows("id:tt-manual-tooltip")).toBe(false);
+});
+
+test("the caret mounts per placement and the default stays caret-less", async () => {
+  const app = await open("../playground/fixtures/tooltip.tsx", { clock: {} });
+  // The pre-existing plain tooltip has no `caret` prop: pill without a
+  // caret (androidx caretShape default null — backward compatible).
+  await app.longPress("id:tt-plain");
+  await app.waitFor("id:tt-plain-tooltip");
+  expect(app.shows("id:tt-plain-caret")).toBe(false);
+  await app.press("id:tt-plain");
+  await app.waitFor("id:tt-plain-tooltip", { state: "gone" });
+  // One caret per placement, mounting and hiding with its pill.
+  for (const p of ["above", "below", "start", "end"]) {
+    await app.longPress(`id:tt-caret-${p}`);
+    await app.waitFor(`id:tt-caret-${p}-caret`);
+    await app.press(`id:tt-caret-${p}`);
+    await app.waitFor(`id:tt-caret-${p}-caret`, { state: "gone" });
+  }
+  // The rich tooltip's caret too (the catalog's rich-with-caret surface).
+  await app.longPress("id:rt-caret");
+  await app.waitFor("id:rt-caret-caret");
+  await app.press("id:rt-caret");
+  await app.waitFor("id:rt-caret-caret", { state: "gone" });
+});
+
+test("the rich caret points at the anchor's center once measured, and follows a runtime anchor resize", async () => {
+  const app = await open("../playground/fixtures/tooltip.tsx", { clock: {} });
+  await app.longPress("id:rt-probe");
+  await app.waitFor("id:rt-probe-caret");
+  // The anchor (48dp tile) measured BEFORE the reveal: the caret's laid
+  // out x = anchorMid 24 − square half 5.66 → 18. The body-capture
+  // regression (or a missing measurement) freezes it at the pill's
+  // midpoint fallback: left 50% of the 280 pill = 140.
+  await app.waitUntil(() => caretFrame(app, "c-rt-caret").startsWith("18,"));
+  // The anchor RESIZES at runtime (48 → 96 tile): anchor mid 48, caret
+  // x = 48 − 5.66 → 42 — the caret follows the async re-measurement.
+  await app.press("id:rt-probe-wide");
+  await app.waitUntil(() => caretFrame(app, "c-rt-caret").startsWith("42,"));
+  await app.press("id:rt-probe-wide");
+  await app.waitUntil(() => caretFrame(app, "c-rt-caret").startsWith("18,"));
+});
+
+test("ONE plain tooltip instance follows every caret placement flip after mount", async () => {
+  const app = await open("../playground/fixtures/tooltip.tsx", { clock: {} });
+  await app.longPress("id:tt-caret-cycle-tip");
+  await app.waitFor("id:tt-caret-cycle-tip-caret");
+  // above: caret at the pill's bottom edge — y = 24 (the fixed plain
+  // pill height) − square half 5.66 → 18.
+  expect(caretFrame(app, "c-plain-caret").endsWith(",18")).toBe(true);
+  // below → the caret jumps to the TOP edge: y = −5.66 → −6. A body
+  // capture of the mount-time geometry would keep y at 18 here.
+  await app.press("id:tt-caret-cycle");
+  await app.waitUntil(() => caretFrame(app, "c-plain-caret").endsWith(",-6"));
+  // start → the TRAILING edge, vertically centered: y = 12, x at the
+  // pill's right (positive, past the label's width midpoint).
+  await app.press("id:tt-caret-cycle");
+  await app.waitUntil(() => caretFrame(app, "c-plain-caret").endsWith(",12"));
+  const startFrame = caretFrame(app, "c-plain-caret");
+  expect(Number(startFrame.split(",")[0])).toBeGreaterThan(0);
+  // end → the LEADING edge: x flips negative, y stays centered.
+  await app.press("id:tt-caret-cycle");
+  await app.waitUntil(() => {
+    const f = caretFrame(app, "c-plain-caret");
+    return f.endsWith(",12") && Number(f.split(",")[0]) < 0;
+  });
 });

@@ -130,10 +130,20 @@
       "source": "androidx Tooltip.kt: the tooltip's alpha animates with MotionSchemeKeyTokens.FastEffects ('tooltip transition: alpha'), one spec per direction (Tooltip.kt 'Define the animation specifications from the motion tokens'). Supersedes the previous ENGINEERING transient-pairing fade — the earlier 'neither snapshot publishes tooltip motion token rows' note predates this evidence in the vendored snapshot. Reduced-motion follows the system natively"
     },
     "caret": {
-      "$comment": "transcribed for the record, NOT applied — the hub publishes NO caret tokens in either set (9 + 35 rows contain none); androidx ships the caret as an API surface whose DEFAULT IS NULL (no caret).",
-      "size": "androidx TooltipDefaults.caretSize = DpSize(16.dp, 8.dp) (width × height)",
-      "shape": "androidx DefaultTooltipCaretShape: a 16×8 triangle unioned into the container outline, rotated to the tooltip's side; caretShape param defaults to null (PlainTooltip/RichTooltip render no caret unless asked)",
-      "whyNotExposed": "no hub token rows + the androidx default is caret-less + the pre-rebuild components had none ('Approximations: no caret'); a Canvas/Path caret would be new API surface without a hub set behind it — revisit only with a coordinator ruling"
+      "$comment": "APPLIED (coordinator ruling 2026-10-30, closing the catalog's caret examples) as OPT-IN API — the `caret` prop on both Tooltip and RichTooltip. The hub publishes NO caret tokens in either set (9 + 35 rows contain none; docs/components/tooltips/{specs,guidelines,overview,accessibility}.md mention no caret) — the caret is ANDROIDX-ONLY surface, implemented from androidx's mechanic with the hub sets untouched. The DEFAULT stays caret-less: androidx's caretShape param defaults to null and the pre-rebuild components had none, so existing call sites render exactly as before.",
+      "size": { "width": 16, "height": 8 },
+      "sizeSource": "androidx TooltipDefaults.caretSize = DpSize(16.dp, 8.dp) (Tooltip.kt:532) — base 16 across the pill edge, protrusion 8 pointing at the anchor",
+      "shape": "defaultTriangleUnion",
+      "shapeSource": "androidx DefaultTooltipCaretShape (Tooltip.kt:1343): triangle (0,0)→(w/2,0)→(0,h)→(−w/2,0), UNIONED into the container outline (TooltipCaretShape, PathOperation.Union) — translated to the anchor-facing edge (layoutCaret: bottom/top for above/below, horizontally centered on the ANCHOR via caretX; vertically centered at height/2 for start/end) and rotated (rotateX 180 when the pill lands below the anchor; rotateZ ±90 for start/end). PlainTooltip/RichTooltip take caretShape defaulting to null",
+      "placements": ["above", "below", "start", "end"],
+      "placementsSource": "androidx TooltipAnchorPosition (Above/Below/Left/Right/Start/End, Tooltip.kt:807) narrowed to the four the caret samples exercise: PlainTooltipWithCaret(Above|Below|Start|End)OfAnchor + RichTooltipWithCaretSample (Tooltip.kt KDoc samples) — nsh couples the placement to the `caret` prop because it has no TooltipBox/positionProvider surface (androidx couples them the same way via the provider)",
+      "platformNotes": [
+        "nsh construction: no Canvas/Path on a View — the caret renders as a square of side 16/√2 ≈ 11.31 rotated 45° (transform rotate, static) with the CONTAINER color, centered on the pill edge; the protruding half IS the 16×8 triangle, the overlapped half is invisible against the pill (the union, mechanically approximated)",
+        "the union is visual only: the rich pill's level2 elevation shadow (theme elevationStyle) keeps the rectangular outline, where androidx's shadow follows the unioned outline — recorded approximation; the plain pill has no shadow (no delta there)",
+        "caretX's screen-edge corrections and the position providers' flip/clamp are NOT applied — no window-bounds channel (behavior.positioning.flip)",
+        "no layout-direction channel in nsh: start = the pill left of the anchor (caret on its trailing edge), end = right — androidx's LTR/RTL branches in layoutCaret/startPositioning are not applicable",
+        "geometry is pinned through the exported pure resolvers (tooltipCaretGeometry / tooltipPillPlacement in src/tooltip.tsx) — the headless engine reads no frames"
+      ]
     }
   },
   "notApplied": {
@@ -145,7 +155,6 @@
     "globalMutex": "hub 'Triggering a new tooltip immediately closes any other open tooltip' / androidx GlobalMutatorMutex — no cross-component registry exists; one tooltip per wrapper (the pre-rebuild scope)"
   },
   "notExposed": {
-    "caret": "see behavior.caret — no hub rows, androidx default null, no pre-rebuild surface",
     "secondAction": "hub rich configurations: 'up to two buttons' — the API carries ONE action (the pre-rebuild RichTooltipAction shape; androidx's RichTooltip action slot is a single composable too)",
     "tooltipRole": "hub accessibility.md: 'Tooltips should have the Tooltip role, or similar' — nsh AccessibilityRole has no tooltip value (engine type union); the pill carries the label as its accessibilityLabel (text channel) and takes no role",
     "liveRegion": "the tooltip message should reach assistive tech when shown — KNOWN FRAMEWORK GAP (the snackbar/text-field precedent): no live-region/announce primitive. androidx has the SAME gap in the snapshot: PlainTooltipInternal wraps the semantics in 'TODO(b/496338253): Remove this function once bug where tooltip text is not announced by a11y screen readers is resolved' — recorded, not faked",

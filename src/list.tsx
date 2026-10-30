@@ -41,6 +41,37 @@
  * (on-surface @0.10, the hub pressed state-layer rows) or the ported ink
  * elsewhere, clipped by the row's own morphing frame. No overlay children.
  *
+ * ── Expand group (md.comp.list.expand, ./tokens/list.json §expand) ────
+ * `ListExpandGroup` is the hub's folder-like expand interaction ("list
+ * items containing other list items can expand and collapse in a
+ * folder-like manner"): the header is a plain pressable ListItem whose
+ * trailing slot holds the corner-full expand chip — surface collapsed,
+ * surface-container expanded, icon on-surface in both (the token set's
+ * exact rows); children reveal/collapse under one LayoutAnimation spring
+ * (the fab expandMorph projection — Animated cannot bind height). The
+ * header reports accessibilityState.expanded via ListItem's additive
+ * `expanded` prop.
+ *
+ * ── Long press (foundation gestures, no component token set) ──────────
+ * ListItem passes `onLongPress` through (the View primitive — the
+ * rich-tooltip reveal path). The selection-mode semantics it serves are
+ * the caller's: "to select an item and enter selection mode, long press
+ * the item... to select additional items, tap each of them" (hub
+ * docs/foundations/interaction/selection.md).
+ *
+ * ── Swipe to dismiss (androidx SwipeToDismissBox — no md.comp.list set)
+ * `SwipeToDismiss` wraps a row: the caller's `background` slot sits
+ * behind it (androidx's backgroundContent contract) and a horizontal
+ * drag slides the row. The gesture is the slider's PanResponder recipe —
+ * claim on a horizontally dominant move only, so the row's press stays a
+ * press and vertical scrolls win. Settle follows androidx: the projected
+ * position (offset + velocity·0.2, the gestures doc's snap idiom) past
+ * the 56dp positional threshold — direction-gated per the
+ * enableDismissFromStartToEnd/EndToStart params — springs the row off on
+ * defaultSpatial (the drawer's navigation-grade settle) and reports
+ * onDismiss when it lands; anything less springs back.
+ * Values + sources in ./tokens/list.json §dismiss.
+ *
  * ── Compatibility ──────────────────────────────────────────────────────
  * The public API is a backward-compatible superset of the pre-rebuild one
  * (headline/supporting/leading/trailing/onPress/disabled/selected/class/
@@ -48,16 +79,18 @@
  * playground/fixtures/library.tsx keep compiling and passing with the R7
  * search-view tests. Additions:
  * `overline`, `trailingText`, icon-name slots (leading/trailing accept an
- * IconName or an element, the Button contract), and List `variant:
- * "segmented"`.
+ * IconName or an element, the Button contract), List `variant:
+ * "segmented"`, the `onLongPress`/`expanded` row props, the
+ * `ListExpandGroup` expandable group, `SwipeToDismiss` +
+ * `SwipeDismissDirection`, and the `listExpandColors` resolver.
  *
  * Reactivity: component bodies run once per mount — every role()/state
  * read lives in a JSX expression or the per-row `computed` colors, so
  * theme, appearance and selection changes re-resolve.
  */
 
-import type { JSX, PressEvent } from "nsh";
-import { computed } from "nsh";
+import type { JSX, LayoutAnimationConfig, PressEvent } from "nsh";
+import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { Icon, type IconName } from "./icon";
@@ -72,6 +105,7 @@ import {
   cornerRadius,
   role,
   spring,
+  springConfig,
   springTransition,
   typeStyle,
   withAlpha,
@@ -119,6 +153,15 @@ export interface ListItemProps {
   /** Makes the row pressable (an implied button — the only rows that
    * ripple). */
   onPress?: (e?: PressEvent) => void;
+  /** A press held for the long-press delay (the View primitive, the
+   * rich-tooltip path). The foundation selection-mode semantics it
+   * serves — "to select an item and enter selection mode, long press
+   * the item" (hub interaction/selection.md) — are the caller's: the
+   * press handler does not follow a long press. */
+  onLongPress?: (e?: PressEvent) => void;
+  /** Reports accessibilityState.expanded (expandable rows — the
+   * ListExpandGroup header; visual state stays the caller's). */
+  expanded?: boolean;
   /** Blocks presses and dims the content (0.38). */
   disabled?: boolean;
   /** Fills the container secondary-container and recolors all content
@@ -170,6 +213,16 @@ interface ListData {
     selectedContainer: RoleName;
     selectedContainerOpacity: number;
   };
+  expand: {
+    containerShape: CornerToken;
+    trailingIconShape: CornerToken;
+    itemContainerColor: RoleName;
+    collapsedChipContainerColor: RoleName;
+    expandedChipContainerColor: RoleName;
+    chipIconColor: RoleName;
+    chipSize: number;
+  };
+  dismiss: { positionalThreshold: number; velocityThreshold: number };
 }
 
 const D = data as unknown as ListData;
@@ -194,6 +247,17 @@ const SHAPE_TRANSITION = {
   transitionProperty: "backgroundColor, borderRadius",
   ...springTransition(spring(D.shapes.pressSpring)),
 };
+/** The expand/reveal layout spring — the fab/floating-toolbar
+ * EXPAND_LAYOUT_SPRING (fastSpatial projected over medium2: damping 0.9 /
+ * 250ms; Animated cannot bind height, the navigation-rail finding). */
+const EXPAND_LAYOUT_SPRING: LayoutAnimationConfig = {
+  duration: 250,
+  update: { type: "spring", springDamping: 0.9 },
+  create: { type: "spring", springDamping: 0.9, property: "opacity" },
+  delete: { type: "spring", springDamping: 0.9, property: "opacity" },
+};
+const EXPAND_RADIUS = cornerRadius(D.expand.containerShape, 0);
+const EXPAND_CHIP_RADIUS = cornerRadius(D.expand.trailingIconShape, 0);
 
 /** The resolved colors of a row for a state, through the theme roles.
  * Exported because headless tests can only read TEXT spans (spanStyle) —
@@ -261,6 +325,26 @@ export function listItemColors(state: {
     ripple,
     hoverBackground: blend(container, layer, STATE_LAYER_OPACITY.hover),
     focusBackground: blend(container, layer, STATE_LAYER_OPACITY.focus),
+  };
+}
+
+/** The resolved colors of the expand group (./tokens/list.json §expand —
+ * the md.comp.list.expand set): the trailing chip's container + icon and
+ * the group/item container. Exported for the headless probe-fixture
+ * pattern (same evidence boundary as listItemColors). Pure data: call it
+ * inside JSX/computed when it must be reactive. */
+export function listExpandColors(state: { expanded?: boolean }): {
+  chipContainer: string;
+  chipIcon: string;
+  itemContainer: string;
+} {
+  const expanded = state.expanded ?? false;
+  return {
+    chipContainer: role(
+      expanded ? D.expand.expandedChipContainerColor : D.expand.collapsedChipContainerColor,
+    ),
+    chipIcon: role(D.expand.chipIconColor),
+    itemContainer: role(D.expand.itemContainerColor),
   };
 }
 
@@ -347,8 +431,13 @@ export function ListItem(props: ListItemProps) {
       role={props.onPress ? "button" : undefined}
       disabled={props.disabled}
       onPress={props.onPress}
+      onLongPress={props.onLongPress}
       accessibilityLabel={props.headline}
-      accessibilityState={{ selected: props.selected ?? false, disabled: props.disabled }}
+      accessibilityState={{
+        selected: props.selected ?? false,
+        disabled: props.disabled,
+        expanded: props.expanded,
+      }}
       onTouchStart={(e) => {
         if (!props.disabled) ripple.touchProps.onTouchStart(e);
       }}
@@ -439,6 +528,285 @@ export function ListItem(props: ListItemProps) {
           {renderSlot(props.trailing, colors().trailingIcon)}
         </View>
       </If>
+    </View>
+  );
+}
+
+/** A folder-like expandable group (md.comp.list.expand — ./tokens/list.json
+ * §expand; hub lists guidelines §Behavior: "list items containing other
+ * list items can expand and collapse in a folder-like manner"): the
+ * `children` rows reveal/collapse under the header — a plain pressable
+ * ListItem whose trailing slot carries the corner-full expand chip
+ * (surface collapsed / surface-container expanded, icon on-surface — the
+ * token set's rows; glyph swap expand-more/expand-less and the 40dp chip
+ * size are the recorded renderer decisions where the set is silent).
+ * `expanded`/`onExpandedChange` follow the fab's controlled-or-internal
+ * contract; the toggle animates as one LayoutAnimation spring. */
+export interface ListExpandGroupProps {
+  /** The header row's primary text. */
+  headline: string;
+  /** The header row's secondary text. */
+  supporting?: string;
+  /** The header row's leading slot. */
+  leading?: ListItemSlot;
+  /** The rows revealed when expanded. */
+  children?: JSX.Element;
+  /** Controlled expanded state; leave off for internal state. */
+  expanded?: boolean;
+  /** Reported on every toggle (after the internal state flips). */
+  onExpandedChange?: (expanded: boolean) => void;
+  /** Layout-only classes for the caller. */
+  class?: string;
+  /** Extra style, merged over the component's own (wins). */
+  style?: any;
+  testID?: string;
+}
+
+export function ListExpandGroup(props: ListExpandGroupProps) {
+  const internal = signal(props.expanded ?? false);
+  const expanded = () => {
+    // internal() is read in BOTH modes on purpose: an unread signal node
+    // is collected by the graph ("not a live signal" on the next set).
+    const mine = internal();
+    return props.expanded === undefined ? mine : props.expanded;
+  };
+  const colors = computed(() => listExpandColors({ expanded: expanded() }));
+  // The layout spring is announced from an effect (the fab's
+  // expanded-watcher precedent), not the press handler: the commit it
+  // animates is the state flip itself, wherever it comes from.
+  let announced = props.expanded ?? false;
+  effect(() => {
+    const value = expanded();
+    if (value === announced) return;
+    announced = value;
+    LayoutAnimation.configureNext(EXPAND_LAYOUT_SPRING);
+  });
+  const toggle = () => {
+    const next = !expanded();
+    // Controlled: the prop is the truth (the owner flips it through
+    // onExpandedChange); the internal value only drives the uncontrolled
+    // mode.
+    if (props.expanded === undefined) internal.set(next);
+    props.onExpandedChange?.(next);
+  };
+  return (
+    <View
+      testID={props.testID}
+      class={props.class}
+      style={[
+        {
+          width: "100%",
+          flexDirection: "column",
+          backgroundColor: colors().itemContainer,
+          borderRadius: EXPAND_RADIUS,
+          overflow: "hidden",
+        },
+        props.style,
+      ]}
+    >
+      <ListItem
+        headline={props.headline}
+        supporting={props.supporting}
+        leading={props.leading}
+        onPress={toggle}
+        expanded={expanded()}
+        testID={props.testID != null ? `${props.testID}-head` : undefined}
+        trailing={
+          <View
+            testID={props.testID != null ? `${props.testID}-chip` : undefined}
+            style={{
+              width: D.expand.chipSize,
+              height: D.expand.chipSize,
+              borderRadius: EXPAND_CHIP_RADIUS,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: colors().chipContainer,
+            }}
+          >
+            <Icon
+              name={expanded() ? "expand-less" : "expand-more"}
+              size={D.item.iconSize.value}
+              color={colors().chipIcon}
+            />
+          </View>
+        }
+      />
+      <If when={expanded()}>{props.children}</If>
+    </View>
+  );
+}
+
+/** The directions of a swipe dismissal (androidx SwipeToDismissBoxValue:
+ * StartToEnd swipes in the reading direction, EndToStart against it). */
+export type SwipeDismissDirection = "startToEnd" | "endToStart";
+
+/** Swipe-to-dismiss around a row (androidx SwipeToDismissBox — no
+ * md.comp.list set; ./tokens/list.json §dismiss): the caller's
+ * `background` slot sits behind the row (androidx backgroundContent) and
+ * a horizontal drag slides the row over it. The gesture is the slider's
+ * PanResponder recipe (the repo's proven drag+press coexistence): never
+ * claim on touch-down — the row's press stays a press — and claim on
+ * move only once the drag is HORIZONTALLY dominant (≥6pt, |dx|>|dy|), so
+ * a row inside a vertical scroll view still scrolls. Settle follows
+ * androidx: the projected position (offset + velocity·0.2 — the
+ * responder's vx is points/ms, the spring's is points/s) past the 56dp
+ * positional threshold, direction-gated per the enableDismissFrom*
+ * params, springs the row off (defaultSpatial — the drawer's
+ * navigation-grade settle) and reports `onDismiss` when it lands — the
+ * caller should then remove the row; anything less springs back.
+ *
+ * Disabled contract: a disabled row never CLAIMS the drag
+ * (onMoveShouldSetPanResponder reads the prop at claim time), so the
+ * finger slides over an inert row with no displacement; a disable
+ * MID-DRAG makes every later move restore (and the release hard-resets
+ * instead of settling), and the effect lands whatever else is in flight
+ * at rest (the value jumps to 0, stopping any animation) while retiring
+ * the pending settle — no `onDismiss` ever follows a forbidden or
+ * cancelled gesture. */
+export interface SwipeToDismissProps {
+  /** The row (a `ListItem`). */
+  children: JSX.Element;
+  /** The element revealed behind the row while it slides (androidx's
+   * backgroundContent caller slot — the styling is the caller's). */
+  background?: JSX.Element;
+  /** Reported when the fly-off spring lands; remove the row. */
+  onDismiss?: (direction: SwipeDismissDirection) => void;
+  /** Which swipes dismiss (androidx enableDismissFromStartToEnd /
+   * EndToStart; default both). Read per gesture and per render, so a
+   * changed prop applies to the next drag. */
+  direction?: SwipeDismissDirection | "either";
+  /** Blocks the gesture entirely (androidx gesturesEnabled): the row
+   * never claims the drag (no displacement) and anything in flight lands
+   * at rest. */
+  disabled?: boolean;
+  /** Diagnostic: called once at mount with a reader of the row's live
+   * pan offset in points — the animated value the transform binds (the
+   * engine's `getValue`), so it reports the REAL displacement at any
+   * moment, mid-gesture and mid-spring included. */
+  offsetRef?: (read: () => Promise<number>) => void;
+  testID?: string;
+}
+
+export function SwipeToDismiss(props: SwipeToDismissProps) {
+  const x = createAnimatedValue(0);
+  props.offsetRef?.(() => x.getValue());
+  const width = signal(0);
+  // One settle at a time: a newer settle supersedes the previous spring's
+  // callback (a stopped spring resolves, not rejects — onDismiss must
+  // only follow the fly-off that actually finished).
+  let settling: SwipeDismissDirection | "back" | null = null;
+  const settle = (to: number, velocity: number) => {
+    const target: SwipeDismissDirection | "back" =
+      to === 0 ? "back" : to > 0 ? "startToEnd" : "endToStart";
+    settling = target;
+    // defaultSpatial, not fastSpatial: the settle is a NAVIGATION-grade
+    // motion (the drawer's enter/exit spring precedent), not a press
+    // shape-morph — a renderer approximation of androidx's
+    // anchoredDraggable fling spring, whose parameters are not in the
+    // pinned snapshot (tokens/list.json §dismiss.settleSpringSource).
+    void x.spring(to, { velocity, ...springConfig("defaultSpatial") }).then((finished) => {
+      if (settling !== target) return;
+      settling = null;
+      if (finished && target !== "back") props.onDismiss?.(target);
+    });
+  };
+  /** Lands the row at rest at once, retiring any pending settle. */
+  const reset = () => {
+    settling = null;
+    x.set(0);
+  };
+  // Disabling mid-gesture: a granted drag keeps receiving moves, so every
+  // later move restores (see the move handler); this covers everything
+  // else in flight (a settling spring) and retires it.
+  effect(() => {
+    if (!props.disabled) return;
+    reset();
+  });
+  // The responder claims only on a horizontally dominant MOVE (the
+  // slider's recipe) — reads props at call time, so a disable or a
+  // direction change applies to the very next gesture.
+  const responder = PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, g) => {
+      if (props.disabled || settling) return false;
+      return Math.abs(g.dx) >= 6 && Math.abs(g.dx) > Math.abs(g.dy);
+    },
+    onPanResponderGrant: () => {
+      if (settling) reset();
+    },
+    onPanResponderMove: (_, g) => {
+      // A disable mid-drag lands the row home on every later move — the
+      // finger keeps sliding over an inert row.
+      if (props.disabled) {
+        x.set(0);
+        return;
+      }
+      x.set(g.dx);
+    },
+    onPanResponderRelease: (_, g) => {
+      if (props.disabled) {
+        reset();
+        return;
+      }
+      // vx is points/ms (the responder gesture); the projection and the
+      // spring velocity are points/s.
+      const velocity = g.vx * 1000;
+      const projected = g.dx + velocity * 0.2;
+      const projectedDirection: SwipeDismissDirection | null =
+        projected > 0 ? "startToEnd" : projected < 0 ? "endToStart" : null;
+      const direction = props.direction ?? "either";
+      const allowed =
+        projectedDirection != null &&
+        (direction === "either" || direction === projectedDirection);
+      if (allowed && Math.abs(projected) >= D.dismiss.positionalThreshold) {
+        const span = width() > 0 ? width() + D.dismiss.positionalThreshold : 1200;
+        settle(projectedDirection === "startToEnd" ? span : -span, velocity);
+      } else if (g.dx !== 0) {
+        settle(0, velocity);
+      }
+    },
+    // The system took the touch (a scroll claimed it): spring home.
+    onPanResponderTerminate: () => {
+      if (!props.disabled) settle(0, 0);
+    },
+  });
+  return (
+    <View
+      testID={props.testID}
+      // The panHandlers ride the component ROOT — the view a drag NAMES
+      // (the slider/drawer precedent: the touch path anchors at the
+      // selected view, so a gesture host one level down is never asked).
+      {...responder.panHandlers}
+      // The background shares the row's rest frame (the row's own shape
+      // still morphs on press inside it).
+      style={{ width: "100%", borderRadius: R_REST, overflow: "hidden" }}
+      onLayout={(b) => width.set(b.size.width)}
+    >
+      <If when={props.background != null}>
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            alignItems: "center",
+            // The reveal side follows the dismissal: swiping toward the
+            // end (positive x) exposes the leading side, and vice versa.
+            // Read reactively — the body runs once per mount.
+            justifyContent:
+              (props.direction ?? "either") === "startToEnd" ? "flex-start" : "flex-end",
+            paddingLeft: D.item.spacing.leading,
+            paddingRight: D.item.spacing.trailing,
+          }}
+        >
+          {props.background}
+        </View>
+      </If>
+      <View style={{ transform: [{ translateX: x }] }}>
+        {props.children}
+      </View>
     </View>
   );
 }

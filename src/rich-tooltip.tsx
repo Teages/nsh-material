@@ -93,15 +93,31 @@
  * auto-width pill collapses to the wrapper's width and wraps its body one
  * word per line (`max-w` only caps, it cannot widen). The official
  * intrinsic behavior — content-sized up to `richTooltipMaxWidth` (320dp)
- * — is approximated with that fixed width (JSON notApplied.richMaxWidth). No caret (the hub set has
- * no caret rows; the androidx default is caret-less — JSON
- * behavior.caret), no flip/clamp positioning (no window-bounds channel),
- * no cross-tooltip mutex. Enter/exit = the fast-effects opacity spring
+ * — is approximated with that fixed width (JSON notApplied.richMaxWidth).
+ * No flip/clamp positioning (no window-bounds channel), no cross-tooltip
+ * mutex. Enter/exit = the fast-effects opacity spring
  * (createSpringFade("fastEffects") — the plain tooltip's androidx
  * citation applies; JSON behavior.motion).
+ *
+ * ## CARET (opt-in — androidx surface; the hub set has no caret rows)
+ *
+ * `caret` renders the 16×8 pointer triangle unioned into the pill's
+ * anchor-facing edge — the SAME mechanic as the plain tooltip
+ * (tooltip.tsx §CARET: androidx DefaultTooltipCaretShape + layoutCaret;
+ * caretSize 16×8; default caret-less, so existing call sites are
+ * unchanged). Placements mirror TooltipAnchorPosition; the leading-aligned
+ * pill passes the anchor's MID as the caret's along-edge offset (androidx
+ * caretX centers the caret on the ANCHOR, not the pill) — the wrapper's
+ * own frame IS the anchor's, read via onLayout. The pre-measurement frame
+ * is defined (the caret rests at the pill's midpoint) and self-corrects
+ * when the measurement lands: the resolution sits in JSX expressions and
+ * computeds, never in body captures (the icon-button wave's rule). The
+ * platform adaptations (rotated-square construction, rectangular
+ * elevation shadow, no flip, LTR start/end) are recorded in tooltip.tsx's
+ * header and the JSON's behavior.caret.platformNotes.
  */
 
-import type { JSX, ViewStyle } from "nsh";
+import type { Bounds, JSX, ViewStyle } from "nsh";
 import {
   cleanup,
   computed,
@@ -113,6 +129,7 @@ import {
   Text,
   View,
 } from "nsh";
+import { TooltipCaret, tooltipPillPlacement, type TooltipCaretPlacement } from "./tooltip";
 import { createSpringFade } from "./motion";
 import { createRipple } from "./ripple";
 import {
@@ -147,6 +164,13 @@ export interface RichTooltipProps {
   text: string;
   /** Optional pressable action (the hub's text button). */
   action?: RichTooltipAction;
+  /** Opt-in caret triangle pointing at the anchor (androidx surface —
+   * the plain tooltip's §CARET applies; default: none, as in androidx).
+   * The placement also positions the pill. */
+  caret?: TooltipCaretPlacement;
+  /** Observes the caret's REAL rendered frame within the pill (the
+   * headless-evidence channel — the plain tooltip's prop doc applies). */
+  caretOnLayout?: (bounds: Bounds) => void;
   /** `"longpress"` (default) reveals on long press (and, when transient,
    * on hover) with the persistence matrix; `"controlled"` shows while
    * `open` is true and reports `onDismiss`. */
@@ -225,6 +249,13 @@ export function RichTooltip(props: RichTooltipProps) {
   // enter edge (a persistent one is long-press/click-only — hub:
   // "Hovering doesn't trigger the tooltip").
   const hovering = signal(false);
+  // The anchor's horizontal mid within the pill's coordinate space, for
+  // the caret (androidx caretX centers the caret on the ANCHOR): the
+  // wrapper IS the anchor (absolute children don't contribute to its
+  // layout), so its half width is the caret's along-edge offset for the
+  // leading-aligned pill. Undefined until the first layout — the caret
+  // defaults to the pill's midpoint.
+  const anchorMid = signal<number | undefined>(undefined);
   // Controlled mode takes its visibility from the caller's `open`; the
   // internal signal only drives long-press mode.
   const shown = () => (props.trigger === "controlled" ? props.open === true : visible());
@@ -293,6 +324,7 @@ export function RichTooltip(props: RichTooltipProps) {
       testID={props.testID}
       class={`relative ${props.class ?? ""}`}
       style={props.style}
+      onLayout={(bounds) => anchorMid.set(bounds.size.width / 2)}
       onLongPress={
         props.trigger === "controlled" ? undefined : () => visible.set(true)
       }
@@ -324,6 +356,7 @@ export function RichTooltip(props: RichTooltipProps) {
         <RichTooltipPill
           {...props}
           shown={shown()}
+          anchorMid={anchorMid()}
           onHide={dismiss}
           onExited={() => mounted.set(false)}
         />
@@ -333,11 +366,13 @@ export function RichTooltip(props: RichTooltipProps) {
 }
 
 /** Props of the mounted pill: the rich tooltip's own plus the shown state
- * (a getter — `shown={shown()}` stays reactive), the outer hide path (the
- * action press funnels through it — every hide ends in the same `shown`
- * flip that drives the exit) and the unmount report. */
+ * (a getter — `shown={shown()}` stays reactive), the anchor's horizontal
+ * mid (the caret's along-edge offset), the outer hide path (the action
+ * press funnels through it — every hide ends in the same `shown` flip
+ * that drives the exit) and the unmount report. */
 type RichTooltipPillProps = RichTooltipProps & {
   shown: boolean;
+  anchorMid?: number;
   onHide: () => void;
   onExited: () => void;
 };
@@ -360,8 +395,8 @@ const RICH_FRAME: ViewStyle = {
   paddingTop: data.rich.container.paddingTop as number,
   paddingBottom: data.rich.container.paddingBottom as number,
   borderRadius: RICH_RADIUS,
-  // The anchor gap (behavior.positioning.anchorGap) — the pre-rebuild 4.
-  marginBottom: data.behavior.positioning.anchorGap as number,
+  // The anchor gap rides the per-placement style (tooltipPillPlacement —
+  // the same 4dp on every facing side).
 };
 /** The headline→body gap (JSON rich.subhead.gapBelow — the
  * paddingFromBaseline 24dp derivation). */
@@ -378,6 +413,15 @@ function RichTooltipPill(props: RichTooltipPillProps) {
   // plain tooltip's citation applies here too; see createSpringFade).
   const pill = createSpringFade("fastEffects");
   const colors = computed(() => richTooltipColors());
+  // The pill's own half height, for the side placements' vertical
+  // centering (a percentage translate does not exist): measured from the
+  // first layout — 0 until then, corrected on the next frame.
+  const halfHeight = signal(0);
+  // The per-placement frame (class + gap/centering style) — leading
+  // aligned above/below (androidx rememberRichTooltipPositionProvider
+  // anchors x at the anchor's left; the pre-rebuild left-0 kept).
+  const placement = () =>
+    tooltipPillPlacement(props.caret, { align: "leading", halfHeight: halfHeight() });
 
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale fades —
   // only the LATEST may report the unmount. A re-show during a fade-out
@@ -403,18 +447,32 @@ function RichTooltipPill(props: RichTooltipPillProps) {
       accessibilityLabel={
         props.headline != null ? `${props.headline}, ${props.text}` : props.text
       }
+      onLayout={(bounds) => halfHeight.set(bounds.size.height / 2)}
       // Explicit fixed width, not the official max-width-320 intrinsic
       // sizing — see "SIZING" in the header: an absolute pill's auto
       // width collapses to the anchor's box, and a definite width is what
       // makes the body wrap at the panel's own content width (280 − 32
-      // padding). `left-0` keeps the anchor at the wrapper's leading
-      // edge; no `h-*`/`inset-*` that could stretch the height — the pill
-      // must hug its wrapped content. Geometry rides RICH_FRAME (the JSON:
-      // hub measurements 16/12/8 + corner-medium + the 280 width);
-      // colors ride the reactive style (the snackbar pattern).
-      class="absolute bottom-full left-0 z-50"
-      style={[pill.style, RICH_ELEVATION, RICH_FRAME, { backgroundColor: colors().container }]}
+      // padding). Above/below the pill leads at the wrapper's left edge;
+      // beside it (start/end) the placement's insets take over. No
+      // `h-*`/`inset-*` that could stretch the height — the pill must hug
+      // its wrapped content. Geometry rides RICH_FRAME (the JSON: hub
+      // measurements 16/12/8 + corner-medium + the 280 width) and the
+      // per-placement frame; colors ride the reactive style (the
+      // snackbar pattern).
+      class={placement().class}
+      style={[pill.style, placement().style, RICH_ELEVATION, RICH_FRAME, { backgroundColor: colors().container }]}
     >
+      {props.caret != null ? (
+        <TooltipCaret
+          placement={props.caret}
+          color={colors().container}
+          alongEdge={
+            props.caret === "above" || props.caret === "below" ? props.anchorMid : undefined
+          }
+          onLayout={props.caretOnLayout}
+          testID={props.testID ? `${props.testID}-caret` : undefined}
+        />
+      ) : null}
       {props.headline != null ? (
         <Text
           class="text-md-title-sm"

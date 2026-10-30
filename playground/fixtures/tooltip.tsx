@@ -20,7 +20,11 @@
  * — their pills open UPWARD from the wrapper, and press-open mounts of
  * deep-in-Scroll overlay subtrees have blown the engine's JS budget before. The
  * trigger buttons and probes live in the Scroll (with the 200dp SCROLL-CLIP top
- * spacer); the 48×48 wrapper tiles live at the root.
+ * spacer); the 48×48 wrapper tiles live at the root. A second root row
+ * (additive) hosts the CONTROLLED plain tooltip (caller `open` toggle) and the
+ * caret tiles — one per placement, plus the rich caret (16×8 pointer on the
+ * anchor-facing edge; src/tooltip.tsx §CARET), with 140dp bottom clearance for
+ * the downward-opening placement.
  */
 
 import type { JSX } from "nsh";
@@ -28,7 +32,7 @@ import { computed, mount, signal, Scroll, Text, View } from "nsh";
 
 import { Button } from "../../src/button";
 import { RichTooltip, richTooltipColors } from "../../src/rich-tooltip";
-import { Tooltip, tooltipColors } from "../../src/tooltip";
+import { Tooltip, tooltipColors, type TooltipCaretPlacement } from "../../src/tooltip";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -63,12 +67,90 @@ function Tile(props: { id: string; glyph: string; class?: string; children?: JSX
   );
 }
 
+/** The caret-follows probe (icon-button's DynamicGeometryProbe pattern):
+ * ONE rich tooltip whose tile width flips after mount and whose caret
+ * placement cycles; the caret's REAL laid-out frame rides `caretOnLayout`
+ * into a self-labelled caption — the headless API has no view-frame read,
+ * so this text is the observable that fails if the caret ever captures
+ * its geometry once at mount (the anchor mid arrives from the async
+ * wrapper onLayout, so a capture regression freezes the caret at the
+ * pill-midpoint fallback). */
+function RichCaretProbe() {
+  const wide = signal(false);
+  const placements: TooltipCaretPlacement[] = ["above", "below", "start", "end"];
+  const placement = signal<TooltipCaretPlacement>("above");
+  const frame = signal("");
+  return (
+    <View style={{ flexDirection: "column", alignItems: "flex-start", rowGap: 4 }}>
+      <View style={{ flexDirection: "row", columnGap: 8 }}>
+        <Trigger id="rt-probe-wide" label="Toggle width" onPress={() => wide.update((v) => !v)} />
+        <Trigger
+          id="rt-probe-place"
+          label="Cycle placement"
+          onPress={() =>
+            placement.update((p) => placements[(placements.indexOf(p) + 1) % placements.length])
+          }
+        />
+      </View>
+      <RichTooltip
+        caret={placement()}
+        text="Rich caret probe"
+        testID="rt-probe"
+        caretOnLayout={(b) =>
+          frame.set(`c-rt-caret:${Math.round(b.origin.x)},${Math.round(b.origin.y)}`)
+        }
+      >
+        <View
+          testID="rt-probe-tile"
+          class={`h-12 items-center justify-center rounded-md-md bg-md-surface-container-high ${wide() ? "w-24" : "w-12"}`}
+        />
+      </RichTooltip>
+      <Text testID="c-rt-caret-frame">{frame()}</Text>
+    </View>
+  );
+}
+
+/** The plain caret-cycle probe: ONE Tooltip switching caret placement
+ * above → below → start → end after mount (fixed 24dp pill height, so
+ * the caret's y flips are exact: 18 / −6 / 12) — the caret must follow
+ * every switch (the caret's laid-out frame → caption, see
+ * RichCaretProbe). */
+function PlainCaretCycleProbe() {
+  const placements: TooltipCaretPlacement[] = ["above", "below", "start", "end"];
+  const placement = signal<TooltipCaretPlacement>("above");
+  const frame = signal("");
+  return (
+    <View style={{ flexDirection: "column", alignItems: "flex-start", rowGap: 4 }}>
+      <Trigger
+        id="tt-caret-cycle"
+        label="Cycle caret"
+        onPress={() =>
+          placement.update((p) => placements[(placements.indexOf(p) + 1) % placements.length])
+        }
+      />
+      <Tooltip
+        label="Caret cycle"
+        caret={placement()}
+        testID="tt-caret-cycle-tip"
+        caretOnLayout={(b) =>
+          frame.set(`c-plain-caret:${Math.round(b.origin.x)},${Math.round(b.origin.y)}`)
+        }
+      >
+        <Tile id="tt-caret-cycle-tile" glyph="S" />
+      </Tooltip>
+      <Text testID="c-plain-caret-frame">{frame()}</Text>
+    </View>
+  );
+}
+
 function TooltipDemoApp() {
   // ── Rich tooltip event counters (the pills only REPORT).
   const persistentActions = signal(0);
   const dynamicActions = signal(0);
   const dynamicHasAction = signal(false);
   const dynamicAutoHide = signal<number | undefined>(undefined);
+  // The controlled PLAIN tooltip's caller-owned visibility.
+  const manualOpen = signal(false);
 
   // Resolver accessors for the probes (bodies run once — the computeds
   // keep the reads reactive for the theme-switch test).
@@ -97,6 +179,14 @@ function TooltipDemoApp() {
                 id="tt-dynamic-autohide"
                 label="Set autoHide 600"
                 onPress={() => dynamicAutoHide.set(600)}
+              />
+              {/* The controlled plain tooltip's toggle (the rich manual
+                  invocation's mirror): no gestures, no timer — the
+                  caller's `open` is the only visibility channel. */}
+              <Trigger
+                id="tt-manual-toggle"
+                label={manualOpen() ? "Hide plain tooltip" : "Show plain tooltip"}
+                onPress={() => manualOpen.update((v) => !v)}
               />
             </View>
           </View>
@@ -190,6 +280,57 @@ function TooltipDemoApp() {
         <View testID="tt-hover-away" class="h-12 w-24 items-center justify-center">
           <Text style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>away</Text>
         </View>
+      </View>
+
+      {/* ── Caret + controlled rows (additive; the same root-hosting
+          ruling): the controlled plain tooltip takes its visibility from
+          the toggle above; the caret tiles reveal the 16×8 pointer on
+          the anchor-facing edge per placement. ── */}
+      <View
+        style={{
+          flexDirection: "row",
+          columnGap: 16,
+          rowGap: 12,
+          flexWrap: "wrap",
+          padding: 16,
+          // The caret-below pill opens DOWNWARD from this row (the app's
+          // last content): the bottom padding keeps it inside the
+          // viewport the way the Scroll's 200dp top spacer clears the
+          // upward pills.
+          paddingBottom: 140,
+          alignItems: "flex-end",
+        }}
+      >
+        <Tooltip
+          label="Manual tooltip"
+          trigger="controlled"
+          open={manualOpen()}
+          testID="tt-manual"
+        >
+          <Tile id="tt-manual-tile" glyph="M" />
+        </Tooltip>
+
+        <Tooltip label="Caret above" caret="above" testID="tt-caret-above">
+          <Tile id="tt-caret-above-tile" glyph="↑" />
+        </Tooltip>
+        <Tooltip label="Caret below" caret="below" testID="tt-caret-below">
+          <Tile id="tt-caret-below-tile" glyph="↓" />
+        </Tooltip>
+        <Tooltip label="Caret start" caret="start" testID="tt-caret-start">
+          <Tile id="tt-caret-start-tile" glyph="←" />
+        </Tooltip>
+        <Tooltip label="Caret end" caret="end" testID="tt-caret-end">
+          <Tile id="tt-caret-end-tile" glyph="→" />
+        </Tooltip>
+
+        <RichTooltip caret="above" text="Rich caret tooltip" testID="rt-caret">
+          <Tile id="rt-caret-tile" glyph="C" />
+        </RichTooltip>
+
+        {/* The dynamic caret-follows probes (the caption texts are the
+            observables — see the components' docs). */}
+        <PlainCaretCycleProbe />
+        <RichCaretProbe />
       </View>
     </View>
   );
