@@ -219,7 +219,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 
 ## 6. 示例清单
 
-清单来自 catalog 或 spec。每一项的状态以“是否有真实 Demo + 库行为”为准（有 Demo 不等于符合规范，见 `docs/expressive-matrix.md` 的逐条 delta）。标 **✗** 的是仍未实现、按基线范围被跳过的项（都是整组件缺失，不是 partial 缺口）；partial 缺口已全部补齐，逐条结论见 `docs/expressive-matrix.md`。
+清单来自 catalog 或 spec。每一项的状态以“是否有真实 Demo + 库行为”为准（有 Demo 不等于符合规范，见 `docs/expressive-matrix.md` 的逐条 delta）。标 **✗** 的是仍未实现、按基线范围被跳过的项（整组件缺失，或基线之外的单项，例如 States · Dragged）；它们都不是本轮 partial 缺口——本轮 partial 缺口已全部补齐，逐条结论与 delta 见 `docs/expressive-matrix.md`。
 
 ### Actions
 - **Buttons**
@@ -334,7 +334,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 - **Custom brand color** ✗：Custom brand。
 - **Elevation levels**：Level 0 到 5；Surface tonal elevation。
 - **Icons**：Icon set、Sizes（20、24、40、48）。
-- **Motion › Overview**：Spatial springs（fast、default、slow）、Effects springs、Standard vs expressive scheme ✗。
+- **Motion › Overview**：Spatial springs（fast、default、slow）、Effects springs、Standard vs expressive scheme ✓（`createMotionScheme("standard"|"expressive")` 在同一实例上对照，demo 已挂；**全局 theme-level scheme switch 仍缺失**，见 `docs/expressive-matrix.md` 的 MaterialExpressiveTheme + MotionScheme 行——这是两件不同的事：组件级 scheme 可选用已实现，全局主题切换未实现）。
 - **Motion › Easing and duration**：Emphasized set、Standard set、Suggested pairs、Duration tokens。
 - **Motion › Transitions**：Container transform ✓、Forward and backward ✓、Lateral ✓、Top level（fade through）、Enter and exit ✓、Skeleton loaders ✓。
 - **Shape**：Corner radius scale；Shape library；Shape morph。
