@@ -79,11 +79,12 @@
  * the CDP runtime wave's job (docs/tokens.md).
  */
 
-import type { JSX } from "nsh";
-import { effect, LayoutAnimation } from "nsh";
+import type { Bounds, JSX } from "nsh";
+import { effect, LayoutAnimation, Scroll, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { Icon, type IconName } from "./icon";
+import { Menu, MenuItem } from "./menu";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
@@ -146,6 +147,65 @@ export interface FloatingToolbarProps {
   style?: any;
   /** Test id of the toolbar; each item gets `<testID>-<id>`. */
   testID?: string;
+  /** How actions that do not fit behave (default `"none"`, the legacy
+   * hugging pill). `"menu"` is the hub's overflow treatment (the trailing
+   * actions move into a MoreVert menu); `"scroll"` is the opt-in androidx
+   * toolbar-content scroll technique. The capacity is computed from the
+   * measured main-axis frame (or `maxSize` when the host already knows
+   * its available run). */
+  overflow?: "none" | "menu" | "scroll";
+  /** The available main-axis run in points (width horizontal / height
+   * vertical). When omitted, the toolbar measures its own rendered frame
+   * with `onLayout`. Demos inside an explicitly narrow/short box pass the
+   * box's run so the measurement cannot feed back into the overflow
+   * decision. */
+  maxSize?: number;
+  /** Reports the real toolbar frame (`onLayout`) — headless geometry
+   * evidence for the overflow/scroll tests. */
+  onLayout?: (bounds: Bounds) => void;
+  /** Reports the resolved overflow state whenever the measured capacity,
+   * item count or mode changes: how many actions are hidden behind the
+   * trailing overflow menu (0 with `"scroll"`/`"none"`). */
+  onOverflowChange?: (state: FloatingToolbarOverflowState) => void;
+}
+
+/** What `onOverflowChange` reports: the trailing actions that do not fit
+ * in the measured toolbar run. */
+export interface FloatingToolbarOverflowState {
+  visible: number;
+  hidden: number;
+  overflow: boolean;
+}
+
+/** The pure capacity resolver behind `overflow: "menu"`: how many leading
+ * actions fit before the trailing overflow trigger. All lengths are in
+ * points; `available` is the measured (or explicitly capped) main-axis
+ * run, `itemMain` the 48dp touch target, `overflowMain` the trigger's own
+ * 48dp. Exported so the data/geometry tests can pin the arithmetic
+ * without a layout engine: with 48dp cells, 4dp between-space, 8dp
+ * padding and a 48dp trigger, a 200dp run fits two visible actions plus
+ * the trigger (16 + 2*48 + 2*4 + 48 = 168) — a third action would need
+ * 220dp. */
+export function floatingToolbarOverflowCapacity(input: {
+  count: number;
+  available: number;
+  itemMain: number;
+  overflowMain: number;
+  betweenSpace: number;
+  padding: number;
+}): number {
+  const count = Math.max(0, input.count);
+  if (input.available <= 0) return count;
+  const natural =
+    count * input.itemMain +
+    Math.max(0, count - 1) * input.betweenSpace +
+    2 * input.padding;
+  if (natural <= input.available) return count;
+  const fitted = Math.floor(
+    (input.available - 2 * input.padding - input.overflowMain) /
+      (input.itemMain + input.betweenSpace),
+  );
+  return Math.max(0, Math.min(count - 1, fitted));
 }
 
 /** Typed views over the JSON data (JSON values arrive widened to string;
@@ -256,11 +316,220 @@ function renderIconSlot(
 
 /** The floating toolbar: a contextual action pill that collapses/
  * expands (see the header for the hub geometry). */
+/** One action row of the floating toolbar: its own ripple instance and
+ * accessor closures live for the row's lifetime (Each keeps rows by id).
+ * Module-level so the normal row, the overflow-visible rows and the
+ * scroll-mode rows share one renderer (a body-level boolean captured
+ * once would freeze the direction/expansion — every read stays inside
+ * the closures). */
+function FloatingToolbarRow(props: {
+  item: () => FloatingToolbarItem;
+  horiz: () => boolean;
+  expanded: () => boolean;
+  selected: () => boolean;
+  disabled: () => boolean;
+  testID: () => string;
+  onPress: (id: string) => void;
+}) {
+  const ripple = createRipple();
+  const label = () => props.item().label;
+  // Accessible name in BOTH states (collapsed pill is icon-only):
+  // explicit `accessibilityLabel` > `label` > icon NAME humanized
+  // ("arrow-back" → "arrow back"); an element icon carries no name —
+  // the item falls back to a generic action name there.
+  const a11yLabel = () =>
+    props.item().accessibilityLabel ??
+    props.item().label ??
+    (typeof props.item().icon === "string"
+      ? (props.item().icon as string).replace(/-/g, " ")
+      : "action");
+  const colors = () =>
+    floatingToolbarColors({ selected: props.selected(), disabled: props.disabled() });
+  /** The flat state-layer for hover/focus: pre-blended into the opaque
+   * per-state fill (theme stateLayerBackground). */
+  const layered = (alpha: number): string =>
+    stateLayerBackground(colors().container, colors().stateLayer, alpha);
+  /** The label reveals only while expanded (the legacy labeled form; the
+   * hub's expanded state reveals content). */
+  const showLabel = () => props.expanded() && label() != null;
+
+  return (
+    <View
+      role="button"
+      disabled={props.disabled()}
+      accessibilityLabel={a11yLabel()}
+      accessibilityState={props.selected() ? { selected: true } : undefined}
+      testID={props.testID()}
+      onPress={() => {
+        if (props.disabled()) return;
+        props.onPress(props.item().id);
+      }}
+      onTouchStart={(e) => {
+        if (!props.disabled()) ripple.touchProps.onTouchStart(e);
+      }}
+      onHoverMove={ripple.touchProps.onHoverMove}
+      onHoverOut={ripple.touchProps.onHoverOut}
+      onPressDown={() => {
+        if (!props.disabled()) ripple.touchProps.onPressDown();
+      }}
+      onPressUp={ripple.touchProps.onPressUp}
+      onLayout={ripple.touchProps.onLayout}
+      android={{
+        ripple: {
+          color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+          foreground: true,
+        },
+      }}
+      style={[
+        {
+          // The 48dp minimum touch target in BOTH states (androidx: 24dp
+          // icons in 48dp-min IconButtons): the cross axis pins at the
+          // cell size, the label grows the main axis (the container hugs).
+          height: props.horiz() ? ITEMS.cell : undefined,
+          width: props.horiz() ? undefined : ITEMS.cell,
+          minHeight: ITEMS.cell,
+          minWidth: ITEMS.cell,
+          // Expanded labeled metrics (hub-silent projections, recorded in
+          // the JSON): 8dp side padding + 8dp icon-label gap inline / 4dp
+          // under the icon.
+          paddingLeft: props.horiz() && showLabel() ? ITEMS.expandedPadding : 0,
+          paddingRight: props.horiz() && showLabel() ? ITEMS.expandedPadding : 0,
+          columnGap: props.horiz() && showLabel() ? ITEMS.expandedIconLabelSpace : 0,
+          rowGap: !props.horiz() && showLabel() ? ITEMS.expandedStackSpace : 0,
+          flexDirection: props.horiz() ? "row" : "column",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: colors().container ?? undefined,
+          borderRadius: ITEMS.shape === "full" ? ITEMS.cell / 2 : 0,
+          transitionProperty: "backgroundColor",
+          ...springTransition(spring(MORPH_SPRING_TOKEN)),
+          // Clips this item's ink to its own rounded frame.
+          overflow: "hidden",
+        },
+      ]}
+      hoverStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.hover) }}
+      focusStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.focus) }}
+    >
+      {/* The pressed ink (non-Android): clipped by this item's own rounded
+          frame; color = the item's state-layer color, selection-aware. */}
+      {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
+      {renderIconSlot(
+        props.item().icon,
+        ITEMS.iconSize,
+        colors().content,
+        props.disabled(),
+        COLORS.disabled.content.opacity,
+      )}
+      {showLabel() ? (
+        <Text
+          style={[
+            typeStyle(ITEMS.typeRole),
+            { color: colors().content, textAlign: props.horiz() ? undefined : "center" },
+          ]}
+        >
+          {label() as string}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** The trailing overflow trigger: a 48dp MoreVert pill opening the
+ * existing Menu with the actions that do not fit (hub guidelines §
+ * Resizing/Floating: "put them in an overflow menu in the trailing slot"
+ * — specs.md:76 is the floating-toolbar token note). Each hidden action
+ * stays reachable and reports exactly like a visible row. */
+function FloatingToolbarOverflowTrigger(props: {
+  horiz: () => boolean;
+  hiddenItems: () => FloatingToolbarItem[];
+  selected: (id: string) => boolean;
+  disabled: (id: string) => boolean;
+  onPress: (id: string) => void;
+  testID: string;
+}) {
+  const open = signal(false);
+  const ripple = createRipple();
+  const colors = () => floatingToolbarColors({});
+  const layered = (alpha: number): string =>
+    stateLayerBackground(colors().container, colors().stateLayer, alpha);
+
+  return (
+    <View
+      testID={props.testID}
+      style={{ position: "relative", width: ITEMS.cell, height: ITEMS.cell }}
+    >
+      <View
+        role="button"
+        accessibilityLabel="More actions"
+        testID={`${props.testID}-button`}
+        onPress={() => open.set(!open())}
+        onTouchStart={ripple.touchProps.onTouchStart}
+        onHoverMove={ripple.touchProps.onHoverMove}
+        onHoverOut={ripple.touchProps.onHoverOut}
+        onPressDown={ripple.touchProps.onPressDown}
+        onPressUp={ripple.touchProps.onPressUp}
+        onLayout={ripple.touchProps.onLayout}
+        android={{
+          ripple: {
+            color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+            foreground: true,
+          },
+        }}
+        style={{
+          width: ITEMS.cell,
+          height: ITEMS.cell,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: colors().container ?? undefined,
+          borderRadius: ITEMS.cell / 2,
+          overflow: "hidden",
+        }}
+        hoverStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.hover) }}
+        focusStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.focus) }}
+      >
+        {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
+        <Icon name="more-vert" size={ITEMS.iconSize} color={colors().content} />
+      </View>
+      <Menu
+        open={open()}
+        onDismiss={() => open.set(false)}
+        align="top"
+        testID={`${props.testID}-menu`}
+      >
+        <Each of={props.hiddenItems()} key={(item) => item.id}>
+          {(item) => (
+            <MenuItem
+              label={item().label ?? item().id}
+              icon={item().icon}
+              selected={props.selected(item().id)}
+              disabled={props.disabled(item().id)}
+              testID={`${props.testID}-menu-${item().id}`}
+              onPress={() => {
+                props.onPress(item().id);
+                open.set(false);
+              }}
+            />
+          )}
+        </Each>
+      </Menu>
+    </View>
+  );
+}
+
+/** The floating toolbar: a contextual action pill that collapses/
+ * expands (see the header for the hub geometry). */
 export function FloatingToolbar(props: FloatingToolbarProps) {
   // Reactive: a closure, not a captured boolean, so a later `direction`
   // prop change re-lays the toolbar (jsx-and-components.md §Props — a
   // const read once would keep the first direction forever).
   const horiz = () => props.direction !== "vertical";
+  const mode = () => props.overflow ?? "none";
+  // The measured main-axis run is the overflow input when the host does
+  // not already pin `maxSize` (onLayout reports the real frame; the
+  // demos' narrow/short boxes pass maxSize so hiding rows cannot feed
+  // back into the available run).
+  const measuredMain = signal(0);
+  const availableMain = () => props.maxSize ?? measuredMain();
 
   // Announce the frame change BEFORE the caller's commit lands: the
   // effect re-runs when the controlled `expanded` prop changes; nsh
@@ -275,25 +544,88 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
     LayoutAnimation.configureNext(EXPAND_LAYOUT_SPRING);
   });
 
+  const capacity = () =>
+    floatingToolbarOverflowCapacity({
+      count: props.items.length,
+      available: availableMain(),
+      itemMain: ITEMS.cell,
+      overflowMain: ITEMS.cell,
+      betweenSpace: CONTAINER.betweenSpace,
+      padding: CONTAINER.contentPadding,
+    });
+  const visibleCount = () => (mode() === "menu" ? capacity() : props.items.length);
+  const visibleItems = () => props.items.slice(0, visibleCount());
+  const hiddenItems = () => props.items.slice(visibleCount());
+  const overflowing = () => mode() === "menu" && hiddenItems().length > 0;
+
+  // Report the resolved overflow state (headless caption evidence); keyed
+  // on the counts so a re-layout with the same fit does not re-fire.
+  let prevReport = "";
+  effect(() => {
+    const visible = visibleCount();
+    const hidden = props.items.length - visible;
+    const key = `${mode()}:${visible}:${hidden}`;
+    if (key === prevReport) return;
+    prevReport = key;
+    props.onOverflowChange?.({ visible, hidden, overflow: mode() === "menu" && hidden > 0 });
+  });
+
   // Body runs once: static data resolves at the module level; the radii
   // derive from the pinned cross sizes (corner "full" = half the min
   // side — exact numbers keep any radius transition step-free).
   const containerRadius = cornerRadius(CONTAINER.shape, CONTAINER.crossSize);
-  const itemRadius = cornerRadius(ITEMS.shape, ITEMS.cell);
   // The selection re-fill springs like every sibling's color morph.
   const colorMorph = springTransition(spring(MORPH_SPRING_TOKEN));
+
+  const itemRow = (item: () => FloatingToolbarItem) => (
+    <FloatingToolbarRow
+      item={item}
+      horiz={horiz}
+      expanded={() => props.expanded}
+      selected={() => props.value === item().id}
+      disabled={() => props.disabledIds?.includes(item().id) ?? false}
+      testID={() => (props.testID ? `${props.testID}-${item().id}` : item().id)}
+      onPress={(id) => {
+        props.onItemPress?.(id);
+        props.onChange?.(id);
+      }}
+    />
+  );
+
+  const rows = (items: () => FloatingToolbarItem[]) => (
+    <Each of={items()} key={(item) => item.id}>
+      {(item) => itemRow(item)}
+    </Each>
+  );
 
   return (
     <View
       role="toolbar"
       testID={props.testID}
       class={props.class}
+      onLayout={(bounds) => {
+        measuredMain.set(horiz() ? bounds.size.width : bounds.size.height);
+        props.onLayout?.(bounds);
+      }}
       style={[
         {
           // The 64dp cross-axis token: height for rows, width for
           // columns; the main axis hugs the items.
           height: horiz() ? CONTAINER.crossSize : undefined,
           width: horiz() ? undefined : CONTAINER.crossSize,
+          // Overflow/scroll modes cap the main axis at the host's run.
+          // An explicit maxSize is the stable input; without one the
+          // measured frame is capped at 100% of the parent.
+          maxWidth: horiz()
+            ? mode() === "none"
+              ? undefined
+              : props.maxSize ?? "100%"
+            : undefined,
+          maxHeight: !horiz()
+            ? mode() === "none"
+              ? undefined
+              : props.maxSize ?? "100%"
+            : undefined,
           // md.comp.toolbar.floating container.leading/trailing-space +
           // the androidx top/bottom ContentPadding rows.
           padding: CONTAINER.contentPadding,
@@ -312,119 +644,45 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
         props.style,
       ]}
     >
-      <Each of={props.items} key={(item) => item.id}>
-        {(item) => {
-          // Per-row state — runs once per row; rows persist across
-          // selection changes, so the ripple instance and the item's
-          // accessor closures live for the row's lifetime.
-          const ripple = createRipple();
-          const disabled = () => props.disabledIds?.includes(item().id) ?? false;
-          const active = () => props.value === item().id;
-          const label = () => item().label;
-          const expanded = () => props.expanded;
-          // Accessible name in BOTH states (collapsed pill is icon-only):
-          // explicit `accessibilityLabel` > `label` > icon NAME humanized
-          // ("arrow-back" → "arrow back"); an element icon carries no
-          // name — the item falls back to a generic action name there.
-          const a11yLabel = () =>
-            item().accessibilityLabel ??
-            item().label ??
-            (typeof item().icon === "string"
-              ? (item().icon as string).replace(/-/g, " ")
-              : "action");
-          const colors = () => floatingToolbarColors({ selected: active(), disabled: disabled() });
-          /** The flat state-layer for hover/focus: pre-blended into the
-           * opaque per-state fill (theme stateLayerBackground). */
-          const layered = (alpha: number): string =>
-            stateLayerBackground(colors().container, colors().stateLayer, alpha);
-          /** The label reveals only while expanded (the legacy labeled
-           * form; the hub's expanded state reveals content). */
-          const showLabel = () => expanded() && label() != null;
-
-          return (
-            <View
-              role="button"
-              disabled={disabled()}
-              accessibilityLabel={a11yLabel()}
-              accessibilityState={active() ? { selected: true } : undefined}
-              testID={props.testID ? `${props.testID}-${item().id}` : item().id}
-              onPress={() => {
-                if (disabled()) return;
-                props.onItemPress?.(item().id);
-                props.onChange?.(item().id);
-              }}
-              onTouchStart={(e) => {
-                if (!disabled()) ripple.touchProps.onTouchStart(e);
-              }}
-              onHoverMove={ripple.touchProps.onHoverMove}
-              onHoverOut={ripple.touchProps.onHoverOut}
-              onPressDown={() => {
-                if (!disabled()) ripple.touchProps.onPressDown();
-              }}
-              onPressUp={ripple.touchProps.onPressUp}
-              onLayout={ripple.touchProps.onLayout}
-              android={{
-                ripple: {
-                  color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
-                  foreground: true,
-                },
-              }}
-              style={[
-                {
-                  // The 48dp minimum touch target in BOTH states
-                  // (androidx: 24dp icons in 48dp-min IconButtons): the
-                  // cross axis pins at the cell size, the label grows
-                  // the main axis (the container hugs it).
-                  height: horiz() ? ITEMS.cell : undefined,
-                  width: horiz() ? undefined : ITEMS.cell,
-                  minHeight: ITEMS.cell,
-                  minWidth: ITEMS.cell,
-                  // Expanded labeled metrics (hub-silent projections,
-                  // recorded in the JSON): 8dp side padding + 8dp
-                  // icon-label gap inline / 4dp under the icon.
-                  paddingLeft: horiz() && showLabel() ? ITEMS.expandedPadding : 0,
-                  paddingRight: horiz() && showLabel() ? ITEMS.expandedPadding : 0,
-                  columnGap: horiz() && showLabel() ? ITEMS.expandedIconLabelSpace : 0,
-                  rowGap: !horiz() && showLabel() ? ITEMS.expandedStackSpace : 0,
-                  flexDirection: horiz() ? "row" : "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: colors().container ?? undefined,
-                  borderRadius: itemRadius,
-                  transitionProperty: "backgroundColor",
-                  ...colorMorph,
-                  // Clips this item's ink to its own rounded frame.
-                  overflow: "hidden",
-                },
-              ]}
-              hoverStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.hover) }}
-              focusStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.focus) }}
-            >
-              {/* The pressed ink (non-Android): clipped by this item's
-                  own rounded frame; color = the item's state-layer
-                  color, selection-aware. */}
-              {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
-              {renderIconSlot(
-                item().icon,
-                ITEMS.iconSize,
-                colors().content,
-                disabled(),
-                COLORS.disabled.content.opacity,
-              )}
-              {showLabel() ? (
-                <Text
-                  style={[
-                    typeStyle(ITEMS.typeRole),
-                    { color: colors().content, textAlign: horiz() ? undefined : "center" },
-                  ]}
-                >
-                  {label() as string}
-                </Text>
-              ) : null}
-            </View>
-          );
-        }}
-      </Each>
+      {mode() === "scroll" ? (
+        <Scroll
+          horizontal={horiz()}
+          scrollbar={false}
+          testID={props.testID ? `${props.testID}-scroller` : undefined}
+          style={{
+            flexShrink: 1,
+            maxWidth: horiz() ? "100%" : undefined,
+            maxHeight: horiz() ? undefined : "100%",
+            minWidth: 0,
+            minHeight: 0,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: horiz() ? "row" : "column",
+              gap: CONTAINER.betweenSpace,
+              alignItems: "flex-start",
+            }}
+          >
+            {rows(() => props.items)}
+          </View>
+        </Scroll>
+      ) : (
+        rows(visibleItems)
+      )}
+      {overflowing() ? (
+        <FloatingToolbarOverflowTrigger
+          horiz={horiz}
+          hiddenItems={hiddenItems}
+          selected={(id) => props.value === id}
+          disabled={(id) => props.disabledIds?.includes(id) ?? false}
+          onPress={(id) => {
+            props.onItemPress?.(id);
+            props.onChange?.(id);
+          }}
+          testID={`${props.testID ?? "toolbar"}-overflow`}
+        />
+      ) : null}
     </View>
   );
 }

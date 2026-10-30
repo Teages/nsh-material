@@ -23,7 +23,10 @@
     "betweenSpace": 4,
     "shape": "full",
     "elevation": "level3",
-    "externalSpace": { "horizontal": 16, "vertical": 24 },
+    "externalSpace": {
+      "horizontal": 16,
+      "vertical": 24
+    },
     "androidxDelta": "androidx FloatingToolbarDefaults.ContentPadding = PaddingValues(8, 8, 8, 8) from ContainerLeadingSpace/ContainerTrailingSpace — the hub names only leading/trailing rows; the androidx top/bottom 8dp is applied as the contentPadding so the 48dp items center in the 64dp container. ContainerShape = CornerFull (agrees). FloatingToolbarDefaults.ContainerExpandedElevation/ContainerCollapsedElevation = ElevationTokens.Level0 with 'TODO read from token' comments — the hub's container.elevation level3 wins per the source hierarchy (a floating toolbar floats: 'Floating toolbars have elevation by default', guidelines Elevation).",
     "sourceNote": "externalSpace = md.comp.toolbar.floating.horizontal.container.external-space 16dp / vertical.container.external-space 24dp — POSITIONING guidance ('Horizontal toolbars should have a minimum 16dp margin from the edge of the window'; vertical 24dp), not container-internal padding: the host layout owns placement, recorded here as notExposed-by-design (guidelines Position & orientation). legacyDelta: the pre-rebuild container was 48dp high collapsed (rounded-full) ↔ ~80dp high expanded (rounded-lg) with md-surface-container-high — the hub pins 64dp + corner-full in BOTH states and surface-container, so the old morph of height/shape/color is removed (the expansion now grows the MAIN axis only and the shape/color never change)",
     "containerColor": "md.comp.toolbar.standard.container.color = md.sys.color.surface-container (the color lives in the STANDARD color set, not the floating set — its floating rows are marked deprecated 'moving to the color token set'); legacyDelta: the pre-rebuild md-surface-container-high is replaced by surface-container"
@@ -63,7 +66,10 @@
       "source": "md.comp.toolbar.standard.disabled.icon.color = on-surface @0.38; disabled.label-text.color = on-surface @0.38",
       "container": null,
       "containerNote": "no disabled container row in the standard set — the container keeps its per-state fill at full opacity (androidx pattern: DisabledActiveContainerColor = SelectedContainerColor; the unselected fill is the toolbar's own surface-container). Encoded null = 'no override'.",
-      "content": { "color": "onSurface", "opacity": 0.38 },
+      "content": {
+        "color": "onSurface",
+        "opacity": 0.38
+      },
       "legacyDelta": "the pre-rebuild faded the WHOLE item cell (disabled:opacity-38); the rebuild applies the token rows — content (icon + label) at on-surface @0.38, container per its selection state"
     },
     "stateLayerOpacity": "hover/focus/pressed reference md.sys.state.hover|focus|pressed.state-layer-opacity — resolved through ./theme STATE_LAYER_OPACITY (sys.json: 0.08/0.1/0.1), never duplicated here",
@@ -106,15 +112,111 @@
     "fabSet": {
       "source": "md.comp.toolbar.floating.fab.* (15 tokens) + androidx HorizontalFloatingToolbar(expanded, floatingActionButton…) / VerticalFloatingToolbar with FloatingToolbarHorizontalFabPosition.End / FloatingToolbarVerticalFabPosition.Bottom, ToolbarToFabGap 8dp, ContainerExpandedElevationWithFab = Level1 / Collapsed = Level0",
       "betweenSpace": 8,
-      "standardFab": { "container": "secondary-container", "icon": "on-secondary-container" },
-      "vibrantFab": { "container": "tertiary-container", "icon": "on-tertiary-container" },
-      "expandedFab": { "size": 56, "icon": 24, "shape": "corner-large", "elevation": "level1" },
-      "collapsedFabMedium": { "size": 80, "icon": 28, "shape": "corner-large-increased", "elevation": "level2" },
+      "standardFab": {
+        "container": "secondary-container",
+        "icon": "on-secondary-container"
+      },
+      "vibrantFab": {
+        "container": "tertiary-container",
+        "icon": "on-tertiary-container"
+      },
+      "expandedFab": {
+        "size": 56,
+        "icon": 24,
+        "shape": "corner-large",
+        "elevation": "level1"
+      },
+      "collapsedFabMedium": {
+        "size": 80,
+        "icon": 28,
+        "shape": "corner-large-increased",
+        "elevation": "level2"
+      },
       "whyNotExposed": "the legacy API has no floatingActionButton slot (the pre-rebuild header recorded the same gap); guidelines: pairing with a FAB 'is fully supported on Jetpack Compose — on other platforms, each component needs to be added separately' — compose the Fab component beside this one"
     },
     "leadingTrailingSlots": {
       "androidx": "leadingContent/trailingContent slots (Row/ColumnScope), shown only when expanded",
       "whyNotExposed": "the legacy items API mirrors NavigationBar/NavigationRail's shape; the items array IS the toolbar content"
     }
+  },
+  "docked": {
+    "$comment": "md.comp.toolbar.docked (7 tokens) + the md.comp.toolbar.standard / md.comp.toolbar.vibrant color sets from the hub components/toolbars/specs.md snapshot (2026-05-18). PLATFORM NOTE: Compose ships NO docked/plain Toolbar (the MD3 spec's docked family exists only on the site + Android Views); androidx FloatingToolbar.kt has no counterpart, so every value here is hub-sourced except the item metrics (the shared standard color-set button treatment) and the two house projections marked houseProjection.",
+    "source": "md3-reference-hub docs/components/toolbars/specs.md — md.comp.toolbar.docked; guidelines.md § Measurements/§ Position & orientation/§ Resizing/§ Behavior § Scrolling; standard + vibrant color token sets",
+    "container": {
+      "color": "surfaceContainer",
+      "height": 64,
+      "leadingSpace": 16,
+      "trailingSpace": 16,
+      "maxSpacing": 32,
+      "minSpacing": 4,
+      "shape": "none",
+      "source": "md.comp.toolbar.docked.container.{color,height,leading-space,trailing-space,max-spacing,min-spacing,shape}: surface-container, 64dp, 16/16, 32, 4, corner.none"
+    },
+    "item": {
+      "iconSize": 24,
+      "cell": 48,
+      "shape": "full",
+      "source": "hub accessibility.md 'All elements need a minimum 48x48dp target area'; guidelines.md docked section allows square buttons, but the standard selected.button.container.color pill reads corner-full (tokens are the shared md.comp.toolbar.standard set); the 48dp cell is the same accessibility row the floating set uses (androidx ContentPadding kdoc: 24dp icons in 48dp-min IconButtons)",
+      "labelRole": "labelMedium",
+      "labelRoleSource": "hub-silent (the standard set names label-text COLOR rows only); floating-toolbar.json items.typeRole is the same house continuity default"
+    },
+    "arrangement": {
+      "start": "flex-start",
+      "center": "center",
+      "end": "flex-end",
+      "source": "guidelines.md § Resizing/Docked: compact windows evenly space items; medium+ may center all elements; a key action may sit in the middle with others at the edges. The three arrangements map to the flexbox main-axis ends; the spacing rows above bound the gaps."
+    },
+    "fab": {
+      "gap": 8,
+      "heightFit": "A FAB is optional and sits inside the 64dp bar (guidelines § Toolbars & FABs; specs docked set has no FAB rows). 8dp is the floating FAB set's between-space (md.comp.toolbar.floating.fab.between-space) reused as the house gap; marked houseProjection because no docked FAB token exists.",
+      "status": "houseProjection",
+      "size": 56,
+      "source": "A FAB is optional and sits inside the 64dp bar (guidelines § Toolbars & FABs; specs docked set has no FAB rows). The reserved slot is the measured FAB width + the 8dp gap: 8 is md.comp.toolbar.floating.fab.between-space (specs.md:223), and the 56dp pre-measurement fallback is md.comp.toolbar.floating.fab.container.height/width (specs.md:228-229). Recorded as houseProjection: the docked capacity must reserve the real slot or the bar overflows when items + FAB exceed its width.",
+      "fallbackSize": 56,
+      "measurement": "The DockedToolbar wraps the caller's `fab` element in a flexShrink:0 view and measures its REAL width with onLayout; the live overflow capacity reserves measuredWidth + 8dp, so a wider/narrower caller FAB recomputes reactively. `size`/`fallbackSize` 56dp is ONLY the pre-first-measurement fallback (md.comp.toolbar.floating.fab.container.width, specs.md:229); an over-wide FAB is never clipped or compressed — the bar engages overflow instead."
+    },
+    "exit": {
+      "scrollBehavior": "fixed | exit-always",
+      "hideDistance": 64,
+      "durationMs": 200,
+      "source": "guidelines.md § Behavior/Scrolling: 'Docked toolbars can either remain on the screen during scroll, or animate offscreen.' exit-always re-enters when the content scrolls back (androidx FloatingToolbarDefaults.exitAlwaysScrollBehavior semantics); no docked motion tokens exist, so 200ms/64dp are houseProjection",
+      "status": "houseProjection"
+    },
+    "color": {
+      "standard": {
+        "source": "md.comp.toolbar.standard.container.color = surface-container; button.container = surface-container; selected.button.container = secondary-container; icon/label-text = on-surface-variant; selected.icon/label-text = on-secondary-container; disabled on-surface @0.38",
+        "container": "surfaceContainer",
+        "selectedContainer": "secondaryContainer",
+        "content": "onSurfaceVariant",
+        "selectedContent": "onSecondaryContainer",
+        "stateLayer": "onSurfaceVariant",
+        "selectedStateLayer": "onSecondaryContainer",
+        "disabled": {
+          "color": "onSurface",
+          "opacity": 0.38
+        }
+      },
+      "vibrant": {
+        "source": "md.comp.toolbar.vibrant.container.color = primary-container; button.container = primary-container; selected.button.container = surface-container; icon/label-text = on-primary-container; selected.icon/label-text = on-surface; disabled on-surface @0.38",
+        "container": "primaryContainer",
+        "selectedContainer": "surfaceContainer",
+        "content": "onPrimaryContainer",
+        "selectedContent": "onSurface",
+        "stateLayer": "onPrimaryContainer",
+        "selectedStateLayer": "onSurface",
+        "disabled": {
+          "color": "onSurface",
+          "opacity": 0.38
+        }
+      }
+    }
+  },
+  "overflow": {
+    "$comment": "The hub overflow treatment for toolbars. The hub never defines content scrolling as a toolbar behaviour: it mandates an overflow menu when actions do not fit. 'scrollable' is the androidx implementation technique (the with-FAB layouts put their toolbar Row/Column in horizontalScroll/verticalScroll) and is exposed as an opt-in mode, not the default.",
+    "source": "guidelines.md § Anatomy/Container: 'The floating toolbar’s container should be fully visible on screen. If more actions are needed, use an overflow menu.' (§173); § Resizing/Floating: 'If there’s not enough space for all items, put them in an overflow menu in the trailing slot. As the window size expands, more actions can be revealed.' (§326); § Presentation: 'Actions at the trailing edge of the toolbar can collapse into an overflow menu at smaller window sizes, and become visible again at larger sizes.' (§364). androidx FloatingToolbar.kt with-FAB layouts scroll their content (horizontalScroll line 1591, verticalScroll line 1815) — the Scrollable…FloatingToolbarSample behaviour.",
+    "menu": "the hub default; hidden trailing actions move into a trailing overflow menu (a MoreVert trigger opening the existing Menu)",
+    "scroll": "opt-in: androidx's toolbar-content scroll technique; when actions exceed the measured container along the toolbar axis the items ride a native Scroll (no overflow menu). Precedence: the hub's overflow rule wins whenever a mode is not explicitly chosen — 'overflow' defaults to none for backward compatibility, and the catalog's overflowing examples use overflow:menu while the scrollable examples opt into overflow:scroll.",
+    "capacity": "overflow:menu computes the visible count from the toolbar's measured main-axis size (onLayout) and the 48dp item / 4dp between-space / 8dp padding rows; the trailing overflow trigger keeps its 48dp touch target. The last hidden action remains reachable through the menu.",
+    "evidence": "Headless tests observe the measured root frame via onLayout captions and the hidden/visible count through onOverflowChange; the menu's action press is driven with app.press."
   }
 }

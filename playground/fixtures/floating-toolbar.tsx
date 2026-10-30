@@ -30,6 +30,11 @@ import {
   floatingToolbarColors,
   type FloatingToolbarItem,
 } from "../../src/floating-toolbar";
+import {
+  DockedToolbar,
+  dockedToolbarColors,
+} from "../../src/docked-toolbar";
+import { Fab } from "../../src/fab";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`). Container colors are carried as the TEXT color (the
@@ -67,6 +72,39 @@ function FloatingToolbarDemoApp() {
   const disabledPresses = signal(0);
   // Named + element icons.
   const view = signal("day");
+  // Overflow modes (menu capacity reported through onOverflowChange).
+  const hiddenH = signal(-1);
+  const hiddenV = signal(-1);
+  const frameH = signal("");
+  const frameV = signal("");
+  const frameScrollH = signal("");
+  const frameScrollV = signal("");
+  const scrollSelected = signal("none");
+  // Docked family.
+  const dockedFrame = signal("");
+  const dockedFabFrame = signal("");
+  const dockedFabPresses = signal(0);
+  const dockedSimpleHidden = signal(-1);
+  const dockedOverflowHidden = signal(-1);
+  const dockedVisible = signal(true);
+  const dockedScroll = signal(0);
+  const dockedSelection = signal("edit");
+  const arrangeStartX = signal(-1);
+  const arrangeCenterX = signal(-1);
+  const arrangeEndX = signal(-1);
+  // Supervisor-review runtime block: the FAB toggles, its side toggles,
+  // and the container width toggles — every change must recompute the
+  // overflow capacity from the live accessors.
+  const rtFab = signal(true);
+  const rtFabPos = signal<"start" | "end">("start");
+  const rtWidth = signal(320);
+  const rtFabWidth = signal(56);
+  const rtHidden = signal(-1);
+  const rtFrame = signal("");
+  const rtFabRight = signal(-1);
+  const rtFabSlot = signal(-1);
+  const rtFrames = signal<Record<string, number>>({});
+  const rtPressed = signal("none");
 
   const mainItems: FloatingToolbarItem[] = [
     { id: "share", label: "Share", icon: "share" },
@@ -205,6 +243,429 @@ function FloatingToolbarDemoApp() {
           <Probe
             id="probe-unsel-state-layer"
             color={floatingToolbarColors({}).stateLayer}
+          />
+        </View>
+
+        {/* ── Wave 6R: overflow / scroll / docked evidence ───────────── */}
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`Overflow H hidden: ${hiddenH()} frame ${frameH()}`}
+        </Text>
+        <View
+          style={{
+            width: 200,
+            height: 80,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "#eeeeee",
+          }}
+        >
+          <FloatingToolbar
+            items={[
+              { id: "h1", label: "One", icon: "edit" },
+              { id: "h2", label: "Two", icon: "image" },
+              { id: "h3", label: "Three", icon: "share" },
+              { id: "h4", label: "Four", icon: "delete" },
+              { id: "h5", label: "Five", icon: "favorite" },
+            ]}
+            expanded={false}
+            value="h1"
+            onChange={(id) => scrollSelected.set(id)}
+            overflow="menu"
+            maxSize={200}
+            onLayout={(b) => frameH.set(`${b.size.width}x${b.size.height}`)}
+            onOverflowChange={(s) => hiddenH.set(s.hidden)}
+            testID="ft-overflow-h"
+          />
+        </View>
+
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`Overflow V hidden: ${hiddenV()} frame ${frameV()}`}
+        </Text>
+        <View
+          style={{
+            width: 80,
+            height: 150,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "#eeeeee",
+          }}
+        >
+          <FloatingToolbar
+            items={[
+              { id: "v1", label: "One", icon: "edit" },
+              { id: "v2", label: "Two", icon: "image" },
+              { id: "v3", label: "Three", icon: "share" },
+              { id: "v4", label: "Four", icon: "delete" },
+              { id: "v5", label: "Five", icon: "favorite" },
+            ]}
+            expanded={false}
+            direction="vertical"
+            value="v1"
+            onChange={(id) => scrollSelected.set(id)}
+            overflow="menu"
+            maxSize={150}
+            onLayout={(b) => frameV.set(`${b.size.width}x${b.size.height}`)}
+            onOverflowChange={(s) => hiddenV.set(s.hidden)}
+            testID="ft-overflow-v"
+          />
+        </View>
+
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`Scroll H frame ${frameScrollH()} selected ${scrollSelected()}`}
+        </Text>
+        <View
+          style={{
+            width: 180,
+            height: 80,
+            alignItems: "center",
+            justifyContent: "center",
+            overflow: "hidden",
+            backgroundColor: "#eeeeee",
+          }}
+        >
+          <FloatingToolbar
+            items={[
+              { id: "s1", label: "One", icon: "edit" },
+              { id: "s2", label: "Two", icon: "image" },
+              { id: "s3", label: "Three", icon: "share" },
+              { id: "s4", label: "Four", icon: "delete" },
+              { id: "s5", label: "Five", icon: "favorite" },
+              { id: "s6", label: "Six", icon: "star" },
+            ]}
+            expanded={false}
+            value={scrollSelected()}
+            onChange={(id) => scrollSelected.set(id)}
+            overflow="scroll"
+            maxSize={180}
+            onLayout={(b) => frameScrollH.set(`${b.size.width}x${b.size.height}`)}
+            testID="ft-scroll-h"
+          />
+        </View>
+
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`Scroll V frame ${frameScrollV()}`}
+        </Text>
+        <View
+          style={{
+            width: 80,
+            height: 150,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "#eeeeee",
+          }}
+        >
+          <FloatingToolbar
+            items={[
+              { id: "t1", label: "One", icon: "edit" },
+              { id: "t2", label: "Two", icon: "image" },
+              { id: "t3", label: "Three", icon: "share" },
+              { id: "t4", label: "Four", icon: "delete" },
+              { id: "t5", label: "Five", icon: "favorite" },
+              { id: "t6", label: "Six", icon: "star" },
+            ]}
+            expanded={false}
+            direction="vertical"
+            value={scrollSelected()}
+            onChange={(id) => scrollSelected.set(id)}
+            overflow="scroll"
+            maxSize={150}
+            onLayout={(b) => frameScrollV.set(`${b.size.width}x${b.size.height}`)}
+            testID="ft-scroll-v"
+          />
+        </View>
+
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`Docked frame ${dockedFrame()} hidden ${dockedSimpleHidden()} selected ${dockedSelection()}`}
+        </Text>
+        <View style={{ width: 320, backgroundColor: "#eeeeee" }}>
+          <DockedToolbar
+            items={[
+              { id: "d1", label: "Edit", icon: "edit" },
+              { id: "d2", label: "Photos", icon: "image" },
+              { id: "d3", label: "Share", icon: "share" },
+              { id: "d4", label: "Delete", icon: "delete" },
+            ]}
+            value={dockedSelection()}
+            onChange={(id) => dockedSelection.set(id)}
+            onLayout={(b) => dockedFrame.set(`${b.size.width}x${b.size.height}`)}
+            onOverflowChange={(s) => dockedSimpleHidden.set(s.hidden)}
+            testID="dk-simple"
+          />
+        </View>
+
+        <View style={{ width: 320, backgroundColor: "#eeeeee" }}>
+          <DockedToolbar
+            items={[
+              { id: "f1", label: "Edit", icon: "edit" },
+              { id: "f2", label: "Photos", icon: "image" },
+              { id: "f3", label: "Share", icon: "share" },
+            ]}
+            fab={
+              <Fab
+                size="small"
+                icon="add"
+                accessibilityLabel="Create"
+                onPress={() => dockedFabPresses.update((n) => n + 1)}
+                testID="dk-fab-action"
+              />
+            }
+            onLayout={(b) => dockedFabFrame.set(`${b.size.width}x${b.size.height}`)}
+            testID="dk-fab"
+          />
+        </View>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`Docked FAB presses: ${dockedFabPresses()} frame ${dockedFabFrame()}`}
+        </Text>
+
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`Docked overflow hidden: ${dockedOverflowHidden()}`}
+        </Text>
+        <View style={{ width: 250, backgroundColor: "#eeeeee" }}>
+          <DockedToolbar
+            items={[
+              { id: "o1", label: "One", icon: "edit" },
+              { id: "o2", label: "Two", icon: "image" },
+              { id: "o3", label: "Three", icon: "share" },
+              { id: "o4", label: "Four", icon: "delete" },
+              { id: "o5", label: "Five", icon: "favorite" },
+              { id: "o6", label: "Six", icon: "star" },
+            ]}
+            value={dockedSelection()}
+            onChange={(id) => dockedSelection.set(id)}
+            onOverflowChange={(s) => dockedOverflowHidden.set(s.hidden)}
+            testID="dk-overflow"
+          />
+        </View>
+
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`Docked visible: ${dockedVisible()} offset ${dockedScroll()}`}
+        </Text>
+        <View style={{ width: 320, height: 240, overflow: "hidden", backgroundColor: "#eeeeee" }}>
+          <Scroll
+            testID="dk-exit-scroll"
+            style={{ height: 160 }}
+            onScroll={(e) => dockedScroll.set(e.offset.y)}
+          >
+            <View style={{ height: 600, backgroundColor: "#dddddd" }}>
+              <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+                Tall docked content
+              </Text>
+            </View>
+          </Scroll>
+          <DockedToolbar
+            items={[
+              { id: "x1", label: "Edit", icon: "edit" },
+              { id: "x2", label: "Photos", icon: "image" },
+              { id: "x3", label: "Share", icon: "share" },
+            ]}
+            scrollBehavior="exit-always"
+            scrollOffset={dockedScroll()}
+            onVisibilityChange={(visible) => dockedVisible.set(visible)}
+            testID="dk-exit"
+          />
+        </View>
+
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`Arrange x: ${arrangeStartX()} / ${arrangeCenterX()} / ${arrangeEndX()}`}
+        </Text>
+        <View style={{ width: 300, backgroundColor: "#eeeeee" }}>
+          <DockedToolbar
+            items={[
+              { id: "a1", label: "One", icon: "edit" },
+              { id: "a2", label: "Two", icon: "image" },
+              { id: "a3", label: "Three", icon: "share" },
+            ]}
+            arrangement="start"
+            onItemLayout={(id, b) => {
+              if (id === "a1") arrangeStartX.set(b.origin.x);
+            }}
+            testID="dk-arrange-start"
+          />
+        </View>
+        <View style={{ width: 300, backgroundColor: "#eeeeee" }}>
+          <DockedToolbar
+            items={[
+              { id: "b1", label: "One", icon: "edit" },
+              { id: "b2", label: "Two", icon: "image" },
+              { id: "b3", label: "Three", icon: "share" },
+            ]}
+            arrangement="center"
+            onItemLayout={(id, b) => {
+              if (id === "b1") arrangeCenterX.set(b.origin.x);
+            }}
+            testID="dk-arrange-center"
+          />
+        </View>
+        <View style={{ width: 300, backgroundColor: "#eeeeee" }}>
+          <DockedToolbar
+            items={[
+              { id: "c1", label: "One", icon: "edit" },
+              { id: "c2", label: "Two", icon: "image" },
+              { id: "c3", label: "Three", icon: "share" },
+            ]}
+            arrangement="end"
+            onItemLayout={(id, b) => {
+              if (id === "c1") arrangeEndX.set(b.origin.x);
+            }}
+            testID="dk-arrange-end"
+          />
+        </View>
+
+        <View style={{ width: 320, backgroundColor: "#eeeeee" }}>
+          <DockedToolbar
+            items={[
+              { id: "v1", label: "Edit", icon: "edit" },
+              { id: "v2", label: "Photos", icon: "image" },
+            ]}
+            value={dockedSelection()}
+            onChange={(id) => dockedSelection.set(id)}
+            variant="vibrant"
+            testID="dk-vibrant"
+          />
+        </View>
+        {/* Supervisor-review runtime geometry block. */}
+        <View style={{ flexDirection: "row", columnGap: 8 }}>
+          <View
+            role="button"
+            testID="dk-rt-fab-toggle"
+            onPress={() => {
+              rtFab.set(!rtFab());
+              rtFabRight.set(-1);
+            }}
+            style={{ padding: 8, backgroundColor: "#eeeeee" }}
+          >
+            <Text style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>
+              {rtFab() ? "Remove FAB" : "Add FAB"}
+            </Text>
+          </View>
+          <View
+            role="button"
+            testID="dk-rt-pos-toggle"
+            onPress={() => {
+              rtFabPos.set(rtFabPos() === "start" ? "end" : "start");
+              rtFabRight.set(-1);
+            }}
+            style={{ padding: 8, backgroundColor: "#eeeeee" }}
+          >
+            <Text style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>
+              FAB side: {rtFabPos()}
+            </Text>
+          </View>
+          <View
+            role="button"
+            testID="dk-rt-fab-width-toggle"
+            onPress={() => {
+              rtFabWidth.set(rtFabWidth() === 56 ? 96 : 56);
+              rtFabSlot.set(-1);
+            }}
+            style={{ padding: 8, backgroundColor: "#eeeeee" }}
+          >
+            <Text style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>
+              FAB width: {rtFabWidth()}
+            </Text>
+          </View>
+          <View
+            role="button"
+            testID="dk-rt-width-toggle"
+            onPress={() => {
+              rtWidth.set(rtWidth() === 320 ? 260 : 320);
+              rtFabRight.set(-1);
+            }}
+            style={{ padding: 8, backgroundColor: "#eeeeee" }}
+          >
+            <Text style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>
+              Width: {rtWidth()}
+            </Text>
+          </View>
+        </View>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`Runtime hidden: ${rtHidden()} frame ${rtFrame()} fabRight ${rtFabRight()}`}
+        </Text>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`Runtime FAB width: ${rtFabSlot()}`}
+        </Text>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`Runtime pressed: ${rtPressed()}`}
+        </Text>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+          {`Runtime items: ${Object.entries(rtFrames())
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([id, right]) => `${id}=${right}`)
+            .join(",")}`}
+        </Text>
+        <View style={{ width: rtWidth(), backgroundColor: "#eeeeee" }}>
+          <DockedToolbar
+            items={[
+              { id: "r1", label: "One", icon: "edit" },
+              { id: "r2", label: "Two", icon: "image" },
+              { id: "r3", label: "Three", icon: "share" },
+              { id: "r4", label: "Four", icon: "delete" },
+            ]}
+            value="r1"
+            fab={
+              rtFab() ? (
+                rtFabWidth() === 96 ? (
+                  <View
+                    role="button"
+                    accessibilityLabel="Wide create"
+                    testID="dk-rt-wide-fab"
+                    style={{
+                      width: 96,
+                      height: 56,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: "#ffd8e4",
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, lineHeight: 16, color: "#31111d" }}>Wide</Text>
+                  </View>
+                ) : (
+                  <Fab
+                    icon="add"
+                    accessibilityLabel="Create"
+                    testID="dk-rt-fab-action"
+                  />
+                )
+              ) : undefined
+            }
+            fabPosition={rtFabPos()}
+            onLayout={(b) => rtFrame.set(`${b.size.width}x${b.size.height}`)}
+            onItemLayout={(id, b) =>
+              rtFrames.update((current) => ({
+                ...current,
+                [id]: b.origin.x + b.size.width,
+              }))
+            }
+            onFabLayout={(b) => {
+              rtFabRight.set(b.origin.x + b.size.width);
+              rtFabSlot.set(b.size.width);
+            }}
+            onItemPress={(id) => rtPressed.set(id)}
+            onOverflowChange={(state) => rtHidden.set(state.hidden)}
+            testID="dk-runtime"
+          />
+        </View>
+
+        <View style={{ flexDirection: "row", columnGap: 8 }}>
+          <Probe
+            id="probe-dk-vibrant-container"
+            color={dockedToolbarColors({ variant: "vibrant" }).container}
+          />
+          <Probe
+            id="probe-dk-vibrant-content"
+            color={dockedToolbarColors({ variant: "vibrant" }).content}
+          />
+          <Probe
+            id="probe-dk-vibrant-selected-container"
+            color={dockedToolbarColors({ variant: "vibrant", selected: true }).container}
+          />
+          <Probe
+            id="probe-dk-vibrant-selected-content"
+            color={dockedToolbarColors({ variant: "vibrant", selected: true }).content}
+          />
+          <Probe
+            id="probe-dk-container"
+            color={dockedToolbarColors({}).container}
           />
         </View>
       </View>

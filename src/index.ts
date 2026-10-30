@@ -51,6 +51,7 @@ export * from "./time-picker"; // TimeInput, TimePickerDialog + props/time-math 
 // Navigation & lists
 export * from "./top-app-bar"; // TopAppBar
 export * from "./floating-toolbar"; // FloatingToolbar + FloatingToolbarItem/FloatingToolbarProps
+export * from "./docked-toolbar"; // DockedToolbar + DockedToolbarProps
 export * from "./navigation-bar"; // NavigationBar
 export * from "./navigation-rail"; // NavigationRail
 export * from "./navigation-drawer"; // NavigationDrawer + variant/props types

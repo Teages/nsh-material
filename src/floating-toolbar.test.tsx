@@ -28,7 +28,7 @@ import { expect, open, test } from "nsh/test";
 
 import ftData from "./tokens/floating-toolbar.json";
 import { cornerRadius, typeStyle } from "./theme";
-import { floatingToolbarColors } from "./floating-toolbar";
+import { floatingToolbarColors, floatingToolbarOverflowCapacity } from "./floating-toolbar";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -339,6 +339,140 @@ test("resolver surface: exported colors shape matches the fixture probes", () =>
   // container keeps-its-fill rows via the -container probes).
   const colors = floatingToolbarColors({ selected: true });
   expect(Object.keys(colors).sort()).toEqual(["container", "content", "stateLayer"]);
+});
+
+test("overflow capacity: the measured run decides how many trailing actions move into the menu", () => {
+  // The pure resolver behind overflow:"menu" (48dp cells, 4dp
+  // between-space, 8dp padding, 48dp trigger):
+  // - 168dp fits three actions with no trigger (3*48+2*4+16 = 168);
+  // - 180dp cannot fit four (220) -> two visible + trigger (2*48+2*4+48+16
+  //   = 168), the trailing two move into the menu;
+  // - 200dp also fits two visible + trigger (220 would need all four), so
+  //   the trailing three of five hide;
+  // - 150dp fits one visible + trigger (48+4+48+16 = 116).
+  expect(
+    floatingToolbarOverflowCapacity({
+      count: 3,
+      available: 168,
+      itemMain: 48,
+      overflowMain: 48,
+      betweenSpace: 4,
+      padding: 8,
+    }),
+  ).toBe(3);
+  expect(
+    floatingToolbarOverflowCapacity({
+      count: 4,
+      available: 180,
+      itemMain: 48,
+      overflowMain: 48,
+      betweenSpace: 4,
+      padding: 8,
+    }),
+  ).toBe(2);
+  expect(
+    floatingToolbarOverflowCapacity({
+      count: 5,
+      available: 200,
+      itemMain: 48,
+      overflowMain: 48,
+      betweenSpace: 4,
+      padding: 8,
+    }),
+  ).toBe(2);
+  expect(
+    floatingToolbarOverflowCapacity({
+      count: 5,
+      available: 150,
+      itemMain: 48,
+      overflowMain: 48,
+      betweenSpace: 4,
+      padding: 8,
+    }),
+  ).toBe(1);
+  // No measurement yet: nothing is hidden (the mode waits for onLayout).
+  expect(
+    floatingToolbarOverflowCapacity({
+      count: 5,
+      available: 0,
+      itemMain: 48,
+      overflowMain: 48,
+      betweenSpace: 4,
+      padding: 8,
+    }),
+  ).toBe(5);
+});
+
+test("floating overflow horizontal: measured frame clamps, hidden actions stay reachable through the menu", async () => {
+  const app = await open("../playground/fixtures/floating-toolbar.tsx");
+  // Real onLayout frame caption (not a prop): the 200dp maxSize leaves
+  // two of five actions visible + the 48dp trigger; the pill hugs that
+  // content (168 = 16 padding + 2*48 + 2*4 gaps + 48 trigger) and stays
+  // 64 high.
+  await app.waitUntil(() =>
+    app.texts().some((t) => t.startsWith("Overflow H hidden: 3 frame ")),
+  );
+  const frame = app.texts().find((t) => t.startsWith("Overflow H hidden: 3 frame ")) ?? "";
+  expect(frame.endsWith("168x64")).toBe(true);
+  expect(app.shows("id:ft-overflow-h-h1")).toBe(true);
+  expect(app.shows("id:ft-overflow-h-h2")).toBe(true);
+  expect(app.shows("id:ft-overflow-h-h3")).toBe(false);
+  expect(app.shows("id:ft-overflow-h-overflow")).toBe(true);
+  await app.press("id:ft-overflow-h-overflow-button");
+  await app.waitFor("id:ft-overflow-h-overflow-menu");
+  expect(app.texts()).toContain("Five");
+  // The last action is reachable through the overflow menu and reports
+  // through the same onChange path as a visible row.
+  await app.press("id:ft-overflow-h-overflow-menu-h5");
+  await app.waitUntil(() =>
+    app.texts().some((t) => t.startsWith("Scroll H frame") && t.endsWith("selected h5")),
+  );
+  await app.waitFor("id:ft-overflow-h-overflow-menu", { state: "gone" });
+});
+
+test("floating overflow vertical: the short container hides the trailing actions but keeps them pressable", async () => {
+  const app = await open("../playground/fixtures/floating-toolbar.tsx");
+  // 150dp available: one 48dp action + 48dp trigger (48 + 4 + 48 + 16 =
+  // 116 high), 64 wide.
+  await app.waitUntil(() =>
+    app.texts().some((t) => t.startsWith("Overflow V hidden: 4 frame ")),
+  );
+  const frame = app.texts().find((t) => t.startsWith("Overflow V hidden: 4 frame ")) ?? "";
+  expect(frame.endsWith("64x116")).toBe(true);
+  expect(app.shows("id:ft-overflow-v-v1")).toBe(true);
+  expect(app.shows("id:ft-overflow-v-v2")).toBe(false);
+  await app.press("id:ft-overflow-v-overflow-button");
+  await app.waitFor("id:ft-overflow-v-overflow-menu");
+  await app.press("id:ft-overflow-v-overflow-menu-v5");
+  await app.waitUntil(() =>
+    app.texts().some((t) => t.startsWith("Scroll H frame") && t.endsWith("selected v5")),
+  );
+});
+
+test("floating scroll horizontal: content exceeds the measured run and the native Scroll reveals the last action", async () => {
+  const app = await open("../playground/fixtures/floating-toolbar.tsx");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Scroll H frame ")));
+  const frame = app.texts().find((t) => t.startsWith("Scroll H frame ")) ?? "";
+  expect(frame.includes("x64")).toBe(true);
+  // The toolbar rides a horizontal Scroll at the capped 180dp run; the
+  // last action is outside the viewport until the user scrolls.
+  await app.scroll("id:ft-scroll-h-scroller", 220);
+  await app.press("id:ft-scroll-h-s6");
+  await app.waitUntil(() =>
+    app.texts().some((t) => t.startsWith("Scroll H frame") && t.endsWith("selected s6")),
+  );
+});
+
+test("floating scroll vertical: the short run scrolls and exposes the last action", async () => {
+  const app = await open("../playground/fixtures/floating-toolbar.tsx");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Scroll V frame ")));
+  const frame = app.texts().find((t) => t.startsWith("Scroll V frame ")) ?? "";
+  expect(frame.startsWith("Scroll V frame 64x")).toBe(true);
+  await app.scroll("id:ft-scroll-v-scroller", 220);
+  await app.press("id:ft-scroll-v-t6");
+  await app.waitUntil(() =>
+    app.texts().some((t) => t.startsWith("Scroll H frame") && t.endsWith("selected t6")),
+  );
 });
 
 test("platforms: android (native ripple) and web (ink) both render and press", async () => {
