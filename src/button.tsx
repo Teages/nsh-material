@@ -53,6 +53,8 @@ import type { Accessor, JSX } from "nsh";
 import { computed } from "nsh";
 import { Text, View, platform } from "nsh";
 
+import { BUTTON_TOKENS, BUTTON_VARIANTS, type ButtonTokenTree, type VariantData } from "./button-tokens";
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
 import { useMaterialTheme } from "./material-theme";
 import { CircularProgress } from "./progress";
@@ -83,19 +85,6 @@ export type ButtonShape = "round" | "square";
 /** An icon slot: a name from ./icon (component sizes + colors it) or a
  * caller-built element (caller owns size and color). */
 export type ButtonIcon = IconName | JSX.Element;
-
-/** One toggle-state color row (toggle.unselected / toggle.selected): the
- * container/content/state-layer triple, an optional outline (only the
- * outlined rows carry one; null = the fill replaces the border) and an
- * optional disabled-container override (only the selected outlined toggle
- * has one — it fills when it disables selected). */
-interface ToggleStateData {
-  container: RoleName | null;
-  content: RoleName;
-  stateLayer: RoleName;
-  outlineColor?: RoleName | null;
-  disabledContainer?: { color: RoleName; opacity: number } | null;
-}
 
 export interface ButtonProps {
   /** Visual emphasis: "filled" (default) > "tonal" > "elevated" > "outlined" > "text". */
@@ -139,24 +128,9 @@ export interface ButtonProps {
   testID?: string;
 }
 
-/** Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
-interface VariantData {
-  container: RoleName | null;
-  content: RoleName;
-  stateLayer: RoleName;
-  outlineColor?: RoleName;
-  disabledContainer: { color: RoleName; opacity: number } | null;
-  disabledContent: { color: RoleName; opacity: number };
-  disabledOutline?: { color: RoleName };
-  elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel; disabled?: ElevationLevel };
-  /** The toggle (selection) color rows, md.comp.button.*.toggle.* — null
-   * on "text" (the hub has no toggle text button). The UNSELECTED rows
-   * are the toggle's rest colors, which need not equal the default
-   * button's (toggle-filled rests surface-container, not primary). */
-  toggle?: { unselected: ToggleStateData; selected: ToggleStateData } | null;
-  toggleNote?: string;
-}
+/** The elevation column of one variant row (the COLOR columns live in
+ * ./button-tokens as md.comp.button.* definitions; this file still reads the
+ * elevation/size/shape columns from ./tokens/button.json). */
 interface SizeData {
   height: number;
   outlineWidth: number;
@@ -175,7 +149,7 @@ interface SizeData {
   selectedShapeSquare: CornerToken | "full";
 }
 
-const VARIANTS = buttonData.variant as unknown as Record<ButtonVariant, VariantData>;
+const VARIANTS: Record<ButtonVariant, VariantData> = BUTTON_VARIANTS;
 const SIZES = buttonData.size as unknown as Record<ButtonSize, SizeData>;
 
 /** Android gets its pressed feedback from the native ripple (see the
@@ -215,55 +189,42 @@ function pressedCorner(size: ButtonSize): number {
   return cornerRadius(SIZES[size].pressedShape, SIZES[size].height);
 }
 
-/** The colors of a Button for a variant + toggle/disabled state, resolved
- * through the theme roles (null = transparent / no border). Exported
- * because the headless tests can only read TEXT spans (the label span
- * color IS this resolver's `content` — same mechanism as the IconButton
- * fixture probes). Pure data: call it inside JSX/computed when it must
- * be reactive. The toggle rows engage only when the caller passed
- * `selected` (making the button a toggle) — the resulting colors are the
- * TOGGLE rows, which for filled differ from the default button's
- * (surface-container vs primary). */
+/** The colors of a Button for a variant + toggle/disabled state, read from the
+ * component token tree (md.comp.button.*) — null = transparent / no border.
+ *
+ * This is the SAME resolver the component runs and the same paths a theme's
+ * `useTheme().comp.button.*` reads, so a caller cannot observe a different
+ * value than the one painted. Pure data: call it inside JSX/computed when it
+ * must be reactive (each token read is tracked).
+ *
+ * The toggle rows engage only when the caller passed `selected` (making the
+ * button a toggle) AND the variant has a toggle — the hub has no toggle text
+ * button, and `comp.button.text.toggle.on` carries that fact.
+ */
 export function buttonColors(
   variant: ButtonVariant,
   state: { selected?: boolean; disabled?: boolean },
-  colors?: ColorRoles,
+  tokens: ButtonTokenTree,
 ): { container: string | null; content: string; stateLayer: string; outline: string | null } {
-  const read = roleReader(colors);
-  const v = VARIANTS[variant];
-  const st: VariantData | ToggleStateData =
-    state.selected !== undefined && v.toggle
+  const v = tokens[variant];
+  const toggle = v.toggle;
+  const row =
+    state.selected !== undefined && toggle.on()
       ? state.selected
-        ? v.toggle.selected
-        : v.toggle.unselected
-      : v;
-
-  if (state.disabled) {
-    // Disabled rows are shared across the toggle states except where a
-    // toggle state carries its own container (the selected outlined
-    // toggle fills on-surface@0.1 instead of staying transparent).
-    const dc = st.disabledContainer ?? v.disabledContainer;
-    return {
-      container: dc === null ? null : withAlpha(read(dc.color), dc.opacity),
-      content: withAlpha(read(v.disabledContent.color), v.disabledContent.opacity),
-      stateLayer: read(st.stateLayer),
-      outline:
-        variant === "outlined" && dc === null && st.outlineColor !== null
-          ? read(st.outlineColor ?? v.outlineColor ?? "outlineVariant")
-          : null,
-    };
-  }
+        ? state.disabled
+          ? toggle.selectedDisabled
+          : toggle.selected
+        : state.disabled
+          ? toggle.unselectedDisabled
+          : toggle.unselected
+      : state.disabled
+        ? v.disabled
+        : v;
   return {
-    container: st.container === null ? null : read(st.container),
-    content: read(st.content),
-    stateLayer: read(st.stateLayer),
-    // A selected outlined toggle's fill replaces the border (no selected
-    // outline rows in the hub set; androidx drops the border when checked
-    // — same convention as icon-button.json).
-    outline:
-      variant === "outlined" && st.outlineColor !== null
-        ? read(st.outlineColor ?? v.outlineColor ?? "outlineVariant")
-        : null,
+    container: row.container(),
+    content: row.content(),
+    stateLayer: row.stateLayer(),
+    outline: row.outline(),
   };
 }
 
@@ -324,19 +285,21 @@ export function Button(props: ButtonProps) {
   const v = VARIANTS[variant];
   const s = SIZES[size];
   const ripple = createRipple();
-  /** The nearest Material theme's color roles (md.sys.color). Bound here, in
-   * the body, because a context lookup happens once. */
-  const md = useMaterialTheme();
+  /** The Button's own component tokens (md.comp.button.*), bound to the
+   * nearest theme. Bound here, in the body, because a context lookup happens
+   * once; this is also why an UNREGISTERED button still renders: the defaults
+   * live in the component's definition, not in the app's theme type. */
+  const tokens = useComponentTokens(BUTTON_TOKENS);
 
-  /** The button's colors for its current toggle/disabled state (null
-   * container = transparent; null outline = no border). Reading
-   * `props.selected`/`props.disabled` keeps it reactive; the roles come from
-   * the bound theme, so a provider change re-resolves them. */
+  /** The button's colors for its current variant/toggle/disabled state (null
+   * container = transparent; null outline = no border). Every input is read
+   * inside the computed — the props AND the token accessors — so a prop flip, a
+   * provider change or a theme override re-resolves the colors. */
   const colors = computed(() =>
     buttonColors(
-      variant,
+      props.variant ?? "filled",
       { selected: props.selected, disabled: props.disabled },
-      md.sys.color,
+      tokens,
     ),
   );
 

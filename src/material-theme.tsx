@@ -44,8 +44,10 @@ export interface TokenNode<T> extends Accessor<T> {
 /** One namespace's leaves: `md.sys.color.primary` etc. */
 type TokenTree<T> = { readonly [K in keyof T]: TokenNode<T[K]> };
 
-/** The MD3 token namespaces (`md.ref` / `md.sys`). */
-export interface MaterialTheme {
+/** The layers every consumer has: `md.ref` and `md.sys`. A component default
+ * may read ONLY these (see ./component-tokens) — that is what keeps the
+ * component-token graph acyclic. */
+export interface BaseTheme {
   readonly ref: {
     /** `md.ref.palette.*` — the reference tones (`primary40`), from the
      * nearest scope's scheme or the published baseline ladder. */
@@ -65,8 +67,13 @@ export interface MaterialTheme {
   };
 }
 
-/** Builds one accessor leaf with its path attached. */
-function leaf<T>(path: string, read: () => T): TokenNode<T> {
+/** The standard theme (`md.ref` + `md.sys`). Component tokens live on the
+ * app's own theme created by `defineMaterialTheme`. */
+export type MaterialTheme = BaseTheme;
+
+/** Builds one accessor leaf with its path attached (shared with
+ * ./component-tokens, so every namespace's leaves are the same kind of value). */
+export function tokenLeaf<T>(path: string, read: () => T): TokenNode<T> {
   const node = (() => read()) as TokenNode<T>;
   (node as { path: string }).path = path;
   return node;
@@ -79,7 +86,7 @@ function tree<T extends string, V>(
   read: (key: T) => V,
 ): TokenTree<Record<T, V>> {
   const out = {} as Record<T, TokenNode<V>>;
-  for (const key of keys) out[key] = leaf(`${prefix}.${key}`, () => read(key));
+  for (const key of keys) out[key] = tokenLeaf(`${prefix}.${key}`, () => read(key));
   return out as TokenTree<Record<T, V>>;
 }
 
@@ -91,7 +98,7 @@ const REF_KEYS = REF_PALETTES.flatMap((palette) =>
 );
 
 /** The token facade bound to one scope (null = above every provider). */
-function themeFor(node: ThemeScopeNode | null): MaterialTheme {
+function themeFor(node: ThemeScopeNode | null): BaseTheme {
   return {
     ref: { palette: tree("ref.palette", REF_KEYS, (key) => refIn(node, key)) },
     sys: {
@@ -103,30 +110,35 @@ function themeFor(node: ThemeScopeNode | null): MaterialTheme {
 }
 
 /**
- * The facade outside every provider. Built once at module load: its leaves are
- * stateless reads of the app's static tokens, so it has no owner to be
- * disposed with (unlike a `computed()` created in a component body, which nsh
- * disposes with that component).
+ * One facade per scope, cached. Safe to share across components because every
+ * leaf is a plain closure over the scope (no `computed()`), so nothing is owned
+ * by whichever component read it first — nsh disposes a component's
+ * computations with that component, which would break a shared tree.
  */
-const BASELINE: MaterialTheme = themeFor(null);
+const FACADES = new WeakMap<ThemeScopeNode, BaseTheme>();
 
-/** One facade per scope. The PROVIDER builds its own facade in its body, so the
- * lifetime is the scope's lifetime; a scope created by the low-level
- * `ColorSchemeScope` has no prebuilt facade and gets a throwaway one per
- * `useMaterialTheme()` call (still correct, just not shared). */
-const FACADES = new WeakMap<ThemeScopeNode, MaterialTheme>();
+/** The theme of one scope (used by component-token defaults, which must
+ * evaluate in the READING scope). */
+export function baseThemeFor(node: ThemeScopeNode | null): BaseTheme {
+  if (node === null) return ROOT_THEME;
+  const cached = FACADES.get(node);
+  if (cached !== undefined) return cached;
+  const built = themeFor(node);
+  FACADES.set(node, built);
+  return built;
+}
+
+/** The theme outside every provider (built once: its leaves read the app's
+ * static tokens, and no component owns them). */
+const ROOT_THEME: BaseTheme = themeFor(null);
 
 /**
  * The nearest theme's tokens. Call it in a component body (a context lookup is
  * read once, at lookup); read the accessors in the JSX expression or
  * `computed()` where the value must follow a theme change.
  */
-export function useMaterialTheme(): MaterialTheme {
-  const node = themeScope();
-  if (node === null) return BASELINE;
-  const built = FACADES.get(node);
-  if (built !== undefined) return built;
-  return themeFor(node);
+export function useMaterialTheme(): BaseTheme {
+  return baseThemeFor(themeScope());
 }
 
 export interface MaterialThemeProviderProps {
@@ -178,10 +190,6 @@ export function MaterialThemeProvider(props: MaterialThemeProviderProps): JSX.El
     reset,
     parent,
   };
-  // The facade is built HERE, in the provider's body, so the scope owns it for
-  // exactly as long as the scope exists (nsh disposes a component's
-  // computations with the component). Consumers share it.
-  // FACADES.set(node, themeFor(node));
   // The effect (not the body) reads the props, so a changed scheme/seed or a
   // changed overrides object reaches every consumer instead of freezing.
   effect(() => scheme.set(schemeFor(props)));

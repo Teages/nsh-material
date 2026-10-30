@@ -128,6 +128,21 @@ Default shadcn tokens (`primary`, `surface`, `radius`, …) stay untouched — `
   (`button.tsx`) with its colocated `*.test.tsx`, the shared foundations
   (`theme.ts`, `motion.ts`, `shape.ts`, `typography.ts`, `calendar.ts`,
   `time.ts`, `ripple.tsx`, `icon.tsx`) and `tokens/*.json` design data.
+- `src/theme-scope.ts` — the theme scope chain: scopes assign tokens by their
+  **final long path** (`sys.color.primary`, `ref.palette.primary40`,
+  `comp.button.filled.container`); resolution takes the nearest assignment and
+  otherwise keeps walking, so a leaf override never disturbs its siblings.
+- `src/material-theme.tsx` — the token facade: `md.ref` + `md.sys`, every leaf
+  an accessor (`md.sys.color.primary()`) that also carries its `.path`.
+- `src/component-tokens.ts` — `defineComponentTokens` / `derive` /
+  `useComponentTokens`: a component owns its `md.comp.*` defaults (literal,
+  RE-reference, or `derive`), and reads them through the same paths an app's
+  theme overrides. The reference form is type-locked: returning a value where a
+  `TokenNode` is expected is a compile error.
+- `src/define-theme.tsx` — `defineMaterialTheme({ comp })`: the app's typed
+  theme, where `md.comp.<name>` exists only for the components it registers.
+- `src/button-tokens.ts` — Button's `md.comp.button.*` definitions, transcribed
+  from `tokens/button.json` (which stays the cited design-data source).
 - `src/library.test.tsx` — the cross-family integration suite (picker
   boundaries, snackbar queue timing, overlay stacking, slider gestures);
   per-family suites live beside their components.

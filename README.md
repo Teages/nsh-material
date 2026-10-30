@@ -90,6 +90,44 @@ Use them as classes: `bg-md-primary`, `text-md-on-surface-variant`, `border-md-o
 
 The shipped values are the **baseline M3 scheme seeded from purple** (`#6750a4`); an app that does nothing renders those static tokens. A runtime scheme is also available: `createColorScheme(source, { variant, contrast })` generates the full 34-role light/dark map with the official HCT/CAM16 + tonal-palette algorithm (material-color-utilities, pinned), `sourceColorFromPixels(pixels, { format })` extracts a content color through Celebi quantize + Score ranking, and `ColorSchemeScope` applies a scheme to a subtree — `role()` reads the nearest scope, nested scopes stay independent, and a `null` scheme restores the static tokens. System-wallpaper ingestion is deferred (nsh exposes no wallpaper API), so the user-generated path is a user-chosen source color; see [Limitations](#limitations).
 
+### The token API (`md.ref` / `md.sys` / `md.comp`)
+
+Components read their colors from a token tree instead of hardcoded roles. Every leaf is an **accessor**, so it can be stored, passed around and read where it reacts (nsh re-evaluates JSX expressions, not component bodies):
+
+```tsx
+const md = useMaterialTheme();
+<Text style={{ color: md.sys.color.onSurface() }}>…</Text>
+<Text style={{ ...md.sys.type.bodyLarge(), color: md.ref.palette.primary40() }}>…</Text>
+```
+
+`md.sys.color.*` follows the nearest scope and the system appearance; outside a provider it is byte-identical to the static `/theme.json` tokens. `md.ref.palette.*` is the reference layer (the scope's scheme ladder, else the published baseline ladder). `md.sys.type.*` / `md.sys.shape.corner.*` come from `tokens/sys.json`.
+
+**Overrides are per token path.** A scope assigns tokens by their final long path and inherits everything it leaves out, so a theme restyles one leaf without restating its siblings:
+
+```tsx
+<MaterialThemeProvider overrides={{ sys: { color: { primary: "#B00020" } } }}>
+  <Button label="Delete" />
+</MaterialThemeProvider>
+```
+
+**Component tokens** are owned by the component (`tokens` in `src/button-tokens.ts`), so a component always renders with its defaults. Registering it in an app theme adds `md.comp.button.*` to that app's TYPE and lets the theme override those paths:
+
+```tsx
+const app = defineMaterialTheme({ comp: { button: BUTTON_TOKENS } });
+
+function Toolbar() {
+  const md = app.useTheme();
+  md.comp.button.filled.container(); // typed; the value the Button paints
+  // md.comp.card                      // type error: not registered
+}
+
+<app.Provider scheme={createColorScheme("#6750a4")}>
+  <Toolbar />
+</app.Provider>
+```
+
+A token default is a literal (`56`), a **reference** (`(md: BaseTheme) => md.sys.color.primary` — type-locked: returning the value instead of the token node does not compile), or an explicit `derive((md) => …)` for a value composed from several tokens (the disabled rows are `onSurface` at 38%). A component token may only reference `ref`/`sys`, which keeps the graph acyclic; `scheme={null}` remains the explicit reset that severs inheritance.
+
 ### Shape radii (`nsh.json` → `tailwind.radius` → `rounded-md-*`)
 
 | Class | pt | Class | pt |

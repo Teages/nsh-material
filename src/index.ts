@@ -20,6 +20,8 @@ export * from "./shape"; // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOAD
 
 // Buttons
 export * from "./button"; // Button, IconButton + their props/variant/size types
+export * from "./button-tokens"; // BUTTON_TOKENS (md.comp.button.* definitions) + ButtonTokenTree/VariantData types
+export * from "./component-tokens"; // defineComponentTokens/useComponentTokens/derive + TokenDefault/TokenTree/ComponentTokens types
 export * from "./fab"; // Fab (alias FAB), AnimatedFab + FabProps/FabVariant/FabSize/AnimatedFabShape/ANIMATED_FAB_SHAPES
 export * from "./segmented-button"; // SegmentedButton + option/props types
 export * from "./button-group"; // ConnectedButtonGroup + option/props/size types
@@ -69,7 +71,8 @@ export * from "./menu"; // Menu, MenuItem
 export * from "./tooltip"; // Tooltip
 export * from "./rich-tooltip"; // RichTooltip + RichTooltipAction/RichTooltipProps
 export * from "./color-scheme"; // createColorScheme/sourceColorFromPixels/schemeRole/ColorSchemeScope + ColorScheme(ColorSchemeOptions/SourceColorOptions/ColorSchemeVariant/Ref*) types
-export * from "./material-theme"; // useMaterialTheme/MaterialThemeProvider + MaterialTheme (md.sys.color/type/shape accessors)
+export * from "./material-theme"; // useMaterialTheme/MaterialThemeProvider + BaseTheme/MaterialTheme/TokenNode (md.ref + md.sys accessors)
+export * from "./define-theme"; // defineMaterialTheme + AppTheme/ComponentTheme (md.comp.* for REGISTERED components only)
 
 // Scroll family
 export * from "./scroll-field"; // ScrollField (generic wrapping wheel) + geometry/colors helpers

@@ -95,6 +95,25 @@ export const NO_RESET: Accessor<boolean> = () => false;
 /** The nearest scope, or null above every provider. */
 export const themeScope = context<ThemeScopeNode | null>(null);
 
+/**
+ * The nearest assignment of `path` in the chain: `undefined` when no scope
+ * assigns it. Every scope walked past is read (so its signal is tracked), which
+ * is what makes a later assignment in a NEARER scope re-resolve a read that
+ * previously fell through to a farther one.
+ *
+ * `reset` stops the walk: a resetting scope deliberately severs inheritance, so
+ * an unassigned token reads the app's static baseline instead of the enclosing
+ * scope's value.
+ */
+export function chainValue(node: ThemeScopeNode | null, path: readonly string[]): unknown {
+  for (let scope = node; scope !== null; scope = scope.parent) {
+    const assigned = pathValue(scope.overrides(), path);
+    if (assigned !== undefined) return assigned;
+    if (scope.reset()) return undefined;
+  }
+  return undefined;
+}
+
 /** Reads `path` from an assignment set (no chain walk). */
 export function pathValue(overrides: ThemeOverrides | null, path: readonly string[]): unknown {
   if (overrides === null) return undefined;

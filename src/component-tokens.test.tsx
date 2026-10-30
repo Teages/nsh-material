@@ -1,0 +1,131 @@
+/**
+ * Component tokens (md.comp.*) end to end on Button.
+ *
+ * The chain under test: a component DEFINES its tokens (defaults in the three
+ * forms — literal, reference, derivation), an app REGISTERS it to get
+ * `md.comp.button.*` in its type, a theme OVERRIDES one leaf, and the component
+ * paints exactly what the app reads.
+ *
+ * EVIDENCE BOUNDARY: `app.spanStyle` reads TEXT spans, so a Button's color is
+ * asserted through its label span (its content color). Container fills are
+ * asserted through the token API's own reads — the same resolver the renderer
+ * runs — and the pixel check stays with the visual matrix.
+ *
+ * NOTE: the token values are only resolvable inside a mounted app (`token()`
+ * has no value at module scope), so every value assertion goes through the
+ * fixture, and the expected values come from /theme.json.
+ */
+
+import { describe, expect, open, test } from "nsh/test";
+
+import { BUTTON_TOKENS, createColorScheme } from "./index";
+import { componentTokenTree } from "./component-tokens";
+import { withAlpha } from "./theme";
+import theme from "../theme.json";
+
+const FIXTURE = "../playground/fixtures/component-tokens.tsx";
+const INNER = createColorScheme("#ff0000");
+const OUTER = createColorScheme("#6750a4");
+
+/** A /theme.json role as spanStyle reports it. */
+const raw = (name: keyof typeof theme.cssVars.light): string =>
+  theme.cssVars.light[name].toLowerCase();
+const base = (name: keyof typeof theme.cssVars.light): string => raw(name) + "ff";
+
+describe("component tokens: definitions", () => {
+  test("every leaf carries its final long path (it is the override key)", () => {
+    // Paths are data, so they are readable without a mounted app.
+    const paths: string[] = [];
+    const walk = (group: Record<string, unknown>, prefix: string[]) => {
+      for (const key of Object.keys(group)) {
+        const value = group[key];
+        if (value !== null && typeof value === "object" && !("derive" in value)) {
+          walk(value as Record<string, unknown>, [...prefix, key]);
+        } else {
+          paths.push(prefix.concat(key).join("."));
+        }
+      }
+    };
+    walk(BUTTON_TOKENS.def as Record<string, unknown>, ["comp", "button"]);
+    expect(paths).toContain("comp.button.filled.container");
+    expect(paths).toContain("comp.button.outlined.toggle.selected.outline");
+    // 5 variants × (4 resting + 4 disabled + 4 toggle rows × 4 slots + the
+    // toggle switch) — the shape the resolver and the type both rely on.
+    expect(paths.length).toBe(5 * (4 + 4 + 1 + 16));
+  });
+
+  test("a definition is a tree of accessors, not of values", () => {
+    const tree = componentTokenTree(BUTTON_TOKENS, null);
+    expect(typeof tree.filled.container).toBe("function");
+    expect(tree.filled.container.path).toBe("comp.button.filled.container");
+  });
+});
+
+describe("component tokens: defaults resolve to the system roles", () => {
+  test("an UNREGISTERED component still renders its own defaults", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    // Under the plain MaterialThemeProvider (no app theme), the Button's
+    // content still comes from its definition, resolved in that scope.
+    expect(app.spanStyle("id:fx-unreg-button >> text:unreg button").color).toBe(
+      INNER.light.onPrimary + "ff",
+    );
+  });
+
+  test("the app reads exactly what the component paints", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    expect(app.spanStyle("id:fx-base-button >> text:base button").color).toBe(
+      base("md-on-primary"),
+    );
+    // The app's own read of the same token.
+    expect(app.texts()).toContain(`base content ${raw("md-on-primary")}`);
+    expect(app.texts()).toContain("base path comp.button.filled.container");
+  });
+
+  test("a ONE-leaf override wins, and its whole subtree inherits it", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    expect(app.spanStyle("id:fx-ov-button >> text:ov button").color).toBe("#00ff00ff");
+    // The app's read agrees with the paint — the point of the whole design.
+    expect(app.texts()).toContain("ov content #00ff00");
+    // A provider with nothing of its own inherits the assignment.
+    expect(app.spanStyle("id:fx-inherit-button >> text:inherit button").color).toBe("#00ff00ff");
+    expect(app.texts()).toContain("inherit content #00ff00");
+  });
+
+  test("a default REFERENCE follows the scope it is read in", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    // The filled content token is `sys.color.onPrimary` BY REFERENCE, so
+    // overriding the system role moves the component without touching
+    // md.comp at all.
+    expect(app.spanStyle("id:fx-sys-button >> text:sys button").color).toBe("#00ff00ff");
+    expect(app.texts()).toContain("sys content #00ff00");
+  });
+
+  test("a derive default composes its role (the disabled rows)", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    const disabled = withAlpha(raw("md-on-surface"), 0.38);
+    expect(app.spanStyle("id:fx-disabled-button >> text:disabled button").color).toBe(disabled);
+    expect(app.texts()).toContain(`disabled content ${disabled}`);
+  });
+
+  test("literals stay literal: null containers and the outline token", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    expect(app.texts()).toContain("outlined container null");
+    // (These probes sit inside the #6750a4 provider, so the system role is the
+    // generated scheme's value, not the transcribed theme.json one.)
+    expect(app.texts()).toContain(`outlined outline ${OUTER.light.outlineVariant}`);
+    // The outlined button's content (its label) is still a reference.
+    expect(app.spanStyle("id:fx-outlined-button >> text:outlined").color).toBe(
+      OUTER.light.onSurfaceVariant + "ff",
+    );
+  });
+
+  test("the toggle rows are the data's toggle rows, and text has no toggle", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    // Inside the #6750a4 provider: primary = the generated scheme's role.
+    expect(app.texts()).toContain(`toggle container ${OUTER.light.primary}`);
+    expect(app.texts()).toContain(`toggle rest ${OUTER.light.surfaceContainer}`);
+    // A toggle-filled button rests surface-container, not primary, and the hub
+    // has no toggle text button — the data's own switch carries that.
+    expect(app.texts()).toContain("toggle on filled true text false");
+  });
+});
