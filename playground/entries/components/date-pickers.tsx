@@ -4,15 +4,21 @@
  * §2.3 folds into this entry.
  *
  * Ported from `showcase/pages/inputs.tsx`. `DatePicker` (docked grid with
- * min/max/disabledDates), `DatePickerDialog` (modal, draft + confirm) and
- * `DateRangePicker` (start → end state machine) all render; there is no
- * typed date-input variant, so "Date input" stays a placeholder.
+ * min/max/disabledDates), `DatePickerDialog` (modal, draft + confirm),
+ * `DatePickerInputDialog` (the modal date input — typed MM/DD/YYYY entry)
+ * and `DateRangePicker` (start → end state machine) all render.
  */
 
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Button, DatePicker, DatePickerDialog, DateRangePicker } from "../../../src";
+import {
+  Button,
+  DatePicker,
+  DatePickerDialog,
+  DatePickerInputDialog,
+  DateRangePicker,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
@@ -114,6 +120,38 @@ function RangeDatePickerDemo() {
   );
 }
 
+function DateInputDialogDemo() {
+  const open = signal(false);
+  const date = signal<string | undefined>("2026-01-15");
+  return (
+    <View class="relative h-[560px] self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+      <View class="flex-1 items-center justify-center gap-3 px-4">
+        <Text class="text-md-body-md text-md-on-surface-variant">
+          Committed: {date() ?? "none"}
+        </Text>
+        <Button
+          variant="tonal"
+          label="Type a date"
+          onPress={() => open.set(true)}
+          testID="demo-dateinput-open"
+        />
+      </View>
+      <DatePickerInputDialog
+        open={open()}
+        onDismiss={() => open.set(false)}
+        value={date()}
+        onChange={(iso) => date.set(iso)}
+        min="2024-01-01"
+        max="2030-12-31"
+        disabledDates={["2026-01-12"]}
+        headline="Select date"
+        confirm={{ label: "OK", onPress: () => open.set(false) }}
+        testID="demo-dateinput"
+      />
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "date-pickers",
   section: "components",
@@ -141,6 +179,7 @@ export const entry: Entry = {
       title: "Date input",
       description: "The modal input variant, where a date is typed into text fields.",
       source: "spec",
+      Demo: DateInputDialogDemo,
     },
     { id: "date-range", title: "Date range", source: "catalog", Demo: RangeDatePickerDemo },
   ],

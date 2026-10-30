@@ -19,6 +19,67 @@
  * `daysInMonth`, `todayISO`, `formatLongISO`) so the barrel's surface is
  * unchanged.
  *
+ * ## DATE INPUT MODE (DatePickerInputDialog)
+ *
+ * The hub's third set (md.comp.date-input.modal — the "modal date input")
+ * applied: the R10 Dialog overlay pattern around a 328×512 surface-
+ * container-high card (corner-extra-large, level-3) holding the SAME 120dp
+ * header slots as the modal calendar (the `headline` prop as the
+ * label-large supporting text, the live draft as the headline-large
+ * display), androidx DateInputContent's outlined text field (label "Date",
+ * pattern placeholder, 24dp side insets + 10dp top — DateInput.kt
+ * InputTextFieldPadding), and the family divider + confirm chrome.
+ * AndroidX ships the input as a display MODE of the same dialog (the
+ * header's icon toggles calendar↔input); the toggle needs mode-state this
+ * one-way API doesn't carry, so the input mode is its own component (the
+ * toggle gap stays recorded under the JSON's notExposed.inputModeToggle).
+ *
+ * Entry semantics (androidx DateInput.kt, mapped to ./calendar): the field
+ * holds a VISIBLE text buffer of at most the 8 digits of the en-US
+ * MM/DD/YYYY pattern (the library's documented en-US convention), with the
+ * "/" delimiters grouped into the display as the digits grow (androidx's
+ * DateOutputTransformation). A complete buffer parses STRICTLY through
+ * ./calendar (impossible dates like 02/30/2025 fail); a parsed date is
+ * then validated against `min`/`max`/`disabledDates` (the DateInputValidator
+ * order: pattern error, then range/not-allowed), and the failing case
+ * turns the field's error state on with that message as the supporting
+ * text. A PARTIAL buffer (a canonical prefix like "06/15") shows no parse
+ * error (androidx evaluates errors only at full length) but keeps confirm
+ * disabled. The live draft (the headline display and the commit value)
+ * follows the visible buffer: complete+valid → the ISO date; empty →
+ * `undefined` (a clear); anything else → the draft resets (androidx's
+ * onDateSelectionChange(null)) — so the headline shows exactly what a
+ * confirm would commit. Confirm policy (the family CONFIRM POLICY):
+ * confirm is disabled and refused while the visible input is not
+ * committable, so it can never commit anything but a strict ISO date or a
+ * clear. Deviation from androidx, recorded: androidx's dialog commits the
+ * CURRENT state on OK even while partial (silently clearing) — this
+ * dialog disables confirm instead, matching the family's draft+confirm
+ * contract. The buffer is surface state seeded from `value` at each open
+ * (fresh mount) and does not follow mid-open `value` changes (the
+ * DatePickerDialog draft rule).
+ *
+ * ## VISIBLE-BUFFER CONTRACT (the engine's real input, not a parallel model)
+ *
+ * The signal below holds EXACTLY what the input shows, and the engine's
+ * own buffer is kept equal to it by construction: every change event is
+ * stored raw (so the rendered value prop matches the buffer the keystroke
+ * just produced), and a follow-up effect writes the buffer's canonical
+ * display — stripping letters, symbols, typed delimiters and digits past
+ * the 8th, and grouping the pattern's delimiters in. That follow-up write
+ * is a value prop that DIFFERS from the raw buffer whenever anything was
+ * rejected, and the engine applies it: `Prop::Value` overwrites the
+ * buffer whenever it differs (core/mod.rs), and the InputValue's edit
+ * count is unchanged, so the platform's "drop if the user typed since"
+ * rule lets it through (mount.rs). Rejected characters are therefore
+ * REMOVED from the actual input buffer (verified through app.value in the
+ * tests) — androidx's revertAllChanges semantics — not merely hidden from
+ * a parallel model. The remaining non-canonical window is the single
+ * transient render between a noisy keystroke and the heal flush; commit
+ * re-checks the live buffer's canonicality at press time, so the
+ * displayed string and the committable date can never disagree (a
+ * non-canonical display is hard-blocked even in that window).
+ *
  * ## CONFIRM POLICY (DatePickerDialog)
  *
  * The draft is re-validated against `min`/`max`/`disabledDates` **at
@@ -95,6 +156,7 @@ import {
 } from "nsh";
 
 import { Button, IconButton } from "./button";
+import { TextField } from "./text-field";
 import {
   clampMonthIndex,
   daysInMonth,
@@ -975,5 +1037,437 @@ export function DatePickerDialog(props: DatePickerDialogProps) {
     <If when={mounted()}>
       <DialogSurface {...props} draft={draft} onExited={() => mounted.set(false)} />
     </If>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// DatePickerInputDialog (the modal date input — md.comp.date-input.modal)
+// ---------------------------------------------------------------------------
+
+/** Typed view over the transcribed md.comp.date-input.modal block (the
+ * JSON's `modalInput` — applied 2026-10-30; these rows are the rendered
+ * values). */
+interface ModalInputData {
+  container: {
+    color: RoleName;
+    elevation: ElevationLevel;
+    shape: CornerToken;
+    width: number;
+    height: number;
+  };
+  header: {
+    height: number;
+    headlineColor: RoleName;
+    headlineType: TypeRole;
+    supportingColor: RoleName;
+    supportingType: TypeRole;
+  };
+}
+
+const MI = (data as unknown as { modalInput: ModalInputData }).modalInput;
+
+export interface DatePickerInputDialogProps {
+  /** Whether the dialog shows. */
+  open: boolean;
+  /** Called when the scrim is tapped or Escape pressed (closing is the
+   * caller's job). */
+  onDismiss?: () => void;
+  /** The committed date (local ISO `YYYY-MM-DD`); `undefined` = none. */
+  value?: string;
+  /** Called when `confirm` is pressed, with the visible draft (may be
+   * `undefined` — confirming an emptied field commits a clear). Confirm
+   * only runs while the visible input is a complete, constraint-valid
+   * date or empty (see the DATE INPUT MODE header). */
+  onChange?: (iso: string | undefined) => void;
+  min?: string;
+  max?: string;
+  disabledDates?: string[];
+  /** Dialog title (default "Select date") — rendered as the header's
+   * supporting text above the draft display. */
+  headline?: string;
+  /** The commit action; its `onPress` runs after the draft is committed via
+   * `onChange` (close the dialog there). Omit for a look-at-only dialog. */
+  confirm?: { label: string; onPress: () => void };
+  testID?: string;
+  /** Extra classes for the card, merged after the component's own. */
+  class?: string;
+  /** Style passthrough for the card. */
+  style?: any;
+}
+
+/** Digits the en-US MM/DD/YYYY pattern accepts — the SEMANTIC reading of
+ * any visible buffer (delimiters and every other character ignored, the
+ * digit run capped at the pattern's 8; androidx DateInputTransformation
+ * reverts non-digit / over-length changes). */
+const dateBufferDigits = (raw: string): string => raw.replace(/\D+/g, "").slice(0, 8);
+
+/** The CANONICAL display of a digit run: the pattern's "/" inserted after
+ * the second and fourth digit (androidx DateOutputTransformation). The
+ * only shape the field rests in — typed delimiters are noise and are
+ * canonicalized away exactly like letters (androidx reverts non-digits;
+ * the delimiters are the field's output, not the user's input). */
+const displayDateDigits = (d: string): string => {
+  let out = d.slice(0, 2);
+  if (d.length > 2) out += `/${d.slice(2, 4)}`;
+  if (d.length > 4) out += `/${d.slice(4, 8)}`;
+  return out;
+};
+
+/** Eight digits → a strict ISO date through ./calendar (month range +
+ * real-calendar check — "02292025" fails, "02292024" parses); anything
+ * else is `undefined`. */
+const isoFromDateDigits = (d: string): string | undefined => {
+  if (d.length !== 8) return undefined;
+  return normalizeISO(`${d.slice(4)}-${d.slice(0, 2)}-${d.slice(2, 4)}`);
+};
+
+/** A strict ISO date → the field's seed display (the open-time seed; the
+ * year zero-pads so year 999 seeds "0999…" — a partial, honest for a
+ * pattern that cannot show a 3-digit year). */
+const seedDisplayFromISO = (iso: string | undefined): string => {
+  const d = iso === undefined ? null : parseISODate(iso);
+  if (d === null) return "";
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return displayDateDigits(`${m}${day}${String(d.getFullYear()).padStart(4, "0")}`);
+};
+
+/** The modal date input: the R10 Dialog overlay pattern (32% scrim,
+ * enter/exit pairing, Escape `when:"always"`) around the md.comp.date-
+ * input.modal card — 328×512 surface-container-high, corner-extra-large,
+ * level-3 — holding the 120dp header (the `headline` prop as the
+ * supporting text, the live draft as the headline-large display), the
+ * outlined MM/DD/YYYY field (androidx DateInputContent), and the family
+ * divider + confirm chrome pinned to the card's bottom. Draft semantics
+ * are in the DATE INPUT MODE header: the field's visible digits ARE the
+ * draft (complete+valid → the ISO, empty → a clear, partial/invalid → the
+ * draft resets), confirm gates on the same validity, and reopening
+ * re-seeds the field from `value` (normalized — a garbage `value` seeds an
+ * empty field). */
+export function DatePickerInputDialog(props: DatePickerInputDialogProps) {
+  // The overlay mounts when opened and STAYS mounted until its surface's
+  // exit animation finishes (the surface reports back via `onExited`):
+  // the unmount decision lives with the motions, so a close always
+  // animates out.
+  const mounted = signal(false);
+  effect(() => {
+    if (props.open) mounted.set(true);
+  });
+
+  // Escape closes while open — the same path as the scrim tap (additive;
+  // the R10 Dialog ruling: a keymap 'escape' binding with when:"always",
+  // unbound by the effect's cleanup on close and on unmount).
+  effect(() => {
+    if (!props.open) return;
+    const unbind = keymap.bind(
+      "escape",
+      () => {
+        Keyboard.dismiss();
+        props.onDismiss?.();
+      },
+      { when: "always" },
+    );
+    cleanup(unbind);
+  });
+
+  return (
+    <If when={mounted()}>
+      <InputDialogSurface {...props} onExited={() => mounted.set(false)} />
+    </If>
+  );
+}
+
+/** Props of the mounted input surface: the dialog's own plus the unmount
+ * report. `{...props}` keeps every prop a getter (jsx-and-components.md
+ * §Spreading props). */
+type InputDialogSurfaceProps = DatePickerInputDialogProps & { onExited: () => void };
+
+/** The input surface: scrim + card, each with its own motion. Mounted
+ * fresh per open (DatePickerInputDialog's `<If>` re-creates it), so the
+ * enter motions replay on every opening AND the digits seed from the
+ * current `value` at mount — the re-seed-on-open rule. */
+function InputDialogSurface(props: InputDialogSurfaceProps) {
+  // The scrim: one opacity spring on the default-effects token (see
+  // createSpringFade; NOT the enter/exit screen pairings, which snap an
+  // opacity). The card rides the R10 Dialog's documented scale-in
+  // approximation (no numeric spec in either source).
+  const scrim = createSpringFade("defaultEffects");
+  const card = createMotion({ enter: CARD_ENTER });
+
+  // Exit bookkeeping (the R10 Dialog pattern): only the LATEST exit may
+  // report the unmount, and only while still closed.
+  let exiting = false;
+  const seq = { n: 0 };
+  effect(() => {
+    if (props.open) {
+      seq.n++;
+      scrim.fadeIn(); // re-targets an in-flight exit smoothly (one spring)
+      if (exiting) {
+        exiting = false;
+        void card.play(CARD_ENTER);
+      }
+      return;
+    }
+    exiting = true;
+    const s = seq.n;
+    void (async () => {
+      await Promise.all([
+        scrim.fadeOut(),
+        card.play(CARD_EXIT),
+      ]);
+      if (s === seq.n && !props.open) props.onExited();
+    })();
+  });
+
+  // The VISIBLE buffer — the exact text the input shows. Every change
+  // lands here raw (below), so the signal and the engine's buffer can
+  // never drift apart: a keystroke always produces a new signal value,
+  // which is rendered back as the input's value prop while the buffer
+  // already holds the same text (the core engine rule: Prop::Value
+  // overwrites the buffer whenever it differs from it). The heal effect
+  // then evicts what the pattern rejects — see its comment.
+  const text = signal<string>(seedDisplayFromISO(normalizeISO(props.value)));
+
+  // THE HEAL (canonicalization of the ACTUAL buffer): batch 1 renders the
+  // raw keystroke (buffer = exactly what the user typed); this effect runs
+  // after that flush and writes the canonical display of the buffer's
+  // digits — stripping letters, symbols, typed delimiters and digits past
+  // the 8th, and grouping the en-US delimiters in (androidx reverts
+  // non-digit changes and renders its own delimiters via
+  // DateOutputTransformation). Whenever the raw differs from canonical,
+  // the follow-up write is a value prop that DIFFERS from the raw buffer,
+  // and the engine applies it: Prop::Value overwrites the buffer whenever
+  // it differs from it (core/mod.rs), and the input's edit count is
+  // unchanged, so the platform's "drop if the user typed since" rule lets
+  // it through (mount.rs InputValue). Rejected characters are therefore
+  // REMOVED from the real input buffer, one render after landing; the
+  // semantics below read only this healed signal. Idempotent: canonical
+  // input writes nothing, so the effect rests.
+  effect(() => {
+    const t = text();
+    const canonical = displayDateDigits(dateBufferDigits(t));
+    if (canonical !== t) text.set(canonical);
+  });
+
+  const selectable = (iso: string) =>
+    isSelectableISO(iso, props.min, props.max, props.disabledDates);
+
+  /** The semantic digits of the VISIBLE buffer (delimiters ignored, capped
+   * at the pattern's 8 — identical to what the user reads left-to-right). */
+  const digits = () => dateBufferDigits(text());
+
+  /** The visible buffer rests in its canonical shape (the heal settled).
+   * The only non-canonical reads are the transient render between a noisy
+   * keystroke and the heal flush — commit re-checks this live at press
+   * time, so a non-canonical display can never be what a confirm commits. */
+  const bufferCanonical = () => text() === displayDateDigits(dateBufferDigits(text()));
+
+  /** The draft confirm would commit: `undefined` for the emptied buffer
+   * (the legitimate clear), the parsed date when the visible text is
+   * canonical AND its 8 digits parse and pass the constraints — anything
+   * else (partial, non-canonical, invalid) is not committable, so the
+   * headline display always shows exactly the commit value. */
+  const draftISO = () => {
+    if (text() === "") return undefined;
+    if (!bufferCanonical()) return undefined;
+    const iso = isoFromDateDigits(digits());
+    return iso !== undefined && selectable(iso) ? iso : undefined;
+  };
+
+  /** Valid = confirmable: empty (the clear) or a complete, canonical,
+   * constraint-valid date. Confirm hard-blocks otherwise — the visible
+   * string and the committable date can never disagree. */
+  const draftValid = () => text() === "" || draftISO() !== undefined;
+
+  /** The error supporting text: a NON-CANONICAL buffer (the transient
+   * between a noisy keystroke and the heal flush — never settles visible)
+   * or a complete unparseable date (e.g. 13/45/2025) is the pattern
+   * error; a parsed date that `min`/`max` forbid is the range error; a
+   * `disabledDates` hit names the date. Empty and canonical partials show
+   * nothing (androidx evaluates at full length; confirm's gate explains a
+   * partial). */
+  const errorText = (): string | undefined => {
+    if (text() === "") return undefined;
+    if (!bufferCanonical()) return "Enter a valid date: MM/DD/YYYY.";
+    const d = digits();
+    if (d.length < 8) return undefined;
+    const iso = isoFromDateDigits(d);
+    if (iso === undefined) return "Enter a valid date: MM/DD/YYYY.";
+    if (!selectable(iso)) {
+      const lo = normalizeISO(props.min);
+      const hi = normalizeISO(props.max);
+      if ((lo !== undefined && iso < lo) || (hi !== undefined && iso > hi)) {
+        return "Date is outside the allowed range.";
+      }
+      return `${formatLongISO(iso)} is not allowed.`;
+    }
+    return undefined;
+  };
+
+  const commit = () => {
+    // Hard block under the disabled button (the DatePickerDialog pattern),
+    // reading the LIVE buffer: a display that is not committable can never
+    // commit, even if a stale render left the button momentarily enabled.
+    if (!draftValid()) return;
+    Keyboard.dismiss();
+    props.onChange?.(draftISO());
+    props.confirm?.onPress();
+  };
+
+  const dismiss = () => {
+    Keyboard.dismiss();
+    props.onDismiss?.();
+  };
+
+  const draftText = () => {
+    const d = draftISO();
+    return d === undefined ? "No date selected" : formatLongISO(d);
+  };
+
+  return (
+    <View
+      /* The scrim: md.sys.color.scrim @ 32% — androidx ScrimDefaults
+         (ScrimTokens.ContainerOpacity = 0.32f); the modal-input set
+         defines no scrim rows (JSON scrim — the R10 ruling). */
+      testID={props.testID ? `${props.testID}-scrim` : undefined}
+      accessibilityLabel={props.headline ?? "Select date"}
+      role="alert"
+      style={[
+        {
+          position: "absolute",
+          left: 0,
+          top: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 50,
+          justifyContent: "center",
+          backgroundColor: withAlpha(role(D.scrim.color), D.scrim.opacity),
+        },
+        scrim.style,
+      ]}
+      onPress={dismiss}
+    >
+      <View
+        testID={props.testID}
+        onPress={() => {}}
+        focusable={false}
+        class={props.class}
+        style={[
+          {
+            alignSelf: "center",
+            width: MI.container.width,
+            height: MI.container.height,
+            flexDirection: "column",
+            borderRadius: cornerRadius(MI.container.shape, MI.container.width),
+            backgroundColor: role(MI.container.color),
+            ...elevationStyle(MI.container.elevation),
+          },
+          card.style,
+          props.style,
+        ]}
+      >
+        {/* The 120dp header, the modal set's own slots and androidx
+            paddings (the input header shares the modal anatomy — the
+            modalInput set's header rows agree with the modal set's on
+            every value; the paddings ride D.modal.header). */}
+        <View style={{ height: MI.header.height, flexDirection: "column" }}>
+          <View
+            style={{
+              paddingLeft: D.modal.header.titlePadding.start,
+              paddingRight: D.modal.header.titlePadding.end,
+              paddingTop: D.modal.header.titlePadding.top,
+            }}
+          >
+            <Text
+              testID={props.testID ? `${props.testID}-supporting` : undefined}
+              style={[
+                typeStyle(MI.header.supportingType),
+                { color: role(MI.header.supportingColor) },
+              ]}
+            >
+              {props.headline ?? "Select date"}
+            </Text>
+          </View>
+          <View
+            style={{
+              paddingLeft: D.modal.header.headlinePadding.start,
+              paddingRight: D.modal.header.headlinePadding.end,
+              paddingBottom: D.modal.header.headlinePadding.bottom,
+            }}
+          >
+            <Text
+              testID={props.testID ? `${props.testID}-draft` : undefined}
+              style={[
+                typeStyle(MI.header.headlineType),
+                { color: role(MI.header.headlineColor) },
+              ]}
+            >
+              {draftText()}
+            </Text>
+          </View>
+        </View>
+        {/* The outlined field: androidx DateInputContent's label ("Date"),
+            pattern placeholder and insets (InputTextFieldPadding: start/
+            end 24, top 10); the error state + supporting text ride the
+            TextField's own machinery. */}
+        <View
+          style={{
+            flex: 1,
+            paddingLeft: 24,
+            paddingRight: 24,
+            paddingTop: 10,
+          }}
+        >
+          <TextField
+            variant="outlined"
+            label="Date"
+            accessibilityLabel="Date, MM/DD/YYYY"
+            placeholder="MM/DD/YYYY"
+            value={text()}
+            onChange={(raw) => text.set(raw)}
+            error={errorText() != null}
+            supportingText={errorText()}
+            testID={props.testID ? `${props.testID}-field` : undefined}
+          />
+        </View>
+        {/* The family divider above the actions (1dp, outline-variant —
+            the R10 Dialog ruling; only when a confirm action exists),
+            inset to the field's 24 (the modal-input set publishes no
+            divider inset rows; androidx's input field padding is the
+            nearest published value). */}
+        {props.confirm != null ? (
+          <View
+            testID={props.testID ? `${props.testID}-divider` : undefined}
+            style={{
+              height: D.modal.actions.dividerHeight,
+              marginLeft: 24,
+              marginRight: 24,
+              backgroundColor: role(D.modal.actions.dividerColor),
+            }}
+          />
+        ) : null}
+        {props.confirm != null ? (
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "flex-end",
+              paddingLeft: 24,
+              paddingRight: 24,
+              paddingTop: 8,
+              paddingBottom: 12,
+            }}
+          >
+            <Button
+              variant="text"
+              size="sm"
+              label={props.confirm.label}
+              disabled={!draftValid()}
+              onPress={commit}
+              testID={props.testID ? `${props.testID}-confirm` : undefined}
+            />
+          </View>
+        ) : null}
+      </View>
+    </View>
   );
 }

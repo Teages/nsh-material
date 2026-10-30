@@ -87,6 +87,41 @@
  * size and color; a disabled element icon fades at the disabled content
  * opacity on its slot).
  *
+ * ── Custom item slot (androidx ButtonGroupScope.customItem) ───────────
+ * Connected groups are not limited to icon+label buttons — the hub's
+ * common layouts "mix and match buttons and icon buttons", and androidx
+ * exposes `customItem(buttonGroupContent)` for arbitrary composables.
+ * The data-driven adaptation is `ButtonGroupOption.content`: a
+ * caller-built element rendered AS THE SEGMENT'S ENTIRE CONTENT (it
+ * replaces the icon and label slots, so multi-node content — a row of
+ * icon + count, a caller-styled toggle — is expressible). The segment
+ * chrome stays managed so the connected geometry is intact: the custom
+ * item keeps the press host, the position's corner silhouette, the
+ * selection container fill, a weight shell in expand mode, and the
+ * disabled fade at the disabled content opacity (the element-icon
+ * contract; the caller owns size and color of the element itself).
+ *
+ * ── Vertical orientation ──────────────────────────────────────────────
+ * `orientation: "vertical"` stacks the segments in a column: the androidx
+ * kdoc ships a `VerticalButtonGroupSample` against the connected group
+ * (its body is outside this snapshot), and the hub guidelines' stacked
+ * groups ("button groups don't interact vertically") confirm the
+ * arrangement never wires one segment's press into another — our
+ * per-segment press hosts already guarantee that. Every pinned token is
+ * reused unchanged (segment heights, the 2dp between-space — now the
+ * rowGap, colors, the corner tokens, the press spring); only the axis
+ * transposes: the silhouette radii (first segment top corners outer,
+ * last bottom corners outer, facing TOP/BOTTOM edges take the inner
+ * tokens), the 48dp hitSlop lift (horizontal left/right instead of
+ * vertical top/bottom), and expandOnPress shares the group's HEIGHT —
+ * the weight shells ride the column's main axis, so a vertical expand
+ * group needs a DEFINITE height from the caller (style.height, or
+ * stretch inside a sized parent): resting shares are height/count and
+ * the pressed segment gains the same 15% of its resting share, funded
+ * proportionally by the neighbors. Segment CONTENT stays a row (icon
+ * beside label) — the connected token sets define no stacked content
+ * metrics (platform adaptation; the snapshot has no vertical anatomy).
+ *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
  * (bodies run once per mount) — every role()/props read sits inside a
  * JSX expression or a computed; the per-segment state lives in accessor
@@ -128,6 +163,12 @@ export interface ButtonGroupOption {
   /** The action's icon: a name (recommended — colored per the selection
    * and disabled states) or an element (caller owns its color). */
   icon?: ButtonGroupIcon;
+  /** Custom item (androidx `ButtonGroupScope.customItem`): a caller-built
+   * element rendered as the segment's ENTIRE content — it replaces the
+   * icon and label slots. The group keeps the connected geometry around
+   * it (press host, corner silhouette, selection fill, expand weight,
+   * disabled fade); the element's size and color stay the caller's. */
+  content?: JSX.Element;
   /** This segment ignores presses and shows the disabled tokens. */
   disabled?: boolean;
 }
@@ -149,6 +190,13 @@ export interface ConnectedButtonGroupProps {
   expandOnPress?: boolean;
   /** "sm" (40 high) or "md" (56 high, default). */
   size?: ButtonGroupSize;
+  /** Segment arrangement: "horizontal" (default, the pinned connected
+   * look) or "vertical" — segments stacked in a column with the same
+   * tokens (2dp between-space as the rowGap, transposed silhouette
+   * corners and hitSlop). With `expandOnPress`, a vertical group shares
+   * the group's HEIGHT instead of the parent's width, so it needs a
+   * definite height from the caller (`style.height` or a sized parent). */
+  orientation?: "horizontal" | "vertical";
   /** Extra classes, merged after the component's own (can override). */
   class?: string;
   /** Extra style, merged over the component's own. */
@@ -268,9 +316,34 @@ export function buttonGroupColors(state: {
  * (first segment's start corners, last segment's end corners — a single
  * segment is all outer) stays at the full radius; every facing edge takes
  * the inner-corner token (`inner`: rest small, pressed extra-small,
- * selected full). */
-function segmentRadii(position: "start" | "middle" | "end" | "single", outer: number, inner: number): ViewStyle {
+ * selected full). `vertical` transposes the axis: the facing edges are
+ * the BOTTOM edge of the first segment and the TOP edge of the last. */
+function segmentRadii(
+  position: "start" | "middle" | "end" | "single",
+  outer: number,
+  inner: number,
+  vertical: boolean,
+): ViewStyle {
   if (position === "single") return { borderRadius: outer };
+  if (vertical) {
+    if (position === "start") {
+      return {
+        borderTopLeftRadius: outer,
+        borderTopRightRadius: outer,
+        borderBottomLeftRadius: inner,
+        borderBottomRightRadius: inner,
+      };
+    }
+    if (position === "end") {
+      return {
+        borderBottomLeftRadius: outer,
+        borderBottomRightRadius: outer,
+        borderTopLeftRadius: inner,
+        borderTopRightRadius: inner,
+      };
+    }
+    return { borderRadius: inner };
+  }
   if (position === "start") {
     return {
       borderTopLeftRadius: outer,
@@ -317,6 +390,9 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
   // captured const would keep the mode the component first ran with).
   const expand = () => props.expandOnPress === true;
 
+  // Reactive: the segment arrangement axis (default horizontal).
+  const vertical = () => props.orientation === "vertical";
+
   // The pressed segment's index (−1 when no segment is held). EVERY row
   // reads this same accessor — passing each row the pressed row's index
   // (not a self-comparison, which could only ever activate the pressed
@@ -338,12 +414,14 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
   // dynamic `size` prop still re-resolves the metrics.
   const s = computed(() => SIZES[props.size ?? "md"]);
 
-  /** The symmetric hitSlop would push a segment's touch target into its
-   * neighbors (the group is connected), so the 48dp target is lifted
-   * VERTICALLY only (the 40dp sm size gains 4pt top/bottom). */
-  const verticalSlop = (height: number): { top: number; bottom: number } | undefined => {
+  /** The 48dp target lift stays OFF the between-segment axis so it never
+   * pushes a touch target into a neighbor: horizontally the lift is
+   * VERTICAL only (the 40dp sm size gains 4pt top/bottom); vertically
+   * arranged, it lifts LEFT/RIGHT only (the neighbors are above/below). */
+  const axisSlop = (height: number): Record<string, number> | undefined => {
     const v = hitSlopForTarget(height, height);
-    return v === undefined ? undefined : { top: v, bottom: v };
+    if (v === undefined) return undefined;
+    return vertical() ? { left: v, right: v } : { top: v, bottom: v };
   };
 
   return (
@@ -352,12 +430,18 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
       class={props.class}
       style={[
         {
-          flexDirection: "row",
+          // The segment arrangement: the pinned horizontal connected look,
+          // or the vertical stack (the between-space token serves both
+          // axes — 2dp rowGap/columnGap per the connected sets).
+          flexDirection: vertical() ? "column" : "row",
           alignItems: "stretch",
           // The hub's connected between-space: 2dp at every size.
-          columnGap: s().betweenSpace,
+          columnGap: vertical() ? 0 : s().betweenSpace,
+          rowGap: vertical() ? s().betweenSpace : 0,
           // Expand mode shares the parent's width (Compose's weighted
-          // children do the same); otherwise the group hugs its content.
+          // children do the same); vertically it shares the caller's
+          // definite height and stretches width instead; otherwise the
+          // group hugs its content.
           alignSelf: expand() ? "stretch" : "flex-start",
         },
         props.style,
@@ -406,7 +490,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
               disabled={segDisabled()}
               accessibilityState={segSelected() ? { selected: true } : undefined}
               testID={props.testID ? `${props.testID}-${o().id}` : o().id}
-              hitSlop={verticalSlop(s().height)}
+              hitSlop={axisSlop(s().height)}
               onPressDown={() => {
                 // Disabled segments never take the expanded share.
                 setPressed(segDisabled() ? null : o().id);
@@ -445,7 +529,11 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
               }}
               style={[
                 {
-                  height: s().height,
+                  // Expand mode fills its weight shell along the shared
+                  // axis (horizontal: the shell's width; vertical: the
+                  // shell's height share); outside expand mode the fixed
+                  // size token applies on the segment axis.
+                  height: expand() && vertical() ? "100%" : s().height,
                   paddingLeft: s().leadingSpace,
                   paddingRight: s().trailingSpace,
                   columnGap: s().iconLabelSpace,
@@ -461,12 +549,13 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
                   // Press-expand (undefined outside expand mode): the
                   // segment fills its weight shell exactly; the weights
                   // live on the shell (see below).
-                  width: expand() ? "100%" : undefined,
+                  width: expand() && !vertical() ? "100%" : undefined,
                 },
                 segmentRadii(
                   position(),
                   outer(),
                   segSelected() ? outer() : cornerRadius(s().innerCorner, s().height),
+                  vertical(),
                 ),
               ]}
               hoverStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.hover) }}
@@ -475,24 +564,42 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
                 position(),
                 outer(),
                 cornerRadius(s().pressedInnerCorner, s().height),
+                vertical(),
               )}
             >
               {/* The pressed ink (non-Android): clipped by this segment's
                   own rounded frame; color = the segment's state-layer
                   color, selection-aware. */}
               {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
-              {renderIconSlot(
-                o().icon,
-                s().iconSize,
-                colors().content,
-                segDisabled(),
-                COLORS.disabled.content.opacity,
+              {/* Custom item: the caller's element IS the content (the
+                  icon/label slots yield). It rides the managed chrome —
+                  press host, silhouette, selection fill, expand weight —
+                  and fades at the disabled content opacity when disabled
+                  (the element-icon contract: the caller owns its color). */}
+              {o().content != null ? (
+                segDisabled() ? (
+                  <View style={{ opacity: COLORS.disabled.content.opacity }}>
+                    {o().content}
+                  </View>
+                ) : (
+                  o().content
+                )
+              ) : (
+                <>
+                  {renderIconSlot(
+                    o().icon,
+                    s().iconSize,
+                    colors().content,
+                    segDisabled(),
+                    COLORS.disabled.content.opacity,
+                  )}
+                  {o().label != null ? (
+                    <Text style={[typeStyle(s().typeRole), { color: colors().content }]}>
+                      {o().label}
+                    </Text>
+                  ) : null}
+                </>
               )}
-              {o().label != null ? (
-                <Text style={[typeStyle(s().typeRole), { color: colors().content }]}>
-                  {o().label}
-                </Text>
-              ) : null}
             </View>
           );
           // The press-expand shell: carries the spec weights over a

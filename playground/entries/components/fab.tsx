@@ -1,14 +1,14 @@
 /**
  * FAB — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
  *
- * The three icon-only forms and all four colorways have demos. The
- * "Animated" example (expanding into an action flow) is not part of the
- * `Fab` API, so it keeps its placeholder.
+ * The three icon-only forms, all four colorways and the Expressive
+ * "Animated" example (the shape-morphing FAB — `AnimatedFab`, the circle
+ * ↔ cookie press morph) have demos.
  */
 
 import { signal, Text, View } from "nsh";
 
-import { FAB, type FabSize } from "../../../src";
+import { AnimatedFab, FAB, type FabSize } from "../../../src";
 import type { Entry } from "../../model";
 
 function sizeDemo(size: FabSize, testID: string) {
@@ -49,6 +49,31 @@ function ColorVariantsDemo() {
   );
 }
 
+/** The Expressive "Animated" example: each press morphs the container
+ * between the circle and the 9-sided cookie (`AnimatedFab`). */
+function AnimatedDemo() {
+  const pressed = signal(0);
+  const cookie = signal(false);
+  return (
+    <View class="flex-col gap-3">
+      <AnimatedFab
+        variant="primary"
+        shape={cookie() ? "cookie" : "circle"}
+        icon="add"
+        accessibilityLabel="Animated FAB"
+        testID="demo-fab-animated"
+        onPress={() => {
+          pressed.update((n) => n + 1);
+          cookie.update((v) => !v);
+        }}
+      />
+      <Text class="text-md-body-sm text-md-on-surface-variant">
+        {cookie() ? "Cookie — press to morph back" : "Circle — press to morph"}
+      </Text>
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "fab",
   section: "components",
@@ -60,7 +85,7 @@ export const entry: Entry = {
     { id: "small", title: "Small", source: "catalog", Demo: SmallDemo },
     { id: "medium", title: "Medium (baseline)", source: "catalog", Demo: MediumDemo },
     { id: "large", title: "Large", source: "catalog", Demo: LargeDemo },
-    { id: "animated", title: "Animated", source: "catalog" },
+    { id: "animated", title: "Animated", source: "catalog", Demo: AnimatedDemo },
     {
       id: "color-variants",
       title: "Color variants",

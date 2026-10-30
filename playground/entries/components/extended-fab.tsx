@@ -1,9 +1,9 @@
 /**
  * Extended FAB — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
  *
- * The labeled small/medium/large forms have demos. `Fab` requires an icon,
- * so "Text only" cannot be rendered and "Animated expand/collapse" has no
- * API — both keep honest placeholders.
+ * The labeled small/medium/large forms, the text-only form (the icon is
+ * optional — hub extended-fab guidelines) and the animated expand/
+ * collapse (the controlled `expanded` prop) have demos.
  */
 
 import { signal, Text, View } from "nsh";
@@ -34,6 +34,44 @@ const SmallDemo = sizeDemo("small", "Create", "demo-extended-fab-small");
 const MediumDemo = sizeDemo("medium", "Create", "demo-extended-fab-medium");
 const LargeDemo = sizeDemo("large", "Create", "demo-extended-fab-large");
 
+/** The icon-optional extended form ("Unlike standard FABs, extended FABs
+ * don't require an icon" — hub guidelines; the doc's own example label). */
+function TextOnlyDemo() {
+  const pressed = signal(0);
+  return (
+    <View class="flex-col gap-3">
+      <FAB
+        size="small"
+        label="Save draft"
+        testID="demo-extended-fab-text-only"
+        onPress={() => pressed.update((n) => n + 1)}
+      />
+      <Text class="text-md-body-sm text-md-on-surface-variant">Pressed: {pressed()}</Text>
+    </View>
+  );
+}
+
+/** The animated expand/collapse: the FAB's own press flips the controlled
+ * `expanded` (androidx's AnimatedExtendedFloatingActionButton sample). */
+function AnimatedExpandCollapseDemo() {
+  const expanded = signal(true);
+  return (
+    <View class="flex-col gap-3">
+      <FAB
+        size="medium"
+        icon="add"
+        label="Create"
+        expanded={expanded()}
+        testID="demo-extended-fab-expand-collapse"
+        onPress={() => expanded.update((v) => !v)}
+      />
+      <Text class="text-md-body-sm text-md-on-surface-variant">
+        {expanded() ? "Expanded — icon and label" : "Collapsed — icon only"}
+      </Text>
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "extended-fab",
   section: "components",
@@ -45,7 +83,12 @@ export const entry: Entry = {
     { id: "small", title: "Small", source: "catalog", Demo: SmallDemo },
     { id: "medium", title: "Medium", source: "catalog", Demo: MediumDemo },
     { id: "large", title: "Large", source: "catalog", Demo: LargeDemo },
-    { id: "text-only", title: "Text only", source: "catalog" },
-    { id: "animated-expand-collapse", title: "Animated expand/collapse", source: "catalog" },
+    { id: "text-only", title: "Text only", source: "catalog", Demo: TextOnlyDemo },
+    {
+      id: "animated-expand-collapse",
+      title: "Animated expand/collapse",
+      source: "catalog",
+      Demo: AnimatedExpandCollapseDemo,
+    },
   ],
 };

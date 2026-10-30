@@ -225,14 +225,15 @@ test("geometry/data pins: dialog.json + the shape helper pin the hub rows the re
   expect(s.opacity).toBe(0.32);
 });
 
-test("data pins: the full-screen set is transcribed-NOT-applied and the deprecated rows are recorded", () => {
+test("data pins: the full-screen set (applied 2026-10-30 by FullScreenDialog) and the deprecated rows are recorded", () => {
   const fs = dialogData.fullScreen as unknown as {
     applied: boolean;
     container: { color: string; elevation: string; shape: string };
     header: { height: number; headlineTypeRole: string; onScrollColor: string; onScrollElevation: string };
     actionBarBugRows: string;
   };
-  expect(fs.applied).toBe(false);
+  // Applied 2026-10-30 — FullScreenDialog renders the set:
+  expect(fs.applied).toBe(true);
   expect(fs.container.color).toBe("surface");
   expect(fs.container.elevation).toBe("level0");
   expect(fs.container.shape).toBe("none");
@@ -250,4 +251,55 @@ test("data pins: the full-screen set is transcribed-NOT-applied and the deprecat
   expect(dep.surfaceTint).toContain("Deprecated as part of the update");
   expect(dep.subhead).toContain("Please use md.comp.dialog.headline");
   expect(dep.divider).toContain("Deprecating all divider tokens");
+});
+
+// ---------------------------------------------------------------------------
+// FullScreenDialog (md.comp.full-screen-dialog applied) — driven through the
+// catalog app (fixtures carry no full-screen host; the entry's demo IS the
+// composition under test). The alert-role rule is the BASIC dialog's — the
+// full-screen surface carries no role, so this suite drives behavior and
+// the readable title-large span.
+// ---------------------------------------------------------------------------
+
+test("full-screen: title-large header chrome, save commits through the header action", async () => {
+  const app = await open("../playground/App.tsx");
+  await app.press("id:entry-dialogs");
+  await app.waitFor("id:detail-page");
+  await app.press("id:demo-dialog-fullscreen-open");
+  await app.waitFor("id:demo-dialog-fullscreen");
+  // The 56dp header's chrome: start close icon (the only navigation), the
+  // start-aligned title-large headline (22/400), the divider under the
+  // header, the end-side text action.
+  expect(app.shows("id:demo-dialog-fullscreen-header")).toBe(true);
+  expect(app.shows("label:Close")).toBe(true);
+  expect(app.shows("id:demo-dialog-fullscreen-divider")).toBe(true);
+  const headline = app.spanStyle("id:demo-dialog-fullscreen-headline >> text:Edit profile");
+  expect(headline.fontSize).toBe(22);
+  expect(headline.fontWeight).toBe(400);
+  // Content: the form field takes input; Save (the header action) commits
+  // and closes.
+  await app.type("id:demo-dialog-fullscreen-field", "Ada");
+  await app.press("id:demo-dialog-fullscreen-confirm");
+  await app.waitFor("text:Saved “Ada”");
+  await app.waitFor("id:demo-dialog-fullscreen", { state: "gone" });
+});
+
+test("full-screen: the close icon and Escape both dismiss (no scrim to tap)", async () => {
+  const app = await open("../playground/App.tsx");
+  await app.press("id:entry-dialogs");
+  await app.waitFor("id:detail-page");
+  // Close icon path.
+  await app.press("id:demo-dialog-fullscreen-open");
+  await app.waitFor("id:demo-dialog-fullscreen");
+  await app.press("id:demo-dialog-fullscreen-close");
+  await app.waitFor("id:demo-dialog-fullscreen", { state: "gone" });
+  // Escape path (when:"always" — the content form field holds the focus;
+  // Escape-while-editing is exactly when the dialog must close). Escape
+  // never commits: the result text stays untouched.
+  await app.press("id:demo-dialog-fullscreen-open");
+  await app.waitFor("id:demo-dialog-fullscreen");
+  await app.type("id:demo-dialog-fullscreen-field", "Bo");
+  await app.keyboard.press("escape");
+  await app.waitFor("id:demo-dialog-fullscreen", { state: "gone" });
+  expect(app.texts()).toContain("No profile saved");
 });

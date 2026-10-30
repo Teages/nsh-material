@@ -57,8 +57,39 @@
  * - The hover L3→L4 elevation bump animates as a CSS box-shadow
  *   transition approximating the fast.effects spring (springTransition,
  *   ./theme.ts documents the math).
- * - Extended FABs may officially omit the icon; the API keeps `icon`
- *   required for backward compatibility.
+ *
+ * ── The animated forms (androidx expressive evidence) ─────────────────
+ * - The extended FAB's icon is OPTIONAL (hub extended-fab guidelines:
+ *   "Unlike standard FABs, extended FABs don't require an icon";
+ *   anatomy "Icon (optional)") — a label with no icon hugs the 16/16
+ *   leading/trailing space (the icon-label gap exists only between an
+ *   icon and a label). fab.json behavior.extendedAnatomy records the
+ *   rule (and its inverse: no icon without a label).
+ * - `expanded` (androidx's controlled ExtendedFloatingActionButton
+ *   boolean) animates the icon-only ↔ labeled states: expanded shows
+ *   icon + label, collapsed the tier's icon-only row (`extended` —
+ *   extended-fab.small, the labeled form of the REGULAR tier — collapses
+ *   to the 56dp medium row: androidx's baseline pair collapses to
+ *   FabBaselineTokens.ContainerWidth; the expressive per-size minimums
+ *   live in FabTokens files that are NOT vendored). androidx springs the
+ *   width on FastSpatial and fades the label on FastEffects (the private
+ *   ExtendedFloatingActionButton overload: expandedWidthProgress /
+ *   expandedAlphaProgress); nsh AnimatedValue cannot bind width, so the
+ *   frames ride ONE LayoutAnimation spring and the label fades through
+ *   the create/delete opacity phases — the floating-toolbar expandMorph
+ *   mapping (damping 0.9 / 250 ms, the fastSpatial projection).
+ * - [[AnimatedFab]] is the hub FABs page's "Animated" example (the
+ *   Expressive shape-morphing FAB; guidelines §Behaviors/Expanding: "the
+ *   FAB can expand and adapt to any shape"): the container draws on a
+ *   Canvas (a cookie silhouette has no borderRadius form) and springs
+ *   between the circle and the official 9-sided cookie per the
+ *   controlled `shape` prop, on the default spatial spring (motion.ts:
+ *   "container morphs"). Deltas: no elevation shadow and no hover/focus/
+ *   pressed state layers on the morphing silhouette — nsh Canvas shadows
+ *   cannot offset downward (CanvasProperties has no shadowOffset), and
+ *   the View state layers + the ported ink need a rounded frame to
+ *   clip/blend against; pressed feedback is the morph plus the shared
+ *   0.97 squash (no native Android ripple either).
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component
  * bodies (the body runs once per mount) — size/variant/label resolution
@@ -67,12 +98,14 @@
  */
 
 import type { JSX } from "nsh";
-import { Animated, computed, createMotion } from "nsh";
-import { Text, View, platform } from "nsh";
+import { Animated, computed, createAnimatedValue, createMotion, effect, LayoutAnimation } from "nsh";
+import { Canvas, Text, View, platform } from "nsh";
 
 import { Icon, type IconName } from "./icon";
-import { SPRING_FAST_SPATIAL } from "./motion";
+import { SPRING_DEFAULT_SPATIAL, SPRING_FAST_SPATIAL } from "./motion";
 import { createRipple } from "./ripple";
+import type { Shape, Vertex } from "./shape";
+import { LOADING_INDICATOR_SHAPES, toVertices, VERTEX_COUNT } from "./shape";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -109,10 +142,19 @@ export interface FabProps {
    * size (56dp — 96dp for `large`). */
   size?: FabSize;
   /** The icon: a name (recommended — sized + colored per the form and
-   * colorway) or an element (caller owns size and color). */
-  icon: FabIcon;
+   * colorway) or an element (caller owns size and color). OPTIONAL on a
+   * labeled (extended) form — the hub extended-fab guidelines: extended
+   * FABs don't require an icon (and can't show one without a label).
+   * Icon-only forms need one or there is nothing to press into. */
+  icon?: FabIcon;
   /** Label text; its presence renders the extended (labeled) form. */
   label?: string;
+  /** CONTROLLED, androidx's ExtendedFloatingActionButton boolean: true
+   * shows icon + label, false collapses to the tier's icon-only FAB
+   * (width/padding spring via one LayoutAnimation, the label fades —
+   * see the header §animated forms). Leave undefined for the static
+   * form (labeled iff `label` is set). Meaningless without a `label`. */
+  expanded?: boolean;
   /** What screen readers read. Icon-only FABs draw no text, so callers
    * should always label them (hub a11y: "Always provide aria-label since
    * FABs are icon-only"). */
@@ -170,6 +212,28 @@ function metrics(size: FabSize, hasLabel: boolean): SizeData {
   return size === "large" ? SIZES.extendedLarge : SIZES.extended;
 }
 
+/** The icon-only form the controlled `expanded` collapse lands on: the
+ * tier's own row — except `extended` (extended-fab.small IS the labeled
+ * form of the REGULAR tier), which collapses to the 56dp medium row
+ * (androidx's baseline pair: collapsed minWidth =
+ * FabBaselineTokens.ContainerWidth, the regular FAB width). */
+function collapsedMetrics(size: FabSize): SizeData {
+  return size === "extended" ? SIZES.medium : SIZES[size];
+}
+
+/** The animated expand/collapse morph (header §animated forms): ONE
+ * LayoutAnimation config for both directions — the frames spring carries
+ * the width/padding collapse (androidx: FastSpatial), the create/delete
+ * opacity phases fade the label (androidx: FastEffects). AnimatedValue
+ * cannot bind width; this is the floating-toolbar expandMorph mapping
+ * (the fastSpatial projection: damping 0.9 / 250 ms). */
+const EXPAND_LAYOUT_SPRING: import("nsh").LayoutAnimationConfig = {
+  duration: 250,
+  update: { type: "spring", springDamping: 0.9 },
+  create: { type: "spring", springDamping: 0.9, property: "opacity" },
+  delete: { type: "spring", springDamping: 0.9, property: "opacity" },
+};
+
 /** The flat composite of the state layer over the container color (all
  * four FAB colorways have opaque containers), per ./theme
  * stateLayerBackground. */
@@ -178,8 +242,10 @@ function layerBackground(v: VariantData, alpha: number): string {
 }
 
 /** Renders the icon slot per the icon contract (name → sized + colored
- * Icon; element → untouched). */
-function renderIconSlot(spec: FabIcon, size: number, color: string): JSX.Element {
+ * Icon; element → untouched; absent → nothing — the text-only extended
+ * form). */
+function renderIconSlot(spec: FabIcon | undefined, size: number, color: string): JSX.Element | null {
+  if (spec === undefined) return null;
   return typeof spec === "string" ? (
     <Icon name={spec as IconName} size={size} color={color} />
   ) : (
@@ -189,14 +255,38 @@ function renderIconSlot(spec: FabIcon, size: number, color: string): JSX.Element
 
 /** The screen's most important action, floating above the content —
  * small/medium/large icon-only forms plus the labeled extended form, in
- * the four hub colorways. */
+ * the four hub colorways; the extended form may omit the icon, and a
+ * controlled `expanded` animates the icon-only ↔ labeled states. */
 export function Fab(props: FabProps) {
   const ripple = createRipple();
   const press = createMotion();
 
+  // The visible label: static (labeled iff `label`) unless the caller
+  // controls `expanded` — then only while expanded (header §animated).
+  const labeled = () =>
+    props.expanded === undefined
+      ? props.label != null
+      : props.expanded && props.label != null;
+
+  // Announce the frame change BEFORE the caller's commit lands (the
+  // floating-toolbar §expanded pattern): the effect re-runs on the
+  // controlled prop flip; a layout-animation command LEADS the batch it
+  // lands in, so the commit the signal write produces animates.
+  let prevExpanded = props.expanded;
+  effect(() => {
+    const expanded = props.expanded;
+    if (expanded === undefined || expanded === prevExpanded) return;
+    prevExpanded = expanded;
+    LayoutAnimation.configureNext(EXPAND_LAYOUT_SPRING);
+  });
+
   // Reactive resolution: fab-menu switches size (and label) dynamically,
   // so the merged form and colorway data must track the props.
-  const m = computed(() => metrics(props.size ?? "medium", props.label != null));
+  const m = computed(() => {
+    const size = props.size ?? "medium";
+    if (props.expanded === undefined) return metrics(size, props.label != null);
+    return labeled() ? metrics(size, true) : collapsedMetrics(size);
+  });
   const v = computed(() => VARIANTS[props.variant ?? "primary"]);
   // icon.color and (extended) label-text.color are the same token in
   // every FAB colorway set — one color serves both.
@@ -249,18 +339,18 @@ export function Fab(props: FabProps) {
       style={[
         {
           height: m().height,
-          width: props.label != null ? undefined : m().width,
-          paddingLeft: props.label != null ? m().leadingSpace : undefined,
-          paddingRight: props.label != null ? m().trailingSpace : undefined,
+          width: labeled() ? undefined : m().width,
+          paddingLeft: labeled() ? m().leadingSpace : undefined,
+          paddingRight: labeled() ? m().trailingSpace : undefined,
           borderRadius: cornerRadius(m().shape, m().height),
           backgroundColor: role(v().container),
           ...elevationStyle(v().elevation.rest),
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          columnGap: props.label != null ? m().iconLabelSpace : undefined,
+          columnGap: labeled() ? m().iconLabelSpace : undefined,
           alignSelf: "flex-start",
-          transitionProperty: "backgroundColor, boxShadow",
+          transitionProperty: "backgroundColor, boxShadow, borderRadius",
           ...springTransition(spring("fastEffects")),
           overflow: "hidden",
         },
@@ -289,7 +379,7 @@ export function Fab(props: FabProps) {
        * frame (overflow:hidden above); color = content color. */}
       {IS_ANDROID ? null : ripple.ink(role(v().stateLayer))}
       {renderIconSlot(props.icon, m().iconSize, contentColor())}
-      {props.label != null ? (
+      {labeled() ? (
         <Text style={[labelTypeStyle(), { color: contentColor() }]}>{props.label}</Text>
       ) : null}
     </View>
@@ -299,3 +389,166 @@ export function Fab(props: FabProps) {
 /** Alias of [[Fab]] (the plan's name for the component). */
 export const FAB = Fab;
 export type FABProps = FabProps;
+
+// ── The Animated FAB (the hub FABs page's Expressive shape morph) ──────
+
+/** The two container silhouettes [[AnimatedFab]] morphs between, as
+ * radius tables on the shared 72-vertex grid (./shape): the circle is
+ * the trivial r(θ) = 1 table; the cookie is the official 9-sided cookie —
+ * LOADING_INDICATOR_SHAPES[1] (tokens/loading-indicator.json
+ * officialSequence; construction tokens/material-shapes.json
+ * `cookie9Sided`, verbatim androidx MaterialShapes.kt). Exported so the
+ * headless tests can pin the geometry (they cannot read canvas pixels —
+ * the evidence-boundary pattern). */
+export const ANIMATED_FAB_SHAPES: { circle: Shape; cookie: Shape } = {
+  circle: new Array<number>(VERTEX_COUNT).fill(1),
+  cookie: LOADING_INDICATOR_SHAPES[1],
+};
+
+/** The canvas points of one [[AnimatedFab]] endpoint: the endpoint's
+ * radius table scaled to the canvas (half-point inset keeps the
+ * anti-aliased edge inside) and CENTERED on the canvas middle. The pure
+ * transform the draw paths — its bounds are pinned headlessly (the
+ * centering is a draw-origin regression this export exists to catch; see
+ * fab.test.tsx). Pure data-in/data-out: call it inside the draw when the
+ * measured canvas size is known. */
+export function animatedFabPoints(shape: AnimatedFabShape, canvasSize: number): readonly Vertex[] {
+  const radii = shape === "cookie" ? ANIMATED_FAB_SHAPES.cookie : ANIMATED_FAB_SHAPES.circle;
+  const radius = Math.max(0, canvasSize / 2 - 0.5);
+  return toVertices(radii).map(([x, y]) => [
+    canvasSize / 2 + x * radius,
+    canvasSize / 2 + y * radius,
+  ] as const);
+}
+
+export type AnimatedFabShape = "circle" | "cookie";
+
+export interface AnimatedFabProps {
+  /** Container emphasis — the same four colorways as [[Fab]]. */
+  variant?: FabVariant;
+  /** CONTROLLED silhouette: "circle" (default) or "cookie". Flips ride
+   * the default spatial spring (motion.ts: "container morphs") — the
+   * hub FABs page's "Animated" example, the Expressive FAB whose shape
+   * morphs on interaction (guidelines §Behaviors/Expanding: "the FAB
+   * can expand and adapt to any shape"). */
+  shape?: AnimatedFabShape;
+  /** The icon: a name (sized + colored per the medium form's tokens) or
+   * an element (caller owns size and color). */
+  icon: FabIcon;
+  /** What screen readers read (the canvas draws no text). */
+  accessibilityLabel?: string;
+  /** Ignores presses and draws the md.sys.state disabled treatment
+   * (container 12% / content 38% — the Fab precedent). */
+  disabled?: boolean;
+  onPress?: () => void;
+  /** Layout-only classes for the caller (visual overrides go through
+   * `style`, which merges after the component's own styles). */
+  class?: string;
+  /** Extra style, merged over the component's own (wins). */
+  style?: any;
+  testID?: string;
+}
+
+/**
+ * The Expressive "Animated" FAB: the container draws as a Canvas path
+ * (a cookie silhouette has no borderRadius form) and springs between
+ * the circle and the official 9-sided cookie behind the icon. Press
+ * feedback is the morph plus the shared 0.97 squash — no elevation
+ * shadow, no state layers, no ink/ripple on the morphing silhouette
+ * (header §animated forms records the framework limits).
+ */
+export function AnimatedFab(props: AnimatedFabProps) {
+  const press = createMotion();
+  // The morph progress: 0 = circle, 1 = cookie — ONE spring retargeted
+  // per silhouette flip (critically damped: it never overshoots past an
+  // endpoint, so no clamping).
+  const morph = createAnimatedValue(0);
+  effect(() => {
+    Animated.spring(morph, {
+      toValue: props.shape === "cookie" ? 1 : 0,
+      ...SPRING_DEFAULT_SPATIAL,
+    }).start();
+  });
+
+  const v = computed(() => VARIANTS[props.variant ?? "primary"]);
+  const containerColor = () =>
+    props.disabled
+      ? withAlpha(role(v().disabledContainer.color), v().disabledContainer.opacity)
+      : role(v().container);
+  const contentColor = () =>
+    props.disabled
+      ? withAlpha(role(v().disabledContent.color), v().disabledContent.opacity)
+      : role(v().content);
+
+  // The Expressive recommended tier (md.comp.fab — the 56dp regular FAB)
+  // pins the footprint and the icon size.
+  const size = SIZES.medium;
+
+  return (
+    <View
+      role="button"
+      disabled={props.disabled}
+      onPress={props.disabled ? undefined : props.onPress}
+      accessibilityLabel={props.accessibilityLabel}
+      accessibilityState={props.disabled ? { disabled: true } : undefined}
+      testID={props.testID}
+      onPressDown={() => {
+        if (!props.disabled) {
+          Animated.spring(press.scale, { toValue: 0.97, ...SPRING_FAST_SPATIAL }).start();
+        }
+      }}
+      onPressUp={() => {
+        if (!props.disabled) {
+          Animated.spring(press.scale, { toValue: 1, ...SPRING_FAST_SPATIAL }).start();
+        }
+      }}
+      class={props.class}
+      style={[
+        {
+          height: size.height,
+          width: size.width,
+          alignItems: "center",
+          justifyContent: "center",
+          alignSelf: "flex-start",
+        },
+        press.style,
+        props.style,
+      ]}
+    >
+      {/* The morphing silhouette: per-vertex radius interpolation on the
+       * shared grid (the loading-indicator draw pattern — animated
+       * values replay natively, no JS per frame). The points come from
+       * [[animatedFabPoints]] — already CENTERED in canvas space (the
+       * bounds pin in fab.test.tsx guards the origin). The draw re-runs
+       * when the colorway/disabled signals change; the morph animates
+       * without re-running it. */}
+      <Canvas
+        style={{ position: "absolute", left: 0, top: 0, width: size.width, height: size.height }}
+        draw={(cx, { width }) => {
+          const circle = animatedFabPoints("circle", width);
+          const cookie = animatedFabPoints("cookie", width);
+          cx.fillStyle = containerColor();
+          cx.beginPath();
+          for (let i = 0; i < VERTEX_COUNT; i++) {
+            const x = morph.interpolate({
+              inputRange: [0, 1],
+              outputRange: [circle[i][0], cookie[i][0]],
+            });
+            const y = morph.interpolate({
+              inputRange: [0, 1],
+              outputRange: [circle[i][1], cookie[i][1]],
+            });
+            if (i === 0) {
+              cx.moveTo(x, y);
+            } else {
+              cx.lineTo(x, y);
+            }
+          }
+          cx.closePath();
+          cx.fill();
+        }}
+      />
+      {renderIconSlot(props.icon, size.iconSize, contentColor())}
+    </View>
+  );
+}

@@ -2,21 +2,25 @@
  * Targeted validation for the token-stack FAB rebuild (beyond the legacy
  * classes): colorway content colors read through the theme roles,
  * per-size geometry pinned against fab.json + the theme helpers the
- * component resolves through, the extended form (label text + typescale),
- * disabled gating/colors, the icon-name contract and presses. Theme
- * values asserted here come from /theme.json — the test fails if either
- * the data pipeline or theme.json drifts.
+ * component resolves through, the extended form (label text + typescale,
+ * with and without an icon), disabled gating/colors, the icon-name
+ * contract and presses, the controlled expand/collapse and the
+ * AnimatedFab's morph geometry. Theme values asserted here come from
+ * /theme.json — the test fails if either the data pipeline or theme.json
+ * drifts.
  */
 
 import { expect, open, test } from "nsh/test";
 
-import fabData from "./tokens/fab.json";
+import { ANIMATED_FAB_SHAPES, animatedFabPoints } from "./fab";
+import { LOADING_INDICATOR_SHAPES, VERTEX_COUNT } from "./shape";
 import {
   cornerRadius,
   hitSlopForTarget,
   type CornerToken,
   typeStyle,
 } from "./theme";
+import fabData from "./tokens/fab.json";
 
 /** theme.json light values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
@@ -88,6 +92,116 @@ test("icon contract: a named icon renders and the FAB stays pressable", async ()
   const app = await open("../playground/fixtures/fab.tsx");
   await app.press("id:f-icon-name");
   expect(app.texts()).toContain("1");
+});
+
+test("text-only extended form: no icon, the label carries the form alone", async () => {
+  const app = await open("../playground/fixtures/fab.tsx");
+  expect(app.texts()).toContain("Save draft");
+  // label-text.color = the colorway content token, identical to the
+  // icon-labeled form (md.comp.extended-fab.small.label-text.color).
+  expect(app.spanStyle("id:f-text-only >> text:Save draft").color).toBe(LIGHT.onPrimaryContainer);
+  await app.press("id:f-text-only");
+  // Its own counter went 0 → 1 — the only counter this test pressed.
+  expect(app.texts().filter((t) => t === "1").length).toBe(1);
+});
+
+test("expand/collapse: the controlled expanded prop swaps icon-only ↔ labeled", async () => {
+  const app = await open("../playground/fixtures/fab.tsx");
+  // Expanded: the label is on screen and the state text agrees.
+  expect(app.texts()).toContain("Send");
+  expect(app.texts()).toContain("expanded");
+  await app.press("id:f-expand-collapse");
+  await app.waitFor("text:collapsed");
+  // Collapsed: the label unmounts (androidx drops it once fully
+  // collapsed); the FAB itself stays pressable.
+  expect(app.texts()).not.toContain("Send");
+  await app.press("id:f-expand-collapse");
+  await app.waitFor("text:expanded");
+  expect(app.texts()).toContain("Send");
+});
+
+test("animated fab: the morph endpoints are the unit circle and the official Cookie9Sided", () => {
+  // The circle endpoint is the trivial r(θ) = 1 table on the shared grid.
+  expect(ANIMATED_FAB_SHAPES.circle.length).toBe(VERTEX_COUNT);
+  for (const r of ANIMATED_FAB_SHAPES.circle) expect(r).toBe(1);
+  // The cookie endpoint IS the official sequence's Cookie9Sided (index 1
+  // of the loading-indicator cycle — tokens/loading-indicator.json
+  // officialSequence; construction tokens/material-shapes.json, verbatim
+  // androidx MaterialShapes.kt).
+  expect(ANIMATED_FAB_SHAPES.cookie).toEqual(LOADING_INDICATOR_SHAPES[1]);
+  // Both endpoints sit on the shared 72-vertex grid, so the per-vertex
+  // radius lerp bends edges and can never self-intersect.
+  expect(ANIMATED_FAB_SHAPES.cookie.length).toBe(VERTEX_COUNT);
+});
+
+test("animated fab: presses land through the canvas-drawn container", async () => {
+  const app = await open("../playground/fixtures/fab.tsx");
+  await app.press("id:f-animated");
+  await app.press("id:f-animated");
+  // Two presses landed (each toggles the silhouette: circle → cookie →
+  // circle — the rendered shape itself is canvas pixels, verified by the
+  // geometry pins above, not by headless reads).
+  expect(app.texts()).toContain("2");
+});
+
+test("animated fab: the draw points fill the canvas, centered — not corner-clustered", () => {
+  // The draw-origin regression pin: the canvas points of BOTH endpoints
+  // must be canvas-space coordinates. Points left in shape space
+  // (centered on the origin: negative AND positive) draw the silhouette
+  // in the top-left corner, clipped — exactly the bug this test exists
+  // to catch (the earlier radius-table pins could not).
+  const CANVAS = 56; // SIZES.medium — the component's footprint
+  for (const shape of ["circle", "cookie"] as const) {
+    const pts = animatedFabPoints(shape, CANVAS);
+    expect(pts.length).toBe(VERTEX_COUNT);
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    for (const [x, y] of pts) {
+      // Fully inside the canvas (the half-point inset keeps the
+      // anti-aliased edge in).
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(CANVAS);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(CANVAS);
+    }
+    // Centered: the silhouette straddles the canvas middle on BOTH
+    // axes — a corner draw (the regression) has min ≈ max on some axis.
+    expect(Math.min(...xs)).toBeLessThan(CANVAS / 2);
+    expect(Math.max(...xs)).toBeGreaterThan(CANVAS / 2);
+    expect(Math.min(...ys)).toBeLessThan(CANVAS / 2);
+    expect(Math.max(...ys)).toBeGreaterThan(CANVAS / 2);
+  }
+  // The circle reaches the canvas edge on every extreme (radius table 1
+  // scaled with the half-point inset: ≈0.5) and its midpoints are the
+  // canvas center exactly.
+  const circle = animatedFabPoints("circle", CANVAS);
+  const cxs = circle.map((p) => p[0]);
+  const cys = circle.map((p) => p[1]);
+  expect(Math.abs(Math.min(...cxs) - 0.5) < 0.05).toBe(true);
+  expect(Math.abs(Math.max(...cxs) - (CANVAS - 0.5)) < 0.05).toBe(true);
+  expect(Math.abs(Math.min(...cys) - 0.5) < 0.05).toBe(true);
+  expect(Math.abs(Math.max(...cys) - (CANVAS - 0.5)) < 0.05).toBe(true);
+  // The cookie's own symmetry (construction-true, not an assumption):
+  // after its −90° construction rotation the 9-tooth star mirrors about
+  // the HORIZONTAL axis only (teeth at 20°/60°/…/340°, a valley on the
+  // +x ray — so the x extremes are deliberately asymmetric), and any
+  // translate offset would break the mirror. Grid index i sits at i·5°,
+  // so the mirror of i is (VERTEX_COUNT − i) % VERTEX_COUNT: same x,
+  // negated y. Tolerance 0.05pt: the tangent-arc corners are
+  // discretized per corner, so mirrored arc polylines differ by the
+  // chord sagitta (~0.02pt) — two orders below the 0.5pt inset a real
+  // offset would shift it by.
+  const cookie = animatedFabPoints("cookie", CANVAS);
+  for (let i = 0; i < VERTEX_COUNT; i++) {
+    const m = cookie[(VERTEX_COUNT - i) % VERTEX_COUNT];
+    expect(Math.abs(m[0] - cookie[i][0]) < 0.05).toBe(true);
+    // Canvas space: the mirror maps y → CANVAS − y (measured dy is
+    // exact); 0.05pt tolerates the per-corner arc discretization —
+    // two orders below the 0.5pt inset a real offset would shift by.
+    expect(Math.abs(m[1] - (CANVAS - cookie[i][1])) < 0.05).toBe(true);
+  }
+  const kys = cookie.map((p) => p[1]);
+  expect(Math.abs((Math.min(...kys) + Math.max(...kys)) / 2 - CANVAS / 2) < 0.5).toBe(true);
 });
 
 test("presses: each size reports through onPress", async () => {

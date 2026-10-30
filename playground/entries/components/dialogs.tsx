@@ -1,13 +1,15 @@
 /**
  * Dialogs — catalog entry (`docs/catalog-rebuild.md` §6 "Containment").
  * Ported from `showcase/pages/overlays.tsx` (basic + icon actions) and the
- * root `playground/dialog.tsx` form pattern (custom content). Full-screen is not
- * in this library, so it keeps its example-level placeholder.
+ * root `playground/dialog.tsx` form pattern (custom content). Full-screen
+ * rides the library's `FullScreenDialog` (the hub's second dialog set,
+ * md.comp.full-screen-dialog): full-bleed surface, 56dp header with the
+ * close (X) icon on the start and a Save text action on the end.
  */
 
 import { signal, Text, View } from "nsh";
 
-import { Button, Dialog, TextField } from "../../../src";
+import { Button, Dialog, FullScreenDialog, TextField } from "../../../src";
 import type { Entry } from "../../model";
 
 function BasicDialogDemo() {
@@ -139,6 +141,55 @@ function CustomContentDialogDemo() {
   );
 }
 
+function FullScreenDialogDemo() {
+  const open = signal(false);
+  const name = signal("");
+  const saved = signal("No profile saved");
+
+  return (
+    <View class="relative h-96 w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+      <View class="flex-1 items-center justify-center gap-3 px-4">
+        <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-dialog-fullscreen-result">
+          {saved()}
+        </Text>
+        <Button
+          variant="tonal"
+          label="Edit profile"
+          onPress={() => open.set(true)}
+          testID="demo-dialog-fullscreen-open"
+        />
+      </View>
+      <FullScreenDialog
+        open={open()}
+        onDismiss={() => open.set(false)}
+        headline="Edit profile"
+        divider
+        confirm={{
+          label: "Save",
+          onPress: () => {
+            saved.set(name().length > 0 ? `Saved “${name()}”` : "Name is empty");
+            open.set(false);
+          },
+        }}
+        testID="demo-dialog-fullscreen"
+      >
+        <View class="flex-col gap-2">
+          <TextField
+            variant="outlined"
+            label="Display name"
+            value={name()}
+            onChange={(next) => name.set(next)}
+            testID="demo-dialog-fullscreen-field"
+          />
+          <Text class="text-md-body-sm text-md-on-surface-variant">
+            Full-screen dialogs host multi-step tasks — the close icon and Save live in the header.
+          </Text>
+        </View>
+      </FullScreenDialog>
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "dialogs",
   section: "components",
@@ -150,6 +201,6 @@ export const entry: Entry = {
     { id: "basic", title: "Basic", source: "catalog", Demo: BasicDialogDemo },
     { id: "with-icon", title: "With icon", source: "catalog", Demo: IconDialogDemo },
     { id: "custom-content", title: "Custom content", source: "catalog", Demo: CustomContentDialogDemo },
-    { id: "full-screen", title: "Full-screen", source: "spec" },
+    { id: "full-screen", title: "Full-screen", source: "spec", Demo: FullScreenDialogDemo },
   ],
 };

@@ -9,6 +9,17 @@
  * theme-switch reactivity, disabled gating, and geometry/data pins against
  * button-group.json + the theme helpers the component resolves through.
  *
+ * The custom item (`ButtonGroupOption.content`) and the vertical
+ * orientation (`orientation: "vertical"`) are exercised through the
+ * catalog's REAL demos — the fixtures are frozen for this change (the
+ * split-button.test.tsx precedent): the demos mount the real component,
+ * and the actions batch test already asserts the example panels are not
+ * placeholders. Their LAYOUT transpose (silhouette corners, rowGap, the
+ * height pool of the vertical expand variant) stays CDP-wave pending with
+ * the rest of the geometry (no headless bounds reads); what IS asserted
+ * headlessly is that both modes render, take presses, report and
+ * re-color through the same selection model as the horizontal group.
+ *
  * EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): headless color
  * probes bound to the resolver verify the RESOLVER and its reactivity,
  * not the real segment containers' rendered visuals — spanStyle reads
@@ -405,6 +416,78 @@ test("platforms: android (native ripple) and web (ink) both render and press", a
   await web.press("id:bg-single-paste");
   await web.waitFor("text:Action: paste");
   await web.hover("id:bg-single-cut"); // hover state layer path must not throw
+});
+
+test("custom item: caller content rides the managed slot and reports like any segment", async () => {
+  // Fixtures are frozen for this change — the catalog's custom-item demo
+  // drives the REAL component (mixed common layout per the hub specs:
+  // labeled + icon-only + a caller element replacing the icon/label
+  // slots; androidx ButtonGroupScope.customItem is the content model).
+  const app = await open("../playground/App.tsx");
+  await app.press("id:entry-button-groups");
+  await app.waitFor("id:detail-page");
+  // The demo renders, not the placeholder.
+  expect(app.shows("id:example-button-groups-custom-item")).toBe(true);
+  expect(app.shows("id:not-implemented-button-groups-custom-item")).toBe(false);
+  // The custom element's caller-owned Text renders (its icon draws on
+  // Canvas, unreadable by spanStyle — the icon contract boundary).
+  expect(app.texts()).toContain("3");
+  // A press on the custom item reports through the group's selection
+  // model, and the labeled sibling re-colors per the pinned rows
+  // (real spans of the real component).
+  await app.press("id:demo-buttongroup-custom-Shared");
+  await app.waitFor("text:Selected: Shared");
+  expect(app.spanStyle("id:demo-buttongroup-custom-All >> text:All").color).toBe(
+    LIGHT.onSurface,
+  );
+});
+
+test("vertical group: stacked segments report and re-color through one selection model", async () => {
+  // The androidx kdoc ships VerticalButtonGroupSample against the
+  // connected group (body outside the snapshot); the hub's stacked-groups
+  // guidance pins the semantics: groups don't interact vertically — each
+  // segment stays its own press host. Both variants here (the resting
+  // hug stack and the definite-height expand pool) mount the real
+  // component with orientation: "vertical".
+  const app = await open("../playground/App.tsx");
+  await app.press("id:entry-button-groups");
+  await app.waitFor("id:detail-page");
+  expect(app.shows("id:example-button-groups-vertical-group")).toBe(true);
+  expect(app.shows("id:not-implemented-button-groups-vertical-group")).toBe(false);
+  // The resting stack reports...
+  await app.press("id:demo-buttongroup-vertical-Shared");
+  await app.waitFor("text:Selected: Shared");
+  // ...and the expand pool reports through the SAME selection signal —
+  // pressing across the two stacked groups never wires one press into
+  // the other (they share the readout, not the press machinery).
+  await app.press("id:demo-buttongroup-vertical-expand-Starred");
+  await app.waitFor("text:Selected: Starred");
+  // The pressed-to-selected label carries the selected content color
+  // (real span of the real vertical segment).
+  expect(app.spanStyle("id:demo-buttongroup-vertical-expand-Starred >> text:Starred").color).toBe(
+    LIGHT.onSecondaryContainer,
+  );
+  // The unselected sibling keeps the unselected content color.
+  expect(app.spanStyle("id:demo-buttongroup-vertical-expand-All >> text:All").color).toBe(
+    LIGHT.onSurface,
+  );
+});
+
+test("platforms (new modes): android and web render + press the custom item and vertical group", async () => {
+  const android = await open("../playground/App.tsx", { platform: "android" });
+  await android.press("id:entry-button-groups");
+  await android.waitFor("id:detail-page");
+  await android.press("id:demo-buttongroup-custom-Shared");
+  await android.waitFor("text:Selected: Shared");
+  await android.press("id:demo-buttongroup-vertical-expand-Starred");
+  await android.waitFor("text:Selected: Starred");
+
+  const web = await open("../playground/App.tsx", { platform: "web" });
+  await web.press("id:entry-button-groups");
+  await web.waitFor("id:detail-page");
+  await web.press("id:demo-buttongroup-vertical-Shared");
+  await web.waitFor("text:Selected: Shared");
+  await web.hover("id:demo-buttongroup-custom-All"); // hover state layer path must not throw
 });
 
 // The resolver stays import-consistent with the fixture's probes (the

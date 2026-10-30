@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.dialog — the hub's BASIC-dialog token set (45 rows) — applied by src/dialog.tsx; plus md.comp.full-screen-dialog (the hub's SECOND dialog set, 56 rows) transcribed under `fullScreen` but NOT applied (no API variant). The hub ships NO hero dialog variants; the only other set is full-screen. Sources resolve per docs/tokens.md: the hub table wins over annotations and over androidx; divergences live in androidxDelta with evidence; deprecated rows are transcribed, never applied.",
+  "$comment": "md.comp.dialog — the hub's BASIC-dialog token set (45 rows) — applied by src/dialog.tsx; plus md.comp.full-screen-dialog (the hub's SECOND dialog set, 56 rows) transcribed under `fullScreen` — applied 2026-10-30 by FullScreenDialog. The hub ships NO hero dialog variants; the only other set is full-screen. Sources resolve per docs/tokens.md: the hub table wins over annotations and over androidx; divergences live in androidxDelta with evidence; deprecated rows are transcribed, never applied.",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/dialogs/specs.md (2026-05-18 snapshot) — token sets md.comp.dialog (45 rows) + md.comp.full-screen-dialog (56 rows); the 'Basic dialog measurements' and 'Full-screen dialog measurements' tables; guidelines.md (two variants, the two-action rules, dismissal, scrolling, adaptive/window-size guidance); accessibility.md (alert-dialog role on web, initial focus, keyboard table, labeling); overview.md",
@@ -8,7 +8,7 @@
   "naming": {
     "$comment": "The hub names two dialog variants: Basic dialog (md.comp.dialog) and Full-screen dialog (md.comp.full-screen-dialog). The component API carries the basic dialog (the legacy contract; alerts/confirmations/forms) — the full-screen form is a coordinator decision, transcribed-not-applied.",
     "basic": "md.comp.dialog — the modal card over a scrim: icon?/headline/supporting text/divider?/actions (the applied set)",
-    "fullScreen": "md.comp.full-screen-dialog — the whole-screen form surface with a pinned header (see fullScreen; not applied)"
+    "fullScreen": "md.comp.full-screen-dialog — the whole-screen form surface with a pinned header (see fullScreen; applied 2026-10-30 by FullScreenDialog)"
   },
   "container": {
     "source": "md.comp.dialog.container.* rows + the 'Basic dialog measurements' table; androidx AlertDialogDefaults + DialogTokens",
@@ -90,9 +90,9 @@
     "opacitySource": "androidx ScrimTokens.ContainerOpacity = 0.32f (the legacy build's value too)"
   },
   "fullScreen": {
-    "$comment": "The hub's SECOND dialog token set (md.comp.full-screen-dialog, 56 rows) — transcribed for the record, NOT applied. The action-bar rows carry the hub's own annotation 'Bug: should not have been created. If needed, copy to your own tokens.' — quoted, never applied without a ruling.",
-    "applied": false,
-    "whyNotExposed": "no full-screen variant in the backward-compatible API; the hub guidance (compact windows only, container-transform entry, discard-confirmation on dismiss, close-icon-only navigation) needs a header/app-bar implementation that is its own component — the transcription stands ready for a future wave",
+    "$comment": "The hub's SECOND dialog token set (md.comp.full-screen-dialog, 56 rows) — transcribed in full, APPLIED 2026-10-30 by FullScreenDialog. The action-bar rows carry the hub's own annotation 'Bug: should not have been created. If needed, copy to your own tokens.' — quoted, never applied (the header carries the action, per the applied rows).",
+    "applied": true,
+    "exposedNote": "APPLIED 2026-10-30 — rendered by FullScreenDialog (full-bleed surface + pinned 56dp header with the close icon; the hub's compact-window-only guidance and the discard-confirmation on dismiss are caller-gated), superseding the earlier 'no full-screen variant in the backward-compatible API' reading; the action-bar rows stay unrendered (the bug annotation above)",
     "source": "md.comp.full-screen-dialog.* rows + the 'Full-screen dialog measurements' table (container shape 0dp, container width max 560dp, header 56dp high × container width, bottom action bar 56dp × container width, top/left/right padding 24dp, between elements 8dp, divider 1dp, close icon 24dp, headline start-aligned)",
     "container": {
       "color": "surface",
@@ -150,7 +150,7 @@
       "source": "androidx AlertDialogFlowRow kdoc: 'The confirm button comes BEFORE the dismiss button when stacked vertically, but AFTER the dismiss button when stacked horizontally' (cross-axis spacing 8dp — hub guidelines: 'Stacked buttons accommodate longer button text... Confirming actions appear above dismissive actions')",
       "whyNotExposed": "the renderer lays the actions out in one non-wrapping row (the horizontal arrangement the hub diagrams show); stacking needs a wrap primitive and a width signal"
     },
-    "fullScreen": "the whole second token set — see the fullScreen block (applied: false)",
+    "fullScreen": "RETIRED 2026-10-30 — the whole second token set is now applied (see the fullScreen block; FullScreenDialog renders it)",
     "autoScrollDivider": {
       "source": "the hub anatomy 'Divider (optional)' + guidelines Scrolling (pinned title/buttons); MDC-Android shows the divider above the buttons while the text scrolls",
       "whyNotExposed": "the divider is caller-gated (additive `divider` prop); auto-showing on overflow needs content measurement the basic API doesn't do"

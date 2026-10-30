@@ -257,7 +257,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 - **Bottom sheets**：Modal、Standard、Nested scroll
 - **Cards**：Filled、Elevated、Outlined，每种都分 static 和 clickable
 - **Carousel** ✗：Multi-browse、Uncontained、Hero、Multi-aspect、Fading、With "show all"
-- **Dialogs**：Basic、With icon、Custom content、Full-screen ✗
+- **Dialogs**：Basic、With icon、Custom content、Full-screen ✓
 - **Divider**：Horizontal full-width、Inset、Vertical
 - **Lists**
   - One-line、two-line、three-line
@@ -300,7 +300,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
   - Suggestion、Elevated suggestion
   - Corner morphing
   - Chip group：single line、reflow
-- **Date pickers**：Docked、Modal dialog、Selectable-dates constraint、Date input ✗、Date range
+- **Date pickers**：Docked、Modal dialog、Selectable-dates constraint、Date input ✓、Date range
 - **Menus**
   - Basic、Grouped、Cascading ✗、Scrollable
   - Exposed dropdown ✗、Editable exposed dropdown ✗、Multi-autocomplete ✗

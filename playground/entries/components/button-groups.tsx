@@ -1,14 +1,18 @@
 /**
  * Button groups — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
  *
- * Standard group, connected single-select and connected multi-select have
- * demos. Custom item and the vertical arrangement are not exposed by
- * `ConnectedButtonGroup`, so they keep honest placeholders.
+ * All five checklist rows have demos. Custom item renders a caller-built
+ * element as a segment's whole content (`ButtonGroupOption.content` — the
+ * androidx `ButtonGroupScope.customItem` adaptation; the segment chrome
+ * and the connected geometry stay managed). Vertical group stacks the
+ * connected segments (`orientation: "vertical"` — the androidx
+ * `VerticalButtonGroupSample` arrangement, hub stacked-groups guidance;
+ * same tokens with the silhouette/hitSlop/expand axes transposed).
  */
 
 import { computed, signal, Text, View } from "nsh";
 
-import { Button, ConnectedButtonGroup, type ButtonGroupOption } from "../../../src";
+import { Button, ConnectedButtonGroup, type ButtonGroupOption, Icon } from "../../../src";
 import type { Entry } from "../../model";
 
 const LIBRARY_ACTIONS: ButtonGroupOption[] = [
@@ -79,6 +83,71 @@ function MultiSelectDemo() {
   );
 }
 
+/** The hub's mixed common layout: a labeled segment, an icon-only segment
+ * and a custom item — the custom element (icon + count) replaces the
+ * icon/label slots while the group keeps the press host, silhouette,
+ * selection fill and expansion around it (caller owns its content color). */
+function CustomItemDemo() {
+  const value = signal<string[]>(["All"]);
+  const selected = computed(() => value()[0] ?? "none");
+  return (
+    <View class="flex-col gap-3">
+      <ConnectedButtonGroup
+        options={[
+          { id: "All", label: "All", icon: "image" },
+          { id: "Starred", icon: "star" },
+          {
+            id: "Shared",
+            content: (
+              <View class="flex-row items-center gap-1">
+                <Icon name="share" size={20} />
+                <Text class="text-md-label-lg text-md-on-surface">3</Text>
+              </View>
+            ),
+          },
+        ]}
+        value={value()}
+        onChange={(next) => value.set(next)}
+        testID="demo-buttongroup-custom"
+      />
+      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {selected()}</Text>
+    </View>
+  );
+}
+
+/** Vertical connected groups: the resting stack (hugs its content) and the
+ * expand variant, which shares a DEFINITE caller height (3 × 56dp segments
+ * + 2 × 2dp gaps = 172) — the pressed segment grows 15% of its resting
+ * share, funded proportionally by the neighbors, exactly like the
+ * horizontal width pool. */
+function VerticalGroupDemo() {
+  const value = signal<string[]>(["All"]);
+  const selected = computed(() => value()[0] ?? "none");
+  return (
+    <View class="flex-col gap-3">
+      <View class="flex-row items-start gap-6">
+        <ConnectedButtonGroup
+          options={LIBRARY_ACTIONS}
+          value={value()}
+          onChange={(next) => value.set(next)}
+          orientation="vertical"
+          testID="demo-buttongroup-vertical"
+        />
+        <ConnectedButtonGroup
+          options={LIBRARY_ACTIONS}
+          value={value()}
+          onChange={(next) => value.set(next)}
+          orientation="vertical"
+          expandOnPress
+          style={{ height: 172 }}
+          testID="demo-buttongroup-vertical-expand"
+        />
+      </View>
+      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {selected()}</Text>
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "button-groups",
   section: "components",
@@ -88,7 +157,7 @@ export const entry: Entry = {
   spec: "components/button-groups",
   examples: [
     { id: "standard-group", title: "Standard group", source: "catalog", Demo: StandardGroupDemo },
-    { id: "custom-item", title: "Custom item", source: "catalog" },
+    { id: "custom-item", title: "Custom item", source: "catalog", Demo: CustomItemDemo },
     {
       id: "connected-single-select",
       title: "Connected single-select",
@@ -101,6 +170,6 @@ export const entry: Entry = {
       source: "catalog",
       Demo: MultiSelectDemo,
     },
-    { id: "vertical-group", title: "Vertical group", source: "spec" },
+    { id: "vertical-group", title: "Vertical group", source: "spec", Demo: VerticalGroupDemo },
   ],
 };

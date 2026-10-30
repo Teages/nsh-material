@@ -3,11 +3,11 @@
  * ./tokens/dialog.json + sys.json → L2 ./theme.ts → this renderer;
  * ./button.tsx is the reference layering, navigation-drawer.tsx (R9a) the
  * overlay/scrim/exit-bookkeeping precedent). Sources: the hub
- * docs/components/dialogs/* (token set md.comp.dialog — basic dialogs —
- * applied; md.comp.full-screen-dialog transcribed-not-applied in the
- * JSON) + androidx AlertDialog.kt / tokens/DialogTokens.kt (v0_210) /
- * Scrim.kt. Every value's source is cited in the JSON; the notes below
- * carry only the renderer's own decisions.
+ * docs/components/dialogs/* (token sets md.comp.dialog — basic dialogs —
+ * and md.comp.full-screen-dialog, both applied) + androidx AlertDialog.kt /
+ * tokens/DialogTokens.kt (v0_210) / Scrim.kt. Every value's source is
+ * cited in the JSON; the notes below carry only the renderer's own
+ * decisions.
  *
  * ── Anatomy (hub specs + measurements) ─────────────────────────────────
  * A centered card (surface-container-high, extra-large 28 corners, level-3
@@ -73,7 +73,7 @@ import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, Text, View } from "nsh";
 
 import { Icon, type IconName } from "./icon";
-import { Button } from "./button";
+import { Button, IconButton } from "./button";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
 import {
   type CornerToken,
@@ -463,6 +463,289 @@ function DialogOverlay(props: DialogOverlayProps) {
             ) : null}
           </View>
         ) : null}
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// FullScreenDialog (the hub's second variant)
+// ---------------------------------------------------------------------------
+
+/** Typed view over the transcribed md.comp.full-screen-dialog block (see
+ * the JSON's `fullScreen` — applied 2026-10-30; these rows are the
+ * rendered values).
+ * The set's action-bar rows carry the hub's own "Bug: should not have
+ * been created" annotation and are NOT rendered — the action lives in the
+ * header, which is where the applied rows put it. */
+interface FullScreenData {
+  container: { color: RoleName; elevation: ElevationLevel; shape: string };
+  header: {
+    height: number;
+    color: RoleName;
+    onScrollColor: RoleName;
+    onScrollElevation: ElevationLevel;
+    headlineColor: RoleName;
+    headlineTypeRole: TypeRole;
+    iconColor: RoleName;
+    iconSize: number;
+    actionColor: RoleName;
+    actionTypeRole: TypeRole;
+  };
+}
+
+const FS = (data as unknown as { fullScreen: FullScreenData }).fullScreen;
+
+export interface FullScreenDialogProps {
+  /** Whether the full-screen dialog shows. */
+  open: boolean;
+  /** Called when the close (X) icon is pressed or Escape pressed (both
+   * dismiss the keyboard first; closing is the caller's job — flipping
+   * `open`). There is no scrim: a full-screen dialog is not a floating
+   * modal (hub "Dialog windows"), so there is no outside tap to catch. */
+  onDismiss?: () => void;
+  /** The header's title (title-large, start-aligned; optional — the hub
+   * marks it so). Long titles belong in the content instead (hub
+   * guidelines: truncated app-bar headlines mislead). */
+  headline?: string;
+  /** The content, filling below the header in a plain stretch view with
+   * the measurements' 24dp top/left/right padding. Full-screen content is
+   * forms and task blocks, so it renders as a plain view — NOT inside a
+   * styled `<Text>` (wrap strings in `<Text>` yourself). The measurements'
+   * 8dp "between elements" spacing is the content's own layout: sibling
+   * spacing inside the slot belongs to the caller (the set publishes no
+   * inter-slot rows). */
+  children?: JSX.Element;
+  /** The header's end-side text action (e.g. Save) — label-large primary
+   * per the header.action rows, hosted as Button variant "text" size "sm"
+   * (the state layers ride the button token machinery). Hub guidance
+   * differs from the basic dialog: the confirmation action should never be
+   * disabled and must not open a second dialog on success — `DialogAction`
+   * is reused for API symmetry, the disabled flag is the caller's to
+   * misuse (documented, not blocked). */
+  confirm?: DialogAction;
+  /** The optional 1dp divider under the header (1dp outline-variant — the
+   * deprecated with-divider rows' md.comp.divider redirect, the family
+   * ruling shared with the basic card). */
+  divider?: boolean;
+  testID?: string;
+  /** Extra classes for the surface, merged after the component's own. */
+  class?: string;
+  /** Style passthrough for the surface. */
+  style?: any;
+}
+
+/** The full-screen surface's enter: a plain fade (opacity 0→1) on the
+ * overlay pairing's timing. The hub directs a container-transform entry
+ * (FAB → dialog) that this API cannot express — no shared-element source —
+ * so the fade is the documented approximation, recorded here rather than
+ * silently scaling a screen-filling surface (a scale would read as camera
+ * zoom, not material). */
+const SURFACE_ENTER: import("nsh").MotionSpec = {
+  duration: ENTER_OVERLAY.duration,
+  easing: ENTER_OVERLAY.easing,
+  keyframes: { opacity: [0, 1] },
+};
+
+/** The mirror-image exit fade (the same approximation). */
+const SURFACE_EXIT: import("nsh").MotionSpec = {
+  duration: EXIT_OVERLAY.duration,
+  easing: EXIT_OVERLAY.easing,
+  keyframes: { opacity: [1, 0] },
+};
+
+/** The hub's second dialog variant: a full-bleed task surface (container
+ * surface @ level0 @ corner-none — no scrim, no radius) holding a 56dp
+ * header — the 24dp on-surface close (X) icon on the start side, the
+ * optional start-aligned title-large headline, the optional label-large
+ * primary text action on the end — the optional divider, and the caller's
+ * content filling below. PLATFORM NOTE: androidx ships NO full-screen
+ * dialog composable (the pinned snapshot has only AlertDialog.kt /
+ * DatePickerDialog.kt / TimePickerDialog.kt), so there is no Compose
+ * counterpart to trace — the hub guidance is the authority here (compact
+ * windows only; close-icon-only navigation; a discard-confirmation basic
+ * dialog on unsaved close is CALLER behavior, composable over this
+ * surface because the surface is the only dialog other dialogs may stack
+ * onto — same zIndex plane, later sibling wins). Motion approximates the
+ * container-transform entry with a fade (see SURFACE_ENTER). Escape closes
+ * while open (`when: "always"` — the ./dialog ruling: the default drops
+ * Escape while a focused form field holds the keyboard). The header's
+ * on-scroll surface/elevation rows are recorded-not-applied (no scroll
+ * signal in this API); the adaptive full-screen↔basic swap needs a window
+ * size class nsh does not expose. a11y: the alert-dialog role is the BASIC
+ * dialog's rule (hub accessibility.md) — the full-screen surface carries
+ * no role; its controls (close icon, action, content fields) label
+ * themselves. */
+export function FullScreenDialog(props: FullScreenDialogProps) {
+  // The same open/exit machinery as the basic dialog: the surface mounts
+  // when opened and stays mounted until its exit fade finishes (the
+  // surface reports back via `onExited`), so a close always animates out.
+  const mounted = signal(false);
+  effect(() => {
+    if (props.open) mounted.set(true);
+  });
+
+  // Escape closes while open — the scrim-tap twin of the basic dialog's
+  // dismissal, minus the scrim (when:"always"; see ./dialog's header).
+  effect(() => {
+    if (!props.open) return;
+    const unbind = keymap.bind(
+      "escape",
+      () => {
+        Keyboard.dismiss();
+        props.onDismiss?.();
+      },
+      { when: "always" },
+    );
+    cleanup(unbind);
+  });
+
+  return (
+    <If when={mounted()}>
+      <FullScreenSurface {...props} onExited={() => mounted.set(false)} />
+    </If>
+  );
+}
+
+/** Props of the mounted full-screen surface: the dialog's own plus the
+ * unmount report. `{...props}` keeps every prop a getter (jsx-and-
+ * components.md §Spreading props). */
+type FullScreenSurfaceProps = FullScreenDialogProps & { onExited: () => void };
+
+/** The full-bleed surface. Mounted fresh per open (FullScreenDialog's
+ * `<If>` re-creates it), so the enter fade plays on every opening. */
+function FullScreenSurface(props: FullScreenSurfaceProps) {
+  const surface = createMotion({ enter: SURFACE_ENTER });
+
+  // Exit bookkeeping (the basic-dialog pattern, one motion): `exiting`
+  // marks an exit in flight; `seq` invalidates stale exits — only the
+  // LATEST exit may report the unmount, so an interrupted exit can never
+  // tear down a newer one.
+  let exiting = false;
+  const seq = { n: 0 };
+  effect(() => {
+    if (props.open) {
+      seq.n++;
+      if (exiting) {
+        exiting = false;
+        void surface.play(SURFACE_ENTER);
+      }
+      return;
+    }
+    exiting = true;
+    const s = seq.n;
+    void (async () => {
+      await surface.play(SURFACE_EXIT);
+      // Only the latest exit unmounts, and only while still closed.
+      if (s === seq.n && !props.open) props.onExited();
+    })();
+  });
+
+  return (
+    <View
+      /* The full-bleed container: surface @ level0, corner-none (the hub
+         measurements' "Container shape | 0dp corner radius" — no radius,
+         no scrim; the surface IS the screen). "Container width | Container
+         width; Max 560dp" is recorded-not-applied: the width cap matters
+         only on non-compact windows, where the guideline says to use the
+         basic dialog instead — this API exposes no window size class, so
+         the surface fills its host. */
+      testID={props.testID}
+      class={props.class}
+      style={[
+        {
+          position: "absolute",
+          left: 0,
+          top: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 50,
+          flexDirection: "column",
+          backgroundColor: role(FS.container.color),
+          ...elevationStyle(FS.container.elevation),
+        },
+        surface.style,
+        props.style,
+      ]}
+    >
+      {/* The 56dp header: close icon (start), headline, text action (end).
+          The header color row is the container's own surface — re-resolved
+          here for fidelity, visually a no-op. */}
+      <View
+        testID={props.testID ? `${props.testID}-header` : undefined}
+        style={{
+          height: FS.header.height,
+          alignSelf: "stretch",
+          flexDirection: "row",
+          alignItems: "center",
+          paddingLeft: 16,
+          paddingRight: 16,
+          backgroundColor: role(FS.header.color),
+        }}
+      >
+        <IconButton
+          variant="standard"
+          icon={<Icon name="close" size={FS.header.iconSize} color={role(FS.header.iconColor)} />}
+          accessibilityLabel="Close"
+          onPress={() => {
+            Keyboard.dismiss();
+            props.onDismiss?.();
+          }}
+          testID={props.testID ? `${props.testID}-close` : undefined}
+        />
+        {props.headline != null ? (
+          <View
+            testID={props.testID ? `${props.testID}-headline` : undefined}
+            style={{ flex: 1, justifyContent: "center" }}
+          >
+            <Text
+              numberOfLines={1}
+              style={[typeStyle(FS.header.headlineTypeRole), { color: role(FS.header.headlineColor) }]}
+            >
+              {props.headline}
+            </Text>
+          </View>
+        ) : (
+          <View style={{ flex: 1 }} />
+        )}
+        {props.confirm != null ? (
+          <Button
+            variant="text"
+            size="sm"
+            label={props.confirm.label}
+            disabled={props.confirm.disabled}
+            onPress={() => {
+              Keyboard.dismiss();
+              props.confirm?.onPress();
+            }}
+            testID={props.testID ? `${props.testID}-confirm` : undefined}
+          />
+        ) : null}
+      </View>
+      {props.divider ? (
+        <View
+          testID={props.testID ? `${props.testID}-divider` : undefined}
+          style={{
+            height: 1,
+            alignSelf: "stretch",
+            backgroundColor: role(D.divider.color),
+          }}
+        />
+      ) : null}
+      {/* The content fills below the header with the measurements' 24dp
+          top/left/right padding (no bottom row is published — content
+          runs to the bottom edge; a caller-pinned footer is the caller's
+          layout). */}
+      <View
+        style={{
+          flex: 1,
+          flexDirection: "column",
+          paddingTop: 24,
+          paddingLeft: 24,
+          paddingRight: 24,
+        }}
+      >
+        {props.children}
       </View>
     </View>
   );

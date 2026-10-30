@@ -19,7 +19,7 @@ export * from "./shape"; // Shape/Vertex, LOADING_INDICATOR_SHAPES, buildShape, 
 
 // Buttons
 export * from "./button"; // Button, IconButton + their props/variant/size types
-export * from "./fab"; // Fab (alias FAB) + FabProps/FabVariant/FabSize
+export * from "./fab"; // Fab (alias FAB), AnimatedFab + FabProps/FabVariant/FabSize/AnimatedFabShape/ANIMATED_FAB_SHAPES
 export * from "./segmented-button"; // SegmentedButton + option/props types
 export * from "./button-group"; // ConnectedButtonGroup + option/props/size types
 export * from "./split-button"; // SplitButton + item/props/variant/size types
@@ -43,7 +43,7 @@ export * from "./divider"; // Divider
 export * from "./text-field"; // TextField
 export * from "./search-bar"; // SearchBar
 export * from "./search-view"; // SearchView
-export * from "./date-picker"; // DatePicker, DatePickerDialog + props/date-math types
+export * from "./date-picker"; // DatePicker, DatePickerDialog, DatePickerInputDialog + props/date-math types
 export * from "./date-range-picker"; // DateRangePicker + props type
 export * from "./time-picker"; // TimeInput, TimePickerDialog + props/time-math types
 
@@ -57,7 +57,7 @@ export * from "./tabs"; // Tabs
 export * from "./list"; // List, ListItem
 
 // Overlays
-export * from "./dialog"; // Dialog
+export * from "./dialog"; // Dialog, FullScreenDialog
 export * from "./bottom-sheet"; // BottomSheet
 export * from "./snackbar"; // Snackbar
 export * from "./snackbar-host"; // SnackbarHost + SnackbarEntry/SnackbarHostProps
