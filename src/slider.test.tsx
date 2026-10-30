@@ -625,3 +625,29 @@ test("data pins: the value indicator (mixed type row verbatim, 12dp bottom space
   const t = springTransition(spring("defaultEffects"));
   expect(t.transitionDuration).toBeGreaterThan(0);
 });
+
+test("the inset icon reaches the rendered track, and the size / centered gating holds", async () => {
+  // The library's NAME path draws an <Icon> Canvas (no frame). These rows
+  // pass an ELEMENT inset icon instead: the slot returns it as-is inside
+  // the library's absolute, track-height host, so its onLayout reports the
+  // REAL slot geometry — its 24×24 box and, through origin.y, the size
+  // row's track height centering it ((56−24)/2 = 16 on l, (96−24)/2 = 36 on
+  // xl). The caption text inside the element is composited in the track.
+  const app = await open("../playground/fixtures/slider.tsx");
+  // l: 56dp track → the icon is centered at y=16.
+  await app.waitFor("text:24x24@0,16");
+  expect(app.shows("id:inset-l-label")).toBe(true);
+  // xl: 96dp track → y=36 (the size row's track, not a fixed slot).
+  expect(app.shows("text:24x24@0,36")).toBe(true);
+  // Gating (a real guard): xs/s have no inset-icon token rows …
+  expect(app.shows("id:inset-s-frame")).toBe(false);
+  expect(app.shows("id:inset-s-label")).toBe(false);
+  // … and a CENTERED slider must not show one (guidelines "Don't use an
+  // inset icon on a centered slider") even at a size that has icon rows.
+  expect(app.shows("id:inset-centered-frame")).toBe(false);
+  expect(app.shows("id:inset-centered-label")).toBe(false);
+  // The icon-bearing slider is still fully interactive: a clamp-drag seeks
+  // to the max while the icon slot is mounted (pointerEvents="none" host).
+  await app.drag("id:slider-icon-el-l", { x: 400, y: 0 });
+  await app.waitFor("text:icon-el-l value: 100");
+});

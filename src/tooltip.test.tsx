@@ -611,3 +611,43 @@ test("ONE plain tooltip instance follows every caret placement flip after mount"
     return f.endsWith(",12") && Number(f.split(",")[0]) < 0;
   });
 });
+
+test("the controlled rich tooltip shows from open alone, acts, and dismisses by request (Escape/action)", async () => {
+  const app = await open("../playground/fixtures/tooltip.tsx", { clock: {} });
+  // open=false → no pill at all (the pill mounts from `shown()`, which in
+  // controlled mode IS the caller's `open`).
+  expect(app.shows("id:rt-manual-tooltip")).toBe(false);
+  expect(app.texts()).toContain("rich manual actions:0 dismissals:0");
+  // The caller's toggle is the only reveal channel: no long press, no
+  // hover wiring runs in controlled mode (the wrapper carries neither).
+  await app.press("id:rt-manual-toggle");
+  await app.waitFor("id:rt-manual-tooltip");
+  expect(app.texts()).toContain("Controlled rich");
+  expect(app.texts()).toContain("The caller owns this visibility");
+  // The action row is a live press target while shown.
+  expect(app.enabled("id:rt-manual-action")).toBe(true);
+  // Action press: runs the caller's handler once AND is a hide REQUEST —
+  // onDismiss reports, and the caller closes (the fixture's canonical
+  // controlled wiring). No timer is involved.
+  await app.press("id:rt-manual-action");
+  await app.waitFor("id:rt-manual-tooltip", { state: "gone" });
+  await app.waitFor("text:rich manual actions:1 dismissals:1");
+  // Reopen, then Escape: the keymap binding exists only while shown and
+  // routes through the same onDismiss → the caller closes.
+  await app.press("id:rt-manual-toggle");
+  await app.waitFor("id:rt-manual-tooltip");
+  await app.keyboard.press("escape");
+  await app.waitFor("id:rt-manual-tooltip", { state: "gone" });
+  await app.waitFor("text:rich manual actions:1 dismissals:2");
+  // A second Escape is inert (the binding unbound on hide): no extra
+  // dismissal, no re-show.
+  await app.keyboard.press("escape");
+  expect(app.texts()).toContain("rich manual actions:1 dismissals:2");
+  // The caller's own toggle closes directly — a visibility change, not a
+  // hide request, so onDismiss does NOT fire (controlled semantics).
+  await app.press("id:rt-manual-toggle");
+  await app.waitFor("id:rt-manual-tooltip");
+  await app.press("id:rt-manual-toggle");
+  await app.waitFor("id:rt-manual-tooltip", { state: "gone" });
+  expect(app.texts()).toContain("rich manual actions:1 dismissals:2");
+});

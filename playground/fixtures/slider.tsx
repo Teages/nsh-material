@@ -110,6 +110,38 @@ function ValueRow(props: {
   );
 }
 
+/** The inset-icon observable (the GAP-2 evidence channel): the library's
+ * name path renders a `<Icon>` Canvas, which exposes no frame, so a caller
+ * ELEMENT inset icon replaces it here — the slot returns the element as-is
+ * and the library's absolute host positions it inside the track, so this
+ * View's `onLayout` reports the REAL slot geometry (its own 24×24 box and,
+ * through `origin.y`, the size row's track height centering it: 16 on the
+ * l row's 56dp track, 36 on the xl row's 96dp track). The caption texts
+ * inside it prove the element is composited in the rendered track. The
+ * element owns its size (24); the library's 24/32dp NAME-icon size and the
+ * 6/8dp leading padding remain data-pinned (no headless channel for the
+ * Canvas or the host origin). */
+function InsetIconProbe(props: { id: string }) {
+  const frame = signal("");
+  return (
+    <View
+      onLayout={(e) =>
+        frame.set(
+          `${Math.round(e.size.width)}x${Math.round(e.size.height)}@${Math.round(e.origin.x)},${Math.round(e.origin.y)}`,
+        )
+      }
+      style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center" }}
+    >
+      <Text testID={`${props.id}-label`} style={{ fontSize: 8, lineHeight: 10, color: "#000000" }}>
+        {props.id}
+      </Text>
+      <Text testID={`${props.id}-frame`} style={{ fontSize: 8, lineHeight: 10, color: "#000000" }}>
+        {frame()}
+      </Text>
+    </View>
+  );
+}
+
 /** A VERTICAL slider row (outside the Scroll — see the header): the
  * component's vertical root fills this fixed-height cell. */
 function VerticalRow(props: {
@@ -284,8 +316,22 @@ function SliderDemoApp() {
           {/* The stops configuration (a dot per step-grid value). */}
           <ValueRow id="stops" min={0} max={100} step={10} initial={50} stops />
 
-          {/* The inset icon (standard sliders, sizes m+). */}
+          {/* The inset icon (standard sliders, sizes m+). The NAME path
+              (the library's own 24dp Icon) is the catalog configuration;
+              the element rows below expose its real slot geometry. */}
           <ValueRow id="icon" initial={50} size="l" insetIcon="add" />
+          <ValueRow id="icon-el-l" initial={50} size="l" insetIcon={<InsetIconProbe id="inset-l" />} />
+          <ValueRow id="icon-el-xl" initial={50} size="xl" insetIcon={<InsetIconProbe id="inset-xl" />} />
+          {/* Gating rows: xs/s have no inset-icon token rows, and a
+              CENTERED slider must not show one (guidelines don't-use). */}
+          <ValueRow id="icon-el-s" initial={50} size="s" insetIcon={<InsetIconProbe id="inset-s" />} />
+          <ValueRow
+            id="icon-el-centered"
+            initial={50}
+            size="l"
+            centered
+            insetIcon={<InsetIconProbe id="inset-centered" />}
+          />
 
           {/* The centered variant: the fill grows from the MIDDLE of a
               positive-and-negative range (guidelines; androidx

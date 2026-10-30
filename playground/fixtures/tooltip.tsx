@@ -151,6 +151,12 @@ function TooltipDemoApp() {
   const dynamicAutoHide = signal<number | undefined>(undefined);
   // The controlled PLAIN tooltip's caller-owned visibility.
   const manualOpen = signal(false);
+  // The controlled RICH tooltip's caller-owned visibility + its reports
+  // (the action fires while shown; onDismiss is the hide REQUEST — the
+  // caller closes here, the canonical controlled wiring).
+  const richManualOpen = signal(false);
+  const richManualActions = signal(0);
+  const richManualDismissals = signal(0);
 
   // Resolver accessors for the probes (bodies run once — the computeds
   // keep the reads reactive for the theme-switch test).
@@ -168,6 +174,9 @@ function TooltipDemoApp() {
           <View style={{ flexDirection: "column", rowGap: 8 }}>
             <Text testID="tt-caption" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
               {`persistent actions:${persistentActions()} dynamic actions:${dynamicActions()}`}
+            </Text>
+            <Text testID="rt-manual-caption" style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
+              {`rich manual actions:${richManualActions()} dismissals:${richManualDismissals()}`}
             </Text>
             <View style={{ flexDirection: "row", columnGap: 8, flexWrap: "wrap" }}>
               <Trigger
@@ -187,6 +196,14 @@ function TooltipDemoApp() {
                 id="tt-manual-toggle"
                 label={manualOpen() ? "Hide plain tooltip" : "Show plain tooltip"}
                 onPress={() => manualOpen.update((v) => !v)}
+              />
+              {/* The controlled RICH tooltip's toggle: no gestures, no
+                  timer — `open` is the only visibility channel and every
+                  hide REQUEST (Escape, the action) reports onDismiss. */}
+              <Trigger
+                id="rt-manual-toggle"
+                label={richManualOpen() ? "Hide rich tooltip" : "Show rich tooltip"}
+                onPress={() => richManualOpen.update((v) => !v)}
               />
             </View>
           </View>
@@ -309,6 +326,24 @@ function TooltipDemoApp() {
         >
           <Tile id="tt-manual-tile" glyph="M" />
         </Tooltip>
+
+        <RichTooltip
+          trigger="controlled"
+          open={richManualOpen()}
+          headline="Controlled rich"
+          text="The caller owns this visibility"
+          action={{
+            label: "Apply",
+            onPress: () => richManualActions.update((n) => n + 1),
+          }}
+          onDismiss={() => {
+            richManualDismissals.update((n) => n + 1);
+            richManualOpen.set(false);
+          }}
+          testID="rt-manual"
+        >
+          <Tile id="rt-manual-tile" glyph="R" />
+        </RichTooltip>
 
         <Tooltip label="Caret above" caret="above" testID="tt-caret-above">
           <Tile id="tt-caret-above-tile" glyph="↑" />
