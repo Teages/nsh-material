@@ -45,9 +45,11 @@
  * layers on the element itself (no overlay children). The trailing ✕ is
  * its own innermost press host with the same strategy — presses reach
  * only the innermost pressable, so onDelete never triggers onPress (the
- * components.test fx-chip contract). The hub sets define NO pressed
- * shape-morph rows, so there is no activeStyle (the androidx Expressive
- * shape ladder that does is recorded in the JSON, hub wins).
+ * components.test fx-chip contract). The hub is SILENT on corner morphing
+ * (its shape rows are one static 8dp corner); androidx 37.2.1 adds an
+ * opt-in Expressive ladder, applied here through `shapes` for filter and
+ * input chips only. The hub still wins the DEFAULT: without `shapes` a
+ * chip stays 8dp at every state (see the JSON's shapeMorph block).
  *
  * ── Check motion (recorded in the JSON's motion block) ─────────────────
  * The selected check is resident: it springs in (scale + opacity,
@@ -64,8 +66,8 @@
  * and interaction switches all re-resolve the colors.
  */
 
-import { computed, createAnimatedValue, effect, platform, signal, Text, View } from "nsh";
-import type { JSX, PressEvent } from "nsh";
+import { computed, createAnimatedValue, effect, platform, reduceMotion, signal, Text, View } from "nsh";
+import type { JSX, PressEvent, ViewStyle } from "nsh";
 
 import { Icon, type IconName } from "./icon";
 import { createRipple } from "./ripple";
@@ -134,9 +136,34 @@ export interface ChipProps {
   /** Layout-only classes for the caller (visual overrides go through
    * `style`, which merges after the component's own styles). */
   class?: string;
+  /** Opt-in corner morphing (filter incl. elevated filter, and input
+   * only — assist/suggestion ignore it). Omit it to keep the hub's
+   * static 8dp corner at every state. */
+  shapes?: ChipShapes;
   /** Extra style, merged over the component's own (wins). */
   style?: any;
 }
+
+/** A chip corner: a sys shape token or an explicit point radius. */
+export type ChipCorner = CornerToken | "full" | number;
+
+/** The AndroidX `ChipShapes` ladder in nsh's corner terms. `pressedShape`
+ * defaults to `selectedShape` (androidx Chip.kt:4220). */
+export interface ChipShapes {
+  shape: ChipCorner;
+  selectedShape: ChipCorner;
+  pressedShape?: ChipCorner;
+}
+
+/** androidx 37.2.1 ChipsTokens defaults: unselected CornerMedium (12dp),
+ * selected CornerFull (height/2 = 16dp on the 32dp chip), pressed
+ * CornerSmall (8dp). The chip's default with `shapes` omitted remains the
+ * hub's static 8dp. */
+export const CHIP_SHAPES: Required<ChipShapes> = {
+  shape: "medium",
+  selectedShape: "full",
+  pressedShape: "small",
+};
 
 /** The interaction a color row resolves for (the flat focus-outline rows
  * differ from rest in every set; hover/pressed keep the rest outline). */
@@ -226,6 +253,102 @@ interface ChipData {
 
 const CHIP = data as unknown as ChipData;
 const GEOMETRY = CHIP.geometry;
+
+/** Shape morphing is a selectable-chip feature: androidx only gives
+ * FilterChip/ElevatedFilterChip (variant "filter") and InputChip
+ * (variant "input") a `shapes` parameter (Chip.kt:734/1009/1302). */
+function supportsChipShapes(variant: ChipVariant): boolean {
+  return variant === "filter" || variant === "input";
+}
+
+/** A corner value as a point radius (`"full"` = half the container's
+ * smaller side, the existing theme helper). */
+export function chipCornerRadius(corner: ChipCorner, containerMinSide: number): number {
+  return typeof corner === "number" ? corner : cornerRadius(corner, containerMinSide);
+}
+
+export interface ChipShapeState {
+  variant?: ChipVariant;
+  selected?: boolean;
+  pressed?: boolean;
+  shapes?: ChipShapes;
+  /** Container height for `"full"`; defaults to the chip token's 32dp. */
+  height?: number;
+}
+
+export interface ChipShapeResolution {
+  /** The resolved corner token/radius. */
+  corner: ChipCorner;
+  /** The resolved point radius. */
+  radius: number;
+  /** True when `shapes` applies (a selectable variant with the prop set). */
+  morph: boolean;
+  selected: boolean;
+  pressed: boolean;
+}
+
+/** Resolve a chip's corner from selection/press, with androidx precedence:
+ * pressed > selected > rest (Chip.kt:4275-4282). Variants without a
+ * `shapes` overload (assist/suggestion) ignore the prop and keep the
+ * hub's 8dp static corner. Pure so tests can pin the ladder. */
+export function chipShape(state: ChipShapeState): ChipShapeResolution {
+  const height = state.height ?? GEOMETRY.container.height;
+  const variant = state.variant ?? "assist";
+  const selected = state.selected ?? false;
+  const pressed = state.pressed ?? false;
+  const shapes = supportsChipShapes(variant) ? state.shapes : undefined;
+  if (!shapes) {
+    const corner = GEOMETRY.container.corner as ChipCorner;
+    return {
+      corner,
+      radius: chipCornerRadius(corner, height),
+      morph: false,
+      selected,
+      pressed,
+    };
+  }
+  const corner = pressed
+    ? shapes.pressedShape ?? shapes.selectedShape
+    : selected
+      ? shapes.selectedShape
+      : shapes.shape;
+  return {
+    corner,
+    radius: chipCornerRadius(corner, height),
+    morph: true,
+    selected,
+    pressed,
+  };
+}
+
+/** The container transition for a chip. The default (no `shapes`) keeps
+ * the existing fast-effects color/shadow timing. The morph path adds
+ * `borderRadius` (nsh's SHAPE transition group) and uses the androidx
+ * FastSpatial spring (Chip.kt:3312). Reduced motion zeroes the morph
+ * transition duration (the CSS transition does not follow the setting on
+ * its own; createMotion does). */
+export function chipShapeMotion(state: {
+  variant?: ChipVariant;
+  shapes?: ChipShapes;
+  reducedMotion?: boolean;
+}): Pick<
+  ViewStyle,
+  "transitionProperty" | "transitionDuration" | "transitionTimingFunction"
+> {
+  const morph =
+    supportsChipShapes(state.variant ?? "assist") && state.shapes !== undefined;
+  if (!morph) {
+    return {
+      transitionProperty: "backgroundColor, borderColor, boxShadow",
+      ...springTransition(spring("fastEffects")),
+    };
+  }
+  return {
+    transitionProperty: "backgroundColor, borderColor, boxShadow, borderRadius",
+    ...springTransition(spring("fastSpatial")),
+    ...(state.reducedMotion ? { transitionDuration: 0 } : {}),
+  };
+}
 
 /** Android gets its pressed feedback from the native ripple (see the
  * header); other platforms render the ink. */
@@ -325,7 +448,8 @@ function hasCheckContract(variant: ChipVariant): boolean {
  * colors resolve in a `computed`/JSX, hover/focus are flat state layers
  * on the element, the PRESSED indication is the ink (Android native
  * ripple, ported ink elsewhere), and the host's own rounded frame clips
- * it. There is no pressed shape morph (the hub chip sets define none). */
+ * it. Corner morphing is opt-in through `shapes`; without it the hub's
+ * static 8dp corner applies at every state. */
 export function Chip(props: ChipProps) {
   const ripple = createRipple();
   const deleteRipple = createRipple();
@@ -369,6 +493,21 @@ export function Chip(props: ChipProps) {
       interaction: pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest",
     }),
   );
+
+  /** Resolve the corner + transition from the live selection/press state. */
+  const shape = () =>
+    chipShape({
+      variant: variant(),
+      selected: selected(),
+      pressed: pressed(),
+      shapes: props.shapes,
+    });
+  const shapeMotion = () =>
+    chipShapeMotion({
+      variant: variant(),
+      shapes: props.shapes,
+      reducedMotion: reduceMotion(),
+    });
 
   /** The flat state-layer composite for hover/focus (theme helper: a null
    * container gets the layer color at alpha, an opaque one a pre-blended
@@ -475,7 +614,7 @@ export function Chip(props: ChipProps) {
           height: GEOMETRY.container.height,
           paddingLeft: hasLeading() ? GEOMETRY.spacing.edgeWithElement : GEOMETRY.spacing.edge,
           paddingRight: hasTrailing() ? GEOMETRY.spacing.edgeWithElement : GEOMETRY.spacing.edge,
-          borderRadius: cornerRadius(GEOMETRY.container.corner, GEOMETRY.container.height),
+          borderRadius: shape().radius,
           borderWidth: colors().outline ? colors().outlineWidth : 0,
           borderColor: colors().outline ?? undefined,
           backgroundColor: colors().container ?? undefined,
@@ -484,8 +623,7 @@ export function Chip(props: ChipProps) {
           alignItems: "center",
           columnGap: GEOMETRY.spacing.between,
           alignSelf: "flex-start",
-          transitionProperty: "backgroundColor, borderColor, boxShadow",
-          ...springTransition(spring("fastEffects")),
+          ...shapeMotion(),
           // Clips the non-Android ink to the chip's rounded frame.
           overflow: "hidden",
         },

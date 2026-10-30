@@ -22,7 +22,18 @@
       "source": "md.comp.(assist|filter|input|suggestion)-chip.container.height = 32dp + container.shape = md.sys.shape.corner.small; androidx ContainerHeight 32dp / ContainerShape CornerSmall; hub Measurements 'Height 32dp / Shape 8dp corner radius'",
       "height": 32,
       "corner": "small",
-      "androidxDelta": "androidx ChipsTokens.kt 37.2.1 (2026, Expressive-era) adds a shape ladder — UnselectedShape CornerMedium / SelectedShape CornerFull / PressedShape CornerSmall — that postdates the hub snapshot, which pins container.shape corner.small with no morph rows. Hub wins: corner.small (8dp) is applied at every state; the morph is recorded under motion.expressiveShapeMorph, not applied."
+      "androidxDelta": "androidx ChipsTokens.kt 37.2.1 (Expressive-era) adds an OPT-IN shape ladder — UnselectedShape CornerMedium (12dp) / SelectedShape CornerFull (height/2 = 16dp) / PressedShape CornerSmall (8dp) — exposed through the ChipShapes overloads of FilterChip/ElevatedFilterChip/InputChip (Chip.kt:734/1009/1302). The hub snapshot pins container.shape corner.small with no morph rows, so the hub still wins the DEFAULT: corner.small (8dp) is applied at every state when the nsh shapes prop is omitted. The ladder is applied only through the opt-in shapes prop, recorded under motion.shapeMorph (+ geometry.shapeMorph resolved values)."
+    },
+    "shapeMorph": {
+      "$comment": "androidx ChipShapes resolved to the 32dp chip. Applied through the opt-in ChipProps.shapes on filter (including elevated filter) and input; assist/suggestion ignore it because androidx gives them no ChipShapes overload. Without shapes the hub default 8dp applies at every state.",
+      "appliesTo": ["filter", "input"],
+      "shape": "medium",
+      "selectedShape": "full",
+      "pressedShape": "small",
+      "resolved": { "shape": 12, "selectedShape": 16, "pressedShape": 8 },
+      "precedence": ["pressed", "selected", "rest"],
+      "spring": "fastSpatial",
+      "source": "ChipsTokens.kt:57-58 PressedShape = ShapeKeyTokens.CornerSmall; :76-77 SelectedShape = CornerFull; :101-102 UnselectedShape = CornerMedium. ShapeTokens.kt:70 CornerMedium RoundedCornerShape(12.dp), :72 CornerSmall RoundedCornerShape(8.dp), :79 CornerValueMedium 12dp, :81 CornerValueSmall 8dp; Shapes.kt:332/380 CornerFull = CornerSize(100) -> CircleShape (16dp on the 32dp chip, ChipsTokens.kt:53 Height 32dp). Chip.kt:4208-4221 ChipShapes(shape, selectedShape, pressedShape = selectedShape); :4268-4282 shapeByInteraction pressed > selected > rest; :3312 defaultAnimationSpec = MotionSchemeKeyTokens.FastSpatial; internal/AnimatedShape.kt:81-120 corner-size lerp with FastSpatial."
     },
     "icon": {
       "source": "md.comp.assist-chip.with-icon.icon.size / md.comp.filter-chip.with-leading-icon… / md.comp.input-chip.with-leading-icon.leading-icon.size + with-trailing-icon.trailing-icon.size = 18dp; androidx IconSize / LeadingIconSize / TrailingIconSize 18dp; hub Measurements 'Icon size 18dp'",
@@ -297,8 +308,18 @@
   },
   "motion": {
     "check": "the selected check is resident and springs in (scale + opacity) on SPRING_FAST_EFFECTS (./motion 'selection pops'), fading out over EXIT_OVERLAY (the §338 exit pairing) on deselect — the radio.tsx/segmented-button precedent kept verbatim; values start from the mount state so a chip mounted selected doesn't play the entrance",
-    "androidxDelta": "androidx AnimatingChipContent animates icon enter/exit with fadeIn SlowEffects / fadeOut FastEffects / expand FastSpatial / shrink DefaultEffects, and the morphing ChipShapes animate the press shape on FastSpatial — the nsh port keeps the precedent springs (FastEffects + the §338 exit); delta recorded",
-    "expressiveShapeMorph": "androidx ChipsTokens.kt 37.2.1 (2026) defines UnselectedShape CornerMedium / SelectedShape CornerFull / PressedShape CornerSmall — an Expressive-era shape-morph ladder newer than the hub snapshot, which pins container.shape corner.small with no morph rows. Hub wins: corner.small is applied at every state; the morph is recorded here, not applied.",
+    "androidxDelta": "androidx AnimatingChipContent animates icon enter/exit with fadeIn SlowEffects / fadeOut FastEffects / expand FastSpatial / shrink DefaultEffects, and the morphing ChipShapes animate the press shape on FastSpatial — the nsh port keeps the precedent springs (FastEffects + the §338 exit) for content; the opt-in shapes path applies FastSpatial to the container shape transition; delta recorded",
+    "shapeMorph": {
+      "$comment": "APPLIED for filter/elevated-filter/input when ChipProps.shapes is set. The default chip path has no shapes prop, so the hub 8dp static corner still wins there. The CSS transition is a native approximation of androidx AnimatedShapeState: nsh transitions the borderRadius SHAPE group on springTransition(fastSpatial), not a per-frame shape lerp. reduceMotion() zeroes the morph transition duration (CSS transitions do not follow the setting natively).",
+      "shape": "medium",
+      "selectedShape": "full",
+      "pressedShape": "small",
+      "resolved": { "shape": 12, "selectedShape": 16, "pressedShape": 8 },
+      "precedence": ["pressed", "selected", "rest"],
+      "spring": "fastSpatial",
+      "source": "Chip.kt:3312 MotionSchemeKeyTokens.FastSpatial; internal/AnimatedShape.kt:81-120 Animatable + Interpolatable.lerp; ChipsTokens.kt:57-58/76-77/101-102; ShapeTokens.kt:70/72/79/81; Shapes.kt:332/380; Chip.kt:4208-4221/4268-4282",
+      "transitionApproximation": "nsh maps transitionProperty borderRadius to TransitionProps::SHAPE (nsh-core style.rs:2167-2169), and SHAPE lerps border_radius, corner_radius, border widths and outline width together (transition.rs:711-725,770-785). AndroidX animates the corner shape but not the stroke width, so enabling borderRadius in the chip transition also animates the selected 1dp -> 0 outline width. Recorded approximation; end states are exact."
+    },
     "container": "backgroundColor/borderColor/boxShadow transition on springTransition(fastEffects) — an engineering choice keyed to ./motion; no chip container-color duration token exists in the hub sets"
   },
   "notExposed": {

@@ -25,7 +25,17 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { STATE_LAYER_OPACITY, blend, cornerRadius, hitSlopForTarget, typeStyle, withAlpha } from "./theme";
+import { CHIP_SHAPES, chipCornerRadius, chipShape, chipShapeMotion } from "./chip";
+import {
+  STATE_LAYER_OPACITY,
+  blend,
+  cornerRadius,
+  hitSlopForTarget,
+  spring,
+  springTransition,
+  typeStyle,
+  withAlpha,
+} from "./theme";
 import data from "./tokens/chip.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
@@ -317,6 +327,135 @@ test("platform branches: android (native ripple) and web (ink) press, delete and
   await web.hover("id:chip-filter");
 });
 
+test("shape resolver: the androidx ChipShapes ladder is 12/16/8 with pressed > selected > rest", () => {
+  // androidx ChipsTokens.kt:57-58/76-77/101-102 + ShapeTokens.kt:70/72/79/81.
+  expect(CHIP_SHAPES).toEqual({ shape: "medium", selectedShape: "full", pressedShape: "small" });
+  const rest = chipShape({ variant: "filter", shapes: CHIP_SHAPES });
+  expect(rest.corner).toBe("medium");
+  expect(rest.radius).toBe(12);
+  expect(rest.morph).toBe(true);
+  const selected = chipShape({ variant: "filter", selected: true, shapes: CHIP_SHAPES });
+  expect(selected.corner).toBe("full");
+  expect(selected.radius).toBe(16);
+  const pressed = chipShape({ variant: "filter", selected: true, pressed: true, shapes: CHIP_SHAPES });
+  expect(pressed.corner).toBe("small");
+  expect(pressed.radius).toBe(8);
+  // Pressed wins over selected (Chip.kt:4275-4282), and an omitted
+  // pressedShape falls back to selectedShape (Chip.kt:4220).
+  const pressedFallback = chipShape({
+    variant: "input",
+    selected: true,
+    pressed: true,
+    shapes: { shape: "small", selectedShape: "medium" },
+  });
+  expect(pressedFallback.radius).toBe(12);
+  // Custom ladder + the existing cornerRadius helper: "full" = height / 2.
+  const custom = chipShape({
+    variant: "filter",
+    selected: true,
+    pressed: true,
+    shapes: { shape: "small", selectedShape: "large", pressedShape: "extraSmall" },
+  });
+  expect(custom.radius).toBe(4);
+  expect(chipCornerRadius("full", 32)).toBe(16);
+  expect(chipCornerRadius("full", 48)).toBe(24);
+  expect(chipCornerRadius(11, 32)).toBe(11);
+});
+
+test("shape resolver: defaults stay the hub's static 8dp; assist/suggestion ignore shapes", () => {
+  // Hub wins the default (specs.md:115/231/465/504 + guidelines.md:153).
+  const plain = chipShape({ variant: "filter" });
+  expect(plain.corner).toBe("small");
+  expect(plain.radius).toBe(8);
+  expect(plain.morph).toBe(false);
+  const plainSelected = chipShape({ variant: "filter", selected: true });
+  expect(plainSelected.radius).toBe(8);
+  expect(plainSelected.morph).toBe(false);
+  // androidx gives only FilterChip/ElevatedFilterChip/InputChip a shapes
+  // overload; assist/suggestion keep the static hub corner.
+  const assist = chipShape({ variant: "assist", selected: true, shapes: CHIP_SHAPES });
+  expect(assist.radius).toBe(8);
+  expect(assist.morph).toBe(false);
+  const suggestion = chipShape({ variant: "suggestion", selected: true, shapes: CHIP_SHAPES });
+  expect(suggestion.radius).toBe(8);
+  expect(suggestion.morph).toBe(false);
+  // Elevated filter is still the filter variant and morphs.
+  const elevated = chipShape({ variant: "filter", selected: true, shapes: CHIP_SHAPES });
+  expect(elevated.radius).toBe(16);
+  // Input morphs too.
+  const input = chipShape({ variant: "input", selected: true, shapes: CHIP_SHAPES });
+  expect(input.radius).toBe(16);
+  expect(input.morph).toBe(true);
+});
+
+test("shape motion: borderRadius joins the SHAPE transition on fastSpatial; reduced motion zeroes it", () => {
+  const morph = chipShapeMotion({ variant: "filter", shapes: CHIP_SHAPES });
+  expect(morph.transitionProperty).toContain("borderRadius");
+  expect(morph.transitionDuration).toBe(springTransition(spring("fastSpatial")).transitionDuration);
+  expect(morph.transitionTimingFunction).toBe(
+    springTransition(spring("fastSpatial")).transitionTimingFunction,
+  );
+  expect(morph.transitionDuration).not.toBe(
+    springTransition(spring("fastEffects")).transitionDuration,
+  );
+  const reduced = chipShapeMotion({
+    variant: "filter",
+    shapes: CHIP_SHAPES,
+    reducedMotion: true,
+  });
+  expect(reduced.transitionDuration).toBe(0);
+  // The default path is unchanged: no shape property, fastEffects timing.
+  const plain = chipShapeMotion({ variant: "filter" });
+  expect(plain.transitionProperty).not.toContain("borderRadius");
+  expect(plain.transitionDuration).toBe(springTransition(spring("fastEffects")).transitionDuration);
+});
+
+test("shape data: the applied shapeMorph block records the ladder, precedence and transition approximation", () => {
+  const motion = data.motion as unknown as {
+    shapeMorph: {
+      shape: string;
+      selectedShape: string;
+      pressedShape: string;
+      resolved: { shape: number; selectedShape: number; pressedShape: number };
+      precedence: string[];
+      spring: string;
+      transitionApproximation: string;
+    };
+  };
+  expect(motion.shapeMorph.shape).toBe("medium");
+  expect(motion.shapeMorph.selectedShape).toBe("full");
+  expect(motion.shapeMorph.pressedShape).toBe("small");
+  expect(motion.shapeMorph.resolved).toEqual({ shape: 12, selectedShape: 16, pressedShape: 8 });
+  expect(motion.shapeMorph.precedence).toEqual(["pressed", "selected", "rest"]);
+  expect(motion.shapeMorph.spring).toBe("fastSpatial");
+  expect(motion.shapeMorph.transitionApproximation).toContain("border widths");
+});
+
+test("corner morph fixture: real filter/input chips report the target ladder on presses", async () => {
+  const app = await open("../playground/fixtures/chip.tsx", { clock: {} });
+  expect(app.texts()).toContain("morph-filter: unselected radius 12");
+  await app.press("id:chip-morph-filter");
+  await app.waitFor("text:morph-filter: selected radius 16");
+  await app.press("id:chip-morph-filter");
+  await app.waitFor("text:morph-filter: unselected radius 12");
+  expect(app.texts()).toContain("morph-input: unselected radius 12");
+  await app.press("id:chip-morph-input");
+  await app.waitFor("text:morph-input: selected radius 16");
+});
+
+test("corner morph demo: the catalog chip toggles unselected -> selected -> unselected", async () => {
+  const app = await open("../playground/App.tsx", { clock: {} });
+  await app.press("id:entry-chips");
+  await app.waitFor("id:detail-page");
+  expect(app.shows("id:example-chips-corner-morphing")).toBe(true);
+  expect(app.shows("id:not-implemented-chips-corner-morphing")).toBe(false);
+  expect(app.texts()).toContain("Corner morph: unselected · target 12dp · pressed 8dp");
+  await app.press("id:demo-chip-corner-morph");
+  await app.waitFor("text:Corner morph: selected · target 16dp · pressed 8dp");
+  await app.press("id:demo-chip-corner-morph");
+  await app.waitFor("text:Corner morph: unselected · target 12dp · pressed 8dp");
+});
+
 test("data pins: geometry (32dp corner-small, 18dp icons, 16/8/8 spacing, 48dp targets) is transcribed field-wise", () => {
   const geometry = data.geometry as unknown as {
     container: { height: number; corner: string };
@@ -514,7 +653,7 @@ test("data pins: badge rows (6dp dot / 16dp pill / 4dp padding / offsets / cap) 
   expect(badge.geometry.offset.large).toEqual({ top: -2, right: -4 });
 });
 
-test("data pins: behavior + motion (press routing, a11y delta, the check springs, the recorded shape-morph) are recorded field-wise", () => {
+test("data pins: behavior + motion (press routing, a11y delta, the check springs, the applied shape-morph) are recorded field-wise", () => {
   const behavior = data.behavior as unknown as {
     minTouchTarget: number;
     chipHitSlop: number;
@@ -524,7 +663,7 @@ test("data pins: behavior + motion (press routing, a11y delta, the check springs
   };
   const motion = data.motion as unknown as {
     check: string;
-    expressiveShapeMorph: string;
+    shapeMorph: { shape: string; selectedShape: string; pressedShape: string };
     androidxDelta: string;
   };
   expect(behavior.minTouchTarget).toBe(48);
@@ -538,11 +677,13 @@ test("data pins: behavior + motion (press routing, a11y delta, the check springs
   expect(behavior.a11yRoles).toContain("Role.Checkbox");
   expect(behavior.a11yRoles).toContain("role=button");
   // Motion: the resident check springs (selection pops) with the §338
-  // exit; the androidx AnimatingChipContent delta and the Expressive
-  // shape-morph ladder are recorded (hub wins — not applied).
+  // exit; the androidx AnimatingChipContent delta is recorded, and the
+  // opt-in ChipShapes ladder is now APPLIED through the shapes prop
+  // (hub still wins the default 8dp).
   expect(motion.check).toContain("SPRING_FAST_EFFECTS");
   expect(motion.check).toContain("EXIT_OVERLAY");
   expect(motion.androidxDelta).toContain("SlowEffects");
-  expect(motion.expressiveShapeMorph).toContain("CornerMedium");
-  expect(motion.expressiveShapeMorph).toContain("Hub wins");
+  expect(motion.shapeMorph.shape).toBe("medium");
+  expect(motion.shapeMorph.selectedShape).toBe("full");
+  expect(motion.shapeMorph.pressedShape).toBe("small");
 });

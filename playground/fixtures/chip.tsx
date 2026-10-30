@@ -21,7 +21,7 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 import { Badge, badgeColors } from "../../src/badge";
-import { Chip, chipColors } from "../../src/chip";
+import { CHIP_SHAPES, Chip, chipColors, chipShape } from "../../src/chip";
 import { STATE_LAYER_OPACITY, blend } from "../../src/theme";
 
 /** A text probe for one resolved color (spanStyle reads it via
@@ -51,6 +51,8 @@ function ChipDemoApp() {
   const suggestionTaps = signal(0);
   const filterSel = signal(false);
   const filterIconSel = signal(false);
+  const morphFilterSel = signal(false);
+  const morphInputSel = signal(false);
   const inputTaps = signal(0);
   const removed = signal(0);
   const elementTaps = signal(0);
@@ -96,6 +98,33 @@ function ChipDemoApp() {
           onPress={() => filterIconSel.set(!filterIconSel())}
         />
         <Caption id="filter-icon" text={`selected ${filterIconSel()}`} />
+
+        {/* Opt-in corner morphing (androidx ChipShapes): filter + input
+            apply the 12dp/16dp/8dp ladder; the caption prints the target. */}
+        <Chip
+          variant="filter"
+          label="Morph filter"
+          selected={morphFilterSel()}
+          shapes={CHIP_SHAPES}
+          testID="chip-morph-filter"
+          onPress={() => morphFilterSel.set(!morphFilterSel())}
+        />
+        <Caption
+          id="morph-filter"
+          text={`${morphFilterSel() ? "selected" : "unselected"} radius ${chipShape({ variant: "filter", selected: morphFilterSel(), shapes: CHIP_SHAPES }).radius}`}
+        />
+        <Chip
+          variant="input"
+          label="Morph input"
+          selected={morphInputSel()}
+          shapes={CHIP_SHAPES}
+          testID="chip-morph-input"
+          onPress={() => morphInputSel.set(!morphInputSel())}
+        />
+        <Caption
+          id="morph-input"
+          text={`${morphInputSel() ? "selected" : "unselected"} radius ${chipShape({ variant: "input", selected: morphInputSel(), shapes: CHIP_SHAPES }).radius}`}
+        />
 
         {/* Input chip with both handlers: the ✕ removes without pressing
             the chip (the innermost-pressable rule; fx-chip contract). */}

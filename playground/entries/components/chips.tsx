@@ -6,15 +6,17 @@
  * filter / suggestion), a leading icon slot and the general trailing
  * icon slot (the §6 "Filter with leading or trailing icon" row renders
  * both halves: the leading check swap and the trailing icon riding the
- * set's selected/unselected trailing rows). The hub defines no
- * corner-morph rows, so "Corner morphing" is a placeholder; the
- * chip-group row renders both a single-line and a reflowing group.
+ * set's selected/unselected trailing rows). The hub is silent on corner
+ * morphing (it pins one static 8dp shape); androidx 37.2.1 supplies the
+ * opt-in ChipShapes ladder, demonstrated here on filter, elevated filter
+ * and input chips. The chip-group row renders both a single-line and a
+ * reflowing group.
  */
 
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Chip } from "../../../src";
+import { CHIP_SHAPES, Chip, chipShape } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
@@ -91,6 +93,54 @@ function FilterChipDemo() {
       </Row>
       <Caption testID="demo-chip-filter-caption">
         On sale: {sale() ? "selected" : "off"} · Free delivery: {free() ? "selected" : "off"}
+      </Caption>
+    </View>
+  );
+}
+
+function CornerMorphingChipDemo() {
+  const filter = signal(false);
+  const elevated = signal(false);
+  const input = signal(false);
+  const radius = (variant: "filter" | "input", selected: boolean) =>
+    chipShape({ variant, selected, shapes: CHIP_SHAPES }).radius;
+  return (
+    <View class="flex-col gap-3">
+      <Row>
+        <Chip
+          variant="filter"
+          label="Corner morph"
+          selected={filter()}
+          shapes={CHIP_SHAPES}
+          onPress={() => filter.update((v) => !v)}
+          testID="demo-chip-corner-morph"
+        />
+        <Chip
+          variant="filter"
+          elevated
+          label="Elevated morph"
+          selected={elevated()}
+          shapes={CHIP_SHAPES}
+          onPress={() => elevated.update((v) => !v)}
+          testID="demo-chip-corner-morph-elevated"
+        />
+        <Chip
+          variant="input"
+          label="morph@example.com"
+          selected={input()}
+          shapes={CHIP_SHAPES}
+          onPress={() => input.update((v) => !v)}
+          testID="demo-chip-corner-morph-input"
+        />
+      </Row>
+      <Caption testID="demo-chip-corner-morph-caption">
+        Corner morph: {filter() ? "selected" : "unselected"} · target {radius("filter", filter())}dp · pressed 8dp
+      </Caption>
+      <Caption testID="demo-chip-corner-morph-elevated-caption">
+        Elevated morph: {elevated() ? "selected" : "unselected"} · target {radius("filter", elevated())}dp
+      </Caption>
+      <Caption testID="demo-chip-corner-morph-input-caption">
+        Input morph: {input() ? "selected" : "unselected"} · target {radius("input", input())}dp
       </Caption>
     </View>
   );
@@ -351,7 +401,13 @@ export const entry: Entry = {
       source: "catalog",
       Demo: ElevatedSuggestionChipDemo,
     },
-    { id: "corner-morphing", title: "Corner morphing", source: "catalog" },
+    {
+      id: "corner-morphing",
+      title: "Corner morphing",
+      description: "A filter chip morphs its corner radius between unselected, selected and pressed states.",
+      source: "catalog",
+      Demo: CornerMorphingChipDemo,
+    },
     {
       id: "chip-group",
       title: "Chip group",
