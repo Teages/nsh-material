@@ -146,6 +146,14 @@ export function schemeRole(scheme: ColorScheme, name: RoleName, dark: boolean): 
 
 /** Options accepted by [[sourceColorFromPixels]]. */
 export interface SourceColorOptions {
+  /**
+   * The buffer's channel layout — the CALLER declares it; it is never
+   * inferred from the length (12 bytes are both 3 RGBA pixels and 4 RGB
+   * pixels). `"rgba"` (default): 4 channels per pixel, length divisible by
+   * 4, pixels with alpha < 255 skipped. `"rgb"`: 3 channels per pixel,
+   * length divisible by 3, every pixel opaque.
+   */
+  format?: "rgba" | "rgb";
   /** Celebi's color-count cap (default 128, as upstream image_utils). */
   maxColors?: number;
   /** Score's desired color count (default 4, upstream default). */
@@ -158,31 +166,44 @@ export interface SourceColorOptions {
  * Extracts the dominant source color from raw pixels — the official
  * content-based path (Celebi quantize → Score rank).
  *
- * `pixels` is a flat, tightly packed buffer. A length divisible by 4 is
- * read as RGBA (a pixel whose alpha is < 255 is skipped, exactly like
- * upstream `sourceColorFromImageBytes`); otherwise a length divisible by
- * 3 is read as opaque RGB. Returns `undefined` for an empty/all-
- * transparent buffer.
+ * `pixels` is a flat, tightly packed buffer whose layout the caller MUST
+ * declare through `options.format` (default `"rgba"`):
+ * - `"rgba"`: 4 channels per pixel; `length % 4 === 0`; a pixel whose
+ *   alpha is < 255 is skipped, exactly like upstream
+ *   `sourceColorFromImageBytes`.
+ * - `"rgb"`: 3 channels per pixel; `length % 3 === 0`; every pixel is
+ *   opaque.
+ * A length that does not match the declared format throws a format-specific
+ * Error. There is deliberately NO length-based detection: four opaque blue
+ * RGB pixels `[0,0,255, 0,0,255, 0,0,255, 0,0,255]` are 12 bytes, which
+ * the old heuristic misread as RGBA and resolved to red. Returns
+ * `undefined` for an empty buffer or one whose every RGBA pixel is
+ * transparent.
  */
 export function sourceColorFromPixels(
   pixels: ArrayLike<number>,
   options: SourceColorOptions = {},
 ): string | undefined {
   const count = pixels.length;
+  const format = options.format ?? "rgba";
+  const channels = format === "rgba" ? 4 : 3;
+  if (count % channels !== 0) {
+    throw new Error(
+      format === "rgba"
+        ? `sourceColorFromPixels: RGBA buffer length ${count} must be divisible by 4`
+        : `sourceColorFromPixels: RGB buffer length ${count} must be divisible by 3`,
+    );
+  }
   const arGB: number[] = [];
-  if (count % 4 === 0) {
+  if (format === "rgba") {
     for (let i = 0; i < count; i += 4) {
       if (pixels[i + 3] < 255) continue;
       arGB.push(argbFromRgb(pixels[i], pixels[i + 1], pixels[i + 2]));
     }
-  } else if (count % 3 === 0) {
+  } else {
     for (let i = 0; i < count; i += 3) {
       arGB.push(argbFromRgb(pixels[i], pixels[i + 1], pixels[i + 2]));
     }
-  } else {
-    throw new Error(
-      `sourceColorFromPixels: buffer length ${count} is neither RGBA (4n) nor RGB (3n)`,
-    );
   }
   if (arGB.length === 0) return undefined;
   const quantized = QuantizerCelebi.quantize(arGB, options.maxColors ?? 128);

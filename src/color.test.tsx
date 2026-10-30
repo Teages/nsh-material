@@ -149,26 +149,67 @@ describe("color algorithm (official pins)", () => {
     expect(red.get(0xff00ff00)).toBe(undefined);
 
     const solidGreen = new Array<number>(64).fill(0).flatMap(() => [0, 255, 0, 255]);
-    expect(sourceColorFromPixels(solidGreen)).toBe("#00ff00");
+    expect(sourceColorFromPixels(solidGreen, { format: "rgba" })).toBe("#00ff00");
 
     // 70% blue / 30% red: Score ranks the dominant hue first.
     const mixed: number[] = [];
     for (let i = 0; i < 70; i++) mixed.push(0, 0, 255, 255);
     for (let i = 0; i < 30; i++) mixed.push(255, 0, 0, 255);
-    expect(sourceColorFromPixels(mixed)).toBe("#0000ff");
+    expect(sourceColorFromPixels(mixed, { format: "rgba" })).toBe("#0000ff");
 
     // Different content produces a different source (content-based).
     const magenta: number[] = [];
     for (let i = 0; i < 100; i++) magenta.push(255, 0, 255, 255);
-    expect(sourceColorFromPixels(magenta)).toBe("#ff00ff");
-    expect(sourceColorFromPixels(magenta)).not.toBe(sourceColorFromPixels(mixed));
+    expect(sourceColorFromPixels(magenta, { format: "rgba" })).toBe("#ff00ff");
+    expect(sourceColorFromPixels(magenta, { format: "rgba" })).not.toBe(
+      sourceColorFromPixels(mixed, { format: "rgba" }),
+    );
 
     // RGBA: transparent pixels are skipped (upstream image behaviour).
-    expect(sourceColorFromPixels([255, 0, 0, 0, 0, 0, 255, 255])).toBe("#0000ff");
-    // RGB buffers (length divisible by 3 but not 4) are opaque.
-    expect(sourceColorFromPixels([0, 255, 0, 0, 255, 0])).toBe("#00ff00");
+    expect(sourceColorFromPixels([255, 0, 0, 0, 0, 0, 255, 255], { format: "rgba" })).toBe(
+      "#0000ff",
+    );
+    // Opaque red + transparent blue: the transparent pixel is skipped, red wins.
+    expect(sourceColorFromPixels([255, 0, 0, 255, 0, 0, 255, 0], { format: "rgba" })).toBe(
+      "#ff0000",
+    );
+    // RGB: every pixel is opaque (6 bytes: length divisible by 3, not 4).
+    expect(sourceColorFromPixels([0, 255, 0, 0, 255, 0], { format: "rgb" })).toBe("#00ff00");
     expect(sourceColorFromPixels([])).toBe(undefined);
-    expect(() => sourceColorFromPixels([1, 2, 3, 4, 5])).toThrow("neither RGBA");
+    expect(sourceColorFromPixels([255, 0, 0, 0], { format: "rgba" })).toBe(undefined);
+    // A declared format whose channel count does not divide the length
+    // throws, naming the format: no length-based guessing.
+    expect(() => sourceColorFromPixels([1, 2, 3, 4, 5, 6], { format: "rgba" })).toThrow(
+      "RGBA buffer length 6 must be divisible by 4",
+    );
+    expect(() => sourceColorFromPixels([1, 2, 3, 4, 5], { format: "rgb" })).toThrow(
+      "RGB buffer length 5 must be divisible by 3",
+    );
+  });
+
+  test("explicit layout: 12-byte RGB blue is never guessed as RGBA", () => {
+    // Four opaque blue RGB pixels. The OLD length heuristic saw 12 % 4 === 0
+    // first, read three RGBA pixels, skipped two as "alpha 0" and returned
+    // the last channel group as RED — this assertion fails on that code.
+    const blueRgb = [0, 0, 255, 0, 0, 255, 0, 0, 255, 0, 0, 255];
+    expect(sourceColorFromPixels(blueRgb, { format: "rgb" })).toBe("#0000ff");
+    expect(sourceColorFromPixels(blueRgb, { format: "rgb" })).not.toBe("#ff0000");
+
+    // The SAME 12 bytes honestly declared RGBA: the first two pixels have
+    // alpha 0 and are filtered; the third is opaque red.
+    expect(sourceColorFromPixels(blueRgb, { format: "rgba" })).toBe("#ff0000");
+    expect(sourceColorFromPixels(blueRgb, { format: "rgba" })).not.toBe(
+      sourceColorFromPixels(blueRgb, { format: "rgb" }),
+    );
+
+    // Four opaque blue RGBA pixels (16 bytes, alpha 255) → blue, and the
+    // default layout is RGBA, so omitting `format` gives the same value.
+    const blueRgba = [0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255];
+    expect(sourceColorFromPixels(blueRgba, { format: "rgba" })).toBe("#0000ff");
+    expect(sourceColorFromPixels(blueRgba)).toBe("#0000ff");
+    expect(sourceColorFromPixels(blueRgba)).toBe(
+      sourceColorFromPixels(blueRgba, { format: "rgba" }),
+    );
   });
 });
 
