@@ -106,9 +106,9 @@ Specs were **not** written from memory. Consulted, in order:
 | Card (elevated/filled/outlined) | Stable | **COMPLETE** | 3 variants per catalog token mapping. |
 | Dialog (basic + full-screen) | Stable | **COMPLETE** | Basic: scrim, icon/headline/body/actions ordering, icon name slot, optional divider, form slot, disabled confirming actions (`dialog.tsx`). Full-screen `FullScreenDialog` closed (2026-10-30, `md.comp.full-screen-dialog` applied): full-bleed surface @level0 corner-none (no scrim, no radius), 56dp header — 24dp on-surface close (X) icon (start), optional start-aligned title-large headline, label-large primary text action (end) — optional outline-variant divider, content fills below with the measurements' 24dp top/left/right padding; the close icon and Escape (`when:"always"`) dismiss, no scrim tap. Approximations: androidx ships NO full-screen composable (hub guidance is the authority; platform note in the header); the container-transform entry is approximated with a fade; the header's on-scroll surface/elevation rows, the bug-annotated action-bar rows, the 560dp width cap and the adaptive full-screen↔basic swap are recorded-not-exposed; discard-confirmation on unsaved close is caller composition. |
 | ModalBottomSheet | Stable | **PARTIAL→CONFORMANT** | Modal-only, scrim + drag handle + spatial spring; drag-to-dismiss gesture shipped (pan + velocity/distance thresholds, motion.ts `SWIPE_DISMISS_*`); no standard (persistent) sheet. |
-| SideSheet (standard/modal) | Spec'd; no dedicated Compose API (drawer pattern covers it) | **MISSING** | Would reuse modal-drawer overlay pattern. |
+| SideSheet (standard/modal) | Spec'd; no dedicated Compose API (drawer pattern covers it) | **COMPLETE** | `side-sheet.tsx`: standard inline dock and modal right-docked sheet (32% scrim, 16dp leading corners, slide-in, scrim/Escape/close dismissal), token-stack width 256 capped at 400, headline/title-large, optional leading icon, real bottom text-button actions with disabled semantics, reactive 24/16dp header start padding. Evidence: `src/side-sheet.test.tsx` 5/5 (incl. same-instance undefined→icon→undefined with measured header x 24→16→24) + `playground/navsheet-catalog.test.tsx`. Deltas: LTR only (nsh has no direction signal); the hub publishes no numeric focus-indicator rows; modal entrance slide is fixed at the mounted width. |
 | Divider | Stable | **COMPLETE** | `inset` + `orientation` (vertical = androidx `VerticalDivider` mapping: same two tokens, fixed width, stretch — hub overview "Ability to have vertical dividers", closed 2026-10-30); official also has inset-start/end (single-sided) — cosmetic gap only. |
-| **Carousel** (multi-browse / uncontained / hero) | Stable | **MISSING** | Official: `HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel`, `HorizontalCenteredHeroCarousel` + `CarouselState`/`CarouselItemDrawInfo` (per-item size morph while scrolling). |
+| **Carousel** (multi-browse / uncontained / hero / multi-aspect / full-screen) | Stable | **APPROXIMATE** | `carousel.tsx`: the AndroidX keyline providers + arrangement search ported branch-for-branch (multi-browse, uncontained, hero left/center, multi-aspect, full-screen), official widths/paddings (16dp leading/trailing, 8dp between items, 28dp corner), snap offsets, pressable items and a Show all page; `fading` is a labelled library extension (the hub has six layouts and none fades) reusing multi-browse keylines + scroll-linked alpha. Deltas: AndroidX lays pages at focal size and masks every frame while nsh cannot animate width or clip per item, so growth happens on the snap between official rest arrangements; the headless engine does not apply `snapToOffsets` (the glide is visual-only); parallax/fade are real native bindings but only their math is headlessly pinned. Evidence: `src/carousel.test.tsx` 34/34 + `playground/carousel-catalog.test.tsx` 6/6. |
 
 ### Input
 
@@ -298,9 +298,10 @@ see the matrix above for each item's current (honest) status.
     `fab-menu.tsx` (staggered pill rows above a reused `Fab`; per-item entrance delay instead of
     the official item-count/width/alpha spring trio; no scrim, per the official).
 11. **SnackbarHost** — ✅ done: `snackbar-host.tsx` (controlled queue, per-entry timers; controlled callbacks instead of a `SnackbarHostState` suspend API).
-12. **Carousel** (multi-browse first) — ❌ not implemented (the largest remaining gap):
-    scroll-linked item size morph needs measured-item math inside `Scroll`; largest
-    effort of the mid-tier — schedule after the above.
+12. **Carousel** (multi-browse first) — ✅ done (approximate): `carousel.tsx` ships the five
+    official layouts + full-screen and the Show all page. The continuous scroll-linked item
+    size morph is recorded as an approximation (official keyline widths rotate around the
+    focal item on the snap; nsh cannot animate width or clip per item).
 
 ## Recommended implementation order (first 3 — HISTORICAL; all shipped)
 
@@ -317,4 +318,4 @@ see the matrix above for each item's current (honest) status.
 
 Items deliberately **not** first: DatePicker (✅ shipped since — `date-picker.tsx` +
 `date-range-picker.tsx`), SearchView (✅ shipped since — `search-view.tsx`), Carousel
-(**not implemented** — still the largest unshipped piece).
+(✅ shipped since — `carousel.tsx`, approximate as recorded above).

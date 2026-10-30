@@ -392,9 +392,10 @@ async function freshHome(url, width, height, scheme) {
 
 async function settle(ms = 600) {
   await pump();
-  await sleep(Math.max(250, Math.floor(ms / 2)));
+  const half = ms <= 0 ? 0 : Math.max(250, Math.floor(ms / 2));
+  await sleep(half);
   await pump();
-  await sleep(Math.max(250, Math.floor(ms / 2)));
+  await sleep(half);
 }
 
 async function openSection(section, width) {
@@ -410,6 +411,49 @@ async function openDetail(section, entryId, width) {
   await waitFor(tidExists("detail-page"), 15000, `${entryId} detail page`);
   await waitFor(tidExists("entry-coverage"), 10000, `${entryId} coverage line`);
   await settle(600);
+}
+
+/** A real mouse drag over an element's centre (CDP pointer input), for
+ * widgets that scroll one row per drag step rather than on a wheel. */
+async function dragTestId(tid, deltaY) {
+  await waitFor(tidExists(tid), 15000, `test id ${tid}`);
+  await scrollTo(tid);
+  const rect = JSON.parse(await evalJs(`(() => {
+    const el = document.querySelector('[data-testid="${tid}"]');
+    if (!el) return "null";
+    const b = el.getBoundingClientRect();
+    return JSON.stringify({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+  })()`));
+  if (!rect) throw new Error(`cannot drag missing test id ${tid}`);
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: rect.x, y: rect.y });
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
+  for (let i = 1; i <= 4; i += 1) {
+    await send("Input.dispatchMouseEvent", {
+      type: "mouseMoved", x: rect.x, y: rect.y + (deltaY * i) / 4, button: "left", buttons: 1,
+    });
+    await sleep(60);
+  }
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: rect.x, y: rect.y + deltaY, button: "left", clickCount: 1 });
+  await pump();
+  await sleep(260);
+}
+
+/** A real wheel event over an element's centre (CDP input, not a synthetic
+ * DOM event), used when a capture needs the widget's own scroll/fade state. */
+async function wheelTestId(tid, deltaY) {
+  await waitFor(tidExists(tid), 15000, `test id ${tid}`);
+  await scrollTo(tid);
+  const rect = JSON.parse(await evalJs(`(() => {
+    const el = document.querySelector('[data-testid="${tid}"]');
+    if (!el) return "null";
+    const b = el.getBoundingClientRect();
+    return JSON.stringify({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+  })()`));
+  if (!rect) throw new Error(`cannot wheel missing test id ${tid}`);
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: rect.x, y: rect.y });
+  await send("Input.dispatchMouseEvent", { type: "mouseWheel", x: rect.x, y: rect.y, deltaX: 0, deltaY });
+  await pump();
+  await sleep(160);
 }
 
 async function scrollTo(tid) {
@@ -474,7 +518,7 @@ async function assertStatus(name, status, placeholderRule) {
 const captures = [];
 let passedCount = 0;
 
-async function shot(name, { width, height, scheme, page, status = "section", assert: tids, scrollTo: scrollTid, placeholderRule, before }) {
+async function shot(name, { width, height, scheme, page, status = "section", assert: tids, scrollTo: scrollTid, placeholderRule, before, settleMs = 300 }) {
   if (ONLY !== null && !ONLY.test(name)) {
     console.log(`SKIP ${name} (ONLY=${ONLY.source})`);
     return;
@@ -487,7 +531,7 @@ async function shot(name, { width, height, scheme, page, status = "section", ass
   // mode toggle); it runs AFTER the scroll so the target is on screen.
   if (before) {
     await before();
-    await settle(600);
+    await settle(settleMs);
   }
   const png = await send("Page.captureScreenshot", { format: "png", fromSurface: true });
   const file = join(ARTIFACTS, `${name}.png`);
@@ -543,14 +587,126 @@ async function runMatrix(url) {
     scrollTo: "example-fab-menu-basic",
   });
 
-  // 9. Missing detail: Carousel (page placeholder + exactly 6 example placeholders).
+  // 9–17. The nine entries that were fully missing in the 2026-10-30 round are
+  // now ready. Each capture asserts derived status "ready" (ZERO
+  // not-implemented* elements) plus a real demo node, and the interactive
+  // ones drive the widget before the shot so the PNG is state evidence, not
+  // just a mounted page.
   await freshHome(url, 1200, 900, "light");
   await openDetail("components", "carousel", 1200);
   await shot("1200-light-detail-carousel", {
-    width: 1200, height: 900, scheme: "light", page: "Carousel detail (missing)", status: "missing",
-    assert: ["detail-page", "not-implemented-page", "not-implemented-carousel-multi-browse"],
-    scrollTo: "not-implemented-page",
-    placeholderRule: { prefix: "not-implemented-carousel-", count: 6 },
+    width: 1200, height: 900, scheme: "light", page: "Carousel detail (ready, AndroidX keylines)", status: "ready",
+    assert: ["detail-page", "example-carousel-multi-browse", "demo-carousel-multi-browse-scroll", "demo-carousel-multi-browse-item-1"],
+    scrollTo: "example-carousel-multi-browse",
+    before: async () => {
+      await pressTestId("demo-carousel-multi-browse-item-1");
+      const caption = await evalJs(`document.querySelector('[data-testid="demo-carousel-multi-browse-caption"]')?.innerText || ""`);
+      if (!String(caption).includes("2 of 8")) throw new Error(`carousel item press did not select item 2 — caption: ${caption}`);
+    },
+  });
+
+  await freshHome(url, 1200, 900, "light");
+  await openDetail("components", "pull-to-refresh", 1200);
+  await shot("1200-light-detail-pull-to-refresh", {
+    width: 1200, height: 900, scheme: "light", page: "Pull to refresh detail (ready, refreshing state)", status: "ready",
+    assert: ["detail-page", "example-pull-to-refresh-basic", "demo-pull-basic-area", "demo-pull-basic-trigger"],
+    scrollTo: "example-pull-to-refresh-basic",
+    before: async () => {
+      await pressTestId("demo-pull-basic-trigger");
+      const caption = await evalJs(`document.querySelector('[data-testid="demo-pull-basic-caption"]')?.innerText || ""`);
+      if (!String(caption).includes("refreshing")) throw new Error(`pull trigger did not set refreshing — caption: ${caption}`);
+    },
+  });
+
+  await freshHome(url, 1200, 900, "light");
+  await openDetail("components", "scrollbar", 1200);
+  await shot("1200-light-detail-scrollbar", {
+    width: 1200, height: 900, scheme: "light", page: "Scrollbar detail (ready, non-interactive thumb)", status: "ready",
+    assert: ["detail-page", "example-scrollbar-vertical", "demo-scrollbar", "demo-scrollbar-area"],
+    scrollTo: "example-scrollbar-vertical",
+    settleMs: 0,
+    before: async () => {
+      // A real CDP wheel over the area scrolls it and reveals the thumb; a
+      // 120ms settle keeps the shot inside the 400ms fade delay so the PNG
+      // shows the thumb instead of an already-faded bar.
+      await wheelTestId("demo-scrollbar-area", 140);
+      await waitFor(`(document.querySelector('[data-testid="demo-scrollbar offset"]')?.innerText || "").includes("scrollbar shown")`, 8000, "scrollbar shown after a real wheel");
+      // Wheel once more immediately before the shot: the reveal is real, and
+      // this restarts the 400ms fade so the PNG shows the full-opacity thumb.
+      await wheelTestId("demo-scrollbar-area", 40);
+    },
+  });
+
+  await freshHome(url, 1200, 900, "light");
+  await openDetail("components", "scroll-field", 1200);
+  await shot("1200-light-detail-scroll-field", {
+    width: 1200, height: 900, scheme: "light", page: "Scroll field detail (ready, selection changed)", status: "ready",
+    assert: ["detail-page", "example-scroll-field-basic", "demo-scroll-field-basic-wheel", "demo-scroll-field-basic-caption"],
+    scrollTo: "example-scroll-field-basic",
+    before: async () => {
+      const before = await evalJs(`document.querySelector('[data-testid="demo-scroll-field-basic-caption"]')?.innerText || ""`);
+      await dragTestId("demo-scroll-field-basic-wheel", -60);
+      await waitFor(`(document.querySelector('[data-testid="demo-scroll-field-basic-caption"]')?.innerText || "") !== ${JSON.stringify(before)}`, 8000, "scroll-field drag changes selection");
+    },
+  });
+
+  await freshHome(url, 1200, 900, "light");
+  await openDetail("components", "side-sheets", 1200);
+  await shot("1200-light-detail-side-sheets", {
+    width: 1200, height: 900, scheme: "light", page: "Side sheets detail (ready, modal open)", status: "ready",
+    assert: ["detail-page", "example-side-sheets-standard", "demo-side-sheet-standard", "demo-side-sheet-open"],
+    scrollTo: "example-side-sheets-standard",
+    before: async () => {
+      await pressTestId("demo-side-sheet-open");
+      await waitFor(tidExists("demo-side-sheet-scrim"), 8000, "modal side-sheet scrim after Open");
+    },
+  });
+
+  await freshHome(url, 700, 900, "light");
+  await openDetail("foundations", "navigation-suite", 700);
+  await shot("700-light-detail-navigation-suite", {
+    width: 700, height: 900, scheme: "light", page: "Navigation suite detail (ready, medium rail)", status: "ready",
+    assert: ["detail-page", "example-navigation-suite-responsive-destinations", "demo-nav-suite", "demo-nav-suite-rail"],
+    scrollTo: "example-navigation-suite-responsive-destinations",
+    before: async () => {
+      await pressTestId("demo-nav-suite-rail-search");
+      const caption = await evalJs(`document.querySelector('[data-testid="demo-nav-suite-selected"]')?.innerText || ""`);
+      if (!String(caption).includes("Search")) throw new Error(`nav-suite rail press did not select Search — caption: ${caption}`);
+    },
+  });
+
+  await freshHome(url, 1200, 900, "light");
+  await openDetail("styles", "dynamic-color", 1200);
+  await shot("1200-light-detail-dynamic-color", {
+    width: 1200, height: 900, scheme: "light", page: "Dynamic color detail (ready, content-derived)", status: "ready",
+    assert: ["detail-page", "example-dynamic-color-content-based", "demo-dynamic-color-cover", "demo-dynamic-color-preview"],
+    scrollTo: "example-dynamic-color-content-based",
+    before: async () => {
+      const before = await evalJs(`document.querySelector('[data-testid="demo-dynamic-color-source"]')?.innerText || ""`);
+      await pressTestId("demo-dynamic-color-next");
+      await waitFor(`(document.querySelector('[data-testid="demo-dynamic-color-source"]')?.innerText || "") !== ${JSON.stringify(before)}`, 8000, "dynamic color cover swap");
+    },
+  });
+
+  await freshHome(url, 1200, 900, "light");
+  await openDetail("styles", "custom-brand-color", 1200);
+  await shot("1200-light-detail-custom-brand-color", {
+    width: 1200, height: 900, scheme: "light", page: "Custom brand color detail (ready, brand switch)", status: "ready",
+    assert: ["detail-page", "example-custom-brand-color-custom-brand", "demo-custom-brand-preview", "demo-custom-brand-source"],
+    scrollTo: "example-custom-brand-color-custom-brand",
+    before: async () => {
+      const before = await evalJs(`document.querySelector('[data-testid="demo-custom-brand-source"]')?.innerText || ""`);
+      await pressTestId("demo-custom-brand-verde");
+      await waitFor(`(document.querySelector('[data-testid="demo-custom-brand-source"]')?.innerText || "") !== ${JSON.stringify(before)}`, 8000, "custom brand source switch");
+    },
+  });
+
+  await freshHome(url, 1200, 900, "light");
+  await openDetail("styles", "spacing", 1200);
+  await shot("1200-light-detail-spacing", {
+    width: 1200, height: 900, scheme: "light", page: "Spacing detail (ready, official 14-value scale)", status: "ready",
+    assert: ["detail-page", "example-spacing-tokens", "demo-spacing-tokens", "demo-spacing-applied"],
+    scrollTo: "example-spacing-tokens",
   });
 
   // 10. Styles › Motion › Transitions (ready, all 8 examples).

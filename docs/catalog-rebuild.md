@@ -51,19 +51,19 @@ worker agents must follow. Read both fully before editing anything.
 - Badges
 - Loading indicator
 - Progress indicators
-- Pull to refresh（catalog only）
+- Pull to refresh ✓（catalog only）
 - Snackbar
 - Tooltips
 
 **Containment**
 - Bottom sheets
 - Cards
-- Carousel ✗
+- Carousel ✓
 - Dialogs
 - Divider
 - Lists：示例里包含 swipe to dismiss。
-- Scrollbar（catalog only）✗
-- Side sheets ✗
+- Scrollbar ✓（catalog only）
+- Side sheets ✓
 
 **Navigation**
 - App bars：只放 top app bar。
@@ -79,7 +79,7 @@ worker agents must follow. Read both fully before editing anything.
 - Date pickers：包含 date input 和 date range picker。
 - Menus：包含 exposed dropdown menu。
 - Radio button
-- Scroll field（catalog only）
+- Scroll field ✓（catalog only）
 - Sliders
 - Switch
 - Time pickers
@@ -92,19 +92,19 @@ worker agents must follow. Read both fully before editing anything.
 
 | Group | Entries |
 |---|---|
-| Color | Color roles、Baseline scheme、Dynamic color ✗、Custom brand color ✗ |
+| Color | Color roles、Baseline scheme、Dynamic color ✓、Custom brand color ✓ |
 | Elevation | Elevation levels（含 Surface） |
 | Icons | Icons |
 | Motion | Overview（spring 的 motion scheme）、Easing and duration、Transitions |
 | Shape | Corner radius scale、Shape library、Shape morph |
-| Spacing | Spacing（如果没有间距 token，显示 ✗） |
+| Spacing | Spacing ✓（`md-space-*` 14 个官方 token + demo） |
 | Typography | Type scale、Emphasized type ✓（`styles/emphasized-type.tsx` 用 `typeStyle(role, "emphasized")` 渲染全部 15 个角色，可切回 baseline） |
 
 ### 2.5 Foundations
 
 | Group | Entries |
 |---|---|
-| Layout | Window size classes、Canonical layouts、Navigation suite |
+| Layout | Window size classes、Canonical layouts、Navigation suite ✓ |
 | Interaction | States（hover / focus / pressed / dragged、ripple） |
 
 ### 2.6 归入其他条目的 catalog 内容
@@ -219,7 +219,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 
 ## 6. 示例清单
 
-清单来自 catalog 或 spec。每一项的状态以“是否有真实 Demo + 库行为”为准（有 Demo 不等于符合规范，见 `docs/expressive-matrix.md` 的逐条 delta）。标 **✗** 的是仍未实现、按范围跳过的**整组件/整条目**缺失项（Carousel、Pull to refresh、Scrollbar、Side sheets、Scroll field 入口、Dynamic color、Custom brand color、Spacing tokens、Navigation suite）；它们都不是本轮 partial 缺口——本轮 25 条 partial 基线的缺口已全部补齐，逐条结论与 delta 见 `docs/expressive-matrix.md` 与 `docs/acceptance-2026-10-30.md`。
+清单来自 catalog 或 spec。每一项的状态以“是否有真实 Demo + 库行为”为准（有 Demo 不等于符合规范，见 `docs/expressive-matrix.md` 的逐条 delta）。上一轮遗留的 9 个整组件/整条目缺失项（Carousel、Pull to refresh、Scrollbar、Side sheets、Scroll field 入口、Dynamic color、Custom brand color、Spacing tokens、Navigation suite）现均已实现为真实库 API + 真实 Demo，清单中不再有 **✗**；本轮逐条结论、证据边界与门禁见 `docs/acceptance-2026-10-31.md`，25 条 partial 基线的旧结论仍在 `docs/acceptance-2026-10-30.md`。
 
 ### Actions
 - **Buttons**
@@ -246,7 +246,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 - **Badges**：Small dot、Large with count、Max count overflow、On navigation item
 - **Loading indicator**：Indeterminate、Contained、Determinate、Determinate contained
 - **Progress indicators**：Linear、Linear wavy、Circular、Circular wavy，每种都分 determinate 和 indeterminate
-- **Pull to refresh**：Basic ✗、With loading indicator ✗、Scaling ✗、Custom indicator ✗
+- **Pull to refresh**：Basic ✓、With loading indicator ✓、Scaling ✓、Custom indicator ✓
 - **Snackbar**：Simple、With action、Indefinite、Multi-line、With dismiss action、Custom
 - **Tooltips**
   - Plain、Plain manual invocation
@@ -256,7 +256,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 ### Containment
 - **Bottom sheets**：Modal、Standard、Nested scroll
 - **Cards**：Filled、Elevated、Outlined，每种都分 static 和 clickable
-- **Carousel** ✗：Multi-browse、Uncontained、Hero、Multi-aspect、Fading、With "show all"
+- **Carousel** ✓：Multi-browse、Uncontained、Hero、Multi-aspect、Fading（库扩展，hub 无此布局）、With "show all"
 - **Dialogs**：Basic、With icon、Custom content、Full-screen ✓
 - **Divider**：Horizontal full-width、Inset、Vertical
 - **Lists**
@@ -266,8 +266,8 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
   - Segmented ✓、Segmented with expansion ✓
   - Long-press mode change ✓
   - Swipe to dismiss ✓（中途禁用后的复位路径不能 headless 步进，见 docs/expressive-matrix.md）
-- **Scrollbar** ✗：Vertical
-- **Side sheets** ✗：Standard、Modal
+- **Scrollbar** ✓：Vertical
+- **Side sheets** ✓：Standard、Modal
 
 ### Navigation
 - **App bars**
@@ -305,7 +305,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
   - Basic、Grouped、Cascading ✓、Scrollable
   - Exposed dropdown ✓、Editable exposed dropdown ✓、Multi-autocomplete ✓
 - **Radio button**：Single、Radio group
-- **Scroll field** ✗：Basic、Unit（Time 的滚动字段已由 `TimeScroll` 实现，属于 Time pickers 家族；本条的 Scroll field 入口仍未实现）
+- **Scroll field** ✓：Basic、Time、Unit（通用 `ScrollField` 已抽出；`TimeScroll` 改为组合它，Time pickers 家族继续使用同一实现）
 - **Sliders**
   - Continuous、Discrete（steps）
   - Custom thumb、Custom track and thumb
@@ -330,8 +330,8 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 ### Styles
 - **Color roles**：Primary、Secondary、Tertiary、Error 四组色族；Surface 和各级 surface container；Inverse；Outline。在浅色和深色下并排显示。
 - **Baseline scheme**：色板。
-- **Dynamic color** ✗：Content-based、User-generated。
-- **Custom brand color** ✗：Custom brand。
+- **Dynamic color** ✓：Content-based（真实内容像素 → Celebi + Score）、User-generated（用户选色；系统壁纸源在 nsh 上 DEFERRED）。
+- **Custom brand color** ✓：Custom brand。
 - **Elevation levels**：Level 0 到 5；Surface tonal elevation。
 - **Icons**：Icon set、Sizes（20、24、40、48）。
 - **Motion › Overview**：Spatial springs（fast、default、slow）、Effects springs、Standard vs expressive scheme ✓（`createMotionScheme("standard"|"expressive")` 在同一实例上对照，demo 已挂；**全局 theme-level scheme switch 仍缺失**，见 `docs/expressive-matrix.md` 的 MaterialExpressiveTheme + MotionScheme 行——这是两件不同的事：组件级 scheme 可选用已实现，全局主题切换未实现）。
@@ -343,7 +343,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 ### Foundations
 - **Window size classes**：Live readout，实时显示当前宽度所属的 class。
 - **Canonical layouts**：List-detail、Supporting pane ✓、Feed ✓（`foundations/canonical-layouts.tsx` 三个示例都有真实 Demo）。
-- **Navigation suite**：随窗口宽度在 bar、rail、drawer 之间自动切换 ✗。
+- **Navigation suite** ✓：随窗口宽度在 bar、rail、drawer 之间自动切换（expanded 用 permanent drawer 是项目约定；androidx NavigationSuiteScaffold 在该宽度用 rail，已在 README/验收报告中记录）。
 - **States**：Hover、Focus、Pressed、Dragged ✓、Ripple。Dragged 由库自己的拖动控件承载（`foundations/states.tsx` 的真实 `Slider` 拖动手柄：拖动时手柄收窄、value indicator 跟随），不是占位；**Card 专属边界**：Card 的 dragged state-layer token 仍为 `notExposed`（`src/card.test.tsx:316-323` 记录，见 `docs/expressive-matrix.md`）。
 
 ## 7. 文件布局与命名
@@ -386,7 +386,7 @@ playground/
 2. **`App.test.tsx`**：
    - 启动后落在 Components 索引，能看到六个分组的标题。
    - 打开一个 ready 条目（Buttons）：不出现任何 `not-implemented-*`。
-   - 打开 Carousel：出现 `not-implemented-page`，并有 6 个示例级占位。
+   - 打开一个已 ready 的整组件（Carousel）：不出现 `not-implemented-page`，6 个示例都有真实 Demo。
    - 打开一个 partial 条目：示例级占位的数量等于注册表里没有 Demo 的示例数。
    - 窄屏下压栈后返回，回到索引页。
    - 切换到 Styles，能看到 Motion 分组的 3 个条目。
