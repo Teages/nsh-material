@@ -14,7 +14,8 @@
 
 // Foundation
 export * from "./icon"; // Icon, IconProps, IconName
-export * from "./motion"; // SPRING_*/EASING_*/DURATION presets, SpringPreset
+export * from "./motion"; // SPRING_*/EASING_*/DURATION presets, PageTransition, directional/enter-exit/container/skeleton motion data
+export * from "./transition"; // createPageTransition/createPresence/ContainerTransform/Skeleton controllers + primitives
 export * from "./shape"; // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOADING_INDICATOR_SHAPES, buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
 
 // Buttons

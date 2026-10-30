@@ -1,0 +1,64 @@
+{
+  "$comment": "Transition-pattern motion data (src/motion.ts + src/transition.tsx). The hub's transitions pages name the six patterns and their behavior but give no per-pattern numbers; the hub explicitly says 'M3 transitions use the legacy easing and duration system'. Values below are therefore transcribed from the androidx implementations and the hub's easing/duration token table. Sources are per-group; deviations are recorded, never silently merged.",
+  "version": 1,
+  "sources": {
+    "hub": ".agents/skills/material-3/references/md3-reference-hub/docs/styles/motion/transitions/{transition-patterns,applying-transitions}.md + docs/styles/motion/easing-and-duration/tokens-specs.md",
+    "androidx": ".agents/skills/material-3/references/androidx-material3/MaterialTransitions.kt"
+  },
+  "sharedAxis": {
+    "$comment": "androidx MaterialTransitions.HorizontalSharedAxis (MaterialTransitions.kt:63-171) — the current implementation for forward/backward. The SlideFraction is a fraction of the content width (line 159), not a fixed dp distance; demos measure the pane width and multiply it by this row.",
+    "slideFraction": 0.2,
+    "slideFractionSource": "MaterialTransitions.kt:159 `private const val SlideFraction = 0.2f`; slideInHorizontally/slideOutHorizontally multiply the full width by it (lines 71-86)",
+    "targetScaleDelta": 0.05,
+    "targetScaleDeltaSource": "MaterialTransitions.kt:160 `TargetScaleDelta = 0.05f` — the backward commit's outgoing surface scales 5% further away (line 142)",
+    "backwardTargetContentZIndex": -10,
+    "backwardTargetContentZIndexSource": "MaterialTransitions.kt:161 `BackwardTargetContentZIndex = -10f` (applied line 89)",
+    "fadeDuration": 90,
+    "fadeDelay": 50,
+    "fadeSource": "MaterialTransitions.kt:164-170 — FadeDurationMillis 90 with FadeDelayMillis 50, LinearEasing, shared by the incoming/outgoing fades",
+    "duration": 300,
+    "durationSource": "the existing TRANSITION_SHARED_AXIS_* presets keep the M2 pattern's 300 ms and the hub's md.sys.motion.duration.medium2 = 300ms (tokens-specs.md:118); androidx supplies the 90 ms fade overlay above",
+    "slideDistance": 30,
+    "slideDistanceSource": "existing TRANSITION_SHARED_AXIS_* presets' 30 dp M2 slide distance (src/motion.ts header; the vendored hub gives no number). New factories default to it; the catalog demo uses slideFraction × measured width instead."
+  },
+  "lateral": {
+    "$comment": "The hub's Lateral section (transition-patterns.md:158-172): 'uses a sliding motion similar to a forward and backward pattern, but it does not use a fade or parallax effect. Instead elements are grouped and slide in unison'. No numbers are published; the full measured width is the engineering default so peers move as one group.",
+    "distance": "measured content width",
+    "distanceSource": "hub transition-patterns.md:160 ('does not use a fade or parallax effect') — full-width sibling slide; the renderer records this as an engineering default because the hub publishes no dp value",
+    "duration": 300,
+    "durationSource": "same peer-navigation class as shared axis: md.sys.motion.duration.medium2 = 300ms (tokens-specs.md:118)"
+  },
+  "containerTransform": {
+    "$comment": "Reserved for hero/shared-element moments (transition-patterns.md:67-105). androidx MaterialTransitions has no container-transform implementation in the pinned snapshot; the hub's duration table illustrates exactly this case.",
+    "duration": 500,
+    "durationSource": "tokens-specs.md:133,137 — md.sys.motion.duration.long2 = 500ms, captioned 'a card expanding into a full screen with a 500ms duration and emphasized easing'",
+    "easing": [0.2, 0, 0, 1],
+    "easingSource": "tokens-specs.md:99 — md.sys.motion.easing.emphasized (CSS fallback cubic-bezier(0.2, 0, 0, 1)); the same caption pairs this curve with the 500ms expansion above",
+    "contentFadeDuration": 90,
+    "contentFadeDelay": 50,
+    "contentFadeSource": "MaterialTransitions.kt:164-170 FadeDurationMillis 90 / FadeDelayMillis 50 — reused for the persistent container's content crossfade so the two contents never overlap at partial opacity (applying-transitions.md:127 'Fully fade out content before fading new content in')",
+    "approximation": "nsh's Motion channels are opacity + transform only (animation.md §Motion); a true shared-element layout morph (Compose SharedTransitionLayout / material-motion) is not available. The implementation measures the source and target frames with onLayout and maps the target rect onto the source rect by translate + scaleX/scaleY about the center. Content is not hero-morphed: the source content stays put and the target content fades in after the container reaches its destination. Recorded as APPROXIMATE."
+  },
+  "enterExit": {
+    "$comment": "Hub transition-patterns.md:190-249 'Introduce or remove a component on the screen'. Android expands along x/y and avoids scale/z; iOS scales uniformly. The library follows the hub's shared fade/scale reading and the androidx FadeThrough scale row because nsh has no per-axis expand primitive.",
+    "enterDuration": 400,
+    "enterDurationSource": "tokens-specs.md:120 + src/motion.ts ENTER_OVERLAY — md.sys.motion.duration.medium4 = 400ms; the §338 enter-screen pairing (Emphasized Decelerate) already used by every overlay",
+    "exitDuration": 200,
+    "exitDurationSource": "tokens-specs.md:105 + src/motion.ts EXIT_OVERLAY — md.sys.motion.duration.short4 = 200ms; the §338 exit-screen pairing (Emphasized Accelerate)",
+    "scale": 0.8,
+    "scaleSource": "MaterialTransitions.kt:246 `InitialScale = 0.8f` — the androidx FadeThrough entrance scale; the hub publishes no enter/exit number, so the closest official transition scale is used",
+    "reducedMotion": "hub applying-transitions.md:33-36: reduced motion should 'use subtle fades instead of intense sliding or scaling'. nsh's play() lands reduced motions at their end at once (animation.md §Reduced motion); the demos/catalog can also read reduceMotion() to skip the slot's motion entirely."
+  },
+  "skeleton": {
+    "$comment": "Hub transition-patterns.md:249-269: 'Skeleton loaders have a subtle pulsing animation to indicate indeterminate progress. It starts at the top left of the screen and moves down to the bottom right. Once content is loaded, it quickly fades in on top of the skeleton loader.' No token rows or duration are published in the pinned sources.",
+    "pulseDuration": 1000,
+    "pulseDurationSource": "engineering default: md.sys.motion.duration.extra-long4 = 1000ms (tokens-specs.md:150) is the only ambient-duration row; a 1s breath reads as 'subtle' and matches the hub's indeterminate description",
+    "minOpacity": 0.45,
+    "minOpacitySource": "engineering default: the hub says 'subtle pulsing' and publishes no opacity row; 0.45 keeps placeholder shapes visible while the pulse is at its low point",
+    "stagger": 60,
+    "staggerSource": "engineering default: the hub's 'starts at the top left ... moves down to the bottom right' is implemented as a 60ms per-row pulse delay (the fab-menu stagger precedent), so the pulse reads as a sweep",
+    "contentFade": 200,
+    "contentFadeSource": "tokens-specs.md:105 md.sys.motion.duration.short4 = 200ms — 'once content is loaded, it quickly fades in'; the library replaces the skeleton after the fade completes",
+    "reducedTransparency": "nsh exposes reduceMotion() only (nsh index.d.ts:695); there is no reduced-transparency/reduce-contrast accessor. The skeleton therefore honors reduced motion (static full-opacity placeholder) and records the reduced-transparency boundary as UNVERIFIED."
+  }
+}

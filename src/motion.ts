@@ -24,6 +24,7 @@
 import { Animated, createMotion } from "nsh";
 
 import { springConfig } from "./theme";
+import motionTokens from "./tokens/motion.json";
 
 /** A spring without its target: spread it over a `toValue`. */
 export type SpringPreset = Omit<
@@ -260,6 +261,8 @@ export interface PageTransition {
   enter: import("nsh").MotionSpec;
   /** The outgoing surface's motion — `play`, awaited, before unmounting. */
   exit: import("nsh").MotionSpec;
+  /** Which hierarchy direction the pair plays; `withDirection` writes it. */
+  direction?: TransitionDirection;
 }
 
 /**
@@ -361,6 +364,194 @@ export const TRANSITION_SHARED_AXIS_Z: PageTransition = {
     easing: EASING_EMPHASIZED_ACCELERATE,
     keyframes: { opacity: [1, 0], scale: [1, 0.92] },
   },
+};
+
+/** Which spatial direction a page transition plays: forward = deeper into
+ * the hierarchy (the incoming page enters from the right/below), backward =
+ * the pop back out (the signs mirror). */
+export type TransitionDirection = "forward" | "backward";
+
+/**
+ * Mirrors a transition's translate channels (and nothing else) so the same
+ * preset can play the backward direction: every translateX/translateY
+ * keyframe flips sign, while opacity/scale keep their values. This is the
+ * shared-axis contract — backward is the forward motion reversed along the
+ * same axis, not a different animation.
+ *
+ * Source: androidx MaterialTransitions.HorizontalSharedAxis
+ * (MaterialTransitions.kt:71-86) builds forward with slideIn(+…)/slideOut(-…)
+ * and backward with slideIn(-…)/slideOut(+…); the fade stays identical.
+ */
+function mirrorTranslate(
+  keyframes: import("nsh").MotionSpec["keyframes"],
+): import("nsh").MotionSpec["keyframes"] {
+  const flip = (value: import("nsh").KeyframeValue): import("nsh").KeyframeValue => {
+    if (typeof value === "number") return -value;
+    if (typeof value === "object" && typeof value.value === "number") {
+      return { ...value, value: -value.value };
+    }
+    return value;
+  };
+  if (Array.isArray(keyframes)) {
+    // MotionFrame channel values are plain numbers/strings (Keyframe objects
+    // only exist in the per-channel form), so mirror only the numbers.
+    return keyframes.map((frame) => {
+      const next: import("nsh").MotionFrame = { ...frame };
+      if (typeof frame.translateX === "number") next.translateX = -frame.translateX;
+      if (typeof frame.translateY === "number") next.translateY = -frame.translateY;
+      return next;
+    });
+  }
+  return {
+    ...keyframes,
+    ...(keyframes.translateX === undefined
+      ? {}
+      : { translateX: keyframes.translateX.map(flip) }),
+    ...(keyframes.translateY === undefined
+      ? {}
+      : { translateY: keyframes.translateY.map(flip) }),
+  };
+}
+
+/**
+ * Give a page transition an explicit direction. `forward` keeps the preset
+ * as written; `backward` mirrors its translate channels (see
+ * mirrorTranslate). The result records `direction` so a controller/demo can
+ * report which way it ran.
+ *
+ * Source: hub transition-patterns.md:127-155 (forward/backward = a horizontal
+ * slide that indicates moving into or out of a hierarchy); androidx
+ * MaterialTransitions.kt:71-89 (forward vs backward transforms).
+ */
+export function withDirection(
+  transition: PageTransition,
+  direction: TransitionDirection,
+): PageTransition {
+  if (direction === "forward") return { ...transition, direction };
+  return {
+    direction,
+    enter: { ...transition.enter, keyframes: mirrorTranslate(transition.enter.keyframes) },
+    exit: { ...transition.exit, keyframes: mirrorTranslate(transition.exit.keyframes) },
+  };
+}
+
+/** The androidx shared-axis slide distance as a fraction of the content
+ * width (MaterialTransitions.kt:159 `SlideFraction = 0.2f`) — read by demos
+ * that measure their pane instead of using a fixed point distance. */
+export const SHARED_AXIS_SLIDE_FRACTION = motionTokens.sharedAxis.slideFraction;
+
+/**
+ * Shared-axis X factory with an explicit direction and a measured slide
+ * distance. The catalog measures its pane width and passes
+ * `width × motionTokens.sharedAxis.slideFraction` so the motion is the
+ * androidx fraction of the content (MaterialTransitions.kt:159, 71-86),
+ * not a fixed point guess. The default 30 preserves the M2 preset's value.
+ *
+ * Timing: Emphasized Decelerate entering / Emphasized Accelerate exiting over
+ * medium2 (300 ms) — the existing TRANSITION_SHARED_AXIS_X pairing.
+ */
+export function sharedAxisX(
+  direction: TransitionDirection,
+  distance: number = motionTokens.sharedAxis.slideDistance,
+): PageTransition {
+  const forward: PageTransition = {
+    direction: "forward",
+    enter: {
+      duration: DURATION.medium2,
+      easing: EASING_EMPHASIZED_DECELERATE,
+      keyframes: { opacity: [0, 1], translateX: [distance, 0] },
+    },
+    exit: {
+      duration: DURATION.medium2,
+      easing: EASING_EMPHASIZED_ACCELERATE,
+      keyframes: { opacity: [1, 0], translateX: [0, -distance] },
+    },
+  };
+  return withDirection(forward, direction);
+}
+
+/**
+ * Lateral factory: peers at the same hierarchy level slide together with NO
+ * fade or parallax. The incoming sibling starts one measured width to the
+ * right for `forward` (next) and one width to the left for `backward` (prev).
+ *
+ * Source: hub transition-patterns.md:158-172 — "Lateral transitions use a
+ * sliding motion similar to a forward and backward pattern, but it does not
+ * use a fade or parallax effect. Instead elements are grouped and slide in
+ * unison, creating a strong peer relationship." Token data:
+ * src/tokens/motion.json §lateral.
+ */
+export function lateralX(
+  direction: TransitionDirection,
+  distance: number,
+): PageTransition {
+  const forward: PageTransition = {
+    direction: "forward",
+    enter: {
+      duration: DURATION.medium2,
+      easing: EASING_EMPHASIZED_DECELERATE,
+      keyframes: { translateX: [distance, 0] },
+    },
+    exit: {
+      duration: DURATION.medium2,
+      easing: EASING_EMPHASIZED_ACCELERATE,
+      keyframes: { translateX: [0, -distance] },
+    },
+  };
+  return withDirection(forward, direction);
+}
+
+/**
+ * Enter within screen bounds — the element's own entrance: Emphasized
+ * Decelerate over medium4 (400 ms), fading in while scaling up from 80 %.
+ *
+ * Sources: src/motion.ts ENTER_OVERLAY (§338 enter-screen pairing);
+ * MaterialTransitions.kt:246 `InitialScale = 0.8f` (the androidx transition
+ * scale; the hub gives enter/exit no numeric row). The hub
+ * (transition-patterns.md:190-249) describes scale as the iOS reading and
+ * x/y expansion as Android's; nsh has no per-axis expand channel, so the
+ * scale+fade form is the library's documented approximation.
+ */
+export const TRANSITION_ENTER: import("nsh").MotionSpec = {
+  duration: DURATION.medium4,
+  easing: EASING_EMPHASIZED_DECELERATE,
+  keyframes: { opacity: [0, 1], scale: [motionTokens.enterExit.scale, 1] },
+};
+
+/** Enter's exit counterpart: Emphasized Accelerate over short4 (200 ms),
+ * fading out while scaling down to 80 % (the same token rows as
+ * TRANSITION_ENTER). */
+export const TRANSITION_EXIT: import("nsh").MotionSpec = {
+  duration: DURATION.short4,
+  easing: EASING_EMPHASIZED_ACCELERATE,
+  keyframes: { opacity: [1, 0], scale: [1, motionTokens.enterExit.scale] },
+};
+
+/**
+ * Container transform timing: Emphasized over long2 (500 ms) — the hub's own
+ * duration-table caption for "a card expanding into a full screen with a
+ * 500ms duration and emphasized easing" (tokens-specs.md:133-137). The
+ * wrapper in ./transition measures the start/end frames; see
+ * src/tokens/motion.json §containerTransform for the exact approximation.
+ */
+export const TRANSITION_CONTAINER = {
+  duration: DURATION.long2,
+  easing: EASING_EMPHASIZED,
+} as const;
+
+/**
+ * Skeleton pulse: a subtle three-stop breathing loop (1 → 0.45 → 1) over
+ * extra-long4 (1000 ms). The hub (transition-patterns.md:261) asks for a
+ * "subtle pulsing animation to indicate indeterminate progress" but publishes
+ * no rows; the duration reuses the ambient extra-long4 token and the opacity
+ * floor is recorded in src/tokens/motion.json §skeleton. The loop ENDS at 1,
+ * so reduced motion lands on a visible static placeholder.
+ */
+export const SKELETON_PULSE: import("nsh").MotionSpec = {
+  duration: DURATION.extraLong4,
+  easing: EASING_EMPHASIZED,
+  iterations: "infinite",
+  keyframes: { opacity: [1, motionTokens.skeleton.minOpacity, 1] },
 };
 
 /** A motion scheme: the six springs (spatial + effects, fast/default/slow)
