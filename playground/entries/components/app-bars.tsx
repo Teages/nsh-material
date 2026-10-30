@@ -8,15 +8,18 @@
  * is why the flexible pair is a spec row rather than a catalog one).
  *
  * Demos ported from `showcase/pages/navigation.tsx` (small / center-aligned
- * and the scroll-collapsing medium / large pair). The library has no
- * adaptive-actions, enter-always or custom-two-rows configuration, and its
- * flexible bars are single-line only, so those rows stay honest
- * example-level placeholders.
+ * and the scroll-collapsing medium / large pair), plus the Wave 6Q closures:
+ * adaptive actions (the hub Resizing rule → the library's AppBarRow
+ * overflow), the pinned / enter-always scroll behaviors (androidx
+ * TopAppBarScrollBehavior driven by a real `Scroll`'s onScroll offset — the
+ * nsh scroll-offset contract), the flexible heights (112/120, 136/152 with a
+ * subtitle, multi-line headlines), and the custom two-row composition (a
+ * chip row under the chrome row).
  */
 
-import { createAnimatedValue, signal, Text, View } from "nsh";
+import { createAnimatedValue, Scroll, signal, Text, View } from "nsh";
 
-import { Button, IconButton, TopAppBar } from "../../../src";
+import { Button, Chip, IconButton, TopAppBar } from "../../../src";
 import type { Entry } from "../../model";
 
 function SmallDemo() {
@@ -131,6 +134,156 @@ function collapsingDemo(size: "medium" | "large", title: string, testID: string)
 const MediumCollapsingDemo = collapsingDemo("medium", "Reading list", "demo-appbar-medium-collapsing");
 const LargeCollapsingDemo = collapsingDemo("large", "Trips", "demo-appbar-large-collapsing");
 
+/** Adaptive actions: the bar measures its width (onLayout) and moves the
+ * trailing actions that do not fit into the overflow Menu — the hub
+ * guidelines Resizing rule ("actions … collapse into an overflow menu at
+ * smaller window sizes … visible again at larger sizes"). The panel below
+ * is deliberately narrow so the behavior is visible without resizing the
+ * window. */
+function AdaptiveActionsDemo() {
+  const chosen = signal("none");
+  const labels = ["Search", "Share", "Favorite", "Download", "Edit", "Delete", "Mail", "Phone", "Camera"];
+  return (
+    <View class="w-full flex-col gap-3">
+      <View
+        class="rounded-md-md border border-md-outline-variant"
+        style={{ width: 240 }}
+      >
+        <TopAppBar
+          title="Files"
+          adaptiveActions
+          leading="menu"
+          actions={["search", "share", "favorite", "download", "edit", "delete", "mail", "phone", "camera"]}
+          actionLabels={labels}
+          onActionPress={(index) => chosen.set(labels[index] ?? `Action ${index + 1}`)}
+          testID="demo-appbar-adaptive"
+        />
+      </View>
+      <Text class="text-md-body-sm text-md-on-surface-variant">
+        Overflow choice: {chosen()}
+      </Text>
+    </View>
+  );
+}
+
+/** A bar fixed above a real `Scroll`; the scroll's offset is the caller's
+ * `scrollOffset`. Pinned keeps the bar in place (androidx PinnedScrollBehavior:
+ * it "will stay fixed in place when content is scrolled"). */
+function PinnedOnScrollDemo() {
+  const offset = signal(0);
+  return (
+    <View class="w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+      <TopAppBar
+        title="Pinned bar"
+        leading="arrow-back"
+        scrollBehavior="pinned"
+        scrollOffset={offset()}
+        testID="demo-appbar-pinned"
+      />
+      <Scroll
+        testID="demo-appbar-pinned-scroll"
+        style={{ height: 160 }}
+        onScroll={(e) => offset.set(Math.round(e.offset.y))}
+      >
+        {Array.from({ length: 20 }).map((_, i) => (
+          <Text class="px-4 py-2 text-md-body-md text-md-on-surface">{`Row ${i + 1}`}</Text>
+        ))}
+      </Scroll>
+      <Text class="px-4 py-2 text-md-body-sm text-md-on-surface-variant">
+        Scrolled {offset()} pt — the bar stays put and fills.
+      </Text>
+    </View>
+  );
+}
+
+/** Enter-always: the bar's height follows the offset and re-enters as soon
+ * as the content scrolls back up (androidx EnterAlwaysScrollBehavior:
+ * "immediately collapse … immediately appear"). */
+function EnterAlwaysDemo() {
+  const offset = signal(0);
+  return (
+    <View class="w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+      <TopAppBar
+        title="Enter always"
+        leading="arrow-back"
+        scrollBehavior="enterAlways"
+        scrollOffset={offset()}
+        testID="demo-appbar-enter-always"
+      />
+      <Scroll
+        testID="demo-appbar-enter-scroll"
+        style={{ height: 160 }}
+        onScroll={(e) => offset.set(Math.round(e.offset.y))}
+      >
+        {Array.from({ length: 20 }).map((_, i) => (
+          <Text class="px-4 py-2 text-md-body-md text-md-on-surface">{`Row ${i + 1}`}</Text>
+        ))}
+      </Scroll>
+      <Text class="px-4 py-2 text-md-body-sm text-md-on-surface-variant">
+        Scrolled {offset()} pt — scroll up to bring the bar back.
+      </Text>
+    </View>
+  );
+}
+
+/** The flexible heights: medium 112 (136 with a subtitle) and large 120
+ * (152) with the multi-line headline the hub allows on the flexible bars. */
+function flexibleDemo(size: "medium" | "large", title: string, subtitle: string, testID: string) {
+  return function FlexibleDemo() {
+    return (
+      <View class="w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+        <TopAppBar size={size} title={title} subtitle={subtitle} leading="menu" actions={["more-vert"]} testID={testID} />
+      </View>
+    );
+  };
+}
+
+const MediumFlexibleDemo = flexibleDemo(
+  "medium",
+  "A headline that wraps to a second line",
+  "Label large subtitle",
+  "demo-appbar-medium-flexible",
+);
+const LargeFlexibleDemo = flexibleDemo(
+  "large",
+  "A large flexible headline that wraps",
+  "Title medium subtitle",
+  "demo-appbar-large-flexible",
+);
+
+/** Custom two rows: the bar's chrome row shares the top with a caller row of
+ * controls (hub: "Can animate on and off screen with another bar of
+ * controls, like a row of chips"). */
+function CustomTwoRowsDemo() {
+  const selected = signal("Audio");
+  const filters = ["Audio", "Video", "Docs"];
+  return (
+    <View class="w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+      <TopAppBar
+        title="Downloads"
+        leading="arrow-back"
+        actions={["search"]}
+        secondRow={
+          <View class="flex-row flex-wrap gap-2 px-3 pb-2">
+            {filters.map((label) => (
+              <Chip
+                label={label}
+                selected={selected() === label}
+                onPress={() => selected.set(label)}
+                testID={`demo-appbar-two-rows-${label.toLowerCase()}`}
+              />
+            ))}
+          </View>
+        }
+        testID="demo-appbar-two-rows"
+      />
+      <Text class="px-4 py-2 text-md-body-sm text-md-on-surface-variant">
+        Showing {selected()}
+      </Text>
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "app-bars",
   section: "components",
@@ -154,9 +307,28 @@ export const entry: Entry = {
       source: "catalog",
       Demo: CenterAlignedWithSubtitleDemo,
     },
-    { id: "adaptive-actions", title: "Adaptive actions", source: "catalog" },
-    { id: "pinned-on-scroll", title: "Pinned on scroll", source: "catalog" },
-    { id: "enter-always", title: "Enter-always", source: "catalog" },
+    {
+      id: "adaptive-actions",
+      title: "Adaptive actions",
+      description:
+        "Trailing actions collapse into an overflow menu when the bar runs out of width, and return at larger sizes.",
+      source: "catalog",
+      Demo: AdaptiveActionsDemo,
+    },
+    {
+      id: "pinned-on-scroll",
+      title: "Pinned on scroll",
+      description: "The bar stays in place while the page scrolls under it.",
+      source: "catalog",
+      Demo: PinnedOnScrollDemo,
+    },
+    {
+      id: "enter-always",
+      title: "Enter-always",
+      description: "The bar collapses with the scroll and re-enters as soon as the page scrolls back up.",
+      source: "catalog",
+      Demo: EnterAlwaysDemo,
+    },
     {
       id: "medium-collapsing",
       title: "Medium collapsing",
@@ -174,18 +346,21 @@ export const entry: Entry = {
       title: "Medium flexible",
       description: "The expressive medium app bar, which supports multi-line content.",
       source: "spec",
+      Demo: MediumFlexibleDemo,
     },
     {
       id: "large-flexible",
       title: "Large flexible",
       description: "The expressive large app bar, which supports multi-line content.",
       source: "spec",
+      Demo: LargeFlexibleDemo,
     },
     {
       id: "custom-two-rows",
       title: "Custom two rows",
       description: "A bar of controls, like a row of chips, sharing the top with the app bar.",
       source: "spec",
+      Demo: CustomTwoRowsDemo,
     },
   ],
 };

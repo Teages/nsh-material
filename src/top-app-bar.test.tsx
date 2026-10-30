@@ -184,6 +184,99 @@ test("theme switching: the resolver follows the system appearance", async () => 
   );
 });
 
+/** The number after a caption prefix in `app.texts()` ("enter frame: 40")
+ * — the frame captions the fixture writes from real onLayout bounds. */
+function captionNumber(texts: string[], prefix: string): number {
+  const line = texts.find((t) => t.startsWith(prefix));
+  if (line === undefined) throw new Error(`no caption "${prefix}" in ${texts.join(", ")}`);
+  return Number(line.slice(prefix.length).trim());
+}
+
+test("flexible heights: the official 112/120/136/152 range and the collapse", async () => {
+  const app = await open("../playground/fixtures/top-app-bar.tsx");
+  // hub specs: medium-flexible 112 (136 with subtitle), large-flexible 120
+  // (152 with subtitle); the frames are the wrappers' real onLayout bounds.
+  await app.waitFor("text:large frame: 152");
+  expect(app.shows("text:medium frame: 136")).toBe(true);
+  expect(app.shows("text:medium plain frame: 112")).toBe(true);
+  expect(app.shows("text:large plain frame: 120")).toBe(true);
+  // The flexible bar collapses to the small height (the androidx
+  // collapsedHeight 64) past expandedHeight − 64 and springs back at the top.
+  await app.press("id:tab-scroll-down");
+  await app.waitUntil(() => app.shows("text:large frame: 64"));
+  await app.press("id:tab-scroll-up");
+  await app.waitUntil(() => app.shows("text:large frame: 152"));
+});
+
+test("adaptive actions: narrow width moves actions into the overflow menu and back", async () => {
+  const app = await open("../playground/fixtures/top-app-bar.tsx");
+  // Wide: all eight actions fit, so no overflow indicator (AppBarRow shows
+  // the indicator only when visible < total).
+  await app.setViewport(1000, 800);
+  await app.waitUntil(() => !app.shows("label:More options"));
+  expect(app.shows("text:Settings")).toBe(false);
+  // Narrow: the bar measures itself through onLayout, the reserved
+  // indicator space drops the trailing actions into the Menu.
+  await app.setViewport(320, 800);
+  await app.waitFor("label:More options");
+  await app.press("id:tab-adaptive-overflow");
+  await app.waitFor("id:tab-adaptive-overflow-panel");
+  // Every overflowed action is reachable and real: choosing Settings
+  // reports its index through onActionPress.
+  // The four that did not fit are the menu's rows (the first eight stayed
+  // in the row), so the overflowed labels are present and the inline
+  // ones are not duplicated into the menu.
+  await app.waitFor("text:Mail");
+  expect(app.shows("text:Phone")).toBe(true);
+  expect(app.shows("text:Camera")).toBe(true);
+  expect(app.shows("text:Photos")).toBe(true);
+  expect(app.shows("text:Search")).toBe(false);
+  await app.press("id:tab-adaptive-overflow-item-11");
+  await app.waitFor("text:Overflow: 12");
+  // "These actions become visible again at larger sizes" (guidelines):
+  // widening removes the indicator (the menu closes with it).
+  await app.setViewport(1000, 800);
+  await app.waitUntil(() => !app.shows("label:More options"));
+});
+
+test("enterAlways: the offset collapses the bar and any scroll-up re-enters it", async () => {
+  const app = await open("../playground/fixtures/top-app-bar.tsx");
+  // Both bars start expanded above a REAL Scroll (onScroll → scrollOffset).
+  expect(app.shows("text:pinned frame: 64")).toBe(true);
+  expect(app.shows("text:enter frame: 64")).toBe(true);
+  await app.scroll("id:scroll-pane", 160);
+  const down = captionNumber(app.texts(), "offset:");
+  expect(down).toBeGreaterThan(0);
+  // pinned: the bar keeps its place/frame while the content scrolls under it.
+  expect(app.shows("text:pinned frame: 64")).toBe(true);
+  // enterAlways: offset-LINKED — the bar yields exactly the scrolled
+  // amount (androidx heightOffset += delta), floored at 0.
+  const hidden = captionNumber(app.texts(), "enter frame:");
+  expect(hidden).toBe(Math.max(0, 64 - down));
+  expect(hidden).toBeLessThan(64);
+  // Scrolling back up re-enters IMMEDIATELY (no threshold, no snap): the
+  // 40-point scrollback gives back 40 points of bar height.
+  await app.scroll("id:scroll-pane", -40);
+  const back = captionNumber(app.texts(), "enter frame:");
+  expect(back).toBe(hidden + 40);
+  // pinned never moved.
+  expect(app.shows("text:pinned frame: 64")).toBe(true);
+});
+
+test("custom two rows: the chrome row plus the caller's chip row (measured)", async () => {
+  const app = await open("../playground/fixtures/top-app-bar.tsx");
+  await app.waitFor("text:two rows frame: 104");
+  // The second row is part of the bar (its height is added: 64 + 40).
+  expect(captionNumber(app.texts(), "two rows frame:")).toBeGreaterThan(64);
+  expect(app.shows("text:Audio")).toBe(true);
+  expect(app.shows("text:Video")).toBe(true);
+  expect(app.shows("text:Docs")).toBe(true);
+  // The chrome row keeps the small set's title style (androidx
+  // TwoRowsTopAppBar's smallTitle).
+  const title = app.spanStyle("id:tab-two-rows >> text:Downloads");
+  expect(title.fontSize).toBe(typeStyle("titleLarge").fontSize);
+});
+
 test("data: top-app-bar.json pins the hub sets (sizes, colors, elevation, motion, notExposed)", () => {
   const common = barData.common as unknown as {
     containerColor: string;
@@ -283,6 +376,42 @@ test("data: top-app-bar.json pins the hub sets (sizes, colors, elevation, motion
   expect(barData.source.androidx).toContain("AppBar.kt");
 });
 
+test("data: the adaptive/scroll/two-row projections are recorded", () => {
+  const adaptive = barData.adaptive as unknown as {
+    overflowIndicatorWidth: number;
+    actionWidthEstimate: number;
+    source: string;
+    menuActionContract: string;
+  };
+  // The reserve-before-measure policy is androidx; the 48dp numbers are
+  // the recorded engineering projection (hub a11y 48dp target).
+  expect(adaptive.overflowIndicatorWidth).toBe(48);
+  expect(adaptive.actionWidthEstimate).toBe(48);
+  expect(adaptive.source).toContain("Resizing");
+  expect(adaptive.source).toContain("AppBarRow.kt");
+  expect(adaptive.menuActionContract).toContain("onActionPress");
+
+  const behaviors = barData.scrollBehaviors as unknown as {
+    source: string;
+    pinned: string;
+    enterAlways: string;
+    offsetContract: string;
+    snapNotExposed: string;
+  };
+  // androidx behaviors + the nsh scroll channel (onScroll/scrollValue) and
+  // the snap that nsh cannot express.
+  expect(behaviors.source).toContain("PinnedScrollBehavior");
+  expect(behaviors.source).toContain("EnterAlwaysScrollBehavior");
+  expect(behaviors.enterAlways).toContain("delta");
+  expect(behaviors.offsetContract).toContain("onScroll");
+  expect(behaviors.snapNotExposed).toContain("notExposed");
+
+  const rows = barData.customRows as unknown as { source: string; columnNotExposed: string };
+  expect(rows.source).toContain("row of chips");
+  expect(rows.source).toContain("TwoRowsTopAppBar");
+  expect(rows.columnNotExposed).toContain("notExposed");
+});
+
 test("resolver surface: exported colors shape matches the fixture probes", () => {
   // Pure data, no app/theme: the shape check only surfaces role() results
   // (token() is undefined unthemed — values ride the probes above).
@@ -306,4 +435,33 @@ test("platforms: android (native ripple inside the slot buttons) and web (ink) r
   await web.waitFor("text:Presses: 1");
   // The hover path (port ink origin tracking) must not throw on a bar.
   await web.hover("id:tab-small");
+});
+
+test("catalog demos: the six Wave 6Q rows render real bars and respond", async () => {
+  const app = await open("../playground/App.tsx");
+  await app.press("id:entry-app-bars");
+  await app.waitFor("id:detail-page");
+  // Every app-bars example now has a Demo (the six Wave 6Q rows included).
+  for (const id of [
+    "adaptive-actions",
+    "pinned-on-scroll",
+    "enter-always",
+    "medium-flexible",
+    "large-flexible",
+    "custom-two-rows",
+  ]) {
+    expect(app.shows(`id:not-implemented-app-bars-${id}`)).toBe(false);
+  }
+  // Adaptive actions: the demo's 240-wide panel runs out of room, so the
+  // overflow indicator is real and its menu reports the chosen action.
+  await app.press("id:demo-appbar-adaptive-overflow");
+  await app.waitFor("id:demo-appbar-adaptive-overflow-panel");
+  await app.press("id:demo-appbar-adaptive-overflow-item-8");
+  await app.waitFor("text:Overflow choice: Camera");
+  // Enter-always: a real drag over the demo's scroll moves the caller offset.
+  await app.scroll("id:demo-appbar-enter-scroll", 80);
+  await app.waitFor("text:/Scrolled [1-9][0-9]* pt/");
+  // Custom two rows: the chip row shares the bar and selects.
+  await app.press("id:demo-appbar-two-rows-video");
+  await app.waitFor("text:Showing Video");
 });
