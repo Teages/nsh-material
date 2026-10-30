@@ -525,11 +525,11 @@ async function runMatrix(url) {
     });
   }
 
-  // 7. Partial detail: Buttons (9 of 15 examples).
+  // 7. Ready detail: Buttons (15 of 15 examples — no placeholders).
   await freshHome(url, 1200, 900, "light");
   await openDetail("components", "buttons", 1200);
   await shot("1200-light-detail-buttons", {
-    width: 1200, height: 900, scheme: "light", page: "Buttons detail (partial)", status: "partial",
+    width: 1200, height: 900, scheme: "light", page: "Buttons detail (ready)", status: "ready",
     assert: ["detail-page", "entry-coverage", "example-buttons-filled", "example-buttons-elevated"],
     scrollTo: "example-buttons-filled",
   });
@@ -553,11 +553,11 @@ async function runMatrix(url) {
     placeholderRule: { prefix: "not-implemented-carousel-", count: 6 },
   });
 
-  // 10. Styles › Motion › Transitions (partial, top-level demo).
+  // 10. Styles › Motion › Transitions (ready, all 8 examples).
   await freshHome(url, 1200, 900, "light");
   await openDetail("styles", "motion-transitions", 1200);
   await shot("1200-light-detail-motion-transitions", {
-    width: 1200, height: 900, scheme: "light", page: "Styles > Motion > Transitions (partial)", status: "partial",
+    width: 1200, height: 900, scheme: "light", page: "Styles > Motion > Transitions (ready)", status: "ready",
     assert: ["detail-page", "example-motion-transitions-top-level", "demo-fade-through-pane"],
     scrollTo: "example-motion-transitions-top-level",
   });
@@ -576,20 +576,39 @@ async function runMatrix(url) {
     });
   }
 
-  // 13. Partial entry: App bars, showing example-level placeholders.
+  // 13. Ready entry: App bars (12 of 12 examples, adaptive actions included).
   await freshHome(url, 1200, 900, "light");
   await openDetail("components", "app-bars", 1200);
   await shot("1200-light-detail-app-bars", {
-    width: 1200, height: 900, scheme: "light", page: "App bars detail (partial)", status: "partial",
-    assert: ["detail-page", "example-app-bars-small", "not-implemented-app-bars-adaptive-actions"],
-    scrollTo: "not-implemented-app-bars-adaptive-actions",
+    width: 1200, height: 900, scheme: "light", page: "App bars detail (ready)", status: "ready",
+    assert: ["detail-page", "example-app-bars-small", "example-app-bars-adaptive-actions", "demo-appbar-adaptive"],
+    scrollTo: "example-app-bars-adaptive-actions",
+  });
+
+  // 13b. Chips detail (ready, 12 of 12): the corner-morphing row is now a real
+  // demo (the last baseline partial gap), so the entry carries no placeholders.
+  // The capture is the visual evidence for the opt-in AndroidX shape ladder:
+  // pressing the chip flips it to the selected 16dp pill.
+  await freshHome(url, 1200, 900, "light");
+  await openDetail("components", "chips", 1200);
+  await shot("1200-light-detail-chips-corner-morph", {
+    width: 1200, height: 900, scheme: "light", page: "Chips detail — corner morphing (ready)", status: "ready",
+    assert: ["detail-page", "example-chips-corner-morphing", "demo-chip-corner-morph"],
+    scrollTo: "example-chips-corner-morphing",
+    before: async () => {
+      await clickTestId("demo-chip-corner-morph");
+      const caption = await evalJs(`document.querySelector('[data-testid="demo-chip-corner-morph-caption"]')?.innerText || ""`);
+      if (!String(caption).includes("selected")) {
+        throw new Error(`chip corner morph did not select — caption says: ${caption}`);
+      }
+    },
   });
 
   // 14–15. Narrow push/pop: Buttons detail, then back to the index.
   await freshHome(url, 390, 844, "light");
   await openDetail("components", "buttons", 390);
   await shot("390-light-detail-buttons", {
-    width: 390, height: 844, scheme: "light", page: "Buttons detail (partial, narrow push)", status: "partial",
+    width: 390, height: 844, scheme: "light", page: "Buttons detail (ready, narrow push)", status: "ready",
     assert: ["detail-page", "entry-coverage", "example-buttons-filled", "back"],
     scrollTo: "example-buttons-filled",
   });

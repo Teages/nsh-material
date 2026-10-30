@@ -219,7 +219,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 
 ## 6. 示例清单
 
-清单来自 catalog 或 spec。每一项的状态以迁移时是否写出 Demo 为准。标 **✗** 的是根据组件 API 粗看判断很可能缺失的项。
+清单来自 catalog 或 spec。每一项的状态以“是否有真实 Demo + 库行为”为准（有 Demo 不等于符合规范，见 `docs/expressive-matrix.md` 的逐条 delta）。标 **✗** 的是仍未实现、按基线范围被跳过的项（都是整组件缺失，不是 partial 缺口）；partial 缺口已全部补齐，逐条结论见 `docs/expressive-matrix.md`。
 
 ### Actions
 - **Buttons**
@@ -250,8 +250,8 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 - **Snackbar**：Simple、With action、Indefinite、Multi-line、With dismiss action、Custom
 - **Tooltips**
   - Plain、Plain manual invocation
-  - Plain with caret（above、below、start、end）✗
-  - Rich、Rich manual invocation、Rich with caret ✗
+  - Plain with caret（above、below、start、end）✓
+  - Rich、Rich manual invocation、Rich with caret ✓
 
 ### Containment
 - **Bottom sheets**：Modal、Standard、Nested scroll
@@ -263,9 +263,9 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
   - One-line、two-line、three-line
   - Clickable、Clickable with child action
   - Single selection、Multi selection
-  - Segmented ✗、Segmented with expansion ✗
-  - Long-press mode change ✗
-  - Swipe to dismiss ✗
+  - Segmented ✓、Segmented with expansion ✓
+  - Long-press mode change ✓
+  - Swipe to dismiss ✓（中途禁用后的复位路径不能 headless 步进，见 docs/expressive-matrix.md）
 - **Scrollbar** ✗：Vertical
 - **Side sheets** ✗：Standard、Modal
 
@@ -276,8 +276,8 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
   - Adaptive actions
   - Pinned on scroll、Enter-always
   - Medium collapsing、Large collapsing
-  - Medium flexible ✗、Large flexible ✗
-  - Custom two rows ✗
+  - Medium flexible ✓、Large flexible ✓
+  - Custom two rows ✓
 - **Navigation bar**：Standard、Short ✓、Short with horizontal items ✓、With badges
 - **Navigation drawer**：Modal、Standard（permanent）、Dismissible
 - **Navigation rail**：Collapsed、Expanded、Modal、Dismissible modal、Responsive、Arrangements（top、center、bottom）、Horizontal
@@ -289,7 +289,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
   - Custom indicator ✓
 - **Toolbars**
   - Floating：horizontal、vertical，分 expandable、overflowing、scrollable 三种，以及 with FAB、centered with FAB
-  - Docked（bottom app bar）✗：simple、with FAB、overflow、exit-always、arrangements、vibrant
+  - Docked（bottom app bar）✓：simple、with FAB、overflow、exit-always、arrangements、vibrant（Compose 无 docked 对应物，按 MD3 站点规范实现）
 
 ### Selection
 - **Checkbox**：Basic、With label、Tri-state、Error、Rounded strokes
@@ -298,26 +298,26 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
   - Filter、Elevated filter、Filter with leading or trailing icon
   - Input、Input with avatar
   - Suggestion、Elevated suggestion
-  - Corner morphing
+  - Corner morphing ✓（androidx ChipShapes 阶梯；hub 无声，默认仍为 hub 的静态 8dp）
   - Chip group：single line、reflow
 - **Date pickers**：Docked、Modal dialog、Selectable-dates constraint、Date input ✓、Date range
 - **Menus**
-  - Basic、Grouped、Cascading ✗、Scrollable
-  - Exposed dropdown ✗、Editable exposed dropdown ✗、Multi-autocomplete ✗
+  - Basic、Grouped、Cascading ✓、Scrollable
+  - Exposed dropdown ✓、Editable exposed dropdown ✓、Multi-autocomplete ✓
 - **Radio button**：Single、Radio group
-- **Scroll field** ✗：Basic、Time、Unit
+- **Scroll field** ✗：Basic、Unit（Time 的滚动字段已由 `TimeScroll` 实现，属于 Time pickers 家族；本条的 Scroll field 入口仍未实现）
 - **Sliders**
   - Continuous、Discrete（steps）
   - Custom thumb、Custom track and thumb
   - Track icons、Centered
   - Range、Range with steps
-  - Vertical ✗、Vertical centered ✗
+  - Vertical ✓、Vertical centered ✓
   - Sizes：XS 到 XL
 - **Switch**：Basic、With thumb icon
 - **Time pickers**
-  - Dial ✗、Input、Switchable
-  - Vibrant ✗、Vibrant input ✗、Vibrant switchable ✗、Vibrant scroll ✗
-  - Uncontained ✗
+  - Dial ✓、Input、Switchable
+  - Vibrant ✓、Vibrant input ✓、Vibrant switchable ✓、Vibrant scroll ✓
+  - Uncontained ✓
 
 ### Text inputs
 - **Search**：Search bar、Full-screen search view、Docked search view
@@ -336,7 +336,7 @@ Dialog、Sheet、Menu、Snackbar 这类示例，在面板里放一个触发按�
 - **Icons**：Icon set、Sizes（20、24、40、48）。
 - **Motion › Overview**：Spatial springs（fast、default、slow）、Effects springs、Standard vs expressive scheme ✗。
 - **Motion › Easing and duration**：Emphasized set、Standard set、Suggested pairs、Duration tokens。
-- **Motion › Transitions**：Container transform ✗、Forward and backward ✗、Lateral ✗、Top level（fade through）、Enter and exit ✗、Skeleton loaders ✗。
+- **Motion › Transitions**：Container transform ✓、Forward and backward ✓、Lateral ✓、Top level（fade through）、Enter and exit ✓、Skeleton loaders ✓。
 - **Shape**：Corner radius scale；Shape library；Shape morph。
 - **Type scale**：15 个字号角色。
 
