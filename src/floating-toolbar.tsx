@@ -85,9 +85,9 @@ import type { Bounds, JSX } from "nsh";
 import { effect, LayoutAnimation, Scroll, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { Icon, type IconName } from "./icon";
+import { Icon, type IconName } from "./foundation/icon";
 import { Menu, MenuItem } from "./menu";
-import { createRipple } from "./ripple";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   type ElevationLevel,
@@ -100,8 +100,8 @@ import {
   stateLayerBackground,
   typeStyle,
   withAlpha,
-} from "./theme";
-import { useComponentTokens } from "./component-tokens";
+} from "./foundation/theme";
+import { useComponentTokens } from "./foundation/component-tokens";
 import {
   FLOATING_TOOLBAR_TOKENS,
   type FloatingToolbarTokenTree,

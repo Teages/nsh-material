@@ -12,8 +12,12 @@
 import { Canvas, signal, Text, View } from "nsh";
 import type { CanvasRenderingContext2D } from "nsh";
 
-import { LOADING_INDICATOR_SHAPES, morphPolygonPoints, type Vertex } from "../../../src";
-import { role } from "../../../src/theme";
+import {
+  LOADING_INDICATOR_SHAPES,
+  morphPolygonPoints,
+  type Vertex,
+  role,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 const FROM = LOADING_INDICATOR_SHAPES[0];

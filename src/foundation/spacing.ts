@@ -49,7 +49,7 @@
 
 import { token } from "nsh";
 
-import data from "./tokens/spacing.json";
+import data from "../tokens/spacing.json";
 
 /**
  * The official system spacing token names, in the hub's order: the 0x base

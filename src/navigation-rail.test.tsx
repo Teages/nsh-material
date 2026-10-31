@@ -23,7 +23,7 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { componentTokenTree } from "./component-tokens";
+import { componentTokenTree } from "./foundation/component-tokens";
 import { navigationRailJustifyContent } from "./navigation-rail";
 import { NAVIGATION_RAIL_TOKENS } from "./navigation-rail-tokens";
 import railData from "./tokens/navigation-rail.json";
@@ -32,7 +32,7 @@ import {
   elevationStyle,
   hitSlopForTarget,
   type CornerToken,
-} from "./theme";
+} from "./foundation/theme";
 
 /** theme.json values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */

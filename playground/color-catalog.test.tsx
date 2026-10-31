@@ -20,7 +20,7 @@ import { describe, expect, open, test } from "nsh/test";
 import { computeStatus } from "./model";
 import { entry as dynamicColor } from "./entries/styles/dynamic-color";
 import { entry as customBrand } from "./entries/styles/custom-brand-color";
-import { createColorScheme, sourceColorFromPixels } from "../src/index";
+import { createColorScheme, sourceColorFromPixels } from "../src";
 
 /** Opens one Styles entry's detail page in the medium (rail) layout. */
 async function openEntry(id: string) {

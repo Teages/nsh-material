@@ -11,8 +11,14 @@
 
 import { signal, Text, token, View } from "nsh";
 
-import { IconButton, List, ListExpandGroup, ListItem, SwipeToDismiss } from "../../../src";
-import { Icon } from "../../../src/icon";
+import {
+  IconButton,
+  List,
+  ListExpandGroup,
+  ListItem,
+  SwipeToDismiss,
+  Icon,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 const MAIL = [

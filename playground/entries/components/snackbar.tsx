@@ -13,8 +13,14 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Button, Icon, Snackbar, snackbarColors, useComponentTokens } from "../../../src";
-import { SNACKBAR_TOKENS } from "../../../src/snackbar-tokens";
+import {
+  Button,
+  Icon,
+  Snackbar,
+  snackbarColors,
+  useComponentTokens,
+  SNACKBAR_TOKENS,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 function Stage(props: { children?: JSX.Element }) {

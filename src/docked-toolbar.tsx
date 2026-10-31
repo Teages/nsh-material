@@ -53,9 +53,9 @@
 import type { Bounds, JSX } from "nsh";
 import { effect, platform, signal, Text, View } from "nsh";
 
-import { Icon, type IconName } from "./icon";
+import { Icon, type IconName } from "./foundation/icon";
 import { Menu, MenuItem } from "./menu";
-import { createRipple } from "./ripple";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   type TypeRole,
@@ -63,8 +63,8 @@ import {
   stateLayerBackground,
   typeStyle,
   withAlpha,
-} from "./theme";
-import { useComponentTokens } from "./component-tokens";
+} from "./foundation/theme";
+import { useComponentTokens } from "./foundation/component-tokens";
 import {
   DOCKED_TOOLBAR_TOKENS,
   type DockedToolbarTokenTree,

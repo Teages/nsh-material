@@ -20,9 +20,9 @@
 import type { TextStyle, ViewStyle } from "nsh";
 import { colorScheme, token } from "nsh";
 
-import { BASELINE_REF } from "./color/baseline";
-import type { RefKey } from "./color/ref";
-import sys from "./tokens/sys.json";
+import { BASELINE_REF } from "../color/baseline";
+import type { RefKey } from "../color/ref";
+import sys from "../tokens/sys.json";
 import { pathValue, themeScope } from "./theme-scope";
 import type { ColorPair, ThemeScopeNode } from "./theme-scope";
 

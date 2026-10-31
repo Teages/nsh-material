@@ -12,7 +12,7 @@
 
 import type { Component } from "nsh";
 
-import type { IconName } from "../src/icon";
+import { type IconName } from "../src";
 
 /** The three top-level destinations, in the shell's display order. */
 export type SectionId = "foundations" | "styles" | "components";

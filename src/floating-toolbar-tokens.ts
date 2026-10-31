@@ -62,11 +62,11 @@
  * the content derivation applies.
  */
 
-import { defineComponentTokens, derive } from "./component-tokens";
-import type { ComponentTokenTree, Derive } from "./component-tokens";
-import type { BaseTheme, TokenNode } from "./material-theme";
-import { withAlpha } from "./theme";
-import type { RoleName } from "./theme";
+import { defineComponentTokens, derive } from "./foundation/component-tokens";
+import type { ComponentTokenTree, Derive } from "./foundation/component-tokens";
+import type { BaseTheme, TokenNode } from "./foundation/material-theme";
+import { withAlpha } from "./foundation/theme";
+import type { RoleName } from "./foundation/theme";
 
 /** The standard set's disabled content opacity (md.comp.toolbar.standard
  * disabled.icon/label-text.color = on-surface @0.38). */

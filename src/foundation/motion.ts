@@ -24,7 +24,7 @@
 import { Animated, createMotion } from "nsh";
 
 import { springConfig } from "./theme";
-import motionTokens from "./tokens/motion.json";
+import motionTokens from "../tokens/motion.json";
 
 /** A spring without its target: spread it over a `toValue`. */
 export type SpringPreset = Omit<

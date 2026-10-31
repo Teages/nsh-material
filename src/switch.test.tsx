@@ -24,7 +24,7 @@ import { expect, open, test } from "nsh/test";
 import switchData from "./tokens/switch.json";
 import { travel } from "./switch";
 import { SWITCH_TOKENS } from "./switch-tokens";
-import { cornerRadius, hitSlopForTarget, withAlpha } from "./theme";
+import { cornerRadius, hitSlopForTarget, withAlpha } from "./foundation/theme";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine

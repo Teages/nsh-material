@@ -29,7 +29,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { RADIO_TOKENS } from "./radio-tokens";
-import { STATE_LAYER_OPACITY, cornerRadius, hitSlopForTarget, spring, springTransition, typeStyle, withAlpha } from "./theme";
+import { STATE_LAYER_OPACITY, cornerRadius, hitSlopForTarget, spring, springTransition, typeStyle, withAlpha } from "./foundation/theme";
 import data from "./tokens/radio.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle

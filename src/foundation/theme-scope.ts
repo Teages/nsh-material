@@ -24,7 +24,7 @@ import { context } from "nsh";
 import type { Accessor } from "nsh";
 
 import type { ColorScheme } from "./color-scheme";
-import type { RefKey } from "./color/ref";
+import type { RefKey } from "../color/ref";
 import type { CornerToken, RoleName, TypeRole } from "./theme";
 
 /** A color that differs per appearance, for a `sys.color.*` assignment. */

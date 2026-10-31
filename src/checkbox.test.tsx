@@ -24,7 +24,7 @@ import { expect, open, test } from "nsh/test";
 
 import { CHECKBOX_ROUNDED_STROKES, checkmarkPath } from "./checkbox";
 import { CHECKBOX_TOKENS } from "./checkbox-tokens";
-import { STATE_LAYER_OPACITY, hitSlopForTarget } from "./theme";
+import { STATE_LAYER_OPACITY, hitSlopForTarget } from "./foundation/theme";
 import data from "./tokens/checkbox.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle

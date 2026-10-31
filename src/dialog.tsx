@@ -73,11 +73,11 @@
 import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, Text, View } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
+import { useComponentTokens } from "./foundation/component-tokens";
 import { DIALOG_TOKENS, type DialogTokenTree } from "./dialog-tokens";
-import { Icon, type IconName } from "./icon";
+import { Icon, type IconName } from "./foundation/icon";
 import { Button, IconButton } from "./button";
-import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./foundation/motion";
 import {
   type CornerToken,
   type ElevationLevel,
@@ -85,7 +85,7 @@ import {
   cornerRadius,
   elevationStyle,
   typeStyle,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/dialog.json";
 
 /** An icon slot: a name from ./icon (rendered by the dialog at the 24dp

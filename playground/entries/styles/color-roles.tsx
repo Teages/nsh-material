@@ -12,7 +12,7 @@
 import { signal, Text, View } from "nsh";
 
 import theme from "../../../theme.json";
-import type { RoleName } from "../../../src/theme";
+import { type RoleName } from "../../../src";
 import type { Entry } from "../../model";
 
 /** The scheme keys of `theme.json`'s `cssVars`. */

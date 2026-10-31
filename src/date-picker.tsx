@@ -172,11 +172,11 @@ import {
   todayISO,
   WEEKDAY_LETTERS,
   WEEKDAY_NAMES,
-} from "./calendar";
-import { useComponentTokens } from "./component-tokens";
+} from "./foundation/calendar";
+import { useComponentTokens } from "./foundation/component-tokens";
 import { DATE_PICKER_TOKENS, type DatePickerTokenTree } from "./date-picker-tokens";
-import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
-import { createRipple } from "./ripple";
+import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./foundation/motion";
+import { createRipple } from "./foundation/ripple";
 import {
   blend,
   type CornerToken,
@@ -190,13 +190,13 @@ import {
   withAlpha,
   cornerRadius,
   elevationStyle,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/date-picker.json";
 
 // Public date-math surface, re-exported so the barrel keeps exposing these
 // through ./date-picker exactly as before. The implementations live in
 // ./calendar, shared with ./date-range-picker (see that module's header).
-export { daysInMonth, formatLongISO, isLeapYear, isoOf, parseISODate, todayISO } from "./calendar";
+export { daysInMonth, formatLongISO, isLeapYear, isoOf, parseISODate, todayISO } from "./foundation/calendar";
 
 // ---------------------------------------------------------------------------
 // Token data (typed view — JSON values arrive widened to string; the cast

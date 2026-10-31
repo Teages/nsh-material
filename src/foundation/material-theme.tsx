@@ -26,9 +26,9 @@ import type { Accessor, JSX, TextStyle } from "nsh";
 
 import type { ColorScheme, ColorSchemeVariant } from "./color-scheme";
 import { createColorScheme } from "./color-scheme";
-import { REF_PALETTES, REF_TONES } from "./color/ref";
-import type { RefKey } from "./color/ref";
-import sys from "./tokens/sys.json";
+import { REF_PALETTES, REF_TONES } from "../color/ref";
+import type { RefKey } from "../color/ref";
+import sys from "../tokens/sys.json";
 import { ROLE_NAMES, cornerIn, refIn, roleIn, typeIn } from "./theme";
 import type { CornerToken, RoleName, TypeRole } from "./theme";
 import { themeScope } from "./theme-scope";

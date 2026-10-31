@@ -53,10 +53,10 @@ import {
   argbFromHex,
   argbFromRgb,
   hexFromArgb,
-} from "./color";
-import type { DynamicColor, DynamicScheme } from "./color";
-import { refLadder } from "./color/ref";
-import type { RefKey } from "./color/ref";
+} from "../color";
+import type { DynamicColor, DynamicScheme } from "../color";
+import { refLadder } from "../color/ref";
+import type { RefKey } from "../color/ref";
 import { NO_OVERRIDES, themeScope } from "./theme-scope";
 import type { ThemeScopeNode } from "./theme-scope";
 import { ROLE_NAMES, type RoleName } from "./theme";
@@ -81,8 +81,8 @@ export interface ColorSchemeOptions {
   contrast?: number;
 }
 
-export { REF_TONES } from "./color/ref";
-export type { RefKey, RefPalette, RefTone } from "./color/ref";
+export { REF_TONES } from "../color/ref";
+export type { RefKey, RefPalette, RefTone } from "../color/ref";
 
 /** All 34 system roles, for both appearances, as `#rrggbb`. */
 export interface ColorScheme {

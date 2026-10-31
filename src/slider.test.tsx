@@ -49,7 +49,7 @@ import {
   springTransition,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/slider.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle

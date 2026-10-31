@@ -17,7 +17,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { LIST_TOKENS } from "./list-tokens";
-import { STATE_LAYER_OPACITY, cornerRadius, typeStyle } from "./theme";
+import { STATE_LAYER_OPACITY, cornerRadius, typeStyle } from "./foundation/theme";
 import listData from "./tokens/list.json";
 import { listItemHeight, listItemLines } from "./list";
 

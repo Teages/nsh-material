@@ -27,7 +27,7 @@
 import { expect, open, test } from "nsh/test";
 
 import ftData from "./tokens/floating-toolbar.json";
-import { cornerRadius, typeStyle } from "./theme";
+import { cornerRadius, typeStyle } from "./foundation/theme";
 import { floatingToolbarColors, floatingToolbarOverflowCapacity } from "./floating-toolbar";
 import {
   FLOATING_TOOLBAR_DISABLED_OPACITY,

@@ -99,10 +99,10 @@
 
 import type { Bounds, DimensionValue, JSX, ViewStyle } from "nsh";
 import { cleanup, computed, effect, signal, Text, View } from "nsh";
-import { createSpringFade } from "./motion";
-import { useComponentTokens } from "./component-tokens";
+import { createSpringFade } from "./foundation/motion";
+import { useComponentTokens } from "./foundation/component-tokens";
 import { TOOLTIP_TOKENS, type TooltipTokenTree } from "./tooltip-tokens";
-import { cornerRadius, typeStyle } from "./theme";
+import { cornerRadius, typeStyle } from "./foundation/theme";
 import data from "./tokens/tooltip.json";
 
 /** How long a transient tooltip stays up (and how long it lingers after

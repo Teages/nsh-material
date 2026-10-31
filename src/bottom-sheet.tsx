@@ -126,9 +126,9 @@ import {
   SPRING_DEFAULT_SPATIAL,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
-} from "./motion";
+} from "./foundation/motion";
 import { BOTTOM_SHEET_TOKENS, type BottomSheetTokenTree } from "./bottom-sheet-tokens";
-import { useComponentTokens } from "./component-tokens";
+import { useComponentTokens } from "./foundation/component-tokens";
 import {
   type CornerToken,
   type ElevationLevel,
@@ -136,7 +136,7 @@ import {
   elevationStyle,
   hitSlopForTarget,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import sheetData from "./tokens/bottom-sheet.json";
 
 /** Where the sheet rests before its entrance, in points below the bottom

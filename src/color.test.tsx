@@ -34,8 +34,8 @@ import {
   createColorScheme,
   schemeRole,
   sourceColorFromPixels,
-} from "./color-scheme";
-import { ROLE_NAMES } from "./theme";
+} from "./foundation/color-scheme";
+import { ROLE_NAMES } from "./foundation/theme";
 
 /** Absolute tolerance check (nsh/test has no toBeCloseTo). */
 function close(actual: number, expected: number, tolerance: number) {

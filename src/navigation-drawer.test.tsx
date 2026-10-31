@@ -16,10 +16,10 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { componentTokenTree } from "./component-tokens";
+import { componentTokenTree } from "./foundation/component-tokens";
 import { NAVIGATION_DRAWER_TOKENS } from "./navigation-drawer-tokens";
 import drawerData from "./tokens/navigation-drawer.json";
-import { cornerRadius, type CornerToken } from "./theme";
+import { cornerRadius, type CornerToken } from "./foundation/theme";
 
 /** theme.json values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */

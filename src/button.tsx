@@ -55,11 +55,11 @@ import { Text, View, platform } from "nsh";
 
 import { BUTTON_TOKENS, BUTTON_VARIANTS, type ButtonTokenTree, type VariantData } from "./button-tokens";
 import { ICON_BUTTON_TOKENS, type IconButtonTokenTree } from "./icon-button-tokens";
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
-import { useMaterialTheme } from "./material-theme";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
+import { useMaterialTheme } from "./foundation/material-theme";
 import { CircularProgress } from "./progress";
-import { createRipple } from "./ripple";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -76,7 +76,7 @@ import {
   springTransition,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import buttonData from "./tokens/button.json";
 import iconButtonData from "./tokens/icon-button.json";
 

@@ -47,8 +47,8 @@ import { computed } from "nsh";
 import { View, platform } from "nsh";
 
 import { CARD_TOKENS, type CardTokenTree } from "./card-tokens";
-import { useComponentTokens } from "./component-tokens";
-import { createRipple } from "./ripple";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -59,7 +59,7 @@ import {
   spring,
   springTransition,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/card.json";
 
 export type CardVariant = "elevated" | "filled" | "outlined";

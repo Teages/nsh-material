@@ -138,9 +138,9 @@ import { computed, LayoutAnimation, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { BUTTON_GROUP_TOKENS, type ButtonGroupTokenTree } from "./button-group-tokens";
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
-import { createRipple } from "./ripple";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   type CornerToken,
@@ -153,7 +153,7 @@ import {
   stateLayerBackground,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/button-group.json";
 
 export type ButtonGroupSize = "sm" | "md";

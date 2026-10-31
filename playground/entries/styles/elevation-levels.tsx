@@ -9,7 +9,7 @@
 
 import { signal, Text, token, type Tokens, View } from "nsh";
 
-import { elevationStyle, type ElevationLevel } from "../../../src/theme";
+import { elevationStyle, type ElevationLevel } from "../../../src";
 import type { Entry } from "../../model";
 
 /** A theme color token (the generated token map also carries numbers — the

@@ -94,10 +94,10 @@ import {
   windowSize,
 } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
 import { NAVIGATION_RAIL_TOKENS, type NavigationRailTokenTree } from "./navigation-rail-tokens";
-import { createRipple } from "./ripple";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   type CornerToken,
@@ -109,7 +109,7 @@ import {
   springTransition,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import railData from "./tokens/navigation-rail.json";
 
 export type NavigationRailVariant = "collapsed" | "expanded";

@@ -15,8 +15,8 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { componentTokenTree } from "./component-tokens";
-import { type CornerToken, cornerRadius, typeStyle } from "./theme";
+import { componentTokenTree } from "./foundation/component-tokens";
+import { type CornerToken, cornerRadius, typeStyle } from "./foundation/theme";
 import { navigationBarCenteredArrangement } from "./navigation-bar";
 import { NAVIGATION_BAR_TOKENS } from "./navigation-bar-tokens";
 import navData from "./tokens/navigation-bar.json";

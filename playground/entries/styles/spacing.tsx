@@ -22,7 +22,7 @@
 import type { Bounds } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { spacing, SPACING_TOKENS, type SpacingToken } from "../../../src/index";
+import { spacing, SPACING_TOKENS, type SpacingToken } from "../../../src";
 import type { Entry } from "../../model";
 
 /** The tokens whose laid-out width the demo echoes back (part 2). */

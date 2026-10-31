@@ -68,8 +68,8 @@
  * ```
  */
 
-import materialShapesData from "./tokens/material-shapes.json";
-import loadingIndicatorData from "./tokens/loading-indicator.json";
+import materialShapesData from "../tokens/material-shapes.json";
+import loadingIndicatorData from "../tokens/loading-indicator.json";
 
 /** The L1 library (JSON values arrive widened; the schema is ours and
  * reviewed by tests). `shapes` holds the 7 indicator cycle constructions

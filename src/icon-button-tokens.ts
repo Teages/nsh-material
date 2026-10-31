@@ -51,11 +51,11 @@
  * (the selected outlined toggle fills instead of going transparent).
  */
 
-import { defineComponentTokens, derive } from "./component-tokens";
-import type { ComponentTokenTree, Derive, TokenDefault } from "./component-tokens";
-import type { BaseTheme, TokenNode } from "./material-theme";
-import { withAlpha } from "./theme";
-import type { RoleName } from "./theme";
+import { defineComponentTokens, derive } from "./foundation/component-tokens";
+import type { ComponentTokenTree, Derive, TokenDefault } from "./foundation/component-tokens";
+import type { BaseTheme, TokenNode } from "./foundation/material-theme";
+import { withAlpha } from "./foundation/theme";
+import type { RoleName } from "./foundation/theme";
 import type { IconButtonVariant } from "./button";
 
 /** A color token default: a literal, a reference, or a derivation. */

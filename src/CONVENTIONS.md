@@ -124,23 +124,30 @@ Default shadcn tokens (`primary`, `surface`, `radius`, …) stay untouched — `
 
 ## Repo layout
 
-- `src/` — the component library, flat: one file per component group
-  (`button.tsx`) with its colocated `*.test.tsx`, the shared foundations
-  (`theme.ts`, `motion.ts`, `shape.ts`, `typography.ts`, `calendar.ts`,
-  `time.ts`, `ripple.tsx`, `icon.tsx`) and `tokens/*.json` design data.
-- `src/theme-scope.ts` — the theme scope chain: scopes assign tokens by their
+- `src/foundation/` — the layer beneath the components (L1–L3): `theme.ts`
+  (L2 resolution), `theme-scope.ts`, `component-tokens.ts`,
+  `material-theme.tsx`, `define-theme.tsx`, `color-scheme.tsx`, `motion.ts`,
+  `transition.tsx`, `shape.ts`, `typography.ts`, `spacing.ts`, `calendar.ts`,
+  `time.ts`, `icon.tsx`, `ripple.tsx`.
+- `src/` (root, being retired family by family) — components that have not yet
+  moved into a family folder `src/<family>/`; see the layout note in the file
+  map below.
+- `src/tokens/*.json` — L1 design data (sys foundations + per-component comp
+  sets), cited sources in `docs/tokens.md`; `src/color/` — the vendored
+  material-color-utilities port, imported by the theme layer only.
+- `src/foundation/theme-scope.ts` — the theme scope chain: scopes assign tokens by their
   **final long path** (`sys.color.primary`, `ref.palette.primary40`,
   `comp.button.filled.container`); resolution takes the nearest assignment and
   otherwise keeps walking, so a leaf override never disturbs its siblings.
-- `src/material-theme.tsx` — the token facade: `md.ref` + `md.sys`, every leaf
-  an accessor (`md.sys.color.primary()`) that also carries its `.path`.
-- `src/component-tokens.ts` — `defineComponentTokens` / `derive` /
+- `src/foundation/material-theme.tsx` — the token facade: `md.ref` + `md.sys`,
+  every leaf an accessor (`md.sys.color.primary()`) that also carries its `.path`.
+- `src/foundation/component-tokens.ts` — `defineComponentTokens` / `derive` /
   `useComponentTokens`: a component owns its `md.comp.*` defaults (literal,
   RE-reference, or `derive`), and reads them through the same paths an app's
   theme overrides. The reference form is type-locked: returning a value where a
   `TokenNode` is expected is a compile error.
-- `src/define-theme.tsx` — `defineMaterialTheme({ comp })`: the app's typed
-  theme, where `md.comp.<name>` exists only for the components it registers.
+- `src/foundation/define-theme.tsx` — `defineMaterialTheme({ comp })`: the app's
+  typed theme, where `md.comp.<name>` exists only for the components it registers.
 - `src/button-tokens.ts` — Button's `md.comp.button.*` definitions, transcribed
   from `tokens/button.json` (which stays the cited design-data source).
 - `src/library.test.tsx` — the cross-family integration suite (picker

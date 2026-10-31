@@ -87,8 +87,8 @@ import {
 
 import { Button } from "./button";
 import { CAROUSEL_TOKENS, type CarouselTokenTree } from "./carousel-tokens";
-import { useComponentTokens } from "./component-tokens";
-import { createRipple } from "./ripple";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { createRipple } from "./foundation/ripple";
 import data from "./tokens/carousel.json";
 import {
   STATE_LAYER_OPACITY,
@@ -96,7 +96,7 @@ import {
   cornerRadius,
   type CornerToken,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 
 // ---------------------------------------------------------------------------
 // Token data (typed view over ./tokens/carousel.json — the schema is ours

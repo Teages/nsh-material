@@ -109,10 +109,10 @@ import {
 } from "nsh";
 import { Input } from "nsh/base";
 
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
-import { createRipple } from "./ripple";
-import { ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
+import { createRipple } from "./foundation/ripple";
+import { ENTER_OVERLAY, EXIT_OVERLAY } from "./foundation/motion";
 import { SearchBar, type SearchBarVariant } from "./search-bar";
 import { SEARCH_VIEW_TOKENS, type SearchViewTokenTree } from "./search-view-tokens";
 import {
@@ -124,7 +124,7 @@ import {
   type CornerToken,
   type ElevationLevel,
   type TypeRole,
-} from "./theme";
+} from "./foundation/theme";
 import searchData from "./tokens/search-view.json";
 import searchBarData from "./tokens/search-bar.json";
 

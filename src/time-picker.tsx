@@ -210,13 +210,13 @@ import type { CanvasRenderingContext2D, YNode } from "nsh";
 import { Canvas, cleanup, createMotion, effect, Keyboard, keymap, platform, signal, Text, View } from "nsh";
 import { Input } from "nsh/base";
 
-import { useComponentTokens } from "./component-tokens";
+import { useComponentTokens } from "./foundation/component-tokens";
 import { Button, IconButton } from "./button";
 import { ScrollField } from "./scroll-field";
 import { Chip } from "./chip";
-import { Icon } from "./icon";
-import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
-import { createRipple } from "./ripple";
+import { Icon } from "./foundation/icon";
+import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./foundation/motion";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -229,18 +229,18 @@ import {
   role,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/time-picker.json";
 import dialogData from "./tokens/dialog.json";
-import { clampStepMinutes, formatTime, format12h, from12h, normalizeTime, nowTime, parseTime, stepTime, to12h } from "./time";
-import type { AmPm } from "./time";
+import { clampStepMinutes, formatTime, format12h, from12h, normalizeTime, nowTime, parseTime, stepTime, to12h } from "./foundation/time";
+import type { AmPm } from "./foundation/time";
 import { TIME_PICKER_TOKENS, type TimePickerTokenTree } from "./time-picker-tokens";
 
 // Public time-math surface, re-exported so the barrel keeps exposing these
 // through ./time-picker. Implementations live in ./time (internal module —
 // see its header), the time twin of ./calendar feeding ./date-picker.
-export { format12h, formatTime, isValidTime, normalizeTime, parseTime } from "./time";
-export type { AmPm } from "./time";
+export { format12h, formatTime, isValidTime, normalizeTime, parseTime } from "./foundation/time";
+export type { AmPm } from "./foundation/time";
 
 /** Clock face: 24-hour (default) or 12-hour with an AM/PM segment. */
 export type TimePickerVariant = 24 | 12;

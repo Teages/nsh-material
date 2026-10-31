@@ -19,7 +19,7 @@
 
 import { describe, expect, open, test } from "nsh/test";
 
-import { createColorScheme } from "./color-scheme";
+import { createColorScheme } from "./foundation/color-scheme";
 import theme from "../theme.json";
 
 const OVERRIDES_FIXTURE = "../playground/fixtures/material-theme-overrides.tsx";

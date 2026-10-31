@@ -10,8 +10,7 @@
 
 import { Text, View, signal } from "nsh";
 
-import { ScrollArea } from "../../../src";
-import { role } from "../../../src/theme";
+import { ScrollArea, role } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: unknown }) {

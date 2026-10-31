@@ -116,11 +116,11 @@ import {
 } from "nsh";
 import { Scroll, Text, View, platform } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
-import type { TokenNode } from "./material-theme";
-import { SPRING_DEFAULT_SPATIAL } from "./motion";
-import { createRipple } from "./ripple";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
+import type { TokenNode } from "./foundation/material-theme";
+import { SPRING_DEFAULT_SPATIAL } from "./foundation/motion";
+import { createRipple } from "./foundation/ripple";
 import { TABS_TOKENS, type TabsTokenTree } from "./tabs-tokens";
 import {
   blend,
@@ -130,7 +130,7 @@ import {
   elevationStyle,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/tabs.json";
 
 export type TabsVariant = "primary" | "secondary";

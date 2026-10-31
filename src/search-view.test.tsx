@@ -29,9 +29,9 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { DURATION, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { DURATION, ENTER_OVERLAY, EXIT_OVERLAY } from "./foundation/motion";
 import { SEARCH_VIEW_TOKENS } from "./search-view-tokens";
-import { cornerRadius, withAlpha, typeStyle } from "./theme";
+import { cornerRadius, withAlpha, typeStyle } from "./foundation/theme";
 import data from "./tokens/search-view.json";
 import barData from "./tokens/search-bar.json";
 

@@ -110,9 +110,9 @@ import {
   Text,
   View,
 } from "nsh";
-import { useComponentTokens } from "./component-tokens";
-import { Icon } from "./icon";
-import { createRipple } from "./ripple";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon } from "./foundation/icon";
+import { createRipple } from "./foundation/ripple";
 import { SNACKBAR_TOKENS } from "./snackbar-tokens";
 import type { SnackbarTokenTree } from "./snackbar-tokens";
 import {
@@ -123,8 +123,8 @@ import {
   springConfig,
   stateLayerBackground,
   withAlpha,
-} from "./theme";
-import { TYPESCALE, typeStyle } from "./typography";
+} from "./foundation/theme";
+import { TYPESCALE, typeStyle } from "./foundation/typography";
 import data from "./tokens/snackbar.json";
 
 /* JSON strings arrive widened to `string` (navigation-bar.tsx typed-view

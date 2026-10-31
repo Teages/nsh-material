@@ -38,7 +38,7 @@ import {
   springTransition,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/chip.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle

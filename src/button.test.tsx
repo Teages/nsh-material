@@ -28,11 +28,11 @@ import { expect, open, test } from "nsh/test";
 
 import { iconButtonColors } from "./button";
 import { BUTTON_TOKENS } from "./button-tokens";
-import { componentTokenTree } from "./component-tokens";
+import { componentTokenTree } from "./foundation/component-tokens";
 import { ICON_BUTTON_TOKENS } from "./icon-button-tokens";
 import buttonData from "./tokens/button.json";
 import iconButtonData from "./tokens/icon-button.json";
-import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAlpha } from "./theme";
+import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAlpha } from "./foundation/theme";
 
 /** blend() is cross-checked against the CDP probe's live computed values
  * (tools/probe-button-style.mjs): hover rgb(115,94,171), pressed

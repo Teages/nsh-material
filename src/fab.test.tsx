@@ -23,13 +23,13 @@ import { expect, open, test } from "nsh/test";
 
 import { ANIMATED_FAB_SHAPES, animatedFabPoints } from "./fab";
 import { FAB_TOKENS } from "./fab-tokens";
-import { LOADING_INDICATOR_SHAPES, VERTEX_COUNT } from "./shape";
+import { LOADING_INDICATOR_SHAPES, VERTEX_COUNT } from "./foundation/shape";
 import {
   cornerRadius,
   hitSlopForTarget,
   type CornerToken,
   typeStyle,
-} from "./theme";
+} from "./foundation/theme";
 import fabData from "./tokens/fab.json";
 
 /** theme.json light values the assertions below pin to (spanStyle reports

@@ -105,16 +105,16 @@ import type { JSX } from "nsh";
 import { Animated, cleanup, computed, createMotion, effect, Keyboard, keymap } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
+import { useComponentTokens } from "./foundation/component-tokens";
 import {
   FAB_MENU_DISABLED_CONTENT_OPACITY,
   FAB_MENU_TOKENS,
   type FabMenuTokenTree,
 } from "./fab-menu-tokens";
 import { FAB_TOKENS, type FabTokenTree } from "./fab-tokens";
-import { Icon, type IconName } from "./icon";
-import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "./motion";
-import { createRipple } from "./ripple";
+import { Icon, type IconName } from "./foundation/icon";
+import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "./foundation/motion";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   type CornerToken,
@@ -128,7 +128,7 @@ import {
   springTransition,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 
 import type { FabVariant } from "./fab";
 

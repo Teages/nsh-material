@@ -30,7 +30,7 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { componentTokenTree } from "./component-tokens";
+import { componentTokenTree } from "./foundation/component-tokens";
 import { snackbarDurationMs } from "./snackbar";
 import { SNACKBAR_TOKENS } from "./snackbar-tokens";
 import data from "./tokens/snackbar.json";

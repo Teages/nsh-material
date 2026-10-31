@@ -95,10 +95,10 @@ import type { JSX, LayoutAnimationConfig, PressEvent } from "nsh";
 import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
 import { LIST_TOKENS, type ListTokenTree } from "./list-tokens";
-import { createRipple } from "./ripple";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -111,7 +111,7 @@ import {
   springTransition,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/list.json";
 
 /** An icon slot: a name from ./icon (drawn by the row at the expressive

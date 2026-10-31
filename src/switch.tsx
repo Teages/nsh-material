@@ -83,10 +83,10 @@
 
 import { computed, createAnimatedValue, effect, signal, View, platform } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
-import { Icon } from "./icon";
-import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "./motion";
-import { createRipple } from "./ripple";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon } from "./foundation/icon";
+import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "./foundation/motion";
+import { createRipple } from "./foundation/ripple";
 import { SWITCH_TOKENS, type SwitchTokenTree } from "./switch-tokens";
 import {
   STATE_LAYER_OPACITY,
@@ -96,7 +96,7 @@ import {
   spring,
   springTransition,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import switchData from "./tokens/switch.json";
 
 export interface SwitchProps {

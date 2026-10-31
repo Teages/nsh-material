@@ -28,7 +28,7 @@
 
 import { describe, expect, open, test } from "nsh/test";
 
-import { SPACING_TOKENS, type SpacingToken } from "./spacing";
+import { SPACING_TOKENS, type SpacingToken } from "./foundation/spacing";
 import data from "./tokens/spacing.json";
 
 /**

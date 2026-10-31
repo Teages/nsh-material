@@ -17,7 +17,7 @@ import { expect, open, test } from "nsh/test";
 import { sideSheetWidth } from "./side-sheet";
 import { SIDE_SHEET_TOKENS } from "./side-sheet-tokens";
 import sheetData from "./tokens/side-sheet.json";
-import { cornerRadius } from "./theme";
+import { cornerRadius } from "./foundation/theme";
 
 /** theme.json values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */

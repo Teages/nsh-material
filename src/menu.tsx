@@ -123,12 +123,12 @@ import {
 } from "nsh";
 
 import { Chip } from "./chip";
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
 import { MENU_TOKENS, type MenuTokenTree } from "./menu-tokens";
-import { ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { ENTER_OVERLAY, EXIT_OVERLAY } from "./foundation/motion";
 import { TextField } from "./text-field";
-import { createRipple } from "./ripple";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -142,7 +142,7 @@ import {
   springTransition,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import menuData from "./tokens/menu.json";
 
 /** Which edge of the trigger the panel hangs from. */

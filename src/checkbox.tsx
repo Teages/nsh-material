@@ -102,23 +102,23 @@ import {
 import type { CanvasRenderingContext2D } from "nsh";
 
 import { CHECKBOX_TOKENS, type CheckboxTokenTree } from "./checkbox-tokens";
-import { useComponentTokens } from "./component-tokens";
-import { Icon } from "./icon";
-import { createRipple } from "./ripple";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon } from "./foundation/icon";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   hitSlopForTarget,
   spring,
   springTransition,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import {
   DURATION,
   EASING_STANDARD,
   EXIT_OVERLAY,
   SPRING_FAST_EFFECTS,
   SPRING_FAST_SPATIAL,
-} from "./motion";
+} from "./foundation/motion";
 import data from "./tokens/checkbox.json";
 
 export type CheckboxProps = {

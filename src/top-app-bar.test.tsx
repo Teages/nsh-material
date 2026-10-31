@@ -28,10 +28,10 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { componentTokenTree } from "./component-tokens";
+import { componentTokenTree } from "./foundation/component-tokens";
 import { topAppBarColors } from "./top-app-bar";
 import { TOP_APP_BAR_TOKENS } from "./top-app-bar-tokens";
-import { typeStyle } from "./theme";
+import { typeStyle } from "./foundation/theme";
 import barData from "./tokens/top-app-bar.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle

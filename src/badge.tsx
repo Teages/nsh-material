@@ -30,8 +30,8 @@
 import { computed, Text, View } from "nsh";
 import type { JSX } from "nsh";
 
-import { type CornerToken, cornerRadius, typeStyle } from "./theme";
-import { useComponentTokens } from "./component-tokens";
+import { type CornerToken, cornerRadius, typeStyle } from "./foundation/theme";
+import { useComponentTokens } from "./foundation/component-tokens";
 import { BADGE_TOKENS, type BadgeTokenTree } from "./badge-tokens";
 import data from "./tokens/chip.json";
 

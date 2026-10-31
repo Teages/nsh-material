@@ -53,8 +53,8 @@
 import { expect, open, test } from "nsh/test";
 
 import { BUTTON_GROUP_TOKENS } from "./button-group-tokens";
-import { componentTokenTree } from "./component-tokens";
-import { cornerRadius, hitSlopForTarget, typeStyle, type CornerToken } from "./theme";
+import { componentTokenTree } from "./foundation/component-tokens";
+import { cornerRadius, hitSlopForTarget, typeStyle, type CornerToken } from "./foundation/theme";
 import { buttonGroupColors, segmentGrow } from "./button-group";
 import bgData from "./tokens/button-group.json";
 

@@ -98,11 +98,11 @@ import type { JSX } from "nsh";
 import { computed, createAnimatedValue, effect } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
-import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "./motion";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
+import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "./foundation/motion";
 import { NAVIGATION_BAR_TOKENS, type NavigationBarTokenTree } from "./navigation-bar-tokens";
-import { createRipple } from "./ripple";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -112,7 +112,7 @@ import {
   elevationStyle,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/navigation-bar.json";
 
 export interface NavigationBarItem {

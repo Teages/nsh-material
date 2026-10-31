@@ -11,7 +11,14 @@
 
 import { signal, Text, token, View } from "nsh";
 
-import { Button, Icon, IconButton, RichTooltip, Tooltip, type TooltipCaretPlacement } from "../../../src";
+import {
+  Button,
+  Icon,
+  IconButton,
+  RichTooltip,
+  Tooltip,
+  type TooltipCaretPlacement,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 function PlainDemo() {

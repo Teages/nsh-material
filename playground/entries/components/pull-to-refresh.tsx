@@ -11,8 +11,13 @@
 
 import { Text, View, signal } from "nsh";
 
-import { Button, ContainedLoadingIndicator, PullToRefresh } from "../../../src";
-import { role, withAlpha } from "../../../src/theme";
+import {
+  Button,
+  ContainedLoadingIndicator,
+  PullToRefresh,
+  role,
+  withAlpha,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: unknown }) {

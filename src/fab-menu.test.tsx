@@ -34,7 +34,7 @@ import {
   cornerRadius,
   hitSlopForTarget,
   typeStyle,
-} from "./theme";
+} from "./foundation/theme";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine

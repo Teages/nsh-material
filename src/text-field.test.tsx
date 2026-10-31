@@ -25,7 +25,7 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { STATE_LAYER_OPACITY, hitSlopForTarget } from "./theme";
+import { STATE_LAYER_OPACITY, hitSlopForTarget } from "./foundation/theme";
 import { connectedCornerRadii, notchGeometry } from "./text-field";
 import { TEXT_FIELD_TOKENS } from "./text-field-tokens";
 import data from "./tokens/text-field.json";

@@ -26,7 +26,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { SEARCH_BAR_TOKENS } from "./search-bar-tokens";
-import { cornerRadius, hitSlopForTarget, spring, springTransition, typeStyle } from "./theme";
+import { cornerRadius, hitSlopForTarget, spring, springTransition, typeStyle } from "./foundation/theme";
 import data from "./tokens/search-bar.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle

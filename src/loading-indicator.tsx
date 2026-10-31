@@ -102,15 +102,15 @@
 import { Canvas, cleanup, createAnimatedValue, View } from "nsh";
 import type { KeyframeValue } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
+import { useComponentTokens } from "./foundation/component-tokens";
 import {
   LOADING_INDICATOR_TOKENS,
   type LoadingIndicatorTokenTree,
 } from "./loading-indicator-tokens";
 import { clamp01 } from "./progress";
-import type { Shape } from "./shape";
-import { LOADING_INDICATOR_SHAPES, VERTEX_COUNT, buildShape, morphKeyframes, morphPolygonPoints } from "./shape";
-import { cornerRadius } from "./theme";
+import type { Shape } from "./foundation/shape";
+import { LOADING_INDICATOR_SHAPES, VERTEX_COUNT, buildShape, morphKeyframes, morphPolygonPoints } from "./foundation/shape";
+import { cornerRadius } from "./foundation/theme";
 import loadingIndicatorData from "./tokens/loading-indicator.json";
 
 export type LoadingIndicatorProps = {

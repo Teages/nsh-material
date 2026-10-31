@@ -39,7 +39,7 @@ import {
   type MaterialShapeDef,
   type Shape,
   type Vertex,
-} from "./shape";
+} from "./foundation/shape";
 
 /** The 35 public vals of androidx `MaterialShapes`, in declaration order
  * (MaterialShapes.kt:192-329), keyed like the token file. */

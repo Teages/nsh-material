@@ -47,7 +47,7 @@ import {
 } from "./tooltip";
 import { TOOLTIP_TOKENS } from "./tooltip-tokens";
 import { RICH_TOOLTIP_TOKENS } from "./rich-tooltip-tokens";
-import type { BaseTheme, TokenNode } from "./material-theme";
+import type { BaseTheme, TokenNode } from "./foundation/material-theme";
 import data from "./tokens/tooltip.json";
 
 /** The role PATH a REFERENCE-form token default resolves to, without a mounted

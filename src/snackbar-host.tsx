@@ -151,7 +151,7 @@ import {
   untracked,
   View,
 } from "nsh";
-import { useComponentTokens } from "./component-tokens";
+import { useComponentTokens } from "./foundation/component-tokens";
 import {
   createSnackbarMotion,
   SnackbarPillBody,
@@ -166,7 +166,7 @@ import {
   SPRING_DEFAULT_SPATIAL,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
-} from "./motion";
+} from "./foundation/motion";
 
 export interface SnackbarEntry {
   /** Stable identity — keys the `<Each>` row and names the entry's testID. */

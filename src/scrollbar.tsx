@@ -41,10 +41,10 @@
 import type { AnimatedNode, Bounds, ScrollEvent, ScrollProps } from "nsh";
 import { Scroll, cleanup, createAnimatedValue, effect, signal, View } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
-import { EASING_STANDARD } from "./motion";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { EASING_STANDARD } from "./foundation/motion";
 import { SCROLLBAR_TOKENS, type ScrollbarTokenTree } from "./scrollbar-tokens";
-import { withAlpha } from "./theme";
+import { withAlpha } from "./foundation/theme";
 import barData from "./tokens/scrollbar.json";
 
 interface ScrollbarData {

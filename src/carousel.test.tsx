@@ -45,7 +45,7 @@ import {
   type CarouselGeometry,
   type CarouselKeyline,
 } from "./carousel";
-import { blend, withAlpha } from "./theme";
+import { blend, withAlpha } from "./foundation/theme";
 import data from "./tokens/carousel.json";
 
 /** The light/dark role values the theme probes pin to (theme.json). */

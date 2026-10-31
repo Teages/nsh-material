@@ -71,9 +71,9 @@
 import { computed, createAnimatedValue, effect, platform, reduceMotion, signal, Text, View } from "nsh";
 import type { JSX, PressEvent, ViewStyle } from "nsh";
 
-import { Icon, type IconName } from "./icon";
-import { createRipple } from "./ripple";
-import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./motion";
+import { Icon, type IconName } from "./foundation/icon";
+import { createRipple } from "./foundation/ripple";
+import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./foundation/motion";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -86,8 +86,8 @@ import {
   springTransition,
   typeStyle,
   withAlpha,
-} from "./theme";
-import { useComponentTokens } from "./component-tokens";
+} from "./foundation/theme";
+import { useComponentTokens } from "./foundation/component-tokens";
 import { CHIP_TOKENS, type ChipTokenTree } from "./chip-tokens";
 import data from "./tokens/chip.json";
 

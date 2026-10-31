@@ -86,9 +86,9 @@
 import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, platform, Scroll, Text, View } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
+import { useComponentTokens } from "./foundation/component-tokens";
 import { DIVIDER_TOKENS } from "./divider-tokens";
-import { Icon, type IconName } from "./icon";
+import { Icon, type IconName } from "./foundation/icon";
 import {
   createSpringFade,
   ENTER_OVERLAY,
@@ -96,12 +96,12 @@ import {
   SPRING_DEFAULT_SPATIAL,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
-} from "./motion";
+} from "./foundation/motion";
 import {
   NAVIGATION_DRAWER_TOKENS,
   type NavigationDrawerTokenTree,
 } from "./navigation-drawer-tokens";
-import { createRipple } from "./ripple";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -114,7 +114,7 @@ import {
   springTransition,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import drawerData from "./tokens/navigation-drawer.json";
 
 export type NavigationDrawerVariant = "modal" | "standard" | "dismissible";

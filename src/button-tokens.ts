@@ -44,11 +44,11 @@
  */
 
 import type { ButtonVariant } from "./button";
-import { defineComponentTokens, derive } from "./component-tokens";
-import type { Derive, TokenDefault } from "./component-tokens";
-import type { BaseTheme, TokenNode } from "./material-theme";
-import { withAlpha } from "./theme";
-import type { ElevationLevel, RoleName } from "./theme";
+import { defineComponentTokens, derive } from "./foundation/component-tokens";
+import type { Derive, TokenDefault } from "./foundation/component-tokens";
+import type { BaseTheme, TokenNode } from "./foundation/material-theme";
+import { withAlpha } from "./foundation/theme";
+import type { ElevationLevel, RoleName } from "./foundation/theme";
 import buttonData from "./tokens/button.json";
 
 /** The non-color columns of one variant row in ./tokens/button.json — the
@@ -253,6 +253,6 @@ export const BUTTON_TOKENS = defineComponentTokens("button", {
 });
 
 /** The Button token tree's type (what ./button's color resolver reads). */
-export type ButtonTokenTree = import("./component-tokens").ComponentTokenTree<
+export type ButtonTokenTree = import("./foundation/component-tokens").ComponentTokenTree<
   typeof BUTTON_TOKENS.def
 >;

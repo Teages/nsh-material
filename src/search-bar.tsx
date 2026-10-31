@@ -78,9 +78,9 @@ import { effect, signal, LayoutAnimation } from "nsh";
 import { Input } from "nsh/base";
 import { View, platform } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
-import { createRipple } from "./ripple";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
+import { createRipple } from "./foundation/ripple";
 import { SEARCH_BAR_TOKENS, type SearchBarTokenTree } from "./search-bar-tokens";
 import {
   blend,
@@ -91,7 +91,7 @@ import {
   type SpringToken,
   type TypeRole,
   typeStyle,
-} from "./theme";
+} from "./foundation/theme";
 import searchBarData from "./tokens/search-bar.json";
 
 export type SearchBarVariant = "contained" | "divided";

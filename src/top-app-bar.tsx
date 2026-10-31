@@ -121,8 +121,8 @@ import type { Bounds, JSX } from "nsh";
 import { cleanup, effect, LayoutAnimation, signal, Text, View } from "nsh";
 
 import { IconButton } from "./button";
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
 import { Menu, MenuItem } from "./menu";
 import {
   bezier,
@@ -130,7 +130,7 @@ import {
   elevationStyle,
   typeStyle,
   type TypeRole,
-} from "./theme";
+} from "./foundation/theme";
 import { TOP_APP_BAR_TOKENS } from "./top-app-bar-tokens";
 import type { TopAppBarTokenTree } from "./top-app-bar-tokens";
 import barData from "./tokens/top-app-bar.json";

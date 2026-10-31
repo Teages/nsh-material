@@ -9,7 +9,12 @@
 
 import { computed, signal, Text, View, windowSize } from "nsh";
 
-import { Button, NavigationSuite, navigationSuitePresentation, type NavigationSuiteItem } from "../../../src";
+import {
+  Button,
+  NavigationSuite,
+  navigationSuitePresentation,
+  type NavigationSuiteItem,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 const DESTINATIONS: NavigationSuiteItem[] = [

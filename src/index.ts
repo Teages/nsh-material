@@ -18,11 +18,11 @@
  */
 
 // Foundation
-export * from "./theme"; // role/roleIn/withAlpha/blend/cornerRadius/elevationStyle/typeStyle/springTransition/stateLayerBackground/hitSlopForTarget + ROLE_NAMES, STATE_LAYER_OPACITY
-export * from "./icon"; // Icon, IconProps, IconName
-export * from "./motion"; // SPRING_*/EASING_*/DURATION presets, PageTransition, directional/enter-exit/container/skeleton motion data
-export * from "./transition"; // createPageTransition/createPresence/ContainerTransform/Skeleton controllers + primitives
-export * from "./shape"; // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOADING_INDICATOR_SHAPES, buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
+export * from "./foundation/theme"; // role/roleIn/withAlpha/blend/cornerRadius/elevationStyle/typeStyle/springTransition/stateLayerBackground/hitSlopForTarget + ROLE_NAMES, STATE_LAYER_OPACITY
+export * from "./foundation/icon"; // Icon, IconProps, IconName
+export * from "./foundation/motion"; // SPRING_*/EASING_*/DURATION presets, PageTransition, directional/enter-exit/container/skeleton motion data
+export * from "./foundation/transition"; // createPageTransition/createPresence/ContainerTransform/Skeleton controllers + primitives
+export * from "./foundation/shape"; // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOADING_INDICATOR_SHAPES, buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
 
 // Buttons
 export * from "./button"; // Button, IconButton + their props/variant/size types
@@ -67,7 +67,7 @@ export * from "./carousel-tokens"; // CAROUSEL_TOKENS (md.comp.carousel.*) + its
 export * from "./scroll-field-tokens"; // SCROLL_FIELD_TOKENS (md.comp.scroll-field.*) + its tree type
 export * from "./scrollbar-tokens"; // SCROLLBAR_TOKENS (md.comp.scrollbar.*) + its tree type
 export * from "./loading-indicator-tokens"; // LOADING_INDICATOR_TOKENS (md.comp.loading-indicator.*) + its tree type
-export * from "./component-tokens"; // defineComponentTokens/useComponentTokens/derive + TokenDefault/TokenTree/ComponentTokens types
+export * from "./foundation/component-tokens"; // defineComponentTokens/useComponentTokens/derive + TokenDefault/TokenTree/ComponentTokens types
 export * from "./fab"; // Fab (alias FAB), AnimatedFab + FabProps/FabVariant/FabSize/AnimatedFabShape/ANIMATED_FAB_SHAPES
 export * from "./segmented-button"; // SegmentedButton + option/props types
 export * from "./button-group"; // ConnectedButtonGroup + option/props/size types
@@ -116,14 +116,14 @@ export * from "./snackbar-host"; // SnackbarHost + SnackbarEntry/SnackbarHostPro
 export * from "./menu"; // Menu, MenuItem
 export * from "./tooltip"; // Tooltip
 export * from "./rich-tooltip"; // RichTooltip + RichTooltipAction/RichTooltipProps
-export * from "./color-scheme"; // createColorScheme/sourceColorFromPixels/schemeRole/ColorSchemeScope + ColorScheme(ColorSchemeOptions/SourceColorOptions/ColorSchemeVariant/Ref*) types
-export * from "./material-theme"; // useMaterialTheme/MaterialThemeProvider + BaseTheme/MaterialTheme/TokenNode (md.ref + md.sys accessors)
-export * from "./define-theme"; // defineMaterialTheme + AppTheme/ComponentTheme (md.comp.* for REGISTERED components only)
+export * from "./foundation/color-scheme"; // createColorScheme/sourceColorFromPixels/schemeRole/ColorSchemeScope + ColorScheme(ColorSchemeOptions/SourceColorOptions/ColorSchemeVariant/Ref*) types
+export * from "./foundation/material-theme"; // useMaterialTheme/MaterialThemeProvider + BaseTheme/MaterialTheme/TokenNode (md.ref + md.sys accessors)
+export * from "./foundation/define-theme"; // defineMaterialTheme + AppTheme/ComponentTheme (md.comp.* for REGISTERED components only)
 
 // Scroll family
 export * from "./scroll-field"; // ScrollField (generic wrapping wheel) + geometry/colors helpers
 export * from "./scrollbar"; // Scrollbar (presentational) + ScrollArea (real Scroll + fade) + geometry helper
 export * from "./pull-to-refresh"; // PullToRefresh + pull progress/scale helpers
-export * from "./spacing"; // SPACING_TOKENS (+ SpacingToken/SpacingTokenEntry), spacing() — the md.sys.measurement.space* scale
+export * from "./foundation/spacing"; // SPACING_TOKENS (+ SpacingToken/SpacingTokenEntry), spacing() — the md.sys.measurement.space* scale
 
 export * from "./carousel"; // Carousel + the ported keyline/geometry helpers

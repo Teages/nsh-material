@@ -17,7 +17,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { TABS_TOKENS } from "./tabs-tokens";
-import { typeStyle } from "./theme";
+import { typeStyle } from "./foundation/theme";
 import tabData from "./tokens/tabs.json";
 import { primaryIndicatorLength, tabRowHeight } from "./tabs";
 

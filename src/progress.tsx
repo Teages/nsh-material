@@ -101,8 +101,8 @@ import {
   EASING_EMPHASIZED_ACCELERATE,
   EASING_EMPHASIZED_DECELERATE,
   EASING_STANDARD,
-} from "./motion";
-import { useComponentTokens } from "./component-tokens";
+} from "./foundation/motion";
+import { useComponentTokens } from "./foundation/component-tokens";
 import { PROGRESS_TOKENS, type ProgressTokenTree } from "./progress-tokens";
 import progressData from "./tokens/progress.json";
 

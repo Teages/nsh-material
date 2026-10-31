@@ -9,7 +9,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { typeStyle, type TypeRole } from "../../../src/theme";
+import { typeStyle, type TypeRole } from "../../../src";
 import type { Entry } from "../../model";
 
 const ROWS: { label: string; role: TypeRole; cls: string }[] = [

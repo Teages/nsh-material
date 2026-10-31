@@ -25,10 +25,10 @@
  *   md.comp.badge.content
  */
 
-import { defineComponentTokens } from "./component-tokens";
-import type { ComponentTokenTree } from "./component-tokens";
-import type { BaseTheme, TokenNode } from "./material-theme";
-import type { RoleName } from "./theme";
+import { defineComponentTokens } from "./foundation/component-tokens";
+import type { ComponentTokenTree } from "./foundation/component-tokens";
+import type { BaseTheme, TokenNode } from "./foundation/material-theme";
+import type { RoleName } from "./foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
  * what keeps the token a live reference instead of a copied string. */

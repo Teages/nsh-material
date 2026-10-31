@@ -34,7 +34,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { SPLIT_BUTTON_TOKENS } from "./split-button-tokens";
-import { cornerRadius, hitSlopForTarget, spring, springTransition, type CornerToken } from "./theme";
+import { cornerRadius, hitSlopForTarget, spring, springTransition, type CornerToken } from "./foundation/theme";
 import splitButtonData from "./tokens/split-button.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle

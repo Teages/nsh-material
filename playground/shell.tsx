@@ -41,12 +41,14 @@
 import type { JSX } from "nsh";
 import { cleanup, computed, createMotion, effect, signal, View, windowSize } from "nsh"; // `If`/`Each` are globals
 
-import { Icon } from "../src/icon";
-import { IconButton } from "../src/button";
-import { NavigationBar } from "../src/navigation-bar";
-import { NavigationRail } from "../src/navigation-rail";
-import { TRANSITION_FADE_THROUGH } from "../src/motion";
-import { TopAppBar } from "../src/top-app-bar";
+import {
+  Icon,
+  IconButton,
+  NavigationBar,
+  NavigationRail,
+  TRANSITION_FADE_THROUGH,
+  TopAppBar,
+} from "../src";
 import type { SectionId } from "./model";
 import { findEntry, SECTIONS } from "./registry";
 import { DetailPage } from "./ui/detail-page";

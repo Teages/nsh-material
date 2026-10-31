@@ -61,10 +61,10 @@ import { createAnimatedValue, effect, signal } from "nsh";
 import type { GestureResponderEvent } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./motion";
+import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./foundation/motion";
 import { RADIO_TOKENS, type RadioTokenTree } from "./radio-tokens";
-import { useComponentTokens } from "./component-tokens";
-import { createRipple } from "./ripple";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   type CornerToken,
@@ -75,7 +75,7 @@ import {
   springTransition,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/radio.json";
 
 /** Typed views over the JSON data (JSON values arrive widened to string;

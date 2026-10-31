@@ -92,11 +92,11 @@
 import type { JSX, ViewStyle } from "nsh";
 import { Animated, createMotion, effect, platform, signal, Text, View } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
 import type { MenuAlign } from "./menu";
 import { Menu, MenuItem } from "./menu";
-import { createRipple } from "./ripple";
+import { createRipple } from "./foundation/ripple";
 import {
   SPLIT_BUTTON_TOKENS,
   type SplitButtonTokenTree,
@@ -116,7 +116,7 @@ import {
   stateLayerBackground,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import splitButtonData from "./tokens/split-button.json";
 
 export type SplitButtonVariant = "filled" | "tonal" | "elevated" | "outlined";

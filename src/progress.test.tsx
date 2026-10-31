@@ -24,7 +24,7 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { componentTokenTree } from "./component-tokens";
+import { componentTokenTree } from "./foundation/component-tokens";
 import progressData from "./tokens/progress.json";
 import { PROGRESS_TOKENS } from "./progress-tokens";
 import {

@@ -14,7 +14,14 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Button, SwitchableTimePicker, TimeInput, TimePicker, TimePickerDialog, TimeScroll } from "../../../src";
+import {
+  Button,
+  SwitchableTimePicker,
+  TimeInput,
+  TimePicker,
+  TimePickerDialog,
+  TimeScroll,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {

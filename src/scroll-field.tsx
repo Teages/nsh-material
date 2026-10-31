@@ -46,7 +46,7 @@
 import type { JSX } from "nsh";
 import { cleanup, effect, keymap, signal, Text, View } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
+import { useComponentTokens } from "./foundation/component-tokens";
 import { SCROLL_FIELD_TOKENS, type ScrollFieldTokenTree } from "./scroll-field-tokens";
 import {
   type CornerToken,
@@ -54,7 +54,7 @@ import {
   cornerRadius,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import fieldData from "./tokens/scroll-field.json";
 
 interface ScrollFieldData {

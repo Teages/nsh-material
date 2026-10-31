@@ -39,10 +39,10 @@ import {
   buildShape,
   sampleMorph,
   toVertices,
-} from "./shape";
+} from "./foundation/shape";
 import loadingIndicatorData from "./tokens/loading-indicator.json";
 import materialShapesData from "./tokens/material-shapes.json";
-import { cornerRadius } from "./theme";
+import { cornerRadius } from "./foundation/theme";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine

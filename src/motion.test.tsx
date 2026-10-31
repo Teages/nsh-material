@@ -29,7 +29,7 @@ import {
   TRANSITION_SHARED_AXIS_X,
   withDirection,
 } from "./index";
-import { EASING_EMPHASIZED } from "./motion";
+import { EASING_EMPHASIZED } from "./foundation/motion";
 
 /** Opens the catalog's Motion → Transitions page on a manual clock. */
 async function openTransitions() {

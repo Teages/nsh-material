@@ -20,8 +20,8 @@ import {
   buildShape,
   toVertices,
   type Shape,
+  role,
 } from "../../../src";
-import { role } from "../../../src/theme";
 import type { Entry } from "../../model";
 
 /** Human-readable labels for every construction. The first seven are the

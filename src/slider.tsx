@@ -155,16 +155,16 @@ import { PanResponder, cleanup, createMotion, effect, keymap, signal } from "nsh
 import type { Bounds, JSX, TextStyle, YNode } from "nsh";
 import { Text, View } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
-import { ENTER_TRANSIENT, EXIT_OVERLAY } from "./motion";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
+import { ENTER_TRANSIENT, EXIT_OVERLAY } from "./foundation/motion";
 import { SLIDER_TOKENS, type SliderTokenTree } from "./slider-tokens";
 import {
   type TypeRole,
   cornerRadius,
   hitSlopForTarget,
   typeStyle,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/slider.json";
 
 export type SliderSize = "xs" | "s" | "m" | "l" | "xl";

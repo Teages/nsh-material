@@ -30,8 +30,9 @@ import {
   Skeleton,
   SKELETON_CONTENT_ENTER,
   TRANSITION_FADE_THROUGH,
+  type ContainerTransformPhase,
+  type PresencePhase,
 } from "../../../src";
-import type { ContainerTransformPhase, PresencePhase } from "../../../src";
 import type { Entry } from "../../model";
 
 /** The three top-level pages the fade-through demo switches between. */

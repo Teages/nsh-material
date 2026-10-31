@@ -20,7 +20,7 @@
 
 import { describe, expect, open, test } from "nsh/test";
 
-import { SPACING_TOKENS } from "../src/spacing";
+import { SPACING_TOKENS } from "../src";
 import { entry } from "./entries/styles/spacing";
 import { computeStatus } from "./model";
 

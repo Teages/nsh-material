@@ -19,8 +19,8 @@
 import { describe, expect, open, test } from "nsh/test";
 
 import { BUTTON_TOKENS, CARD_TOKENS, createColorScheme, defineMaterialTheme } from "./index";
-import { componentTokenTree } from "./component-tokens";
-import { withAlpha } from "./theme";
+import { componentTokenTree } from "./foundation/component-tokens";
+import { withAlpha } from "./foundation/theme";
 import theme from "../theme.json";
 
 const FIXTURE = "../playground/fixtures/component-tokens.tsx";

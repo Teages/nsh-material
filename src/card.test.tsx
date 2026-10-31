@@ -25,9 +25,9 @@
 import { expect, open, test } from "nsh/test";
 
 import { CARD_TOKENS } from "./card-tokens";
-import { componentTokenTree } from "./component-tokens";
+import { componentTokenTree } from "./foundation/component-tokens";
 import { DIVIDER_TOKENS } from "./divider-tokens";
-import { blend, cornerRadius, elevationStyle, withAlpha } from "./theme";
+import { blend, cornerRadius, elevationStyle, withAlpha } from "./foundation/theme";
 import { dividerInsetMargins } from "./divider";
 import data from "./tokens/card.json";
 

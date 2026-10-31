@@ -65,9 +65,9 @@ import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, Scroll, Text, View } from "nsh";
 
 import { Button, IconButton } from "./button";
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
-import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
+import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./foundation/motion";
 import { SIDE_SHEET_TOKENS, type SideSheetTokenTree } from "./side-sheet-tokens";
 import {
   type CornerToken,
@@ -76,7 +76,7 @@ import {
   cornerRadius,
   elevationStyle,
   typeStyle,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/side-sheet.json";
 
 /** An icon slot: a name from ./icon (sized + colored by the sheet) or a

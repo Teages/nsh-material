@@ -13,8 +13,13 @@
 
 import { computed, signal, Text, View } from "nsh";
 
-import { Button, ColorSchemeScope, createColorScheme } from "../../../src/index";
-import { role, type RoleName } from "../../../src/theme";
+import {
+  Button,
+  ColorSchemeScope,
+  createColorScheme,
+  role,
+  type RoleName,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 type Brand = {

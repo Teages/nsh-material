@@ -106,12 +106,12 @@ import { Animated, computed, createAnimatedValue, createMotion, effect, LayoutAn
 import { Canvas, Text, View, platform } from "nsh";
 
 import { FAB_TOKENS } from "./fab-tokens";
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
-import { SPRING_DEFAULT_SPATIAL, SPRING_FAST_SPATIAL } from "./motion";
-import { createRipple } from "./ripple";
-import type { Shape, Vertex } from "./shape";
-import { LOADING_INDICATOR_SHAPES, toVertices, VERTEX_COUNT } from "./shape";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
+import { SPRING_DEFAULT_SPATIAL, SPRING_FAST_SPATIAL } from "./foundation/motion";
+import { createRipple } from "./foundation/ripple";
+import type { Shape, Vertex } from "./foundation/shape";
+import { LOADING_INDICATOR_SHAPES, toVertices, VERTEX_COUNT } from "./foundation/shape";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -125,7 +125,7 @@ import {
   springTransition,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 
 import fabData from "./tokens/fab.json";
 

@@ -143,8 +143,8 @@ import { Canvas } from "nsh";
 import { Input } from "nsh/base";
 import { Text, View } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
 import { TEXT_FIELD_TOKENS, type TextFieldTokenTree } from "./text-field-tokens";
 import {
   STATE_LAYER_OPACITY,
@@ -156,8 +156,8 @@ import {
   springTransition,
   stateLayerBackground,
   typeStyle,
-} from "./theme";
-import { SPRING_FAST_EFFECTS } from "./motion";
+} from "./foundation/theme";
+import { SPRING_FAST_EFFECTS } from "./foundation/motion";
 import data from "./tokens/text-field.json";
 
 /** The Color tables moved to ./text-field-tokens.ts; the JSON keeps only

@@ -13,7 +13,7 @@ import {
   scrollFieldVisibleOffsets,
 } from "./scroll-field";
 import { SCROLL_FIELD_TOKENS } from "./scroll-field-tokens";
-import { withAlpha } from "./theme";
+import { withAlpha } from "./foundation/theme";
 import fieldData from "./tokens/scroll-field.json";
 import theme from "../theme.json";
 

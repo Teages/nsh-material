@@ -87,10 +87,10 @@ import type { JSX } from "nsh";
 import { computed, createAnimatedValue, effect } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { useComponentTokens } from "./component-tokens";
-import { Icon, type IconName } from "./icon";
-import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./motion";
-import { createRipple } from "./ripple";
+import { useComponentTokens } from "./foundation/component-tokens";
+import { Icon, type IconName } from "./foundation/icon";
+import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./foundation/motion";
+import { createRipple } from "./foundation/ripple";
 import {
   SEGMENTED_BUTTON_TOKENS,
   type SegmentedButtonTokenTree,
@@ -106,7 +106,7 @@ import {
   stateLayerBackground,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/segmented-button.json";
 
 export type SegmentedButtonSize = "sm" | "md";

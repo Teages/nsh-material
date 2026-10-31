@@ -86,11 +86,11 @@
  *   md.comp.chip.input.disabled.{unselected,selected}.{…}
  */
 
-import { defineComponentTokens, derive } from "./component-tokens";
-import type { ComponentTokenTree, Derive, TokenDefault } from "./component-tokens";
-import type { BaseTheme, TokenNode } from "./material-theme";
-import { withAlpha } from "./theme";
-import type { RoleName } from "./theme";
+import { defineComponentTokens, derive } from "./foundation/component-tokens";
+import type { ComponentTokenTree, Derive, TokenDefault } from "./foundation/component-tokens";
+import type { BaseTheme, TokenNode } from "./foundation/material-theme";
+import { withAlpha } from "./foundation/theme";
+import type { RoleName } from "./foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
  * what keeps the token a live reference instead of a copied string. */

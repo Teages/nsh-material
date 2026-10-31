@@ -23,8 +23,9 @@ import {
   type CarouselAlignment,
   type CarouselItemContext,
   type CarouselLayout,
+  role,
+  type RoleName,
 } from "../../../src";
-import { role, type RoleName } from "../../../src/theme";
 import type { Entry } from "../../model";
 
 interface CatalogItem {

@@ -22,8 +22,14 @@
 
 import { computed, signal, Text, View } from "nsh";
 
-import { Button, ColorSchemeScope, createColorScheme, sourceColorFromPixels } from "../../../src/index";
-import { role, type RoleName } from "../../../src/theme";
+import {
+  Button,
+  ColorSchemeScope,
+  createColorScheme,
+  sourceColorFromPixels,
+  role,
+  type RoleName,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 /** One opaque content pixel (no alpha: the cover is fully opaque). */

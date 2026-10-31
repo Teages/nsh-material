@@ -61,7 +61,7 @@ import type { JSX } from "nsh";
 import { computed, windowSize } from "nsh";
 import { View } from "nsh";
 
-import type { IconName } from "./icon";
+import type { IconName } from "./foundation/icon";
 import { NavigationBar } from "./navigation-bar";
 import { NavigationDrawer } from "./navigation-drawer";
 import { NavigationRail } from "./navigation-rail";

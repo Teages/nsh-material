@@ -28,10 +28,10 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { componentTokenTree } from "./component-tokens";
+import { componentTokenTree } from "./foundation/component-tokens";
 import { segmentedButtonColors } from "./segmented-button";
 import { SEGMENTED_BUTTON_TOKENS } from "./segmented-button-tokens";
-import { cornerRadius, hitSlopForTarget, typeStyle, type CornerToken } from "./theme";
+import { cornerRadius, hitSlopForTarget, typeStyle, type CornerToken } from "./foundation/theme";
 import segData from "./tokens/segmented-button.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle

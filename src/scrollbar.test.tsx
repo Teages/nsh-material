@@ -10,7 +10,7 @@ import { expect, open, test } from "nsh/test";
 
 import { scrollbarThumbGeometry } from "./scrollbar";
 import { SCROLLBAR_TOKENS } from "./scrollbar-tokens";
-import { withAlpha } from "./theme";
+import { withAlpha } from "./foundation/theme";
 import theme from "../theme.json";
 
 /** A "x,y wxh" frame caption (a real onLayout frame, not a resolver value). */

@@ -25,7 +25,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { DATE_RANGE_PICKER_TOKENS } from "./date-range-picker-tokens";
-import { hitSlopForTarget, blend, withAlpha } from "./theme";
+import { hitSlopForTarget, blend, withAlpha } from "./foundation/theme";
 import rangeData from "./tokens/date-range-picker.json";
 
 /** The root suite's pinned clock: local noon on June 15 2025 (todayISO()

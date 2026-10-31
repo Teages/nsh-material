@@ -131,9 +131,9 @@ import {
   View,
 } from "nsh";
 import { TooltipCaret, tooltipPillPlacement, type TooltipCaretPlacement } from "./tooltip";
-import { createSpringFade } from "./motion";
-import { createRipple } from "./ripple";
-import { useComponentTokens } from "./component-tokens";
+import { createSpringFade } from "./foundation/motion";
+import { createRipple } from "./foundation/ripple";
+import { useComponentTokens } from "./foundation/component-tokens";
 import { RICH_TOOLTIP_TOKENS, type RichTooltipTokenTree } from "./rich-tooltip-tokens";
 import {
   STATE_LAYER_OPACITY,
@@ -142,7 +142,7 @@ import {
   stateLayerBackground,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/tooltip.json";
 
 /** Plain tooltip's transient default (the brief's hub/androidx 1500ms —

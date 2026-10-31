@@ -119,14 +119,14 @@ import {
   todayISO,
   WEEKDAY_LETTERS,
   WEEKDAY_NAMES,
-} from "./calendar";
-import { useComponentTokens } from "./component-tokens";
+} from "./foundation/calendar";
+import { useComponentTokens } from "./foundation/component-tokens";
 import {
   DATE_RANGE_PICKER_TOKENS,
   type DateRangePickerTokenTree,
 } from "./date-range-picker-tokens";
-import { Icon } from "./icon";
-import { createRipple } from "./ripple";
+import { Icon } from "./foundation/icon";
+import { createRipple } from "./foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
   type CornerToken,
@@ -138,7 +138,7 @@ import {
   stateLayerBackground,
   typeStyle,
   withAlpha,
-} from "./theme";
+} from "./foundation/theme";
 import data from "./tokens/date-range-picker.json";
 
 export interface DateRangePickerProps {
