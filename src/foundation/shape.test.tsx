@@ -26,7 +26,6 @@ import { expect, test } from "nsh/test";
 
 import {
   CUBIC_SAMPLES,
-  LOADING_INDICATOR_SHAPES,
   MATERIAL_SHAPES,
   MATERIAL_SHAPE_BLOCKERS,
   MATERIAL_SHAPE_NAMES,
@@ -138,15 +137,6 @@ function bbox(table: Shape): { xMin: number; xMax: number; yMin: number; yMax: n
 
 /** FNV-1a over the radii formatted at 1e-9, so a re-derivation that shifts
  * the indicator geometry by even one grid sample fails. */
-function fingerprint(table: Shape): string {
-  let hash = 0x811c9dc5;
-  const text = table.map((radius) => radius.toFixed(9)).join("|");
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash.toString(16).padStart(8, "0");
-}
 
 // ── Independent RoundedCorner transcription (test-local authority) ─────
 // Deliberately re-implements the official formulas from the vendored
@@ -614,21 +604,3 @@ test("geometry: Heart, ClamShell and Bun bounding boxes / symmetry match their c
   expect(at(bun, 0)).toBeLessThan(0.5);
 });
 
-test("indicator regression: the 7 cycle tables are untouched by the 35-shape library", () => {
-  const ordered = ["softBurst", "cookie9Sided", "pentagon", "pill", "sunny", "cookie4Sided", "oval"];
-  expect(LOADING_INDICATOR_SHAPES.length).toBe(7);
-  const recorded = [
-    "399de60b",
-    "11ef92d0",
-    "c49cb7a3",
-    "a4f8a63b",
-    "8ddedf2b",
-    "0858a88b",
-    "f6dd93ab",
-  ];
-  for (let i = 0; i < ordered.length; i++) {
-    const rebuilt = buildShape(MATERIAL_SHAPES[ordered[i]]);
-    expect(rebuilt).toEqual(LOADING_INDICATOR_SHAPES[i]);
-    expect(fingerprint(rebuilt)).toBe(recorded[i]);
-  }
-});

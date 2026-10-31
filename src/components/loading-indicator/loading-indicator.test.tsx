@@ -33,14 +33,10 @@ import { expect, open, test } from "nsh/test";
 
 import { determinateRotationDegrees, determinateShape } from "./index";
 import { LOADING_INDICATOR_TOKENS } from "./tokens";
-import {
-  LOADING_INDICATOR_SHAPES,
-  VERTEX_COUNT,
-  buildShape,
-  sampleMorph,
-  toVertices,
-} from "../../foundation/shape";
-import loadingIndicatorData from "../../tokens/loading-indicator.json";
+import { MATERIAL_SHAPES, VERTEX_COUNT, buildShape, sampleMorph, toVertices } from "../../foundation/shape";
+import { LOADING_INDICATOR_SHAPES } from "./shapes";
+import type { Shape } from "../../foundation/shape";
+import loadingIndicatorData from "./tokens.json";
 import materialShapesData from "../../foundation/tokens/material-shapes.json";
 import { cornerRadius } from "../../foundation/theme";
 
@@ -574,4 +570,35 @@ test("determinate mode: the static impl mounts (no timeline exists to settle), t
   // JS-per-redraw class as progress.tsx's determinate forms.
   await app.press("id:progress-step");
   await app.waitFor("text:progress: 0.6");
+});
+
+/** FNV-1a over the radius tables — the cycle's identity pin (moved here with
+ * the sequence: it is this component's data, not the shape library's). */
+function fingerprint(table: Shape): string {
+  let hash = 0x811c9dc5;
+  const text = table.map((radius) => radius.toFixed(9)).join("|");
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+test("indicator regression: the 7 cycle tables are untouched by the 35-shape library", () => {
+  const ordered = ["softBurst", "cookie9Sided", "pentagon", "pill", "sunny", "cookie4Sided", "oval"];
+  expect(LOADING_INDICATOR_SHAPES.length).toBe(7);
+  const recorded = [
+    "399de60b",
+    "11ef92d0",
+    "c49cb7a3",
+    "a4f8a63b",
+    "8ddedf2b",
+    "0858a88b",
+    "f6dd93ab",
+  ];
+  for (let i = 0; i < ordered.length; i++) {
+    const rebuilt = buildShape(MATERIAL_SHAPES[ordered[i]]);
+    expect(rebuilt).toEqual(LOADING_INDICATOR_SHAPES[i]);
+    expect(fingerprint(rebuilt)).toBe(recorded[i]);
+  }
 });

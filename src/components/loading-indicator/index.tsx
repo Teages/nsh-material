@@ -109,11 +109,13 @@ import {
 } from "./tokens";
 import { clamp01 } from "../progress";
 import type { Shape } from "../../foundation/shape";
-import { LOADING_INDICATOR_SHAPES, VERTEX_COUNT, buildShape, morphKeyframes, morphPolygonPoints } from "../../foundation/shape";
+import { VERTEX_COUNT, buildShape, morphKeyframes, morphPolygonPoints } from "../../foundation/shape";
+import { LOADING_INDICATOR_SHAPES } from "./shapes";
 import { cornerRadius } from "../../foundation/theme";
-import loadingIndicatorData from "../../tokens/loading-indicator.json";
+import loadingIndicatorData from "./tokens.json";
 
 export * from "./tokens";
+export * from "./shapes";
 
 export type LoadingIndicatorProps = {
   /** Component footprint, square edge in points (default 48 — the hub

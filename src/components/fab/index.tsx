@@ -111,7 +111,8 @@ import { Icon, type IconName } from "../../foundation/icon";
 import { SPRING_DEFAULT_SPATIAL, SPRING_FAST_SPATIAL } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import type { Shape, Vertex } from "../../foundation/shape";
-import { LOADING_INDICATOR_SHAPES, toVertices, VERTEX_COUNT } from "../../foundation/shape";
+import { LOADING_INDICATOR_SHAPES } from "../loading-indicator";
+import {toVertices, VERTEX_COUNT} from "../../foundation/shape";
 import {
   STATE_LAYER_OPACITY,
   blend,

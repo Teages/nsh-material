@@ -53,7 +53,7 @@
  * official 4-point cookie at progress `t` (0..1), inside a `Canvas` draw
  * already translated to the shape's center:
  * ```tsx
- * import { LOADING_INDICATOR_SHAPES, morphPolygonPoints } from "../md3/shape";
+ * import { LOADING_INDICATOR_SHAPES, morphPolygonPoints } from "../md3";
  *
  * const points = morphPolygonPoints(
  *   LOADING_INDICATOR_SHAPES[6], // Oval
@@ -69,7 +69,6 @@
  */
 
 import materialShapesData from "./tokens/material-shapes.json";
-import loadingIndicatorData from "../tokens/loading-indicator.json";
 
 /** The L1 library (JSON values arrive widened; the schema is ours and
  * reviewed by tests). `shapes` holds the 7 indicator cycle constructions
@@ -106,7 +105,7 @@ for (const name of MATERIAL_SHAPE_NAMES) {
 }
 export const MATERIAL_SHAPE_BLOCKERS: Readonly<Record<string, string>> = blockers;
 
-/** Resolution layer for `ref` kinds and for LOADING_INDICATOR_SHAPES. */
+/** Resolution layer for `ref` kinds. */
 const LIBRARY: { shapes: Record<string, MaterialShapeDef> } = {
   shapes: MATERIAL_SHAPES as Record<string, MaterialShapeDef>,
 };
@@ -919,18 +918,6 @@ export function buildShape(def: MaterialShapeDef, vertexCount: number = VERTEX_C
     ((resolved.gridPhaseDeg ?? 0) * Math.PI) / 180,
   );
 }
-
-// ── The official LoadingIndicator cycle (L1 sequence → radius tables) ──
-
-/** The official indeterminate sequence as radius tables, in cycle order:
- * SoftBurst → Cookie9Sided → Pentagon → Pill → Sunny → Cookie4Sided →
- * Oval (wrapping back to SoftBurst). Constructions:
- * src/foundation/tokens/material-shapes.json (verbatim MaterialShapes.kt); sequence:
- * ../loading-indicator/tokens.json shapes.officialSequence (coordinator
- * ruling 1 keeps the 7-shape cycle in the component token file). */
-export const LOADING_INDICATOR_SHAPES: readonly Shape[] = (
-  (loadingIndicatorData as unknown as { shapes: { officialSequence: readonly string[] } }).shapes
-).officialSequence.map((name) => buildShape(resolveRef(name)));
 
 // ── Morph math (unchanged contracts, fed the official set) ─────────────
 

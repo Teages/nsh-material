@@ -134,7 +134,7 @@ src/
     tokens.ts         the family's md.comp.* tree (when it has one)
     <family>.test.tsx the family suite
     data.ts|geometry.ts|…  split-out modules (flat, never `index`)
-  tokens/*.json       L1 design data (sys + per-component comp sets)
+  foundation/tokens/  L1 foundations (sys, motion, spacing, material-shapes)
   color/              the vendored material-color-utilities port
   library.test.tsx    cross-family integration suite
 ```
@@ -147,6 +147,9 @@ src/
   `calendar`, `ripple`, `theme-scope`, `time` and `typography` are
   **internal** (mechanism, not API) and deliberately not in the barrel —
   `tools/check-structure.mjs` holds that list.
+- `LOADING_INDICATOR_SHAPES` is the reverse case: the 7-shape cycle is
+  *component* data, so it lives in `components/loading-indicator/shapes.ts` and
+  the barrel exports it from that family. Foundation never imports a component.
 - `src/components/<family>/` — a family is a folder, not a file: its
   `index.tsx` is the public entry and re-exports `./tokens` when it has one,
   so the barrel needs one line per family. Big families split their pure

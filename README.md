@@ -427,14 +427,15 @@ pages, coverage counts and placeholders. See
 ### Layout
 
 ```
-src/index.ts            the one public entry — import everything from here
-src/foundation/         theme resolution, theming, motion, shape, icon (+ suites)
-src/components/<family>/  index.tsx (entry + token re-export), tokens.ts,
-                          <family>.test.tsx, optional data/geometry modules
-  foundation/tokens/  foundation design data (sys, motion, spacing, shapes)
-  components/<family>/tokens.json   each family's md.comp.* data
-src/color/              vendored material-color-utilities
-src/library.test.tsx    cross-family integration suite
+src/index.ts                     the one public entry — import from here
+src/foundation/                  theme resolution, theming, motion, shape, icon
+src/foundation/tokens/           foundation design data (sys, motion, spacing, shapes)
+src/components/<family>/         index.tsx (entry, re-exports ./tokens)
+                                 tokens.ts    the md.comp.* token tree
+                                 tokens.json  the family's transcribed design data
+                                 <family>.test.tsx
+src/color/                       vendored material-color-utilities
+src/library.test.tsx             cross-family integration suite
 ```
 
 `node tools/check-structure.mjs` enforces it (family shape, barrel coverage,

@@ -23,7 +23,8 @@ import { expect, open, test } from "nsh/test";
 
 import { ANIMATED_FAB_SHAPES, animatedFabPoints } from "./index";
 import { FAB_TOKENS } from "./tokens";
-import { LOADING_INDICATOR_SHAPES, VERTEX_COUNT } from "../../foundation/shape";
+import { LOADING_INDICATOR_SHAPES } from "../loading-indicator";
+import {VERTEX_COUNT} from "../../foundation/shape";
 import {
   cornerRadius,
   hitSlopForTarget,
