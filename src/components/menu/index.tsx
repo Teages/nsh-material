@@ -99,7 +99,8 @@
  * split-button.tsx and playground/fixtures/library.tsx keep
  * compiling; testIDs unchanged. Additions: MenuDivider,
  * MenuItem.trailingIcon/trailingText, icon slots widened to name|element,
- * menuColors()/menuItemColors() resolvers (the fixture-probe contract).
+ * and the menuItemColors() state resolver (the panel/divider leaves are read
+ * directly at their consumers).
  * Reactivity: component bodies run once per mount — every reactive read
  * (component token leaves, signals, props on the mounted surface) lives
  * inside a JSX expression or the accessor it calls.

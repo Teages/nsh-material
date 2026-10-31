@@ -79,10 +79,9 @@ import { Input } from "nsh/base";
 import { View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
-import { SEARCH_BAR_TOKENS, type SearchBarTokenContract, type SearchBarTokenTree } from "./tokens";
+import { SEARCH_BAR_TOKENS, type SearchBarTokenContract } from "./tokens";
 import {
   blend,
   cornerRadius,
@@ -219,48 +218,7 @@ const MORPH_LAYOUT_SPRING: import("nsh").LayoutAnimationConfig = {
   update: { type: "spring", springDamping: DATA.motion.springDamping },
 };
 
-/** The state a resolver call resolves. */
-export interface SearchBarColorState {
-  /** The hovered bar (the 8% on-surface layer blended into the fill). */
-  hovered?: boolean;
-}
 
-/** The colors of a SearchBar, read from the component token tree
- * (md.comp.search-bar.*). Exported because the headless tests can only read
- * TEXT spans (spanStyle): the fixture binds probe Texts to this same
- * resolver — the CDP probe is the visual cross-check (docs/tokens.md). The
- * focus INDICATOR color is the transcribed token (not applied to the
- * render — see the header). Pure data resolution: call it inside
- * JSX/computed when it must be reactive (each token read is tracked). */
-export function searchBarColors(
-  tokens: SearchBarTokenTree,
-  state: SearchBarColorState = {},
-): {
-  /** The pill fill — the hover state blends INTO it (`StaticColor`). */
-  container: StaticColor;
-  /** The leading icon color (the static `Icon` paint). */
-  leadingIcon: StaticColor;
-  /** The trailing icon color (Icon paint + the actions' layers). */
-  trailingIcon: StaticColor;
-  /** The query text color (the Input's animatable Text `color`). */
-  inputText: AnimatedColor;
-  /** The query placeholder color (`placeholderTextColor`, not animatable). */
-  placeholder: StaticColor;
-  /** The recorded focus-indicator color (not applied to the render). */
-  focusIndicator: StaticColor;
-} {
-  const container = tokens.container();
-  return {
-    container: state.hovered
-      ? blend(container, tokens.hover.stateLayer(), tokens.hover.opacity())
-      : container,
-    leadingIcon: tokens.leadingIcon(),
-    trailingIcon: tokens.trailingIcon(),
-    inputText: tokens.inputText(),
-    placeholder: tokens.supportingText(),
-    focusIndicator: tokens.focusIndicator(),
-  };
-}
 
 /** Renders an icon slot per the icon contract (name → sized + colored
  * Icon; element → untouched; null/undefined → nothing). */
@@ -409,7 +367,7 @@ export function SearchBar(props: SearchBarProps) {
         props.style,
       ]}
       hoverStyle={{
-        backgroundColor: searchBarColors(tokens, { hovered: true }).container,
+        backgroundColor: blend(tokens.container(), tokens.hover.stateLayer(), tokens.hover.opacity()),
       }}
     >
       {/* Leading icon: the non-functional search (or the caller's slot) in

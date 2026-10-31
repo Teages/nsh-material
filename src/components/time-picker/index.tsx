@@ -235,11 +235,7 @@ import data from "./tokens.json";
 import dialogData from "../dialog/tokens.json";
 import { clampStepMinutes, formatTime, format12h, from12h, normalizeTime, nowTime, parseTime, stepTime, to12h } from "../../foundation/time";
 import type { AmPm } from "../../foundation/time";
-import {
-  TIME_PICKER_TOKENS,
-  type TimePickerTokenContract,
-  type TimePickerTokenTree,
-} from "./tokens";
+import { TIME_PICKER_TOKENS, type TimePickerTokenContract } from "./tokens";
 
 export * from "./tokens";
 
@@ -286,60 +282,7 @@ const DLG = dialogData as unknown as {
   supportingText: { typeRole: TypeRole };
 };
 
-/** The resolved colors of the rebuilt input family, through the theme
- * roles. Exported because the headless tests can only read TEXT spans
- * (spanStyle) — the field boxes, the selector container and the dialog
- * card draw on Views — so fixtures can bind probe Texts to this same
- * resolver; the CDP probe is the visual cross-check (docs/tokens.md
- * verification status). Pure data resolution: call it inside JSX/computed
- * when it must be reactive. */
-export function timeInputColors(tokens: TimePickerTokenTree): {
-  fieldContainer: StaticColor;
-  fieldFocusContainer: AnimatedColor;
-  fieldFocusOutline: AnimatedColor;
-  fieldLabel: StaticColor;
-  fieldFocusLabel: AnimatedColor;
-  fieldHoverLayer: string;
-  separator: StaticColor;
-  periodOutline: StaticColor;
-  periodSelectedContainer: StaticColor;
-  periodSelectedLabel: StaticColor;
-  periodUnselectedLabel: StaticColor;
-  periodSelectedLayer: StaticColor;
-  periodUnselectedLayer: StaticColor;
-  headline: AnimatedColor;
-  supporting: StaticColor;
-  supportingError: AnimatedColor;
-  dialogContainer: AnimatedColor;
-  dialogTitle: AnimatedColor;
-  draft: AnimatedColor;
-} {
-  return {
-    fieldContainer: tokens.field.container(),
-    fieldFocusContainer: tokens.field.focus.container(),
-    fieldFocusOutline: tokens.field.focus.outline(),
-    fieldLabel: tokens.field.label(),
-    fieldFocusLabel: tokens.field.focus.label(),
-    fieldHoverLayer: blend(
-      tokens.field.container(),
-      tokens.field.hover.stateLayer(),
-      STATE_LAYER_OPACITY.hover,
-    ),
-    separator: tokens.separator(),
-    periodOutline: tokens.periodSelector.outline(),
-    periodSelectedContainer: tokens.periodSelector.selected.container(),
-    periodSelectedLabel: tokens.periodSelector.selected.label(),
-    periodUnselectedLabel: tokens.periodSelector.unselected.label(),
-    periodSelectedLayer: tokens.periodSelector.stateLayer.selected(),
-    periodUnselectedLayer: tokens.periodSelector.stateLayer.unselected(),
-    headline: tokens.headline(),
-    supporting: tokens.supportingText.color(),
-    supportingError: tokens.supportingText.error(),
-    dialogContainer: tokens.container(),
-    dialogTitle: tokens.dialog.title(),
-    draft: tokens.dialog.supportingText(),
-  };
-}
+
 
 // ---------------------------------------------------------------------------
 // TimeInput (text-input mode)

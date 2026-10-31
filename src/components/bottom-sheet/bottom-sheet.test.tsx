@@ -6,7 +6,7 @@
  * scrim @ 32%), the two variants (modal overlay / standard inline dock),
  * the dismissal paths (scrim, Escape, drag-to-dismiss, default handle
  * press), the drag settle-back, the dragHandle={false} anatomy, the
- * probe Texts bound to bottomSheetColors and the dark scheme. Theme
+ * probe Texts bound to the sheet's token nodes and the dark scheme. Theme
  * values asserted here come from /theme.json — the test fails if either
  * the data pipeline or theme.json drifts.
  */

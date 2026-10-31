@@ -2,7 +2,7 @@
  * Targeted validation for the token-stack LoadingIndicator rebuild
  * (R6b): the variant flip and footprint cycle through the real component
  * (press-driven prop changes re-resolving), the containment colors
- * through the exported `loadingIndicatorColors` resolver (fixture
+ * through fixture probes bound to the component's token nodes (fixture
  * probes), theme-switch reactivity, the platform branches, and the
  * geometry / shape / motion / behavior / legacy / notExposed data pins
  * (field-wise), the COLOR rows as component-token definition pins, plus
@@ -15,8 +15,8 @@
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only and the loading indicator renders none (its morph is a
  * Canvas) — every color assertion runs through fixture probes bound to
- * the component's own `loadingIndicatorColors` RESOLVER
- * (playground/loading-indicator.tsx); they verify the RESOLVER's values and
+ * the component's own token nodes (playground/loading-indicator.tsx); they
+ * verify the bound leaves' values and
  * reactivity, NOT that the real nodes visually update (pending the
  * showcase / CDP runtime verification wave, docs/tokens.md). Probes
  * carry every resolved value as the probe text's COLOR — the headless
@@ -87,7 +87,7 @@ test("footprint cycle: a press re-renders a new requested size (dynamic-update s
   expect(app.texts()).toContain("tracked: present");
 });
 
-test("resolver probes: plain = primary indicator, no container; contained = on-primary-container on primary-container (evidence boundary: the RESOLVER, not the nodes)", async () => {
+test("resolver probes: plain = primary indicator, no container; contained = on-primary-container on primary-container (evidence boundary: the bound token nodes)", async () => {
   const app = await open("../../../playground/fixtures/loading-indicator.tsx", { clock: {} });   // manual: infinite loops, see the variant-flip test
   // Plain set: md.comp.loading-indicator.active-indicator.color = primary;
   // NO container row (the Default configuration draws none).

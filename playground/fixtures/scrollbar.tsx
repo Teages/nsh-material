@@ -12,9 +12,9 @@ import { Text, View, mount, signal } from "nsh";
 import {
   Button,
   ScrollArea,
-  scrollbarColors,
   useCompTokens,
   SCROLLBAR_TOKENS,
+  withAlpha,
 } from "../../src";
 import type { ScrollbarTokenContract } from "../../src";
 
@@ -154,7 +154,7 @@ function ScrollbarApp() {
       <Caption testID="sb-frame-h-track">htrack:{hTrack()}</Caption>
 
       {/* Color probe: the token resolver's real mounted values. */}
-      <Caption testID="sb-colors">thumb:{scrollbarColors(tokens).thumb} track:{scrollbarColors(tokens).track}</Caption>
+      <Caption testID="sb-colors">thumb:{withAlpha(tokens.thumb.color(), tokens.thumb.opacity())} track:{tokens.track()}</Caption>
     </View>
   );
 }

@@ -44,7 +44,7 @@ import { Scroll, cleanup, createAnimatedValue, effect, signal, View } from "nsh"
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor } from "../../foundation/component-tokens";
 import { EASING_STANDARD } from "../../foundation/motion";
-import { SCROLLBAR_TOKENS, type ScrollbarTokenTree } from "./tokens";
+import { SCROLLBAR_TOKENS } from "./tokens";
 import { withAlpha } from "../../foundation/theme";
 import barData from "./tokens.json";
 
@@ -63,18 +63,6 @@ interface ScrollbarData {
 }
 
 const B = barData as unknown as ScrollbarData;
-
-/** The resolved scrollbar colors, read from the component token tree
- * (md.comp.scrollbar.*): outline at the androidx 0.7 alpha for the thumb;
- * the track is transparent by default. `tokens` is REQUIRED — the caller
- * binds the tree it bound in its body, so a caller can never observe a
- * different value than the one painted. */
-export function scrollbarColors(tokens: ScrollbarTokenTree): { thumb: string; track: string } {
-  return {
-    thumb: withAlpha(tokens.thumb.color(), tokens.thumb.opacity()),
-    track: tokens.track(),
-  };
-}
 
 export type ScrollbarOrientation = "vertical" | "horizontal";
 
@@ -228,7 +216,8 @@ export function Scrollbar(props: ScrollbarProps) {
     });
 
   const isVertical = () => (props.orientation ?? "vertical") === "vertical";
-  const thumbColor = () => props.thumbColor ?? scrollbarColors(tokens).thumb;
+  const thumbColor = () =>
+    props.thumbColor ?? withAlpha(tokens.thumb.color(), tokens.thumb.opacity());
 
   return (
     <View

@@ -3,14 +3,14 @@
  * playground/switch.tsx / playground/slider.tsx: a screen exercising the rebuilt
  * LoadingIndicator across the plain/contained variant flip, the footprint cycle
  * (with out-of-range requests for the clamp), the a11y label, the exported
- * loadingIndicatorColors resolver, and (additive) the determinate rows —
+ * the indicator token nodes, and (additive) the determinate rows —
  * the optional `progress` prop's static Circle → SoftBurst impl plus the
  * mode flip on one shared slot.
  *
  * EVIDENCE BOUNDARY (coordinator ruling; switch/slider demo precedent): the
  * headless API reads TEXT spans only and the indicator renders none (the morph
  * is Canvas) — color assertions run through resolver probes bound to the
- * component's own `loadingIndicatorColors`, which verify the RESOLVER's values
+ * component's own token nodes, which verify those leaves' values
  * and reactivity, NOT the rendered visuals (pending the showcase / CDP runtime
  * verification wave, docs/tokens.md). Probes are queried as `id:<probeID> >>
  * text:<probeID>` (a bare top-level Text testID registers no span range — only
@@ -30,7 +30,6 @@ import {
   useCompTokens,
   ContainedLoadingIndicator,
   LoadingIndicator,
-  loadingIndicatorColors,
   LOADING_INDICATOR_TOKENS,
 } from "../../src";
 import type { LoadingIndicatorTokenContract } from "../../src";
@@ -83,7 +82,6 @@ function LoadingIndicatorDemoApp() {
   // resolved color would freeze at mount — reactivity.md: bodies run once);
   // the theme-switch test rides these.
   const tokens = useCompTokens<LoadingIndicatorTokenContract>("loading-indicator", LOADING_INDICATOR_TOKENS);
-  const lc = (state: { contained?: boolean } = {}) => loadingIndicatorColors(state, tokens);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>
@@ -142,9 +140,9 @@ function LoadingIndicatorDemoApp() {
             evidence boundary): every resolved value rides the probe
             text's COLOR. `track` resolves to null in both sets (no
             hub row exists) — pinned in the JSON data test, no probe. */}
-        <Probe id="probe-indicator" color={lc().indicator} />
-        <Probe id="probe-contained-indicator" color={lc({ contained: true }).indicator} />
-        <Probe id="probe-contained-container" color={lc({ contained: true }).container!} />
+        <Probe id="probe-indicator" color={tokens.activeIndicator()} />
+        <Probe id="probe-contained-indicator" color={tokens.contained.activeIndicator()} />
+        <Probe id="probe-contained-container" color={tokens.contained.container()!} />
 
         {/* Determinate rows (the androidx determinate overload — the
             optional `progress` prop): the morph freezes AT the value (no

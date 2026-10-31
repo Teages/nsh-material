@@ -77,9 +77,9 @@
  * (callers pass the process per the labeling guidance).
  *
  * EVIDENCE BOUNDARY: the headless tests read TEXT spans only and the
- * indicators render none — color assertions run through the exported
- * `progressColors` resolver via fixture probes (switch/slider precedent);
- * geometry is pinned through the exported pure helpers + JSON data pins.
+ * indicators render none — color assertions run through fixture probes that
+ * read the bound token nodes; geometry is pinned through the exported pure
+ * helpers + JSON data pins.
  *
  * INVALID INPUT POLICY: `value` clamps into 0..1 (NaN/±Infinity report 0,
  * androidx progressBarRangeInfo semantics); the wavy geometry props take

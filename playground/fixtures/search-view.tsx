@@ -4,7 +4,7 @@
  * the full-screen (default) and docked layouts, the divided (baseline) style,
  * the hub's focused-search flow (an entry SearchBar whose focus opens the view),
  * the explicit trailing element replacing the default clear affordance, submit +
- * the focus report, and the exported `searchViewColors` resolver.
+ * the focus report, and probes bound to the search-view token nodes.
  *
  * ROOT-HOSTED SURFACES (R7-h ruling; library.tsx's overlay pattern): the
  * SearchView surfaces mount as SIBLINGS of the Scroll, directly under the app
@@ -23,7 +23,7 @@
  * The view hosts a REAL text input, so the live behavior rows are driven
  * directly (type / submit / press the back affordance, the clear and the scrim)
  * and pinned through caption texts. The COLOR assertions run through resolver
- * probes bound to the component's own `searchViewColors` and its token tree
+ * probes bound to the component's own token tree
  * (md.comp.search-view.*, useCompTokens): they verify the resolver's values
  * and reactivity, NOT the rendered visuals — container fills, the divider, the
  * scrim and the shapes are pending the CDP runtime verification wave
@@ -39,9 +39,9 @@ import {
   List,
   ListItem,
   SearchView,
-  searchViewColors,
   type SearchViewTokenContract,
   SEARCH_VIEW_TOKENS,
+  withAlpha,
 } from "../../src";
 import type { JSX } from "nsh";
 import type { AnimatedColor } from "../../src";
@@ -325,7 +325,6 @@ function TrailingSurface(props: { s: TrailingState }) {
 
 function SearchViewDemoApp() {
   const tokens = useCompTokens<SearchViewTokenContract>("search-view", SEARCH_VIEW_TOKENS);
-  const c = () => searchViewColors(tokens);
   // Per-row state: the in-flow controls and the root-hosted surfaces share
   // one record per mount (see the header's root-host ruling).
   const fs = fullScreenState();
@@ -352,14 +351,14 @@ function SearchViewDemoApp() {
           {/* Resolver probes — md.comp.search-view's color rows (see the
               header's evidence boundary): every resolved value rides the
               probe text's COLOR. */}
-          <Probe id="probe-container" color={c().container} />
-          <Probe id="probe-background" color={c().background} />
-          <Probe id="probe-divider" color={c().divider} />
-          <Probe id="probe-scrim" color={c().scrim} />
-          <Probe id="probe-header-input" color={c().headerInput} />
-          <Probe id="probe-header-supporting" color={c().headerSupporting} />
-          <Probe id="probe-header-leading" color={c().headerLeading} />
-          <Probe id="probe-header-trailing" color={c().headerTrailing} />
+          <Probe id="probe-container" color={tokens.container()} />
+          <Probe id="probe-background" color={tokens.background()} />
+          <Probe id="probe-divider" color={tokens.divider()} />
+          <Probe id="probe-scrim" color={withAlpha(tokens.scrim.color(), tokens.scrim.opacity())} />
+          <Probe id="probe-header-input" color={tokens.header.inputText()} />
+          <Probe id="probe-header-supporting" color={tokens.header.supportingText()} />
+          <Probe id="probe-header-leading" color={tokens.header.leadingIcon()} />
+          <Probe id="probe-header-trailing" color={tokens.header.trailingIcon()} />
         </View>
       </Scroll>
 

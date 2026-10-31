@@ -110,12 +110,11 @@ import {
 import { Input } from "nsh/base";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { SearchBar, type SearchBarVariant } from "../search-bar";
-import { SEARCH_VIEW_TOKENS, type SearchViewTokenContract, type SearchViewTokenTree } from "./tokens";
+import { SEARCH_VIEW_TOKENS, type SearchViewTokenContract } from "./tokens";
 import {
   cornerRadius,
   elevationStyle,
@@ -273,40 +272,7 @@ const SURFACE_EXIT: import("nsh").MotionSpec = {
   keyframes: { opacity: [1, 0], translateY: [0, SURFACE_RISE] },
 };
 
-/** The colors of a SearchView, read from the component token tree
- * (md.comp.search-view.*). Exported because the headless tests can only read
- * TEXT spans (spanStyle): the fixture binds probe Texts to this same
- * resolver. Pure data resolution — call it inside JSX/computed when it must
- * be reactive (each token read is tracked). */
-export function searchViewColors(tokens: SearchViewTokenTree): {
-  container: AnimatedColor;
-  background: AnimatedColor;
-  divider: AnimatedColor;
-  /** The applied scrim (the role `withAlpha`-composited — static). */
-  scrim: StaticColor;
-  /** The query text color (the Input's animatable Text `color`). */
-  headerInput: AnimatedColor;
-  /** The query placeholder color (`placeholderTextColor`, not animatable). */
-  headerSupporting: StaticColor;
-  /** The leading icon color (the static `Icon` paint). */
-  headerLeading: StaticColor;
-  /** The trailing icon color (Icon paint + the action targets' layers). */
-  headerTrailing: StaticColor;
-} {
-  return {
-    container: tokens.container(),
-    background: tokens.background(),
-    divider: tokens.divider(),
-    // The applied scrim: the scrim role at the docked scrim's 0.32 (androidx
-    // ScrimTokens.ContainerOpacity — the JSON's scrim block); the raw role
-    // would report opaque and misstate the applied overlay.
-    scrim: withAlpha(tokens.scrim.color(), tokens.scrim.opacity()),
-    headerInput: tokens.header.inputText(),
-    headerSupporting: tokens.header.supportingText(),
-    headerLeading: tokens.header.leadingIcon(),
-    headerTrailing: tokens.header.trailingIcon(),
-  };
-}
+
 
 /** One 48dp header action target (the back affordance, the divided
  * style's default clear): the ink ripple on non-Android, the native

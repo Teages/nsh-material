@@ -2,7 +2,7 @@
  * Targeted validation for the token-stack Progress rebuild (R6a): the
  * press-driven value cycle + indeterminate↔determinate mode flips (real
  * press hosts in the fixture — the indicators themselves are display-
- * only), the resolver probes bound to the exported `progressColors`
+ * only), the probes bound to the component's progress token nodes
  * (fixture probes), theme-switch reactivity, the platform branches, the
  * androidx-exact pure geometry helpers, and the geometry / color / motion
  * / behavior / legacy / not-exposed data pins (field-wise).
@@ -10,8 +10,8 @@
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only and the indicators render none (they draw on Canvas), so
  * every color assertion runs through fixture probes bound to the
- * component's own `progressColors` RESOLVER (playground/progress.tsx) — they
- * verify the resolver's values and reactivity, NOT that the real nodes
+ * component's own token nodes (playground/progress.tsx) — they verify the
+ * bound leaves' values and reactivity, NOT that the real nodes
  * visually update (pending the showcase / CDP runtime verification wave,
  * docs/tokens.md). Probes carry every resolved value as the probe text's
  * COLOR — the headless engine does not populate span backgroundColor

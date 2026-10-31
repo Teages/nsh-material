@@ -5,7 +5,7 @@
  * open), both align values, the item states (selected secondary-container
  * fill + on-secondary-container content, disabled content @0.38 that
  * rejects presses), the trailing slots + divider anatomy, label-large
- * typescale, the resolver probes (menuColors/menuItemColors — the panel
+ * typescale, the probes (the panel/divider token nodes + menuItemColors — the panel
  * and state layers draw on Views, unreadable by spanStyle), the dark
  * scheme, the non-color JSON token data and the component-token
  * definitions (paths and default kinds, field-wise).
@@ -163,7 +163,7 @@ test("anatomy: the divider, the trailing slots and the disabled/icon rows render
 
 test("resolver probes: the surface, item and state-layer rows (evidence boundary: the RESOLVER, not the nodes)", async () => {
   const app = await open("../../../playground/fixtures/menu.tsx");
-  // The panel + divider (menuColors).
+  // The panel + divider (bound token nodes).
   expect(app.spanStyle("id:p-container >> text:p-container").color).toBe(LIGHT.surfaceContainer);
   expect(app.spanStyle("id:p-divider >> text:p-divider").color).toBe(LIGHT.outlineVariant);
   // A plain row: on-surface label, on-surface-variant icons + trailing

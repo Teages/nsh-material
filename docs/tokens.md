@@ -267,11 +267,11 @@ why the correction note above supersedes rows that named a derived default:
 | ButtonGroup | — | `container` (`stateLayerBackground`); `content` (Icon + Text); `stateLayer` (`withAlpha` / ink); disabled pairs (`layer()`) |
 | Card | `outlined.outline`, `outlined.focusOutline` → View `borderColor`; every variant's `disabled.container` / `disabled.outline` → the final View `backgroundColor` / `borderColor` (see the contract correction note above) | enabled `*.container` (`blend` hover/focus input); `*.stateLayer` (`blend`, `ripple.ink`, `withAlpha` Android ripple) |
 | Carousel | `withOutline.outline` → probe Text `color` (renderer does not paint the outline yet) | `container` / `content` (`blend`, `ripple.ink`, `withAlpha` ripple); `disabled.container` (transcribed, no applied prop) |
-| Checkbox | `selected.container`, `errorSelected.container` → View `backgroundColor`; `unselected.*.outline.rest/hover/focus/pressed`, `errorUnselected.*` → View `borderColor` | `content` / mark (Canvas `strokeStyle` + Icon); `stateLayer` / `pressedLayer` (`withAlpha`, ink, Android ripple); disabled rows (`layer()`) |
+| Checkbox | `selected.container`, `errorSelected.container` → View `backgroundColor`; `unselected.*.outline.rest/hover/focus/pressed`, `errorUnselected.*`, and the disabled box `container`/`outline` → View `backgroundColor`/`borderColor` | `content` / mark (Canvas `strokeStyle` + Icon); `stateLayer` / `pressedLayer` (`withAlpha`, ink, Android ripple); `disabled.*.content` (Icon/Canvas; its `layer()` default does not lock the box slots) |
 | Chip | enabled `outline.{rest,focus}` → View `borderColor`; enabled `label` → Text `color` | `container` / `elevatedContainer` (`layerBackground` `withAlpha`/`blend`); icons (Icon; trailing also `withAlpha` ripple); `stateLayer` / `pressedLayer`; disabled rows (`layer()`) |
-| DatePicker | `container`, `docked.menuButton.label`, `modal.header.{headline,supporting}`, `modal.divider`, `day.unselected.content`, `day.today.{content,outline}`, `day.selected.content`, `weekdays`, `modalInput.container`, `modalInput.header.{headline,supporting}` → View bg/border, Text `color` | `day.*.stateLayer` (`withAlpha`, ink, `blend`); `day.selected.container` (`blend` input); `day.disabled.content` / `day.outsideMonth.content` (`layer()`); `scrim` (`withAlpha`) |
-| DateRangePicker | `day.{unselected,today,selected,inRange}.content`, `day.today.outline`, `weekdays`, `subhead` → Text `color` / View `borderColor` | `day.{selected,inRange}.container` (`stateLayerBackground` blend); `day.*.stateLayer` (`withAlpha`, ink); disabled rows (`layer()`) |
-| Dialog | `container`, `headline`, `supportingText`, `action.label`, `divider`, `fullScreen.container`, `fullScreen.header.container`, `fullScreen.header.headline`, `fullScreen.action.label` → View bg / Text `color` | `icon`, `fullScreen.header.icon` (Icon Canvas); `scrim` (`withAlpha`); action/full-screen state layers (ripple / `withAlpha`) |
+| DatePicker | `container`, `docked.menuButton.label`, `modal.header.{headline,supporting}`, `modal.divider`, `day.unselected.content`, `day.today.{content,outline}`, `day.selected.content`, `weekdays`, `modalInput.container`, `modalInput.header.{headline,supporting}`, `day.disabled.content`, `day.outsideMonth.content`, `scrim` → View bg/border, Text `color` | `day.*.stateLayer` (`withAlpha`, ink, `blend`); `day.selected.container` (`blend` input) |
+| DateRangePicker | `day.{unselected,today,selected,inRange}.content`, `day.today.outline`, `day.disabled.{content,selectedContent}`, `weekdays`, `subhead` → Text `color` / View `borderColor` | `day.{selected,inRange}.container` (`stateLayerBackground` blend); `day.*.stateLayer` (`withAlpha`, ink); `day.disabled.selectedContainer` (`blend`/`stateLayerBackground` input) |
+| Dialog | `container`, `headline`, `supportingText`, `action.label`, `divider`, `scrim`, `fullScreen.container`, `fullScreen.header.container`, `fullScreen.header.headline`, `fullScreen.action.label` → View bg / Text `color` | `icon`, `fullScreen.header.icon` (Icon Canvas); action/full-screen state layers (ripple / `withAlpha`) |
 | Divider | `color` → View `backgroundColor` | — |
 | DockedToolbar | — | `*.container` (`stateLayerBackground`); `content` (Icon); state layers (`withAlpha`, ink); disabled (`layer()`) |
 | Fab | — | `container` (`blend`, plus AnimatedFab's JS Canvas `fillStyle`); `content` (Icon/Text); `stateLayer` (`withAlpha`, ink, `blend`); disabled pairs (`layer()`) |
@@ -284,7 +284,7 @@ why the correction note above supersedes rows that named a derived default:
 | NavigationDrawer | `container.standard`, `container.modal`, `headline`, `item.<active\|inactive>.label` → View bg / Text `color` | `item.*.icon` (Icon); `item.indicator` / hover / focus / pressed (`withAlpha` / `blend` / ripple); `container.scrim` (`withAlpha`) |
 | NavigationRail | `container.{collapsed,expanded,modal}` → View `backgroundColor`; `item.active.{label,labelHorizontal}`, `item.inactive.label` → Text `color` | `item.active.indicator` (`withAlpha(..., 0)` while unselected); `item.*.icon` (Icon); `item.*.stateLayer` (`withAlpha`, ink); `scrim` (`layer()`) |
 | Progress | `activeIndicator` / `track` / `stopIndicator` → `CanvasPaint` | — |
-| Radio | `selected.content`, `unselected.content`, `unselected.interactedContent` → ring `borderColor` + dot `backgroundColor`; `label` → Text `color` | `stateLayer` (`withAlpha`); `pressedLayer` (ink / `withAlpha`); `disabled.*.content` (`layer()`) |
+| Radio | `selected.content`, `unselected.content`, `unselected.interactedContent`, `disabled.*.content` → ring `borderColor` + dot `backgroundColor`; `label` → Text `color` | `stateLayer` (`withAlpha`); `pressedLayer` (ink / `withAlpha`) |
 | RichTooltip | `subhead`, `supportingText`, `action.labelText` → Text `color` | `container` (pill bg + caret + `stateLayerBackground` blend); `action.stateLayer` (`withAlpha`, ink, `blend`) |
 | Scrollbar | — | `thumb.color` (`withAlpha` with `thumb.opacity`); `track` (no applied consumer). Public `thumbColor` / `trackColor` are `AnimatedColor` (direct View bg) |
 | ScrollField | `colors.content`, `colors.selectedContent` → row Text `color` | `colors.container` (`withAlpha` disabled rows); `colors.disabledContent` (`withAlpha`). Public `*Color` props are `AnimatedColor` |
@@ -295,9 +295,9 @@ why the correction note above supersedes rows that named a derived default:
 | Slider | `enabled` / `hover` / `focus` / `pressed.{activeTrack,inactiveTrack,handle,stopActive,stopInactive}`, `valueIndicator.{container,text}` → View bg / Text `color` | `disabled.*` (`layer()` → `withAlpha`); `insetIcon` (Icon) |
 | Snackbar | `supportingText.color` (message Text), `action.labelText.color` (action Text) | `container.color` (`stateLayerBackground` blend); `action.*` / `icon.*.stateLayer` (`withAlpha`, ink, `blend`); `icon.color` (Icon) |
 | SplitButton | `outlined.outline`, `outlined.disabled.outline` → View `borderColor`; `outlined.divider` → View `backgroundColor` | `container` (`stateLayerBackground`); `content` (Icon/Text); `stateLayer` (`withAlpha`, ink, `blend`); filled/tonal/elevated and every disabled divider (`layer()`) |
-| Switch | `selected` / `unselected.handle.{rest,hover,focus,pressed}`, `disabled.selected.handle` → child View `backgroundColor`; `unselected.outline` → View `borderColor` | `container` (`blend`); `stateLayer` (`blend`, ink, `withAlpha` ripple); `content` (Icon); `disabled.unselected.handle` (`layer()`) |
+| Switch | `selected` / `unselected.handle.{rest,hover,focus,pressed}`, `disabled.{selected,unselected}.handle` → child View `backgroundColor`; `unselected.outline`, `disabled.*.outline` → View `borderColor` | `container` (`blend`); `stateLayer` (`blend`, ink, `withAlpha` ripple); `content` (Icon) |
 | Tabs | `divider`, `indicator.{primary,secondary}` → View `backgroundColor` | `container` (bg + `blend`); all label/icon leaves (`withAlpha` disabled projection + Icon); `stateLayer*` / `pressedLayer` (`blend`, `withAlpha`, ink) |
-| TextField | `indicator` → View `backgroundColor`; `label` / `input` / `prefix` / `suffix` / `supporting` → Text `color` (enabled plain-reference rows) | `container` / `stateLayer` (`stateLayerBackground`); `outline` (Canvas `strokeStyle` notch composition); `placeholder` / `caret` (`placeholderColor` / `selectionColor`); leading/trailing icons; all disabled rows (`layer()`) |
+| TextField | `indicator` → View `backgroundColor`; `label` / `input` / `prefix` / `suffix` / `supporting` → Text `color` (enabled and disabled rows) | `container` / `stateLayer` (`stateLayerBackground`); `outline` (Canvas `strokeStyle` notch composition); `placeholder` / `caret` (`placeholderColor` / `selectionColor`); leading/trailing icons; the disabled `container` (`layer()` composite) |
 | TimePicker | `container`, `dial.container`, `vibrant.container`, `dial` / `vibrant.timeSelector.{selectedContainer,unselectedContainer}`, `field.focus.{container,outline,label}`, `vibrant.input.{fieldFocusContainer,fieldFocusOutline,fieldFocusLabel,fieldErrorContainer,fieldErrorOutline}`, `supportingText.error`, `dialog.{title,supportingText}`, `scroll.container`, `vibrant.scroll.container` → View bg/border, Text `color`; `headline` (input-family row, no applied consumer yet) | `dial.clockDial.*`, `vibrant.selector` (Canvas 2D `fillStyle` / `strokeStyle`); all stateLayer/period rows (`withAlpha`, ink, `blend`); `dim()` leaves (`withAlpha`); `separator`, `periodSelector.outline` (disabled `withAlpha`); `field.container` / `field.label` + vibrant counterparts (`blend` input / `withAlpha`); `scroll.{content,selectedContent}` (`withAlpha`); `dialog.scrim` (`layer()`); `periodSelector.stateLayer.*` (recorded-not-applied) |
 | TopAppBar | `title.color`, `subtitle.color` → Text `color` | `container.color`, `onScroll.container.color` (bg + `scrollBg` `interpolate` output); `leadingIcon` / `trailingIcon` (Icon) |
 | Tooltip | `container` → View `backgroundColor`; `supportingText` → Text `color` | — |
@@ -344,6 +344,71 @@ and the defaults check (missing field / wrong leaf rejected); the real
 container/outline with a native graph node and asserts the resolver/`md.comp.card`
 read it back by identity. Every family carries the same contract-first shape;
 its type-only override cases (where present) are pinned beside the family suite.
+
+## Mirror-free consumers: removed resolvers and retained computations (2026-10-31, B phase)
+
+Contract-first defaults made the old `*Colors` resolvers a second, redundant
+transcription layer. A resolver was removed when its body only copied token
+nodes into same-named fields; every production consumer, fixture probe and test
+now reads the bound token node at the point that consumes it. A resolver stayed
+only where it performs a real selection or composition, and even then only that
+computation remains — plain leaves are read directly.
+
+Removed public exports (no compatibility alias kept):
+
+| Removed | Was | Consumers now |
+|---|---|---|
+| `tooltipColors` / `TooltipColors` | 2-field copy | `TOOLTIP_TOKENS` nodes in the pill, caret and fixture probes |
+| `progressColors` | 3-field copy | `PROGRESS_TOKENS` nodes in `drawColors` and probes |
+| `dialogColors` | 6-field copy | `DIALOG_TOKENS` nodes in the dialog/FullScreenDialog and probes |
+| `badgeColors` | 2-field copy | `BADGE_TOKENS` nodes in the pill/dot and probes |
+| `dividerColors` | 1-field copy + a JSON constant | `DIVIDER_TOKENS.color()` and `DIVIDER.thickness` |
+| `menuColors` | 2-field copy | `MENU_TOKENS` container/divider nodes |
+| `datePickerColors` | 7-field copy | `DATE_PICKER_TOKENS` surface nodes; `datePickerDayColors` stays (real day-state selection) |
+| `cardColors` / `CardColors` / `CardColorsState` / `containerFallbackOpacity` | variant/disabled mirror + composites | `Card` reads `tokens[variant]` directly; see below |
+| `bottomSheetColors` | copy + modal scrim | sheet token nodes; the fixture composes the modal scrim with `withAlpha` |
+| `sideSheetColors` | variant copy | sheet token nodes; the variant selects `container.modal()`/`container.standard()` directly |
+| `searchViewColors` | copy + scrim | SearchView token nodes; the scrim uses `withAlpha(tokens.scrim.color(), tokens.scrim.opacity())` |
+| `topAppBarColors` | copy + scrolled container | TopAppBar token nodes (`container.color()` / `onScroll.container.color()`) |
+| `scrollbarColors` | copy + thumb alpha | `withAlpha(tokens.thumb.color(), tokens.thumb.opacity())` in the component; `tokens.track()` |
+| `searchBarColors` / `SearchBarColorState` | copy + hover fill | token nodes; hover uses `blend(container, hover.stateLayer, hover.opacity)` |
+| `loadingIndicatorColors` / `LoadingIndicatorColorState` | contained/plain selection | `tokens.activeIndicator()` / `tokens.contained.*` at the four draw sites |
+| `timeInputColors` | dead export (no production caller) | — |
+
+**Card (the user-named pain point)** now holds
+`useCompTokens<CardTokenContract>("card", CARD_TOKENS)` and reads
+`outline`/`focusOutline`/`disabled.outline`/`stateLayer` directly in its JSX
+consumers. Only genuinely computed values remain as component accessors: the
+disabled container selection, `blend` hover/focus layers, the `withAlpha`
+pressed ripple, and the JSON elevation levels. No mirrored field object, no
+retired `containerFallbackOpacity`, no visual or interaction change.
+
+Retained layers and their real computation (audited, not mirrors):
+
+- `buttonColors`, `iconButtonColors`, `buttonGroupColors`, `segmentedButtonColors`,
+  `splitButtonColors`, `dockedToolbarColors`, `floatingToolbarColors`,
+  `fabMenuAnchorColors`, `fabMenuItemColors`, `navigationDrawerItemColors`,
+  `navigationRailItemColors`, `menuItemColors`, `switchColors`,
+  `datePickerDayColors`, `dateRangePickerColors`, `sliderColors`,
+  `textFieldColors`, `checkboxColors`, `listItemColors`, `listExpandColors` —
+  select the enabled/selected/disabled/interaction token row from state; the
+  selected row IS the return value.
+- `chipColors`, `radioColors`, `tabs` `tabColors`, `carouselColors`,
+  `scrollFieldColors`, `snackbarColors`, `rich-tooltip` action layers,
+  `timePickerColors` — select rows AND build the `withAlpha`/`blend`/
+  `stateLayerBackground` composites the painter consumes. Splitting these would
+  duplicate the M3 state-layer math at every JSX site.
+- `snackbarContainerStyle` — composes the shared `PILL_FRAME` (layout/elevation)
+  with the resolved container color for both Snackbar and SnackbarHost; it is a
+  shared frame assembly, not a color-copy mirror.
+
+Every remaining `*Colors` export was re-read against its consumers in this
+pass. Fixtures/tests assert the bound node values (or the same foundation
+compositing helpers the component uses); no test calls a resolver to recreate a
+mirror. This phase changed no Material value, default, state priority, ripple,
+disabled rule or layout. The R10–R12 wave summaries later in this file
+describe the state at the time they were written; the removal table above is
+authoritative for which of those resolvers no longer exist.
 
 ## MD token value types → nsh native values
 
@@ -1291,6 +1356,15 @@ loop boundary; the successor closed every board).
 
 ## Verification status
 
+- **B phase (2026-10-31, mirror-free consumers):** `nsh check` clean;
+  `tools/test-par.sh` green with 66/66 files, 885/885 tests (the baseline
+  count — deletions removed layers, not coverage). G1+G2 commit `b703fef`
+  (17 files, +97/−323) plus the G3 partial-cleanup commit. Probes were migrated
+  to read the real bound token nodes; the historical slot table above was
+  reconciled with the contracts for Checkbox, DatePicker, DateRangePicker,
+  Dialog, Radio, Switch and TextField. No pixel/performance benchmark was run,
+  so this is type/test evidence, not a claim that every visual frame or speed
+  was re-verified.
 - **R5 (2026-10-30, containers+selection cluster):** `nsh check` clean
   (after coordinator TS fixes: unsupported `key` prop on View, IconName
   casts, toBeUndefined); **243/244** — slider 10/11 (the range-mode

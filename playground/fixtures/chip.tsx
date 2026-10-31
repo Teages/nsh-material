@@ -8,7 +8,8 @@
  * headless API reads TEXT spans only and does not surface container colors —
  * chip CONTAINERS, state layers and the Canvas icons are View/Canvas-drawn.
  * Color assertions therefore run through fixture probes bound to the component's
- * own `chipColors` / `badgeColors` RESOLVERS (chip LABELS are real spans and
+ * own `chipColors` state resolver and the badge token nodes (chip LABELS are
+ * real spans and
  * assert on the components themselves). That verifies the resolvers' values and
  * reactivity, NOT that the real nodes visually render those colors (pending the
  * showcase / CDP runtime verification wave, docs/tokens.md). Probes are queried

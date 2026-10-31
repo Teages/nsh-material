@@ -120,7 +120,7 @@ test("typescale: headline-small headline, body-medium supporting text, label-lar
 
 test("colors: the resolver probes (evidence boundary) and the real spans agree", async () => {
   const app = await open("../../../playground/fixtures/dialog.tsx");
-  // md.comp.dialog color rows via dialogColors() — the card and scrim
+  // md.comp.dialog color rows via the bound token nodes — the card and scrim
   // draw on Views, unreadable by spanStyle.
   expect(app.spanStyle("id:p-container >> text:p-container").color).toBe(LIGHT.container);
   expect(app.spanStyle("id:p-scrim >> text:p-scrim").color).toBe(LIGHT.scrim);

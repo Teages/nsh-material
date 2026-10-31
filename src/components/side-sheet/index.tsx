@@ -66,10 +66,9 @@ import { cleanup, createMotion, effect, keymap, signal, Keyboard, Scroll, Text, 
 
 import { Button, IconButton } from "../button";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
-import { SIDE_SHEET_TOKENS, type SideSheetTokenTree } from "./tokens";
+import { SIDE_SHEET_TOKENS } from "./tokens";
 import {
   type CornerToken,
   type ElevationLevel,
@@ -161,38 +160,6 @@ interface SideSheetData {
 }
 
 const D = data as unknown as SideSheetData;
-
-/** The resolved colors of the side sheet, read from the component token
- * tree (md.comp.side-sheet.*). Exported because the headless tests can only
- * read TEXT spans (spanStyle) — the dock and the scrim draw on Views — so
- * fixtures bind probe Texts to this same resolver; the CDP probe is the
- * visual cross-check (docs/tokens.md verification status). `tokens` is the
- * tree the component bound in its body (never a hidden context read): pure
- * data, so call it inside JSX/computed when it must be reactive. */
-export function sideSheetColors(
-  variant: SideSheetVariant,
-  tokens: SideSheetTokenTree,
-): {
-  /** ANIMATED: the dock View's `backgroundColor` is the only consumer. */
-  container: AnimatedColor;
-  /** ANIMATED: the headline Text's `color`. */
-  headline: AnimatedColor;
-  /** STATIC: the Icon's Canvas color (leading slot + close glyph). */
-  icon: string;
-  /** STATIC: no applied consumer (the actions' ink is the Button's own). */
-  action: string;
-  /** The modal scrim (a withAlpha derivation) or null on standard. */
-  scrim: string | null;
-} {
-  return {
-    container:
-      variant === "modal" ? tokens.container.modal() : tokens.container.standard(),
-    headline: tokens.headline(),
-    icon: tokens.icon(),
-    action: tokens.action(),
-    scrim: variant === "modal" ? tokens.container.scrim() : null,
-  };
-}
 
 /** The applied width: the requested/default 256, capped at the hub's
  * 400dp max. Pure data, safe inside JSX. */

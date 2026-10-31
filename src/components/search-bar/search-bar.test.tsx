@@ -4,7 +4,7 @@
  * affordance appearing/declining/clearing, submit + the focus report,
  * the explicit-trailing replacement of the auto-clear, the avatar,
  * divided and legacy-hint rows), the md.comp.search-bar colors through
- * the exported `searchBarColors` resolver probes (fixture), theme-switch
+ * fixture probes bound to the component's search-bar token nodes, theme-switch
  * reactivity, the platform branches, and the field-wise token data pins
  * (container / state layers / focus morph / slots / motion / typescale).
  *
@@ -16,9 +16,9 @@
  * rendered state layers are pinned through the token DEFINITIONS and the
  * JSON's non-color columns (+ the pure theme helpers) and ride the CDP
  * runtime verification wave (docs/tokens.md). Color assertions run through
- * fixture probes bound to the component's own `searchBarColors` RESOLVER
+ * fixture probes bound to the component's own search-bar token nodes
  * and token tree (./search-bar/tokens.ts; playground/search-bar.tsx):
- * they verify the resolver's values and reactivity, NOT the rendered
+ * they verify the bound leaves' values and reactivity, NOT the rendered
  * visuals. Probes are queried as `id:<probeID> >> text:<probeID>` (a bare
  * top-level Text testID registers no span range — only nested texts do).
  */

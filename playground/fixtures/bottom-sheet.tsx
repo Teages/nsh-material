@@ -4,7 +4,8 @@
  * standard (inline dock, open ignored) variants, the drag handle (labeled
  * button, default close on modal), the dismissal paths (scrim / Escape / drag /
  * handle), the dragHandle={false} anatomy and probe Texts bound to
- * bottomSheetColors (the card, handle and scrim draw on Views, unreadable by
+ * the sheet's own token nodes (the card, handle and scrim draw on Views,
+ * unreadable by
  * spanStyle). Lives in playground/.
  *
  * ROOT-HOSTED MODAL (R7-h ruling; playground/navigation-drawer.tsx precedent):
@@ -17,10 +18,10 @@
 import {
   Button,
   BottomSheet,
-  bottomSheetColors,
   type BottomSheetVariant,
   BOTTOM_SHEET_TOKENS,
   useCompTokens,
+  withAlpha,
 } from "../../src";
 import type { BottomSheetTokenContract } from "../../src";
 import type { JSX } from "nsh";
@@ -45,7 +46,6 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
  * scrim slot is null → a fully transparent probe. */
 function ProbeRow(props: { id: string; variant: BottomSheetVariant }) {
   const tokens = useCompTokens<BottomSheetTokenContract>("bottom-sheet", BOTTOM_SHEET_TOKENS);
-  const c = () => bottomSheetColors(props.variant, tokens);
   const probe = (slot: string, color: () => TextStyle["color"] | null): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>
       <Text
@@ -55,9 +55,9 @@ function ProbeRow(props: { id: string; variant: BottomSheetVariant }) {
   );
   return (
     <View style={{ flexDirection: "column", rowGap: 8 }}>
-      {probe("container", () => c().container)}
-      {probe("handle", () => c().dragHandle)}
-      {probe("scrim", () => c().scrim)}
+      {probe("container", () => tokens.container())}
+      {probe("handle", () => tokens.dragHandle())}
+      {probe("scrim", () => props.variant === "modal" ? withAlpha(tokens.scrim.color(), tokens.scrim.opacity()) : null)}
     </View>
   );
 }

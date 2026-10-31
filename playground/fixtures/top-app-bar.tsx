@@ -7,7 +7,7 @@
  * probes. Lives in playground/.
  *
  * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): the
- * probe Texts bind `topAppBarColors` — the component's own resolver — so they
+ * probe Texts bind the component's own token nodes — so they
  * verify the RESOLVER's values and reactivity only, NOT the real bar containers'
  * rendered visuals. The headless engine NEVER populates span backgroundColor
  * (dead mechanism), so every probed color is encoded as a probe Text COLOR,
@@ -30,7 +30,6 @@ import {
   Chip,
   useCompTokens,
   TopAppBar,
-  topAppBarColors,
   TOP_APP_BAR_TOKENS,
 } from "../../src";
 import type { TopAppBarTokenContract } from "../../src";
@@ -65,7 +64,7 @@ function Probe(props: { id: string; color: AnimatedColor }) {
 
 function TopAppBarDemoApp() {
   // The bar's component token tree (md.comp.top-app-bar.*), bound once for
-  // the resolver probes below (topAppBarColors takes the tree it reads).
+  // the token probes below (they read the bound tree).
   const tokens = useCompTokens<TopAppBarTokenContract>("top-app-bar", TOP_APP_BAR_TOKENS);
   // The leading/actions presses echo here (the positive control).
   const presses = signal(0);
@@ -257,15 +256,15 @@ function TopAppBarDemoApp() {
         <TopAppBar title="Expressive" centerAligned leading="arrow-back" actions={["search"]} testID="tab-center" />
 
         {/* Resolver probes (see the header — encoded as text colors). */}
-        <Probe id="probe-container" color={topAppBarColors({}, tokens).container} />
+        <Probe id="probe-container" color={tokens.container.color()} />
         <Probe
           id="probe-scrolled"
-          color={topAppBarColors({ scrolled: true }, tokens).container}
+          color={tokens.onScroll.container.color()}
         />
-        <Probe id="probe-title" color={topAppBarColors({}, tokens).title} />
-        <Probe id="probe-subtitle" color={topAppBarColors({}, tokens).subtitle} />
-        <Probe id="probe-leading" color={topAppBarColors({}, tokens).leadingIcon} />
-        <Probe id="probe-trailing" color={topAppBarColors({}, tokens).trailingIcon} />
+        <Probe id="probe-title" color={tokens.title.color()} />
+        <Probe id="probe-subtitle" color={tokens.subtitle.color()} />
+        <Probe id="probe-leading" color={tokens.leadingIcon.color()} />
+        <Probe id="probe-trailing" color={tokens.trailingIcon.color()} />
       </View>
     </Scroll>
   );

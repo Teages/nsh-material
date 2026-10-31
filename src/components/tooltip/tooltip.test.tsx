@@ -13,8 +13,8 @@
  *
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT spans
  * only — the pills are Views — so ALL color assertions run through fixture
- * probes bound to the component's own `tooltipColors` RESOLVER (the
- * snackbar.test.tsx precedent). They verify the resolver's values and
+ * probes bound to the component's own tooltip/rich-tooltip token nodes (the
+ * snackbar.test.tsx precedent). They verify the bound leaves' values and
  * reactivity, NOT that the real nodes visually render those colors (pending
  * the showcase / CDP runtime verification wave, docs/tokens.md). Probes are
  * queried as `id:<probeID> >> text:<probeID>` and carry every resolved value
@@ -140,13 +140,13 @@ test("the plain tooltip auto-hides after the 1500ms transient duration (touch)",
 
 /* ─── the mid-show persistence flips (fixture signals) ─── */
 
-/* ─── resolver probes (evidence boundary — the RESOLVER, not the nodes) ─── */
+/* ─── resolver probes (evidence boundary — the bound token nodes) ─── */
 
 test("resolver probes: the plain inverse family (light)", async () => {
   const app = await open("../../../playground/fixtures/tooltip.tsx", { clock: {} });
   // NO direct resolver calls here: `role()` is unthemed in test scope even
   // with a fixture open (values ride probes only — the R2 ruling), and
-  // richTooltipColors()'s withAlpha would throw on the undefined role. The
+  // withAlpha on the undefined role would throw. The
   // themed probes below carry EVERY resolver field (the shape is implied by
   // their coverage — the snackbar.test.tsx precedent).
   // md.comp.plain-tooltip.container.color = md.sys.color.inverse-surface.

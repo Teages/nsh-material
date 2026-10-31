@@ -10,7 +10,7 @@
  *
  * EVIDENCE BOUNDARY (card.test.tsx precedent): the headless API reads
  * TEXT spans only — the rule is a View — so color assertions ride the
- * card fixture's probe bound to `dividerColors`; the orientation
+ * card fixture's probe bound to the divider token node; the orientation
  * GEOMETRY is pinned through the pure `dividerOrientationStyle` helper
  * (field-wise, no theme read). The rendered stretch itself (alignSelf
  * against a row parent) is not headlessly measurable — covered by the
@@ -45,9 +45,9 @@ test("the catalog's vertical demo renders (and its placeholder is gone)", async 
   expect(app.shows("id:not-implemented-divider-vertical")).toBe(false);
 });
 
-test("horizontal regression smoke: the card fixture's rules + resolver probe are untouched", async () => {
+test("horizontal regression smoke: the card fixture's rules + token probe are untouched", async () => {
   const app = await open("../../../playground/fixtures/card.tsx");
-  // The probe (dividerColors → outline-variant) and the four rules still
+  // The probe (divider color → outline-variant) and the four rules still
   // render after the orientation change (light smoke — the deep pins are
   // card.test.tsx's).
   expect(app.texts()).toContain("probe-divider-color");

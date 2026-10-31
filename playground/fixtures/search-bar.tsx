@@ -3,13 +3,13 @@
  * playground/progress.tsx: a screen exercising the rebuilt search bar across the
  * contained (default) and divided styles, the leading/trailing/avatar slots, the
  * default clear affordance, submit and the focus report, plus the exported
- * `searchBarColors` resolver.
+ * search-bar token nodes (the hover fill is the real blend).
  *
  * Unlike the drawing-only components (slider/progress), the search bar hosts a
  * REAL text input, so the live behavior rows are driven directly (type / submit
  * / press the clear) and pinned through caption texts. The COLOR assertions
  * still run through resolver probes bound to the component's own
- * `searchBarColors` (fixture precedent) bound to the component token tree
+ * the search-bar token nodes (fixture precedent)
  * (md.comp.search-bar.*, useCompTokens): they verify the resolver's values
  * and reactivity, NOT the rendered visuals — container fills, state layers and
  * the margin morph are pending the CDP runtime verification wave
@@ -24,10 +24,9 @@ import {
   useCompTokens,
   Icon,
   SearchBar,
-  searchBarColors,
-  type SearchBarColorState,
   type SearchBarTokenContract,
   SEARCH_BAR_TOKENS,
+  blend,
 } from "../../src";
 import type { AnimatedColor } from "../../src";
 import { Scroll, Text, View, mount, signal } from "nsh";
@@ -172,7 +171,6 @@ function LegacyHintRow() {
 
 function SearchBarDemoApp() {
   const tokens = useCompTokens<SearchBarTokenContract>("search-bar", SEARCH_BAR_TOKENS);
-  const c = (state: SearchBarColorState = {}) => searchBarColors(tokens, state);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 18, padding: 16 }}>
@@ -185,13 +183,13 @@ function SearchBarDemoApp() {
         {/* Resolver probes — md.comp.search-bar's color rows (the hover
             state layer pre-composited into the fill; the focus-indicator
             color is the transcribed token, not applied — see the JSON). */}
-        <Probe id="probe-container" color={c().container} />
-        <Probe id="probe-container-hover" color={c({ hovered: true }).container} />
-        <Probe id="probe-leading" color={c().leadingIcon} />
-        <Probe id="probe-trailing" color={c().trailingIcon} />
-        <Probe id="probe-input" color={c().inputText} />
-        <Probe id="probe-placeholder" color={c().placeholder} />
-        <Probe id="probe-focus-indicator" color={c().focusIndicator} />
+        <Probe id="probe-container" color={tokens.container()} />
+        <Probe id="probe-container-hover" color={blend(tokens.container(), tokens.hover.stateLayer(), tokens.hover.opacity())} />
+        <Probe id="probe-leading" color={tokens.leadingIcon()} />
+        <Probe id="probe-trailing" color={tokens.trailingIcon()} />
+        <Probe id="probe-input" color={tokens.inputText()} />
+        <Probe id="probe-placeholder" color={tokens.supportingText()} />
+        <Probe id="probe-focus-indicator" color={tokens.focusIndicator()} />
       </View>
     </Scroll>
   );

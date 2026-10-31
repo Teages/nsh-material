@@ -6,8 +6,8 @@
  * display-small + title-medium, small subtitle label-medium), the
  * caller-controlled collapse cycle (large bar springs to the small
  * phase's title-large and back, driven through the demo's AnimatedValue),
- * the center-aligned configuration, hub colors through the component's
- * own `topAppBarColors` resolver over the fixture's own
+ * the center-aligned configuration, hub colors through fixture probes bound
+ * to the component's own
  * useCompTokens<TopAppBarTokenContract>("top-app-bar", TOP_APP_BAR_TOKENS) binding (light + dark), the
  * md.comp.top-app-bar.* token-shape pins (the color rows left the JSON), and
  * the top-app-bar.json data pins (heights, fonts, elevation, spacing,
@@ -31,7 +31,6 @@ import { expect, open, test } from "nsh/test";
 import { tokenPath } from "../../foundation/material-theme";
 
 import { componentTokenTree } from "../../foundation/component-tokens";
-import { topAppBarColors } from "./index";
 import { TOP_APP_BAR_TOKENS } from "./tokens";
 import { typeStyle } from "../../foundation/theme";
 import barData from "./tokens.json";
@@ -136,8 +135,7 @@ test("collapse on scroll: the large bar springs to the small phase and back", as
 test("resolver probes: bar colors per the common set (light)", async () => {
   const app = await open("../../../playground/fixtures/top-app-bar.tsx");
   // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the component's
-  // own `topAppBarColors` resolver — the resolver + data, not the real
-  // bar nodes (see the fixture header) — encoded as probe Text COLORS.
+  // own token nodes (see the fixture header) — encoded as probe Text COLORS.
   // Container: surface at rest, surface-container on scroll.
   expect(app.spanStyle("id:probe-container >> text:probe-container").color).toBe(
     LIGHT.surface,
@@ -429,21 +427,6 @@ test("data: the adaptive/scroll/two-row projections are recorded", () => {
   expect(rows.source).toContain("row of chips");
   expect(rows.source).toContain("TwoRowsTopAppBar");
   expect(rows.columnNotExposed).toContain("notExposed");
-});
-
-test("resolver surface: exported colors shape matches the fixture probes", () => {
-  // Pure data, no app/theme: the tree is built against the root scope, so the
-  // shape check only surfaces the resolver's keys (the VALUES ride the probe
-  // assertions above, which resolve inside a mounted app).
-  const tokens = componentTokenTree(TOP_APP_BAR_TOKENS, null, "top-app-bar");
-  const colors = topAppBarColors({ scrolled: true }, tokens);
-  expect(Object.keys(colors).sort()).toEqual([
-    "container",
-    "leadingIcon",
-    "subtitle",
-    "title",
-    "trailingIcon",
-  ]);
 });
 
 test("token pins: the app-bar color rows are md.comp.top-app-bar.* references; the JSON keeps the non-color columns", () => {

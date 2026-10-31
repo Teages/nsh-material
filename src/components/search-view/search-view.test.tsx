@@ -6,8 +6,8 @@
  * close paths (back affordance, docked scrim, Escape) and their
  * reopen semantics, the hub's focused-search flow (an entry bar's focus
  * opens the view), the explicit trailing element, the docked and divided
- * layouts, the md.comp.search-view colors through the exported
- * `searchViewColors` resolver probes (fixture), theme-switch reactivity,
+ * layouts, the md.comp.search-view colors through fixture probes bound to
+ * the component's bound token nodes, theme-switch reactivity,
  * the platform branches, and the field-wise token data pins (including
  * the rows consumed from search-bar.json by reference).
  *
@@ -19,7 +19,7 @@
  * through the token DEFINITIONS and the JSON's non-color columns (+ the
  * pure theme helpers) and ride the CDP runtime verification wave
  * (docs/tokens.md). Color assertions run through fixture probes bound to
- * the component's own `searchViewColors` RESOLVER and token tree
+ * the component's own token tree
  * (./search-view/tokens.ts; playground/search-view.tsx): they verify the
  * resolver's values and reactivity, NOT the rendered visuals. Probes are
  * queried as `id:<probeID> >> text:<probeID>` (a bare top-level Text

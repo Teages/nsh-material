@@ -93,8 +93,8 @@ import type { RoleName } from "../../foundation/theme";
  * `typeof CARD_TOKENS`.
  */
 export interface CardVariantTokenContract {
-  /** The variant's enabled/disabled container fill. Static: `cardColors`
-   * passes it through `blend(...)` for the flat hover/focus layers too. */
+  /** The variant's enabled/disabled container fill. Static: the card passes
+   * it through `blend(...)` for the flat hover/focus layers too. */
   container: StaticColor;
   /** The state-layer color. Static: `blend(...)` plus the `withAlpha`
    * ripple/ink colors consume it. */

@@ -4,7 +4,8 @@
  * the dismiss+confirm press paths with counters, the dismissal paths (scrim tap,
  * Escape, the card's press-swallow), the anatomy dialog (icon NAME slot,
  * divider, form TextField, a DISABLED confirming action) and probe Texts bound
- * to dialogColors (the card and scrim draw on Views, unreadable by spanStyle).
+ * to the dialog token nodes (the card and scrim draw on Views, unreadable by
+ * spanStyle).
  * Lives in playground/.
  *
  * ROOT-HOSTED OVERLAYS (R7-h ruling; playground/navigation-drawer.tsx

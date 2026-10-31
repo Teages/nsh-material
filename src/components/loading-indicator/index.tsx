@@ -88,10 +88,9 @@
  * accessibilityElementsHidden.
  *
  * EVIDENCE BOUNDARY: the headless tests read TEXT spans only and this
- * component renders none — color assertions run against the exported
- * `loadingIndicatorColors` resolver through fixture probes (switch/slider
- * precedent); they verify the RESOLVER + token data, not the rendered
- * visuals (pending the CDP runtime verification wave, docs/tokens.md).
+ * component renders none — color assertions run through fixture probes that
+ * read the component's bound token nodes (and the CDP runtime wave remains
+ * the visual cross-check, docs/tokens.md).
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
  * (the body runs once per mount) — every props/signal read sits inside a
@@ -106,7 +105,6 @@ import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor } from "../../foundation/component-tokens";
 import {
   LOADING_INDICATOR_TOKENS,
-  type LoadingIndicatorTokenTree,
 } from "./tokens";
 import { clamp01 } from "../progress";
 import type { Shape } from "../../foundation/shape";
@@ -322,45 +320,7 @@ function clampFootprint(size: number): number {
   );
 }
 
-/** The state a resolver call resolves. */
-export interface LoadingIndicatorColorState {
-  /** The contained (container-backed) set; default the plain one. */
-  contained?: boolean;
-}
 
-/** The colors of a LoadingIndicator for a containment state, read from the
- * component token tree (md.comp.loading-indicator.*; `null` = nothing drawn —
- * the plain form has no container row, and NO track row exists in the set: the
- * legacy ring is a caller color, never a token).
- *
- * The tree is a REQUIRED parameter: the component passes the tree it bound in
- * its body, so a caller cannot observe a different value than the one painted.
- * Exported because the headless tests can only read TEXT spans (spanStyle) and
- * the indicator renders none — the fixture binds probe Texts to this same
- * resolver; the CDP probe is the visual cross-check (docs/tokens.md
- * verification status). Pure data resolution: call it inside JSX/computed when
- * it must be reactive. */
-export function loadingIndicatorColors(
-  state: LoadingIndicatorColorState,
-  tokens: LoadingIndicatorTokenTree,
-): {
-  indicator: AnimatedColor;
-  container: AnimatedColor | null;
-  track: AnimatedColor | null;
-} {
-  if (state.contained) {
-    return {
-      indicator: tokens.contained.activeIndicator(),
-      container: tokens.contained.container(),
-      track: null,
-    };
-  }
-  return {
-    indicator: tokens.activeIndicator(),
-    container: null,
-    track: null,
-  };
-}
 
 /**
  * The INDETERMINATE MD3 Expressive loading indicator: a shape-morphing,
@@ -448,7 +408,7 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
         // shape inside the canvas by the rounding radius.
         const corner = shapeSize * CORNER_FRACTION;
         const pathRadius = Math.max(0, shapeSize / 2 - corner);
-        const color = props.color ?? loadingIndicatorColors({}, tokens).indicator;
+        const color = props.color ?? tokens.activeIndicator();
         cx.fillStyle = color;
         cx.strokeStyle = color;
         cx.lineWidth = 2 * corner;
@@ -521,7 +481,7 @@ function DeterminateMorphingIndicator(
         const shapeSize = width * INDICATOR_SCALE;
         const corner = shapeSize * CORNER_FRACTION;
         const pathRadius = Math.max(0, shapeSize / 2 - corner);
-        const color = props.color ?? loadingIndicatorColors({}, tokens).indicator;
+        const color = props.color ?? tokens.activeIndicator();
         const p = clamp01(props.progress);
         cx.fillStyle = color;
         cx.strokeStyle = color;
@@ -641,13 +601,13 @@ export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps)
         borderWidth: props.trackColor === undefined ? 0 : TRACK_WIDTH,
         borderColor: props.trackColor ?? "transparent",
         backgroundColor:
-          props.containerColor ?? loadingIndicatorColors({ contained: true }, tokens).container!,
+          props.containerColor ?? tokens.contained.container(),
         ...props.style,
       }}
     >
       <LoadingIndicator
         size={size()}
-        color={props.color ?? loadingIndicatorColors({ contained: true }, tokens).indicator}
+        color={props.color ?? tokens.contained.activeIndicator()}
         progress={props.progress}
         accessibilityElementsHidden
       />

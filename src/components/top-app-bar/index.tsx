@@ -122,7 +122,6 @@ import { cleanup, effect, LayoutAnimation, signal, Text, View } from "nsh";
 
 import { IconButton } from "../button";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { Menu, MenuItem } from "../menu";
 import {
@@ -133,7 +132,6 @@ import {
   type TypeRole,
 } from "../../foundation/theme";
 import { TOP_APP_BAR_TOKENS } from "./tokens";
-import type { TopAppBarTokenTree } from "./tokens";
 import barData from "./tokens.json";
 
 import type { TopAppBarTokenContract } from "./tokens";
@@ -285,45 +283,7 @@ const ADAPTIVE = barData.adaptive as unknown as AdaptiveData;
  * strings) — extracted once; the rest state is "none". */
 const SCROLLED_SHADOW = elevationStyle("level2").boxShadow as string;
 
-/** The colors of the bar for a scroll state, read from the component token
- * tree (md.comp.top-app-bar.*) — the common set plus its on-scroll fill.
- *
- * `tokens` is the tree the caller bound in its body (./component-tokens'
- * `useCompTokens<TopAppBarTokenContract>("top-app-bar", TOP_APP_BAR_TOKENS)`); it is REQUIRED, so the resolver
- * never binds a tree itself and a caller cannot observe a different value
- * than the one the bar painted.
- *
- * Exported because the headless tests can only read TEXT spans (spanStyle)
- * and the bar's containers are Views — the fixture binds probe Texts to this
- * same resolver; the CDP probe is the visual cross-check (docs/tokens.md
- * verification status). Pure token reads: call it inside JSX/computed when it
- * must be reactive. */
-export function topAppBarColors(
-  state: { scrolled?: boolean },
-  tokens: TopAppBarTokenTree,
-): {
-  /** STATIC: both container leaves feed the scroll-linked interpolate's
-   * string `outputRange` (and the bar's View `backgroundColor`). */
-  container: string;
-  /** ANIMATED: the title Text's `color`. */
-  title: AnimatedColor;
-  /** ANIMATED: the subtitle Text's `color`. */
-  subtitle: AnimatedColor;
-  /** STATIC: the Icon's Canvas color. */
-  leadingIcon: string;
-  /** STATIC: the Icon's Canvas color. */
-  trailingIcon: string;
-} {
-  return {
-    container: state.scrolled
-      ? tokens.onScroll.container.color()
-      : tokens.container.color(),
-    title: tokens.title.color(),
-    subtitle: tokens.subtitle.color(),
-    leadingIcon: tokens.leadingIcon.color(),
-    trailingIcon: tokens.trailingIcon.color(),
-  };
-}
+
 
 /** Renders an icon slot per the icon contract (name → sized + colored
  * Icon; element → untouched). */

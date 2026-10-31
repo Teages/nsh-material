@@ -129,7 +129,6 @@ import {
 } from "../../foundation/motion";
 import { BOTTOM_SHEET_TOKENS, type BottomSheetTokenTree } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
 import {
   type CornerToken,
   type ElevationLevel,
@@ -200,31 +199,6 @@ interface Data {
 }
 
 const SHEET = sheetData as unknown as Data;
-
-/** The colors of a sheet for a variant, resolved through the theme roles
- * (scrim null on the standard dock — no scrim there). Exported because
- * the headless tests can only read TEXT spans (spanStyle) while the card
- * and handle are Views — the fixture binds probe Texts to this same
- * resolver; the CDP probe is the visual cross-check (docs/tokens.md
- * verification status). Pure data resolution: call it inside JSX/computed
- * when it must be reactive. */
-export function bottomSheetColors(
-  variant: BottomSheetVariant,
-  tokens: BottomSheetTokenTree,
-): {
-  container: AnimatedColor;
-  dragHandle: AnimatedColor;
-  scrim: string | null;
-} {
-  return {
-    container: tokens.container(),
-    dragHandle: tokens.dragHandle(),
-    scrim:
-      variant === "modal"
-        ? withAlpha(tokens.scrim.color(), tokens.scrim.opacity())
-        : null,
-  };
-}
 
 /** The container style shared by both sheets: the container color, the
  * extra-large TOP-corner rounding (per-corner radii — CONVENTIONS engine

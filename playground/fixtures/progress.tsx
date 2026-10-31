@@ -2,7 +2,7 @@
  * Test fixture for src/progress.test.tsx — mirrors playground/switch.tsx: a
  * screen exercising the rebuilt progress indicators across determinate values,
  * the indeterminate↔determinate mode flips, the wavy forms and the hub's `shape`
- * configuration, plus the exported `progressColors` resolver.
+ * configuration, plus probes bound to the progress token nodes.
  *
  * The indicators are display-only (no press machinery): the interactive rows
  * here are plain press HOSTS (role="button" Views) flipping signals the
@@ -12,7 +12,7 @@
  * EVIDENCE BOUNDARY (coordinator ruling; playground/switch.tsx precedent): the
  * headless API reads TEXT spans only and the indicators render none (they draw
  * on Canvas) — color assertions run through resolver probes bound to the
- * component's own `progressColors`, which verify the RESOLVER's values and
+ * component's own token nodes, which verify those leaves' values and
  * reactivity, NOT that the real nodes visually update (pending the showcase /
  * CDP runtime verification wave, docs/tokens.md). Probes are queried as
  * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID registers no

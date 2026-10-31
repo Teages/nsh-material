@@ -2,7 +2,8 @@
  * Test fixture for src/side-sheet.test.tsx — standard (inline, open-gated)
  * and modal (scrim overlay) side sheets, their always-present close
  * affordance, leading icon, bottom actions (enabled + disabled), a width
- * override, and probe Texts bound to sideSheetColors with the component token
+ * override, and probe Texts bound to the side-sheet token nodes with the
+ * component token
  * tree (the docks and scrim are Views, unreadable by spanStyle). Lives in
  * playground/.
  *
@@ -18,7 +19,6 @@ import {
   Button,
   useCompTokens,
   SideSheet,
-  sideSheetColors,
   type AnimatedColor,
   type SideSheetIcon,
   type SideSheetVariant,
@@ -35,7 +35,6 @@ function Caption(props: { children: string }) {
  * transparent probe. */
 function ProbeRow(props: { id: string; variant: SideSheetVariant }) {
   const tokens = useCompTokens<SideSheetTokenContract>("side-sheet", SIDE_SHEET_TOKENS);
-  const c = () => sideSheetColors(props.variant, tokens);
   const probe = (slot: string, color: () => AnimatedColor | null): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() ?? "#00000000" }}>
@@ -45,11 +44,11 @@ function ProbeRow(props: { id: string; variant: SideSheetVariant }) {
   );
   return (
     <View style={{ flexDirection: "column", rowGap: 4 }}>
-      {probe("container", () => c().container)}
-      {probe("headline", () => c().headline)}
-      {probe("icon", () => c().icon)}
-      {probe("action", () => c().action)}
-      {probe("scrim", () => c().scrim)}
+      {probe("container", () => props.variant === "modal" ? tokens.container.modal() : tokens.container.standard())}
+      {probe("headline", () => tokens.headline())}
+      {probe("icon", () => tokens.icon())}
+      {probe("action", () => tokens.action())}
+      {probe("scrim", () => props.variant === "modal" ? tokens.container.scrim() : null)}
     </View>
   );
 }

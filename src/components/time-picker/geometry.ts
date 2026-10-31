@@ -446,8 +446,7 @@ export function timePickerMetrics(opts: {
  * input, the scroll field, the display row and the period selector), for
  * `vibrant` or the standard set. Pure data resolution — call it inside
  * JSX/computed when it must be reactive; exported because headless tests
- * can only read TEXT spans, so fixtures bind probes to the same resolver
- * (the timeInputColors pattern). */
+ * can only read TEXT spans, so fixtures bind probes to the same resolver. */
 export interface TimePickerColorSet {
   /** The card's View background. */
   container: AnimatedColor;

@@ -134,7 +134,6 @@ import { TooltipCaret, tooltipPillPlacement, type TooltipCaretPlacement } from "
 import { createSpringFade } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
 import { RICH_TOOLTIP_TOKENS, type RichTooltipTokenTree } from "./tokens";
 import {
   STATE_LAYER_OPACITY,
@@ -206,53 +205,6 @@ export interface RichTooltipProps {
 /** Android gets its pressed feedback from the native ripple (the single
  * press-feedback strategy); other platforms render the ported ink. */
 const IS_ANDROID = platform.os === "android";
-
-/** Resolved colors of one rich pill (the test-visible resolver — the
- * headless engine reads no container colors, so probes ride these values;
- * evidence boundary per docs/tokens.md). */
-export interface RichTooltipColors {
-  /** md.comp.rich-tooltip.container — the pill background. STATIC: it also
-   * blends into the action row's hover/focus composites. */
-  container: string;
-  /** md.comp.rich-tooltip.subhead — the headline (the Text `color` slot). */
-  headline: AnimatedColor;
-  /** md.comp.rich-tooltip.supportingText — the body (the Text `color`). */
-  body: AnimatedColor;
-  /** md.comp.rich-tooltip.action.labelText (all four label rows agree —
-   * primary; the Text `color` slot). */
-  action: AnimatedColor;
-  /** md.comp.rich-tooltip.action.stateLayer, full alpha — the ink base.
-   * STATIC: a withAlpha/blend input. */
-  actionLayer: string;
-  /** The native ripple / ported ink color: actionLayer at the pressed
-   * state-layer alpha. */
-  actionRipple: string;
-  /** Pre-blended hover/focus state layers over the container (the
-   * hoverStyle/focusStyle backgrounds). */
-  actionHover: string;
-  actionFocus: string;
-}
-
-/** The per-state color resolution of the component token tree
- * (md.comp.rich-tooltip.*), bound by the caller — the component passes the
- * tree it bound in its body; a fixture probe binds the same tree. Call it
- * inside JSX or a `computed` — each token read is reactive. The hover/focus
- * blends and the pressed ripple alpha are the component's own composition of
- * the state-layer color with the system opacities, not tokens. */
-export function richTooltipColors(tokens: RichTooltipTokenTree): RichTooltipColors {
-  const container = tokens.container();
-  const layer = tokens.action.stateLayer();
-  return {
-    container,
-    headline: tokens.subhead(),
-    body: tokens.supportingText(),
-    action: tokens.action.labelText(),
-    actionLayer: layer,
-    actionRipple: withAlpha(layer, STATE_LAYER_OPACITY.pressed),
-    actionHover: stateLayerBackground(container, layer, STATE_LAYER_OPACITY.hover),
-    actionFocus: stateLayerBackground(container, layer, STATE_LAYER_OPACITY.focus),
-  };
-}
 
 /** A rich tooltip anchored above wrapped content, with an optional
  * headline and a pressable action (see the header for the official
@@ -431,7 +383,17 @@ function RichTooltipPill(props: RichTooltipPillProps) {
    * to the nearest theme — so an unregistered tooltip still resolves the
    * defaults, and the caller reads the value the pill paints. */
   const tokens = useCompTokens<RichTooltipTokenContract>("rich-tooltip", RICH_TOOLTIP_TOKENS);
-  const colors = computed(() => richTooltipColors(tokens));
+  // Only the action's genuine state-layer composites stay computed; every
+  // plain leaf is read at the View/Text that consumes it.
+  const actionLayers = computed(() => {
+    const layer = tokens.action.stateLayer();
+    const container = tokens.container();
+    return {
+      ripple: withAlpha(layer, STATE_LAYER_OPACITY.pressed),
+      hover: stateLayerBackground(container, layer, STATE_LAYER_OPACITY.hover),
+      focus: stateLayerBackground(container, layer, STATE_LAYER_OPACITY.focus),
+    };
+  });
   // The pill's own half height, for the side placements' vertical
   // centering (a percentage translate does not exist): measured from the
   // first layout — 0 until then, corrected on the next frame.
@@ -479,12 +441,12 @@ function RichTooltipPill(props: RichTooltipPillProps) {
       // per-placement frame; colors ride the reactive style (the
       // snackbar pattern).
       class={placement().class}
-      style={[pill.style, placement().style, RICH_ELEVATION, RICH_FRAME, { backgroundColor: colors().container }]}
+      style={[pill.style, placement().style, RICH_ELEVATION, RICH_FRAME, { backgroundColor: tokens.container() }]}
     >
       {props.caret != null ? (
         <TooltipCaret
           placement={props.caret}
-          color={colors().container}
+          color={tokens.container()}
           alongEdge={
             props.caret === "above" || props.caret === "below" ? props.anchorMid : undefined
           }
@@ -493,7 +455,7 @@ function RichTooltipPill(props: RichTooltipPillProps) {
         />
       ) : null}
       {props.headline != null ? (
-        <Text style={[typeStyle("titleSmall"), { color: colors().headline }]}>
+        <Text style={[typeStyle("titleSmall"), { color: tokens.subhead() }]}>
           {props.headline}
         </Text>
       ) : null}
@@ -501,7 +463,7 @@ function RichTooltipPill(props: RichTooltipPillProps) {
         style={[
           typeStyle("bodyMedium"),
           {
-            color: colors().body,
+            color: tokens.supportingText(),
             ...(props.headline != null ? { marginTop: SUBHEAD_GAP } : {}),
             ...(props.action != null ? { marginBottom: TEXT_ACTION_GAP } : {}),
           },
@@ -516,7 +478,8 @@ function RichTooltipPill(props: RichTooltipPillProps) {
             props.action?.onPress();
             props.onHide();
           }}
-          colors={colors}
+          tokens={tokens}
+          layers={actionLayers}
           testID={props.testID ? `${props.testID}-action` : undefined}
         />
       ) : null}
@@ -532,7 +495,8 @@ function RichTooltipPill(props: RichTooltipPillProps) {
 function RichTooltipActionRow(props: {
   label: string;
   onPress: () => void;
-  colors: () => RichTooltipColors;
+  tokens: RichTooltipTokenTree;
+  layers: () => { ripple: string; hover: string; focus: string };
   testID?: string;
 }) {
   const ripple = createRipple();
@@ -548,7 +512,7 @@ function RichTooltipActionRow(props: {
       onPressDown={ripple.touchProps.onPressDown}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
-      android={{ ripple: { color: props.colors().actionRipple, foreground: true } }}
+      android={{ ripple: { color: props.layers().ripple, foreground: true } }}
       style={{
         minHeight: data.rich.action.minHeight as number,
         alignSelf: "flex-start",
@@ -563,13 +527,13 @@ function RichTooltipActionRow(props: {
         borderRadius: cornerRadius("full", data.rich.action.minHeight as number),
         overflow: "hidden",
       }}
-      hoverStyle={{ backgroundColor: props.colors().actionHover }}
-      focusStyle={{ backgroundColor: props.colors().actionFocus }}
+      hoverStyle={{ backgroundColor: props.layers().hover }}
+      focusStyle={{ backgroundColor: props.layers().focus }}
     >
       {/* The pressed ink (non-Android): clipped by this view's own frame
        * (overflow:hidden above); color = the action state-layer color. */}
-      {IS_ANDROID ? null : ripple.ink(props.colors().actionLayer)}
-      <Text style={[typeStyle("labelLarge"), { color: props.colors().action }]}>
+      {IS_ANDROID ? null : ripple.ink(props.tokens.action.stateLayer())}
+      <Text style={[typeStyle("labelLarge"), { color: props.tokens.action.labelText() }]}>
         {props.label}
       </Text>
     </View>

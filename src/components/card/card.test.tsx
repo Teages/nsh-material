@@ -2,7 +2,7 @@
  * Targeted validation for the token-stack Card rebuild (R5b): the
  * enabled-reports-first rule (pressable cards count presses before any gating
  * test), disabled/static gating, the container/outline/state-layer/disabled
- * colors through the exported `cardColors` resolver probes, theme-switch
+ * colors through fixture probes bound to the card token nodes, theme-switch
  * reactivity, the platform press-feedback branches (android native ripple vs
  * the ported ink) and field-wise token-data pins.
  *
@@ -13,8 +13,8 @@
  * EVIDENCE BOUNDARY (coordinator ruling; radio.test.tsx precedent): the
  * headless API reads TEXT spans only. Card containers, outlines, state
  * layers are View-drawn — no span carries them — so those assertions run
- * through fixture probes bound to `cardColors` and verify the RESOLVER's
- * values and reactivity, NOT
+ * through fixture probes bound to the card token nodes and verify those
+ * leaves' values and reactivity, NOT
  * the rendered visuals (pending the showcase / CDP runtime verification
  * wave, docs/tokens.md). Probes are queried as `id:<probeID> >>
  * text:<probeID>` and carry the resolved values as the probe text's
@@ -176,7 +176,7 @@ test("disabled + static cards take no presses (their counters/content stay put)"
   await expect(() => app.press("id:card-static-outlined")).rejects.toThrow();
 });
 
-test("resolver probes: the containers, the outlined per-state outline and the state layers follow the hub rows (evidence boundary: the RESOLVER, not the nodes)", async () => {
+test("resolver probes: the containers, the outlined per-state outline and the state layers follow the hub rows (evidence boundary: the bound token nodes)", async () => {
   const app = await open("../../../playground/fixtures/card.tsx");
   // Containers (md.comp.*-card.container.color; hub = androidx).
   expect(probe(app, "probe-filled-container")).toBe(LIGHT.surfaceContainerHighest);

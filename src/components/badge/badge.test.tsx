@@ -7,7 +7,7 @@
  * `./tokens.json` / `./tokens.ts` (the rows used to sit inside chip.json).
  *
  * EVIDENCE BOUNDARY (card.test.tsx precedent): the dot and pill containers are
- * View-drawn, so their colors ride fixture probes bound to `badgeColors`; the
+ * View-drawn, so their colors ride fixture probes bound to the badge token nodes; the
  * count text IS a real span and is asserted through `spanStyle`.
  */
 
@@ -61,7 +61,7 @@ test("badge: visibility rules (dot default, zero hides, showZero, forced dot, 99
   await app.waitFor("text:bell: count 3");
 });
 
-test("badge colors + typescale: the pill's text is a real on-error label-small span; the dot color rides the resolver probes", async () => {
+test("badge colors + typescale: the pill's text is a real on-error label-small span; the dot color rides the token probes", async () => {
   const app = await open("../../../playground/fixtures/chip.tsx");
   const pill = app.spanStyle("id:badge-pill >> text:7");
   expect(pill.color).toBe(LIGHT.onError);

@@ -326,10 +326,9 @@ export interface TimePickerVibrantContract {
 
 /** `md.comp.time-picker.*` — the Time picker family's PUBLIC value contract,
  * the single source for the component reads
- * (`useCompTokens<TimePickerTokenContract>`), the resolver trees
- * (`TimePickerTokenTree`, `timeInputColors`, `timePickerColors`), the app's
- * `md.comp.time-picker.*` and its overrides. Never derived from `typeof
- * TIME_PICKER_TOKENS`. */
+ * (`useCompTokens<TimePickerTokenContract>`), the `timePickerColors` variant
+ * resolver tree, the app's `md.comp.time-picker.*` and its overrides. Never
+ * derived from `typeof TIME_PICKER_TOKENS`. */
 export interface TimePickerTokenContract {
   /** The dialog card's View background. */
   container: AnimatedColor;

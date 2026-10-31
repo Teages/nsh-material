@@ -1,7 +1,8 @@
 /**
  * Test fixture for src/date-picker.test.tsx (playground/fixtures/checkbox.tsx
  * precedent): resolver probes bound to the component's OWN
- * `datePickerColors` / `datePickerDayColors` resolvers, so the token leaves
+ * `datePickerDayColors` state resolver and the picker token nodes, so the
+ * token leaves
  * (md.comp.date-picker.*) are asserted where they actually resolve — inside a
  * mounted, themed app.
  *

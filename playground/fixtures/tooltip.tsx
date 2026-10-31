@@ -5,12 +5,12 @@
  * desktop hover), the transient timing (the hub/androidx 1500ms default, the
  * explicit-window rich variant, the persistent actionable matrix with its
  * action-press / Escape dismissals, and the mid-show persistence flips), plus
- * probe Texts bound to tooltipColors / richTooltipColors.
+ * probe Texts bound to the plain/rich tooltip token nodes.
  *
  * EVIDENCE BOUNDARY (coordinator ruling; playground/snackbar.tsx precedent): the
  * headless API reads TEXT spans only — the pills are Views — so every color
- * assertion runs through resolver probes bound to tooltipColors() /
- * richTooltipColors(). Probes are queried as `id:<probeID> >> text:<probeID>`
+ * assertion runs through probes bound to the tooltip token nodes. Probes are
+ * queried as `id:<probeID> >> text:<probeID>`
  * and carry each resolved value as the probe text's COLOR (span backgroundColor
  * is a dead mechanism headlessly). Behavior (long presses, hovers, timers,
  * callbacks) runs on the REAL components below.
@@ -33,9 +33,11 @@ import { computed, mount, signal, Scroll, Text, View } from "nsh";
 import {
   Button,
   useCompTokens,
+  STATE_LAYER_OPACITY,
+  stateLayerBackground,
+  withAlpha,
   RICH_TOOLTIP_TOKENS,
   RichTooltip,
-  richTooltipColors,
   Tooltip,
   type TooltipCaretPlacement,
   TOOLTIP_TOKENS,
@@ -174,7 +176,7 @@ function TooltipDemoApp() {
   // reads reactive for the theme-switch test).
   const plainTokens = useCompTokens<TooltipTokenContract>("tooltip", TOOLTIP_TOKENS);
   const richTokens = useCompTokens<RichTooltipTokenContract>("rich-tooltip", RICH_TOOLTIP_TOKENS);
-  const rc = computed(() => richTooltipColors(richTokens));
+  const richLayer = () => richTokens.action.stateLayer();
 
   return (
     <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
@@ -227,14 +229,14 @@ function TooltipDemoApp() {
           <View style={{ flexDirection: "column", rowGap: 4 }}>
             <Probe id="p-plain-container" color={plainTokens.container()} />
             <Probe id="p-plain-text" color={plainTokens.supportingText()} />
-            <Probe id="p-rich-container" color={rc().container} />
-            <Probe id="p-rich-headline" color={rc().headline} />
-            <Probe id="p-rich-body" color={rc().body} />
-            <Probe id="p-rich-action" color={rc().action} />
-            <Probe id="p-rich-layer" color={rc().actionLayer} />
-            <Probe id="p-rich-ripple" color={rc().actionRipple} />
-            <Probe id="p-rich-hover" color={rc().actionHover} />
-            <Probe id="p-rich-focus" color={rc().actionFocus} />
+            <Probe id="p-rich-container" color={richTokens.container()} />
+            <Probe id="p-rich-headline" color={richTokens.subhead()} />
+            <Probe id="p-rich-body" color={richTokens.supportingText()} />
+            <Probe id="p-rich-action" color={richTokens.action.labelText()} />
+            <Probe id="p-rich-layer" color={richTokens.action.stateLayer()} />
+            <Probe id="p-rich-ripple" color={withAlpha(richLayer(), STATE_LAYER_OPACITY.pressed)} />
+            <Probe id="p-rich-hover" color={stateLayerBackground(richTokens.container(), richLayer(), STATE_LAYER_OPACITY.hover)} />
+            <Probe id="p-rich-focus" color={stateLayerBackground(richTokens.container(), richLayer(), STATE_LAYER_OPACITY.focus)} />
           </View>
 
           {/* ── The hover-away landing pad (root level, see below). ── */}
