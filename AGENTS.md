@@ -17,11 +17,13 @@ This is an **nsh** app: a native application written in TypeScript/TSX, built an
   modules), plus `tokens/*.json` design data and the vendored `color/`.
 - **`.nsh/`** — generated editor types and build artifacts. Gitignored; never edit or commit.
 
-There is **no package.json and no npm**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself.
+The app has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself (generated `.nsh/types`), never from `node_modules`. A root `package.json` exists only for repo tooling — pnpm-managed `devDependencies` (ESLint, later test tooling) — so don't add app code that imports from `node_modules`.
 
 ## Commands
 
 ```sh
+pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
+pnpm install        # repo tooling only; `nsh` itself needs no node_modules
 nsh check           # type check (TypeScript 7 native compiler, downloaded on first use)
 tools/test-par.sh   # run the full headless suite in parallel (68 files, 889 tests, ~90s)
 nsh test <file>     # run one test file while iterating; --filter NAME narrows to named tests

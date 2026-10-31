@@ -23,89 +23,137 @@
  *                     expectations are being re-baselined in parallel
  */
 
-import { spawn, spawnSync } from "node:child_process";
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { dirname, extname, join, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { spawn, spawnSync } from 'node:child_process'
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { dirname, extname, join, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT_DIR = join(REPO, ".nsh", "out", "nsh-md3e");
-const ARTIFACTS = join(REPO, "artifacts", "catalog");
-const SKIP_BUILD = process.env.SKIP_BUILD === "1";
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const OUT_DIR = join(REPO, '.nsh', 'out', 'nsh-md3e')
+const ARTIFACTS = join(REPO, 'artifacts', 'catalog')
+const SKIP_BUILD = process.env.SKIP_BUILD === '1'
 /** Restricts the capture matrix to the shots whose name matches. */
-const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
+const ONLY = process.env.ONLY
+  ? new RegExp(process.env.ONLY)
+  : null
+/** Set once the packaged build is being served (used by the helpers below). */
+let appUrl = ''
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 // ---------------------------------------------------------------------------
 // Process lifecycle
 // ---------------------------------------------------------------------------
 
-let server = null;
-let chrome = null;
-let profileDir = null;
-let ws = null;
-let cleaned = false;
-const chromeErr = [];
+let server = null
+let chrome = null
+let profileDir = null
+let ws = null
+let cleaned = false
+const chromeErr = []
 
 async function cleanup() {
-  if (cleaned) return;
-  cleaned = true;
+  if (cleaned)
+    return
+  cleaned = true
 
   if (ws) {
-    try { ws.close(); } catch {}
-    ws = null;
+    try { ws.close() }
+    catch {}
+    ws = null
   }
 
   if (server) {
-    const s = server;
-    server = null;
-    try { s.closeAllConnections?.(); } catch {}
-    await new Promise((r) => { try { s.close(r); } catch { r(); } });
+    const s = server
+    server = null
+    try { s.closeAllConnections?.() }
+    catch {}
+    await new Promise((r) => {
+      try { s.close(r) }
+      catch { r() }
+    })
   }
 
   if (chrome && chrome.pid) {
-    const pid = chrome.pid;
-    const alive = () => { try { process.kill(pid, 0); return true; } catch { return false; } };
+    const pid = chrome.pid
+    const alive = () => {
+      try { process.kill(pid, 0); return true }
+      catch { return false }
+    }
     const groupKill = (sig) => {
       try {
-        if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore" });
-        else process.kill(-pid, sig);
-      } catch {
-        try { chrome.kill(sig); } catch {}
+        if (process.platform === 'win32') {
+          spawnSync('taskkill', [
+            '/pid',
+            String(pid),
+            '/T',
+            '/F',
+          ], { stdio: 'ignore' })
+        }
+        else {
+          process.kill(-pid, sig)
+        }
       }
-    };
-    groupKill("SIGTERM");
-    for (let i = 0; i < 50 && alive(); i++) await sleep(100);
-    if (alive()) {
-      groupKill("SIGKILL");
-      for (let i = 0; i < 30 && alive(); i++) await sleep(100);
+      catch {
+        try { chrome.kill(sig) }
+        catch {}
+      }
     }
-    chrome = null;
+    groupKill('SIGTERM')
+    for (let i = 0; i < 50 && alive(); i++) await sleep(100)
+    if (alive()) {
+      groupKill('SIGKILL')
+      for (let i = 0; i < 30 && alive(); i++) await sleep(100)
+    }
+    chrome = null
   }
 
   if (profileDir) {
-    const dir = profileDir;
-    profileDir = null;
-    try { rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }); } catch {}
+    const dir = profileDir
+    profileDir = null
+    try {
+      rmSync(dir, {
+        recursive: true,
+        force: true,
+        maxRetries: 3,
+        retryDelay: 100,
+      })
+    }
+    catch {}
   }
 }
 
-const onSignal = (code) => {
-  void cleanup().then(() => process.exit(code));
-};
-process.on("SIGINT", () => onSignal(130));
-process.on("SIGTERM", () => onSignal(143));
-process.on("exit", () => {
+function onSignal(code) {
+  void cleanup().then(() => process.exit(code))
+}
+process.on('SIGINT', () => onSignal(130))
+process.on('SIGTERM', () => onSignal(143))
+process.on('exit', () => {
   // Best-effort synchronous fallback if something exits without cleanup().
   if (chrome?.pid) {
-    try { process.platform === "win32" ? spawnSync("taskkill", ["/pid", String(chrome.pid), "/T", "/F"], { stdio: "ignore" }) : process.kill(-chrome.pid, "SIGKILL"); } catch {}
+    try {
+      process.platform === 'win32'
+        ? spawnSync('taskkill', [
+            '/pid',
+            String(chrome.pid),
+            '/T',
+            '/F',
+          ], { stdio: 'ignore' })
+        : process.kill(-chrome.pid, 'SIGKILL')
+    }
+    catch {}
   }
-  if (profileDir) { try { rmSync(profileDir, { recursive: true, force: true }); } catch {} }
-  if (server) { try { server.closeAllConnections?.(); server.close(); } catch {} }
-});
+  if (profileDir) {
+    try { rmSync(profileDir, { recursive: true, force: true }) }
+    catch {}
+  }
+  if (server) {
+    try { server.closeAllConnections?.(); server.close() }
+    catch {}
+  }
+})
 
 // ---------------------------------------------------------------------------
 // Build + static server
@@ -113,64 +161,75 @@ process.on("exit", () => {
 
 function packageWeb() {
   if (SKIP_BUILD) {
-    console.log("SKIP_BUILD=1 — reusing the existing packaged web build");
-  } else {
-    console.log("packaging App.tsx --target web …");
-    const r = spawnSync("nsh", ["package", "App.tsx", "--target", "web"], { cwd: REPO, stdio: "inherit" });
-    if (r.error) throw new Error(`could not run nsh: ${r.error.message}`);
-    if (r.status !== 0) throw new Error(`nsh package failed with exit ${r.status}`);
+    console.log('SKIP_BUILD=1 — reusing the existing packaged web build')
   }
-  if (!existsSync(join(OUT_DIR, "index.html"))) {
-    throw new Error(`packaged web build missing: ${join(OUT_DIR, "index.html")}`);
+  else {
+    console.log('packaging App.tsx --target web …')
+    const r = spawnSync('nsh', [
+      'package',
+      'App.tsx',
+      '--target',
+      'web',
+    ], { cwd: REPO, stdio: 'inherit' })
+    if (r.error)
+      throw new Error(`could not run nsh: ${r.error.message}`)
+    if (r.status !== 0)
+      throw new Error(`nsh package failed with exit ${r.status}`)
+  }
+  if (!existsSync(join(OUT_DIR, 'index.html'))) {
+    throw new Error(`packaged web build missing: ${join(OUT_DIR, 'index.html')}`)
   }
 }
 
 const MIME = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".wasm": "application/wasm",
-  ".nshc": "application/octet-stream",
-  ".webmanifest": "application/manifest+json",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".ico": "image/x-icon",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-};
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.nshc': 'application/octet-stream',
+  '.webmanifest': 'application/manifest+json',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+}
 
 async function startServer() {
   server = createServer((req, res) => {
     try {
-      const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
-      const rel = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
-      const file = resolve(OUT_DIR, rel);
+      const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
+      const rel = pathname === '/'
+        ? 'index.html'
+        : pathname.replace(/^\/+/, '')
+      const file = resolve(OUT_DIR, rel)
       if (file !== OUT_DIR && !file.startsWith(OUT_DIR + sep)) {
-        res.writeHead(403).end("forbidden");
-        return;
+        res.writeHead(403).end('forbidden')
+        return
       }
       if (!existsSync(file) || !statSync(file).isFile()) {
-        res.writeHead(404, { "content-type": "text/plain" }).end("not found");
-        return;
+        res.writeHead(404, { 'content-type': 'text/plain' }).end('not found')
+        return
       }
       res.writeHead(200, {
-        "content-type": MIME[extname(file).toLowerCase()] ?? "application/octet-stream",
-        "content-length": statSync(file).size,
-        "cache-control": "no-store",
-      });
-      if (req.method === "HEAD") { res.end(); return; }
-      createReadStream(file).on("error", () => res.destroy()).pipe(res);
-    } catch (err) {
-      res.writeHead(500, { "content-type": "text/plain" }).end(String(err?.message ?? err));
+        'content-type': MIME[extname(file).toLowerCase()] ?? 'application/octet-stream',
+        'content-length': statSync(file).size,
+        'cache-control': 'no-store',
+      })
+      if (req.method === 'HEAD') { res.end(); return }
+      createReadStream(file).on('error', () => res.destroy()).pipe(res)
     }
-  });
+    catch (err) {
+      res.writeHead(500, { 'content-type': 'text/plain' }).end(String(err?.message ?? err))
+    }
+  })
   await new Promise((res, rej) => {
-    server.once("error", rej);
-    server.listen(0, "127.0.0.1", res);
-  });
-  return `http://127.0.0.1:${server.address().port}/`;
+    server.once('error', rej)
+    server.listen(0, '127.0.0.1', res)
+  })
+  return `http://127.0.0.1:${server.address().port}/`
 }
 
 // ---------------------------------------------------------------------------
@@ -178,155 +237,189 @@ async function startServer() {
 // ---------------------------------------------------------------------------
 
 function findChrome() {
-  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  if (process.env.CHROME_PATH)
+    return process.env.CHROME_PATH
   const candidates = [
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary",
-    "/usr/bin/google-chrome",
-    "/usr/bin/google-chrome-stable",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-    "/snap/bin/chromium",
-  ];
-  for (const candidate of candidates) if (existsSync(candidate)) return candidate;
-  for (const name of ["google-chrome", "chromium", "chromium-browser"]) {
-    const r = spawnSync("which", [name], { encoding: "utf8" });
-    if (r.status === 0) return r.stdout.trim();
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/snap/bin/chromium',
+  ]
+  for (const candidate of candidates) {
+    if (existsSync(candidate))
+      return candidate
   }
-  throw new Error("no Chrome/Chromium found — set CHROME_PATH");
+  for (const name of ['google-chrome', 'chromium', 'chromium-browser']) {
+    const r = spawnSync('which', [name], { encoding: 'utf8' })
+    if (r.status === 0)
+      return r.stdout.trim()
+  }
+  throw new Error('no Chrome/Chromium found — set CHROME_PATH')
 }
 
 function launchChrome() {
-  const exe = findChrome();
-  profileDir = mkdtempSync(join(tmpdir(), "nsh-catalog-visual-"));
+  const exe = findChrome()
+  profileDir = mkdtempSync(join(tmpdir(), 'nsh-catalog-visual-'))
   const args = [
-    "--headless=new",
-    "--remote-debugging-address=127.0.0.1",
-    "--remote-debugging-port=0",
+    '--headless=new',
+    '--remote-debugging-address=127.0.0.1',
+    '--remote-debugging-port=0',
     `--user-data-dir=${profileDir}`,
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--disable-background-networking",
-    "--disable-component-update",
-    "--disable-default-apps",
-    "--disable-dev-shm-usage",
-    "--disable-extensions",
-    "--disable-gpu",
-    "--disable-sync",
-    "--hide-scrollbars",
-    "--mute-audio",
-    "--window-size=1200,900",
-    "about:blank",
-  ];
-  chrome = spawn(exe, args, { detached: true, stdio: ["ignore", "ignore", "pipe"] });
-  chrome.stderr.on("data", (chunk) => {
-    chromeErr.push(chunk.toString());
-    if (chromeErr.length > 40) chromeErr.shift();
-  });
-  chrome.once("exit", (code) => { if (code && code !== 0) chromeErr.push(`chrome exited ${code}\n`); });
-  return { exe, portFile: join(profileDir, "DevToolsActivePort") };
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-background-networking',
+    '--disable-component-update',
+    '--disable-default-apps',
+    '--disable-dev-shm-usage',
+    '--disable-extensions',
+    '--disable-gpu',
+    '--disable-sync',
+    '--hide-scrollbars',
+    '--mute-audio',
+    '--window-size=1200,900',
+    'about:blank',
+  ]
+  chrome = spawn(exe, args, {
+    detached: true,
+    stdio: ['ignore', 'ignore', 'pipe'],
+  })
+  chrome.stderr.on('data', (chunk) => {
+    chromeErr.push(chunk.toString())
+    if (chromeErr.length > 40)
+      chromeErr.shift()
+  })
+  chrome.once('exit', (code) => {
+    if (code && code !== 0)
+      chromeErr.push(`chrome exited ${code}\n`)
+  })
+  return {
+    exe,
+    portFile: join(profileDir, 'DevToolsActivePort'),
+  }
 }
 
 async function waitChromePort(portFile) {
-  const deadline = Date.now() + 20000;
+  const deadline = Date.now() + 20000
   while (Date.now() < deadline) {
     if (chrome?.exitCode !== null) {
-      throw new Error(`Chrome exited before CDP was ready (${chrome.exitCode}):\n${chromeErr.join("").slice(-2000)}`);
+      throw new Error(`Chrome exited before CDP was ready (${chrome.exitCode}):\n${chromeErr.join('').slice(-2000)}`)
     }
     if (existsSync(portFile)) {
-      const lines = readFileSync(portFile, "utf8").trim().split(/\r?\n/);
-      if (lines[0] && /^\d+$/.test(lines[0])) return Number(lines[0]);
+      const lines = readFileSync(portFile, 'utf8').trim().split(/\r?\n/)
+      if (lines[0] && /^\d+$/.test(lines[0]))
+        return Number(lines[0])
     }
-    await sleep(100);
+    await sleep(100)
   }
-  throw new Error(`Chrome did not write DevToolsActivePort:\n${chromeErr.join("").slice(-2000)}`);
+  throw new Error(`Chrome did not write DevToolsActivePort:\n${chromeErr.join('').slice(-2000)}`)
 }
 
 async function pageWebSocketUrl(port) {
-  const base = `http://127.0.0.1:${port}`;
-  const deadline = Date.now() + 10000;
+  const base = `http://127.0.0.1:${port}`
+  const deadline = Date.now() + 10000
   while (Date.now() < deadline) {
     try {
-      const targets = await (await fetch(`${base}/json/list`)).json();
-      const page = targets.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
-      if (page) return page.webSocketDebuggerUrl;
-      await fetch(`${base}/json/new?about:blank`, { method: "PUT" });
-    } catch {}
-    await sleep(150);
+      const targets = await (await fetch(`${base}/json/list`)).json()
+      const page = targets.find(t => t.type === 'page' && t.webSocketDebuggerUrl)
+      if (page)
+        return page.webSocketDebuggerUrl
+      await fetch(`${base}/json/new?about:blank`, { method: 'PUT' })
+    }
+    catch {}
+    await sleep(150)
   }
-  throw new Error("Chrome has no page target");
+  throw new Error('Chrome has no page target')
 }
 
 // ---------------------------------------------------------------------------
 // CDP helpers
 // ---------------------------------------------------------------------------
 
-let nextId = 0;
-const pending = new Map();
-const send = (method, params = {}) => new Promise((resolve, reject) => {
-  const id = ++nextId;
-  pending.set(id, { resolve, reject });
-  ws.send(JSON.stringify({ id, method, params }));
-});
-
-async function connect(wsUrl) {
-  ws = new WebSocket(wsUrl);
-  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error("CDP WebSocket failed")); });
-  ws.onmessage = (ev) => {
-    const msg = JSON.parse(ev.data);
-    if (!msg.id || !pending.has(msg.id)) return;
-    const { resolve, reject } = pending.get(msg.id);
-    pending.delete(msg.id);
-    if (msg.error) reject(new Error(`${msg.error.message ?? "CDP error"} (${msg.error.code})`));
-    else resolve(msg.result);
-  };
-  await send("Page.enable");
-  await send("Runtime.enable");
+let nextId = 0
+const pending = new Map()
+function send(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const id = ++nextId
+    pending.set(id, { resolve, reject })
+    ws.send(JSON.stringify({ id, method, params }))
+  })
 }
 
-const evalJs = async (expression) => {
-  const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-  if (r.exceptionDetails) {
-    throw new Error("page eval failed: " + (r.exceptionDetails.exception?.description ?? r.exceptionDetails.text ?? ""));
+async function connect(wsUrl) {
+  ws = new WebSocket(wsUrl)
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('CDP WebSocket failed')) })
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data)
+    if (!msg.id || !pending.has(msg.id))
+      return
+    const { resolve, reject } = pending.get(msg.id)
+    pending.delete(msg.id)
+    if (msg.error)
+      reject(new Error(`${msg.error.message ?? 'CDP error'} (${msg.error.code})`))
+    else resolve(msg.result)
   }
-  return r.result?.value;
-};
+  await send('Page.enable')
+  await send('Runtime.enable')
+}
+
+async function evalJs(expression) {
+  const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+  if (r.exceptionDetails) {
+    throw new Error(`page eval failed: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text ?? ''}`)
+  }
+  return r.result?.value
+}
 
 async function pump() {
   try {
-    await send("Page.captureScreenshot", {
-      format: "png",
-      clip: { x: 0, y: 0, width: 10, height: 10, scale: 1 },
-    });
-  } catch {}
+    await send('Page.captureScreenshot', {
+      format: 'png',
+      clip: {
+        x: 0,
+        y: 0,
+        width: 10,
+        height: 10,
+        scale: 1,
+      },
+    })
+  }
+  catch {}
 }
 
 async function waitFor(expression, timeout = 15000, label = expression) {
-  const deadline = Date.now() + timeout;
-  let lastError = null;
+  const deadline = Date.now() + timeout
+  let lastError = null
   while (Date.now() < deadline) {
     try {
-      if (await evalJs(expression)) return;
-    } catch (err) {
-      lastError = err;
+      if (await evalJs(expression))
+        return
     }
-    await pump();
-    await sleep(200);
+    catch (err) {
+      lastError = err
+    }
+    await pump()
+    await sleep(200)
   }
-  throw new Error(`timeout waiting for ${label}${lastError ? ` (${lastError.message})` : ""}`);
+  throw new Error(`timeout waiting for ${label}${lastError
+    ? ` (${lastError.message})`
+    : ''}`)
 }
 
-const tidExists = (tid) => `!!document.querySelector('[data-testid="${tid}"]')`;
-const tidGone = (tid) => `!document.querySelector('[data-testid="${tid}"]')`;
+const tidExists = tid => `!!document.querySelector('[data-testid="${tid}"]')`
+const tidGone = tid => `!document.querySelector('[data-testid="${tid}"]')`
 
 async function clickTestId(tid) {
-  await waitFor(tidExists(tid), 15000, `test id ${tid}`);
+  await waitFor(tidExists(tid), 15000, `test id ${tid}`)
   try {
-    await evalJs(`document.querySelector('[data-testid="${tid}"]')?.scrollIntoView({block:'center', inline:'nearest'})`);
-  } catch {}
-  await pump();
-  await sleep(180);
+    await evalJs(`document.querySelector('[data-testid="${tid}"]')?.scrollIntoView({block:'center', inline:'nearest'})`)
+  }
+  catch {}
+  await pump()
+  await sleep(180)
   const rect = JSON.parse(await evalJs(`(() => {
     const el = document.querySelector('[data-testid="${tid}"]');
     if (!el) return "null";
@@ -334,23 +427,38 @@ async function clickTestId(tid) {
     const x = Math.max(1, Math.min(b.x + b.width / 2, window.innerWidth - 2));
     const y = Math.max(1, Math.min(b.y + b.height / 2, window.innerHeight - 2));
     return JSON.stringify({ x, y });
-  })()`));
-  if (!rect) throw new Error(`cannot click missing test id ${tid}`);
-  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
-  await pump();
-  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
-  await pump();
-  await sleep(220);
+  })()`))
+  if (!rect)
+    throw new Error(`cannot click missing test id ${tid}`)
+  await send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: rect.x,
+    y: rect.y,
+    button: 'left',
+    clickCount: 1,
+  })
+  await pump()
+  await send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: rect.x,
+    y: rect.y,
+    button: 'left',
+    clickCount: 1,
+  })
+  await pump()
+  await sleep(220)
 }
 
-/** A press that HOLDS before releasing. A press inside a scroll view only
+/**
+ * A press that HOLDS before releasing. A press inside a scroll view only
  * starts after ~130 ms (touch-and-gestures.md: the wait that lets a drag
  * scroll instead), so a fast click's release can arrive first and press
  * nothing — the dial number and the mode toggle sit in the catalog's scroll
- * view. */
+ * view.
+ */
 async function pressTestId(tid) {
-  await waitFor(tidExists(tid), 15000, `test id ${tid}`);
-  await scrollTo(tid);
+  await waitFor(tidExists(tid), 15000, `test id ${tid}`)
+  await scrollTo(tid)
   const rect = JSON.parse(await evalJs(`(() => {
     const el = document.querySelector('[data-testid="${tid}"]');
     if (!el) return "null";
@@ -358,516 +466,796 @@ async function pressTestId(tid) {
     const x = Math.max(1, Math.min(b.x + b.width / 2, window.innerWidth - 2));
     const y = Math.max(1, Math.min(b.y + b.height / 2, window.innerHeight - 2));
     return JSON.stringify({ x, y });
-  })()`));
-  if (!rect) throw new Error(`cannot press missing test id ${tid}`);
-  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
-  await sleep(320);
-  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
-  await pump();
-  await sleep(260);
+  })()`))
+  if (!rect)
+    throw new Error(`cannot press missing test id ${tid}`)
+  await send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: rect.x,
+    y: rect.y,
+    button: 'left',
+    clickCount: 1,
+  })
+  await sleep(320)
+  await send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: rect.x,
+    y: rect.y,
+    button: 'left',
+    clickCount: 1,
+  })
+  await pump()
+  await sleep(260)
 }
 
 async function setViewport(width, height, scheme) {
-  await send("Emulation.setDeviceMetricsOverride", {
-    width, height, deviceScaleFactor: 1, mobile: false, screenWidth: width, screenHeight: height,
-  });
-  await send("Emulation.setEmulatedMedia", {
-    features: [{ name: "prefers-color-scheme", value: scheme }],
-  });
+  await send('Emulation.setDeviceMetricsOverride', {
+    width,
+    height,
+    deviceScaleFactor: 1,
+    mobile: false,
+    screenWidth: width,
+    screenHeight: height,
+  })
+  await send('Emulation.setEmulatedMedia', {
+    features: [
+      { name: 'prefers-color-scheme', value: scheme },
+    ],
+  })
 }
 
 async function freshHome(url, width, height, scheme) {
-  await setViewport(width, height, scheme);
-  await send("Page.navigate", { url });
+  await setViewport(width, height, scheme)
+  await send('Page.navigate', { url })
   try {
-    await waitFor(tidExists("index-page"), 30000, "Components index");
-  } catch (err) {
-    const diag = await evalJs(`document.getElementById('status')?.innerText || document.body.innerText || ""`).catch(() => "");
-    throw new Error(`${err.message} — page says: ${String(diag).slice(0, 400)}`);
+    await waitFor(tidExists('index-page'), 30000, 'Components index')
   }
-  const dark = await evalJs(`matchMedia('(prefers-color-scheme: dark)').matches`);
-  if (dark !== (scheme === "dark")) throw new Error(`color-scheme emulation is not ${scheme}`);
-  await settle(300);
+  catch (err) {
+    const diag = await evalJs(`document.getElementById('status')?.innerText || document.body.innerText || ""`).catch(() => '')
+    throw new Error(`${err.message} — page says: ${String(diag).slice(0, 400)}`)
+  }
+  const dark = await evalJs(`matchMedia('(prefers-color-scheme: dark)').matches`)
+  if (dark !== (scheme === 'dark'))
+    throw new Error(`color-scheme emulation is not ${scheme}`)
+  await settle(300)
 }
 
 async function settle(ms = 600) {
-  await pump();
-  const half = ms <= 0 ? 0 : Math.max(250, Math.floor(ms / 2));
-  await sleep(half);
-  await pump();
-  await sleep(half);
+  await pump()
+  const half = ms <= 0
+    ? 0
+    : Math.max(250, Math.floor(ms / 2))
+  await sleep(half)
+  await pump()
+  await sleep(half)
 }
 
 async function openSection(section, width) {
-  if (section === "components") return;
-  await clickTestId(`${width < 600 ? "nav" : "rail"}-${section}`);
-  await waitFor(tidExists("index-page"), 10000, `${section} index`);
-  await settle(300);
+  if (section === 'components')
+    return
+  await clickTestId(`${width < 600
+    ? 'nav'
+    : 'rail'}-${section}`)
+  await waitFor(tidExists('index-page'), 10000, `${section} index`)
+  await settle(300)
 }
 
 async function openDetail(section, entryId, width) {
-  await openSection(section, width);
-  await clickTestId(`entry-${entryId}`);
-  await waitFor(tidExists("detail-page"), 15000, `${entryId} detail page`);
-  await waitFor(tidExists("entry-coverage"), 10000, `${entryId} coverage line`);
-  await settle(600);
+  await openSection(section, width)
+  await clickTestId(`entry-${entryId}`)
+  await waitFor(tidExists('detail-page'), 15000, `${entryId} detail page`)
+  await waitFor(tidExists('entry-coverage'), 10000, `${entryId} coverage line`)
+  await settle(600)
 }
 
-/** A real mouse drag over an element's centre (CDP pointer input), for
- * widgets that scroll one row per drag step rather than on a wheel. */
+/**
+ * A real mouse drag over an element's centre (CDP pointer input), for
+ * widgets that scroll one row per drag step rather than on a wheel.
+ */
 async function dragTestId(tid, deltaY) {
-  await waitFor(tidExists(tid), 15000, `test id ${tid}`);
-  await scrollTo(tid);
+  await waitFor(tidExists(tid), 15000, `test id ${tid}`)
+  await scrollTo(tid)
   const rect = JSON.parse(await evalJs(`(() => {
     const el = document.querySelector('[data-testid="${tid}"]');
     if (!el) return "null";
     const b = el.getBoundingClientRect();
     return JSON.stringify({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
-  })()`));
-  if (!rect) throw new Error(`cannot drag missing test id ${tid}`);
-  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: rect.x, y: rect.y });
-  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
+  })()`))
+  if (!rect)
+    throw new Error(`cannot drag missing test id ${tid}`)
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rect.x, y: rect.y })
+  await send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: rect.x,
+    y: rect.y,
+    button: 'left',
+    clickCount: 1,
+  })
   for (let i = 1; i <= 4; i += 1) {
-    await send("Input.dispatchMouseEvent", {
-      type: "mouseMoved", x: rect.x, y: rect.y + (deltaY * i) / 4, button: "left", buttons: 1,
-    });
-    await sleep(60);
+    await send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: rect.x,
+      y: rect.y + (deltaY * i) / 4,
+      button: 'left',
+      buttons: 1,
+    })
+    await sleep(60)
   }
-  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: rect.x, y: rect.y + deltaY, button: "left", clickCount: 1 });
-  await pump();
-  await sleep(260);
+  await send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: rect.x,
+    y: rect.y + deltaY,
+    button: 'left',
+    clickCount: 1,
+  })
+  await pump()
+  await sleep(260)
 }
 
-/** A real wheel event over an element's centre (CDP input, not a synthetic
- * DOM event), used when a capture needs the widget's own scroll/fade state. */
+/**
+ * A real wheel event over an element's centre (CDP input, not a synthetic
+ * DOM event), used when a capture needs the widget's own scroll/fade state.
+ */
 async function wheelTestId(tid, deltaY) {
-  await waitFor(tidExists(tid), 15000, `test id ${tid}`);
-  await scrollTo(tid);
+  await waitFor(tidExists(tid), 15000, `test id ${tid}`)
+  await scrollTo(tid)
   const rect = JSON.parse(await evalJs(`(() => {
     const el = document.querySelector('[data-testid="${tid}"]');
     if (!el) return "null";
     const b = el.getBoundingClientRect();
     return JSON.stringify({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
-  })()`));
-  if (!rect) throw new Error(`cannot wheel missing test id ${tid}`);
-  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: rect.x, y: rect.y });
-  await send("Input.dispatchMouseEvent", { type: "mouseWheel", x: rect.x, y: rect.y, deltaX: 0, deltaY });
-  await pump();
-  await sleep(160);
+  })()`))
+  if (!rect)
+    throw new Error(`cannot wheel missing test id ${tid}`)
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rect.x, y: rect.y })
+  await send('Input.dispatchMouseEvent', {
+    type: 'mouseWheel',
+    x: rect.x,
+    y: rect.y,
+    deltaX: 0,
+    deltaY,
+  })
+  await pump()
+  await sleep(160)
 }
 
 async function scrollTo(tid) {
-  await waitFor(tidExists(tid), 10000, `test id ${tid}`);
+  await waitFor(tidExists(tid), 10000, `test id ${tid}`)
   try {
-    await evalJs(`document.querySelector('[data-testid="${tid}"]')?.scrollIntoView({block:'center', inline:'nearest'})`);
-  } catch {}
-  await settle(400);
+    await evalJs(`document.querySelector('[data-testid="${tid}"]')?.scrollIntoView({block:'center', inline:'nearest'})`)
+  }
+  catch {}
+  await settle(400)
 }
 
 async function assertTids(tids) {
-  for (const tid of tids) await waitFor(tidExists(tid), 12000, `assert test id ${tid}`);
+  for (const tid of tids) await waitFor(tidExists(tid), 12000, `assert test id ${tid}`)
 }
 
-/** Honesty assertions beyond test-id presence: the rendered placeholders
- * must match the entry's derived registry status. */
+/**
+ * Honesty assertions beyond test-id presence: the rendered placeholders
+ * must match the entry's derived registry status.
+ */
 async function assertStatus(name, status, placeholderRule) {
-  if (status === "section") return ["section page: no entry status claim"];
+  if (status === 'section')
+    return ['section page: no entry status claim']
 
-  const examples = await evalJs(`document.querySelectorAll('[data-testid^="example-"]').length`);
+  const examples = await evalJs(`document.querySelectorAll('[data-testid^="example-"]').length`)
   const placeholders = await evalJs(
     `document.querySelectorAll('[data-testid^="not-implemented-"]:not([data-testid="not-implemented-page"])').length`,
-  );
+  )
 
-  if (status === "ready") {
-    const anyPlaceholder = await evalJs(`document.querySelectorAll('[data-testid^="not-implemented"]').length`);
-    if (anyPlaceholder !== 0) throw new Error(`${name}: expected ready (no placeholders) but found ${anyPlaceholder}`);
-    if (examples < 1) throw new Error(`${name}: expected ready to render at least one example-* element`);
-    return [`ready: 0 not-implemented* elements`, `ready: ${examples} example-* element(s)`];
+  if (status === 'ready') {
+    const anyPlaceholder = await evalJs(`document.querySelectorAll('[data-testid^="not-implemented"]').length`)
+    if (anyPlaceholder !== 0)
+      throw new Error(`${name}: expected ready (no placeholders) but found ${anyPlaceholder}`)
+    if (examples < 1)
+      throw new Error(`${name}: expected ready to render at least one example-* element`)
+    return [`ready: 0 not-implemented* elements`, `ready: ${examples} example-* element(s)`]
   }
 
-  if (status === "partial") {
-    if (placeholders < 1) throw new Error(`${name}: expected partial to render at least one example-level placeholder`);
-    return [`partial: ${placeholders} example-level placeholder(s)`];
+  if (status === 'partial') {
+    if (placeholders < 1)
+      throw new Error(`${name}: expected partial to render at least one example-level placeholder`)
+    return [`partial: ${placeholders} example-level placeholder(s)`]
   }
 
-  if (status === "missing") {
-    const pagePlaceholder = await evalJs(`document.querySelectorAll('[data-testid="not-implemented-page"]').length`);
-    if (pagePlaceholder !== 1) throw new Error(`${name}: expected missing to render exactly one page-level placeholder, found ${pagePlaceholder}`);
-    if (placeholders < 1) throw new Error(`${name}: expected missing to render example-level placeholders`);
+  if (status === 'missing') {
+    const pagePlaceholder = await evalJs(`document.querySelectorAll('[data-testid="not-implemented-page"]').length`)
+    if (pagePlaceholder !== 1)
+      throw new Error(`${name}: expected missing to render exactly one page-level placeholder, found ${pagePlaceholder}`)
+    if (placeholders < 1)
+      throw new Error(`${name}: expected missing to render example-level placeholders`)
     const assertions = [
       `missing: 1 page-level placeholder`,
       `missing: ${placeholders} example-level placeholder(s)`,
-    ];
+    ]
     if (placeholderRule) {
-      const found = await evalJs(`document.querySelectorAll('[data-testid^="${placeholderRule.prefix}"]').length`);
+      const found = await evalJs(`document.querySelectorAll('[data-testid^="${placeholderRule.prefix}"]').length`)
       if (found !== placeholderRule.count) {
-        throw new Error(`${name}: expected ${placeholderRule.count} '${placeholderRule.prefix}*' placeholders, found ${found}`);
+        throw new Error(`${name}: expected ${placeholderRule.count} '${placeholderRule.prefix}*' placeholders, found ${found}`)
       }
-      assertions.push(`missing: exactly ${found} '${placeholderRule.prefix}*' placeholders`);
+      assertions.push(`missing: exactly ${found} '${placeholderRule.prefix}*' placeholders`)
     }
-    return assertions;
+    return assertions
   }
 
-  throw new Error(`${name}: unknown expected status '${status}'`);
+  throw new Error(`${name}: unknown expected status '${status}'`)
 }
 
 // ---------------------------------------------------------------------------
 // Capture matrix
 // ---------------------------------------------------------------------------
 
-const captures = [];
-let passedCount = 0;
+const captures = []
+let passedCount = 0
 
-async function shot(name, { width, height, scheme, page, status = "section", assert: tids, scrollTo: scrollTid, placeholderRule, before, settleMs = 300 }) {
+async function shot(name, { width, height, scheme, page, status = 'section', assert: tids, scrollTo: scrollTid, placeholderRule, before, settleMs = 300 }) {
   if (ONLY !== null && !ONLY.test(name)) {
-    console.log(`SKIP ${name} (ONLY=${ONLY.source})`);
-    return;
+    console.log(`SKIP ${name} (ONLY=${ONLY.source})`)
+    return
   }
-  await assertTids(tids);
-  const assertions = await assertStatus(name, status, placeholderRule);
-  if (scrollTid) await scrollTo(scrollTid);
-  else await settle(300);
+  await assertTids(tids)
+  const assertions = await assertStatus(name, status, placeholderRule)
+  if (scrollTid)
+    await scrollTo(scrollTid)
+  else await settle(300)
   // A capture may need the page driven first (press a dial number, flip the
   // mode toggle); it runs AFTER the scroll so the target is on screen.
   if (before) {
-    await before();
-    await settle(settleMs);
+    await before()
+    await settle(settleMs)
   }
-  const png = await send("Page.captureScreenshot", { format: "png", fromSurface: true });
-  const file = join(ARTIFACTS, `${name}.png`);
-  writeFileSync(file, Buffer.from(png.data, "base64"));
-  captures.push({ file: `artifacts/catalog/${name}.png`, width, height, scheme, page, status, testIds: tids, assertions });
-  passedCount += 1;
-  console.log(`PASS ${passedCount} ${name} (${width}x${height} ${scheme}, status=${status}, ${tids.join(", ")}) — ${file}`);
+  const png = await send('Page.captureScreenshot', { format: 'png', fromSurface: true })
+  const file = join(ARTIFACTS, `${name}.png`)
+  writeFileSync(file, Buffer.from(png.data, 'base64'))
+  captures.push({
+    file: `artifacts/catalog/${name}.png`,
+    width,
+    height,
+    scheme,
+    page,
+    status,
+    testIds: tids,
+    assertions,
+  })
+  passedCount += 1
+  console.log(`PASS ${passedCount} ${name} (${width}x${height} ${scheme}, status=${status}, ${tids.join(', ')}) — ${file}`)
 }
 
 async function runMatrix(url) {
   // 1–2. Compact home, both schemes.
-  for (const scheme of ["light", "dark"]) {
-    await freshHome(url, 390, 844, scheme);
+  for (const scheme of ['light', 'dark']) {
+    await freshHome(url, 390, 844, scheme)
     await shot(`390-${scheme}-home`, {
-      width: 390, height: 844, scheme, page: "Components index",
-      assert: ["index-page", "section-coverage", "entry-buttons", "nav-components"],
-    });
+      width: 390,
+      height: 844,
+      scheme,
+      page: 'Components index',
+      assert: [
+        'index-page',
+        'section-coverage',
+        'entry-buttons',
+        'nav-components',
+      ],
+    })
   }
 
   // 3–4. Medium home (rail), both schemes.
-  for (const scheme of ["light", "dark"]) {
-    await freshHome(url, 700, 900, scheme);
+  for (const scheme of ['light', 'dark']) {
+    await freshHome(url, 700, 900, scheme)
     await shot(`700-${scheme}-home`, {
-      width: 700, height: 900, scheme, page: "Components index (medium rail)",
-      assert: ["index-page", "section-coverage", "entry-buttons", "rail-components"],
-    });
+      width: 700,
+      height: 900,
+      scheme,
+      page: 'Components index (medium rail)',
+      assert: [
+        'index-page',
+        'section-coverage',
+        'entry-buttons',
+        'rail-components',
+      ],
+    })
   }
 
   // 5–6. Expanded home (index + overview columns), both schemes.
-  for (const scheme of ["light", "dark"]) {
-    await freshHome(url, 1200, 900, scheme);
+  for (const scheme of ['light', 'dark']) {
+    await freshHome(url, 1200, 900, scheme)
     await shot(`1200-${scheme}-home`, {
-      width: 1200, height: 900, scheme, page: "Components index (expanded columns)",
-      assert: ["index-page", "section-overview", "overview-coverage", "entry-buttons"],
-    });
+      width: 1200,
+      height: 900,
+      scheme,
+      page: 'Components index (expanded columns)',
+      assert: [
+        'index-page',
+        'section-overview',
+        'overview-coverage',
+        'entry-buttons',
+      ],
+    })
   }
 
   // 7. Ready detail: Buttons (15 of 15 examples — no placeholders).
-  await freshHome(url, 1200, 900, "light");
-  await openDetail("components", "buttons", 1200);
-  await shot("1200-light-detail-buttons", {
-    width: 1200, height: 900, scheme: "light", page: "Buttons detail (ready)", status: "ready",
-    assert: ["detail-page", "entry-coverage", "example-buttons-filled", "example-buttons-elevated"],
-    scrollTo: "example-buttons-filled",
-  });
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'buttons', 1200)
+  await shot('1200-light-detail-buttons', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Buttons detail (ready)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'entry-coverage',
+      'example-buttons-filled',
+      'example-buttons-elevated',
+    ],
+    scrollTo: 'example-buttons-filled',
+  })
 
   // 8. Ready detail: FAB menu (1 of 1 example).
-  await freshHome(url, 1200, 900, "light");
-  await openDetail("components", "fab-menu", 1200);
-  await shot("1200-light-detail-fab-menu", {
-    width: 1200, height: 900, scheme: "light", page: "FAB menu detail (ready)", status: "ready",
-    assert: ["detail-page", "entry-coverage", "example-fab-menu-basic", "demo-fabmenu-toggle"],
-    scrollTo: "example-fab-menu-basic",
-  });
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'fab-menu', 1200)
+  await shot('1200-light-detail-fab-menu', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'FAB menu detail (ready)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'entry-coverage',
+      'example-fab-menu-basic',
+      'demo-fabmenu-toggle',
+    ],
+    scrollTo: 'example-fab-menu-basic',
+  })
 
   // 9–17. The nine entries that were fully missing in the 2026-10-30 round are
   // now ready. Each capture asserts derived status "ready" (ZERO
   // not-implemented* elements) plus a real demo node, and the interactive
   // ones drive the widget before the shot so the PNG is state evidence, not
   // just a mounted page.
-  await freshHome(url, 1200, 900, "light");
-  await openDetail("components", "carousel", 1200);
-  await shot("1200-light-detail-carousel", {
-    width: 1200, height: 900, scheme: "light", page: "Carousel detail (ready, AndroidX keylines)", status: "ready",
-    assert: ["detail-page", "example-carousel-multi-browse", "demo-carousel-multi-browse-scroll", "demo-carousel-multi-browse-item-1"],
-    scrollTo: "example-carousel-multi-browse",
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'carousel', 1200)
+  await shot('1200-light-detail-carousel', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Carousel detail (ready, AndroidX keylines)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'example-carousel-multi-browse',
+      'demo-carousel-multi-browse-scroll',
+      'demo-carousel-multi-browse-item-1',
+    ],
+    scrollTo: 'example-carousel-multi-browse',
     before: async () => {
-      await pressTestId("demo-carousel-multi-browse-item-1");
-      const caption = await evalJs(`document.querySelector('[data-testid="demo-carousel-multi-browse-caption"]')?.innerText || ""`);
-      if (!String(caption).includes("2 of 8")) throw new Error(`carousel item press did not select item 2 — caption: ${caption}`);
+      await pressTestId('demo-carousel-multi-browse-item-1')
+      const caption = await evalJs(`document.querySelector('[data-testid="demo-carousel-multi-browse-caption"]')?.innerText || ""`)
+      if (!String(caption).includes('2 of 8'))
+        throw new Error(`carousel item press did not select item 2 — caption: ${caption}`)
     },
-  });
+  })
 
-  await freshHome(url, 1200, 900, "light");
-  await openDetail("components", "pull-to-refresh", 1200);
-  await shot("1200-light-detail-pull-to-refresh", {
-    width: 1200, height: 900, scheme: "light", page: "Pull to refresh detail (ready, refreshing state)", status: "ready",
-    assert: ["detail-page", "example-pull-to-refresh-basic", "demo-pull-basic-area", "demo-pull-basic-trigger"],
-    scrollTo: "example-pull-to-refresh-basic",
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'pull-to-refresh', 1200)
+  await shot('1200-light-detail-pull-to-refresh', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Pull to refresh detail (ready, refreshing state)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'example-pull-to-refresh-basic',
+      'demo-pull-basic-area',
+      'demo-pull-basic-trigger',
+    ],
+    scrollTo: 'example-pull-to-refresh-basic',
     before: async () => {
-      await pressTestId("demo-pull-basic-trigger");
-      const caption = await evalJs(`document.querySelector('[data-testid="demo-pull-basic-caption"]')?.innerText || ""`);
-      if (!String(caption).includes("refreshing")) throw new Error(`pull trigger did not set refreshing — caption: ${caption}`);
+      await pressTestId('demo-pull-basic-trigger')
+      const caption = await evalJs(`document.querySelector('[data-testid="demo-pull-basic-caption"]')?.innerText || ""`)
+      if (!String(caption).includes('refreshing'))
+        throw new Error(`pull trigger did not set refreshing — caption: ${caption}`)
     },
-  });
+  })
 
-  await freshHome(url, 1200, 900, "light");
-  await openDetail("components", "scrollbar", 1200);
-  await shot("1200-light-detail-scrollbar", {
-    width: 1200, height: 900, scheme: "light", page: "Scrollbar detail (ready, non-interactive thumb)", status: "ready",
-    assert: ["detail-page", "example-scrollbar-vertical", "demo-scrollbar", "demo-scrollbar-area"],
-    scrollTo: "example-scrollbar-vertical",
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'scrollbar', 1200)
+  await shot('1200-light-detail-scrollbar', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Scrollbar detail (ready, non-interactive thumb)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'example-scrollbar-vertical',
+      'demo-scrollbar',
+      'demo-scrollbar-area',
+    ],
+    scrollTo: 'example-scrollbar-vertical',
     settleMs: 0,
     before: async () => {
       // A real CDP wheel over the area scrolls it and reveals the thumb; a
       // 120ms settle keeps the shot inside the 400ms fade delay so the PNG
       // shows the thumb instead of an already-faded bar.
-      await wheelTestId("demo-scrollbar-area", 140);
-      await waitFor(`(document.querySelector('[data-testid="demo-scrollbar offset"]')?.innerText || "").includes("scrollbar shown")`, 8000, "scrollbar shown after a real wheel");
+      await wheelTestId('demo-scrollbar-area', 140)
+      await waitFor(`(document.querySelector('[data-testid="demo-scrollbar offset"]')?.innerText || "").includes("scrollbar shown")`, 8000, 'scrollbar shown after a real wheel')
       // Wheel once more immediately before the shot: the reveal is real, and
       // this restarts the 400ms fade so the PNG shows the full-opacity thumb.
-      await wheelTestId("demo-scrollbar-area", 40);
+      await wheelTestId('demo-scrollbar-area', 40)
     },
-  });
+  })
 
-  await freshHome(url, 1200, 900, "light");
-  await openDetail("components", "scroll-field", 1200);
-  await shot("1200-light-detail-scroll-field", {
-    width: 1200, height: 900, scheme: "light", page: "Scroll field detail (ready, selection changed)", status: "ready",
-    assert: ["detail-page", "example-scroll-field-basic", "demo-scroll-field-basic-wheel", "demo-scroll-field-basic-caption"],
-    scrollTo: "example-scroll-field-basic",
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'scroll-field', 1200)
+  await shot('1200-light-detail-scroll-field', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Scroll field detail (ready, selection changed)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'example-scroll-field-basic',
+      'demo-scroll-field-basic-wheel',
+      'demo-scroll-field-basic-caption',
+    ],
+    scrollTo: 'example-scroll-field-basic',
     before: async () => {
-      const before = await evalJs(`document.querySelector('[data-testid="demo-scroll-field-basic-caption"]')?.innerText || ""`);
-      await dragTestId("demo-scroll-field-basic-wheel", -60);
-      await waitFor(`(document.querySelector('[data-testid="demo-scroll-field-basic-caption"]')?.innerText || "") !== ${JSON.stringify(before)}`, 8000, "scroll-field drag changes selection");
+      const before = await evalJs(`document.querySelector('[data-testid="demo-scroll-field-basic-caption"]')?.innerText || ""`)
+      await dragTestId('demo-scroll-field-basic-wheel', -60)
+      await waitFor(`(document.querySelector('[data-testid="demo-scroll-field-basic-caption"]')?.innerText || "") !== ${JSON.stringify(before)}`, 8000, 'scroll-field drag changes selection')
     },
-  });
+  })
 
-  await freshHome(url, 1200, 900, "light");
-  await openDetail("components", "side-sheets", 1200);
-  await shot("1200-light-detail-side-sheets", {
-    width: 1200, height: 900, scheme: "light", page: "Side sheets detail (ready, modal open)", status: "ready",
-    assert: ["detail-page", "example-side-sheets-standard", "demo-side-sheet-standard", "demo-side-sheet-open"],
-    scrollTo: "example-side-sheets-standard",
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'side-sheets', 1200)
+  await shot('1200-light-detail-side-sheets', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Side sheets detail (ready, modal open)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'example-side-sheets-standard',
+      'demo-side-sheet-standard',
+      'demo-side-sheet-open',
+    ],
+    scrollTo: 'example-side-sheets-standard',
     before: async () => {
       // The standard dock must allocate a real host height and a visible body,
       // and the controlled close/reopen cycle must work on the catalog page.
-      const host = () => evalJs(`document.querySelector('[data-testid="demo-side-sheet-standard-host-frame"]')?.innerText || ""`);
-      const body = () => evalJs(`document.querySelector('[data-testid="demo-side-sheet-standard-body-frame"]')?.innerText || ""`);
-      const hostPx = async () => Number((/Host (\d+)/.exec(String(await host())) || [])[1] || 0);
-      const bodyPx = async () => Number((/Body \d+x(\d+)/.exec(String(await body())) || [])[1] || 0);
-      await waitFor(`(document.querySelector('[data-testid="demo-side-sheet-standard-host-frame"]')?.innerText || "").match(/Host (\\d+)/)`, 8000, "standard host frame caption");
-      if ((await hostPx()) < 300) throw new Error(`standard side-sheet host is collapsed: ${await host()}`);
-      if ((await bodyPx()) < 80) throw new Error(`standard side-sheet body is clipped: ${await body()}`);
-      await pressTestId("demo-side-sheet-standard-close");
-      await waitFor(tidExists("demo-side-sheet-standard-reopen"), 8000, "standard reopen control after close");
-      await waitFor(tidGone("demo-side-sheet-standard-body"), 8000, "standard body hidden after close");
-      await pressTestId("demo-side-sheet-standard-reopen");
-      await waitFor(tidExists("demo-side-sheet-standard-body"), 8000, "standard body restored after reopen");
-      await waitFor(`(document.querySelector('[data-testid="demo-side-sheet-standard-host-frame"]')?.innerText || "").match(/Host ([3-9]\\d\\d)/)`, 8000, "standard host restored after reopen");
-      if ((await bodyPx()) < 80) throw new Error(`reopened standard body is clipped: ${await body()}`);
-      await pressTestId("demo-side-sheet-open");
-      await waitFor(tidExists("demo-side-sheet-scrim"), 8000, "modal side-sheet scrim after Open");
+      const host = () => evalJs(`document.querySelector('[data-testid="demo-side-sheet-standard-host-frame"]')?.innerText || ""`)
+      const body = () => evalJs(`document.querySelector('[data-testid="demo-side-sheet-standard-body-frame"]')?.innerText || ""`)
+      const hostPx = async () => Number((/Host (\d+)/.exec(String(await host())) || [])[1] || 0)
+      const bodyPx = async () => Number((/Body \d+x(\d+)/.exec(String(await body())) || [])[1] || 0)
+      await waitFor(`(document.querySelector('[data-testid="demo-side-sheet-standard-host-frame"]')?.innerText || "").match(/Host (\\d+)/)`, 8000, 'standard host frame caption')
+      if ((await hostPx()) < 300)
+        throw new Error(`standard side-sheet host is collapsed: ${await host()}`)
+      if ((await bodyPx()) < 80)
+        throw new Error(`standard side-sheet body is clipped: ${await body()}`)
+      await pressTestId('demo-side-sheet-standard-close')
+      await waitFor(tidExists('demo-side-sheet-standard-reopen'), 8000, 'standard reopen control after close')
+      await waitFor(tidGone('demo-side-sheet-standard-body'), 8000, 'standard body hidden after close')
+      await pressTestId('demo-side-sheet-standard-reopen')
+      await waitFor(tidExists('demo-side-sheet-standard-body'), 8000, 'standard body restored after reopen')
+      await waitFor(`(document.querySelector('[data-testid="demo-side-sheet-standard-host-frame"]')?.innerText || "").match(/Host ([3-9]\\d\\d)/)`, 8000, 'standard host restored after reopen')
+      if ((await bodyPx()) < 80)
+        throw new Error(`reopened standard body is clipped: ${await body()}`)
+      await pressTestId('demo-side-sheet-open')
+      await waitFor(tidExists('demo-side-sheet-scrim'), 8000, 'modal side-sheet scrim after Open')
     },
-  });
+  })
 
-  await freshHome(url, 700, 900, "light");
-  await openDetail("foundations", "navigation-suite", 700);
-  await shot("700-light-detail-navigation-suite", {
-    width: 700, height: 900, scheme: "light", page: "Navigation suite detail (ready, medium rail)", status: "ready",
-    assert: ["detail-page", "example-navigation-suite-responsive-destinations", "demo-nav-suite", "demo-nav-suite-rail"],
-    scrollTo: "example-navigation-suite-responsive-destinations",
+  await freshHome(url, 700, 900, 'light')
+  await openDetail('foundations', 'navigation-suite', 700)
+  await shot('700-light-detail-navigation-suite', {
+    width: 700,
+    height: 900,
+    scheme: 'light',
+    page: 'Navigation suite detail (ready, medium rail)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'example-navigation-suite-responsive-destinations',
+      'demo-nav-suite',
+      'demo-nav-suite-rail',
+    ],
+    scrollTo: 'example-navigation-suite-responsive-destinations',
     before: async () => {
-      await pressTestId("demo-nav-suite-rail-search");
-      const caption = await evalJs(`document.querySelector('[data-testid="demo-nav-suite-selected"]')?.innerText || ""`);
-      if (!String(caption).includes("Search")) throw new Error(`nav-suite rail press did not select Search — caption: ${caption}`);
+      await pressTestId('demo-nav-suite-rail-search')
+      const caption = await evalJs(`document.querySelector('[data-testid="demo-nav-suite-selected"]')?.innerText || ""`)
+      if (!String(caption).includes('Search'))
+        throw new Error(`nav-suite rail press did not select Search — caption: ${caption}`)
     },
-  });
+  })
 
-  await freshHome(url, 1200, 900, "light");
-  await openDetail("styles", "dynamic-color", 1200);
-  await shot("1200-light-detail-dynamic-color", {
-    width: 1200, height: 900, scheme: "light", page: "Dynamic color detail (ready, content-derived)", status: "ready",
-    assert: ["detail-page", "example-dynamic-color-content-based", "demo-dynamic-color-cover", "demo-dynamic-color-preview"],
-    scrollTo: "example-dynamic-color-content-based",
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('styles', 'dynamic-color', 1200)
+  await shot('1200-light-detail-dynamic-color', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Dynamic color detail (ready, content-derived)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'example-dynamic-color-content-based',
+      'demo-dynamic-color-cover',
+      'demo-dynamic-color-preview',
+    ],
+    scrollTo: 'example-dynamic-color-content-based',
     before: async () => {
-      const before = await evalJs(`document.querySelector('[data-testid="demo-dynamic-color-source"]')?.innerText || ""`);
-      await pressTestId("demo-dynamic-color-next");
-      await waitFor(`(document.querySelector('[data-testid="demo-dynamic-color-source"]')?.innerText || "") !== ${JSON.stringify(before)}`, 8000, "dynamic color cover swap");
+      const before = await evalJs(`document.querySelector('[data-testid="demo-dynamic-color-source"]')?.innerText || ""`)
+      await pressTestId('demo-dynamic-color-next')
+      await waitFor(`(document.querySelector('[data-testid="demo-dynamic-color-source"]')?.innerText || "") !== ${JSON.stringify(before)}`, 8000, 'dynamic color cover swap')
     },
-  });
+  })
 
-  await freshHome(url, 1200, 900, "light");
-  await openDetail("styles", "custom-brand-color", 1200);
-  await shot("1200-light-detail-custom-brand-color", {
-    width: 1200, height: 900, scheme: "light", page: "Custom brand color detail (ready, brand switch)", status: "ready",
-    assert: ["detail-page", "example-custom-brand-color-custom-brand", "demo-custom-brand-preview", "demo-custom-brand-source"],
-    scrollTo: "example-custom-brand-color-custom-brand",
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('styles', 'custom-brand-color', 1200)
+  await shot('1200-light-detail-custom-brand-color', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Custom brand color detail (ready, brand switch)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'example-custom-brand-color-custom-brand',
+      'demo-custom-brand-preview',
+      'demo-custom-brand-source',
+    ],
+    scrollTo: 'example-custom-brand-color-custom-brand',
     before: async () => {
-      const before = await evalJs(`document.querySelector('[data-testid="demo-custom-brand-source"]')?.innerText || ""`);
-      await pressTestId("demo-custom-brand-verde");
-      await waitFor(`(document.querySelector('[data-testid="demo-custom-brand-source"]')?.innerText || "") !== ${JSON.stringify(before)}`, 8000, "custom brand source switch");
+      const before = await evalJs(`document.querySelector('[data-testid="demo-custom-brand-source"]')?.innerText || ""`)
+      await pressTestId('demo-custom-brand-verde')
+      await waitFor(`(document.querySelector('[data-testid="demo-custom-brand-source"]')?.innerText || "") !== ${JSON.stringify(before)}`, 8000, 'custom brand source switch')
     },
-  });
+  })
 
-  await freshHome(url, 1200, 900, "light");
-  await openDetail("styles", "spacing", 1200);
-  await shot("1200-light-detail-spacing", {
-    width: 1200, height: 900, scheme: "light", page: "Spacing detail (ready, official 14-value scale)", status: "ready",
-    assert: ["detail-page", "example-spacing-tokens", "demo-spacing-tokens", "demo-spacing-applied"],
-    scrollTo: "example-spacing-tokens",
-  });
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('styles', 'spacing', 1200)
+  await shot('1200-light-detail-spacing', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Spacing detail (ready, official 14-value scale)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'example-spacing-tokens',
+      'demo-spacing-tokens',
+      'demo-spacing-applied',
+    ],
+    scrollTo: 'example-spacing-tokens',
+  })
 
   // 10. Styles › Motion › Transitions (ready, all 8 examples).
-  await freshHome(url, 1200, 900, "light");
-  await openDetail("styles", "motion-transitions", 1200);
-  await shot("1200-light-detail-motion-transitions", {
-    width: 1200, height: 900, scheme: "light", page: "Styles > Motion > Transitions (ready)", status: "ready",
-    assert: ["detail-page", "example-motion-transitions-top-level", "demo-fade-through-pane"],
-    scrollTo: "example-motion-transitions-top-level",
-  });
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('styles', 'motion-transitions', 1200)
+  await shot('1200-light-detail-motion-transitions', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Styles > Motion > Transitions (ready)',
+    status: 'ready',
+    assert: ['detail-page', 'example-motion-transitions-top-level', 'demo-fade-through-pane'],
+    scrollTo: 'example-motion-transitions-top-level',
+  })
 
   // 11–12. Color roles (ready, 7 of 7), light scheme then dark scheme.
-  for (const scheme of ["light", "dark"]) {
-    await freshHome(url, 1200, 900, scheme);
-    await openDetail("styles", "color-roles", 1200);
+  for (const scheme of ['light', 'dark']) {
+    await freshHome(url, 1200, 900, scheme)
+    await openDetail('styles', 'color-roles', 1200)
     await shot(`1200-${scheme}-detail-color-roles`, {
-      width: 1200, height: 900, scheme, page: "Styles > Color roles (ready, side-by-side schemes)", status: "ready",
+      width: 1200,
+      height: 900,
+      scheme,
+      page: 'Styles > Color roles (ready, side-by-side schemes)',
+      status: 'ready',
       assert: [
-        "detail-page", "example-color-roles-primary",
-        "demo-color-primary-light-md-primary", "demo-color-primary-dark-md-primary",
+        'detail-page',
+        'example-color-roles-primary',
+        'demo-color-primary-light-md-primary',
+        'demo-color-primary-dark-md-primary',
       ],
-      scrollTo: "example-color-roles-primary",
-    });
+      scrollTo: 'example-color-roles-primary',
+    })
   }
 
   // 13. Ready entry: App bars (12 of 12 examples, adaptive actions included).
-  await freshHome(url, 1200, 900, "light");
-  await openDetail("components", "app-bars", 1200);
-  await shot("1200-light-detail-app-bars", {
-    width: 1200, height: 900, scheme: "light", page: "App bars detail (ready)", status: "ready",
-    assert: ["detail-page", "example-app-bars-small", "example-app-bars-adaptive-actions", "demo-appbar-adaptive"],
-    scrollTo: "example-app-bars-adaptive-actions",
-  });
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'app-bars', 1200)
+  await shot('1200-light-detail-app-bars', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'App bars detail (ready)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'example-app-bars-small',
+      'example-app-bars-adaptive-actions',
+      'demo-appbar-adaptive',
+    ],
+    scrollTo: 'example-app-bars-adaptive-actions',
+  })
 
   // 13b. Chips detail (ready, 12 of 12): the corner-morphing row is now a real
   // demo (the last baseline partial gap), so the entry carries no placeholders.
   // The capture is the visual evidence for the opt-in AndroidX shape ladder:
   // pressing the chip flips it to the selected 16dp pill.
-  await freshHome(url, 1200, 900, "light");
-  await openDetail("components", "chips", 1200);
-  await shot("1200-light-detail-chips-corner-morph", {
-    width: 1200, height: 900, scheme: "light", page: "Chips detail — corner morphing (ready)", status: "ready",
-    assert: ["detail-page", "example-chips-corner-morphing", "demo-chip-corner-morph"],
-    scrollTo: "example-chips-corner-morphing",
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'chips', 1200)
+  await shot('1200-light-detail-chips-corner-morph', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Chips detail — corner morphing (ready)',
+    status: 'ready',
+    assert: ['detail-page', 'example-chips-corner-morphing', 'demo-chip-corner-morph'],
+    scrollTo: 'example-chips-corner-morphing',
     before: async () => {
-      await clickTestId("demo-chip-corner-morph");
-      const caption = await evalJs(`document.querySelector('[data-testid="demo-chip-corner-morph-caption"]')?.innerText || ""`);
-      if (!String(caption).includes("selected")) {
-        throw new Error(`chip corner morph did not select — caption says: ${caption}`);
+      await clickTestId('demo-chip-corner-morph')
+      const caption = await evalJs(`document.querySelector('[data-testid="demo-chip-corner-morph-caption"]')?.innerText || ""`)
+      if (!String(caption).includes('selected')) {
+        throw new Error(`chip corner morph did not select — caption says: ${caption}`)
       }
     },
-  });
+  })
 
   // 14–15. Narrow push/pop: Buttons detail, then back to the index.
-  await freshHome(url, 390, 844, "light");
-  await openDetail("components", "buttons", 390);
-  await shot("390-light-detail-buttons", {
-    width: 390, height: 844, scheme: "light", page: "Buttons detail (ready, narrow push)", status: "ready",
-    assert: ["detail-page", "entry-coverage", "example-buttons-filled", "back"],
-    scrollTo: "example-buttons-filled",
-  });
-  await clickTestId("back");
-  await waitFor(tidGone("detail-page"), 12000, "detail page popped");
-  await waitFor(tidExists("index-page"), 12000, "Components index returned");
-  await settle(500);
-  await shot("390-light-back-index", {
-    width: 390, height: 844, scheme: "light", page: "Components index (narrow pop)",
-    assert: ["index-page", "section-coverage", "entry-buttons", "nav-components"],
-  });
+  await freshHome(url, 390, 844, 'light')
+  await openDetail('components', 'buttons', 390)
+  await shot('390-light-detail-buttons', {
+    width: 390,
+    height: 844,
+    scheme: 'light',
+    page: 'Buttons detail (ready, narrow push)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'entry-coverage',
+      'example-buttons-filled',
+      'back',
+    ],
+    scrollTo: 'example-buttons-filled',
+  })
+  await clickTestId('back')
+  await waitFor(tidGone('detail-page'), 12000, 'detail page popped')
+  await waitFor(tidExists('index-page'), 12000, 'Components index returned')
+  await settle(500)
+  await shot('390-light-back-index', {
+    width: 390,
+    height: 844,
+    scheme: 'light',
+    page: 'Components index (narrow pop)',
+    assert: [
+      'index-page',
+      'section-coverage',
+      'entry-buttons',
+      'nav-components',
+    ],
+  })
 
-  await runTimePickerCaptures();
+  await runTimePickerCaptures()
 }
 
-/** Wave 7 — the TIME PICKER surface. The entry is fully demoed now, so the
+/**
+ * Wave 7 — the TIME PICKER surface. The entry is fully demoed now, so the
  * page must show ZERO placeholders (status "ready"), and the captures pin
  * the dial's two phases, the switchable's two modes, the vibrant forms and
  * the uncontained one. Driving is real: `dial-hour-7` is pressed over CDP
  * and the second dial capture must show the MINUTE ring (the automatic
- * hour→minute advance) — a visual check of the interaction contract. */
+ * hour→minute advance) — a visual check of the interaction contract.
+ */
 async function runTimePickerCaptures() {
   const dial = {
-    width: 1200, height: 900, scheme: "light", page: "Time pickers — dial (hour phase)", status: "ready",
-    assert: ["detail-page", "example-time-pickers-dial", "dial-hour-7", "dial-hour-12", "demo-dial-value"],
-    scrollTo: "example-time-pickers-dial",
-  };
-  await freshHome(appUrl, 1200, 900, "light");
-  await openDetail("components", "time-pickers", 1200);
-  await shot("1200-light-time-pickers-dial-hour", dial);
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Time pickers — dial (hour phase)',
+    status: 'ready',
+    assert: [
+      'detail-page',
+      'example-time-pickers-dial',
+      'dial-hour-7',
+      'dial-hour-12',
+      'demo-dial-value',
+    ],
+    scrollTo: 'example-time-pickers-dial',
+  }
+  await freshHome(appUrl, 1200, 900, 'light')
+  await openDetail('components', 'time-pickers', 1200)
+  await shot('1200-light-time-pickers-dial-hour', dial)
 
-  await shot("1200-light-time-pickers-dial-minute", {
+  await shot('1200-light-time-pickers-dial-minute', {
     ...dial,
-    page: "Time pickers — dial (minute phase, after pressing hour 7)",
+    page: 'Time pickers — dial (minute phase, after pressing hour 7)',
     // Only what exists BEFORE the press: the minute ring is the effect the
     // `before` step creates, so it is asserted there instead.
-    assert: ["example-time-pickers-dial", "demo-dial-value"],
+    assert: ['example-time-pickers-dial', 'demo-dial-value'],
     // The press advances the phase; the ring of 5-minute labels replaces the
     // hour numbers (the interaction this capture exists to show).
     before: async () => {
-      await pressTestId("dial-hour-7");
-      await waitFor(tidExists("dial-minute-45"), 8000, "minute ring after the hour press");
-      const value = await evalJs(`document.querySelector('[data-testid="demo-dial-value"]')?.innerText || ""`);
-      if (!String(value).includes("07:")) throw new Error(`dial press did not report 07:xx — panel says: ${value}`);
+      await pressTestId('dial-hour-7')
+      await waitFor(tidExists('dial-minute-45'), 8000, 'minute ring after the hour press')
+      const value = await evalJs(`document.querySelector('[data-testid="demo-dial-value"]')?.innerText || ""`)
+      if (!String(value).includes('07:'))
+        throw new Error(`dial press did not report 07:xx — panel says: ${value}`)
     },
-  });
+  })
 
-  await shot("1200-light-time-pickers-switchable", {
-    width: 1200, height: 900, scheme: "light", page: "Time pickers — switchable (dial mode)", status: "ready",
-    assert: ["example-time-pickers-switchable", "switchable-toggle", "switchable-clock-dial-hour-7"],
-    scrollTo: "example-time-pickers-switchable",
-  });
-  await shot("1200-light-time-pickers-switchable-input", {
-    width: 1200, height: 900, scheme: "light", page: "Time pickers — switchable (input mode)", status: "ready",
+  await shot('1200-light-time-pickers-switchable', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Time pickers — switchable (dial mode)',
+    status: 'ready',
+    assert: ['example-time-pickers-switchable', 'switchable-toggle', 'switchable-clock-dial-hour-7'],
+    scrollTo: 'example-time-pickers-switchable',
+  })
+  await shot('1200-light-time-pickers-switchable-input', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Time pickers — switchable (input mode)',
+    status: 'ready',
     // The fields appear when the toggle is pressed, so they are asserted in
     // `before` (which runs after the scroll), not before it.
-    assert: ["example-time-pickers-switchable", "switchable-toggle"],
-    scrollTo: "example-time-pickers-switchable",
+    assert: ['example-time-pickers-switchable', 'switchable-toggle'],
+    scrollTo: 'example-time-pickers-switchable',
     before: async () => {
-      await pressTestId("switchable-toggle");
-      await waitFor(tidExists("switchable-input-hour"), 8000, "input mode after the toggle");
+      await pressTestId('switchable-toggle')
+      await waitFor(tidExists('switchable-input-hour'), 8000, 'input mode after the toggle')
     },
-  });
+  })
 
-  await shot("1200-light-time-pickers-vibrant", {
-    width: 1200, height: 900, scheme: "light", page: "Time pickers — vibrant dial", status: "ready",
-    assert: ["example-time-pickers-vibrant", "vibrant-dial-hour-18-inner", "demo-vibrant-value"],
-    scrollTo: "example-time-pickers-vibrant",
-  });
-  await shot("1200-light-time-pickers-vibrant-scroll", {
-    width: 1200, height: 900, scheme: "light", page: "Time pickers — vibrant scroll field", status: "ready",
-    assert: ["example-time-pickers-vibrant-scroll", "vibrant-scroll-hour", "vibrant-scroll-minute"],
-    scrollTo: "example-time-pickers-vibrant-scroll",
-  });
-  await shot("1200-light-time-pickers-uncontained", {
-    width: 1200, height: 900, scheme: "light", page: "Time pickers — uncontained dial", status: "ready",
-    assert: ["example-time-pickers-uncontained", "uncontained-dial-hour-11", "demo-uncontained-value"],
-    scrollTo: "example-time-pickers-uncontained",
-  });
+  await shot('1200-light-time-pickers-vibrant', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Time pickers — vibrant dial',
+    status: 'ready',
+    assert: ['example-time-pickers-vibrant', 'vibrant-dial-hour-18-inner', 'demo-vibrant-value'],
+    scrollTo: 'example-time-pickers-vibrant',
+  })
+  await shot('1200-light-time-pickers-vibrant-scroll', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Time pickers — vibrant scroll field',
+    status: 'ready',
+    assert: ['example-time-pickers-vibrant-scroll', 'vibrant-scroll-hour', 'vibrant-scroll-minute'],
+    scrollTo: 'example-time-pickers-vibrant-scroll',
+  })
+  await shot('1200-light-time-pickers-uncontained', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Time pickers — uncontained dial',
+    status: 'ready',
+    assert: ['example-time-pickers-uncontained', 'uncontained-dial-hour-11', 'demo-uncontained-value'],
+    scrollTo: 'example-time-pickers-uncontained',
+  })
   // A fresh page for the dark scheme: `freshHome` is what re-emulates it.
-  await freshHome(appUrl, 1200, 900, "dark");
-  await openDetail("components", "time-pickers", 1200);
-  await shot("1200-dark-time-pickers-dial", {
-    width: 1200, height: 900, scheme: "dark", page: "Time pickers — dial (dark scheme)", status: "ready",
-    assert: ["example-time-pickers-dial", "dial-hour-7"],
-    scrollTo: "example-time-pickers-dial",
-  });
+  await freshHome(appUrl, 1200, 900, 'dark')
+  await openDetail('components', 'time-pickers', 1200)
+  await shot('1200-dark-time-pickers-dial', {
+    width: 1200,
+    height: 900,
+    scheme: 'dark',
+    page: 'Time pickers — dial (dark scheme)',
+    status: 'ready',
+    assert: ['example-time-pickers-dial', 'dial-hour-7'],
+    scrollTo: 'example-time-pickers-dial',
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -875,61 +1263,78 @@ async function runTimePickerCaptures() {
 // ---------------------------------------------------------------------------
 
 function gitHead() {
-  const r = spawnSync("git", ["rev-parse", "--short", "HEAD"], { cwd: REPO, encoding: "utf8" });
-  return r.status === 0 ? r.stdout.trim() : "unknown";
+  const r = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: REPO, encoding: 'utf8' })
+  return r.status === 0
+    ? r.stdout.trim()
+    : 'unknown'
 }
 
 function gitDirty() {
   // Dirty means tracked APP/source changes: the tool itself and its generated
   // evidence do not change the built app, and artifacts are untracked output.
   const r = spawnSync(
-    "git",
-    ["status", "--porcelain", "--untracked-files=no", "--", ".", ":(exclude)artifacts", ":(exclude)tools"],
-    { cwd: REPO, encoding: "utf8" },
-  );
-  return r.status === 0 ? r.stdout.trim().length > 0 : true;
+    'git',
+    [
+      'status',
+      '--porcelain',
+      '--untracked-files=no',
+      '--',
+      '.',
+      ':(exclude)artifacts',
+      ':(exclude)tools',
+    ],
+    { cwd: REPO, encoding: 'utf8' },
+  )
+  return r.status === 0
+    ? r.stdout.trim().length > 0
+    : true
 }
 
-let failure = null;
-let appUrl = "";
+let failure = null
 try {
-  packageWeb();
+  packageWeb()
 
-  rmSync(ARTIFACTS, { recursive: true, force: true });
-  mkdirSync(ARTIFACTS, { recursive: true });
+  rmSync(ARTIFACTS, { recursive: true, force: true })
+  mkdirSync(ARTIFACTS, { recursive: true })
 
-  appUrl = await startServer();
-  console.log(`serving ${OUT_DIR} at ${appUrl}`);
+  appUrl = await startServer()
+  console.log(`serving ${OUT_DIR} at ${appUrl}`)
 
-  const { exe, portFile } = launchChrome();
-  console.log(`launched ${exe} (profile ${profileDir})`);
-  const port = await waitChromePort(portFile);
-  await connect(await pageWebSocketUrl(port));
-  console.log(`CDP attached on 127.0.0.1:${port}`);
+  const { exe, portFile } = launchChrome()
+  console.log(`launched ${exe} (profile ${profileDir})`)
+  const port = await waitChromePort(portFile)
+  await connect(await pageWebSocketUrl(port))
+  console.log(`CDP attached on 127.0.0.1:${port}`)
 
-  await runMatrix(appUrl);
-  console.log(`ALL CAPTURES PASSED — ${passedCount} screenshots`);
-} catch (err) {
-  failure = err?.message ?? String(err);
-  console.error(`CATALOG VISUAL FAIL — ${failure}`);
-} finally {
+  await runMatrix(appUrl)
+  console.log(`ALL CAPTURES PASSED — ${passedCount} screenshots`)
+}
+catch (err) {
+  failure = err?.message ?? String(err)
+  console.error(`CATALOG VISUAL FAIL — ${failure}`)
+}
+finally {
   const manifest = {
     gitHead: gitHead(),
     gitDirty: gitDirty(),
     generatedAt: new Date().toISOString(),
     pass: failure === null && captures.length > 0,
-    ...(failure ? { error: failure } : {}),
+    ...(failure
+      ? { error: failure }
+      : {}),
     captures,
-  };
-  try {
-    mkdirSync(ARTIFACTS, { recursive: true });
-    writeFileSync(join(ARTIFACTS, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
-    console.log(`manifest ${join(ARTIFACTS, "manifest.json")} (pass=${manifest.pass})`);
-  } catch (err) {
-    console.error(`could not write manifest: ${err?.message ?? err}`);
   }
-  await cleanup();
-  console.log("cleanup complete: Chrome stopped, temp profile removed, static server closed");
+  try {
+    mkdirSync(ARTIFACTS, { recursive: true })
+    writeFileSync(join(ARTIFACTS, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+    console.log(`manifest ${join(ARTIFACTS, 'manifest.json')} (pass=${manifest.pass})`)
+  }
+  catch (err) {
+    console.error(`could not write manifest: ${err?.message ?? err}`)
+  }
+  await cleanup()
+  console.log('cleanup complete: Chrome stopped, temp profile removed, static server closed')
 }
 
-if (failure) process.exitCode = 1;
+if (failure)
+  process.exitCode = 1

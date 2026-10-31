@@ -2,3 +2,4 @@
 target/
 .zcode/
 artifacts/
+node_modules/

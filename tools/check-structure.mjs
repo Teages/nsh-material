@@ -23,98 +23,120 @@
 // It is deliberately text-based: no build, no TypeScript, runs in ~30ms, so it
 // can gate every test run.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
 
-const ROOT = join(import.meta.dirname, "..");
-const SRC = join(ROOT, "src");
-const problems = [];
-const fail = (file, msg) => problems.push(`${relative(ROOT, file).split(sep).join("/")}: ${msg}`);
+const ROOT = join(import.meta.dirname, '..')
+const SRC = join(ROOT, 'src')
+const problems = []
+const fail = (file, msg) => problems.push(`${relative(ROOT, file).split(sep).join('/')}: ${msg}`)
 
-const read = (p) => readFileSync(p, "utf8");
-const isFile = (p) => {
+const read = p => readFileSync(p, 'utf8')
+function isFile(p) {
   try {
-    return statSync(p).isFile();
-  } catch {
-    return false;
+    return statSync(p).isFile()
   }
-};
-const isDir = (p) => {
+  catch {
+    return false
+  }
+}
+function isDir(p) {
   try {
-    return statSync(p).isDirectory();
-  } catch {
-    return false;
+    return statSync(p).isDirectory()
   }
-};
-const list = (p) => (isDir(p) ? readdirSync(p).sort() : []);
+  catch {
+    return false
+  }
+}
+function list(p) {
+  return isDir(p)
+    ? readdirSync(p).sort()
+    : []
+}
 
 /** Every module file under `dir` (recursive), excluding tests. */
 function modules(dir) {
-  const out = [];
+  const out = []
   for (const name of list(dir)) {
-    const path = join(dir, name);
-    if (isDir(path)) out.push(...modules(path));
-    else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) out.push(path);
+    const path = join(dir, name)
+    if (isDir(path))
+      out.push(...modules(path))
+    else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
+      out.push(path)
   }
-  return out;
+  return out
 }
 
-/** Names a module exports, following local re-exports; with `within`, only
- *  specifiers that resolve inside that directory (a family's public surface). */
+/**
+ * Names a module exports, following local re-exports; with `within`, only
+ *  specifiers that resolve inside that directory (a family's public surface).
+ */
 function exportedNames(file, { seen = new Set(), within = null } = {}) {
-  if (seen.has(file) || !isFile(file)) return new Set();
-  seen.add(file);
-  const text = read(file);
-  const names = new Set();
-  const declared = /^export\s+(?:declare\s+)?(?:const|function|class|enum|type|interface)\s+([A-Za-z_$][\w$]*)/gm;
-  for (const m of text.matchAll(declared)) names.add(m[1]);
-  const reexport = /^export\s+(?:type\s+)?\{([^}]*)\}(?:\s+from\s+"([^"]+)")?/gm;
+  if (seen.has(file) || !isFile(file))
+    return new Set()
+  seen.add(file)
+  const text = read(file)
+  const names = new Set()
+  const declared = /^export\s+(?:declare\s+)?(?:const|function|class|enum|type|interface)\s+([A-Za-z_$][\w$]*)/gm
+  for (const m of text.matchAll(declared)) names.add(m[1])
+  const reexport = /^export\s+(?:type\s+)?\{([^}]*)\}(?:\s+from\s+"([^"]+)")?/gm
   for (const m of text.matchAll(reexport)) {
-    const target = m[2];
-    if (target && !target.startsWith(".")) continue;
-    if (target && within && !join(file, "..", target).startsWith(within)) continue;
-    for (const spec of m[1].split(",")) {
-      const name = spec.trim().replace(/^type\s+/, "").split(/\s+as\s+/).pop();
-      if (name) names.add(name);
+    const target = m[2]
+    if (target && !target.startsWith('.'))
+      continue
+    if (target && within && !join(file, '..', target).startsWith(within))
+      continue
+    for (const spec of m[1].split(',')) {
+      const name = spec.trim().replace(/^type\s+/, '').split(/\s+as\s+/).pop()
+      if (name)
+        names.add(name)
     }
   }
   for (const m of text.matchAll(/^export\s+\*\s+from\s+"(\.[^"]+)"/gm)) {
-    let resolved = null;
-    for (const ext of [".tsx", ".ts", "/index.tsx", "/index.ts"]) {
-      const candidate = join(file, "..", m[1]) + ext;
+    let resolved = null
+    for (const ext of [
+      '.tsx',
+      '.ts',
+      '/index.tsx',
+      '/index.ts',
+    ]) {
+      const candidate = join(file, '..', m[1]) + ext
       if (isFile(candidate)) {
-        resolved = candidate;
-        break;
+        resolved = candidate
+        break
       }
     }
-    if (!resolved) continue;
-    if (within && !resolved.startsWith(within)) continue;
-    for (const n of exportedNames(resolved, { seen, within })) names.add(n);
+    if (!resolved)
+      continue
+    if (within && !resolved.startsWith(within))
+      continue
+    for (const n of exportedNames(resolved, { seen, within })) names.add(n)
   }
-  return names;
+  return names
 }
 
 // ---------------------------------------------------------------- components
 
-const COMPONENTS = join(SRC, "components");
-const famEntry = (fam) => join(COMPONENTS, fam, "index.tsx");
+const COMPONENTS = join(SRC, 'components')
+const famEntry = fam => join(COMPONENTS, fam, 'index.tsx')
 
 for (const fam of list(COMPONENTS)) {
-  const dir = join(COMPONENTS, fam);
+  const dir = join(COMPONENTS, fam)
   if (!isDir(dir)) {
-    fail(dir, "loose file — components live in a family folder");
-    continue;
+    fail(dir, 'loose file — components live in a family folder')
+    continue
   }
-  if (!isFile(famEntry(fam))) fail(dir, "missing index.tsx (the family entry)");
-  const tests = list(dir).filter((n) => /\.test\.tsx?$/.test(n));
+  if (!isFile(famEntry(fam)))
+    fail(dir, 'missing index.tsx (the family entry)')
+  const tests = list(dir).filter(n => /\.test\.tsx?$/.test(n))
   for (const t of tests) {
     // One suite or several is the family's call; the NAME must say whose it is.
     if (!t.startsWith(`${fam}.`) && !t.startsWith(`${fam}-`)) {
-      fail(join(dir, t), `test name should start with "${fam}." or "${fam}-"`);
+      fail(join(dir, t), `test name should start with "${fam}." or "${fam}-"`)
     }
   }
-  if (isFile(join(dir, "tokens.ts")) && !/^export\s+\*\s+from\s+"\.\/tokens"/m.test(read(famEntry(fam)))) {
-    fail(famEntry(fam), 'has tokens.ts but does not `export * from "./tokens"`');
+  if (isFile(join(dir, 'tokens.ts')) && !/^export\s+\*\s+from\s+"\.\/tokens"/m.test(read(famEntry(fam)))) {
+    fail(famEntry(fam), 'has tokens.ts but does not `export * from "./tokens"`')
   }
   // A suite reads only its own design data. Component code may read a sibling
   // family's rows one way (they are the values it renders); the tests must pin
@@ -123,7 +145,7 @@ for (const fam of list(COMPONENTS)) {
   for (const t of tests) {
     for (const m of read(join(dir, t)).matchAll(/from\s+"\.\.\/([a-z0-9-]+)\/tokens\.json"/g)) {
       if (m[1] !== fam) {
-        fail(join(dir, t), `reads ${m[1]}'s tokens.json — pin those rows in ${m[1]}'s own suite`);
+        fail(join(dir, t), `reads ${m[1]}'s tokens.json — pin those rows in ${m[1]}'s own suite`)
       }
     }
   }
@@ -131,104 +153,122 @@ for (const fam of list(COMPONENTS)) {
 
 // ------------------------------------------------------------------- barrel
 
-const BARREL = join(SRC, "index.ts");
-const barrel = read(BARREL);
-const barrelFamilies = new Map();
+const BARREL = join(SRC, 'index.ts')
+const barrel = read(BARREL)
+const barrelFamilies = new Map()
 for (const m of barrel.matchAll(/^export\s+\*\s+from\s+"\.\/components\/([^"]+)"/gm)) {
-  barrelFamilies.set(m[1], (barrelFamilies.get(m[1]) ?? 0) + 1);
+  barrelFamilies.set(m[1], (barrelFamilies.get(m[1]) ?? 0) + 1)
 }
 for (const fam of list(COMPONENTS)) {
-  if (!isDir(join(COMPONENTS, fam))) continue;
-  const n = barrelFamilies.get(fam) ?? 0;
-  if (n === 0) fail(BARREL, `family "${fam}" is not exported`);
-  if (n > 1) fail(BARREL, `family "${fam}" is exported ${n} times`);
+  if (!isDir(join(COMPONENTS, fam)))
+    continue
+  const n = barrelFamilies.get(fam) ?? 0
+  if (n === 0)
+    fail(BARREL, `family "${fam}" is not exported`)
+  if (n > 1)
+    fail(BARREL, `family "${fam}" is exported ${n} times`)
 }
 for (const fam of barrelFamilies.keys()) {
-  if (!isDir(join(COMPONENTS, fam))) fail(BARREL, `exports missing family "./components/${fam}"`);
+  if (!isDir(join(COMPONENTS, fam)))
+    fail(BARREL, `exports missing family "./components/${fam}"`)
 }
 
-const FOUNDATION = join(SRC, "foundation");
-const foundationModules = modules(FOUNDATION).filter((p) => /\.tsx?$/.test(p));
+const FOUNDATION = join(SRC, 'foundation')
+const foundationModules = modules(FOUNDATION).filter(p => /\.tsx?$/.test(p))
 // Foundation modules that stay internal (mechanism, not API): imported by the
 // library and its tests, never re-exported from the barrel.
-/** Foundation modules that stay internal. `token-node` is the node machinery
+/**
+ * Foundation modules that stay internal. `token-node` is the node machinery
  * behind `md.*`: its public surface (TokenNode, tokenPath, TOKEN_META) is
  * re-exported by ./foundation/material-theme, so listing it here keeps the
- * barrel from exporting the same names twice. */
+ * barrel from exporting the same names twice.
+ */
 const INTERNAL_FOUNDATION = new Set([
-  "calendar",
-  "ripple",
-  "theme-resolve",
-  "theme-scope",
-  "time",
-  "token-node",
-  "typography",
-]);
-const barrelFoundation = new Map();
+  'calendar',
+  'ripple',
+  'theme-resolve',
+  'theme-scope',
+  'time',
+  'token-node',
+  'typography',
+])
+const barrelFoundation = new Map()
 for (const m of barrel.matchAll(/^export\s+\*\s+from\s+"\.\/foundation\/([^"]+)"/gm)) {
-  barrelFoundation.set(m[1], (barrelFoundation.get(m[1]) ?? 0) + 1);
+  barrelFoundation.set(m[1], (barrelFoundation.get(m[1]) ?? 0) + 1)
 }
 for (const path of foundationModules) {
-  const name = path.slice(FOUNDATION.length + 1).replace(/\.tsx?$/, "");
-  const n = barrelFoundation.get(name) ?? 0;
-  if (INTERNAL_FOUNDATION.has(name) && n > 0) fail(BARREL, `internal foundation module "${name}" must not be exported`);
-  if (!INTERNAL_FOUNDATION.has(name) && n === 0) fail(BARREL, `foundation module "${name}" is not exported`);
-  if (n > 1) fail(BARREL, `foundation module "${name}" is exported ${n} times`);
+  const name = path.slice(FOUNDATION.length + 1).replace(/\.tsx?$/, '')
+  const n = barrelFoundation.get(name) ?? 0
+  if (INTERNAL_FOUNDATION.has(name) && n > 0)
+    fail(BARREL, `internal foundation module "${name}" must not be exported`)
+  if (!INTERNAL_FOUNDATION.has(name) && n === 0)
+    fail(BARREL, `foundation module "${name}" is not exported`)
+  if (n > 1)
+    fail(BARREL, `foundation module "${name}" is exported ${n} times`)
 }
 for (const name of barrelFoundation.keys()) {
   if (!isFile(join(FOUNDATION, `${name}.ts`)) && !isFile(join(FOUNDATION, `${name}.tsx`))) {
-    fail(BARREL, `exports missing foundation module "./foundation/${name}"`);
+    fail(BARREL, `exports missing foundation module "./foundation/${name}"`)
   }
 }
 
 // ------------------------------------------------------------- name clashes
 
-const owners = new Map(); // exported name -> ["components/card", ...]
-const claim = (name, owner) => {
-  if (!owners.has(name)) owners.set(name, []);
-  owners.get(name).push(owner);
-};
+const owners = new Map() // exported name -> ["components/card", ...]
+function claim(name, owner) {
+  if (!owners.has(name))
+    owners.set(name, [])
+  owners.get(name).push(owner)
+}
 // Declared exports only: a family may legitimately re-export another
 // module's symbol (same symbol through two families is not a clash).
-const declaredNames = (file) => {
-  const names = new Set();
+function declaredNames(file) {
+  const names = new Set()
   for (const m of read(file).matchAll(/^export\s+(?:declare\s+)?(?:const|function|class|enum|type|interface)\s+([A-Za-z_$][\w$]*)/gm)) {
-    names.add(m[1]);
+    names.add(m[1])
   }
-  return names;
-};
-for (const fam of list(COMPONENTS)) {
-  const dir = join(COMPONENTS, fam);
-  if (!isDir(dir)) continue;
-  for (const name of exportedNames(famEntry(fam), { within: dir })) claim(name, `components/${fam}`);
+  return names
 }
-for (const path of foundationModules) for (const name of declaredNames(path)) claim(name, "foundation");
+for (const fam of list(COMPONENTS)) {
+  const dir = join(COMPONENTS, fam)
+  if (!isDir(dir))
+    continue
+  for (const name of exportedNames(famEntry(fam), { within: dir })) claim(name, `components/${fam}`)
+}
+for (const path of foundationModules) {
+  for (const name of declaredNames(path)) claim(name, 'foundation')
+}
 for (const [name, where] of owners) {
-  const unique = [...new Set(where)];
-  if (unique.length > 1) problems.push(`export "${name}" is claimed by ${unique.join(", ")} — the barrel's export * lines would collide`);
+  const unique = [
+    ...new Set(where),
+  ]
+  if (unique.length > 1)
+    problems.push(`export "${name}" is claimed by ${unique.join(', ')} — the barrel's export * lines would collide`)
 }
 
 // --------------------------------------------------------------- the firewall
 
 function walk(dir) {
-  const out = [];
+  const out = []
   for (const name of list(dir)) {
-    const path = join(dir, name);
-    if (isDir(path)) out.push(...walk(path));
-    else if (/\.tsx?$/.test(name)) out.push(path);
+    const path = join(dir, name)
+    if (isDir(path))
+      out.push(...walk(path))
+    else if (/\.tsx?$/.test(name))
+      out.push(path)
   }
-  return out;
+  return out
 }
 
-for (const path of walk(join(ROOT, "playground"))) {
-  const text = read(path);
+for (const path of walk(join(ROOT, 'playground'))) {
+  const text = read(path)
   for (const m of text.matchAll(/from\s+"((?:\.\.\/)+src\/[^"]+)"/g)) {
-    fail(path, `deep import of the library (${m[1]}) — import from the barrel`);
+    fail(path, `deep import of the library (${m[1]}) — import from the barrel`)
   }
 }
-for (const path of ["App.tsx"].map((p) => join(ROOT, p)).filter(isFile)) {
+for (const path of ['App.tsx'].map(p => join(ROOT, p)).filter(isFile)) {
   for (const m of read(path).matchAll(/from\s+"((?:\.\.\/)*src\/[^"]+)"/g)) {
-    fail(path, `deep import of the library (${m[1]}) — import from the barrel`);
+    fail(path, `deep import of the library (${m[1]}) — import from the barrel`)
   }
 }
 
@@ -236,80 +276,106 @@ for (const path of ["App.tsx"].map((p) => join(ROOT, p)).filter(isFile)) {
 
 /** The import graph over `src` modules, collapsed to layers/areas. */
 function areaOf(path) {
-  const rel = relative(SRC, path).split(sep).join("/");
-  if (rel.startsWith("components/")) return `components/${rel.split("/")[1]}`;
-  if (rel.startsWith("foundation/")) return "foundation";
-  if (rel.startsWith("color/")) return "color";
-  return "root";
+  const rel = relative(SRC, path).split(sep).join('/')
+  if (rel.startsWith('components/'))
+    return `components/${rel.split('/')[1]}`
+  if (rel.startsWith('foundation/'))
+    return 'foundation'
+  if (rel.startsWith('color/'))
+    return 'color'
+  return 'root'
 }
 
 function resolveModule(fromFile, spec) {
-  const base = join(fromFile, "..", spec);
-  for (const candidate of [base + ".ts", base + ".tsx", join(base, "index.ts"), join(base, "index.tsx")]) {
-    if (isFile(candidate)) return candidate;
+  const base = join(fromFile, '..', spec)
+  for (const candidate of [
+    `${base}.ts`,
+    `${base}.tsx`,
+    join(base, 'index.ts'),
+    join(base, 'index.tsx'),
+  ]) {
+    if (isFile(candidate))
+      return candidate
   }
-  return null;
+  return null
 }
 
-const edges = new Map(); // area -> Set(area)
-const note = (a, b) => {
-  if (!edges.has(a)) edges.set(a, new Set());
-  edges.get(a).add(b);
-};
+const edges = new Map() // area -> Set(area)
+function note(a, b) {
+  if (!edges.has(a))
+    edges.set(a, new Set())
+  edges.get(a).add(b)
+}
 for (const path of walk(SRC)) {
-  if (/\.test\.tsx?$/.test(path)) continue;
-  const from = areaOf(path);
-  for (const line of read(path).split("\n")) {
-    const m = /^\s*import\s+(?:type\s+)?[^;]*from\s+"(\.[^"]+)"/.exec(line);
-    if (!m) continue;
-    const target = resolveModule(path, m[1]);
-    if (!target) continue;
-    const to = areaOf(target);
-    if (from !== to) note(from, to);
+  if (/\.test\.tsx?$/.test(path))
+    continue
+  const from = areaOf(path)
+  for (const line of read(path).split('\n')) {
+    const m = /^\s*import\s[^;]*from\s+"(\.[^"]+)"/.exec(line)
+    if (!m)
+      continue
+    const target = resolveModule(path, m[1])
+    if (!target)
+      continue
+    const to = areaOf(target)
+    if (from !== to)
+      note(from, to)
   }
 }
 
 // Direction rules: the layer beneath never reaches up.
-for (const to of edges.get("foundation") ?? []) {
-  if (to.startsWith("components/")) fail(SRC, `foundation imports ${to} — the dependency runs components → foundation`);
-  if (to === "root") fail(SRC, "foundation imports the barrel — foundation is below it");
+for (const to of edges.get('foundation') ?? []) {
+  if (to.startsWith('components/'))
+    fail(SRC, `foundation imports ${to} — the dependency runs components → foundation`)
+  if (to === 'root')
+    fail(SRC, 'foundation imports the barrel — foundation is below it')
 }
-for (const to of edges.get("color") ?? []) {
-  if (to.startsWith("components/") || to === "foundation" || to === "root") {
-    fail(SRC, `the vendored color port imports ${to} — it must stay leaf-level`);
+for (const to of edges.get('color') ?? []) {
+  if (to.startsWith('components/') || to === 'foundation' || to === 'root') {
+    fail(SRC, `the vendored color port imports ${to} — it must stay leaf-level`)
   }
 }
 
 // Families may depend on each other one way; a cycle means the split is wrong.
-const families = [...edges.keys()].filter((a) => a.startsWith("components/"));
-const reported = new Set();
+const families = [
+  ...edges.keys(),
+].filter(a => a.startsWith('components/'))
+const reported = new Set()
 function walkEdges(node, path) {
   for (const next of edges.get(node) ?? []) {
-    if (!next.startsWith("components/")) continue;
+    if (!next.startsWith('components/'))
+      continue
     if (path.includes(next)) {
-      const cycle = [...path.slice(path.indexOf(next)), next].map((a) => a.replace("components/", ""));
-      const key = [...new Set(cycle)].sort().join(">");
+      const cycle = [
+        ...path.slice(path.indexOf(next)),
+        next,
+      ].map(a => a.replace('components/', ''))
+      const key = [
+        ...new Set(cycle),
+      ].sort().join('>')
       if (!reported.has(key)) {
-        reported.add(key);
-        problems.push(`component families form a cycle: ${cycle.join(" → ")}`);
+        reported.add(key)
+        problems.push(`component families form a cycle: ${cycle.join(' → ')}`)
       }
-      continue;
+      continue
     }
-    walkEdges(next, [...path, next]);
+    walkEdges(next, [...path, next])
   }
 }
-for (const fam of families) walkEdges(fam, [fam]);
+for (const fam of families) walkEdges(fam, [fam])
 
-const crossFamily = families.reduce((n, fam) => n + [...(edges.get(fam) ?? [])].filter((t) => t.startsWith("components/")).length, 0);
+const crossFamily = families.reduce((n, fam) => n + [
+  ...(edges.get(fam) ?? []),
+].filter(t => t.startsWith('components/')).length, 0)
 
 // ----------------------------------------------------------------- the report
 
 if (problems.length) {
-  console.error(`structure: ${problems.length} problem(s)\n`);
-  for (const p of problems) console.error("  " + p);
-  console.error("");
-  process.exit(1);
+  console.error(`structure: ${problems.length} problem(s)\n`)
+  for (const p of problems) console.error(`  ${p}`)
+  console.error('')
+  process.exit(1)
 }
 
-const famCount = list(COMPONENTS).filter((f) => isDir(join(COMPONENTS, f))).length;
-console.log(`structure: ok (${famCount} families, ${foundationModules.length} foundation modules, ${owners.size} exported names, ${crossFamily} one-way family deps)`);
+const famCount = list(COMPONENTS).filter(f => isDir(join(COMPONENTS, f))).length
+console.log(`structure: ok (${famCount} families, ${foundationModules.length} foundation modules, ${owners.size} exported names, ${crossFamily} one-way family deps)`)
