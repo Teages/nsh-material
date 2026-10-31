@@ -276,7 +276,7 @@ test("token definitions: the color table is component tokens whose paths are the
       }
     }
   };
-  walk(RADIO_TOKENS.def as Record<string, unknown>, ["comp", "radio"]);
+  walk(RADIO_TOKENS as Record<string, unknown>, ["comp", "radio"]);
   // Selected/unselected sides carry content + the two layer colors; the
   // unselected side adds the interacted (hover/focus/press) glyph row.
   expect(paths).toContain("comp.radio.selected.content");

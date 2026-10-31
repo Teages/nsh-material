@@ -74,7 +74,7 @@
  * is the one that adds `inRange`.
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -94,7 +94,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 
 /** `md.comp.date-range-picker.*` — the Date Range Picker's token
  * definitions. */
-export const DATE_RANGE_PICKER_TOKENS = defineComponentTokens("date-range-picker", {
+export const DATE_RANGE_PICKER_TOKENS = {
   // The calendar grid's cell states — the same groups ./date-picker-tokens
   // defines, plus the range band.
   day: {
@@ -132,8 +132,8 @@ export const DATE_RANGE_PICKER_TOKENS = defineComponentTokens("date-range-picker
   weekdays: color("onSurface"),
   // The hub's range-selection month-subhead row (androidx agrees).
   subhead: color("onSurfaceVariant"),
-});
+};
 
 /** The Date Range Picker token tree's type (what ./date-range-picker's color
  * resolvers read). */
-export type DateRangePickerTokenTree = ComponentTokenTree<typeof DATE_RANGE_PICKER_TOKENS.def>;
+export type DateRangePickerTokenTree = ComponentTokenTree<typeof DATE_RANGE_PICKER_TOKENS>;

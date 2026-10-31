@@ -24,7 +24,7 @@
  * JSON data (pure, no theme read) — the COLOR rows are no longer in the JSON:
  * they are md.comp.snackbar.* definitions in ./snackbar-tokens.ts, pinned by
  * shape (paths + default form) and resolved through the fixture's own
- * useComponentTokens binding; behavior runs on the real components in
+ * useCompTokens binding; behavior runs on the real components in
  * ./playground/snackbar.tsx (surfaces root-hosted per the R7-h ruling).
  */
 
@@ -356,8 +356,7 @@ test("data pins: the content rows (action, icon, message) and durations are tran
 });
 
 test("token pins: the snackbar color rows are md.comp.snackbar.* references; the JSON keeps the non-color columns", () => {
-  const def = SNACKBAR_TOKENS.def as unknown as Record<string, any>;
-  expect(SNACKBAR_TOKENS.name).toBe("snackbar");
+  const def = SNACKBAR_TOKENS as unknown as Record<string, any>;
   // Every row the resolver reads is a token, under the hub's own paths.
   const paths = tokenPaths(def, ["comp", "snackbar"]);
   expect(paths.sort()).toEqual([
@@ -390,7 +389,7 @@ test("token pins: the snackbar color rows are md.comp.snackbar.* references; the
   ];
   for (const leaf of leaves) expect(typeof leaf).toBe("function");
   // The token tree exposes the same paths the component reads.
-  const tree = componentTokenTree(SNACKBAR_TOKENS, null);
+  const tree = componentTokenTree(SNACKBAR_TOKENS, null, "snackbar");
   expect(tokenPath(tree.container.color)).toBe("comp.snackbar.container.color");
   expect(tokenPath(tree.action.pressed.stateLayer.color)).toBe(
     "comp.snackbar.action.pressed.stateLayer.color",

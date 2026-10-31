@@ -20,7 +20,7 @@ import {
   bottomSheetColors,
   type BottomSheetVariant,
   BOTTOM_SHEET_TOKENS,
-  useComponentTokens,
+  useCompTokens,
 } from "../../src";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
@@ -42,7 +42,7 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
  * card/handle/scrim are Views — span-unreadable). The standard row's
  * scrim slot is null → a fully transparent probe. */
 function ProbeRow(props: { id: string; variant: BottomSheetVariant }) {
-  const tokens = useComponentTokens(BOTTOM_SHEET_TOKENS);
+  const tokens = useCompTokens(BOTTOM_SHEET_TOKENS, "bottom-sheet");
   const c = () => bottomSheetColors(props.variant, tokens);
   const probe = (slot: string, color: () => string | null): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>

@@ -116,7 +116,7 @@ import {
 } from "nsh";
 import { Scroll, Text, View, platform } from "nsh";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import type { TokenNode } from "../../foundation/material-theme";
 import { SPRING_DEFAULT_SPATIAL } from "../../foundation/motion";
@@ -625,7 +625,7 @@ export function Tabs(props: TabsProps) {
    * theme. Bound here, in the body, because a context lookup happens once;
    * this is also why an UNREGISTERED tabs row still renders: the defaults
    * live in the component's definition, not in the app's theme. */
-  const tokens = useComponentTokens(TABS_TOKENS);
+  const tokens = useCompTokens(TABS_TOKENS, "tabs");
   // Scrollable is mount-time configuration (structural, not reactive).
   const scrollable = () => props.scrollable ?? false;
   // Whether the tablist holds the keyboard focus (drives the arrow

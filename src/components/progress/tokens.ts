@@ -31,7 +31,6 @@
  *
  *   md.comp.progress.{activeIndicator,track,stopIndicator}
  */
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -43,11 +42,11 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.progress.*` — the merged progress-indicator color definitions. */
-export const PROGRESS_TOKENS = defineComponentTokens("progress", {
+export const PROGRESS_TOKENS = {
   activeIndicator: color("primary"),
   track: color("secondaryContainer"),
   stopIndicator: color("primary"),
-});
+};
 
 /** The Progress token tree's type (what ./progress's color resolver reads). */
-export type ProgressTokenTree = ComponentTokenTree<typeof PROGRESS_TOKENS.def>;
+export type ProgressTokenTree = ComponentTokenTree<typeof PROGRESS_TOKENS>;

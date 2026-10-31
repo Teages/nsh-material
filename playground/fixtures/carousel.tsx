@@ -23,7 +23,7 @@ import {
   carouselColors,
   type CarouselItemContext,
   type CarouselLayout,
-  useComponentTokens,
+  useCompTokens,
   CAROUSEL_TOKENS,
   role,
   type RoleName,
@@ -312,7 +312,7 @@ function Block(props: {
 }
 
 function CarouselFixture() {
-  const tokens = useComponentTokens(CAROUSEL_TOKENS);
+  const tokens = useCompTokens(CAROUSEL_TOKENS, "carousel");
   return (
     <Scroll style={{ flex: 1, backgroundColor: role("surface") }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 0 }}>

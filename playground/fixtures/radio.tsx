@@ -25,7 +25,7 @@ import {
   RadioGroup,
   radioColors,
   type RadioGroupOption,
-  useComponentTokens,
+  useCompTokens,
   RADIO_TOKENS,
 } from "../../src";
 
@@ -96,7 +96,7 @@ function BareRow(props: { id: string; disabled?: boolean; initial?: boolean }) {
 }
 
 function RadioDemoApp() {
-  const radioTokens = useComponentTokens(RADIO_TOKENS);
+  const radioTokens = useCompTokens(RADIO_TOKENS, "radio");
   const rc = (state: Parameters<typeof radioColors>[0]) => radioColors(state, radioTokens);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>

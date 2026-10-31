@@ -129,7 +129,7 @@ test("expanded: presses land and the modal container tokens pin", async () => {
   // verification: surface-container fill, level-2 shadow, 16dp corners).
   const expanded = railData.container.expanded;
   // The modal fill is the `container.modal` token now (surface-container).
-  expect(tokenPath(componentTokenTree(NAVIGATION_RAIL_TOKENS, null).container.modal)).toBe(
+  expect(tokenPath(componentTokenTree(NAVIGATION_RAIL_TOKENS, null, "navigation-rail").container.modal)).toBe(
     "comp.navigation-rail.container.modal",
   );
   expect(expanded.modalElevation).toBe("level2");
@@ -200,7 +200,7 @@ test("colors: the expressive rows are component tokens now (md.comp.navigation-r
   // The VALUES are asserted through the fixture probes above (the evidence
   // boundary: a token has no value at module scope); the definition's paths
   // and default forms are the data pinned here.
-  const tokens = componentTokenTree(NAVIGATION_RAIL_TOKENS, null);
+  const tokens = componentTokenTree(NAVIGATION_RAIL_TOKENS, null, "navigation-rail");
   expect(tokenPath(tokens.container.collapsed)).toBe("comp.navigation-rail.container.collapsed");
   expect(tokenPath(tokens.container.expanded)).toBe("comp.navigation-rail.container.expanded");
   expect(tokenPath(tokens.item.active.icon)).toBe("comp.navigation-rail.item.active.icon");
@@ -220,9 +220,9 @@ test("colors: the expressive rows are component tokens now (md.comp.navigation-r
   expect(tokenPath(tokens.scrim)).toBe("comp.navigation-rail.scrim");
   // Reference leaves are node-returning functions; the scrim is an explicit
   // derive(...) (scrim @ 0.32 — the recorded androidx addition).
-  expect(typeof NAVIGATION_RAIL_TOKENS.def.item.active.label).toBe("function");
-  expect(typeof NAVIGATION_RAIL_TOKENS.def.item.inactive.stateLayer).toBe("function");
-  expect(typeof NAVIGATION_RAIL_TOKENS.def.scrim.derive).toBe("function");
+  expect(typeof NAVIGATION_RAIL_TOKENS.item.active.label).toBe("function");
+  expect(typeof NAVIGATION_RAIL_TOKENS.item.inactive.stateLayer).toBe("function");
+  expect(typeof NAVIGATION_RAIL_TOKENS.scrim.derive).toBe("function");
   // The row the legacy build corrected (inactive state layer) is NOT
   // on-surface — it lives as the inactive.stateLayer reference now.
   expect("colors" in (railData as unknown as Record<string, unknown>)).toBe(false);

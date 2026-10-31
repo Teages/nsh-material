@@ -8,7 +8,7 @@
  * phase's title-large and back, driven through the demo's AnimatedValue),
  * the center-aligned configuration, hub colors through the component's
  * own `topAppBarColors` resolver over the fixture's own
- * useComponentTokens(TOP_APP_BAR_TOKENS) binding (light + dark), the
+ * useCompTokens(TOP_APP_BAR_TOKENS, "top-app-bar") binding (light + dark), the
  * md.comp.top-app-bar.* token-shape pins (the color rows left the JSON), and
  * the top-app-bar.json data pins (heights, fonts, elevation, spacing,
  * thresholds, notExposed sets).
@@ -435,7 +435,7 @@ test("resolver surface: exported colors shape matches the fixture probes", () =>
   // Pure data, no app/theme: the tree is built against the root scope, so the
   // shape check only surfaces the resolver's keys (the VALUES ride the probe
   // assertions above, which resolve inside a mounted app).
-  const tokens = componentTokenTree(TOP_APP_BAR_TOKENS, null);
+  const tokens = componentTokenTree(TOP_APP_BAR_TOKENS, null, "top-app-bar");
   const colors = topAppBarColors({ scrolled: true }, tokens);
   expect(Object.keys(colors).sort()).toEqual([
     "container",
@@ -447,8 +447,7 @@ test("resolver surface: exported colors shape matches the fixture probes", () =>
 });
 
 test("token pins: the app-bar color rows are md.comp.top-app-bar.* references; the JSON keeps the non-color columns", () => {
-  const def = TOP_APP_BAR_TOKENS.def as unknown as Record<string, any>;
-  expect(TOP_APP_BAR_TOKENS.name).toBe("top-app-bar");
+  const def = TOP_APP_BAR_TOKENS as unknown as Record<string, any>;
   // Every row the resolver reads is a token, under the hub's own rows (the
   // common set + its on-scroll fill); the size variants carry no color rows.
   expect(tokenPaths(def, ["comp", "top-app-bar"]).sort()).toEqual([
@@ -472,7 +471,7 @@ test("token pins: the app-bar color rows are md.comp.top-app-bar.* references; t
     expect(typeof leaf).toBe("function");
   }
   // The tree exposes the same override keys the resolver reads.
-  const tree = componentTokenTree(TOP_APP_BAR_TOKENS, null);
+  const tree = componentTokenTree(TOP_APP_BAR_TOKENS, null, "top-app-bar");
   expect(tokenPath(tree.container.color)).toBe("comp.top-app-bar.container.color");
   expect(tokenPath(tree.onScroll.container.color)).toBe(
     "comp.top-app-bar.onScroll.container.color",

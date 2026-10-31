@@ -62,7 +62,6 @@
  * layer its own role without touching hover/focus).
  */
 
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -74,7 +73,7 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.snackbar.*` — the Snackbar's token definitions. */
-export const SNACKBAR_TOKENS = defineComponentTokens("snackbar", {
+export const SNACKBAR_TOKENS = {
   container: {
     color: color("inverseSurface"),
   },
@@ -122,7 +121,7 @@ export const SNACKBAR_TOKENS = defineComponentTokens("snackbar", {
       },
     },
   },
-});
+};
 
 /** The Snackbar token tree's type (what ./snackbar's color resolver reads). */
-export type SnackbarTokenTree = ComponentTokenTree<typeof SNACKBAR_TOKENS.def>;
+export type SnackbarTokenTree = ComponentTokenTree<typeof SNACKBAR_TOKENS>;

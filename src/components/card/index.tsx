@@ -47,7 +47,7 @@ import { computed } from "nsh";
 import { View, platform } from "nsh";
 
 import { CARD_TOKENS, type CardTokenTree } from "./tokens";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
@@ -202,7 +202,7 @@ export function Card(props: CardProps) {
    * theme. Bound here, in the body, because a context lookup happens once;
    * this is also why an UNREGISTERED card still renders: the defaults live in
    * the component's definition, not in the app's theme type. */
-  const tokens = useComponentTokens(CARD_TOKENS);
+  const tokens = useCompTokens(CARD_TOKENS, "card");
 
   const colors = computed(() => cardColors(variant, { disabled: props.disabled }, tokens));
 

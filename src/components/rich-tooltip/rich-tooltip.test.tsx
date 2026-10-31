@@ -220,7 +220,7 @@ test("data pins: the rich set (palette change, geometry, action) is transcribed 
   // on-surface-variant content + primary action — NOT the legacy inverse
   // palette (legacyDelta.richPalette). The COLOR rows are component tokens
   // now (./rich-tokens.ts), asserted as live role references here.
-  expect(referencedRole(RICH_TOOLTIP_TOKENS.def.container)).toBe(
+  expect(referencedRole(RICH_TOOLTIP_TOKENS.container)).toBe(
     "sys.color.surfaceContainer",
   );
   expect(container.elevation).toBe("level2");
@@ -230,24 +230,24 @@ test("data pins: the rich set (palette change, geometry, action) is transcribed 
   expect(container.paddingTop).toBe(12);
   expect(container.paddingBottom).toBe(8);
   // Subhead: title-small, on-surface-variant, 4dp gap to the body.
-  expect(referencedRole(RICH_TOOLTIP_TOKENS.def.subhead)).toBe(
+  expect(referencedRole(RICH_TOOLTIP_TOKENS.subhead)).toBe(
     "sys.color.onSurfaceVariant",
   );
   expect(subhead.typeRole).toBe("titleSm");
   expect(subhead.gapBelow).toBe(4);
   // Supporting text: body-MEDIUM (the legacy body-small is retired),
   // on-surface-variant, 16dp gap above an action.
-  expect(referencedRole(RICH_TOOLTIP_TOKENS.def.supportingText)).toBe(
+  expect(referencedRole(RICH_TOOLTIP_TOKENS.supportingText)).toBe(
     "sys.color.onSurfaceVariant",
   );
   expect(text.typeRole).toBe("bodyMd");
   expect(text.gapBelowWithAction).toBe(16);
   // Action: label-large primary, 36dp min height, primary layers (the four
   // label rows and the six state-layer rows collapse into one leaf each).
-  expect(referencedRole(RICH_TOOLTIP_TOKENS.def.action.labelText)).toBe(
+  expect(referencedRole(RICH_TOOLTIP_TOKENS.action.labelText)).toBe(
     "sys.color.primary",
   );
-  expect(referencedRole(RICH_TOOLTIP_TOKENS.def.action.stateLayer)).toBe(
+  expect(referencedRole(RICH_TOOLTIP_TOKENS.action.stateLayer)).toBe(
     "sys.color.primary",
   );
   expect(action.typeRole).toBe("labelLg");

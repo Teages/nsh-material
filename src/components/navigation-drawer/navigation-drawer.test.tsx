@@ -214,7 +214,7 @@ test("colors: the hub rows are component tokens now, including the inactive pres
   // The VALUES are asserted through the fixture probes above (the evidence
   // boundary: a token has no value at module scope); the definition's paths
   // and default forms are the data pinned here.
-  const tokens = componentTokenTree(NAVIGATION_DRAWER_TOKENS, null);
+  const tokens = componentTokenTree(NAVIGATION_DRAWER_TOKENS, null, "navigation-drawer");
   expect(tokenPath(tokens.container.standard)).toBe("comp.navigation-drawer.container.standard");
   expect(tokenPath(tokens.container.modal)).toBe("comp.navigation-drawer.container.modal");
   expect(tokenPath(tokens.container.scrim)).toBe("comp.navigation-drawer.container.scrim");
@@ -235,9 +235,9 @@ test("colors: the hub rows are component tokens now, including the inactive pres
   expect(tokenPath(tokens.headline)).toBe("comp.navigation-drawer.headline");
   // Reference leaves are node-returning functions; the scrim is an explicit
   // derive(...) (scrim @ 0.32, androidx ScrimDefaults).
-  expect(typeof NAVIGATION_DRAWER_TOKENS.def.item.indicator).toBe("function");
-  expect(typeof NAVIGATION_DRAWER_TOKENS.def.item.inactive.pressedLayer).toBe("function");
-  expect(typeof NAVIGATION_DRAWER_TOKENS.def.container.scrim.derive).toBe("function");
+  expect(typeof NAVIGATION_DRAWER_TOKENS.item.indicator).toBe("function");
+  expect(typeof NAVIGATION_DRAWER_TOKENS.item.inactive.pressedLayer).toBe("function");
+  expect(typeof NAVIGATION_DRAWER_TOKENS.container.scrim.derive).toBe("function");
   // The JSON keeps the non-color columns only.
   const raw = drawerData as unknown as Record<string, unknown>;
   const container = raw.container as Record<string, unknown>;

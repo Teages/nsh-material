@@ -134,7 +134,7 @@ test("token definitions: the color tables are md.comp.date-picker.* tokens whose
       }
     }
   };
-  walk(DATE_PICKER_TOKENS.def as Record<string, unknown>, ["comp", "date-picker"]);
+  walk(DATE_PICKER_TOKENS as Record<string, unknown>, ["comp", "date-picker"]);
   // Surface + header rows.
   expect(paths).toContain("comp.date-picker.container");
   expect(paths).toContain("comp.date-picker.docked.menuButton.label");

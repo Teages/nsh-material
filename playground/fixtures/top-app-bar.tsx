@@ -28,7 +28,7 @@ import { Scroll, Text, View, createAnimatedValue, mount, signal } from "nsh";
 import {
   IconButton,
   Chip,
-  useComponentTokens,
+  useCompTokens,
   TopAppBar,
   topAppBarColors,
   TOP_APP_BAR_TOKENS,
@@ -63,7 +63,7 @@ function Probe(props: { id: string; color: string }) {
 function TopAppBarDemoApp() {
   // The bar's component token tree (md.comp.top-app-bar.*), bound once for
   // the resolver probes below (topAppBarColors takes the tree it reads).
-  const tokens = useComponentTokens(TOP_APP_BAR_TOKENS);
+  const tokens = useCompTokens(TOP_APP_BAR_TOKENS, "top-app-bar");
   // The leading/actions presses echo here (the positive control).
   const presses = signal(0);
   // The caller-owned scroll value — a real Scroll's scrollValue stands in

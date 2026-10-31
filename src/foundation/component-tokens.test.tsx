@@ -53,7 +53,7 @@ describe("component tokens: definitions", () => {
         }
       }
     };
-    walk(BUTTON_TOKENS.def as Record<string, unknown>, ["comp", "button"]);
+    walk(BUTTON_TOKENS as Record<string, unknown>, ["comp", "button"]);
     expect(paths).toContain("comp.button.filled.container");
     expect(paths).toContain("comp.button.outlined.toggle.selected.outline");
     // 5 variants × (4 resting + 4 disabled + 4 toggle rows × 4 slots + the
@@ -62,7 +62,7 @@ describe("component tokens: definitions", () => {
   });
 
   test("a definition is a tree of accessors, not of values", () => {
-    const tree = componentTokenTree(BUTTON_TOKENS, null);
+    const tree = componentTokenTree(BUTTON_TOKENS, null, "button");
     expect(typeof tree.filled.container).toBe("function");
     expect(tokenPath(tree.filled.container)).toBe("comp.button.filled.container");
   });

@@ -18,7 +18,7 @@
 
 import {
   Button,
-  useComponentTokens,
+  useCompTokens,
   DIALOG_TOKENS,
   TextField,
   Dialog,
@@ -43,7 +43,7 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
 /** Probe Texts bound to the colors resolver (light-scheme pins; the real
  * card spans + scrim cover the reactive theme-switch assertions). */
 function ProbeRow() {
-  const tokens = useComponentTokens(DIALOG_TOKENS);
+  const tokens = useCompTokens(DIALOG_TOKENS, "dialog");
   const c = () => dialogColors(tokens);
   const probe = (slot: string, color: () => string): JSX.Element => (
     <View testID={`p-${slot}`}>

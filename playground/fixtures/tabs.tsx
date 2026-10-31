@@ -29,7 +29,7 @@
 
 import { mount, signal, Scroll, Text, View } from "nsh";
 
-import { Badge, useComponentTokens, Tabs, tabColors, TABS_TOKENS } from "../../src";
+import { Badge, useCompTokens, Tabs, tabColors, TABS_TOKENS } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -46,7 +46,7 @@ function DemoApp() {
   // The component token tree the probes resolve through: bound here in the
   // body (a context read belongs in a component body) and passed to the
   // exported resolver — exactly what Tabs itself does.
-  const tokens = useComponentTokens(TABS_TOKENS);
+  const tokens = useCompTokens(TABS_TOKENS, "tabs");
   const colors = (
     variant: "primary" | "secondary",
     state: { selected?: boolean; disabled?: boolean; interaction?: "rest" | "hover" | "focus" | "pressed" },

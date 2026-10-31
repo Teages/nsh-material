@@ -40,7 +40,7 @@
  *   md.comp.radio-button.label
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -59,7 +59,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.radio-button.*` — the Radio's token definitions. */
-export const RADIO_TOKENS = defineComponentTokens("radio", {
+export const RADIO_TOKENS = {
   selected: {
     // Every selected icon row is primary — the glyph color never changes.
     content: color("primary"),
@@ -83,7 +83,7 @@ export const RADIO_TOKENS = defineComponentTokens("radio", {
   },
   // The adjacent label is on-surface in every state (it never dims).
   label: color("onSurface"),
-});
+};
 
 /** The Radio token tree's type (what ./radio's color resolver reads). */
-export type RadioTokenTree = ComponentTokenTree<typeof RADIO_TOKENS.def>;
+export type RadioTokenTree = ComponentTokenTree<typeof RADIO_TOKENS>;

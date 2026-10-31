@@ -236,8 +236,7 @@ test("data pins: the container/state-layer/focus/slot rows are transcribed field
       }
     }
   };
-  walk(SEARCH_BAR_TOKENS.def as unknown as Record<string, unknown>, ["comp", "search-bar"]);
-  expect(SEARCH_BAR_TOKENS.name).toBe("search-bar");
+  walk(SEARCH_BAR_TOKENS as unknown as Record<string, unknown>, ["comp", "search-bar"]);
   for (const path of [
     "comp.search-bar.container",
     "comp.search-bar.hover.stateLayer",
@@ -258,7 +257,7 @@ test("data pins: the container/state-layer/focus/slot rows are transcribed field
   expect(kinds["comp.search-bar.hover.opacity"]).toBe("literal");
   expect(kinds["comp.search-bar.pressed.opacity"]).toBe("literal");
   expect(kinds["comp.search-bar.focusIndicator"]).toBe("reference");
-  const def = SEARCH_BAR_TOKENS.def as unknown as {
+  const def = SEARCH_BAR_TOKENS as unknown as {
     hover: { opacity: number };
     pressed: { opacity: number };
   };

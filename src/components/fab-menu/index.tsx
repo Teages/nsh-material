@@ -105,7 +105,7 @@ import type { JSX } from "nsh";
 import { Animated, cleanup, computed, createMotion, effect, Keyboard, keymap } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import {
   FAB_MENU_DISABLED_CONTENT_OPACITY,
   FAB_MENU_TOKENS,
@@ -378,8 +378,8 @@ export function FabMenu(props: FabMenuProps) {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED menu still renders (the defaults live in the
    * component definitions). */
-  const tokens = useComponentTokens(FAB_MENU_TOKENS);
-  const fabTokens = useComponentTokens(FAB_TOKENS);
+  const tokens = useCompTokens(FAB_MENU_TOKENS, "fab-menu");
+  const fabTokens = useCompTokens(FAB_TOKENS, "fab");
 
   // The Add→Close swap as the legacy rotation morph (fab-menu.json
   // motion.toggle): the close glyph rests at −135° while closed — which

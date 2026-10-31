@@ -109,7 +109,7 @@ import {
 } from "nsh";
 import { Input } from "nsh/base";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
@@ -452,7 +452,7 @@ function SearchSurface(props: SearchSurfaceProps) {
    * nearest theme. Bound here, in the mounted surface body, because a
    * context lookup happens once; an UNREGISTERED view still resolves its
    * defaults. */
-  const tokens = useComponentTokens(SEARCH_VIEW_TOKENS);
+  const tokens = useCompTokens(SEARCH_VIEW_TOKENS, "search-view");
 
   // Exit bookkeeping (dialog.tsx): `exiting` marks an exit in flight (a
   // re-open then replays the entrance, interrupting it); `seq` invalidates

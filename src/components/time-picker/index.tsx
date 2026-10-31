@@ -210,7 +210,7 @@ import type { CanvasRenderingContext2D, YNode } from "nsh";
 import { Canvas, cleanup, createMotion, effect, Keyboard, keymap, platform, signal, Text, View } from "nsh";
 import { Input } from "nsh/base";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Button, IconButton } from "../button";
 import { ScrollField } from "../scroll-field";
 import { Chip } from "../chip";
@@ -397,7 +397,7 @@ export interface TimeInputProps {
  * separator (96×72, corner small, display-medium digits), the 12h clock's
  * vertical AM/PM selector and the legacy +/- minute steppers. */
 export function TimeInput(props: TimeInputProps) {
-  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
+  const tokens = useCompTokens(TIME_PICKER_TOKENS, "time-picker");
   const is12 = () => (props.variant ?? 24) === 12;
   // The stepper step is a UI knob, not a trusted number: the documented
   // input policy (the clampWavy style in ./progress) takes NaN/±Infinity
@@ -1062,7 +1062,7 @@ export interface TimePickerProps {
  * the 12h AM/PM column), the 256dp clock face with the hour and minute
  * phases, the selector handle/track and 12 pressable numbers per ring. */
 export function TimePicker(props: TimePickerProps) {
-  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
+  const tokens = useCompTokens(TIME_PICKER_TOKENS, "time-picker");
   const variant = (): TimePickerVariant => props.variant ?? 24;
   const is24 = () => variant() === 24;
   const autoAdvance = () => props.autoSwitchToMinute !== false;
@@ -1470,7 +1470,7 @@ export function TimePicker(props: TimePickerProps) {
  * ./icon.tsx because that module's name union is another component's file
  * and this wave stays inside its own. */
 function ToggleGlyph(props: { name: "keyboard" | "clock"; size?: number; color?: string }) {
-  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
+  const tokens = useCompTokens(TIME_PICKER_TOKENS, "time-picker");
   const size = () => props.size ?? 24;
   return (
     <Canvas
@@ -1541,7 +1541,7 @@ export interface SwitchableTimePickerProps
  * keyboard/clock IconButton that swaps them. The committed VALUE and the
  * dial PHASE survive the swap (see the file header's SWITCHABLE POLICY). */
 export function SwitchableTimePicker(props: SwitchableTimePickerProps) {
-  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
+  const tokens = useCompTokens(TIME_PICKER_TOKENS, "time-picker");
   const mode = signal<"dial" | "input">("dial");
   const committed = signal<string | undefined>(normalizeTime(props.value));
   const phase = signal<TimePickerPhase>("hour");
@@ -1669,7 +1669,7 @@ export interface TimeScrollProps {
 /** The MD3 Expressive scroll time picker: two wheel fields, hours and
  * minutes, in the vibrant style (androidx TimeScroll / ScrollField.kt). */
 export function TimeScroll(props: TimeScrollProps) {
-  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
+  const tokens = useCompTokens(TIME_PICKER_TOKENS, "time-picker");
   const variant = (): TimePickerVariant => props.variant ?? 24;
   const is24 = () => variant() === 24;
   const groupLabel = () => props.accessibilityLabel ?? props.label ?? "Time";
@@ -1954,7 +1954,7 @@ type TimePickerDialogOverlayProps = TimePickerDialogProps & { onExited: () => vo
  * motions replay on every opening AND the draft seeds from the current
  * `value` at mount — the DRAFT + CONFIRM POLICY's re-seed-on-open. */
 function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
-  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
+  const tokens = useCompTokens(TIME_PICKER_TOKENS, "time-picker");
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).

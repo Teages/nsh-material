@@ -74,7 +74,7 @@
  * resolver reports the enabled same-selection layer for completeness.
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -100,7 +100,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 const DISABLED_CONTENT_OPACITY = 0.38;
 
 /** `md.comp.segmented-button.*` — the Segmented Button's token definitions. */
-export const SEGMENTED_BUTTON_TOKENS = defineComponentTokens("segmented-button", {
+export const SEGMENTED_BUTTON_TOKENS = {
   outline: color("outline"),
   // The border width rides beside its color (the checkbox/button row shape).
   outlineWidth: 1,
@@ -132,7 +132,7 @@ export const SEGMENTED_BUTTON_TOKENS = defineComponentTokens("segmented-button",
       divider: layer("onSurface", 0.12),
     },
   },
-});
+};
 
 /** The Segmented Button token tree's type (what the color resolver reads). */
-export type SegmentedButtonTokenTree = ComponentTokenTree<typeof SEGMENTED_BUTTON_TOKENS.def>;
+export type SegmentedButtonTokenTree = ComponentTokenTree<typeof SEGMENTED_BUTTON_TOKENS>;

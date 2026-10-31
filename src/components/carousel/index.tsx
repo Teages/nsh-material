@@ -87,7 +87,7 @@ import {
 
 import { Button } from "../button";
 import { CAROUSEL_TOKENS, type CarouselTokenTree } from "./tokens";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
 import data from "./tokens.json";
 import {
@@ -732,7 +732,7 @@ function CarouselItemFrame(props: {
 export function Carousel<T = unknown>(props: CarouselProps<T>) {
   /** The Carousel's own component tokens (md.comp.carousel.*), bound to the
    * nearest theme in the body (a context lookup happens once). */
-  const tokens = useComponentTokens(CAROUSEL_TOKENS);
+  const tokens = useCompTokens(CAROUSEL_TOKENS, "carousel");
   /** The measured container width (0 before the first layout). */
   const measuredWidth = signal(0);
   /** The item at the focal keyline. */

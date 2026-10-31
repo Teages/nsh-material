@@ -85,7 +85,7 @@
  * stay consistent; the range grid adds its `inRange` group.
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -104,7 +104,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.date-picker.*` — the Date Picker family's token definitions. */
-export const DATE_PICKER_TOKENS = defineComponentTokens("date-picker", {
+export const DATE_PICKER_TOKENS = {
   // Both surfaces rest on surface-container-high (androidx agrees).
   container: color("surfaceContainerHigh"),
   docked: {
@@ -163,8 +163,8 @@ export const DATE_PICKER_TOKENS = defineComponentTokens("date-picker", {
       supporting: color("onSurfaceVariant"),
     },
   },
-});
+};
 
 /** The Date Picker token tree's type (what ./date-picker's color resolvers
  * read). */
-export type DatePickerTokenTree = ComponentTokenTree<typeof DATE_PICKER_TOKENS.def>;
+export type DatePickerTokenTree = ComponentTokenTree<typeof DATE_PICKER_TOKENS>;

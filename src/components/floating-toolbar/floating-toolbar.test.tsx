@@ -339,11 +339,10 @@ test("token definitions: the color tables are component tokens whose paths are t
       }
     }
   };
-  walk(FLOATING_TOOLBAR_TOKENS.def as Record<string, unknown>, [
+  walk(FLOATING_TOOLBAR_TOKENS as Record<string, unknown>, [
     "comp",
     "floating-toolbar",
   ]);
-  expect(FLOATING_TOOLBAR_TOKENS.name).toBe("floating-toolbar");
   // The standard set's applied rows: toolbar fill, both item states (each
   // with container/content/stateLayer) and the disabled content.
   expect(paths.sort()).toEqual([
@@ -373,7 +372,7 @@ test("token definitions: the color tables are component tokens whose paths are t
   }
   expect(leafKinds["comp.floating-toolbar.disabled.content"]).toBe("derive");
   expect(leafKinds["comp.floating-toolbar.disabled.opacity"]).toBe("literal");
-  const def = FLOATING_TOOLBAR_TOKENS.def as unknown as {
+  const def = FLOATING_TOOLBAR_TOKENS as unknown as {
     disabled: { content: unknown; opacity: number };
   };
   expect(def.disabled.opacity).toBe(0.38);

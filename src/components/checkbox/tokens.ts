@@ -49,7 +49,7 @@
  * rows' `outline` is a per-interaction group, a disabled row's is one leaf.
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -68,7 +68,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.checkbox.*` — the Checkbox's token definitions. */
-export const CHECKBOX_TOKENS = defineComponentTokens("checkbox", {
+export const CHECKBOX_TOKENS = {
   // No unselected container token — androidx draws Color.Transparent.
   unselected: {
     container: null,
@@ -138,7 +138,7 @@ export const CHECKBOX_TOKENS = defineComponentTokens("checkbox", {
       content: color("surface"),
     },
   },
-});
+};
 
 /** The Checkbox token tree's type (what ./checkbox's color resolver reads). */
-export type CheckboxTokenTree = ComponentTokenTree<typeof CHECKBOX_TOKENS.def>;
+export type CheckboxTokenTree = ComponentTokenTree<typeof CHECKBOX_TOKENS>;

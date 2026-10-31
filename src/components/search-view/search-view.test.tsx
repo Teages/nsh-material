@@ -347,8 +347,7 @@ test("data pins: the md.comp.search-view rows are transcribed field-wise (geomet
       }
     }
   };
-  walk(SEARCH_VIEW_TOKENS.def as unknown as Record<string, unknown>, ["comp", "search-view"]);
-  expect(SEARCH_VIEW_TOKENS.name).toBe("search-view");
+  walk(SEARCH_VIEW_TOKENS as unknown as Record<string, unknown>, ["comp", "search-view"]);
   for (const path of [
     "comp.search-view.container",
     "comp.search-view.background",
@@ -369,7 +368,7 @@ test("data pins: the md.comp.search-view rows are transcribed field-wise (geomet
   expect(kinds["comp.search-view.scrim.color"]).toBe("reference");
   expect(kinds["comp.search-view.scrim.opacity"]).toBe("literal");
   expect(kinds["comp.search-view.header.inputText"]).toBe("reference");
-  const def = SEARCH_VIEW_TOKENS.def as unknown as { scrim: { opacity: number } };
+  const def = SEARCH_VIEW_TOKENS as unknown as { scrim: { opacity: number } };
   expect(def.scrim.opacity).toBe(0.32);
 
   // Header heights across styles × layouts.

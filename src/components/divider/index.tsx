@@ -52,7 +52,7 @@
 import type { ViewStyle } from "nsh";
 import { View } from "nsh";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { DIVIDER_TOKENS, type DividerTokenTree } from "./tokens";
 import data from "./tokens.json";
 
@@ -144,7 +144,7 @@ export function Divider(props: DividerProps) {
   /** The Divider's own component token (md.comp.divider.color), bound to the
    * nearest theme; the defaults live in the definition, so an unregistered
    * divider still renders. */
-  const tokens = useComponentTokens(DIVIDER_TOKENS);
+  const tokens = useCompTokens(DIVIDER_TOKENS, "divider");
   // The hub's inset margins are horizontal-rule geometry (left/right);
   // androidx's VerticalDivider takes no insets — vertical zeroes them.
   const vertical = props.orientation === "vertical";

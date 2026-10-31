@@ -58,7 +58,6 @@
  * without touching its rest fill.
  */
 
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -70,7 +69,7 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.top-app-bar.*` — the TopAppBar family's token definitions. */
-export const TOP_APP_BAR_TOKENS = defineComponentTokens("top-app-bar", {
+export const TOP_APP_BAR_TOKENS = {
   // md.comp.app-bar.container.color.
   container: {
     color: color("surface"),
@@ -97,7 +96,7 @@ export const TOP_APP_BAR_TOKENS = defineComponentTokens("top-app-bar", {
   trailingIcon: {
     color: color("onSurfaceVariant"),
   },
-});
+};
 
 /** The TopAppBar token tree's type (what ./top-app-bar's color resolver reads). */
-export type TopAppBarTokenTree = ComponentTokenTree<typeof TOP_APP_BAR_TOKENS.def>;
+export type TopAppBarTokenTree = ComponentTokenTree<typeof TOP_APP_BAR_TOKENS>;

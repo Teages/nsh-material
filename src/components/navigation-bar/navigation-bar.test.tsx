@@ -184,7 +184,7 @@ test("data pins: the label-medium typescale matches the hub row; the color table
   // BOTH states, active icon/label, inactive content) are component tokens
   // (md.comp.navigation-bar.*) — the VALUES are asserted through the fixture
   // probes above; here the definition's paths and default forms are data.
-  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, null);
+  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, null, "navigation-bar");
   expect(tokenPath(tokens.container)).toBe("comp.navigation-bar.container");
   expect(tokenPath(tokens.item.indicator)).toBe("comp.navigation-bar.item.indicator");
   expect(tokenPath(tokens.item.active.icon)).toBe("comp.navigation-bar.item.active.icon");
@@ -201,10 +201,10 @@ test("data pins: the label-medium typescale matches the hub row; the color table
   expect(tokenPath(tokens.item.disabled.content)).toBe("comp.navigation-bar.item.disabled.content");
   // References are node-returning functions; the androidx disabled content is
   // an explicit derive(...) (on-surface-variant @0.38).
-  expect(typeof NAVIGATION_BAR_TOKENS.def.container).toBe("function");
-  expect(typeof NAVIGATION_BAR_TOKENS.def.item.active.label).toBe("function");
-  expect(typeof NAVIGATION_BAR_TOKENS.def.item.active.labelHorizontal).toBe("function");
-  expect(typeof NAVIGATION_BAR_TOKENS.def.item.disabled.content.derive).toBe("function");
+  expect(typeof NAVIGATION_BAR_TOKENS.container).toBe("function");
+  expect(typeof NAVIGATION_BAR_TOKENS.item.active.label).toBe("function");
+  expect(typeof NAVIGATION_BAR_TOKENS.item.active.labelHorizontal).toBe("function");
+  expect(typeof NAVIGATION_BAR_TOKENS.item.disabled.content.derive).toBe("function");
   // The JSON keeps the non-color columns only.
   const raw = navData as unknown as Record<string, unknown>;
   const container = raw.container as Record<string, unknown>;
@@ -229,7 +229,7 @@ test("short bar: the horizontal item set is field-exact (md.comp.nav-bar.item.ho
     };
   };
   const h = item.horizontal;
-  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, null);
+  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, null, "navigation-bar");
   expect(h.iconSize).toBe(24);
   // md.comp.nav-bar.item.horizontal.active-indicator.height = 40dp
   expect(h.indicatorHeight).toBe(40);

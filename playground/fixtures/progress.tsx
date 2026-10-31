@@ -26,7 +26,7 @@ import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
 import {
-  useComponentTokens,
+  useCompTokens,
   CircularWavyProgress,
   CircularProgress,
   LinearProgress,
@@ -116,7 +116,7 @@ function ModeRow(props: {
 function ProgressDemoApp() {
   // The indicators' own token tree, bound in this fixture body exactly as the
   // components bind it (the probes then read the same resolved values).
-  const tokens = useComponentTokens(PROGRESS_TOKENS);
+  const tokens = useCompTokens(PROGRESS_TOKENS, "progress");
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 18, padding: 16 }}>

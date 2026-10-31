@@ -1,23 +1,37 @@
 /**
- * Component tokens (md.comp.*): a component owns its token DEFINITIONS, a
- * theme may override them, and both the app and the component read the same
- * resolved values.
- *
- * ## The definition
+ * Component tokens (md.comp.*) — one public entry, `useCompTokens`.
  *
  * ```ts
- * export const BUTTON_TOKENS = defineComponentTokens("button", {
- *   filled: {
- *     container: (md) => md.sys.color.primary,          // a reference
- *     content: (md) => md.sys.color.onPrimary,          // a reference
- *   },
- *   sizes: { md: { height: 56 } },                      // a literal group
- *   disabledContent: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
- * });
+ * interface CardToken {
+ *   paddingX: LengthValue;
+ *   paddingY: LengthValue;
+ *   backgroundColor: ColorValue;
+ *   title: { fontFamily: string; fontWeight: TextStyle["fontWeight"] };
+ * }
+ *
+ * const CARD_DEFAULTS = {
+ *   paddingX: 8,
+ *   paddingY: 8,
+ *   backgroundColor: (md) => md.sys.color.surfaceContainerHighest, // reference
+ *   title: { fontFamily: "Roboto", fontWeight: "500" },
+ * };
+ *
+ * function Card() {
+ *   const md = useCompTokens<CardToken>(CARD_DEFAULTS);
+ *   const title = md.title;                 // pass the NODE downstream
+ *   return <Text style={{ fontWeight: md.title.fontWeight() }}>…</Text>;
+ * }
  * ```
  *
- * Three default forms, and they cannot be confused:
- * - **literal** — the value itself (`56`, `null`, or a plain object/array);
+ * The defaults ARE the definition: there is no wrapper, no registration step
+ * and no schema to fill in before a component can read its own tokens. The
+ * type parameter is the component's PUBLIC contract — nsh's own value types
+ * (`ColorValue`, `LengthValue`, a `TextStyle` field) — so the app-facing value
+ * types do not collapse to the literals a default happens to use.
+ *
+ * ## Three default forms
+ *
+ * - **literal** — the value itself (`8`, `null`, a plain object, an array);
  * - **reference** — a function RETURNING a `TokenNode` (not its value). It is
  *   type-locked: the parameter is a theme with only `ref` + `sys`, so a
  *   component token can never reference another component token (dependencies
@@ -29,35 +43,40 @@
  *   Deriving is what needs to call `()`, so it gets its own unambiguous form.
  *
  * A default is evaluated in the scope that READS the token, so a definition
- * written once follows whichever theme the consumer sits under.
+ * written once follows whichever theme the consumer sits under. An optional
+ * token that has no value is DECLARED absent (`maybe: undefined`): its handle
+ * exists, its whole subtree reads `undefined`, while a key that is not declared
+ * at all is still an illegal path (the call throws).
  *
- * ## Contract-first (recommended for new components)
+ * ## Identity and app-level overrides (OPTIONAL)
+ *
+ * Values never need an identity. A NAME is needed only to address overrides
+ * (`md.comp.<name>.*`), so it is a separate, optional second argument:
  *
  * ```ts
- * interface CardToken {
- *   paddingX: LengthValue;
- *   backgroundColor: ColorValue;
- *   title: { fontFamily: string; fontWeight: TextStyle["fontWeight"] };
- * }
- * const CARD_TOKENS = defineComponentTokens<CardToken>("card", { … });
+ * // component side — same defaults, now overridable at comp.card.*
+ * const md = useCompTokens<CardToken>(CARD_DEFAULTS, "card");
+ * // app side — the registration key IS the name
+ * const app = defineMaterialTheme({ comp: { card: CARD_DEFAULTS } });
  * ```
  *
- * The explicit type parameter is the component's PUBLIC contract: it keeps
- * platform value types (`ColorValue`, `LengthValue`, a `TextStyle` field) in
- * the app's API instead of narrowing to the literal defaults (`"500"`), and it
- * is what a theme's override object is checked against. Material supplies the
- * names, hierarchy, defaults and references; nsh supplies the value types —
- * there is no platform-value conversion layer between them.
+ * Omitting the name is fully supported: the tree resolves its defaults (and
+ * every `ref`/`sys` reference) in the nearest theme scope like any other
+ * token, but no `comp.<name>` override is addressed to it. An anonymous
+ * definition is identified by its DEFAULTS OBJECT, so a module-level defaults
+ * constant is built once per scope and shared by every consumer; an inline
+ * defaults literal is a distinct anonymous definition per mount (lazily built,
+ * never aliased into another component). Nothing is keyed by function name,
+ * call order or call stack.
  *
  * ## Resolution (schema-free)
  *
- * Reading `md.comp.button.filled.container()` walks the scope chain for the
- * token's final path (`comp.button.filled.container`): the nearest assignment
- * wins, an absent one keeps walking, and only when nothing is assigned is the
- * definition's default evaluated. Objects merge field by field (`md.title()`
- * reflects a nested `md.title.fontWeight` override), arrays are replaced whole.
- * All of that lives in ./token-node — this module only publishes a
- * definition's defaults as a namespace.
+ * Reading `md.comp.card.<path>` walks the scope chain for the token's final
+ * path: the nearest assignment wins, an absent one keeps walking, and only
+ * when nothing is assigned is the definition's default evaluated. Objects
+ * merge field by field (`md.title()` reflects a nested `md.title.fontWeight`
+ * override), arrays are replaced whole. All of that lives in ./token-node —
+ * this module only publishes a definition's defaults as a namespace.
  *
  * ## Nodes, not a built tree
  *
@@ -96,14 +115,6 @@ export function derive<T>(fn: (md: BaseTheme) => T): Derive<T> {
  * `T`: returning the resolved value is a type error.
  */
 export type TokenDefault<T> = T | Derive<T> | ((md: BaseTheme) => TokenNode<T>);
-
-/** A component's token definitions, under its `md.comp.<name>` namespace. */
-export interface ComponentTokens<D> {
-  /** The component's namespace name (`button`). */
-  readonly name: string;
-  /** The nested definition: groups, literals, references and derivations. */
-  readonly def: D;
-}
 
 /** The diagnostic a wrong default produces. A reference must return the NODE;
  * returning the value means the token was CALLED at definition time, which
@@ -150,35 +161,6 @@ export type ComponentDefaults<C> = {
 
 type DefaultForm<T> = T | Derive<T> | ((md: BaseTheme) => TokenNode<T>);
 
-/**
- * Declares a component's tokens. Groups nest; leaves are defaults.
- *
- * Two shapes, one function:
- *
- * 1. **Inferred** (`defineComponentTokens("button", { … })`): `D` is inferred
- *    from the argument, so every leaf keeps its own (narrow) value type, and
- *    `CheckDef<D>` rejects a reference-form default that returns a VALUE
- *    instead of a `TokenNode`. That is the type lock: writing
- *    `(md) => md.sys.color.primary()` fails to compile, so nobody can silently
- *    replace a live reference with a baked string.
- * 2. **Contract-first** (`defineComponentTokens<CardToken>("card", { … })`):
- *    the type parameter is the component's PUBLIC contract (platform value
- *    types), and the defaults are checked against [[ComponentDefaults]] — so a
- *    literal, a `derive(...)` and a reference are all allowed where the
- *    contract says `ColorValue`, while a wrong type is still a compile error.
- */
-export function defineComponentTokens<D extends object>(
-  name: string,
-  def: D & CheckDef<D>,
-): ComponentTokens<D>;
-export function defineComponentTokens<C extends object>(
-  name: string,
-  def: ComponentDefaults<C>,
-): ComponentTokens<C>;
-export function defineComponentTokens(name: string, def: object): ComponentTokens<never> {
-  return { name, def } as ComponentTokens<never>;
-}
-
 /** The value a default form resolves to (references and derivations unwrap). */
 export type ResolvedDefault<V> = V extends Derive<infer T>
   ? T
@@ -199,6 +181,9 @@ export type ResolvedDefault<V> = V extends Derive<infer T>
 export type TokenTree<D> = {
   readonly [K in keyof D]-?: TokenNode<ResolvedDefault<D[K]>>;
 };
+
+/** The accessor type a component's own token tree has (for prop plumbing). */
+export type ComponentTokenTree<D> = TokenTree<D>;
 
 /** A plain object (not an array, not `null`). */
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -224,23 +209,46 @@ function isNestable(value: unknown): value is Record<string, unknown> | unknown[
   return isGroup(value) || Array.isArray(value);
 }
 
-/** Walks a definition to the node at `path` (undefined when absent). */
-function defAt(def: unknown, path: readonly string[]): unknown {
+/** One lookup result. `undefined` means the path is NOT DECLARED (a typo);
+ * `{ value: undefined }` means the path IS declared but has no value — the
+ * explicit-absence form of an optional token (`maybe: undefined`). The two
+ * must stay distinct: a declared absent token reads `undefined`, an unknown
+ * path still throws. */
+interface DefLookup {
+  readonly value: unknown;
+}
+
+/** Walks a definition to the node at `path` (undefined when not declared). */
+function defAt(def: unknown, path: readonly string[]): DefLookup | undefined {
   let node = def;
   for (const segment of path) {
-    if (Array.isArray(node)) node = node[Number(segment)];
-    else if (isNestable(node)) node = (node as Record<string, unknown>)[segment];
-    else return undefined;
+    if (Array.isArray(node)) {
+      const index = Number(segment);
+      if (!(index >= 0 && index < node.length && index in node)) return undefined;
+      node = node[index];
+      // A declared index whose value is undefined declares an absent subtree.
+      if (node === undefined) return { value: undefined };
+      continue;
+    }
+    if (!isNestable(node)) return undefined;
+    const group = node as Record<string, unknown>;
+    if (!(segment in group)) return undefined;
+    node = group[segment];
+    // An explicit `undefined` is a DECLARED absence, not a missing key: the
+    // remaining path belongs to that absent subtree and reads undefined.
+    if (node === undefined) return { value: undefined };
   }
-  return node;
+  return { value: node };
 }
 
 /** A definition's defaults, published to the resolver (./token-node). */
-function defaultsFor<D>(tokens: ComponentTokens<D>, node: ThemeScopeNode | null): TokenDefaults {
+function defaultsFor(defaults: object, node: ThemeScopeNode | null): TokenDefaults {
   return {
     at(path) {
-      const def = defAt(tokens.def, path);
-      if (def === undefined) return undefined;
+      const lookup = defAt(defaults, path);
+      if (lookup === undefined) return undefined;
+      const def = lookup.value;
+      if (def === undefined) return { kind: "value", value: undefined };
       if (isDerive(def)) {
         return { kind: "derive", run: () => def.derive(baseThemeFor(node)) };
       }
@@ -256,11 +264,36 @@ function defaultsFor<D>(tokens: ComponentTokens<D>, node: ThemeScopeNode | null)
   };
 }
 
-function namespaceFor<D>(
-  tokens: ComponentTokens<D>,
+/**
+ * Anonymous definitions get a synthetic namespace segment. It keeps them from
+ * ever aliasing a REGISTERED `comp.<name>` path (a contract key may be any
+ * string), while making clear in `tokenPath` that the definition has no
+ * override address.
+ */
+const ANON_NAMES = new WeakMap<object, string>();
+let anonCount = 0;
+
+function namespaceSegments(defaults: object, name: string | undefined): readonly string[] {
+  if (name !== undefined) return ["comp", name];
+  let anon = ANON_NAMES.get(defaults);
+  if (anon === undefined) {
+    anonCount += 1;
+    anon = `$anon${anonCount}`;
+    ANON_NAMES.set(defaults, anon);
+  }
+  return ["comp", anon];
+}
+
+function namespaceFor(
+  defaults: object,
   node: ThemeScopeNode | null,
+  name: string | undefined,
 ): TokenNamespace {
-  return { segments: ["comp", tokens.name], scope: node, defaults: defaultsFor(tokens, node) };
+  return {
+    segments: namespaceSegments(defaults, name),
+    scope: node,
+    defaults: defaultsFor(defaults, node),
+  };
 }
 
 /**
@@ -268,77 +301,92 @@ function namespaceFor<D>(
  * else the definition's default evaluated against the READING scope. Kept as a
  * direct entry point for callers that address a token by path.
  */
-export function resolveComponentToken<D>(
-  tokens: ComponentTokens<D>,
+export function resolveComponentToken<D extends object>(
+  defaults: D,
   path: readonly string[],
   node: ThemeScopeNode | null,
+  name?: string,
 ): unknown {
-  return tokenValueAt(namespaceFor(tokens, node), path);
+  return tokenValueAt(namespaceFor(defaults, node, name), path);
 }
 
 /**
- * Builds the accessor tree of one definition, bound to `node`. The tree is
- * lazy: only the root node is created here, and its children are created as
- * they are reached (./token-node).
- */
-export function componentTokenTree<D>(
-  tokens: ComponentTokens<D>,
-  node: ThemeScopeNode | null,
-): TokenTree<D> {
-  return tokenNodeAt(namespaceFor(tokens, node)) as unknown as TokenTree<D>;
-}
-
-/**
- * The trees are cached per (scope, definition). Safe because the nodes are
- * plain closures over the scope — no `computed()`, so nothing is owned by the
+ * Builds (or returns) the accessor tree of one definition, bound to `node`.
+ * The tree is lazy: only the root node is created here, and its children are
+ * created as they are reached (./token-node).
+ *
+ * Trees are cached per (scope, defaults, name), so the app's `md.comp.card.*`
+ * and the component's own `useCompTokens(CARD_DEFAULTS, "card")` are the SAME
+ * nodes, not two views of the same value. Safe because the nodes are plain
+ * closures over the scope — no `computed()`, so nothing is owned by the
  * component that happened to read first (nsh disposes a component's
  * computations with it, which would break a shared cached tree).
+ *
+ * The defaults OBJECT is the identity, so a module-level definition is built
+ * once per scope; an inline literal is a fresh identity (a WeakMap key, never
+ * a leak) and can never alias another component's tokens.
  */
-const TREES = new WeakMap<ThemeScopeNode, Map<ComponentTokens<object>, unknown>>();
-const ROOT_TREES = new Map<ComponentTokens<object>, unknown>();
+const TREES = new WeakMap<ThemeScopeNode, WeakMap<object, Map<string, unknown>>>();
+const ROOT_TREES = new WeakMap<object, Map<string, unknown>>();
 
-function cachedTree<D>(tokens: ComponentTokens<D>, node: ThemeScopeNode | null): TokenTree<D> {
-  if (node === null) {
-    let tree = ROOT_TREES.get(tokens as ComponentTokens<object>);
-    if (tree === undefined) {
-      tree = componentTokenTree(tokens, null);
-      ROOT_TREES.set(tokens as ComponentTokens<object>, tree);
-    }
-    return tree as TokenTree<D>;
+function cacheFor(node: ThemeScopeNode | null): WeakMap<object, Map<string, unknown>> {
+  if (node === null) return ROOT_TREES;
+  let byDefaults = TREES.get(node);
+  if (byDefaults === undefined) {
+    byDefaults = new WeakMap();
+    TREES.set(node, byDefaults);
   }
-  let byToken = TREES.get(node);
-  if (byToken === undefined) {
-    byToken = new Map();
-    TREES.set(node, byToken);
+  return byDefaults;
+}
+
+function treeFor<D extends object>(
+  defaults: D,
+  node: ThemeScopeNode | null,
+  name: string | undefined,
+): TokenTree<D> {
+  const byDefaults = cacheFor(node);
+  let byName = byDefaults.get(defaults);
+  if (byName === undefined) {
+    byName = new Map();
+    byDefaults.set(defaults, byName);
   }
-  let tree = byToken.get(tokens as ComponentTokens<object>);
+  const key = name ?? "";
+  let tree = byName.get(key);
   if (tree === undefined) {
-    tree = componentTokenTree(tokens, node);
-    byToken.set(tokens as ComponentTokens<object>, tree);
+    tree = tokenNodeAt(namespaceFor(defaults, node, name));
+    byName.set(key, tree);
   }
   return tree as TokenTree<D>;
 }
 
+export function componentTokenTree<D extends object>(
+  defaults: D,
+  node: ThemeScopeNode | null,
+  name?: string,
+): TokenTree<D> {
+  return treeFor(defaults, node, name);
+}
+
 /**
- * A component's OWN tokens, bound to the nearest theme. Call it in a component
- * body and read the nodes where they must react. This is what lets a component
- * render unregistered — and it reads the same paths a registered theme's
- * `md.comp.*` reads, so the value a caller reads is the value the component
- * uses.
+ * A component's own tokens, bound to the nearest theme. Call it in a component
+ * body and read the nodes where they must react. This is the whole public
+ * definition API: pass the defaults (and, only when the app should be able to
+ * override them through `comp.<name>`, the name).
  *
  * Pass the NODE (`<Title tokens={md.title} />`) and read it where it is
  * consumed; call it (`md.title()`) only when an API wants the plain object.
  */
-export function useCompTokens<D>(tokens: ComponentTokens<D>): TokenTree<D> {
-  return cachedTree(tokens, themeScope());
+export function useCompTokens<D extends object>(
+  defaults: D & CheckDef<D>,
+  name?: string,
+): TokenTree<D>;
+export function useCompTokens<C extends object>(
+  defaults: ComponentDefaults<C>,
+  name?: string,
+): TokenTree<C>;
+export function useCompTokens(defaults: object, name?: string): TokenTree<never> {
+  return treeFor(defaults, themeScope(), name) as TokenTree<never>;
 }
-
-/** The pre-`useCompTokens` name, kept for the component families written
- * against it (`useCompTokens` is the public spelling). */
-export const useComponentTokens = useCompTokens;
-
-/** The accessor type a component's own token tree has (for prop plumbing). */
-export type ComponentTokenTree<D> = TokenTree<D>;
 
 /** Re-exported so a definition file names one import. */
 export type { Accessor };

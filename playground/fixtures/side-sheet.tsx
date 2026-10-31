@@ -16,7 +16,7 @@ import type { JSX } from "nsh";
 
 import {
   Button,
-  useComponentTokens,
+  useCompTokens,
   SideSheet,
   sideSheetColors,
   type SideSheetIcon,
@@ -32,7 +32,7 @@ function Caption(props: { children: string }) {
  * docks/scrim are Views). The standard row's scrim slot is null → a fully
  * transparent probe. */
 function ProbeRow(props: { id: string; variant: SideSheetVariant }) {
-  const tokens = useComponentTokens(SIDE_SHEET_TOKENS);
+  const tokens = useCompTokens(SIDE_SHEET_TOKENS, "side-sheet");
   const c = () => sideSheetColors(props.variant, tokens);
   const probe = (slot: string, color: () => string | null): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>

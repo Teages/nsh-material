@@ -34,7 +34,6 @@
  *                                  disabledContent,disabledAlpha}
  */
 
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -46,7 +45,7 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.scroll-field.*` — the generic wheel's token definitions. */
-export const SCROLL_FIELD_TOKENS = defineComponentTokens("scroll-field", {
+export const SCROLL_FIELD_TOKENS = {
   colors: {
     // ScrollFieldDefaults.defaultScrollFieldColors.containerColor.
     container: color("surfaceContainerLowest"),
@@ -60,8 +59,8 @@ export const SCROLL_FIELD_TOKENS = defineComponentTokens("scroll-field", {
     // ScrollFieldDefaults.DisabledAlpha = 0.38f.
     disabledAlpha: 0.38,
   },
-});
+};
 
 /** The Scroll Field token tree's type (what ./scroll-field's color resolver
  * reads). */
-export type ScrollFieldTokenTree = ComponentTokenTree<typeof SCROLL_FIELD_TOKENS.def>;
+export type ScrollFieldTokenTree = ComponentTokenTree<typeof SCROLL_FIELD_TOKENS>;

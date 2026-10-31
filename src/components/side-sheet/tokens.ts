@@ -50,7 +50,7 @@
  *   md.comp.side-sheet.divider
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -69,7 +69,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.side-sheet.*` — the Side sheet's token definitions. */
-export const SIDE_SHEET_TOKENS = defineComponentTokens("side-sheet", {
+export const SIDE_SHEET_TOKENS = {
   container: {
     // docked.standard.container.color = surface.
     standard: color("surface"),
@@ -88,8 +88,8 @@ export const SIDE_SHEET_TOKENS = defineComponentTokens("side-sheet", {
   action: color("primary"),
   // docked.divider.color = outline.
   divider: color("outline"),
-});
+};
 
 /** The Side sheet token tree's type (what ./side-sheet's color resolver
  * reads). */
-export type SideSheetTokenTree = ComponentTokenTree<typeof SIDE_SHEET_TOKENS.def>;
+export type SideSheetTokenTree = ComponentTokenTree<typeof SIDE_SHEET_TOKENS>;

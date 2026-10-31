@@ -52,7 +52,7 @@
  * `fabVariant` selects both (see above).
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -87,7 +87,7 @@ function set(container: RoleName, content: RoleName) {
 }
 
 /** `md.comp.fab-menu.*` — the FAB menu's token definitions. */
-export const FAB_MENU_TOKENS = defineComponentTokens("fab-menu", {
+export const FAB_MENU_TOKENS = {
   // md.comp.fab-menu.<set>.close-button.* — the PLAIN colors (contrasting
   // against the *-container item rows below).
   close: {
@@ -107,7 +107,7 @@ export const FAB_MENU_TOKENS = defineComponentTokens("fab-menu", {
     container: layer("onSurface", 0.12),
     content: layer("onSurface", FAB_MENU_DISABLED_CONTENT_OPACITY),
   },
-});
+};
 
 /** The FAB menu token tree's type (what ./fab-menu's color resolvers read). */
-export type FabMenuTokenTree = ComponentTokenTree<typeof FAB_MENU_TOKENS.def>;
+export type FabMenuTokenTree = ComponentTokenTree<typeof FAB_MENU_TOKENS>;

@@ -572,7 +572,7 @@ test("token definitions: the color rows are component tokens (paths are the over
       }
     }
   };
-  walk(CAROUSEL_TOKENS.def as Record<string, unknown>, ["comp", "carousel"]);
+  walk(CAROUSEL_TOKENS as Record<string, unknown>, ["comp", "carousel"]);
   for (const path of [
     "comp.carousel.container",
     "comp.carousel.content",
@@ -589,7 +589,7 @@ test("token definitions: the color rows are component tokens (paths are the over
   expect(leafKinds["comp.carousel.withOutline.width"]).toBe("literal");
   expect(leafKinds["comp.carousel.disabled.container"]).toBe("reference");
   expect(leafKinds["comp.carousel.disabled.containerOpacity"]).toBe("literal");
-  const def = CAROUSEL_TOKENS.def as unknown as {
+  const def = CAROUSEL_TOKENS as unknown as {
     withOutline: { width: number };
     disabled: { containerOpacity: number };
   };

@@ -48,7 +48,7 @@
  * is a per-interaction group only on the enabled rows).
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -67,7 +67,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.switch.*` — the Switch's token definitions. */
-export const SWITCH_TOKENS = defineComponentTokens("switch", {
+export const SWITCH_TOKENS = {
   selected: {
     container: color("primary"),
     // No selected track outline token; androidx draws it transparent.
@@ -112,7 +112,7 @@ export const SWITCH_TOKENS = defineComponentTokens("switch", {
       handle: layer("onSurface", 0.38),
     },
   },
-});
+};
 
 /** The Switch token tree's type (what ./switch's color resolver reads). */
-export type SwitchTokenTree = ComponentTokenTree<typeof SWITCH_TOKENS.def>;
+export type SwitchTokenTree = ComponentTokenTree<typeof SWITCH_TOKENS>;

@@ -3,25 +3,34 @@
  * registers in its TYPE.
  *
  * ```tsx
- * const app = defineMaterialTheme({ comp: { button: BUTTON_TOKENS } });
+ * // a component owns plain defaults (src/components/card/tokens.ts)
+ * const md = useCompTokens<CardToken>(CARD_DEFAULTS, "card");
+ *
+ * // the app names the same defaults under comp.card to make them overridable
+ * const app = defineMaterialTheme({ comp: { card: CARD_DEFAULTS } });
  *
  * function Toolbar() {
  *   const md = app.useTheme();
- *   md.comp.button.filled.container();   // typed — button is registered
- *   // md.comp.card                        // type error — never registered
+ *   md.comp.card.filled.container();   // typed — card is registered
+ *   // md.comp.button                    // type error — never registered
  *   return <Button label="Save" />;
  * }
  *
  * <app.Provider
  *   scheme={createColorScheme("#6750a4")}
- *   overrides={{ comp: { button: { filled: { content: "#00ff00" } } } }}
+ *   overrides={{ comp: { card: { filled: { content: "#00ff00" } } } }}
  * >
  *   <Toolbar />
  * </app.Provider>
  * ```
  *
+ * The registration KEY is the component-token namespace: `{ comp: { card } }`
+ * means `comp.card.*`. It must match the name the component passes to
+ * `useCompTokens` (./component-tokens); the defaults object itself is only the
+ * value source and carries no identity.
+ *
  * `overrides.comp` is CHECKED: only registered components exist, and their
- * keys/values must match the component's token contract (./component-tokens).
+ * keys/values must match the defaults' value types.
  *
  * Registration is a TYPE and OVERRIDE concern, not a rendering one: a component
  * always renders, with the defaults its own `useCompTokens` resolves
@@ -34,7 +43,7 @@
 
 import type { JSX } from "nsh";
 
-import type { ComponentTokens, ResolvedDefault, TokenTree } from "./component-tokens";
+import type { ResolvedDefault, TokenTree } from "./component-tokens";
 import { componentTokenTree } from "./component-tokens";
 import type { BaseTheme } from "./material-theme";
 import { MaterialThemeProvider, useMaterialTheme } from "./material-theme";
@@ -44,7 +53,7 @@ import { themeScope } from "./theme-scope";
 
 /** The registered components' token nodes (`md.comp.*`). */
 export type ComponentTheme<C> = {
-  readonly [K in keyof C]: C[K] extends ComponentTokens<infer D> ? TokenTree<D> : never;
+  readonly [K in keyof C]: TokenTree<C[K]>;
 };
 
 /** A nested PARTIAL of a token value tree — what an override may assign. */
@@ -55,12 +64,10 @@ export type OverrideTree<T> = T extends readonly unknown[]
     : T;
 
 /** The `comp` half of an app theme's overrides: only REGISTERED components, and
- * only fields their contract declares (a wrong key or a wrong value type is a
+ * only fields their defaults declare (a wrong key or a wrong value type is a
  * compile error, not a silently ignored assignment). */
 export type ComponentOverrides<C> = {
-  readonly [K in keyof C]?: C[K] extends ComponentTokens<infer D>
-    ? OverrideTree<ResolvedDefault<D>>
-    : never;
+  readonly [K in keyof C]?: OverrideTree<ResolvedDefault<C[K]>>;
 };
 
 /** The standard overrides plus the typed `comp` layer. */
@@ -82,7 +89,7 @@ export interface AppTheme<C> extends BaseTheme {
 export interface MaterialThemeDefinition<C> {
   /** The scope provider. Same props as `MaterialThemeProvider` (scheme, seed,
    * overrides); it also carries the registered component tokens below it, and
-   * its `overrides.comp` is checked against those components' contracts. */
+   * its `overrides.comp` is checked against those components' defaults. */
   readonly Provider: (props: AppThemeProviderProps<C>) => JSX.Element;
   /** The theme, including the registered `md.comp.*` namespaces. Call it in a
    * component body; read the accessors where they must react. */
@@ -90,17 +97,15 @@ export interface MaterialThemeDefinition<C> {
 }
 
 /**
- * Declares which component tokens this app's theme exposes. Components do not
- * need to be registered to render — registration is what puts them in
- * `useTheme().comp` and makes their paths overridable through the theme.
+ * Declares which component tokens this app's theme exposes, keyed by the
+ * namespace each component uses (`{ comp: { card: CARD_DEFAULTS } }`).
+ * Components do not need to be registered to render — registration is what puts
+ * them in `useTheme().comp` and makes their paths overridable through the theme.
  */
-export function defineMaterialTheme<C extends Record<string, ComponentTokens<any>>>(
-  definition: { comp: C },
-): MaterialThemeDefinition<C> {
-  const registered = Object.entries(definition.comp) as [
-    keyof C & string,
-    ComponentTokens<unknown>,
-  ][];
+export function defineMaterialTheme<C extends Record<string, object>>(definition: {
+  comp: C;
+}): MaterialThemeDefinition<C> {
+  const registered = Object.entries(definition.comp) as [keyof C & string, object][];
 
   function Provider(props: AppThemeProviderProps<C>): JSX.Element {
     return <MaterialThemeProvider {...(props as MaterialThemeProviderProps)} />;
@@ -112,8 +117,8 @@ export function defineMaterialTheme<C extends Record<string, ComponentTokens<any
     // app reads here are the values the components resolve for themselves.
     const scope = themeScope();
     const comp = {} as Record<string, unknown>;
-    for (const [name, tokens] of registered) {
-      comp[name] = componentTokenTree(tokens, scope);
+    for (const [name, defaults] of registered) {
+      comp[name] = componentTokenTree(defaults, scope, name);
     }
     return { ...base, comp: comp as ComponentTheme<C> };
   }

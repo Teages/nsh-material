@@ -143,7 +143,7 @@ import { Canvas } from "nsh";
 import { Input } from "nsh/base";
 import { Text, View } from "nsh";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { TEXT_FIELD_TOKENS, type TextFieldTokenTree } from "./tokens";
 import {
@@ -491,7 +491,7 @@ export function TextField(props: TextFieldProps) {
   /** The field's own component tokens (md.comp.text-field.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED field still resolves its defaults. */
-  const tokens = useComponentTokens(TEXT_FIELD_TOKENS);
+  const tokens = useCompTokens(TEXT_FIELD_TOKENS, "text-field");
   const focused = signal(false);
   const hovered = signal(false);
   // The measured advance width of the label text (onLayout) — sizes the
@@ -924,7 +924,7 @@ export interface SecureTextFieldProps extends Omit<TextFieldProps, "trailingIcon
 export function SecureTextField(props: SecureTextFieldProps) {
   /** The field's own component tokens (md.comp.text-field.*) for the eye's
    * per-state trailing-icon color. */
-  const tokens = useComponentTokens(TEXT_FIELD_TOKENS);
+  const tokens = useCompTokens(TEXT_FIELD_TOKENS, "text-field");
   const internalVisible = signal(false);
   const visible = () => props.visible ?? internalVisible();
   const toggle = () => {

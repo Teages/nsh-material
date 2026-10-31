@@ -13,7 +13,7 @@ import {
   Button,
   ScrollArea,
   scrollbarColors,
-  useComponentTokens,
+  useCompTokens,
   SCROLLBAR_TOKENS,
 } from "../../src";
 
@@ -43,7 +43,7 @@ function Rows(props: { count: number }) {
 }
 
 function ScrollbarApp() {
-  const tokens = useComponentTokens(SCROLLBAR_TOKENS);
+  const tokens = useCompTokens(SCROLLBAR_TOKENS, "scrollbar");
   const offset = signal(0);
   const content = signal(0);
   const viewport = signal(0);

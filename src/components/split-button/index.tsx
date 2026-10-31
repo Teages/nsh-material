@@ -92,7 +92,7 @@
 import type { JSX, ViewStyle } from "nsh";
 import { Animated, createMotion, effect, platform, signal, Text, View } from "nsh";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import type { MenuAlign } from "../menu";
 import { Menu, MenuItem } from "../menu";
@@ -293,7 +293,7 @@ export function SplitButton(props: SplitButtonProps) {
    * to the nearest theme. Bound here, in the body, because a context lookup
    * happens once; this is also why an UNREGISTERED split button still renders:
    * the defaults live in the component's definition, not in the app's theme. */
-  const tokens = useComponentTokens(SPLIT_BUTTON_TOKENS);
+  const tokens = useCompTokens(SPLIT_BUTTON_TOKENS, "split-button");
 
   // The chevron: rotates 180° when the menu opens, and the icon's optical
   // offset (-menuIconOffset while collapsed, 0 when open — hub

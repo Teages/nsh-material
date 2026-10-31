@@ -56,7 +56,7 @@
  * variant's enabled layer for completeness.
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -84,7 +84,7 @@ const DISABLED_CONTENT = layer("onSurface", 0.38);
 const DISABLED_DIVIDER = layer("onSurface", 0.12);
 
 /** `md.comp.split-button.*` — the Split Button's token definitions. */
-export const SPLIT_BUTTON_TOKENS = defineComponentTokens("split-button", {
+export const SPLIT_BUTTON_TOKENS = {
   filled: {
     container: color("primary"),
     content: color("onPrimary"),
@@ -141,7 +141,7 @@ export const SPLIT_BUTTON_TOKENS = defineComponentTokens("split-button", {
       divider: DISABLED_DIVIDER,
     },
   },
-});
+};
 
 /** The Split Button token tree's type (what the color resolver reads). */
-export type SplitButtonTokenTree = ComponentTokenTree<typeof SPLIT_BUTTON_TOKENS.def>;
+export type SplitButtonTokenTree = ComponentTokenTree<typeof SPLIT_BUTTON_TOKENS>;

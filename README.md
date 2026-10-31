@@ -100,7 +100,7 @@ const md = useMaterialTheme();
 <Text style={{ ...md.sys.type.bodyLarge(), color: md.ref.palette.primary40() }}>…</Text>
 ```
 
-`md.sys.color.*` follows the nearest scope and the system appearance; outside a provider it is byte-identical to the static `/theme.json` tokens. `md.ref.palette.*` is the reference layer (the scope's scheme ladder, else the published baseline ladder). `md.sys.type.*` / `md.sys.shape.corner.*` come from `tokens/sys.json`.
+`md.sys.color.*` follows the nearest scope and the system appearance; outside a provider it is byte-identical to the static `/theme.json` tokens. `md.ref.palette.*` is the reference layer (the scope's scheme ladder, else the published baseline ladder). `md.sys.type.*` / `md.sys.shape.corner.*` come from `tokens/sys.json`. Every node is callable, groups included: `md.sys.color()` and `md.ref.palette()` return the whole group as one object (the second line above already spreads a group read, `md.sys.type.bodyLarge()`).
 
 **Overrides are per token path.** A scope assigns tokens by their final long path and inherits everything it leaves out, so a theme restyles one leaf without restating its siblings:
 
@@ -110,21 +110,28 @@ const md = useMaterialTheme();
 </MaterialThemeProvider>
 ```
 
-**Component tokens** are owned by the component (`tokens` in `src/components/button/tokens.ts`), so a component always renders with its defaults. Registering it in an app theme adds `md.comp.button.*` to that app's TYPE and lets the theme override those paths:
+**Component tokens** are owned by the component (the plain defaults object in `src/components/button/tokens.ts`), and that object IS the definition — there is no provider, schema or wrapper step before a component can read its own tokens: it calls `useCompTokens(BUTTON_TOKENS, "button")` and renders with its defaults whether or not any app registers it. The optional second argument is the component's `comp.<name>` namespace — the override ADDRESS: an app that wants to restyle the component registers the same defaults under the same name, which adds `md.comp.button.*` to that app's TYPE and lets the theme override those paths:
 
 ```tsx
+// component side — binds its own defaults to the nearest theme
+const tokens = useCompTokens(BUTTON_TOKENS, "button");
+tokens.filled.container(); // the value the Button paints
+
+// app side — the registration key must match the useCompTokens name
 const app = defineMaterialTheme({ comp: { button: BUTTON_TOKENS } });
 
 function Toolbar() {
   const md = app.useTheme();
   md.comp.button.filled.container(); // typed; the value the Button paints
-  // md.comp.card                      // type error: not registered
+  // md.comp.card                    // type error: not registered
 }
 
 <app.Provider scheme={createColorScheme("#6750a4")}>
   <Toolbar />
 </app.Provider>
 ```
+
+Omitting the name is fully supported: an unnamed definition still resolves its defaults (and every `ref`/`sys` reference) in the nearest scope, it just has no `comp.<name>` override address. An unnamed definition is anonymous — identified by its defaults object, so a module-level defaults constant is shared per scope while an inline literal is a distinct definition per mount.
 
 A token default is a literal (`56`), a **reference** (`(md: BaseTheme) => md.sys.color.primary` — type-locked: returning the value instead of the token node does not compile), or an explicit `derive((md) => …)` for a value composed from several tokens (the disabled rows are `onSurface` at 38%). A component token may only reference `ref`/`sys`, which keeps the graph acyclic; `scheme={null}` remains the explicit reset that severs inheritance.
 

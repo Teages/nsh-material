@@ -5,7 +5,7 @@
  *
  * COLOR PROBES — EVIDENCE BOUNDARY (coordinator ruling): the probe Texts bind
  * `segmentedButtonColors` — the component's own resolver, over the component
- * TOKEN TREE this page binds (`useComponentTokens(SEGMENTED_BUTTON_TOKENS)`,
+ * TOKEN TREE this page binds (`useCompTokens(SEGMENTED_BUTTON_TOKENS, "segmented-button")`,
  * the same md.comp.segmented-button.* tree the component reads) — so they
  * verify the RESOLVER's values and reactivity only, NOT the real segment
  * containers' rendered visuals (View containers are unreadable by spanStyle).
@@ -29,7 +29,7 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 import {
-  useComponentTokens,
+  useCompTokens,
   SegmentedButton,
   segmentedButtonColors,
   type SegmentedButtonOption,
@@ -52,7 +52,7 @@ function Probe(props: { id: string; color: string }) {
 function SegmentedButtonDemoApp() {
   // The component token tree the probes resolve through (the component binds
   // the same tree in its own body — md.comp.segmented-button.*).
-  const tokens = useComponentTokens(SEGMENTED_BUTTON_TOKENS);
+  const tokens = useCompTokens(SEGMENTED_BUTTON_TOKENS, "segmented-button");
   const c = (state: { selected?: boolean; disabled?: boolean }) =>
     segmentedButtonColors(state, tokens);
 

@@ -43,7 +43,6 @@
  *   md.comp.search-view.header.{inputText,supportingText,leadingIcon,trailingIcon}
  */
 
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -55,7 +54,7 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.search-view.*` — the SearchView's token definitions. */
-export const SEARCH_VIEW_TOKENS = defineComponentTokens("search-view", {
+export const SEARCH_VIEW_TOKENS = {
   container: color("surfaceContainerHigh"),
   background: color("surfaceContainerLow"),
   divider: color("outline"),
@@ -70,7 +69,7 @@ export const SEARCH_VIEW_TOKENS = defineComponentTokens("search-view", {
     leadingIcon: color("onSurface"),
     trailingIcon: color("onSurfaceVariant"),
   },
-});
+};
 
 /** The SearchView token tree's type (what ./search-view's color resolver reads). */
-export type SearchViewTokenTree = ComponentTokenTree<typeof SEARCH_VIEW_TOKENS.def>;
+export type SearchViewTokenTree = ComponentTokenTree<typeof SEARCH_VIEW_TOKENS>;

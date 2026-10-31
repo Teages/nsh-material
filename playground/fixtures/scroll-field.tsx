@@ -12,7 +12,7 @@ import {
   Button,
   ScrollField,
   scrollFieldColors,
-  useComponentTokens,
+  useCompTokens,
   SCROLL_FIELD_TOKENS,
 } from "../../src";
 
@@ -25,7 +25,7 @@ function Caption(props: { testID: string; children?: unknown }) {
 }
 
 function WheelApp() {
-  const tokens = useComponentTokens(SCROLL_FIELD_TOKENS);
+  const tokens = useCompTokens(SCROLL_FIELD_TOKENS, "scroll-field");
   const fieldColors = () => scrollFieldColors(tokens);
   const basic = signal(3);
   const wrap = signal(4);

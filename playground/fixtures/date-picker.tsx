@@ -22,7 +22,7 @@
 import { Scroll, mount, Text, View } from "nsh";
 
 import {
-  useComponentTokens,
+  useCompTokens,
   datePickerColors,
   datePickerDayColors,
   DATE_PICKER_TOKENS,
@@ -39,7 +39,7 @@ function Probe(props: { id: string; color: string }) {
 }
 
 function DatePickerTokensApp() {
-  const tokens = useComponentTokens(DATE_PICKER_TOKENS);
+  const tokens = useCompTokens(DATE_PICKER_TOKENS, "date-picker");
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>

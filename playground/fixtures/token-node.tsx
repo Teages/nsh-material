@@ -19,14 +19,13 @@ import { computed, mount, signal, Text, View } from "nsh";
 import {
   Button,
   createColorScheme,
-  defineComponentTokens,
   defineMaterialTheme,
   derive,
   MaterialThemeProvider,
   tokenPath,
   useCompTokens,
 } from "../../src";
-import type { BaseTheme, TokenNode } from "../../src";
+import type { BaseTheme, ComponentDefaults, TokenNode } from "../../src";
 
 const INNER = createColorScheme("#ff0000");
 const OUTER = createColorScheme("#6750a4");
@@ -36,7 +35,7 @@ const SYS_OVERRIDE = "#b00020";
 /** Counts lazy reference evaluations (see LazyPanel). */
 let lazyCalls = 0;
 
-const NODE_TOKENS = defineComponentTokens("node", {
+const NODE_TOKENS = {
   title: { fontFamily: "Fixture Sans", fontWeight: 500, fontStyle: "normal" },
   sizes: [16, 24, 32],
   tuple: [8, 12] as const,
@@ -55,19 +54,20 @@ const NODE_TOKENS = defineComponentTokens("node", {
     lazyCalls += 1;
     return md.sys.color;
   },
-});
+};
 
 const app = defineMaterialTheme({ comp: { node: NODE_TOKENS } });
 
-const DEF_SNAPSHOT = JSON.stringify(NODE_TOKENS.def);
+const DEF_SNAPSHOT = JSON.stringify(NODE_TOKENS);
 const TITLE_OVERRIDES = {
   comp: { node: { title: { fontWeight: 700, fontStyle: "italic" } } },
 };
 const OVERRIDE_SNAPSHOT = JSON.stringify(TITLE_OVERRIDES);
 
-/** Unregistered: `useCompTokens` renders the defaults with no app theme. */
+/** Unregistered: `useCompTokens` renders the defaults with no app theme (the
+ * name keeps the probes' `comp.node.*` paths while nothing is registered). */
 function DefaultProbe() {
-  const md = useCompTokens(NODE_TOKENS);
+  const md = useCompTokens(NODE_TOKENS, "node");
   return (
     <View class="flex-col">
       <Text testID="fx-unreg-a">
@@ -90,7 +90,7 @@ function DefaultProbe() {
       </Text>
       <Text testID="fx-unreg-e">
         {`unreg e ${md.title === md.title} ${tokenPath(md.title)} stable ${
-          JSON.stringify(NODE_TOKENS.def) === DEF_SNAPSHOT
+          JSON.stringify(NODE_TOKENS) === DEF_SNAPSHOT
         }`}
       </Text>
     </View>
@@ -102,7 +102,7 @@ function DefaultProbe() {
 interface HudContract {
   hud: { weight: number } | null;
 }
-const HUD_TOKENS = defineComponentTokens<HudContract>("hud", { hud: { weight: 500 } });
+const HUD_TOKENS: ComponentDefaults<HudContract> = { hud: { weight: 500 } };
 const hudApp = defineMaterialTheme({ comp: { hud: HUD_TOKENS } });
 
 function HudProbe(props: { prefix: string }) {
@@ -162,7 +162,7 @@ const ARRAY_OVERRIDES = {
     node: {
       // The definition was INFERRED, so its tuple type is the literal
       // `readonly [8, 12]`; a real app would publish `number[]` via an explicit
-      // contract (`defineComponentTokens<{ tuple: number[] }>`). The cast keeps
+      // contract (`ComponentDefaults<{ tuple: number[] }>`). The cast keeps
       // this panel about the RESOLVER's whole-value rule.
       tuple: [99, 98] as unknown as readonly [8, 12],
       list: ["solo"],
@@ -220,7 +220,7 @@ function ReactiveSection() {
 }
 
 function LazyPanel() {
-  const md = useCompTokens(NODE_TOKENS);
+  const md = useCompTokens(NODE_TOKENS, "node");
   const report = signal("lazy pending");
   const probe = () => {
     lazyCalls = 0;
@@ -245,7 +245,7 @@ function LazyPanel() {
 }
 
 function IllegalPanel() {
-  const md = useCompTokens(NODE_TOKENS);
+  const md = useCompTokens(NODE_TOKENS, "node");
   const report = signal("bad pending");
   const probe = () => {
     try {

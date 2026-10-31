@@ -32,7 +32,7 @@ import { computed, mount, signal, Scroll, Text, View } from "nsh";
 
 import {
   Button,
-  useComponentTokens,
+  useCompTokens,
   RICH_TOOLTIP_TOKENS,
   RichTooltip,
   richTooltipColors,
@@ -170,8 +170,8 @@ function TooltipDemoApp() {
   // bind their own; the probes read the same paths) — and the resolver
   // accessors for the probes (bodies run once — the computeds keep the
   // reads reactive for the theme-switch test).
-  const plainTokens = useComponentTokens(TOOLTIP_TOKENS);
-  const richTokens = useComponentTokens(RICH_TOOLTIP_TOKENS);
+  const plainTokens = useCompTokens(TOOLTIP_TOKENS, "tooltip");
+  const richTokens = useCompTokens(RICH_TOOLTIP_TOKENS, "rich-tooltip");
   const pc = computed(() => tooltipColors(plainTokens));
   const rc = computed(() => richTooltipColors(richTokens));
 

@@ -471,8 +471,7 @@ test("data pins: geometry (32dp corner-small, 18dp icons, 16/8/8 spacing, 48dp t
 });
 
 test("token pins: the chip color rows are md.comp.chip.* definitions (paths + default forms); the non-color columns stay in the JSON", () => {
-  const def = CHIP_TOKENS.def as unknown as Record<string, any>;
-  expect(CHIP_TOKENS.name).toBe("chip");
+  const def = CHIP_TOKENS as unknown as Record<string, any>;
   // Every row the resolver reads is a token: the outline interaction split,
   // the swapped pressed pair, the disabled rows and the selected rows.
   const paths = tokenPaths(def, ["comp", "chip"]);
@@ -538,7 +537,7 @@ test("token pins: the chip color rows are md.comp.chip.* definitions (paths + de
 });
 
 test("token pins + probes: the trailing-icon rows the general slot renders (the filter set's 2024 with-trailing-icon split; assist/suggestion keep their legacy on-surface-variant row)", async () => {
-  const def = CHIP_TOKENS.def as unknown as Record<string, any>;
+  const def = CHIP_TOKENS as unknown as Record<string, any>;
   // md.comp.chip.filter.enabled.{unselected,selected}.trailingIcon.
   expect(typeof def.filter.enabled.unselected.trailingIcon).toBe("function");
   expect(typeof def.filter.enabled.selected.trailingIcon).toBe("function");

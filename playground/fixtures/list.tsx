@@ -30,7 +30,7 @@
 import { mount, signal, Scroll, Text, View } from "nsh";
 
 import {
-  useComponentTokens,
+  useCompTokens,
   List,
   ListExpandGroup,
   ListItem,
@@ -242,7 +242,7 @@ function DemoApp() {
   // The component token tree the probes resolve through: bound here in the
   // body (a context read belongs in a component body) and passed to the
   // exported resolvers — exactly what List/ListItem/ListExpandGroup do.
-  const tokens = useComponentTokens(LIST_TOKENS);
+  const tokens = useCompTokens(LIST_TOKENS, "list");
   const itemColors = (state: { selected?: boolean; disabled?: boolean }) =>
     listItemColors(state, tokens);
   const expandColors = (state: { expanded?: boolean }) => listExpandColors(state, tokens);

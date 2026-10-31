@@ -120,7 +120,7 @@ import {
   WEEKDAY_LETTERS,
   WEEKDAY_NAMES,
 } from "../../foundation/calendar";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import {
   DATE_RANGE_PICKER_TOKENS,
   type DateRangePickerTokenTree,
@@ -313,7 +313,7 @@ function DayCell(props: {
   const ripple = createRipple();
   /** This component's tokens (md.comp.date-range-picker.*), bound to the
    * nearest theme — each cell resolves the same paths an override reads. */
-  const tokens = useComponentTokens(DATE_RANGE_PICKER_TOKENS);
+  const tokens = useCompTokens(DATE_RANGE_PICKER_TOKENS, "date-range-picker");
 
   // 48dp target, vertical only (the connected-segmented-button ruling —
   // a symmetric slop would push the target into the flush neighbors).
@@ -436,7 +436,7 @@ function DayCell(props: {
  * see the header's RANGE STATE MACHINE for the press transitions and the
  * JSON for every token source. */
 export function DateRangePicker(props: DateRangePickerProps) {
-  const tokens = useComponentTokens(DATE_RANGE_PICKER_TOKENS);
+  const tokens = useCompTokens(DATE_RANGE_PICKER_TOKENS, "date-range-picker");
   const startWd = () => props.startWeekday ?? 0;
   const today = todayISO(); // local date when the picker mounted
   const startDate = () => normalizeISO(props.start);

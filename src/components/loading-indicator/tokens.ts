@@ -53,7 +53,6 @@
  * The `activeIndicator` leaves are the hub's `active-indicator.color` rows.
  */
 
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -65,7 +64,7 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.loading-indicator.*` — the indicator's token definitions. */
-export const LOADING_INDICATOR_TOKENS = defineComponentTokens("loading-indicator", {
+export const LOADING_INDICATOR_TOKENS = {
   // md.comp.loading-indicator.active-indicator.color = md.sys.color.primary.
   activeIndicator: color("primary"),
   // md.comp.loading-indicator.contained.* — the container-visible color map
@@ -74,10 +73,10 @@ export const LOADING_INDICATOR_TOKENS = defineComponentTokens("loading-indicator
     container: color("primaryContainer"),
     activeIndicator: color("onPrimaryContainer"),
   },
-});
+};
 
 /** The Loading indicator token tree's type (what
  * ./loading-indicator's color resolver reads). */
 export type LoadingIndicatorTokenTree = ComponentTokenTree<
-  typeof LOADING_INDICATOR_TOKENS.def
+  typeof LOADING_INDICATOR_TOKENS
 >;

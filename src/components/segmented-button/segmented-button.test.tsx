@@ -124,13 +124,13 @@ test("resolver probes: selected/unselected/disabled colors per md.comp.segmented
 
 test("segmented button tokens: the unselected container resolves null (pure data)", () => {
   // The definition's null default…
-  expect(SEGMENTED_BUTTON_TOKENS.def.unselected.container).toBeNull();
-  expect(SEGMENTED_BUTTON_TOKENS.def.unselected.disabled.container).toBeNull();
+  expect(SEGMENTED_BUTTON_TOKENS.unselected.container).toBeNull();
+  expect(SEGMENTED_BUTTON_TOKENS.unselected.disabled.container).toBeNull();
   // …and the leaves over a theme-less tree. Only the LITERAL leaves are read
   // here: any role reference or derive() needs a mounted app (`token()` has no
   // value outside one), so the themed rows are probed in the app tests above
   // and below (including the opaque fills via the -container probes).
-  const tokens = componentTokenTree(SEGMENTED_BUTTON_TOKENS, null);
+  const tokens = componentTokenTree(SEGMENTED_BUTTON_TOKENS, null, "segmented-button");
   expect(tokens.unselected.container()).toBeNull();
   expect(tokens.unselected.disabled.container()).toBeNull();
   expect(segmentedButtonColors({}, tokens).container).toBeNull();
@@ -267,7 +267,7 @@ test("token definitions: the color tables are component tokens whose paths are t
       }
     }
   };
-  walk(SEGMENTED_BUTTON_TOKENS.def as Record<string, unknown>, [
+  walk(SEGMENTED_BUTTON_TOKENS as Record<string, unknown>, [
     "comp",
     "segmented-button",
   ]);
@@ -305,7 +305,7 @@ test("token definitions: the color tables are component tokens whose paths are t
   // disabled; the resolver reports the enabled same-selection layer).
   expect(leafKinds["comp.segmented-button.unselected.disabled.stateLayer"]).toBe(undefined);
   // Values: the hub rows, field-wise.
-  const def = SEGMENTED_BUTTON_TOKENS.def as unknown as Record<string, any>;
+  const def = SEGMENTED_BUTTON_TOKENS as unknown as Record<string, any>;
   expect(def.outlineWidth).toBe(1);
   expect(def.dividerWidth).toBe(1);
   expect(def.unselected.container).toBeNull();

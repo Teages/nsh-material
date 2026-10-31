@@ -267,7 +267,7 @@ test("token definitions: the per-state color rows are component tokens whose pat
       }
     }
   };
-  walk(TABS_TOKENS.def as Record<string, unknown>, ["comp", "tabs"]);
+  walk(TABS_TOKENS as Record<string, unknown>, ["comp", "tabs"]);
   // container/divider/indicator: the rows that used to be JSON color columns.
   expect(paths).toContain("comp.tabs.container");
   expect(paths).toContain("comp.tabs.divider");
@@ -284,7 +284,7 @@ test("token definitions: the per-state color rows are component tokens whose pat
   expect(paths).toContain("comp.tabs.disabled.contentOpacity");
   expect(leafKinds["comp.tabs.disabled.contentOpacity"]).toBe("literal");
   expect(paths.length).toBe(1 + 1 + 2 + 9 + 8 + 1);
-  const def = TABS_TOKENS.def as unknown as {
+  const def = TABS_TOKENS as unknown as {
     primary: Record<string, unknown>;
     secondary: Record<string, unknown>;
     disabled: { contentOpacity: number };

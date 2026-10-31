@@ -44,7 +44,7 @@
  */
 
 import type { ButtonVariant } from "./index";
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { Derive, TokenDefault } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -122,7 +122,7 @@ function filledDisabledRow(stateLayer: RoleName): Row {
 }
 
 /** `md.comp.button.*` — the Button family's token definitions. */
-export const BUTTON_TOKENS = defineComponentTokens("button", {
+export const BUTTON_TOKENS = {
   filled: {
     container: color("primary"),
     content: color("onPrimary"),
@@ -250,9 +250,9 @@ export const BUTTON_TOKENS = defineComponentTokens("button", {
       selectedDisabled: filledDisabledRow("primary"),
     },
   },
-});
+};
 
 /** The Button token tree's type (what ./button's color resolver reads). */
 export type ButtonTokenTree = import("../../foundation/component-tokens").ComponentTokenTree<
-  typeof BUTTON_TOKENS.def
+  typeof BUTTON_TOKENS
 >;

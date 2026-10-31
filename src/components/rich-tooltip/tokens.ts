@@ -64,7 +64,6 @@
  *   md.comp.rich-tooltip.action.stateLayer
  */
 
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -76,7 +75,7 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.rich-tooltip.*` — the rich Tooltip's token definitions. */
-export const RICH_TOOLTIP_TOKENS = defineComponentTokens("rich-tooltip", {
+export const RICH_TOOLTIP_TOKENS = {
   // md.comp.rich-tooltip.container.color.
   container: color("surfaceContainer"),
   // md.comp.rich-tooltip.subhead.color.
@@ -89,8 +88,8 @@ export const RICH_TOOLTIP_TOKENS = defineComponentTokens("rich-tooltip", {
     // The six action state-layer rows are primary at the sys opacities.
     stateLayer: color("primary"),
   },
-});
+};
 
 /** The rich Tooltip token tree's type (what ./rich-tooltip's color resolver
  * reads). */
-export type RichTooltipTokenTree = ComponentTokenTree<typeof RICH_TOOLTIP_TOKENS.def>;
+export type RichTooltipTokenTree = ComponentTokenTree<typeof RICH_TOOLTIP_TOKENS>;

@@ -34,7 +34,7 @@ import { Scroll, Text, View, effect, mount, signal } from "nsh";
 import type { YNode } from "nsh";
 
 import {
-  useComponentTokens,
+  useCompTokens,
   Slider,
   SliderThumb,
   sliderColors,
@@ -283,7 +283,7 @@ function SliderDemoApp() {
   // body-level resolved VALUE would freeze at mount — reactivity.md: bodies
   // run once); the theme-switch test relies on it. The token tree is bound
   // here, in the body, and passed to every resolver read.
-  const tokens = useComponentTokens(SLIDER_TOKENS);
+  const tokens = useCompTokens(SLIDER_TOKENS, "slider");
   const sc = (state: Parameters<typeof sliderColors>[0] = {}) =>
     sliderColors(state, tokens);
   return (

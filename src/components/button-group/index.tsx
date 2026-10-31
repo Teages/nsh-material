@@ -138,7 +138,7 @@ import { computed, LayoutAnimation, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { BUTTON_GROUP_TOKENS, type ButtonGroupTokenTree } from "./tokens";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import {
@@ -385,7 +385,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; this is also why an UNREGISTERED group still renders: the defaults
    * live in the component's definition, not in the app's theme. */
-  const tokens = useComponentTokens(BUTTON_GROUP_TOKENS);
+  const tokens = useCompTokens(BUTTON_GROUP_TOKENS, "button-group");
 
   // The segment currently held down (expandOnPress mode only).
   const pressed = signal<string | null>(null);

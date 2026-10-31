@@ -86,7 +86,7 @@
  *   md.comp.chip.input.disabled.{unselected,selected}.{…}
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive, TokenDefault } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -154,7 +154,7 @@ function disabledRow(
 }
 
 /** `md.comp.chip.*` — the Chip family's token definitions. */
-export const CHIP_TOKENS = defineComponentTokens("chip", {
+export const CHIP_TOKENS = {
   assist: {
     enabled: {
       container: null,
@@ -246,7 +246,7 @@ export const CHIP_TOKENS = defineComponentTokens("chip", {
       selected: disabledRow(null, DISABLED_CONTAINER),
     },
   },
-});
+};
 
 /** The Chip token tree's type (what ./chip's color resolver reads). */
-export type ChipTokenTree = ComponentTokenTree<typeof CHIP_TOKENS.def>;
+export type ChipTokenTree = ComponentTokenTree<typeof CHIP_TOKENS>;

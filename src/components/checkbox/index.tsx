@@ -102,7 +102,7 @@ import {
 import type { CanvasRenderingContext2D } from "nsh";
 
 import { CHECKBOX_TOKENS, type CheckboxTokenTree } from "./tokens";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
 import type { TokenNode } from "../../foundation/material-theme";
 import { createRipple } from "../../foundation/ripple";
@@ -310,7 +310,7 @@ export function Checkbox(props: CheckboxProps) {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; this is also why an UNREGISTERED checkbox still renders: the
    * defaults live in the component's definition, not in the app's theme. */
-  const tokens = useComponentTokens(CHECKBOX_TOKENS);
+  const tokens = useCompTokens(CHECKBOX_TOKENS, "checkbox");
 
   // Interaction signals feeding the box's per-state OUTLINE rows (a child
   // view cannot carry the host's state styles — see the header). The state

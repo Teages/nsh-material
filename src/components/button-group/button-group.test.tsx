@@ -468,7 +468,7 @@ test("platforms (new modes): android and web render + press the custom item and 
 // surface check guards against the exported signature drifting away from
 // what the probes bind).
 test("resolver surface: exported colors shape matches the fixture probes", () => {
-  const tokens = componentTokenTree(BUTTON_GROUP_TOKENS, null);
+  const tokens = componentTokenTree(BUTTON_GROUP_TOKENS, null, "button-group");
   const colors = buttonGroupColors({ selected: true }, tokens);
   expect(Object.keys(colors).sort()).toEqual(["container", "content", "stateLayer"]);
 });
@@ -496,7 +496,7 @@ test("token definitions: the selection rows are component tokens whose paths are
       }
     }
   };
-  walk(BUTTON_GROUP_TOKENS.def as Record<string, unknown>, ["comp", "button-group"]);
+  walk(BUTTON_GROUP_TOKENS as Record<string, unknown>, ["comp", "button-group"]);
   for (const row of ["selected", "unselected"]) {
     for (const leaf of [
       "container",
@@ -524,7 +524,7 @@ test("token definitions: the selection rows are component tokens whose paths are
   expect(leafKinds["comp.button-group.unselected.disabled.contentOpacity"]).toBe("literal");
   expect(leafKinds["comp.button-group.unselected.disabled.stateLayer"]).toBe(undefined);
   // Values (field-wise).
-  const def = BUTTON_GROUP_TOKENS.def as unknown as Record<string, any>;
+  const def = BUTTON_GROUP_TOKENS as unknown as Record<string, any>;
   expect(def.unselected.container).toBeNull();
   expect(def.unselected.disabled.container).toBeNull();
   expect(def.unselected.disabled.contentOpacity).toBe(0.38);

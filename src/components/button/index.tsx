@@ -55,7 +55,7 @@ import { Text, View, platform } from "nsh";
 
 import { BUTTON_TOKENS, BUTTON_VARIANTS, type ButtonTokenTree, type VariantData } from "./tokens";
 import { ICON_BUTTON_TOKENS, type IconButtonTokenTree } from "./icon-button-tokens";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { useMaterialTheme } from "../../foundation/material-theme";
 import { CircularProgress } from "../progress";
@@ -281,7 +281,7 @@ export function Button(props: ButtonProps) {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; this is also why an UNREGISTERED button still renders: the defaults
    * live in the component's definition, not in the app's theme type. */
-  const tokens = useComponentTokens(BUTTON_TOKENS);
+  const tokens = useCompTokens(BUTTON_TOKENS, "button");
 
   /** The button's colors for its current variant/toggle/disabled state (null
    * container = transparent; null outline = no border). Every input is read
@@ -531,7 +531,7 @@ const ICON_BUTTON_WIDTH_SPACES: Record<
  * (spanStyle) and the button's content is a Canvas icon — the fixture binds
  * probe Texts to this same resolver; the CDP probe is the visual cross-check
  * (docs/tokens.md verification status). The token tree is a REQUIRED argument:
- * it comes from `useComponentTokens` in a component body, never from a context
+ * it comes from `useCompTokens` in a component body, never from a context
  * lookup in a parameter default.
  */
 export function iconButtonColors(
@@ -606,7 +606,7 @@ export function IconButton(props: IconButtonProps) {
   /** Colors for the configured variant + toggle/disabled state — the
    * variant is read inside the computed for the same reason (the
    * pre-extension code captured it in the body once). */
-  const tokens = useComponentTokens(ICON_BUTTON_TOKENS);
+  const tokens = useCompTokens(ICON_BUTTON_TOKENS, "icon-button");
   const colors = computed(() =>
     iconButtonColors(
       props.variant ?? "standard",

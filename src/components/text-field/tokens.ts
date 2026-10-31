@@ -62,7 +62,7 @@
  * geometry.activeIndicator), not color tokens.
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -81,7 +81,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.text-field.*` — the TextField family's color definitions. */
-export const TEXT_FIELD_TOKENS = defineComponentTokens("text-field", {
+export const TEXT_FIELD_TOKENS = {
   filled: {
     rest: {
       container: color("surfaceContainerHighest"),
@@ -305,7 +305,7 @@ export const TEXT_FIELD_TOKENS = defineComponentTokens("text-field", {
       stateLayer: null,
     },
   },
-});
+};
 
 /** The TextField token tree's type (what ./text-field's color resolver reads). */
-export type TextFieldTokenTree = ComponentTokenTree<typeof TEXT_FIELD_TOKENS.def>;
+export type TextFieldTokenTree = ComponentTokenTree<typeof TEXT_FIELD_TOKENS>;

@@ -20,7 +20,7 @@ import {
   CARD_TOKENS,
   createColorScheme,
   defineMaterialTheme,
-  useComponentTokens,
+  useCompTokens,
 } from "../../src";
 
 const app = defineMaterialTheme({ comp: { button: BUTTON_TOKENS, card: CARD_TOKENS } });
@@ -29,7 +29,7 @@ const GREEN = "#00ff00";
 
 function CardProbe(props: { prefix: string }) {
   const md = app.useTheme();
-  const tokens = useComponentTokens(CARD_TOKENS);
+  const tokens = useCompTokens(CARD_TOKENS, "card");
   const colors = cardColors("filled", {}, tokens);
   return (
     <View class="flex-col">

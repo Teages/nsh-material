@@ -62,7 +62,7 @@
  * the content derivation applies.
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -85,7 +85,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.floating-toolbar.*` — the FloatingToolbar's token definitions. */
-export const FLOATING_TOOLBAR_TOKENS = defineComponentTokens("floating-toolbar", {
+export const FLOATING_TOOLBAR_TOKENS = {
   // md.comp.toolbar.standard.container.color = surface-container.
   container: color("surfaceContainer"),
   unselected: {
@@ -113,8 +113,8 @@ export const FLOATING_TOOLBAR_TOKENS = defineComponentTokens("floating-toolbar",
     // recolored through `content`).
     opacity: FLOATING_TOOLBAR_DISABLED_OPACITY,
   },
-});
+};
 
 /** The FloatingToolbar token tree's type (what ./floating-toolbar's color
  * resolver reads). */
-export type FloatingToolbarTokenTree = ComponentTokenTree<typeof FLOATING_TOOLBAR_TOKENS.def>;
+export type FloatingToolbarTokenTree = ComponentTokenTree<typeof FLOATING_TOOLBAR_TOKENS>;

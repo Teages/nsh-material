@@ -80,7 +80,6 @@
  * its siblings.
  */
 
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -92,7 +91,7 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.tabs.*` — the Tabs' token definitions (both hub sets). */
-export const TABS_TOKENS = defineComponentTokens("tabs", {
+export const TABS_TOKENS = {
   // Both sets: md.sys.color.surface = androidx ContainerColor.
   container: color("surface"),
   // The hub redirects its nested divider row to md.comp.divider, whose color
@@ -150,7 +149,7 @@ export const TABS_TOKENS = defineComponentTokens("tabs", {
     // the indicator stays undimmed.
     contentOpacity: 0.38,
   },
-});
+};
 
 /** The Tabs token tree's type (what ./tabs' color resolver reads). */
-export type TabsTokenTree = ComponentTokenTree<typeof TABS_TOKENS.def>;
+export type TabsTokenTree = ComponentTokenTree<typeof TABS_TOKENS>;

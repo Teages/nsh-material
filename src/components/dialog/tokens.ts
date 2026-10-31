@@ -65,7 +65,7 @@
  *   md.comp.dialog.fullScreen.action.stateLayer.{hover,focus,pressed}
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -84,7 +84,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.dialog.*` — the Dialog family's token definitions. */
-export const DIALOG_TOKENS = defineComponentTokens("dialog", {
+export const DIALOG_TOKENS = {
   // md.comp.dialog.container.color = surface-container-high.
   container: color("surfaceContainerHigh"),
   // md.comp.dialog.headline.color = on-surface.
@@ -135,7 +135,7 @@ export const DIALOG_TOKENS = defineComponentTokens("dialog", {
       },
     },
   },
-});
+};
 
 /** The Dialog token tree's type (what ./dialog's color resolver reads). */
-export type DialogTokenTree = ComponentTokenTree<typeof DIALOG_TOKENS.def>;
+export type DialogTokenTree = ComponentTokenTree<typeof DIALOG_TOKENS>;

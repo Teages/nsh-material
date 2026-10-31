@@ -31,7 +31,7 @@ import { computed, Text, View } from "nsh";
 import type { JSX } from "nsh";
 
 import { type CornerToken, cornerRadius, typeStyle } from "../../foundation/theme";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { BADGE_TOKENS, type BadgeTokenTree } from "./tokens";
 import data from "./tokens.json";
 
@@ -90,7 +90,7 @@ export function badgeColors(tokens: BadgeTokenTree): { container: string; conten
 export function Badge(props: BadgeProps) {
   /** The badge's own component tokens (md.comp.badge.*), bound to the nearest
    * theme — an UNREGISTERED badge still renders from its definition. */
-  const tokens = useComponentTokens(BADGE_TOKENS);
+  const tokens = useCompTokens(BADGE_TOKENS, "badge");
   const colors = computed(() => badgeColors(tokens));
 
   // Once-only decision: wrapping a child vs standing alone.

@@ -78,7 +78,7 @@ import { effect, signal, LayoutAnimation } from "nsh";
 import { Input } from "nsh/base";
 import { View, platform } from "nsh";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import { SEARCH_BAR_TOKENS, type SearchBarTokenTree } from "./tokens";
@@ -319,7 +319,7 @@ export function SearchBar(props: SearchBarProps) {
   /** The bar's own component tokens (md.comp.search-bar.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED bar still resolves its defaults. */
-  const tokens = useComponentTokens(SEARCH_BAR_TOKENS);
+  const tokens = useCompTokens(SEARCH_BAR_TOKENS, "search-bar");
   const variant = props.variant ?? "contained";
   const contained = variant === "contained";
   // The contained style's focus response: the 24↔12dp margin morph (the

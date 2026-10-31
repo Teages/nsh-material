@@ -25,7 +25,6 @@
  *   md.comp.badge.content
  */
 
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -37,10 +36,10 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.badge.*` — the Badge's token definitions. */
-export const BADGE_TOKENS = defineComponentTokens("badge", {
+export const BADGE_TOKENS = {
   container: color("error"),
   content: color("onError"),
-});
+};
 
 /** The Badge token tree's type (what ./badge's color resolver reads). */
-export type BadgeTokenTree = ComponentTokenTree<typeof BADGE_TOKENS.def>;
+export type BadgeTokenTree = ComponentTokenTree<typeof BADGE_TOKENS>;

@@ -222,7 +222,7 @@ test("data pins: the color tables now live as component tokens (md.comp.card.*) 
   // The definition's shape and paths are data; the VALUES are asserted
   // through the fixture probes above (the evidence boundary: a token has no
   // value at module scope, and raw resolver calls are unthemed).
-  const card = componentTokenTree(CARD_TOKENS, null);
+  const card = componentTokenTree(CARD_TOKENS, null, "card");
   expect(tokenPath(card.elevated.container)).toBe("comp.card.elevated.container");
   expect(tokenPath(card.filled.container)).toBe("comp.card.filled.container");
   expect(tokenPath(card.outlined.container)).toBe("comp.card.outlined.container");
@@ -232,16 +232,16 @@ test("data pins: the color tables now live as component tokens (md.comp.card.*) 
   expect(tokenPath(card.filled.disabled.container)).toBe("comp.card.filled.disabled.container");
   // Literal leaves: no border on filled/elevated, no outlined disabled
   // container (the container keeps its enabled surface).
-  expect(CARD_TOKENS.def.elevated.outline).toBeNull();
-  expect(CARD_TOKENS.def.filled.outline).toBeNull();
-  expect(CARD_TOKENS.def.outlined.disabled.container).toBeNull();
+  expect(CARD_TOKENS.elevated.outline).toBeNull();
+  expect(CARD_TOKENS.filled.outline).toBeNull();
+  expect(CARD_TOKENS.outlined.disabled.container).toBeNull();
   // References are the node-returning function form; derived rows are
   // explicit `derive(...)` constructors (the disabled color rows).
-  expect(typeof CARD_TOKENS.def.filled.container).toBe("function");
-  expect(typeof CARD_TOKENS.def.outlined.stateLayer).toBe("function");
-  expect(typeof CARD_TOKENS.def.outlined.focusOutline).toBe("function");
-  expect(typeof CARD_TOKENS.def.elevated.disabled.container.derive).toBe("function");
-  expect(typeof CARD_TOKENS.def.outlined.disabled.outline.derive).toBe("function");
+  expect(typeof CARD_TOKENS.filled.container).toBe("function");
+  expect(typeof CARD_TOKENS.outlined.stateLayer).toBe("function");
+  expect(typeof CARD_TOKENS.outlined.focusOutline).toBe("function");
+  expect(typeof CARD_TOKENS.elevated.disabled.container.derive).toBe("function");
+  expect(typeof CARD_TOKENS.outlined.disabled.outline.derive).toBe("function");
   // The JSON keeps the non-color columns only: containers/state layers/
   // disabled rows are gone, while the elevation set and the outlined border
   // width stay.

@@ -189,7 +189,7 @@ test("toggle data: every variant's toggle group has the five rows the renderer p
   // What is asserted here is the SHAPE the renderer relies on.
   const rows = ["unselected", "unselectedDisabled", "selected", "selectedDisabled"] as const;
   for (const variant of ["filled", "tonal", "elevated", "outlined", "text"] as const) {
-    const toggle = (BUTTON_TOKENS.def as Record<string, { toggle: Record<string, unknown> }>)[
+    const toggle = (BUTTON_TOKENS as Record<string, { toggle: Record<string, unknown> }>)[
       variant
     ].toggle;
     expect(typeof toggle.on).toBe("boolean");
@@ -306,7 +306,7 @@ test("icon button resolver: transparent states carry no container or outline (pu
   // Only LITERAL leaves are read here: resolving a role reference or a derive()
   // needs a mounted app (`token()` has no value outside one), so the themed
   // rows are probed above/below.
-  const tokens = componentTokenTree(ICON_BUTTON_TOKENS, null);
+  const tokens = componentTokenTree(ICON_BUTTON_TOKENS, null, "icon-button");
   expect(tokens.standard.unselected.container()).toBeNull();
   expect(tokens.standard.unselected.outline()).toBeNull();
   // The outlined toggle is transparent until selected (the border is its only

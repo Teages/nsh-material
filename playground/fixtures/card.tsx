@@ -26,7 +26,7 @@ import {
   type CardColorsState,
   type CardVariant,
   CARD_TOKENS,
-  useComponentTokens,
+  useCompTokens,
   Divider,
   dividerColors,
   DIVIDER_TOKENS,
@@ -83,8 +83,8 @@ function StaticCard(props: { id: string; variant: CardVariant }) {
 function CardDemoApp() {
   // The components' own token trees, bound in this fixture body exactly as the
   // components bind them (the probes then read the same resolved values).
-  const cardTokens = useComponentTokens(CARD_TOKENS);
-  const dividerTokens = useComponentTokens(DIVIDER_TOKENS);
+  const cardTokens = useCompTokens(CARD_TOKENS, "card");
+  const dividerTokens = useCompTokens(DIVIDER_TOKENS, "divider");
   const cc = (variant: CardVariant, state: CardColorsState = {}) =>
     cardColors(variant, state, cardTokens);
   const dc = () => dividerColors(dividerTokens);

@@ -23,7 +23,7 @@ import {
   Checkbox,
   checkboxColors,
   type CheckboxColorState,
-  useComponentTokens,
+  useCompTokens,
   CHECKBOX_TOKENS,
 } from "../../src";
 
@@ -69,7 +69,7 @@ function StateRow(props: {
 }
 
 function CheckboxDemoApp() {
-  const tokens = useComponentTokens(CHECKBOX_TOKENS);
+  const tokens = useCompTokens(CHECKBOX_TOKENS, "checkbox");
   const c = (state: CheckboxColorState) => checkboxColors(state, tokens);
   /** Resolver convenience: the unselected outline across interactions. */
   const outlineFor = (interaction: CheckboxColorState["interaction"]): string =>

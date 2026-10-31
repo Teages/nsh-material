@@ -60,7 +60,7 @@
  *   md.comp.navigation-drawer.headline
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -80,7 +80,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 
 /** `md.comp.navigation-drawer.*` — the navigation drawer's token
  * definitions. */
-export const NAVIGATION_DRAWER_TOKENS = defineComponentTokens("navigation-drawer", {
+export const NAVIGATION_DRAWER_TOKENS = {
   container: {
     // Standard + dismissible docks (the same styling — androidx gives both
     // sheets the same defaults).
@@ -116,8 +116,8 @@ export const NAVIGATION_DRAWER_TOKENS = defineComponentTokens("navigation-drawer
     },
   },
   headline: color("onSurfaceVariant"),
-});
+};
 
 /** The Navigation drawer token tree's type (what ./navigation-drawer's color
  * resolver reads). */
-export type NavigationDrawerTokenTree = ComponentTokenTree<typeof NAVIGATION_DRAWER_TOKENS.def>;
+export type NavigationDrawerTokenTree = ComponentTokenTree<typeof NAVIGATION_DRAWER_TOKENS>;

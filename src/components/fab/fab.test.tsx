@@ -298,7 +298,7 @@ test("token definitions: the FAB color rows are component tokens whose paths are
       }
     }
   };
-  walk(FAB_TOKENS.def as Record<string, unknown>, ["comp", "fab"]);
+  walk(FAB_TOKENS as Record<string, unknown>, ["comp", "fab"]);
   for (const name of ["primary", "secondary", "tertiary", "surface"]) {
     for (const leaf of ["container", "content", "stateLayer", "disabledContainer", "disabledContent"]) {
       expect(paths).toContain(`comp.fab.${name}.${leaf}`);

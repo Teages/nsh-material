@@ -20,7 +20,7 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 import {
-  useComponentTokens,
+  useCompTokens,
   SWITCH_TOKENS,
   type SwitchTokenTree,
   Switch,
@@ -81,7 +81,7 @@ function probe(
 }
 
 function SwitchDemoApp() {
-  const tokens = useComponentTokens(SWITCH_TOKENS);
+  const tokens = useCompTokens(SWITCH_TOKENS, "switch");
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>

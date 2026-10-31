@@ -26,7 +26,7 @@ import { mount, signal, Text, View } from "nsh";
 
 import {
   Badge,
-  useComponentTokens,
+  useCompTokens,
   NavigationBar,
   navigationBarItemColors,
   NAVIGATION_BAR_TOKENS,
@@ -46,7 +46,7 @@ function Probe(props: { id: string; color: string }) {
 function DemoApp() {
   // The bar's own token tree, bound in this fixture body exactly as the
   // component binds it (the probes then read the same resolved values).
-  const tokens = useComponentTokens(NAVIGATION_BAR_TOKENS);
+  const tokens = useCompTokens(NAVIGATION_BAR_TOKENS, "navigation-bar");
   const itemColors = (state: Parameters<typeof navigationBarItemColors>[0]) =>
     navigationBarItemColors(state, tokens);
   const value = signal("home");

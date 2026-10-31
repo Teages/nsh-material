@@ -112,7 +112,7 @@
  *   md.comp.time-picker.vibrant.scroll.{container,content,selectedContent}
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -131,7 +131,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.time-picker.*` — the Time picker family's token definitions. */
-export const TIME_PICKER_TOKENS = defineComponentTokens("time-picker", {
+export const TIME_PICKER_TOKENS = {
   // md.comp.time-input.container.color = surface-container-high (realized by
   // the dialog card, apiMapping.TimeInput).
   container: color("surfaceContainerHigh"),
@@ -301,8 +301,8 @@ export const TIME_PICKER_TOKENS = defineComponentTokens("time-picker", {
       selectedContent: color("onSurface"),
     },
   },
-});
+};
 
 /** The Time picker token tree's type (what ./time-picker's color resolvers
  * read). */
-export type TimePickerTokenTree = ComponentTokenTree<typeof TIME_PICKER_TOKENS.def>;
+export type TimePickerTokenTree = ComponentTokenTree<typeof TIME_PICKER_TOKENS>;

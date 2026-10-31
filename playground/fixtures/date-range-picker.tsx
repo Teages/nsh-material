@@ -19,7 +19,7 @@
 import { Scroll, mount, Text, View } from "nsh";
 
 import {
-  useComponentTokens,
+  useCompTokens,
   dateRangePickerColors,
   DATE_RANGE_PICKER_TOKENS,
 } from "../../src";
@@ -35,7 +35,7 @@ function Probe(props: { id: string; color: string }) {
 }
 
 function DateRangePickerTokensApp() {
-  const tokens = useComponentTokens(DATE_RANGE_PICKER_TOKENS);
+  const tokens = useCompTokens(DATE_RANGE_PICKER_TOKENS, "date-range-picker");
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>

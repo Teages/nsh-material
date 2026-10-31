@@ -128,7 +128,7 @@ import {
   SWIPE_DISMISS_VELOCITY,
 } from "../../foundation/motion";
 import { BOTTOM_SHEET_TOKENS, type BottomSheetTokenTree } from "./tokens";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import {
   type CornerToken,
   type ElevationLevel,
@@ -257,7 +257,7 @@ function DragHandle(props: {
   testID?: string;
   onPress: () => void;
 }) {
-  const tokens = useComponentTokens(BOTTOM_SHEET_TOKENS);
+  const tokens = useCompTokens(BOTTOM_SHEET_TOKENS, "bottom-sheet");
   const h = SHEET.dragHandle;
   return (
     <View
@@ -344,7 +344,7 @@ export function BottomSheet(props: BottomSheetProps) {
  * ruling). No scrim, no Escape, no drag machinery (JSON
  * notExposed.detents); onDismiss has no path here. */
 function StandardSheet(props: BottomSheetProps) {
-  const tokens = useComponentTokens(BOTTOM_SHEET_TOKENS);
+  const tokens = useCompTokens(BOTTOM_SHEET_TOKENS, "bottom-sheet");
   const handlePress = () => {
     // No default dismissal exists for an inline dock (nothing to
     // dismiss) — only an explicit override speaks.
@@ -392,7 +392,7 @@ type SheetSurfaceProps = BottomSheetProps & {
  * sheet itself enters by the spring on the passed-in `y` (BottomSheet's
  * open-effect). */
 function SheetSurface(props: SheetSurfaceProps) {
-  const tokens = useComponentTokens(BOTTOM_SHEET_TOKENS);
+  const tokens = useCompTokens(BOTTOM_SHEET_TOKENS, "bottom-sheet");
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity). Mounted fresh per open; fadeIn() runs from the open-effect

@@ -24,7 +24,7 @@
  * directly (type / submit / press the back affordance, the clear and the scrim)
  * and pinned through caption texts. The COLOR assertions run through resolver
  * probes bound to the component's own `searchViewColors` and its token tree
- * (md.comp.search-view.*, useComponentTokens): they verify the resolver's values
+ * (md.comp.search-view.*, useCompTokens): they verify the resolver's values
  * and reactivity, NOT the rendered visuals — container fills, the divider, the
  * scrim and the shapes are pending the CDP runtime verification wave
  * (docs/tokens.md; the headless engine exposes no bounds reads, so geometry
@@ -33,7 +33,7 @@
 
 import {
   Button,
-  useComponentTokens,
+  useCompTokens,
   Icon,
   SearchBar,
   List,
@@ -320,7 +320,7 @@ function TrailingSurface(props: { s: TrailingState }) {
 }
 
 function SearchViewDemoApp() {
-  const tokens = useComponentTokens(SEARCH_VIEW_TOKENS);
+  const tokens = useCompTokens(SEARCH_VIEW_TOKENS, "search-view");
   const c = () => searchViewColors(tokens);
   // Per-row state: the in-flow controls and the root-hosted surfaces share
   // one record per mount (see the header's root-host ruling).

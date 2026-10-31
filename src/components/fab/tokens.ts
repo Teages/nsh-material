@@ -61,7 +61,7 @@
  * (hub FAB states: "the state layer color is the same as the icon color").
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -98,7 +98,7 @@ function colorway(container: RoleName, content: RoleName) {
 }
 
 /** `md.comp.fab.*` — the FAB family's token definitions. */
-export const FAB_TOKENS = defineComponentTokens("fab", {
+export const FAB_TOKENS = {
   // md.comp.fab.primary-container.* — the hub's DEFAULT color style.
   primary: colorway("primaryContainer", "onPrimaryContainer"),
   // md.comp.fab.secondary-container.*
@@ -107,7 +107,7 @@ export const FAB_TOKENS = defineComponentTokens("fab", {
   tertiary: colorway("tertiaryContainer", "onTertiaryContainer"),
   // md.comp.fab.surface.* — baseline style; icon.color = primary.
   surface: colorway("surfaceContainerHigh", "primary"),
-});
+};
 
 /** The FAB token tree's type (what ./fab's color resolver reads). */
-export type FabTokenTree = ComponentTokenTree<typeof FAB_TOKENS.def>;
+export type FabTokenTree = ComponentTokenTree<typeof FAB_TOKENS>;

@@ -11,7 +11,7 @@
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only — color assertions run through fixture probes bound to the
  * component's own `textFieldColors` RESOLVER and its component token tree
- * (./text-field/tokens.ts, bound with useComponentTokens in the fixture;
+ * (./text-field/tokens.ts, bound with useCompTokens in the fixture;
  * checkbox.test.tsx precedent). They verify the resolver's values and
  * reactivity, NOT that the real nodes visually render those colors
  * (pending the showcase / CDP runtime verification wave, docs/tokens.md).
@@ -441,7 +441,7 @@ const tokenPaths = (): { paths: string[]; kinds: Record<string, string> } => {
       }
     }
   };
-  walk(TEXT_FIELD_TOKENS.def as unknown as Record<string, unknown>, ["comp", "text-field"]);
+  walk(TEXT_FIELD_TOKENS as unknown as Record<string, unknown>, ["comp", "text-field"]);
   return { paths, kinds };
 };
 
@@ -482,13 +482,12 @@ test("token definitions: the filled/outlined color rows are component tokens who
   // 2 variants × 7 explicit state groups × 13 color leaves — every state
   // group independently overridable, no shared/serialized row hiding a leaf.
   expect(paths.length).toBe(2 * STATE_GROUPS.length * ROW_LEAVES.length);
-  const def = TEXT_FIELD_TOKENS.def as unknown as Record<string, Record<string, Record<string, unknown>>>;
+  const def = TEXT_FIELD_TOKENS as unknown as Record<string, Record<string, Record<string, unknown>>>;
   for (const variant of ["filled", "outlined"] as const) {
     for (const state of STATE_GROUPS) {
       expect(Object.keys(def[variant][state]).sort()).toEqual([...ROW_LEAVES].sort());
     }
   }
-  expect(TEXT_FIELD_TOKENS.name).toBe("text-field");
 });
 
 test("token shapes: the rows resolve as references/derivations/literals (roles are live references; disabled opacity rows are derivations; transparent/absent rows are null literals)", () => {
@@ -520,7 +519,7 @@ test("token shapes: the rows resolve as references/derivations/literals (roles a
   expect(kinds["comp.text-field.outlined.disabled.stateLayer"]).toBe("literal");
   expect(kinds["comp.text-field.filled.rest.outline"]).toBe("literal");
   // The literal null rows are actually null (not undefined placeholders).
-  const def = TEXT_FIELD_TOKENS.def as unknown as Record<string, any>;
+  const def = TEXT_FIELD_TOKENS as unknown as Record<string, any>;
   expect(def.outlined.rest.container).toBe(null);
   expect(def.outlined.rest.indicator).toBe(null);
   expect(def.outlined.rest.stateLayer).toBe(null);

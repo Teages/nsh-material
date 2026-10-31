@@ -78,7 +78,7 @@
  * its siblings.
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -97,7 +97,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.menu.*` — the Menu's token definitions. */
-export const MENU_TOKENS = defineComponentTokens("menu", {
+export const MENU_TOKENS = {
   // md.comp.menu.container.color = surface-container (androidx
   // MenuTokens.ContainerColor agrees).
   container: color("surfaceContainer"),
@@ -152,7 +152,7 @@ export const MENU_TOKENS = defineComponentTokens("menu", {
     selection: color("primary"),
     trailingIcon: color("onSurfaceVariant"),
   },
-});
+};
 
 /** The Menu token tree's type (what ./menu's color resolvers read). */
-export type MenuTokenTree = ComponentTokenTree<typeof MENU_TOKENS.def>;
+export type MenuTokenTree = ComponentTokenTree<typeof MENU_TOKENS>;

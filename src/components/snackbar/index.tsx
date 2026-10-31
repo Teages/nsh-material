@@ -10,7 +10,7 @@
  * rows (hub specs.md 40-row set; androidx
  * Snackbar.kt/SnackbarHost.kt/SnackbarTokens.kt agree on every applied
  * shape/height row) and ./snackbar-tokens.ts for the COLOR rows as
- * md.comp.snackbar.* definitions (read through useComponentTokens). The
+ * md.comp.snackbar.* definitions (read through useCompTokens). The
  * showcase demonstrates it; the queueing host lives in ./snackbar-host and
  * shares this file's pill pieces.
  *
@@ -110,7 +110,7 @@ import {
   Text,
   View,
 } from "nsh";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import { SNACKBAR_TOKENS } from "./tokens";
@@ -241,7 +241,7 @@ export interface SnackbarColors {
  * token read is tracked, so the theme read stays reactive).
  *
  * `tokens` is the tree the caller bound in its body (./component-tokens'
- * `useComponentTokens(SNACKBAR_TOKENS)`); it is REQUIRED — the resolver never
+ * `useCompTokens(SNACKBAR_TOKENS, "snackbar")`); it is REQUIRED — the resolver never
  * binds a tree itself, so the value a caller reads is the value the
  * component painted. */
 export function snackbarColors(tokens: SnackbarTokenTree): SnackbarColors {
@@ -523,7 +523,7 @@ function SnackbarPill(props: SnackbarPillProps) {
   const pill = createSnackbarMotion();
   /** The Snackbar's own component tokens (md.comp.snackbar.*), bound to the
    * nearest theme — an unregistered snackbar still renders its defaults. */
-  const tokens = useComponentTokens(SNACKBAR_TOKENS);
+  const tokens = useCompTokens(SNACKBAR_TOKENS, "snackbar");
   const colors = computed(() => snackbarColors(tokens));
 
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits —

@@ -245,8 +245,7 @@ test("token definitions: the color tables are component tokens whose paths are t
       }
     }
   };
-  walk(DIALOG_TOKENS.def as Record<string, unknown>, ["comp", "dialog"]);
-  expect(DIALOG_TOKENS.name).toBe("dialog");
+  walk(DIALOG_TOKENS as Record<string, unknown>, ["comp", "dialog"]);
   // The basic card's rows.
   expect(paths).toContain("comp.dialog.container");
   expect(paths).toContain("comp.dialog.headline");

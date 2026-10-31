@@ -218,8 +218,7 @@ test("token definitions: the color tables are component tokens whose paths are t
       }
     }
   };
-  walk(SIDE_SHEET_TOKENS.def as Record<string, unknown>, ["comp", "side-sheet"]);
-  expect(SIDE_SHEET_TOKENS.name).toBe("side-sheet");
+  walk(SIDE_SHEET_TOKENS as Record<string, unknown>, ["comp", "side-sheet"]);
   expect(paths).toContain("comp.side-sheet.container.standard");
   expect(paths).toContain("comp.side-sheet.container.modal");
   expect(paths).toContain("comp.side-sheet.container.scrim");

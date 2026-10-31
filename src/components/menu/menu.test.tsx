@@ -281,8 +281,7 @@ test("token definitions: the color tables are component tokens whose paths are t
       }
     }
   };
-  walk(MENU_TOKENS.def as Record<string, unknown>, ["comp", "menu"]);
-  expect(MENU_TOKENS.name).toBe("menu");
+  walk(MENU_TOKENS as Record<string, unknown>, ["comp", "menu"]);
   // The applied rows: panel surface + divider, the plain/selected/disabled
   // item rows, the explicit per-state layer group and the cascading
   // indicator. The focus indicator color is recorded, not applied.

@@ -106,7 +106,7 @@ import { Animated, computed, createAnimatedValue, createMotion, effect, LayoutAn
 import { Canvas, Text, View, platform } from "nsh";
 
 import { FAB_TOKENS } from "./tokens";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { SPRING_DEFAULT_SPATIAL, SPRING_FAST_SPATIAL } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
@@ -268,7 +268,7 @@ export function Fab(props: FabProps) {
    * theme. Bound here, in the body, because a context lookup happens once;
    * this is also why an UNREGISTERED FAB still renders: the color defaults
    * live in the component's definition, not in the app's theme type. */
-  const tokens = useComponentTokens(FAB_TOKENS);
+  const tokens = useCompTokens(FAB_TOKENS, "fab");
 
   // The visible label: static (labeled iff `label`) unless the caller
   // controls `expanded` — then only while expanded (header §animated).
@@ -474,7 +474,7 @@ export function AnimatedFab(props: AnimatedFabProps) {
   const press = createMotion();
   /** The FAB's own component tokens (md.comp.fab.*) — the animated form
    * draws the same colorway rows (see [[Fab]]). */
-  const tokens = useComponentTokens(FAB_TOKENS);
+  const tokens = useCompTokens(FAB_TOKENS, "fab");
   // The morph progress: 0 = circle, 1 = cookie — ONE spring retargeted
   // per silhouette flip (critically damped: it never overshoots past an
   // endpoint, so no clamping).

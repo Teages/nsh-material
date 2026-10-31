@@ -27,7 +27,7 @@ import {
   Chip,
   chipColors,
   chipShape,
-  useComponentTokens,
+  useCompTokens,
   CHIP_TOKENS,
   BADGE_TOKENS,
   STATE_LAYER_OPACITY,
@@ -57,8 +57,8 @@ function Caption(props: { id: string; text: string }) {
 function ChipDemoApp() {
   // The probes read the same component token trees the components do (the
   // resolvers take the bound tree; defaults live in the definitions).
-  const chipTokens = useComponentTokens(CHIP_TOKENS);
-  const badgeTokens = useComponentTokens(BADGE_TOKENS);
+  const chipTokens = useCompTokens(CHIP_TOKENS, "chip");
+  const badgeTokens = useCompTokens(BADGE_TOKENS, "badge");
   const c = (state: Parameters<typeof chipColors>[0]) => chipColors(state, chipTokens);
   // Behavior signals (REAL components drive these).
   const assistTaps = signal(0);

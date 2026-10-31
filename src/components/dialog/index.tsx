@@ -73,7 +73,7 @@
 import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, Text, View } from "nsh";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { DIALOG_TOKENS, type DialogTokenTree } from "./tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { Button, IconButton } from "../button";
@@ -272,7 +272,7 @@ type DialogOverlayProps = DialogProps & { onExited: () => void };
  * — which play when `createMotion` runs, i.e. when this body runs —
  * animate every opening. */
 function DialogOverlay(props: DialogOverlayProps) {
-  const tokens = useComponentTokens(DIALOG_TOKENS);
+  const tokens = useCompTokens(DIALOG_TOKENS, "dialog");
   // Scrim: one opacity spring on the default-effects token (androidx's
   // ScrimAlphaAnimation spec — see createSpringFade; NOT the enter/exit
   // screen pairings, which snap an opacity).
@@ -611,7 +611,7 @@ type FullScreenSurfaceProps = FullScreenDialogProps & { onExited: () => void };
 /** The full-bleed surface. Mounted fresh per open (FullScreenDialog's
  * `<If>` re-creates it), so the enter fade plays on every opening. */
 function FullScreenSurface(props: FullScreenSurfaceProps) {
-  const tokens = useComponentTokens(DIALOG_TOKENS);
+  const tokens = useCompTokens(DIALOG_TOKENS, "dialog");
   const surface = createMotion({ enter: SURFACE_ENTER });
 
   // Exit bookkeeping (the basic-dialog pattern, one motion): `exiting`

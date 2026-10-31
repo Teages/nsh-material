@@ -33,7 +33,6 @@
  *   md.comp.tooltip.supportingText
  */
 
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -45,12 +44,12 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.tooltip.*` — the plain Tooltip's token definitions. */
-export const TOOLTIP_TOKENS = defineComponentTokens("tooltip", {
+export const TOOLTIP_TOKENS = {
   // md.comp.plain-tooltip.container.color.
   container: color("inverseSurface"),
   // md.comp.plain-tooltip.supporting-text.color.
   supportingText: color("inverseOnSurface"),
-});
+};
 
 /** The plain Tooltip token tree's type (what ./tooltip's color resolver reads). */
-export type TooltipTokenTree = ComponentTokenTree<typeof TOOLTIP_TOKENS.def>;
+export type TooltipTokenTree = ComponentTokenTree<typeof TOOLTIP_TOKENS>;

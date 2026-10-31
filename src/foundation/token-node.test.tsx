@@ -17,11 +17,10 @@ import { describe, expect, open, test } from "nsh/test";
 import {
   componentTokenTree,
   createColorScheme,
-  defineComponentTokens,
   defineMaterialTheme,
   tokenPath,
 } from "../index";
-import type { TokenNode } from "../index";
+import type { ComponentDefaults, TokenNode } from "../index";
 
 const FIXTURE = "../../playground/fixtures/token-node.tsx";
 const INNER = createColorScheme("#ff0000");
@@ -30,7 +29,7 @@ const NEXT = createColorScheme("#00ff00");
 const SYS_OVERRIDE = "#b00020";
 
 /** A pure definition: literal defaults only, so it needs no mounted app. */
-const PURE_TOKENS = defineComponentTokens("pure", {
+const PURE_TOKENS = {
   title: { fontFamily: "Pure Sans", fontWeight: 500 },
   sizes: [16, 24, 32],
   tuple: [8, 12] as const,
@@ -38,10 +37,10 @@ const PURE_TOKENS = defineComponentTokens("pure", {
   opt: { label: "optional label" } as { label?: string },
   optEmpty: {} as { label?: string },
   names: { path: "path-token", name: "name-token", length: 7 },
-});
+};
 
-const PURE_DEF_SNAPSHOT = JSON.stringify(PURE_TOKENS.def);
-const pureTree = componentTokenTree(PURE_TOKENS, null);
+const PURE_DEF_SNAPSHOT = JSON.stringify(PURE_TOKENS);
+const pureTree = componentTokenTree(PURE_TOKENS, null, "pure");
 
 /** A contract-first definition for the optional-field type assertions: an
  * OPTIONAL token and an optional FIELD of a required one. */
@@ -49,11 +48,11 @@ interface OptionalContract {
   opt: { label?: string };
   maybe?: { label: string };
 }
-const OPTIONAL_TOKENS = defineComponentTokens<OptionalContract>("optional", {
+const OPTIONAL_TOKENS: ComponentDefaults<OptionalContract> = {
   opt: { label: "optional label" },
   maybe: { label: "maybe label" },
-});
-const optionalTree = componentTokenTree(OPTIONAL_TOKENS, null);
+};
+const optionalTree = componentTokenTree(OPTIONAL_TOKENS, null, "optional");
 
 /** A type-only check: never executed, but `nsh check` reads every line. */
 const typeOnly = () => {
@@ -134,12 +133,12 @@ describe("token nodes: shape, identity and metadata", () => {
   });
 
   test("reading an object does not mutate the definition", () => {
-    const before = JSON.stringify(PURE_TOKENS.def);
+    const before = JSON.stringify(PURE_TOKENS);
     expect(before).toBe(PURE_DEF_SNAPSHOT);
     pureTree.title();
     pureTree.title.fontWeight();
     pureTree.names();
-    expect(JSON.stringify(PURE_TOKENS.def)).toBe(before);
+    expect(JSON.stringify(PURE_TOKENS)).toBe(before);
   });
 
   test("array/tuple methods are not exposed at the type level", () => {

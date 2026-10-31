@@ -17,7 +17,7 @@
  * container/divider/outline colors are NOT carried by any span of the
  * real nodes — those assertions run through fixture probes bound to
  * `splitButtonColors` over the tree the fixture binds
- * (`useComponentTokens(SPLIT_BUTTON_TOKENS)` — md.comp.split-button.*), and
+ * (`useCompTokens(SPLIT_BUTTON_TOKENS, "split-button")` — md.comp.split-button.*), and
  * therefore verify the RESOLVER's values and
  * reactivity, NOT the rendered visuals (pending the showcase / CDP
  * runtime verification wave, docs/tokens.md). Probes carry every resolved
@@ -337,7 +337,7 @@ test("token definitions: the four variant rows are component tokens whose paths 
       }
     }
   };
-  walk(SPLIT_BUTTON_TOKENS.def as Record<string, unknown>, ["comp", "split-button"]);
+  walk(SPLIT_BUTTON_TOKENS as Record<string, unknown>, ["comp", "split-button"]);
   for (const variant of ["filled", "tonal", "elevated", "outlined"]) {
     for (const leaf of [
       "container",
@@ -372,7 +372,7 @@ test("token definitions: the four variant rows are component tokens whose paths 
   expect(leafKinds["comp.split-button.outlined.disabled.outline"]).toBe("reference");
   expect(leafKinds["comp.split-button.filled.disabled.stateLayer"]).toBe(undefined);
   // Values (field-wise): the disabled pair and the outlined rows.
-  const def = SPLIT_BUTTON_TOKENS.def as unknown as Record<string, any>;
+  const def = SPLIT_BUTTON_TOKENS as unknown as Record<string, any>;
   expect(def.outlined.container).toBeNull();
   expect(def.filled.disabled.outline).toBeNull();
   expect(def.outlined.disabled.container).toBeNull();

@@ -51,7 +51,7 @@
  * (the selected outlined toggle fills instead of going transparent).
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive, TokenDefault } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -110,7 +110,7 @@ const DISABLED_OUTLINED: DisabledRow = {
 };
 
 /** `md.comp.icon-button.*` — the IconButton family's token definitions. */
-export const ICON_BUTTON_TOKENS = defineComponentTokens("icon-button", {
+export const ICON_BUTTON_TOKENS = {
   standard: {
     unselected: {
       container: null,
@@ -191,10 +191,10 @@ export const ICON_BUTTON_TOKENS = defineComponentTokens("icon-button", {
     },
     disabled: DISABLED_FILLED,
   },
-});
+};
 
 /** The IconButton token tree's type (what ./button's color resolver reads). */
-export type IconButtonTokenTree = ComponentTokenTree<typeof ICON_BUTTON_TOKENS.def>;
+export type IconButtonTokenTree = ComponentTokenTree<typeof ICON_BUTTON_TOKENS>;
 
 /** The variants, in token order (the renderer's union). */
 export const ICON_BUTTON_VARIANTS = [
@@ -206,6 +206,6 @@ export const ICON_BUTTON_VARIANTS = [
 ] as const satisfies readonly IconButtonVariant[];
 
 /** One variant's enabled + disabled rows (a naming aid for the resolver). */
-export type IconButtonRows = (typeof ICON_BUTTON_TOKENS.def)[IconButtonVariant] & {
+export type IconButtonRows = (typeof ICON_BUTTON_TOKENS)[IconButtonVariant] & {
   readonly unselected: Row;
 };

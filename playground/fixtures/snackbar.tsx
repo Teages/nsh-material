@@ -12,7 +12,7 @@
  * headless API reads TEXT spans only — the pill (View), the message (a themed
  * span) and the close icon (Canvas) expose no container colors — so every color
  * assertion runs through resolver probes bound to snackbarColors() over the
- * fixture's own useComponentTokens(SNACKBAR_TOKENS) binding. Probes are
+ * fixture's own useCompTokens(SNACKBAR_TOKENS, "snackbar") binding. Probes are
  * queried as `id:<probeID> >> text:<probeID>` and carry each resolved value as
  * the probe text's COLOR (span backgroundColor is a dead mechanism headlessly).
  * Behavior (presses, timers, callbacks) runs on the REAL components below.
@@ -30,7 +30,7 @@ import { computed, mount, signal, Scroll, Text, View } from "nsh";
 
 import {
   Button,
-  useComponentTokens,
+  useCompTokens,
   Snackbar,
   snackbarColors,
   SnackbarHost,
@@ -86,7 +86,7 @@ function SnackbarDemoApp() {
   // The pill's component token tree (md.comp.snackbar.*) bound once in the
   // body, then the resolver accessor for the probes (body runs once — the
   // computed keeps the reads reactive for the theme-switch test).
-  const tokens = useComponentTokens(SNACKBAR_TOKENS);
+  const tokens = useCompTokens(SNACKBAR_TOKENS, "snackbar");
   const pc = computed(() => snackbarColors(tokens));
 
   return (

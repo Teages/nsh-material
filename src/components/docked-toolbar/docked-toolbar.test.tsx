@@ -406,8 +406,7 @@ test("token definitions: the standard/vibrant color tables are md.comp.docked-to
       }
     }
   };
-  walk(DOCKED_TOOLBAR_TOKENS.def as Record<string, unknown>, ["comp", "docked-toolbar"]);
-  expect(DOCKED_TOOLBAR_TOKENS.name).toBe("docked-toolbar");
+  walk(DOCKED_TOOLBAR_TOKENS as Record<string, unknown>, ["comp", "docked-toolbar"]);
   // Two color configurations, each with the bar/item fill + content + state
   // layer, the selected pill row and the disabled content/opacity pair.
   const rows = ["container", "content", "stateLayer", "selected.container",
@@ -429,7 +428,7 @@ test("token definitions: the standard/vibrant color tables are md.comp.docked-to
     expect(leafKinds[`comp.docked-toolbar.${variant}.disabled.content`]).toBe("derive");
     expect(leafKinds[`comp.docked-toolbar.${variant}.disabled.opacity`]).toBe("literal");
   }
-  const def = DOCKED_TOOLBAR_TOKENS.def as unknown as Record<
+  const def = DOCKED_TOOLBAR_TOKENS as unknown as Record<
     "standard" | "vibrant",
     { disabled: { content: unknown; opacity: number } }
   >;

@@ -17,7 +17,7 @@
 import {
   Button,
   Badge,
-  useComponentTokens,
+  useCompTokens,
   NavigationDrawer,
   navigationDrawerItemColors,
   type NavigationDrawerEntry,
@@ -55,7 +55,7 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
  * drawer spans cover the reactive theme-switch assertions). */
 function ProbeRow(props: { id: string; selected: boolean }) {
   // The drawer's own token tree, bound as the drawer binds it.
-  const tokens = useComponentTokens(NAVIGATION_DRAWER_TOKENS);
+  const tokens = useCompTokens(NAVIGATION_DRAWER_TOKENS, "navigation-drawer");
   const c = () => navigationDrawerItemColors({ selected: props.selected }, tokens);
   const probe = (slot: string, color: () => string): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>

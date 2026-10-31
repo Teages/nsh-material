@@ -56,7 +56,7 @@
  *   md.comp.navigation-bar.item.disabled.content
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -75,7 +75,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.navigation-bar.*` — the navigation bar's token definitions. */
-export const NAVIGATION_BAR_TOKENS = defineComponentTokens("navigation-bar", {
+export const NAVIGATION_BAR_TOKENS = {
   container: color("surfaceContainer"),
   item: {
     // The active indicator's fill, drawn for every selection state (its
@@ -104,8 +104,8 @@ export const NAVIGATION_BAR_TOKENS = defineComponentTokens("navigation-bar", {
       content: layer("onSurfaceVariant", 0.38),
     },
   },
-});
+};
 
 /** The Navigation bar token tree's type (what ./navigation-bar's color
  * resolver reads). */
-export type NavigationBarTokenTree = ComponentTokenTree<typeof NAVIGATION_BAR_TOKENS.def>;
+export type NavigationBarTokenTree = ComponentTokenTree<typeof NAVIGATION_BAR_TOKENS>;

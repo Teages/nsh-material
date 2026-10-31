@@ -17,7 +17,7 @@ component and the app.
 | **Published color hexes** (the 34 `md-*` light/dark roles, `md-space-*`) | `theme.json` (unchanged) — they must stay byte-identical to the class path | `token()` via `md.sys.color.*` / `role()`; a scope's scheme overrides them |
 | **Reference tones** (`md.ref.palette.*`) | computed: the reading scope's scheme ladder, else the classic baseline ladder (`src/color/baseline.ts`) | `md.ref.palette.<name><tone>()` |
 | **Numbers, flags, geometry** (typescale, corner radii, elevation, motion, springs, component sizes/shapes/widths) | `src/foundation/tokens/sys.json` + each component's own `src/components/<family>/tokens.json` — still the cited design data | `md.sys.*` (sys) and each component's own `md.comp.*` defaults (component) |
-| **Color *references* and *derivations*** (`→ sys.color.primary`, `on-surface @0.38`) | the component's `src/<name>-tokens.ts` — a reference is CODE, not data | `useCompTokens(<X>_TOKENS)` inside the component (`useComponentTokens` is the old alias); `md.comp.<name>.*` for a theme that registers it in `defineMaterialTheme({ comp })` |
+| **Color *references* and *derivations*** (`→ sys.color.primary`, `on-surface @0.38`) | the component's `src/<name>-tokens.ts` — a reference is CODE, not data | `useCompTokens(<X>_TOKENS, "<name>")` inside the component (the name only when the app should override it); `md.comp.<name>.*` for a theme that registers the same defaults in `defineMaterialTheme({ comp })` |
 
 Rules that follow from it:
 
@@ -39,11 +39,15 @@ Rules that follow from it:
   override merges into it field by field (arrays are replaced whole).
 - **A component renders unregistered**: its defaults live in its own definition.
   Registering it in an app theme is what adds `md.comp.<name>` to that app's
-  type and makes those paths overridable.
+  type and makes those paths overridable — the registration key must match the
+  name the component passes to `useCompTokens`.
 
-Migration status (2026-10-31): **every component family with applied color
-tables is migrated** — 40 `src/<name>-tokens.ts` files, each family's color
-columns removed from its JSON. That covers Button, IconButton, Checkbox, Radio,
+Migration status (2026-10-31, history): **every component family with applied
+color tables is migrated** — 40 `src/<name>-tokens.ts` files, each family's
+color columns removed from its JSON. (History: those files were written under
+the earlier `defineComponentTokens`/`useComponentTokens` wrapper, which the
+direct `useCompTokens` API has since replaced — same defaults objects, no
+wrapper.) That covers Button, IconButton, Checkbox, Radio,
 Switch, Card, Divider, Progress, Chip, Badge, SegmentedButton, SplitButton,
 ButtonGroup, NavigationBar, NavigationRail, NavigationDrawer, Tabs, List,
 TextField, SearchBar, SearchView, Menu, SideSheet, Tooltip, RichTooltip,
@@ -89,6 +93,8 @@ md.sys.type.bodyLarge             // a node
 md.sys.type.bodyLarge.fontWeight  // a node (one field of the object)
 md.sys.type.bodyLarge.fontWeight()// that field's value
 md.sys.type.bodyLarge()           // the effective object at that path
+md.sys.color()                    // the whole color group as one object
+md.ref.palette()                  // the reference palette, likewise
 ```
 
 **Path vs read boundary.** Property access only EXTENDS the path; calling the
@@ -113,7 +119,11 @@ an absent one (`node.field()` yields `undefined`); presence is the definition's
 and the overrides' business, not the resolver's. A field NODE is always there —
 no `?.` is needed to reach it, only its value carries `undefined` — and a
 possibly absent object propagates that absence downward: when the token's type
-is `X | undefined`, every child read is `| undefined` as well.
+is `X | undefined`, every child read is `| undefined` as well. An optional
+TOKEN that has no value is DECLARED absent in the defaults (`maybe: undefined`),
+which keeps its handle and makes its whole subtree read `undefined`; leaving the
+key out is an undeclared path and still throws when read (paths are the override
+keys, so a typo must stay loud).
 
 **Override merging.** One read walks the scope chain NEAREST first, collecting
 every assignment of that exact final path (a resetting scope stops the walk).
@@ -148,9 +158,9 @@ other. The former `node.path` string property is gone — use `tokenPath(node)`.
 
 **Cache and identity.** Nodes are cached per (definition/namespace, scope,
 path): `md.title === md.title`, and `tokenPath(md.title)` is stable for as long
-as that tree lives. A component's tree (`useCompTokens`) is cached per (scope,
-definition) and holds no `computed()`, so a shared tree is not owned — and not
-disposed — by whichever component read it first.
+as that tree lives. A component's tree (`useCompTokens`) is cached per
+(scope, defaults, name) and holds no `computed()`, so a shared tree is not
+owned — and not disposed — by whichever component read it first.
 
 **In a component.** Pass the NODE and read it where it is consumed
 (`<Title tokens={md.title} />`, then `tokens.title.fontWeight()` in the
@@ -158,20 +168,32 @@ consuming expression); call the token (`md.title()`) only when an API wants a
 plain object. nsh re-evaluates JSX expressions, not component bodies, so a
 value read in a body freezes at mount.
 
-**The component-token API** (unchanged in shape, new in resolution):
-`defineComponentTokens(name, defaults)` publishes a component's defaults under
-`md.comp.<name>` — pass the contract as a type parameter
-(`defineComponentTokens<CardToken>("card", { … })`) so a literal default cannot
-narrow the public type, and so a theme's override object is checked against the
-platform value types rather than the literal default. The type parameter does
-not restrict the default FORMS: under a contract, a leaf may still be a
+**The component-token API.** `useCompTokens<Contract>(defaults, name?)` is the
+ONE component-token API, and the plain defaults object IS the definition:
+there is no wrapper, no provider and no schema step before a component can
+read its own tokens. The type parameter
+(`useCompTokens<CardToken>(CARD_DEFAULTS)`) publishes the platform value types
+so a literal default cannot narrow the public type, and so a theme's override
+object is checked against those types rather than the literal defaults; it
+does not restrict the default FORMS: under a contract, a leaf may still be a
 literal, a `derive(...)`, or a reference (`(md) => md.sys.color.surface`),
-because each one is checked against the contract's value type. `useCompTokens(tokens)`
-binds that definition to the nearest scope (`useComponentTokens` is the old
-alias), `derive(fn)` marks a computed default, and
-`componentTokenTree(tokens, scope)` is the direct (definition, scope) entry
-point. A component renders unregistered; registering it in an app theme only
-adds `md.comp.<name>` to that app's override surface.
+because each one is checked against the contract's value type. The optional
+`name` is the override ADDRESS only: values never need an identity, and an
+unnamed definition still resolves its defaults (and every `ref`/`sys`
+reference) in the nearest theme scope — it just has no `comp.<name>` override
+address. Naming pairs with registration: the app registers the same defaults
+under the same key (`defineMaterialTheme({ comp: { card: CARD_DEFAULTS } })`)
+to add `md.comp.card.*` to its type and make those paths overridable. An
+anonymous definition is identified by its DEFAULTS OBJECT — a module-level
+defaults constant is built once per scope and shared by every consumer, while
+an inline defaults literal is a distinct anonymous definition per mount
+(lazily built, never aliased into another component); nothing is keyed by
+function name, call order or call stack. `derive(fn)` marks a computed
+default, and `componentTokenTree(defaults, scope, name?)` /
+`resolveComponentToken(defaults, path, scope, name?)` are the direct
+(defaults, scope) entry points. A component renders unregistered;
+registering it in an app theme only adds `md.comp.<name>` to that app's
+override surface.
 
 ## MD token value types → nsh native values
 
@@ -215,7 +237,7 @@ shape stay in `sys.json` + the `md.sys.*` TS layer, not in `theme.json`.
 type — `backgroundColor: ColorValue`, `paddingX: LengthValue`,
 `fontWeight: TextStyle["fontWeight"]`,
 `transitionTimingFunction: ViewStyle["transitionTimingFunction"]` — with the
-`defineComponentTokens<Contract>` type parameter carrying it. There is
+`useCompTokens<Contract>` type parameter carrying it. There is
 deliberately no unified `TokenValue` union and no `toNshValue()` conversion
 layer, and `sys.json` gets no runtime `kind` marker: the MD names/hierarchy
 come from the data, the types come from nsh, and the node resolver needs

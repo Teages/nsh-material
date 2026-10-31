@@ -90,7 +90,7 @@ test("token definitions: the color rows are component tokens (paths are the over
       }
     }
   };
-  walk(SCROLL_FIELD_TOKENS.def as Record<string, unknown>, ["comp", "scroll-field"]);
+  walk(SCROLL_FIELD_TOKENS as Record<string, unknown>, ["comp", "scroll-field"]);
   for (const path of [
     "comp.scroll-field.colors.container",
     "comp.scroll-field.colors.content",
@@ -106,7 +106,7 @@ test("token definitions: the color rows are component tokens (paths are the over
   expect(leafKinds["comp.scroll-field.colors.disabledContent"]).toBe("reference");
   expect(leafKinds["comp.scroll-field.colors.disabledAlpha"]).toBe("literal");
   // ScrollFieldDefaults.DisabledAlpha = 0.38f.
-  const def = SCROLL_FIELD_TOKENS.def as unknown as { colors: { disabledAlpha: number } };
+  const def = SCROLL_FIELD_TOKENS as unknown as { colors: { disabledAlpha: number } };
   expect(def.colors.disabledAlpha).toBe(0.38);
 });
 

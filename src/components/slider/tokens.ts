@@ -63,7 +63,7 @@
  *   md.comp.slider.insetIcon
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -97,7 +97,7 @@ function enabledRow() {
 }
 
 /** `md.comp.slider.*` — the Slider's token definitions. */
-export const SLIDER_TOKENS = defineComponentTokens("slider", {
+export const SLIDER_TOKENS = {
   enabled: enabledRow(),
   // The current generation does not change colors under interaction — only
   // the handle width reacts. The rows are kept separate so each state is
@@ -119,7 +119,7 @@ export const SLIDER_TOKENS = defineComponentTokens("slider", {
   // No hub/androidx row colors the inset icon; on-primary is the recorded
   // interpretation (it sits on the active primary track).
   insetIcon: color("onPrimary"),
-});
+};
 
 /** The Slider token tree's type (what ./slider's color resolver reads). */
-export type SliderTokenTree = ComponentTokenTree<typeof SLIDER_TOKENS.def>;
+export type SliderTokenTree = ComponentTokenTree<typeof SLIDER_TOKENS>;

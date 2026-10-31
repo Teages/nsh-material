@@ -10,7 +10,7 @@
  * / press the clear) and pinned through caption texts. The COLOR assertions
  * still run through resolver probes bound to the component's own
  * `searchBarColors` (fixture precedent) bound to the component token tree
- * (md.comp.search-bar.*, useComponentTokens): they verify the resolver's values
+ * (md.comp.search-bar.*, useCompTokens): they verify the resolver's values
  * and reactivity, NOT the rendered visuals — container fills, state layers and
  * the margin morph are pending the CDP runtime verification wave
  * (docs/tokens.md; the headless engine exposes no bounds reads, so geometry
@@ -21,7 +21,7 @@
  */
 
 import {
-  useComponentTokens,
+  useCompTokens,
   Icon,
   SearchBar,
   searchBarColors,
@@ -167,7 +167,7 @@ function LegacyHintRow() {
 }
 
 function SearchBarDemoApp() {
-  const tokens = useComponentTokens(SEARCH_BAR_TOKENS);
+  const tokens = useCompTokens(SEARCH_BAR_TOKENS, "search-bar");
   const c = (state: SearchBarColorState = {}) => searchBarColors(tokens, state);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>

@@ -102,7 +102,7 @@
 import { Canvas, cleanup, createAnimatedValue, View } from "nsh";
 import type { KeyframeValue } from "nsh";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import {
   LOADING_INDICATOR_TOKENS,
   type LoadingIndicatorTokenTree,
@@ -367,7 +367,7 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
   /** The indicator's own component tokens (md.comp.loading-indicator.*),
    * bound to the nearest theme (an UNREGISTERED indicator still renders —
    * the defaults live in the component definition). */
-  const tokens = useComponentTokens(LOADING_INDICATOR_TOKENS);
+  const tokens = useCompTokens(LOADING_INDICATOR_TOKENS, "loading-indicator");
   // Timeline 1 — the morph: 0 → SHAPE_COUNT through per-morph ramp+plateau
   // keyframes (rise+settle Béziers fitted to the official d0.6/s200 spring,
   // ruling 2) at the androidx 650 ms cadence. The timeline RESTARTS per
@@ -488,7 +488,7 @@ function DeterminateMorphingIndicator(
 ) {
   /** The indicator's own component tokens (md.comp.loading-indicator.*) —
    * the static form draws the same rows as the loop. */
-  const tokens = useComponentTokens(LOADING_INDICATOR_TOKENS);
+  const tokens = useCompTokens(LOADING_INDICATOR_TOKENS, "loading-indicator");
   // Reactive: a closure so a later `size` change resizes the canvas.
   const size = () => clampFootprint(props.size ?? DATA.container.width);
   return (
@@ -611,7 +611,7 @@ export function LoadingIndicator(props: LoadingIndicatorProps) {
 export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps) {
   /** The indicator's own component tokens (md.comp.loading-indicator.*) —
    * the contained rows are `contained.container` / `contained.activeIndicator`. */
-  const tokens = useComponentTokens(LOADING_INDICATOR_TOKENS);
+  const tokens = useCompTokens(LOADING_INDICATOR_TOKENS, "loading-indicator");
   // Reactive: as in LoadingIndicator above.
   const size = () => clampFootprint(props.size ?? DATA.container.width);
   return (

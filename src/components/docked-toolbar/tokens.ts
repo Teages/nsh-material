@@ -58,7 +58,7 @@
  * ../floating-toolbar/tokens.ts so the two members of the family read alike.
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -108,7 +108,7 @@ function colorSet(set: {
 }
 
 /** `md.comp.docked-toolbar.*` — the DockedToolbar's token definitions. */
-export const DOCKED_TOOLBAR_TOKENS = defineComponentTokens("docked-toolbar", {
+export const DOCKED_TOOLBAR_TOKENS = {
   // md.comp.toolbar.standard: container/button.container surface-container;
   // selected.button.container secondary-container; icon/label-text
   // on-surface-variant; selected.icon/label-text on-secondary-container;
@@ -133,8 +133,8 @@ export const DOCKED_TOOLBAR_TOKENS = defineComponentTokens("docked-toolbar", {
     selectedContent: "onSurface",
     selectedStateLayer: "onSurface",
   }),
-});
+};
 
 /** The DockedToolbar token tree's type (what ./docked-toolbar's color
  * resolvers read). */
-export type DockedToolbarTokenTree = ComponentTokenTree<typeof DOCKED_TOOLBAR_TOKENS.def>;
+export type DockedToolbarTokenTree = ComponentTokenTree<typeof DOCKED_TOOLBAR_TOKENS>;

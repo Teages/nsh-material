@@ -113,7 +113,7 @@ test("token definitions: the color tables are md.comp.date-range-picker.* tokens
       }
     }
   };
-  walk(DATE_RANGE_PICKER_TOKENS.def as Record<string, unknown>, [
+  walk(DATE_RANGE_PICKER_TOKENS as Record<string, unknown>, [
     "comp",
     "date-range-picker",
   ]);

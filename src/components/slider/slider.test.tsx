@@ -482,7 +482,7 @@ test("token definitions: the color tables are component tokens whose paths are t
       }
     }
   };
-  walk(SLIDER_TOKENS.def as Record<string, unknown>, ["comp", "slider"]);
+  walk(SLIDER_TOKENS as Record<string, unknown>, ["comp", "slider"]);
   // Handle/track/stop rows exist in EVERY interaction group — one state can
   // be retuned without disturbing its siblings.
   for (const state of ["enabled", "hover", "focus", "pressed", "disabled"]) {

@@ -98,7 +98,7 @@ import type { JSX } from "nsh";
 import { computed, createAnimatedValue, effect } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "../../foundation/motion";
 import { NAVIGATION_BAR_TOKENS, type NavigationBarTokenTree } from "./tokens";
@@ -286,7 +286,7 @@ function NavigationBarItemCell(props: {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED bar still renders (the defaults live in the
    * definition). */
-  const tokens = useComponentTokens(NAVIGATION_BAR_TOKENS);
+  const tokens = useCompTokens(NAVIGATION_BAR_TOKENS, "navigation-bar");
   const active = () => props.value() === item().id;
   const disabled = () => item().disabled === true;
   // The horizontal item (iconPosition "start" — see the header's short-bar
@@ -505,7 +505,7 @@ export function navigationBarCenteredArrangement(itemCount: number): {
 export function NavigationBar(props: NavigationBarProps) {
   /** The bar's own component tokens (md.comp.navigation-bar.*), bound to the
    * nearest theme (the container fill is a token leaf). */
-  const tokens = useComponentTokens(NAVIGATION_BAR_TOKENS);
+  const tokens = useCompTokens(NAVIGATION_BAR_TOKENS, "navigation-bar");
   const centered = () => (props.arrangement ?? "equalWeight") === "centered";
   const flex = () => navigationBarCenteredArrangement(props.items.length);
   const cells = () => (

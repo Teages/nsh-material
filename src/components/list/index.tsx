@@ -95,7 +95,7 @@ import type { JSX, LayoutAnimationConfig, PressEvent } from "nsh";
 import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { LIST_TOKENS, type ListTokenTree } from "./tokens";
 import { createRipple } from "../../foundation/ripple";
@@ -382,7 +382,7 @@ function renderSlot(
 export function List(props: ListProps) {
   /** The List's own component tokens (md.comp.list.*), bound to the nearest
    * theme (bound in the body — a context lookup happens once). */
-  const tokens = useComponentTokens(LIST_TOKENS);
+  const tokens = useCompTokens(LIST_TOKENS, "list");
   return (
     <View
       role="list"
@@ -419,7 +419,7 @@ export function ListItem(props: ListItemProps) {
    * theme. Bound here, in the body, because a context lookup happens once;
    * this is also why an UNREGISTERED row still renders: the defaults live in
    * the component's definition, not in the app's theme. */
-  const tokens = useComponentTokens(LIST_TOKENS);
+  const tokens = useCompTokens(LIST_TOKENS, "list");
   const colors = computed(() =>
     listItemColors({ selected: props.selected, disabled: props.disabled }, tokens),
   );
@@ -567,7 +567,7 @@ export interface ListExpandGroupProps {
 export function ListExpandGroup(props: ListExpandGroupProps) {
   /** The expand set's component tokens (md.comp.list.expand.*), bound to the
    * nearest theme (bound in the body — a context lookup happens once). */
-  const tokens = useComponentTokens(LIST_TOKENS);
+  const tokens = useCompTokens(LIST_TOKENS, "list");
   const internal = signal(props.expanded ?? false);
   const expanded = () => {
     // internal() is read in BOTH modes on purpose: an unread signal node

@@ -100,7 +100,7 @@
 import type { Bounds, DimensionValue, JSX, ViewStyle } from "nsh";
 import { cleanup, computed, effect, signal, Text, View } from "nsh";
 import { createSpringFade } from "../../foundation/motion";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { TOOLTIP_TOKENS, type TooltipTokenTree } from "./tokens";
 import { cornerRadius, typeStyle } from "../../foundation/theme";
 import data from "./tokens.json";
@@ -486,7 +486,7 @@ function TooltipPill(props: TooltipPillProps) {
   /** The plain Tooltip's own component tokens (md.comp.tooltip.*), bound to
    * the nearest theme — so an unregistered tooltip still resolves the
    * defaults, and the caller reads the value the pill paints. */
-  const tokens = useComponentTokens(TOOLTIP_TOKENS);
+  const tokens = useCompTokens(TOOLTIP_TOKENS, "tooltip");
   const colors = computed(() => tooltipColors(tokens));
   // The plain pill is anchor-centered (self-center), so the caret rides
   // the edge's midpoint — androidx caretX centers on the anchor and the

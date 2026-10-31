@@ -17,7 +17,6 @@ import {
   Button,
   BUTTON_TOKENS,
   createColorScheme,
-  defineComponentTokens,
   defineMaterialTheme,
   derive,
   MaterialThemeProvider,
@@ -25,7 +24,7 @@ import {
   useCompTokens,
   withAlpha,
 } from "../../src";
-import type { ComponentTokenTree } from "../../src";
+import type { ComponentDefaults, ComponentTokenTree } from "../../src";
 
 /** The app's theme: Button registered, so `md.comp.button` exists (and the
  * multi-component case lives in ./component-tokens-card.tsx). */
@@ -35,8 +34,9 @@ const INNER = createColorScheme("#ff0000");
 const GREEN = "#00ff00";
 
 /** An EXPLICIT-CONTRACT component (the recommended shape for new components):
- * the type parameter is the public contract in nsh's own value types, and the
- * defaults still use all three forms — literal, reference, derivation. */
+ * the `ComponentDefaults<StatusToken>` annotation is the public contract in
+ * nsh's own value types, and the defaults still use all three forms — literal,
+ * reference, derivation. */
 interface StatusToken {
   paddingX: LengthValue;
   backgroundColor: ColorValue;
@@ -45,13 +45,13 @@ interface StatusToken {
   muted: ColorValue;
 }
 
-const STATUS_TOKENS = defineComponentTokens<StatusToken>("status", {
+const STATUS_TOKENS: ComponentDefaults<StatusToken> = {
   paddingX: 8,
   backgroundColor: "#aaaaaa",
   title: { fontFamily: "Fixture Sans", fontWeight: "500" },
   accent: (md) => md.sys.color.primary,
   muted: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-});
+};
 
 /** Compile-time only (never executed): the explicit contract keeps the PUBLIC
  * types broad — `fontWeight` is the platform field type, not the literal
@@ -63,21 +63,24 @@ export function statusContractTypes() {
     const accent: ColorValue = md.accent();
     return [weight, pad, accent];
   };
-  const badDefaults = () =>
-    defineComponentTokens<StatusToken>("status", {
+  const badDefaults = () => {
+    const bad: ComponentDefaults<StatusToken> = {
       paddingX: 8,
       // @ts-expect-error a default must be a ColorValue (or derive/reference to one)
       backgroundColor: 12,
       title: { fontFamily: "Fixture Sans", fontWeight: "500" },
       accent: (md) => md.sys.color.primary,
       muted: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-    });
+    };
+    return bad;
+  };
   return [typeOnly, badDefaults] as const;
 }
 
-/** Reads the contract component's own tokens (unregistered: defaults only). */
+/** Reads the contract component's own tokens (unregistered: defaults only;
+ * the name keeps the `comp.status.*` paths while nothing is registered). */
 function StatusProbe() {
-  const md = useCompTokens(STATUS_TOKENS);
+  const md = useCompTokens(STATUS_TOKENS, "status");
   return (
     <Text testID="fx-status">{`status ${md.accent()} ${md.muted()} ${
       md.title.fontWeight()

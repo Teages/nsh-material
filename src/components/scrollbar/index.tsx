@@ -41,7 +41,7 @@
 import type { AnimatedNode, Bounds, ScrollEvent, ScrollProps } from "nsh";
 import { Scroll, cleanup, createAnimatedValue, effect, signal, View } from "nsh";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { EASING_STANDARD } from "../../foundation/motion";
 import { SCROLLBAR_TOKENS, type ScrollbarTokenTree } from "./tokens";
 import { withAlpha } from "../../foundation/theme";
@@ -205,7 +205,7 @@ export interface ScrollbarProps {
 export function Scrollbar(props: ScrollbarProps) {
   /** The Scrollbar's own component tokens (md.comp.scrollbar.*), bound to
    * the nearest theme in the body (a context lookup happens once). */
-  const tokens = useComponentTokens(SCROLLBAR_TOKENS);
+  const tokens = useCompTokens(SCROLLBAR_TOKENS, "scrollbar");
   const geometry = () =>
     scrollbarThumbGeometry({
       offset: props.offset,

@@ -563,8 +563,7 @@ test("token definitions: the color tables are component tokens whose paths are t
       }
     }
   };
-  walk(TIME_PICKER_TOKENS.def as Record<string, unknown>, ["comp", "time-picker"]);
-  expect(TIME_PICKER_TOKENS.name).toBe("time-picker");
+  walk(TIME_PICKER_TOKENS as Record<string, unknown>, ["comp", "time-picker"]);
   // The input set.
   expect(paths).toContain("comp.time-picker.container");
   expect(paths).toContain("comp.time-picker.field.container");
@@ -603,7 +602,7 @@ test("token definitions: the color tables are component tokens whose paths are t
   // The two period-selector forms keep distinct override paths (the input's
   // 52x72 and the dial's 52x80 differ only in geometry, which stays in the
   // JSON); the colors are the same rows.
-  const def = TIME_PICKER_TOKENS.def as unknown as Record<string, any>;
+  const def = TIME_PICKER_TOKENS as unknown as Record<string, any>;
   expect(def.periodSelector.unselected.container).toBe(null);
   expect(def.dial.periodSelector.unselectedContainer).toBe(null);
 });

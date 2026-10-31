@@ -10,7 +10,7 @@ import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
 import {
-  useComponentTokens,
+  useCompTokens,
   Fab,
   NavigationRail,
   navigationRailItemColors,
@@ -45,7 +45,7 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
  * rail spans cover the reactive theme-switch assertions). */
 function ProbeRow(props: { id: string; selected: boolean; orientation: NavigationRailOrientation }) {
   // The rail's own token tree, bound as the rail binds it.
-  const tokens = useComponentTokens(NAVIGATION_RAIL_TOKENS);
+  const tokens = useCompTokens(NAVIGATION_RAIL_TOKENS, "navigation-rail");
   const c = () =>
     navigationRailItemColors({ selected: props.selected, orientation: props.orientation }, tokens);
   const probe = (slot: string, color: () => string): JSX.Element => (

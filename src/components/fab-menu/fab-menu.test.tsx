@@ -329,7 +329,7 @@ test("token definitions: the six color sets (close plain, items *-container) + t
       }
     }
   };
-  walk(FAB_MENU_TOKENS.def as Record<string, unknown>, ["comp", "fab-menu"]);
+  walk(FAB_MENU_TOKENS as Record<string, unknown>, ["comp", "fab-menu"]);
   for (const set of ["primary", "secondary", "tertiary"]) {
     for (const leaf of ["container", "content", "stateLayer"]) {
       expect(paths).toContain(`comp.fab-menu.close.${set}.${leaf}`);

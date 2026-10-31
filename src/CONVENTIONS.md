@@ -175,15 +175,23 @@ src/
 - `src/foundation/material-theme.tsx` — the token facade: `md.ref` + `md.sys`,
   every token a node (`md.sys.color.primary()` reads, `md.sys.color.primary` is
   the reference); a scope's color scheme is a bulk assignment at that scope.
-- `src/foundation/component-tokens.ts` — `defineComponentTokens` / `derive` /
-  `useCompTokens` (alias `useComponentTokens`): a component owns its `md.comp.*`
-  defaults (literal, RE-reference, or `derive`), and reads them through the same
-  paths an app's theme overrides. Pass the contract as the type parameter
-  (`defineComponentTokens<CardToken>(…)`) to publish platform value types
-  instead of the narrowed literals. The reference form is type-locked: returning
-  a value where a `TokenNode` is expected is a compile error.
+- `src/foundation/component-tokens.ts` — `useCompTokens<Contract>(defaults,
+  name?)` / `derive`: the ONE component-token API — the plain defaults object
+  IS the definition (no wrapper, no registration step). A default is a literal,
+  a type-locked reference (`(md) => md.sys.color.primary` — returning a value
+  where a `TokenNode` is expected is a compile error), or a `derive(...)`; the
+  contract type parameter publishes platform value types instead of the
+  narrowed literals. The optional `name` is only the `comp.<name>` override
+  ADDRESS: without it the definition still resolves its defaults in the nearest
+  scope but is anonymous (identified by the defaults object) and not
+  app-overridable; with it, the app registers the same defaults under the same
+  key (`defineMaterialTheme({ comp: { card: CARD_DEFAULTS } })` — registration
+  key = name) to expose and override `md.comp.card.*`.
 - `src/foundation/define-theme.tsx` — `defineMaterialTheme({ comp })`: the app's
-  typed theme, where `md.comp.<name>` exists only for the components it registers.
+  typed theme, where `md.comp.<name>` exists only for the components it
+  registers (the registration key must match the name the component passes to
+  `useCompTokens`). Registration is a type/override concern: a component always
+  renders, registered or not.
 - `src/components/button/tokens.ts` — Button's `md.comp.button.*` definitions, transcribed
   from `tokens/button.json` (which stays the cited design-data source).
 - `src/library.test.tsx` — the cross-family integration suite (picker

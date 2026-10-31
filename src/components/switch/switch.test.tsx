@@ -236,7 +236,7 @@ test("token definitions: the color sets are component tokens whose paths are the
       }
     }
   };
-  walk(SWITCH_TOKENS.def as Record<string, unknown>, ["comp", "switch"]);
+  walk(SWITCH_TOKENS as Record<string, unknown>, ["comp", "switch"]);
   // Enabled sides: track (container), outline, icon (content), state layer
   // and the per-interaction handle group.
   expect(paths).toContain("comp.switch.selected.container");

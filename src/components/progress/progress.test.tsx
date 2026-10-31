@@ -188,13 +188,13 @@ test("data pins: the merged color set now lives as component tokens (md.comp.pro
   // The definition's shape and paths are data; the VALUES are asserted
   // through the fixture probes above (the evidence boundary: a token has no
   // value at module scope, and raw resolver calls are unthemed).
-  const tokens = componentTokenTree(PROGRESS_TOKENS, null);
+  const tokens = componentTokenTree(PROGRESS_TOKENS, null, "progress");
   expect(tokenPath(tokens.activeIndicator)).toBe("comp.progress.activeIndicator");
   expect(tokenPath(tokens.track)).toBe("comp.progress.track");
   expect(tokenPath(tokens.stopIndicator)).toBe("comp.progress.stopIndicator");
-  expect(typeof PROGRESS_TOKENS.def.activeIndicator).toBe("function");
-  expect(typeof PROGRESS_TOKENS.def.track).toBe("function");
-  expect(typeof PROGRESS_TOKENS.def.stopIndicator).toBe("function");
+  expect(typeof PROGRESS_TOKENS.activeIndicator).toBe("function");
+  expect(typeof PROGRESS_TOKENS.track).toBe("function");
+  expect(typeof PROGRESS_TOKENS.stopIndicator).toBe("function");
   // The JSON keeps the non-color shape rows; the color column is gone.
   const d = progressData as unknown as {
     common: {

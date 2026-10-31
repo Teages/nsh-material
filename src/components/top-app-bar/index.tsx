@@ -17,7 +17,7 @@
  *   use the flexible bars"), so the API large bar's no-subtitle height is
  *   120 (was 152) with a display-small title — spec-forced legacyDelta,
  *   recorded in the JSON (the 152 survives as the with-subtitle height).
- * - Colors (token definitions, read through useComponentTokens): container
+ * - Colors (token definitions, read through useCompTokens): container
  *   surface, ON SCROLL surface-container, title on-surface, subtitle
  *   on-surface-variant, leading icon on-surface, trailing icon
  *   on-surface-variant (common set; androidx v14 agrees).
@@ -121,7 +121,7 @@ import type { Bounds, JSX } from "nsh";
 import { cleanup, effect, LayoutAnimation, signal, Text, View } from "nsh";
 
 import { IconButton } from "../button";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { Menu, MenuItem } from "../menu";
 import {
@@ -286,7 +286,7 @@ const SCROLLED_SHADOW = elevationStyle("level2").boxShadow as string;
  * tree (md.comp.top-app-bar.*) — the common set plus its on-scroll fill.
  *
  * `tokens` is the tree the caller bound in its body (./component-tokens'
- * `useComponentTokens(TOP_APP_BAR_TOKENS)`); it is REQUIRED, so the resolver
+ * `useCompTokens(TOP_APP_BAR_TOKENS, "top-app-bar")`); it is REQUIRED, so the resolver
  * never binds a tree itself and a caller cannot observe a different value
  * than the one the bar painted.
  *
@@ -362,7 +362,7 @@ function titleBottomPadding(size: TopAppBarSize, subtitle: string | undefined): 
 export function TopAppBar(props: TopAppBarProps) {
   /** The bar's own component tokens (md.comp.top-app-bar.*), bound to the
    * nearest theme — an unregistered bar still renders its defaults. */
-  const tokens = useComponentTokens(TOP_APP_BAR_TOKENS);
+  const tokens = useCompTokens(TOP_APP_BAR_TOKENS, "top-app-bar");
   // Elevated (scrolled past the threshold) — flips the box-shadow.
   const elevated = signal(false);
 

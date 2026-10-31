@@ -182,7 +182,7 @@ test("token definitions: the color rows are component tokens (plain primary, con
       }
     }
   };
-  walk(LOADING_INDICATOR_TOKENS.def as Record<string, unknown>, ["comp", "loading-indicator"]);
+  walk(LOADING_INDICATOR_TOKENS as Record<string, unknown>, ["comp", "loading-indicator"]);
   // The plain active indicator + the contained pair — nothing else: the
   // Default configuration draws NO container (no plain container leaf) and
   // NO track row exists in the set (the legacy ring is a caller color).

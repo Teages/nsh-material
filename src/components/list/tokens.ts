@@ -82,7 +82,7 @@
  * retune one row without disturbing its siblings.
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -101,7 +101,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.list.*` — the List's token definitions. */
-export const LIST_TOKENS = defineComponentTokens("list", {
+export const LIST_TOKENS = {
   // md.comp.list.list-item.container.color = surface (androidx
   // ItemContainerColor agrees); an unselected disabled row keeps it.
   container: color("surface"),
@@ -154,7 +154,7 @@ export const LIST_TOKENS = defineComponentTokens("list", {
       expanded: color("surfaceContainer"),
     },
   },
-});
+};
 
 /** The List token tree's type (what ./list's color resolvers read). */
-export type ListTokenTree = ComponentTokenTree<typeof LIST_TOKENS.def>;
+export type ListTokenTree = ComponentTokenTree<typeof LIST_TOKENS>;

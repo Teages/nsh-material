@@ -46,7 +46,7 @@
 import type { JSX } from "nsh";
 import { cleanup, effect, keymap, signal, Text, View } from "nsh";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { SCROLL_FIELD_TOKENS, type ScrollFieldTokenTree } from "./tokens";
 import {
   type CornerToken,
@@ -179,7 +179,7 @@ export interface ScrollFieldProps {
 export function ScrollField(props: ScrollFieldProps) {
   /** The ScrollField's own component tokens (md.comp.scroll-field.*), bound
    * to the nearest theme in the body. */
-  const tokens = useComponentTokens(SCROLL_FIELD_TOKENS);
+  const tokens = useCompTokens(SCROLL_FIELD_TOKENS, "scroll-field");
   const focused = signal(false);
 
   const count = () => {

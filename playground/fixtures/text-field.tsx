@@ -9,7 +9,7 @@
  * headless API reads TEXT spans only — every color assertion runs through
  * resolver probes bound to the component's own `textFieldColors` RESOLVER and
  * the component token tree (md.comp.text-field.*, bound with
- * useComponentTokens). They verify the resolver's VALUES and REACTIVITY, not
+ * useCompTokens). They verify the resolver's VALUES and REACTIVITY, not
  * that the real nodes visually render those colors (pending the showcase / CDP
  * runtime verification wave, docs/tokens.md). Probes are queried as `id:<probeID> >> text:<probeID>` and
  * carry every resolved value as the probe text's COLOR — the headless engine
@@ -25,7 +25,7 @@ import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
 import {
-  useComponentTokens,
+  useCompTokens,
   TEXT_FIELD_TOKENS,
   TextField,
   textFieldColors,
@@ -112,7 +112,7 @@ function MeasuredLabel(props: { id: string; text: string }) {
 }
 
 function TextFieldDemoApp() {
-  const tokens = useComponentTokens(TEXT_FIELD_TOKENS);
+  const tokens = useCompTokens(TEXT_FIELD_TOKENS, "text-field");
   const c = (variant: TextFieldVariant, state: TextFieldColorState) =>
     textFieldColors(variant, state, tokens);
   // The error toggle: a press host flips the signal a REAL field and the

@@ -34,7 +34,7 @@ import {
   dockedToolbarColors,
   DOCKED_TOOLBAR_TOKENS,
   FLOATING_TOOLBAR_TOKENS,
-  useComponentTokens,
+  useCompTokens,
   Fab,
 } from "../../src";
 
@@ -63,8 +63,8 @@ function Probe(props: { id: string; color: string }) {
 function FloatingToolbarDemoApp() {
   // The component token trees the probes read (the resolvers take the tree
   // their component bound — md.comp.floating-toolbar.* / .docked-toolbar.*).
-  const ftTokens = useComponentTokens(FLOATING_TOOLBAR_TOKENS);
-  const dkTokens = useComponentTokens(DOCKED_TOOLBAR_TOKENS);
+  const ftTokens = useCompTokens(FLOATING_TOOLBAR_TOKENS, "floating-toolbar");
+  const dkTokens = useCompTokens(DOCKED_TOOLBAR_TOKENS, "docked-toolbar");
   // The controlled expanded flag — the demo toggle flips it (the same
   // path a scroll-direction signal would drive).
   const expanded = signal(false);

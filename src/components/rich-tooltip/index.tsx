@@ -133,7 +133,7 @@ import {
 import { TooltipCaret, tooltipPillPlacement, type TooltipCaretPlacement } from "../tooltip";
 import { createSpringFade } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { RICH_TOOLTIP_TOKENS, type RichTooltipTokenTree } from "./tokens";
 import {
   STATE_LAYER_OPACITY,
@@ -425,7 +425,7 @@ function RichTooltipPill(props: RichTooltipPillProps) {
   /** The rich Tooltip's own component tokens (md.comp.rich-tooltip.*), bound
    * to the nearest theme — so an unregistered tooltip still resolves the
    * defaults, and the caller reads the value the pill paints. */
-  const tokens = useComponentTokens(RICH_TOOLTIP_TOKENS);
+  const tokens = useCompTokens(RICH_TOOLTIP_TOKENS, "rich-tooltip");
   const colors = computed(() => richTooltipColors(tokens));
   // The pill's own half height, for the side placements' vertical
   // centering (a percentage translate does not exist): measured from the

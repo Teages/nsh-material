@@ -64,7 +64,7 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import {
   DOCKED_TOOLBAR_TOKENS,
   type DockedToolbarTokenTree,
@@ -191,7 +191,7 @@ export function dockedToolbarOverflowCapacity(input: {
  * component token tree (md.comp.docked-toolbar.<variant>.container).
  *
  * `tokens` is the tree the caller bound in its body (./component-tokens'
- * `useComponentTokens(DOCKED_TOOLBAR_TOKENS)`); it is REQUIRED, so the
+ * `useCompTokens(DOCKED_TOOLBAR_TOKENS, "docked-toolbar")`); it is REQUIRED, so the
  * resolver never binds a tree itself and a caller cannot observe a different
  * value than the one the bar painted. */
 export function dockedToolbarContainerColor(
@@ -250,7 +250,7 @@ function DockedItem(props: {
   const ripple = createRipple();
   /** The cell's own component tokens (md.comp.docked-toolbar.*), bound to the
    * nearest theme — a cell renders unregistered through its defaults. */
-  const tokens = useComponentTokens(DOCKED_TOOLBAR_TOKENS);
+  const tokens = useCompTokens(DOCKED_TOOLBAR_TOKENS, "docked-toolbar");
   const colors = () =>
     dockedToolbarColors(
       {
@@ -343,7 +343,7 @@ function DockedOverflowTrigger(props: {
   const open = signal(false);
   const ripple = createRipple();
   /** The trigger's own component tokens (md.comp.docked-toolbar.*). */
-  const tokens = useComponentTokens(DOCKED_TOOLBAR_TOKENS);
+  const tokens = useCompTokens(DOCKED_TOOLBAR_TOKENS, "docked-toolbar");
   const colors = () => dockedToolbarColors({ variant: props.variant() }, tokens);
   const layered = (alpha: number): string =>
     stateLayerBackground(colors().container, colors().stateLayer, alpha);
@@ -414,7 +414,7 @@ function DockedOverflowTrigger(props: {
 export function DockedToolbar(props: DockedToolbarProps) {
   /** The bar's own component tokens (md.comp.docked-toolbar.*), bound to the
    * nearest theme — an unregistered bar still renders its defaults. */
-  const tokens = useComponentTokens(DOCKED_TOOLBAR_TOKENS);
+  const tokens = useCompTokens(DOCKED_TOOLBAR_TOKENS, "docked-toolbar");
   const measuredWidth = signal(0);
   // The caller's `fab` is arbitrary JSX: measure its real slot width and
   // use it for the capacity. 56dp is only the first-layout fallback

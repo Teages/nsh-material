@@ -54,7 +54,7 @@
  *   md.comp.navigation-rail.scrim
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -73,7 +73,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.navigation-rail.*` — the navigation rail's token definitions. */
-export const NAVIGATION_RAIL_TOKENS = defineComponentTokens("navigation-rail", {
+export const NAVIGATION_RAIL_TOKENS = {
   container: {
     collapsed: color("surface"),
     expanded: color("surface"),
@@ -103,8 +103,8 @@ export const NAVIGATION_RAIL_TOKENS = defineComponentTokens("navigation-rail", {
   // Dismissible modal only. The hub nav-rail sets define no scrim row;
   // androidx ScrimDefaults (scrim @ 0.32) is the recorded androidx addition.
   scrim: layer("scrim", 0.32),
-});
+};
 
 /** The Navigation rail token tree's type (what ./navigation-rail's color
  * resolver reads). */
-export type NavigationRailTokenTree = ComponentTokenTree<typeof NAVIGATION_RAIL_TOKENS.def>;
+export type NavigationRailTokenTree = ComponentTokenTree<typeof NAVIGATION_RAIL_TOKENS>;

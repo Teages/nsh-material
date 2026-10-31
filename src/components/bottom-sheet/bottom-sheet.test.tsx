@@ -216,7 +216,7 @@ test("token definitions: the color rows are component tokens (paths are the over
       }
     }
   };
-  walk(BOTTOM_SHEET_TOKENS.def as Record<string, unknown>, ["comp", "bottom-sheet"]);
+  walk(BOTTOM_SHEET_TOKENS as Record<string, unknown>, ["comp", "bottom-sheet"]);
   expect(paths).toContain("comp.bottom-sheet.container");
   expect(paths).toContain("comp.bottom-sheet.dragHandle");
   expect(paths).toContain("comp.bottom-sheet.scrim.color");
@@ -227,7 +227,7 @@ test("token definitions: the color rows are component tokens (paths are the over
   expect(leafKinds["comp.bottom-sheet.scrim.opacity"]).toBe("literal");
   // androidx ScrimTokens.ContainerOpacity = 0.32f — the literal kept beside
   // the scrim role so a theme can retune either independently.
-  const def = BOTTOM_SHEET_TOKENS.def as unknown as {
+  const def = BOTTOM_SHEET_TOKENS as unknown as {
     scrim: { opacity: number };
   };
   expect(def.scrim.opacity).toBe(0.32);

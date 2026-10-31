@@ -22,7 +22,7 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 import {
-  useComponentTokens,
+  useCompTokens,
   TIME_PICKER_TOKENS,
   SwitchableTimePicker,
   TimeInput,
@@ -50,7 +50,7 @@ function Caption(props: { testID: string; children?: unknown }) {
 }
 
 function TimePickerFixture() {
-  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
+  const tokens = useCompTokens(TIME_PICKER_TOKENS, "time-picker");
   // The 24-hour dial: committed value + the phase it reported.
   const dialTime = signal<string | undefined>("09:30");
   const dialPhase = signal("hour");

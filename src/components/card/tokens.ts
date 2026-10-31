@@ -53,7 +53,7 @@
  *   md.comp.card.<variant>.disabled.{container,outline}
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -71,7 +71,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 }
 
 /** `md.comp.card.*` — the Card family's color token definitions. */
-export const CARD_TOKENS = defineComponentTokens("card", {
+export const CARD_TOKENS = {
   elevated: {
     container: color("surfaceContainerLow"),
     stateLayer: color("onSurface"),
@@ -108,7 +108,7 @@ export const CARD_TOKENS = defineComponentTokens("card", {
       outline: layer("outline", 0.12),
     },
   },
-});
+};
 
 /** The Card token tree's type (what ./card's color resolver reads). */
-export type CardTokenTree = ComponentTokenTree<typeof CARD_TOKENS.def>;
+export type CardTokenTree = ComponentTokenTree<typeof CARD_TOKENS>;

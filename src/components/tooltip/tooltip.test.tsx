@@ -180,8 +180,8 @@ test("data pins: the plain set (container + supporting text) is transcribed fiel
   // md.comp.plain-tooltip.container.color = md.sys.color.inverse-surface and
   // supporting-text.color = md.sys.color.inverse-on-surface, as live
   // references (the resolved values ride the fixture probes below).
-  expect(referencedRole(TOOLTIP_TOKENS.def.container)).toBe("sys.color.inverseSurface");
-  expect(referencedRole(TOOLTIP_TOKENS.def.supportingText)).toBe(
+  expect(referencedRole(TOOLTIP_TOKENS.container)).toBe("sys.color.inverseSurface");
+  expect(referencedRole(TOOLTIP_TOKENS.supportingText)).toBe(
     "sys.color.inverseOnSurface",
   );
   // container.shape = md.sys.shape.corner.extra-small.

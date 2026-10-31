@@ -18,7 +18,7 @@ import {
   Icon,
   Snackbar,
   snackbarColors,
-  useComponentTokens,
+  useCompTokens,
   SNACKBAR_TOKENS,
 } from "../../../src";
 import type { Entry } from "../../model";
@@ -162,7 +162,7 @@ function CustomDemo() {
   const open = signal(true);
   // The demo reads the pill's icon row through the component's own token
   // tree (snackbarColors takes the tree the resolver reads).
-  const snackbarTokens = useComponentTokens(SNACKBAR_TOKENS);
+  const snackbarTokens = useCompTokens(SNACKBAR_TOKENS, "snackbar");
   return (
     <Stage>
       <Text class="text-md-body-md text-md-on-surface-variant">

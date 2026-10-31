@@ -64,7 +64,7 @@
  * same-selection layer for completeness.
  */
 
-import { defineComponentTokens, derive } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
 import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -90,7 +90,7 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 const DISABLED_CONTENT_OPACITY = 0.38;
 
 /** `md.comp.button-group.*` — the Connected Button Group's token definitions. */
-export const BUTTON_GROUP_TOKENS = defineComponentTokens("button-group", {
+export const BUTTON_GROUP_TOKENS = {
   selected: {
     container: color("secondaryContainer"),
     content: color("onSecondaryContainer"),
@@ -114,8 +114,8 @@ export const BUTTON_GROUP_TOKENS = defineComponentTokens("button-group", {
       contentOpacity: DISABLED_CONTENT_OPACITY,
     },
   },
-});
+};
 
 /** The Connected Button Group token tree's type (what the color resolver
  * reads). */
-export type ButtonGroupTokenTree = ComponentTokenTree<typeof BUTTON_GROUP_TOKENS.def>;
+export type ButtonGroupTokenTree = ComponentTokenTree<typeof BUTTON_GROUP_TOKENS>;

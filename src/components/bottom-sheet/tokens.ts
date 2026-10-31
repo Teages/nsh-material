@@ -39,7 +39,6 @@
  *   md.comp.bottom-sheet.scrim.{color,opacity}
  */
 
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -51,7 +50,7 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.bottom-sheet.*` — the Bottom Sheet's token definitions. */
-export const BOTTOM_SHEET_TOKENS = defineComponentTokens("bottom-sheet", {
+export const BOTTOM_SHEET_TOKENS = {
   container: color("surfaceContainerLow"),
   dragHandle: color("onSurfaceVariant"),
   scrim: {
@@ -60,8 +59,8 @@ export const BOTTOM_SHEET_TOKENS = defineComponentTokens("bottom-sheet", {
     // androidx ScrimTokens.ContainerOpacity = 0.32f.
     opacity: 0.32,
   },
-});
+};
 
 /** The Bottom Sheet token tree's type (what ./bottom-sheet's color resolver
  * reads). */
-export type BottomSheetTokenTree = ComponentTokenTree<typeof BOTTOM_SHEET_TOKENS.def>;
+export type BottomSheetTokenTree = ComponentTokenTree<typeof BOTTOM_SHEET_TOKENS>;

@@ -87,7 +87,7 @@ import type { JSX } from "nsh";
 import { computed, createAnimatedValue, effect } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { useComponentTokens } from "../../foundation/component-tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
@@ -309,7 +309,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
    * lookup happens once; this is also why an UNREGISTERED segmented button
    * still renders: the defaults live in the component's definition, not in the
    * app's theme. */
-  const tokens = useComponentTokens(SEGMENTED_BUTTON_TOKENS);
+  const tokens = useCompTokens(SEGMENTED_BUTTON_TOKENS, "segmented-button");
 
   // Body runs once: the size data resolves through a computed so a
   // dynamic `size` prop still re-resolves the metrics.

@@ -433,7 +433,7 @@ test("token definitions: every color row is a component token whose path is the 
       }
     }
   };
-  walk(LIST_TOKENS.def as Record<string, unknown>, ["comp", "list"]);
+  walk(LIST_TOKENS as Record<string, unknown>, ["comp", "list"]);
   // container + the unselected text/icon rows
   expect(paths).toContain("comp.list.container");
   expect(paths).toContain("comp.list.text.headline");
@@ -461,7 +461,7 @@ test("token definitions: every color row is a component token whose path is the 
   expect(leafKinds["comp.list.expand.chip.expanded"]).toBe("reference");
   // both item states are structurally complete, so each row is independently
   // overridable (the shape the resolver and the type rely on).
-  const def = LIST_TOKENS.def as unknown as {
+  const def = LIST_TOKENS as unknown as {
     text: Record<string, unknown>;
     selected: { text: Record<string, unknown> };
     expand: { chip: Record<string, unknown> };

@@ -26,7 +26,6 @@
  *   md.comp.scrollbar.track
  */
 
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -38,7 +37,7 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.scrollbar.*` — the non-interactive scrollbar's token definitions. */
-export const SCROLLBAR_TOKENS = defineComponentTokens("scrollbar", {
+export const SCROLLBAR_TOKENS = {
   thumb: {
     // NonInteractiveScrollbarDefaults.thumbColor = colorScheme.outline.
     color: color("outline"),
@@ -47,7 +46,7 @@ export const SCROLLBAR_TOKENS = defineComponentTokens("scrollbar", {
   },
   // NonInteractiveScrollbarDefaults.trackColor = Color.Transparent.
   track: "transparent",
-});
+};
 
 /** The Scrollbar token tree's type (what ./scrollbar's color resolver reads). */
-export type ScrollbarTokenTree = ComponentTokenTree<typeof SCROLLBAR_TOKENS.def>;
+export type ScrollbarTokenTree = ComponentTokenTree<typeof SCROLLBAR_TOKENS>;

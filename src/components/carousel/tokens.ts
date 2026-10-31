@@ -41,7 +41,6 @@
  *   md.comp.carousel.disabled.{container,containerOpacity}
  */
 
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -53,7 +52,7 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.carousel-item.*` — the Carousel item's token definitions. */
-export const CAROUSEL_TOKENS = defineComponentTokens("carousel", {
+export const CAROUSEL_TOKENS = {
   // md.comp.carousel-item.container.color = surface (elevation level0 stays
   // in the JSON).
   container: color("surface"),
@@ -70,7 +69,7 @@ export const CAROUSEL_TOKENS = defineComponentTokens("carousel", {
     container: color("surface"),
     containerOpacity: 0.38,
   },
-});
+};
 
 /** The Carousel token tree's type (what ./carousel's color resolver reads). */
-export type CarouselTokenTree = ComponentTokenTree<typeof CAROUSEL_TOKENS.def>;
+export type CarouselTokenTree = ComponentTokenTree<typeof CAROUSEL_TOKENS>;

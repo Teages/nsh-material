@@ -20,7 +20,7 @@
 import { Scroll, mount, signal, Text, View } from "nsh";
 
 import {
-  useComponentTokens,
+  useCompTokens,
   FabMenu,
   fabMenuAnchorColors,
   fabMenuItemColors,
@@ -120,8 +120,8 @@ function FabMenuDemoApp() {
   // fixture binds the same trees the component binds in its body, then reads
   // the leaves inside the JSX probe expressions below (so a theme switch
   // re-resolves them — bodies run once).
-  const tokens = useComponentTokens(FAB_MENU_TOKENS);
-  const fabTokens = useComponentTokens(FAB_TOKENS);
+  const tokens = useCompTokens(FAB_MENU_TOKENS, "fab-menu");
+  const fabTokens = useCompTokens(FAB_TOKENS, "fab");
   const a = (state: { open?: boolean; disabled?: boolean; variant?: FabVariant }) =>
     fabMenuAnchorColors(state, tokens, fabTokens);
   const i = (state: { disabled?: boolean; variant?: FabVariant }) =>

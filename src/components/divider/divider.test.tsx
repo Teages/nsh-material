@@ -84,9 +84,9 @@ test("data pins: divider rows (2-token set, 16dp inset semantics, the vertical e
   };
   // The color is the component token (md.comp.divider.color); the JSON keeps
   // the non-color thickness/inset rows.
-  const dividerTokens = componentTokenTree(DIVIDER_TOKENS, null);
+  const dividerTokens = componentTokenTree(DIVIDER_TOKENS, null, "divider");
   expect(tokenPath(dividerTokens.color)).toBe("comp.divider.color");
-  expect(typeof DIVIDER_TOKENS.def.color).toBe("function");
+  expect(typeof DIVIDER_TOKENS.color).toBe("function");
   expect(divider.color).toBe(undefined);
   expect(divider.thickness).toBe(1);
   expect(divider.inset.start).toBe(16);

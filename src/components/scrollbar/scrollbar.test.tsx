@@ -123,7 +123,7 @@ test("token definitions: the thumb color/opacity and the transparent track are c
       }
     }
   };
-  walk(SCROLLBAR_TOKENS.def as Record<string, unknown>, ["comp", "scrollbar"]);
+  walk(SCROLLBAR_TOKENS as Record<string, unknown>, ["comp", "scrollbar"]);
   for (const path of [
     "comp.scrollbar.thumb.color",
     "comp.scrollbar.thumb.opacity",
@@ -134,7 +134,7 @@ test("token definitions: the thumb color/opacity and the transparent track are c
   expect(leafKinds["comp.scrollbar.thumb.color"]).toBe("reference");
   expect(leafKinds["comp.scrollbar.thumb.opacity"]).toBe("literal");
   expect(leafKinds["comp.scrollbar.track"]).toBe("literal");
-  const def = SCROLLBAR_TOKENS.def as unknown as {
+  const def = SCROLLBAR_TOKENS as unknown as {
     thumb: { opacity: number };
     track: string;
   };

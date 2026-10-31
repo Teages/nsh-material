@@ -43,7 +43,6 @@
  *   md.comp.search-bar.focusIndicator
  */
 
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -55,7 +54,7 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.search-bar.*` — the SearchBar's token definitions. */
-export const SEARCH_BAR_TOKENS = defineComponentTokens("search-bar", {
+export const SEARCH_BAR_TOKENS = {
   container: color("surfaceContainerHigh"),
   hover: {
     stateLayer: color("onSurface"),
@@ -73,7 +72,7 @@ export const SEARCH_BAR_TOKENS = defineComponentTokens("search-bar", {
   supportingText: color("onSurfaceVariant"),
   // Transcribed, not applied to the render (see the header).
   focusIndicator: color("secondary"),
-});
+};
 
 /** The SearchBar token tree's type (what ./search-bar's color resolver reads). */
-export type SearchBarTokenTree = ComponentTokenTree<typeof SEARCH_BAR_TOKENS.def>;
+export type SearchBarTokenTree = ComponentTokenTree<typeof SEARCH_BAR_TOKENS>;

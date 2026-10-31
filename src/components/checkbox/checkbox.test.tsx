@@ -212,7 +212,7 @@ test("token definitions: the color tables are component tokens whose paths are t
       }
     }
   };
-  walk(CHECKBOX_TOKENS.def as Record<string, unknown>, ["comp", "checkbox"]);
+  walk(CHECKBOX_TOKENS as Record<string, unknown>, ["comp", "checkbox"]);
   // The four enabled rows carry the hub's per-state outline group; the
   // disabled rows one outline leaf each.
   expect(paths).toContain("comp.checkbox.unselected.outline.rest");
@@ -239,7 +239,7 @@ test("token definitions: the color tables are component tokens whose paths are t
   expect(leafKinds["comp.checkbox.disabled.checked.content"]).toBe("reference");
   // Widths: 2dp while an outline is drawn, 0 when it is not (the JSON's
   // former per-row width columns, now token literals).
-  const def = CHECKBOX_TOKENS.def as unknown as Record<string, { outlineWidth: number; outline: unknown; container: unknown }>;
+  const def = CHECKBOX_TOKENS as unknown as Record<string, { outlineWidth: number; outline: unknown; container: unknown }>;
   expect(def.unselected.outlineWidth).toBe(2);
   expect(def.errorUnselected.outlineWidth).toBe(2);
   expect(def.selected.outlineWidth).toBe(0);
@@ -258,7 +258,7 @@ test("token shapes: no mixed group, and the disabled rows carry no layer colors"
   // Mixed renders through the SELECTED rows (androidx boxColor/borderColor/
   // checkmarkColor share the checked rows for Indeterminate), so the tree
   // has no `mixed` group to drift from them.
-  const def = CHECKBOX_TOKENS.def as unknown as Record<string, any>;
+  const def = CHECKBOX_TOKENS as unknown as Record<string, any>;
   expect(def.mixed).toBe(undefined);
   // Disabled wins over error and its rows color no layers (the engine skips
   // hover/focus/active while disabled) — the resolver reports the enabled
@@ -279,7 +279,7 @@ test("token shapes: every enabled row is structurally complete (pure data, no th
   const isLeaf = (value: unknown): boolean =>
     typeof value === "function" ||
     (value !== null && typeof value === "object" && "derive" in value);
-  const def = CHECKBOX_TOKENS.def as unknown as Record<string, Record<string, any>>;
+  const def = CHECKBOX_TOKENS as unknown as Record<string, Record<string, any>>;
   for (const key of ["unselected", "selected", "errorUnselected", "errorSelected"]) {
     const row = def[key];
     expect(isLeaf(row.stateLayer)).toBe(true);

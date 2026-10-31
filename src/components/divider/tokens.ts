@@ -18,7 +18,6 @@
  * physical pixel); nsh has no hairline unit, so the 1dp renders as 1 logical
  * point (the recorded deviation in ./tokens.json geometry.dividerThickness).
  */
-import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -30,9 +29,9 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
 }
 
 /** `md.comp.divider.*` — the Divider's color token definition. */
-export const DIVIDER_TOKENS = defineComponentTokens("divider", {
+export const DIVIDER_TOKENS = {
   color: color("outlineVariant"),
-});
+};
 
 /** The Divider token tree's type (what ./divider's color resolver reads). */
-export type DividerTokenTree = ComponentTokenTree<typeof DIVIDER_TOKENS.def>;
+export type DividerTokenTree = ComponentTokenTree<typeof DIVIDER_TOKENS>;
