@@ -26,6 +26,8 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { tokenPath } from "../../foundation/material-theme";
+
 import { CARD_TOKENS } from "./tokens";
 import { componentTokenTree } from "../../foundation/component-tokens";
 import { blend, cornerRadius, elevationStyle, withAlpha } from "../../foundation/theme";
@@ -221,13 +223,13 @@ test("data pins: the color tables now live as component tokens (md.comp.card.*) 
   // through the fixture probes above (the evidence boundary: a token has no
   // value at module scope, and raw resolver calls are unthemed).
   const card = componentTokenTree(CARD_TOKENS, null);
-  expect(card.elevated.container.path).toBe("comp.card.elevated.container");
-  expect(card.filled.container.path).toBe("comp.card.filled.container");
-  expect(card.outlined.container.path).toBe("comp.card.outlined.container");
-  expect(card.outlined.focusOutline.path).toBe("comp.card.outlined.focusOutline");
-  expect(card.outlined.disabled.outline.path).toBe("comp.card.outlined.disabled.outline");
-  expect(card.elevated.disabled.container.path).toBe("comp.card.elevated.disabled.container");
-  expect(card.filled.disabled.container.path).toBe("comp.card.filled.disabled.container");
+  expect(tokenPath(card.elevated.container)).toBe("comp.card.elevated.container");
+  expect(tokenPath(card.filled.container)).toBe("comp.card.filled.container");
+  expect(tokenPath(card.outlined.container)).toBe("comp.card.outlined.container");
+  expect(tokenPath(card.outlined.focusOutline)).toBe("comp.card.outlined.focusOutline");
+  expect(tokenPath(card.outlined.disabled.outline)).toBe("comp.card.outlined.disabled.outline");
+  expect(tokenPath(card.elevated.disabled.container)).toBe("comp.card.elevated.disabled.container");
+  expect(tokenPath(card.filled.disabled.container)).toBe("comp.card.filled.disabled.container");
   // Literal leaves: no border on filled/elevated, no outlined disabled
   // container (the container keeps its enabled surface).
   expect(CARD_TOKENS.def.elevated.outline).toBeNull();

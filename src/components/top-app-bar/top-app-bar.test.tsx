@@ -28,6 +28,8 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { tokenPath } from "../../foundation/material-theme";
+
 import { componentTokenTree } from "../../foundation/component-tokens";
 import { topAppBarColors } from "./index";
 import { TOP_APP_BAR_TOKENS } from "./tokens";
@@ -471,8 +473,8 @@ test("token pins: the app-bar color rows are md.comp.top-app-bar.* references; t
   }
   // The tree exposes the same override keys the resolver reads.
   const tree = componentTokenTree(TOP_APP_BAR_TOKENS, null);
-  expect(tree.container.color.path).toBe("comp.top-app-bar.container.color");
-  expect(tree.onScroll.container.color.path).toBe(
+  expect(tokenPath(tree.container.color)).toBe("comp.top-app-bar.container.color");
+  expect(tokenPath(tree.onScroll.container.color)).toBe(
     "comp.top-app-bar.onScroll.container.color",
   );
   // The deprecated top-app-bar sets' rows stay absent: the surface-tint layer

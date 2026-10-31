@@ -23,6 +23,8 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { tokenPath } from "../../foundation/material-theme";
+
 import { componentTokenTree } from "../../foundation/component-tokens";
 import { navigationRailJustifyContent } from "./index";
 import { NAVIGATION_RAIL_TOKENS } from "./tokens";
@@ -127,7 +129,7 @@ test("expanded: presses land and the modal container tokens pin", async () => {
   // verification: surface-container fill, level-2 shadow, 16dp corners).
   const expanded = railData.container.expanded;
   // The modal fill is the `container.modal` token now (surface-container).
-  expect(componentTokenTree(NAVIGATION_RAIL_TOKENS, null).container.modal.path).toBe(
+  expect(tokenPath(componentTokenTree(NAVIGATION_RAIL_TOKENS, null).container.modal)).toBe(
     "comp.navigation-rail.container.modal",
   );
   expect(expanded.modalElevation).toBe("level2");
@@ -199,23 +201,23 @@ test("colors: the expressive rows are component tokens now (md.comp.navigation-r
   // boundary: a token has no value at module scope); the definition's paths
   // and default forms are the data pinned here.
   const tokens = componentTokenTree(NAVIGATION_RAIL_TOKENS, null);
-  expect(tokens.container.collapsed.path).toBe("comp.navigation-rail.container.collapsed");
-  expect(tokens.container.expanded.path).toBe("comp.navigation-rail.container.expanded");
-  expect(tokens.item.active.icon.path).toBe("comp.navigation-rail.item.active.icon");
-  expect(tokens.item.active.label.path).toBe("comp.navigation-rail.item.active.label");
-  expect(tokens.item.active.labelHorizontal.path).toBe(
+  expect(tokenPath(tokens.container.collapsed)).toBe("comp.navigation-rail.container.collapsed");
+  expect(tokenPath(tokens.container.expanded)).toBe("comp.navigation-rail.container.expanded");
+  expect(tokenPath(tokens.item.active.icon)).toBe("comp.navigation-rail.item.active.icon");
+  expect(tokenPath(tokens.item.active.label)).toBe("comp.navigation-rail.item.active.label");
+  expect(tokenPath(tokens.item.active.labelHorizontal)).toBe(
     "comp.navigation-rail.item.active.labelHorizontal",
   );
-  expect(tokens.item.active.indicator.path).toBe(
+  expect(tokenPath(tokens.item.active.indicator)).toBe(
     "comp.navigation-rail.item.active.indicator",
   );
-  expect(tokens.item.active.stateLayer.path).toBe(
+  expect(tokenPath(tokens.item.active.stateLayer)).toBe(
     "comp.navigation-rail.item.active.stateLayer",
   );
-  expect(tokens.item.inactive.stateLayer.path).toBe(
+  expect(tokenPath(tokens.item.inactive.stateLayer)).toBe(
     "comp.navigation-rail.item.inactive.stateLayer",
   );
-  expect(tokens.scrim.path).toBe("comp.navigation-rail.scrim");
+  expect(tokenPath(tokens.scrim)).toBe("comp.navigation-rail.scrim");
   // Reference leaves are node-returning functions; the scrim is an explicit
   // derive(...) (scrim @ 0.32 — the recorded androidx addition).
   expect(typeof NAVIGATION_RAIL_TOKENS.def.item.active.label).toBe("function");

@@ -11,14 +11,21 @@
  */
 
 import { mount, Text, View } from "nsh";
+import type { ColorValue, LengthValue, TextStyle } from "nsh";
 
 import {
   Button,
   BUTTON_TOKENS,
   createColorScheme,
+  defineComponentTokens,
   defineMaterialTheme,
+  derive,
   MaterialThemeProvider,
+  tokenPath,
+  useCompTokens,
+  withAlpha,
 } from "../../src";
+import type { ComponentTokenTree } from "../../src";
 
 /** The app's theme: Button registered, so `md.comp.button` exists (and the
  * multi-component case lives in ./component-tokens-card.tsx). */
@@ -26,6 +33,57 @@ const app = defineMaterialTheme({ comp: { button: BUTTON_TOKENS } });
 
 const INNER = createColorScheme("#ff0000");
 const GREEN = "#00ff00";
+
+/** An EXPLICIT-CONTRACT component (the recommended shape for new components):
+ * the type parameter is the public contract in nsh's own value types, and the
+ * defaults still use all three forms — literal, reference, derivation. */
+interface StatusToken {
+  paddingX: LengthValue;
+  backgroundColor: ColorValue;
+  title: { fontFamily: string; fontWeight: TextStyle["fontWeight"] };
+  accent: ColorValue;
+  muted: ColorValue;
+}
+
+const STATUS_TOKENS = defineComponentTokens<StatusToken>("status", {
+  paddingX: 8,
+  backgroundColor: "#aaaaaa",
+  title: { fontFamily: "Fixture Sans", fontWeight: "500" },
+  accent: (md) => md.sys.color.primary,
+  muted: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
+});
+
+/** Compile-time only (never executed): the explicit contract keeps the PUBLIC
+ * types broad — `fontWeight` is the platform field type, not the literal
+ * `"500"` the defaults happen to use — and a wrong default is still rejected. */
+export function statusContractTypes() {
+  const typeOnly = (md: ComponentTokenTree<StatusToken>) => {
+    const weight: TextStyle["fontWeight"] = md.title.fontWeight();
+    const pad: LengthValue = md.paddingX();
+    const accent: ColorValue = md.accent();
+    return [weight, pad, accent];
+  };
+  const badDefaults = () =>
+    defineComponentTokens<StatusToken>("status", {
+      paddingX: 8,
+      // @ts-expect-error a default must be a ColorValue (or derive/reference to one)
+      backgroundColor: 12,
+      title: { fontFamily: "Fixture Sans", fontWeight: "500" },
+      accent: (md) => md.sys.color.primary,
+      muted: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
+    });
+  return [typeOnly, badDefaults] as const;
+}
+
+/** Reads the contract component's own tokens (unregistered: defaults only). */
+function StatusProbe() {
+  const md = useCompTokens(STATUS_TOKENS);
+  return (
+    <Text testID="fx-status">{`status ${md.accent()} ${md.muted()} ${
+      md.title.fontWeight()
+    } ${md.paddingX()}`}</Text>
+  );
+}
 
 /** What the app reads for the registered component (+ the leaf path). */
 function Probe(props: { prefix: string }) {
@@ -37,7 +95,7 @@ function Probe(props: { prefix: string }) {
         {`${props.prefix} content ${md.comp.button.filled.content()}`}
       </Text>
       <Text testID={`fx-${props.prefix}-path`}>
-        {`${props.prefix} path ${md.comp.button.filled.container.path}`}
+        {`${props.prefix} path ${tokenPath(md.comp.button.filled.container)}`}
       </Text>
     </View>
   );
@@ -89,6 +147,7 @@ function DerivedProbes() {
 function App() {
   return (
     <View class="flex-col gap-2">
+      <StatusProbe />
       {/* No registration — the component still renders its own defaults. */}
       <MaterialThemeProvider scheme={INNER}>
         <Unregistered />

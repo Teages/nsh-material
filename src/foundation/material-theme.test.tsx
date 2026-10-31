@@ -106,6 +106,26 @@ describe("MaterialTheme values", () => {
     expect(app.texts()).toContain("deep corners 3/12");
   });
 
+  test("a { light, dark } assignment follows the appearance", async () => {
+    const app = await open("../../playground/fixtures/material-theme.tsx", {
+      clock: {},
+      colorScheme: "dark",
+    });
+    // The pair is ONE assignment read through the current appearance.
+    expect(app.texts()).toContain("pair #445566");
+    expect(app.spanStyle("id:fx-pair-text >> text:pair #445566").color).toBe("#445566ff");
+    await app.setColorScheme("light");
+    await app.waitUntil(() => app.texts().includes("pair #112233"));
+    expect(app.spanStyle("id:fx-pair-text >> text:pair #112233").color).toBe("#112233ff");
+  });
+
+  test("a sys.type assignment merges field by field", async () => {
+    const app = await open("../../playground/fixtures/material-theme.tsx", { clock: {} });
+    // bodyLarge.fontWeight is overridden; size still comes from the baseline
+    // fragment (that is the object rule: absent fields keep inheriting).
+    expect(app.texts()).toContain("type field 700/16");
+  });
+
   test("the typescale and the corner radii come from the token data", async () => {
     const app = await open("../../playground/fixtures/material-theme.tsx", { clock: {} });
     expect(app.texts()).toContain("type 16");

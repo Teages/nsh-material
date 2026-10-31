@@ -30,6 +30,8 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { tokenPath } from "../../foundation/material-theme";
+
 import { componentTokenTree } from "../../foundation/component-tokens";
 import { snackbarDurationMs } from "./index";
 import { SNACKBAR_TOKENS } from "./tokens";
@@ -389,11 +391,11 @@ test("token pins: the snackbar color rows are md.comp.snackbar.* references; the
   for (const leaf of leaves) expect(typeof leaf).toBe("function");
   // The token tree exposes the same paths the component reads.
   const tree = componentTokenTree(SNACKBAR_TOKENS, null);
-  expect(tree.container.color.path).toBe("comp.snackbar.container.color");
-  expect(tree.action.pressed.stateLayer.color.path).toBe(
+  expect(tokenPath(tree.container.color)).toBe("comp.snackbar.container.color");
+  expect(tokenPath(tree.action.pressed.stateLayer.color)).toBe(
     "comp.snackbar.action.pressed.stateLayer.color",
   );
-  expect(tree.icon.color.path).toBe("comp.snackbar.icon.color");
+  expect(tokenPath(tree.icon.color)).toBe("comp.snackbar.icon.color");
 });
 
 /* ─── platform branches (checkbox precedent) ─── */

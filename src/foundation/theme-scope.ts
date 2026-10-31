@@ -106,12 +106,29 @@ export const themeScope = context<ThemeScopeNode | null>(null);
  * scope's value.
  */
 export function chainValue(node: ThemeScopeNode | null, path: readonly string[]): unknown {
+  return assignedValues(node, path)[0];
+}
+
+/**
+ * EVERY assignment of `path` in the chain, nearest first (empty when none).
+ *
+ * Object-valued tokens need the whole list, not just the nearest answer: a
+ * nearer `{ fontWeight }` over a farther `{ fontFamily }` must merge field by
+ * field, so both scopes' assignments are read. Every scope walked is also
+ * TRACKED (its `overrides`/`reset` read), which is what makes a later
+ * assignment in a nearer scope re-resolve a read that used to fall through.
+ */
+export function assignedValues(
+  node: ThemeScopeNode | null,
+  path: readonly string[],
+): unknown[] {
+  const values: unknown[] = [];
   for (let scope = node; scope !== null; scope = scope.parent) {
     const assigned = pathValue(scope.overrides(), path);
-    if (assigned !== undefined) return assigned;
-    if (scope.reset()) return undefined;
+    if (assigned !== undefined) values.push(assigned);
+    if (scope.reset()) break;
   }
-  return undefined;
+  return values;
 }
 
 /** Reads `path` from an assignment set (no chain walk). */

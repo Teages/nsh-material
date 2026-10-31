@@ -15,6 +15,8 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { tokenPath } from "../../foundation/material-theme";
+
 import { componentTokenTree } from "../../foundation/component-tokens";
 import { type CornerToken, cornerRadius, typeStyle } from "../../foundation/theme";
 import { navigationBarCenteredArrangement } from "./index";
@@ -183,20 +185,20 @@ test("data pins: the label-medium typescale matches the hub row; the color table
   // (md.comp.navigation-bar.*) — the VALUES are asserted through the fixture
   // probes above; here the definition's paths and default forms are data.
   const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, null);
-  expect(tokens.container.path).toBe("comp.navigation-bar.container");
-  expect(tokens.item.indicator.path).toBe("comp.navigation-bar.item.indicator");
-  expect(tokens.item.active.icon.path).toBe("comp.navigation-bar.item.active.icon");
-  expect(tokens.item.active.label.path).toBe("comp.navigation-bar.item.active.label");
-  expect(tokens.item.active.labelHorizontal.path).toBe(
+  expect(tokenPath(tokens.container)).toBe("comp.navigation-bar.container");
+  expect(tokenPath(tokens.item.indicator)).toBe("comp.navigation-bar.item.indicator");
+  expect(tokenPath(tokens.item.active.icon)).toBe("comp.navigation-bar.item.active.icon");
+  expect(tokenPath(tokens.item.active.label)).toBe("comp.navigation-bar.item.active.label");
+  expect(tokenPath(tokens.item.active.labelHorizontal)).toBe(
     "comp.navigation-bar.item.active.labelHorizontal",
   );
-  expect(tokens.item.active.stateLayer.path).toBe(
+  expect(tokenPath(tokens.item.active.stateLayer)).toBe(
     "comp.navigation-bar.item.active.stateLayer",
   );
-  expect(tokens.item.inactive.stateLayer.path).toBe(
+  expect(tokenPath(tokens.item.inactive.stateLayer)).toBe(
     "comp.navigation-bar.item.inactive.stateLayer",
   );
-  expect(tokens.item.disabled.content.path).toBe("comp.navigation-bar.item.disabled.content");
+  expect(tokenPath(tokens.item.disabled.content)).toBe("comp.navigation-bar.item.disabled.content");
   // References are node-returning functions; the androidx disabled content is
   // an explicit derive(...) (on-surface-variant @0.38).
   expect(typeof NAVIGATION_BAR_TOKENS.def.container).toBe("function");
@@ -239,7 +241,7 @@ test("short bar: the horizontal item set is field-exact (md.comp.nav-bar.item.ho
   expect(h.typeRole).toBe("labelMedium");
   // androidx selectedTextColorStartIconPosition = the active-icon color —
   // now the `item.active.labelHorizontal` token (probed in the fixture).
-  expect(tokens.item.active.labelHorizontal.path).toBe(
+  expect(tokenPath(tokens.item.active.labelHorizontal)).toBe(
     "comp.navigation-bar.item.active.labelHorizontal",
   );
   // corner.full of the 40dp pill = 20

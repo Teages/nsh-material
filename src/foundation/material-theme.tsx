@@ -7,42 +7,54 @@
  *   `md.sys.shape.corner.large()` — the semantic layer;
  * - `md.comp.*` — the component layer (component definitions, next slice).
  *
- * Every leaf is an ACCESSOR, so a token can be stored, passed as a prop,
- * composed into a `computed()`, and read WHERE it reacts:
- * nsh re-evaluates JSX expressions, not component bodies, so a value read in
- * a body freezes at mount. Dropping an accessor straight into a style is a
+ * Every token is a NODE (./token-node): property access extends the path and
+ * says nothing about values, and CALLING the node reads it. So a token can be
+ * stored, passed as a prop, composed into a `computed()`, and read WHERE it
+ * reacts: nsh re-evaluates JSX expressions, not component bodies, so a value
+ * read in a body freezes at mount. Dropping a node straight into a style is a
  * type error, which keeps the mistake from staying silent.
  *
- * Each leaf also carries its `path`, which is what a token DEFAULT uses to
- * express a reference (`(md) => md.sys.color.primary`) instead of a value.
+ * A node's path metadata lives under a symbol (`tokenPath(node)`), because
+ * each leaf's path is what a token DEFAULT uses to express a reference
+ * (`(md) => md.sys.color.primary`) instead of a baked value — and a contract
+ * field may legitimately be named `path`.
  *
  * Resolution walks the scope chain once per read (./theme-scope): the nearest
- * assignment wins, an absent one keeps walking, and the bottom of the chain is
- * the app's static `/theme.json` tokens (or the baseline ladder for `ref`).
+ * assignment wins (a scope's color SCHEME is a bulk assignment at that scope),
+ * an absent one keeps walking, and the bottom of the chain is the app's static
+ * `/theme.json` tokens (or the baseline ladder for `ref`).
  */
 
 import { effect, signal } from "nsh";
-import type { Accessor, JSX, TextStyle } from "nsh";
+import type { JSX, TextStyle } from "nsh";
 
 import type { ColorScheme, ColorSchemeVariant } from "./color-scheme";
 import { createColorScheme } from "./color-scheme";
 import { REF_PALETTES, REF_TONES } from "../color/ref";
 import type { RefKey } from "../color/ref";
 import sys from "./tokens/sys.json";
-import { ROLE_NAMES, cornerIn, refIn, roleIn, typeIn } from "./theme";
+import {
+  ROLE_NAMES,
+  cornerAtScope,
+  cornerIn,
+  refAtScope,
+  refIn,
+  roleAtScope,
+  roleIn,
+  typeAtScope,
+  typeStyle,
+} from "./theme";
 import type { CornerToken, RoleName, TypeRole } from "./theme";
 import { themeScope } from "./theme-scope";
 import type { ThemeOverrides, ThemeScopeNode } from "./theme-scope";
+import type { TokenDefaults, TokenNamespace, TokenNode } from "./token-node";
+import { tokenNodeAt, tokenPath } from "./token-node";
 
-/** A token: call it to read the value in the current scope; keep it (do not
- * call it) to pass a reference to another token's definition. */
-export interface TokenNode<T> extends Accessor<T> {
-  /** The token's final (long) path, e.g. `sys.color.primary`. */
-  readonly path: string;
-}
-
-/** One namespace's leaves: `md.sys.color.primary` etc. */
-type TokenTree<T> = { readonly [K in keyof T]: TokenNode<T[K]> };
+/** A token node (see ./token-node): property access extends the path, calling
+ * reads the value. `md.sys.color.primary()` is a value, `md.sys.color.primary`
+ * is the live reference. */
+export type { TokenMeta, TokenNode } from "./token-node";
+export { TOKEN_META, tokenPath } from "./token-node";
 
 /** The layers every consumer has: `md.ref` and `md.sys`. A component default
  * may read ONLY these (see ./component-tokens) — that is what keeps the
@@ -50,19 +62,19 @@ type TokenTree<T> = { readonly [K in keyof T]: TokenNode<T[K]> };
 export interface BaseTheme {
   readonly ref: {
     /** `md.ref.palette.*` — the reference tones (`primary40`), from the
-     * nearest scope's scheme or the published baseline ladder. */
-    readonly palette: TokenTree<Record<RefKey, string>>;
+     * nearest scope or the published baseline ladder. */
+    readonly palette: TokenNode<Record<RefKey, string>>;
   };
   readonly sys: {
     /** `md.sys.color.*` — the 34 system color roles for the current
      * appearance and the nearest scope. */
-    readonly color: TokenTree<Record<RoleName, string>>;
+    readonly color: TokenNode<Record<RoleName, string>>;
     /** `md.sys.type.*` — the baseline typescale as Text style fragments. */
-    readonly type: TokenTree<Record<TypeRole, TextStyle>>;
+    readonly type: TokenNode<Record<TypeRole, TextStyle>>;
     /** `md.sys.shape.corner.*` — fixed corner radii in pt (`full` is
      * container-relative, so it stays with `cornerRadius()`). */
     readonly shape: {
-      readonly corner: TokenTree<Record<CornerToken, number>>;
+      readonly corner: TokenNode<Record<CornerToken, number>>;
     };
   };
 }
@@ -71,25 +83,6 @@ export interface BaseTheme {
  * app's own theme created by `defineMaterialTheme`. */
 export type MaterialTheme = BaseTheme;
 
-/** Builds one accessor leaf with its path attached (shared with
- * ./component-tokens, so every namespace's leaves are the same kind of value). */
-export function tokenLeaf<T>(path: string, read: () => T): TokenNode<T> {
-  const node = (() => read()) as TokenNode<T>;
-  (node as { path: string }).path = path;
-  return node;
-}
-
-/** Builds a namespace's leaves from a reader over its keys. */
-function tree<T extends string, V>(
-  prefix: string,
-  keys: readonly T[],
-  read: (key: T) => V,
-): TokenTree<Record<T, V>> {
-  const out = {} as Record<T, TokenNode<V>>;
-  for (const key of keys) out[key] = tokenLeaf(`${prefix}.${key}`, () => read(key));
-  return out as TokenTree<Record<T, V>>;
-}
-
 const ROLE_KEYS = ROLE_NAMES as readonly RoleName[];
 const TYPE_KEYS = Object.keys(sys.type.baseline) as readonly TypeRole[];
 const CORNER_KEYS = Object.keys(sys.shape.corner) as readonly CornerToken[];
@@ -97,14 +90,95 @@ const REF_KEYS = REF_PALETTES.flatMap((palette) =>
   REF_TONES.map((tone) => `${palette}${tone}` as RefKey),
 );
 
+/**
+ * `md.ref.palette.*` defaults. A reference tone is a LEAF: the value comes from
+ * the nearest scope's ladder (scheme or baseline). Its group is enumerable, so
+ * `md.ref.palette()` reads the whole ladder.
+ */
+function refDefaults(node: ThemeScopeNode | null): TokenDefaults {
+  return {
+    at(path) {
+      if (path.length === 0) return undefined;
+      if (path[0] !== "palette") return undefined;
+      if (path.length === 1) return { kind: "group", keys: REF_KEYS };
+      if (path.length > 2) return undefined;
+      return { kind: "value", value: refIn(node, path[1] as RefKey) };
+    },
+  };
+}
+
+/**
+ * `md.sys.*` defaults. Every leaf reads the nearest scope (the scheme, an
+ * explicit assignment, the `reset` baseline); the groups (`md.sys.color`,
+ * `md.sys.shape.corner`) are enumerable, so calling one aggregates it.
+ *
+ * `sys.type` is a leaf whose VALUE is an object, so an override of one field
+ * (`{ fontWeight: 700 }`) merges over the baseline fragment — the resolver owns
+ * that, this layer only publishes the baseline.
+ */
+function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
+  return {
+    at(path) {
+      const [layer, a, b] = path;
+      // A path BELOW a leaf is not a default of its own: the resolver reaches
+      // it by reading through the parent object (a type style's fields, say),
+      // so returning the whole parent here would descend forever.
+      if (layer === "color") {
+        if (a === undefined) return { kind: "group", keys: ROLE_KEYS };
+        if (b !== undefined) return undefined;
+        return { kind: "value", value: roleIn(node, a as RoleName) };
+      }
+      if (layer === "type") {
+        if (a === undefined) return { kind: "group", keys: TYPE_KEYS };
+        if (b !== undefined) return undefined;
+        return { kind: "value", value: typeStyle(a as TypeRole) };
+      }
+      if (layer === "shape" && a === "corner") {
+        if (b === undefined) return { kind: "group", keys: CORNER_KEYS };
+        if (path.length > 3) return undefined;
+        return { kind: "value", value: cornerIn(node, b as CornerToken) };
+      }
+      return undefined;
+    },
+  };
+}
+
 /** The token facade bound to one scope (null = above every provider). */
 function themeFor(node: ThemeScopeNode | null): BaseTheme {
+  const refNs: TokenNamespace = {
+    segments: ["ref"],
+    scope: node,
+    defaults: refDefaults(node),
+    // A scheme is a bulk `ref.palette` assignment at its scope, so a nearer
+    // scheme answers before a farther explicit tone.
+    scopeValue: (scope, path) =>
+      path[0] === "palette" && path.length === 2
+        ? refAtScope(scope, path[1] as RefKey)
+        : undefined,
+  };
+  const sysNs: TokenNamespace = {
+    segments: ["sys"],
+    scope: node,
+    defaults: sysDefaults(node),
+    // Same for `sys.color`: the scope's own assignment, else its scheme.
+    scopeValue: (scope, path) => {
+      if (path[0] === "color" && path.length === 2) return roleAtScope(scope, path[1] as RoleName);
+      if (path[0] === "type" && path.length === 2) return typeAtScope(scope, path[1] as TypeRole);
+      if (path[0] === "shape" && path[1] === "corner" && path.length === 3) {
+        return cornerAtScope(scope, path[2] as CornerToken);
+      }
+      return undefined;
+    },
+  };
+  function at<T>(ns: TokenNamespace, path: readonly string[]): TokenNode<T> {
+    return tokenNodeAt(ns, path) as TokenNode<T>;
+  }
   return {
-    ref: { palette: tree("ref.palette", REF_KEYS, (key) => refIn(node, key)) },
+    ref: { palette: at(refNs, ["palette"]) },
     sys: {
-      color: tree("sys.color", ROLE_KEYS, (name) => roleIn(node, name)),
-      type: tree("sys.type", TYPE_KEYS, (role) => typeIn(node, role)),
-      shape: { corner: tree("sys.shape.corner", CORNER_KEYS, (corner) => cornerIn(node, corner)) },
+      color: at(sysNs, ["color"]),
+      type: at(sysNs, ["type"]),
+      shape: { corner: at(sysNs, ["shape", "corner"]) },
     },
   };
 }

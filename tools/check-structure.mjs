@@ -151,7 +151,18 @@ const FOUNDATION = join(SRC, "foundation");
 const foundationModules = modules(FOUNDATION).filter((p) => /\.tsx?$/.test(p));
 // Foundation modules that stay internal (mechanism, not API): imported by the
 // library and its tests, never re-exported from the barrel.
-const INTERNAL_FOUNDATION = new Set(["calendar", "ripple", "theme-scope", "time", "typography"]);
+/** Foundation modules that stay internal. `token-node` is the node machinery
+ * behind `md.*`: its public surface (TokenNode, tokenPath, TOKEN_META) is
+ * re-exported by ./foundation/material-theme, so listing it here keeps the
+ * barrel from exporting the same names twice. */
+const INTERNAL_FOUNDATION = new Set([
+  "calendar",
+  "ripple",
+  "theme-scope",
+  "time",
+  "token-node",
+  "typography",
+]);
 const barrelFoundation = new Map();
 for (const m of barrel.matchAll(/^export\s+\*\s+from\s+"\.\/foundation\/([^"]+)"/gm)) {
   barrelFoundation.set(m[1], (barrelFoundation.get(m[1]) ?? 0) + 1);

@@ -17,7 +17,7 @@ component and the app.
 | **Published color hexes** (the 34 `md-*` light/dark roles, `md-space-*`) | `theme.json` (unchanged) — they must stay byte-identical to the class path | `token()` via `md.sys.color.*` / `role()`; a scope's scheme overrides them |
 | **Reference tones** (`md.ref.palette.*`) | computed: the reading scope's scheme ladder, else the classic baseline ladder (`src/color/baseline.ts`) | `md.ref.palette.<name><tone>()` |
 | **Numbers, flags, geometry** (typescale, corner radii, elevation, motion, springs, component sizes/shapes/widths) | `src/foundation/tokens/sys.json` + each component's own `src/components/<family>/tokens.json` — still the cited design data | `md.sys.*` (sys) and each component's own `md.comp.*` defaults (component) |
-| **Color *references* and *derivations*** (`→ sys.color.primary`, `on-surface @0.38`) | the component's `src/<name>-tokens.ts` — a reference is CODE, not data | `useComponentTokens(<X>_TOKENS)` inside the component; `md.comp.<name>.*` for a theme that registers it in `defineMaterialTheme({ comp })` |
+| **Color *references* and *derivations*** (`→ sys.color.primary`, `on-surface @0.38`) | the component's `src/<name>-tokens.ts` — a reference is CODE, not data | `useCompTokens(<X>_TOKENS)` inside the component (`useComponentTokens` is the old alias); `md.comp.<name>.*` for a theme that registers it in `defineMaterialTheme({ comp })` |
 
 Rules that follow from it:
 
@@ -29,11 +29,14 @@ Rules that follow from it:
   `ref.palette.primary40`, `comp.button.filled.container`). Resolution walks the
   scope chain nearest-first; an absent leaf keeps walking, so overriding one
   leaf never disturbs its siblings. `scheme={null}` is the explicit reset.
-- **A component default is one of three forms**: a literal, a type-locked
-  *reference* returning a `TokenNode` (`(md: BaseTheme) => md.sys.color.primary`),
-  or an explicit `derive((md) => …)` for a composed value. Calling a token in a
+- **A component default is one of three forms**: a literal (an object literal
+  is ALSO a group — see the token node model), a type-locked *reference*
+  returning a `TokenNode` (`(md: BaseTheme) => md.sys.color.primary`), or an
+  explicit `derive((md) => …)` for a composed value. Calling a token in a
   default does not compile; a component token may only reference `ref`/`sys`
-  (its parameter type has no `comp`), which keeps the graph acyclic.
+  (its parameter type has no `comp`), which keeps the graph acyclic. An object
+  value needs no wrapper: a plain object default is read field by field, and an
+  override merges into it field by field (arrays are replaced whole).
 - **A component renders unregistered**: its defaults live in its own definition.
   Registering it in an app theme is what adds `md.comp.<name>` to that app's
   type and makes those paths overridable.
@@ -69,7 +72,147 @@ What is deliberately NOT a component token:
 One deviation recorded with the tooltip migration: `typeStyle()` reads
 `sys.json` (androidx v31.0.11), so the rich tooltip's body tracking is 0.2, not
 the legacy `typography.ts` `TYPESCALE` 0.25 — the sys table is the authoritative
-one, and the tooltip pair is the first place where the two disagreed.
+one, and the tooltip pair is the first place where the two disagreed. A theme
+may now override ONE field of a role (`sys.type.<role>` is a single object
+value, merged field by field): `{ fontWeight: 700 }` keeps the baseline size,
+line height and tracking; a whole `TextStyle` replaces every field it names.
+
+## Token node model
+
+Every `md.*` value is addressed as a **node**, not a pre-built leaf. A token is
+a PATH; a node is a handle to one path in one scope.
+
+```ts
+md.sys.color.primary              // a node — nothing is read
+md.sys.color.primary()            // the value at that path
+md.sys.type.bodyLarge             // a node
+md.sys.type.bodyLarge.fontWeight  // a node (one field of the object)
+md.sys.type.bodyLarge.fontWeight()// that field's value
+md.sys.type.bodyLarge()           // the effective object at that path
+```
+
+**Path vs read boundary.** Property access only EXTENDS the path; calling the
+node (`node()`) resolves the value. Building or descending a node resolves
+nothing, so a tree costs nothing until it is read. TypeScript owns path
+validity and value types (a node maps an object value to a node per field, so a
+wrong field is a compile error); the runtime only addresses paths.
+
+**Objects are both groups and values.** There is no "is this a group or an
+object-valued leaf?" decision to make: for an object value `md.title.fontWeight()`
+reads one field and `md.title()` aggregates the effective object, and the two
+always agree. A definition does not need a marker type or a schema pass for
+this.
+
+**Arrays are ONE value.** An override replaces the whole array (never merged by
+index), but the indexes a tuple declares — and every index of a plain array —
+are readable as nodes. Array METHODS are not token paths: no `push`/`map`, and
+`length` is only special if the contract itself names a field `length`.
+
+**Optional fields.** A value type with an optional field reads `undefined` for
+an absent one (`node.field()` yields `undefined`); presence is the definition's
+and the overrides' business, not the resolver's.
+
+**Override merging.** One read walks the scope chain NEAREST first, collecting
+every assignment of that exact final path (a resetting scope stops the walk).
+A scalar, array or `null` assignment wins outright. An object is merged field by
+field: the key union of the default, the reference/derivation's own keys and
+every assignment at or below that path, each field resolved by the same rule —
+so an absent field keeps inheriting (from the next scope out, or the default),
+and overriding one leaf never disturbs its siblings. No assignment and no
+default: reading throws, exactly as before (paths are the override keys, so a
+typo must not read `undefined` silently).
+
+**References and derivations.** A default may be a literal, a *reference* — a
+function returning a NODE, `(md) => md.sys.color.primary` — or a *derivation*,
+`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` for a value composed
+from several tokens. Both are evaluated in the scope that READS the token,
+which is what keeps a definition written once following the consumer's theme.
+A reference is type-locked: its parameter has only `ref` + `sys` (a component
+token can never reference another component token, so the graph stays acyclic),
+and calling a token inside it is a type error (that would bake a value instead
+of a reference). A sub-path under an object-valued reference/derivation reads
+through the resolved parent, so `md.sys.type.bodyLarge.fontWeight()` works for
+a value the reference produces.
+
+**Metadata.** The final long path lives under a SYMBOL (`TOKEN_META`), read with
+`tokenPath(node)` → `"comp.card.filled.container"`. No string property carries
+it, so a contract field named `path`, `name` or `length` is a token like any
+other. The former `node.path` string property is gone — use `tokenPath(node)`.
+
+**Cache and identity.** Nodes are cached per (definition/namespace, scope,
+path): `md.title === md.title`, and `tokenPath(md.title)` is stable for as long
+as that tree lives. A component's tree (`useCompTokens`) is cached per (scope,
+definition) and holds no `computed()`, so a shared tree is not owned — and not
+disposed — by whichever component read it first.
+
+**In a component.** Pass the NODE and read it where it is consumed
+(`<Title tokens={md.title} />`, then `tokens.title.fontWeight()` in the
+consuming expression); call the token (`md.title()`) only when an API wants a
+plain object. nsh re-evaluates JSX expressions, not component bodies, so a
+value read in a body freezes at mount.
+
+**The component-token API** (unchanged in shape, new in resolution):
+`defineComponentTokens(name, defaults)` publishes a component's defaults under
+`md.comp.<name>` — pass the contract as a type parameter
+(`defineComponentTokens<CardToken>("card", { … })`) so a literal default cannot
+narrow the public type, and so a theme's override object is checked against the
+platform value types rather than the literal default. The type parameter does
+not restrict the default FORMS: under a contract, a leaf may still be a
+literal, a `derive(...)`, or a reference (`(md) => md.sys.color.surface`),
+because each one is checked against the contract's value type. `useCompTokens(tokens)`
+binds that definition to the nearest scope (`useComponentTokens` is the old
+alias), `derive(fn)` marks a computed default, and
+`componentTokenTree(tokens, scope)` is the direct (definition, scope) entry
+point. A component renders unregistered; registering it in an app theme only
+adds `md.comp.<name>` to that app's override surface.
+
+## MD token value types → nsh native values
+
+The MD token types map onto nsh's own value types rather than a parallel token
+vocabulary. The style layer's value types (generated from the core's style
+property table; importable as types from `nsh`, whose entry does
+`export type * from "./types"`):
+
+| nsh style value type | Definition | Where |
+|---|---|---|
+| `ColorValue` | `string` (`#rgb`, `#rrggbbaa`, `rgb()`/`rgba()`, named colors) | every color field |
+| `DimensionValue` | ``number \| `${number}%` \| "auto"`` | layout sizes, inset, margin |
+| `LengthValue` | ``number \| `${number}%``` | lengths without `auto` |
+| `EnvValue` | `env(…)` / `calc(…)` | padding and margin only |
+| `ViewStyle` / `TextStyle` / `ImageStyle` | the concrete field types (`TextStyle["fontWeight"]`, `ViewStyle["transitionTimingFunction"]`, …) | the source for any component contract |
+
+The motion side has a SEPARATE set: `Easing` (`{}` | a
+`[x1, y1, x2, y2]` tuple | `EasingCurve` | `EasingSteps`), `MotionSpec`,
+`SpringConfig` — none of which is a style value type.
+
+nsh's core token kinds are only **`Color` / `Number` / `Font`**
+(`crates/nsh-core/src/element/tokens.rs`). `theme.json` is read through
+`Theme::from_json` (shadcn `cssVars`): a color, a length → number, or a
+`font-*` family becomes a token; a value of no token kind (a shadow, letter
+spacing, a `300ms` with a unit) is DROPPED. That is why duration, easing and
+shape stay in `sys.json` + the `md.sys.*` TS layer, not in `theme.json`.
+
+| MD token type | nsh native | Status | Notes |
+|---|---|---|---|
+| Color | `ColorValue` (`string`) | ✅ | hex / `rgb()` / named; the scheme supplies `md-*` roles, scope overrides a role |
+| Dimension | `DimensionValue` / `LengthValue` | ✅ (approximate) | style props take a BARE NUMBER (`12`, not `"12px"`/`"0.75rem"` — those are class-string syntax); `%` is legal only in `DimensionValue`/`LengthValue` fields (sizes, inset, margin, padding), `auto` only where `DimensionValue` is accepted. dp → pt is recorded as a 1:1 NUMERIC assumption (nsh lengths are points / density-independent pixels) |
+| Number | `number` | ✅ | opacity, elevation level, icon size, stroke width |
+| FontFamily | `string` | ✅ | no nominal type; an imported font evaluates to its family name |
+| FontWeight | ``"normal" \| "bold" \| number \| `${number}``` | ✅ (superset) | `normal` = 400, `bold` = 700; the value is NOT validated to 100–900, so an MD weight passes as-is |
+| Duration | `number` (ms) | ✅ | the style property also takes `"150ms"`/`"0.2s"` strings, but the bare number is ms BY CONVENTION — the token carries no unit, which is why a duration cannot go into `theme.json` as a value with a unit |
+| Easing | `Easing` (motion) vs `transitionTimingFunction` (style) | ⚠️ | one concept, two representations: style side `"linear" \| "ease" \| "ease-in" \| "ease-out" \| "ease-in-out" \| cubic-bezier(…)`; motion side the `Easing` tuple/curve/steps. In this repo `bezier()` returns the cubic-bezier STRING, while `motion.ts` keeps the tuple — the two are not interchangeable |
+| Shape | — | ❌ | style has only `borderRadius` (`number`) and `borderCurve` (`"circular" \| "continuous"`): no `full`, no percentage radius, no `clipPath`. The MaterialShapes library is drawn on Canvas (`src/foundation/shape.ts`), not expressed as a style |
+| Reference | — | ❌ | the style layer has no reference concept. A reference is this repo's token-layer way of DEFINING a value (a function returning a node), not a value type a component consumes |
+
+**Consequence.** A component's contract is written in the consuming field's
+type — `backgroundColor: ColorValue`, `paddingX: LengthValue`,
+`fontWeight: TextStyle["fontWeight"]`,
+`transitionTimingFunction: ViewStyle["transitionTimingFunction"]` — with the
+`defineComponentTokens<Contract>` type parameter carrying it. There is
+deliberately no unified `TokenValue` union and no `toNshValue()` conversion
+layer, and `sys.json` gets no runtime `kind` marker: the MD names/hierarchy
+come from the data, the types come from nsh, and the node resolver needs
+neither a union nor a marker.
 
 ## Source hierarchy (ruling order)
 

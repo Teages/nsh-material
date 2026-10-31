@@ -24,10 +24,10 @@ export * from "./foundation/icon"; // Icon, IconProps, IconName
 export * from "./foundation/motion"; // SPRING_*/EASING_*/DURATION presets, PageTransition, directional/enter-exit/container/skeleton motion data
 export * from "./foundation/transition"; // createPageTransition/createPresence/ContainerTransform/Skeleton controllers + primitives
 export * from "./foundation/shape"; // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOADING_INDICATOR_SHAPES, buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
-export * from "./foundation/component-tokens"; // defineComponentTokens/useComponentTokens/derive + TokenDefault/TokenTree/ComponentTokens types
+export * from "./foundation/component-tokens"; // defineComponentTokens/useCompTokens/derive + TokenDefault/TokenTree/ComponentTokens types
 export * from "./foundation/color-scheme"; // createColorScheme/sourceColorFromPixels/schemeRole/ColorSchemeScope + ColorScheme(ColorSchemeOptions/SourceColorOptions/ColorSchemeVariant/Ref*) types
-export * from "./foundation/material-theme"; // useMaterialTheme/MaterialThemeProvider + BaseTheme/MaterialTheme/TokenNode (md.ref + md.sys accessors)
-export * from "./foundation/define-theme"; // defineMaterialTheme + AppTheme/ComponentTheme (md.comp.* for REGISTERED components only)
+export * from "./foundation/material-theme"; // useMaterialTheme/MaterialThemeProvider + BaseTheme/MaterialTheme/TokenNode/tokenPath/TOKEN_META (md.ref + md.sys nodes)
+export * from "./foundation/define-theme"; // defineMaterialTheme + AppTheme/ComponentTheme/AppThemeOverrides (md.comp.* for REGISTERED components only)
 export * from "./foundation/spacing"; // SPACING_TOKENS (+ SpacingToken/SpacingTokenEntry), spacing() — the md.sys.measurement.space* scale
 
 // Buttons & FABs

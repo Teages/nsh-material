@@ -33,6 +33,7 @@ import {
 } from "./index";
 import { TOOLTIP_TOKENS } from "./tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
+import { TOKEN_META, tokenPath } from "../../foundation/material-theme";
 import data from "./tokens.json";
 
 /** The role PATH a REFERENCE-form token default resolves to, without a mounted
@@ -42,10 +43,17 @@ import data from "./tokens.json";
 const referencedRole = (def: unknown): string => {
   const nodes = new Proxy(
     {},
-    { get: (_target, key) => ({ path: `sys.color.${String(key)}` }) },
+    {
+      get: (_target, key) => ({
+        [TOKEN_META]: {
+          path: `sys.color.${String(key)}`,
+          segments: ["sys", "color", String(key)],
+        },
+      }),
+    },
   );
   const stub = { sys: { color: nodes } } as unknown as BaseTheme;
-  return (def as (md: BaseTheme) => TokenNode<string>)(stub).path;
+  return tokenPath((def as (md: BaseTheme) => TokenNode<string>)(stub));
 };
 
 /** theme.json light/dark values the assertions below pin to (spanStyle

@@ -168,13 +168,20 @@ src/
   **final long path** (`sys.color.primary`, `ref.palette.primary40`,
   `comp.button.filled.container`); resolution takes the nearest assignment and
   otherwise keeps walking, so a leaf override never disturbs its siblings.
+- `src/foundation/token-node.ts` — the node machinery every `md.*` layer shares
+  (internal; its public names are re-exported by `material-theme.tsx`): property
+  access extends a path, calling reads it, objects are both groups and values,
+  and the path metadata lives under a symbol (`tokenPath(node)`, not `.path`).
 - `src/foundation/material-theme.tsx` — the token facade: `md.ref` + `md.sys`,
-  every leaf an accessor (`md.sys.color.primary()`) that also carries its `.path`.
+  every token a node (`md.sys.color.primary()` reads, `md.sys.color.primary` is
+  the reference); a scope's color scheme is a bulk assignment at that scope.
 - `src/foundation/component-tokens.ts` — `defineComponentTokens` / `derive` /
-  `useComponentTokens`: a component owns its `md.comp.*` defaults (literal,
-  RE-reference, or `derive`), and reads them through the same paths an app's
-  theme overrides. The reference form is type-locked: returning a value where a
-  `TokenNode` is expected is a compile error.
+  `useCompTokens` (alias `useComponentTokens`): a component owns its `md.comp.*`
+  defaults (literal, RE-reference, or `derive`), and reads them through the same
+  paths an app's theme overrides. Pass the contract as the type parameter
+  (`defineComponentTokens<CardToken>(…)`) to publish platform value types
+  instead of the narrowed literals. The reference form is type-locked: returning
+  a value where a `TokenNode` is expected is a compile error.
 - `src/foundation/define-theme.tsx` — `defineMaterialTheme({ comp })`: the app's
   typed theme, where `md.comp.<name>` exists only for the components it registers.
 - `src/components/button/tokens.ts` — Button's `md.comp.button.*` definitions, transcribed

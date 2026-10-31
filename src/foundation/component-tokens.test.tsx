@@ -18,6 +18,8 @@
 
 import { describe, expect, open, test } from "nsh/test";
 
+import { tokenPath } from "./material-theme";
+
 import { BUTTON_TOKENS, CARD_TOKENS, createColorScheme, defineMaterialTheme } from "../index";
 import { componentTokenTree } from "./component-tokens";
 import { withAlpha } from "./theme";
@@ -62,7 +64,7 @@ describe("component tokens: definitions", () => {
   test("a definition is a tree of accessors, not of values", () => {
     const tree = componentTokenTree(BUTTON_TOKENS, null);
     expect(typeof tree.filled.container).toBe("function");
-    expect(tree.filled.container.path).toBe("comp.button.filled.container");
+    expect(tokenPath(tree.filled.container)).toBe("comp.button.filled.container");
   });
 });
 
@@ -100,6 +102,32 @@ describe("component tokens: multi-component registration", () => {
       theme.comp.slider.item.active.icon;
     };
     expect(typeof typeOnly).toBe("function");
+  });
+});
+
+describe("component tokens: the app's override object is checked", () => {
+  test("only registered components and their contract's fields typecheck", () => {
+    // Compile-time only (never executed); `nsh check` enforces it, and an
+    // expect-error that stops erroring reports an unused directive.
+    type ProviderProps = Parameters<typeof app.Provider>[0];
+    const ok: ProviderProps = {
+      overrides: { comp: { button: { filled: { content: "#00ff00" } } } },
+    };
+    // @ts-expect-error slider is not registered in this app's theme
+    const unregistered: ProviderProps = { overrides: { comp: { slider: {} } } };
+    // @ts-expect-error `nope` is not a token of the button contract
+    const badKey: ProviderProps = { overrides: { comp: { button: { filled: { nope: 1 } } } } };
+    expect([ok, unregistered, badKey].length).toBe(3);
+  });
+});
+
+describe("component tokens: an explicit contract", () => {
+  test("keeps the platform value types while the defaults use all three forms", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    // literal `paddingX`/`title`, a reference `accent`, a derivation `muted`.
+    expect(app.texts()).toContain(
+      `status ${base("md-primary")} ${withAlpha(raw("md-on-surface"), 0.38)} 500 8`,
+    );
   });
 });
 

@@ -1,0 +1,243 @@
+/**
+ * Token nodes — the path-first value model behind every `md.*` layer.
+ *
+ * Two evidence surfaces:
+ * - pure: `componentTokenTree(DEF, null)` builds paths, metadata and literal
+ *   defaults without an app (the default tree IS data);
+ * - mounted: every VALUE assertion reads through the fixture, because a
+ *   reference/derive resolves `token()` in a live scope only.
+ *
+ * Both shapes of a "missing token" are pinned: a tuple/array INDEX reads as a
+ * node, and a path with no default throws when it is CALLED (building it stays
+ * inert).
+ */
+
+import { describe, expect, open, test } from "nsh/test";
+
+import {
+  componentTokenTree,
+  createColorScheme,
+  defineComponentTokens,
+  defineMaterialTheme,
+  tokenPath,
+} from "../index";
+
+const FIXTURE = "../../playground/fixtures/token-node.tsx";
+const INNER = createColorScheme("#ff0000");
+const OUTER = createColorScheme("#6750a4");
+const NEXT = createColorScheme("#00ff00");
+const SYS_OVERRIDE = "#b00020";
+
+/** A pure definition: literal defaults only, so it needs no mounted app. */
+const PURE_TOKENS = defineComponentTokens("pure", {
+  title: { fontFamily: "Pure Sans", fontWeight: 500 },
+  sizes: [16, 24, 32],
+  tuple: [8, 12] as const,
+  list: ["alpha", "beta", "gamma"],
+  opt: { label: "optional label" } as { label?: string },
+  optEmpty: {} as { label?: string },
+  names: { path: "path-token", name: "name-token", length: 7 },
+});
+
+const PURE_DEF_SNAPSHOT = JSON.stringify(PURE_TOKENS.def);
+const pureTree = componentTokenTree(PURE_TOKENS, null);
+
+/** A contract-first definition for the optional-field type assertions: an
+ * OPTIONAL token and an optional FIELD of a required one. */
+interface OptionalContract {
+  opt: { label?: string };
+  maybe?: { label: string };
+}
+const OPTIONAL_TOKENS = defineComponentTokens<OptionalContract>("optional", {
+  opt: { label: "optional label" },
+  maybe: { label: "maybe label" },
+});
+const optionalTree = componentTokenTree(OPTIONAL_TOKENS, null);
+
+/** A type-only check: never executed, but `nsh check` reads every line. */
+const typeOnly = () => {
+  const tree = pureTree;
+  // @ts-expect-error a tuple declares only its own indexes
+  void tree.tuple[2];
+  // @ts-expect-error array methods are not token paths
+  void tree.tuple.push;
+  // @ts-expect-error map is a method, not a child token
+  void tree.tuple.map;
+  // An optional field reads through as possibly undefined.
+  const maybe: string | undefined = optionalTree.opt.label?.();
+  // An optional TOKEN keeps its children (`NonMaybe`), and its reads are
+  // possibly undefined too.
+  const maybeToken: string | undefined = optionalTree.maybe?.label?.();
+  // @ts-expect-error `maybe` is an optional field, so it may be absent
+  const forced: string = optionalTree.opt.label();
+  return [maybe, maybeToken, forced] as const;
+};
+
+describe("token nodes: shape, identity and metadata", () => {
+  test("scalars, objects, arrays and tuples read through their nodes", () => {
+    expect(pureTree.title()).toEqual({ fontFamily: "Pure Sans", fontWeight: 500 });
+    expect(pureTree.title.fontWeight()).toBe(500);
+    expect(pureTree.sizes()).toEqual([16, 24, 32]);
+    expect(pureTree.tuple()).toEqual([8, 12]);
+    expect(pureTree.list()).toEqual(["alpha", "beta", "gamma"]);
+    expect(pureTree.list()[1]).toBe("beta");
+  });
+
+  test("tuple and plain-array indexes read through their nodes", () => {
+    // A tuple exposes only the indexes it declares; a plain array every index.
+    expect(pureTree.tuple[0]()).toBe(8);
+    expect(pureTree.tuple[1]()).toBe(12);
+    expect(pureTree.list[1]()).toBe("beta");
+    // The aggregate and the index read one value, not two.
+    expect(pureTree.tuple()[0]).toBe(pureTree.tuple[0]());
+  });
+
+  test("an object is BOTH a group and a value (one resolver, two readings)", () => {
+    const title = pureTree.title();
+    expect(title.fontWeight).toBe(pureTree.title.fontWeight());
+    expect(title.fontFamily).toBe(pureTree.title.fontFamily());
+    // An absent optional field reads as undefined instead of throwing.
+    expect(pureTree.optEmpty.label?.()).toBe(undefined);
+    expect(pureTree.opt.label?.()).toBe("optional label");
+  });
+
+  test("nodes are cached per path and tokenPath is the final long path", () => {
+    expect(pureTree.title === pureTree.title).toBe(true);
+    expect(pureTree.title.fontWeight === pureTree.title.fontWeight).toBe(true);
+    expect(tokenPath(pureTree.title)).toBe("comp.pure.title");
+    expect(tokenPath(pureTree.title.fontWeight)).toBe("comp.pure.title.fontWeight");
+    expect(tokenPath(pureTree.names.path)).toBe("comp.pure.names.path");
+  });
+
+  test("fields named path/name/length stay tokens, not metadata", () => {
+    expect(pureTree.names.path()).toBe("path-token");
+    expect(pureTree.names.name()).toBe("name-token");
+    expect(pureTree.names.length()).toBe(7);
+    expect(tokenPath(pureTree.names.path)).toBe("comp.pure.names.path");
+  });
+
+  test("reading an object does not mutate the definition", () => {
+    const before = JSON.stringify(PURE_TOKENS.def);
+    expect(before).toBe(PURE_DEF_SNAPSHOT);
+    pureTree.title();
+    pureTree.title.fontWeight();
+    pureTree.names();
+    expect(JSON.stringify(PURE_TOKENS.def)).toBe(before);
+  });
+
+  test("array/tuple methods are not exposed at the type level", () => {
+    // The body is checked by `nsh check`; this keeps the function referenced.
+    expect(typeof typeOnly).toBe("function");
+  });
+
+  test("a registered theme exposes md.comp.<name> in its type", () => {
+    const app = defineMaterialTheme({ comp: { pure: PURE_TOKENS } });
+    type Theme = ReturnType<typeof app.useTheme>;
+    const read = (theme: Theme) => theme.comp.pure.title.fontWeight();
+    // Compile-time only: a never-registered namespace is not a token.
+    const wrong = (theme: Theme) => {
+      // @ts-expect-error `missing` is not registered
+      theme.comp.missing.title;
+    };
+    expect(typeof read).toBe("function");
+    expect(typeof wrong).toBe("function");
+  });
+});
+
+describe("token nodes: mounted values", () => {
+  test("an unregistered component renders its defaults through useCompTokens", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    expect(app.texts()).toContain("unreg a 500/Fixture Sans/500/Fixture Sans/normal");
+    expect(app.texts()).toContain("unreg b sizes 16,24,32 tuple 8,12 list alpha,beta,gamma");
+    expect(app.texts()).toContain(
+      `unreg c opt optional label/none ref ${INNER.light.primary} obj ${INNER.light.primary}/${INNER.light.secondary}`,
+    );
+    expect(app.texts()).toContain(
+      `unreg d derived derived ${INNER.light.primary}/${INNER.light.primary}/${INNER.light.secondary} names path-token/name-token/7 path comp.node.names.path`,
+    );
+    expect(app.texts()).toContain("unreg e true comp.node.title stable true");
+  });
+
+  test("registration exposes md.comp.<name> and reads the same defaults", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    expect(app.texts()).toContain(
+      `base 500/500/Fixture Sans/normal path comp.node.title/true ref ${OUTER.light.primary}/${OUTER.light.primary} stable true`,
+    );
+  });
+
+  test("an override merges field by field, and the object read agrees", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    expect(app.texts()).toContain(
+      `ov 700/700/Fixture Sans/italic path comp.node.title/true ref ${OUTER.light.primary}/${OUTER.light.primary} stable true`,
+    );
+    // A provider with nothing of its own inherits the whole assignment.
+    expect(app.texts()).toContain(
+      `inherit 700/700/Fixture Sans/italic path comp.node.title/true ref ${OUTER.light.primary}/${OUTER.light.primary} stable true`,
+    );
+    // `scheme={null}` resets the walk to the static baseline.
+    const reset = app.texts().find((text) => text.startsWith("reset "));
+    expect(
+      reset?.startsWith("reset 500/500/Fixture Sans/normal path comp.node.title/true ref "),
+    ).toBe(true);
+    expect(reset?.endsWith(" stable true")).toBe(true);
+  });
+
+  test("an array override replaces the whole value, not one index", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    // tuple [99, 98]: index 0 reads the replacement; list ["solo"]: index 1 is
+    // GONE (the default's "beta" must not resurface through the replaced array).
+    expect(app.texts()).toContain("array 99,98/99/undefined list solo");
+  });
+
+  test("references and derives resolve in the reading scope, subpaths included", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    expect(app.texts()).toContain(
+      `sysov 500/500/Fixture Sans/normal path comp.node.title/true ref ${SYS_OVERRIDE}/${SYS_OVERRIDE} stable true`,
+    );
+  });
+
+  test("a node passed down keeps the scope it was bound to", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    expect(app.texts()).toContain(`passed outer ${OUTER.light.primary}`);
+    // The child scope overrides primary; the passed node does not rebind.
+    expect(app.texts()).toContain(`passed nested ${OUTER.light.primary}`);
+    // A fresh node under that child scope does see it.
+    expect(app.texts()).toContain(`fresh nested ${SYS_OVERRIDE}`);
+  });
+
+  test("an outer value change re-resolves previously read nodes", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    expect(app.texts()).toContain(`reactive ${OUTER.light.primary}/${OUTER.light.primary}`);
+    await app.press("id:fx-next-source");
+    await app.waitFor(`text:reactive ${NEXT.light.primary}/${NEXT.light.primary}`);
+  });
+
+  test("adding and removing a nearer override re-resolves in place", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    expect(app.texts()).toContain("toggle 500");
+    await app.press("id:fx-toggle-override");
+    await app.waitFor("text:toggle 700");
+    await app.press("id:fx-toggle-override");
+    await app.waitFor("text:toggle 500");
+  });
+
+  test("building and reaching nodes does not resolve; calling does", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    expect(app.texts()).toContain("lazy pending");
+    await app.press("id:fx-probe-lazy");
+    await app.waitFor("text:lazy 0/0/1 true same");
+  });
+
+  test("an illegal token path throws when it is READ", async () => {
+    // Building the path stays inert; only the CALL throws (paths are the
+    // override keys, so a typo must not read `undefined` silently).
+    const missing = (pureTree as unknown as { missing: { container: () => unknown } }).missing;
+    expect(typeof missing.container).toBe("function");
+    expect(() => missing.container()).toThrow("is not a token");
+
+    const app = await open(FIXTURE, { clock: {} });
+    expect(app.texts()).toContain("bad pending");
+    await app.press("id:fx-probe-bad");
+    await app.waitFor("text:bad comp.node.missing.container is not a token");
+  });
+});

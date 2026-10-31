@@ -96,17 +96,32 @@ export function role(name: RoleName): string {
 /** [[role]] bound to one scope (what the accessor tree needs). */
 export function roleIn(node: ThemeScopeNode | null, name: RoleName): string {
   for (let scope = node; scope !== null; scope = scope.parent) {
-    const assigned = pathValue(scope.overrides(), ["sys", "color", name]);
-    if (assigned !== undefined) return asColor(assigned);
-    const scheme = scope.scheme();
-    if (scheme !== null) return scheme[colorScheme() === "dark" ? "dark" : "light"][name];
+    const value = roleAtScope(scope, name);
+    if (value !== undefined) return value;
     if (scope.reset()) break;
   }
   return token(ROLE_TOKEN[name]);
 }
 
+/**
+ * What ONE scope provides for a color role: its explicit `sys.color.<role>`
+ * assignment (a literal or a light/dark pair) or, failing that, its scheme
+ * (a bulk assignment of all 34 roles). `undefined` = this scope says nothing.
+ *
+ * This is the per-scope half of [[roleIn]], shared with the token resolver
+ * (./material-theme's `sys` scope hook), so a nearer `scheme` and a nearer
+ * per-token assignment are ordered identically everywhere.
+ */
+export function roleAtScope(scope: ThemeScopeNode, name: RoleName): string | undefined {
+  const assigned = pathValue(scope.overrides(), ["sys", "color", name]);
+  if (assigned !== undefined) return asColor(assigned);
+  const scheme = scope.scheme();
+  if (scheme !== null) return scheme[colorScheme() === "dark" ? "dark" : "light"][name];
+  return undefined;
+}
+
 /** A `sys.color.*` assignment (a literal or a light/dark pair) as one value. */
-function asColor(value: unknown): string {
+export function asColor(value: unknown): string {
   if (typeof value === "string") return value;
   const pair = value as ColorPair;
   return colorScheme() === "dark" ? pair.dark : pair.light;
@@ -124,13 +139,21 @@ export function refValue(key: RefKey): string {
 /** [[refValue]] bound to one scope. */
 export function refIn(node: ThemeScopeNode | null, key: RefKey): string {
   for (let scope = node; scope !== null; scope = scope.parent) {
-    const assigned = pathValue(scope.overrides(), ["ref", "palette", key]);
-    if (assigned !== undefined) return asColor(assigned);
-    const scheme = scope.scheme();
-    if (scheme !== null) return scheme.ref[key];
+    const value = refAtScope(scope, key);
+    if (value !== undefined) return value;
     if (scope.reset()) break;
   }
   return BASELINE_REF[key];
+}
+
+/** What ONE scope provides for a reference tone (explicit assignment, else its
+ * scheme's ladder); the per-scope half of [[refIn]]. */
+export function refAtScope(scope: ThemeScopeNode, key: RefKey): string | undefined {
+  const assigned = pathValue(scope.overrides(), ["ref", "palette", key]);
+  if (assigned !== undefined) return asColor(assigned);
+  const scheme = scope.scheme();
+  if (scheme !== null) return scheme.ref[key];
+  return undefined;
 }
 
 /** Parses `#rgb`, `#rrggbb` or `#rrggbbaa` to [r, g, b, a]; null if not hex. */
@@ -209,11 +232,16 @@ export function cornerRadius(corner: CornerToken | "full", containerMinSide: num
  * in the nearest scope. */
 export function cornerIn(node: ThemeScopeNode | null, corner: CornerToken): number {
   for (let scope = node; scope !== null; scope = scope.parent) {
-    const assigned = pathValue(scope.overrides(), ["sys", "shape", "corner", corner]);
-    if (assigned !== undefined) return assigned as number;
+    const value = cornerAtScope(scope, corner);
+    if (value !== undefined) return value;
     if (scope.reset()) break;
   }
   return sys.shape.corner[corner];
+}
+
+/** What ONE scope assigns to a fixed corner radius (`undefined` = nothing). */
+export function cornerAtScope(scope: ThemeScopeNode, corner: CornerToken): number | undefined {
+  return pathValue(scope.overrides(), ["sys", "shape", "corner", corner]) as number | undefined;
 }
 
 /** Elevation level names (sys.json elevation.levels keys). */
@@ -243,19 +271,27 @@ export function typeStyle(r: TypeRole, set: TypeSet = "baseline"): TextStyle {
 }
 
 /** [[typeStyle]] honouring `sys.type.<role>` assignments in the nearest scope.
- * A type style is ONE token: an assignment replaces the whole fragment (size,
- * line height, weight, tracking), never a field at a time. */
+ * A type style is ONE token, but the token resolver merges its fields: an
+ * assignment of `{ fontWeight }` keeps the baseline size/leading/tracking,
+ * while a whole `TextStyle` replaces every field it names. */
 export function typeIn(
   node: ThemeScopeNode | null,
   r: TypeRole,
   set: TypeSet = "baseline",
 ): TextStyle {
   for (let scope = node; scope !== null; scope = scope.parent) {
-    const assigned = pathValue(scope.overrides(), ["sys", "type", r]);
-    if (assigned !== undefined) return assigned as TextStyle;
+    const value = typeAtScope(scope, r);
+    if (value !== undefined) return value;
     if (scope.reset()) break;
   }
   return typeStyle(r, set);
+}
+
+/** What ONE scope assigns to a typescale role (`undefined` = nothing). A type
+ * style is ONE token, but its fields may be overridden individually — the
+ * token resolver merges the fragment field by field. */
+export function typeAtScope(scope: ThemeScopeNode, r: TypeRole): TextStyle | undefined {
+  return pathValue(scope.overrides(), ["sys", "type", r]) as TextStyle | undefined;
 }
 
 /** A spring from the motion physics system (mass normalized to 1). */

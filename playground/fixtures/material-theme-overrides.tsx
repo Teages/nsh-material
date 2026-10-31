@@ -15,6 +15,7 @@
 import { computed, mount, signal, Text, View } from "nsh";
 
 import { createColorScheme, MaterialThemeProvider, useMaterialTheme } from "../../src";
+import { tokenPath } from "../../src";
 
 const OUTER_SOURCE = "#6750a4";
 const INNER_SOURCE = "#ff0000";
@@ -42,7 +43,7 @@ function RefProbe(props: { prefix: string }) {
         {`${props.prefix} corners ${md.sys.shape.corner.large()}/${md.sys.shape.corner.medium()}`}
       </Text>
       <Text testID={`fx-${props.prefix}-path`}>
-        {`${props.prefix} path ${md.sys.color.primary.path}`}
+        {`${props.prefix} path ${tokenPath(md.sys.color.primary)}`}
       </Text>
     </View>
   );

@@ -24,6 +24,8 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { tokenPath } from "../../foundation/material-theme";
+
 import { componentTokenTree } from "../../foundation/component-tokens";
 import progressData from "./tokens.json";
 import { PROGRESS_TOKENS } from "./tokens";
@@ -187,9 +189,9 @@ test("data pins: the merged color set now lives as component tokens (md.comp.pro
   // through the fixture probes above (the evidence boundary: a token has no
   // value at module scope, and raw resolver calls are unthemed).
   const tokens = componentTokenTree(PROGRESS_TOKENS, null);
-  expect(tokens.activeIndicator.path).toBe("comp.progress.activeIndicator");
-  expect(tokens.track.path).toBe("comp.progress.track");
-  expect(tokens.stopIndicator.path).toBe("comp.progress.stopIndicator");
+  expect(tokenPath(tokens.activeIndicator)).toBe("comp.progress.activeIndicator");
+  expect(tokenPath(tokens.track)).toBe("comp.progress.track");
+  expect(tokenPath(tokens.stopIndicator)).toBe("comp.progress.stopIndicator");
   expect(typeof PROGRESS_TOKENS.def.activeIndicator).toBe("function");
   expect(typeof PROGRESS_TOKENS.def.track).toBe("function");
   expect(typeof PROGRESS_TOKENS.def.stopIndicator).toBe("function");

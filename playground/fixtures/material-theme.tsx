@@ -80,6 +80,21 @@ function TypeAndShape() {
   );
 }
 
+/** A `{ light, dark }` color assignment and a per-FIELD `sys.type` override,
+ * in one provider: an appearance switch tracks the pair, and the type
+ * fragment merges over the baseline instead of replacing it. */
+function PairAndType() {
+  const md = useMaterialTheme();
+  return (
+    <View class="flex-col">
+      <Text testID="fx-pair-text" style={{ color: md.sys.color.primary() }}>
+        {`pair ${md.sys.color.primary()}`}
+      </Text>
+      <Text testID="fx-type-field">{`type field ${md.sys.type.bodyLarge().fontWeight}/${md.sys.type.bodyLarge().fontSize}`}</Text>
+    </View>
+  );
+}
+
 function App() {
   const source = signal(OUTER_SOURCE);
   const outer = computed(() => createColorScheme(source()));
@@ -103,6 +118,17 @@ function App() {
 
         <MaterialThemeProvider seed={source()}>
           <Probes prefix="seed" />
+        </MaterialThemeProvider>
+
+        <MaterialThemeProvider
+          overrides={{
+            sys: {
+              color: { primary: { light: "#112233", dark: "#445566" } },
+              type: { bodyLarge: { fontWeight: 700 } },
+            },
+          }}
+        >
+          <PairAndType />
         </MaterialThemeProvider>
 
         <MaterialThemeProvider scheme={null}>

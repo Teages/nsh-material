@@ -16,6 +16,8 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { tokenPath } from "../../foundation/material-theme";
+
 import { componentTokenTree } from "../../foundation/component-tokens";
 import { NAVIGATION_DRAWER_TOKENS } from "./tokens";
 import drawerData from "./tokens.json";
@@ -213,24 +215,24 @@ test("colors: the hub rows are component tokens now, including the inactive pres
   // boundary: a token has no value at module scope); the definition's paths
   // and default forms are the data pinned here.
   const tokens = componentTokenTree(NAVIGATION_DRAWER_TOKENS, null);
-  expect(tokens.container.standard.path).toBe("comp.navigation-drawer.container.standard");
-  expect(tokens.container.modal.path).toBe("comp.navigation-drawer.container.modal");
-  expect(tokens.container.scrim.path).toBe("comp.navigation-drawer.container.scrim");
-  expect(tokens.item.indicator.path).toBe("comp.navigation-drawer.item.indicator");
-  expect(tokens.item.active.icon.path).toBe("comp.navigation-drawer.item.active.icon");
-  expect(tokens.item.active.label.path).toBe("comp.navigation-drawer.item.active.label");
+  expect(tokenPath(tokens.container.standard)).toBe("comp.navigation-drawer.container.standard");
+  expect(tokenPath(tokens.container.modal)).toBe("comp.navigation-drawer.container.modal");
+  expect(tokenPath(tokens.container.scrim)).toBe("comp.navigation-drawer.container.scrim");
+  expect(tokenPath(tokens.item.indicator)).toBe("comp.navigation-drawer.item.indicator");
+  expect(tokenPath(tokens.item.active.icon)).toBe("comp.navigation-drawer.item.active.icon");
+  expect(tokenPath(tokens.item.active.label)).toBe("comp.navigation-drawer.item.active.label");
   // The drawer's OWN hover/focus rows (on-surface — darker than the
   // expressive rail's) and the ruled pressed row…
-  expect(tokens.item.inactive.hoverLayer.path).toBe(
+  expect(tokenPath(tokens.item.inactive.hoverLayer)).toBe(
     "comp.navigation-drawer.item.inactive.hoverLayer",
   );
-  expect(tokens.item.inactive.focusLayer.path).toBe(
+  expect(tokenPath(tokens.item.inactive.focusLayer)).toBe(
     "comp.navigation-drawer.item.inactive.focusLayer",
   );
-  expect(tokens.item.inactive.pressedLayer.path).toBe(
+  expect(tokenPath(tokens.item.inactive.pressedLayer)).toBe(
     "comp.navigation-drawer.item.inactive.pressedLayer",
   );
-  expect(tokens.headline.path).toBe("comp.navigation-drawer.headline");
+  expect(tokenPath(tokens.headline)).toBe("comp.navigation-drawer.headline");
   // Reference leaves are node-returning functions; the scrim is an explicit
   // derive(...) (scrim @ 0.32, androidx ScrimDefaults).
   expect(typeof NAVIGATION_DRAWER_TOKENS.def.item.indicator).toBe("function");

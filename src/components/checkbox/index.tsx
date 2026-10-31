@@ -104,6 +104,7 @@ import type { CanvasRenderingContext2D } from "nsh";
 import { CHECKBOX_TOKENS, type CheckboxTokenTree } from "./tokens";
 import { useComponentTokens } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
+import type { TokenNode } from "../../foundation/material-theme";
 import { createRipple } from "../../foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
@@ -281,10 +282,14 @@ export function checkboxColors(
       : tokens.unselected;
   const interaction: CheckboxInteraction = state.interaction ?? "rest";
   // An enabled row's outline is EITHER a per-interaction group or the null
-  // token (selected/error-selected draw no border) — `typeof` tells them
-  // apart because the null leaf is still an accessor.
-  const outline = row.outline;
-  const outlineColor = typeof outline === "function" ? outline() : outline[interaction]();
+  // token (selected/error-selected draw no border). Both are NODES now, so the
+  // VALUE tells them apart: the group reads as an object, the null leaf as
+  // `null`.
+  const outline = row.outline as unknown as TokenNode<
+    null | Record<CheckboxInteraction, string>
+  >;
+  const drawn = outline();
+  const outlineColor = typeof drawn === "string" ? drawn : drawn === null ? null : drawn[interaction];
   return {
     box: row.container(),
     outline: outlineColor,
