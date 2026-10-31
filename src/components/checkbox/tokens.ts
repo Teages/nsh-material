@@ -2,11 +2,12 @@
  * The Checkbox's component tokens (md.comp.checkbox.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
- * reads the checkbox) or an explicit DERIVATION (`layer("onSurface", 0.38)` →
- * a disabled row). Geometry (container 18dp at 2dp, icon 18dp, 40dp state
- * layer) and the mixed dash's size stay in ./tokens.json; the color
- * tables are not in the JSON any more.
+ * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
+ * checkbox) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → a disabled
+ * row). Geometry (container 18dp at 2dp, icon 18dp, 40dp state layer) and the
+ * mixed dash's size stay in ./tokens.json; the color tables are not in the JSON
+ * any more.
  *
  * ## Where the tables come from
  *
@@ -62,34 +63,9 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A STATIC reference to a system color role. Returning the NODE (not its
- * value) is what keeps the token a live reference instead of a copied string.
- * STATIC: the mark paints through the Icon's static Canvas color and the
- * rounded-stroke Canvas's `strokeStyle` (a JS pre-composition), and the
- * state/pressed layers feed `withAlpha` and the ripple. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose every consumer is an animatable View slot — the box's
- * `backgroundColor` and the outline's `borderColor` — so the node passes
- * through unchanged (`AnimatedColor`). */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two
- * tokens (the disabled rows: on-surface @0.38, the deprecated mark @0.38). */
-function layer(role: RoleName, opacity: number): Derive<string> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /**
  * The Checkbox's PUBLIC value contract, declared BEFORE its defaults
@@ -163,69 +139,69 @@ export const CHECKBOX_TOKENS: ComponentDefaults<CheckboxTokenContract> = {
   unselected: {
     container: null,
     outline: {
-      rest: animatedColor("onSurfaceVariant"),
-      hover: animatedColor("onSurface"),
-      focus: animatedColor("onSurface"),
-      pressed: animatedColor("onSurface"),
+      rest: (md) => md.sys.color.onSurfaceVariant,
+      hover: (md) => md.sys.color.onSurface,
+      focus: (md) => md.sys.color.onSurface,
+      pressed: (md) => md.sys.color.onSurface,
     },
     outlineWidth: 2,
     // The deprecated unselected icon row (never drawn unchecked), kept for
     // resolver completeness.
-    content: color("onSurface"),
-    stateLayer: color("onSurface"),
+    content: (md) => md.sys.color.onSurface,
+    stateLayer: (md) => md.sys.color.onSurface,
     // The hub's swapped pressed row: an unchecked press layers primary.
-    pressedLayer: color("primary"),
+    pressedLayer: (md) => md.sys.color.primary,
   },
   selected: {
-    container: animatedColor("primary"),
+    container: (md) => md.sys.color.primary,
     // Selected outline width is 0 — no border token exists to draw.
     outline: null,
     outlineWidth: 0,
-    content: color("onPrimary"),
-    stateLayer: color("primary"),
+    content: (md) => md.sys.color.onPrimary,
+    stateLayer: (md) => md.sys.color.primary,
     // The swapped pressed row for the checked side.
-    pressedLayer: color("onSurface"),
+    pressedLayer: (md) => md.sys.color.onSurface,
   },
   errorUnselected: {
     container: null,
     outline: {
-      rest: animatedColor("error"),
-      hover: animatedColor("error"),
-      focus: animatedColor("error"),
-      pressed: animatedColor("error"),
+      rest: (md) => md.sys.color.error,
+      hover: (md) => md.sys.color.error,
+      focus: (md) => md.sys.color.error,
+      pressed: (md) => md.sys.color.error,
     },
     // The error hover/focus/pressed width rows are hub-flagged "Redundant
     // values" — the 2dp carries over from unselected.outlineWidth.
     outlineWidth: 2,
     // No error mark row exists for the unselected box (no check is drawn).
-    content: color("onSurface"),
-    stateLayer: color("error"),
-    pressedLayer: color("error"),
+    content: (md) => md.sys.color.onSurface,
+    stateLayer: (md) => md.sys.color.error,
+    pressedLayer: (md) => md.sys.color.error,
   },
   errorSelected: {
-    container: animatedColor("error"),
+    container: (md) => md.sys.color.error,
     outline: null,
     outlineWidth: 0,
-    content: color("onError"),
-    stateLayer: color("error"),
-    pressedLayer: color("error"),
+    content: (md) => md.sys.color.onError,
+    stateLayer: (md) => md.sys.color.error,
+    pressedLayer: (md) => md.sys.color.error,
   },
   disabled: {
     // Disabled wins over error: no disabled+error rows exist.
     unchecked: {
       container: null,
-      outline: layer("onSurface", 0.38),
+      outline: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
       outlineWidth: 2,
       // The deprecated disabled unselected icon row (primary @0.38), never
       // drawn — resolver completeness.
-      content: layer("primary", 0.38),
+      content: derive((md) => withAlpha(md.sys.color.primary(), 0.38)),
     },
     checked: {
-      container: layer("onSurface", 0.38),
+      container: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
       outline: null,
       outlineWidth: 0,
       // The mark CUTS against the 38% on-surface box instead of fading.
-      content: color("surface"),
+      content: (md) => md.sys.color.surface,
     },
   },
 };

@@ -2,12 +2,12 @@
  * The FAB menu's component tokens (md.comp.fab-menu.*).
  *
  * These are the token DEFINITIONS: every leaf is a REFERENCE to a system role
- * (`color("primary")` → `sys.color.primary`, resolved in the scope that reads
- * the menu); the disabled pair is an explicit DERIVATION
- * (`layer("onSurface", 0.12)` / `… 0.38`). The public value contract
- * (`FabMenuTokenContract`) is declared before the defaults and every leaf is
- * checked against it. Geometry, elevation, motion and the
- * scrim/behavior records stay in ./tokens.json — the color columns are
+ * (`(md) => md.sys.color.primary`, resolved in the scope that reads the menu);
+ * the disabled pair is an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.12))` / `… 0.38`). The
+ * public value contract (`FabMenuTokenContract`) is declared before the
+ * defaults and every leaf is checked against it. Geometry, elevation, motion
+ * and the scrim/behavior records stay in ./tokens.json — the color columns are
  * not in that JSON any more. The ANCHOR's CLOSED-state colors are the FAB token
  * sets (`md.comp.fab.*`, ../fab/tokens.ts): the open state is the close button.
  *
@@ -66,26 +66,9 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type {
-  ComponentDefaults,
-  Derive,
-  StaticColor,
-} from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
+import type { ComponentDefaults, StaticColor } from "../../foundation/component-tokens";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two tokens
- * (the md.sys.state disabled set: on-surface @0.12 / @0.38). */
-function layer(role: RoleName, opacity: number): Derive<string> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /** The md.sys.state disabled CONTENT opacity (the same 0.38 the derived
  * `disabled.content` color bakes in). Exported for the element-icon fade — an
@@ -95,11 +78,14 @@ export const FAB_MENU_DISABLED_CONTENT_OPACITY = 0.38;
 
 /** One color set: the container/content pair and the state layer (which rides
  * the content color in every fab-menu set). */
-function set(container: RoleName, content: RoleName) {
+function set(
+  container: RoleName,
+  content: RoleName,
+): ComponentDefaults<FabMenuColorSetTokenContract> {
   return {
-    container: color(container),
-    content: color(content),
-    stateLayer: color(content),
+    container: (md) => md.sys.color[container],
+    content: (md) => md.sys.color[content],
+    stateLayer: (md) => md.sys.color[content],
   };
 }
 
@@ -153,7 +139,7 @@ export const FAB_MENU_TOKENS: ComponentDefaults<FabMenuTokenContract> = {
   // No disabled rows exist in any hub set (see the header): md.sys.state
   // defaults, shared by the anchor and the item rows.
   disabled: {
-    container: layer("onSurface", 0.12),
-    content: layer("onSurface", FAB_MENU_DISABLED_CONTENT_OPACITY),
+    container: derive((md) => withAlpha(md.sys.color.onSurface(), 0.12)),
+    content: derive((md) => withAlpha(md.sys.color.onSurface(), FAB_MENU_DISABLED_CONTENT_OPACITY)),
   },
 };

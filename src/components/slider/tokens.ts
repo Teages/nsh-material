@@ -2,13 +2,14 @@
  * The Slider's component tokens (md.comp.slider.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
- * reads the slider) or an explicit DERIVATION (`layer("onSurface", 0.38)` → a
- * disabled row). The public value contract (`SliderTokenContract`) is declared
- * before the defaults and every leaf is checked against it. The five size
- * sets, the track/handle/stop geometry, the
- * value-indicator type mix, the behavior and motion rows stay in
- * ./tokens.json; the color tables are not in the JSON any more.
+ * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
+ * slider) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → a disabled
+ * row). The public value contract (`SliderTokenContract`) is declared before
+ * the defaults and every leaf is checked against it. The five size sets, the
+ * track/handle/stop geometry, the value-indicator type mix, the behavior and
+ * motion rows stay in ./tokens.json; the color tables are not in the JSON any
+ * more.
  *
  * ## Where the tables come from
  *
@@ -69,45 +70,22 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. STATIC:
- * the inset icon draws on Canvas with a ColorValue; the disabled rows go
- * through `withAlpha` (`layer`). */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot is a View `backgroundColor` or a Text
- * `color` — nsh animates both, so the node passes through unchanged. */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two tokens
- * (the disabled tracks/handle and the disabled stop rows). */
-function layer(role: RoleName, opacity: number): Derive<string> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /** The enabled rows, shared by rest and the (color-identical) interaction
  * states — a fresh object per group so each state stays independently
  * overridable. */
-function enabledRow() {
+function enabledRow(): ComponentDefaults<SliderRowTokenContract> {
   return {
-    activeTrack: animatedColor("primary"),
-    inactiveTrack: animatedColor("secondaryContainer"),
-    handle: animatedColor("primary"),
+    activeTrack: (md) => md.sys.color.primary,
+    inactiveTrack: (md) => md.sys.color.secondaryContainer,
+    handle: (md) => md.sys.color.primary,
     // The active-side stop indicators (stop-indicator.color-selected).
-    stopActive: animatedColor("onPrimary"),
+    stopActive: (md) => md.sys.color.onPrimary,
     // The inactive-side and end stops (stop-indicator.color).
-    stopInactive: animatedColor("onSecondaryContainer"),
+    stopInactive: (md) => md.sys.color.onSecondaryContainer,
   };
 }
 
@@ -115,9 +93,9 @@ function enabledRow() {
  * The Slider's PUBLIC value contract, declared BEFORE the defaults.
  *
  * The enabled/interaction rows land in animatable View/Text color slots, so
- * each leaf is `AnimatedColor`. The disabled rows are `layer(...)`
- * (`withAlpha`) derivations and the inset icon paints through the Icon's
- * Canvas color, so those stay `StaticColor`.
+ * each leaf is `AnimatedColor`. The disabled rows are `derive(...)`/
+ * `withAlpha` derivations and the inset icon paints through the Icon's Canvas
+ * color, so those stay `StaticColor`.
  */
 export interface SliderRowTokenContract {
   activeTrack: AnimatedColor;
@@ -160,17 +138,17 @@ export const SLIDER_TOKENS: ComponentDefaults<SliderTokenContract> = {
   focus: enabledRow(),
   pressed: enabledRow(),
   disabled: {
-    activeTrack: layer("onSurface", 0.38),
-    inactiveTrack: layer("onSurface", 0.12),
-    handle: layer("onSurface", 0.38),
-    stopActive: layer("inverseOnSurface", 0.38),
-    stopInactive: layer("onSurface", 0.38),
+    activeTrack: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
+    inactiveTrack: derive((md) => withAlpha(md.sys.color.onSurface(), 0.12)),
+    handle: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
+    stopActive: derive((md) => withAlpha(md.sys.color.inverseOnSurface(), 0.38)),
+    stopInactive: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
   },
   valueIndicator: {
-    container: animatedColor("inverseSurface"),
-    text: animatedColor("inverseOnSurface"),
+    container: (md) => md.sys.color.inverseSurface,
+    text: (md) => md.sys.color.inverseOnSurface,
   },
   // No hub/androidx row colors the inset icon; on-primary is the recorded
   // interpretation (it sits on the active primary track).
-  insetIcon: color("onPrimary"),
+  insetIcon: (md) => md.sys.color.onPrimary,
 };

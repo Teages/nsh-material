@@ -2,7 +2,7 @@
  * The Scrollbar's component tokens (md.comp.scrollbar.*).
  *
  * These are the token DEFINITIONS: the thumb color is a REFERENCE to a system
- * role (`color("outline")` → `sys.color.outline`, resolved in the scope that
+ * role (`(md) => md.sys.color.outline`, resolved in the scope that
  * reads the scrollbar), the thumb opacity and the transparent track are
  * literals. The public value contract (`ScrollbarTokenContract`) is declared
  * before the defaults and every leaf is checked against it. Thickness, the
@@ -40,14 +40,6 @@ import type {
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md) => md.sys.color[role];
-}
 
 /**
  * The scrollbar's PUBLIC value contract, declared BEFORE the defaults.
@@ -70,7 +62,7 @@ export interface ScrollbarTokenContract {
 export const SCROLLBAR_TOKENS: ComponentDefaults<ScrollbarTokenContract> = {
   thumb: {
     // NonInteractiveScrollbarDefaults.thumbColor = colorScheme.outline.
-    color: color("outline"),
+    color: (md) => md.sys.color.outline,
     // NonInteractiveScrollbarDefaults.ThumbOpacity = 0.7f.
     opacity: 0.7,
   },

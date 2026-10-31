@@ -2,7 +2,7 @@
  * The rich Tooltip's component tokens (md.comp.rich-tooltip.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
+ * role (`(md) => md.sys.color.primary`, resolved in the scope that
  * reads the tooltip). The public value contract
  * (`RichTooltipTokenContract`) is declared before the defaults and every leaf
  * is checked against it. Geometry — elevation, shape, padding, the fixed pill
@@ -80,23 +80,6 @@ import type {
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A STATIC reference to a system color role. Returning the NODE (not its
- * value) is what keeps the token a live reference instead of a copied string.
- * STATIC because the container blends into the action's hover/focus composites
- * and the state layer feeds the composites/ripple. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose only consumer is a Text `color` slot (the headline,
- * the body and the action label) — the node passes through unchanged
- * (`AnimatedColor`). */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
 
 /**
  * The rich Tooltip's PUBLIC value contract, declared BEFORE the defaults.
@@ -122,19 +105,19 @@ export interface RichTooltipTokenContract {
 export const RICH_TOOLTIP_TOKENS: ComponentDefaults<RichTooltipTokenContract> = {
   // md.comp.rich-tooltip.container.color. STATIC: it also blends into the
   // action row's hover/focus stateLayerBackground(...) composites.
-  container: color("surfaceContainer"),
+  container: (md) => md.sys.color.surfaceContainer,
   // md.comp.rich-tooltip.subhead.color. ANIMATED: the headline Text's color.
-  subhead: animatedColor("onSurfaceVariant"),
+  subhead: (md) => md.sys.color.onSurfaceVariant,
   // md.comp.rich-tooltip.supporting-text.color. ANIMATED: the body Text's
   // color.
-  supportingText: animatedColor("onSurfaceVariant"),
+  supportingText: (md) => md.sys.color.onSurfaceVariant,
   action: {
     // The four action label rows (rest/hover/focus/pressed) are all primary.
     // ANIMATED: the action label Text's color.
-    labelText: animatedColor("primary"),
+    labelText: (md) => md.sys.color.primary,
     // The six action state-layer rows are primary at the sys opacities.
     // STATIC: the hover/focus composites, the pressed withAlpha ripple and
     // the ink read it.
-    stateLayer: color("primary"),
+    stateLayer: (md) => md.sys.color.primary,
   },
 };

@@ -2,7 +2,7 @@
  * The Snackbar's component tokens (md.comp.snackbar.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("inverseSurface")` → `sys.color.inverse-surface`, resolved in
+ * role (`(md) => md.sys.color.inverseSurface`, resolved in
  * the scope that reads the snackbar). Nothing here is literal or derived — all
  * 40 hub rows that this family applies are single-role references, and the
  * state-layer ALPHAS stay where they always were (the `sys.state` opacities,
@@ -75,23 +75,6 @@ import type {
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. STATIC:
- * the pill fill is the hover/focus blend input, the state layers run the
- * ripple/withAlpha machinery, and the close affordance paints on the static
- * `Icon`. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot is a Text `color` — nsh animates it, so
- * the node passes through unchanged. */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
 
 /** `md.comp.snackbar.*` — the Snackbar's public value contract, declared
  * BEFORE its defaults (the Card pilot's pattern). Each leaf names the nsh
@@ -141,54 +124,54 @@ export const SNACKBAR_TOKENS: ComponentDefaults<SnackbarTokenContract> = {
   container: {
     // STATIC: the hover/focus composites blend the state layers INTO this
     // fill (stateLayerBackground), so it cannot animate.
-    color: color("inverseSurface"),
+    color: (md) => md.sys.color.inverseSurface,
   },
   supportingText: {
     // The message Text's color (animatable).
-    color: animatedColor("inverseOnSurface"),
+    color: (md) => md.sys.color.inverseOnSurface,
   },
   action: {
     labelText: {
       // The action Text's color (animatable).
-      color: animatedColor("inversePrimary"),
+      color: (md) => md.sys.color.inversePrimary,
     },
     // md.comp.snackbar.action.hover.state-layer.color — STATIC: withAlpha /
     // blend / the ink.
     hover: {
       stateLayer: {
-        color: color("inversePrimary"),
+        color: (md) => md.sys.color.inversePrimary,
       },
     },
     focus: {
       stateLayer: {
-        color: color("inversePrimary"),
+        color: (md) => md.sys.color.inversePrimary,
       },
     },
     pressed: {
       stateLayer: {
-        color: color("inversePrimary"),
+        color: (md) => md.sys.color.inversePrimary,
       },
     },
   },
   icon: {
     // STATIC: the Icon paint takes a ColorValue.
-    color: color("inverseOnSurface"),
+    color: (md) => md.sys.color.inverseOnSurface,
     // md.comp.snackbar.icon.hover.state-layer.color — the close affordance's
     // own layers (all six rows are inverse-on-surface) — STATIC:
     // withAlpha/blend/ink.
     hover: {
       stateLayer: {
-        color: color("inverseOnSurface"),
+        color: (md) => md.sys.color.inverseOnSurface,
       },
     },
     focus: {
       stateLayer: {
-        color: color("inverseOnSurface"),
+        color: (md) => md.sys.color.inverseOnSurface,
       },
     },
     pressed: {
       stateLayer: {
-        color: color("inverseOnSurface"),
+        color: (md) => md.sys.color.inverseOnSurface,
       },
     },
   },

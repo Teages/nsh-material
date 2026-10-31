@@ -2,13 +2,13 @@
  * The FAB family's component tokens (md.comp.fab.*).
  *
  * These are the token DEFINITIONS: every enabled leaf is a REFERENCE to a
- * system role (`color("primaryContainer")` → `sys.color.primaryContainer`,
- * resolved in the scope that reads the FAB); the disabled pair is an explicit
- * DERIVATION (`layer("onSurface", 0.12)` / `… 0.38`). The public value
- * contract (`FabTokenContract`) is declared before the defaults and every leaf
- * is checked against it. Sizes, shapes, elevation
- * and the press/motion behavior stay in ./tokens.json — the color columns
- * are not in that JSON any more.
+ * system role (`(md) => md.sys.color.primaryContainer`, resolved in the scope
+ * that reads the FAB); the disabled pair is an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.12))` / `… 0.38`). The
+ * public value contract (`FabTokenContract`) is declared before the defaults
+ * and every leaf is checked against it. Sizes, shapes, elevation and the
+ * press/motion behavior stay in ./tokens.json — the color columns are not in
+ * that JSON any more.
  *
  * ## Where the tables come from
  *
@@ -77,40 +77,26 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type {
-  ComponentDefaults,
-  Derive,
-  StaticColor,
-} from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
+import type { ComponentDefaults, StaticColor } from "../../foundation/component-tokens";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two tokens
- * (the md.sys.state disabled set: on-surface @0.12 / @0.38). */
-function layer(role: RoleName, opacity: number): Derive<string> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /** The disabled container/content pair every colorway shares
  * (md.comp.fab.*.disabled container/content — md.sys.state defaults; no
  * disabled rows exist in any hub FAB set, see the header). */
-const DISABLED_CONTAINER = layer("onSurface", 0.12);
-const DISABLED_CONTENT = layer("onSurface", 0.38);
+const DISABLED_CONTAINER = derive((md) => withAlpha(md.sys.color.onSurface(), 0.12));
+const DISABLED_CONTENT = derive((md) => withAlpha(md.sys.color.onSurface(), 0.38));
 
 /** One colorway's rows: the container/content pair, the state layer (the
  * content color in every FAB set) and the shared disabled pair. */
-function colorway(container: RoleName, content: RoleName) {
+function colorway(
+  container: RoleName,
+  content: RoleName,
+): ComponentDefaults<FabColorwayTokenContract> {
   return {
-    container: color(container),
-    content: color(content),
-    stateLayer: color(content),
+    container: (md) => md.sys.color[container],
+    content: (md) => md.sys.color[content],
+    stateLayer: (md) => md.sys.color[content],
     disabledContainer: DISABLED_CONTAINER,
     disabledContent: DISABLED_CONTENT,
   };

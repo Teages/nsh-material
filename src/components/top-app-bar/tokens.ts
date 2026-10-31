@@ -2,7 +2,7 @@
  * The TopAppBar family's component tokens (md.comp.top-app-bar.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("surface")` → `sys.color.surface`, resolved in the scope that
+ * role (`(md) => md.sys.color.surface`, resolved in the scope that
  * reads the bar). All app-bar color rows are single-role references, so no
  * derivation is needed. The public value contract (`TopAppBarTokenContract`)
  * is declared before the defaults and every leaf is checked against it.
@@ -73,22 +73,6 @@ import type {
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A STATIC reference to a system color role. Returning the NODE (not its
- * value) is what keeps the token a live reference instead of a copied string.
- * STATIC because the containers feed the scroll interpolation's string
- * `outputRange` and the slot icons paint through the Icon's Canvas color. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose only consumer is a Text `color` slot — the title and
- * the subtitle — so the node passes through unchanged (`AnimatedColor`). */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
 
 /**
  * The TopAppBar family's PUBLIC value contract, declared BEFORE the defaults.
@@ -126,30 +110,30 @@ export interface TopAppBarTokenContract {
 export const TOP_APP_BAR_TOKENS: ComponentDefaults<TopAppBarTokenContract> = {
   // md.comp.app-bar.container.color.
   container: {
-    color: color("surface"),
+    color: (md) => md.sys.color.surface,
   },
   // md.comp.app-bar.on-scroll.container.color — the tonal fill that replaces
   // the shadow-less rest state past the scroll threshold.
   onScroll: {
     container: {
-      color: color("surfaceContainer"),
+      color: (md) => md.sys.color.surfaceContainer,
     },
   },
   title: {
     // ANIMATED: the Text `color` slot is the only consumer.
-    color: animatedColor("onSurface"),
+    color: (md) => md.sys.color.onSurface,
   },
   subtitle: {
     // ANIMATED: the Text `color` slot is the only consumer.
-    color: animatedColor("onSurfaceVariant"),
+    color: (md) => md.sys.color.onSurfaceVariant,
   },
   // The name-rendered slot icons (elements own their own colors): leading
   // navigation icon on-surface, decorative trailing actions
   // on-surface-variant. STATIC: both paint through the Icon's Canvas color.
   leadingIcon: {
-    color: color("onSurface"),
+    color: (md) => md.sys.color.onSurface,
   },
   trailingIcon: {
-    color: color("onSurfaceVariant"),
+    color: (md) => md.sys.color.onSurfaceVariant,
   },
 };

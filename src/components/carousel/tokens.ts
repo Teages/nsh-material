@@ -2,7 +2,7 @@
  * The Carousel's component tokens (md.comp.carousel-item.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("surface")` → `sys.color.surface`, resolved in the scope that
+ * role (`(md) => md.sys.color.surface`, resolved in the scope that
  * reads the carousel). The public value contract
  * (`CarouselTokenContract`) is declared before the defaults and every leaf is
  * checked against it. The measurement tables, the elevation rows and the
@@ -57,23 +57,6 @@ import type {
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A STATIC reference to a system color role. Returning the NODE (not its
- * value) is what keeps the token a live reference instead of a copied string.
- * STATIC because the container/content roles also feed `blend(...)` state
- * layers, the ripple ink and the Android ripple color, and the disabled row
- * is transcribed-not-painted. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slots are animatable (a Text `color` / View
- * `borderColor`) — the node passes through unchanged (`AnimatedColor`). */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
 
 /**
  * The Carousel item's PUBLIC value contract, declared BEFORE the defaults.
@@ -102,18 +85,18 @@ export interface CarouselTokenContract {
 export const CAROUSEL_TOKENS: ComponentDefaults<CarouselTokenContract> = {
   // md.comp.carousel-item.container.color = surface (elevation level0 stays
   // in the JSON).
-  container: color("surface"),
+  container: (md) => md.sys.color.surface,
   // (hover|focus|pressed).state-layer.color = on-surface.
-  content: color("onSurface"),
+  content: (md) => md.sys.color.onSurface,
   // The optional outlined item: with-outline.outline.color = outline at 1dp.
   withOutline: {
-    outline: animatedColor("outline"),
+    outline: (md) => md.sys.color.outline,
     width: 1,
   },
   // disabled.container.color = surface @0.38 — no disabled prop exists yet;
   // transcribed, not painted.
   disabled: {
-    container: color("surface"),
+    container: (md) => md.sys.color.surface,
     containerOpacity: 0.38,
   },
 };

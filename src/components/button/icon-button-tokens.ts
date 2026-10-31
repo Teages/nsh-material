@@ -2,9 +2,10 @@
  * The IconButton family's component tokens (md.comp.icon-button.*).
  *
  * Token DEFINITIONS: every color leaf is a REFERENCE to a system role
- * (`color("primary")` → `sys.color.primary`, resolved in the scope that reads
- * the button) or an explicit DERIVATION (`layer("onSurface", 0.38)` → the
- * disabled content). Sizes, width configurations, shapes and springs stay in
+ * (`(md) => md.sys.color.primary`, resolved in the scope that reads the button)
+ * or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
+ * content). Sizes, width configurations, shapes and springs stay in
  * ./icon-button.json; the color tables are not in the JSON any more.
  *
  * ## Sources and deltas
@@ -68,12 +69,9 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
 import type { IconButtonVariant } from "./index";
 
 /** One enabled row's PUBLIC value contract (the override surface of
@@ -128,25 +126,9 @@ export interface IconButtonTokenContract {
   tinted: IconButtonVariantContract;
 }
 
-/** A reference to a system color role (the NODE, not its value). */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot is the View's `borderColor` — nsh animates
- * that field, so the node passes through unchanged. */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two tokens. */
-function layer(role: RoleName, opacity: number): Derive<StaticColor> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
-
 /** The shared disabled pair: container on-surface @0.10, content @0.38. */
-const DISABLED_CONTAINER = layer("onSurface", 0.1);
-const DISABLED_CONTENT = layer("onSurface", 0.38);
+const DISABLED_CONTAINER = derive((md) => withAlpha(md.sys.color.onSurface(), 0.1));
+const DISABLED_CONTENT = derive((md) => withAlpha(md.sys.color.onSurface(), 0.38));
 
 /** The disabled row every filled-container variant shares. */
 const DISABLED_FILLED: ComponentDefaults<IconButtonDisabledRowContract> = {
@@ -163,7 +145,7 @@ const DISABLED_OUTLINED: ComponentDefaults<IconButtonDisabledRowContract> = {
   container: null,
   selectedContainer: DISABLED_CONTAINER,
   content: DISABLED_CONTENT,
-  outline: animatedColor("outlineVariant"),
+  outline: (md) => md.sys.color.outlineVariant,
 };
 
 /** `md.comp.icon-button.*` — the IconButton family's token definitions,
@@ -174,14 +156,14 @@ export const ICON_BUTTON_TOKENS: ComponentDefaults<IconButtonTokenContract> = {
   standard: {
     unselected: {
       container: null,
-      content: color("onSurfaceVariant"),
-      stateLayer: color("onSurfaceVariant"),
+      content: (md) => md.sys.color.onSurfaceVariant,
+      stateLayer: (md) => md.sys.color.onSurfaceVariant,
       outline: null,
     },
     selected: {
       container: null,
-      content: color("primary"),
-      stateLayer: color("primary"),
+      content: (md) => md.sys.color.primary,
+      stateLayer: (md) => md.sys.color.primary,
       outline: null,
     },
     disabled: {
@@ -193,30 +175,30 @@ export const ICON_BUTTON_TOKENS: ComponentDefaults<IconButtonTokenContract> = {
   },
   filled: {
     unselected: {
-      container: color("surfaceContainer"),
-      content: color("onSurfaceVariant"),
-      stateLayer: color("onSurfaceVariant"),
+      container: (md) => md.sys.color.surfaceContainer,
+      content: (md) => md.sys.color.onSurfaceVariant,
+      stateLayer: (md) => md.sys.color.onSurfaceVariant,
       outline: null,
     },
     selected: {
-      container: color("primary"),
-      content: color("onPrimary"),
-      stateLayer: color("onPrimary"),
+      container: (md) => md.sys.color.primary,
+      content: (md) => md.sys.color.onPrimary,
+      stateLayer: (md) => md.sys.color.onPrimary,
       outline: null,
     },
     disabled: DISABLED_FILLED,
   },
   tonal: {
     unselected: {
-      container: color("secondaryContainer"),
-      content: color("onSecondaryContainer"),
-      stateLayer: color("onSecondaryContainer"),
+      container: (md) => md.sys.color.secondaryContainer,
+      content: (md) => md.sys.color.onSecondaryContainer,
+      stateLayer: (md) => md.sys.color.onSecondaryContainer,
       outline: null,
     },
     selected: {
-      container: color("secondary"),
-      content: color("onSecondary"),
-      stateLayer: color("onSecondary"),
+      container: (md) => md.sys.color.secondary,
+      content: (md) => md.sys.color.onSecondary,
+      stateLayer: (md) => md.sys.color.onSecondary,
       outline: null,
     },
     disabled: DISABLED_FILLED,
@@ -224,29 +206,29 @@ export const ICON_BUTTON_TOKENS: ComponentDefaults<IconButtonTokenContract> = {
   outlined: {
     unselected: {
       container: null,
-      content: color("onSurfaceVariant"),
-      stateLayer: color("onSurfaceVariant"),
-      outline: animatedColor("outlineVariant"),
+      content: (md) => md.sys.color.onSurfaceVariant,
+      stateLayer: (md) => md.sys.color.onSurfaceVariant,
+      outline: (md) => md.sys.color.outlineVariant,
     },
     selected: {
-      container: color("inverseSurface"),
-      content: color("inverseOnSurface"),
-      stateLayer: color("inverseOnSurface"),
+      container: (md) => md.sys.color.inverseSurface,
+      content: (md) => md.sys.color.inverseOnSurface,
+      stateLayer: (md) => md.sys.color.inverseOnSurface,
       outline: null,
     },
     disabled: DISABLED_OUTLINED,
   },
   tinted: {
     unselected: {
-      container: color("primaryContainer"),
-      content: color("onPrimaryContainer"),
-      stateLayer: color("onPrimaryContainer"),
+      container: (md) => md.sys.color.primaryContainer,
+      content: (md) => md.sys.color.onPrimaryContainer,
+      stateLayer: (md) => md.sys.color.onPrimaryContainer,
       outline: null,
     },
     selected: {
-      container: color("primary"),
-      content: color("onPrimary"),
-      stateLayer: color("onPrimary"),
+      container: (md) => md.sys.color.primary,
+      content: (md) => md.sys.color.onPrimary,
+      stateLayer: (md) => md.sys.color.onPrimary,
       outline: null,
     },
     disabled: DISABLED_FILLED,

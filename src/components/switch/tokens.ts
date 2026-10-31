@@ -2,11 +2,12 @@
  * The Switch's component tokens (md.comp.switch.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
- * reads the switch) or an explicit DERIVATION (`layer("onSurface", 0.12)` → a
- * disabled row). Geometry (track 52×32 at 2dp, handle 16/24/28, icon 16dp, the
- * 40dp state layer) stays in ./tokens.json; the color sets are not in
- * the JSON any more.
+ * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
+ * switch) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.12))` → a disabled
+ * row). Geometry (track 52×32 at 2dp, handle 16/24/28, icon 16dp, the 40dp
+ * state layer) stays in ./tokens.json; the color sets are not in the JSON any
+ * more.
  *
  * ## Where the tables come from
  *
@@ -47,53 +48,27 @@
  * selected disabled row); `container`/`content`/`handle` are colors (`handle`
  * is a per-interaction group only on the enabled rows).
  *
- * Leaf contracts: `SwitchTokenContract` below (declared BEFORE the
- * defaults) is the per-leaf slot classification. The handle leaves (the
- * enabled per-interaction group, `disabled.selected.handle` AND
+ * Leaf contracts: `SwitchTokenContract` below (declared BEFORE the defaults) is
+ * the per-leaf slot classification. The handle leaves (the enabled
+ * per-interaction group, `disabled.selected.handle` AND
  * `disabled.unselected.handle`) land only in the handle child View's
- * `backgroundColor`, and `unselected.outline`/`disabled.*.outline` only in
- * the track View's `borderColor` — `AnimatedColor` (a `layer()` DEFAULT does
- * not lock its slot; only the consumer does). The rest stay `StaticColor`:
- * the track containers also feed the unconditional
- * `trackLayerBackground`/`blend(...)` hover/focus composites, the
- * state-layer rows feed the blend, the ripple ink and the Android ripple
- * color (`withAlpha`), and the icon rows paint through the Icon's static
- * Canvas color.
+ * `backgroundColor`, and `unselected.outline`/`disabled.*.outline` only in the
+ * track View's `borderColor` — `AnimatedColor` (a `derive(...)` DEFAULT does
+ * not lock its slot; only the consumer does). The rest stay `StaticColor`: the
+ * track containers also feed the unconditional
+ * `trackLayerBackground`/`blend(...)` hover/focus composites, the state-layer
+ * rows feed the blend, the ripple ink and the Android ripple color
+ * (`withAlpha`), and the icon rows paint through the Icon's static Canvas
+ * color.
  */
 
 import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A STATIC reference to a system color role. Returning the NODE (not its
- * value) is what keeps the token a live reference instead of a copied string.
- * STATIC because the track/state-layer roles feed the `blend(...)` hover and
- * focus layers, the non-Android ripple ink and the Android ripple color
- * (`withAlpha`), and the icon role paints through the Icon's static Canvas
- * color. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose only consumer is an animatable slot: the handle child's
- * View `backgroundColor` and the unselected track's View `borderColor` —
- * the node passes through unchanged (`AnimatedColor`). */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two
- * tokens (the disabled rows). */
-function layer(role: RoleName, opacity: number): Derive<string> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /** `md.comp.switch.*` — the Switch's public value contract, declared BEFORE
  * its defaults (the Card pilot's pattern). Each leaf names the nsh slot
@@ -152,50 +127,50 @@ export interface SwitchTokenContract {
  * changing a single design value). */
 export const SWITCH_TOKENS: ComponentDefaults<SwitchTokenContract> = {
   selected: {
-    container: color("primary"),
+    container: (md) => md.sys.color.primary,
     // No selected track outline token; androidx draws it transparent.
     outline: null,
     // The hub's icon color (androidx says on-primary-container — hub wins).
     // STATIC: it paints through the Icon's Canvas color.
-    content: color("primary"),
+    content: (md) => md.sys.color.primary,
     handle: {
-      rest: animatedColor("onPrimary"),
-      hover: animatedColor("primaryContainer"),
-      focus: animatedColor("primaryContainer"),
-      pressed: animatedColor("primaryContainer"),
+      rest: (md) => md.sys.color.onPrimary,
+      hover: (md) => md.sys.color.primaryContainer,
+      focus: (md) => md.sys.color.primaryContainer,
+      pressed: (md) => md.sys.color.primaryContainer,
     },
     // Equals the track color: the selected hover/focus blend is a no-op by
     // the set's own definition.
-    stateLayer: color("primary"),
+    stateLayer: (md) => md.sys.color.primary,
   },
   unselected: {
-    container: color("surfaceContainerHighest"),
+    container: (md) => md.sys.color.surfaceContainerHighest,
     // The unselected track's border — consumed only by the View `borderColor`.
-    outline: animatedColor("outline"),
+    outline: (md) => md.sys.color.outline,
     // STATIC: it paints through the Icon's Canvas color.
-    content: color("surfaceContainerHighest"),
+    content: (md) => md.sys.color.surfaceContainerHighest,
     handle: {
-      rest: animatedColor("outline"),
-      hover: animatedColor("onSurfaceVariant"),
-      focus: animatedColor("onSurfaceVariant"),
-      pressed: animatedColor("onSurfaceVariant"),
+      rest: (md) => md.sys.color.outline,
+      hover: (md) => md.sys.color.onSurfaceVariant,
+      focus: (md) => md.sys.color.onSurfaceVariant,
+      pressed: (md) => md.sys.color.onSurfaceVariant,
     },
-    stateLayer: color("onSurface"),
+    stateLayer: (md) => md.sys.color.onSurface,
   },
   disabled: {
     selected: {
-      container: layer("onSurface", 0.12),
+      container: derive((md) => withAlpha(md.sys.color.onSurface(), 0.12)),
       outline: null,
-      content: layer("onSurface", 0.38),
+      content: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
       // The selected disabled handle stays opaque surface (it is not dimmed).
-      handle: animatedColor("surface"),
+      handle: (md) => md.sys.color.surface,
     },
     unselected: {
-      container: layer("surfaceContainerHighest", 0.12),
+      container: derive((md) => withAlpha(md.sys.color.surfaceContainerHighest(), 0.12)),
       // androidx composites the disabled outline with the track opacity.
-      outline: layer("onSurface", 0.12),
-      content: layer("surfaceContainerHighest", 0.38),
-      handle: layer("onSurface", 0.38),
+      outline: derive((md) => withAlpha(md.sys.color.onSurface(), 0.12)),
+      content: derive((md) => withAlpha(md.sys.color.surfaceContainerHighest(), 0.38)),
+      handle: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
     },
   },
 };

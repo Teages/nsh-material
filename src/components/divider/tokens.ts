@@ -23,17 +23,6 @@ import type {
   AnimatedColor,
   ComponentDefaults,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. The
- * consumed slot is the divider rule's `backgroundColor`, which nsh can
- * animate (`AnimatedColor`), so a component theme may override it with an
- * `AnimatedNode` and the resolver hands that node to the View unchanged. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
 
 /**
  * The Divider's PUBLIC value contract, declared BEFORE the defaults. The rule
@@ -47,5 +36,5 @@ export interface DividerTokenContract {
 /** `md.comp.divider.*` — the Divider's color token definition, checked against
  * the contract above. */
 export const DIVIDER_TOKENS: ComponentDefaults<DividerTokenContract> = {
-  color: color("outlineVariant"),
+  color: (md) => md.sys.color.outlineVariant,
 };

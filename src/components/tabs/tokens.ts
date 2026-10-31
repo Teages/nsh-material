@@ -4,7 +4,7 @@
  * (the `variant` prop picks which group the renderer reads).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
+ * role (`(md) => md.sys.color.primary`, resolved in the scope that
  * reads the tabs) or a LITERAL (the disabled projection's opacity). Geometry —
  * row heights, the divider thickness, the indicator's height/shape/inset/min
  * length, the tab metrics and the scrollable constants — stays in
@@ -96,8 +96,6 @@ import type {
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
 
 /** The primary set's per-state content/layer rows. Every leaf is
  * `StaticColor`: the label rows ride the disabled `withAlpha` projection
@@ -173,77 +171,61 @@ export interface TabsTokenContract {
   };
 }
 
-/** A STATIC reference to a system color role. Returning the NODE (not its
- * value) is what keeps the token a live reference instead of a copied string.
- * STATIC because the container feeds the `blend(...)` state composites, the
- * label/icon rows ride the disabled `withAlpha` projection and the Icon's
- * Canvas color, and the state layers feed the blends/ripple. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose only consumer is a View `backgroundColor` — the row's
- * divider and the active indicator bars — so the node passes through
- * unchanged (`AnimatedColor`). */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
 /** `md.comp.tabs.*` — the Tabs' token definitions (both hub sets), CHECKED
  * against the contract above (a wrong or missing default is a compile
  * error; the public type never comes from `typeof TABS_TOKENS`). */
 export const TABS_TOKENS: ComponentDefaults<TabsTokenContract> = {
   // Both sets: md.sys.color.surface = androidx ContainerColor.
-  container: color("surface"),
+  container: (md) => md.sys.color.surface,
   // The hub redirects its nested divider row to md.comp.divider, whose color
   // is outline-variant (androidx DividerTokens.Color agrees). ANIMATED: the
   // closing divider View's `backgroundColor`.
-  divider: animatedColor("outlineVariant"),
+  divider: (md) => md.sys.color.outlineVariant,
   indicator: {
     // md.comp.(primary|secondary)-navigation-tab.active-indicator.color = primary
     // — the same role in both sets, kept as two leaves so the secondary bar
     // stays independently overridable. ANIMATED: the sliding bar's and the
     // inline fallback's View `backgroundColor`.
-    primary: animatedColor("primary"),
-    secondary: animatedColor("primary"),
+    primary: (md) => md.sys.color.primary,
+    secondary: (md) => md.sys.color.primary,
   },
   primary: {
     // active rows keep primary in every interaction state; only the inactive
     // rows swap (below).
-    activeLabel: color("primary"),
-    activeIcon: color("primary"),
-    inactiveLabel: color("onSurfaceVariant"),
-    inactiveIcon: color("onSurfaceVariant"),
+    activeLabel: (md) => md.sys.color.primary,
+    activeIcon: (md) => md.sys.color.primary,
+    inactiveLabel: (md) => md.sys.color.onSurfaceVariant,
+    inactiveIcon: (md) => md.sys.color.onSurfaceVariant,
     // with-label-text.inactive.(hover|focus|pressed).label-text.color =
     // on-surface (androidx Inactive{Hover,Focus,Pressed}* = OnSurface).
-    interactedInactiveLabel: color("onSurface"),
-    interactedInactiveIcon: color("onSurface"),
+    interactedInactiveLabel: (md) => md.sys.color.onSurface,
+    interactedInactiveIcon: (md) => md.sys.color.onSurface,
     // active.(hover|focus).state-layer.color = primary — the ripple rides the
     // selected content color (androidx Tab.kt).
-    stateLayerActive: color("primary"),
+    stateLayerActive: (md) => md.sys.color.primary,
     // inactive.(hover|focus).state-layer.color = on-surface.
-    stateLayerInactive: color("onSurface"),
+    stateLayerInactive: (md) => md.sys.color.onSurface,
     // The hub's swapped pressed pair: active.pressed AND
     // inactive.pressed.state-layer.color are BOTH primary.
-    pressedLayer: color("primary"),
+    pressedLayer: (md) => md.sys.color.primary,
   },
   secondary: {
     // md.comp.secondary-navigation-tab.active.label-text.color = on-surface
     // (androidx ActiveLabelTextColor agrees; the legacy primary row is gone).
-    activeLabel: color("onSurface"),
-    activeIcon: color("onSurface"),
-    inactiveLabel: color("onSurfaceVariant"),
-    inactiveIcon: color("onSurfaceVariant"),
+    activeLabel: (md) => md.sys.color.onSurface,
+    activeIcon: (md) => md.sys.color.onSurface,
+    inactiveLabel: (md) => md.sys.color.onSurfaceVariant,
+    inactiveIcon: (md) => md.sys.color.onSurfaceVariant,
     // ONE row set for both states: (hover|focus|pressed).label-text.color =
     // on-surface (androidx agrees).
-    interactedLabel: color("onSurface"),
-    interactedIcon: color("onSurface"),
+    interactedLabel: (md) => md.sys.color.onSurface,
+    interactedIcon: (md) => md.sys.color.onSurface,
     // (hover|focus|pressed).state-layer.color = on-surface for both states.
-    stateLayer: color("onSurface"),
+    stateLayer: (md) => md.sys.color.onSurface,
     // The secondary set has no swapped pressed pair — pressed is on-surface
     // too; its own leaf keeps the row overridable apart from the hover/focus
     // layer.
-    pressedLayer: color("onSurface"),
+    pressedLayer: (md) => md.sys.color.onSurface,
   },
   disabled: {
     // No disabled color rows exist in either source: the renderer projects

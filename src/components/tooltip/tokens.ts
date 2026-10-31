@@ -2,7 +2,7 @@
  * The plain Tooltip's component tokens (md.comp.tooltip.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("inverseSurface")` → `sys.color.inverseSurface`, resolved in the
+ * role (`(md) => md.sys.color.inverseSurface`, resolved in the
  * scope that reads the tooltip). The public value contract
  * (`TooltipTokenContract`) is declared before the defaults and every leaf is
  * checked against it. The pill's shape, measurements and typography
@@ -39,18 +39,6 @@ import type {
   AnimatedColor,
   ComponentDefaults,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. Both
- * consumed slots are animatable (container → the pill/caret View's
- * `backgroundColor`, supportingText → the label Text's `color`), so a
- * component theme may override either with an `AnimatedNode` and the
- * resolver hands that node to the consumer unchanged (`AnimatedColor`). */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
 
 /**
  * The plain Tooltip's PUBLIC value contract, declared BEFORE the defaults.
@@ -68,7 +56,7 @@ export interface TooltipTokenContract {
  * the contract above. */
 export const TOOLTIP_TOKENS: ComponentDefaults<TooltipTokenContract> = {
   // md.comp.plain-tooltip.container.color.
-  container: color("inverseSurface"),
+  container: (md) => md.sys.color.inverseSurface,
   // md.comp.plain-tooltip.supporting-text.color.
-  supportingText: color("inverseOnSurface"),
+  supportingText: (md) => md.sys.color.inverseOnSurface,
 };

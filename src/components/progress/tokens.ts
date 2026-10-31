@@ -4,7 +4,7 @@
  * These are the token DEFINITIONS of the hub's MERGED
  * md.comp.progress-indicator color set — one row set shared by linear and
  * circular, flat and wavy, determinate and indeterminate. Every leaf is a
- * REFERENCE to a system role (`color("primary")` → `sys.color.primary`,
+ * REFERENCE to a system role (`(md) => md.sys.color.primary`,
  * resolved in the scope that reads the indicator). The public value contract
  * (`ProgressTokenContract`) is declared before the defaults and every leaf is
  * checked against it. Geometry and motion data
@@ -37,18 +37,6 @@ import type {
   AnimatedColor,
   ComponentDefaults,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. The
- * consumed slots are the indicator's Canvas paints (`strokeStyle`/
- * `fillStyle` — `CanvasPaint` accepts an `AnimatedNode`), so a component
- * theme may override a leaf with an animation node and the resolver hands
- * that node to the draw unchanged. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
 
 /**
  * The Progress indicator's PUBLIC value contract, declared BEFORE the
@@ -64,7 +52,7 @@ export interface ProgressTokenContract {
 /** `md.comp.progress.*` — the merged progress-indicator color definitions,
  * checked against the contract above. */
 export const PROGRESS_TOKENS: ComponentDefaults<ProgressTokenContract> = {
-  activeIndicator: color("primary"),
-  track: color("secondaryContainer"),
-  stopIndicator: color("primary"),
+  activeIndicator: (md) => md.sys.color.primary,
+  track: (md) => md.sys.color.secondaryContainer,
+  stopIndicator: (md) => md.sys.color.primary,
 };

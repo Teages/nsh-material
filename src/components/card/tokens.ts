@@ -2,11 +2,11 @@
  * The Card family's component tokens (md.comp.card.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("surfaceContainerHighest")` → `sys.color.surfaceContainerHighest`,
- * resolved in the scope that reads the card) or an explicit DERIVATION
- * (`layer("surfaceVariant", 0.38)` → the filled disabled container). Geometry,
- * elevation, shapes and behavior stay in ./tokens.json — this file owns
- * the color tables only.
+ * role (`(md) => md.sys.color.surfaceContainerHighest`, resolved in the scope
+ * that reads the card) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.surfaceVariant(), 0.38))` → the
+ * filled disabled container). Geometry, elevation, shapes and behavior stay in
+ * ./tokens.json — this file owns the color tables only.
  *
  * Leaf contracts: the outlined border leaves (`outline`, `focusOutline`) are
  * `AnimatedColor` — their every consumer is a View `borderColor` slot, which
@@ -65,12 +65,9 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
 
 /**
  * The Card's PUBLIC value contract, declared BEFORE its defaults.
@@ -122,65 +119,45 @@ export interface CardTokenContract {
   outlined: CardVariantTokenContract;
 }
 
-/** A STATIC reference to a system color role. Returning the NODE (not its
- * value) is what keeps the token a live reference instead of a copied string.
- * STATIC because the card's containers/state layers feed `blend(...)` state
- * composites, the non-Android ripple ink and the Android `android.ripple`
- * color (`withAlpha`) — none of which accept an AnimatedNode. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot is a View `borderColor` — nsh animates
- * border colors, so the node passes through unchanged (`AnimatedColor`). */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two tokens. */
-function layer(role: RoleName, opacity: number): Derive<StaticColor> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
-
 /** `md.comp.card.*` — the Card family's color token DEFINITIONS, checked
  * against the contract above. Every leaf is still a literal, a reference
  * (resolved in the reading scope) or a `derive(...)`; the annotation fixes the
  * public value type without changing a single design value. */
 export const CARD_TOKENS: ComponentDefaults<CardTokenContract> = {
   elevated: {
-    container: color("surfaceContainerLow"),
-    stateLayer: color("onSurface"),
+    container: (md) => md.sys.color.surfaceContainerLow,
+    stateLayer: (md) => md.sys.color.onSurface,
     // Elevated cards have no border (the enabled/disabled outline rows are
     // absent from the set).
     outline: null,
     focusOutline: null,
     disabled: {
-      container: layer("surface", 0.38),
+      container: derive((md) => withAlpha(md.sys.color.surface(), 0.38)),
       outline: null,
     },
   },
   filled: {
-    container: color("surfaceContainerHighest"),
-    stateLayer: color("onSurface"),
+    container: (md) => md.sys.color.surfaceContainerHighest,
+    stateLayer: (md) => md.sys.color.onSurface,
     outline: null,
     focusOutline: null,
     disabled: {
       // The exact hub row (themeGap RESOLVED 2026-10-30).
-      container: layer("surfaceVariant", 0.38),
+      container: derive((md) => withAlpha(md.sys.color.surfaceVariant(), 0.38)),
       outline: null,
     },
   },
   outlined: {
-    container: color("surface"),
-    stateLayer: color("onSurface"),
-    outline: animatedColor("outlineVariant"),
+    container: (md) => md.sys.color.surface,
+    stateLayer: (md) => md.sys.color.onSurface,
+    outline: (md) => md.sys.color.outlineVariant,
     // FOCUS swaps the border to on-surface (the one per-state change).
-    focusOutline: animatedColor("onSurface"),
+    focusOutline: (md) => md.sys.color.onSurface,
     disabled: {
       // No outlined disabled.container row: the container keeps the enabled
       // surface.
       container: null,
-      outline: layer("outline", 0.12),
+      outline: derive((md) => withAlpha(md.sys.color.outline(), 0.12)),
     },
   },
 };

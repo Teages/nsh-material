@@ -2,11 +2,12 @@
  * The Segmented Button's component tokens (md.comp.segmented-button.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("outline")` → `sys.color.outline`, resolved in the scope that
- * reads the segment) or an explicit DERIVATION (`layer("onSurface", 0.38)` →
- * the disabled content). Sizes, shapes, the type role, the behavior rows and
- * the check motion stay design data in ./tokens.json — the
- * color tables are not in the JSON any more.
+ * role (`(md) => md.sys.color.outline`, resolved in the scope that reads the
+ * segment) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
+ * content). Sizes, shapes, the type role, the behavior rows and the check
+ * motion stay design data in ./tokens.json — the color tables are not in the
+ * JSON any more.
  *
  * The outline/divider WIDTHS (1dp) migrate beside their colors because the
  * JSON carried them inside its `color` block: a border color and its width are
@@ -94,31 +95,9 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot is the group View's `borderColor` — nsh
- * animates that field, so the node passes through unchanged. */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two tokens
- * (the disabled content @0.38; the selected disabled container at its full
- * 1.0 opacity, the androidx row). */
-function layer(role: RoleName, opacity: number): Derive<string> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /** The hub's `disabled.label-text.opacity` / `disabled.with-icon.icon.opacity`
  * row (0.38) — the value the derived content color bakes in, and the value a
@@ -173,35 +152,35 @@ export interface SegmentedButtonTokenContract {
  * CHECKED against the contract above (the annotation fixes the public
  * value type without changing a single design value). */
 export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenContract> = {
-  outline: animatedColor("outline"),
+  outline: (md) => md.sys.color.outline,
   // The border width rides beside its color (the checkbox/button row shape).
   outlineWidth: 1,
   // Not a hub token — the androidx per-segment-border overlap derivation.
-  divider: color("outline"),
+  divider: (md) => md.sys.color.outline,
   dividerWidth: 1,
   selected: {
-    container: color("secondaryContainer"),
-    content: color("onSecondaryContainer"),
+    container: (md) => md.sys.color.secondaryContainer,
+    content: (md) => md.sys.color.onSecondaryContainer,
     // The layer rides the content color (every per-state row equals it).
-    stateLayer: color("onSecondaryContainer"),
+    stateLayer: (md) => md.sys.color.onSecondaryContainer,
     disabled: {
       // androidx: a selected segment keeps its fill at full opacity.
-      container: layer("secondaryContainer", 1),
-      content: layer("onSurface", DISABLED_CONTENT_OPACITY),
+      container: derive((md) => withAlpha(md.sys.color.secondaryContainer(), 1)),
+      content: derive((md) => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
       contentOpacity: DISABLED_CONTENT_OPACITY,
-      divider: layer("onSurface", 0.12),
+      divider: derive((md) => withAlpha(md.sys.color.onSurface(), 0.12)),
     },
   },
   unselected: {
     // No unselected container token — androidx draws Color.Transparent.
     container: null,
-    content: color("onSurface"),
-    stateLayer: color("onSurface"),
+    content: (md) => md.sys.color.onSurface,
+    stateLayer: (md) => md.sys.color.onSurface,
     disabled: {
       container: null,
-      content: layer("onSurface", DISABLED_CONTENT_OPACITY),
+      content: derive((md) => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
       contentOpacity: DISABLED_CONTENT_OPACITY,
-      divider: layer("onSurface", 0.12),
+      divider: derive((md) => withAlpha(md.sys.color.onSurface(), 0.12)),
     },
   },
 };

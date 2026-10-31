@@ -2,13 +2,13 @@
  * The DockedToolbar family's component tokens (md.comp.docked-toolbar.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("primaryContainer")` → `sys.color.primaryContainer`, resolved in
- * the scope that reads the toolbar) or an explicit DERIVATION
- * (`layer("onSurface", 0.38)` → the disabled content). Geometry (64dp
- * full-width container, 16/16 leading/trailing space, 32/4 spacing, the 48dp
- * corner-full items), the arrangements, the FAB projection, the exit motion and
- * the overflow behavior stay in ./tokens.json's `docked` block;
- * its color tables are not in the JSON any more.
+ * role (`(md) => md.sys.color.primaryContainer`, resolved in the scope that
+ * reads the toolbar) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
+ * content). Geometry (64dp full-width container, 16/16 leading/trailing space,
+ * 32/4 spacing, the 48dp corner-full items), the arrangements, the FAB
+ * projection, the exit motion and the overflow behavior stay in ./tokens.json's
+ * `docked` block; its color tables are not in the JSON any more.
  *
  * ## Where the tables come from
  *
@@ -69,30 +69,13 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type {
-  ComponentDefaults,
-  Derive,
-  StaticColor,
-} from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
+import type { ComponentDefaults, StaticColor } from "../../foundation/component-tokens";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** The shared disabled content opacity (standard AND vibrant:
  * disabled.icon/label-text.color = on-surface @0.38). */
 export const DOCKED_TOOLBAR_DISABLED_OPACITY = 0.38;
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two tokens
- * (the disabled content: on-surface @0.38). */
-function layer(role: RoleName, opacity: number): Derive<string> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /** `md.comp.docked-toolbar.*` — the DockedToolbar's public value contract,
  * declared BEFORE its defaults (the Card pilot's pattern). Every leaf is
@@ -132,17 +115,17 @@ function colorSet(set: {
   selectedStateLayer: RoleName;
 }): ComponentDefaults<DockedToolbarColorSetTokenContract> {
   return {
-    container: color(set.container),
-    content: color(set.content),
-    stateLayer: color(set.stateLayer),
+    container: (md) => md.sys.color[set.container],
+    content: (md) => md.sys.color[set.content],
+    stateLayer: (md) => md.sys.color[set.stateLayer],
     selected: {
-      container: color(set.selectedContainer),
-      content: color(set.selectedContent),
-      stateLayer: color(set.selectedStateLayer),
+      container: (md) => md.sys.color[set.selectedContainer],
+      content: (md) => md.sys.color[set.selectedContent],
+      stateLayer: (md) => md.sys.color[set.selectedStateLayer],
     },
     disabled: {
       // disabled.icon/label-text.color = on-surface @0.38 (both sets).
-      content: layer("onSurface", DOCKED_TOOLBAR_DISABLED_OPACITY),
+      content: derive((md) => withAlpha(md.sys.color.onSurface(), DOCKED_TOOLBAR_DISABLED_OPACITY)),
       // The element-icon fade (see the header's per-branch note).
       opacity: DOCKED_TOOLBAR_DISABLED_OPACITY,
     },

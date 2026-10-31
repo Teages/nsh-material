@@ -2,13 +2,13 @@
  * The Menu family's component tokens (md.comp.menu.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("surfaceContainer")` → `sys.color.surfaceContainer`, resolved
- * in the scope that reads the menu) or an explicit DERIVATION
- * (`layer("onSurface", 0.38)` → the disabled content). Geometry (container
- * width 112–280, extra-small corners, 48dp rows, 12dp paddings, 24dp icons),
- * elevation, motion, anchoring/behavior and the transcribed-not-applied
- * Expressive `md.comp.menus` family stay in ./tokens.json; the applied
- * color tables are not there any more.
+ * role (`(md) => md.sys.color.surfaceContainer`, resolved in the scope that
+ * reads the menu) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
+ * content). Geometry (container width 112–280, extra-small corners, 48dp rows,
+ * 12dp paddings, 24dp icons), elevation, motion, anchoring/behavior and the
+ * transcribed-not-applied Expressive `md.comp.menus` family stay in
+ * ./tokens.json; the applied color tables are not there any more.
  *
  * ## Where the tables come from
  *
@@ -102,35 +102,9 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A STATIC reference to a system color role. Returning the NODE (not its
- * value) is what keeps the token a live reference instead of a copied string.
- * STATIC because icons paint through the Icon's Canvas color, the state
- * layers go through `withAlpha`/`blend`/the ripple, and the not-applied rows
- * have no consumer to widen for. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose every consumer is an animatable slot: the panels' and
- * the autocomplete field's View `backgroundColor`/`borderColor`, the
- * floating label's `backgroundColor`, the trailing text's and the input's
- * text `color` — the node passes through unchanged (`AnimatedColor`). */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two
- * tokens (the disabled content: on-surface @0.38). */
-function layer(role: RoleName, opacity: number): Derive<StaticColor> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /** `md.comp.menu.*` — the Menu's PUBLIC value contract, the single source
  * for the component read (`useCompTokens<MenuTokenContract>`), the
@@ -201,48 +175,48 @@ export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
   // md.comp.menu.container.color = surface-container (androidx
   // MenuTokens.ContainerColor agrees). ANIMATED: the panel's and the
   // submenu panel's View `backgroundColor`.
-  container: animatedColor("surfaceContainer"),
+  container: (md) => md.sys.color.surfaceContainer,
   // The deprecated nested divider row redirects to md.comp.divider.color =
   // outline-variant (androidx DividerTokens.Color agrees). ANIMATED: the
   // MenuDivider's View `backgroundColor`.
-  divider: animatedColor("outlineVariant"),
+  divider: (md) => md.sys.color.outlineVariant,
   // md.comp.menu.focus.indicator.color = secondary — transcribed, NOT
   // applied (thickness/offset unpublished; see the header).
-  focusIndicator: color("secondary"),
+  focusIndicator: (md) => md.sys.color.secondary,
   item: {
     // md.comp.menu.list-item.label-text.color = on-surface.
-    label: color("onSurface"),
+    label: (md) => md.sys.color.onSurface,
     // leading/trailing-icon.color = on-surface-variant.
-    icon: color("onSurfaceVariant"),
+    icon: (md) => md.sys.color.onSurfaceVariant,
     // The baseline publishes no trailing-text row; the Expressive standard
     // set's menu-item.trailing-supporting-text.color is on-surface-variant.
     // ANIMATED: its only consumer is the trailing Text's `color`.
-    trailingText: animatedColor("onSurfaceVariant"),
+    trailingText: (md) => md.sys.color.onSurfaceVariant,
     stateLayer: {
       // (hover|focus|pressed).state-layer.color = on-surface.
-      hover: color("onSurface"),
-      focus: color("onSurface"),
-      pressed: color("onSurface"),
+      hover: (md) => md.sys.color.onSurface,
+      focus: (md) => md.sys.color.onSurface,
+      pressed: (md) => md.sys.color.onSurface,
     },
     selected: {
       // selected.container.color = secondary-container.
-      container: color("secondaryContainer"),
+      container: (md) => md.sys.color.secondaryContainer,
       // selected.label-text.color and the selected icon rows share
       // on-secondary-container (the selected state layer also rides this
       // content color — no separate selected layer row exists).
-      content: color("onSecondaryContainer"),
+      content: (md) => md.sys.color.onSecondaryContainer,
     },
     disabled: {
       // disabled.label-text/icon.color = on-surface @0.38 (androidx
       // ItemDisabled* agree).
-      content: layer("onSurface", 0.38),
+      content: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
     },
   },
   submenu: {
     // md.comp.menu.cascading-menu-indicator.icon.color = on-surface-variant
     // (deprecated, applied — no replacement row exists for the baseline
     // submenu affordance).
-    indicator: color("onSurfaceVariant"),
+    indicator: (md) => md.sys.color.onSurfaceVariant,
   },
   autocomplete: {
     // The exposed-dropdown field (md.comp.menu + text-field anatomy): the hub
@@ -250,19 +224,19 @@ export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
     // resting anatomy the pre-token code hard-coded — now overridable.
     // ANIMATED: the trigger's and the floating label's View/Text
     // `backgroundColor` (one slot type — TextStyle extends ViewStyle).
-    container: animatedColor("surface"),
+    container: (md) => md.sys.color.surface,
     // ANIMATED: the trigger View's `borderColor`.
-    outline: animatedColor("outline"),
+    outline: (md) => md.sys.color.outline,
     // STATIC: the floating Text AND the trailing expand-more Icon read it
     // (the Icon paints through the static Canvas color).
-    label: color("onSurfaceVariant"),
+    label: (md) => md.sys.color.onSurfaceVariant,
     // ANIMATED: the Input's text `color` (the text-field input precedent).
-    input: animatedColor("onSurface"),
+    input: (md) => md.sys.color.onSurface,
     // STATIC: the Input's `selectionColor` channel (the text-field caret
     // ruling — the selection channel is not an animatable slot).
-    selection: color("primary"),
+    selection: (md) => md.sys.color.primary,
     // STATIC: transcribed with no consumer (the trigger's trailing Icon
     // reads `label`, not this row).
-    trailingIcon: color("onSurfaceVariant"),
+    trailingIcon: (md) => md.sys.color.onSurfaceVariant,
   },
 };

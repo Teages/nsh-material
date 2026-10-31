@@ -244,9 +244,11 @@ composition, an `interpolate(...)` output range or a string operation stays
 consumer stays static — the token is not split, snapshotted or re-coloured, and
 no cast was used to force a leaf past its static consumer.
 
-Each family's token file therefore carries `color()` (static) and, where
-needed, `animatedColor()` (animated) helpers; its resolver and any public color
-prop are typed per slot from those same leaves. The two aliases live in
+Each family's token file therefore writes every color leaf as a direct
+reference (`(md) => md.sys.color.<role>`) or, when it applies an opacity, an
+explicit derivation (`derive((md) => withAlpha(md.sys.color.<role>(), opacity))`);
+its resolver and any public color prop are typed per slot from those same
+leaves. The `StaticColor`/`AnimatedColor` aliases live in
 `src/foundation/component-tokens.ts`; the runtime treats an `AnimatedNode` as a
 leaf (see "Native animation nodes are LEAVES"). A public component prop is
 widened to `AnimatedColor` only when the value lands directly in an animated
@@ -334,8 +336,7 @@ construction. Card's enabled `container`/`stateLayer` stay `StaticColor`
 (their values feed `blend`/`withAlpha`), its border leaves and disabled pair are
 `AnimatedColor | null`; `disabled.container: null` widens instead of locking the
 slot because its only consumer is the final View `backgroundColor`. A
-`withAlpha(...)`/`layer()`/`derive(...)` default therefore does not make its slot
-static, and a null default never locks it. Defaults remain literal, reference or
+`withAlpha(...)`/`derive(...)` default therefore does not make its slot static, and a null default never locks it. Defaults remain literal, reference or
 `derive(...)` forms resolved in the reading scope; no Material value, visual or
 interaction changed.
 

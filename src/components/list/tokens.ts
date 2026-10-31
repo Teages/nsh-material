@@ -4,11 +4,12 @@
  * `md.comp.list.expand.*` chip rows.
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("onSurface")` → `sys.color.onSurface`, resolved in the scope
- * that reads the row) or an explicit DERIVATION (`layer("onSurface", 0.38)` →
- * a disabled row). Geometry — heights, spacing, the expressive shape ladder,
- * the segmented gap, the icon size and the expand chip's size — stays in
- * ./tokens.json; the color tables are not in the JSON any more.
+ * role (`(md) => md.sys.color.onSurface`, resolved in the scope that reads the
+ * row) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → a disabled
+ * row). Geometry — heights, spacing, the expressive shape ladder, the segmented
+ * gap, the icon size and the expand chip's size — stays in ./tokens.json; the
+ * color tables are not in the JSON any more.
  *
  * ## Where the tables come from
  *
@@ -86,28 +87,25 @@
  * The PUBLIC value contract is `ListTokenContract` below (declared before the
  * defaults; `LIST_TOKENS` is checked against it). The TEXT rows
  * (`text.{headline,supporting,overline,trailing}` and their `selected.text.*`
- * twins), `expand.itemContainer` and the expand chip's `chip.{collapsed,expanded}`
- * containers are the family's ANIMATED leaves (`AnimatedColor`): their sole
- * consumers are Text `color` and View `backgroundColor` fields nsh animates,
- * so a theme override may supply an `AnimatedNode`. Everything else stays
- * `StaticColor`: the containers (selected/disabled included) feed the
- * pre-composited `blend(...)` hover/focus state-layer backgrounds, the icon
- * slots feed the Canvas-drawn Icon, the state layer goes through `withAlpha`
- * (the Android ripple) and the ripple ink beside those blends, and the
- * disabled CONTENT row feeds both the Text colors and the icon paints (a
- * mixed leaf stays static).
+ * twins), `expand.itemContainer` and the expand chip's
+ * `chip.{collapsed,expanded}` containers are the family's ANIMATED leaves
+ * (`AnimatedColor`): their sole consumers are Text `color` and View
+ * `backgroundColor` fields nsh animates, so a theme override may supply an
+ * `AnimatedNode`. Everything else stays `StaticColor`: the containers
+ * (selected/disabled included) feed the pre-composited `blend(...)` hover/focus
+ * state-layer backgrounds, the icon slots feed the Canvas-drawn Icon, the state
+ * layer goes through `withAlpha` (the Android ripple) and the ripple ink beside
+ * those blends, and the disabled CONTENT row feeds both the Text colors and the
+ * icon paints (a mixed leaf stays static).
  */
 
 import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
 
 /** The four text rows of one row state — every leaf's only consumer is a
  * Text `color`, which nsh animates (`AnimatedColor`). */
@@ -170,81 +168,60 @@ export interface ListTokenContract extends ListRowTokenContract {
   };
 }
 
-/** A STATIC reference to a system color role. Returning the NODE (not its
- * value) is what keeps the token a live reference instead of a copied string.
- * STATIC because the containers/state layer feed `blend(...)` composites, the
- * `withAlpha` ripple and the Icon's Canvas paint. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot nsh animates — the text rows' Text
- * `color` and the expand containers' View `backgroundColor`. The node
- * passes through unchanged. */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two
- * tokens (the disabled rows: on-surface @0.38). */
-function layer(role: RoleName, opacity: number): Derive<StaticColor> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
-
 /** `md.comp.list.*` — the List's token definitions, CHECKED against the
  * contract above (a wrong or missing default is a compile error; the public
  * type never comes from `typeof LIST_TOKENS`). */
 export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
   // md.comp.list.list-item.container.color = surface (androidx
   // ItemContainerColor agrees); an unselected disabled row keeps it.
-  container: color("surface"),
+  container: (md) => md.sys.color.surface,
   text: {
     // md.comp.list.list-item.label-text.color = on-surface.
-    headline: animatedColor("onSurface"),
+    headline: (md) => md.sys.color.onSurface,
     // supporting-text / overline / trailing-supporting-text = on-surface-variant.
-    supporting: animatedColor("onSurfaceVariant"),
-    overline: animatedColor("onSurfaceVariant"),
-    trailing: animatedColor("onSurfaceVariant"),
+    supporting: (md) => md.sys.color.onSurfaceVariant,
+    overline: (md) => md.sys.color.onSurfaceVariant,
+    trailing: (md) => md.sys.color.onSurfaceVariant,
   },
   // leading-icon / trailing-icon = on-surface-variant.
-  leadingIcon: color("onSurfaceVariant"),
-  trailingIcon: color("onSurfaceVariant"),
+  leadingIcon: (md) => md.sys.color.onSurfaceVariant,
+  trailingIcon: (md) => md.sys.color.onSurfaceVariant,
   selected: {
     // list-item.selected.container.color = secondary-container.
-    container: color("secondaryContainer"),
+    container: (md) => md.sys.color.secondaryContainer,
     text: {
       // The selected label/supporting/overline/trailing-supporting rows are
       // one token in the hub (and androidx).
-      headline: animatedColor("onSecondaryContainer"),
-      supporting: animatedColor("onSecondaryContainer"),
-      overline: animatedColor("onSecondaryContainer"),
-      trailing: animatedColor("onSecondaryContainer"),
+      headline: (md) => md.sys.color.onSecondaryContainer,
+      supporting: (md) => md.sys.color.onSecondaryContainer,
+      overline: (md) => md.sys.color.onSecondaryContainer,
+      trailing: (md) => md.sys.color.onSecondaryContainer,
     },
-    leadingIcon: color("onSecondaryContainer"),
-    trailingIcon: color("onSecondaryContainer"),
+    leadingIcon: (md) => md.sys.color.onSecondaryContainer,
+    trailingIcon: (md) => md.sys.color.onSecondaryContainer,
   },
   // (hover|focus|pressed).state-layer.color = on-surface for selected AND
   // unselected rows; the pressed row is the ink ripple at the pressed rate.
-  stateLayer: color("onSurface"),
+  stateLayer: (md) => md.sys.color.onSurface,
   disabled: {
     // disabled.(label-text|supporting-text|overline|leading-icon|
     // trailing-icon).color = on-surface @0.38 (androidx ItemDisabled* agree) —
     // the same pair for the selected.disabled rows.
-    content: layer("onSurface", 0.38),
+    content: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
     // selected.disabled.container.color = on-surface @0.38 (hub applied;
     // androidx keeps the container surface — the delta is recorded above).
-    selectedContainer: layer("onSurface", 0.38),
+    selectedContainer: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
   },
   expand: {
     // md.comp.list.expand.expanded.list-item.container.color = surface.
-    itemContainer: animatedColor("surface"),
+    itemContainer: (md) => md.sys.color.surface,
     // collapsed/expanded.list-item.trailing-icon.icon.color = on-surface.
-    chipIcon: color("onSurface"),
+    chipIcon: (md) => md.sys.color.onSurface,
     chip: {
       // collapsed...trailing-icon.container.color = surface;
       // expanded...trailing-icon.container.color = surface-container.
-      collapsed: animatedColor("surface"),
-      expanded: animatedColor("surfaceContainer"),
+      collapsed: (md) => md.sys.color.surface,
+      expanded: (md) => md.sys.color.surfaceContainer,
     },
   },
 };

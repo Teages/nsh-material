@@ -2,11 +2,12 @@
  * The Split Button's component tokens (md.comp.split-button.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
- * reads the split button) or an explicit DERIVATION (`layer("onSurface", 0.38)`
- * → the disabled content). Sizes, shapes, elevation, the menu-icon offsets and
- * the motion rows stay design data in ./tokens.json — the color
- * tables are not in the JSON any more.
+ * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
+ * split button) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
+ * content). Sizes, shapes, elevation, the menu-icon offsets and the motion rows
+ * stay design data in ./tokens.json — the color tables are not in the JSON any
+ * more.
  *
  * ## Where the tables come from
  *
@@ -63,7 +64,7 @@
  * leaves are the set's ANIMATED slots: `outline` (enabled and disabled)
  * lands only on the joined pill frame's View `borderColor`, and EVERY
  * variant's `divider` — the outlined plain reference AND the
- * filled/tonal/elevated `layer()` approximations — lands only on the
+ * filled/tonal/elevated `withAlpha` approximations — lands only on the
  * hairline divider View's `backgroundColor`, so a theme override may supply
  * an `AnimatedNode` on any of them (a derived DEFAULT does not constrain its
  * slot). Every other leaf stays `StaticColor`: the containers (disabled
@@ -77,12 +78,9 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
 
 /** One configuration's PUBLIC value contract (the override surface of
  * `md.comp.split-button.<variant>.*`). Declared BEFORE the defaults; see the
@@ -127,47 +125,26 @@ export interface SplitButtonTokenContract {
   outlined: SplitButtonVariantTokenContract;
 }
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. STATIC:
- * the containers feed the `stateLayerBackground(...)` composites and the
- * content feeds the Canvas-drawn icons. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot accepts an `AnimatedNode` — the outlined
- * border (View `borderColor`) and its divider (View `backgroundColor`).
- * The node passes through unchanged. */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two tokens
- * (the disabled rows and the divider approximation). */
-function layer(role: RoleName, opacity: number): Derive<StaticColor> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
-
 /** The disabled pair every variant shares: container on-surface @0.10, content
  * on-surface @0.38 (md.comp.button.*.disabled.*). */
-const DISABLED_CONTAINER = layer("onSurface", 0.1);
-const DISABLED_CONTENT = layer("onSurface", 0.38);
+const DISABLED_CONTAINER = derive((md) => withAlpha(md.sys.color.onSurface(), 0.1));
+const DISABLED_CONTENT = derive((md) => withAlpha(md.sys.color.onSurface(), 0.38));
 
 /** The disabled divider approximation every variant shares (on-surface @0.12
  * = the md.sys disabled container opacity). */
-const DISABLED_DIVIDER = layer("onSurface", 0.12);
+const DISABLED_DIVIDER = derive((md) => withAlpha(md.sys.color.onSurface(), 0.12));
 
 /** `md.comp.split-button.*` — the Split Button's token definitions, CHECKED
  * against the contract above (a wrong or missing default is a compile
  * error; the public type never comes from `typeof SPLIT_BUTTON_TOKENS`). */
 export const SPLIT_BUTTON_TOKENS: ComponentDefaults<SplitButtonTokenContract> = {
   filled: {
-    container: color("primary"),
-    content: color("onPrimary"),
-    stateLayer: color("onPrimary"),
+    container: (md) => md.sys.color.primary,
+    content: (md) => md.sys.color.onPrimary,
+    stateLayer: (md) => md.sys.color.onPrimary,
     outline: null,
     // No official divider token — the content color at 20%.
-    divider: layer("onPrimary", 0.2),
+    divider: derive((md) => withAlpha(md.sys.color.onPrimary(), 0.2)),
     disabled: {
       container: DISABLED_CONTAINER,
       content: DISABLED_CONTENT,
@@ -176,11 +153,11 @@ export const SPLIT_BUTTON_TOKENS: ComponentDefaults<SplitButtonTokenContract> = 
     },
   },
   tonal: {
-    container: color("secondaryContainer"),
-    content: color("onSecondaryContainer"),
-    stateLayer: color("onSecondaryContainer"),
+    container: (md) => md.sys.color.secondaryContainer,
+    content: (md) => md.sys.color.onSecondaryContainer,
+    stateLayer: (md) => md.sys.color.onSecondaryContainer,
     outline: null,
-    divider: layer("onSecondaryContainer", 0.2),
+    divider: derive((md) => withAlpha(md.sys.color.onSecondaryContainer(), 0.2)),
     disabled: {
       container: DISABLED_CONTAINER,
       content: DISABLED_CONTENT,
@@ -189,11 +166,11 @@ export const SPLIT_BUTTON_TOKENS: ComponentDefaults<SplitButtonTokenContract> = 
     },
   },
   elevated: {
-    container: color("surfaceContainerLow"),
-    content: color("primary"),
-    stateLayer: color("primary"),
+    container: (md) => md.sys.color.surfaceContainerLow,
+    content: (md) => md.sys.color.primary,
+    stateLayer: (md) => md.sys.color.primary,
     outline: null,
-    divider: layer("primary", 0.2),
+    divider: derive((md) => withAlpha(md.sys.color.primary(), 0.2)),
     disabled: {
       container: DISABLED_CONTAINER,
       content: DISABLED_CONTENT,
@@ -204,16 +181,16 @@ export const SPLIT_BUTTON_TOKENS: ComponentDefaults<SplitButtonTokenContract> = 
   outlined: {
     // The outlined variant draws no container (transparent).
     container: null,
-    content: color("onSurfaceVariant"),
-    stateLayer: color("onSurfaceVariant"),
-    outline: color("outlineVariant"),
+    content: (md) => md.sys.color.onSurfaceVariant,
+    stateLayer: (md) => md.sys.color.onSurfaceVariant,
+    outline: (md) => md.sys.color.outlineVariant,
     // md-outline at full alpha (the no-token approximation).
-    divider: animatedColor("outline"),
+    divider: (md) => md.sys.color.outline,
     disabled: {
       container: null,
       content: DISABLED_CONTENT,
       // The hub token keeps the border at full alpha while disabled.
-      outline: animatedColor("outlineVariant"),
+      outline: (md) => md.sys.color.outlineVariant,
       divider: DISABLED_DIVIDER,
     },
   },

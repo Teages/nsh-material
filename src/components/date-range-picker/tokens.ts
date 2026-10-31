@@ -1,21 +1,20 @@
 /**
  * The Date Range Picker's component tokens (md.comp.date-range-picker.*).
  *
- * These are the token DEFINITIONS: every color leaf is a REFERENCE to a
- * system role (`color("secondaryContainer")` → the range band, resolved in
+ * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
+ * role (`(md) => md.sys.color.secondaryContainer` → the range band, resolved in
  * the scope that reads the picker) or an explicit DERIVATION
- * (`layer("onSurface", 0.38)` → the disabled labels). Leaf contracts:
- * `DateRangePickerTokenContract` below (declared BEFORE the defaults) is the
- * per-leaf slot classification — labels and the today outline land only on a
- * Text `color` / View `borderColor` (animated, so an override may supply an
- * AnimatedNode; the disabled labels' `layer()` DEFAULT does not lock them),
- * while the fills that feed the hover/focus blend composite
- * (`stateLayerBackground` → `blend`) and every state layer (`withAlpha` /
- * `ripple.ink` / the Android ripple color) stay `StaticColor`. Geometry (280×7×6 grid,
- * 40dp cells, band height/shape, today outline WIDTH, weekday cell size,
- * header spacing), typescales and behavior stay in
- * ./tokens.json; the applied color columns are not in the
- * JSON any more.
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
+ * labels). Leaf contracts: `DateRangePickerTokenContract` below (declared
+ * BEFORE the defaults) is the per-leaf slot classification — labels and the
+ * today outline land only on a Text `color` / View `borderColor` (animated, so
+ * an override may supply an AnimatedNode; the disabled labels' `derive(...)`
+ * DEFAULT does not lock them), while the fills that feed the hover/focus blend
+ * composite (`stateLayerBackground` → `blend`) and every state layer
+ * (`withAlpha` / `ripple.ink` / the Android ripple color) stay `StaticColor`.
+ * Geometry (280×7×6 grid, 40dp cells, band height/shape, today outline WIDTH,
+ * weekday cell size, header spacing), typescales and behavior stay in
+ * ./tokens.json; the applied color columns are not in the JSON any more.
  *
  * ## Where the tables come from
  *
@@ -85,35 +84,9 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. STATIC:
- * the day state layers go through `withAlpha` (the Android ripple color),
- * `ripple.ink` and the pre-blended hover/focus composite, and the selected
- * and in-range fills feed that same composite — none of those slots can
- * animate. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot is a View `backgroundColor`/`borderColor`
- * or a Text `color` — nsh animates all three, so the node passes through
- * unchanged. */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two
- * tokens (the androidx DisabledAlpha fallback rows: @0.38). */
-function layer(role: RoleName, opacity: number): Derive<string> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /** `md.comp.date-range-picker.*` — the Date Range Picker's public value
  * contract, declared BEFORE its defaults (the Card pilot's pattern). Each
@@ -184,20 +157,20 @@ export const DATE_RANGE_PICKER_TOKENS: ComponentDefaults<DateRangePickerTokenCon
   // defines, plus the range band.
   day: {
     unselected: {
-      content: animatedColor("onSurface"),
-      stateLayer: color("onSurfaceVariant"),
+      content: (md) => md.sys.color.onSurface,
+      stateLayer: (md) => md.sys.color.onSurfaceVariant,
     },
     today: {
-      content: animatedColor("primary"),
-      outline: animatedColor("primary"),
-      stateLayer: color("primary"),
+      content: (md) => md.sys.color.primary,
+      outline: (md) => md.sys.color.primary,
+      stateLayer: (md) => md.sys.color.primary,
     },
     selected: {
       // STATIC: the endpoint circle is also pre-blended into the hover/focus
       // state composite (stateLayerBackground → blend).
-      container: color("primary"),
-      content: animatedColor("onPrimary"),
-      stateLayer: color("onPrimary"),
+      container: (md) => md.sys.color.primary,
+      content: (md) => md.sys.color.onPrimary,
+      stateLayer: (md) => md.sys.color.onPrimary,
     },
     // md.comp.date-picker.modal.range-selection.active-indicator.container +
     // .date.in-range.label-text / state-layer rows (androidx agrees on the
@@ -205,21 +178,21 @@ export const DATE_RANGE_PICKER_TOKENS: ComponentDefaults<DateRangePickerTokenCon
     // STATIC: it feeds the hover/focus blend composite like the endpoint
     // circle does.
     inRange: {
-      container: color("secondaryContainer"),
-      content: animatedColor("onSecondaryContainer"),
-      stateLayer: color("onPrimaryContainer"),
+      container: (md) => md.sys.color.secondaryContainer,
+      content: (md) => md.sys.color.onSecondaryContainer,
+      stateLayer: (md) => md.sys.color.onPrimaryContainer,
     },
     // Neither hub set defines disabled date rows: the androidx DisabledAlpha
     // fallback (0.38). A disabled endpoint keeps its circle at 38% with a
     // 38% on-primary label; the band stays full-alpha. The labels draw on
     // Texts; the derivations compose in JS (withAlpha), so they stay strings.
     disabled: {
-      content: layer("onSurface", 0.38),
-      selectedContainer: layer("primary", 0.38),
-      selectedContent: layer("onPrimary", 0.38),
+      content: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
+      selectedContainer: derive((md) => withAlpha(md.sys.color.primary(), 0.38)),
+      selectedContent: derive((md) => withAlpha(md.sys.color.onPrimary(), 0.38)),
     },
   },
-  weekdays: animatedColor("onSurface"),
+  weekdays: (md) => md.sys.color.onSurface,
   // The hub's range-selection month-subhead row (androidx agrees).
-  subhead: animatedColor("onSurfaceVariant"),
+  subhead: (md) => md.sys.color.onSurfaceVariant,
 };

@@ -2,20 +2,19 @@
  * The Navigation bar's component tokens (md.comp.nav-bar.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("secondaryContainer")` → `sys.color.secondaryContainer`) or an
- * explicit DERIVATION (`layer("onSurfaceVariant", 0.38)` → the disabled
- * content). The public value contract (`NavigationBarTokenContract`) is
- * declared before the defaults and every leaf is checked against it. Per-leaf
- * typing: the indicator pill and the item labels land on
- * View `backgroundColor` / Text `color` slots (`animatedColor(...)` — an
- * override may supply an AnimatedNode); the bar fill is the hover/focus
- * `blend` input, the item icons paint on the static `Icon`, and the state
- * layers run `blend`/`withAlpha`/`ripple.ink`/the Android ripple — those stay
- * `color(...)`/`layer(...)` strings (a `StaticColor`). The bar's geometry (64dp
- * flexible height, 56×32 indicator, the
- * horizontal 40dp pill, paddings, label-medium type) and its behavior notes
- * stay in ./tokens.json; the color tables are not there any
- * more.
+ * role (`(md) => md.sys.color.secondaryContainer`) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurfaceVariant(), 0.38))` → the
+ * disabled content). The public value contract (`NavigationBarTokenContract`)
+ * is declared before the defaults and every leaf is checked against it.
+ * Per-leaf typing: the indicator pill and the item labels land on View
+ * `backgroundColor` / Text `color` slots (`(md) => md.sys.color.…` — an
+ * override may supply an AnimatedNode); the bar fill is the hover/focus `blend`
+ * input, the item icons paint on the static `Icon`, and the state layers run
+ * `blend`/`withAlpha`/`ripple.ink`/the Android ripple — those stay
+ * `(md) => md.sys.color.…`/`derive(...)` strings (a `StaticColor`). The bar's
+ * geometry (64dp flexible height, 56×32 indicator, the horizontal 40dp pill,
+ * paddings, label-medium type) and its behavior notes stay in ./tokens.json;
+ * the color tables are not there any more.
  *
  * ## Where the tables come from
  *
@@ -68,32 +67,9 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. STATIC:
- * the bar fill is the hover/focus `blend` input, the item icons paint on the
- * static `Icon`, and the state layers run `blend`/`withAlpha`/the ripples. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot is a View `backgroundColor` or a Text
- * `color` — nsh animates both, so the node passes through unchanged. */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two tokens
- * (the androidx disabled content: on-surface-variant @0.38). */
-function layer(role: RoleName, opacity: number): Derive<string> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /**
  * The navigation bar's PUBLIC value contract, declared BEFORE the defaults.
@@ -130,41 +106,41 @@ export interface NavigationBarTokenContract {
 export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract> = {
   // STATIC: the item hover/focus backgrounds blend their layers INTO this
   // fill (theme stateLayerBackground semantics).
-  container: color("surfaceContainer"),
+  container: (md) => md.sys.color.surfaceContainer,
   item: {
     // The active indicator's fill, drawn for every selection state (its
     // opacity carries the selection) — one leaf, undimmed when disabled. It
     // lands on the pill View's `backgroundColor` (animatable).
-    indicator: animatedColor("secondaryContainer"),
+    indicator: (md) => md.sys.color.secondaryContainer,
     active: {
       // STATIC: the Icon paint takes a ColorValue.
-      icon: color("onSecondaryContainer"),
+      icon: (md) => md.sys.color.onSecondaryContainer,
       // The selected label's Text color (animatable).
-      label: animatedColor("secondary"),
+      label: (md) => md.sys.color.secondary,
       // The horizontal (iconPosition "start") item's selected label: the
       // active ICON color (androidx selectedTextColorStartIconPosition) —
       // the same Text slot.
-      labelHorizontal: animatedColor("onSecondaryContainer"),
+      labelHorizontal: (md) => md.sys.color.onSecondaryContainer,
       // One layer row for BOTH selection states (the flexible set) — STATIC:
       // the hover/focus blend + the ripple/ink machinery.
-      stateLayer: color("onSecondaryContainer"),
+      stateLayer: (md) => md.sys.color.onSecondaryContainer,
     },
     inactive: {
       // STATIC: the Icon paint.
-      icon: color("onSurfaceVariant"),
+      icon: (md) => md.sys.color.onSurfaceVariant,
       // The resting label's Text color (animatable).
-      label: animatedColor("onSurfaceVariant"),
+      label: (md) => md.sys.color.onSurfaceVariant,
       // The expressive row: inactive items layer on-secondary-container too
       // (the baseline on-surface rows are deprecated) — STATIC: the layer
       // machinery as above.
-      stateLayer: color("onSecondaryContainer"),
+      stateLayer: (md) => md.sys.color.onSecondaryContainer,
     },
     disabled: {
       // No hub disabled rows exist — androidx dims the UNSELECTED content
       // colors to 0.38 for selected and unselected items alike. The indicator
       // is not dimmed, so it has no disabled leaf. The derivation composes
       // in JS (`withAlpha`), so it stays a string.
-      content: layer("onSurfaceVariant", 0.38),
+      content: derive((md) => withAlpha(md.sys.color.onSurfaceVariant(), 0.38)),
     },
   },
 };

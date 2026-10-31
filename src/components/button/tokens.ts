@@ -2,10 +2,11 @@
  * The Button family's component tokens (md.comp.button.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
- * reads the button) or an explicit DERIVATION (`layer("onSurface", 0.38)` → the
- * disabled content). Sizes, shapes, elevation and springs are not tokens yet —
- * ./button reads them from ./tokens.json.
+ * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
+ * button) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
+ * content). Sizes, shapes, elevation and springs are not tokens yet — ./button
+ * reads them from ./tokens.json.
  *
  * ## Where the tables come from
  *
@@ -61,10 +62,8 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { ElevationLevel, RoleName } from "../../foundation/theme";
 import buttonData from "./tokens.json";
@@ -136,27 +135,10 @@ export interface ButtonTokenContract {
   text: ButtonVariantContract;
 }
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot is the View's `borderColor` — nsh animates
- * that field, so the node passes through unchanged. */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two tokens. */
-function layer(role: RoleName, opacity: number): Derive<StaticColor> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
-
 /** The disabled container/content pair every variant shares
  * (md.comp.button.*.disabled.container/content). */
-const DISABLED_CONTAINER = layer("onSurface", 0.1);
-const DISABLED_CONTENT = layer("onSurface", 0.38);
+const DISABLED_CONTAINER = derive((md) => withAlpha(md.sys.color.onSurface(), 0.1));
+const DISABLED_CONTENT = derive((md) => withAlpha(md.sys.color.onSurface(), 0.38));
 
 /** A row whose container/content are the shared disabled pair, with that
  * variant's own state layer and (outlined only) border. */
@@ -164,8 +146,8 @@ function disabledRow(stateLayer: RoleName, outline: RoleName | null): ComponentD
   return {
     container: DISABLED_CONTAINER,
     content: DISABLED_CONTENT,
-    stateLayer: color(stateLayer),
-    outline: outline === null ? null : animatedColor(outline),
+    stateLayer: (md) => md.sys.color[stateLayer],
+    outline: outline === null ? null : (md) => md.sys.color[outline],
   };
 }
 
@@ -175,7 +157,7 @@ function filledDisabledRow(stateLayer: RoleName): ComponentDefaults<ButtonRowCon
   return {
     container: DISABLED_CONTAINER,
     content: DISABLED_CONTENT,
-    stateLayer: color(stateLayer),
+    stateLayer: (md) => md.sys.color[stateLayer],
     outline: null,
   };
 }
@@ -185,73 +167,73 @@ function filledDisabledRow(stateLayer: RoleName): ComponentDefaults<ButtonRowCon
  * error; the public type never comes from `typeof BUTTON_TOKENS`). */
 export const BUTTON_TOKENS: ComponentDefaults<ButtonTokenContract> = {
   filled: {
-    container: color("primary"),
-    content: color("onPrimary"),
-    stateLayer: color("onPrimary"),
+    container: (md) => md.sys.color.primary,
+    content: (md) => md.sys.color.onPrimary,
+    stateLayer: (md) => md.sys.color.onPrimary,
     outline: null,
     disabled: disabledRow("onPrimary", null),
     toggle: {
       on: BUTTON_VARIANTS.filled.hasToggle,
       // A toggle-filled button RESTS surface-container/on-surface-variant.
       unselected: {
-        container: color("surfaceContainer"),
-        content: color("onSurfaceVariant"),
-        stateLayer: color("onSurfaceVariant"),
+        container: (md) => md.sys.color.surfaceContainer,
+        content: (md) => md.sys.color.onSurfaceVariant,
+        stateLayer: (md) => md.sys.color.onSurfaceVariant,
         outline: null,
       },
       unselectedDisabled: disabledRow("onSurfaceVariant", null),
       selected: {
-        container: color("primary"),
-        content: color("onPrimary"),
-        stateLayer: color("onPrimary"),
+        container: (md) => md.sys.color.primary,
+        content: (md) => md.sys.color.onPrimary,
+        stateLayer: (md) => md.sys.color.onPrimary,
         outline: null,
       },
       selectedDisabled: filledDisabledRow("onPrimary"),
     },
   },
   tonal: {
-    container: color("secondaryContainer"),
-    content: color("onSecondaryContainer"),
-    stateLayer: color("onSecondaryContainer"),
+    container: (md) => md.sys.color.secondaryContainer,
+    content: (md) => md.sys.color.onSecondaryContainer,
+    stateLayer: (md) => md.sys.color.onSecondaryContainer,
     outline: null,
     disabled: disabledRow("onSecondaryContainer", null),
     toggle: {
       on: BUTTON_VARIANTS.tonal.hasToggle,
       unselected: {
-        container: color("secondaryContainer"),
-        content: color("onSecondaryContainer"),
-        stateLayer: color("onSecondaryContainer"),
+        container: (md) => md.sys.color.secondaryContainer,
+        content: (md) => md.sys.color.onSecondaryContainer,
+        stateLayer: (md) => md.sys.color.onSecondaryContainer,
         outline: null,
       },
       unselectedDisabled: disabledRow("onSecondaryContainer", null),
       selected: {
-        container: color("secondary"),
-        content: color("onSecondary"),
-        stateLayer: color("onSecondary"),
+        container: (md) => md.sys.color.secondary,
+        content: (md) => md.sys.color.onSecondary,
+        stateLayer: (md) => md.sys.color.onSecondary,
         outline: null,
       },
       selectedDisabled: filledDisabledRow("onSecondary"),
     },
   },
   elevated: {
-    container: color("surfaceContainerLow"),
-    content: color("primary"),
-    stateLayer: color("primary"),
+    container: (md) => md.sys.color.surfaceContainerLow,
+    content: (md) => md.sys.color.primary,
+    stateLayer: (md) => md.sys.color.primary,
     outline: null,
     disabled: disabledRow("primary", null),
     toggle: {
       on: BUTTON_VARIANTS.elevated.hasToggle,
       unselected: {
-        container: color("surfaceContainerLow"),
-        content: color("primary"),
-        stateLayer: color("primary"),
+        container: (md) => md.sys.color.surfaceContainerLow,
+        content: (md) => md.sys.color.primary,
+        stateLayer: (md) => md.sys.color.primary,
         outline: null,
       },
       unselectedDisabled: disabledRow("primary", null),
       selected: {
-        container: color("primary"),
-        content: color("onPrimary"),
-        stateLayer: color("onPrimary"),
+        container: (md) => md.sys.color.primary,
+        content: (md) => md.sys.color.onPrimary,
+        stateLayer: (md) => md.sys.color.onPrimary,
         outline: null,
       },
       selectedDisabled: filledDisabledRow("onPrimary"),
@@ -259,9 +241,9 @@ export const BUTTON_TOKENS: ComponentDefaults<ButtonTokenContract> = {
   },
   outlined: {
     container: null,
-    content: color("onSurfaceVariant"),
-    stateLayer: color("onSurfaceVariant"),
-    outline: animatedColor("outlineVariant"),
+    content: (md) => md.sys.color.onSurfaceVariant,
+    stateLayer: (md) => md.sys.color.onSurfaceVariant,
+    outline: (md) => md.sys.color.outlineVariant,
     // A disabled outlined button keeps its border (its container stays
     // transparent, so the border is what remains).
     disabled: disabledRow("onSurfaceVariant", "outlineVariant"),
@@ -269,16 +251,16 @@ export const BUTTON_TOKENS: ComponentDefaults<ButtonTokenContract> = {
       on: BUTTON_VARIANTS.outlined.hasToggle,
       unselected: {
         container: null,
-        content: color("onSurfaceVariant"),
-        stateLayer: color("onSurfaceVariant"),
-        outline: animatedColor("outlineVariant"),
+        content: (md) => md.sys.color.onSurfaceVariant,
+        stateLayer: (md) => md.sys.color.onSurfaceVariant,
+        outline: (md) => md.sys.color.outlineVariant,
       },
       unselectedDisabled: disabledRow("onSurfaceVariant", "outlineVariant"),
       // Selected fills inverse-surface and drops the border.
       selected: {
-        container: color("inverseSurface"),
-        content: color("inverseOnSurface"),
-        stateLayer: color("inverseOnSurface"),
+        container: (md) => md.sys.color.inverseSurface,
+        content: (md) => md.sys.color.inverseOnSurface,
+        stateLayer: (md) => md.sys.color.inverseOnSurface,
         outline: null,
       },
       selectedDisabled: filledDisabledRow("inverseOnSurface"),
@@ -286,8 +268,8 @@ export const BUTTON_TOKENS: ComponentDefaults<ButtonTokenContract> = {
   },
   text: {
     container: null,
-    content: color("primary"),
-    stateLayer: color("primary"),
+    content: (md) => md.sys.color.primary,
+    stateLayer: (md) => md.sys.color.primary,
     outline: null,
     disabled: disabledRow("primary", null),
     toggle: {
@@ -297,15 +279,15 @@ export const BUTTON_TOKENS: ComponentDefaults<ButtonTokenContract> = {
       // they are never read (and `selected` is a documented no-op).
       unselected: {
         container: null,
-        content: color("primary"),
-        stateLayer: color("primary"),
+        content: (md) => md.sys.color.primary,
+        stateLayer: (md) => md.sys.color.primary,
         outline: null,
       },
       unselectedDisabled: disabledRow("primary", null),
       selected: {
         container: null,
-        content: color("primary"),
-        stateLayer: color("primary"),
+        content: (md) => md.sys.color.primary,
+        stateLayer: (md) => md.sys.color.primary,
         outline: null,
       },
       selectedDisabled: filledDisabledRow("primary"),

@@ -2,7 +2,7 @@
  * The SearchView's component tokens (md.comp.search-view.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("surfaceContainerHigh")` → `sys.color.surfaceContainerHigh`,
+ * role (`(md) => md.sys.color.surfaceContainerHigh`,
  * resolved in the scope that reads the view); the docked scrim's OPACITY is a
  * literal copied from androidx's ScrimTokens (0.32). Leaf contracts: the
  * PUBLIC value contract is `SearchViewTokenContract` below (declared before
@@ -57,8 +57,6 @@ import type {
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
 
 /** `md.comp.search-view.*` — the SearchView's PUBLIC value contract, declared
  * BEFORE its defaults. The single source for the component read
@@ -98,46 +96,30 @@ export interface SearchViewTokenContract {
   };
 }
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. STATIC:
- * the scrim is `withAlpha`-composited and the header icons paint on the
- * static `Icon` API (the trailing one also runs the action targets' state
- * machinery). */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot is a View `backgroundColor`/`borderColor`
- * or a Text `color` — nsh animates all three, so the node passes through
- * unchanged. */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
 /** `md.comp.search-view.*` — the SearchView's token definitions, CHECKED
  * against the contract above (a wrong or missing default is a compile
  * error; the public type never comes from `typeof SEARCH_VIEW_TOKENS`). */
 export const SEARCH_VIEW_TOKENS: ComponentDefaults<SearchViewTokenContract> = {
   // The header stage / docked panel fills (View backgrounds).
-  container: animatedColor("surfaceContainerHigh"),
+  container: (md) => md.sys.color.surfaceContainerHigh,
   // The full-screen results area behind the bar (a View background).
-  background: animatedColor("surfaceContainerLow"),
+  background: (md) => md.sys.color.surfaceContainerLow,
   // The divided style's bar/results separator (a View background).
-  divider: animatedColor("outline"),
+  divider: (md) => md.sys.color.outline,
   scrim: {
     // STATIC: composed with the opacity below via `withAlpha`.
-    color: color("scrim"),
+    color: (md) => md.sys.color.scrim,
     // androidx ScrimTokens.ContainerOpacity = 0.32 (the JSON's scrim block).
     opacity: 0.32,
   },
   header: {
     // The query text — the Input's animatable Text `color`.
-    inputText: animatedColor("onSurface"),
+    inputText: (md) => md.sys.color.onSurface,
     // STATIC: the query placeholder reads placeholderTextColor.
-    supportingText: color("onSurfaceVariant"),
+    supportingText: (md) => md.sys.color.onSurfaceVariant,
     // STATIC: the Icon paint.
-    leadingIcon: color("onSurface"),
+    leadingIcon: (md) => md.sys.color.onSurface,
     // STATIC: the Icon paint + the action targets' withAlpha/ripple/ink.
-    trailingIcon: color("onSurfaceVariant"),
+    trailingIcon: (md) => md.sys.color.onSurfaceVariant,
   },
 };

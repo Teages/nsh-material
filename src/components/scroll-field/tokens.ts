@@ -2,7 +2,7 @@
  * The Scroll Field's component tokens (md.comp.scroll-field.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("outline")` → `sys.color.outline`, resolved in the scope that
+ * role (`(md) => md.sys.color.outline`, resolved in the scope that
  * reads the field). The public value contract (`ScrollFieldTokenContract`) is
  * declared before the defaults and every leaf is checked against it.
  * Height (120dp), item slot (52dp), shape
@@ -51,21 +51,6 @@ import type {
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A STATIC reference to a system color role. Returning the NODE (not its
- * value) is what keeps the token a live reference instead of a copied
- * string. STATIC: the disabled rows compose these through `withAlpha`. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose every consumer is the row Text's `color` — the node
- * passes through unchanged (`AnimatedColor`). */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
 
 /**
  * The Scroll Field's PUBLIC value contract, declared BEFORE the defaults.
@@ -90,14 +75,14 @@ export interface ScrollFieldTokenContract {
 export const SCROLL_FIELD_TOKENS: ComponentDefaults<ScrollFieldTokenContract> = {
   colors: {
     // ScrollFieldDefaults.defaultScrollFieldColors.containerColor.
-    container: color("surfaceContainerLowest"),
+    container: (md) => md.sys.color.surfaceContainerLowest,
     // defaultScrollFieldColors.contentColor.
-    content: animatedColor("outline"),
+    content: (md) => md.sys.color.outline,
     // defaultScrollFieldColors.selectedContentColor.
-    selectedContent: animatedColor("onSurface"),
+    selectedContent: (md) => md.sys.color.onSurface,
     // The disabled content rows (unselected AND selected) resolve on-surface
     // at DisabledAlpha — kept as its own reference, not `selectedContent`.
-    disabledContent: color("onSurface"),
+    disabledContent: (md) => md.sys.color.onSurface,
     // ScrollFieldDefaults.DisabledAlpha = 0.38f.
     disabledAlpha: 0.38,
   },

@@ -3,12 +3,12 @@
  * (md.comp.button-group.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("secondaryContainer")` → `sys.color.secondaryContainer`,
- * resolved in the scope that reads the segment) or an explicit DERIVATION
- * (`layer("onSurface", 0.38)` → the disabled content). The public value
- * contract (`ButtonGroupTokenContract`) is declared before the defaults and
- * every leaf is checked against it. Sizes, shapes, metrics,
- * the press-expand motion and the behavior rows stay design data in
+ * role (`(md) => md.sys.color.secondaryContainer`, resolved in the scope that
+ * reads the segment) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
+ * content). The public value contract (`ButtonGroupTokenContract`) is declared
+ * before the defaults and every leaf is checked against it. Sizes, shapes,
+ * metrics, the press-expand motion and the behavior rows stay design data in
  * ./tokens.json — the color tables are not in the JSON any more.
  *
  * ## Where the tables come from
@@ -77,27 +77,8 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type {
-  ComponentDefaults,
-  Derive,
-  StaticColor,
-} from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
+import type { ComponentDefaults, StaticColor } from "../../foundation/component-tokens";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two tokens
- * (the disabled content @0.38; the selected disabled container at its full 1.0
- * opacity, the androidx row). */
-function layer(role: RoleName, opacity: number): Derive<string> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /** The hub's `disabled.label-text.opacity` / `disabled.with-icon.icon.opacity`
  * row (0.38) — the value the derived content color bakes in, and the value a
@@ -134,25 +115,25 @@ export interface ButtonGroupTokenContract {
  * checked against the contract above. */
 export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = {
   selected: {
-    container: color("secondaryContainer"),
-    content: color("onSecondaryContainer"),
+    container: (md) => md.sys.color.secondaryContainer,
+    content: (md) => md.sys.color.onSecondaryContainer,
     // The layer rides the content color (every per-state row equals it).
-    stateLayer: color("onSecondaryContainer"),
+    stateLayer: (md) => md.sys.color.onSecondaryContainer,
     disabled: {
       // androidx: a selected segment keeps its fill at full opacity.
-      container: layer("secondaryContainer", 1),
-      content: layer("onSurface", DISABLED_CONTENT_OPACITY),
+      container: derive((md) => withAlpha(md.sys.color.secondaryContainer(), 1)),
+      content: derive((md) => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
       contentOpacity: DISABLED_CONTENT_OPACITY,
     },
   },
   unselected: {
     // No unselected container token — androidx draws Color.Transparent.
     container: null,
-    content: color("onSurface"),
-    stateLayer: color("onSurface"),
+    content: (md) => md.sys.color.onSurface,
+    stateLayer: (md) => md.sys.color.onSurface,
     disabled: {
       container: null,
-      content: layer("onSurface", DISABLED_CONTENT_OPACITY),
+      content: derive((md) => withAlpha(md.sys.color.onSurface(), DISABLED_CONTENT_OPACITY)),
       contentOpacity: DISABLED_CONTENT_OPACITY,
     },
   },

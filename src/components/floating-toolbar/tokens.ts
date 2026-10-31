@@ -2,12 +2,12 @@
  * The FloatingToolbar family's component tokens (md.comp.floating-toolbar.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("secondaryContainer")` → `sys.color.secondaryContainer`,
- * resolved in the scope that reads the toolbar) or an explicit DERIVATION
- * (`layer("onSurface", 0.38)` → the disabled content). Geometry (64dp
- * cross-size, 8dp content padding, 4dp between-space, the 48dp corner-full
- * items, the expanded label metrics), elevation, motion, overflow behavior and
- * the notExposed sets stay in ./tokens.json; the applied
+ * role (`(md) => md.sys.color.secondaryContainer`, resolved in the scope that
+ * reads the toolbar) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
+ * content). Geometry (64dp cross-size, 8dp content padding, 4dp between-space,
+ * the 48dp corner-full items, the expanded label metrics), elevation, motion,
+ * overflow behavior and the notExposed sets stay in ./tokens.json; the applied
  * color tables are not in the JSON any more.
  *
  * ## Where the tables come from
@@ -78,37 +78,13 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
 
 /** The standard set's disabled content opacity (md.comp.toolbar.standard
  * disabled.icon/label-text.color = on-surface @0.38). */
 export const FLOATING_TOOLBAR_DISABLED_OPACITY = 0.38;
-
-/** A STATIC reference to a system color role. Returning the NODE (not its
- * value) is what keeps the token a live reference instead of a copied string.
- * STATIC because the item fills feed the `stateLayerBackground(...)` state
- * composites, the content rows paint through the Icon's Canvas color, and the
- * state layers feed the composites/ripple. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose only consumer is the bar View's `backgroundColor` —
- * the node passes through unchanged (`AnimatedColor`). */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two tokens
- * (the disabled content: on-surface @0.38). */
-function layer(role: RoleName, opacity: number): Derive<string> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /** `md.comp.floating-toolbar.*` — the FloatingToolbar's public value
  * contract, declared BEFORE its defaults (the Card pilot's pattern). */
@@ -144,33 +120,33 @@ export interface FloatingToolbarTokenContract {
 export const FLOATING_TOOLBAR_TOKENS: ComponentDefaults<FloatingToolbarTokenContract> = {
   // md.comp.toolbar.standard.container.color = surface-container. ANIMATED:
   // the bar View's `backgroundColor` is the only consumer.
-  container: animatedColor("surfaceContainer"),
+  container: (md) => md.sys.color.surfaceContainer,
   unselected: {
     // md.comp.toolbar.standard.button.container.color — the toolbar's own
     // surface-container role (the pill merges with the bar). STATIC: the
     // row fill also feeds the stateLayerBackground(...) composites.
-    container: color("surfaceContainer"),
+    container: (md) => md.sys.color.surfaceContainer,
     // md.comp.toolbar.standard.icon / label-text.color. STATIC: paints the
     // Icon's Canvas color (and the expanded label's Text color).
-    content: color("onSurfaceVariant"),
+    content: (md) => md.sys.color.onSurfaceVariant,
     // unselected.(hovered|focused|pressed).state-layer.color — the content
     // color (the pre-rebuild on-surface layer was corrected by the token row).
     // STATIC: the composites, the ripple ink and the android ripple color.
-    stateLayer: color("onSurfaceVariant"),
+    stateLayer: (md) => md.sys.color.onSurfaceVariant,
   },
   selected: {
     // md.comp.toolbar.standard.selected.button.container.color. STATIC: the
     // row fill also feeds the stateLayerBackground(...) composites.
-    container: color("secondaryContainer"),
+    container: (md) => md.sys.color.secondaryContainer,
     // selected.icon / label-text.color. STATIC: the Icon's Canvas color.
-    content: color("onSecondaryContainer"),
+    content: (md) => md.sys.color.onSecondaryContainer,
     // selected.(hovered|focused|pressed).state-layer.color. STATIC: the
     // composites, the ripple ink and the android ripple color.
-    stateLayer: color("onSecondaryContainer"),
+    stateLayer: (md) => md.sys.color.onSecondaryContainer,
   },
   disabled: {
     // disabled.icon/label-text.color = on-surface @0.38.
-    content: layer("onSurface", FLOATING_TOOLBAR_DISABLED_OPACITY),
+    content: derive((md) => withAlpha(md.sys.color.onSurface(), FLOATING_TOOLBAR_DISABLED_OPACITY)),
     // The element-icon fade (an element owns its color, so it cannot be
     // recolored through `content`).
     opacity: FLOATING_TOOLBAR_DISABLED_OPACITY,

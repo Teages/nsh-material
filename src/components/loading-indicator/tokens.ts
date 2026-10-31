@@ -2,7 +2,7 @@
  * The Loading indicator's component tokens (md.comp.loading-indicator.*).
  *
  * These are the token DEFINITIONS: every leaf is a REFERENCE to a system role
- * (`color("primary")` → `sys.color.primary`, resolved in the scope that reads
+ * (`(md) => md.sys.color.primary`, resolved in the scope that reads
  * the indicator). The public value contract
  * (`LoadingIndicatorTokenContract`) is declared before the defaults and every
  * leaf is checked against it. Sizes, the 38/48 scale, the shape sequence,
@@ -60,19 +60,6 @@ import type {
   AnimatedColor,
   ComponentDefaults,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. The
- * consumed slots are the indicator's Canvas paints (`fillStyle`/
- * `strokeStyle` — `CanvasPaint` accepts an `AnimatedNode`) and the
- * container's `backgroundColor`, so a component theme may override a leaf
- * with an animation node and the resolver hands that node through
- * unchanged. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md: BaseTheme) => md.sys.color[role];
-}
 
 /**
  * The loading indicator's PUBLIC value contract, declared BEFORE the defaults.
@@ -93,11 +80,11 @@ export interface LoadingIndicatorTokenContract {
  * against the contract above. */
 export const LOADING_INDICATOR_TOKENS: ComponentDefaults<LoadingIndicatorTokenContract> = {
   // md.comp.loading-indicator.active-indicator.color = md.sys.color.primary.
-  activeIndicator: color("primary"),
+  activeIndicator: (md) => md.sys.color.primary,
   // md.comp.loading-indicator.contained.* — the container-visible color map
   // the guidelines' color-change rule pins (androidx agrees row-for-row).
   contained: {
-    container: color("primaryContainer"),
-    activeIndicator: color("onPrimaryContainer"),
+    container: (md) => md.sys.color.primaryContainer,
+    activeIndicator: (md) => md.sys.color.onPrimaryContainer,
   },
 };

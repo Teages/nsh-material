@@ -1,13 +1,12 @@
 /**
  * The Dialog family's component tokens (md.comp.dialog.*).
  *
- * These are the token DEFINITIONS: every color leaf is a REFERENCE to a
- * system role (`color("surfaceContainerHigh")` → `sys.color.*`, resolved in
- * the scope that reads the dialog) or an explicit DERIVATION (`layer` →
- * on-surface at an opacity; the scrim composes `scrim` at 32%). Geometry,
- * elevation, motion, behavior/layout and the transcribed-not-applied notes
- * stay in ./tokens.json; the applied color tables are not there any
- * more.
+ * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
+ * role (`(md) => md.sys.color.surfaceContainerHigh`, resolved in the scope
+ * that reads the dialog) or an explicit DERIVATION (a role at an opacity
+ * through `withAlpha`; the scrim composes `scrim` at 32%). Geometry,
+ * elevation, motion, behavior/layout and the transcribed-not-applied notes stay
+ * in ./tokens.json; the applied color tables are not there any more.
  *
  * ## Where the tables come from
  *
@@ -78,32 +77,9 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. STATIC:
- * icons draw on Canvas with a ColorValue and state layers go through
- * `withAlpha`/the ripple, so those leaves cannot be AnimatedNodes. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot is a View `backgroundColor` or a Text
- * `color` — nsh animates both, so the node passes through unchanged. */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two
- * tokens (the scrim: scrim @ 32%). */
-function layer(role: RoleName, opacity: number): Derive<string> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /** `md.comp.dialog.*` — the Dialog family's public value contract, declared
  * BEFORE its defaults (the Card pilot's pattern). Each leaf names the nsh
@@ -169,52 +145,52 @@ export interface DialogTokenContract {
  * without changing a single design value). */
 export const DIALOG_TOKENS: ComponentDefaults<DialogTokenContract> = {
   // md.comp.dialog.container.color = surface-container-high.
-  container: animatedColor("surfaceContainerHigh"),
+  container: (md) => md.sys.color.surfaceContainerHigh,
   // md.comp.dialog.headline.color = on-surface.
-  headline: animatedColor("onSurface"),
+  headline: (md) => md.sys.color.onSurface,
   // md.comp.dialog.with-icon.icon.color = secondary.
-  icon: color("secondary"),
+  icon: (md) => md.sys.color.secondary,
   // md.comp.dialog.supporting-text.color = on-surface-variant.
-  supportingText: animatedColor("onSurfaceVariant"),
+  supportingText: (md) => md.sys.color.onSurfaceVariant,
   action: {
     // md.comp.dialog.action.label-text.color = primary.
-    label: animatedColor("primary"),
+    label: (md) => md.sys.color.primary,
     // action.(hover|focus|pressed).state-layer.color = primary; the label
     // stays primary in every state (carried by the text Buttons).
     stateLayer: {
-      hover: color("primary"),
-      focus: color("primary"),
-      pressed: color("primary"),
+      hover: (md) => md.sys.color.primary,
+      focus: (md) => md.sys.color.primary,
+      pressed: (md) => md.sys.color.primary,
     },
   },
   // The deprecated nested divider row redirects to md.comp.divider.color =
   // outline-variant (androidx DividerTokens.Color agrees) — redirect applied.
-  divider: animatedColor("outlineVariant"),
+  divider: (md) => md.sys.color.outlineVariant,
   // The dialog set defines no scrim rows; androidx ScrimTokens pins
   // md.sys.color.scrim at ContainerOpacity 0.32 (the R9a drawer ruling).
-  scrim: layer("scrim", 0.32),
+  scrim: derive((md) => withAlpha(md.sys.color.scrim(), 0.32)),
   fullScreen: {
     // md.comp.full-screen-dialog.container.color = surface.
-    container: animatedColor("surface"),
+    container: (md) => md.sys.color.surface,
     header: {
       // md.comp.full-screen-dialog.header.container.color = surface.
-      container: animatedColor("surface"),
+      container: (md) => md.sys.color.surface,
       // header.on-scroll.container.color = surface-container —
       // transcribed, NOT applied (no scroll signal in this API).
-      onScroll: color("surfaceContainer"),
+      onScroll: (md) => md.sys.color.surfaceContainer,
       // header.headline.color = on-surface.
-      headline: animatedColor("onSurface"),
+      headline: (md) => md.sys.color.onSurface,
       // header.close.icon.color = on-surface.
-      icon: color("onSurface"),
+      icon: (md) => md.sys.color.onSurface,
     },
     action: {
       // header.action.label-text.color = primary.
-      label: animatedColor("primary"),
+      label: (md) => md.sys.color.primary,
       // header.action.(hover|focus|pressed).state-layer.color = primary.
       stateLayer: {
-        hover: color("primary"),
-        focus: color("primary"),
-        pressed: color("primary"),
+        hover: (md) => md.sys.color.primary,
+        focus: (md) => md.sys.color.primary,
+        pressed: (md) => md.sys.color.primary,
       },
     },
   },

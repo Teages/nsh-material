@@ -2,7 +2,7 @@
  * The Badge's component tokens (md.comp.badge.*).
  *
  * These are the token DEFINITIONS: both color leaves are REFERENCES to system
- * roles (`color("error")` → `sys.color.error`, resolved in the scope that reads
+ * roles (`(md) => md.sys.color.error`, resolved in the scope that reads
  * the badge). The public value contract (`BadgeTokenContract`) is declared
  * before the defaults and every leaf is checked against it. Badges are
  * non-interactive — neither the hub nor androidx defines
@@ -31,18 +31,6 @@ import type {
   AnimatedColor,
   ComponentDefaults,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. Both
- * consumed slots are animatable (container → the dot/pill View's
- * `backgroundColor`, content → the label Text's `color`), so a component
- * theme may override either with an `AnimatedNode` and the resolver hands
- * that node to the consumer unchanged (`AnimatedColor`). */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
 
 /**
  * The Badge's PUBLIC value contract, declared BEFORE the defaults.
@@ -59,6 +47,6 @@ export interface BadgeTokenContract {
 /** `md.comp.badge.*` — the Badge's token definitions, checked against the
  * contract above. */
 export const BADGE_TOKENS: ComponentDefaults<BadgeTokenContract> = {
-  container: color("error"),
-  content: color("onError"),
+  container: (md) => md.sys.color.error,
+  content: (md) => md.sys.color.onError,
 };

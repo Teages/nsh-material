@@ -2,12 +2,13 @@
  * The Chip family's component tokens (md.comp.chip.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
- * reads the chip) or an explicit DERIVATION (`layer("onSurface", 0.38)` → the
- * disabled content/outline rows). Outline WIDTHS and the elevation ladders are
- * not colors — they stay design data in ./tokens.json (`form.*`) and are
- * read there. An ENABLED row's `.outline` is the per-interaction (rest/focus)
- * pair, both `null` when the row draws no border; a DISABLED row has a single
+ * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
+ * chip) or an explicit DERIVATION
+ * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
+ * content/outline rows). Outline WIDTHS and the elevation ladders are not
+ * colors — they stay design data in ./tokens.json (`form.*`) and are read
+ * there. An ENABLED row's `.outline` is the per-interaction (rest/focus) pair,
+ * both `null` when the row draws no border; a DISABLED row has a single
  * `.outline` leaf (the engine skips interaction states while disabled).
  *
  * ## Where the tables come from
@@ -96,7 +97,7 @@
  * consumer is the View's `borderColor` (nsh animates it; the width check
  * is a presence test) and the label's only consumer is the label Text's
  * `color` — so a theme override may supply an `AnimatedNode` for either (a
- * `layer(...)` disabled DEFAULT does not constrain the slot). Everything
+ * `derive(...)` disabled DEFAULT does not constrain the slot). Everything
  * else stays `StaticColor`: containers feed the pre-composited
  * `withAlpha`/`blend(...)` state-layer backgrounds (disabled rows included
  * — `layerBackground` reads whatever row `chipColors` returns), the icon
@@ -111,35 +112,14 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot nsh animates — the rows' `borderColor`
- * outline and the label Text's `color`. The node passes through
- * unchanged. */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A system role at an opacity — a derivation, because it composes two tokens. */
-function layer(role: RoleName, opacity: number): Derive<StaticColor> {
-  return derive((md) => withAlpha(md.sys.color[role](), opacity));
-}
 
 /** The disabled rows every set shares: on-surface @0.12 for the container and
  * the outline, @0.38 for the content (label and both icon slots). */
-const DISABLED_CONTAINER = layer("onSurface", 0.12);
-const DISABLED_CONTENT = layer("onSurface", 0.38);
+const DISABLED_CONTAINER = derive((md) => withAlpha(md.sys.color.onSurface(), 0.12));
+const DISABLED_CONTENT = derive((md) => withAlpha(md.sys.color.onSurface(), 0.38));
 
 /** One ENABLED row's PUBLIC value contract (the override surface of
  * `md.comp.chip.<set>.enabled[.unselected|.selected].*`). Declared BEFORE
@@ -182,7 +162,7 @@ export interface ChipDisabledRowContract {
   /** Animated: View `borderColor` only; `null` when a selected container
    * replaces the border. */
   outline: AnimatedColor | null;
-  /** The label Text's `color` (its `layer(...)` default does not constrain
+  /** The label Text's `color` (its `derive(...)` default does not constrain
    * the slot). */
   label: AnimatedColor;
   /** Static: the Icon Canvas color. */
@@ -245,26 +225,32 @@ export const CHIP_TOKENS: ComponentDefaults<ChipTokenContract> = {
   assist: {
     enabled: {
       container: null,
-      elevatedContainer: color("surfaceContainerLow"),
-      outline: { rest: animatedColor("outlineVariant"), focus: animatedColor("onSurface") },
-      label: animatedColor("onSurface"),
-      leadingIcon: color("primary"),
-      trailingIcon: color("onSurfaceVariant"),
-      stateLayer: color("onSurface"),
-      pressedLayer: color("onSurface"),
+      elevatedContainer: (md) => md.sys.color.surfaceContainerLow,
+      outline: {
+        rest: (md) => md.sys.color.outlineVariant,
+        focus: (md) => md.sys.color.onSurface,
+      },
+      label: (md) => md.sys.color.onSurface,
+      leadingIcon: (md) => md.sys.color.primary,
+      trailingIcon: (md) => md.sys.color.onSurfaceVariant,
+      stateLayer: (md) => md.sys.color.onSurface,
+      pressedLayer: (md) => md.sys.color.onSurface,
     },
     disabled: disabledRow(DISABLED_CONTAINER),
   },
   suggestion: {
     enabled: {
       container: null,
-      elevatedContainer: color("surfaceContainerLow"),
-      outline: { rest: animatedColor("outlineVariant"), focus: animatedColor("onSurfaceVariant") },
-      label: animatedColor("onSurfaceVariant"),
-      leadingIcon: color("primary"),
-      trailingIcon: color("onSurfaceVariant"),
-      stateLayer: color("onSurfaceVariant"),
-      pressedLayer: color("onSurfaceVariant"),
+      elevatedContainer: (md) => md.sys.color.surfaceContainerLow,
+      outline: {
+        rest: (md) => md.sys.color.outlineVariant,
+        focus: (md) => md.sys.color.onSurfaceVariant,
+      },
+      label: (md) => md.sys.color.onSurfaceVariant,
+      leadingIcon: (md) => md.sys.color.primary,
+      trailingIcon: (md) => md.sys.color.onSurfaceVariant,
+      stateLayer: (md) => md.sys.color.onSurfaceVariant,
+      pressedLayer: (md) => md.sys.color.onSurfaceVariant,
     },
     disabled: disabledRow(DISABLED_CONTAINER),
   },
@@ -272,27 +258,30 @@ export const CHIP_TOKENS: ComponentDefaults<ChipTokenContract> = {
     enabled: {
       unselected: {
         container: null,
-        elevatedContainer: color("surfaceContainerLow"),
-        outline: { rest: animatedColor("outlineVariant"), focus: animatedColor("onSurfaceVariant") },
-        label: animatedColor("onSurfaceVariant"),
-        leadingIcon: color("primary"),
-        trailingIcon: color("onSurfaceVariant"),
-        stateLayer: color("onSurfaceVariant"),
+        elevatedContainer: (md) => md.sys.color.surfaceContainerLow,
+        outline: {
+          rest: (md) => md.sys.color.outlineVariant,
+          focus: (md) => md.sys.color.onSurfaceVariant,
+        },
+        label: (md) => md.sys.color.onSurfaceVariant,
+        leadingIcon: (md) => md.sys.color.primary,
+        trailingIcon: (md) => md.sys.color.onSurfaceVariant,
+        stateLayer: (md) => md.sys.color.onSurfaceVariant,
         // The set's swapped pressed row: the press ripples the color the chip
         // is about to become.
-        pressedLayer: color("onSecondaryContainer"),
+        pressedLayer: (md) => md.sys.color.onSecondaryContainer,
       },
       selected: {
-        container: color("secondaryContainer"),
-        elevatedContainer: color("secondaryContainer"),
+        container: (md) => md.sys.color.secondaryContainer,
+        elevatedContainer: (md) => md.sys.color.secondaryContainer,
         // A selected chip fills its container and draws no border.
         outline: { rest: null, focus: null },
-        label: animatedColor("onSecondaryContainer"),
-        leadingIcon: color("onSecondaryContainer"),
-        trailingIcon: color("onSecondaryContainer"),
-        stateLayer: color("onSecondaryContainer"),
+        label: (md) => md.sys.color.onSecondaryContainer,
+        leadingIcon: (md) => md.sys.color.onSecondaryContainer,
+        trailingIcon: (md) => md.sys.color.onSecondaryContainer,
+        stateLayer: (md) => md.sys.color.onSecondaryContainer,
         // The other half of the swapped pressed pair.
-        pressedLayer: color("onSurfaceVariant"),
+        pressedLayer: (md) => md.sys.color.onSurfaceVariant,
       },
     },
     disabled: {
@@ -308,24 +297,27 @@ export const CHIP_TOKENS: ComponentDefaults<ChipTokenContract> = {
         container: null,
         // NO elevated input set exists; this mirrors the filter value only so
         // the row shape is uniform (the elevated prop is ignored for input).
-        elevatedContainer: color("surfaceContainerLow"),
-        outline: { rest: animatedColor("outlineVariant"), focus: animatedColor("onSurfaceVariant") },
-        label: animatedColor("onSurfaceVariant"),
-        leadingIcon: color("onSurfaceVariant"),
-        trailingIcon: color("onSurfaceVariant"),
-        stateLayer: color("onSurfaceVariant"),
-        pressedLayer: color("onSurfaceVariant"),
+        elevatedContainer: (md) => md.sys.color.surfaceContainerLow,
+        outline: {
+          rest: (md) => md.sys.color.outlineVariant,
+          focus: (md) => md.sys.color.onSurfaceVariant,
+        },
+        label: (md) => md.sys.color.onSurfaceVariant,
+        leadingIcon: (md) => md.sys.color.onSurfaceVariant,
+        trailingIcon: (md) => md.sys.color.onSurfaceVariant,
+        stateLayer: (md) => md.sys.color.onSurfaceVariant,
+        pressedLayer: (md) => md.sys.color.onSurfaceVariant,
       },
       selected: {
-        container: color("secondaryContainer"),
-        elevatedContainer: color("secondaryContainer"),
+        container: (md) => md.sys.color.secondaryContainer,
+        elevatedContainer: (md) => md.sys.color.secondaryContainer,
         outline: { rest: null, focus: null },
-        label: animatedColor("onSecondaryContainer"),
+        label: (md) => md.sys.color.onSecondaryContainer,
         // The icon STAYS mounted when selected (no check swap), only recolored.
-        leadingIcon: color("primary"),
-        trailingIcon: color("onSecondaryContainer"),
-        stateLayer: color("onSecondaryContainer"),
-        pressedLayer: color("onSecondaryContainer"),
+        leadingIcon: (md) => md.sys.color.primary,
+        trailingIcon: (md) => md.sys.color.onSecondaryContainer,
+        stateLayer: (md) => md.sys.color.onSecondaryContainer,
+        pressedLayer: (md) => md.sys.color.onSecondaryContainer,
       },
     },
     disabled: {

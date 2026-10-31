@@ -2,7 +2,7 @@
  * The Bottom Sheet's component tokens (md.comp.bottom-sheet.*).
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`color("surfaceContainerLow")` → `sys.color.surfaceContainerLow`,
+ * role (`(md) => md.sys.color.surfaceContainerLow`,
  * resolved in the scope that reads the sheet) except the scrim opacity, a
  * literal applied to the scrim role at read time. The public value contract
  * (`BottomSheetTokenContract`) is declared before the defaults and every leaf
@@ -46,23 +46,6 @@ import type {
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { RoleName } from "../../foundation/theme";
-
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. STATIC:
- * the scrim goes through `withAlpha` (a string operation), so it cannot be an
- * AnimatedNode. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role];
-}
-
-/** A reference whose consumed slot is a View's `backgroundColor`, which nsh
- * animates: the container and the drag handle are painted directly, so the
- * contract hands an AnimatedNode through unchanged. */
-function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md) => md.sys.color[role];
-}
 
 /**
  * The Bottom Sheet's PUBLIC value contract, declared BEFORE the defaults.
@@ -83,11 +66,11 @@ export interface BottomSheetTokenContract {
 /** `md.comp.bottom-sheet.*` — the Bottom Sheet's token definitions, checked
  * against the contract above. */
 export const BOTTOM_SHEET_TOKENS: ComponentDefaults<BottomSheetTokenContract> = {
-  container: animatedColor("surfaceContainerLow"),
-  dragHandle: animatedColor("onSurfaceVariant"),
+  container: (md) => md.sys.color.surfaceContainerLow,
+  dragHandle: (md) => md.sys.color.onSurfaceVariant,
   scrim: {
     // The hub ships no scrim rows; androidx ScrimTokens.ContainerColor.
-    color: color("scrim"),
+    color: (md) => md.sys.color.scrim,
     // androidx ScrimTokens.ContainerOpacity = 0.32f.
     opacity: 0.32,
   },
