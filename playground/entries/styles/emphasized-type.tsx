@@ -9,28 +9,29 @@
 
 import { signal, Text, View } from "nsh";
 
-import { typeStyle, type TypeRole } from "../../../src";
+import { typeStyle, useMaterialTheme, type TypeRole } from "../../../src";
 import type { Entry } from "../../model";
 
-const ROWS: { label: string; role: TypeRole; cls: string }[] = [
-  { label: "Display Large", role: "displayLarge", cls: "text-md-display-lg" },
-  { label: "Display Medium", role: "displayMedium", cls: "text-md-display-md" },
-  { label: "Display Small", role: "displaySmall", cls: "text-md-display-sm" },
-  { label: "Headline Large", role: "headlineLarge", cls: "text-md-headline-lg" },
-  { label: "Headline Medium", role: "headlineMedium", cls: "text-md-headline-md" },
-  { label: "Headline Small", role: "headlineSmall", cls: "text-md-headline-sm" },
-  { label: "Title Large", role: "titleLarge", cls: "text-md-title-lg" },
-  { label: "Title Medium", role: "titleMedium", cls: "text-md-title-md" },
-  { label: "Title Small", role: "titleSmall", cls: "text-md-title-sm" },
-  { label: "Body Large", role: "bodyLarge", cls: "text-md-body-lg" },
-  { label: "Body Medium", role: "bodyMedium", cls: "text-md-body-md" },
-  { label: "Body Small", role: "bodySmall", cls: "text-md-body-sm" },
-  { label: "Label Large", role: "labelLarge", cls: "text-md-label-lg" },
-  { label: "Label Medium", role: "labelMedium", cls: "text-md-label-md" },
-  { label: "Label Small", role: "labelSmall", cls: "text-md-label-sm" },
+const ROWS: { label: string; role: TypeRole }[] = [
+  { label: "Display Large", role: "displayLarge" },
+  { label: "Display Medium", role: "displayMedium" },
+  { label: "Display Small", role: "displaySmall" },
+  { label: "Headline Large", role: "headlineLarge" },
+  { label: "Headline Medium", role: "headlineMedium" },
+  { label: "Headline Small", role: "headlineSmall" },
+  { label: "Title Large", role: "titleLarge" },
+  { label: "Title Medium", role: "titleMedium" },
+  { label: "Title Small", role: "titleSmall" },
+  { label: "Body Large", role: "bodyLarge" },
+  { label: "Body Medium", role: "bodyMedium" },
+  { label: "Body Small", role: "bodySmall" },
+  { label: "Label Large", role: "labelLarge" },
+  { label: "Label Medium", role: "labelMedium" },
+  { label: "Label Small", role: "labelSmall" },
 ];
 
 function EmphasizedTypeDemo() {
+  const md = useMaterialTheme();
   const emphasized = signal(true);
   const toggle = () => emphasized.update((value) => !value);
   return (
@@ -40,29 +41,40 @@ function EmphasizedTypeDemo() {
           role="button"
           testID="demo-emphasized-toggle"
           onPress={toggle}
-          class={`rounded-md-full px-4 py-2 ${
-            emphasized() ? "bg-md-primary" : "bg-md-surface-container-high"
-          }`}
+          class="rounded-md-full px-4 py-2"
+          style={{
+            backgroundColor: emphasized()
+              ? md.sys.color.primary()
+              : md.sys.color.surfaceContainerHigh(),
+          }}
         >
           <Text
-            class={`text-md-label-lg ${
-              emphasized() ? "text-md-on-primary" : "text-md-on-surface"
-            }`}
+            style={{
+              ...md.sys.type.labelLarge(),
+              color: emphasized() ? md.sys.color.onPrimary() : md.sys.color.onSurface(),
+            }}
           >
             {emphasized() ? "Showing emphasized" : "Showing baseline"}
           </Text>
         </View>
-        <Text class="flex-1 text-md-body-sm text-md-on-surface-variant">
+        <Text
+          class="flex-1"
+          style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        >
           Press to compare the same specimens with the baseline scale.
         </Text>
       </View>
       <Each of={ROWS} key={(row) => row.role}>
         {(row) => (
           <View class="flex-col">
-            <Text class="text-md-label-sm text-md-on-surface-variant">{row().label}</Text>
+            <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+              {row().label}
+            </Text>
             <Text
-              class={`${row().cls} text-md-on-surface`}
-              style={typeStyle(row().role, emphasized() ? "emphasized" : "baseline")}
+              style={{
+                ...typeStyle(row().role, emphasized() ? "emphasized" : "baseline"),
+                color: md.sys.color.onSurface(),
+              }}
               numberOfLines={1}
             >
               Material you

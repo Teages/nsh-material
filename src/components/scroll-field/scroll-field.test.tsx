@@ -114,10 +114,10 @@ test("theme: the mounted field resolves container/content/selected and the 0.38 
   const app = await open("../../../playground/fixtures/scroll-field.tsx");
   await app.waitFor("id:sf-colors");
   const light = theme.cssVars.light as Record<string, string>;
-  const role = (name: string): string => light[name].toLowerCase() + "ff";
-  const container = role("md-surface-container-lowest");
-  const content = role("md-outline");
-  const selected = role("md-on-surface");
+  const tokenHex = (name: string): string => light[name].toLowerCase() + "ff";
+  const container = tokenHex("md-surface-container-lowest");
+  const content = tokenHex("md-outline");
+  const selected = tokenHex("md-on-surface");
   const text = app.texts().find((entry) => entry.startsWith("container:")) ?? "";
   expect(text).toContain(`container:${container}`);
   expect(text).toContain(`content:${content}`);

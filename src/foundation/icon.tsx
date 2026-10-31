@@ -27,13 +27,14 @@
  * `dot()` for filled accents so they match across icons.
  *
  * Usage: `<Icon name="check" size={24} />` — color defaults to the reactive
- * `onSurface` role (follows light/dark and any surrounding ColorSchemeScope).
+ * `md.sys.color.onSurface` token of the nearest MaterialThemeProvider (or the
+ * app's static theme above every provider).
  */
 
 import { Canvas } from "nsh";
 import type { CanvasRenderingContext2D } from "nsh";
 
-import { role } from "./theme";
+import { useMaterialTheme } from "./material-theme";
 
 export type IconName =
   | "check"
@@ -80,7 +81,7 @@ export type IconProps = {
   name: IconName;
   /** Rendered square edge in points (default 24; the drawing grid is 24×24). */
   size?: number;
-  /** Stroke/fill color; defaults to the `onSurface` role (scheme-aware). */
+  /** Stroke/fill color; defaults to the scoped `md.sys.color.onSurface`. */
   color?: string;
   class?: string;
   testID?: string;
@@ -535,6 +536,7 @@ const ICONS: Record<IconName, IconDrawer> = {
 };
 
 export function Icon(props: IconProps) {
+  const md = useMaterialTheme();
   return (
     <Canvas
       testID={props.testID}
@@ -543,7 +545,9 @@ export function Icon(props: IconProps) {
       draw={(cx) => {
         const scale = (props.size ?? 24) / 24;
         cx.scale(scale, scale);
-        const color = props.color ?? role("onSurface");
+        // Read the node in the draw callback (the reactive boundary): a
+        // theme/appearance change re-resolves the default color.
+        const color = props.color ?? md.sys.color.onSurface();
         cx.strokeStyle = color;
         cx.fillStyle = color;
         cx.lineWidth = 2;

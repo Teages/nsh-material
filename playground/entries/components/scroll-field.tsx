@@ -10,22 +10,23 @@
 
 import { Text, View, signal } from "nsh";
 
-import { ScrollField } from "../../../src";
+import { ScrollField, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: unknown }) {
+  const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text class="text-md-body-sm text-md-on-surface-variant">{props.children as never}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>{props.children as never}</Text>
     </View>
   );
 }
 
 function Panel(props: { testID: string; children?: unknown }) {
+  const md = useMaterialTheme();
   return (
-    <View
-      testID={props.testID}
-      class="flex-col items-center gap-3 self-stretch rounded-md-md border border-md-outline-variant p-4"
+    <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}}
+      testID={props.testID} class="flex-col items-center gap-3 self-stretch border p-4"
     >
       {props.children as never}
     </View>
@@ -50,6 +51,7 @@ function BasicDemo() {
 }
 
 function TimeDemo() {
+  const md = useMaterialTheme();
   const hour = signal(9);
   const minute = signal(30);
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -66,7 +68,7 @@ function TimeDemo() {
           accessibilityLabel="Hour 0 to 23"
         />
         <View class="pt-12">
-          <Text class="text-md-headline-md">:</Text>
+          <Text style={{...md.sys.type.headlineMedium()}}>:</Text>
         </View>
         <ScrollField
           testID="demo-scroll-field-minute"

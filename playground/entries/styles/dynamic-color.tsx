@@ -17,17 +17,18 @@
  * source is the real user-generated path this platform allows.
  *
  * Every component below is the real library Button/Text under a real
- * `ColorSchemeScope`; the swatches read `role()` from that same scheme.
+ * `MaterialThemeProvider`; the preview's Buttons and swatches read the SAME
+ * provider scope through `useMaterialTheme().sys.color`, so they cannot drift.
  */
 
 import { computed, signal, Text, View } from "nsh";
 
 import {
   Button,
-  ColorSchemeScope,
+  MaterialThemeProvider,
   createColorScheme,
   sourceColorFromPixels,
-  role,
+  useMaterialTheme,
   type RoleName,
 } from "../../../src";
 import type { Entry } from "../../model";
@@ -133,7 +134,63 @@ const SWATCHES: readonly RoleName[] = [
   "surface",
 ];
 
+/** One swatch column, read from the enclosing provider's theme scope. */
+function SchemeSwatches(props: { valueTestID: string; height: number }) {
+  const md = useMaterialTheme();
+  return (
+    <View class="flex-row flex-wrap gap-2">
+      <Each of={SWATCHES} key={(name) => name}>
+        {(name) => (
+          <View class="w-24 flex-col gap-1">
+            <View
+              style={{
+                height: props.height,
+                borderRadius: md.sys.shape.corner.small(),
+                backgroundColor: md.sys.color[name()](),
+              }}
+            />
+            <Text
+              testID={`${props.valueTestID}-${name()}`}
+              style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+            >
+              {`${name()} ${md.sys.color[name()]()}`}
+            </Text>
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+}
+
+/** The content-based preview: real Buttons and swatches share one scheme. */
+function ContentPreview() {
+  return (
+    <View testID="demo-dynamic-color-preview" class="flex-col gap-3">
+      <View class="flex-row flex-wrap gap-2">
+        <Button testID="demo-dynamic-color-button" variant="filled" label="Primary action" />
+        <Button variant="tonal" label="Tonal" />
+        <Button variant="outlined" label="Outlined" />
+      </View>
+      <SchemeSwatches valueTestID="demo-dynamic-color-value" height={40} />
+    </View>
+  );
+}
+
+/** The user-generated preview: real Buttons and swatches share one scheme. */
+function UserPreview() {
+  return (
+    <View testID="demo-dynamic-color-user-preview" class="flex-col gap-3">
+      <View class="flex-row flex-wrap gap-2">
+        <Button testID="demo-dynamic-color-user-button" variant="filled" label="Apply" />
+        <Button variant="tonal" label="Save" />
+      </View>
+      <SchemeSwatches valueTestID="demo-dynamic-color-user-value" height={32} />
+    </View>
+  );
+}
+
 function ContentBasedDemo() {
+  const md = useMaterialTheme();
   const index = signal(0);
   const cover = computed(() => COVERS[index()]);
   const source = computed(() => sourceColorFromPixels(rgbaBuffer(cover())) ?? "#000000");
@@ -141,7 +198,7 @@ function ContentBasedDemo() {
 
   return (
     <View class="w-full flex-col gap-4">
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         The cover below is the content: its own RGBA pixels are quantized (Celebi) and
         ranked (Score) into a source color, which builds a content scheme.
       </Text>
@@ -167,10 +224,13 @@ function ContentBasedDemo() {
           </Each>
         </View>
         <View class="flex-col gap-1">
-          <Text testID="demo-dynamic-color-source" class="text-md-title-sm text-md-on-surface">
+          <Text
+            testID="demo-dynamic-color-source"
+            style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}
+          >
             {`Cover ${cover().name} · source ${source()}`}
           </Text>
-          <Text class="text-md-body-sm text-md-on-surface-variant">
+          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
             Quantized from {cover().rows.length * cover().rows[0].length} opaque pixels
           </Text>
           <Button
@@ -183,45 +243,22 @@ function ContentBasedDemo() {
         </View>
       </View>
 
-      <ColorSchemeScope scheme={scheme()}>
-        <View testID="demo-dynamic-color-preview" class="flex-col gap-3">
-          <View class="flex-row flex-wrap gap-2">
-            <Button testID="demo-dynamic-color-button" variant="filled" label="Primary action" />
-            <Button variant="tonal" label="Tonal" />
-            <Button variant="outlined" label="Outlined" />
-          </View>
-          <View class="flex-row flex-wrap gap-2">
-            <Each of={SWATCHES} key={(name) => name}>
-              {(name) => (
-                <View class="w-24 flex-col gap-1">
-                  <View
-                    style={{
-                      height: 40,
-                      borderRadius: 8,
-                      backgroundColor: role(name()),
-                    }}
-                  />
-                  <Text testID={`demo-dynamic-color-value-${name()}`} class="text-md-label-sm text-md-on-surface-variant">
-                    {`${name()} ${role(name())}`}
-                  </Text>
-                </View>
-              )}
-            </Each>
-          </View>
-        </View>
-      </ColorSchemeScope>
+      <MaterialThemeProvider scheme={scheme()}>
+        <ContentPreview />
+      </MaterialThemeProvider>
     </View>
   );
 }
 
 function UserGeneratedDemo() {
+  const md = useMaterialTheme();
   const selected = signal<string>(USER_SOURCES[0].source);
   const source = computed(() => selected());
   const scheme = computed(() => createColorScheme(source(), { variant: "tonalSpot" }));
 
   return (
     <View class="w-full flex-col gap-4">
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         Choose a source color; the light and dark role maps regenerate at runtime. (System
         wallpaper sources are deferred on nsh — no platform wallpaper API exists today.)
       </Text>
@@ -240,41 +277,32 @@ function UserGeneratedDemo() {
                   borderRadius: 22,
                   backgroundColor: option().source,
                   borderWidth: 2,
-                  borderColor: source() === option().source ? role("onSurface") : "transparent",
+                  borderColor:
+                    source() === option().source
+                      ? md.sys.color.onSurface()
+                      : "transparent",
                 }}
               />
-              <Text class="text-md-label-sm text-md-on-surface-variant">{option().name}</Text>
+              <Text
+                style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+              >
+                {option().name}
+              </Text>
             </View>
           )}
         </Each>
       </View>
 
-      <Text testID="demo-dynamic-color-user-source" class="text-md-title-sm text-md-on-surface">
+      <Text
+        testID="demo-dynamic-color-user-source"
+        style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}
+      >
         {`Source ${source()}`}
       </Text>
 
-      <ColorSchemeScope scheme={scheme()}>
-        <View testID="demo-dynamic-color-user-preview" class="flex-col gap-3">
-          <View class="flex-row flex-wrap gap-2">
-            <Button testID="demo-dynamic-color-user-button" variant="filled" label="Apply" />
-            <Button variant="tonal" label="Save" />
-          </View>
-          <View class="flex-row flex-wrap gap-2">
-            <Each of={SWATCHES} key={(name) => name}>
-              {(name) => (
-                <View class="w-24 flex-col gap-1">
-                  <View
-                    style={{ height: 32, borderRadius: 8, backgroundColor: role(name()) }}
-                  />
-                  <Text testID={`demo-dynamic-color-user-value-${name()}`} class="text-md-label-sm text-md-on-surface-variant">
-                    {`${name()} ${role(name())}`}
-                  </Text>
-                </View>
-              )}
-            </Each>
-          </View>
-        </View>
-      </ColorSchemeScope>
+      <MaterialThemeProvider scheme={scheme()}>
+        <UserPreview />
+      </MaterialThemeProvider>
     </View>
   );
 }

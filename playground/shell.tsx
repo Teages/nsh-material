@@ -48,6 +48,7 @@ import {
   NavigationRail,
   TRANSITION_FADE_THROUGH,
   TopAppBar,
+  useMaterialTheme,
 } from "../src";
 import type { SectionId } from "./model";
 import { findEntry, SECTIONS } from "./registry";
@@ -270,6 +271,7 @@ function NarrowChrome(props: { rail: boolean }) {
 
 /** Expanded chrome: rail + 360pt index column + detail column. */
 function ExpandedChrome() {
+  const md = useMaterialTheme();
   return (
     <View class="flex-1 flex-row">
       <NavigationRail
@@ -280,8 +282,12 @@ function ExpandedChrome() {
       />
       <View class="flex-1 flex-row">
         <View
-          class="flex-col border-r border-md-outline-variant"
-          style={{ width: 360, flexShrink: 0 }}
+          class="flex-col border-r"
+          style={{
+            width: 360,
+            flexShrink: 0,
+            borderColor: md.sys.color.outlineVariant(),
+          }}
           testID="index-column"
         >
           <Each of={indexRoutes()} key={(route) => route.key}>
@@ -313,13 +319,17 @@ function ExpandedChrome() {
 
 /** The catalog app: one adaptive chrome around one content tree. */
 export function App() {
+  const md = useMaterialTheme();
   // Every mount starts on the Components index (§2.1), whatever a previous
   // app instance in the same module left behind.
   nav.set({ section: "components", entry: null });
   lastEntry = freshMemory();
 
   return (
-    <View class="flex-1 bg-md-surface pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
+    <View
+      class="flex-1 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+      style={{ backgroundColor: md.sys.color.surface() }}
+    >
       {/* Mirrored Ifs: a branch's chrome only builds while its size class
           holds, so exactly one content tree is ever mounted. */}
       <If when={sizeClass() === "compact"}>{() => <NarrowChrome rail={false} />}</If>

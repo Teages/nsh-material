@@ -11,11 +11,12 @@ import type { JSX } from "nsh";
 import { computed, signal, Text, View } from "nsh";
 
 import {
-  SplitButton,
   type IconName,
+  SplitButton,
   type SplitButtonItem,
   type SplitButtonSize,
   type SplitButtonVariant,
+  useMaterialTheme,
 } from "../../../src";
 import type { Entry } from "../../model";
 
@@ -32,6 +33,7 @@ function Row(props: { children?: JSX.Element }) {
 /** One color configuration with an action counter. */
 function variantDemo(variant: SplitButtonVariant, testID: string, icon?: IconName) {
   return function SplitButtonDemo() {
+    const md = useMaterialTheme();
     const actions = signal(0);
     return (
       <View class="flex-col gap-3">
@@ -45,7 +47,7 @@ function variantDemo(variant: SplitButtonVariant, testID: string, icon?: IconNam
             testID={testID}
           />
         </Row>
-        <Text class="text-md-body-sm text-md-on-surface-variant">Action pressed: {actions()}</Text>
+        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Action pressed: {actions()}</Text>
       </View>
     );
   };
@@ -57,6 +59,7 @@ const ElevatedDemo = variantDemo("elevated", "demo-splitbutton-elevated", "downl
 const OutlinedDemo = variantDemo("outlined", "demo-splitbutton-outlined");
 
 function UncheckableTrailingDemo() {
+  const md = useMaterialTheme();
   const actions = signal(0);
   return (
     <View class="flex-col gap-3">
@@ -68,7 +71,7 @@ function UncheckableTrailingDemo() {
           testID="demo-splitbutton-uncheckable"
         />
       </Row>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         The trailing toggle only opens the menu; it stays unchecked. Action pressed: {actions()}
       </Text>
     </View>
@@ -76,6 +79,7 @@ function UncheckableTrailingDemo() {
 }
 
 function DropdownMenuDemo() {
+  const md = useMaterialTheme();
   const pick = signal("none");
   const last = computed(() => pick());
   return (
@@ -88,7 +92,7 @@ function DropdownMenuDemo() {
           testID="demo-splitbutton-dropdown"
         />
       </Row>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         Press the chevron to open the attached menu. Last pick: {last()}
       </Text>
     </View>
@@ -96,6 +100,7 @@ function DropdownMenuDemo() {
 }
 
 function TextOnlyDemo() {
+  const md = useMaterialTheme();
   const actions = signal(0);
   return (
     <View class="flex-col gap-3">
@@ -107,12 +112,13 @@ function TextOnlyDemo() {
           testID="demo-splitbutton-text-only"
         />
       </Row>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Action pressed: {actions()}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Action pressed: {actions()}</Text>
     </View>
   );
 }
 
 function IconOnlyDemo() {
+  const md = useMaterialTheme();
   const actions = signal(0);
   return (
     <View class="flex-col gap-3">
@@ -125,15 +131,16 @@ function IconOnlyDemo() {
           testID="demo-splitbutton-icon"
         />
       </Row>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         The leading action is icon-only; the trailing chevron still opens the menu.
       </Text>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Action pressed: {actions()}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Action pressed: {actions()}</Text>
     </View>
   );
 }
 
 function SizesDemo() {
+  const md = useMaterialTheme();
   const last = signal("—");
   const button = (size: SplitButtonSize) => (
     <SplitButton
@@ -153,7 +160,7 @@ function SizesDemo() {
         {button("lg")}
       </Row>
       <Row>{button("xl")}</Row>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Last size action: {last()}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Last size action: {last()}</Text>
     </View>
   );
 }

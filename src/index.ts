@@ -19,7 +19,7 @@
  */
 
 // Foundation (L2/L3: design-data resolution, theming, motion, shape, icon)
-export * from "./foundation/theme"; // role/roleIn/withAlpha/blend/cornerRadius/elevationStyle/typeStyle/springTransition/stateLayerBackground/hitSlopForTarget + ROLE_NAMES, STATE_LAYER_OPACITY
+export * from "./foundation/theme"; // roleIn/withAlpha/blend/cornerRadius/elevationStyle/typeStyle/springTransition/stateLayerBackground/hitSlopForTarget + ROLE_NAMES, STATE_LAYER_OPACITY
 export * from "./foundation/icon"; // Icon, IconProps, IconName
 export * from "./foundation/motion"; // SPRING_*/EASING_*/DURATION presets, PageTransition, directional/enter-exit/container/skeleton motion data
 export * from "./foundation/transition"; // createPageTransition/createPresence/ContainerTransform/Skeleton controllers + primitives

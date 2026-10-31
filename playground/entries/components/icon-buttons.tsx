@@ -17,12 +17,14 @@ import {
   type IconButtonSize,
   type IconButtonVariant,
   type IconButtonWidth,
+  useMaterialTheme,
 } from "../../../src";
 import type { Entry } from "../../model";
 
 /** Rest, selected and disabled states of one variant. */
 function variantDemo(variant: IconButtonVariant, label: string, testID: string) {
   return function IconButtonDemo() {
+    const md = useMaterialTheme();
     return (
       <View class="flex-col gap-3">
         <View class="flex-row flex-wrap items-center gap-3">
@@ -36,7 +38,7 @@ function variantDemo(variant: IconButtonVariant, label: string, testID: string) 
           />
           <IconButton variant={variant} disabled icon="favorite" accessibilityLabel={`${label} disabled`} />
         </View>
-        <Text class="text-md-body-sm text-md-on-surface-variant">
+        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
           {label}: unselected, selected, disabled.
         </Text>
       </View>
@@ -54,6 +56,7 @@ const TintedDemo = variantDemo("tinted", "Tinted", "demo-iconbutton-tinted");
  * the container — and with it the width — is visible). */
 function widthDemo(width: IconButtonWidth, caption: string, testID: string) {
   return function IconButtonWidthDemo() {
+    const md = useMaterialTheme();
     return (
       <View class="flex-col gap-3">
         <View class="flex-row flex-wrap items-center gap-3">
@@ -61,7 +64,7 @@ function widthDemo(width: IconButtonWidth, caption: string, testID: string) {
           <IconButton variant="filled" size="md" width={width} icon="favorite" accessibilityLabel={`${caption} medium`} />
           <IconButton variant="filled" size="lg" width={width} icon="favorite" accessibilityLabel={`${caption} large`} />
         </View>
-        <Text class="text-md-body-sm text-md-on-surface-variant">{caption}</Text>
+        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>{caption}</Text>
       </View>
     );
   };
@@ -87,13 +90,14 @@ const WidthWideDemo = widthDemo(
  * every size), with the container height called out. */
 function sizeDemo(size: IconButtonSize, caption: string, testID: string) {
   return function IconButtonSizeDemo() {
+    const md = useMaterialTheme();
     return (
       <View class="flex-col gap-3">
         <View class="flex-row flex-wrap items-center gap-3">
           <IconButton variant="filled" size={size} icon="favorite" accessibilityLabel={`${caption} unselected`} testID={testID} />
           <IconButton variant="filled" size={size} selected icon="favorite" accessibilityLabel={`${caption} selected`} testID={`${testID}-selected`} />
         </View>
-        <Text class="text-md-body-sm text-md-on-surface-variant">{caption}</Text>
+        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>{caption}</Text>
       </View>
     );
   };
@@ -105,6 +109,7 @@ const SizeLDemo = sizeDemo("lg", "The 96dp large container (L).", "demo-iconbutt
 const SizeXLDemo = sizeDemo("xl", "The 136dp extra-large container (XL).", "demo-iconbutton-size-xl");
 
 function ToggleVersionsDemo() {
+  const md = useMaterialTheme();
   const selected = signal(false);
   const flip = () => selected.update((v) => !v);
   return (
@@ -143,7 +148,7 @@ function ToggleVersionsDemo() {
           testID="demo-iconbutton-toggle-outlined"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         Shared state: {selected() ? "selected" : "not selected"} — one toggle per style.
       </Text>
     </View>
@@ -151,12 +156,13 @@ function ToggleVersionsDemo() {
 }
 
 function SizeSDemo() {
+  const md = useMaterialTheme();
   return (
     <View class="flex-col gap-3">
       <View class="flex-row flex-wrap items-center gap-3">
         <IconButton variant="filled" icon="add" accessibilityLabel="Add" testID="demo-iconbutton-size-s" />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         The 40dp small container (S) — the default size.
       </Text>
     </View>
@@ -164,6 +170,7 @@ function SizeSDemo() {
 }
 
 function AnimatedShapeDemo() {
+  const md = useMaterialTheme();
   const selected = signal(false);
   return (
     <View class="flex-col gap-3">
@@ -177,7 +184,7 @@ function AnimatedShapeDemo() {
           testID="demo-iconbutton-animated-shape"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         Select to morph the rest shape; pressing morphs it too.
       </Text>
     </View>

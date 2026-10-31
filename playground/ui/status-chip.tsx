@@ -8,12 +8,19 @@
 
 import { Text, View } from "nsh";
 
+import { useMaterialTheme } from "../../src";
 import { statusLabel, type Status } from "../model";
 
 function Pill(props: { label: string }) {
+  const md = useMaterialTheme();
   return (
-    <View class="rounded-md-full border border-md-outline-variant px-2 py-1">
-      <Text class="text-md-label-sm text-md-on-surface-variant">{props.label}</Text>
+    <View
+      class="rounded-md-full border px-2 py-1"
+      style={{ borderColor: md.sys.color.outlineVariant() }}
+    >
+      <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+        {props.label}
+      </Text>
     </View>
   );
 }

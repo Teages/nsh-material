@@ -18,22 +18,33 @@ import {
   DatePickerDialog,
   DatePickerInputDialog,
   DateRangePicker,
+  useMaterialTheme,
 } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
+  const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text class="text-md-body-sm text-md-on-surface-variant">{props.children}</Text>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+        {props.children}
+      </Text>
     </View>
   );
 }
 
 function DockedDatePickerDemo() {
+  const md = useMaterialTheme();
   const date = signal<string | undefined>("2026-01-15");
   return (
     <View class="flex-col gap-4 self-stretch">
-      <View class="items-center self-stretch rounded-md-md border border-md-outline-variant py-4">
+      <View
+        class="items-center self-stretch py-4 border"
+        style={{
+          borderRadius: md.sys.shape.corner.medium(),
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
         <DatePicker
           value={date()}
           onChange={(iso) => date.set(iso)}
@@ -48,12 +59,19 @@ function DockedDatePickerDemo() {
 }
 
 function ModalDatePickerDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const date = signal<string | undefined>("2026-01-15");
   return (
-    <View class="relative h-[560px] self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View
+      class="relative h-[560px] self-stretch overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text class="text-md-body-md text-md-on-surface-variant">
+        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
           Committed: {date() ?? "none"}
         </Text>
         <Button
@@ -77,10 +95,17 @@ function ModalDatePickerDemo() {
 }
 
 function ConstraintDatePickerDemo() {
+  const md = useMaterialTheme();
   const date = signal<string | undefined>("2026-01-15");
   return (
     <View class="flex-col gap-4 self-stretch">
-      <View class="items-center self-stretch rounded-md-md border border-md-outline-variant py-4">
+      <View
+        class="items-center self-stretch py-4 border"
+        style={{
+          borderRadius: md.sys.shape.corner.medium(),
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
         <DatePicker
           value={date()}
           onChange={(iso) => date.set(iso)}
@@ -99,13 +124,20 @@ function ConstraintDatePickerDemo() {
 }
 
 function RangeDatePickerDemo() {
+  const md = useMaterialTheme();
   const range = signal<{ start?: string; end?: string }>({
     start: "2026-01-05",
     end: "2026-01-10",
   });
   return (
     <View class="flex-col gap-4 self-stretch">
-      <View class="items-center self-stretch rounded-md-md border border-md-outline-variant py-4">
+      <View
+        class="items-center self-stretch py-4 border"
+        style={{
+          borderRadius: md.sys.shape.corner.medium(),
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
         <DateRangePicker
           start={range().start}
           end={range().end}
@@ -121,12 +153,19 @@ function RangeDatePickerDemo() {
 }
 
 function DateInputDialogDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const date = signal<string | undefined>("2026-01-15");
   return (
-    <View class="relative h-[560px] self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View
+      class="relative h-[560px] self-stretch overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text class="text-md-body-md text-md-on-surface-variant">
+        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
           Committed: {date() ?? "none"}
         </Text>
         <Button

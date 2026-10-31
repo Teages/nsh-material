@@ -7,7 +7,7 @@
 
 import { computed, Text, View, windowSize } from "nsh";
 
-import { Card } from "../../../src";
+import { Card, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 type WindowClass = "Compact" | "Medium" | "Expanded";
@@ -26,17 +26,26 @@ function classOf(width: number): WindowClass {
 }
 
 function WindowSizeClassesDemo() {
+  const md = useMaterialTheme();
   const width = computed(() => windowSize().width);
 
   return (
     <View class="w-full flex-col gap-3">
       <Card variant="filled" testID="demo-wsc-readout">
         <View class="flex-col gap-1">
-          <Text class="text-md-body-sm text-md-on-surface-variant">Live window width</Text>
-          <Text class="text-md-headline-lg text-md-on-surface" testID="demo-wsc-width">
+          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+            Live window width
+          </Text>
+          <Text
+            style={{ ...md.sys.type.headlineLarge(), color: md.sys.color.onSurface() }}
+            testID="demo-wsc-width"
+          >
             {`${width()}pt`}
           </Text>
-          <Text class="text-md-title-md text-md-primary" testID="demo-wsc-class">
+          <Text
+            style={{ ...md.sys.type.titleMedium(), color: md.sys.color.primary() }}
+            testID="demo-wsc-class"
+          >
             {`Class: ${classOf(width())}`}
           </Text>
         </View>
@@ -44,26 +53,30 @@ function WindowSizeClassesDemo() {
       <View class="flex-row flex-wrap gap-2">
         {BREAKPOINTS.map((breakpoint) => (
           <View
-            class={`rounded-md-full px-3 py-1 ${
-              classOf(width()) === breakpoint.label
-                ? "bg-md-primary-container"
-                : "bg-md-surface-container-high"
-            }`}
+            class="rounded-md-full px-3 py-1"
+            style={{
+              backgroundColor:
+                classOf(width()) === breakpoint.label
+                  ? md.sys.color.primaryContainer()
+                  : md.sys.color.surfaceContainerHigh(),
+            }}
             testID={`demo-wsc-class-${breakpoint.label.toLowerCase()}`}
           >
             <Text
-              class={`text-md-label-lg ${
-                classOf(width()) === breakpoint.label
-                  ? "text-md-on-primary-container"
-                  : "text-md-on-surface-variant"
-              }`}
+              style={{
+                ...md.sys.type.labelLarge(),
+                color:
+                  classOf(width()) === breakpoint.label
+                    ? md.sys.color.onPrimaryContainer()
+                    : md.sys.color.onSurfaceVariant(),
+              }}
             >
               {`${breakpoint.label} (${breakpoint.range})`}
             </Text>
           </View>
         ))}
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         Compact is under 600pt, medium is 600–839pt, expanded is 840pt and above.
       </Text>
     </View>

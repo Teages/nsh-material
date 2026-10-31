@@ -12,9 +12,9 @@
  */
 
 import type { JSX } from "nsh";
-import { signal, Text, token, View } from "nsh";
+import { signal, Text, View } from "nsh";
 
-import { ConnectedTextFields, Icon, SecureTextField, TextField } from "../../../src";
+import { ConnectedTextFields, Icon, SecureTextField, TextField, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function FieldColumn(props: { children?: JSX.Element }) {
@@ -22,6 +22,7 @@ function FieldColumn(props: { children?: JSX.Element }) {
 }
 
 function FilledDemo() {
+  const md = useMaterialTheme();
   const name = signal("");
   return (
     <FieldColumn>
@@ -34,7 +35,7 @@ function FilledDemo() {
         supportingText="A filled field with a floating label"
         testID="demo-textfield-filled"
       />
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         {`Typed: ${name() || "—"}`}
       </Text>
     </FieldColumn>
@@ -42,6 +43,7 @@ function FilledDemo() {
 }
 
 function OutlinedDemo() {
+  const md = useMaterialTheme();
   const name = signal("");
   return (
     <FieldColumn>
@@ -54,7 +56,7 @@ function OutlinedDemo() {
         supportingText="An outlined field with a floating label"
         testID="demo-textfield-outlined"
       />
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         {`Typed: ${name() || "—"}`}
       </Text>
     </FieldColumn>
@@ -62,6 +64,7 @@ function OutlinedDemo() {
 }
 
 function IconsDemo() {
+  const md = useMaterialTheme();
   const email = signal("");
   const ready = () => email().includes("@");
   return (
@@ -72,12 +75,12 @@ function IconsDemo() {
         accessibilityLabel="Email"
         value={email()}
         onChange={(next) => email.set(next)}
-        leadingIcon={<Icon name="mail" size={24} color={token("md-on-surface-variant")} />}
+        leadingIcon={<Icon name="mail" size={24} color={md.sys.color.onSurfaceVariant()} />}
         trailingIcon={
           <Icon
             name={ready() ? "check-circle" : "mail"}
             size={24}
-            color={ready() ? token("md-primary") : token("md-on-surface-variant")}
+            color={ready() ? md.sys.color.primary() : md.sys.color.onSurfaceVariant()}
           />
         }
         supportingText={ready() ? "Looks like a valid address" : "Include an @ sign"}
@@ -88,7 +91,7 @@ function IconsDemo() {
         label="Search"
         accessibilityLabel="Search"
         value=""
-        leadingIcon={<Icon name="search" size={24} color={token("md-on-surface-variant")} />}
+        leadingIcon={<Icon name="search" size={24} color={md.sys.color.onSurfaceVariant()} />}
         supportingText="Leading and trailing icon slots"
         testID="demo-textfield-icons-filled"
       />
@@ -173,6 +176,7 @@ function SupportingTextDemo() {
 }
 
 function ErrorDemo() {
+  const md = useMaterialTheme();
   const email = signal("");
   const invalid = () => email().length > 0 && !email().includes("@");
   return (
@@ -197,7 +201,7 @@ function ErrorDemo() {
         supportingText={invalid() ? "Enter a valid email address" : "We only use this for receipts"}
         testID="demo-textfield-error-filled"
       />
-      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-textfield-error-caption">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} testID="demo-textfield-error-caption">
         {invalid() ? "Error state active" : "No error"}
       </Text>
     </FieldColumn>
@@ -205,6 +209,7 @@ function ErrorDemo() {
 }
 
 function PasswordDemo() {
+  const md = useMaterialTheme();
   const password = signal("");
   const revealed = signal(false);
   return (
@@ -220,8 +225,7 @@ function PasswordDemo() {
         supportingText="The entry stays masked until the toggle reveals it"
         testID="demo-textfield-password"
       />
-      <Text
-        class="text-md-body-sm text-md-on-surface-variant"
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}
         testID="demo-textfield-password-caption"
       >
         {revealed() ? "Visible" : "Masked"} · {password().length} characters
@@ -286,6 +290,7 @@ function CharacterCounterDemo() {
 }
 
 function ConnectedFieldsDemo() {
+  const md = useMaterialTheme();
   const amount = signal("");
   const code = signal("");
   return (
@@ -311,8 +316,7 @@ function ConnectedFieldsDemo() {
           },
         ]}
       />
-      <Text
-        class="text-md-body-sm text-md-on-surface-variant"
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}
         testID="demo-textfield-connected-caption"
       >
         {`One outline · ${amount() || "0"} ${code() || "USD"}`}

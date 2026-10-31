@@ -227,7 +227,6 @@ import {
   cornerRadius,
   elevationStyle,
   hitSlopForTarget,
-  role,
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";

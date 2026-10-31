@@ -10,13 +10,14 @@
 import type { JSX } from "nsh";
 import { computed, signal, Text, View } from "nsh";
 
-import { Checkbox } from "../../../src";
+import { Checkbox, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
+  const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text class="text-md-body-sm text-md-on-surface-variant">{props.children}</Text>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>{props.children}</Text>
     </View>
   );
 }
@@ -30,6 +31,7 @@ function word(checked: boolean): string {
 }
 
 function BasicCheckboxDemo() {
+  const md = useMaterialTheme();
   const sync = signal(false);
   const autoplay = signal(true);
   return (
@@ -56,6 +58,7 @@ function BasicCheckboxDemo() {
 }
 
 function WithLabelCheckboxDemo() {
+  const md = useMaterialTheme();
   const sync = signal(false);
   const autoplay = signal(true);
   return (
@@ -67,7 +70,7 @@ function WithLabelCheckboxDemo() {
           accessibilityLabel="Sync automatically"
           testID="demo-checkbox-label-sync"
         />
-        <Text class="text-md-body-lg text-md-on-surface">Sync automatically</Text>
+        <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>Sync automatically</Text>
       </Row>
       <Row>
         <Checkbox
@@ -76,7 +79,7 @@ function WithLabelCheckboxDemo() {
           accessibilityLabel="Autoplay videos"
           testID="demo-checkbox-label-autoplay"
         />
-        <Text class="text-md-body-lg text-md-on-surface">Autoplay videos</Text>
+        <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>Autoplay videos</Text>
       </Row>
       <Caption>Labels name each box for both sighted and screen-reader users.</Caption>
     </View>
@@ -84,6 +87,7 @@ function WithLabelCheckboxDemo() {
 }
 
 function TriStateCheckboxDemo() {
+  const md = useMaterialTheme();
   const mail = signal(true);
   const contacts = signal(false);
   const calendar = signal(false);
@@ -113,7 +117,7 @@ function TriStateCheckboxDemo() {
           accessibilityLabel="Select all"
           testID="demo-checkbox-mixed"
         />
-        <Text class="text-md-body-lg text-md-on-surface">Select all</Text>
+        <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>Select all</Text>
       </Row>
       <Row>
         <Checkbox
@@ -122,7 +126,7 @@ function TriStateCheckboxDemo() {
           accessibilityLabel="Mail"
           testID="demo-selectall-mail"
         />
-        <Text class="text-md-body-lg text-md-on-surface">Mail</Text>
+        <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>Mail</Text>
       </Row>
       <Row>
         <Checkbox
@@ -131,7 +135,7 @@ function TriStateCheckboxDemo() {
           accessibilityLabel="Contacts"
           testID="demo-selectall-contacts"
         />
-        <Text class="text-md-body-lg text-md-on-surface">Contacts</Text>
+        <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>Contacts</Text>
       </Row>
       <Row>
         <Checkbox
@@ -140,7 +144,7 @@ function TriStateCheckboxDemo() {
           accessibilityLabel="Calendar"
           testID="demo-selectall-calendar"
         />
-        <Text class="text-md-body-lg text-md-on-surface">Calendar</Text>
+        <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>Calendar</Text>
       </Row>
       <Caption testID="demo-checkbox-mixed-caption">
         {allWord()} · {allCount()} of 3
@@ -150,6 +154,7 @@ function TriStateCheckboxDemo() {
 }
 
 function ErrorCheckboxDemo() {
+  const md = useMaterialTheme();
   const terms = signal(false);
   const updates = signal(true);
   return (
@@ -162,7 +167,7 @@ function ErrorCheckboxDemo() {
           accessibilityLabel="Accept terms"
           testID="demo-checkbox-error"
         />
-        <Text class="text-md-body-lg text-md-on-surface">Accept terms</Text>
+        <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>Accept terms</Text>
       </Row>
       <Row>
         <Checkbox
@@ -172,7 +177,7 @@ function ErrorCheckboxDemo() {
           accessibilityLabel="Send updates"
           testID="demo-checkbox-error-checked"
         />
-        <Text class="text-md-body-lg text-md-on-surface">Send updates</Text>
+        <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>Send updates</Text>
       </Row>
       <Caption testID="demo-checkbox-error-caption">
         Terms: {word(terms())} · Updates: {word(updates())} — the error set recolors the outline,
@@ -187,6 +192,7 @@ function word3(state: boolean | "mixed"): string {
 }
 
 function RoundedStrokesCheckboxDemo() {
+  const md = useMaterialTheme();
   const sync = signal(false);
   const parent = signal<boolean | "mixed">("mixed");
   return (
@@ -199,7 +205,7 @@ function RoundedStrokesCheckboxDemo() {
           accessibilityLabel="Rounded sync"
           testID="demo-checkbox-rounded-sync"
         />
-        <Text class="text-md-body-lg text-md-on-surface">Rounded-stroke check</Text>
+        <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>Rounded-stroke check</Text>
       </Row>
       <Row>
         <Checkbox
@@ -209,7 +215,7 @@ function RoundedStrokesCheckboxDemo() {
           accessibilityLabel="Rounded select all"
           testID="demo-checkbox-rounded-parent"
         />
-        <Text class="text-md-body-lg text-md-on-surface">Rounded tri-state</Text>
+        <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>Rounded tri-state</Text>
       </Row>
       <Caption testID="demo-checkbox-rounded-caption">
         Sync: {word(sync())} · Select all: {word3(parent())} — 2dp rounded strokes.

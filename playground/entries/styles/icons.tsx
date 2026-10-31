@@ -8,9 +8,9 @@
  * family, so none is implied.
  */
 
-import { signal, Text, token, View } from "nsh";
+import { signal, Text, View } from "nsh";
 
-import { Icon, type IconName } from "../../../src";
+import { Icon, useMaterialTheme, type IconName } from "../../../src";
 import type { Entry } from "../../model";
 
 /** Every name the `IconName` union accepts, in the union's order. */
@@ -57,6 +57,7 @@ const ICON_NAMES: IconName[] = [
 ];
 
 function IconSetDemo() {
+  const md = useMaterialTheme();
   const selected = signal<string | null>(null);
   return (
     <View class="w-full flex-col gap-4">
@@ -67,19 +68,25 @@ function IconSetDemo() {
               role="button"
               testID={`demo-icon-${name()}`}
               onPress={() => selected.set(name())}
-              class={`w-20 flex-col items-center gap-1 rounded-md-md p-2 ${
-                selected() === name() ? "bg-md-secondary-container" : ""
-              }`}
+              class="w-20 flex-col items-center gap-1 p-2"
+              style={{
+                borderRadius: md.sys.shape.corner.medium(),
+                backgroundColor:
+                  selected() === name() ? md.sys.color.secondaryContainer() : "transparent",
+              }}
             >
-              <Icon name={name()} size={28} color={token("md-on-surface-variant")} />
-              <Text class="text-md-label-sm text-md-on-surface-variant" numberOfLines={1}>
+              <Icon name={name()} size={28} color={md.sys.color.onSurfaceVariant()} />
+              <Text
+                style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+                numberOfLines={1}
+              >
                 {name()}
               </Text>
             </View>
           )}
         </Each>
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         {selected() === null
           ? `${ICON_NAMES.length} procedural Canvas icons. Press one to inspect its name.`
           : `Selected icon: ${selected()}`}
@@ -91,17 +98,20 @@ function IconSetDemo() {
 const SIZES = [20, 24, 40, 48];
 
 function IconSizesDemo() {
+  const md = useMaterialTheme();
   return (
     <View class="w-full flex-col gap-3">
       <Each of={SIZES} key={(size) => size}>
         {(size) => (
           <View class="flex-row items-center gap-4">
             <View class="w-12">
-              <Text class="text-md-label-md text-md-on-surface-variant">{`${size()} dp`}</Text>
+              <Text
+                style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}
+              >{`${size()} dp`}</Text>
             </View>
-            <Icon name="star" size={size()} color={token("md-primary")} />
-            <Icon name="favorite" size={size()} color={token("md-tertiary")} />
-            <Text class="text-md-body-sm text-md-on-surface-variant">
+            <Icon name="star" size={size()} color={md.sys.color.primary()} />
+            <Icon name="favorite" size={size()} color={md.sys.color.tertiary()} />
+            <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
               Drawn on the 24-unit grid and scaled
             </Text>
           </View>

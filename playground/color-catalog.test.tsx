@@ -23,8 +23,8 @@ import { entry as customBrand } from "./entries/styles/custom-brand-color";
 import { createColorScheme, sourceColorFromPixels } from "../src";
 
 /** Opens one Styles entry's detail page in the medium (rail) layout. */
-async function openEntry(id: string) {
-  const app = await open("./App.tsx", { width: 700, height: 900 });
+async function openEntry(id: string, colorScheme: "light" | "dark" = "light") {
+  const app = await open("./App.tsx", { width: 700, height: 900, colorScheme });
   await app.press("id:rail-styles");
   await app.press(`id:entry-${id}`);
   await app.waitFor("id:detail-page");
@@ -80,6 +80,24 @@ describe("dynamic color demos", () => {
     expect(app.texts()).toContain(`primary ${second.light.primary}`);
     expect(app.spanStyle("id:demo-dynamic-color-button >> text:Primary action").color).toBe(
       second.light.onPrimary + "ff",
+    );
+  });
+
+  test("dark appearance: the preview reads the same scheme's dark role map", async () => {
+    const app = await openEntry("dynamic-color", "dark");
+    const source = findSource(app, "Cover Lagoon");
+    const dark = createColorScheme(source, { variant: "content" });
+    expect(app.texts()).toContain(`primary ${dark.dark.primary}`);
+    expect(app.spanStyle("id:demo-dynamic-color-button >> text:Primary action").color).toBe(
+      dark.dark.onPrimary + "ff",
+    );
+
+    // The user-generated preview follows the same appearance rule.
+    const userSource = findSource(app, "Source #");
+    const userDark = createColorScheme(userSource, { variant: "tonalSpot" });
+    expect(app.texts()).toContain(`primary ${userDark.dark.primary}`);
+    expect(app.spanStyle("id:demo-dynamic-color-user-button >> text:Apply").color).toBe(
+      userDark.dark.onPrimary + "ff",
     );
   });
 

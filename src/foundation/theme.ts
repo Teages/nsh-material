@@ -5,9 +5,9 @@
  * directly — they call these helpers, so the data stays migratable (JSON)
  * and every component visuals decision flows through one place.
  *
- * Reactivity: `token()` (hence `role()`) tracks the theme and the
- * appearance, but nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (a body runs once per mount). Call role()/withAlpha/blend inside a JSX
+ * Reactivity: the `md.sys.*` token nodes track the theme and the appearance,
+ * but nsh re-evaluates JSX EXPRESSIONS, not component bodies (a body runs
+ * once per mount). Call a token node (and withAlpha/blend) inside a JSX
  * expression, or behind a `computed()` the expression calls — a read
  * assigned to a top-level const in a component body freezes at mount.
  *
@@ -20,10 +20,9 @@
 import type { TextStyle, ViewStyle } from "nsh";
 import { colorScheme, token } from "nsh";
 
-import { BASELINE_REF } from "../color/baseline";
 import type { RefKey } from "../color/ref";
 import sys from "./tokens/sys.json";
-import { pathValue, themeScope } from "./theme-scope";
+import { pathValue } from "./theme-scope";
 import type { ColorPair, ThemeScopeNode } from "./theme-scope";
 
 /** A theme token name accepted by [[token]] (from the generated Tokens map). */
@@ -32,7 +31,7 @@ type ThemeToken = Parameters<typeof token>[0];
 /**
  * Color role names (camelCase, as the JSON data spells them) → the cssVars
  * token in /theme.json. Values live ONLY in theme.json (light + dark);
- * this map is the typed bridge for role() lookups.
+ * this map is the typed bridge for the `md.sys.color` node tree.
  */
 const ROLE_TOKEN = {
   primary: "md-primary",
@@ -78,7 +77,10 @@ export type RoleName = keyof typeof ROLE_TOKEN;
 export const ROLE_NAMES = Object.keys(ROLE_TOKEN) as RoleName[];
 
 /**
- * The current value of a color role (reactive: follows theme + appearance).
+ * One color role resolved in a scope (the token tree's scope hook, what
+ * `useMaterialTheme().sys.color.<role>()` reads). There is no ambient
+ * `role()` getter: consumers read the node, so the value is taken where it
+ * reacts and the theme scope is explicit.
  *
  * Resolution walks the scope chain (./theme-scope) once per read, nearest
  * first, and each scope may answer in either of two ways:
@@ -86,14 +88,9 @@ export const ROLE_NAMES = Object.keys(ROLE_TOKEN) as RoleName[];
  *    appearance-agnostic, or a `{ light, dark }` pair) — most specific;
  * 2. its scheme, which assigns all 34 roles at once.
  * Above every scope this is exactly `token()` — byte-identical to the
- * pre-dynamic-color library. `role()` and `useMaterialTheme().sys.color`
- * (./material-theme) both come through here, so their values cannot drift.
+ * pre-dynamic-color library. `md.sys.color` (./material-theme) comes through
+ * here, so the tree and its own `sysDefaults` fallback cannot drift.
  */
-export function role(name: RoleName): string {
-  return roleIn(themeScope(), name);
-}
-
-/** [[role]] bound to one scope (what the accessor tree needs). */
 export function roleIn(node: ThemeScopeNode | null, name: RoleName): string {
   for (let scope = node; scope !== null; scope = scope.parent) {
     const value = roleAtScope(scope, name);
@@ -127,27 +124,8 @@ export function asColor(value: unknown): string {
   return colorScheme() === "dark" ? pair.dark : pair.light;
 }
 
-/**
- * The value of a reference tone (`md.ref.palette.primary40`) in the nearest
- * scope: an explicit `ref.palette.*` assignment, else the scope's scheme
- * ladder, else the published baseline ladder (./color/baseline).
- */
-export function refValue(key: RefKey): string {
-  return refIn(themeScope(), key);
-}
-
-/** [[refValue]] bound to one scope. */
-export function refIn(node: ThemeScopeNode | null, key: RefKey): string {
-  for (let scope = node; scope !== null; scope = scope.parent) {
-    const value = refAtScope(scope, key);
-    if (value !== undefined) return value;
-    if (scope.reset()) break;
-  }
-  return BASELINE_REF[key];
-}
-
 /** What ONE scope provides for a reference tone (explicit assignment, else its
- * scheme's ladder); the per-scope half of [[refIn]]. */
+ * scheme's ladder); the per-scope half of the ref resolver. */
 export function refAtScope(scope: ThemeScopeNode, key: RefKey): string | undefined {
   const assigned = pathValue(scope.overrides(), ["ref", "palette", key]);
   if (assigned !== undefined) return asColor(assigned);

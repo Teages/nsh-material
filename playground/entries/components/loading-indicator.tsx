@@ -20,7 +20,12 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, ContainedLoadingIndicator, LoadingIndicator } from "../../../src";
+import {
+  Button,
+  ContainedLoadingIndicator,
+  LoadingIndicator,
+  useMaterialTheme,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 /** The shared determinate step: +0.2 per press, wrapping 1.0 → 0.1 (the
@@ -31,6 +36,7 @@ function advance(value: { update(fn: (v: number) => number): void }) {
 }
 
 function IndeterminateDemo() {
+  const md = useMaterialTheme();
   const shown = signal(true);
   return (
     <View class="flex-col items-start gap-3">
@@ -42,7 +48,7 @@ function IndeterminateDemo() {
           </View>
         </If>
         <If when={!shown()}>
-          <Text class="text-md-body-md text-md-on-surface-variant">Indicator hidden</Text>
+          <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>Indicator hidden</Text>
         </If>
       </View>
       <Button
@@ -56,6 +62,7 @@ function IndeterminateDemo() {
 }
 
 function ContainedDemo() {
+  const md = useMaterialTheme();
   const shown = signal(true);
   return (
     <View class="flex-col items-start gap-3">
@@ -78,6 +85,7 @@ function ContainedDemo() {
 }
 
 function DeterminateDemo() {
+  const md = useMaterialTheme();
   const value = signal(0.4);
   return (
     <View class="flex-col items-start gap-3">
@@ -85,7 +93,7 @@ function DeterminateDemo() {
         <LoadingIndicator progress={value()} testID="demo-loading-determinate" />
         <LoadingIndicator size={32} progress={value()} testID="demo-loading-determinate-small" />
       </View>
-      <Text class="text-md-body-md text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
         {`Determinate · ${Math.round(value() * 100)}%`}
       </Text>
       <Button
@@ -99,6 +107,7 @@ function DeterminateDemo() {
 }
 
 function DeterminateContainedDemo() {
+  const md = useMaterialTheme();
   const value = signal(0.4);
   return (
     <View class="flex-col items-start gap-3">
@@ -110,7 +119,7 @@ function DeterminateContainedDemo() {
           testID="demo-loading-determinate-contained-small"
         />
       </View>
-      <Text class="text-md-body-md text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
         {`Determinate · ${Math.round(value() * 100)}%`}
       </Text>
       <Button

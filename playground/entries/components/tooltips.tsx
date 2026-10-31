@@ -9,7 +9,7 @@
  * `src/showcase/pages/overlays.tsx`.
  */
 
-import { signal, Text, token, View } from "nsh";
+import { signal, Text, View } from "nsh";
 
 import {
   Button,
@@ -18,22 +18,24 @@ import {
   RichTooltip,
   Tooltip,
   type TooltipCaretPlacement,
+  useMaterialTheme,
 } from "../../../src";
 import type { Entry } from "../../model";
 
 function PlainDemo() {
+  const md = useMaterialTheme();
   const likes = signal(0);
   return (
     <View class="flex-row flex-wrap items-center gap-4 pt-12">
       <Tooltip label="Loved it" testID="demo-tooltip">
         <IconButton
           variant="standard"
-          icon={<Icon name="favorite" size={24} color={token("md-primary")} />}
+          icon={<Icon name="favorite" size={24} color={md.sys.color.primary()} />}
           onPress={() => likes.update((n) => n + 1)}
           testID="demo-tooltip-like"
         />
       </Tooltip>
-      <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-tooltip-count">
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}} testID="demo-tooltip-count">
         {`${likes()} loves`}
       </Text>
     </View>
@@ -41,13 +43,14 @@ function PlainDemo() {
 }
 
 function PlainManualInvocationDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   return (
     <View class="flex-col items-start gap-3 pt-12">
       <View class="flex-row flex-wrap items-center gap-3">
         <Tooltip trigger="controlled" open={open()} label="Loved it" testID="demo-tooltip-manual">
           <View class="h-12 w-12 items-center justify-center" testID="demo-tooltip-manual-trigger">
-            <Icon name="favorite" size={24} color={token("md-primary")} />
+            <Icon name="favorite" size={24} color={md.sys.color.primary()} />
           </View>
         </Tooltip>
         <Button
@@ -57,7 +60,7 @@ function PlainManualInvocationDemo() {
           testID="demo-tooltip-manual-toggle"
         />
       </View>
-      <Text class="text-md-body-md text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
         {open() ? "Tooltip is open" : "Tooltip is closed"}
       </Text>
     </View>
@@ -68,11 +71,12 @@ function PlainManualInvocationDemo() {
  * a roomy row so every placement (beside-include) keeps the pill on
  * screen. */
 function PlainCaretDemo(props: { placement: TooltipCaretPlacement; label: string }) {
+  const md = useMaterialTheme();
   return (
     <View class="flex-row items-center justify-center gap-4 px-16 pt-24 pb-8">
       <Tooltip label={props.label} caret={props.placement} testID={`demo-tooltip-caret-${props.placement}`}>
         <View class="h-12 w-12 items-center justify-center" testID={`demo-tooltip-caret-${props.placement}-trigger`}>
-          <Icon name="info" size={24} color={token("md-on-surface-variant")} />
+          <Icon name="info" size={24} color={md.sys.color.onSurfaceVariant()} />
         </View>
       </Tooltip>
     </View>
@@ -96,6 +100,7 @@ function PlainCaretEndDemo() {
 }
 
 function RichDemo() {
+  const md = useMaterialTheme();
   const undos = signal(0);
   return (
     <View class="flex-row flex-wrap items-center gap-4 pt-24">
@@ -107,10 +112,10 @@ function RichDemo() {
       >
         {/* A NON-pressable trigger: the wrapper owns the long press. */}
         <View class="h-12 w-12 items-center justify-center" testID="demo-richtooltip-trigger">
-          <Icon name="image" size={24} color={token("md-on-surface-variant")} />
+          <Icon name="image" size={24} color={md.sys.color.onSurfaceVariant()} />
         </View>
       </RichTooltip>
-      <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-richtooltip-count">
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}} testID="demo-richtooltip-count">
         {`Undone ${undos()} times`}
       </Text>
     </View>
@@ -118,6 +123,7 @@ function RichDemo() {
 }
 
 function RichManualInvocationDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   return (
     <View class="flex-col items-start gap-3 pt-24">
@@ -132,7 +138,7 @@ function RichManualInvocationDemo() {
           testID="demo-richtooltip-manual"
         >
           <View class="h-12 w-12 items-center justify-center" testID="demo-richtooltip-manual-trigger">
-            <Icon name="image" size={24} color={token("md-on-surface-variant")} />
+            <Icon name="image" size={24} color={md.sys.color.onSurfaceVariant()} />
           </View>
         </RichTooltip>
         <Button
@@ -142,7 +148,7 @@ function RichManualInvocationDemo() {
           testID="demo-richtooltip-manual-toggle"
         />
       </View>
-      <Text class="text-md-body-md text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
         {open() ? "Tooltip is open" : "Tooltip is closed"}
       </Text>
     </View>
@@ -150,6 +156,7 @@ function RichManualInvocationDemo() {
 }
 
 function RichWithCaretDemo() {
+  const md = useMaterialTheme();
   const restores = signal(0);
   return (
     <View class="flex-row flex-wrap items-center gap-4 pt-24">
@@ -161,10 +168,10 @@ function RichWithCaretDemo() {
         testID="demo-richtooltip-caret"
       >
         <View class="h-12 w-12 items-center justify-center" testID="demo-richtooltip-caret-trigger">
-          <Icon name="image" size={24} color={token("md-on-surface-variant")} />
+          <Icon name="image" size={24} color={md.sys.color.onSurfaceVariant()} />
         </View>
       </RichTooltip>
-      <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-richtooltip-caret-count">
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}} testID="demo-richtooltip-caret-count">
         {`Restored ${restores()} times`}
       </Text>
     </View>

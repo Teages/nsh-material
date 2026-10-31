@@ -10,28 +10,29 @@
 
 import { Text, View, signal } from "nsh";
 
-import { ScrollArea, role } from "../../../src";
+import { ScrollArea, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: unknown }) {
+  const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text class="text-md-body-sm text-md-on-surface-variant">{props.children as never}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>{props.children as never}</Text>
     </View>
   );
 }
 
 function VerticalDemo() {
+  const md = useMaterialTheme();
   const offset = signal(0);
   const content = signal(0);
   const viewport = signal(0);
   const visible = signal(false);
   return (
-    <View
-      testID="demo-scrollbar"
-      class="flex-col items-stretch gap-3 self-stretch rounded-md-md border border-md-outline-variant p-4"
+    <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}}
+      testID="demo-scrollbar" class="flex-col items-stretch gap-3 self-stretch border p-4"
     >
-      <View style={{ height: 240, borderRadius: 12, borderWidth: 1, borderColor: role("outlineVariant"), overflow: "hidden" }}>
+      <View style={{ height: 240, borderRadius: 12, borderWidth: 1, borderColor: md.sys.color.outlineVariant(), overflow: "hidden" }}>
         <ScrollArea
           testID="demo-scrollbar-area"
           scrollbarTestID="demo-scrollbar-bar"
@@ -44,7 +45,7 @@ function VerticalDemo() {
         >
           <View class="flex-col gap-2 p-3">
             {Array.from({ length: 30 }, (_, i) => (
-              <View class="rounded-md-sm border border-md-outline-variant p-2">
+              <View style={{borderRadius: md.sys.shape.corner.small(), borderColor: md.sys.color.outlineVariant()}} class="border p-2">
                 <Text>{`Scrollable row ${i + 1}`}</Text>
               </View>
             ))}

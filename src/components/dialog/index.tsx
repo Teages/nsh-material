@@ -66,7 +66,7 @@
  * `-divider` testIDs, and the spec-forced visual changes recorded in the
  * JSON's legacyDelta (headline centers under an icon; 280–560 content
  * width). Reactivity: component bodies run once per mount — every
- * reactive read (role(), signals) lives inside a JSX expression or the
+ * reactive read (md.sys.color, signals) lives inside a JSX expression or the
  * accessor it calls.
  */
 

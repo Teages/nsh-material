@@ -12,7 +12,7 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 >    in `theme.json` (light+dark cssVars, consumed reactively by `token()`).
 >    JSON so the data migrates to Rust without TS semantics.
 > 2. **L2 — resolution**: `src/foundation/theme.ts` turns data into structured
->    ViewStyle/TextStyle fragments (`role()`, `withAlpha`, `blend`,
+>    ViewStyle/TextStyle fragments (`withAlpha`, `blend`,
 >    `typeStyle`, `elevationStyle`, `springTransition`, …). Components never
 >    read hex values or token names directly.
 > 3. **L3 — behavior**: nsh's native press machinery (`role="button"`,
@@ -30,8 +30,8 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 >    classes, so visual overrides through classes cannot work).
 >
 > **Critical nsh reactivity rule**: JSX expressions re-evaluate, component
-> bodies run once per mount — every reactive read (`role()`, signals) must
-> live inside a JSX expression or a `computed()` it calls. A `role()` read
+> bodies run once per mount — every reactive read (`md.sys.*`, signals) must
+> live inside a JSX expression or a `computed()` it calls. A token read
 > assigned to a top-level const freezes for the component's lifetime.
 >
 > Provenance, source conflicts and framework deviations: `docs/tokens.md`.
@@ -211,7 +211,7 @@ src/
   and `docs/catalog-rebuild.md` for the catalog contract.
 
 The barrel file (`src/index.ts`) re-exports every public module — components,
-their token trees, and the L2 resolution helpers (`role`, `blend`, `typeStyle`, …).
+their token trees, and the L2 resolution helpers (`blend`, `typeStyle`, …). Color values are read through `useMaterialTheme().sys.color` / `.sys.type` / `.sys.shape` nodes.
 **Everything outside `src/` imports from the barrel only** (the playground catalog
 and its fixtures were decoupled in the 2026-10 layout pass). Inside `src/`,
 modules still import each other by relative path — that is what makes the

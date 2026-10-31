@@ -15,24 +15,25 @@ import {
   Button,
   ContainedLoadingIndicator,
   PullToRefresh,
-  role,
+  useMaterialTheme,
   withAlpha,
 } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: unknown }) {
+  const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text class="text-md-body-sm text-md-on-surface-variant">{props.children as never}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>{props.children as never}</Text>
     </View>
   );
 }
 
 function Panel(props: { testID: string; children?: unknown }) {
+  const md = useMaterialTheme();
   return (
-    <View
-      testID={props.testID}
-      class="flex-col items-stretch gap-3 self-stretch rounded-md-md border border-md-outline-variant p-4"
+    <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}}
+      testID={props.testID} class="flex-col items-stretch gap-3 self-stretch border p-4"
     >
       {props.children as never}
     </View>
@@ -40,10 +41,11 @@ function Panel(props: { testID: string; children?: unknown }) {
 }
 
 function RowList() {
+  const md = useMaterialTheme();
   return (
     <View class="flex-col gap-2 p-3">
       {Array.from({ length: 10 }, (_, i) => (
-        <View class="rounded-md-sm border border-md-outline-variant p-2">
+        <View style={{borderRadius: md.sys.shape.corner.small(), borderColor: md.sys.color.outlineVariant()}} class="border p-2">
           <Text>{`Content row ${i + 1}`}</Text>
         </View>
       ))}
@@ -138,6 +140,7 @@ function LoadingIndicatorDemo() {
 }
 
 function ScalingDemo() {
+  const md = useMaterialTheme();
   const refreshing = signal(false);
   const refreshes = signal(0);
   return (
@@ -165,7 +168,7 @@ function ScalingDemo() {
                 style={{
                   color: pull.interpolate({
                     inputRange: [0, 80],
-                    outputRange: [withAlpha(role("primary"), 0), role("primary")],
+                    outputRange: [withAlpha(md.sys.color.primary(), 0), md.sys.color.primary()],
                   }),
                 }}
               >
@@ -202,6 +205,7 @@ function ScalingDemo() {
 }
 
 function CustomIndicatorDemo() {
+  const md = useMaterialTheme();
   const refreshing = signal(false);
   const refreshes = signal(0);
   return (
@@ -224,14 +228,14 @@ function CustomIndicatorDemo() {
                 paddingHorizontal: 12,
                 height: 40,
                 borderRadius: 20,
-                backgroundColor: role("primaryContainer"),
+                backgroundColor: md.sys.color.primaryContainer(),
                 opacity: pull.interpolate({ inputRange: [0, 40], outputRange: [0, 1] }),
                 transform: [
                   { translateY: pull.interpolate({ inputRange: [0, 80], outputRange: [-12, 0] }) },
                 ],
               }}
             >
-              <Text style={{ color: role("onPrimaryContainer") }}>⟳ Custom indicator</Text>
+              <Text style={{ color: md.sys.color.onPrimaryContainer() }}>⟳ Custom indicator</Text>
             </View>
           )}
         >

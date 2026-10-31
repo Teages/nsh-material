@@ -8,7 +8,7 @@
 
 import { computed, signal, Text, View } from "nsh";
 
-import { SegmentedButton, type SegmentedButtonOption } from "../../../src";
+import { SegmentedButton, type SegmentedButtonOption, useMaterialTheme } from "../../../src";
 
 import type { Entry } from "../../model";
 
@@ -24,6 +24,7 @@ const EXTRA_OPTIONS: SegmentedButtonOption[] = [
 ];
 
 function SingleSelectDemo() {
+  const md = useMaterialTheme();
   const day = signal<string[]>(["Mon"]);
   const selected = computed(() => day()[0] ?? "none");
   return (
@@ -34,12 +35,13 @@ function SingleSelectDemo() {
         onChange={(next) => day.set(next)}
         testID="demo-segmented-single"
       />
-      <Text class="text-md-body-sm text-md-on-surface-variant">Selected day: {selected()}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected day: {selected()}</Text>
     </View>
   );
 }
 
 function MultiSelectDemo() {
+  const md = useMaterialTheme();
   const extras = signal<string[]>(["Icon"]);
   const selected = computed(() => (extras().length > 0 ? extras().join(" + ") : "none"));
   return (
@@ -51,7 +53,7 @@ function MultiSelectDemo() {
         onChange={(next) => extras.set(next)}
         testID="demo-segmented-multi"
       />
-      <Text class="text-md-body-sm text-md-on-surface-variant">Extras: {selected()}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Extras: {selected()}</Text>
     </View>
   );
 }

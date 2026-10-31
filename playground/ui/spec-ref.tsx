@@ -9,10 +9,16 @@
 
 import { Text } from "nsh";
 
+import { useMaterialTheme } from "../../src";
+
 export function SpecRef(props: { spec: string }) {
+  const md = useMaterialTheme();
   return (
     <If when={props.spec.length > 0}>
-      <Text class="text-md-body-sm text-md-on-surface-variant" testID="spec-ref">
+      <Text
+        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        testID="spec-ref"
+      >
         m3.material.io/{props.spec}
       </Text>
     </If>

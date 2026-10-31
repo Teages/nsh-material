@@ -146,7 +146,7 @@
  * rendered (standard mode, sizes m+), is decorative to the a11y tree.
  *
  * Reactivity: nsh re-evaluates JSX expressions, not component bodies —
- * every props/signal/role() read below lives in an accessor called from
+ * every props/signal/md.sys.color read below lives in an accessor called from
  * JSX (the pre-rebuild build computed its track fractions as body-level
  * consts, which froze at mount; accessors fix that class of staleness).
  */

@@ -14,7 +14,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Badge, NavigationBar, type NavigationBarItem } from "../../../src";
+import { Badge, NavigationBar, type NavigationBarItem, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 const NAV_ITEMS: NavigationBarItem[] = [
@@ -55,12 +55,13 @@ function labelOf(items: NavigationBarItem[], id: string) {
 }
 
 function StandardDemo() {
+  const md = useMaterialTheme();
   const value = signal("home");
   return (
     <View class="w-full flex-col gap-3">
-      <View class="relative h-40 w-full overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant(), backgroundColor: md.sys.color.surfaceContainerLowest()}} class="relative h-40 w-full overflow-hidden border">
         <View class="flex-1 items-center justify-center pb-20">
-          <Text class="text-md-body-md text-md-on-surface-variant">{labelOf(NAV_ITEMS, value())} content area</Text>
+          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>{labelOf(NAV_ITEMS, value())} content area</Text>
         </View>
         <NavigationBar
           items={NAV_ITEMS}
@@ -70,16 +71,17 @@ function StandardDemo() {
           class="absolute bottom-0 left-0 right-0"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {labelOf(NAV_ITEMS, value())}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(NAV_ITEMS, value())}</Text>
     </View>
   );
 }
 
 function ShortDemo() {
+  const md = useMaterialTheme();
   const value = signal("home");
   return (
     <View class="w-full flex-col gap-3">
-      <View class="w-full overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant(), backgroundColor: md.sys.color.surfaceContainerLowest()}} class="w-full overflow-hidden border">
         <NavigationBar
           items={SHORT_ITEMS}
           value={value()}
@@ -87,7 +89,7 @@ function ShortDemo() {
           testID="demo-navbar-short"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(SHORT_ITEMS, value())} · every label stays visible
       </Text>
     </View>
@@ -95,10 +97,11 @@ function ShortDemo() {
 }
 
 function ShortWithHorizontalItemsDemo() {
+  const md = useMaterialTheme();
   const value = signal("home");
   return (
     <View class="w-full flex-col gap-3">
-      <View class="w-full overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant(), backgroundColor: md.sys.color.surfaceContainerLowest()}} class="w-full overflow-hidden border">
         <NavigationBar
           items={SHORT_HORIZONTAL_ITEMS}
           arrangement="centered"
@@ -107,7 +110,7 @@ function ShortWithHorizontalItemsDemo() {
           testID="demo-navbar-short-horizontal"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(SHORT_HORIZONTAL_ITEMS, value())} · the group is centered, the ends take
         the extra space
       </Text>
@@ -116,10 +119,11 @@ function ShortWithHorizontalItemsDemo() {
 }
 
 function WithBadgesDemo() {
+  const md = useMaterialTheme();
   const value = signal("home");
   return (
     <View class="w-full flex-col gap-3">
-      <View class="w-full overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant(), backgroundColor: md.sys.color.surfaceContainerLowest()}} class="w-full overflow-hidden border">
         <NavigationBar
           items={BADGE_ITEMS}
           value={value()}
@@ -127,7 +131,7 @@ function WithBadgesDemo() {
           testID="demo-navbar-badges"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(BADGE_ITEMS, value())} · the pill counts cap at 99+
       </Text>
     </View>

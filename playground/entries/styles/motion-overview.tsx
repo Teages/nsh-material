@@ -16,7 +16,6 @@ import {
   createAnimatedValue,
   signal,
   Text,
-  token,
   View,
 } from "nsh";
 import type { CompositeAnimation } from "nsh";
@@ -30,6 +29,8 @@ import {
   SPRING_FAST_SPATIAL,
   SPRING_SLOW_EFFECTS,
   SPRING_SLOW_SPATIAL,
+  useMaterialTheme,
+  withAlpha,
   type SpringPreset,
 } from "../../../src";
 import type { Entry } from "../../model";
@@ -39,6 +40,7 @@ const TRAVEL = 160;
 
 /** One spatial-spring track: the box springs between both ends on press. */
 function SpringRow(props: { label: string; detail: string; preset: SpringPreset; testID: string }) {
+  const md = useMaterialTheme();
   const x = createAnimatedValue(0);
   const runs = signal(0);
   let forward = false;
@@ -50,22 +52,35 @@ function SpringRow(props: { label: string; detail: string; preset: SpringPreset;
   return (
     <View class="w-full flex-row items-center gap-3">
       <View class="w-32 flex-col">
-        <Text class="text-md-label-lg text-md-on-surface">{props.label}</Text>
-        <Text class="text-md-label-sm text-md-on-surface-variant opacity-60">{props.detail}</Text>
+        <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>
+          {props.label}
+        </Text>
+        <Text
+          class="opacity-60"
+          style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+        >
+          {props.detail}
+        </Text>
       </View>
       <View
         role="button"
         testID={props.testID}
         onPress={run}
-        class="h-14 flex-1 flex-row items-center rounded-md-full bg-md-surface-container-highest p-1 active:bg-md-surface-container-highest/80"
+        class="h-14 flex-1 flex-row items-center rounded-md-full p-1"
+        style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
+        activeStyle={{ backgroundColor: withAlpha(md.sys.color.surfaceContainerHighest(), 0.8) }}
       >
         <View
-          class="h-12 w-12 rounded-md-md bg-md-primary-container"
-          style={{ transform: [{ translateX: x }] }}
+          class="h-12 w-12"
+          style={{
+            borderRadius: md.sys.shape.corner.medium(),
+            backgroundColor: md.sys.color.primaryContainer(),
+            transform: [{ translateX: x }],
+          }}
         />
       </View>
       <View class="w-24">
-        <Text class="text-md-label-sm text-md-on-surface-variant">
+        <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
           {`${props.label}: ${runs()} runs`}
         </Text>
       </View>
@@ -75,6 +90,7 @@ function SpringRow(props: { label: string; detail: string; preset: SpringPreset;
 
 /** One effects-spring tile: the icon pops 1 → 1.35 → 1 per press. */
 function EffectRow(props: { label: string; detail: string; preset: SpringPreset; testID: string }) {
+  const md = useMaterialTheme();
   const scale = createAnimatedValue(1);
   const runs = signal(0);
   let anim: CompositeAnimation | undefined;
@@ -91,24 +107,37 @@ function EffectRow(props: { label: string; detail: string; preset: SpringPreset;
   return (
     <View class="w-full flex-row items-center gap-3">
       <View class="w-32 flex-col">
-        <Text class="text-md-label-lg text-md-on-surface">{props.label}</Text>
-        <Text class="text-md-label-sm text-md-on-surface-variant opacity-60">{props.detail}</Text>
+        <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>
+          {props.label}
+        </Text>
+        <Text
+          class="opacity-60"
+          style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+        >
+          {props.detail}
+        </Text>
       </View>
       <View
         role="button"
         testID={props.testID}
         onPress={run}
-        class="h-14 flex-1 flex-row items-center justify-center rounded-md-full bg-md-surface-container-highest active:bg-md-surface-container-highest/80"
+        class="h-14 flex-1 flex-row items-center justify-center rounded-md-full"
+        style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
+        activeStyle={{ backgroundColor: withAlpha(md.sys.color.surfaceContainerHighest(), 0.8) }}
       >
         <View
-          class="h-10 w-10 items-center justify-center rounded-md-md bg-md-tertiary-container"
-          style={{ transform: [{ scale }] }}
+          class="h-10 w-10 items-center justify-center"
+          style={{
+            borderRadius: md.sys.shape.corner.medium(),
+            backgroundColor: md.sys.color.tertiaryContainer(),
+            transform: [{ scale }],
+          }}
         >
-          <Icon name="favorite" size={20} color={token("md-on-tertiary-container")} />
+          <Icon name="favorite" size={20} color={md.sys.color.onTertiaryContainer()} />
         </View>
       </View>
       <View class="w-24">
-        <Text class="text-md-label-sm text-md-on-surface-variant">
+        <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
           {`${props.label}: ${runs()} runs`}
         </Text>
       </View>
@@ -168,6 +197,7 @@ function EffectsSpringsDemo() {
 
 /** The standard and expressive schemes' fast spatial springs, same press. */
 function SchemeComparisonDemo() {
+  const md = useMaterialTheme();
   const expressive = createAnimatedValue(0);
   const standard = createAnimatedValue(0);
   const expressiveScheme = createMotionScheme("expressive");
@@ -185,25 +215,51 @@ function SchemeComparisonDemo() {
     <View class="w-full flex-col gap-4">
       <View class="w-full flex-row items-center gap-3">
         <View class="w-32">
-          <Text class="text-md-label-lg text-md-on-surface">Expressive</Text>
-          <Text class="text-md-label-sm text-md-on-surface-variant opacity-60">overshoots</Text>
+          <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>
+            Expressive
+          </Text>
+          <Text
+            class="opacity-60"
+            style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+          >
+            overshoots
+          </Text>
         </View>
-        <View class="h-12 flex-1 flex-row items-center rounded-md-full bg-md-surface-container-highest p-1">
+        <View
+          class="h-12 flex-1 flex-row items-center rounded-md-full p-1"
+          style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
+        >
           <View
-            class="h-10 w-10 rounded-md-full bg-md-primary"
-            style={{ transform: [{ translateX: expressive }] }}
+            class="h-10 w-10 rounded-md-full"
+            style={{
+              backgroundColor: md.sys.color.primary(),
+              transform: [{ translateX: expressive }],
+            }}
           />
         </View>
       </View>
       <View class="w-full flex-row items-center gap-3">
         <View class="w-32">
-          <Text class="text-md-label-lg text-md-on-surface">Standard</Text>
-          <Text class="text-md-label-sm text-md-on-surface-variant opacity-60">utilitarian</Text>
+          <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>
+            Standard
+          </Text>
+          <Text
+            class="opacity-60"
+            style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+          >
+            utilitarian
+          </Text>
         </View>
-        <View class="h-12 flex-1 flex-row items-center rounded-md-full bg-md-surface-container-highest p-1">
+        <View
+          class="h-12 flex-1 flex-row items-center rounded-md-full p-1"
+          style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
+        >
           <View
-            class="h-10 w-10 rounded-md-full bg-md-secondary"
-            style={{ transform: [{ translateX: standard }] }}
+            class="h-10 w-10 rounded-md-full"
+            style={{
+              backgroundColor: md.sys.color.secondary(),
+              transform: [{ translateX: standard }],
+            }}
           />
         </View>
       </View>
@@ -212,11 +268,14 @@ function SchemeComparisonDemo() {
           role="button"
           testID="demo-motion-scheme"
           onPress={run}
-          class="rounded-md-full bg-md-primary px-5 py-2 active:opacity-90"
+          class="rounded-md-full px-5 py-2 active:opacity-90"
+          style={{ backgroundColor: md.sys.color.primary() }}
         >
-          <Text class="text-md-label-lg text-md-on-primary">Play both</Text>
+          <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onPrimary() }}>
+            Play both
+          </Text>
         </View>
-        <Text class="text-md-body-sm text-md-on-surface-variant">
+        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
           {`Scheme runs: ${runs()}`}
         </Text>
       </View>

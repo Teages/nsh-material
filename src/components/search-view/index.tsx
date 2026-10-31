@@ -89,7 +89,7 @@
  * user's first tap does. Escalated for a SearchBar API follow-up.
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every role()/signal read lives in a
+ * (the body runs once per mount) — every md.sys.color/signal read lives in a
  * JSX expression or a closure the expression calls, so theme switches and
  * open/close flips re-resolve.
  */

@@ -94,7 +94,7 @@ export interface LinearSegments {
 /** Determinate linear draw geometry — androidx drawLinearIndicator math
  * (round caps inset by half the stroke; the gap adjusts by the stroke;
  * the track start follows the head until it clears the gap). Pure: no
- * role() reads, callable anywhere. */
+ * md.sys.color reads, callable anywhere. */
 export function linearSegments(
   width: number,
   value: number,
@@ -134,7 +134,7 @@ export interface CircularArc {
   trackSweepDeg: number;
 }
 
-/** Determinate circular draw geometry — androidx-exact. Pure: no role()
+/** Determinate circular draw geometry — androidx-exact. Pure: no md.sys.color
  * reads, callable anywhere. */
 export function circularArcGeometry(size: number, value: number, stroke: number): CircularArc {
   const radius = Math.max(0, size / 2 - stroke / 2);
@@ -165,7 +165,7 @@ export interface WavyLinearGeometry {
  * values < 4 clamp to 4 — the straight bar's own minimum), amplitude to
  * the 3dp row clamped to [0.5, height/2 − 1] (the wave always fits), and
  * the wavelength to the 40dp determinate / 20dp indeterminate rows clamped
- * to [8, 400]. Pure: no role() reads, callable anywhere. */
+ * to [8, 400]. Pure: no md.sys.color reads, callable anywhere. */
 export function wavyLinearGeometry(
   height: number | undefined,
   amplitude: number | undefined,
@@ -202,7 +202,7 @@ export interface WavyRingGeometry {
 /** Wavy-ring geometry: size defaults to the 48dp with-wave row (clamped
  * [12, 400]), stroke to the 4dp row ([1, size/4]), amplitude to the 1.6dp
  * row ([0.5, size/4 − stroke/4]), and the wave count to the wavelength
- * derivation. Pure: no role() reads, callable anywhere. */
+ * derivation. Pure: no md.sys.color reads, callable anywhere. */
 export function wavyRingGeometry(
   size: number | undefined,
   strokeWidth: number | undefined,

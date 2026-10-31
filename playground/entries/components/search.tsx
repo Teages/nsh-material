@@ -8,19 +8,20 @@
  * absolute surface resolves against the stage.
  */
 
-import { signal, Text, token, View } from "nsh";
+import { signal, Text, View } from "nsh";
 
-import { Button, Icon, List, ListItem, SearchBar, SearchView } from "../../../src";
+import { Button, Icon, List, ListItem, SearchBar, SearchView, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 const PLANETS = [
-  { id: "mercury", name: "Mercury", note: "Closest to the Sun", color: "md-on-surface-variant" },
-  { id: "venus", name: "Venus", note: "Hottest atmosphere", color: "md-primary" },
-  { id: "earth", name: "Earth", note: "Home of nsh", color: "md-tertiary" },
-  { id: "mars", name: "Mars", note: "The red planet", color: "md-error" },
+  { id: "mercury", name: "Mercury", note: "Closest to the Sun", role: "onSurfaceVariant" },
+  { id: "venus", name: "Venus", note: "Hottest atmosphere", role: "primary" },
+  { id: "earth", name: "Earth", note: "Home of nsh", role: "tertiary" },
+  { id: "mars", name: "Mars", note: "The red planet", role: "error" },
 ] as const;
 
 function SearchBarDemo() {
+  const md = useMaterialTheme();
   const query = signal("");
   const picked = signal("Tap a planet");
   const matches = () => {
@@ -35,7 +36,7 @@ function SearchBarDemo() {
         placeholder="Search planets"
         testID="demo-search-bar"
       />
-      <List class="overflow-hidden rounded-md-md border border-md-outline-variant">
+      <List style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="overflow-hidden border">
         <Each of={matches()} key={(p) => p.id}>
           {(p) => (
             <ListItem
@@ -43,7 +44,7 @@ function SearchBarDemo() {
               supporting={p().note}
               leading={
                 <View class="h-10 w-10 items-center justify-center">
-                  <Icon name="star" size={24} color={token(p().color)} />
+                  <Icon name="star" size={24} color={md.sys.color[p().role]()} />
                 </View>
               }
               onPress={() => picked.set(p().name)}
@@ -52,7 +53,7 @@ function SearchBarDemo() {
           )}
         </Each>
       </List>
-      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-search-bar-status">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} testID="demo-search-bar-status">
         {`${matches().length} of ${PLANETS.length} planets · ${picked()}`}
       </Text>
     </View>
@@ -60,6 +61,7 @@ function SearchBarDemo() {
 }
 
 function SearchViewDemo(props: { layout: "fullScreen" | "docked"; testID: string }) {
+  const md = useMaterialTheme();
   const open = signal(false);
   const query = signal("");
   const picked = signal("Tap a result");
@@ -68,9 +70,9 @@ function SearchViewDemo(props: { layout: "fullScreen" | "docked"; testID: string
     return PLANETS.filter((p) => p.name.toLowerCase().includes(q));
   };
   return (
-    <View class="relative h-96 w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="relative h-96 w-full overflow-hidden border">
       <View class="flex-1 flex-col items-center justify-center gap-3 px-4">
-        <Text class="text-md-body-md text-md-on-surface-variant" testID={`${props.testID}-status`}>
+        <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}} testID={`${props.testID}-status`}>
           {`${open() ? "Search view open" : "Search view closed"} · ${picked()}`}
         </Text>
         <Button
@@ -90,7 +92,7 @@ function SearchViewDemo(props: { layout: "fullScreen" | "docked"; testID: string
         results={
           <View class="flex-col">
             <If when={matches().length === 0}>
-              <Text class="p-4 text-md-body-md text-md-on-surface-variant">
+              <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}} class="p-4">
                 No planets match “{query()}”
               </Text>
             </If>
@@ -102,7 +104,7 @@ function SearchViewDemo(props: { layout: "fullScreen" | "docked"; testID: string
                     supporting={p().note}
                     leading={
                       <View class="h-10 w-10 items-center justify-center">
-                        <Icon name="star" size={24} color={token(p().color)} />
+                        <Icon name="star" size={24} color={md.sys.color[p().role]()} />
                       </View>
                     }
                     onPress={() => picked.set(p().name)}

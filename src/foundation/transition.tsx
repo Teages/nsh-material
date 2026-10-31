@@ -43,7 +43,7 @@ import {
   withDirection,
 } from "./motion";
 import type { PageTransition, TransitionDirection } from "./motion";
-import { role } from "./theme";
+import { useMaterialTheme } from "./material-theme";
 import motionTokens from "./tokens/motion.json";
 
 /** The observable phase of a page/presence transition. */
@@ -469,6 +469,7 @@ export interface SkeletonProps {
  * reduced motion it stays static and fully visible instead of breathing.
  */
 export function Skeleton(props: SkeletonProps) {
+  const md = useMaterialTheme();
   const pulse = createMotion();
   cleanup(() => pulse.stop());
   effect(() => {
@@ -489,7 +490,7 @@ export function Skeleton(props: SkeletonProps) {
           width: props.width ?? "100%",
           height: props.height ?? 16,
           borderRadius: props.radius ?? 8,
-          backgroundColor: role("surfaceContainerHighest"),
+          backgroundColor: md.sys.color.surfaceContainerHighest(),
         },
         pulse.style,
         props.style,

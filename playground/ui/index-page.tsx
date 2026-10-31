@@ -28,7 +28,7 @@ import {
   type SectionId,
 } from "../model";
 import { entriesOf, groupsOf, sectionById } from "../registry";
-import { List, ListItem } from "../../src";
+import { List, ListItem, useMaterialTheme } from "../../src";
 import { StatusChip } from "./status-chip";
 
 /** The groups of a section that hold entries (P1: only Actions does). */
@@ -41,13 +41,17 @@ function EntryRow(props: {
   selected?: () => string | null;
   onSelect: (id: string) => void;
 }) {
+  const md = useMaterialTheme();
   return (
     <ListItem
       headline={props.entry.title}
       supporting={props.entry.description}
       trailing={
         <View class="items-end gap-0.5">
-          <Text class="text-md-label-sm text-md-on-surface-variant" numberOfLines={1}>
+          <Text
+            style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+            numberOfLines={1}
+          >
             {coverageLabel(props.entry)}
           </Text>
           <StatusChip status={computeStatus(props.entry)} catalogOnly={props.entry.catalogOnly} />
@@ -66,17 +70,25 @@ export function IndexPage(props: {
   selected?: () => string | null;
   onSelect: (id: string) => void;
 }) {
+  const md = useMaterialTheme();
   return (
     <Scroll class="flex-1" contentClass="p-4 gap-5" testID="index-page">
       <View class="flex-col gap-1">
-        <Text class="text-md-headline-sm text-md-on-surface">{sectionById(props.section).title}</Text>
-        <Text class="text-md-body-sm text-md-on-surface-variant" testID="section-coverage">
+        <Text style={{ ...md.sys.type.headlineSmall(), color: md.sys.color.onSurface() }}>
+          {sectionById(props.section).title}
+        </Text>
+        <Text
+          style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+          testID="section-coverage"
+        >
           {sectionCoverageLabel(entriesOf(props.section))}
         </Text>
       </View>
       {filledGroups(props.section).map((group) => (
         <View class="flex-col gap-1" testID={`group-${group.id}`}>
-          <Text class="text-md-title-sm text-md-on-surface">{group.title}</Text>
+          <Text style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}>
+            {group.title}
+          </Text>
           <List>
             {group.entries.map((entry) => (
               <EntryRow
@@ -95,17 +107,25 @@ export function IndexPage(props: {
 
 /** The expanded layout's detail column while no entry is selected. */
 export function SectionOverview(props: { section: SectionId; onSelect: (id: string) => void }) {
+  const md = useMaterialTheme();
   const entries = entriesOf(props.section);
   const missing = incompleteEntries(entries);
   return (
     <Scroll class="flex-1" contentClass="p-6 gap-4" testID="section-overview">
       <View class="flex-col gap-1">
-        <Text class="text-md-headline-md text-md-on-surface">{sectionById(props.section).title}</Text>
-        <Text class="text-md-body-md text-md-on-surface-variant" testID="overview-coverage">
+        <Text style={{ ...md.sys.type.headlineMedium(), color: md.sys.color.onSurface() }}>
+          {sectionById(props.section).title}
+        </Text>
+        <Text
+          style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+          testID="overview-coverage"
+        >
           {sectionCoverageLabel(entries)}
         </Text>
       </View>
-      <Text class="text-md-title-sm text-md-on-surface">Incomplete entries</Text>
+      <Text style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}>
+        Incomplete entries
+      </Text>
       <If when={missing.length > 0}>
         <List>
           {missing.map((entry) => (

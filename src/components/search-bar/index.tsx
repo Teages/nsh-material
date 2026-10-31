@@ -68,7 +68,7 @@
  * color; elements are the escape hatch and own their look.
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every role()/signal read lives in a
+ * (the body runs once per mount) — every md.sys.color/signal read lives in a
  * JSX expression or a closure the expression calls, so theme switches and
  * focus flips re-resolve.
  */

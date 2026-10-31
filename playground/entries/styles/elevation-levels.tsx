@@ -3,21 +3,14 @@
  *
  * Both demos render the library's real elevation data from
  * `src/foundation/theme.ts`: the CSS box-shadow strings behind `elevationStyle`
- * for levels 0–5, and the surface-container tokens that raise a surface
+ * for levels 0–5, and the surface-container roles that raise a surface
  * tonally without a shadow (`Surface`, which §2.6 folds into this entry).
  */
 
-import { signal, Text, token, type Tokens, View } from "nsh";
+import { signal, Text, View } from "nsh";
 
-import { elevationStyle, type ElevationLevel } from "../../../src";
+import { elevationStyle, useMaterialTheme, type ElevationLevel, type RoleName } from "../../../src";
 import type { Entry } from "../../model";
-
-/** A theme color token (the generated token map also carries numbers — the
- * `md-space-*` scale — so only the string-valued tokens are colors). */
-type ColorToken = {
-  [K in keyof Tokens]: Tokens[K] extends string ? K : never;
-}[keyof Tokens] &
-  `md-${string}`;
 
 const LEVELS: { level: ElevationLevel; n: number; dp: number }[] = [
   { level: "level0", n: 0, dp: 0 },
@@ -28,16 +21,18 @@ const LEVELS: { level: ElevationLevel; n: number; dp: number }[] = [
   { level: "level5", n: 5, dp: 12 },
 ];
 
-const TONAL: { level: number; token: ColorToken }[] = [
-  { level: 0, token: "md-surface" },
-  { level: 1, token: "md-surface-container-lowest" },
-  { level: 2, token: "md-surface-container-low" },
-  { level: 3, token: "md-surface-container" },
-  { level: 4, token: "md-surface-container-high" },
-  { level: 5, token: "md-surface-container-highest" },
+/** The tonal surface roles, with the token label the catalog displays. */
+const TONAL: { level: number; role: RoleName; label: string }[] = [
+  { level: 0, role: "surface", label: "surface" },
+  { level: 1, role: "surfaceContainerLowest", label: "surface-container-lowest" },
+  { level: 2, role: "surfaceContainerLow", label: "surface-container-low" },
+  { level: 3, role: "surfaceContainer", label: "surface-container" },
+  { level: 4, role: "surfaceContainerHigh", label: "surface-container-high" },
+  { level: 5, role: "surfaceContainerHighest", label: "surface-container-highest" },
 ];
 
 function LevelsDemo() {
+  const md = useMaterialTheme();
   const selected = signal(LEVELS[2]);
   return (
     <View class="w-full flex-col gap-6">
@@ -51,22 +46,31 @@ function LevelsDemo() {
               class="flex-col items-center gap-2"
             >
               <View
-                class={`h-16 w-20 items-center justify-center rounded-md-md ${
-                  selected().n === row().n ? "bg-md-primary-container" : "bg-md-surface-container"
-                }`}
-                style={elevationStyle(row().level)}
+                class="h-16 w-20 items-center justify-center"
+                style={{
+                  ...elevationStyle(row().level),
+                  borderRadius: md.sys.shape.corner.medium(),
+                  backgroundColor:
+                    selected().n === row().n
+                      ? md.sys.color.primaryContainer()
+                      : md.sys.color.surfaceContainer(),
+                }}
               >
-                <Text class="text-md-title-sm text-md-on-surface">L{row().n}</Text>
+                <Text style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}>
+                  L{row().n}
+                </Text>
               </View>
-              <Text class="text-md-label-sm text-md-on-surface-variant">{row().dp} dp</Text>
+              <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+                {row().dp} dp
+              </Text>
             </View>
           )}
         </Each>
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         {`Selected: level ${selected().n}`}
       </Text>
-      <Text class="text-md-label-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
         {selected().n === 0
           ? "0 dp · no shadow at rest"
           : `${selected().dp} dp · the box-shadow token from sys.elevation.levels`}
@@ -76,11 +80,12 @@ function LevelsDemo() {
 }
 
 function SurfaceTonalDemo() {
+  const md = useMaterialTheme();
   const selected = signal(TONAL[3]);
   return (
     <View class="w-full flex-col gap-4">
       <View class="flex-row flex-wrap gap-3">
-        <Each of={TONAL} key={(row) => row.token}>
+        <Each of={TONAL} key={(row) => row.role}>
           {(row) => (
             <View
               role="button"
@@ -89,23 +94,32 @@ function SurfaceTonalDemo() {
               class="w-20 flex-col gap-1"
             >
               <View
-                class="h-16 w-full items-center justify-center rounded-md-md border border-md-outline-variant"
-                style={{ backgroundColor: token(row().token) }}
+                class="h-16 w-full items-center justify-center border"
+                style={{
+                  borderRadius: md.sys.shape.corner.medium(),
+                  borderColor: md.sys.color.outlineVariant(),
+                  backgroundColor: md.sys.color[row().role](),
+                }}
               >
-                <Text class="text-md-label-lg text-md-on-surface">L{row().level}</Text>
+                <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>
+                  L{row().level}
+                </Text>
               </View>
-              <Text class="text-md-label-sm text-md-on-surface-variant" numberOfLines={2}>
-                {row().token.replace("md-", "")}
+              <Text
+                style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+                numberOfLines={2}
+              >
+                {row().label}
               </Text>
             </View>
           )}
         </Each>
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         {`Selected tonal level ${selected().level}`}
       </Text>
-      <Text class="text-md-label-sm text-md-on-surface-variant">
-        {selected().token.replace("md-", "")}
+      <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+        {selected().label}
       </Text>
     </View>
   );

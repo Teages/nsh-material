@@ -14,6 +14,7 @@
 
 import { Scroll, Text, View } from "nsh";
 
+import { useMaterialTheme } from "../../src";
 import { computeStatus, coverageLabel, type Entry } from "../model";
 import { DemoPanel } from "./demo-panel";
 import { PagePlaceholder } from "./placeholder";
@@ -21,21 +22,37 @@ import { SpecRef } from "./spec-ref";
 import { StatusChip } from "./status-chip";
 
 export function DetailPage(props: { entry: Entry }) {
+  const md = useMaterialTheme();
   return (
     <Scroll class="flex-1" contentClass="p-4 gap-6" testID="detail-page">
       <View class="flex-col gap-2">
         <View class="flex-row flex-wrap items-center gap-2">
-          <Text class="text-md-headline-md text-md-on-surface">{props.entry.title}</Text>
+          <Text style={{ ...md.sys.type.headlineMedium(), color: md.sys.color.onSurface() }}>
+            {props.entry.title}
+          </Text>
           <StatusChip status={computeStatus(props.entry)} catalogOnly={props.entry.catalogOnly} />
         </View>
-        <Text class="text-md-body-md text-md-on-surface-variant">{props.entry.description}</Text>
+        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+          {props.entry.description}
+        </Text>
         <If when={props.entry.note}>
-          <View class="rounded-md-md bg-md-surface-container-high p-3">
-            <Text class="text-md-body-sm text-md-on-surface">{props.entry.note}</Text>
+          <View
+            class="p-3"
+            style={{
+              borderRadius: md.sys.shape.corner.medium(),
+              backgroundColor: md.sys.color.surfaceContainerHigh(),
+            }}
+          >
+            <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurface() }}>
+              {props.entry.note}
+            </Text>
           </View>
         </If>
         <SpecRef spec={props.entry.spec} />
-        <Text class="text-md-body-sm text-md-on-surface-variant" testID="entry-coverage">
+        <Text
+          style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+          testID="entry-coverage"
+        >
           {coverageLabel(props.entry)}
         </Text>
       </View>

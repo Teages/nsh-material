@@ -7,17 +7,24 @@
 
 import { Scroll, signal, Text, View } from "nsh";
 
-import { BottomSheet, Button, List, ListItem } from "../../../src";
+import { BottomSheet, Button, List, ListItem, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function ModalSheetDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const pick = signal("No action chosen");
 
   return (
-    <View class="relative h-96 w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View
+      class="relative h-96 w-full overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text class="text-md-body-md text-md-on-surface-variant">{pick()}</Text>
+        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>{pick()}</Text>
         <Button
           variant="tonal"
           label="Open sheet"
@@ -30,8 +37,8 @@ function ModalSheetDemo() {
         onDismiss={() => open.set(false)}
         testID="demo-sheet-modal"
       >
-        <Text class="pb-2 text-md-title-md text-md-on-surface">Actions</Text>
-        <List class="rounded-md-md">
+        <Text class="pb-2" style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>Actions</Text>
+        <List style={{ borderRadius: md.sys.shape.corner.medium() }}>
           <ListItem
             headline="Share"
             leading="share"
@@ -66,12 +73,20 @@ function ModalSheetDemo() {
 }
 
 function StandardSheetDemo() {
+  const md = useMaterialTheme();
   const pick = signal("Standard dock — inline, no scrim");
 
   return (
-    <View class="w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View
+      class="w-full overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <View class="items-center gap-1 px-4 py-3">
-        <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-sheet-standard-status">
+        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+          testID="demo-sheet-standard-status">
           {pick()}
         </Text>
       </View>
@@ -81,7 +96,7 @@ function StandardSheetDemo() {
         onHandlePress={() => pick.set("Handle pressed")}
         testID="demo-sheet-standard"
       >
-        <List class="rounded-md-md">
+        <List style={{ borderRadius: md.sys.shape.corner.medium() }}>
           <ListItem
             headline="Archive"
             leading="download"
@@ -114,13 +129,20 @@ const NESTED_ROWS = [
 ] as const;
 
 function NestedScrollSheetDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const pick = signal("Nothing picked yet");
 
   return (
-    <View class="relative h-96 w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View
+      class="relative h-96 w-full overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text class="text-md-body-md text-md-on-surface-variant">{pick()}</Text>
+        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>{pick()}</Text>
         <Button
           variant="tonal"
           label="Open scrolling sheet"
@@ -133,9 +155,9 @@ function NestedScrollSheetDemo() {
         onDismiss={() => open.set(false)}
         testID="demo-sheet-nested"
       >
-        <Text class="pb-2 text-md-title-md text-md-on-surface">Mailboxes</Text>
+        <Text class="pb-2" style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>Mailboxes</Text>
         <Scroll class="h-56" contentClass="gap-0">
-          <List class="rounded-md-md">
+          <List style={{ borderRadius: md.sys.shape.corner.medium() }}>
             {NESTED_ROWS.map((row) => (
               <ListItem
                 headline={row}

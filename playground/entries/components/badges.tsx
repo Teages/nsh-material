@@ -6,33 +6,35 @@
  * pressable control so the count can be cleared and restored.
  */
 
-import { signal, Text, token, View } from "nsh";
+import { signal, Text, View } from "nsh";
 
-import { Badge, Button, Icon, IconButton } from "../../../src";
+import { Badge, Button, Icon, IconButton, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function SmallDotDemo() {
+  const md = useMaterialTheme();
   return (
     <View class="flex-row flex-wrap items-center gap-6">
       <View class="items-center gap-2">
         <Badge dot testID="demo-badge-dot">
           <IconButton
             variant="standard"
-            icon={<Icon name="mail" size={24} color={token("md-on-surface-variant")} />}
+            icon={<Icon name="mail" size={24} color={md.sys.color.onSurfaceVariant()} />}
             testID="demo-badge-dot-icon"
           />
         </Badge>
-        <Text class="text-md-label-md text-md-on-surface-variant">On an icon</Text>
+        <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>On an icon</Text>
       </View>
       <View class="items-center gap-2">
         <Badge dot testID="demo-badge-dot-standalone" />
-        <Text class="text-md-label-md text-md-on-surface-variant">Standalone</Text>
+        <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>Standalone</Text>
       </View>
     </View>
   );
 }
 
 function LargeWithCountDemo() {
+  const md = useMaterialTheme();
   const count = signal(3);
   return (
     <View class="flex-col items-start gap-3">
@@ -40,10 +42,10 @@ function LargeWithCountDemo() {
         <Badge count={count()} testID="demo-badge-count">
           <IconButton
             variant="standard"
-            icon={<Icon name="bell" size={24} color={token("md-on-surface-variant")} />}
+            icon={<Icon name="bell" size={24} color={md.sys.color.onSurfaceVariant()} />}
           />
         </Badge>
-        <Text class="text-md-body-md text-md-on-surface-variant">
+        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
           {count() > 0 ? `${count()} unread` : "No unread items"}
         </Text>
       </View>
@@ -58,37 +60,48 @@ function LargeWithCountDemo() {
 }
 
 function MaxCountOverflowDemo() {
+  const md = useMaterialTheme();
   return (
     <View class="flex-row flex-wrap items-center gap-4">
       <Badge count={120} testID="demo-badge-overflow">
         <IconButton
           variant="standard"
-          icon={<Icon name="person" size={24} color={token("md-on-surface-variant")} />}
+          icon={<Icon name="person" size={24} color={md.sys.color.onSurfaceVariant()} />}
         />
       </Badge>
-      <Text class="text-md-body-md text-md-on-surface-variant">120 notifications render as 99+</Text>
+      <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>120 notifications render as 99+</Text>
     </View>
   );
 }
 
 function OnNavigationItemDemo() {
+  const md = useMaterialTheme();
   const inbox = signal(7);
   return (
     <View class="flex-col items-start gap-3">
-      <View class="flex-row items-center gap-6 rounded-md-lg bg-md-surface-container p-3">
+      <View
+        class="flex-row items-center gap-6 p-3"
+        style={{
+          borderRadius: md.sys.shape.corner.large(),
+          backgroundColor: md.sys.color.surfaceContainer(),
+        }}
+      >
         <View class="w-20 flex-col items-center gap-1">
           <Badge count={inbox()} testID="demo-badge-nav">
-            <View class="h-8 w-16 items-center justify-center rounded-md-full bg-md-secondary-container">
-              <Icon name="mail" size={24} color={token("md-on-secondary-container")} />
+            <View
+            class="h-8 w-16 items-center justify-center rounded-md-full"
+            style={{ backgroundColor: md.sys.color.secondaryContainer() }}
+          >
+              <Icon name="mail" size={24} color={md.sys.color.onSecondaryContainer()} />
             </View>
           </Badge>
-          <Text class="text-md-label-md text-md-on-surface">Inbox</Text>
+          <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurface() }}>Inbox</Text>
         </View>
         <View class="w-20 flex-col items-center gap-1">
           <View class="h-8 w-16 items-center justify-center rounded-md-full">
-            <Icon name="person" size={24} color={token("md-on-surface-variant")} />
+            <Icon name="person" size={24} color={md.sys.color.onSurfaceVariant()} />
           </View>
-          <Text class="text-md-label-md text-md-on-surface-variant">Profile</Text>
+          <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>Profile</Text>
         </View>
       </View>
       <Button

@@ -19,10 +19,10 @@
  *   component body costs nothing and never re-notifies its consumers.
  * - `sourceColorFromPixels(pixels, options)` — content-based extraction:
  *   Celebi (Wu + WSMeans) quantization, then the official Score ranking.
- * - `ColorSchemeScope` — an nsh context provider. `role()` in ./theme
- *   reads the NEAREST scope for every role, so a subtree's components
+ * - `ColorSchemeScope` — an nsh context provider. The `md.sys.color` node
+ *   tree reads the NEAREST scope for every role, so a subtree's components
  *   re-render with the provided scheme. Outside a scope (and whenever the
- *   scope provides `null`) `role()` returns the exact legacy token value.
+ *   scope provides `null`) the tree returns the exact legacy token value.
  *
  * DEFERRED: system wallpaper ingestion. nsh exposes no wallpaper /
  * platform dynamic-color API (grep of `.nsh/types/nsh/*` and
@@ -271,8 +271,8 @@ export function sourceColorFromPixels(
 
 /**
  * Provides a [[ColorScheme]] to everything under it: the low-level scope, the
- * bulk `sys.color` assignment of the theme chain (./theme-scope). `role()`
- * (./theme) and `useMaterialTheme()` read the nearest scope, so nested scopes
+ * bulk `sys.color` assignment of the theme chain (./theme-scope).
+ * `useMaterialTheme()` reads the nearest scope, so nested scopes
  * are independent and removing a scope restores the enclosing scheme or the
  * static tokens. Passing `null` deliberately restores the baseline tokens.
  *

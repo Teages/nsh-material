@@ -21,13 +21,15 @@ import {
   TimePicker,
   TimePickerDialog,
   TimeScroll,
+  useMaterialTheme,
 } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
+  const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text class="text-md-body-sm text-md-on-surface-variant">{props.children}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>{props.children}</Text>
     </View>
   );
 }
@@ -35,10 +37,10 @@ function Caption(props: { testID?: string; children?: JSX.Element }) {
 /** The catalog's section box: every example sits in its own outlined
  * panel (the surrounding page does not draw one). */
 function Panel(props: { testID: string; children?: JSX.Element }) {
+  const md = useMaterialTheme();
   return (
-    <View
-      testID={props.testID}
-      class="flex-col items-center gap-3 self-stretch rounded-md-md border border-md-outline-variant p-4"
+    <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}}
+      testID={props.testID} class="flex-col items-center gap-3 self-stretch border p-4"
     >
       {props.children}
     </View>
@@ -46,13 +48,14 @@ function Panel(props: { testID: string; children?: JSX.Element }) {
 }
 
 function TimeInputDemo() {
+  const md = useMaterialTheme();
   const time = signal<string | undefined>("09:30");
   const time12 = signal<string | undefined>(undefined);
   const open = signal(false);
   const committed = signal<string | undefined>(undefined);
   return (
     <View class="flex-col gap-4 self-stretch">
-      <View class="flex-col gap-2 self-stretch rounded-md-md border border-md-outline-variant p-4">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="flex-col gap-2 self-stretch border p-4">
         <TimeInput
           value={time()}
           onChange={(next) => time.set(next)}
@@ -62,7 +65,7 @@ function TimeInputDemo() {
         />
         <Caption testID="demo-timeinput-value">Time: {time() ?? "none"}</Caption>
       </View>
-      <View class="flex-col gap-2 self-stretch rounded-md-md border border-md-outline-variant p-4">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="flex-col gap-2 self-stretch border p-4">
         <TimeInput
           value={time12()}
           onChange={(next) => time12.set(next)}
@@ -72,9 +75,9 @@ function TimeInputDemo() {
         />
         <Caption testID="demo-timeinput-12h-value">Alarm: {time12() ?? "none"}</Caption>
       </View>
-      <View class="relative h-[440px] self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="relative h-[440px] self-stretch overflow-hidden border">
         <View class="flex-1 items-center justify-center gap-3 px-4">
-          <Text class="text-md-body-md text-md-on-surface-variant">
+          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
             Committed: {committed() ?? "none"}
           </Text>
           <Button

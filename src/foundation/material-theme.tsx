@@ -249,8 +249,8 @@ function schemeFor(props: MaterialThemeProviderProps): ColorScheme | null {
 }
 
 /**
- * Provides a Material theme to everything below: `md.*` and `role()` both read
- * the nearest scope. Nested providers are independent; omitting `scheme` and
+ * Provides a Material theme to everything below: every `md.*` node reads the
+ * nearest scope. Nested providers are independent; omitting `scheme` and
  * `seed` (or passing `scheme={null}`) falls back to the app's static tokens,
  * while `overrides` can still assign individual tokens.
  */

@@ -10,12 +10,28 @@
 
 import { computed, mount, signal, Text, View } from "nsh";
 
-import { Button, ColorSchemeScope, createColorScheme, role } from "../../src";
+import {
+  Button,
+  ColorSchemeScope,
+  createColorScheme,
+  useMaterialTheme,
+} from "../../src";
 
 /** The inner scope's fixed scheme source (independent of the outer one). */
 const INNER_SOURCE = "#ff0000";
 const OUTER_SOURCE = "#6750a4";
 const NEXT_SOURCE = "#00ff00";
+
+/** A themed text probe: its color is read in the JSX expression, so the
+ * nearest ColorSchemeScope supplies it and a scheme change re-resolves it. */
+function ProbeText(props: { testID: string; children: string }) {
+  const md = useMaterialTheme();
+  return (
+    <Text testID={props.testID} style={{ color: md.sys.color.primary() }}>
+      {props.children}
+    </Text>
+  );
+}
 
 function App() {
   const source = signal(OUTER_SOURCE);
@@ -26,16 +42,12 @@ function App() {
 
   return (
     <View class="flex-col gap-2">
-      <Text testID="fx-outside" style={{ color: role("primary") }}>
-        outside
-      </Text>
+      <ProbeText testID="fx-outside">outside</ProbeText>
       <Button testID="fx-baseline-button" label="baseline" />
 
       <ColorSchemeScope scheme={outer()}>
         <Button testID="fx-scoped-button" label="scoped" />
-        <Text testID="fx-scoped-text" style={{ color: role("primary") }}>
-          scoped
-        </Text>
+        <ProbeText testID="fx-scoped-text">scoped</ProbeText>
         <Text testID="fx-scoped-source">{`Source ${outer().source}`}</Text>
         <Text testID="fx-scoped-light-primary">{outer().light.primary}</Text>
         <Text testID="fx-scoped-dark-primary">{outer().dark.primary}</Text>
@@ -48,9 +60,7 @@ function App() {
 
         <ColorSchemeScope scheme={inner()}>
           <Button testID="fx-inner-button" label="inner" />
-          <Text testID="fx-inner-text" style={{ color: role("primary") }}>
-            inner
-          </Text>
+          <ProbeText testID="fx-inner-text">inner</ProbeText>
           <Text testID="fx-inner-source">{`Inner ${inner().source}`}</Text>
         </ColorSchemeScope>
 

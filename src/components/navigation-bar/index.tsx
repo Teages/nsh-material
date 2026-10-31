@@ -90,7 +90,7 @@
  * Badge's own wrapped geometry and stay out of this component).
  *
  * Reactivity: component (and Each row) bodies run once per mount — every
- * role()/state read lives in a JSX expression or a `computed()` it calls,
+ * md.sys.color/state read lives in a JSX expression or a `computed()` it calls,
  * so theme and selection changes re-resolve the colors.
  */
 

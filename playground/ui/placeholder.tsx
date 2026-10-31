@@ -15,21 +15,28 @@
  * implemented" for a placeholder.
  */
 
-import { Text, token, View } from "nsh";
+import { Text, View } from "nsh";
 
-import { Icon } from "../../src";
+import { Icon, useMaterialTheme } from "../../src";
 
 export function PagePlaceholder() {
+  const md = useMaterialTheme();
   return (
     <View
-      class="w-full flex-col gap-2 rounded-md-md bg-md-surface-container-highest p-4"
+      class="w-full flex-col gap-2 p-4"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        backgroundColor: md.sys.color.surfaceContainerHighest(),
+      }}
       testID="not-implemented-page"
     >
       <View class="flex-row items-center gap-2">
-        <Icon name="info" size={20} color={token("md-on-surface-variant")} />
-        <Text class="text-md-title-md text-md-on-surface">Not implemented</Text>
+        <Icon name="info" size={20} color={md.sys.color.onSurfaceVariant()} />
+        <Text style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>
+          Not implemented
+        </Text>
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         This component is part of Material 3 but not yet in this library.
       </Text>
     </View>
@@ -37,13 +44,21 @@ export function PagePlaceholder() {
 }
 
 export function ExamplePlaceholder(props: { testID: string }) {
+  const md = useMaterialTheme();
   return (
     <View
-      class="w-full flex-col items-center justify-center rounded-md-md border border-md-outline-variant"
-      style={{ borderStyle: "dashed", minHeight: 160 }}
+      class="w-full flex-col items-center justify-center border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+        borderStyle: "dashed",
+        minHeight: 160,
+      }}
       testID={props.testID}
     >
-      <Text class="text-md-body-md text-md-on-surface-variant">Not implemented</Text>
+      <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+        Not implemented
+      </Text>
     </View>
   );
 }

@@ -16,24 +16,26 @@
  */
 
 import type { JSX } from "nsh";
-import { signal, Text, token, View } from "nsh";
+import { signal, Text, View } from "nsh";
 
-import { Icon, Slider, SliderThumb } from "../../../src";
+import { Icon, Slider, SliderThumb, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
+  const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text class="text-md-body-sm text-md-on-surface-variant">{props.children}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>{props.children}</Text>
     </View>
   );
 }
 
 function ContinuousSliderDemo() {
+  const md = useMaterialTheme();
   const value = signal(50);
   return (
     <View class="w-full flex-col gap-3">
-      <Text class="text-md-body-md text-md-on-surface">Volume</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Volume</Text>
       <Slider
         value={value()}
         min={0}
@@ -49,10 +51,11 @@ function ContinuousSliderDemo() {
 }
 
 function DiscreteSliderDemo() {
+  const md = useMaterialTheme();
   const value = signal(30);
   return (
     <View class="w-full flex-col gap-3">
-      <Text class="text-md-body-md text-md-on-surface">Brightness</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Brightness</Text>
       <Slider
         value={value()}
         min={0}
@@ -72,10 +75,11 @@ function DiscreteSliderDemo() {
 }
 
 function TrackIconInsetSliderDemo() {
+  const md = useMaterialTheme();
   const value = signal(40);
   return (
     <View class="w-full flex-col gap-3">
-      <Text class="text-md-body-md text-md-on-surface">Inset icon</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Inset icon</Text>
       <Slider
         value={value()}
         min={0}
@@ -94,16 +98,17 @@ function TrackIconInsetSliderDemo() {
 }
 
 function CustomThumbDemo() {
+  const md = useMaterialTheme();
   const value = signal(40);
   return (
     <View class="w-full flex-col gap-3">
-      <Text class="text-md-body-md text-md-on-surface">Custom thumb</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Custom thumb</Text>
       <Slider
         value={value()}
         min={0}
         max={100}
         size="m"
-        thumb={() => <View class="rounded-full bg-md-primary" style={{ width: 20, height: 20 }} />}
+        thumb={() => <View class="rounded-full" style={{width: 20, height: 20, backgroundColor: md.sys.color.primary()}} />}
         onChange={(next) => value.set(next)}
         accessibilityLabel="Custom thumb slider"
         testID="demo-slider-custom-thumb"
@@ -117,25 +122,25 @@ function CustomThumbDemo() {
 }
 
 function CustomTrackAndThumbDemo() {
+  const md = useMaterialTheme();
   const value = signal(60);
   return (
     <View class="w-full flex-col gap-3">
-      <Text class="text-md-body-md text-md-on-surface">Custom track and thumb</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Custom track and thumb</Text>
       <Slider
         value={value()}
         min={0}
         max={100}
         track={(s) => (
           <View class="w-full items-center justify-center" style={{ height: "100%" }}>
-            <View class="h-2 w-full rounded-full bg-md-secondary-container">
-              <View
-                class="h-2 rounded-full bg-md-primary"
-                style={{ width: `${s.fraction * 100}%` }}
+            <View style={{backgroundColor: md.sys.color.secondaryContainer()}} class="h-2 w-full rounded-full">
+              <View class="h-2 rounded-full"
+                style={{width: `${s.fraction * 100}%`, backgroundColor: md.sys.color.primary()}}
               />
             </View>
           </View>
         )}
-        thumb={() => <Icon name="favorite" size={20} color={token("md-primary")} />}
+        thumb={() => <Icon name="favorite" size={20} color={md.sys.color.primary()} />}
         onChange={(next) => value.set(next)}
         accessibilityLabel="Custom track and thumb slider"
         testID="demo-slider-custom-track-and-thumb"
@@ -149,17 +154,18 @@ function CustomTrackAndThumbDemo() {
 }
 
 function TrackIconsBothEndsDemo() {
+  const md = useMaterialTheme();
   const value = signal(40);
   return (
     <View class="w-full flex-col gap-3">
-      <Text class="text-md-body-md text-md-on-surface">Track icons at both ends</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Track icons at both ends</Text>
       {/* The guidelines' own composition: plus/minus icons OUTSIDE the
           slider's ends ("icons or text can be added to the left and right
           of the slider"; accessibility: they may replace the end stops'
           contrast job). Decorative — the a11y button-role rule is for
           INTERACTIVE icons outside the slider. */}
       <View class="flex-row items-center gap-2">
-        <Icon name="remove" size={24} color={token("md-on-surface-variant")} />
+        <Icon name="remove" size={24} color={md.sys.color.onSurfaceVariant()} />
         <Slider
           value={value()}
           min={0}
@@ -169,7 +175,7 @@ function TrackIconsBothEndsDemo() {
           accessibilityLabel="Volume"
           testID="demo-slider-track-icons-both-ends"
         />
-        <Icon name="add" size={24} color={token("md-on-surface-variant")} />
+        <Icon name="add" size={24} color={md.sys.color.onSurfaceVariant()} />
       </View>
       <Caption testID="demo-slider-track-icons-both-ends-caption">
         Value: {value()} — an icon at each end of the track, outside the slider.
@@ -179,10 +185,11 @@ function TrackIconsBothEndsDemo() {
 }
 
 function TrackIconAtThumbDemo() {
+  const md = useMaterialTheme();
   const value = signal(60);
   return (
     <View class="w-full flex-col gap-3">
-      <Text class="text-md-body-md text-md-on-surface">Track icon at the thumb</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Track icon at the thumb</Text>
       <Slider
         value={value()}
         min={0}
@@ -193,7 +200,7 @@ function TrackIconAtThumbDemo() {
             class="w-full items-center"
             style={{ height: "100%", justifyContent: "flex-end", rowGap: 2 }}
           >
-            <Icon name="light-mode" size={16} color={token("md-on-surface")} />
+            <Icon name="light-mode" size={16} color={md.sys.color.onSurface()} />
             <SliderThumb state={s} size="m" />
           </View>
         )}
@@ -210,10 +217,11 @@ function TrackIconAtThumbDemo() {
 }
 
 function CenteredSliderDemo() {
+  const md = useMaterialTheme();
   const value = signal(-20);
   return (
     <View class="w-full flex-col gap-3">
-      <Text class="text-md-body-md text-md-on-surface">Centered</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Centered</Text>
       <Slider
         value={value()}
         min={-50}
@@ -232,10 +240,11 @@ function CenteredSliderDemo() {
 }
 
 function VerticalSliderDemo() {
+  const md = useMaterialTheme();
   const value = signal(30);
   return (
     <View class="w-full flex-col gap-3">
-      <Text class="text-md-body-md text-md-on-surface">Vertical</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Vertical</Text>
       <View class="flex-row items-center gap-4" style={{ height: 240 }}>
         <Slider
           value={value()}
@@ -248,7 +257,7 @@ function VerticalSliderDemo() {
           accessibilityLabel="Brightness"
           testID="demo-slider-vertical"
         />
-        <Text class="text-md-body-md text-md-on-surface">{value()}</Text>
+        <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>{value()}</Text>
       </View>
       <Caption testID="demo-slider-vertical-caption">
         Value: {value()} — zero at the bottom (the hub's vertical default); drag
@@ -259,10 +268,11 @@ function VerticalSliderDemo() {
 }
 
 function VerticalCenteredSliderDemo() {
+  const md = useMaterialTheme();
   const value = signal(-25);
   return (
     <View class="w-full flex-col gap-3">
-      <Text class="text-md-body-md text-md-on-surface">Vertical centered</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Vertical centered</Text>
       <View class="flex-row items-center gap-4" style={{ height: 240 }}>
         <Slider
           value={value()}
@@ -275,7 +285,7 @@ function VerticalCenteredSliderDemo() {
           accessibilityLabel="Vertical centered slider"
           testID="demo-slider-vertical-centered"
         />
-        <Text class="text-md-body-md text-md-on-surface">{value()}</Text>
+        <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>{value()}</Text>
       </View>
       <Caption testID="demo-slider-vertical-centered-caption">
         Value: {value()} — the vertical fill also grows from the middle.
@@ -285,10 +295,11 @@ function VerticalCenteredSliderDemo() {
 }
 
 function RangeSliderDemo() {
+  const md = useMaterialTheme();
   const range = signal<[number, number]>([25, 75]);
   return (
     <View class="w-full flex-col gap-3">
-      <Text class="text-md-body-md text-md-on-surface">Price range</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Price range</Text>
       <Slider
         value={range()[0]}
         value2={range()[1]}
@@ -306,10 +317,11 @@ function RangeSliderDemo() {
 }
 
 function RangeStepsSliderDemo() {
+  const md = useMaterialTheme();
   const range = signal<[number, number]>([20, 80]);
   return (
     <View class="w-full flex-col gap-3">
-      <Text class="text-md-body-md text-md-on-surface">Budget range</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Budget range</Text>
       <Slider
         value={range()[0]}
         value2={range()[1]}
@@ -329,6 +341,7 @@ function RangeStepsSliderDemo() {
 }
 
 function SizesSliderDemo() {
+  const md = useMaterialTheme();
   const xs = signal(10);
   const s = signal(20);
   const m = signal(30);
@@ -337,7 +350,7 @@ function SizesSliderDemo() {
   return (
     <View class="w-full flex-col gap-4">
       <View class="flex-col gap-1">
-        <Text class="text-md-label-md text-md-on-surface-variant">XS</Text>
+        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>XS</Text>
         <Slider
           value={xs()}
           size="xs"
@@ -347,7 +360,7 @@ function SizesSliderDemo() {
         />
       </View>
       <View class="flex-col gap-1">
-        <Text class="text-md-label-md text-md-on-surface-variant">S</Text>
+        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>S</Text>
         <Slider
           value={s()}
           size="s"
@@ -357,7 +370,7 @@ function SizesSliderDemo() {
         />
       </View>
       <View class="flex-col gap-1">
-        <Text class="text-md-label-md text-md-on-surface-variant">M</Text>
+        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>M</Text>
         <Slider
           value={m()}
           size="m"
@@ -367,7 +380,7 @@ function SizesSliderDemo() {
         />
       </View>
       <View class="flex-col gap-1">
-        <Text class="text-md-label-md text-md-on-surface-variant">L</Text>
+        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>L</Text>
         <Slider
           value={l()}
           size="l"
@@ -377,7 +390,7 @@ function SizesSliderDemo() {
         />
       </View>
       <View class="flex-col gap-1">
-        <Text class="text-md-label-md text-md-on-surface-variant">XL</Text>
+        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>XL</Text>
         <Slider
           value={xl()}
           size="xl"

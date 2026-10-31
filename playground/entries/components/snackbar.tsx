@@ -17,26 +17,29 @@ import {
   Button,
   Icon,
   Snackbar,
-  snackbarColors,
-  useCompTokens,
   SNACKBAR_TOKENS,
+  snackbarColors,
   type SnackbarTokenContract,
+  useCompTokens,
+  useMaterialTheme,
 } from "../../../src";
 import type { Entry } from "../../model";
 
 function Stage(props: { children?: JSX.Element }) {
+  const md = useMaterialTheme();
   return (
-    <View class="relative h-64 w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="relative h-64 w-full overflow-hidden border">
       <View class="flex-1 flex-col items-center justify-center gap-3 px-4">{props.children}</View>
     </View>
   );
 }
 
 function SimpleDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   return (
     <Stage>
-      <Text class="text-md-body-md text-md-on-surface-variant">A brief confirmation</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>A brief confirmation</Text>
       <Button
         variant="tonal"
         label="Show snackbar"
@@ -55,11 +58,12 @@ function SimpleDemo() {
 }
 
 function WithActionDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const undos = signal(0);
   return (
     <Stage>
-      <Text class="text-md-body-md text-md-on-surface-variant">{`Undone ${undos()} times`}</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>{`Undone ${undos()} times`}</Text>
       <Button
         variant="tonal"
         label="Show snackbar"
@@ -83,10 +87,11 @@ function WithActionDemo() {
 }
 
 function IndefiniteDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   return (
     <Stage>
-      <Text class="text-md-body-md text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
         Stays until it is dismissed — no timer runs
       </Text>
       <View class="flex-row flex-wrap items-center justify-center gap-3">
@@ -115,10 +120,11 @@ function IndefiniteDemo() {
 }
 
 function MultiLineDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   return (
     <Stage>
-      <Text class="text-md-body-md text-md-on-surface-variant">A message that wraps</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>A message that wraps</Text>
       <Button
         variant="tonal"
         label="Show snackbar"
@@ -137,10 +143,11 @@ function MultiLineDemo() {
 }
 
 function WithDismissActionDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   return (
     <Stage>
-      <Text class="text-md-body-md text-md-on-surface-variant">A trailing close affordance</Text>
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>A trailing close affordance</Text>
       <Button
         variant="tonal"
         label="Show snackbar"
@@ -160,13 +167,14 @@ function WithDismissActionDemo() {
 }
 
 function CustomDemo() {
+  const md = useMaterialTheme();
   const open = signal(true);
   // The demo reads the pill's icon row through the component's own token
   // tree (snackbarColors takes the tree the resolver reads).
   const snackbarTokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);
   return (
     <Stage>
-      <Text class="text-md-body-md text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
         Caller content inside the spec surface
       </Text>
       <Button
@@ -183,14 +191,13 @@ function CustomDemo() {
       >
         <View class="flex-row items-center gap-3">
           <Icon name="check-circle" size={20} color={snackbarColors(snackbarTokens).icon} />
-          <Text class="flex-1 text-md-body-md text-md-inverse-on-surface">Upload complete</Text>
-          <View
-            role="button"
-            class="rounded-md-md px-2 py-1"
+          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.inverseOnSurface()}} class="flex-1">Upload complete</Text>
+          <View style={{borderRadius: md.sys.shape.corner.medium()}}
+            role="button" class="px-2 py-1"
             onPress={() => open.set(false)}
             testID="demo-snackbar-custom-undo"
           >
-            <Text class="text-md-body-md text-md-inverse-primary">Undo</Text>
+            <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.inversePrimary()}}>Undo</Text>
           </View>
         </View>
       </Snackbar>

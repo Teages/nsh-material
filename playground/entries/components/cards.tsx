@@ -7,18 +7,19 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Card, type CardVariant } from "../../../src";
+import { Card, type CardVariant, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function CardVariantDemo(props: { variant: CardVariant; label: string }) {
+  const md = useMaterialTheme();
   const presses = signal(0);
 
   return (
     <View class="w-full flex-col gap-3">
       <Card variant={props.variant} testID={`demo-card-${props.variant}-static`}>
         <View class="gap-1">
-          <Text class="text-md-title-md text-md-on-surface">Static {props.label} card</Text>
-          <Text class="text-md-body-md text-md-on-surface-variant">
+          <Text style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>Static {props.label} card</Text>
+          <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
             A non-actionable surface for grouped content.
           </Text>
         </View>
@@ -29,14 +30,14 @@ function CardVariantDemo(props: { variant: CardVariant; label: string }) {
         testID={`demo-card-${props.variant}-clickable`}
       >
         <View class="gap-1">
-          <Text class="text-md-title-md text-md-on-surface">Clickable {props.label} card</Text>
-          <Text class="text-md-body-md text-md-on-surface-variant">
+          <Text style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>Clickable {props.label} card</Text>
+          <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
             Pressable — with a real state layer on press.
           </Text>
         </View>
       </Card>
       <Text
-        class="text-md-body-sm text-md-on-surface-variant"
+        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
         testID={`demo-card-${props.variant}-presses`}
       >
         Pressed {presses()} {presses() === 1 ? "time" : "times"}

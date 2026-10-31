@@ -11,7 +11,7 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Button, type ButtonVariant } from "../../../src";
+import { Button, type ButtonVariant, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function Row(props: { children?: JSX.Element }) {
@@ -21,6 +21,7 @@ function Row(props: { children?: JSX.Element }) {
 /** One emphasis variant with a press counter. */
 function variantDemo(variant: ButtonVariant, label: string, testID: string) {
   return function VariantDemo() {
+    const md = useMaterialTheme();
     const pressed = signal(0);
     return (
       <View class="flex-col gap-3">
@@ -32,7 +33,7 @@ function variantDemo(variant: ButtonVariant, label: string, testID: string) {
             onPress={() => pressed.update((n) => n + 1)}
           />
         </Row>
-        <Text class="text-md-body-sm text-md-on-surface-variant">Pressed: {pressed()}</Text>
+        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
       </View>
     );
   };
@@ -45,6 +46,7 @@ const OutlinedDemo = variantDemo("outlined", "Outlined", "demo-buttons-outlined"
 const TextDemo = variantDemo("text", "Text", "demo-buttons-text");
 
 function SquareShapeDemo() {
+  const md = useMaterialTheme();
   return (
     <View class="flex-col gap-3">
       <Row>
@@ -52,7 +54,7 @@ function SquareShapeDemo() {
         <Button variant="tonal" shape="square" label="Square tonal" testID="demo-buttons-square-tonal" />
         <Button variant="outlined" shape="square" label="Square outlined" testID="demo-buttons-square-outlined" />
       </Row>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         Square uses each size's per-size corner token instead of the resting pill.
       </Text>
     </View>
@@ -60,6 +62,7 @@ function SquareShapeDemo() {
 }
 
 function AnimatedShapeDemo() {
+  const md = useMaterialTheme();
   const pressed = signal(0);
   return (
     <View class="flex-col gap-3">
@@ -72,7 +75,7 @@ function AnimatedShapeDemo() {
           onPress={() => pressed.update((n) => n + 1)}
         />
       </Row>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         Pressed: {pressed()} — holding the button morphed its corners to the pressed shape.
       </Text>
     </View>
@@ -80,6 +83,7 @@ function AnimatedShapeDemo() {
 }
 
 function SizesDemo() {
+  const md = useMaterialTheme();
   const last = signal("—");
   const pick = (size: string) => () => last.set(size);
   return (
@@ -93,12 +97,13 @@ function SizesDemo() {
         <Button size="lg" variant="filled" label="L" testID="demo-buttons-size-lg" onPress={pick("L")} />
         <Button size="xl" variant="filled" label="XL" testID="demo-buttons-size-xl" onPress={pick("XL")} />
       </Row>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Last size pressed: {last()}</Text>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Last size pressed: {last()}</Text>
     </View>
   );
 }
 
 function WithIconDemo() {
+  const md = useMaterialTheme();
   const pressed = signal(0);
   return (
     <View class="flex-col gap-3">
@@ -119,7 +124,7 @@ function WithIconDemo() {
         />
         <Button variant="outlined" label="Disabled" icon="check" disabled />
       </Row>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Icon buttons pressed: {pressed()}</Text>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Icon buttons pressed: {pressed()}</Text>
     </View>
   );
 }
@@ -128,6 +133,7 @@ function WithIconDemo() {
  * so both toggle states of the variant are visible at once. */
 function toggleDemo(variant: Exclude<ButtonVariant, "text">, label: string, testID: string) {
   return function ToggleDemo() {
+    const md = useMaterialTheme();
     const selected = signal(false);
     const flip = () => selected.update((v) => !v);
     return (
@@ -147,10 +153,10 @@ function toggleDemo(variant: Exclude<ButtonVariant, "text">, label: string, test
             testID={`${testID}-selected`}
           />
         </Row>
-        <Text class="text-md-body-sm text-md-on-surface-variant">
+        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
           The resting selected twin shows the other toggle state.
         </Text>
-        <Text class="text-md-body-sm text-md-on-surface-variant">
+        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
           {label} toggle: {selected() ? "selected" : "unselected"} — selecting swaps the toggle colors and squares the resting corners.
         </Text>
       </View>
@@ -164,6 +170,7 @@ const ToggleTonalDemo = toggleDemo("tonal", "Tonal", "demo-buttons-toggle-tonal"
 const ToggleOutlinedDemo = toggleDemo("outlined", "Outlined", "demo-buttons-toggle-outlined");
 
 function ToggleWithIconDemo() {
+  const md = useMaterialTheme();
   const selected = signal(false);
   const flip = () => selected.update((v) => !v);
   return (
@@ -194,7 +201,7 @@ function ToggleWithIconDemo() {
           testID="demo-buttons-toggle-icon-outlined"
         />
       </Row>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         One shared state across the styles: {selected() ? "selected" : "unselected"}.
       </Text>
     </View>
@@ -202,6 +209,7 @@ function ToggleWithIconDemo() {
 }
 
 function ToggleSizesDemo() {
+  const md = useMaterialTheme();
   const selected = signal(false);
   const flip = () => selected.update((v) => !v);
   const sizes = [
@@ -225,7 +233,7 @@ function ToggleSizesDemo() {
           />
         ))}
       </Row>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         All five sizes share one state: {selected() ? "selected" : "unselected"} — each morphs to its own selected corner.
       </Text>
     </View>

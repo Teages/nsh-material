@@ -23,7 +23,7 @@
  * (./search-view/tokens.ts; playground/search-view.tsx): they verify the
  * resolver's values and reactivity, NOT the rendered visuals. Probes are
  * queried as `id:<probeID> >> text:<probeID>` (a bare top-level Text
- * testID registers no span range — only nested texts do). No role() in
+ * testID registers no span range — only nested texts do). No ambiguous color getter in
  * test code; NO toBeCloseTo on this surface — epsilons are spelled out.
  */
 

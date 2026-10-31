@@ -11,7 +11,7 @@
  * horizontal" ruling).
  */
 
-import { signal, Text, token, View } from "nsh";
+import { signal, Text, View } from "nsh";
 
 import {
   Icon,
@@ -19,6 +19,7 @@ import {
   NavigationRail,
   type NavigationRailItem,
   type NavigationRailOrientation,
+  useMaterialTheme,
 } from "../../../src";
 import type { Entry } from "../../model";
 
@@ -43,10 +44,11 @@ function railDemo(props: {
   header?: boolean;
 }) {
   return function RailDemo() {
+    const md = useMaterialTheme();
     const value = signal("home");
     return (
       <View class="w-full flex-col gap-3">
-        <View class="h-96 w-full flex-row overflow-hidden rounded-md-md border border-md-outline-variant">
+        <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="h-96 w-full flex-row overflow-hidden border">
           <NavigationRail
             items={RAIL_ITEMS}
             value={value()}
@@ -58,16 +60,16 @@ function railDemo(props: {
             width={props.width}
             header={
               props.header ? (
-                <Icon name="menu" size={24} color={token("md-on-surface-variant")} />
+                <Icon name="menu" size={24} color={md.sys.color.onSurfaceVariant()} />
               ) : undefined
             }
             testID={props.testID}
           />
-          <View class="flex-1 items-center justify-center bg-md-surface-container-low">
-            <Text class="text-md-body-md text-md-on-surface-variant">{labelOf(value())} panel</Text>
+          <View style={{backgroundColor: md.sys.color.surfaceContainerLow()}} class="flex-1 items-center justify-center">
+            <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>{labelOf(value())} panel</Text>
           </View>
         </View>
-        <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {labelOf(value())}</Text>
+        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
       </View>
     );
   };
@@ -94,12 +96,13 @@ const HorizontalDemo = railDemo({
 /** Dismissible expanded modal: the menu icon opens the rail over the
  * body; the scrim tap (or Escape) calls onDismiss; item presses do not. */
 function DismissibleModalDemo() {
+  const md = useMaterialTheme();
   const value = signal("home");
   const open = signal(false);
   return (
     <View class="w-full flex-col gap-3">
-      <View class="h-96 w-full flex-row overflow-hidden rounded-md-md border border-md-outline-variant">
-        <View class="flex-1 flex-col gap-3 bg-md-surface-container-low p-3">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="h-96 w-full flex-row overflow-hidden border">
+        <View style={{backgroundColor: md.sys.color.surfaceContainerLow()}} class="flex-1 flex-col gap-3 p-3">
           <IconButton
             variant="standard"
             icon="menu"
@@ -107,7 +110,7 @@ function DismissibleModalDemo() {
             testID="demo-rail-dismissible-menu"
             onPress={() => open.set(true)}
           />
-          <Text class="text-md-body-md text-md-on-surface-variant">{labelOf(value())} panel</Text>
+          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>{labelOf(value())} panel</Text>
         </View>
         <NavigationRail
           items={RAIL_ITEMS}
@@ -119,7 +122,7 @@ function DismissibleModalDemo() {
           testID="demo-rail-dismissible"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {labelOf(value())}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
     </View>
   );
 }
@@ -128,11 +131,12 @@ function DismissibleModalDemo() {
  * hidden behind the menu trigger (which opens the modal overlay), medium
  * shows the collapsed rail, expanded shows the expanded rail. */
 function ResponsiveDemo() {
+  const md = useMaterialTheme();
   const value = signal("home");
   const open = signal(false);
   return (
     <View class="w-full flex-col gap-3">
-      <View class="h-96 w-full flex-row overflow-hidden rounded-md-md border border-md-outline-variant">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="h-96 w-full flex-row overflow-hidden border">
         <NavigationRail
           items={RAIL_ITEMS}
           value={value()}
@@ -142,7 +146,7 @@ function ResponsiveDemo() {
           onDismiss={() => open.set(false)}
           testID="demo-rail-responsive"
         />
-        <View class="flex-1 flex-col gap-3 bg-md-surface-container-low p-3">
+        <View style={{backgroundColor: md.sys.color.surfaceContainerLow()}} class="flex-1 flex-col gap-3 p-3">
           <IconButton
             variant="standard"
             icon="menu"
@@ -150,10 +154,10 @@ function ResponsiveDemo() {
             testID="demo-rail-responsive-menu"
             onPress={() => open.set(true)}
           />
-          <Text class="text-md-body-md text-md-on-surface-variant">{labelOf(value())} panel</Text>
+          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>{labelOf(value())} panel</Text>
         </View>
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {labelOf(value())}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
     </View>
   );
 }

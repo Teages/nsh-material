@@ -14,7 +14,7 @@ component and the app.
 
 | Kind of value | Home | Read through |
 |---|---|---|
-| **Published color hexes** (the 34 `md-*` light/dark roles, `md-space-*`) | `theme.json` (unchanged) — they must stay byte-identical to the class path | `token()` via `md.sys.color.*` / `role()`; a scope's scheme overrides them |
+| **Published color hexes** (the 34 `md-*` light/dark roles, `md-space-*`) | `theme.json` (unchanged) — they must stay byte-identical to the class path | `md.sys.color.*` nodes; a scope's scheme overrides them |
 | **Reference tones** (`md.ref.palette.*`) | computed: the reading scope's scheme ladder, else the classic baseline ladder (`src/color/baseline.ts`) | `md.ref.palette.<name><tone>()` |
 | **Numbers, flags, geometry** (typescale, corner radii, elevation, motion, springs, component sizes/shapes/widths) | `src/foundation/tokens/sys.json` + each component's own `src/components/<family>/tokens.json` — still the cited design data | `md.sys.*` (sys) and each component's own `md.comp.*` defaults (component) |
 | **Color *references* and *derivations*** (`→ sys.color.primary`, `on-surface @0.38`) | the component's `src/components/<family>/tokens.ts` — a reference is CODE, not data | `useCompTokens<XTokenContract>("<name>", <X>_TOKENS)` inside the component — the name is required and first; `md.comp.<name>.*` for a theme that registers the same defaults in `defineMaterialTheme({ comp })` |
@@ -58,10 +58,10 @@ DateRangePicker.
 
 What is deliberately NOT a component token:
 
-- **`role()` in `src/foundation/icon.tsx`** — an Icon's default color, which every
+- **`md.sys.color.onSurface` in `src/foundation/icon.tsx`** — an Icon's default color, which every
   component overrides with its own content token (icons draw on Canvas and
   cannot inherit).
-- **`role()` in `src/foundation/transition.tsx`** — the container-transform overlay's
+- **`md.sys.color.surfaceContainerHighest` in `src/foundation/transition.tsx`** — the container-transform overlay's
   background: a motion primitive, not a component surface.
 - The **exposed-dropdown / autocomplete field** inside the menu is a composite:
   its colors are `md.comp.menu.autocomplete.*` (6 leaves), the filled-field
@@ -483,8 +483,10 @@ remaining duplicate or deprecated scope helpers were deleted, not aliased:
 `md.ref.palette.*`, `md.sys.color.*` and `md.sys.shape.corner.*` defaults now
 publish the app's static baseline only: the per-scope answer comes from the
 namespace's `scopeValue` hook, so a read walks the chain once instead of twice.
-No resolved value changed. `role`/`roleIn`/`refValue`/`refIn` remain the direct
-(non-node) helpers for callers outside the node API.
+No resolved value changed. The ambient `role()` / `refValue()` / `refIn()`
+getters were removed: `roleIn`/`roleAtScope`/`refAtScope` remain only as the
+scope-bound internals behind the node resolver, so `md.sys.*` / `md.ref.*` are
+the one public read path.
 
 ## Source hierarchy (ruling order)
 
@@ -800,7 +802,7 @@ elevation — unlike buttons; now wired via hoverStyle, the legacy build
   (the component was inert; the "passing" disabled test was a false
   pass) — wired `onPress={disabled ? undefined : toggle}`; test sites
   converted to field-wise toBe; resolver-sanity rewritten as pure JSON
-  structure pins (raw role() calls from test code are unthemed even with
+  structure pins (raw direct-getter calls from test code were unthemed even with
   a fixture open — values ride probes only, R2 ruling extension).
 
 ## Radio (tokens/radio.json) — rebuilt 2026-10-30 (R4b)

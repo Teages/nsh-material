@@ -2,27 +2,30 @@
  * Color roles — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
  * §6 requires the roles in the light AND dark scheme side by side, so the
- * demos do not read the live appearance at all: every swatch fill and hex
- * label comes from the literal `cssVars.light` / `cssVars.dark` values in
- * `/theme.json`, rendered in two labeled columns. The labels keep the
- * `role()` names from `src/foundation/theme.ts` so the mapping to the library is
- * still visible, and pressing a swatch reports the exact scheme value.
+ * demo does not read the live appearance: each column is an explicit
+ * `MaterialThemeProvider` whose `sys.color` assignments are the baseline
+ * scheme's literal light / dark values. `theme.json` remains ONLY the source
+ * of those fixed baseline values; every swatch, label and the selection
+ * readout is read through `md.sys.color` from the column's own scope, so the
+ * two columns cannot drift from the token system or from each other.
  */
 
 import { signal, Text, View } from "nsh";
 
 import theme from "../../../theme.json";
-import { type RoleName } from "../../../src";
+import {
+  MaterialThemeProvider,
+  ROLE_NAMES,
+  useMaterialTheme,
+  type RoleName,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 /** The scheme keys of `theme.json`'s `cssVars`. */
 type Scheme = "light" | "dark";
 
-/** A color token as `theme.json` spells it (`md-primary`, …). */
-type ColorToken = keyof typeof theme.cssVars.light;
-
-/** One rendered role: the `role()` name and the theme token it maps to. */
-type Swatch = { role: RoleName; token: ColorToken };
+/** One rendered role: the `md.sys.color` name and its display token label. */
+type Swatch = { role: RoleName; token: string };
 
 /** The two schemes, always rendered together. */
 const SCHEMES: { id: Scheme; label: string }[] = [
@@ -78,77 +81,148 @@ const OUTLINE: Swatch[] = [
   { role: "outlineVariant", token: "md-outline-variant" },
 ];
 
-/** The literal scheme value for one token — never the live appearance. */
-function schemeValue(scheme: Scheme, token: ColorToken): string {
-  return theme.cssVars[scheme][token];
+/** `onPrimaryContainer` -> `on-primary-container` (theme.json's key form). */
+function kebab(role: string): string {
+  return role.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+/**
+ * The fixed baseline assignment of one scheme: all 34 roles, from the pinned
+ * `theme.json` baseline data. This is the DATA the fixed comparison renders;
+ * consumers below read it only through `md.sys.color`, never from the JSON.
+ */
+function baselineOverrides(scheme: Scheme) {
+  const vars = theme.cssVars[scheme] as Record<string, string>;
+  const color: Record<string, string> = {};
+  for (const role of ROLE_NAMES) color[role] = vars[`md-${kebab(role)}`];
+  return { sys: { color } };
+}
+
+/** Stable override objects: a provider's effect sees the same identity. */
+const BASELINE = {
+  light: baselineOverrides("light"),
+  dark: baselineOverrides("dark"),
+} as const;
+
+type Selected = { scheme: Scheme; swatch: Swatch; value: string };
+
+/** One column's body: every color/type value comes from its provider scope. */
+function SchemeColumnBody(props: {
+  testID: string;
+  scheme: { id: Scheme; label: string };
+  tokens: Swatch[];
+  selected: () => Selected | null;
+  onSelect: (selected: Selected) => void;
+}) {
+  const md = useMaterialTheme();
+  return (
+    <View class="flex-1 flex-col gap-2">
+      <View class="flex-col">
+        <Text style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}>
+          {props.scheme.label}
+        </Text>
+        <Text
+          style={{
+            ...md.sys.type.labelSmall(),
+            color: md.sys.color.onSurfaceVariant(),
+            opacity: 0.6,
+          }}
+        >
+          {`${props.scheme.id} scheme`}
+        </Text>
+      </View>
+      <Each of={props.tokens} key={(swatch) => swatch.token}>
+        {(swatch) => {
+          const isSelected =
+            props.selected()?.scheme === props.scheme.id &&
+            props.selected()?.swatch.token === swatch().token;
+          return (
+            <View
+              role="button"
+              testID={`${props.testID}-${props.scheme.id}-${swatch().token}`}
+              onPress={() =>
+                props.onSelect({
+                  scheme: props.scheme.id,
+                  swatch: swatch(),
+                  value: md.sys.color[swatch().role](),
+                })
+              }
+              class="flex-row items-center gap-2 p-1"
+              style={{
+                borderRadius: md.sys.shape.corner.small(),
+                backgroundColor: isSelected ? md.sys.color.secondaryContainer() : "transparent",
+              }}
+            >
+              <View
+                class="h-8 w-8 shrink-0"
+                style={{
+                  borderRadius: md.sys.shape.corner.small(),
+                  borderWidth: 1,
+                  borderColor: md.sys.color.outlineVariant(),
+                  backgroundColor: md.sys.color[swatch().role](),
+                }}
+              />
+              <View class="flex-1 flex-col">
+                <Text
+                  style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurface() }}
+                  numberOfLines={1}
+                >
+                  {swatch().token}
+                </Text>
+                <Text
+                  style={{
+                    ...md.sys.type.labelSmall(),
+                    color: md.sys.color.onSurfaceVariant(),
+                    opacity: 0.6,
+                  }}
+                  numberOfLines={1}
+                >
+                  {`role: ${swatch().role}`}
+                </Text>
+                <Text
+                  style={{
+                    ...md.sys.type.labelSmall(),
+                    color: md.sys.color.onSurfaceVariant(),
+                    opacity: 0.6,
+                  }}
+                  numberOfLines={1}
+                >
+                  {md.sys.color[swatch().role]()}
+                </Text>
+              </View>
+            </View>
+          );
+        }}
+      </Each>
+    </View>
+  );
 }
 
 /** Two labeled scheme columns plus the last swatch pressed. */
 function RoleSwatches(props: { tokens: Swatch[]; testID: string }) {
-  const selected = signal<{ scheme: Scheme; swatch: Swatch } | null>(null);
+  const selected = signal<Selected | null>(null);
+  const md = useMaterialTheme();
   return (
     <View class="w-full flex-col gap-4">
       <View class="flex-row items-start gap-4">
         <Each of={SCHEMES} key={(scheme) => scheme.id}>
           {(scheme) => (
-            <View class="flex-1 flex-col gap-2">
-              <View class="flex-col">
-                <Text class="text-md-title-sm text-md-on-surface">{scheme().label}</Text>
-                <Text class="text-md-label-sm text-md-on-surface-variant opacity-60">
-                  {`${scheme().id} scheme`}
-                </Text>
-              </View>
-              <Each of={props.tokens} key={(swatch) => swatch.token}>
-                {(swatch) => {
-                  const value = schemeValue(scheme().id, swatch().token);
-                  const isSelected =
-                    selected()?.scheme === scheme().id &&
-                    selected()?.swatch.token === swatch().token;
-                  return (
-                    <View
-                      role="button"
-                      testID={`${props.testID}-${scheme().id}-${swatch().token}`}
-                      onPress={() => selected.set({ scheme: scheme().id, swatch: swatch() })}
-                      class={`flex-row items-center gap-2 rounded-md-sm p-1 ${
-                        isSelected ? "bg-md-secondary-container" : ""
-                      }`}
-                    >
-                      <View
-                        class="h-8 w-8 shrink-0 rounded-md-sm border border-md-outline-variant"
-                        style={{ backgroundColor: value }}
-                      />
-                      <View class="flex-1 flex-col">
-                        <Text class="text-md-label-sm text-md-on-surface" numberOfLines={1}>
-                          {swatch().token}
-                        </Text>
-                        <Text
-                          class="text-md-label-sm text-md-on-surface-variant opacity-60"
-                          numberOfLines={1}
-                        >
-                          {`role: ${swatch().role}`}
-                        </Text>
-                        <Text
-                          class="text-md-label-sm text-md-on-surface-variant opacity-60"
-                          numberOfLines={1}
-                        >
-                          {value}
-                        </Text>
-                      </View>
-                    </View>
-                  );
-                }}
-              </Each>
-            </View>
+            <MaterialThemeProvider overrides={BASELINE[scheme().id]}>
+              <SchemeColumnBody
+                testID={props.testID}
+                scheme={scheme()}
+                tokens={props.tokens}
+                selected={selected}
+                onSelect={(value) => selected.set(value)}
+              />
+            </MaterialThemeProvider>
           )}
         </Each>
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         {selected() === null
-          ? "Press a swatch to report its scheme value. Both columns come from theme.json's literal cssVars, so they stay fixed when the system appearance flips."
-          : `Selected: ${selected()!.swatch.token} · ${selected()!.scheme} ${schemeValue(
-              selected()!.scheme,
-              selected()!.swatch.token,
-            )}`}
+          ? "Press a swatch to report its baseline scheme value. Both columns are explicit light/dark theme scopes fed by theme.json's fixed baseline data, so they stay fixed when the system appearance flips."
+          : `Selected: ${selected()!.swatch.token} · ${selected()!.scheme} ${selected()!.value}`}
       </Text>
     </View>
   );

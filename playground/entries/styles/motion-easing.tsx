@@ -21,6 +21,8 @@ import {
   EASING_STANDARD,
   EASING_STANDARD_ACCELERATE,
   EASING_STANDARD_DECELERATE,
+  useMaterialTheme,
+  withAlpha,
 } from "../../../src";
 import type { Entry } from "../../model";
 
@@ -36,6 +38,7 @@ function EasingRow(props: {
   testID: string;
   onRun?: () => void;
 }) {
+  const md = useMaterialTheme();
   const x = createAnimatedValue(0);
   const runs = signal(0);
   let anim: CompositeAnimation | undefined;
@@ -57,22 +60,37 @@ function EasingRow(props: {
     <View class="w-full flex-col gap-1">
       <View class="w-full flex-row items-center gap-3">
         <View class="w-32 flex-col">
-          <Text class="text-md-label-lg text-md-on-surface">{props.label}</Text>
-          <Text class="text-md-label-sm text-md-on-surface-variant opacity-60">{props.detail}</Text>
+          <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>
+            {props.label}
+          </Text>
+          <Text
+            class="opacity-60"
+            style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+          >
+            {props.detail}
+          </Text>
         </View>
         <View
           role="button"
           testID={props.testID}
           onPress={run}
-          class="h-14 flex-1 flex-row items-center rounded-md-full bg-md-surface-container-highest p-1 active:bg-md-surface-container-highest/80"
+          class="h-14 flex-1 flex-row items-center rounded-md-full p-1"
+          style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
+          activeStyle={{
+            backgroundColor: withAlpha(md.sys.color.surfaceContainerHighest(), 0.8),
+          }}
         >
           <View
-            class="h-12 w-12 rounded-md-md bg-md-secondary-container"
-            style={{ transform: [{ translateX: x }] }}
+            class="h-12 w-12"
+            style={{
+              borderRadius: md.sys.shape.corner.medium(),
+              backgroundColor: md.sys.color.secondaryContainer(),
+              transform: [{ translateX: x }],
+            }}
           />
         </View>
         <View class="w-24">
-          <Text class="text-md-label-sm text-md-on-surface-variant">
+          <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
             {`${props.label} runs: ${runs()}`}
           </Text>
         </View>
@@ -171,6 +189,7 @@ const DURATIONS = (
 ).map((name) => ({ name, ms: DURATION[name] }));
 
 function DurationTokensDemo() {
+  const md = useMaterialTheme();
   const last = signal<keyof typeof DURATION>("medium4");
   return (
     <View class="w-full flex-col gap-2">
@@ -186,7 +205,7 @@ function DurationTokensDemo() {
           />
         )}
       </Each>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         {`Last run: ${last()} · ${DURATION[last()]} ms`}
       </Text>
     </View>

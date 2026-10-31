@@ -17,6 +17,7 @@ import {
   ConnectedButtonGroup,
   type ButtonGroupOption,
   Icon,
+  useMaterialTheme,
 } from "../../../src";
 import type { Entry } from "../../model";
 
@@ -27,6 +28,7 @@ const LIBRARY_ACTIONS: ButtonGroupOption[] = [
 ];
 
 function StandardGroupDemo() {
+  const md = useMaterialTheme();
   const pressed = signal(0);
   return (
     <View class="flex-col gap-3">
@@ -50,12 +52,13 @@ function StandardGroupDemo() {
           onPress={() => pressed.update((n) => n + 1)}
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Pressed: {pressed()}</Text>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
     </View>
   );
 }
 
 function SingleSelectDemo() {
+  const md = useMaterialTheme();
   const value = signal<string[]>(["All"]);
   const selected = computed(() => value()[0] ?? "none");
   return (
@@ -66,12 +69,13 @@ function SingleSelectDemo() {
         onChange={(next) => value.set(next)}
         testID="demo-buttongroup-single"
       />
-      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {selected()}</Text>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Selected: {selected()}</Text>
     </View>
   );
 }
 
 function MultiSelectDemo() {
+  const md = useMaterialTheme();
   const value = signal<string[]>(["Starred"]);
   const selected = computed(() => (value().length > 0 ? value().join(" + ") : "none"));
   return (
@@ -83,7 +87,7 @@ function MultiSelectDemo() {
         onChange={(next) => value.set(next)}
         testID="demo-buttongroup-multi"
       />
-      <Text class="text-md-body-sm text-md-on-surface-variant">Toggled: {selected()}</Text>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Toggled: {selected()}</Text>
     </View>
   );
 }
@@ -93,6 +97,7 @@ function MultiSelectDemo() {
  * icon/label slots while the group keeps the press host, silhouette,
  * selection fill and expansion around it (caller owns its content color). */
 function CustomItemDemo() {
+  const md = useMaterialTheme();
   const value = signal<string[]>(["All"]);
   const selected = computed(() => value()[0] ?? "none");
   return (
@@ -106,7 +111,7 @@ function CustomItemDemo() {
             content: (
               <View class="flex-row items-center gap-1">
                 <Icon name="share" size={20} />
-                <Text class="text-md-label-lg text-md-on-surface">3</Text>
+                <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>3</Text>
               </View>
             ),
           },
@@ -115,7 +120,7 @@ function CustomItemDemo() {
         onChange={(next) => value.set(next)}
         testID="demo-buttongroup-custom"
       />
-      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {selected()}</Text>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Selected: {selected()}</Text>
     </View>
   );
 }
@@ -126,6 +131,7 @@ function CustomItemDemo() {
  * share, funded proportionally by the neighbors, exactly like the
  * horizontal width pool. */
 function VerticalGroupDemo() {
+  const md = useMaterialTheme();
   const value = signal<string[]>(["All"]);
   const selected = computed(() => value()[0] ?? "none");
   return (
@@ -148,7 +154,7 @@ function VerticalGroupDemo() {
           testID="demo-buttongroup-vertical-expand"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {selected()}</Text>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Selected: {selected()}</Text>
     </View>
   );
 }

@@ -144,7 +144,7 @@ test("the plain tooltip auto-hides after the 1500ms transient duration (touch)",
 
 test("resolver probes: the plain inverse family (light)", async () => {
   const app = await open("../../../playground/fixtures/tooltip.tsx", { clock: {} });
-  // NO direct resolver calls here: `role()` is unthemed in test scope even
+  // NO direct resolver calls here: the retired `role()` getter is gone; the scoped tree is unthemed in test scope even
   // with a fixture open (values ride probes only — the R2 ruling), and
   // withAlpha on the undefined role would throw. The
   // themed probes below carry EVERY resolver field (the shape is implied by

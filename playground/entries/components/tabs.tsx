@@ -10,7 +10,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Tabs, type TabItem, type TabsVariant } from "../../../src";
+import { type TabItem, Tabs, type TabsVariant, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 const TEXT_ITEMS: TabItem[] = [
@@ -49,12 +49,13 @@ function tabsDemo(options: {
   scrollable?: boolean;
 }) {
   return function TabsDemo() {
+    const md = useMaterialTheme();
     const value = signal(options.items[0].id);
     const selected = () =>
       options.items.find((item) => item.id === value())?.label ?? options.items[0].label;
     return (
       <View class="w-full flex-col gap-3">
-        <View class="w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+        <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="w-full overflow-hidden border">
           <Tabs
             items={options.items}
             value={value()}
@@ -63,11 +64,11 @@ function tabsDemo(options: {
             scrollable={options.scrollable}
             testID={options.testID}
           />
-          <View class="items-center bg-md-surface px-4 py-6">
-            <Text class="text-md-body-lg text-md-on-surface">{selected()} content</Text>
+          <View style={{backgroundColor: md.sys.color.surface()}} class="items-center px-4 py-6">
+            <Text style={{...md.sys.type.bodyLarge(), color: md.sys.color.onSurface()}}>{selected()} content</Text>
           </View>
         </View>
-        <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {selected()}</Text>
+        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {selected()}</Text>
       </View>
     );
   };
@@ -108,28 +109,27 @@ const ScrollableSecondaryDemo = tabsDemo({
  * distinct testIDs so the headless tests can pin WHICH branch ran (the
  * measured one, once the row's first layout pass reports). */
 function IndicatorPill(props: { testID: string; left?: number; width?: number; flex?: number }) {
+  const md = useMaterialTheme();
   return (
     <View
       testID={props.testID}
-      class="bg-md-secondary"
-      style={{
-        height: 4,
+      style={{height: 4,
         borderRadius: 999,
         ...(props.flex !== undefined
           ? { flex: props.flex }
-          : { position: "absolute", bottom: 0, left: props.left, width: props.width }),
-      }}
+          : { position: "absolute", bottom: 0, left: props.left, width: props.width }), backgroundColor: md.sys.color.secondary()}}
     />
   );
 }
 
 function CustomIndicatorTabsDemo() {
+  const md = useMaterialTheme();
   const value = signal(TEXT_ITEMS[0].id);
   const selected = () =>
     TEXT_ITEMS.find((item) => item.id === value())?.label ?? TEXT_ITEMS[0].label;
   return (
     <View class="w-full flex-col gap-3">
-      <View class="w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="w-full overflow-hidden border">
         <Tabs
           items={TEXT_ITEMS}
           value={value()}
@@ -166,11 +166,11 @@ function CustomIndicatorTabsDemo() {
             );
           }}
         />
-        <View class="items-center bg-md-surface px-4 py-6">
-          <Text class="text-md-body-lg text-md-on-surface">{selected()} content</Text>
+        <View style={{backgroundColor: md.sys.color.surface()}} class="items-center px-4 py-6">
+          <Text style={{...md.sys.type.bodyLarge(), color: md.sys.color.onSurface()}}>{selected()} content</Text>
         </View>
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {selected()}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {selected()}</Text>
     </View>
   );
 }

@@ -10,7 +10,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, NavigationDrawer, type NavigationDrawerItem } from "../../../src";
+import { Button, NavigationDrawer, type NavigationDrawerItem, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 const DRAWER_ITEMS: NavigationDrawerItem[] = [
@@ -25,23 +25,26 @@ function labelOf(id: string) {
 }
 
 function DrawerHeader() {
-  return <Text class="text-md-title-lg text-md-on-surface">Mail</Text>;
+  const md = useMaterialTheme();
+  return <Text style={{...md.sys.type.titleLarge(), color: md.sys.color.onSurface()}}>Mail</Text>;
 }
 
 function DrawerFooter() {
+  const md = useMaterialTheme();
   return (
-    <Text class="text-md-body-sm text-md-on-surface-variant">
+    <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
       alex@mail.example · 12 unread
     </Text>
   );
 }
 
 function ModalDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const value = signal("inbox");
   return (
     <View class="w-full flex-col gap-3">
-      <View class="relative h-96 w-full overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant(), backgroundColor: md.sys.color.surfaceContainerLowest()}} class="relative h-96 w-full overflow-hidden border">
         <View class="flex-1 items-center justify-center p-4">
           <Button
             label="Open drawer"
@@ -61,10 +64,10 @@ function ModalDemo() {
           testID="demo-drawer-modal"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-drawer-modal-selected">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} testID="demo-drawer-modal-selected">
         Selected: {labelOf(value())}
       </Text>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         The modal drawer stays open on select — tap the scrim to dismiss.
       </Text>
     </View>
@@ -72,10 +75,11 @@ function ModalDemo() {
 }
 
 function StandardDemo() {
+  const md = useMaterialTheme();
   const value = signal("inbox");
   return (
     <View class="w-full flex-col gap-3">
-      <View class="h-96 w-full flex-row overflow-hidden rounded-md-md border border-md-outline-variant">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="h-96 w-full flex-row overflow-hidden border">
         <NavigationDrawer
           variant="standard"
           items={DRAWER_ITEMS}
@@ -85,18 +89,19 @@ function StandardDemo() {
           footer={<DrawerFooter />}
           testID="demo-drawer-standard"
         />
-        <View class="flex-1 items-center justify-center bg-md-surface-container-low">
-          <Text class="text-md-body-md text-md-on-surface-variant">
+        <View style={{backgroundColor: md.sys.color.surfaceContainerLow()}} class="flex-1 items-center justify-center">
+          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
             {labelOf(value())} panel
           </Text>
         </View>
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {labelOf(value())}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
     </View>
   );
 }
 
 function DismissibleDemo() {
+  const md = useMaterialTheme();
   const open = signal(true);
   const value = signal("inbox");
   return (
@@ -107,11 +112,11 @@ function DismissibleDemo() {
           onPress={() => open.update((v) => !v)}
           testID="demo-drawer-dismissible-toggle"
         />
-        <Text class="flex-1 text-md-body-sm text-md-on-surface-variant">
+        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} class="flex-1">
           Dismissible: the dock gates on open — toggle it.
         </Text>
       </View>
-      <View class="h-96 w-full flex-row overflow-hidden rounded-md-md border border-md-outline-variant">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="h-96 w-full flex-row overflow-hidden border">
         <NavigationDrawer
           variant="dismissible"
           open={open()}
@@ -121,8 +126,8 @@ function DismissibleDemo() {
           header={<DrawerHeader />}
           testID="demo-drawer-dismissible"
         />
-        <View class="flex-1 items-center justify-center bg-md-surface-container-low">
-          <Text class="text-md-body-md text-md-on-surface-variant">
+        <View style={{backgroundColor: md.sys.color.surfaceContainerLow()}} class="flex-1 items-center justify-center">
+          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
             {labelOf(value())} panel
           </Text>
         </View>

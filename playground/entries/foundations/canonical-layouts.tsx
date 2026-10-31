@@ -11,7 +11,7 @@
 
 import { computed, signal, Text, View, windowSize } from "nsh";
 
-import { Button, Card, type CardVariant, List, ListItem } from "../../../src";
+import { Button, Card, type CardVariant, List, ListItem, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 type InboxItem = { id: string; title: string; supporting: string; body: string };
@@ -44,17 +44,29 @@ const INBOX: InboxItem[] = [
 ];
 
 function ListDetailDemo() {
+  const md = useMaterialTheme();
   const selected = signal("inbox");
   const current = () => INBOX.find((item) => item.id === selected()) ?? INBOX[0];
 
   return (
     <View class="w-full flex-row items-stretch gap-3">
       <View
-        class="flex-col gap-1 rounded-md-md border border-md-outline-variant bg-md-surface-container-low p-2"
-        style={{ width: 168, flexShrink: 0 }}
+        class="flex-col gap-1 border p-2"
+        style={{
+          width: 168,
+          flexShrink: 0,
+          borderRadius: md.sys.shape.corner.medium(),
+          borderColor: md.sys.color.outlineVariant(),
+          backgroundColor: md.sys.color.surfaceContainerLow(),
+        }}
         testID="demo-canonical-list-pane"
       >
-        <Text class="px-2 pt-1 text-md-label-lg text-md-on-surface-variant">Mailboxes</Text>
+        <Text
+          class="px-2 pt-1"
+          style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurfaceVariant() }}
+        >
+          Mailboxes
+        </Text>
         <List>
           {INBOX.map((item) => (
             <ListItem
@@ -69,10 +81,16 @@ function ListDetailDemo() {
       </View>
       <Card variant="outlined" class="flex-1" testID="demo-canonical-detail-pane">
         <View class="flex-col gap-2">
-          <Text class="text-md-title-lg text-md-on-surface" testID="demo-canonical-detail-title">
+          <Text
+            style={{ ...md.sys.type.titleLarge(), color: md.sys.color.onSurface() }}
+            testID="demo-canonical-detail-title"
+          >
             {current().title}
           </Text>
-          <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-canonical-detail-body">
+          <Text
+            style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+            testID="demo-canonical-detail-body"
+          >
             {current().body}
           </Text>
           <View class="flex-row gap-2">
@@ -86,14 +104,17 @@ function ListDetailDemo() {
 }
 
 function SupportingPaneDemo() {
+  const md = useMaterialTheme();
   const additions = signal(0);
 
   return (
     <View class="w-full flex-row flex-wrap items-stretch gap-3">
       <Card variant="filled" class="flex-1" testID="demo-canonical-main-pane">
         <View class="flex-col gap-2">
-          <Text class="text-md-title-lg text-md-on-surface">Design tokens</Text>
-          <Text class="text-md-body-md text-md-on-surface-variant">
+          <Text style={{ ...md.sys.type.titleLarge(), color: md.sys.color.onSurface() }}>
+            Design tokens
+          </Text>
+          <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
             The main pane carries the content people came for. The supporting pane keeps related
             actions and context beside it instead of hiding them behind a menu.
           </Text>
@@ -105,7 +126,9 @@ function SupportingPaneDemo() {
         testID="demo-canonical-supporting-pane"
       >
         <View class="flex-col gap-2">
-          <Text class="text-md-title-sm text-md-on-surface">Related actions</Text>
+          <Text style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}>
+            Related actions
+          </Text>
           <Button
             variant="tonal"
             size="sm"
@@ -113,7 +136,10 @@ function SupportingPaneDemo() {
             testID="demo-canonical-supporting-action"
             onPress={() => additions.update((n) => n + 1)}
           />
-          <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-canonical-supporting-count">
+          <Text
+            style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+            testID="demo-canonical-supporting-count"
+          >
             {`Added ${additions()} ${additions() === 1 ? "time" : "times"}`}
           </Text>
         </View>
@@ -152,6 +178,7 @@ const FEED: FeedItem[] = [
 ];
 
 function FeedDemo() {
+  const md = useMaterialTheme();
   // The canonical feed reflows at the expanded breakpoint; the read stays
   // inside JSX through `columns()`, so a resize updates the column count.
   const columns = computed(() => (windowSize().width >= 840 ? 2 : 1));
@@ -163,7 +190,10 @@ function FeedDemo() {
 
   return (
     <View class="w-full flex-col gap-3">
-      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-canonical-feed-columns">
+      <Text
+        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        testID="demo-canonical-feed-columns"
+      >
         {`Columns: ${columns()}`}
       </Text>
       <View class="w-full flex-row items-start gap-3">
@@ -172,8 +202,14 @@ function FeedDemo() {
             {column.map((item) => (
               <Card variant={item.variant} testID={`demo-canonical-feed-${item.id}`}>
                 <View class="flex-col gap-1">
-                  <Text class="text-md-title-md text-md-on-surface">{item.title}</Text>
-                  <Text class="text-md-body-sm text-md-on-surface-variant">{item.body}</Text>
+                  <Text style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>
+                    {item.title}
+                  </Text>
+                  <Text
+                    style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+                  >
+                    {item.body}
+                  </Text>
                 </View>
               </Card>
             ))}

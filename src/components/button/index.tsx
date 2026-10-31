@@ -80,7 +80,6 @@ import {
   cornerRadius,
   elevationStyle,
   hitSlopForTarget,
-  role,
   spring,
   springTransition,
   typeStyle,

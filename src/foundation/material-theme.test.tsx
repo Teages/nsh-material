@@ -8,7 +8,7 @@
  * 2. Scopes inherit/override like any nsh context (nested independent,
  *    `null` restores the static tokens, a changed scheme prop reaches the
  *    consumers) and the seed form is memoized by ./color-scheme.
- * 3. Buttons read the tree (`md.sys.color`) instead of `role()` with the same
+ * 3. Buttons read the tree (`md.sys.color`) instead of `schemeColor()` with the same
  *    result — the refactor is value-preserving.
  *
  * EVIDENCE BOUNDARY: `app.spanStyle` reports TEXT span styles only, so a
@@ -28,7 +28,7 @@ const NEXT = createColorScheme("#00ff00");
 const INNER = createColorScheme("#ff0000");
 
 /** A role of a scheme for one appearance, as spanStyle reports it. */
-const role = (scheme: typeof OUTER, name: keyof typeof OUTER.light, dark = false): string =>
+const schemeColor = (scheme: typeof OUTER, name: keyof typeof OUTER.light, dark = false): string =>
   scheme[dark ? "dark" : "light"][name] + "ff";
 
 /** The static /theme.json value of a role, as spanStyle reports it. */
@@ -48,18 +48,18 @@ describe("MaterialTheme values", () => {
   test("a provider's scheme is the roles' source for the subtree", async () => {
     const app = await open("../../playground/fixtures/material-theme.tsx", { clock: {} });
     expect(app.spanStyle("id:fx-outer-text >> text:outer primary").color).toBe(
-      role(OUTER, "primary"),
+      schemeColor(OUTER, "primary"),
     );
     // Button reads md.sys.color: content = onPrimary of the provided scheme.
     expect(app.spanStyle("id:fx-outer-button >> text:outer button").color).toBe(
-      role(OUTER, "onPrimary"),
+      schemeColor(OUTER, "onPrimary"),
     );
   });
 
   test("nested providers stay independent and null restores the static tokens", async () => {
     const app = await open("../../playground/fixtures/material-theme.tsx", { clock: {} });
     expect(app.spanStyle("id:fx-inner-text >> text:inner primary").color).toBe(
-      role(INNER, "primary"),
+      schemeColor(INNER, "primary"),
     );
     expect(app.spanStyle("id:fx-null-text >> text:null primary").color).toBe(base("md-primary"));
   });
@@ -67,7 +67,7 @@ describe("MaterialTheme values", () => {
   test("the seed form resolves the same scheme as createColorScheme", async () => {
     const app = await open("../../playground/fixtures/material-theme.tsx", { clock: {} });
     expect(app.spanStyle("id:fx-seed-text >> text:seed primary").color).toBe(
-      role(OUTER, "primary"),
+      schemeColor(OUTER, "primary"),
     );
   });
 
@@ -92,11 +92,11 @@ describe("MaterialTheme values", () => {
     expect(app.spanStyle("id:fx-ovinherit >> text:ovinherit #b00020").color).toBe("#b00020ff");
     // A nearer scheme answers before the farther explicit assignment.
     expect(app.spanStyle(`id:fx-ovinner >> text:ovinner ${INNER.light.primary}`).color).toBe(
-      role(INNER, "primary"),
+      schemeColor(INNER, "primary"),
     );
     // The enclosing scheme still answers where nothing is assigned.
     expect(app.spanStyle(`id:fx-scheme >> text:scheme ${OUTER.light.primary}`).color).toBe(
-      role(OUTER, "primary"),
+      schemeColor(OUTER, "primary"),
     );
   });
 
@@ -142,17 +142,17 @@ describe("MaterialTheme reactivity", () => {
     await app.press("id:fx-set-source");
     await app.waitFor("text:Source #00ff00");
     expect(app.spanStyle("id:fx-outer-text >> text:outer primary").color).toBe(
-      role(NEXT, "primary"),
+      schemeColor(NEXT, "primary"),
     );
     expect(app.spanStyle("id:fx-outer-button >> text:outer button").color).toBe(
-      role(NEXT, "onPrimary"),
+      schemeColor(NEXT, "onPrimary"),
     );
     // The seed provider follows its own seed, the nested one does not move.
     expect(app.spanStyle("id:fx-seed-text >> text:seed primary").color).toBe(
-      role(NEXT, "primary"),
+      schemeColor(NEXT, "primary"),
     );
     expect(app.spanStyle("id:fx-inner-text >> text:inner primary").color).toBe(
-      role(INNER, "primary"),
+      schemeColor(INNER, "primary"),
     );
     // Sibling scopes outside the tree are untouched.
     expect(app.spanStyle("id:fx-base-text >> text:base primary").color).toBe(base("md-primary"));
@@ -164,7 +164,7 @@ describe("MaterialTheme reactivity", () => {
       colorScheme: "dark",
     });
     expect(app.spanStyle("id:fx-outer-text >> text:outer primary").color).toBe(
-      role(OUTER, "primary", true),
+      schemeColor(OUTER, "primary", true),
     );
     expect(app.spanStyle("id:fx-base-text >> text:base primary").color).toBe(
       base("md-primary", true),
@@ -172,7 +172,7 @@ describe("MaterialTheme reactivity", () => {
     await app.setColorScheme("light");
     await app.waitUntil(
       () =>
-        app.spanStyle("id:fx-outer-text >> text:outer primary").color === role(OUTER, "primary"),
+        app.spanStyle("id:fx-outer-text >> text:outer primary").color === schemeColor(OUTER, "primary"),
     );
   });
 
@@ -180,12 +180,12 @@ describe("MaterialTheme reactivity", () => {
     const app = await open("../../playground/fixtures/material-theme.tsx", { clock: {} });
     const frozen = `text:frozen ${INNER.light.primary}`;
     // The frozen probe was read in the body under the inner (red) scope.
-    expect(app.spanStyle(`id:fx-frozen-text >> ${frozen}`).color).toBe(role(INNER, "primary"));
+    expect(app.spanStyle(`id:fx-frozen-text >> ${frozen}`).color).toBe(schemeColor(INNER, "primary"));
     await app.press("id:fx-set-source");
     await app.waitFor("text:Source #00ff00");
     // It did NOT follow the inner scope's sibling change: that is why tokens
     // are accessors, not values — a style needs the accessor CALL to react.
-    expect(app.spanStyle(`id:fx-frozen-text >> ${frozen}`).color).toBe(role(INNER, "primary"));
+    expect(app.spanStyle(`id:fx-frozen-text >> ${frozen}`).color).toBe(schemeColor(INNER, "primary"));
   });
 });
 

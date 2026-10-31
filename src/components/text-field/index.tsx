@@ -132,7 +132,7 @@
  *   event).
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every role()/props/signal read sits
+ * (the body runs once per mount) — every md.sys.color/props/signal read sits
  * inside a JSX expression or the `colors` computed, so theme, appearance,
  * state and interaction switches all re-resolve the colors.
  */

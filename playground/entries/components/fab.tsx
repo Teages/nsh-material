@@ -8,11 +8,12 @@
 
 import { signal, Text, View } from "nsh";
 
-import { AnimatedFab, FAB, type FabSize } from "../../../src";
+import { AnimatedFab, FAB, type FabSize, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function sizeDemo(size: FabSize, testID: string) {
   return function FabDemo() {
+    const md = useMaterialTheme();
     const pressed = signal(0);
     return (
       <View class="flex-col gap-3">
@@ -23,7 +24,7 @@ function sizeDemo(size: FabSize, testID: string) {
           testID={testID}
           onPress={() => pressed.update((n) => n + 1)}
         />
-        <Text class="text-md-body-sm text-md-on-surface-variant">Pressed: {pressed()}</Text>
+        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
       </View>
     );
   };
@@ -34,6 +35,7 @@ const MediumDemo = sizeDemo("medium", "demo-fab-medium");
 const LargeDemo = sizeDemo("large", "demo-fab-large");
 
 function ColorVariantsDemo() {
+  const md = useMaterialTheme();
   const pressed = signal(0);
   const bump = () => pressed.update((n) => n + 1);
   return (
@@ -44,7 +46,7 @@ function ColorVariantsDemo() {
         <FAB size="medium" variant="tertiary" icon="add" accessibilityLabel="tertiary" testID="demo-fab-tertiary" onPress={bump} />
         <FAB size="medium" variant="surface" icon="add" accessibilityLabel="surface" testID="demo-fab-surface" onPress={bump} />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Pressed: {pressed()}</Text>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
     </View>
   );
 }
@@ -52,6 +54,7 @@ function ColorVariantsDemo() {
 /** The Expressive "Animated" example: each press morphs the container
  * between the circle and the 9-sided cookie (`AnimatedFab`). */
 function AnimatedDemo() {
+  const md = useMaterialTheme();
   const pressed = signal(0);
   const cookie = signal(false);
   return (
@@ -67,7 +70,7 @@ function AnimatedDemo() {
           cookie.update((v) => !v);
         }}
       />
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         {cookie() ? "Cookie — press to morph back" : "Circle — press to morph"}
       </Text>
     </View>

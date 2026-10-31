@@ -13,6 +13,7 @@ import {
   Button,
   NavigationSuite,
   navigationSuitePresentation,
+  useMaterialTheme,
   type NavigationSuiteItem,
 } from "../../../src";
 import type { Entry } from "../../model";
@@ -25,6 +26,7 @@ const DESTINATIONS: NavigationSuiteItem[] = [
 ];
 
 function ResponsiveDestinationsDemo() {
+  const md = useMaterialTheme();
   const selected = signal("inbox");
   const pinned = signal(false);
   const mode = computed(() =>
@@ -34,7 +36,13 @@ function ResponsiveDestinationsDemo() {
     DESTINATIONS.find((destination) => destination.id === selected())?.label ?? selected();
 
   return (
-    <View class="h-[440px] w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View
+      class="h-[440px] w-full overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <NavigationSuite
         items={DESTINATIONS}
         value={selected()}
@@ -42,15 +50,18 @@ function ResponsiveDestinationsDemo() {
         layout={pinned() ? "bar" : "auto"}
         testID="demo-nav-suite"
       >
-        <View class="flex-1 flex-col gap-3 bg-md-surface-container-lowest p-5">
+        <View
+          class="flex-1 flex-col gap-3 p-5"
+          style={{ backgroundColor: md.sys.color.surfaceContainerLowest() }}
+        >
           <Text
-            class="text-md-title-md text-md-on-surface"
+            style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}
             testID="demo-nav-suite-mode"
           >
             {`Presentation: ${mode()}${pinned() ? " (pinned)" : ""}`}
           </Text>
           <Text
-            class="text-md-body-md text-md-on-surface-variant"
+            style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
             testID="demo-nav-suite-selected"
           >
             {`Selected destination: ${selectedLabel()}`}
@@ -73,7 +84,7 @@ function ResponsiveDestinationsDemo() {
             onPress={() => pinned.update((value) => !value)}
             testID="demo-nav-suite-pin"
           />
-          <Text class="text-md-body-sm text-md-on-surface-variant">
+          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
             Compact windows present the destinations as a bottom navigation bar, medium windows as
             a navigation rail, and expanded windows as a permanent navigation drawer. Resize the
             window to watch the same four destinations swap presentation.

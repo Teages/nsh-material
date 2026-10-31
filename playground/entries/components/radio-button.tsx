@@ -9,7 +9,7 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Radio, RadioGroup } from "../../../src";
+import { Radio, RadioGroup, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 const RADIO_OPTIONS = [
@@ -19,14 +19,16 @@ const RADIO_OPTIONS = [
 ];
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
+  const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text class="text-md-body-sm text-md-on-surface-variant">{props.children}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>{props.children}</Text>
     </View>
   );
 }
 
 function SingleRadioDemo() {
+  const md = useMaterialTheme();
   const on = signal(false);
   return (
     <View class="flex-col gap-3">
@@ -37,7 +39,7 @@ function SingleRadioDemo() {
           accessibilityLabel="Standalone radio"
           testID="demo-radio-single"
         />
-        <Text class="text-md-body-lg text-md-on-surface">Standalone radio</Text>
+        <Text style={{...md.sys.type.bodyLarge(), color: md.sys.color.onSurface()}}>Standalone radio</Text>
       </View>
       <Caption testID="demo-radio-single-caption">Standalone: {on() ? "on" : "off"}</Caption>
     </View>

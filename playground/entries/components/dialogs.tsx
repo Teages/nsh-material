@@ -9,17 +9,29 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, Dialog, FullScreenDialog, TextField } from "../../../src";
+import {
+  Button,
+  Dialog,
+  FullScreenDialog,
+  TextField,
+  useMaterialTheme,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 function BasicDialogDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const result = signal("Nothing deleted yet");
 
   return (
-    <View class="relative h-80 w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View
+      class="relative h-80 w-full overflow-hidden border"
+      style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}
+    >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-dialog-basic-result">
+        <Text
+          style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+          testID="demo-dialog-basic-result">
           {result()}
         </Text>
         <Button
@@ -57,13 +69,19 @@ function BasicDialogDemo() {
 }
 
 function IconDialogDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const result = signal("Nothing shared yet");
 
   return (
-    <View class="relative h-80 w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View
+      class="relative h-80 w-full overflow-hidden border"
+      style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}
+    >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-dialog-icon-result">
+        <Text
+          style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+          testID="demo-dialog-icon-result">
           {result()}
         </Text>
         <Button
@@ -95,14 +113,20 @@ function IconDialogDemo() {
 }
 
 function CustomContentDialogDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const name = signal("");
   const saved = signal("No name saved");
 
   return (
-    <View class="relative h-96 w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View
+      class="relative h-96 w-full overflow-hidden border"
+      style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}
+    >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-dialog-custom-result">
+        <Text
+          style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+          testID="demo-dialog-custom-result">
           {saved()}
         </Text>
         <Button
@@ -142,14 +166,20 @@ function CustomContentDialogDemo() {
 }
 
 function FullScreenDialogDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const name = signal("");
   const saved = signal("No profile saved");
 
   return (
-    <View class="relative h-96 w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View
+      class="relative h-96 w-full overflow-hidden border"
+      style={{ borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant() }}
+    >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-dialog-fullscreen-result">
+        <Text
+          style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+          testID="demo-dialog-fullscreen-result">
           {saved()}
         </Text>
         <Button
@@ -181,7 +211,7 @@ function FullScreenDialogDemo() {
             onChange={(next) => name.set(next)}
             testID="demo-dialog-fullscreen-field"
           />
-          <Text class="text-md-body-sm text-md-on-surface-variant">
+          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
             Full-screen dialogs host multi-step tasks — the close icon and Save live in the header.
           </Text>
         </View>

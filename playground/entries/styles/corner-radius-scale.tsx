@@ -2,78 +2,102 @@
  * Corner radius scale — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
  * Ported from `src/showcase/pages/theme.tsx` (the Shape section). The scale
- * is the `tailwind.radius` set declared in `nsh.json`, applied through the
- * `rounded-md-*` classes; the large preview morphs between tokens with the
- * library's transition classes. Shape is three entries here (§2.4/B.2), so
- * the library and the morph live on their own pages.
+ * is the `md.sys.shape.corner.*` set resolved through `useMaterialTheme()`;
+ * the large preview morphs between tokens with the library's transition
+ * classes. Shape is three entries here (§2.4/B.2), so the library and the
+ * morph live on their own pages.
  */
 
 import { signal, Text, View } from "nsh";
 
+import { useMaterialTheme, type CornerToken } from "../../../src";
 import type { Entry } from "../../model";
 
-/** The corner-radius scale from `nsh.json` (`tailwind.radius`). */
-const SHAPES: { label: string; pt: number; cls: string }[] = [
-  { label: "xs", pt: 4, cls: "rounded-md-xs" },
-  { label: "sm", pt: 8, cls: "rounded-md-sm" },
-  { label: "md", pt: 12, cls: "rounded-md-md" },
-  { label: "lg", pt: 16, cls: "rounded-md-lg" },
-  { label: "lg inc", pt: 20, cls: "rounded-md-lg-inc" },
-  { label: "xl", pt: 28, cls: "rounded-md-xl" },
-  { label: "xl inc", pt: 32, cls: "rounded-md-xl-inc" },
-  { label: "xxl", pt: 48, cls: "rounded-md-xxl" },
-  { label: "full", pt: 0, cls: "rounded-md-full" },
+/** The corner-radius scale: the fixed `md.sys.shape.corner.*` tokens plus the
+ * container-relative `full` corner, which has no fixed token. */
+const SHAPES: { label: string; corner: CornerToken | "full" }[] = [
+  { label: "xs", corner: "extraSmall" },
+  { label: "sm", corner: "small" },
+  { label: "md", corner: "medium" },
+  { label: "lg", corner: "large" },
+  { label: "lg inc", corner: "largeIncreased" },
+  { label: "xl", corner: "extraLarge" },
+  { label: "xl inc", corner: "extraLargeIncreased" },
+  { label: "xxl", corner: "extraExtraLarge" },
+  { label: "full", corner: "full" },
 ];
 
 function CornerRadiusScaleDemo() {
+  const md = useMaterialTheme();
   const selected = signal(SHAPES[2]);
+  /** The fixed radius of a corner, or `undefined` for the container-relative
+   * `full` corner (which keeps the documented `rounded-md-full` class). */
+  const cornerValue = (corner: CornerToken | "full") =>
+    corner === "full" ? undefined : md.sys.shape.corner[corner]();
   return (
     <View class="w-full flex-col gap-5">
       <View class="flex-row flex-wrap items-end gap-3">
         <Each of={SHAPES} key={(shape) => shape.label}>
-          {(shape, index) => (
-            <View
-              role="button"
-              testID={`demo-corner-${index()}`}
-              onPress={() => selected.set(shape())}
-              class="flex-col items-center gap-1"
-            >
+          {(shape, index) => {
+            const row = shape();
+            const radius = cornerValue(row.corner);
+            const active = selected().label === row.label;
+            return (
               <View
-                class={`h-14 w-14 border-2 bg-md-primary-container ${
-                  selected().label === shape().label
-                    ? "border-md-primary"
-                    : "border-transparent"
-                } ${shape().cls}`}
-              />
-              <Text
-                class={`text-md-label-sm ${
-                  selected().label === shape().label
-                    ? "text-md-on-surface"
-                    : "text-md-on-surface-variant"
-                }`}
+                role="button"
+                testID={`demo-corner-${index()}`}
+                onPress={() => selected.set(row)}
+                class="flex-col items-center gap-1"
               >
-                {shape().label}
-              </Text>
-            </View>
-          )}
+                <View
+                  class={`h-14 w-14 border-2 ${
+                    row.corner === "full" ? "rounded-md-full" : ""
+                  }`}
+                  style={{
+                    backgroundColor: md.sys.color.primaryContainer(),
+                    borderColor: active ? md.sys.color.primary() : "transparent",
+                    ...(radius === undefined ? {} : { borderRadius: radius }),
+                  }}
+                />
+                <Text
+                  style={{
+                    ...md.sys.type.labelSmall(),
+                    color: active ? md.sys.color.onSurface() : md.sys.color.onSurfaceVariant(),
+                  }}
+                >
+                  {row.label}
+                </Text>
+              </View>
+            );
+          }}
         </Each>
       </View>
       <View class="flex-row items-center gap-4">
         <View
-          class={`h-24 w-24 items-center justify-center bg-md-primary-container transition-all duration-300 ${selected().cls}`}
+          class={`h-24 w-24 items-center justify-center transition-all duration-300 ${
+            selected().corner === "full" ? "rounded-md-full" : ""
+          }`}
+          style={{
+            backgroundColor: md.sys.color.primaryContainer(),
+            ...(cornerValue(selected().corner) === undefined
+              ? {}
+              : { borderRadius: cornerValue(selected().corner) }),
+          }}
         >
-          <Text class="text-md-label-lg text-md-on-primary-container">
-            {selected().label === "full" ? "full" : `${selected().pt}pt`}
+          <Text
+            style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onPrimaryContainer() }}
+          >
+            {selected().corner === "full" ? "full" : `${cornerValue(selected().corner)}pt`}
           </Text>
         </View>
         <View class="flex-1 flex-col gap-1">
-          <Text class="text-md-body-sm text-md-on-surface-variant">
-            {selected().label === "full"
+          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+            {selected().corner === "full"
               ? "Fully rounded"
-              : `Corner radius ${selected().pt} pt (${selected().label})`}
+              : `Corner radius ${cornerValue(selected().corner)} pt (${selected().label})`}
           </Text>
-          <Text class="text-md-label-sm text-md-on-surface-variant">
-            {selected().label === "full"
+          <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+            {selected().corner === "full"
               ? "The full token clamps to half the container's smaller side, so the square becomes a pill."
               : `The rounded-md-${selected().label} token from nsh.json.`}
           </Text>

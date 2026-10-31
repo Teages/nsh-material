@@ -4,8 +4,9 @@
  * A product's brand color replaces the baseline source color: each brand
  * runs the REAL scheme generator (src/foundation/color-scheme.tsx, official
  * material-color-utilities) and the preview subtree is a real
- * `ColorSchemeScope`. Switching brands changes every `role()` inside the
- * scope, which the live role swatches and real library Buttons show.
+ * `MaterialThemeProvider`. Switching brands changes every `md.sys.color` node
+ * inside the scope, which the live role swatches and real library Buttons
+ * show from the same source.
  *
  * The baseline scheme stays the app default outside the scope — this demo
  * scopes the brand instead of mutating global theme.json.
@@ -15,9 +16,9 @@ import { computed, signal, Text, View } from "nsh";
 
 import {
   Button,
-  ColorSchemeScope,
+  MaterialThemeProvider,
   createColorScheme,
-  role,
+  useMaterialTheme,
   type RoleName,
 } from "../../../src";
 import type { Entry } from "../../model";
@@ -50,14 +51,50 @@ const SWATCHES: readonly RoleName[] = [
   "inversePrimary",
 ];
 
+/** The brand preview: real Buttons and role swatches in ONE provider scope. */
+function BrandPreview() {
+  const md = useMaterialTheme();
+  return (
+    <View testID="demo-custom-brand-preview" class="flex-col gap-3">
+      <View class="flex-row flex-wrap gap-2">
+        <Button testID="demo-custom-brand-button" variant="filled" label="Primary" />
+        <Button variant="tonal" label="Secondary" />
+        <Button variant="outlined" label="Outline" />
+      </View>
+      <View class="flex-row flex-wrap gap-2">
+        <Each of={SWATCHES} key={(name) => name}>
+          {(name) => (
+            <View class="w-24 flex-col gap-1">
+              <View
+                style={{
+                  height: 36,
+                  borderRadius: md.sys.shape.corner.small(),
+                  backgroundColor: md.sys.color[name()](),
+                }}
+              />
+              <Text
+                testID={`demo-custom-brand-value-${name()}`}
+                style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+              >
+                {`${name()} ${md.sys.color[name()]()}`}
+              </Text>
+            </View>
+          )}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
 function CustomBrandDemo() {
+  const md = useMaterialTheme();
   const index = signal(0);
   const brand = computed(() => BRANDS[index()]);
   const scheme = computed(() => createColorScheme(brand().source, { variant: "tonalSpot" }));
 
   return (
     <View class="w-full flex-col gap-4">
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         Pick a brand. Its source color generates the full light and dark scheme; the preview
         below renders real components and role swatches from that scheme.
       </Text>
@@ -76,35 +113,18 @@ function CustomBrandDemo() {
         </Each>
       </View>
 
-      <Text testID="demo-custom-brand-source" class="text-md-title-sm text-md-on-surface">
+      <Text
+        testID="demo-custom-brand-source"
+        style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}
+      >
         {`Brand ${brand().name} · source ${brand().source}`}
       </Text>
 
-      <ColorSchemeScope scheme={scheme()}>
-        <View testID="demo-custom-brand-preview" class="flex-col gap-3">
-          <View class="flex-row flex-wrap gap-2">
-            <Button testID="demo-custom-brand-button" variant="filled" label="Primary" />
-            <Button variant="tonal" label="Secondary" />
-            <Button variant="outlined" label="Outline" />
-          </View>
-          <View class="flex-row flex-wrap gap-2">
-            <Each of={SWATCHES} key={(name) => name}>
-              {(name) => (
-                <View class="w-24 flex-col gap-1">
-                  <View
-                    style={{ height: 36, borderRadius: 8, backgroundColor: role(name()) }}
-                  />
-                  <Text testID={`demo-custom-brand-value-${name()}`} class="text-md-label-sm text-md-on-surface-variant">
-                    {`${name()} ${role(name())}`}
-                  </Text>
-                </View>
-              )}
-            </Each>
-          </View>
-        </View>
-      </ColorSchemeScope>
+      <MaterialThemeProvider scheme={scheme()}>
+        <BrandPreview />
+      </MaterialThemeProvider>
 
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         Outside the scope the app keeps its baseline theme tokens — the brand never mutates
         global theme.json.
       </Text>
@@ -125,7 +145,7 @@ export const entry: Entry = {
       id: "custom-brand",
       title: "Custom brand",
       description:
-        "A scheme generated from a brand source, applied to real components inside a ColorSchemeScope.",
+        "A scheme generated from a brand source, applied to real components inside a MaterialThemeProvider.",
       source: "spec",
       Demo: CustomBrandDemo,
     },

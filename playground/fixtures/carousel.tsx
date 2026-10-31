@@ -25,7 +25,7 @@ import {
   type CarouselLayout,
   useCompTokens,
   CAROUSEL_TOKENS,
-  role,
+  useMaterialTheme,
   type RoleName,
 } from "../../src";
 import type { CarouselTokenContract } from "../../src";
@@ -76,6 +76,7 @@ function ItemContent(props: {
   frames: (key: string) => string;
   measured: (key: string, value: string) => void;
 }) {
+  const md = useMaterialTheme();
   return (
     <View
       onLayout={(bounds) =>
@@ -87,14 +88,14 @@ function ItemContent(props: {
       style={{
         width: "100%",
         height: "100%",
-        backgroundColor: role(props.item.background),
+        backgroundColor: md.sys.color[props.item.background](),
         padding: 12,
         justifyContent: "space-between",
       }}
     >
       <Text
         style={{
-          color: role(props.item.foreground),
+          color: md.sys.color[props.item.foreground](),
           fontSize: 16,
           fontWeight: "700",
         }}
@@ -105,7 +106,7 @@ function ItemContent(props: {
         <Text
           testID={`${props.block}:size:${props.ctx.index}`}
           style={{
-            color: role(props.item.foreground),
+            color: md.sys.color[props.item.foreground](),
             fontSize: 11,
           }}
         >
@@ -206,6 +207,7 @@ function Block(props: {
   fading?: boolean;
   width?: number;
 }) {
+  const md = useMaterialTheme();
   const index = signal(0);
   const presses = signal("none");
   const frames = signal<Record<string, string>>({});
@@ -291,12 +293,12 @@ function Block(props: {
                     borderRadius: 12,
                     padding: 12,
                     justifyContent: "center",
-                    backgroundColor: role(item.background as "primary"),
+                    backgroundColor: md.sys.color[item.background](),
                   }}
                 >
                   <Text
                     style={{
-                      color: role(item.foreground as "onPrimary"),
+                      color: md.sys.color[item.foreground](),
                       fontSize: 14,
                     }}
                   >
@@ -313,9 +315,10 @@ function Block(props: {
 }
 
 function CarouselFixture() {
+  const md = useMaterialTheme();
   const tokens = useCompTokens<CarouselTokenContract>("carousel", CAROUSEL_TOKENS);
   return (
-    <Scroll style={{ flex: 1, backgroundColor: role("surface") }}>
+    <Scroll style={{ flex: 1, backgroundColor: md.sys.color.surface() }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 0 }}>
         <Probe id="probe-item" color={carouselColors(tokens).item} />
         <Probe id="probe-content" color={carouselColors(tokens).content} />

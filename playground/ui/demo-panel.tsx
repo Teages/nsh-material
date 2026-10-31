@@ -12,13 +12,21 @@
 import type { Component, JSX } from "nsh";
 import { Text, View } from "nsh";
 
+import { useMaterialTheme } from "../../src";
 import { ExamplePlaceholder } from "./placeholder";
 
 /** Calls the example's demo. A component is a plain function, so one demo
  * type covers every example and each mounts (and disposes) with its panel. */
 function DemoSurface(props: { demo: Component }) {
+  const md = useMaterialTheme();
   return (
-    <View class="w-full flex-col gap-4 rounded-md-md bg-md-surface-container-low p-4">
+    <View
+      class="w-full flex-col gap-4 p-4"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        backgroundColor: md.sys.color.surfaceContainerLow(),
+      }}
+    >
       {props.demo({})}
     </View>
   );
@@ -35,11 +43,16 @@ export function DemoPanel(props: {
   placeholderID?: string;
   children?: JSX.Element;
 }) {
+  const md = useMaterialTheme();
   return (
     <View class="flex-col gap-3" testID={props.testID}>
-      <Text class="text-md-title-md text-md-on-surface">{props.title}</Text>
+      <Text style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>
+        {props.title}
+      </Text>
       <If when={props.description}>
-        <Text class="text-md-body-sm text-md-on-surface-variant">{props.description}</Text>
+        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+          {props.description}
+        </Text>
       </If>
       <If when={props.demo} else={<ExamplePlaceholder testID={props.placeholderID ?? ""} />}>
         {(demo) => <DemoSurface demo={demo()} />}

@@ -23,7 +23,7 @@ import {
   type CarouselAlignment,
   type CarouselItemContext,
   type CarouselLayout,
-  role,
+  useMaterialTheme,
   type RoleName,
 } from "../../../src";
 import type { Entry } from "../../model";
@@ -93,6 +93,7 @@ function ItemContent(props: {
   ctx: CarouselItemContext;
   showGeometry?: boolean;
 }) {
+  const md = useMaterialTheme();
   return (
     <View style={{ width: "100%", height: "100%", overflow: "hidden" }}>
       {/* The parallax media layer: 160dp of slack on each side so the
@@ -104,7 +105,7 @@ function ItemContent(props: {
           right: -160,
           top: 0,
           bottom: 0,
-          backgroundColor: role(props.item.background),
+          backgroundColor: md.sys.color[props.item.background](),
           transform: [{ translateX: props.ctx.parallax ?? 0 }],
         }}
       />
@@ -118,7 +119,7 @@ function ItemContent(props: {
         <View style={{ flexDirection: "column" }}>
           <Text
             style={{
-              color: role(props.item.foreground),
+              color: md.sys.color[props.item.foreground](),
               fontSize: 16,
               fontWeight: "700",
             }}
@@ -127,7 +128,7 @@ function ItemContent(props: {
             {props.item.label}
           </Text>
           <Text
-            style={{ color: role(props.item.foreground), fontSize: 12 }}
+            style={{ color: md.sys.color[props.item.foreground](), fontSize: 12 }}
             numberOfLines={1}
           >
             {props.item.description}
@@ -136,7 +137,7 @@ function ItemContent(props: {
         <If when={props.showGeometry === true}>
           <Text
             testID={`demo-carousel-item-geometry-${props.ctx.index}`}
-            style={{ color: role(props.item.foreground), fontSize: 11 }}
+            style={{ color: md.sys.color[props.item.foreground](), fontSize: 11 }}
           >
             {`${props.item.aspectLabel ?? "item"} ${props.ctx.width}×${props.ctx.height}`}
           </Text>
@@ -153,6 +154,7 @@ function ShowAllPage(props: {
   items: CatalogItem[];
   onBack: () => void;
 }) {
+  const md = useMaterialTheme();
   return (
     <View style={{ flexDirection: "column", rowGap: 8 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -163,7 +165,7 @@ function ShowAllPage(props: {
           onPress={props.onBack}
           style={{ paddingVertical: 8, paddingHorizontal: 4 }}
         >
-          <Text style={{ color: role("primary"), fontSize: 14, fontWeight: "700" }}>
+          <Text style={{ color: md.sys.color.primary(), fontSize: 14, fontWeight: "700" }}>
             Back
           </Text>
         </View>
@@ -185,7 +187,7 @@ function ShowAllPage(props: {
                 gap: 12,
                 padding: 12,
                 borderRadius: 12,
-                backgroundColor: role("surfaceContainerHigh"),
+                backgroundColor: md.sys.color.surfaceContainerHigh(),
               }}
             >
               <View
@@ -193,14 +195,14 @@ function ShowAllPage(props: {
                   width: 40,
                   height: 40,
                   borderRadius: 20,
-                  backgroundColor: role(item.background),
+                  backgroundColor: md.sys.color[item.background](),
                 }}
               />
               <View style={{ flex: 1, flexDirection: "column" }}>
                 <Text style={{ fontSize: 14, fontWeight: "700" }}>
                   {`${index + 1}. ${item.label}`}
                 </Text>
-                <Text style={{ fontSize: 12, color: role("onSurfaceVariant") }}>
+                <Text style={{ fontSize: 12, color: md.sys.color.onSurfaceVariant() }}>
                   {item.description}
                 </Text>
               </View>
@@ -230,6 +232,7 @@ interface DemoProps {
 /** One demo: the real Carousel, its selection/press caption, and the Show all
  * page when the example asks for it. */
 function CarouselDemo(props: DemoProps) {
+  const md = useMaterialTheme();
   const selected = signal(0);
   const pressed = signal("none");
   const showAllOpen = signal(false);
@@ -263,12 +266,12 @@ function CarouselDemo(props: DemoProps) {
           />
           <Text
             testID={`${props.id}-caption`}
-            style={{ fontSize: 12, color: role("onSurfaceVariant") }}
+            style={{ fontSize: 12, color: md.sys.color.onSurfaceVariant() }}
           >
             {`Selected: ${selected() + 1} of ${items.length} · Last press: ${pressed()}`}
           </Text>
           {props.note != null ? (
-            <Text style={{ fontSize: 12, color: role("onSurfaceVariant") }}>
+            <Text style={{ fontSize: 12, color: md.sys.color.onSurfaceVariant() }}>
               {props.note}
             </Text>
           ) : null}

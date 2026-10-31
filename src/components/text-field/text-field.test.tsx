@@ -20,7 +20,7 @@
  * width, indicator height) ride value probes whose text is `<id>: <n>`.
  * Structure and null-ness are pinned FIELD-WISE on the token DEFINITIONS
  * (pure data, no theme read) plus the JSON's non-color columns; behavior
- * runs on the real components. No role() reads in test code.
+ * runs on the real components. No ambient color-getter reads in test code.
  */
 
 import { expect, open, test } from "nsh/test";

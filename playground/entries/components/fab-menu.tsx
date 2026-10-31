@@ -8,7 +8,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, FabMenu, type FabMenuItem } from "../../../src";
+import { Button, FabMenu, type FabMenuItem, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 const FAB_MENU_ITEMS: FabMenuItem[] = [
@@ -18,6 +18,7 @@ const FAB_MENU_ITEMS: FabMenuItem[] = [
 ];
 
 function BasicDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const pick = signal("none");
   return (
@@ -29,9 +30,17 @@ function BasicDemo() {
           testID="demo-fabmenu-toggle"
           onPress={() => open.update((v) => !v)}
         />
-        <Text class="text-md-body-md text-md-on-surface-variant">Last action: {pick()}</Text>
+        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+          Last action: {pick()}
+        </Text>
       </View>
-      <View class="relative h-64 self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+      <View
+        class="relative h-64 self-stretch overflow-hidden border"
+        style={{
+          borderRadius: md.sys.shape.corner.medium(),
+          borderColor: md.sys.color.outlineVariant(),
+        }}
+      >
         <View class="absolute right-4 bottom-4">
           <FabMenu
             items={FAB_MENU_ITEMS}

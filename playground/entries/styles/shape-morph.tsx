@@ -15,8 +15,8 @@ import type { CanvasRenderingContext2D } from "nsh";
 import {
   LOADING_INDICATOR_SHAPES,
   morphPolygonPoints,
+  useMaterialTheme,
   type Vertex,
-  role,
 } from "../../../src";
 import type { Entry } from "../../model";
 
@@ -50,6 +50,7 @@ function fillPoints(cx: CanvasRenderingContext2D, points: readonly Vertex[], col
 }
 
 function ShapeMorphDemo() {
+  const md = useMaterialTheme();
   const target = signal(2);
   return (
     <View class="w-full flex-col gap-4">
@@ -58,8 +59,12 @@ function ShapeMorphDemo() {
           {(t) => (
             <View class="flex-col items-center gap-1">
               <Canvas
-                class="rounded-md-sm bg-md-surface-container"
-                style={{ width: 64, height: 64 }}
+                style={{
+                  width: 64,
+                  height: 64,
+                  borderRadius: md.sys.shape.corner.small(),
+                  backgroundColor: md.sys.color.surfaceContainer(),
+                }}
                 draw={(cx, size) => {
                   cx.translate(size.width / 2, size.height / 2);
                   const points = morphPolygonPoints(
@@ -68,10 +73,12 @@ function ShapeMorphDemo() {
                     t(),
                     Math.min(size.width, size.height) * 0.78,
                   );
-                  fillPoints(cx, points, role("primary"));
+                  fillPoints(cx, points, md.sys.color.primary());
                 }}
               />
-              <Text class="text-md-label-sm text-md-on-surface-variant">{`t = ${t()}`}</Text>
+              <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+                {`t = ${t()}`}
+              </Text>
             </View>
           )}
         </Each>
@@ -83,21 +90,25 @@ function ShapeMorphDemo() {
               role="button"
               testID={`demo-morph-target-${index()}`}
               onPress={() => target.set(index())}
-              class={`rounded-md-full px-3 py-1 ${
-                target() === index()
-                  ? "bg-md-secondary-container"
-                  : "bg-md-surface-container-high"
-              }`}
+              class="rounded-md-full px-3 py-1"
+              style={{
+                backgroundColor:
+                  target() === index()
+                    ? md.sys.color.secondaryContainer()
+                    : md.sys.color.surfaceContainerHigh(),
+              }}
             >
-              <Text class="text-md-label-md text-md-on-surface">{SHAPES[index()].name}</Text>
+              <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurface() }}>
+                {SHAPES[index()].name}
+              </Text>
             </View>
           )}
         </Each>
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         {`Morphing Soft burst → ${SHAPES[target()].name}`}
       </Text>
-      <Text class="text-md-label-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
         Sampled at five progress steps on the shared-vertex grid.
       </Text>
     </View>

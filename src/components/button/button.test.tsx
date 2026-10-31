@@ -69,7 +69,7 @@ test("variants: press works and label colors follow the color-role tokens", asyn
   }
 });
 
-test("theme switching: role() is reactive to the system appearance", async () => {
+test("theme switching: scoped colors are reactive to the system appearance", async () => {
   const app = await open("../../../playground/fixtures/button.tsx", { clock: {} });
   expect(app.spanStyle("id:b-filled >> text:filled").color).toBe(LIGHT.onPrimary);
   await app.setColorScheme("dark");
@@ -376,7 +376,7 @@ test("icon button accessibility: the accessibility label is surfaced and pressab
   await app.waitFor("text:Selected: yes");
 });
 
-test("icon buttons: role() is reactive to the system appearance", async () => {
+test("icon buttons: scoped colors are reactive to the system appearance", async () => {
   const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
   expect(app.spanStyle("id:probe-filled-sel-content >> text:probe-filled-sel-content").color).toBe(LIGHT.onPrimary);
   await app.setColorScheme("dark");

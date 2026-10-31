@@ -18,6 +18,7 @@ import {
   Fab,
   FloatingToolbar,
   type FloatingToolbarItem,
+  useMaterialTheme,
 } from "../../../src";
 import type { Entry } from "../../model";
 
@@ -36,6 +37,7 @@ function labelOf(id: string) {
  * toggle — the layout spring morphs the icon pill into the labeled bar. */
 function expandableDemo(direction: "horizontal" | "vertical") {
   return function ExpandableDemo() {
+    const md = useMaterialTheme();
     const expanded = signal(false);
     const value = signal("edit");
     const testID = `demo-toolbar-${direction}`;
@@ -44,9 +46,14 @@ function expandableDemo(direction: "horizontal" | "vertical") {
         <View
           class={
             direction === "horizontal"
-              ? "h-44 w-full items-center justify-center overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest"
-              : "h-80 w-full items-center justify-center overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest"
+              ? "h-44 w-full items-center justify-center overflow-hidden border"
+              : "h-80 w-full items-center justify-center overflow-hidden border"
           }
+          style={{
+            borderRadius: md.sys.shape.corner.medium(),
+            borderColor: md.sys.color.outlineVariant(),
+            backgroundColor: md.sys.color.surfaceContainerLowest(),
+          }}
         >
           <FloatingToolbar
             items={TOOLBAR_ITEMS}
@@ -64,10 +71,10 @@ function expandableDemo(direction: "horizontal" | "vertical") {
             testID={`${testID}-toggle`}
           />
         </View>
-        <Text class="text-md-body-sm text-md-on-surface-variant">
+        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
           Expanded: {expanded() ? "yes" : "no"}
         </Text>
-        <Text class="text-md-body-sm text-md-on-surface-variant">
+        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
           Selected: {labelOf(value())}
         </Text>
       </View>
@@ -79,11 +86,12 @@ const HorizontalExpandableDemo = expandableDemo("horizontal");
 const VerticalExpandableDemo = expandableDemo("vertical");
 
 function WithFabDemo() {
+  const md = useMaterialTheme();
   const value = signal("edit");
   const presses = signal(0);
   return (
     <View class="w-full flex-col gap-3">
-      <View class="h-40 w-full flex-row items-center justify-center gap-4 overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant(), backgroundColor: md.sys.color.surfaceContainerLowest()}} class="h-40 w-full flex-row items-center justify-center gap-4 overflow-hidden border">
         <FloatingToolbar
           items={TOOLBAR_ITEMS}
           expanded={false}
@@ -99,7 +107,7 @@ function WithFabDemo() {
           testID="demo-toolbar-with-fab-fab"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(value())} · FAB pressed: {presses()}
       </Text>
     </View>
@@ -107,10 +115,11 @@ function WithFabDemo() {
 }
 
 function CenteredWithFabDemo() {
+  const md = useMaterialTheme();
   const value = signal("edit");
   return (
     <View class="w-full flex-col gap-3">
-      <View class="h-48 w-full flex-col items-center justify-center gap-4 overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant(), backgroundColor: md.sys.color.surfaceContainerLowest()}} class="h-48 w-full flex-col items-center justify-center gap-4 overflow-hidden border">
         <FloatingToolbar
           items={TOOLBAR_ITEMS}
           expanded={true}
@@ -120,7 +129,7 @@ function CenteredWithFabDemo() {
         />
         <Fab size="small" icon="add" accessibilityLabel="Create" testID="demo-toolbar-centered-fab" />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">Selected: {labelOf(value())}</Text>
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
     </View>
   );
 }
@@ -140,6 +149,7 @@ const MANY_ITEMS: FloatingToolbarItem[] = [
  * in the trailing slot"). */
 function overflowingDemo(direction: "horizontal" | "vertical") {
   return function OverflowingDemo() {
+    const md = useMaterialTheme();
     const value = signal("edit");
     const hidden = signal(0);
     const testID = `demo-toolbar-overflow-${direction}`;
@@ -148,9 +158,14 @@ function overflowingDemo(direction: "horizontal" | "vertical") {
         <View
           class={
             direction === "horizontal"
-              ? "h-24 w-52 items-center justify-center rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest"
-              : "h-40 w-24 items-center justify-center rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest"
+              ? "h-24 w-52 items-center justify-center border"
+              : "h-40 w-24 items-center justify-center border"
           }
+          style={{
+            borderRadius: md.sys.shape.corner.medium(),
+            borderColor: md.sys.color.outlineVariant(),
+            backgroundColor: md.sys.color.surfaceContainerLowest(),
+          }}
         >
           <FloatingToolbar
             items={MANY_ITEMS}
@@ -164,7 +179,7 @@ function overflowingDemo(direction: "horizontal" | "vertical") {
             testID={testID}
           />
         </View>
-        <Text class="text-md-body-sm text-md-on-surface-variant">
+        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
           Hidden behind overflow: {hidden()} · Selected: {labelOf(value())}
         </Text>
       </View>
@@ -178,6 +193,7 @@ function overflowingDemo(direction: "horizontal" | "vertical") {
  * is an explicit alternative, never both at once. */
 function scrollableDemo(direction: "horizontal" | "vertical") {
   return function ScrollableDemo() {
+    const md = useMaterialTheme();
     const value = signal("edit");
     const testID = `demo-toolbar-scroll-${direction}`;
     return (
@@ -185,9 +201,14 @@ function scrollableDemo(direction: "horizontal" | "vertical") {
         <View
           class={
             direction === "horizontal"
-              ? "h-24 w-52 items-center justify-center rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest"
-              : "h-40 w-24 items-center justify-center rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest"
+              ? "h-24 w-52 items-center justify-center border"
+              : "h-40 w-24 items-center justify-center border"
           }
+          style={{
+            borderRadius: md.sys.shape.corner.medium(),
+            borderColor: md.sys.color.outlineVariant(),
+            backgroundColor: md.sys.color.surfaceContainerLowest(),
+          }}
         >
           <FloatingToolbar
             items={MANY_ITEMS}
@@ -200,7 +221,7 @@ function scrollableDemo(direction: "horizontal" | "vertical") {
             testID={testID}
           />
         </View>
-        <Text class="text-md-body-sm text-md-on-surface-variant">
+        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
           Selected: {labelOf(value())} — drag the toolbar to reveal more
         </Text>
       </View>
@@ -214,10 +235,11 @@ const HorizontalScrollableDemo = scrollableDemo("horizontal");
 const VerticalScrollableDemo = scrollableDemo("vertical");
 
 function DockedSimpleDemo() {
+  const md = useMaterialTheme();
   const value = signal("edit");
   return (
     <View class="w-full flex-col gap-3">
-      <View class="rounded-md-md border border-md-outline-variant">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="border">
         <DockedToolbar
           items={TOOLBAR_ITEMS}
           value={value()}
@@ -225,7 +247,7 @@ function DockedSimpleDemo() {
           testID="demo-docked-simple"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(value())}
       </Text>
     </View>
@@ -233,11 +255,12 @@ function DockedSimpleDemo() {
 }
 
 function DockedWithFabDemo() {
+  const md = useMaterialTheme();
   const value = signal("edit");
   const presses = signal(0);
   return (
     <View class="w-full flex-col gap-3">
-      <View class="rounded-md-md border border-md-outline-variant">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="border">
         <DockedToolbar
           items={[
             { id: "edit", label: "Edit", icon: "edit" },
@@ -258,7 +281,7 @@ function DockedWithFabDemo() {
           testID="demo-docked-fab"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(value())} · FAB pressed: {presses()}
       </Text>
     </View>
@@ -266,11 +289,12 @@ function DockedWithFabDemo() {
 }
 
 function DockedOverflowDemo() {
+  const md = useMaterialTheme();
   const value = signal("edit");
   const hidden = signal(0);
   return (
     <View class="w-full flex-col gap-3">
-      <View class="w-64 rounded-md-md border border-md-outline-variant">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="w-64 border">
         <DockedToolbar
           items={MANY_ITEMS}
           value={value()}
@@ -279,7 +303,7 @@ function DockedOverflowDemo() {
           testID="demo-docked-overflow"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         Hidden behind overflow: {hidden()} · Selected: {labelOf(value())}
       </Text>
     </View>
@@ -287,18 +311,19 @@ function DockedOverflowDemo() {
 }
 
 function DockedExitAlwaysDemo() {
+  const md = useMaterialTheme();
   const offset = signal(0);
   const visible = signal(true);
   return (
     <View class="w-full flex-col gap-3">
-      <View class="h-56 w-full overflow-hidden rounded-md-md border border-md-outline-variant">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="h-56 w-full overflow-hidden border">
         <Scroll
           style={{ height: 148 }}
           onScroll={(e) => offset.set(e.offset.y)}
           testID="demo-docked-exit-scroll"
         >
-          <View style={{ height: 600 }} class="bg-md-surface-container-low p-4">
-            <Text class="text-md-body-sm text-md-on-surface-variant">
+          <View style={{height: 600, backgroundColor: md.sys.color.surfaceContainerLow()}} class="p-4">
+            <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
               Scroll down to hide the docked bar, scroll back up to re-enter it.
             </Text>
           </View>
@@ -311,7 +336,7 @@ function DockedExitAlwaysDemo() {
           testID="demo-docked-exit"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         Docked bar: {visible() ? "visible" : "hidden"}
       </Text>
     </View>
@@ -319,10 +344,11 @@ function DockedExitAlwaysDemo() {
 }
 
 function DockedArrangementsDemo() {
+  const md = useMaterialTheme();
   const value = signal("edit");
   return (
     <View class="w-full flex-col gap-3">
-      <View class="rounded-md-md border border-md-outline-variant">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="border">
         <DockedToolbar
           items={TOOLBAR_ITEMS.slice(0, 3)}
           arrangement="start"
@@ -331,7 +357,7 @@ function DockedArrangementsDemo() {
           testID="demo-docked-arrange-start"
         />
       </View>
-      <View class="rounded-md-md border border-md-outline-variant">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="border">
         <DockedToolbar
           items={TOOLBAR_ITEMS.slice(0, 3)}
           arrangement="center"
@@ -340,7 +366,7 @@ function DockedArrangementsDemo() {
           testID="demo-docked-arrange-center"
         />
       </View>
-      <View class="rounded-md-md border border-md-outline-variant">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="border">
         <DockedToolbar
           items={TOOLBAR_ITEMS.slice(0, 3)}
           arrangement="end"
@@ -349,7 +375,7 @@ function DockedArrangementsDemo() {
           testID="demo-docked-arrange-end"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(value())} — start, center, end
       </Text>
     </View>
@@ -357,10 +383,11 @@ function DockedArrangementsDemo() {
 }
 
 function DockedVibrantDemo() {
+  const md = useMaterialTheme();
   const value = signal("edit");
   return (
     <View class="w-full flex-col gap-3">
-      <View class="rounded-md-md border border-md-outline-variant">
+      <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="border">
         <DockedToolbar
           items={TOOLBAR_ITEMS}
           value={value()}
@@ -369,7 +396,7 @@ function DockedVibrantDemo() {
           testID="demo-docked-vibrant"
         />
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(value())}
       </Text>
     </View>

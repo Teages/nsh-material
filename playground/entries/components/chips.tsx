@@ -16,13 +16,16 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { CHIP_SHAPES, Chip, chipShape } from "../../../src";
+import { CHIP_SHAPES, Chip, chipShape, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
+  const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text class="text-md-body-sm text-md-on-surface-variant">{props.children}</Text>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+        {props.children}
+      </Text>
     </View>
   );
 }
@@ -99,6 +102,7 @@ function FilterChipDemo() {
 }
 
 function CornerMorphingChipDemo() {
+  const md = useMaterialTheme();
   const filter = signal(false);
   const elevated = signal(false);
   const input = signal(false);
@@ -242,6 +246,7 @@ function InputChipDemo() {
 }
 
 function InputAvatarChipDemo() {
+  const md = useMaterialTheme();
   const index = signal(0);
   const people = ["Ada Lovelace", "Grace Hopper", "Alan Turing"];
   return (
@@ -251,8 +256,10 @@ function InputAvatarChipDemo() {
           variant="input"
           label={people[index()]}
           icon={
-            <View class="h-[18px] w-[18px] items-center justify-center rounded-full bg-md-primary">
-              <Text class="text-md-label-sm text-md-on-primary">{people[index()].charAt(0)}</Text>
+            <View class="h-[18px] w-[18px] items-center justify-center rounded-full"
+              style={{ backgroundColor: md.sys.color.primary() }}
+            >
+              <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onPrimary() }}>{people[index()].charAt(0)}</Text>
             </View>
           }
           onDelete={() => index.update((i) => (i + 1) % people.length)}
@@ -302,6 +309,7 @@ function ElevatedSuggestionChipDemo() {
 }
 
 function ChipGroupDemo() {
+  const md = useMaterialTheme();
   const filters = signal<Record<string, boolean>>({ sale: true, free: false, pickup: false });
   const toggle = (id: string) => () =>
     filters.update((current) => ({ ...current, [id]: !current[id] }));
@@ -309,7 +317,7 @@ function ChipGroupDemo() {
   return (
     <View class="flex-col gap-4">
       <View>
-        <Text class="text-md-label-md text-md-on-surface-variant">Single line</Text>
+        <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>Single line</Text>
         <View class="mt-2 flex-row items-center gap-2">
           <Chip
             variant="filter"
@@ -335,7 +343,7 @@ function ChipGroupDemo() {
         </View>
       </View>
       <View>
-        <Text class="text-md-label-md text-md-on-surface-variant">Reflow</Text>
+        <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>Reflow</Text>
         <View class="mt-2 flex-row flex-wrap items-center gap-2">
           {many.map((label) => (
             <Chip variant="suggestion" label={label} testID={`demo-chip-group-${label}`} />

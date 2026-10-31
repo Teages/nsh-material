@@ -19,24 +19,35 @@ import {
   MenuDivider,
   MenuItem,
   MultiAutocompleteField,
+  useMaterialTheme,
 } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
+  const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text class="text-md-body-sm text-md-on-surface-variant">{props.children}</Text>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+        {props.children}
+      </Text>
     </View>
   );
 }
 
 function BasicMenuDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const pick = signal("List view");
   return (
-    <View class="relative h-96 self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View
+      class="relative h-96 self-stretch overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <View class="flex-col items-start gap-3 p-4">
-        <Text class="text-md-body-md text-md-on-surface-variant">Sort by: {pick()}</Text>
+        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>Sort by: {pick()}</Text>
         <View class="relative">
           <Button
             variant="outlined"
@@ -81,12 +92,19 @@ function BasicMenuDemo() {
 }
 
 function GroupedMenuDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const pick = signal("Rename");
   return (
-    <View class="relative h-96 self-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
+    <View
+      class="relative h-96 self-stretch overflow-hidden border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <View class="flex-col items-start gap-3 p-4">
-        <Text class="text-md-body-md text-md-on-surface-variant">Last action: {pick()}</Text>
+        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>Last action: {pick()}</Text>
         <View class="relative">
           <Button
             variant="tonal"
@@ -150,12 +168,19 @@ function GroupedMenuDemo() {
 }
 
 function CascadingMenuDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const pick = signal("1.2");
   return (
-    <View class="relative h-96 self-stretch overflow-visible rounded-md-md border border-md-outline-variant">
+    <View
+      class="relative h-96 self-stretch overflow-visible border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <View class="flex-col items-start gap-3 p-4">
-        <Text class="text-md-body-md text-md-on-surface-variant">Line spacing: {pick()}</Text>
+        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>Line spacing: {pick()}</Text>
         <View class="relative">
           <Button
             variant="outlined"
@@ -214,12 +239,19 @@ const SCROLL_CHOICES = Array.from({ length: 14 }, (_, i) =>
 );
 
 function ScrollableMenuDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const pick = signal("Typeface 01");
   return (
-    <View class="relative h-96 self-stretch overflow-visible rounded-md-md border border-md-outline-variant">
+    <View
+      class="relative h-96 self-stretch overflow-visible border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <View class="flex-col items-start gap-3 p-4">
-        <Text class="text-md-body-md text-md-on-surface-variant">Font: {pick()}</Text>
+        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>Font: {pick()}</Text>
         <View class="relative">
           <Button
             variant="tonal"
@@ -258,9 +290,16 @@ function ScrollableMenuDemo() {
 const FRUIT_CHOICES = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry"];
 
 function ExposedDropdownDemo() {
+  const md = useMaterialTheme();
   const value = signal("Apple");
   return (
-    <View class="self-stretch rounded-md-md border border-md-outline-variant p-4">
+    <View
+      class="self-stretch p-4 border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <View class="flex-col items-start gap-3">
         <ExposedDropdown
           label="Fruit"
@@ -276,10 +315,17 @@ function ExposedDropdownDemo() {
 }
 
 function EditableExposedDropdownDemo() {
+  const md = useMaterialTheme();
   const query = signal("");
   const selected = signal("none");
   return (
-    <View class="self-stretch rounded-md-md border border-md-outline-variant p-4">
+    <View
+      class="self-stretch p-4 border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <View class="flex-col items-start gap-3">
         <AutocompleteField
           label="Search fruit"
@@ -304,9 +350,16 @@ function EditableExposedDropdownDemo() {
 const PLACE_CHOICES = ["Berlin", "Lisbon", "London", "Madrid", "Paris", "Rome"];
 
 function MultiAutocompleteDemo() {
+  const md = useMaterialTheme();
   const values = signal<string[]>(["Berlin"]);
   return (
-    <View class="self-stretch rounded-md-md border border-md-outline-variant p-4">
+    <View
+      class="self-stretch p-4 border"
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        borderColor: md.sys.color.outlineVariant(),
+      }}
+    >
       <View class="flex-col items-start gap-3">
         <MultiAutocompleteField
           label="Places"

@@ -7,10 +7,11 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, SideSheet } from "../../../src";
+import { Button, SideSheet, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function StandardSideSheetDemo() {
+  const md = useMaterialTheme();
   const applied = signal(0);
   const dismissed = signal(0);
   const open = signal(true);
@@ -21,20 +22,20 @@ function StandardSideSheetDemo() {
     // A determinate host height: the dock's height:100% and the body's
     // flex Scroll need allocatable space. Without it the header + actions
     // consume the whole collapsed host and the body is clipped away.
-    <View class="h-96 w-full flex-row items-stretch overflow-hidden rounded-md-md border border-md-outline-variant">
-      <View class="flex-1 flex-col gap-2 bg-md-surface-container-lowest p-4">
-        <Text class="text-md-title-md text-md-on-surface">Primary content</Text>
-        <Text class="text-md-body-md text-md-on-surface-variant">
+    <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="h-96 w-full flex-row items-stretch overflow-hidden border">
+      <View style={{backgroundColor: md.sys.color.surfaceContainerLowest()}} class="flex-1 flex-col gap-2 p-4">
+        <Text style={{...md.sys.type.titleMedium(), color: md.sys.color.onSurface()}}>Primary content</Text>
+        <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
           The standard side sheet stays visible beside this pane while people work with the
           content it complements.
         </Text>
-        <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-side-sheet-standard-echo">
+        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} testID="demo-side-sheet-standard-echo">
           {`Applied ${applied()} times · dismissed ${dismissed()} times`}
         </Text>
-        <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-side-sheet-standard-body-frame">
+        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} testID="demo-side-sheet-standard-body-frame">
           {bodyFrame()}
         </Text>
-        <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-side-sheet-standard-host-frame">
+        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} testID="demo-side-sheet-standard-host-frame">
           {`Host ${hostHeight()}`}
         </Text>
         {!open() ? (
@@ -74,13 +75,12 @@ function StandardSideSheetDemo() {
             }
             class="flex-col gap-2"
           >
-            <Text
-              class="text-md-body-md text-md-on-surface"
+            <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}
               testID="demo-side-sheet-standard-body-text"
             >
               Choose the photos and albums this view should include.
             </Text>
-            <Text class="text-md-body-sm text-md-on-surface-variant">
+            <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
               The close affordance stays in the header, as the accessibility guidance requires.
             </Text>
           </View>
@@ -91,16 +91,16 @@ function StandardSideSheetDemo() {
 }
 
 function ModalSideSheetDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const choice = signal("No choice yet");
 
   return (
-    <View
-      testID="demo-side-sheet-modal"
-      class="relative h-96 w-full flex-col overflow-hidden rounded-md-md border border-md-outline-variant bg-md-surface-container-lowest"
+    <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant(), backgroundColor: md.sys.color.surfaceContainerLowest()}}
+      testID="demo-side-sheet-modal" class="relative h-96 w-full flex-col overflow-hidden border"
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text class="text-md-body-md text-md-on-surface-variant" testID="demo-side-sheet-modal-echo">
+        <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}} testID="demo-side-sheet-modal-echo">
           {choice()}
         </Text>
         <Button
@@ -137,7 +137,7 @@ function ModalSideSheetDemo() {
         testID="demo-side-sheet"
       >
         <View class="flex-col gap-2">
-          <Text class="text-md-body-md text-md-on-surface">
+          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>
             This modal sheet is anchored to the side of the screen above a scrim. Dismiss it with
             the close button, the scrim, or Escape before using the content behind it.
           </Text>

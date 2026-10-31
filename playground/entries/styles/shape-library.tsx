@@ -19,8 +19,8 @@ import {
   MATERIAL_SHAPE_NAMES,
   buildShape,
   toVertices,
+  useMaterialTheme,
   type Shape,
-  role,
 } from "../../../src";
 import type { Entry } from "../../model";
 
@@ -107,6 +107,7 @@ function fillShape(cx: CanvasRenderingContext2D, shape: Shape, radius: number, c
 }
 
 function ShapeLibraryDemo() {
+  const md = useMaterialTheme();
   const selected = signal<number | null>(null);
   const shapes = libraryShapes();
   return (
@@ -121,28 +122,41 @@ function ShapeLibraryDemo() {
               class="w-24 flex-col items-center gap-1"
             >
               <Canvas
-                class={`rounded-md-lg ${
-                  selected() === index() ? "bg-md-secondary-container" : "bg-md-surface-container"
-                }`}
-                style={{ width: 72, height: 72 }}
+                style={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: md.sys.shape.corner.large(),
+                  backgroundColor:
+                    selected() === index()
+                      ? md.sys.color.secondaryContainer()
+                      : md.sys.color.surfaceContainer(),
+                }}
                 draw={(cx, size) => {
                   cx.translate(size.width / 2, size.height / 2);
-                  fillShape(cx, shape().shape, Math.min(size.width, size.height) * 0.34, role("primary"));
+                  fillShape(
+                    cx,
+                    shape().shape,
+                    Math.min(size.width, size.height) * 0.34,
+                    md.sys.color.primary(),
+                  );
                 }}
               />
-              <Text class="text-md-label-sm text-md-on-surface-variant" numberOfLines={2}>
+              <Text
+                style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+                numberOfLines={2}
+              >
                 {shape().label}
               </Text>
             </View>
           )}
         </Each>
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         {selected() === null
           ? `${shapes.length} of the 35 Material shapes render here — the seven loading-indicator shapes first. Press one to inspect it.`
           : `Selected: ${shapes[selected()!].label}`}
       </Text>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         {`All 35 render. Slanted, Fan, Arrow, Diamond, Gem, Ghostish and Soft boom use non-zero corner smoothing, expanded with the official androidx RoundedPolygon.kt cubic parametrization; outlines are sampled on the shared 72-ray grid.`}
       </Text>
     </View>

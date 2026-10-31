@@ -63,7 +63,7 @@
  * selected doesn't play the entrance.
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every role()/props read sits inside a
+ * (the body runs once per mount) — every md.sys.color/props read sits inside a
  * JSX expression or behind a `computed`, so theme, appearance, selection
  * and interaction switches all re-resolve the colors.
  */

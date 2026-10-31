@@ -1,21 +1,19 @@
 /**
  * Baseline scheme — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
- * Demo ported from `src/showcase/pages/theme.tsx`: the baseline palette is
- * the app's own `theme.json` role set, so the whole scheme renders as live
- * swatches. The scheme is static (no dynamic color source), and every value
- * follows the system's light/dark appearance through `token()`.
+ * The baseline palette is the app's static `theme.json` role set rendered in
+ * the active appearance. Every swatch and readout is read through
+ * `useMaterialTheme().sys.color` (the nearest scope: the app theme, or a
+ * surrounding provider), so the page never reaches around the token system
+ * for a raw hex value.
  */
 
-import { signal, Text, token, View } from "nsh";
+import { signal, Text, View } from "nsh";
 
-import { role, type RoleName } from "../../../src";
+import { useMaterialTheme, type RoleName } from "../../../src";
 import type { Entry } from "../../model";
 
-/** A theme color token (the generated token map also carries numbers). */
-type ColorToken = Extract<Parameters<typeof token>[0], `md-${string}`>;
-
-type Swatch = { role: RoleName; token: ColorToken };
+type Swatch = { role: RoleName; token: string };
 
 /** The baseline palette: every color role `theme.json` defines. */
 const PALETTE: Swatch[] = [
@@ -56,6 +54,7 @@ const PALETTE: Swatch[] = [
 ];
 
 function PaletteDemo() {
+  const md = useMaterialTheme();
   const selected = signal<Swatch | null>(null);
   return (
     <View class="w-full flex-col gap-4">
@@ -69,24 +68,32 @@ function PaletteDemo() {
               class="w-16 flex-col gap-1"
             >
               <View
-                class="h-10 w-full rounded-md-sm border border-md-outline-variant"
-                style={{ backgroundColor: role(swatch().role) }}
+                class="h-10 w-full"
+                style={{
+                  borderRadius: md.sys.shape.corner.small(),
+                  borderWidth: 1,
+                  borderColor: md.sys.color.outlineVariant(),
+                  backgroundColor: md.sys.color[swatch().role](),
+                }}
               />
-              <Text class="text-md-label-sm text-md-on-surface-variant" numberOfLines={1}>
+              <Text
+                style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+                numberOfLines={1}
+              >
                 {swatch().token.replace("md-", "")}
               </Text>
             </View>
           )}
         </Each>
       </View>
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         {selected() === null
           ? `${PALETTE.length} baseline color roles. Press one to read its live hex value.`
           : `Selected: ${selected()!.token}`}
       </Text>
       <If when={selected() !== null}>
-        <Text class="text-md-label-sm text-md-on-surface-variant">
-          {`Live value: ${token(selected()!.token)}`}
+        <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+          {`Live value: ${md.sys.color[selected()!.role]()}`}
         </Text>
       </If>
     </View>

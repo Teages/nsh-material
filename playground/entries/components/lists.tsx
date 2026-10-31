@@ -9,7 +9,7 @@
  * `SwipeToDismiss`).
  */
 
-import { signal, Text, token, View } from "nsh";
+import { signal, Text, View } from "nsh";
 
 import {
   IconButton,
@@ -18,6 +18,7 @@ import {
   ListItem,
   SwipeToDismiss,
   Icon,
+  useMaterialTheme,
 } from "../../../src";
 import type { Entry } from "../../model";
 
@@ -34,9 +35,12 @@ const SETTINGS = [
 ] as const;
 
 function OneLineListDemo() {
+  const md = useMaterialTheme();
   return (
     <View class="w-full">
-      <List class="overflow-hidden border border-md-outline-variant">
+      <List
+        class="overflow-hidden border"
+        style={{ borderColor: md.sys.color.outlineVariant() }}>
         <ListItem headline="Inbox" leading="mail" testID="demo-list-oneline-inbox" />
         <ListItem headline="Starred" leading="star" testID="demo-list-oneline-starred" />
         <ListItem headline="Archive" leading="download" testID="demo-list-oneline-archive" />
@@ -46,9 +50,12 @@ function OneLineListDemo() {
 }
 
 function TwoLineListDemo() {
+  const md = useMaterialTheme();
   return (
     <View class="w-full">
-      <List class="overflow-hidden border border-md-outline-variant">
+      <List
+        class="overflow-hidden border"
+        style={{ borderColor: md.sys.color.outlineVariant() }}>
         <Each of={MAIL} key={(item) => item.id}>
           {(item) => (
             <ListItem
@@ -65,9 +72,12 @@ function TwoLineListDemo() {
 }
 
 function ThreeLineListDemo() {
+  const md = useMaterialTheme();
   return (
     <View class="w-full">
-      <List class="overflow-hidden border border-md-outline-variant">
+      <List
+        class="overflow-hidden border"
+        style={{ borderColor: md.sys.color.outlineVariant() }}>
         <ListItem
           overline="Overline"
           headline="Three-line row"
@@ -90,11 +100,14 @@ function ThreeLineListDemo() {
 }
 
 function ClickableListDemo() {
+  const md = useMaterialTheme();
   const pressed = signal("nothing yet");
 
   return (
     <View class="w-full flex-col gap-3">
-      <List class="overflow-hidden border border-md-outline-variant">
+      <List
+        class="overflow-hidden border"
+        style={{ borderColor: md.sys.color.outlineVariant() }}>
         <Each of={MAIL} key={(item) => item.id}>
           {(item) => (
             <ListItem
@@ -107,7 +120,9 @@ function ClickableListDemo() {
           )}
         </Each>
       </List>
-      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-list-clickable-status">
+      <Text
+        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        testID="demo-list-clickable-status">
         Last pressed: {pressed()}
       </Text>
     </View>
@@ -115,12 +130,15 @@ function ClickableListDemo() {
 }
 
 function ChildActionListDemo() {
+  const md = useMaterialTheme();
   const rowPresses = signal(0);
   const actionPresses = signal(0);
 
   return (
     <View class="w-full flex-col gap-3">
-      <List class="overflow-hidden border border-md-outline-variant">
+      <List
+        class="overflow-hidden border"
+        style={{ borderColor: md.sys.color.outlineVariant() }}>
         <ListItem
           headline="Download report"
           supporting="Press the row or the trailing action"
@@ -138,10 +156,14 @@ function ChildActionListDemo() {
           testID="demo-list-child-row"
         />
       </List>
-      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-list-child-row-presses">
+      <Text
+        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        testID="demo-list-child-row-presses">
         Row pressed {rowPresses()} times
       </Text>
-      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-list-child-action-presses">
+      <Text
+        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        testID="demo-list-child-action-presses">
         Action pressed {actionPresses()} times
       </Text>
     </View>
@@ -149,11 +171,14 @@ function ChildActionListDemo() {
 }
 
 function SingleSelectionListDemo() {
+  const md = useMaterialTheme();
   const selected = signal("inbox");
 
   return (
     <View class="w-full flex-col gap-3">
-      <List class="overflow-hidden border border-md-outline-variant">
+      <List
+        class="overflow-hidden border"
+        style={{ borderColor: md.sys.color.outlineVariant() }}>
         <Each of={SETTINGS} key={(item) => item.id}>
           {(item) => (
             <ListItem
@@ -167,7 +192,9 @@ function SingleSelectionListDemo() {
           )}
         </Each>
       </List>
-      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-list-single-status">
+      <Text
+        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        testID="demo-list-single-status">
         Selected: {selected()}
       </Text>
     </View>
@@ -175,6 +202,7 @@ function SingleSelectionListDemo() {
 }
 
 function MultiSelectionListDemo() {
+  const md = useMaterialTheme();
   const chosen = signal<string[]>(["inbox"]);
 
   const toggle = (id: string) => {
@@ -185,7 +213,9 @@ function MultiSelectionListDemo() {
 
   return (
     <View class="w-full flex-col gap-3">
-      <List class="overflow-hidden border border-md-outline-variant">
+      <List
+        class="overflow-hidden border"
+        style={{ borderColor: md.sys.color.outlineVariant() }}>
         <Each of={SETTINGS} key={(item) => item.id}>
           {(item) => (
             <ListItem
@@ -199,7 +229,9 @@ function MultiSelectionListDemo() {
           )}
         </Each>
       </List>
-      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-list-multi-status">
+      <Text
+        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        testID="demo-list-multi-status">
         {chosen().length} selected: {chosen().join(", ")}
       </Text>
     </View>
@@ -207,11 +239,13 @@ function MultiSelectionListDemo() {
 }
 
 function SegmentedListDemo() {
+  const md = useMaterialTheme();
   return (
     <View class="w-full">
       <List
         variant="segmented"
-        class="overflow-hidden border border-md-outline-variant"
+        class="overflow-hidden border"
+        style={{ borderColor: md.sys.color.outlineVariant() }}
         testID="demo-list-segmented"
       >
         <ListItem headline="Segment A" testID="demo-list-segmented-a" />
@@ -224,6 +258,7 @@ function SegmentedListDemo() {
 /** The expand interaction (md.comp.list.expand): a segmented list whose
  * folder-like group reveals its children. */
 function SegmentedExpansionListDemo() {
+  const md = useMaterialTheme();
   const open = signal(false);
   const picked = signal("none");
 
@@ -231,7 +266,8 @@ function SegmentedExpansionListDemo() {
     <View class="w-full flex-col gap-3">
       <List
         variant="segmented"
-        class="overflow-hidden border border-md-outline-variant"
+        class="overflow-hidden border"
+        style={{ borderColor: md.sys.color.outlineVariant() }}
         testID="demo-list-expand-list"
       >
         <ListItem headline="Pictures" leading="image" testID="demo-list-expand-pictures" />
@@ -255,7 +291,9 @@ function SegmentedExpansionListDemo() {
           />
         </ListExpandGroup>
       </List>
-      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-list-expand-status">
+      <Text
+        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        testID="demo-list-expand-status">
         Folder {open() ? "open" : "closed"}
         {open() ? ` · last: ${picked()}` : ""}
       </Text>
@@ -268,6 +306,7 @@ function SegmentedExpansionListDemo() {
  * toggle rows; the mode exits through the toolbar action or by
  * unselecting everything. */
 function LongPressModeListDemo() {
+  const md = useMaterialTheme();
   const mode = signal(false);
   const chosen = signal<string[]>([]);
   const tapped = signal("none");
@@ -294,7 +333,7 @@ function LongPressModeListDemo() {
     <View class="w-full flex-col gap-3">
       <If when={mode()}>
         <View class="flex-row items-center justify-between" testID="demo-list-mode-bar">
-          <Text class="text-md-body-sm text-md-on-surface-variant">
+          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
             {chosen().length} selected
           </Text>
           <IconButton
@@ -306,7 +345,9 @@ function LongPressModeListDemo() {
           />
         </View>
       </If>
-      <List class="overflow-hidden border border-md-outline-variant" testID="demo-list-mode-list">
+      <List
+        class="overflow-hidden border"
+        style={{ borderColor: md.sys.color.outlineVariant() }} testID="demo-list-mode-list">
         <Each of={MAIL} key={(item) => item.id}>
           {(item) => (
             <ListItem
@@ -324,7 +365,9 @@ function LongPressModeListDemo() {
           )}
         </Each>
       </List>
-      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-list-mode-status">
+      <Text
+        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        testID="demo-list-mode-status">
         Mode {mode() ? "on" : "off"} · picked: {chosen().join(", ") || "none"} · last tapped:{" "}
         {tapped()}
       </Text>
@@ -336,6 +379,7 @@ function LongPressModeListDemo() {
  * the caller slot; a horizontal fling slides the row off and removes it
  * from the list. */
 function SwipeDismissListDemo() {
+  const md = useMaterialTheme();
   const rows = signal(MAIL.map((mail) => mail.id));
   const dismissed = signal("none");
 
@@ -343,15 +387,17 @@ function SwipeDismissListDemo() {
 
   return (
     <View class="w-full flex-col gap-3">
-      <List class="overflow-hidden border border-md-outline-variant" testID="demo-list-swipe-list">
+      <List
+        class="overflow-hidden border"
+        style={{ borderColor: md.sys.color.outlineVariant() }} testID="demo-list-swipe-list">
         <Each of={rows()} key={(id) => id}>
           {(id) => (
             <SwipeToDismiss
               testID={`demo-list-swipe-${id()}`}
               background={
                 <View class="flex-row items-center" style={{ gap: 8 }}>
-                  <Icon name="delete" size={20} color={token("md-on-surface-variant")} />
-                  <Text class="text-md-body-sm text-md-on-surface-variant">Dismiss</Text>
+                  <Icon name="delete" size={20} color={md.sys.color.onSurfaceVariant()} />
+                  <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Dismiss</Text>
                 </View>
               }
               onDismiss={(direction) => {
@@ -369,7 +415,9 @@ function SwipeDismissListDemo() {
           )}
         </Each>
       </List>
-      <Text class="text-md-body-sm text-md-on-surface-variant" testID="demo-list-swipe-status">
+      <Text
+        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        testID="demo-list-swipe-status">
         {rows().length} left · last dismissed: {dismissed()}
       </Text>
     </View>

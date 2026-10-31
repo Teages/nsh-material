@@ -22,8 +22,8 @@
  * and dark appearance reads the scheme's dark map. EVIDENCE BOUNDARY: the
  * headless API reads text span colors (not container backgrounds), so the
  * provider assertions use label/Text colors — real component colors from
- * role() — and the demos' swatch backgrounds are asserted through the hex
- * captions they render.
+ * the scoped `md.sys.color` nodes — and the demos' swatch backgrounds are
+ * asserted through the hex captions they render.
  */
 
 import { describe, expect, open, test } from "nsh/test";
@@ -232,7 +232,8 @@ describe("ColorSchemeScope provider", () => {
     expect(app.spanStyle("id:fx-baseline-after-button >> text:baseline after").color).toBe(
       baseOnPrimary,
     );
-    // role("primary") follows the nearest scheme, not token("md-primary").
+    // The scoped md.sys.color.primary node follows the nearest scheme, not
+    // token("md-primary").
     expect(app.spanStyle("id:fx-scoped-text >> text:scoped").color).toBe(scoped.light.primary + "ff");
     expect(app.spanStyle("id:fx-inner-text >> text:inner").color).toBe(inner.light.primary + "ff");
     expect(app.spanStyle("id:fx-outside >> text:outside").color).toBe(

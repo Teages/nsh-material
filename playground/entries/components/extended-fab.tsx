@@ -8,12 +8,13 @@
 
 import { signal, Text, View } from "nsh";
 
-import { FAB, type FabSize } from "../../../src";
+import { FAB, type FabSize, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 /** One labeled form with a press counter. */
 function sizeDemo(size: FabSize, label: string, testID: string) {
   return function ExtendedFabDemo() {
+    const md = useMaterialTheme();
     const pressed = signal(0);
     return (
       <View class="flex-col gap-3">
@@ -24,7 +25,7 @@ function sizeDemo(size: FabSize, label: string, testID: string) {
           testID={testID}
           onPress={() => pressed.update((n) => n + 1)}
         />
-        <Text class="text-md-body-sm text-md-on-surface-variant">Pressed: {pressed()}</Text>
+        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
       </View>
     );
   };
@@ -37,6 +38,7 @@ const LargeDemo = sizeDemo("large", "Create", "demo-extended-fab-large");
 /** The icon-optional extended form ("Unlike standard FABs, extended FABs
  * don't require an icon" — hub guidelines; the doc's own example label). */
 function TextOnlyDemo() {
+  const md = useMaterialTheme();
   const pressed = signal(0);
   return (
     <View class="flex-col gap-3">
@@ -46,7 +48,7 @@ function TextOnlyDemo() {
         testID="demo-extended-fab-text-only"
         onPress={() => pressed.update((n) => n + 1)}
       />
-      <Text class="text-md-body-sm text-md-on-surface-variant">Pressed: {pressed()}</Text>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
     </View>
   );
 }
@@ -54,6 +56,7 @@ function TextOnlyDemo() {
 /** The animated expand/collapse: the FAB's own press flips the controlled
  * `expanded` (androidx's AnimatedExtendedFloatingActionButton sample). */
 function AnimatedExpandCollapseDemo() {
+  const md = useMaterialTheme();
   const expanded = signal(true);
   return (
     <View class="flex-col gap-3">
@@ -65,7 +68,7 @@ function AnimatedExpandCollapseDemo() {
         testID="demo-extended-fab-expand-collapse"
         onPress={() => expanded.update((v) => !v)}
       />
-      <Text class="text-md-body-sm text-md-on-surface-variant">
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         {expanded() ? "Expanded — icon and label" : "Collapsed — icon only"}
       </Text>
     </View>
