@@ -27,6 +27,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { iconButtonColors } from "./button";
+import { BUTTON_TOKENS } from "./button-tokens";
 import buttonData from "./tokens/button.json";
 import iconButtonData from "./tokens/icon-button.json";
 import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAlpha } from "./theme";
@@ -170,57 +171,33 @@ test("platform branches: android (ripple feedback) and web (state layer) both re
 // driven against the real catalog entry in ../playground/actions.test.tsx;
 // the data and geometry are pinned here as pure token checks.
 
-test("toggle data: the four container variants carry toggle rows; text has none", () => {
-  const variants = buttonData.variant as unknown as Record<
-    string,
-    { toggle?: unknown } | undefined
-  >;
+test("toggle data: the four container variants have a toggle; text does not", () => {
+  const variants = buttonData.variant as unknown as Record<string, { hasToggle?: boolean }>;
   for (const v of ["filled", "elevated", "tonal", "outlined"]) {
-    expect(variants[v]?.toggle).toBeTruthy();
+    expect(variants[v]?.hasToggle).toBe(true);
   }
   // hub specs.md states: "There is no toggle text button".
-  expect(variants.text?.toggle).toBeNull();
+  expect(variants.text?.hasToggle).toBe(false);
 });
 
-test("toggle data: color rows follow the hub color table", () => {
-  const variants = buttonData.variant as unknown as Record<
-    string,
-    {
-      toggle?: {
-        unselected: { container: string | null; content: string; stateLayer: string; outlineColor?: string | null };
-        selected: {
-          container: string | null;
-          content: string;
-          stateLayer: string;
-          outlineColor?: string | null;
-          disabledContainer?: { color: string; opacity: number } | null;
-        };
-      } | null;
+test("toggle data: every variant's toggle group has the five rows the renderer picks", () => {
+  // The COLOR rows are component tokens now (./button-tokens.ts), so their role
+  // table is asserted where it lives: the resolved values are covered by
+  // ./component-tokens.test.tsx against the same paths a theme overrides.
+  // What is asserted here is the SHAPE the renderer relies on.
+  const rows = ["unselected", "unselectedDisabled", "selected", "selectedDisabled"] as const;
+  for (const variant of ["filled", "tonal", "elevated", "outlined", "text"] as const) {
+    const toggle = (BUTTON_TOKENS.def as Record<string, { toggle: Record<string, unknown> }>)[
+      variant
+    ].toggle;
+    expect(typeof toggle.on).toBe("boolean");
+    for (const row of rows) {
+      const slots = toggle[row] as Record<string, unknown>;
+      for (const slot of ["container", "content", "stateLayer", "outline"]) {
+        expect(slot in slots).toBe(true);
+      }
     }
-  >;
-  // Toggle-filled rests DIFFERENTLY from the default filled button (the
-  // only variant where the unselected toggle rows diverge from the root).
-  const filled = variants.filled?.toggle;
-  expect(filled?.unselected.container).toBe("surfaceContainer");
-  expect(filled?.unselected.content).toBe("onSurfaceVariant");
-  expect(filled?.unselected.stateLayer).toBe("onSurfaceVariant");
-  expect(filled?.selected.container).toBe("primary");
-  expect(filled?.selected.content).toBe("onPrimary");
-  expect(filled?.selected.stateLayer).toBe("onPrimary");
-  // Elevated/tonal selected fills (hub color table).
-  expect(variants.elevated?.toggle?.selected.container).toBe("primary");
-  expect(variants.elevated?.toggle?.selected.content).toBe("onPrimary");
-  expect(variants.tonal?.toggle?.selected.container).toBe("secondary");
-  expect(variants.tonal?.toggle?.selected.content).toBe("onSecondary");
-  // The selected outlined toggle fills inverse-surface, drops the border
-  // and carries its own disabled container (on-surface@0.1).
-  const outlined = variants.outlined?.toggle;
-  expect(outlined?.unselected.outlineColor).toBe("outlineVariant");
-  expect(outlined?.selected.container).toBe("inverseSurface");
-  expect(outlined?.selected.content).toBe("inverseOnSurface");
-  expect(outlined?.selected.stateLayer).toBe("inverseOnSurface");
-  expect(outlined?.selected.outlineColor).toBeNull();
-  expect(outlined?.selected.disabledContainer).toEqual({ color: "onSurface", opacity: 0.1 });
+  }
 });
 
 test("toggle shapes: selected inverts the resting configuration per size", () => {

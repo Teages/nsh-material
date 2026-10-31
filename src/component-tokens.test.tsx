@@ -119,6 +119,24 @@ describe("component tokens: defaults resolve to the system roles", () => {
     );
   });
 
+  test("the per-variant toggle rows follow the hub color table", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    // selected: filled/elevated fill primary, tonal secondary, outlined
+    // inverse-surface (and the border drops); the selected outlined toggle keeps
+    // its own disabled container (on-surface @0.10) instead of going transparent.
+    expect(app.texts()).toContain(
+      `selected ${[
+        OUTER.light.primary,
+        OUTER.light.secondary,
+        OUTER.light.primary,
+        OUTER.light.inverseSurface,
+      ].join("|")} outlinedSelectedOutline null outlinedSelectedDisabled ${withAlpha(
+        OUTER.light.onSurface,
+        0.1,
+      )}`,
+    );
+  });
+
   test("the toggle rows are the data's toggle rows, and text has no toggle", async () => {
     const app = await open(FIXTURE, { clock: {} });
     // Inside the #6750a4 provider: primary = the generated scheme's role.

@@ -69,6 +69,18 @@ function DerivedProbes() {
         )}`}
       </Text>
       <Text testID="fx-outline-token">{`outlined outline ${String(md.comp.button.outlined.outline())}`}</Text>
+      <Text testID="fx-variant-digest">
+        {`selected ${[
+          md.comp.button.filled.toggle.selected.container(),
+          md.comp.button.tonal.toggle.selected.container(),
+          md.comp.button.elevated.toggle.selected.container(),
+          md.comp.button.outlined.toggle.selected.container(),
+        ].join("|")} outlinedSelectedOutline ${String(
+          md.comp.button.outlined.toggle.selected.outline(),
+        )} outlinedSelectedDisabled ${String(
+          md.comp.button.outlined.toggle.selectedDisabled.container(),
+        )}`}
+      </Text>
     </View>
   );
 }

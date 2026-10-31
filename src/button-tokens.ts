@@ -1,62 +1,67 @@
 /**
- * The Button family's component tokens (md.comp.button.*) — the token
- * DEFINITIONS, in the three default forms ./component-tokens documents:
- * literals, references (`(md) => md.sys.color.x`, type-locked to `ref`/`sys`)
- * and derivations (`derive((md) => …)` for the alpha-composited disabled rows).
+ * The Button family's component tokens (md.comp.button.*).
  *
- * The role selection below is a direct transcription of the color tables in
- * ./tokens/button.json (which stays the design-data source of record, with its
- * cited hub/androidx sources and the recorded deltas). This file turns each
- * row into a token path:
+ * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
+ * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
+ * reads the button) or an explicit DERIVATION (`layer("onSurface", 0.38)` → the
+ * disabled content). Sizes, shapes, elevation and springs are not tokens yet —
+ * ./button reads them from ./tokens/button.json.
  *
- *   md.comp.button.filled.container            → sys.color.primary
- *   md.comp.button.filled.content              → sys.color.on-primary
- *   md.comp.button.filled.disabled.container   → on-surface @ 0.10 (derived)
- *   md.comp.button.filled.disabled.content     → on-surface @ 0.38 (derived)
- *   md.comp.button.outlined.toggle.selected.container → sys.color.inverse-surface
+ * ## Where the tables come from
  *
- * Paths are stable, so a theme can restyle ONE leaf
- * (`comp.button.filled.container: "#B00020"`) and every other leaf keeps
- * following the system roles.
+ * Transcribed from the MD3 Expressive button token sets (hub
+ * `components/buttons/specs.md` snapshot 2026-05-21, cross-checked against
+ * androidx material3 tokens v0_11_0: `ButtonTokens.kt` +
+ * `{Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt` and
+ * `ToggleButton.kt`). The hub wins on conflicts; deltas are recorded here and
+ * in docs/tokens.md, never silently merged.
+ *
+ * - **filled/tonal/elevated**: disabled container `on-surface` @0.10, disabled
+ *   content `on-surface` @0.38. androidx v0_11_0 uses `OnSurfaceVariant` @0.38
+ *   for the disabled content — the hub says on-surface, hub applied.
+ * - **outlined**: the border is `outline-variant` (baseline M3 used `md-outline`;
+ *   the hub token supersedes it). A SELECTED outlined toggle fills
+ *   `inverse-surface` and drops the border (androidx
+ *   `OutlinedToggleButtonDefaults.border` returns null when checked); its
+ *   disabled container is `on-surface` @0.10, so it FILLS when it disables
+ *   selected instead of going transparent.
+ * - **text**: content is `primary` (androidx v0_11_0 `TextButtonTokens` label
+ *   is `OnSurfaceVariant`; the hub says primary — hub applied, a live
+ *   divergence between the two sources). There is no toggle text button (the
+ *   hub states it; androidx has no selected rows either), so `toggle.on` is
+ *   false and `selected` is a documented no-op.
+ * - **toggle rest colors differ from the default ones**: a toggle-filled button
+ *   rests `surface-container` / `on-surface-variant` (androidx
+ *   `ToggleButtonDefaults.colors` agrees), and toggle-tonal/elevated rest on
+ *   their own default rows with `secondary`/`primary` when selected.
+ *
+ * ## Paths (the override keys)
+ *
+ *   md.comp.button.<variant>.{container,content,stateLayer,outline}
+ *   md.comp.button.<variant>.disabled.{…}
+ *   md.comp.button.<variant>.toggle.{on,unselected,unselectedDisabled,
+ *                                   selected,selectedDisabled}
  */
 
 import type { ButtonVariant } from "./button";
 import { defineComponentTokens, derive } from "./component-tokens";
-import type { ComponentTokenTree } from "./component-tokens";
 import type { Derive, TokenDefault } from "./component-tokens";
 import type { BaseTheme, TokenNode } from "./material-theme";
 import { withAlpha } from "./theme";
 import type { ElevationLevel, RoleName } from "./theme";
 import buttonData from "./tokens/button.json";
 
-/** One toggle-state color row (toggle.unselected / toggle.selected): the
- * container/content/state-layer triple, an optional outline (only the outlined
- * rows carry one; null = the fill replaces the border) and an optional
- * disabled-container override (only the selected outlined toggle has one — it
- * fills when it disables selected). */
-interface ToggleStateData {
-  container: RoleName | null;
-  content: RoleName;
-  stateLayer: RoleName;
-  outlineColor?: RoleName | null;
-  disabledContainer?: { color: RoleName; opacity: number } | null;
-}
-
-/** The color columns of one variant row in ./tokens/button.json (the size,
- * shape and elevation columns are read directly by ./button). */
-export interface VariantData extends ToggleStateData {
-  disabledContainer: { color: RoleName; opacity: number } | null;
-  disabledContent: { color: RoleName; opacity: number };
-  disabledOutline?: { color: RoleName } | null;
-  /** The elevation column, read directly by ./button (elevation is not a
-   * component TOKEN yet — it stays a style decision of the renderer). */
+/** The non-color columns of one variant row in ./tokens/button.json — the
+ * elevation set and whether the variant has a toggle at all. */
+export interface VariantData {
   elevation: {
     rest: ElevationLevel;
     focus: ElevationLevel;
     pressed: ElevationLevel;
     disabled?: ElevationLevel;
   };
-  toggle?: { unselected: ToggleStateData; selected: ToggleStateData } | null;
+  hoverElevation?: { level: string; status: string };
+  hasToggle: boolean;
 }
 
 /** The design data, typed (JSON values arrive widened; the cast documents the
@@ -69,9 +74,9 @@ export const BUTTON_VARIANTS = buttonData.variant as unknown as Record<
 /** A color token default: a literal, a reference, or a derivation. */
 type ColorDefault = TokenDefault<string | null>;
 
-/** One resolved row's four color slots (content and the state layer are never
+/** One row's four color slots (content and the state layer are never
  * transparent, so only the container and the outline admit null). */
-interface RowDefaults {
+interface Row {
   container: ColorDefault;
   content: TokenDefault<string>;
   stateLayer: TokenDefault<string>;
@@ -89,77 +94,165 @@ function layer(role: RoleName, opacity: number): Derive<string> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/**
- * The four color slots of one (variant, toggle state, disabled) combination —
- * the same selection rules ./button used before the token split, now producing
- * token defaults instead of resolved values.
- */
-function defaultsFor(
-  variant: ButtonVariant,
-  state: { selected?: boolean; disabled?: boolean },
-): RowDefaults {
-  const v = BUTTON_VARIANTS[variant];
-  const row: ToggleStateData =
-    state.selected !== undefined && v.toggle
-      ? state.selected
-        ? v.toggle.selected
-        : v.toggle.unselected
-      : v;
+/** The disabled container/content pair every variant shares
+ * (md.comp.button.*.disabled.container/content). */
+const DISABLED_CONTAINER = layer("onSurface", 0.1);
+const DISABLED_CONTENT = layer("onSurface", 0.38);
 
-  if (state.disabled) {
-    // Disabled rows are shared across the toggle states except where a toggle
-    // state carries its own container (the selected outlined toggle fills
-    // on-surface@0.1 instead of staying transparent).
-    const dc = row.disabledContainer ?? v.disabledContainer;
-    return {
-      container: dc === null ? null : layer(dc.color, dc.opacity),
-      content: layer(v.disabledContent.color, v.disabledContent.opacity),
-      stateLayer: color(row.stateLayer),
-      outline:
-        variant === "outlined" && dc === null && row.outlineColor !== null
-          ? color(row.outlineColor ?? v.outlineColor ?? "outlineVariant")
-          : null,
-    };
-  }
+/** A row whose container/content are the shared disabled pair, with that
+ * variant's own state layer and (outlined only) border. */
+function disabledRow(stateLayer: RoleName, outline: RoleName | null): Row {
   return {
-    container: row.container === null ? null : color(row.container),
-    content: color(row.content),
-    stateLayer: color(row.stateLayer),
-    // A selected outlined toggle's fill replaces the border (no selected
-    // outline rows in the hub set; androidx drops the border when checked).
-    outline:
-      variant === "outlined" && row.outlineColor !== null
-        ? color(row.outlineColor ?? v.outlineColor ?? "outlineVariant")
-        : null,
+    container: DISABLED_CONTAINER,
+    content: DISABLED_CONTENT,
+    stateLayer: color(stateLayer),
+    outline: outline === null ? null : color(outline),
   };
 }
 
-/** Every color token of one variant: the resting row plus its disabled and
- * toggle rows. `toggle.on` is the data's own switch — there is no toggle text
- * button (the hub states it), so `selected` stays a no-op there. */
-function variantTokens(variant: ButtonVariant) {
-  const v = BUTTON_VARIANTS[variant];
+/** A disabled row whose container is the shared pair instead of transparent
+ * (the selected outlined toggle fills when it disables selected). */
+function filledDisabledRow(stateLayer: RoleName): Row {
   return {
-    ...defaultsFor(variant, {}),
-    disabled: defaultsFor(variant, { disabled: true }),
-    toggle: {
-      on: v.toggle !== null && v.toggle !== undefined,
-      unselected: defaultsFor(variant, { selected: false }),
-      unselectedDisabled: defaultsFor(variant, { selected: false, disabled: true }),
-      selected: defaultsFor(variant, { selected: true }),
-      selectedDisabled: defaultsFor(variant, { selected: true, disabled: true }),
-    },
+    container: DISABLED_CONTAINER,
+    content: DISABLED_CONTENT,
+    stateLayer: color(stateLayer),
+    outline: null,
   };
 }
 
 /** `md.comp.button.*` — the Button family's token definitions. */
 export const BUTTON_TOKENS = defineComponentTokens("button", {
-  filled: variantTokens("filled"),
-  tonal: variantTokens("tonal"),
-  elevated: variantTokens("elevated"),
-  outlined: variantTokens("outlined"),
-  text: variantTokens("text"),
+  filled: {
+    container: color("primary"),
+    content: color("onPrimary"),
+    stateLayer: color("onPrimary"),
+    outline: null,
+    disabled: disabledRow("onPrimary", null),
+    toggle: {
+      on: BUTTON_VARIANTS.filled.hasToggle,
+      // A toggle-filled button RESTS surface-container/on-surface-variant.
+      unselected: {
+        container: color("surfaceContainer"),
+        content: color("onSurfaceVariant"),
+        stateLayer: color("onSurfaceVariant"),
+        outline: null,
+      },
+      unselectedDisabled: disabledRow("onSurfaceVariant", null),
+      selected: {
+        container: color("primary"),
+        content: color("onPrimary"),
+        stateLayer: color("onPrimary"),
+        outline: null,
+      },
+      selectedDisabled: filledDisabledRow("onPrimary"),
+    },
+  },
+  tonal: {
+    container: color("secondaryContainer"),
+    content: color("onSecondaryContainer"),
+    stateLayer: color("onSecondaryContainer"),
+    outline: null,
+    disabled: disabledRow("onSecondaryContainer", null),
+    toggle: {
+      on: BUTTON_VARIANTS.tonal.hasToggle,
+      unselected: {
+        container: color("secondaryContainer"),
+        content: color("onSecondaryContainer"),
+        stateLayer: color("onSecondaryContainer"),
+        outline: null,
+      },
+      unselectedDisabled: disabledRow("onSecondaryContainer", null),
+      selected: {
+        container: color("secondary"),
+        content: color("onSecondary"),
+        stateLayer: color("onSecondary"),
+        outline: null,
+      },
+      selectedDisabled: filledDisabledRow("onSecondary"),
+    },
+  },
+  elevated: {
+    container: color("surfaceContainerLow"),
+    content: color("primary"),
+    stateLayer: color("primary"),
+    outline: null,
+    disabled: disabledRow("primary", null),
+    toggle: {
+      on: BUTTON_VARIANTS.elevated.hasToggle,
+      unselected: {
+        container: color("surfaceContainerLow"),
+        content: color("primary"),
+        stateLayer: color("primary"),
+        outline: null,
+      },
+      unselectedDisabled: disabledRow("primary", null),
+      selected: {
+        container: color("primary"),
+        content: color("onPrimary"),
+        stateLayer: color("onPrimary"),
+        outline: null,
+      },
+      selectedDisabled: filledDisabledRow("onPrimary"),
+    },
+  },
+  outlined: {
+    container: null,
+    content: color("onSurfaceVariant"),
+    stateLayer: color("onSurfaceVariant"),
+    outline: color("outlineVariant"),
+    // A disabled outlined button keeps its border (its container stays
+    // transparent, so the border is what remains).
+    disabled: disabledRow("onSurfaceVariant", "outlineVariant"),
+    toggle: {
+      on: BUTTON_VARIANTS.outlined.hasToggle,
+      unselected: {
+        container: null,
+        content: color("onSurfaceVariant"),
+        stateLayer: color("onSurfaceVariant"),
+        outline: color("outlineVariant"),
+      },
+      unselectedDisabled: disabledRow("onSurfaceVariant", "outlineVariant"),
+      // Selected fills inverse-surface and drops the border.
+      selected: {
+        container: color("inverseSurface"),
+        content: color("inverseOnSurface"),
+        stateLayer: color("inverseOnSurface"),
+        outline: null,
+      },
+      selectedDisabled: filledDisabledRow("inverseOnSurface"),
+    },
+  },
+  text: {
+    container: null,
+    content: color("primary"),
+    stateLayer: color("primary"),
+    outline: null,
+    disabled: disabledRow("primary", null),
+    toggle: {
+      // The hub: "There is no toggle text button".
+      on: BUTTON_VARIANTS.text.hasToggle,
+      // The rows exist so the tree's shape is uniform; `toggle.on` is false so
+      // they are never read (and `selected` is a documented no-op).
+      unselected: {
+        container: null,
+        content: color("primary"),
+        stateLayer: color("primary"),
+        outline: null,
+      },
+      unselectedDisabled: disabledRow("primary", null),
+      selected: {
+        container: null,
+        content: color("primary"),
+        stateLayer: color("primary"),
+        outline: null,
+      },
+      selectedDisabled: filledDisabledRow("primary"),
+    },
+  },
 });
 
 /** The Button token tree's type (what ./button's color resolver reads). */
-export type ButtonTokenTree = ComponentTokenTree<typeof BUTTON_TOKENS.def>;
+export type ButtonTokenTree = import("./component-tokens").ComponentTokenTree<
+  typeof BUTTON_TOKENS.def
+>;
