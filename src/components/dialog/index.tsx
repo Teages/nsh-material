@@ -74,8 +74,7 @@ import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
-import { DIALOG_TOKENS, type DialogTokenContract, type DialogTokenTree } from "./tokens";
+import { DIALOG_TOKENS, type DialogTokenContract } from "./tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { Button, IconButton } from "../button";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
@@ -166,30 +165,6 @@ interface DialogData {
 }
 
 const D = data as unknown as DialogData;
-
-/** The resolved colors + scrim composite of the dialog, through the theme
- * roles. Exported because the headless tests can only read TEXT spans
- * (spanStyle) — the card and the scrim draw on Views — so the fixture
- * binds probe Texts to this same resolver; the CDP probe is the visual
- * cross-check (docs/tokens.md verification status). Pure data resolution:
- * call it inside JSX/computed when it must be reactive. */
-export function dialogColors(tokens: DialogTokenTree): {
-  container: AnimatedColor;
-  scrim: AnimatedColor;
-  icon: string;
-  headline: AnimatedColor;
-  supporting: AnimatedColor;
-  action: AnimatedColor;
-} {
-  return {
-    container: tokens.container(),
-    scrim: tokens.scrim(),
-    icon: tokens.icon(),
-    headline: tokens.headline(),
-    supporting: tokens.supportingText(),
-    action: tokens.action.label(),
-  };
-}
 
 /** "start" alignment → the engine's flex-start (the JSON quotes the hub's
  * measurement vocabulary: 'Center-aligned' / 'Start-aligned'). */

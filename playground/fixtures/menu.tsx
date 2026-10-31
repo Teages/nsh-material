@@ -22,7 +22,6 @@ import {
   MenuDivider,
   MenuItem,
   menuItemColors,
-  menuColors,
   MENU_TOKENS,
   type MenuTokenContract,
 } from "../../src";
@@ -39,7 +38,6 @@ function Caption(props: { children: string }) {
  * ride the probe text's COLOR, per the encoded-probe precedent). */
 function ProbeRow() {
   const tokens = useCompTokens<MenuTokenContract>("menu", MENU_TOKENS);
-  const surface = () => menuColors(tokens);
   const plain = () => menuItemColors({}, tokens);
   const sel = () => menuItemColors({ selected: true }, tokens);
   const off = () => menuItemColors({ disabled: true }, tokens);
@@ -50,8 +48,8 @@ function ProbeRow() {
   );
   return (
     <View style={{ flexDirection: "column", rowGap: 8 }}>
-      {probe("container", () => surface().container)}
-      {probe("divider", () => surface().divider)}
+      {probe("container", () => tokens.container())}
+      {probe("divider", () => tokens.divider())}
       {probe("label", () => plain().label)}
       {probe("icon", () => plain().icon)}
       {probe("trailing-text", () => plain().trailingText)}

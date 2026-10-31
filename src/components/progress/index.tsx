@@ -136,26 +136,6 @@ import {
 
 /* ═══════════════════════ resolution (L2) ══════════════════════════════ */
 
-/** The colors of every progress-indicator form — the hub's MERGED common
- * set (one row set for linear + circular, flat + wavy), read from the
- * component token tree (md.comp.progress.*). Exported because the headless
- * tests can only read TEXT spans (spanStyle) and the indicators render none
- * — the fixture binds probe Texts to this same resolver (switch/slider
- * precedent); the CDP probe is the visual cross-check (docs/tokens.md
- * verification status). Pure data resolution: call it inside JSX/computed
- * when it must be theme-reactive (each token read is tracked). */
-export function progressColors(tokens: ProgressTokenTree): {
-  activeIndicator: AnimatedColor;
-  track: AnimatedColor;
-  stopIndicator: AnimatedColor;
-} {
-  return {
-    activeIndicator: tokens.activeIndicator(),
-    track: tokens.track(),
-    stopIndicator: tokens.stopIndicator(),
-  };
-}
-
 /* ═══════════════════════ pure geometry (exported for tests) ═══════════ */
 
 /** Clamps a progress value into 0..1; NaN reports 0 and infinite values
@@ -499,11 +479,10 @@ function drawColors(
   props: ImplProps,
   tokens: ProgressTokenTree,
 ): { ink: AnimatedColor; track: AnimatedColor; stop: AnimatedColor } {
-  const resolved = progressColors(tokens);
   return {
-    ink: props.color ?? resolved.activeIndicator,
-    track: props.trackColor ?? resolved.track,
-    stop: resolved.stopIndicator,
+    ink: props.color ?? tokens.activeIndicator(),
+    track: props.trackColor ?? tokens.track(),
+    stop: tokens.stopIndicator(),
   };
 }
 

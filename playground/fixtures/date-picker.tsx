@@ -23,7 +23,6 @@ import { Scroll, mount, Text, View } from "nsh";
 
 import {
   useCompTokens,
-  datePickerColors,
   datePickerDayColors,
   type DatePickerTokenContract,
   DATE_PICKER_TOKENS,
@@ -50,13 +49,13 @@ function DatePickerTokensApp() {
       <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>
         {/* Surface rows: card fill, scrim (already alpha-applied),
             weekday/month-label/header text and the modal divider. */}
-        <Probe id="probe-container" color={datePickerColors(tokens).container} />
-        <Probe id="probe-scrim" color={datePickerColors(tokens).scrim} />
-        <Probe id="probe-weekday" color={datePickerColors(tokens).weekday} />
-        <Probe id="probe-month-label" color={datePickerColors(tokens).monthLabel} />
-        <Probe id="probe-headline" color={datePickerColors(tokens).headline} />
-        <Probe id="probe-supporting" color={datePickerColors(tokens).supporting} />
-        <Probe id="probe-divider" color={datePickerColors(tokens).divider} />
+        <Probe id="probe-container" color={tokens.container()} />
+        <Probe id="probe-scrim" color={tokens.scrim()} />
+        <Probe id="probe-weekday" color={tokens.weekdays()} />
+        <Probe id="probe-month-label" color={tokens.docked.menuButton.label()} />
+        <Probe id="probe-headline" color={tokens.modal.header.headline()} />
+        <Probe id="probe-supporting" color={tokens.modal.header.supporting()} />
+        <Probe id="probe-divider" color={tokens.modal.divider()} />
 
         {/* Day grid rows: unselected, today (label + outline), selected
             (fill + label), disabled (@0.38) and the docked-only

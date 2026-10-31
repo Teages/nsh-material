@@ -124,29 +124,3 @@ export function datePickerDayColors(
   };
 }
 
-/** The surface-level colors of the date-picker family, through the
- * component token tree (the card fill and scrim draw on Views, unreadable
- * by spanStyle — the dialogColors precedent). Pure data resolution: call it
- * inside JSX/computed when it must be reactive. */
-export function datePickerColors(tokens: DatePickerTokenTree): {
-  container: AnimatedColor;
-  /** The scrim leaf lands only on a View `backgroundColor`, so an override
-   * may supply an AnimatedNode; the DEFAULT is the `withAlpha` composite
-   * (the resolver reports the leaf as-is). */
-  scrim: AnimatedColor;
-  weekday: AnimatedColor;
-  monthLabel: AnimatedColor;
-  headline: AnimatedColor;
-  supporting: AnimatedColor;
-  divider: AnimatedColor;
-} {
-  return {
-    container: tokens.container(),
-    scrim: tokens.scrim(),
-    weekday: tokens.weekdays(),
-    monthLabel: tokens.docked.menuButton.label(),
-    headline: tokens.modal.header.headline(),
-    supporting: tokens.modal.header.supporting(),
-    divider: tokens.modal.divider(),
-  };
-}

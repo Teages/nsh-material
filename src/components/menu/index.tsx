@@ -376,20 +376,6 @@ export function menuItemColors(
   };
 }
 
-/** The panel's colors (the surface, the divider), read from the component
- * token tree. Same evidence boundary as menuItemColors. Both fields are
- * ANIMATED: the panel's and the submenu panel's View `backgroundColor` and
- * the MenuDivider's View `backgroundColor` are their only consumers. */
-export function menuColors(tokens: MenuTokenTree): {
-  container: AnimatedColor;
-  divider: AnimatedColor;
-} {
-  return {
-    container: tokens.container(),
-    divider: tokens.divider(),
-  };
-}
-
 /** Renders an icon slot per the icon contract (name → sized + colored Icon;
  * element → untouched). */
 function renderIconSlot(spec: MenuIcon | undefined, size: number, color: string): JSX.Element | null {

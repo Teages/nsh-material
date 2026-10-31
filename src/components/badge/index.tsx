@@ -27,13 +27,12 @@
  *   block it.
  */
 
-import { computed, Text, View } from "nsh";
+import { Text, View } from "nsh";
 import type { JSX } from "nsh";
 
 import { type CornerToken, cornerRadius, typeStyle } from "../../foundation/theme";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
-import { BADGE_TOKENS, type BadgeTokenTree } from "./tokens";
+import { BADGE_TOKENS } from "./tokens";
 import data from "./tokens.json";
 
 import type { BadgeTokenContract } from "./tokens";
@@ -75,23 +74,6 @@ interface BadgeData {
 
 const BADGE = (data as unknown as { badge: BadgeData }).badge;
 
-/** The colors of a Badge (error container / on-error content — the set's
- * only rows; badges have no states). Both slots are animatable
- * (`AnimatedColor`), so a theme override may carry an `AnimatedNode`.
- * Exported for the headless tests: the dot is View-drawn and unreadable by
- * spanStyle, so the fixture binds probe Texts to this resolver. The token
- * reads are tracked, so call it inside JSX/computed when it must be
- * reactive. */
-export function badgeColors(tokens: BadgeTokenTree): {
-  container: AnimatedColor;
-  content: AnimatedColor;
-} {
-  return {
-    container: tokens.container(),
-    content: tokens.content(),
-  };
-}
-
 /** The MD3 badge: a 6dp error dot or a 16dp error count pill
  * (label-small, on-error), optionally wrapped around a child element it
  * pins to the child's top-trailing corner per the hub measurements. */
@@ -99,7 +81,6 @@ export function Badge(props: BadgeProps) {
   /** The badge's own component tokens (md.comp.badge.*), bound to the nearest
    * theme — an UNREGISTERED badge still renders from its definition. */
   const tokens = useCompTokens<BadgeTokenContract>("badge", BADGE_TOKENS);
-  const colors = computed(() => badgeColors(tokens));
 
   // Once-only decision: wrapping a child vs standing alone.
   const wrapped = props.children !== undefined;
@@ -130,7 +111,7 @@ export function Badge(props: BadgeProps) {
                 width: BADGE.geometry.dot.size,
                 height: BADGE.geometry.dot.size,
                 borderRadius: cornerRadius(BADGE.geometry.dot.shape, BADGE.geometry.dot.size),
-                backgroundColor: colors().container,
+                backgroundColor: tokens.container(),
               },
               // The 6x6 measurement pins the dot's box exactly at the
               // anchor's top-trailing corner (top 6-6=0, right 6-6=0).
@@ -145,7 +126,7 @@ export function Badge(props: BadgeProps) {
                 height: BADGE.geometry.large.size,
                 minWidth: BADGE.geometry.large.oneDigitMinWidth,
                 borderRadius: cornerRadius(BADGE.geometry.large.shape, BADGE.geometry.large.size),
-                backgroundColor: colors().container,
+                backgroundColor: tokens.container(),
                 alignItems: "center",
                 justifyContent: "center",
                 paddingHorizontal: BADGE.geometry.large.horizontalPadding,
@@ -157,7 +138,7 @@ export function Badge(props: BadgeProps) {
               wrapped ? { position: "absolute", ...BADGE.geometry.offset.large } : {},
             ]}
           >
-            <Text style={[typeStyle(BADGE.type.role), { color: colors().content }]}>
+            <Text style={[typeStyle(BADGE.type.role), { color: tokens.content() }]}>
               {count() > 99 ? "99+" : String(count())}
             </Text>
           </View>

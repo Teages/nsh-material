@@ -23,7 +23,6 @@ import {
   type DialogTokenContract,
   TextField,
   Dialog,
-  dialogColors,
 } from "../../src";
 import type { JSX, TextStyle } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
@@ -45,7 +44,6 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
  * card spans + scrim cover the reactive theme-switch assertions). */
 function ProbeRow() {
   const tokens = useCompTokens<DialogTokenContract>("dialog", DIALOG_TOKENS);
-  const c = () => dialogColors(tokens);
   const probe = (slot: string, color: () => TextStyle["color"]): JSX.Element => (
     <View testID={`p-${slot}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() }}>{`p-${slot}`}</Text>
@@ -53,12 +51,12 @@ function ProbeRow() {
   );
   return (
     <View style={{ flexDirection: "column", rowGap: 8 }}>
-      {probe("container", () => c().container)}
-      {probe("scrim", () => c().scrim)}
-      {probe("icon", () => c().icon)}
-      {probe("headline", () => c().headline)}
-      {probe("supporting", () => c().supporting)}
-      {probe("action", () => c().action)}
+      {probe("container", () => tokens.container())}
+      {probe("scrim", () => tokens.scrim())}
+      {probe("icon", () => tokens.icon())}
+      {probe("headline", () => tokens.headline())}
+      {probe("supporting", () => tokens.supportingText())}
+      {probe("action", () => tokens.action.label())}
     </View>
   );
 }

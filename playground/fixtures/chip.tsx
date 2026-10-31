@@ -23,7 +23,6 @@ import type { TextStyle } from "nsh";
 
 import {
   Badge,
-  badgeColors,
   CHIP_SHAPES,
   Chip,
   chipColors,
@@ -299,8 +298,8 @@ function ChipDemoApp() {
         />
 
         {/* ── Badge probes + rows ────────────────────────────────────── */}
-        <Probe id="probe-badge-container" color={badgeColors(badgeTokens).container} />
-        <Probe id="probe-badge-content" color={badgeColors(badgeTokens).content} />
+        <Probe id="probe-badge-container" color={badgeTokens.container()} />
+        <Probe id="probe-badge-content" color={badgeTokens.content()} />
 
         <View style={{ flexDirection: "row", columnGap: 16, alignItems: "center" }}>
           {/* Standalone: dot (no count), pill, 0 hidden, showZero, cap. */}

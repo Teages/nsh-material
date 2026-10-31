@@ -23,14 +23,14 @@ import type { TextStyle } from "nsh";
 
 import {
   Card,
-  cardColors,
-  type CardColorsState,
   type CardVariant,
   CARD_TOKENS,
   useCompTokens,
   Divider,
-  dividerColors,
   DIVIDER_TOKENS,
+  blend,
+  withAlpha,
+  STATE_LAYER_OPACITY,
 } from "../../src";
 import type { CardTokenContract, DividerTokenContract } from "../../src";
 
@@ -87,9 +87,8 @@ function CardDemoApp() {
   // components bind them (the probes then read the same resolved values).
   const cardTokens = useCompTokens<CardTokenContract>("card", CARD_TOKENS);
   const dividerTokens = useCompTokens<DividerTokenContract>("divider", DIVIDER_TOKENS);
-  const cc = (variant: CardVariant, state: CardColorsState = {}) =>
-    cardColors(variant, state, cardTokens);
-  const dc = () => dividerColors(dividerTokens);
+  const layer = (variant: CardVariant, alpha: number) =>
+    blend(cardTokens[variant].container(), cardTokens[variant].stateLayer(), alpha);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>
@@ -109,24 +108,24 @@ function CardDemoApp() {
         {/* Resolver probes — the containers/outlines/state layers
             (see the header's evidence boundary): every resolved value
             rides the probe text's COLOR. */}
-        <Probe id="probe-filled-container" color={cc("filled").container} />
-        <Probe id="probe-elevated-container" color={cc("elevated").container} />
-        <Probe id="probe-outlined-container" color={cc("outlined").container} />
-        <Probe id="probe-outlined-outline" color={cc("outlined").outline} />
-        <Probe id="probe-outlined-focus-outline" color={cc("outlined", { focused: true }).focusOutline} />
-        <Probe id="probe-filled-hover-layer" color={cc("filled", { hovered: true }).hoverLayer} />
-        <Probe id="probe-filled-focus-layer" color={cc("filled", { focused: true }).focusLayer} />
-        <Probe id="probe-elevated-hover-layer" color={cc("elevated", { hovered: true }).hoverLayer} />
-        <Probe id="probe-pressed-base" color={cc("filled").pressedBase} />
-        <Probe id="probe-pressed-ripple" color={cc("filled").pressedRipple} />
-        <Probe id="probe-disabled-elevated-container" color={cc("elevated", { disabled: true }).container} />
-        <Probe id="probe-disabled-outlined-outline" color={cc("outlined", { disabled: true }).disabledOutline} />
-        <Probe id="probe-disabled-outlined-container" color={cc("outlined", { disabled: true }).container} />
+        <Probe id="probe-filled-container" color={cardTokens.filled.container()} />
+        <Probe id="probe-elevated-container" color={cardTokens.elevated.container()} />
+        <Probe id="probe-outlined-container" color={cardTokens.outlined.container()} />
+        <Probe id="probe-outlined-outline" color={cardTokens.outlined.outline()} />
+        <Probe id="probe-outlined-focus-outline" color={cardTokens.outlined.focusOutline()} />
+        <Probe id="probe-filled-hover-layer" color={layer("filled", STATE_LAYER_OPACITY.hover)} />
+        <Probe id="probe-filled-focus-layer" color={layer("filled", STATE_LAYER_OPACITY.focus)} />
+        <Probe id="probe-elevated-hover-layer" color={layer("elevated", STATE_LAYER_OPACITY.hover)} />
+        <Probe id="probe-pressed-base" color={cardTokens.filled.stateLayer()} />
+        <Probe id="probe-pressed-ripple" color={withAlpha(cardTokens.filled.stateLayer(), STATE_LAYER_OPACITY.pressed)} />
+        <Probe id="probe-disabled-elevated-container" color={cardTokens.elevated.disabled.container()} />
+        <Probe id="probe-disabled-outlined-outline" color={cardTokens.outlined.disabled.outline()} />
+        <Probe id="probe-disabled-outlined-container" color={cardTokens.outlined.disabled.container() ?? cardTokens.outlined.container()} />
         {/* Filled's exact disabled row: surfaceVariant @0.38 (the
             themeGap RESOLVED 2026-10-30; the whole-card-opacity fallback
             is retired). */}
-        <Probe id="probe-disabled-filled-container" color={cc("filled", { disabled: true }).container} />
-        <Probe id="probe-divider-color" color={dc().color} />
+        <Probe id="probe-disabled-filled-container" color={cardTokens.filled.disabled.container()} />
+        <Probe id="probe-divider-color" color={dividerTokens.color()} />
 
         {/* Dividers: full width, then the three inset modes (the
             margins themselves are pinned through the pure

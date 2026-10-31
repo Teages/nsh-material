@@ -199,7 +199,7 @@ import data from "./tokens.json";
 export * from "./tokens";
 
 // Public surface of the split-out module (data views stay internal).
-export { datePickerColors, datePickerDayColors } from "./data";
+export { datePickerDayColors } from "./data";
 
 // Public date-math surface, re-exported so the barrel keeps exposing these
 // through ./date-picker exactly as before. The implementations live in

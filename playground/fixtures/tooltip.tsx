@@ -37,7 +37,6 @@ import {
   RichTooltip,
   richTooltipColors,
   Tooltip,
-  tooltipColors,
   type TooltipCaretPlacement,
   TOOLTIP_TOKENS,
 } from "../../src";
@@ -175,7 +174,6 @@ function TooltipDemoApp() {
   // reads reactive for the theme-switch test).
   const plainTokens = useCompTokens<TooltipTokenContract>("tooltip", TOOLTIP_TOKENS);
   const richTokens = useCompTokens<RichTooltipTokenContract>("rich-tooltip", RICH_TOOLTIP_TOKENS);
-  const pc = computed(() => tooltipColors(plainTokens));
   const rc = computed(() => richTooltipColors(richTokens));
 
   return (
@@ -227,8 +225,8 @@ function TooltipDemoApp() {
               plain container/text rows, the rich container/content rows
               and the action state-layer colors at full alpha. */}
           <View style={{ flexDirection: "column", rowGap: 4 }}>
-            <Probe id="p-plain-container" color={pc().container} />
-            <Probe id="p-plain-text" color={pc().text} />
+            <Probe id="p-plain-container" color={plainTokens.container()} />
+            <Probe id="p-plain-text" color={plainTokens.supportingText()} />
             <Probe id="p-rich-container" color={rc().container} />
             <Probe id="p-rich-headline" color={rc().headline} />
             <Probe id="p-rich-body" color={rc().body} />

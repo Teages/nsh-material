@@ -53,8 +53,7 @@ import type { ViewStyle } from "nsh";
 import { View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
-import { DIVIDER_TOKENS, type DividerTokenTree } from "./tokens";
+import { DIVIDER_TOKENS } from "./tokens";
 import data from "./tokens.json";
 
 import type { DividerTokenContract } from "./tokens";
@@ -94,19 +93,6 @@ interface DividerData {
 }
 
 const DIVIDER = data.divider as unknown as DividerData;
-
-/** The divider's rule color, read from the component token tree
- * (md.comp.divider.color). Exported because headless tests can only read
- * TEXT spans (the rule is a View; the fixture binds probe Texts to this
- * resolver, verifying the RESOLVER + data, not the rendered visuals). Pure
- * data resolution: call it inside JSX when it must be reactive (the token
- * read is tracked). */
-export function dividerColors(tokens: DividerTokenTree): {
-  color: AnimatedColor;
-  thickness: number;
-} {
-  return { color: tokens.color(), thickness: DIVIDER.thickness };
-}
 
 /** The inset margins for an inset mode, straight from the hub
  * measurements: "start" = (16, 0), "end" = (0, 16) mirror, "both" =
@@ -161,7 +147,7 @@ export function Divider(props: DividerProps) {
         {
           ...dividerOrientationStyle(props.orientation),
           flexShrink: 0,
-          backgroundColor: dividerColors(tokens).color,
+          backgroundColor: tokens.color(),
           marginLeft: margins.marginLeft,
           marginRight: margins.marginRight,
           // Horizontal full-width mode keeps the legacy w-full (a fixed

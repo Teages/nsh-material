@@ -31,7 +31,6 @@ import {
   CircularProgress,
   LinearProgress,
   WavyLinearProgress,
-  progressColors,
   PROGRESS_TOKENS,
 } from "../../src";
 import type { ProgressTokenContract } from "../../src";
@@ -163,9 +162,9 @@ function ProgressDemoApp() {
 
         {/* Resolver probes — the merged common color set (active
             indicator / track / stop indicator per the hub rows) */}
-        <Probe id="probe-active" color={progressColors(tokens).activeIndicator} />
-        <Probe id="probe-track" color={progressColors(tokens).track} />
-        <Probe id="probe-stop" color={progressColors(tokens).stopIndicator} />
+        <Probe id="probe-active" color={tokens.activeIndicator()} />
+        <Probe id="probe-track" color={tokens.track()} />
+        <Probe id="probe-stop" color={tokens.stopIndicator()} />
       </View>
     </Scroll>
   );

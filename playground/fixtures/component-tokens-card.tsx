@@ -16,11 +16,12 @@ import {
   Button,
   BUTTON_TOKENS,
   Card,
-  cardColors,
   CARD_TOKENS,
   createColorScheme,
   defineMaterialTheme,
   useCompTokens,
+  withAlpha,
+  STATE_LAYER_OPACITY,
   type ButtonTokenContract,
   type CardTokenContract,
 } from "../../src";
@@ -43,19 +44,17 @@ const NATIVE = createAnimatedValue(0).interpolate({
 function CardProbe(props: { prefix: string }) {
   const md = app.useTheme();
   const tokens = useCompTokens<CardTokenContract>("card", CARD_TOKENS);
-  const colors = cardColors("filled", {}, tokens);
-  const disabled = cardColors("filled", { disabled: true }, tokens);
   return (
     <View class="flex-col">
       <Card testID={`fx-${props.prefix}-card`} variant="filled">
-        <Text style={{ color: colors.pressedRipple }}>{`${props.prefix} card`}</Text>
+        <Text style={{ color: withAlpha(tokens.filled.stateLayer(), STATE_LAYER_OPACITY.pressed) }}>{`${props.prefix} card`}</Text>
       </Card>
-      <Text testID={`fx-${props.prefix}-container`}>{`${props.prefix} container ${colors.container}`}</Text>
+      <Text testID={`fx-${props.prefix}-container`}>{`${props.prefix} container ${tokens.filled.container()}`}</Text>
       <Text testID={`fx-${props.prefix}-token`}>
         {`${props.prefix} token ${md.comp.card.filled.container()}`}
       </Text>
       <Text testID={`fx-${props.prefix}-disabled-native`}>
-        {`${props.prefix} disabled ${disabled.container === NATIVE}/${
+        {`${props.prefix} disabled ${tokens.filled.disabled.container() === NATIVE}/${
           md.comp.card.outlined.disabled.outline() === NATIVE
         }`}
       </Text>

@@ -98,11 +98,11 @@
  */
 
 import type { Bounds, DimensionValue, JSX, ViewStyle } from "nsh";
-import { cleanup, computed, effect, signal, Text, View } from "nsh";
+import { cleanup, effect, signal, Text, View } from "nsh";
 import { createSpringFade } from "../../foundation/motion";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor } from "../../foundation/component-tokens";
-import { TOOLTIP_TOKENS, type TooltipTokenTree } from "./tokens";
+import { TOOLTIP_TOKENS } from "./tokens";
 import { cornerRadius, typeStyle } from "../../foundation/theme";
 import data from "./tokens.json";
 
@@ -115,28 +115,6 @@ export * from "./tokens";
  * "disappear 1.5 seconds after navigating away" (JSON
  * behavior.transient.durationMs). */
 export const TOOLTIP_TRANSIENT_MS = data.behavior.transient.durationMs as number;
-
-/** The plain tooltip's resolved colors (the test-visible resolver — the
- * headless engine reads no container colors, so probes ride these values;
- * evidence boundary per docs/tokens.md). Both slots are animatable
- * (`AnimatedColor`), so a theme override may carry an `AnimatedNode`. */
-export interface TooltipColors {
-  /** md.comp.tooltip.container — the pill background (and the caret's). */
-  container: AnimatedColor;
-  /** md.comp.tooltip.supportingText — the label. */
-  text: AnimatedColor;
-}
-
-/** The plain tooltip's color resolution from its component token tree
- * (md.comp.tooltip.*), bound by the caller — the component passes the tree it
- * bound in its body; a fixture probe binds the same tree. Call it inside JSX
- * or a `computed` — each token read is reactive. */
-export function tooltipColors(tokens: TooltipTokenTree): TooltipColors {
-  return {
-    container: tokens.container(),
-    text: tokens.supportingText(),
-  };
-}
 
 /* ─── CARET GEOMETRY (pure, exported for the tests — androidx surface) ─── */
 
@@ -491,10 +469,9 @@ function TooltipPill(props: TooltipPillProps) {
   // JSON's notApplied row).
   const pill = createSpringFade("fastEffects");
   /** The plain Tooltip's own component tokens (md.comp.tooltip.*), bound to
-   * the nearest theme — so an unregistered tooltip still resolves the
-   * defaults, and the caller reads the value the pill paints. */
+   * the nearest theme. The pill reads the nodes where it paints them, so the
+   * definition is the one source of truth (no mirror resolver). */
   const tokens = useCompTokens<TooltipTokenContract>("tooltip", TOOLTIP_TOKENS);
-  const colors = computed(() => tooltipColors(tokens));
   // The plain pill is anchor-centered (self-center), so the caret rides
   // the edge's midpoint — androidx caretX centers on the anchor and the
   // pill's mid IS the anchor's mid; no along-edge offset is passed.
@@ -529,17 +506,17 @@ function TooltipPill(props: TooltipPillProps) {
       // of truth), not classes; geometry rides PILL_FRAME (the JSON) and
       // the per-placement frame (anchor gap + centering).
       class={`${props.placement.class} whitespace-nowrap`}
-      style={[pill.style, props.placement.style, PILL_FRAME, { backgroundColor: colors().container }]}
+      style={[pill.style, props.placement.style, PILL_FRAME, { backgroundColor: tokens.container() }]}
     >
       {props.caret != null ? (
         <TooltipCaret
           placement={props.caret}
-          color={colors().container}
+          color={tokens.container()}
           onLayout={props.caretOnLayout}
           testID={props.testID ? `${props.testID}-caret` : undefined}
         />
       ) : null}
-      <Text style={[typeStyle("bodySmall"), { color: colors().text }]}>
+      <Text style={[typeStyle("bodySmall"), { color: tokens.supportingText() }]}>
         {props.label}
       </Text>
     </View>
