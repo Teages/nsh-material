@@ -46,7 +46,7 @@ import type { GestureResponderEvent, JSX, PressEvent } from "nsh";
 import { computed } from "nsh";
 import { View, platform } from "nsh";
 
-import { CARD_TOKENS, type CardTokenTree } from "./tokens";
+import { CARD_TOKENS, type CardTokenContract, type CardTokenTree } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
@@ -128,8 +128,10 @@ export interface CardColorsState {
 export interface CardColors {
   /** The container background: the enabled container role, or the
    * disabled row (elevated surface @0.38, filled surfaceVariant @0.38).
-   * Outlined disabled keeps the enabled surface (no hub row). */
-  container: string;
+   * Outlined disabled keeps the enabled surface (no hub row). The enabled
+   * leaf is static (it also feeds `blend`), but the disabled leaf lands
+   * only in the View's `backgroundColor`, so the RESULT is animatable. */
+  container: AnimatedColor;
   /** Retired whole-card disabled opacity (the filled themeGap fallback):
    * always undefined now that the exact surfaceVariant @0.38 row resolves.
    * Kept for API stability. */
@@ -143,8 +145,10 @@ export interface CardColors {
    * per-state change); null elsewhere. Same `borderColor` slots
    * (`AnimatedColor`). */
   focusOutline: AnimatedColor | null;
-  /** The disabled outline (outline @0.12 for outlined); null elsewhere. */
-  disabledOutline: string | null;
+  /** The disabled outline (outline @0.12 for outlined); null elsewhere.
+   * Consumed only by the View's `borderColor`, so a theme may override the
+   * disabled leaf with an `AnimatedNode` (`AnimatedColor`). */
+  disabledOutline: AnimatedColor | null;
   /** The flat hover/focus state-layer composites: on-surface at the sys
    * alphas over the ENABLED container (the engine skips interaction
    * states while disabled; reported for completeness). */
@@ -206,7 +210,7 @@ export function Card(props: CardProps) {
    * theme. Bound here, in the body, because a context lookup happens once;
    * this is also why an UNREGISTERED card still renders: the defaults live in
    * the component's definition, not in the app's theme type. */
-  const tokens = useCompTokens(CARD_TOKENS, "card");
+  const tokens = useCompTokens<CardTokenContract>(CARD_TOKENS, "card");
 
   const colors = computed(() => cardColors(variant, { disabled: props.disabled }, tokens));
 

@@ -43,7 +43,7 @@
 
 import type { AnimatedNode, JSX } from "nsh";
 
-import type { ResolvedDefault, TokenTree } from "./component-tokens";
+import type { ComponentDefaults, ResolvedDefault, TokenTree } from "./component-tokens";
 import { componentTokenTree } from "./component-tokens";
 import type { BaseTheme } from "./material-theme";
 import { MaterialThemeProvider, useMaterialTheme } from "./material-theme";
@@ -106,9 +106,17 @@ export interface MaterialThemeDefinition<C> {
  * namespace each component uses (`{ comp: { card: CARD_DEFAULTS } }`).
  * Components do not need to be registered to render — registration is what puts
  * them in `useTheme().comp` and makes their paths overridable through the theme.
+ *
+ * `C` is the component's PUBLIC contract. It can be inferred from a plain
+ * defaults object (every existing definition), or stated explicitly —
+ * `defineMaterialTheme<{ card: CardTokenContract }>({ comp: { card: CARD_DEFAULTS } })`
+ * — so a contract-first component keeps its declared value types (including
+ * the surfaces a `null`/narrow default cannot express) through
+ * `md.comp.*` and `overrides.comp.*`. The DEFAULTS are still checked against
+ * `ComponentDefaults<C>`; no wrapper or registration step is added.
  */
 export function defineMaterialTheme<C extends Record<string, object>>(definition: {
-  comp: C;
+  comp: { [K in keyof C]: ComponentDefaults<C[K]> };
 }): MaterialThemeDefinition<C> {
   const registered = Object.entries(definition.comp) as [keyof C & string, object][];
 

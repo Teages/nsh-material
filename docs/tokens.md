@@ -240,9 +240,10 @@ widened to `AnimatedColor` only when the value lands directly in an animated
 slot (`Scrollbar.thumbColor` / `trackColor`, the six `ScrollField.*Color`
 props); a prop that feeds a blend/layer stays `string`.
 
-**All 40 color-bearing families are audited end to end — none is deferred.**
-The table's static column names the exact consuming operation, not a whole-
-family shortcut:
+**All 40 color-bearing families were audited end to end in this slot pass —
+none was left in the old deferred bucket.** The table's static column names the
+exact consuming operation, not a whole-family shortcut (the Card contract-first
+pilot below is a separate, later step):
 
 | Family | Animated leaves (consuming slot) | Static leaves (exact consumer) |
 |---|---|---|
@@ -250,7 +251,7 @@ family shortcut:
 | BottomSheet | `container`, `dragHandle` → View `backgroundColor` | `scrim.color` (`withAlpha`) |
 | Button | `outlined.*.outline` (incl. disabled/toggle-unselected) → View `borderColor` | `container` (`blend` hover/focus); `content` (Icon Canvas color); `stateLayer` (`withAlpha` Android ripple, `ripple.ink`, `blend`, `CircularProgress`); disabled pairs (`layer()` → `withAlpha`) |
 | ButtonGroup | — | `container` (`stateLayerBackground`); `content` (Icon + Text); `stateLayer` (`withAlpha` / ink); disabled pairs (`layer()`) |
-| Card | `outlined.outline`, `outlined.focusOutline` → View `borderColor` | `*.container` (`blend` hover/focus input); `*.stateLayer` (`blend`, `ripple.ink`, `withAlpha` Android ripple); disabled rows (`layer()`) |
+| Card | `outlined.outline`, `outlined.focusOutline` → View `borderColor`; every variant's `disabled.container` / `disabled.outline` → the final View `backgroundColor` / `borderColor` (contract-first pilot below) | enabled `*.container` (`blend` hover/focus input); `*.stateLayer` (`blend`, `ripple.ink`, `withAlpha` Android ripple) |
 | Carousel | `withOutline.outline` → probe Text `color` (renderer does not paint the outline yet) | `container` / `content` (`blend`, `ripple.ink`, `withAlpha` ripple); `disabled.container` (transcribed, no applied prop) |
 | Checkbox | `selected.container`, `errorSelected.container` → View `backgroundColor`; `unselected.*.outline.rest/hover/focus/pressed`, `errorUnselected.*` → View `borderColor` | `content` / mark (Canvas `strokeStyle` + Icon); `stateLayer` / `pressedLayer` (`withAlpha`, ink, Android ripple); disabled rows (`layer()`) |
 | Chip | enabled `outline.{rest,focus}` → View `borderColor`; enabled `label` → Text `color` | `container` / `elevatedContainer` (`layerBackground` `withAlpha`/`blend`); icons (Icon; trailing also `withAlpha` ripple); `stateLayer` / `pressedLayer`; disabled rows (`layer()`) |
@@ -299,6 +300,44 @@ tables: `card.test.tsx` (animated `outlined.outline`/`focusOutline`, static
 static `item.active.indicator`). `CanvasPaint` accepts an `AnimatedNode`, but a
 `Canvas` call that pre-composes or interpolates a color in JS (the icon set,
 the shape painters, AnimatedFab) is a static consumer, not a canvas slot.
+
+## Contract-first pilot: Card (2026-10-31)
+
+Card is the first (and currently ONLY) family migrated to a declared value
+contract. `src/components/card/tokens.ts` now states `CardTokenContract` /
+`CardVariantTokenContract` BEFORE the defaults: `container`/`stateLayer` are
+`StaticColor` (their enabled leaves feed `blend`/`withAlpha`), the border leaves
+are `AnimatedColor | null`, and the disabled pair is `AnimatedColor | null`
+because `disabled.container` only selects the final View `backgroundColor` and
+`disabled.outline` only feeds the View `borderColor` — `blend` reads the ENABLED
+container, never the disabled one. A `withAlpha(...)` default therefore does not
+make its slot static: the default's construction is not the override's consumer
+constraint. `CARD_TOKENS` is annotated `ComponentDefaults<CardTokenContract>`
+(so the defaults are checked against the contract and the public type is not
+inferred back from `typeof`), `CardTokenTree` is
+`ComponentTokenTree<CardTokenContract>`, and the component reads
+`useCompTokens<CardTokenContract>(CARD_TOKENS, "card")`. An app keeps the same
+contract through `defineMaterialTheme<{ card: CardTokenContract }>({ comp: {
+card: CARD_TOKENS } })`; `md.comp.card.*` and `overrides.comp.card.*` then use
+the declared value types — native nodes on the animated leaves, plain colors on
+the static ones, and a legal value (including a native node) on a slot whose
+DEFAULT was `null`. Defaults remain literal, reference or `derive(...)` forms
+resolved in the reading scope; no Material value, visual or interaction changed.
+
+Evidence: `card.test.tsx` pins the app-override type surface (animated borders +
+disabled pair accepted; enabled container/stateLayer reject `AnimatedNode`; a
+`null`-default disabled container accepts a color/node; a wrong key is rejected)
+and the defaults check (missing field / wrong leaf rejected); the real
+`playground/fixtures/component-tokens-card.tsx` mount overrides the disabled
+container/outline with a native graph node and asserts the resolver/`md.comp.card`
+read it back by identity.
+
+**Deferred:** the other 39 color-bearing families still derive their public
+types from their defaults (`typeof DEFAULTS`) and keep the audit table's
+defaults-era static leaves (e.g. `layer()` disabled rows) — they have NOT been
+migrated to explicit contracts. The component-slot audit above is a consumer
+audit of the tree as typed at that milestone, not a claim that every family is
+contract-first. Extending this pilot is separate work.
 
 ## MD token value types → nsh native values
 

@@ -30,32 +30,87 @@ import type { AnimatedNode } from "nsh";
 import { tokenPath } from "../../foundation/material-theme";
 
 import { CARD_TOKENS } from "./tokens";
+import type { CardTokenContract, CardVariantTokenContract } from "./tokens";
 import { componentTokenTree } from "../../foundation/component-tokens";
 import type { ComponentOverrides } from "../../foundation/define-theme";
+import type { ComponentDefaults } from "../../foundation/component-tokens";
 import { blend, cornerRadius, elevationStyle, withAlpha } from "../../foundation/theme";
 import data from "./tokens.json";
 
-/** Type-only: the REAL Card token table's app override surface. The outlined
- * `outline`/`focusOutline` leaves are the animated ones (View `borderColor`),
- * while `container` also feeds `blend(...)` and therefore stays a plain color —
- * an app override may replace the borders with a native node and must reject
- * one on the container. `nsh check` reads this body; the test below only keeps
- * the function referenced. */
+/** Type-only: the REAL Card token table's app override surface, derived from
+ * the EXPLICIT contract (CARD_TOKENS is annotated `ComponentDefaults<
+ * CardTokenContract>`, so nothing here comes from `typeof` narrow defaults).
+ * The enlarged/disabled border and disabled-container leaves accept a native
+ * node; the enabled `container`/`stateLayer` feed `blend`/`withAlpha` and stay
+ * static. `nsh check` reads this body; the test below only keeps it
+ * referenced. */
 const cardOverrideTypeOnly = () => {
-  type CardOverrides = ComponentOverrides<{ card: typeof CARD_TOKENS }>;
+  type CardOverrides = ComponentOverrides<{ card: CardTokenContract }>;
   const node = null as unknown as AnimatedNode;
   const ok: CardOverrides = {
-    card: { outlined: { outline: node, focusOutline: node } },
+    card: {
+      outlined: {
+        outline: node,
+        focusOutline: node,
+        disabled: { container: node, outline: node },
+      },
+      // A slot whose default is `null` still accepts a plain legal color:
+      // the outlined disabled container falls back to the enabled surface
+      // only while it IS null.
+      filled: { disabled: { container: "#00ff00" } },
+      // The same nullable leaf accepts a native node on the other variant.
+      elevated: { disabled: { outline: node } },
+    },
   };
   const bad: CardOverrides = {
     card: {
       outlined: {
-        // @ts-expect-error the container feeds blend(): its slot is static
+        // @ts-expect-error the enabled container feeds blend(): static
         container: node,
+      },
+      filled: {
+        // @ts-expect-error the state layer feeds blend/withAlpha: static
+        stateLayer: node,
       },
     },
   };
-  return { ok, bad };
+  // A namespace the app did not register is rejected at the component key.
+  const badKey: CardOverrides = {
+    // @ts-expect-error `slider` is not registered under this app's `card` key
+    slider: {},
+  };
+  return { ok, bad, badKey };
+};
+
+/** Type-only: the DEFAULTS are checked against the contract too — a missing
+ * field or a wrong leaf type is a compile error, not a silently inferred
+ * shape. */
+const cardDefaultsTypeOnly = () => {
+  const node = null as unknown as AnimatedNode;
+  const check = (defaults: ComponentDefaults<CardVariantTokenContract>) => defaults;
+  const ok = check({
+    container: "#ffffff",
+    stateLayer: "#000000",
+    outline: node,
+    focusOutline: null,
+    disabled: { container: null, outline: node },
+  });
+  const badType = check({
+    // @ts-expect-error a static container cannot be an AnimatedNode
+    container: node,
+    stateLayer: "#000000",
+    outline: null,
+    focusOutline: null,
+    disabled: { container: null, outline: null },
+  });
+  // @ts-expect-error `stateLayer` is required
+  const missing = check({
+    container: "#ffffff",
+    outline: null,
+    focusOutline: null,
+    disabled: { container: null, outline: null },
+  });
+  return { ok, badType, missing };
 };
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
@@ -255,18 +310,28 @@ test("data pins: the color tables now live as component tokens (md.comp.card.*) 
   expect(tokenPath(card.outlined.disabled.outline)).toBe("comp.card.outlined.disabled.outline");
   expect(tokenPath(card.elevated.disabled.container)).toBe("comp.card.elevated.disabled.container");
   expect(tokenPath(card.filled.disabled.container)).toBe("comp.card.filled.disabled.container");
+  // The defaults' public type is the CONTRACT, so a nested variant can also
+  // be a whole reference/derive; narrow to the inline defaults we wrote.
+  type VariantDefaults = ComponentDefaults<CardVariantTokenContract>;
+  const elevated = CARD_TOKENS.elevated as VariantDefaults;
+  const filled = CARD_TOKENS.filled as VariantDefaults;
+  const outlined = CARD_TOKENS.outlined as VariantDefaults;
+  const disabledOf = (v: VariantDefaults) =>
+    v.disabled as ComponentDefaults<CardVariantTokenContract["disabled"]>;
   // Literal leaves: no border on filled/elevated, no outlined disabled
   // container (the container keeps its enabled surface).
-  expect(CARD_TOKENS.elevated.outline).toBeNull();
-  expect(CARD_TOKENS.filled.outline).toBeNull();
-  expect(CARD_TOKENS.outlined.disabled.container).toBeNull();
+  expect(elevated.outline).toBeNull();
+  expect(filled.outline).toBeNull();
+  expect(disabledOf(outlined).container).toBeNull();
   // References are the node-returning function form; derived rows are
   // explicit `derive(...)` constructors (the disabled color rows).
-  expect(typeof CARD_TOKENS.filled.container).toBe("function");
-  expect(typeof CARD_TOKENS.outlined.stateLayer).toBe("function");
-  expect(typeof CARD_TOKENS.outlined.focusOutline).toBe("function");
-  expect(typeof CARD_TOKENS.elevated.disabled.container.derive).toBe("function");
-  expect(typeof CARD_TOKENS.outlined.disabled.outline.derive).toBe("function");
+  expect(typeof filled.container).toBe("function");
+  expect(typeof outlined.stateLayer).toBe("function");
+  expect(typeof outlined.focusOutline).toBe("function");
+  const isDerive = (v: unknown) =>
+    typeof v === "object" && v !== null && "derive" in v;
+  expect(isDerive(disabledOf(elevated).container)).toBe(true);
+  expect(isDerive(disabledOf(outlined).outline)).toBe(true);
   // The JSON keeps the non-color columns only: containers/state layers/
   // disabled rows are gone, while the elevation set and the outlined border
   // width stay.
@@ -315,4 +380,10 @@ test("the app override surface accepts a native node on the animated border leav
   // the REAL Card table's override types agree with the consumer audit (the
   // borders are AnimatedColor, the blended container is StaticColor).
   expect(typeof cardOverrideTypeOnly).toBe("function");
+});
+
+test("the explicit contract also checks the defaults (missing/wrong leaf rejected)", () => {
+  // Compile-time only: `nsh check` reads cardDefaultsTypeOnly's body; the
+  // runtime test only keeps the function referenced.
+  expect(typeof cardDefaultsTypeOnly).toBe("function");
 });

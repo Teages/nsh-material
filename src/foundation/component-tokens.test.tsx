@@ -21,6 +21,7 @@ import { describe, expect, open, test } from "nsh/test";
 import { tokenPath } from "./material-theme";
 
 import { BUTTON_TOKENS, CARD_TOKENS, createColorScheme, defineMaterialTheme } from "../index";
+import type { CardTokenContract } from "../index";
 import { componentTokenTree } from "./component-tokens";
 import { withAlpha } from "./theme";
 import theme from "../../theme.json";
@@ -30,7 +31,9 @@ const CARD_FIXTURE = "../../playground/fixtures/component-tokens-card.tsx";
 
 /** The same registration the card fixture uses, for the TYPE-level assertion
  * below (defineMaterialTheme is pure configuration — no rendering involved). */
-const app = defineMaterialTheme({ comp: { button: BUTTON_TOKENS, card: CARD_TOKENS } });
+const app = defineMaterialTheme<{ button: typeof BUTTON_TOKENS; card: CardTokenContract }>({
+  comp: { button: BUTTON_TOKENS, card: CARD_TOKENS },
+});
 const INNER = createColorScheme("#ff0000");
 const OUTER = createColorScheme("#6750a4");
 
@@ -75,6 +78,13 @@ describe("component tokens: multi-component registration", () => {
     // the app's md.comp.card.* — the same resolver the card paints with.
     expect(app.texts()).toContain(`base token ${OUTER.light.surfaceContainerHighest}`);
     expect(app.texts()).toContain(`base container ${OUTER.light.surfaceContainerHighest}`);
+  });
+
+  test("a native node disabled override reaches the Card by identity", async () => {
+    const app = await open(CARD_FIXTURE, { clock: {} });
+    // The default (withAlpha) rows are NOT the node; the app override is.
+    expect(app.texts()).toContain("base disabled false/false");
+    expect(app.texts()).toContain("ov disabled true/true");
   });
 
   test("an override stays inside the component it names", async () => {

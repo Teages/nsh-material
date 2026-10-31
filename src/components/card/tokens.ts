@@ -62,17 +62,73 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
+
+/**
+ * The Card's PUBLIC value contract, declared BEFORE its defaults.
+ *
+ * Each leaf names the value nsh's consuming field accepts, not the literal a
+ * default happens to use: `container`/`stateLayer` are `StaticColor` because
+ * every consumer blends them (`blend(...)`, `withAlpha` ripple/ink); the two
+ * border leaves are `AnimatedColor | null` because they land only in View
+ * `borderColor` and `null` is the hub's "no border" row. `disabled.*` keeps
+ * `null` meaningful — `disabled.container: null` = keep the enabled container,
+ * `disabled.outline: null` = draw no disabled border — while still allowing an
+ * override to supply a real color.
+ *
+ * This interface is the single source for the component read
+ * (`useCompTokens<CardTokenContract>`), the resolver tree (`CardTokenTree`),
+ * the app's `md.comp.card.*` and `overrides.comp.card.*`. The defaults below
+ * are CHECKED against it (`ComponentDefaults<CardTokenContract>`), so a wrong
+ * or missing default is a compile error; nothing is inferred back from
+ * `typeof CARD_TOKENS`.
+ */
+export interface CardVariantTokenContract {
+  /** The variant's enabled/disabled container fill. Static: `cardColors`
+   * passes it through `blend(...)` for the flat hover/focus layers too. */
+  container: StaticColor;
+  /** The state-layer color. Static: `blend(...)` plus the `withAlpha`
+   * ripple/ink colors consume it. */
+  stateLayer: StaticColor;
+  /** Rest/hover border → View `borderColor` (animatable); `null` = no
+   * border for the elevated/filled rows. */
+  outline: AnimatedColor | null;
+  /** Focus border → View `borderColor` (animatable); `null` = keep the rest
+   * border. Outlined swaps it to on-surface. */
+  focusOutline: AnimatedColor | null;
+  disabled: {
+    /** The disabled fill → final View `backgroundColor` (the enabled
+     * container is only the fallback; `blend` never reads this leaf).
+     * `null` keeps the enabled container (the outlined row's hub value). */
+    container: AnimatedColor | null;
+    /** The disabled border → View `borderColor` (animatable). `null` draws
+     * no disabled border. */
+    outline: AnimatedColor | null;
+  };
+}
+
+/** `md.comp.card.<variant>.*` — one contract per variant. */
+export interface CardTokenContract {
+  elevated: CardVariantTokenContract;
+  filled: CardVariantTokenContract;
+  outlined: CardVariantTokenContract;
+}
 
 /** A STATIC reference to a system color role. Returning the NODE (not its
  * value) is what keeps the token a live reference instead of a copied string.
  * STATIC because the card's containers/state layers feed `blend(...)` state
  * composites, the non-Android ripple ink and the Android `android.ripple`
  * color (`withAlpha`) — none of which accept an AnimatedNode. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -83,12 +139,15 @@ function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedCol
 }
 
 /** A system role at an opacity — a derivation, because it composes two tokens. */
-function layer(role: RoleName, opacity: number): Derive<string> {
+function layer(role: RoleName, opacity: number): Derive<StaticColor> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/** `md.comp.card.*` — the Card family's color token definitions. */
-export const CARD_TOKENS = {
+/** `md.comp.card.*` — the Card family's color token DEFINITIONS, checked
+ * against the contract above. Every leaf is still a literal, a reference
+ * (resolved in the reading scope) or a `derive(...)`; the annotation fixes the
+ * public value type without changing a single design value. */
+export const CARD_TOKENS: ComponentDefaults<CardTokenContract> = {
   elevated: {
     container: color("surfaceContainerLow"),
     stateLayer: color("onSurface"),
@@ -127,5 +186,6 @@ export const CARD_TOKENS = {
   },
 };
 
-/** The Card token tree's type (what ./card's color resolver reads). */
-export type CardTokenTree = ComponentTokenTree<typeof CARD_TOKENS>;
+/** The Card token tree's type (what ./card's color resolver reads) — from the
+ * explicit contract, never inferred from the defaults' narrow expressions. */
+export type CardTokenTree = ComponentTokenTree<CardTokenContract>;
