@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.search-view — the official M3 search-view token set (36 tokens, 'For baseline search view and expressive search when activated'), transcribed from the hub components/search/(specs|guidelines|overview|accessibility).md snapshots (lastmod 2026-05-18, snapshot 2026-05-21) and cross-checked against androidx material3 SearchViewTokens.kt + SearchBar.kt (VERSION v0_210 — the ExpandedFullScreen/Docked search bar surfaces live there). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. This set OWNS the focused surface that search-bar.json's focusedSurface block recorded as transcribed-not-applied (R7b handoff): the docked / full-screen layouts, the focused 12dp stage margins, the divider and the results container. Rows the embedded SearchBar (./search-bar.json) already carries are CONSUMED BY REFERENCE (see consumed), not duplicated.",
+  "$comment": "md.comp.search-view — the NON-COLOR columns (container elevation, header heights/spacing, full-screen/docked shapes and size budgets, the focused stage margins, divider thickness, motion) plus the api/consumed/behavior/notExposed notes. The COLOR tables (container, contained background, divider, docked scrim color+opacity, header input/supporting text and leading/trailing icons) are component TOKENS now: they live as references and literals in /src/search-view-tokens.ts. The set is the official M3 search-view token set (36 tokens, 'For baseline search view and expressive search when activated'), transcribed from the hub components/search/(specs|guidelines|overview|accessibility).md snapshots (lastmod 2026-05-18, snapshot 2026-05-21) and cross-checked against androidx material3 SearchViewTokens.kt + SearchBar.kt (VERSION v0_210 — the ExpandedFullScreen/Docked search bar surfaces live there). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded in the definition's header, never silently merged. This set OWNS the focused surface that search-bar.json's focusedSurface block recorded as transcribed-not-applied (R7b handoff): the docked / full-screen layouts, the focused 12dp stage margins, the divider and the results container. Rows the embedded SearchBar (./search-bar.json) already carries are CONSUMED BY REFERENCE (see consumed), not duplicated.",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/search/specs.md — md.comp.search-view (36 tokens: Color / Layout and Text Baseline + Contained (expressive) groups; 'For baseline search view and expressive search when activated') + specs Anatomy ('Search includes a search bar and a container for suggestions and results. The container is empty by default. Use the list component to add content. In the divided (baseline) style, a divider separates the search bar and results.') + specs Measurements §Focused search (full-screen container full width/full height; docked container min 360dp max 720dp wide, min 240dp max 2/3 of screen height; search bar container height 56dp; leading/trailing padding 16dp; icon-label 4dp) + specs Color (full-screen roles 'Surface container low; …; Surface container high; …'; docked roles all container-high) + guidelines Focused search layouts ('Docked opens a list below the search bar, with a scrim covering main content; Full-screen expands to fill the screen') + guidelines Adaptive ('Docked layout: Best for medium and expanded windows; Full-screen layout: Default for compact window sizes'; 'Search suggestions or results should swap from full-screen in compact windows to docked in larger window sizes') + guidelines Behavior ('The back icon releases focus, dismisses any suggestions or results, and returns the search bar to its original state'; 'When search results are queried, the input text should remain visible, but not in focus') + overview M3 Expressive update (search bar + search view 'collectively named search')",
@@ -22,27 +22,23 @@
   "container": {
     "$comment": "md.comp.search-view.container.* — the view's container rows (the header bar stage; the docked popup's bar).",
     "source": "md.comp.search-view.container.color / container.elevation / container.surface-tint-layer.color (androidx ContainerColor = SurfaceContainerHigh, ContainerElevation = ElevationTokens.Level3 — agree row-for-row)",
-    "color": "surfaceContainerHigh",
     "elevation": "level3",
-    "surfaceTintLayer": {
-      "color": "surfaceTint",
-      "status": "transcribed, not applied — the hub marks the row '[Deprecated] as part of the update from opacity based surfaces to tonal surfaces. Surfaces no longer use surface-tint layers for tinting, please use the desired surface role directly as the container color' (androidx v0_210 already dropped the row)"
-    },
     "elevationPlacement": "level3 rides the FLOATING pieces: the header bar stage (the embedded SearchBar carries the identical level3 row from search-bar.json — consumed) and the docked popup panels (applied here). The full-screen surface itself casts no shadow — it fills the screen, so the level3 edges are never visible; the pre-rebuild build rendered it shadowless too (kept)"
   },
   "background": {
     "$comment": "md.comp.search-view.contained.background.color — the results area behind the bar.",
     "source": "md.comp.search-view.contained.background.color = md.sys.color.surface-container-low (contained/expressive group); specs Color full-screen roles open with 'Surface container low' (the results area) before the bar's 'Surface container high'",
-    "color": "surfaceContainerLow",
     "applied": "the FULL-SCREEN surface's fill in the contained style (the area behind and below the bar pill). The docked layout's roles are all container-high (specs Color docked roles: 'Surface container high; On surface variant; On surface variant; Surface container high; On surface variant; On surface') so the row does not apply there; the divided (baseline) style has no contained.* rows and fills the surface with container.color"
   },
   "header": {
     "$comment": "md.comp.search-view.header.* — the focused surface's input-row anatomy (the search-view set carries its OWN header color/type rows; they mirror the bar set).",
     "source": "md.comp.search-view.header.supporting-text.color = md.sys.color.on-surface-variant / header.input-text.color = md.sys.color.on-surface / header.leading-icon.color = md.sys.color.on-surface / header.trailing-icon.color = md.sys.color.on-surface-variant; header.*.type/font/size/line-height/weight/tracking = md.sys.typescale.body-large.* (androidx HeaderSupportingTextColor/Font, HeaderInputTextColor/Font, HeaderLeadingIconColor, HeaderTrailingIconColor — agree row-for-row)",
-    "inputText": { "color": "onSurface", "typeRole": "bodyLarge" },
-    "supportingText": { "color": "onSurfaceVariant", "typeRole": "bodyLarge" },
-    "leadingIcon": { "color": "onSurface" },
-    "trailingIcon": { "color": "onSurfaceVariant" },
+    "inputText": {
+      "typeRole": "bodyLarge"
+    },
+    "supportingText": {
+      "typeRole": "bodyLarge"
+    },
     "leadingSpace": 16,
     "trailingSpace": 16,
     "sourceSpacing": "md.comp.search-view.leading-space / trailing-space = 16dp (Layout and Text / Divided (baseline) group — the view set's common spacing rows); specs Measurements §Focused search: 'Leading padding 16dp, Trailing padding 16dp' — the focused header measures 16dp from its edges to the first/last tap target",
@@ -103,7 +99,6 @@
   "divider": {
     "$comment": "md.comp.search-view.divider.color — the baseline style's bar/results separator.",
     "source": "md.comp.search-view.divider.color = md.sys.color.outline (androidx DividerColor = ColorSchemeKeyTokens.Outline — agree)",
-    "color": "outline",
     "thickness": 1,
     "thicknessSource": "the divider module's shared 1dp row (card.json divider.thickness; androidx DividerTokens.Thickness 1.dp); nsh has no hairline unit — 1 logical point (the divider.tsx recorded deviation)",
     "applied": "the DIVIDED (baseline) style only, between the header region and the results — specs Anatomy: 'In the divided (baseline) style, a divider separates the search bar and results'. The contained style separates with geometry instead (the pill + the 2dp docked gap; full-screen's surface-container-low field)"
@@ -111,8 +106,6 @@
   "scrim": {
     "$comment": "the docked layout's scrim. The hub token set (36 rows) carries NO scrim token; the requirement is behavioral.",
     "hubRequirement": "guidelines Focused search layouts: 'Docked opens a list below the search bar, with a scrim covering main content'",
-    "color": "scrim",
-    "opacity": 0.32,
     "androidxDelta": "hub-silent numerically; androidx ExpandedDockedSearchBarWithGap's dockedDropdownScrimColor = ScrimTokens.ContainerColor.value.copy(alpha = ScrimTokens.ContainerOpacity) = scrim @ 0.32 (ScrimTokens.kt v0_117 — the same scrim the dialog overlay uses). Applied to the docked layout at those values; the full-screen layout needs no scrim (it fills the screen). Scrim presses dismiss the popup (androidx onDismissRequest → animateToCollapsed)",
     "status": "applied (docked only)"
   },

@@ -16,10 +16,11 @@
  * (type/submit/press) and pinned via captions and app.value — but the
  * headless engine exposes NO bounds reads (CONVENTIONS engine ruling 3),
  * so the container geometry, the stage margins and the shapes are pinned
- * through the token DATA (field-wise JSON assertions + the pure theme
- * helpers) and ride the CDP runtime verification wave (docs/tokens.md).
- * Color assertions run through fixture probes bound to the component's
- * own `searchViewColors` RESOLVER (playground/search-view.tsx): they verify the
+ * through the token DEFINITIONS and the JSON's non-color columns (+ the
+ * pure theme helpers) and ride the CDP runtime verification wave
+ * (docs/tokens.md). Color assertions run through fixture probes bound to
+ * the component's own `searchViewColors` RESOLVER and token tree
+ * (./search-view-tokens.ts; playground/search-view.tsx): they verify the
  * resolver's values and reactivity, NOT the rendered visuals. Probes are
  * queried as `id:<probeID> >> text:<probeID>` (a bare top-level Text
  * testID registers no span range — only nested texts do). No role() in
@@ -29,6 +30,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { DURATION, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { SEARCH_VIEW_TOKENS } from "./search-view-tokens";
 import { cornerRadius, withAlpha, typeStyle } from "./theme";
 import data from "./tokens/search-view.json";
 import barData from "./tokens/search-bar.json";
@@ -298,41 +300,78 @@ test("platform branches: android and web open, type and close without error (the
 });
 
 test("data pins: the md.comp.search-view rows are transcribed field-wise (geometry is data — the headless engine exposes no bounds reads)", () => {
-  // Container: the view's container rows (+ the deprecated tint row).
-  const container = data.container as unknown as {
-    color: string;
-    elevation: string;
-    surfaceTintLayer: { color: string; status: string };
-  };
-  expect(container.color).toBe("surfaceContainerHigh");
+  // Container: the view's NON-COLOR rows. The container/background colors
+  // are component tokens now (./search-view-tokens.ts); the deprecated tint
+  // row is gone with them (recorded in the definition's header).
+  const container = data.container as unknown as { elevation: string };
   expect(container.elevation).toBe("level3");
-  expect(container.surfaceTintLayer.color).toBe("surfaceTint");
-  expect(container.surfaceTintLayer.status).toContain("not applied");
+  expect((container as { color?: string }).color).toBe(undefined);
+  expect((data.container as { surfaceTintLayer?: unknown }).surfaceTintLayer).toBe(undefined);
 
-  // The contained background (the full-screen surface behind the bar).
-  const background = data.background as unknown as { color: string };
-  expect(background.color).toBe("surfaceContainerLow");
+  // The contained background block keeps its behavior note, not a color row.
+  expect((data.background as { color?: string }).color).toBe(undefined);
 
-  // Header rows (the view set's own anatomy rows).
+  // Header rows (the view set's own anatomy rows) — typescale/spacing stay.
   const header = data.header as unknown as {
-    inputText: { color: string; typeRole: string };
-    supportingText: { color: string; typeRole: string };
-    leadingIcon: { color: string };
-    trailingIcon: { color: string };
+    inputText: { typeRole: string };
+    supportingText: { typeRole: string };
     leadingSpace: number;
     trailingSpace: number;
     iconLabelGap: { contained: number; divided: number };
   };
-  expect(header.inputText.color).toBe("onSurface");
   expect(header.inputText.typeRole).toBe("bodyLarge");
-  expect(header.supportingText.color).toBe("onSurfaceVariant");
   expect(header.supportingText.typeRole).toBe("bodyLarge");
-  expect(header.leadingIcon.color).toBe("onSurface");
-  expect(header.trailingIcon.color).toBe("onSurfaceVariant");
   expect(header.leadingSpace).toBe(16);
   expect(header.trailingSpace).toBe(16);
   expect(header.iconLabelGap.contained).toBe(4);
   expect(header.iconLabelGap.divided).toBe(16);
+
+  // The color rows are component tokens: reference leaves for the roles and
+  // the docked scrim's literal 0.32 opacity.
+  const paths: string[] = [];
+  const kinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        kinds[path] = kind(value);
+      }
+    }
+  };
+  walk(SEARCH_VIEW_TOKENS.def as unknown as Record<string, unknown>, ["comp", "search-view"]);
+  expect(SEARCH_VIEW_TOKENS.name).toBe("search-view");
+  for (const path of [
+    "comp.search-view.container",
+    "comp.search-view.background",
+    "comp.search-view.divider",
+    "comp.search-view.scrim.color",
+    "comp.search-view.scrim.opacity",
+    "comp.search-view.header.inputText",
+    "comp.search-view.header.supportingText",
+    "comp.search-view.header.leadingIcon",
+    "comp.search-view.header.trailingIcon",
+  ]) {
+    expect(paths).toContain(path);
+  }
+  expect(paths.length).toBe(9);
+  expect(kinds["comp.search-view.container"]).toBe("reference");
+  expect(kinds["comp.search-view.background"]).toBe("reference");
+  expect(kinds["comp.search-view.divider"]).toBe("reference");
+  expect(kinds["comp.search-view.scrim.color"]).toBe("reference");
+  expect(kinds["comp.search-view.scrim.opacity"]).toBe("literal");
+  expect(kinds["comp.search-view.header.inputText"]).toBe("reference");
+  const def = SEARCH_VIEW_TOKENS.def as unknown as { scrim: { opacity: number } };
+  expect(def.scrim.opacity).toBe(0.32);
 
   // Header heights across styles × layouts.
   const heights = data.heights as unknown as {
@@ -382,13 +421,14 @@ test("data pins: the md.comp.search-view rows are transcribed field-wise (geomet
   expect(contained.dockedResultsShape).toBe("medium");
   expect(contained.fullScreenBarHeight).toBe(56);
 
-  // Divider + scrim (the docked scrim is the androidx delta).
-  const divider = data.divider as unknown as { color: string; thickness: number };
-  const scrim = data.scrim as unknown as { color: string; opacity: number; status: string };
-  expect(divider.color).toBe("outline");
+  // Divider + scrim (the docked scrim is the androidx delta). The colors and
+  // the scrim opacity are tokens; the divider thickness stays geometry.
+  const divider = data.divider as unknown as { thickness: number };
+  const scrim = data.scrim as unknown as { status: string };
+  expect((divider as { color?: string }).color).toBe(undefined);
   expect(divider.thickness).toBe(1);
-  expect(scrim.color).toBe("scrim");
-  expect(scrim.opacity).toBe(0.32);
+  expect((scrim as { color?: string }).color).toBe(undefined);
+  expect((scrim as { opacity?: number }).opacity).toBe(undefined);
   expect(scrim.status).toContain("docked");
 
   // Motion: the applied projection is the overlay pairing (the R7-g

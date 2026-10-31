@@ -37,6 +37,13 @@ export * from "./navigation-rail-tokens"; // NAVIGATION_RAIL_TOKENS (md.comp.nav
 export * from "./navigation-drawer-tokens"; // NAVIGATION_DRAWER_TOKENS (md.comp.navigation-drawer.*) + its tree type
 export * from "./tabs-tokens"; // TABS_TOKENS (md.comp.tabs.*) + TabsTokenTree
 export * from "./list-tokens"; // LIST_TOKENS (md.comp.list.*) + ListTokenTree
+export * from "./text-field-tokens"; // TEXT_FIELD_TOKENS (md.comp.text-field.*) + its tree type
+export * from "./search-bar-tokens"; // SEARCH_BAR_TOKENS (md.comp.search-bar.*) + its tree type
+export * from "./search-view-tokens"; // SEARCH_VIEW_TOKENS (md.comp.search-view.*) + its tree type
+export * from "./menu-tokens"; // MENU_TOKENS (md.comp.menu.*) + MenuTokenTree
+export * from "./side-sheet-tokens"; // SIDE_SHEET_TOKENS (md.comp.side-sheet.*) + its tree type
+export * from "./tooltip-tokens"; // TOOLTIP_TOKENS (md.comp.tooltip.*) + its tree type
+export * from "./rich-tooltip-tokens"; // RICH_TOOLTIP_TOKENS (md.comp.rich-tooltip.*) + its tree type
 export * from "./component-tokens"; // defineComponentTokens/useComponentTokens/derive + TokenDefault/TokenTree/ComponentTokens types
 export * from "./fab"; // Fab (alias FAB), AnimatedFab + FabProps/FabVariant/FabSize/AnimatedFabShape/ANIMATED_FAB_SHAPES
 export * from "./segmented-button"; // SegmentedButton + option/props types

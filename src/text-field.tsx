@@ -1,10 +1,11 @@
 /**
  * MD3 text field for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens/text-field.json — the merged md.comp.filled-text-field and
+ * (L1 component tokens ./text-field-tokens.ts + the non-color columns of
+ * ./tokens/text-field.json — the merged md.comp.filled-text-field and
  * md.comp.outlined-text-field sets → L2 ./theme.ts → this renderer;
  * ./button.tsx is the reference implementation this follows).
  *
- * ── Where every value comes from (all in ./tokens/text-field.json) ─────
+ * ── Where every value comes from (./text-field-tokens.ts + JSON) ───────
  * - Geometry: container minHeight 56 (the hub REMOVED the fixed-height
  *   token for the dynamic variants — the note on the 56dp row — so the
  *   box grows for multi-line); corner extra-small 4dp, top-only for
@@ -16,16 +17,18 @@
  *   horizontal paddings and a 16dp icon-text gap; 8dp vertical paddings
  *   (the 56dp arithmetic: 8 + 16 label line + 24 input line + 8); the
  *   supporting row rides a 4dp top padding with a 16dp counter gap.
- * - Colors: the hub's per-state rows — the filled container is
- *   surface-container-highest with an on-surface hover state layer (an
- *   androidx-absent row the hub adds); the outlined container is
- *   transparent with the outline tinting on-surface in hover, primary at
- *   3dp in focus; the error sets recolor label/indicator/outline/
- *   trailing-icon/supporting, and error.HOVER shifts to
- *   on-error-container; disabled = on-surface @0.38 content on a @0.04
- *   container (filled) / @0.12 outline (outlined). Precedence follows
- *   androidx's `when` order: disabled > error (refined by error.focus/
- *   error.hover) > focus > hover > rest.
+ * - Colors: COMPONENT TOKENS (md.comp.text-field.*) in
+ *   ./text-field-tokens.ts — the hub's per-state rows as references and
+ *   derivations: the filled container is surface-container-highest with an
+ *   on-surface hover state layer (an androidx-absent row the hub adds); the
+ *   outlined container is transparent with the outline tinting on-surface
+ *   in hover, primary at 3dp in focus; the error sets recolor
+ *   label/indicator/outline/trailing-icon/supporting, and error.HOVER
+ *   shifts to on-error-container; disabled = on-surface @0.38 content on a
+ *   @0.04 container (filled) / @0.12 outline (outlined). Precedence
+ *   follows androidx's `when` order: disabled > error (refined by
+ *   error.focus/error.hover) > focus > hover > rest. The source deltas live
+ *   in the token file's header.
  * - Typescale: label body-large → body-small populated; input and
  *   prefix/suffix body-large; supporting text body-small — applied via
  *   theme.ts typeStyle next to no classes (style-first policy).
@@ -140,23 +143,25 @@ import { Canvas } from "nsh";
 import { Input } from "nsh/base";
 import { Text, View } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
+import { TEXT_FIELD_TOKENS, type TextFieldTokenTree } from "./text-field-tokens";
 import {
   STATE_LAYER_OPACITY,
   type CornerToken,
-  type RoleName,
   type TypeRole,
   cornerRadius,
   hitSlopForTarget,
-  role,
   spring,
   springTransition,
   stateLayerBackground,
   typeStyle,
-  withAlpha,
 } from "./theme";
 import { SPRING_FAST_EFFECTS } from "./motion";
 import data from "./tokens/text-field.json";
+
+/** The Color tables moved to ./text-field-tokens.ts; the JSON keeps only
+ * the geometry/behavior/motion columns. */
 
 export type TextFieldVariant = "filled" | "outlined";
 
@@ -280,43 +285,6 @@ export interface TextFieldProps {
  * the cast documents the schema, which is ours and reviewed by tests).
  * ═══════════════════════════════════════════════════════════════════════ */
 
-/** A color cell: a role name, or a {color, opacity} pair for the disabled
- * rows (the hub's disabled groups restate color+opacity per row). */
-type ColorSpec = RoleName | { color: RoleName; opacity: number };
-
-/** One state group of one variant (the transcribed hub rows). */
-interface FieldStateRow {
-  container: RoleName | null;
-  /** The outlined border, or null (filled has no outline; the transparent
-   * outlined container is `container: null`). */
-  outline: ColorSpec | null;
-  outlineWidth: number;
-  label: ColorSpec;
-  input: ColorSpec;
-  placeholder: ColorSpec;
-  prefix: ColorSpec;
-  suffix: ColorSpec;
-  leadingIcon: ColorSpec;
-  trailingIcon: ColorSpec;
-  supporting: ColorSpec;
-  caret: RoleName;
-  /** The filled bottom indicator (absent on outlined). */
-  indicator?: ColorSpec | null;
-  indicatorHeight?: number;
-  /** The filled hover state layer (absent on outlined — no rows exist). */
-  stateLayer?: RoleName | null;
-}
-
-interface FieldVariantData {
-  rest: FieldStateRow;
-  hover: FieldStateRow;
-  focus: FieldStateRow;
-  error: FieldStateRow;
-  errorFocus: FieldStateRow;
-  errorHover: FieldStateRow;
-  disabled: FieldStateRow;
-}
-
 interface FieldGeometry {
   container: { minHeight: number; shape: { outlined: string; filled: string; cornerValue: number } };
   outline: { restWidth: number; focusWidth: number };
@@ -341,7 +309,6 @@ interface FieldGeometry {
   };
 }
 
-const COLOR = data.color as unknown as { filled: FieldVariantData; outlined: FieldVariantData };
 const GEOMETRY = data.geometry as unknown as FieldGeometry;
 
 /** The corner radius of a variant's container shape (4dp; top-only for
@@ -363,12 +330,6 @@ function containerCorners(variant: TextFieldVariant, connected?: ConnectedEdge):
   return variant === "outlined"
     ? radii
     : { ...radii, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 };
-}
-
-/** A color cell resolved through the theme roles. Pure data — call it
- * inside JSX/computed when it must be reactive. */
-function resolveColor(spec: ColorSpec): string {
-  return typeof spec === "string" ? role(spec) : withAlpha(role(spec.color), spec.opacity);
 }
 
 /** The state a field resolves through. `disabled` wins over `error`; for
@@ -416,62 +377,58 @@ export interface TextFieldColors {
 
 /** The color resolver for a text field state (color.precedence: disabled >
  * error(focused ? errorFocus : hovered ? errorHover : error) > focus >
- * hover > rest — androidx's `when` order with the hub's refined groups). */
+ * hover > rest — androidx's `when` order with the hub's refined groups).
+ * The color rows are component tokens (./text-field-tokens.ts); the widths
+ * stay geometry rows (./tokens/text-field.json). Pure data: call it inside
+ * JSX/computed when it must be reactive (each token read is tracked). */
 export function textFieldColors(
   variant: TextFieldVariant,
   state: TextFieldColorState,
+  tokens: TextFieldTokenTree,
 ): TextFieldColors {
-  const v = COLOR[variant];
-  if (state.disabled) {
-    // Disabled wins over error: no disabled+error rows exist in either
-    // source. The layer reports the enabled rest row for completeness
-    // (the engine skips hover while disabled).
-    const row = v.disabled;
-    return {
-      container: row.container == null ? null : resolveColor(row.container),
-      outline: row.outline == null ? null : resolveColor(row.outline),
-      outlineWidth: row.outlineWidth,
-      indicator: row.indicator == null ? null : resolveColor(row.indicator),
-      indicatorHeight: row.indicatorHeight ?? 0,
-      stateLayer: v.rest.stateLayer == null ? null : role(v.rest.stateLayer),
-      label: resolveColor(row.label),
-      input: resolveColor(row.input),
-      placeholder: resolveColor(row.placeholder),
-      prefix: resolveColor(row.prefix),
-      suffix: resolveColor(row.suffix),
-      leadingIcon: resolveColor(row.leadingIcon),
-      trailingIcon: resolveColor(row.trailingIcon),
-      supporting: resolveColor(row.supporting),
-      caret: role(row.caret),
-    };
-  }
-  const row = state.error
-    ? state.focused
-      ? v.errorFocus
-      : state.hovered
-        ? v.errorHover
-        : v.error
-    : state.focused
-      ? v.focus
-      : state.hovered
-        ? v.hover
-        : v.rest;
+  const v = tokens[variant];
+  const row = state.disabled
+    ? v.disabled
+    : state.error
+      ? state.focused
+        ? v.errorFocus
+        : state.hovered
+          ? v.errorHover
+          : v.error
+      : state.focused
+        ? v.focus
+        : state.hovered
+          ? v.hover
+          : v.rest;
+  // Interaction widths: focus thickens, error alone does not (androidx's
+  // `if (focused) focused else unfocused`); disabled sits at the rest rows.
+  const focused = !state.disabled && state.focused === true;
   return {
-    container: row.container == null ? null : resolveColor(row.container),
-    outline: row.outline == null ? null : resolveColor(row.outline),
-    outlineWidth: row.outlineWidth,
-    indicator: row.indicator == null ? null : resolveColor(row.indicator),
-    indicatorHeight: row.indicatorHeight ?? 0,
-    stateLayer: row.stateLayer == null ? null : role(row.stateLayer),
-    label: resolveColor(row.label),
-    input: resolveColor(row.input),
-    placeholder: resolveColor(row.placeholder),
-    prefix: resolveColor(row.prefix),
-    suffix: resolveColor(row.suffix),
-    leadingIcon: resolveColor(row.leadingIcon),
-    trailingIcon: resolveColor(row.trailingIcon),
-    supporting: resolveColor(row.supporting),
-    caret: role(row.caret),
+    container: row.container(),
+    outline: row.outline(),
+    outlineWidth:
+      variant === "outlined"
+        ? focused
+          ? GEOMETRY.outline.focusWidth
+          : GEOMETRY.outline.restWidth
+        : 0,
+    indicator: row.indicator(),
+    indicatorHeight:
+      variant === "filled"
+        ? focused
+          ? GEOMETRY.activeIndicator.focusHeight
+          : GEOMETRY.activeIndicator.restHeight
+        : 0,
+    stateLayer: row.stateLayer(),
+    label: row.label(),
+    input: row.input(),
+    placeholder: row.placeholder(),
+    prefix: row.prefix(),
+    suffix: row.suffix(),
+    leadingIcon: row.leadingIcon(),
+    trailingIcon: row.trailingIcon(),
+    supporting: row.supporting(),
+    caret: row.caret(),
   };
 }
 
@@ -529,6 +486,10 @@ export function notchGeometry(
  * variants, with prefix/suffix, character counter and multi-line
  * configurations. See the header for sources and deviations. */
 export function TextField(props: TextFieldProps) {
+  /** The field's own component tokens (md.comp.text-field.*), bound to the
+   * nearest theme. Bound here, in the body, because a context lookup happens
+   * once; an UNREGISTERED field still resolves its defaults. */
+  const tokens = useComponentTokens(TEXT_FIELD_TOKENS);
   const focused = signal(false);
   const hovered = signal(false);
   // The measured advance width of the label text (onLayout) — sizes the
@@ -548,19 +509,23 @@ export function TextField(props: TextFieldProps) {
   // All drawn colors, re-resolved on theme/appearance/state/interaction
   // changes (the computed tracks the signals AND the reactive props).
   const colors = computed(() =>
-    textFieldColors(variant(), {
-      focused: focused(),
-      hovered: hovered(),
-      error: props.error,
-      disabled: props.disabled,
-    }),
+    textFieldColors(
+      variant(),
+      {
+        focused: focused(),
+        hovered: hovered(),
+        error: props.error,
+        disabled: props.disabled,
+      },
+      tokens,
+    ),
   );
   // The SHARED-outline resolution: a connected group passes the
   // coordinated border state (any-child focus/error) and the Canvas path
   // resolves from it, so the joined ring reads as one control. Standalone
   // fields resolve from their own colors.
   const borderColors = () =>
-    props.outlineState ? textFieldColors("outlined", props.outlineState) : colors();
+    props.outlineState ? textFieldColors("outlined", props.outlineState, tokens) : colors();
 
   // The label's motion progress: 0 = idle (the placeholder stands in for
   // the label), 1 = floating. A spring, not a fixed-duration timing: a new
@@ -955,6 +920,9 @@ export interface SecureTextFieldProps extends Omit<TextFieldProps, "trailingIcon
  * menu gating (the engine's masked editing already withholds the text
  * from selection surfaces); recorded, not claimed. */
 export function SecureTextField(props: SecureTextFieldProps) {
+  /** The field's own component tokens (md.comp.text-field.*) for the eye's
+   * per-state trailing-icon color. */
+  const tokens = useComponentTokens(TEXT_FIELD_TOKENS);
   const internalVisible = signal(false);
   const visible = () => props.visible ?? internalVisible();
   const toggle = () => {
@@ -968,12 +936,16 @@ export function SecureTextField(props: SecureTextFieldProps) {
   const hovered = signal(false);
   const variant = () => (props.variant ?? "outlined") as TextFieldVariant;
   const iconColor = () =>
-    textFieldColors(variant(), {
-      focused: focused(),
-      hovered: hovered(),
-      error: props.error,
-      disabled: props.disabled,
-    }).trailingIcon;
+    textFieldColors(
+      variant(),
+      {
+        focused: focused(),
+        hovered: hovered(),
+        error: props.error,
+        disabled: props.disabled,
+      },
+      tokens,
+    ).trailingIcon;
 
   return (
     <TextField

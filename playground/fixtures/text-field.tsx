@@ -7,10 +7,11 @@
  *
  * EVIDENCE BOUNDARY (coordinator ruling; playground/checkbox.tsx precedent): the
  * headless API reads TEXT spans only — every color assertion runs through
- * resolver probes bound to the component's own `textFieldColors` RESOLVER. They
- * verify the resolver's VALUES and REACTIVITY, not that the real nodes visually
- * render those colors (pending the showcase / CDP runtime verification wave,
- * docs/tokens.md). Probes are queried as `id:<probeID> >> text:<probeID>` and
+ * resolver probes bound to the component's own `textFieldColors` RESOLVER and
+ * the component token tree (md.comp.text-field.*, bound with
+ * useComponentTokens). They verify the resolver's VALUES and REACTIVITY, not
+ * that the real nodes visually render those colors (pending the showcase / CDP
+ * runtime verification wave, docs/tokens.md). Probes are queried as `id:<probeID> >> text:<probeID>` and
  * carry every resolved value as the probe text's COLOR — the headless engine
  * does not populate span backgroundColor (coordinator-verified dead mechanism).
  * Numeric resolver outputs (ring width, indicator height) ride VALUE probes
@@ -23,7 +24,14 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
-import { TextField, textFieldColors } from "../../src/text-field";
+import { useComponentTokens } from "../../src/component-tokens";
+import { TEXT_FIELD_TOKENS } from "../../src/text-field-tokens";
+import {
+  TextField,
+  textFieldColors,
+  type TextFieldColorState,
+  type TextFieldVariant,
+} from "../../src/text-field";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -104,7 +112,9 @@ function MeasuredLabel(props: { id: string; text: string }) {
 }
 
 function TextFieldDemoApp() {
-  const c = textFieldColors;
+  const tokens = useComponentTokens(TEXT_FIELD_TOKENS);
+  const c = (variant: TextFieldVariant, state: TextFieldColorState) =>
+    textFieldColors(variant, state, tokens);
   // The error toggle: a press host flips the signal a REAL field and the
   // reactive probes share (proves the resolver read re-resolves on a
   // live prop change, not just on literal arguments).

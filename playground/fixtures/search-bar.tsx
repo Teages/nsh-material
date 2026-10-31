@@ -9,18 +9,21 @@
  * REAL text input, so the live behavior rows are driven directly (type / submit
  * / press the clear) and pinned through caption texts. The COLOR assertions
  * still run through resolver probes bound to the component's own
- * `searchBarColors` (fixture precedent): they verify the resolver's values and
- * reactivity, NOT the rendered visuals — container fills, state layers and the
- * margin morph are pending the CDP runtime verification wave (docs/tokens.md;
- * the headless engine exposes no bounds reads, so geometry pins are data
- * assertions in the test).
+ * `searchBarColors` (fixture precedent) bound to the component token tree
+ * (md.comp.search-bar.*, useComponentTokens): they verify the resolver's values
+ * and reactivity, NOT the rendered visuals — container fills, state layers and
+ * the margin morph are pending the CDP runtime verification wave
+ * (docs/tokens.md; the headless engine exposes no bounds reads, so geometry
+ * pins are data assertions in the test).
  *
  * Plain rows in flow — no upward overlays, so the R3a scroll-clip ruling needs
  * no spacer.
  */
 
+import { useComponentTokens } from "../../src/component-tokens";
 import { Icon } from "../../src/icon";
-import { SearchBar, searchBarColors } from "../../src/search-bar";
+import { SearchBar, searchBarColors, type SearchBarColorState } from "../../src/search-bar";
+import { SEARCH_BAR_TOKENS } from "../../src/search-bar-tokens";
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 /** A text probe for one resolved color (spanStyle reads it via
@@ -160,6 +163,8 @@ function LegacyHintRow() {
 }
 
 function SearchBarDemoApp() {
+  const tokens = useComponentTokens(SEARCH_BAR_TOKENS);
+  const c = (state: SearchBarColorState = {}) => searchBarColors(tokens, state);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 18, padding: 16 }}>
@@ -172,13 +177,13 @@ function SearchBarDemoApp() {
         {/* Resolver probes — md.comp.search-bar's color rows (the hover
             state layer pre-composited into the fill; the focus-indicator
             color is the transcribed token, not applied — see the JSON). */}
-        <Probe id="probe-container" color={searchBarColors().container} />
-        <Probe id="probe-container-hover" color={searchBarColors({ hovered: true }).container} />
-        <Probe id="probe-leading" color={searchBarColors().leadingIcon} />
-        <Probe id="probe-trailing" color={searchBarColors().trailingIcon} />
-        <Probe id="probe-input" color={searchBarColors().inputText} />
-        <Probe id="probe-placeholder" color={searchBarColors().placeholder} />
-        <Probe id="probe-focus-indicator" color={searchBarColors().focusIndicator} />
+        <Probe id="probe-container" color={c().container} />
+        <Probe id="probe-container-hover" color={c({ hovered: true }).container} />
+        <Probe id="probe-leading" color={c().leadingIcon} />
+        <Probe id="probe-trailing" color={c().trailingIcon} />
+        <Probe id="probe-input" color={c().inputText} />
+        <Probe id="probe-placeholder" color={c().placeholder} />
+        <Probe id="probe-focus-indicator" color={c().focusIndicator} />
       </View>
     </Scroll>
   );

@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.menu — the hub's BASELINE menu token set (49 rows) — applied by src/menu.tsx (the classic anchored dropdown: surface-container container @ level2, extra-small corners, 48dp full-bleed item rows). The hub's SECOND family — the Expressive vertical menus (md.comp.menus common 59 + standard 84 + vibrant 70 rows: grouped containers, surface-container-low/tertiary-container colorways, 44dp rows, submenu/active shape morphs) — is transcribed under `menus` but NOT applied: it is a different component family (groups, gaps, submenus, active-state motion), and the applied surface follows the coordinator brief (baseline container verified against both sources; see naming + menus). Sources resolve per docs/tokens.md: the hub table wins over annotations and over androidx; divergences live in androidxDelta with evidence; deprecated rows are transcribed, never applied silently.",
+  "$comment": "md.comp.menu — the NON-COLOR columns of the hub's BASELINE menu token set (49 rows) — applied by src/menu.tsx (the classic anchored dropdown: surface-container container @ level2, extra-small corners, 48dp full-bleed item rows). The COLOR tables are component tokens now: src/menu-tokens.ts defines md.comp.menu.* (container, divider, focusIndicator transcribed-not-applied, submenu.indicator, and the item label/icon/trailingText/stateLayer/selected/disabled rows) with the source citations and every hub-vs-androidx delta in its header. THIS file carries geometry, elevation, motion, behavior/layout and the transcribed-not-applied Expressive `menus` family. Sources resolve per docs/tokens.md: the hub table wins over annotations and over androidx; divergences live in androidxDelta with evidence; deprecated rows are transcribed, never applied silently.",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/menus/specs.md (2026-05-18 snapshot) — token sets md.comp.menu (baseline, 49 rows, APPLIED) + md.comp.menus/md.comp.menus.standard/md.comp.menus.vibrant (Expressive vertical menus, 59/84/70 rows, transcribed-not-applied); the baseline 'Menu (baseline) measurements' table (container width 112–280, corner 4dp, left/right padding 12dp, list item height 48dp, between-elements 12dp, divider 1dp × 8dp top/bottom, icons 24dp); guidelines.md (positioning relative to the window edge + auto-repositioning, dismissal, selection, scrolling); accessibility.md (labels, roles, keyboard table, disabled items receive focus, dividers can't receive focus); overview.md (M3 Expressive update: vertical menus recommended for new designs, baseline still available)",
@@ -12,8 +12,6 @@
   },
   "container": {
     "source": "md.comp.menu.container.* rows + the 'Menu (baseline) measurements' table; androidx MenuTokens + DropdownMenuContent",
-    "color": "surfaceContainer",
-    "colorSource": "md.comp.menu.container.color = md.sys.color.surface-container; androidx MenuTokens.ContainerColor = SurfaceContainer — the two AGREE (brief check 'surface-container @level2 (verify vs sources)': verified in both)",
     "elevation": "level2",
     "elevationSource": "md.comp.menu.container.elevation = md.sys.elevation.level2; androidx MenuTokens.ContainerElevation = ElevationTokens.Level2 (MenuDefaults.ShadowElevation = MenuTokens.ContainerElevation; TonalElevation = Level0 — the tonal color row carries the tint, androidxDelta.tonalElevation) — applied as the elevationStyle box-shadow",
     "shape": "extraSmall",
@@ -38,56 +36,32 @@
     "iconSize": 24,
     "iconSizeSource": "measurements 'Leading/trailing icon size | 24dp'; the deprecated with-leading-icon/with-trailing-icon .icon.size rows say 24dp — androidxDelta.iconSize records androidx's 20dp (the Expressive SegmentedMenuTokens sizes ride MenuDefaults.LeadingIconSize/TrailingIconSize). legacyDelta.iconSize records the legacy build's 20",
     "label": {
-      "color": "onSurface",
-      "colorSource": "deprecated md.comp.menu.list-item.label-text.color = md.sys.color.on-surface; androidx ListTokens.ItemLabelTextColor = OnSurface (via defaultMenuItemColors.textColor)",
       "typeRole": "labelLarge",
       "typeRoleSource": "deprecated md.comp.menu.list-item.label-text.type = md.sys.typescale.label-large; androidx ListTokens.ItemLabelText = LabelLarge"
     },
-    "icon": {
-      "color": "onSurfaceVariant",
-      "colorSource": "deprecated leading/trailing-icon.color rows = md.sys.color.on-surface-variant; androidx ListTokens.ItemLeadingIconColor / ItemTrailingIconColor = OnSurfaceVariant (hub a11y: the item icon's accessibility label is decorative — the Icon draws with no label)"
-    },
     "trailingText": {
       "$comment": "The baseline ANATOMY lists 'List item trailing text' but publishes no trailing-text rows (the deprecated group covers label/icons only). Styling rides the hub's Expressive standard rows for the same anatomy element — hub data from the sibling set, recorded here because the applied surface publishes nothing.",
-      "color": "onSurfaceVariant",
-      "colorSource": "md.comp.menus.standard.menu-item.trailing-supporting-text.color = md.sys.color.on-surface-variant (Expressive standard set)",
       "typeRole": "labelLarge",
       "typeRoleSource": "md.comp.menus.menu-item.trailing-supporting-text.type = md.sys.typescale.label-large (Expressive common set)"
     },
     "stateLayers": {
-      "hover": "onSurface",
-      "focus": "onSurface",
-      "pressed": "onSurface",
-      "source": "deprecated md.comp.menu.list-item.(hover|focus|pressed).state-layer.color = md.sys.color.on-surface at md.sys.state.(hover|focus|pressed).state-layer-opacity (0.08/0.1/0.1 via theme STATE_LAYER_OPACITY); (hover|focus|pressed).label-text.color stays on-surface in every state. Androidx's classic item ripple rides the same content color. The SELECTED row's layer: the baseline publishes no selected.*.state-layer rows — the layer uses the filled container's content color (on-secondary-container), the pattern the Expressive standard set publishes for its selected states (selected.hovered/focused/pressed.state-layer.color = the container's on-* color); engineering rule recorded here, not a source row",
       "mechanism": "hover/focus are flat state layers on the row itself (hoverStyle/focusStyle — state-layer OVERLAY CHILDREN are banned, CONVENTIONS L3); the PRESSED indication is the Material ink — Android's native android.ripple at the pressed alpha, the ported ./ripple ink elsewhere, clipped by the row's own frame and the panel's rounded overflow-hidden corners"
     },
     "selected": {
-      "container": "secondaryContainer",
-      "containerSource": "deprecated md.comp.menu.list-item.selected.container.color = md.sys.color.secondary-container; androidx MenuTokens.ListItemSelectedContainerColor = SecondaryContainer — the two AGREE (legacyDelta.selection records the legacy build's primary-tinted label with no fill)",
-      "content": "onSecondaryContainer",
-      "contentSource": "deprecated md.comp.menu.list-item.selected.label-text.color + selected.with-leading-icon.leading/trailing-icon.color = md.sys.color.on-secondary-container; androidx MenuTokens.ListItemSelectedLabelTextColor / ListItemSelectedLeadingTrailingIconColor = OnSecondaryContainer",
-      "trailingCheck": "the selected row shows a trailing check icon (24dp, on-secondary-container) in the trailing-icon slot — the legacy build's affordance, kept (the anatomy's trailing-icon slot; androidx draws a trailing check on selectable items). A caller-supplied trailingIcon/trailingText renders AFTER the check (additive slots; no conflict in the legacy surface)"
-    },
-    "disabled": {
-      "content": "onSurface",
-      "opacity": 0.38,
-      "source": "deprecated disabled.label-text.color = md.sys.color.on-surface at 0.38; disabled leading/trailing-icon rows the same; androidx ListTokens.ItemDisabled* = OnSurface @ 0.38 — applied as withAlpha(role, 0.38) on the label, both icons and the trailing text. Hub a11y: 'Disabled menu items can receive focus but aren't selectable' — the row keeps focusable and reports accessibilityState.disabled (nsh `disabled` semantics)"
+      "trailingCheck": "the selected row shows a trailing check icon (24dp) in the trailing-icon slot — the legacy build's affordance, kept (the anatomy's trailing-icon slot; androidx draws a trailing check on selectable items). Its color is md.comp.menu.item.selected.content (src/menu-tokens.ts). A caller-supplied trailingIcon/trailingText renders AFTER the check (additive slots; no conflict in the legacy surface)"
     }
   },
   "divider": {
     "$comment": "The anatomy lists 'Divider' between item groups. The set's own divider rows are DEPRECATED with a redirect to the standalone divider component tokens (see deprecated.divider) — the renderer applies the REPLACEMENT (the R9a drawer / R10a dialog ruling).",
     "height": 1,
     "heightSource": "measurements 'Divider height | 1dp' (the deprecated .divider.height row's value; the replacement md.comp.divider.thickness)",
-    "color": "outlineVariant",
-    "colorSource": "the deprecated row names md.sys.color.surface-variant, but its annotation redirects to md.comp.divider.color = md.sys.color.outline-variant (divider.tsx) — applied as outline-variant",
     "verticalPadding": 8,
     "verticalPaddingSource": "measurements 'Divider top/bottom padding | 8dp' (not deprecated — a measurement row). androidxDelta.dividerPadding records androidx's Expressive 2dp vertical / 12dp horizontal group-divider padding",
     "horizontalInset": 12,
     "horizontalInsetSource": "ENGINEERING CONSTANT, not a hub row: the divider insets to the item content edges (the item horizontal padding). Androidx agrees (menu HorizontalDividerPadding horizontal = 12.dp); measurements 'Divider width | Dynamic' sets no inset"
   },
   "focusIndicator": {
-    "$comment": "md.comp.menu.focus.indicator.* (color secondary, thickness md.sys.state.focus-indicator.thickness, outline offset md.sys.state.focus-indicator.inner-offset) — transcribed, NOT applied: the sys focus-indicator thickness/offset values are UNPUBLISHED by the hub (the durable R7-era backlog ruling; search-bar + tabs transcribed the same rows not-applied). Keyboard focus feedback today is the focus state layer.",
-    "color": "secondary",
+    "$comment": "md.comp.menu.focus.indicator.* (color secondary — recorded as the token md.comp.menu.focusIndicator in src/menu-tokens.ts; thickness md.sys.state.focus-indicator.thickness, outline offset md.sys.state.focus-indicator.inner-offset) — transcribed, NOT applied: the sys focus-indicator thickness/offset values are UNPUBLISHED by the hub (the durable R7-era backlog ruling; search-bar + tabs transcribed the same rows not-applied). Keyboard focus feedback today is the focus state layer.",
     "thickness": "md.sys.state.focus-indicator.thickness (UNPUBLISHED)",
     "offset": "md.sys.state.focus-indicator.inner-offset (UNPUBLISHED)",
     "applied": false,
@@ -198,9 +172,8 @@
     "$comment": "Cascading submenus: the hub guidelines Submenus section ('Submenus should open next to the parent menu item without overlapping it', guidelines.md lines 208-212) + Focus ('focus follows the current hovered or focused submenu'; 'the corners of the focused submenu become more rounded, while the unfocused submenu becomes less rounded' — shape morphing, NOT applied: the applied baseline family publishes no submenu shape morph rows and the Expressive active-state motion is part of the transcribed-not-applied md.comp.menus family, see menus). The indicator rows are the baseline set's DEPRECATED md.comp.menu.cascading-menu-indicator.* entries (specs.md lines 413-414) — applied because the baseline anatomy's submenu affordance has no replacement row; size/color agree with the item's trailing-icon slots. The side panel reuses the container rows (surface-container, level2, extra-small corners, 112-280 width) — the same menu surface the guidelines show. Submenu placement uses a 0dp offset: the panel's leading edge meets the parent row's trailing edge (left:100%), so it never covers the parent item; no hub/androidx row publishes a submenu gap. ENGINE LIMIT: the panel opens to the RIGHT only (LTR); RTL mirroring and edge-clamping need anchor/window bounds (notExposed.repositioning).",
     "indicator": {
       "icon": "arrow-forward",
-      "color": "onSurfaceVariant",
       "size": 24,
-      "source": "md.comp.menu.cascading-menu-indicator.icon.color = md.sys.color.on-surface-variant (specs.md line 413); .icon.size = 24dp (specs.md line 414) — deprecated rows with no replacement; applied as the trailing chevron. arrow-forward is the house 24-grid directional glyph (./icon has no separate chevron-right name)."
+      "source": "md.comp.menu.cascading-menu-indicator.icon.color = md.sys.color.on-surface-variant (specs.md line 413) — a color column, now the token md.comp.menu.submenu.indicator in src/menu-tokens.ts; .icon.size = 24dp (specs.md line 414) stays here. Deprecated rows with no replacement; applied as the trailing chevron. arrow-forward is the house 24-grid directional glyph (./icon has no separate chevron-right name)."
     },
     "side": "right",
     "sideSource": "guidelines.md line 210: 'A submenu opens to the right of its parent menu item, and doesn't cover it.'; androidx note (guidelines line 204): 'Submenus are not currently available on Jetpack Compose' — no androidx row exists, so the hub guidance is the sole source.",

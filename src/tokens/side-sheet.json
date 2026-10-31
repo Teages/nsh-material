@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.sheet.side — the side sheet's ONLY hub token set (31 rows). The set covers both variants: the standard and modal container color/elevation rows are split, the width/height/shape/headline/action/focus rows are shared, and the shape row is split by docking configuration. Applied rows: docked.standard.container.{color,elevation}, docked.modal.container.{color,elevation}, docked.container.{height,width}, docked.modal.container.shape, docked.headline.*, docked.divider.color, docked.action.(hover|focus|pressed).{label-text,state-layer}.*, docked.focus.indicator.*. The deprecated rows (docked.container.color, docked.container.surface-tint-layer.color) are transcribed under `deprecated`, never applied. The hub set defines NO scrim rows; the modal scrim therefore rides the repository's androidx ScrimDefaults convention (md.sys.color.scrim @ 32%), shared with dialog/bottom-sheet/navigation-drawer. Source conflicts resolve per docs/tokens.md: the hub table wins over annotations and androidx; divergences live in androidxDelta.",
+  "$comment": "md.comp.sheet.side — the NON-COLOR columns of the side sheet's ONLY hub token set (31 rows). The COLOR tables are component tokens now: src/side-sheet-tokens.ts defines md.comp.side-sheet.* (container standard/modal/scrim, headline, icon, action, divider) with the source citations and the androidx deltas in its header. THIS file keeps the width/height/shape/elevation/padding/type/motion/behavior notes. The set covers both variants: the width/height/shape/headline/action/focus rows are shared and the container rows are split by variant. The deprecated rows (docked.container.color, docked.container.surface-tint-layer.color) are transcribed under `deprecated`, never applied. The hub set defines NO scrim rows; the modal scrim therefore rides the repository's androidx ScrimDefaults convention (md.sys.color.scrim @ 32%), recorded in the token file. Source conflicts resolve per docs/tokens.md: the hub table wins over annotations and androidx; divergences live in androidxDelta.",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/side-sheets/specs.md (2026-05-18 snapshot) — token set md.comp.sheet.side (31 rows), measurements tables 'Standard side sheet measurements' + 'Modal side sheet measurements'; overview.md (two variants, 16dp modal corner, RTL); guidelines.md (anatomy: container/back/close/actions/divider/content, standard vs modal usage, edge placement, adaptive width, independent vertical scrolling, no horizontal scrolling); accessibility.md (role Dialog, always-present close affordance, headline→close→cancel→save focus order, Tab/Space/Enter, dismissible by assistive technology)",
@@ -17,10 +17,6 @@
     "maxWidthSource": "measurements tables 'Max-width | 400dp' (both standard and modal); applied as width = min(requested, 400)",
     "height": "100%",
     "heightSource": "md.comp.sheet.side.docked.container.height = 100 percent",
-    "standardColor": "surface",
-    "standardColorSource": "md.comp.sheet.side.docked.standard.container.color = md.sys.color.surface",
-    "modalColor": "surfaceContainerLow",
-    "modalColorSource": "md.comp.sheet.side.docked.modal.container.color = md.sys.color.surface-container-low",
     "standardElevation": "level0",
     "standardElevationSource": "md.comp.sheet.side.docked.standard.container.elevation = md.sys.elevation.level0",
     "modalElevation": "level1",
@@ -28,14 +24,10 @@
     "standardShape": "none",
     "standardShapeSource": "md.comp.sheet.side.docked.container.shape = md.sys.shape.corner.none — shared by the standard dock",
     "modalShape": "large",
-    "modalShapeSource": "md.comp.sheet.side.docked.modal.container.shape = md.sys.shape.corner.large.start — 16dp on the sheet's leading/start edge (the hub overview's '16dp corner radius'); applied to the physically leading/left corners of the trailing-edge dock (LTR; RTL mirroring remains a framework gap)",
-    "scrimOpacity": 0.32,
-    "scrimOpacitySource": "NO hub scrim row exists in md.comp.sheet.side. Applied by repository convention: androidx ScrimDefaults (scrim @ 32%, ScrimTokens.ContainerOpacity = 0.32f), identical to dialog/bottom-sheet/navigation-drawer"
+    "modalShapeSource": "md.comp.sheet.side.docked.modal.container.shape = md.sys.shape.corner.large.start — 16dp on the sheet's leading/start edge (the hub overview's '16dp corner radius'); applied to the physically leading/left corners of the trailing-edge dock (LTR; RTL mirroring remains a framework gap)"
   },
   "headline": {
     "source": "md.comp.sheet.side.docked.headline.*",
-    "color": "onSurfaceVariant",
-    "colorSource": "md.comp.sheet.side.docked.headline.color = md.sys.color.on-surface-variant",
     "typeRole": "titleLarge",
     "typeRoleSource": "md.comp.sheet.side.docked.headline.type/size/line-height/tracking/weight = md.sys.typescale.title-large (22/28, weight 400 baseline per typography-and-shape)",
     "spaceBelow": 12,
@@ -44,9 +36,7 @@
   "icon": {
     "source": "guidelines.md anatomy 'Back icon button (optional)' + accessibility.md focus order (headline → close → cancel → save); no icon token rows exist in md.comp.sheet.side",
     "size": 24,
-    "sizeSource": "engineering constant: 24dp matches the repository's icon-button default and the side-sheet anatomy figure; NOT a hub token row",
-    "color": "onSurfaceVariant",
-    "colorSource": "engineering default for the optional leading icon; the close affordance itself is the button component's own tokens"
+    "sizeSource": "engineering constant: 24dp matches the repository's icon-button default and the side-sheet anatomy figure; NOT a hub token row; the icon COLOR is the token md.comp.side-sheet.icon in src/side-sheet-tokens.ts (engineering default, applied to the leading icon and the close glyph)"
   },
   "padding": {
     "source": "measurements tables (standard + modal)",
@@ -63,8 +53,6 @@
   },
   "action": {
     "source": "md.comp.sheet.side.docked.action.(hover|focus|pressed).* rows — primary label/state-layer rows; the renderer hosts actions as the Button component's TEXT variant, so the button owns the ink/state-layer machinery and its disabled semantics",
-    "color": "primary",
-    "colorSource": "md.comp.sheet.side.docked.action.(hover|focus|pressed).label-text.color = md.sys.color.primary",
     "typeRole": "labelLarge",
     "typeRoleSource": "Button text-variant label-large; the hub set defines no action typescale row",
     "gap": 8,
@@ -72,8 +60,6 @@
   },
   "divider": {
     "source": "md.comp.sheet.side.docked.divider.color",
-    "color": "outline",
-    "colorSource": "md.comp.sheet.side.docked.divider.color = md.sys.color.outline",
     "height": 1,
     "heightSource": "engineering constant (1dp hairline); the hub exposes only the divider color row"
   },
@@ -84,7 +70,7 @@
     "rtl": "guidelines require RTL mirroring (sheet on the left, elements reversed); nsh exposes no direction signal to components (navigation-drawer precedent), so this build assumes LTR and records RTL as a framework gap."
   },
   "androidxDelta": {
-    "scrim": "the hub set has NO scrim rows; the 32% scrim is applied from the repository's androidx ScrimDefaults convention (see container.scrimOpacitySource)",
+    "scrim": "the hub set has NO scrim rows; the 32% scrim is applied from the repository's androidx ScrimDefaults convention (md.comp.side-sheet.container.scrim in src/side-sheet-tokens.ts: md.sys.color.scrim @ 0.32)",
     "composeAvailability": "the hub STATUS_TABLE marks JETPACK_IMPLEMENTATION UNAVAILABLE — there is no androidx Compose SideSheet source in the pinned snapshot to compare against; the MDC-Android SideSheet.md named by the hub is the remaining implementation reference",
     "paddingWithIcon": "the 16dp start-with-icon measurement is published only in the MODAL table; this build applies it to both variants' header row (the icon slot exists on both)",
     "focusIndicator": "md.comp.sheet.side.docked.focus.indicator.* (secondary, sys thickness/offset) is transcribed-not-applied: the sys thickness/offset values are unpublished by the hub, so keyboard focus rides the Button/IconButton framework focus state (search-bar/navigation-drawer precedent)"

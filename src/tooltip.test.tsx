@@ -45,7 +45,23 @@ import {
   tooltipCaretGeometry,
   tooltipPillPlacement,
 } from "./tooltip";
+import { TOOLTIP_TOKENS } from "./tooltip-tokens";
+import { RICH_TOOLTIP_TOKENS } from "./rich-tooltip-tokens";
+import type { BaseTheme, TokenNode } from "./material-theme";
 import data from "./tokens/tooltip.json";
+
+/** The role PATH a REFERENCE-form token default resolves to, without a mounted
+ * app: a reference returns the token NODE and never calls it, so a
+ * BaseTheme-shaped stub whose `sys.color.<role>` leaves carry their path is
+ * enough (role VALUES still go through the fixture probes). */
+const referencedRole = (def: unknown): string => {
+  const nodes = new Proxy(
+    {},
+    { get: (_target, key) => ({ path: `sys.color.${String(key)}` }) },
+  );
+  const stub = { sys: { color: nodes } } as unknown as BaseTheme;
+  return (def as (md: BaseTheme) => TokenNode<string>)(stub).path;
+};
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -311,7 +327,6 @@ test("theme switching: the resolvers (and their probes) follow the system appear
 
 test("data pins: the plain set (container + supporting text) is transcribed field-wise", () => {
   const container = data.plain.container as unknown as {
-    color: string;
     shape: string;
     minHeight: number;
     minWidth: number;
@@ -319,9 +334,15 @@ test("data pins: the plain set (container + supporting text) is transcribed fiel
     paddingV: number;
     maxWidth: number;
   };
-  const text = data.plain.supportingText as unknown as { color: string; typeRole: string };
-  // md.comp.plain-tooltip.container.color = md.sys.color.inverse-surface.
-  expect(container.color).toBe("inverseSurface");
+  const text = data.plain.supportingText as unknown as { typeRole: string };
+  // The COLOR rows are component tokens now (not JSON):
+  // md.comp.plain-tooltip.container.color = md.sys.color.inverse-surface and
+  // supporting-text.color = md.sys.color.inverse-on-surface, as live
+  // references (the resolved values ride the fixture probes below).
+  expect(referencedRole(TOOLTIP_TOKENS.def.container)).toBe("sys.color.inverseSurface");
+  expect(referencedRole(TOOLTIP_TOKENS.def.supportingText)).toBe(
+    "sys.color.inverseOnSurface",
+  );
   // container.shape = md.sys.shape.corner.extra-small.
   expect(container.shape).toBe("extraSmall");
   // Measurements: height 24dp (8 + 16 + 8), androidx min-width 40.
@@ -332,13 +353,11 @@ test("data pins: the plain set (container + supporting text) is transcribed fiel
   expect(container.paddingV).toBe(4);
   // plainTooltipMaxWidth 200 — recorded, NOT applied (notApplied).
   expect(container.maxWidth).toBe(200);
-  expect(text.color).toBe("inverseOnSurface");
   expect(text.typeRole).toBe("bodySm");
 });
 
 test("data pins: the rich set (palette change, geometry, action) is transcribed field-wise", () => {
   const container = data.rich.container as unknown as {
-    color: string;
     elevation: string;
     shape: string;
     paddingH: number;
@@ -346,26 +365,25 @@ test("data pins: the rich set (palette change, geometry, action) is transcribed 
     paddingBottom: number;
   };
   const subhead = data.rich.subhead as unknown as {
-    color: string;
     typeRole: string;
     gapBelow: number;
   };
   const text = data.rich.supportingText as unknown as {
-    color: string;
     typeRole: string;
     gapBelowWithAction: number;
   };
   const action = data.rich.action as unknown as {
-    color: string;
     typeRole: string;
     minHeight: number;
     hostPaddingH: number;
-    stateLayer: { color: string };
   };
   // The CURRENT hub set (md.comp.rich-tooltip): surface-container +
   // on-surface-variant content + primary action — NOT the legacy inverse
-  // palette (legacyDelta.richPalette).
-  expect(container.color).toBe("surfaceContainer");
+  // palette (legacyDelta.richPalette). The COLOR rows are component tokens
+  // now (./rich-tooltip-tokens.ts), asserted as live role references here.
+  expect(referencedRole(RICH_TOOLTIP_TOKENS.def.container)).toBe(
+    "sys.color.surfaceContainer",
+  );
   expect(container.elevation).toBe("level2");
   expect(container.shape).toBe("medium");
   // Hub rich measurements: top 12 / bottom 8 / sides 16.
@@ -373,20 +391,29 @@ test("data pins: the rich set (palette change, geometry, action) is transcribed 
   expect(container.paddingTop).toBe(12);
   expect(container.paddingBottom).toBe(8);
   // Subhead: title-small, on-surface-variant, 4dp gap to the body.
-  expect(subhead.color).toBe("onSurfaceVariant");
+  expect(referencedRole(RICH_TOOLTIP_TOKENS.def.subhead)).toBe(
+    "sys.color.onSurfaceVariant",
+  );
   expect(subhead.typeRole).toBe("titleSm");
   expect(subhead.gapBelow).toBe(4);
   // Supporting text: body-MEDIUM (the legacy body-small is retired),
   // on-surface-variant, 16dp gap above an action.
-  expect(text.color).toBe("onSurfaceVariant");
+  expect(referencedRole(RICH_TOOLTIP_TOKENS.def.supportingText)).toBe(
+    "sys.color.onSurfaceVariant",
+  );
   expect(text.typeRole).toBe("bodyMd");
   expect(text.gapBelowWithAction).toBe(16);
-  // Action: label-large primary, 36dp min height, primary layers.
-  expect(action.color).toBe("primary");
+  // Action: label-large primary, 36dp min height, primary layers (the four
+  // label rows and the six state-layer rows collapse into one leaf each).
+  expect(referencedRole(RICH_TOOLTIP_TOKENS.def.action.labelText)).toBe(
+    "sys.color.primary",
+  );
+  expect(referencedRole(RICH_TOOLTIP_TOKENS.def.action.stateLayer)).toBe(
+    "sys.color.primary",
+  );
   expect(action.typeRole).toBe("labelLg");
   expect(action.minHeight).toBe(36);
   expect(action.hostPaddingH).toBe(12);
-  expect(action.stateLayer.color).toBe("primary");
 });
 
 test("data pins: the transient duration is the hub/androidx 1500ms", () => {

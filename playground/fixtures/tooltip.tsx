@@ -31,8 +31,11 @@ import type { JSX } from "nsh";
 import { computed, mount, signal, Scroll, Text, View } from "nsh";
 
 import { Button } from "../../src/button";
+import { useComponentTokens } from "../../src/component-tokens";
+import { RICH_TOOLTIP_TOKENS } from "../../src/rich-tooltip-tokens";
 import { RichTooltip, richTooltipColors } from "../../src/rich-tooltip";
 import { Tooltip, tooltipColors, type TooltipCaretPlacement } from "../../src/tooltip";
+import { TOOLTIP_TOKENS } from "../../src/tooltip-tokens";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -158,10 +161,14 @@ function TooltipDemoApp() {
   const richManualActions = signal(0);
   const richManualDismissals = signal(0);
 
-  // Resolver accessors for the probes (bodies run once — the computeds
-  // keep the reads reactive for the theme-switch test).
-  const pc = computed(() => tooltipColors());
-  const rc = computed(() => richTooltipColors());
+  // The components' token trees, bound once in this body (the components
+  // bind their own; the probes read the same paths) — and the resolver
+  // accessors for the probes (bodies run once — the computeds keep the
+  // reads reactive for the theme-switch test).
+  const plainTokens = useComponentTokens(TOOLTIP_TOKENS);
+  const richTokens = useComponentTokens(RICH_TOOLTIP_TOKENS);
+  const pc = computed(() => tooltipColors(plainTokens));
+  const rc = computed(() => richTooltipColors(richTokens));
 
   return (
     <View style={{ flex: 1, backgroundColor: "#ffffff" }}>

@@ -1,7 +1,8 @@
 /**
  * MD3 search view for nsh, rebuilt on the token-data architecture (L1
- * ./tokens/search-view.json → L2 ./theme.ts → this renderer; Button and the
- * R7b SearchBar are the reference implementations): the FOCUSED-SEARCH
+ * component tokens ./search-view-tokens.ts + the non-color columns of
+ * ./tokens/search-view.json → L2 ./theme.ts → this renderer; Button and
+ * the R7b SearchBar are the reference implementations): the FOCUSED-SEARCH
  * surface of the search family — md.comp.search-view, "For baseline search
  * view and expressive search when activated". The unfocused entry pill is
  * SearchBar (./search-bar.tsx); this file owns the docked / full-screen
@@ -108,20 +109,20 @@ import {
 } from "nsh";
 import { Input } from "nsh/base";
 
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
 import { createRipple } from "./ripple";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
 import { SearchBar, type SearchBarVariant } from "./search-bar";
+import { SEARCH_VIEW_TOKENS, type SearchViewTokenTree } from "./search-view-tokens";
 import {
   cornerRadius,
   elevationStyle,
-  role,
   STATE_LAYER_OPACITY,
   typeStyle,
   withAlpha,
   type CornerToken,
   type ElevationLevel,
-  type RoleName,
   type TypeRole,
 } from "./theme";
 import searchData from "./tokens/search-view.json";
@@ -190,16 +191,11 @@ export interface SearchViewProps {
  * the casts document the schema, which is ours and reviewed by tests). */
 interface SearchViewTokenData {
   container: {
-    color: RoleName;
     elevation: ElevationLevel;
-    surfaceTintLayer: { color: string; status: string };
   };
-  background: { color: RoleName };
   header: {
-    inputText: { color: RoleName; typeRole: TypeRole };
-    supportingText: { color: RoleName; typeRole: TypeRole };
-    leadingIcon: { color: RoleName };
-    trailingIcon: { color: RoleName };
+    inputText: { typeRole: TypeRole };
+    supportingText: { typeRole: TypeRole };
     leadingSpace: number;
     trailingSpace: number;
     iconLabelGap: { contained: number; divided: number };
@@ -224,8 +220,7 @@ interface SearchViewTokenData {
     dockedResultsShape: CornerToken;
     fullScreenBarHeight: number;
   };
-  divider: { color: RoleName; thickness: number };
-  scrim: { color: RoleName; opacity: number };
+  divider: { thickness: number };
   motion: { enter: { rise: number } };
 }
 
@@ -275,11 +270,12 @@ const SURFACE_EXIT: import("nsh").MotionSpec = {
   keyframes: { opacity: [1, 0], translateY: [0, SURFACE_RISE] },
 };
 
-/** The colors of a SearchView, resolved through the theme roles. Exported
- * because the headless tests can only read TEXT spans (spanStyle): the
- * fixture binds probe Texts to this same resolver. Pure data resolution —
- * call it inside JSX/computed when it must be reactive. */
-export function searchViewColors(): {
+/** The colors of a SearchView, read from the component token tree
+ * (md.comp.search-view.*). Exported because the headless tests can only read
+ * TEXT spans (spanStyle): the fixture binds probe Texts to this same
+ * resolver. Pure data resolution — call it inside JSX/computed when it must
+ * be reactive (each token read is tracked). */
+export function searchViewColors(tokens: SearchViewTokenTree): {
   container: string;
   background: string;
   divider: string;
@@ -290,17 +286,17 @@ export function searchViewColors(): {
   headerTrailing: string;
 } {
   return {
-    container: role(DATA.container.color),
-    background: role(DATA.background.color),
-    divider: role(DATA.divider.color),
-    // The applied scrim: the role at the docked scrim's 0.32 (androidx
+    container: tokens.container(),
+    background: tokens.background(),
+    divider: tokens.divider(),
+    // The applied scrim: the scrim role at the docked scrim's 0.32 (androidx
     // ScrimTokens.ContainerOpacity — the JSON's scrim block); the raw role
     // would report opaque and misstate the applied overlay.
-    scrim: withAlpha(role(DATA.scrim.color), DATA.scrim.opacity),
-    headerInput: role(DATA.header.inputText.color),
-    headerSupporting: role(DATA.header.supportingText.color),
-    headerLeading: role(DATA.header.leadingIcon.color),
-    headerTrailing: role(DATA.header.trailingIcon.color),
+    scrim: withAlpha(tokens.scrim.color(), tokens.scrim.opacity()),
+    headerInput: tokens.header.inputText(),
+    headerSupporting: tokens.header.supportingText(),
+    headerLeading: tokens.header.leadingIcon(),
+    headerTrailing: tokens.header.trailingIcon(),
   };
 }
 
@@ -357,11 +353,11 @@ function ActionTarget(props: {
 /** The back affordance: the focused-search close ("The back icon releases
  * focus, dismisses any suggestions or results, and returns the search bar
  * to its original state"), in the header leading-icon color. */
-function BackAffordance(props: { onClose: () => void; testID?: string }) {
+function BackAffordance(props: { onClose: () => void; color: string; testID?: string }) {
   return (
     <ActionTarget
       icon="arrow-back"
-      color={role(DATA.header.leadingIcon.color)}
+      color={props.color}
       accessibilityLabel="Back"
       onPress={props.onClose}
       testID={props.testID}
@@ -450,6 +446,11 @@ function SearchSurface(props: SearchSurfaceProps) {
   // commit was discarded. The keyframed overlay pairing (durations, not
   // spring frame-pumps) is the proven press-open projection.
   const surface = createMotion({ enter: SURFACE_ENTER });
+  /** The view's own component tokens (md.comp.search-view.*), bound to the
+   * nearest theme. Bound here, in the mounted surface body, because a
+   * context lookup happens once; an UNREGISTERED view still resolves its
+   * defaults. */
+  const tokens = useComponentTokens(SEARCH_VIEW_TOKENS);
 
   // Exit bookkeeping (dialog.tsx): `exiting` marks an exit in flight (a
   // re-open then replays the entrance, interrupting it); `seq` invalidates
@@ -497,6 +498,7 @@ function SearchSurface(props: SearchSurfaceProps) {
       leadingIcon={
         <BackAffordance
           onClose={props.onClose}
+          color={tokens.header.leadingIcon()}
           testID={baseID() != null ? `${baseID()}-back` : undefined}
         />
       }
@@ -538,7 +540,7 @@ function SearchSurface(props: SearchSurfaceProps) {
     <View
       style={{
         height: DATA.divider.thickness,
-        backgroundColor: role(DATA.divider.color),
+        backgroundColor: tokens.divider(),
         flexShrink: 0,
       }}
     />
@@ -562,6 +564,7 @@ function SearchSurface(props: SearchSurfaceProps) {
     >
       <BackAffordance
         onClose={props.onClose}
+        color={tokens.header.leadingIcon()}
         testID={baseID() != null ? `${baseID()}-back` : undefined}
       />
       {/* icon↔label gap: the divided baseline's 16dp rows (the view set's
@@ -582,8 +585,8 @@ function SearchSurface(props: SearchSurfaceProps) {
           {
             flex: 1,
             minWidth: 0,
-            color: role(DATA.header.inputText.color),
-            placeholderColor: role(DATA.header.supportingText.color),
+            color: tokens.header.inputText(),
+            placeholderColor: tokens.header.supportingText(),
           },
         ]}
       />
@@ -604,7 +607,7 @@ function SearchSurface(props: SearchSurfaceProps) {
         <If when={props.query !== ""}>
           <ActionTarget
             icon="close"
-            color={role(DATA.header.trailingIcon.color)}
+            color={tokens.header.trailingIcon()}
             accessibilityLabel="Clear search"
             onPress={() => props.onChange?.("")}
             testID={baseID() != null ? `${baseID()}-clear` : undefined}
@@ -625,8 +628,8 @@ function SearchSurface(props: SearchSurfaceProps) {
         surface.style,
         {
           backgroundColor: contained()
-            ? role(DATA.background.color)
-            : role(DATA.container.color),
+            ? tokens.background()
+            : tokens.container(),
           borderRadius: cornerRadius(DATA.fullScreen.shape, 1),
         },
         props.style,
@@ -665,7 +668,7 @@ function SearchSurface(props: SearchSurfaceProps) {
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: withAlpha(role(DATA.scrim.color), DATA.scrim.opacity),
+          backgroundColor: withAlpha(tokens.scrim.color(), tokens.scrim.opacity()),
         }}
       />
       {/* The moving popup face: the enter motion binds here. The docked
@@ -699,7 +702,7 @@ function SearchSurface(props: SearchSurfaceProps) {
               <View
                 style={{
                   borderRadius: cornerRadius(DATA.contained.dockedResultsShape, 1),
-                  backgroundColor: role(DATA.container.color),
+                  backgroundColor: tokens.container(),
                   ...elevationStyle(DATA.container.elevation),
                   ...popupHeight(),
                   flexDirection: "column",
@@ -712,7 +715,7 @@ function SearchSurface(props: SearchSurfaceProps) {
             <View
               style={{
                 borderRadius: cornerRadius(DATA.docked.shape.value, 1),
-                backgroundColor: role(DATA.container.color),
+                backgroundColor: tokens.container(),
                 ...elevationStyle(DATA.container.elevation),
                 ...popupHeight(),
                 flexDirection: "column",

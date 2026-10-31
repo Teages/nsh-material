@@ -7,13 +7,15 @@
  *   render, with disabled actions inert and enabled actions echoing state;
  * - the token pins (container colors/elevation/shape/width cap/paddings)
  *   and the standard vs modal variant differences.
- * Theme values asserted here come from /theme.json — the test fails if
- * either the data pipeline or theme.json drifts.
+ * Theme values asserted here come from /theme.json through the component
+ * token tree (src/side-sheet-tokens.ts) — the test fails if either the data
+ * pipeline or theme.json drifts.
  */
 
 import { expect, open, test } from "nsh/test";
 
 import { sideSheetWidth } from "./side-sheet";
+import { SIDE_SHEET_TOKENS } from "./side-sheet-tokens";
 import sheetData from "./tokens/side-sheet.json";
 import { cornerRadius } from "./theme";
 
@@ -160,19 +162,17 @@ test("tokens: both variant probes, the 400dp cap and the 16dp leading shape", as
   expect(sideSheetWidth(1000)).toBe(400);
 
   // Data pins: the standard vs modal rows differ exactly as the hub says.
+  // The container colors/scrim are component tokens now (md.comp.side-sheet.*).
   const data = sheetData as unknown as {
     container: {
-      standardColor: string;
-      modalColor: string;
       standardElevation: string;
       modalElevation: string;
       standardShape: string;
       modalShape: string;
       width: number;
       maxWidth: number;
-      scrimOpacity: number;
     };
-    headline: { color: string; typeRole: string };
+    headline: { typeRole: string };
     padding: {
       horizontal: number;
       horizontalWithIconStart: number;
@@ -180,20 +180,58 @@ test("tokens: both variant probes, the 400dp cap and the 16dp leading shape", as
       actionsBottom: number;
     };
   };
-  expect(data.container.standardColor).toBe("surface");
-  expect(data.container.modalColor).toBe("surfaceContainerLow");
   expect(data.container.standardElevation).toBe("level0");
   expect(data.container.modalElevation).toBe("level1");
   expect(data.container.standardShape).toBe("none");
   expect(data.container.modalShape).toBe("large");
   expect(data.container.width).toBe(256);
   expect(data.container.maxWidth).toBe(400);
-  expect(data.container.scrimOpacity).toBe(0.32);
-  expect(data.headline.color).toBe("onSurfaceVariant");
   expect(data.headline.typeRole).toBe("titleLarge");
   expect(data.padding.horizontal).toBe(24);
   expect(data.padding.horizontalWithIconStart).toBe(16);
   expect(data.padding.actionsTop).toBe(16);
   expect(data.padding.actionsBottom).toBe(24);
   expect(cornerRadius("large", data.container.width)).toBe(16);
+});
+
+test("token definitions: the color tables are component tokens whose paths are the override keys", () => {
+  // Pure definition data — walkable without a mounted app. Role references
+  // only resolve inside a mounted scope, so their VALUES are probed through
+  // the fixture; here the tree and default kinds are pinned.
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(SIDE_SHEET_TOKENS.def as Record<string, unknown>, ["comp", "side-sheet"]);
+  expect(SIDE_SHEET_TOKENS.name).toBe("side-sheet");
+  expect(paths).toContain("comp.side-sheet.container.standard");
+  expect(paths).toContain("comp.side-sheet.container.modal");
+  expect(paths).toContain("comp.side-sheet.container.scrim");
+  expect(paths).toContain("comp.side-sheet.headline");
+  expect(paths).toContain("comp.side-sheet.icon");
+  expect(paths).toContain("comp.side-sheet.action");
+  expect(paths).toContain("comp.side-sheet.divider");
+  expect(paths.length).toBe(7);
+  // The scrim is the only derivation (scrim @0.32); the rest are role
+  // references, and the JSON keeps no color literals.
+  expect(leafKinds["comp.side-sheet.container.scrim"]).toBe("derive");
+  expect(leafKinds["comp.side-sheet.container.standard"]).toBe("reference");
+  expect(leafKinds["comp.side-sheet.headline"]).toBe("reference");
+  expect(Object.values(leafKinds).filter((value) => value === "literal")).toEqual([]);
 });

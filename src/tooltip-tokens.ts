@@ -1,0 +1,56 @@
+/**
+ * The plain Tooltip's component tokens (md.comp.tooltip.*).
+ *
+ * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
+ * role (`color("inverseSurface")` → `sys.color.inverseSurface`, resolved in the
+ * scope that reads the tooltip). The pill's shape, measurements and typography
+ * are not colors — they stay design data in ./tokens/tooltip.json
+ * (`plain.container.*` / `plain.supportingText.typeRole`) and are read there.
+ *
+ * ## Where the tables come from
+ *
+ * Transcribed from the hub `components/tooltips/specs.md` snapshot
+ * (md.comp.plain-tooltip, 9 rows, lastmod 2026-01-30), cross-checked against
+ * androidx material3 `tokens/PlainTooltipTokens.kt` (snapshot fee45fa42) +
+ * `Tooltip.kt` `TooltipDefaults`. The hub wins on conflicts; deltas are
+ * recorded here and in docs/tokens.md, never silently merged.
+ *
+ * - **container**: `md.comp.plain-tooltip.container.color` =
+ *   `md.sys.color.inverse-surface` = androidx
+ *   `PlainTooltipTokens.ContainerColor` (agree).
+ * - **supporting-text**: `md.comp.plain-tooltip.supporting-text.color` =
+ *   `md.sys.color.inverse-on-surface` = androidx
+ *   `PlainTooltipTokens.SupportingTextColor` (agree).
+ *
+ * There is NO color delta between the hub and androidx for the plain set — the
+ * only plain divergences in the JSON are non-color (`plainMaxWidth` recorded
+ * not applied, the caret androidx-only). The pre-rebuild inverse palette is the
+ * current set on both sides, so it is not a legacy delta here.
+ *
+ * ## Paths (the override keys)
+ *
+ *   md.comp.tooltip.container
+ *   md.comp.tooltip.supportingText
+ */
+
+import { defineComponentTokens } from "./component-tokens";
+import type { ComponentTokenTree } from "./component-tokens";
+import type { BaseTheme, TokenNode } from "./material-theme";
+import type { RoleName } from "./theme";
+
+/** A reference to a system color role. Returning the NODE (not its value) is
+ * what keeps the token a live reference instead of a copied string. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** `md.comp.tooltip.*` — the plain Tooltip's token definitions. */
+export const TOOLTIP_TOKENS = defineComponentTokens("tooltip", {
+  // md.comp.plain-tooltip.container.color.
+  container: color("inverseSurface"),
+  // md.comp.plain-tooltip.supporting-text.color.
+  supportingText: color("inverseOnSurface"),
+});
+
+/** The plain Tooltip token tree's type (what ./tooltip's color resolver reads). */
+export type TooltipTokenTree = ComponentTokenTree<typeof TOOLTIP_TOKENS.def>;

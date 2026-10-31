@@ -1,13 +1,14 @@
 /**
  * MD3 search bar for nsh, rebuilt on the token-data architecture (L1
+ * component tokens ./search-bar-tokens.ts + the non-color columns of
  * ./tokens/search-bar.json → L2 ./theme.ts → this renderer) — the
  * unfocused bar of the M3 "search" family (md.comp.search-bar, "For
  * baseline search bar and expressive search"); the focused docked /
  * full-screen surfaces belong to SearchView (./search-view.tsx) and the
- * related md.comp.search-view rows are recorded, not applied, in the
- * JSON's focusedSurface.
+ * related md.comp.search-view rows are owned there (the JSON's
+ * focusedSurface keeps the recorded configuration axes).
  *
- * ── Where every value comes from (all in ./tokens/search-bar.json,
+ * ── Where every value comes from (./search-bar-tokens.ts + the JSON,
  *    sources cited there and in docs/tokens.md) ─────────────────────────
  * - Container: 56dp corner-full pill (radius pinned to 28) on
  *   surface-container-high at M3 level 3 (the dual key+ambient shadow) —
@@ -25,12 +26,14 @@
  *   values; the numeric 12dp rows live in md.comp.search-view.contained.*)
  *   and spring back on blur. Container shape/color/elevation NEVER change
  *   ("remains the same shape in both the unfocused and focused states").
- * - Colors: leading icon on-surface (legacyDelta — the pre-rebuild build
- *   drew on-surface-variant; hub + androidx pin on-surface), trailing
- *   icon + supporting text (the placeholder hint) on-surface-variant,
- *   input text on-surface, all at body-large. The bar's hover state layer
- *   is on-surface at the 8% hover opacity, pre-composited into the
- *   background (flat blend — no overlay children, CONVENTIONS L3).
+ * - Colors: COMPONENT TOKENS (md.comp.search-bar.*) in
+ *   ./search-bar-tokens.ts — leading icon on-surface (legacyDelta — the
+ *   pre-rebuild build drew on-surface-variant; hub + androidx pin
+ *   on-surface), trailing icon + supporting text (the placeholder hint)
+ *   on-surface-variant, input text on-surface, all at body-large. The
+ *   bar's hover state layer is on-surface at the 8% hover opacity,
+ *   pre-composited into the background (flat blend — no overlay children,
+ *   CONVENTIONS L3).
  * - Focus INDICATOR (secondary): transcribed, NOT applied — the sys
  *   thickness/offset values are absent from both snapshots (sys.json
  *   state.focusIndicator); the platform input carries the focus
@@ -75,16 +78,16 @@ import { effect, signal, LayoutAnimation } from "nsh";
 import { Input } from "nsh/base";
 import { View, platform } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
 import { createRipple } from "./ripple";
+import { SEARCH_BAR_TOKENS, type SearchBarTokenTree } from "./search-bar-tokens";
 import {
   blend,
   cornerRadius,
   elevationStyle,
-  role,
   withAlpha,
   type ElevationLevel,
-  type RoleName,
   type SpringToken,
   type TypeRole,
   typeStyle,
@@ -149,26 +152,21 @@ export interface SearchBarProps {
  * the cast documents the schema, which is ours and reviewed by tests). */
 interface SearchBarTokenData {
   container: {
-    color: RoleName;
     elevation: ElevationLevel;
     shape: "full";
     height: number;
-    surfaceTintLayer: { color: RoleName; status: string };
   };
-  hover: { stateLayer: RoleName; opacity: number; supportingText: RoleName };
-  pressed: { stateLayer: RoleName; opacity: number; supportingText: RoleName };
   focus: {
-    indicatorColor: RoleName;
     indicatorThicknessToken: string;
     indicatorOutlineOffsetToken: string;
     indicatorStatus: string;
     marginMorph: { unfocused: number; focused: number; source: string; status: string };
   };
-  leadingIcon: { color: RoleName; size: number };
-  trailingIcon: { color: RoleName; size: number };
+  leadingIcon: { size: number };
+  trailingIcon: { size: number };
   avatar: { size: number; shape: "full"; targetSize: number };
-  supportingText: { color: RoleName; typeRole: TypeRole };
-  inputText: { color: RoleName; typeRole: TypeRole };
+  supportingText: { typeRole: TypeRole };
+  inputText: { typeRole: TypeRole };
   baseline: {
     leadingSpace: number;
     trailingSpace: number;
@@ -224,13 +222,17 @@ export interface SearchBarColorState {
   hovered?: boolean;
 }
 
-/** The colors of a SearchBar, resolved through the theme roles. Exported
- * because the headless tests can only read TEXT spans (spanStyle): the
- * fixture binds probe Texts to this same resolver — the CDP probe is the
- * visual cross-check (docs/tokens.md). The focus INDICATOR color is the
- * transcribed token (not applied to the render — see the header). Pure
- * data resolution: call it inside JSX/computed when it must be reactive. */
-export function searchBarColors(state: SearchBarColorState = {}): {
+/** The colors of a SearchBar, read from the component token tree
+ * (md.comp.search-bar.*). Exported because the headless tests can only read
+ * TEXT spans (spanStyle): the fixture binds probe Texts to this same
+ * resolver — the CDP probe is the visual cross-check (docs/tokens.md). The
+ * focus INDICATOR color is the transcribed token (not applied to the
+ * render — see the header). Pure data resolution: call it inside
+ * JSX/computed when it must be reactive (each token read is tracked). */
+export function searchBarColors(
+  tokens: SearchBarTokenTree,
+  state: SearchBarColorState = {},
+): {
   container: string;
   leadingIcon: string;
   trailingIcon: string;
@@ -238,16 +240,16 @@ export function searchBarColors(state: SearchBarColorState = {}): {
   placeholder: string;
   focusIndicator: string;
 } {
-  const container = role(DATA.container.color);
+  const container = tokens.container();
   return {
     container: state.hovered
-      ? blend(container, role(DATA.hover.stateLayer), DATA.hover.opacity)
+      ? blend(container, tokens.hover.stateLayer(), tokens.hover.opacity())
       : container,
-    leadingIcon: role(DATA.leadingIcon.color),
-    trailingIcon: role(DATA.trailingIcon.color),
-    inputText: role(DATA.inputText.color),
-    placeholder: role(DATA.supportingText.color),
-    focusIndicator: role(DATA.focus.indicatorColor),
+    leadingIcon: tokens.leadingIcon(),
+    trailingIcon: tokens.trailingIcon(),
+    inputText: tokens.inputText(),
+    placeholder: tokens.supportingText(),
+    focusIndicator: tokens.focusIndicator(),
   };
 }
 
@@ -271,12 +273,15 @@ function renderIconSlot(
 function TrailingAction(props: {
   icon: Exclude<SearchBarIcon, null>;
   target: number;
+  /** The action content color (the trailing-icon token leaf) — a getter so
+   * the state layers follow theme/override changes. */
+  color: () => string;
   accessibilityLabel: string;
   onPress?: () => void;
   testID?: string;
 }) {
   const ripple = createRipple();
-  const layer = () => role(DATA.trailingIcon.color);
+  const layer = props.color;
   return (
     <View
       role="button"
@@ -309,6 +314,10 @@ function TrailingAction(props: {
  * presses itself; its trailing actions ripple.
  */
 export function SearchBar(props: SearchBarProps) {
+  /** The bar's own component tokens (md.comp.search-bar.*), bound to the
+   * nearest theme. Bound here, in the body, because a context lookup happens
+   * once; an UNREGISTERED bar still resolves its defaults. */
+  const tokens = useComponentTokens(SEARCH_BAR_TOKENS);
   const variant = props.variant ?? "contained";
   const contained = variant === "contained";
   // The contained style's focus response: the 24↔12dp margin morph (the
@@ -379,7 +388,7 @@ export function SearchBar(props: SearchBarProps) {
         {
           height: DATA.container.height,
           borderRadius: CONTAINER_RADIUS,
-          backgroundColor: role(DATA.container.color),
+          backgroundColor: tokens.container(),
           marginLeft: margin(),
           marginRight: margin(),
           ...elevationStyle(DATA.container.elevation),
@@ -391,7 +400,7 @@ export function SearchBar(props: SearchBarProps) {
         props.style,
       ]}
       hoverStyle={{
-        backgroundColor: searchBarColors({ hovered: true }).container,
+        backgroundColor: searchBarColors(tokens, { hovered: true }).container,
       }}
     >
       {/* Leading icon: the non-functional search (or the caller's slot) in
@@ -405,7 +414,7 @@ export function SearchBar(props: SearchBarProps) {
             justifyContent: "center",
           }}
         >
-          {renderIconSlot(leading(), DATA.leadingIcon.size, role(DATA.leadingIcon.color))}
+          {renderIconSlot(leading(), DATA.leadingIcon.size, tokens.leadingIcon())}
         </View>
       </If>
       <View style={{ width: iconLabelGap() }} />
@@ -433,8 +442,8 @@ export function SearchBar(props: SearchBarProps) {
           {
             flex: 1,
             minWidth: 0,
-            color: role(DATA.inputText.color),
-            placeholderColor: role(DATA.supportingText.color),
+            color: tokens.inputText(),
+            placeholderColor: tokens.supportingText(),
           },
         ]}
       />
@@ -443,6 +452,7 @@ export function SearchBar(props: SearchBarProps) {
         <TrailingAction
           icon="close"
           target={actionTarget}
+          color={tokens.trailingIcon}
           accessibilityLabel="Clear search"
           onPress={() => {
             props.onChange?.("");
@@ -457,6 +467,7 @@ export function SearchBar(props: SearchBarProps) {
         <TrailingAction
           icon={props.trailingIcon as Exclude<SearchBarIcon, null>}
           target={actionTarget}
+          color={tokens.trailingIcon}
           // Named icons get a generic label — callers needing a specific
           // one pass the element escape hatch (it owns its label).
           accessibilityLabel="Search action"

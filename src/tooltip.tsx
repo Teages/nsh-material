@@ -6,9 +6,10 @@
  * 8/4 padding — hub measurements table) anchored 4dp ABOVE the wrapped
  * content (hub placement §Plain tooltips: "positioned directly above the
  * parent element… If there's a visual boundary, like a button, the
- * distance is 4dp"). Data: ./tokens/tooltip.json (hub specs.md 9-row set +
- * the measurements table; androidx PlainTooltipTokens.kt agrees on every
- * applied row and supplies min-width 40 / content padding 8h·4v).
+ * distance is 4dp"). Data: ./tokens/tooltip.json (the measurements table;
+ * androidx PlainTooltipTokens.kt agrees on every applied row and supplies
+ * min-width 40 / content padding 8h·4v). The COLOR rows are the component
+ * tokens in ./tooltip-tokens.ts (md.comp.tooltip.*).
  *
  * ## REVEAL (hub guidelines §Behavior)
  *
@@ -99,8 +100,9 @@
 import type { Bounds, DimensionValue, JSX, ViewStyle } from "nsh";
 import { cleanup, computed, effect, signal, Text, View } from "nsh";
 import { createSpringFade } from "./motion";
-import { cornerRadius, role } from "./theme";
-import { TYPESCALE, typeStyle } from "./typography";
+import { useComponentTokens } from "./component-tokens";
+import { TOOLTIP_TOKENS, type TooltipTokenTree } from "./tooltip-tokens";
+import { cornerRadius, typeStyle } from "./theme";
 import data from "./tokens/tooltip.json";
 
 /** How long a transient tooltip stays up (and how long it lingers after
@@ -113,18 +115,20 @@ export const TOOLTIP_TRANSIENT_MS = data.behavior.transient.durationMs as number
  * headless engine reads no container colors, so probes ride these values;
  * evidence boundary per docs/tokens.md). */
 export interface TooltipColors {
-  /** md.comp.plain-tooltip.container.color — the pill background. */
+  /** md.comp.tooltip.container — the pill background. */
   container: string;
-  /** supporting-text.color — the label. */
+  /** md.comp.tooltip.supportingText — the label. */
   text: string;
 }
 
-/** The plain tooltip's color resolution (call inside JSX or a `computed`
- * — the theme read is reactive). */
-export function tooltipColors(): TooltipColors {
+/** The plain tooltip's color resolution from its component token tree
+ * (md.comp.tooltip.*), bound by the caller — the component passes the tree it
+ * bound in its body; a fixture probe binds the same tree. Call it inside JSX
+ * or a `computed` — each token read is reactive. */
+export function tooltipColors(tokens: TooltipTokenTree): TooltipColors {
   return {
-    container: role("inverseSurface"),
-    text: role("inverseOnSurface"),
+    container: tokens.container(),
+    text: tokens.supportingText(),
   };
 }
 
@@ -477,7 +481,11 @@ function TooltipPill(props: TooltipPillProps) {
   // createSpringFade; their FastSpatial scale stays notApplied — the
   // JSON's notApplied row).
   const pill = createSpringFade("fastEffects");
-  const colors = computed(() => tooltipColors());
+  /** The plain Tooltip's own component tokens (md.comp.tooltip.*), bound to
+   * the nearest theme — so an unregistered tooltip still resolves the
+   * defaults, and the caller reads the value the pill paints. */
+  const tokens = useComponentTokens(TOOLTIP_TOKENS);
+  const colors = computed(() => tooltipColors(tokens));
   // The plain pill is anchor-centered (self-center), so the caret rides
   // the edge's midpoint — androidx caretX centers on the anchor and the
   // pill's mid IS the anchor's mid; no along-edge offset is passed.
@@ -522,10 +530,7 @@ function TooltipPill(props: TooltipPillProps) {
           testID={props.testID ? `${props.testID}-caret` : undefined}
         />
       ) : null}
-      <Text
-        class="text-md-body-sm"
-        style={[typeStyle(TYPESCALE.bodySm), { color: colors().text }]}
-      >
+      <Text style={[typeStyle("bodySmall"), { color: colors().text }]}>
         {props.label}
       </Text>
     </View>

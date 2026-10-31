@@ -4,9 +4,10 @@
  * optional, PRESSABLE action; extends `tooltip.tsx`, which stays the plain
  * variant.
  *
- * Data: ./tokens/tooltip.json — the hub's CURRENT rich set (35 rows,
- * md.comp.rich-tooltip) + androidx RichTooltipTokens.kt (v0_210), which
- * agree on every applied row. THE PALETTE CHANGED WITH THE SETS
+ * Data: ./tokens/tooltip.json — the hub's CURRENT rich set's geometry +
+ * androidx RichTooltipTokens.kt (v0_210), which agree on every applied row;
+ * the COLOR rows are the component tokens in ./rich-tooltip-tokens.ts
+ * (md.comp.rich-tooltip.*). THE PALETTE CHANGED WITH THE SETS
  * (legacyDelta.richPalette — spec-forced visual change): the pill now
  * rests on `md-surface-container` (level-2 elevation, corner-medium,
  * 16/12/8 padding per the hub measurements table) with the headline and
@@ -132,15 +133,16 @@ import {
 import { TooltipCaret, tooltipPillPlacement, type TooltipCaretPlacement } from "./tooltip";
 import { createSpringFade } from "./motion";
 import { createRipple } from "./ripple";
+import { useComponentTokens } from "./component-tokens";
+import { RICH_TOOLTIP_TOKENS, type RichTooltipTokenTree } from "./rich-tooltip-tokens";
 import {
   STATE_LAYER_OPACITY,
   cornerRadius,
   elevationStyle,
-  role,
   stateLayerBackground,
+  typeStyle,
   withAlpha,
 } from "./theme";
-import { TYPESCALE, typeStyle } from "./typography";
 import data from "./tokens/tooltip.json";
 
 /** Plain tooltip's transient default (the brief's hub/androidx 1500ms —
@@ -158,7 +160,8 @@ export interface RichTooltipAction {
 }
 
 export interface RichTooltipProps {
-  /** Optional headline line (`text-md-title-sm`, the hub's subhead slot). */
+  /** Optional headline line (the `titleSmall` typescale, the hub's
+   * subhead slot). */
   headline?: string;
   /** The tooltip's body text (required; the hub's supporting text). */
   text: string;
@@ -202,16 +205,16 @@ const IS_ANDROID = platform.os === "android";
  * headless engine reads no container colors, so probes ride these values;
  * evidence boundary per docs/tokens.md). */
 export interface RichTooltipColors {
-  /** md.comp.rich-tooltip.container.color — the pill background. */
+  /** md.comp.rich-tooltip.container — the pill background. */
   container: string;
-  /** subhead.color — the headline. */
+  /** md.comp.rich-tooltip.subhead — the headline. */
   headline: string;
-  /** supporting-text.color — the body. */
+  /** md.comp.rich-tooltip.supportingText — the body. */
   body: string;
-  /** action.label-text.color (all states agree — primary). */
+  /** md.comp.rich-tooltip.action.labelText (all four label rows agree —
+   * primary). */
   action: string;
-  /** action.(hover|focus|pressed).state-layer.color, full alpha — the
-   * ink base. */
+  /** md.comp.rich-tooltip.action.stateLayer, full alpha — the ink base. */
   actionLayer: string;
   /** The native ripple / ported ink color: actionLayer at the pressed
    * state-layer alpha. */
@@ -222,16 +225,20 @@ export interface RichTooltipColors {
   actionFocus: string;
 }
 
-/** The per-state color resolution of the hub rows (call inside JSX or a
- * `computed` — the theme read is reactive). */
-export function richTooltipColors(): RichTooltipColors {
-  const container = role("surfaceContainer");
-  const layer = role("primary");
+/** The per-state color resolution of the component token tree
+ * (md.comp.rich-tooltip.*), bound by the caller — the component passes the
+ * tree it bound in its body; a fixture probe binds the same tree. Call it
+ * inside JSX or a `computed` — each token read is reactive. The hover/focus
+ * blends and the pressed ripple alpha are the component's own composition of
+ * the state-layer color with the system opacities, not tokens. */
+export function richTooltipColors(tokens: RichTooltipTokenTree): RichTooltipColors {
+  const container = tokens.container();
+  const layer = tokens.action.stateLayer();
   return {
     container,
-    headline: role("onSurfaceVariant"),
-    body: role("onSurfaceVariant"),
-    action: layer,
+    headline: tokens.subhead(),
+    body: tokens.supportingText(),
+    action: tokens.action.labelText(),
     actionLayer: layer,
     actionRipple: withAlpha(layer, STATE_LAYER_OPACITY.pressed),
     actionHover: stateLayerBackground(container, layer, STATE_LAYER_OPACITY.hover),
@@ -412,7 +419,11 @@ function RichTooltipPill(props: RichTooltipPillProps) {
   // The alpha axis of androidx's tooltip pair (their FastEffects — the
   // plain tooltip's citation applies here too; see createSpringFade).
   const pill = createSpringFade("fastEffects");
-  const colors = computed(() => richTooltipColors());
+  /** The rich Tooltip's own component tokens (md.comp.rich-tooltip.*), bound
+   * to the nearest theme — so an unregistered tooltip still resolves the
+   * defaults, and the caller reads the value the pill paints. */
+  const tokens = useComponentTokens(RICH_TOOLTIP_TOKENS);
+  const colors = computed(() => richTooltipColors(tokens));
   // The pill's own half height, for the side placements' vertical
   // centering (a percentage translate does not exist): measured from the
   // first layout — 0 until then, corrected on the next frame.
@@ -474,17 +485,13 @@ function RichTooltipPill(props: RichTooltipPillProps) {
         />
       ) : null}
       {props.headline != null ? (
-        <Text
-          class="text-md-title-sm"
-          style={[typeStyle(TYPESCALE.titleSm), { color: colors().headline }]}
-        >
+        <Text style={[typeStyle("titleSmall"), { color: colors().headline }]}>
           {props.headline}
         </Text>
       ) : null}
       <Text
-        class="text-md-body-md"
         style={[
-          typeStyle(TYPESCALE.bodyMd),
+          typeStyle("bodyMedium"),
           {
             color: colors().body,
             ...(props.headline != null ? { marginTop: SUBHEAD_GAP } : {}),
@@ -554,7 +561,7 @@ function RichTooltipActionRow(props: {
       {/* The pressed ink (non-Android): clipped by this view's own frame
        * (overflow:hidden above); color = the action state-layer color. */}
       {IS_ANDROID ? null : ripple.ink(props.colors().actionLayer)}
-      <Text class="text-md-label-lg" style={[typeStyle(TYPESCALE.labelLg), { color: props.colors().action }]}>
+      <Text style={[typeStyle("labelLarge"), { color: props.colors().action }]}>
         {props.label}
       </Text>
     </View>

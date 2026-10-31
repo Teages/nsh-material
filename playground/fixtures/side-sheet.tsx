@@ -2,8 +2,9 @@
  * Test fixture for src/side-sheet.test.tsx — standard (inline, open-gated)
  * and modal (scrim overlay) side sheets, their always-present close
  * affordance, leading icon, bottom actions (enabled + disabled), a width
- * override, and probe Texts bound to sideSheetColors (the docks and scrim
- * are Views, unreadable by spanStyle). Lives in playground/.
+ * override, and probe Texts bound to sideSheetColors with the component token
+ * tree (the docks and scrim are Views, unreadable by spanStyle). Lives in
+ * playground/.
  *
  * ROOT-HOSTED MODAL (playground/fixtures/bottom-sheet.tsx precedent): the
  * modal sheet mounts as a SIBLING of the Scroll under the app root; the
@@ -14,12 +15,14 @@ import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
 import { Button } from "../../src/button";
+import { useComponentTokens } from "../../src/component-tokens";
 import {
   SideSheet,
   sideSheetColors,
   type SideSheetIcon,
   type SideSheetVariant,
 } from "../../src/side-sheet";
+import { SIDE_SHEET_TOKENS } from "../../src/side-sheet-tokens";
 
 function Caption(props: { children: string }) {
   return <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>{props.children}</Text>;
@@ -29,7 +32,8 @@ function Caption(props: { children: string }) {
  * docks/scrim are Views). The standard row's scrim slot is null → a fully
  * transparent probe. */
 function ProbeRow(props: { id: string; variant: SideSheetVariant }) {
-  const c = () => sideSheetColors(props.variant);
+  const tokens = useComponentTokens(SIDE_SHEET_TOKENS);
+  const c = () => sideSheetColors(props.variant, tokens);
   const probe = (slot: string, color: () => string | null): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() ?? "#00000000" }}>

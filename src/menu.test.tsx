@@ -7,7 +7,8 @@
  * rejects presses), the trailing slots + divider anatomy, label-large
  * typescale, the resolver probes (menuColors/menuItemColors — the panel
  * and state layers draw on Views, unreadable by spanStyle), the dark
- * scheme and the token data (field-wise).
+ * scheme, the non-color JSON token data and the component-token
+ * definitions (paths and default kinds, field-wise).
  *
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only. The item label spans ARE the real component's Texts (content
@@ -26,6 +27,7 @@ import { expect, open, test } from "nsh/test";
 
 import menuData from "./tokens/menu.json";
 import { filterMenuOptions, menuMaxHeight } from "./menu";
+import { MENU_TOKENS } from "./menu-tokens";
 
 /** theme.json values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes; the
@@ -210,10 +212,9 @@ test("appearance: dark scheme re-resolves the reactive probes and real spans", a
   expect(app.spanStyle("id:mx-sort-rename >> text:Rename").color).toBe(DARK.onSurface);
 });
 
-test("data pins: the menu.json rows the renderer consumes (field-wise)", async () => {
+test("data pins: the non-color menu.json rows the renderer consumes (field-wise)", async () => {
   const DATA = menuData as unknown as {
     container: {
-      color: string;
       elevation: string;
       shape: string;
       minWidth: number;
@@ -226,46 +227,85 @@ test("data pins: the menu.json rows the renderer consumes (field-wise)", async (
       horizontalPadding: number;
       betweenSpace: number;
       iconSize: number;
-      label: { color: string; typeRole: string };
-      icon: { color: string };
-      trailingText: { color: string; typeRole: string };
-      stateLayers: { hover: string; focus: string; pressed: string };
-      selected: { container: string; content: string };
-      disabled: { content: string; opacity: number };
+      label: { typeRole: string };
+      trailingText: { typeRole: string };
     };
-    divider: { height: number; color: string; verticalPadding: number; horizontalInset: number };
+    divider: { height: number; verticalPadding: number; horizontalInset: number };
   };
-  // Container: surface-container @ level2, extra-small, 112–280 (the
-  // brief's verify-vs-sources rows; androidx MenuTokens agrees).
-  expect(DATA.container.color).toBe("surfaceContainer");
+  // Container: level2, extra-small, 112–280 (the brief's verify-vs-sources
+  // rows; androidx MenuTokens agrees). The surface color is the token
+  // md.comp.menu.container now.
   expect(DATA.container.elevation).toBe("level2");
   expect(DATA.container.shape).toBe("extraSmall");
   expect(DATA.container.minWidth).toBe(112);
   expect(DATA.container.maxWidth).toBe(280);
   expect(DATA.container.verticalPadding).toBe(8);
   expect(DATA.container.anchorGap).toBe(8);
-  // Item: 48dp rows, 12/12 paddings, 24dp icons, label-large on-surface.
+  // Item: 48dp rows, 12/12 paddings, 24dp icons, label-large label and
+  // trailing text (colors are md.comp.menu.item.* tokens now).
   expect(DATA.item.height).toBe(48);
   expect(DATA.item.horizontalPadding).toBe(12);
   expect(DATA.item.betweenSpace).toBe(12);
   expect(DATA.item.iconSize).toBe(24);
-  expect(DATA.item.label.color).toBe("onSurface");
   expect(DATA.item.label.typeRole).toBe("labelLarge");
-  expect(DATA.item.icon.color).toBe("onSurfaceVariant");
-  expect(DATA.item.trailingText.color).toBe("onSurfaceVariant");
   expect(DATA.item.trailingText.typeRole).toBe("labelLarge");
-  expect(DATA.item.stateLayers.hover).toBe("onSurface");
-  expect(DATA.item.stateLayers.focus).toBe("onSurface");
-  expect(DATA.item.stateLayers.pressed).toBe("onSurface");
-  expect(DATA.item.selected.container).toBe("secondaryContainer");
-  expect(DATA.item.selected.content).toBe("onSecondaryContainer");
-  expect(DATA.item.disabled.content).toBe("onSurface");
-  expect(DATA.item.disabled.opacity).toBe(0.38);
-  // Divider: 1dp outline-variant (the replacement), 8dp vertical, 12 inset.
+  // Divider: 1dp (the replacement), 8dp vertical, 12 inset; its color is
+  // the md.comp.menu.divider token.
   expect(DATA.divider.height).toBe(1);
-  expect(DATA.divider.color).toBe("outlineVariant");
   expect(DATA.divider.verticalPadding).toBe(8);
   expect(DATA.divider.horizontalInset).toBe(12);
+});
+
+test("token definitions: the color tables are component tokens whose paths are the override keys", () => {
+  // The definition is pure data — walkable without a mounted app (the
+  // component-tokens.test.tsx / checkbox.test.tsx pattern). Role references
+  // only resolve inside a mounted scope, so the VALUES are probed through
+  // the fixture; here the TREE and the default KINDS are pinned.
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(MENU_TOKENS.def as Record<string, unknown>, ["comp", "menu"]);
+  expect(MENU_TOKENS.name).toBe("menu");
+  // The applied rows: panel surface + divider, the plain/selected/disabled
+  // item rows, the explicit per-state layer group and the cascading
+  // indicator. The focus indicator color is recorded, not applied.
+  expect(paths).toContain("comp.menu.container");
+  expect(paths).toContain("comp.menu.divider");
+  expect(paths).toContain("comp.menu.focusIndicator");
+  expect(paths).toContain("comp.menu.submenu.indicator");
+  expect(paths).toContain("comp.menu.item.label");
+  expect(paths).toContain("comp.menu.item.icon");
+  expect(paths).toContain("comp.menu.item.trailingText");
+  expect(paths).toContain("comp.menu.item.stateLayer.hover");
+  expect(paths).toContain("comp.menu.item.stateLayer.focus");
+  expect(paths).toContain("comp.menu.item.stateLayer.pressed");
+  expect(paths).toContain("comp.menu.item.selected.container");
+  expect(paths).toContain("comp.menu.item.selected.content");
+  expect(paths).toContain("comp.menu.item.disabled.content");
+  expect(paths.length).toBe(13);
+  // Only the disabled content is a derivation (on-surface @0.38); every
+  // other leaf is a live role reference, and there are no literals.
+  expect(leafKinds["comp.menu.item.disabled.content"]).toBe("derive");
+  expect(leafKinds["comp.menu.container"]).toBe("reference");
+  expect(leafKinds["comp.menu.item.selected.container"]).toBe("reference");
+  expect(Object.values(leafKinds).filter((value) => value === "literal")).toEqual([]);
 });
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -462,7 +502,7 @@ test("multi-autocomplete: options toggle several values, the menu stays open, ch
 test("wave 5 data pins: submenu indicator, androidx height cap and the scroll rule", async () => {
   const DATA = menuData as unknown as {
     submenu: {
-      indicator: { icon: string; color: string; size: number };
+      indicator: { icon: string; size: number };
       side: string;
       offset: number;
       shape: string;
@@ -471,9 +511,9 @@ test("wave 5 data pins: submenu indicator, androidx height cap and the scroll ru
     scrollable: { scrollbar: boolean; gapsInScrollable: boolean };
     fields: Record<string, unknown>;
   };
-  // md.comp.menu.cascading-menu-indicator.icon.color / .size (deprecated
-  // rows, specs.md lines 413-414) + the guidelines side/no-overlap rule.
-  expect(DATA.submenu.indicator.color).toBe("onSurfaceVariant");
+  // md.comp.menu.cascading-menu-indicator.icon.size (the deprecated row,
+  // specs.md line 414) + the guidelines side/no-overlap rule; the color is
+  // the md.comp.menu.submenu.indicator token (pinned in the token test).
   expect(DATA.submenu.indicator.size).toBe(24);
   expect(DATA.submenu.indicator.icon).toBe("arrow-forward");
   expect(DATA.submenu.side).toBe("right");

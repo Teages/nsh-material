@@ -3,8 +3,9 @@
  * anchored dropdown across both align values, the item states (selected /
  * disabled), the trailing slots + divider anatomy, the dismissal paths
  * (outside-press catcher / Escape / item press) and probe Texts bound to
- * menuColors/menuItemColors (the panel, its fill and the state layers draw on
- * Views, unreadable by spanStyle). Lives in playground/.
+ * menuColors/menuItemColors with the component token tree (the panel, its fill
+ * and the state layers draw on Views, unreadable by spanStyle). Lives in
+ * playground/.
  *
  * HOSTING (SCROLL-CLIP rule; playground/fab-menu.tsx precedent): the anchored
  * menus ride the legacy API — a `relative` parent inside the Scroll — so they
@@ -15,7 +16,9 @@
  */
 
 import { Button } from "../../src/button";
+import { useComponentTokens } from "../../src/component-tokens";
 import { Menu, MenuDivider, MenuItem, menuItemColors, menuColors } from "../../src/menu";
+import { MENU_TOKENS } from "../../src/menu-tokens";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 
@@ -27,10 +30,11 @@ function Caption(props: { children: string }) {
  * fill and the state layers draw on Views — span-unreadable; the resolver values
  * ride the probe text's COLOR, per the encoded-probe precedent). */
 function ProbeRow() {
-  const surface = () => menuColors();
-  const plain = () => menuItemColors({});
-  const sel = () => menuItemColors({ selected: true });
-  const off = () => menuItemColors({ disabled: true });
+  const tokens = useComponentTokens(MENU_TOKENS);
+  const surface = () => menuColors(tokens);
+  const plain = () => menuItemColors({}, tokens);
+  const sel = () => menuItemColors({ selected: true }, tokens);
+  const off = () => menuItemColors({ disabled: true }, tokens);
   const probe = (id: string, color: () => string | null): JSX.Element => (
     <View testID={`p-${id}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() ?? "#00000000" }}>{`p-${id}`}</Text>
@@ -183,8 +187,8 @@ function MenuDemoApp() {
             <Caption>{`Choice: ${choice()}`}</Caption>
           </View>
 
-          {/* Colors resolver probes — the menu.json rows (see the header's
-              evidence boundary). */}
+          {/* Colors resolver probes — the md.comp.menu token rows (see the
+              header's evidence boundary). */}
           <Caption>Menu colors</Caption>
           <ProbeRow />
         </View>

@@ -1,16 +1,17 @@
 /**
- * MD3 menu for nsh, rebuilt on the token-data architecture (L1
- * ./tokens/menu.json → L2 ./theme.ts → this renderer; ./button.tsx is the
- * reference layering, ./navigation-drawer.tsx (R9a) the overlay/motion
- * precedent). `Menu` is the anchored dropdown panel, `MenuItem` its row
- * and `MenuDivider` the anatomy's divider entry. Sources: the hub
- * docs/components/menus/* — the BASELINE set md.comp.menu applied
- * (surface-container container @ level2, extra-small corners, 48dp
+ * MD3 menu for nsh, rebuilt on the token-data architecture (L1 component
+ * tokens ./menu-tokens.ts + ./tokens/menu.json → L2 ./theme.ts → this
+ * renderer; ./button.tsx is the reference layering, ./navigation-drawer.tsx
+ * (R9a) the overlay/motion precedent). `Menu` is the anchored dropdown
+ * panel, `MenuItem` its row and `MenuDivider` the anatomy's divider entry.
+ * Sources: the hub docs/components/menus/* — the BASELINE set md.comp.menu
+ * applied (surface-container container @ level2, extra-small corners, 48dp
  * full-bleed rows — verified against androidx MenuTokens v0_210, which
  * agrees on every applied core row) + the Expressive vertical-menu sets
  * (md.comp.menus standard/vibrant, 213 rows) transcribed-not-applied in
- * the JSON. Every value's source is cited there; the notes below carry
- * only the renderer's own decisions.
+ * the JSON. The color rows' sources live in ./menu-tokens.ts; the non-color
+ * sources stay in the JSON. The notes below carry only the renderer's own
+ * decisions.
  *
  * ── Anatomy (hub baseline specs + measurements) ────────────────────────
  * A panel (surface-container, extra-small 4dp corners, level-2 elevation
@@ -100,8 +101,8 @@
  * MenuItem.trailingIcon/trailingText, icon slots widened to name|element,
  * menuColors()/menuItemColors() resolvers (the fixture-probe contract).
  * Reactivity: component bodies run once per mount — every reactive read
- * (role(), signals, props on the mounted surface) lives inside a JSX
- * expression or the accessor it calls.
+ * (component token leaves, signals, props on the mounted surface) lives
+ * inside a JSX expression or the accessor it calls.
  */
 
 import type { Bounds, JSX } from "nsh";
@@ -122,7 +123,9 @@ import {
 } from "nsh";
 
 import { Chip } from "./chip";
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
+import { MENU_TOKENS, type MenuTokenTree } from "./menu-tokens";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
 import { TextField } from "./text-field";
 import { createRipple } from "./ripple";
@@ -131,7 +134,6 @@ import {
   blend,
   type CornerToken,
   type ElevationLevel,
-  type RoleName,
   type TypeRole,
   cornerRadius,
   elevationStyle,
@@ -232,7 +234,6 @@ export interface MenuDividerProps {
  * the cast documents the schema, which is ours and reviewed by tests). */
 interface MenuData {
   container: {
-    color: RoleName;
     elevation: ElevationLevel;
     shape: CornerToken;
     minWidth: number;
@@ -245,16 +246,12 @@ interface MenuData {
     horizontalPadding: number;
     betweenSpace: number;
     iconSize: number;
-    label: { color: RoleName; typeRole: TypeRole };
-    icon: { color: RoleName };
-    trailingText: { color: RoleName; typeRole: TypeRole };
-    stateLayers: { hover: RoleName; focus: RoleName; pressed: RoleName };
-    selected: { container: RoleName; content: RoleName };
-    disabled: { content: RoleName; opacity: number };
+    label: { typeRole: TypeRole };
+    trailingText: { typeRole: TypeRole };
   };
-  divider: { height: number; color: RoleName; verticalPadding: number; horizontalInset: number };
+  divider: { height: number; verticalPadding: number; horizontalInset: number };
   submenu: {
-    indicator: { color: RoleName; size: number; icon: IconName };
+    indicator: { size: number; icon: IconName };
     side: "right";
     offset: number;
     shape: CornerToken;
@@ -305,14 +302,18 @@ const MenuContext = context<MenuContextValue>({
  * panel) — a nested item names its parent when it opens its own submenu. */
 const SubmenuScope = context<unknown | null>(null);
 
-/** The colors of a menu item for a selection/disabled state, resolved
- * through the theme roles. Exported because the headless tests can only
- * read TEXT spans (spanStyle) while the row's fill and its state layers
- * draw on Views — the fixture binds probe Texts to this same resolver;
- * the CDP probe is the visual cross-check (docs/tokens.md verification
- * status). Pure data resolution: call it inside JSX/computed when it must
- * be reactive. */
-export function menuItemColors(state: { selected?: boolean; disabled?: boolean }): {
+/** The colors of a menu item for a selection/disabled state, read from the
+ * component token tree (md.comp.menu.*). Exported because the headless
+ * tests can only read TEXT spans (spanStyle) while the row's fill and its
+ * state layers draw on Views — the fixture binds probe Texts to this same
+ * resolver; the CDP probe is the visual cross-check (docs/tokens.md
+ * verification status). `tokens` is the tree the component bound in its
+ * body (never a hidden context read): pure data, so call it inside
+ * JSX/computed when it must be reactive. */
+export function menuItemColors(
+  state: { selected?: boolean; disabled?: boolean },
+  tokens: MenuTokenTree,
+): {
   label: string;
   icon: string;
   trailingText: string;
@@ -326,52 +327,52 @@ export function menuItemColors(state: { selected?: boolean; disabled?: boolean }
   focus: string;
   pressed: string;
 } {
-  const I = D.item;
+  const I = tokens.item;
   if (state.disabled) {
-    const dim = (name: RoleName) => withAlpha(role(name), I.disabled.opacity);
+    const dim = I.disabled.content();
     return {
-      label: dim(I.disabled.content),
-      icon: dim(I.disabled.content),
-      trailingText: dim(I.disabled.content),
+      label: dim,
+      icon: dim,
+      trailingText: dim,
       container: null,
       // Unused while disabled (the engine skips hover/focus/active);
       // reported for completeness.
-      stateLayer: role(I.stateLayers.pressed),
-      hover: role(I.stateLayers.hover),
-      focus: role(I.stateLayers.focus),
-      pressed: role(I.stateLayers.pressed),
+      stateLayer: I.stateLayer.pressed(),
+      hover: I.stateLayer.hover(),
+      focus: I.stateLayer.focus(),
+      pressed: I.stateLayer.pressed(),
     };
   }
   if (state.selected) {
     return {
-      label: role(I.selected.content),
-      icon: role(I.selected.content),
-      trailingText: role(I.selected.content),
-      container: role(I.selected.container),
-      stateLayer: role(I.selected.content),
-      hover: role(I.selected.content),
-      focus: role(I.selected.content),
-      pressed: role(I.selected.content),
+      label: I.selected.content(),
+      icon: I.selected.content(),
+      trailingText: I.selected.content(),
+      container: I.selected.container(),
+      stateLayer: I.selected.content(),
+      hover: I.selected.content(),
+      focus: I.selected.content(),
+      pressed: I.selected.content(),
     };
   }
   return {
-    label: role(I.label.color),
-    icon: role(I.icon.color),
-    trailingText: role(I.trailingText.color),
+    label: I.label(),
+    icon: I.icon(),
+    trailingText: I.trailingText(),
     container: null,
-    stateLayer: role(I.stateLayers.hover),
-    hover: role(I.stateLayers.hover),
-    focus: role(I.stateLayers.focus),
-    pressed: role(I.stateLayers.pressed),
+    stateLayer: I.stateLayer.hover(),
+    hover: I.stateLayer.hover(),
+    focus: I.stateLayer.focus(),
+    pressed: I.stateLayer.pressed(),
   };
 }
 
-/** The panel's colors (the surface, the divider), through the theme roles.
- * Same evidence boundary as menuItemColors. */
-export function menuColors(): { container: string; divider: string } {
+/** The panel's colors (the surface, the divider), read from the component
+ * token tree. Same evidence boundary as menuItemColors. */
+export function menuColors(tokens: MenuTokenTree): { container: string; divider: string } {
   return {
-    container: role(D.container.color),
-    divider: role(D.divider.color),
+    container: tokens.container(),
+    divider: tokens.divider(),
   };
 }
 
@@ -446,6 +447,10 @@ type MenuSurfaceProps = MenuProps & { onExited: () => void };
  * `enter` motion — which plays when `createMotion` runs, i.e. when this
  * body runs — animates every opening. */
 function MenuSurface(props: MenuSurfaceProps) {
+  /** The Menu's own component tokens (md.comp.menu.*), bound to the nearest
+   * theme. Bound in the body because a context lookup happens once; the
+   * leaves are read inside JSX so theme switches re-resolve. */
+  const tokens = useComponentTokens(MENU_TOKENS);
   // Scale about the edge that touches the anchor: a panel hanging BELOW
   // the trigger ("bottom") grows from its top edge; one hanging ABOVE
   // ("top") grows from its bottom edge.
@@ -533,7 +538,7 @@ function MenuSurface(props: MenuSurfaceProps) {
               paddingTop: D.container.verticalPadding,
               paddingBottom: D.container.verticalPadding,
               borderRadius: cornerRadius(D.container.shape, D.container.minWidth),
-              backgroundColor: role(D.container.color),
+              backgroundColor: tokens.container(),
               ...elevationStyle(D.container.elevation),
               flexDirection: "column",
               alignItems: "stretch",
@@ -570,6 +575,9 @@ export function MenuItem(props: MenuItemProps) {
   // the accessors below so selection/disability and theme switches
   // re-resolve inside the JSX.
   const ripple = createRipple();
+  /** The Menu's component tokens, bound in this row's body (the tree is
+   * shared per scope by useComponentTokens, not re-built per row). */
+  const tokens = useComponentTokens(MENU_TOKENS);
   const menuCtx = MenuContext();
   const parentToken = SubmenuScope();
   // This row's submenu identity on the menu-wide open path (one CHAIN of
@@ -577,7 +585,8 @@ export function MenuItem(props: MenuItemProps) {
   // hovered or focused submenu").
   const token = {};
   const submenuOpen = () => menuCtx.path().includes(token);
-  const colors = () => menuItemColors({ selected: props.selected, disabled: props.disabled });
+  const colors = () =>
+    menuItemColors({ selected: props.selected, disabled: props.disabled }, tokens);
 
   /** The flat state-layer composite for hover/focus: a transparent row
    * gets the layer color at the alpha, the selected fill a pre-blended
@@ -715,9 +724,7 @@ export function MenuItem(props: MenuItemProps) {
         <Icon
           name={D.submenu.indicator.icon}
           size={D.submenu.indicator.size}
-          color={
-            props.disabled ? colors().icon : role(D.submenu.indicator.color)
-          }
+          color={props.disabled ? colors().icon : tokens.submenu.indicator()}
         />
       ) : null}
       {/* The submenu surface, at the row's side (left:100% = the row's
@@ -743,7 +750,7 @@ export function MenuItem(props: MenuItemProps) {
               paddingTop: D.container.verticalPadding,
               paddingBottom: D.container.verticalPadding,
               borderRadius: cornerRadius(D.submenu.shape, D.container.minWidth),
-              backgroundColor: role(D.container.color),
+              backgroundColor: tokens.container(),
               ...elevationStyle(D.container.elevation),
               flexDirection: "column",
               alignItems: "stretch",
@@ -761,6 +768,7 @@ export function MenuItem(props: MenuItemProps) {
 }
 
 export function MenuDivider(props: MenuDividerProps) {
+  const tokens = useComponentTokens(MENU_TOKENS);
   return (
     <View
       testID={props.testID}
@@ -772,7 +780,7 @@ export function MenuDivider(props: MenuDividerProps) {
           marginBottom: D.divider.verticalPadding,
           marginLeft: D.divider.horizontalInset,
           marginRight: D.divider.horizontalInset,
-          backgroundColor: role(D.divider.color),
+          backgroundColor: tokens.divider(),
         },
         props.style,
       ]}

@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.search-bar — the official M3 search-bar token set (49 tokens, 'For baseline search bar and expressive search'), transcribed from the hub components/search/(specs|guidelines|overview|accessibility).md snapshots (lastmod 2026-05-18, snapshot 2026-05-21) and cross-checked against androidx material3 SearchBar.kt + tokens/SearchBarTokens.kt (VERSION v0_210). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. The hub ships the family as ONE component ('Search') with two STYLES — Contained (the recommended expressive style) and Divided (baseline: 'Doesn't have the latest visual style, motion, or flexibility') — plus the focused-surface layouts (docked / full-screen) which belong to the md.comp.search-view set (see focusedSurface; owned by search-view.tsx).",
+  "$comment": "md.comp.search-bar — the NON-COLOR columns (container elevation/shape/height, spacing, slots, avatar, motion, layout) plus the api/legacy/notExposed notes. The COLOR tables (container, hover/pressed state-layer + opacity, leading/trailing icon, input text, supporting text, focus indicator) are component TOKENS now: they live as references and literals in /src/search-bar-tokens.ts. The set is the official M3 search-bar token set (49 tokens, 'For baseline search bar and expressive search'), transcribed from the hub components/search/(specs|guidelines|overview|accessibility).md snapshots (lastmod 2026-05-18, snapshot 2026-05-21) and cross-checked against androidx material3 SearchBar.kt + tokens/SearchBarTokens.kt (VERSION v0_210). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded in the definition's header, never silently merged. The hub ships the family as ONE component ('Search') with two STYLES — Contained (the recommended expressive style) and Divided (baseline: 'Doesn't have the latest visual style, motion, or flexibility') — plus the focused-surface layouts (docked / full-screen) which belong to the md.comp.search-view set (see focusedSurface; owned by search-view.tsx).",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/search/specs.md — md.comp.search-bar (49 tokens: Color Enabled/Hovered/Pressed/Focused, Layout and Text Baseline + Contained (expressive) + Common groups) + guidelines.md (Anatomy container margins 24→12, Measurements tables, leading/trailing icon rules, clear-icon note) + overview.md ('The search bar grows wider when focused', Expressive naming/configurations) + accessibility.md (hinted text as label, roles, clear affordance)",
@@ -23,37 +23,21 @@
   "container": {
     "$comment": "md.comp.search-bar.container.* — the Common-token rows shared by both styles.",
     "source": "md.comp.search-bar.container.color / container.elevation / container.shape / container.height (androidx ContainerColor/ContainerElevation/ContainerShape/ContainerHeight agree row-for-row)",
-    "color": "surfaceContainerHigh",
     "elevation": "level3",
     "shape": "full",
     "height": 56,
-    "shapeNote": "corner full at 56dp = a 28dp-radius pill; the renderer pins the exact 28 so any color transition steps nowhere",
-    "colorRule": "guidelines Container color: 'Search bars use the surface container high color role... ensuring the container has clear contrast' — and the contrast WARNING: never on a surface-container background ('use surface container roles that are more than one step apart'; caller placement guidance, not component logic)",
-    "surfaceTintLayer": {
-      "color": "surfaceTint",
-      "status": "transcribed, not applied — the hub marks the row '[Deprecated] as part of the update from opacity based surfaces to tonal surfaces. Surfaces no longer use surface-tint layers for tinting, please use the desired surface role directly as the container color'; the container.color row IS the applied treatment (androidx v0_210 already dropped the row)"
-    }
+    "shapeNote": "corner full at 56dp = a 28dp-radius pill; the renderer pins the exact 28 so any color transition steps nowhere"
   },
   "hover": {
     "source": "md.comp.search-bar.hover.state-layer.color / hover.state-layer.opacity / hover.supporting-text.color (androidx HoverSupportingTextColor agrees; androidx carries no state-layer rows — they live in the shared state system)",
-    "stateLayer": "onSurface",
-    "opacity": 0.08,
-    "opacitySource": "md.sys.state.hover.state-layer-opacity (sys.json state.stateLayerOpacity.hover — hub foundations/interaction + androidx StateTokens.kt agree)",
-    "applied": "the layer is pre-composited into the container background on hover (flat blend over the opaque surface-container-high fill — theme stateLayerBackground semantics; no overlay children, CONVENTIONS L3 ruling)",
-    "supportingText": "onSurfaceVariant"
+    "applied": "the layer is pre-composited into the container background on hover (flat blend over the opaque surface-container-high fill — theme stateLayerBackground semantics; no overlay children, CONVENTIONS L3 ruling)"
   },
   "pressed": {
     "source": "md.comp.search-bar.pressed.state-layer.color / pressed.state-layer.opacity / pressed.supporting-text.color (androidx PressedSupportingTextColor agrees)",
-    "stateLayer": "onSurface",
-    "opacity": 0.1,
-    "opacitySource": "md.sys.state.pressed.state-layer-opacity (sys.json state.stateLayerOpacity.pressed)",
-    "applied": "the BAR itself is not a press target — it hosts a live text input (the collapsed-bar press-to-expand belongs to the focused-search flow, search-view.tsx). The pressed (ripple) state renders on the bar's interactive CHILDREN (trailing icon button / clear affordance) per guidelines: 'Individual elements maintain their own interaction states when search is focused'. legacyDelta: the pre-rebuild trailing clear used on-surface for its layers AND ripple; the state-layer rule (sys.json stateLayerRule: 'the layer uses the content (on-*) color of the container') pins the layers to the trailing icon's content color on-surface-variant — applied to hover/focus/ripple of the actions",
-    "supportingText": "onSurfaceVariant"
+    "applied": "the BAR itself is not a press target — it hosts a live text input (the collapsed-bar press-to-expand belongs to the focused-search flow, search-view.tsx). The pressed (ripple) state renders on the bar's interactive CHILDREN (trailing icon button / clear affordance) per guidelines: 'Individual elements maintain their own interaction states when search is focused'. legacyDelta: the pre-rebuild trailing clear used on-surface for its layers AND ripple; the state-layer rule (sys.json stateLayerRule: 'the layer uses the content (on-*) color of the container') pins the layers to the trailing icon's content color on-surface-variant — applied to hover/focus/ripple of the actions"
   },
   "focus": {
     "$comment": "the bar's FOCUSED response per the hub: a secondary focus INDICATOR on the focused element plus the Expressive margin morph. The indicator rows are transcribed; the thickness/offset VALUES are absent from both snapshots (sys.json state.focusIndicator), so no indicator is rendered — the platform input carries the focus expression (text field caret/selection), recorded as a sys-values-wave gap, not silently substituted.",
-    "indicatorColor": "secondary",
-    "indicatorColorSource": "md.comp.search-bar.focus.indicator.color = md.sys.color.secondary (androidx FocusIndicatorColor = ColorSchemeKeyTokens.Secondary — agree)",
     "indicatorThicknessToken": "md.sys.state.focus-indicator.thickness",
     "indicatorOutlineOffsetToken": "md.sys.state.focus-indicator.outer-offset",
     "indicatorStatus": "transcribed, not applied — thickness/offset values not published in either snapshot (sys.json state.focusIndicator.note: 'values not in either snapshot'); buttons precedent renders no indicator either. Escalated for the sys-values wave",
@@ -66,14 +50,12 @@
   },
   "leadingIcon": {
     "source": "md.comp.search-bar.leading-icon.color = md.sys.color.on-surface + md.comp.search-bar.icon.size = 24dp (androidx LeadingIconColor = OnSurface — agree)",
-    "color": "onSurface",
     "size": 24,
     "legacyDelta": "the pre-rebuild build drew the leading icon in on-surface-variant; the hub + androidx both pin on-surface — applied",
     "slotRule": "guidelines Leading icons: 'either a navigational icon button, such as a menu or arrow, or a non-functional search icon' — the default 'search' is non-functional; a caller element (escape hatch) can be the navigational button and owns its own press target"
   },
   "trailingIcon": {
     "source": "md.comp.search-bar.trailing-icon.color = md.sys.color.on-surface-variant + md.comp.search-bar.icon.size = 24dp (androidx TrailingIconColor = OnSurfaceVariant — agree)",
-    "color": "onSurfaceVariant",
     "size": 24,
     "countRule": "guidelines Trailing icons: 'A search bar should have one or two trailing icons or icon buttons' — the component renders ONE slot (the caller composes a second via the slot element); 'Use a maximum of two trailing icons'; 'Combine an avatar with up to one other trailing icon button'"
   },
@@ -87,12 +69,10 @@
   "supportingText": {
     "$comment": "the hinted search text (the bar's placeholder).",
     "source": "md.comp.search-bar.supporting-text.color/type/font/line-height/size/weight/tracking = md.sys.color.on-surface-variant + md.sys.typescale.body-large.* (androidx SupportingTextColor/SupportingTextFont = OnSurfaceVariant/BodyLarge agree); hover/pressed supporting-text rows repeat on-surface-variant (no state re-color)",
-    "color": "onSurfaceVariant",
     "typeRole": "bodyLarge"
   },
   "inputText": {
     "source": "md.comp.search-bar.input-text.color = md.sys.color.on-surface + input-text.type/font/line-height/size/weight/tracking = md.sys.typescale.body-large.* (androidx InputTextColor/InputTextFont = OnSurface/BodyLarge agree)",
-    "color": "onSurface",
     "typeRole": "bodyLarge"
   },
   "baseline": {
@@ -147,12 +127,6 @@
       "barContainerHeight": 56,
       "barShape": "corner none (md.comp.search-view.full-screen.container.shape); contained full-screen bar keeps 56dp (md.comp.search-view.contained.full-screen.bar.container.height); baseline full-screen header container height = 72dp",
       "window": "guidelines: 'Full-screen layout: Default for compact window sizes'"
-    },
-    "colors": {
-      "container": "surfaceContainerHigh (md.comp.search-view.container.color)",
-      "containedBackground": "surfaceContainerLow (md.comp.search-view.contained.background.color — the results area behind the bar)",
-      "divider": "outline (md.comp.search-view.divider.color — the DIVIDED style separates bar and results with it)",
-      "header": "input-text on-surface, supporting-text on-surface-variant, leading-icon on-surface, trailing-icon on-surface-variant (the search-view header rows mirror the bar set)"
     },
     "elevation": "level3 (md.comp.search-view.container.elevation — the same level as the bar)",
     "status": "transcribed, not applied here — the SearchBar component renders the unfocused bar only; the expanded docked/full-screen surfaces belong to SearchView (docs/tokens.md ownership)"

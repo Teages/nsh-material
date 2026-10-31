@@ -1,11 +1,12 @@
 /**
  * MD3 side sheets for nsh, rebuilt on the token-data architecture (L1
- * ./tokens/side-sheet.json + sys.json → L2 ./theme.ts → this renderer);
- * button.tsx is the reference layering, navigation-drawer.tsx (R9a) the
- * overlay/scrim/exit-bookkeeping precedent this file follows.
+ * component tokens ./side-sheet-tokens.ts + ./tokens/side-sheet.json +
+ * sys.json → L2 ./theme.ts → this renderer); button.tsx is the reference
+ * layering, navigation-drawer.tsx (R9a) the overlay/scrim/exit-bookkeeping
+ * precedent this file follows.
  *
- * ── Where every value comes from (all in ./tokens/side-sheet.json,
- *    sources cited there) ────────────────────────────────────────────────
+ * ── Where every value comes from (colors in ./side-sheet-tokens.ts,
+ *    non-color data in ./tokens/side-sheet.json; sources cited there) ───
  * - One hub set covers both variants (md.comp.sheet.side, 31 rows):
  *   standard dock = surface @ level0, corner none; modal = surface-container-low
  *   @ level1 with 16dp on the sheet's leading/start edge; both are 256dp
@@ -55,26 +56,26 @@
  *   are not readable headlessly (CONVENTIONS engine ruling 3).
  *
  * Reactivity: the component body runs once per mount. `open`, `variant`,
- * the headline/actions and every role() read live in JSX expressions or
- * the accessors they call, so live state and theme switches re-resolve.
+ * the headline/actions and every component-token/system-role read live in
+ * JSX expressions or the accessors they call, so live state and theme
+ * switches re-resolve.
  */
 
 import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, Scroll, Text, View } from "nsh";
 
 import { Button, IconButton } from "./button";
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
+import { SIDE_SHEET_TOKENS, type SideSheetTokenTree } from "./side-sheet-tokens";
 import {
   type CornerToken,
   type ElevationLevel,
-  type RoleName,
   type TypeRole,
   cornerRadius,
   elevationStyle,
-  role,
   typeStyle,
-  withAlpha,
 } from "./theme";
 import data from "./tokens/side-sheet.json";
 
@@ -136,16 +137,13 @@ interface SideSheetData {
   container: {
     width: number;
     maxWidth: number;
-    standardColor: RoleName;
-    modalColor: RoleName;
     standardElevation: ElevationLevel;
     modalElevation: ElevationLevel;
     standardShape: CornerToken;
     modalShape: CornerToken;
-    scrimOpacity: number;
   };
-  headline: { color: RoleName; typeRole: TypeRole; spaceBelow: number };
-  icon: { size: number; color: RoleName };
+  headline: { typeRole: TypeRole; spaceBelow: number };
+  icon: { size: number };
   padding: {
     horizontal: number;
     horizontalWithIconStart: number;
@@ -153,19 +151,23 @@ interface SideSheetData {
     actionsTop: number;
     actionsBottom: number;
   };
-  action: { color: RoleName; typeRole: TypeRole; gap: number };
-  divider: { color: RoleName; height: number };
+  action: { typeRole: TypeRole; gap: number };
+  divider: { height: number };
 }
 
 const D = data as unknown as SideSheetData;
 
-/** The resolved colors of the side sheet, through the theme roles.
- * Exported because the headless tests can only read TEXT spans
- * (spanStyle) — the dock and the scrim draw on Views — so fixtures bind
- * probe Texts to this same resolver; the CDP probe is the visual
- * cross-check (docs/tokens.md verification status). Pure data resolution:
- * call it inside JSX/computed when it must be reactive. */
-export function sideSheetColors(variant: SideSheetVariant): {
+/** The resolved colors of the side sheet, read from the component token
+ * tree (md.comp.side-sheet.*). Exported because the headless tests can only
+ * read TEXT spans (spanStyle) — the dock and the scrim draw on Views — so
+ * fixtures bind probe Texts to this same resolver; the CDP probe is the
+ * visual cross-check (docs/tokens.md verification status). `tokens` is the
+ * tree the component bound in its body (never a hidden context read): pure
+ * data, so call it inside JSX/computed when it must be reactive. */
+export function sideSheetColors(
+  variant: SideSheetVariant,
+  tokens: SideSheetTokenTree,
+): {
   container: string;
   headline: string;
   icon: string;
@@ -173,11 +175,12 @@ export function sideSheetColors(variant: SideSheetVariant): {
   scrim: string | null;
 } {
   return {
-    container: role(variant === "modal" ? D.container.modalColor : D.container.standardColor),
-    headline: role(D.headline.color),
-    icon: role(D.icon.color),
-    action: role(D.action.color),
-    scrim: variant === "modal" ? withAlpha(role("scrim"), D.container.scrimOpacity) : null,
+    container:
+      variant === "modal" ? tokens.container.modal() : tokens.container.standard(),
+    headline: tokens.headline(),
+    icon: tokens.icon(),
+    action: tokens.action(),
+    scrim: variant === "modal" ? tokens.container.scrim() : null,
   };
 }
 
@@ -204,6 +207,7 @@ function leadingShape(): { borderTopLeftRadius: number; borderBottomLeftRadius: 
 /** The width-stable dock shell shared by both variants. `modal` selects
  * the modal container rows + leading-corner shape. */
 function SideSheetDock(props: SideSheetProps & { modal: boolean; children?: JSX.Element }) {
+  const tokens = useComponentTokens(SIDE_SHEET_TOKENS);
   return (
     <View
       role={props.modal ? "alert" : "none"}
@@ -216,9 +220,9 @@ function SideSheetDock(props: SideSheetProps & { modal: boolean; children?: JSX.
           height: "100%",
           alignSelf: "stretch",
           flexDirection: "column",
-          backgroundColor: role(
-            props.modal ? D.container.modalColor : D.container.standardColor,
-          ),
+          backgroundColor: props.modal
+            ? tokens.container.modal()
+            : tokens.container.standard(),
           ...elevationStyle(
             props.modal ? D.container.modalElevation : D.container.standardElevation,
           ),
@@ -237,6 +241,7 @@ function SideSheetDock(props: SideSheetProps & { modal: boolean; children?: JSX.
 
 /** The header + scrollable body + bottom actions shared by both variants. */
 function SideSheetContent(props: SideSheetProps) {
+  const tokens = useComponentTokens(SIDE_SHEET_TOKENS);
   return (
     <>
       {/* The header must read props.leadingIcon INSIDE JSX: a body-level
@@ -267,7 +272,7 @@ function SideSheetContent(props: SideSheetProps) {
               testID={props.testID ? `${props.testID}-icon` : undefined}
               style={{ width: D.icon.size, height: D.icon.size, alignItems: "center", justifyContent: "center" }}
             >
-              {renderIconSlot(props.leadingIcon, D.icon.size, role(D.icon.color))}
+              {renderIconSlot(props.leadingIcon, D.icon.size, tokens.icon())}
             </View>
           ) : null}
           {props.headline != null ? (
@@ -277,7 +282,7 @@ function SideSheetContent(props: SideSheetProps) {
             >
               <Text
                 numberOfLines={1}
-                style={[typeStyle(D.headline.typeRole), { color: role(D.headline.color) }]}
+                style={[typeStyle(D.headline.typeRole), { color: tokens.headline() }]}
               >
                 {props.headline}
               </Text>
@@ -289,7 +294,7 @@ function SideSheetContent(props: SideSheetProps) {
           <IconButton
             variant="standard"
             size="sm"
-            icon={<Icon name="close" size={24} color={role("onSurfaceVariant")} />}
+            icon={<Icon name="close" size={24} color={tokens.icon()} />}
             accessibilityLabel="Close side sheet"
             onPress={() => {
               Keyboard.dismiss();
@@ -343,6 +348,7 @@ function SideSheetContent(props: SideSheetProps) {
  * mounted fresh per open so the entrance replays. Mirrors the drawer's
  * exit bookkeeping (seq-guarded unmount; a re-open mid-exit replays). */
 function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
+  const tokens = useComponentTokens(SIDE_SHEET_TOKENS);
   const open = () => props.open ?? true;
   // Accessor, not a frozen value: the exit and re-open read the current
   // requested width. The INITIAL entrance distance is necessarily the width
@@ -404,7 +410,7 @@ function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
             right: 0,
             bottom: 0,
             zIndex: 50,
-            backgroundColor: withAlpha(role("scrim"), D.container.scrimOpacity),
+            backgroundColor: tokens.container.scrim(),
           },
           scrim.style,
         ]}

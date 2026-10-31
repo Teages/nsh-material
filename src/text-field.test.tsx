@@ -10,21 +10,24 @@
  *
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only — color assertions run through fixture probes bound to the
- * component's own `textFieldColors` RESOLVER (checkbox.test.tsx
- * precedent). They verify the resolver's values and reactivity, NOT that
- * the real nodes visually render those colors (pending the showcase / CDP
- * runtime verification wave, docs/tokens.md). Probes are queried as
- * `id:<probeID> >> text:<probeID>` and carry every resolved value as the
- * probe text's COLOR; numeric resolver outputs (ring width, indicator
- * height) ride value probes whose text is `<id>: <n>`. Structure and
- * null-ness are pinned FIELD-WISE on the JSON data (pure, no theme read);
- * behavior runs on the real components. No role() reads in test code.
+ * component's own `textFieldColors` RESOLVER and its component token tree
+ * (./text-field-tokens.ts, bound with useComponentTokens in the fixture;
+ * checkbox.test.tsx precedent). They verify the resolver's values and
+ * reactivity, NOT that the real nodes visually render those colors
+ * (pending the showcase / CDP runtime verification wave, docs/tokens.md).
+ * Probes are queried as `id:<probeID> >> text:<probeID>` and carry every
+ * resolved value as the probe text's COLOR; numeric resolver outputs (ring
+ * width, indicator height) ride value probes whose text is `<id>: <n>`.
+ * Structure and null-ness are pinned FIELD-WISE on the token DEFINITIONS
+ * (pure data, no theme read) plus the JSON's non-color columns; behavior
+ * runs on the real components. No role() reads in test code.
  */
 
 import { expect, open, test } from "nsh/test";
 
 import { STATE_LAYER_OPACITY, hitSlopForTarget } from "./theme";
 import { connectedCornerRadii, notchGeometry } from "./text-field";
+import { TEXT_FIELD_TOKENS } from "./text-field-tokens";
 import data from "./tokens/text-field.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
@@ -417,105 +420,123 @@ test("data pins: the geometry rows (container, shapes, outline/indicator widths,
   expect(STATE_LAYER_OPACITY.hover).toBe(0.08);
 });
 
-type ColorCell = string | { color: string; opacity: number };
-interface PinnedRow {
-  container: string | null;
-  outline: ColorCell | null;
-  outlineWidth: number;
-  label: ColorCell;
-  input: ColorCell;
-  placeholder: ColorCell;
-  leadingIcon: ColorCell;
-  trailingIcon: ColorCell;
-  supporting: ColorCell;
-  caret: string;
-  indicator?: ColorCell | null;
-  indicatorHeight?: number;
-  stateLayer?: string | null;
-}
+const tokenPaths = (): { paths: string[]; kinds: Record<string, string> } => {
+  const paths: string[] = [];
+  const kinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        kinds[path] = kind(value);
+      }
+    }
+  };
+  walk(TEXT_FIELD_TOKENS.def as unknown as Record<string, unknown>, ["comp", "text-field"]);
+  return { paths, kinds };
+};
 
-test("data pins: the OUTLINED color rows (all seven groups) are transcribed field-wise", () => {
-  const outlined = (data.color as unknown as {
-    outlined: Record<string, PinnedRow>;
-  }).outlined;
-  // Rest: on-surface outline @1dp, on-surface-variant content.
-  expect(outlined.rest.container).toBe(null);
-  expect(outlined.rest.outline).toBe("outline");
-  expect(outlined.rest.outlineWidth).toBe(1);
-  expect(outlined.rest.label).toBe("onSurfaceVariant");
-  expect(outlined.rest.input).toBe("onSurface");
-  expect(outlined.rest.placeholder).toBe("onSurfaceVariant");
-  expect(outlined.rest.caret).toBe("primary");
-  // Hover: outline AND label darken to on-surface (variant data).
-  expect(outlined.hover.outline).toBe("onSurface");
-  expect(outlined.hover.outlineWidth).toBe(1);
-  expect(outlined.hover.label).toBe("onSurface");
-  // NO state-layer rows exist in the outlined set (the key is absent).
-  expect(outlined.hover.stateLayer == null).toBe(true);
-  // Focus: primary @3dp (the hub row that beats androidx's 2dp).
-  expect(outlined.focus.outline).toBe("primary");
-  expect(outlined.focus.outlineWidth).toBe(3);
-  expect(outlined.focus.label).toBe("primary");
-  // Error: error everywhere the hub says, 1dp unfocused.
-  expect(outlined.error.outline).toBe("error");
-  expect(outlined.error.outlineWidth).toBe(1);
-  expect(outlined.error.label).toBe("error");
-  expect(outlined.error.trailingIcon).toBe("error");
-  expect(outlined.error.supporting).toBe("error");
-  // Error + focus: error ring @3dp + the error caret.
-  expect(outlined.errorFocus.outline).toBe("error");
-  expect(outlined.errorFocus.outlineWidth).toBe(3);
-  expect(outlined.errorFocus.caret).toBe("error");
-  // Error + hover: the on-error-container group.
-  expect(outlined.errorHover.outline).toBe("onErrorContainer");
-  expect(outlined.errorHover.label).toBe("onErrorContainer");
-  expect(outlined.errorHover.trailingIcon).toBe("onErrorContainer");
-  // Disabled: on-surface @0.12 outline @1dp, @0.38 content.
-  expect(outlined.disabled.outline).toEqual({ color: "onSurface", opacity: 0.12 });
-  expect(outlined.disabled.outlineWidth).toBe(1);
-  expect(outlined.disabled.label).toEqual({ color: "onSurface", opacity: 0.38 });
-  expect(outlined.disabled.input).toEqual({ color: "onSurface", opacity: 0.38 });
-  expect(outlined.disabled.supporting).toEqual({ color: "onSurface", opacity: 0.38 });
+const ROW_LEAVES = [
+  "container",
+  "outline",
+  "label",
+  "input",
+  "placeholder",
+  "prefix",
+  "suffix",
+  "leadingIcon",
+  "trailingIcon",
+  "supporting",
+  "caret",
+  "indicator",
+  "stateLayer",
+];
+const STATE_GROUPS = [
+  "rest",
+  "hover",
+  "focus",
+  "error",
+  "errorFocus",
+  "errorHover",
+  "disabled",
+];
+
+test("token definitions: the filled/outlined color rows are component tokens whose paths are the override keys (all seven state groups explicit)", () => {
+  const { paths } = tokenPaths();
+  for (const variant of ["filled", "outlined"] as const) {
+    for (const state of STATE_GROUPS) {
+      for (const leaf of ROW_LEAVES) {
+        expect(paths).toContain(`comp.text-field.${variant}.${state}.${leaf}`);
+      }
+    }
+  }
+  // 2 variants × 7 explicit state groups × 13 color leaves — every state
+  // group independently overridable, no shared/serialized row hiding a leaf.
+  expect(paths.length).toBe(2 * STATE_GROUPS.length * ROW_LEAVES.length);
+  const def = TEXT_FIELD_TOKENS.def as unknown as Record<string, Record<string, Record<string, unknown>>>;
+  for (const variant of ["filled", "outlined"] as const) {
+    for (const state of STATE_GROUPS) {
+      expect(Object.keys(def[variant][state]).sort()).toEqual([...ROW_LEAVES].sort());
+    }
+  }
+  expect(TEXT_FIELD_TOKENS.name).toBe("text-field");
 });
 
-test("data pins: the FILLED color rows (all seven groups) are transcribed field-wise", () => {
-  const filled = (data.color as unknown as { filled: Record<string, PinnedRow> }).filled;
-  // Rest: surface-container-highest fill, on-surface-variant indicator
-  // @1dp, on-surface state layer, primary caret.
-  expect(filled.rest.container).toBe("surfaceContainerHighest");
-  expect(filled.rest.indicator).toBe("onSurfaceVariant");
-  expect(filled.rest.indicatorHeight).toBe(1);
-  expect(filled.rest.label).toBe("onSurfaceVariant");
-  expect(filled.rest.stateLayer).toBe("onSurface");
-  expect(filled.rest.caret).toBe("primary");
-  // Hover: on-surface indicator @1dp, layer unchanged.
-  expect(filled.hover.indicator).toBe("onSurface");
-  expect(filled.hover.indicatorHeight).toBe(1);
-  expect(filled.hover.stateLayer).toBe("onSurface");
-  // Focus: primary indicator @2dp, primary label.
-  expect(filled.focus.indicator).toBe("primary");
-  expect(filled.focus.indicatorHeight).toBe(2);
-  expect(filled.focus.label).toBe("primary");
-  // Error: error indicator/label/trailing icon/supporting, 1dp unfocused.
-  expect(filled.error.indicator).toBe("error");
-  expect(filled.error.indicatorHeight).toBe(1);
-  expect(filled.error.label).toBe("error");
-  expect(filled.error.trailingIcon).toBe("error");
-  expect(filled.error.supporting).toBe("error");
-  // Error + focus: error indicator @2dp + the error caret.
-  expect(filled.errorFocus.indicator).toBe("error");
-  expect(filled.errorFocus.indicatorHeight).toBe(2);
-  expect(filled.errorFocus.caret).toBe("error");
-  // Error + hover: the on-error-container group.
-  expect(filled.errorHover.indicator).toBe("onErrorContainer");
-  expect(filled.errorHover.label).toBe("onErrorContainer");
-  expect(filled.errorHover.trailingIcon).toBe("onErrorContainer");
-  // Disabled: container on-surface @0.04, indicator + content @0.38 @1dp.
-  expect(filled.disabled.container).toEqual({ color: "onSurface", opacity: 0.04 });
-  expect(filled.disabled.indicator).toEqual({ color: "onSurface", opacity: 0.38 });
-  expect(filled.disabled.indicatorHeight).toBe(1);
-  expect(filled.disabled.label).toEqual({ color: "onSurface", opacity: 0.38 });
-  expect(filled.disabled.input).toEqual({ color: "onSurface", opacity: 0.38 });
+test("token shapes: the rows resolve as references/derivations/literals (roles are live references; disabled opacity rows are derivations; transparent/absent rows are null literals)", () => {
+  const { kinds } = tokenPaths();
+  // Enabled rows reference system roles (live, scope-resolved).
+  expect(kinds["comp.text-field.outlined.rest.outline"]).toBe("reference");
+  expect(kinds["comp.text-field.outlined.rest.label"]).toBe("reference");
+  expect(kinds["comp.text-field.filled.rest.container"]).toBe("reference");
+  expect(kinds["comp.text-field.filled.rest.indicator"]).toBe("reference");
+  expect(kinds["comp.text-field.filled.rest.stateLayer"]).toBe("reference");
+  expect(kinds["comp.text-field.filled.errorFocus.caret"]).toBe("reference");
+  expect(kinds["comp.text-field.outlined.errorHover.outline"]).toBe("reference");
+  // The carried rows: the disabled placeholder stays the enabled
+  // on-surface-variant row; the disabled caret stays primary.
+  expect(kinds["comp.text-field.filled.disabled.placeholder"]).toBe("reference");
+  expect(kinds["comp.text-field.filled.disabled.caret"]).toBe("reference");
+  // Disabled opacity rows are derivations (oneOnSurface at 0.38/0.04/0.12).
+  expect(kinds["comp.text-field.filled.disabled.container"]).toBe("derive");
+  expect(kinds["comp.text-field.filled.disabled.label"]).toBe("derive");
+  expect(kinds["comp.text-field.filled.disabled.indicator"]).toBe("derive");
+  expect(kinds["comp.text-field.outlined.disabled.outline"]).toBe("derive");
+  expect(kinds["comp.text-field.outlined.disabled.supporting"]).toBe("derive");
+  // Null rows stay literals (no outlined container/indicator/layer; no
+  // filled outline).
+  expect(kinds["comp.text-field.outlined.rest.container"]).toBe("literal");
+  expect(kinds["comp.text-field.outlined.hover.container"]).toBe("literal");
+  expect(kinds["comp.text-field.outlined.rest.indicator"]).toBe("literal");
+  expect(kinds["comp.text-field.outlined.rest.stateLayer"]).toBe("literal");
+  expect(kinds["comp.text-field.outlined.disabled.stateLayer"]).toBe("literal");
+  expect(kinds["comp.text-field.filled.rest.outline"]).toBe("literal");
+  // The literal null rows are actually null (not undefined placeholders).
+  const def = TEXT_FIELD_TOKENS.def as unknown as Record<string, any>;
+  expect(def.outlined.rest.container).toBe(null);
+  expect(def.outlined.rest.indicator).toBe(null);
+  expect(def.outlined.rest.stateLayer).toBe(null);
+  expect(def.filled.rest.outline).toBe(null);
+  // Sizes are NOT component color tokens: the per-state widths/heights stay
+  // the JSON geometry rows (geometry.outline / geometry.activeIndicator).
+  for (const variant of ["filled", "outlined"] as const) {
+    for (const state of STATE_GROUPS) {
+      expect(def[variant][state].outlineWidth).toBe(undefined);
+      expect(def[variant][state].indicatorHeight).toBe(undefined);
+    }
+  }
+  // The deprecated focus-indicator color set is not a token (recorded as
+  // transcribed-not-applied in the JSON).
+  expect(def.outlined.focus.indicator).toBe(undefined);
+  expect(def.outlined.errorFocus.indicator).toBe(undefined);
 });
 
 test("data pins: the deprecated focus-indicator set is transcribed-NOT-applied, and the not-exposed rows are recorded", () => {

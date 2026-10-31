@@ -13,18 +13,19 @@
  * directly (type/submit/press) and pinned via captions and app.value —
  * but the headless engine exposes NO bounds reads (CONVENTIONS engine
  * ruling 3), so the container geometry, the margin morph 24↔12 and the
- * rendered state layers are pinned through the token DATA (field-wise
- * JSON assertions + the pure theme helpers) and ride the CDP runtime
- * verification wave (docs/tokens.md). Color assertions run through
+ * rendered state layers are pinned through the token DEFINITIONS and the
+ * JSON's non-color columns (+ the pure theme helpers) and ride the CDP
+ * runtime verification wave (docs/tokens.md). Color assertions run through
  * fixture probes bound to the component's own `searchBarColors` RESOLVER
- * (playground/search-bar.tsx): they verify the resolver's values and
- * reactivity, NOT the rendered visuals. Probes are queried as
- * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID
- * registers no span range — only nested texts do).
+ * and token tree (./search-bar-tokens.ts; playground/search-bar.tsx):
+ * they verify the resolver's values and reactivity, NOT the rendered
+ * visuals. Probes are queried as `id:<probeID> >> text:<probeID>` (a bare
+ * top-level Text testID registers no span range — only nested texts do).
  */
 
 import { expect, open, test } from "nsh/test";
 
+import { SEARCH_BAR_TOKENS } from "./search-bar-tokens";
 import { cornerRadius, hitSlopForTarget, spring, springTransition, typeStyle } from "./theme";
 import data from "./tokens/search-bar.json";
 
@@ -199,55 +200,88 @@ test("platform branches: android and web type, clear and press without error (th
 });
 
 test("data pins: the container/state-layer/focus/slot rows are transcribed field-wise (geometry is data — the headless engine exposes no bounds reads)", () => {
-  // Container: the Common-token rows shared by both styles.
+  // Container: the Common-token NON-COLOR rows shared by both styles. The
+  // color is a component token now (./search-bar-tokens.ts); the JSON keeps
+  // only geometry.
   const container = data.container as unknown as {
-    color: string;
     elevation: string;
     shape: "full";
     height: number;
-    surfaceTintLayer: { color: string; status: string };
   };
-  expect(container.color).toBe("surfaceContainerHigh");
   expect(container.elevation).toBe("level3");
   expect(container.shape).toBe("full");
   expect(container.height).toBe(56);
-  // The deprecated surface-tint row: transcribed, NOT applied.
-  expect(container.surfaceTintLayer.color).toBe("surfaceTint");
-  expect(container.surfaceTintLayer.status).toContain("not applied");
+  expect((container as { color?: string }).color).toBe(undefined);
+  expect((data.container as { surfaceTintLayer?: unknown }).surfaceTintLayer).toBe(undefined);
 
-  // Hover/pressed state layers (on-surface at the sys opacities).
-  const hover = data.hover as unknown as { stateLayer: string; opacity: number; supportingText: string };
-  const pressed = data.pressed as unknown as {
-    stateLayer: string;
-    opacity: number;
-    supportingText: string;
+  // The color rows are component tokens: reference leaves for the roles and
+  // literal state-layer opacities (sys hover 0.08 / pressed 0.1).
+  const paths: string[] = [];
+  const kinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        kinds[path] = kind(value);
+      }
+    }
   };
-  expect(hover.stateLayer).toBe("onSurface");
-  expect(hover.opacity).toBe(0.08);
-  expect(pressed.stateLayer).toBe("onSurface");
-  expect(pressed.opacity).toBe(0.1);
-  expect(hover.supportingText).toBe("onSurfaceVariant");
-  expect(pressed.supportingText).toBe("onSurfaceVariant");
+  walk(SEARCH_BAR_TOKENS.def as unknown as Record<string, unknown>, ["comp", "search-bar"]);
+  expect(SEARCH_BAR_TOKENS.name).toBe("search-bar");
+  for (const path of [
+    "comp.search-bar.container",
+    "comp.search-bar.hover.stateLayer",
+    "comp.search-bar.hover.opacity",
+    "comp.search-bar.pressed.stateLayer",
+    "comp.search-bar.pressed.opacity",
+    "comp.search-bar.leadingIcon",
+    "comp.search-bar.trailingIcon",
+    "comp.search-bar.inputText",
+    "comp.search-bar.supportingText",
+    "comp.search-bar.focusIndicator",
+  ]) {
+    expect(paths).toContain(path);
+  }
+  expect(paths.length).toBe(10);
+  expect(kinds["comp.search-bar.container"]).toBe("reference");
+  expect(kinds["comp.search-bar.hover.stateLayer"]).toBe("reference");
+  expect(kinds["comp.search-bar.hover.opacity"]).toBe("literal");
+  expect(kinds["comp.search-bar.pressed.opacity"]).toBe("literal");
+  expect(kinds["comp.search-bar.focusIndicator"]).toBe("reference");
+  const def = SEARCH_BAR_TOKENS.def as unknown as {
+    hover: { opacity: number };
+    pressed: { opacity: number };
+  };
+  expect(def.hover.opacity).toBe(0.08);
+  expect(def.pressed.opacity).toBe(0.1);
 
-  // Focus: the secondary indicator token (transcribed, not applied) and
-  // the Expressive margin morph 24 → 12.
+  // Focus: the secondary indicator is a token (transcribed, not applied) and
+  // the Expressive margin morph stays geometry 24 → 12.
   const focus = data.focus as unknown as {
-    indicatorColor: string;
     indicatorStatus: string;
     marginMorph: { unfocused: number; focused: number };
   };
-  expect(focus.indicatorColor).toBe("secondary");
   expect(focus.indicatorStatus).toContain("not applied");
   expect(focus.marginMorph.unfocused).toBe(24);
   expect(focus.marginMorph.focused).toBe(12);
 
   // Slots.
-  const leadingIcon = data.leadingIcon as unknown as { color: string; size: number };
-  const trailingIcon = data.trailingIcon as unknown as { color: string; size: number };
+  const leadingIcon = data.leadingIcon as unknown as { size: number };
+  const trailingIcon = data.trailingIcon as unknown as { size: number };
   const avatar = data.avatar as unknown as { size: number; shape: string; targetSize: number };
-  expect(leadingIcon.color).toBe("onSurface");
+  expect((leadingIcon as { color?: string }).color).toBe(undefined);
   expect(leadingIcon.size).toBe(24);
-  expect(trailingIcon.color).toBe("onSurfaceVariant");
+  expect((trailingIcon as { color?: string }).color).toBe(undefined);
   expect(trailingIcon.size).toBe(24);
   expect(avatar.size).toBe(30);
   expect(avatar.shape).toBe("full");
@@ -255,10 +289,10 @@ test("data pins: the container/state-layer/focus/slot rows are transcribed field
 
   // Text rows: input on-surface + placeholder on-surface-variant, both
   // body-large.
-  const inputText = data.inputText as unknown as { color: string; typeRole: "bodyLarge" };
-  const supportingText = data.supportingText as unknown as { color: string; typeRole: "bodyLarge" };
-  expect(inputText.color).toBe("onSurface");
-  expect(supportingText.color).toBe("onSurfaceVariant");
+  const inputText = data.inputText as unknown as { typeRole: "bodyLarge" };
+  const supportingText = data.supportingText as unknown as { typeRole: "bodyLarge" };
+  expect((inputText as { color?: string }).color).toBe(undefined);
+  expect((supportingText as { color?: string }).color).toBe(undefined);
   expect(inputText.typeRole).toBe("bodyLarge");
   expect(supportingText.typeRole).toBe("bodyLarge");
 
