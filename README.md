@@ -439,7 +439,8 @@ src/library.test.tsx             cross-family integration suite
 ```
 
 `node tools/check-structure.mjs` enforces it (family shape, barrel coverage,
-unique export names, no deep imports, dependency direction, no family cycles);
+unique export names, no deep imports, dependency direction, no family cycles,
+tests reading only their own token data);
 `tools/test-par.sh` runs it first.
 
 ### Test layout

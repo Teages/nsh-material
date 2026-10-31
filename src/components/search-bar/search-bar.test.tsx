@@ -306,6 +306,9 @@ test("data pins: the container/state-layer/focus/slot rows are transcribed field
   expect(baseline.leadingSpace).toBe(16);
   expect(baseline.trailingSpace).toBe(16);
   expect(baseline.leadingIconLabelSpace).toBe(16);
+  // The 48dp action target (the divided style's back affordance / the
+  // default clear) — the sys a11y floor, consumed by embedded SearchViews.
+  expect((data.baseline as unknown as { actionTarget: { size: number } }).actionTarget.size).toBe(48);
   expect(baseline.labelTrailingIconSpace).toBe(16);
 
   // Contained (expressive) geometry.

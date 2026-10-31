@@ -7,8 +7,9 @@
 // What it enforces:
 //   1. every `src/components/<family>/` has `index.tsx` (the family entry) and
 //      at most one test, named `<family>.test.tsx`;
-//   2. a family with `tokens.ts` re-exports it from its `index.tsx`, and its
-//      test files are named after the family (`<family>.test.tsx`);
+//   2. a family with `tokens.ts` re-exports it from its `index.tsx`, its test
+//      files are named after the family (`<family>.test.tsx`), and a suite
+//      never imports another family's `tokens.json`;
 //   3. `src/index.ts` exports every family folder exactly once, and every
 //      non-test module of `src/foundation/` exactly once;
 //   4. no exported name appears in two families (or a family and foundation) —
@@ -114,6 +115,17 @@ for (const fam of list(COMPONENTS)) {
   }
   if (isFile(join(dir, "tokens.ts")) && !/^export\s+\*\s+from\s+"\.\/tokens"/m.test(read(famEntry(fam)))) {
     fail(famEntry(fam), 'has tokens.ts but does not `export * from "./tokens"`');
+  }
+  // A suite reads only its own design data. Component code may read a sibling
+  // family's rows one way (they are the values it renders); the tests must pin
+  // them in the owner's suite instead, or the dependency hides in the wrong
+  // place. (e.g. badge rows were pinned from chip.test.tsx until 2026-10.)
+  for (const t of tests) {
+    for (const m of read(join(dir, t)).matchAll(/from\s+"\.\.\/([a-z0-9-]+)\/tokens\.json"/g)) {
+      if (m[1] !== fam) {
+        fail(join(dir, t), `reads ${m[1]}'s tokens.json — pin those rows in ${m[1]}'s own suite`);
+      }
+    }
   }
 }
 

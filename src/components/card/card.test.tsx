@@ -1,18 +1,20 @@
 /**
- * Targeted validation for the token-stack Card + Divider rebuild (R5b):
- * the enabled-reports-first rule (pressable cards count presses before
- * any gating test), disabled/static gating, the container/outline/
- * state-layer/disabled colors through the exported `cardColors` +
- * `dividerColors` resolver probes, the divider inset margins (pure data
- * helper), theme-switch reactivity, the platform press-feedback branches
- * (android native ripple vs the ported ink) and field-wise token-data
- * pins.
+ * Targeted validation for the token-stack Card rebuild (R5b): the
+ * enabled-reports-first rule (pressable cards count presses before any gating
+ * test), disabled/static gating, the container/outline/state-layer/disabled
+ * colors through the exported `cardColors` resolver probes, theme-switch
+ * reactivity, the platform press-feedback branches (android native ripple vs
+ * the ported ink) and field-wise token-data pins.
+ *
+ * The DIVIDER has its own suite (`../divider/divider.test.tsx`) — it draws on
+ * the same catalog screen, but its rows, resolver and inset helpers are pinned
+ * there. This file only reads `./tokens.json`.
  *
  * EVIDENCE BOUNDARY (coordinator ruling; radio.test.tsx precedent): the
  * headless API reads TEXT spans only. Card containers, outlines, state
- * layers and the divider rule are View-drawn — no span carries them — so
- * those assertions run through fixture probes bound to `cardColors` /
- * `dividerColors` and verify the RESOLVER's values and reactivity, NOT
+ * layers are View-drawn — no span carries them — so those assertions run
+ * through fixture probes bound to `cardColors` and verify the RESOLVER's
+ * values and reactivity, NOT
  * the rendered visuals (pending the showcase / CDP runtime verification
  * wave, docs/tokens.md). Probes are queried as `id:<probeID> >>
  * text:<probeID>` and carry the resolved values as the probe text's
@@ -26,11 +28,8 @@ import { expect, open, test } from "nsh/test";
 
 import { CARD_TOKENS } from "./tokens";
 import { componentTokenTree } from "../../foundation/component-tokens";
-import { DIVIDER_TOKENS } from "../divider";
 import { blend, cornerRadius, elevationStyle, withAlpha } from "../../foundation/theme";
-import { dividerInsetMargins } from "../divider";
 import data from "./tokens.json";
-import dividerData from "../divider/tokens.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -170,31 +169,12 @@ test("platform branches: android (native ripple) and web (ink) press, hover and 
   await web.hover("id:card-static-filled");
 });
 
-test("divider: the rule color rides outline-variant (probe); the inset margins follow the hub measurements (pure data helper)", async () => {
-  const app = await open("../../../playground/fixtures/card.tsx");
-  expect(probe(app, "probe-divider-color")).toBe(LIGHT.outlineVariant);
-  // All four rules render (full + three inset modes).
-  expect(app.texts()).toContain("probe-divider-color");
-
-  // dividerInsetMargins is pure JSON math (no theme reads) — safe to
-  // call from test code.
-  expect(dividerInsetMargins(undefined)).toEqual({ marginLeft: 0, marginRight: 0 });
-  expect(dividerInsetMargins("none")).toEqual({ marginLeft: 0, marginRight: 0 });
-  // "start" = the hub's inset (left 16 / right 0).
-  expect(dividerInsetMargins("start")).toEqual({ marginLeft: 16, marginRight: 0 });
-  // "both" = the hub's middle-inset (16/16).
-  expect(dividerInsetMargins("both")).toEqual({ marginLeft: 16, marginRight: 16 });
-  // "end" = the recorded mirror (0/16 — no explicit hub row).
-  expect(dividerInsetMargins("end")).toEqual({ marginLeft: 0, marginRight: 16 });
-});
-
-test("data pins: geometry (corner medium 12, 16dp paddings, 1dp divider) and the elevation levels are transcribed field-wise", () => {
+test("data pins: geometry (corner medium 12, 16dp paddings) and the elevation levels are transcribed field-wise", () => {
   const geometry = data.geometry as unknown as {
     corner: { shape: string; dp: number };
     paddingH: { dp: number };
     paddingV: { dp: number };
     gapBetweenCards: { dpMax: number };
-    dividerThickness: { dp: number };
   };
   expect(geometry.corner.shape).toBe("medium");
   expect(geometry.corner.dp).toBe(12);
@@ -202,7 +182,6 @@ test("data pins: geometry (corner medium 12, 16dp paddings, 1dp divider) and the
   expect(geometry.paddingH.dp).toBe(16);
   expect(geometry.paddingV.dp).toBe(16);
   expect(geometry.gapBetweenCards.dpMax).toBe(8);
-  expect((dividerData.geometry as unknown as { dividerThickness: { dp: number } }).dividerThickness.dp).toBe(1);
 
   const variant = data.variant as unknown as Record<
     "elevated" | "filled" | "outlined",
@@ -276,43 +255,6 @@ test("data pins: the color tables now live as component tokens (md.comp.card.*) 
   expect("outline" in raw.elevated).toBe(false);
   expect("outline" in raw.filled).toBe(false);
   expect((raw.outlined.outline as { width: number }).width).toBe(1);
-});
-
-test("data pins: divider rows (2-token set, 16dp inset semantics, the vertical exposure retiring the gap) and the legacy delta are recorded field-wise", () => {
-  const divider = dividerData.divider as unknown as {
-    color?: string;
-    thickness: number;
-    inset: { start: number; middle: number; fullWidth: string; legacyDelta: string; mirrorEnd: string };
-  };
-  // The color is the component token (md.comp.divider.color); the JSON keeps
-  // the non-color thickness/inset rows.
-  const dividerTokens = componentTokenTree(DIVIDER_TOKENS, null);
-  expect(dividerTokens.color.path).toBe("comp.divider.color");
-  expect(typeof DIVIDER_TOKENS.def.color).toBe("function");
-  expect(divider.color).toBe(undefined);
-  expect(divider.thickness).toBe(1);
-  expect(divider.inset.start).toBe(16);
-  expect(divider.inset.middle).toBe(16);
-  expect(divider.inset.fullWidth).toContain("100%");
-  // The 72pt legacy indent is superseded by the hub's 16dp.
-  expect(divider.inset.legacyDelta).toContain("72");
-  expect(divider.inset.legacyDelta).toContain("16dp");
-  expect(divider.inset.mirrorEnd).toContain("no hub row names a right-only inset");
-  // The orientation row records the 2026-10-30 exposure — the
-  // coordinator decision the divider prop implements.
-  const dividerApi = (dividerData as unknown as { apiMapping: Record<string, string> }).apiMapping;
-  expect(dividerApi["divider.orientation"]).toContain("EXPOSED 2026-10-30");
-  expect(dividerApi["divider.orientation"]).toContain("`orientation` prop");
-
-  const notExposed = (dividerData as unknown as {
-    notExposed: Record<string, { source: string; whyNotExposed?: string; status?: string }>;
-  }).notExposed;
-  // The VerticalDivider evidence is recorded; the 2026-10-30 exposure
-  // RETIRED the gap (the row stays for the review trail).
-  expect(notExposed.dividerVertical.source).toContain("VerticalDivider");
-  expect(notExposed.dividerVertical.status).toContain("RETIRED 2026-10-30");
-  // Page margins (8dp/8dp/4dp) are parent-layout guidance.
-  expect(notExposed.dividerPageMargins.whyNotExposed).toContain("parent-layout");
 });
 
 test("data pins: notExposed rows (icon, dragged, surface-tint deprecation, focus indicator, shadow color, content color) are recorded with sources", () => {

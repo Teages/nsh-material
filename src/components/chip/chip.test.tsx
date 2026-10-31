@@ -1,14 +1,18 @@
 /**
- * Targeted validation for the token-stack Chip + Badge rebuild (R5c):
+ * Targeted validation for the token-stack Chip rebuild (R5c):
  * press cycles (enabled-reports-first), the filter selection toggle, the
  * input-chip delete routing (✕ fires onDelete WITHOUT onPress), disabled
  * gating across all sets, the real label spans (per-variant/selection/
  * disabled colors + label-large typescale), the resolvers' per-state
  * rows INCLUDING the filter set's swapped pressed pair and the input
- * set's own selected rows, theme-switch reactivity, badge visibility +
- * colors, the platform press-feedback branches, field-wise token-data
- * pins for the non-color columns, and the component-token definitions
- * (md.comp.chip.* / md.comp.badge.*) the resolvers read.
+ * set's own selected rows, theme-switch reactivity, the platform
+ * press-feedback branches, field-wise token-data pins for the non-color
+ * columns, and the component-token definition (md.comp.chip.*) the
+ * resolvers read.
+ *
+ * The BADGE has its own suite (`../badge/badge.test.tsx`): both components
+ * share the chip catalog screen (`playground/fixtures/chip.tsx`) but not a
+ * token set, so each suite pins only its own data.
  *
  * EVIDENCE BOUNDARY (coordinator ruling; checkbox.test.tsx precedent):
  * the headless API reads TEXT spans only and does not surface container
@@ -28,7 +32,6 @@ import { expect, open, test } from "nsh/test";
 
 import { CHIP_SHAPES, chipCornerRadius, chipShape, chipShapeMotion } from "./index";
 import { CHIP_TOKENS } from "./tokens";
-import { BADGE_TOKENS } from "../badge/tokens";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -40,7 +43,6 @@ import {
   withAlpha,
 } from "../../foundation/theme";
 import data from "./tokens.json";
-import badgeData from "../badge/tokens.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -272,39 +274,6 @@ test("resolver probes: the input set's own selected rows + the disabled rows", a
   expect(probe(app, "probe-disabled-filter-selected-container")).toBe(layer(LIGHT.onSurface, 0.12));
   expect(probe(app, "probe-disabled-elevated-container")).toBe(layer(LIGHT.onSurface, 0.12));
   expect(probe(app, "probe-disabled-input-trailing")).toBe(DISABLED);
-});
-
-test("badge: visibility rules (dot default, zero hides, showZero, forced dot, 99+ cap, wrapped toggle)", async () => {
-  const app = await open("../../../playground/fixtures/chip.tsx");
-  // Pill and cap render their counts as real text…
-  expect(app.texts()).toContain("7");
-  expect(app.texts()).toContain("99+");
-  // …showZero's 0-pill renders; the hidden zero badge renders nothing.
-  expect(app.texts()).toContain("0");
-  // The wrapped badge carries the anchor's count…
-  expect(app.texts()).toContain("bell: count 3");
-  expect(app.texts()).toContain("3");
-  // …and the anchor press clears it (the "3" span disappears — no other
-  // span in the fixture is a bare "3").
-  await app.press("id:badge-anchor");
-  await app.waitFor("text:bell: count 0");
-  expect(app.texts()).not.toContain("3");
-  await app.press("id:badge-anchor");
-  await app.waitFor("text:bell: count 3");
-});
-
-test("badge colors + typescale: the pill's text is a real on-error label-small span; the dot color rides the resolver probes", async () => {
-  const app = await open("../../../playground/fixtures/chip.tsx");
-  const pill = app.spanStyle("id:badge-pill >> text:7");
-  expect(pill.color).toBe(LIGHT.onError);
-  // label-small: 11pt / weight 500 (sys.json type.baseline).
-  expect(pill.fontSize).toBe(typeStyle("labelSmall").fontSize);
-  expect(pill.fontSize).toBe(11);
-  expect(pill.fontWeight).toBe(500);
-  // The dot/pill CONTAINER color is View-drawn — resolver probes only
-  // (evidence boundary).
-  expect(probe(app, "probe-badge-container")).toBe(LIGHT.error);
-  expect(probe(app, "probe-badge-content")).toBe(LIGHT.onError);
 });
 
 test("theme switching: the resolvers (and the real label spans) are reactive to the system appearance", async () => {
@@ -597,55 +566,6 @@ test("token pins + probes: the trailing-icon rows the general slot renders (the 
   // Disabled: on-surface @0.38 on the ✕ rows.
   expect(probe(app, "probe-disabled-filter-trailing")).toBe(DISABLED);
   expect(probe(app, "probe-disabled-input-trailing")).toBe(DISABLED);
-});
-
-test("data pins: badge rows (6dp dot / 16dp pill / 4dp padding / offsets / cap) are transcribed field-wise", () => {
-  const badge = badgeData.badge as unknown as {
-    color: { container: string; content: string };
-    type: { role: string };
-    geometry: {
-      dot: { size: number; shape: string; cornerResolved: number };
-      large: {
-        size: number;
-        shape: string;
-        cornerResolved: number;
-        horizontalPadding: number;
-        oneDigitMinWidth: number;
-        maxCount: { width: number; height: number };
-      };
-      offset: { dot: { top: number; right: number }; large: { top: number; right: number } };
-    };
-  };
-  // md.comp.badge: the color rows are token references (their resolved
-  // values are asserted through the fixture probes above).
-  const badgeTokens = BADGE_TOKENS.def as unknown as Record<string, unknown>;
-  expect(BADGE_TOKENS.name).toBe("badge");
-  expect(typeof badgeTokens.container).toBe("function");
-  expect(typeof badgeTokens.content).toBe("function");
-  expect(tokenPaths(badgeTokens, ["comp", "badge"])).toEqual([
-    "comp.badge.container",
-    "comp.badge.content",
-  ]);
-  expect(badge.type.role).toBe("labelSmall");
-  // Small badge: 6dp corner-full (= the measurements' 3dp radius).
-  expect(badge.geometry.dot.size).toBe(6);
-  expect(badge.geometry.dot.shape).toBe("full");
-  expect(cornerRadius(badge.geometry.dot.shape as "full", badge.geometry.dot.size)).toBe(3);
-  expect(badge.geometry.dot.cornerResolved).toBe(3);
-  // Large badge: 16dp corner-full (= 8dp radius), 4dp text padding,
-  // 16dp one-digit min, the recorded 16x34 max-count anatomy.
-  expect(badge.geometry.large.size).toBe(16);
-  expect(badge.geometry.large.shape).toBe("full");
-  expect(cornerRadius(badge.geometry.large.shape as "full", badge.geometry.large.size)).toBe(8);
-  expect(badge.geometry.large.cornerResolved).toBe(8);
-  expect(badge.geometry.large.horizontalPadding).toBe(4);
-  expect(badge.geometry.large.oneDigitMinWidth).toBe(16);
-  expect(badge.geometry.large.maxCount.width).toBe(34);
-  expect(badge.geometry.large.maxCount.height).toBe(16);
-  // Offsets derived from the 6x6 / 14x12 measurements: the dot lands
-  // exactly on the anchor corner; the 16dp pill at -2/-4.
-  expect(badge.geometry.offset.dot).toEqual({ top: 0, right: 0 });
-  expect(badge.geometry.offset.large).toEqual({ top: -2, right: -4 });
 });
 
 test("data pins: behavior + motion (press routing, a11y delta, the check springs, the applied shape-morph) are recorded field-wise", () => {

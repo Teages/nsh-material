@@ -33,7 +33,6 @@ import { DURATION, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { SEARCH_VIEW_TOKENS } from "./tokens";
 import { cornerRadius, withAlpha, typeStyle } from "../../foundation/theme";
 import data from "./tokens.json";
-import barData from "../search-bar/tokens.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -489,16 +488,9 @@ test("data pins: the resolution math agrees with the theme helpers and the consu
   expect(EXIT_OVERLAY.duration).toBe(200);
   expect(motionRise()).toBe(-8);
 
-  // The consumed bar rows this component reads by reference: the icon
-  // size (24 — the view set carries no icon-size row) and the 48dp
-  // action target (the back affordance + the divided default clear).
-  const bar = barData as unknown as {
-    leadingIcon: { size: number };
-    baseline: { actionTarget: { size: number } };
-  };
-  expect(bar.leadingIcon.size).toBe(24);
-  expect(bar.baseline.actionTarget.size).toBe(48);
-
+  // The bar rows this component reads by reference (icon size 24, the
+  // 48dp action target) are pinned in the owner's suite:
+  // ../search-bar/search-bar.test.tsx.
   // The scrim's applied alpha: 0.32 × 255 = 81.6 → rounds to 0x52.
   expect(withAlpha("#000000", 0.32)).toBe("#00000052");
 });

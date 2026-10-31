@@ -19,7 +19,6 @@
 import { expect, open, test } from "nsh/test";
 
 import ftData from "./tokens.json";
-import floatingData from "../floating-toolbar/tokens.json";
 import {
   dockedToolbarColors,
   dockedToolbarJustifyContent,
@@ -375,9 +374,8 @@ test("data: the docked rows pin the hub geometry (colors are component tokens)",
   // token-definition test below) — the JSON carries no color column.
   expect("color" in DOCKED).toBe(false);
 
-  const overflow = (floatingData as unknown as { overflow: { menu: string; source: string } }).overflow;
-  expect(overflow.menu).toContain("overflow menu");
-  expect(overflow.source).toContain("put them in an overflow menu in the trailing slot");
+  // The overflow rule itself is the floating-toolbar set's row; its pins
+  // live in ../floating-toolbar/floating-toolbar.test.tsx.
   expect((ftData as unknown as { docked: { $comment: string } }).docked.$comment).toContain(
     "Compose ships NO docked/plain Toolbar",
   );

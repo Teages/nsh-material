@@ -196,7 +196,8 @@ internal layout movable.
 
 `node tools/check-structure.mjs` (run by `tools/test-par.sh` before any test)
 guards the layout: family folders have an `index.tsx` and family-named suites
-(one or several is the family's call), `tokens.ts` is re-exported, the barrel
+(one or several is the family's call) that read only their OWN `tokens.json`,
+`tokens.ts` is re-exported, the barrel
 exports every family and every public foundation module exactly once, no
 exported name is claimed by two families, nothing outside `src/` deep-imports
 the library, `foundation/` never imports a component or the barrel, the

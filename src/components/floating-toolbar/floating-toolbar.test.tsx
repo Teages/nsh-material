@@ -383,6 +383,14 @@ test("token definitions: the color tables are component tokens whose paths are t
   expect("container" in (def.disabled as unknown as Record<string, unknown>)).toBe(false);
 });
 
+test("data pins: the overflow rule (menu in the trailing slot) is transcribed field-wise", () => {
+  const overflow = (ftData as unknown as { overflow: { menu: string; source: string } }).overflow;
+  // guidelines.md:173 "If more actions are needed, use an overflow menu",
+  // :326 "put them in an overflow menu in the trailing slot".
+  expect(overflow.menu).toContain("overflow menu");
+  expect(overflow.source).toContain("put them in an overflow menu in the trailing slot");
+});
+
 test("overflow capacity: the measured run decides how many trailing actions move into the menu", () => {
   // The pure resolver behind overflow:"menu" (48dp cells, 4dp
   // between-space, 8dp padding, 48dp trigger):
