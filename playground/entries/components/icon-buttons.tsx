@@ -1,5 +1,5 @@
 /**
- * Icon buttons — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
+ * Icon buttons — catalog entry.
  *
  * Every example has a demo: the four emphasis variants plus the
  * component-owned "Tinted" (see `src/tokens/icon-button.json`

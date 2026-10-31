@@ -1,7 +1,7 @@
 /**
- * Checkbox — catalog entry (`docs/catalog-rebuild.md` §6 "Selection").
+ * Checkbox — catalog entry.
  *
- * Ported from `showcase/pages/selection.tsx`. The real `Checkbox` renders a
+ * The real `Checkbox` renders a
  * boolean or `"mixed"` box plus error and disabled rows; "Rounded strokes"
  * draws the androidx Expressive rounded-stroke check (`roundedStrokes`: the
  * drawCheck path at 2dp, round cap/join — the mixed dash follows the stroke).

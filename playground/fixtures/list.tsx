@@ -12,8 +12,7 @@
  * RESOLVER — the fixture binds the `LIST_TOKENS` tree in its body and passes it
  * in, the same required parameter List/ListItem pass. That verifies the
  * resolver's VALUES and REACTIVITY, not that the
- * real nodes visually render those colors (pending the showcase / CDP runtime
- * verification wave, docs/tokens.md). The REAL text spans (headlines,
+ * real nodes visually render those colors. The REAL text spans (headlines,
  * supporting, overline, trailing text) ARE readable — their color/size/weight
  * assertions run on the real components. Probes are queried as `id:<probeID> >>
  * text:<probeID>` (a bare top-level Text testID registers no span range — only

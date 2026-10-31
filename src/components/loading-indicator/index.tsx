@@ -32,7 +32,7 @@
  *   into src/foundation/tokens/material-shapes.json (ruling 1), expanded by shape.ts
  *   buildShape into 72-vertex radius tables (tangent-arc corners — all
  *   7 shapes use smoothing 0 — sampled on the shared 5° grid,
- *   max radius 1; plan §2.4 Option A). The audit-era 4-shape
+ *   max radius 1; Option A of the geometry record). The audit-era 4-shape
  *   approximation's record: tokens …shapes.appliedRetired/whyApproximate.
  *
  * ── Motion (androidx evidence; hub-silent) ─────────────────────────────
@@ -89,8 +89,7 @@
  *
  * EVIDENCE BOUNDARY: the headless tests read TEXT spans only and this
  * component renders none — color assertions run through fixture probes that
- * read the component's bound token nodes (and the CDP runtime wave remains
- * the visual cross-check, docs/tokens.md).
+ * read the component's bound token nodes.
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
  * (the body runs once per mount) — every props/signal read sits inside a

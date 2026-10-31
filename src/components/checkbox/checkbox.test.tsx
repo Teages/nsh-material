@@ -11,8 +11,7 @@
  * Canvas icon; the box and host are Views) — so ALL color assertions run
  * through fixture probes bound to the component's own `checkboxColors`
  * RESOLVER. They verify the resolver's values and reactivity, NOT that
- * the real nodes visually render those colors (pending the showcase / CDP
- * runtime verification wave, docs/tokens.md). Probes are queried as
+ * the real nodes visually render those colors. Probes are queried as
  * `id:<probeID> >> text:<probeID>` and carry every resolved value as the
  * probe text's COLOR — this engine build does not surface
  * spanStyle().backgroundColor (coordinator-verified dead mechanism).

@@ -1,5 +1,5 @@
 /**
- * Group "Icons" (Styles — `docs/catalog-rebuild.md` §2.4/B.11).
+ * Group "Icons".
  */
 
 import type { CatalogGroup } from "../model";

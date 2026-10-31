@@ -2,8 +2,7 @@
  * Selection-family style probe: verifies the REBUILT token-stack selection
  * components (R2/R5: Checkbox, Radio/RadioGroup, Switch, Slider) on the
  * packaged web build through CDP computed styles + real mouse input —
- * what the headless suite cannot read (the components render no text; the
- * headless evidence is resolver-level, docs/tokens.md).
+ * what the headless suite cannot read.
  *
  * Covered, from live computed styles, DOM geometry and REAL mouse presses:
  *   1. Checkbox: 18dp box inside the 40dp corner-full press host; the

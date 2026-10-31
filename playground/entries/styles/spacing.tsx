@@ -1,5 +1,5 @@
 /**
- * Spacing — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Spacing — catalog entry.
  *
  * The system spacing scale `md.sys.measurement.space*` is REAL design data
  * in this library: ./src/tokens/spacing.json (the official table, cited) →

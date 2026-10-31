@@ -2,8 +2,7 @@
  * R9-family style probe: verifies the REBUILT R9 trio (NavigationDrawer,
  * Tabs, List/ListItem) on the packaged web build through CDP computed
  * styles + REAL mouse/key input — the visual cross-check the headless
- * suite cannot read (indicators/pills/containers are Views; headless
- * evidence is resolver-level, per docs/tokens.md).
+ * suite cannot read.
  *
  * Covered, from live computed styles, DOM geometry and real input:
  *   1. NavigationDrawer — modal: closed at rest; a REAL press on the

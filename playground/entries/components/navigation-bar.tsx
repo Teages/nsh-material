@@ -1,15 +1,12 @@
 /**
- * Navigation bar — catalog entry (`docs/catalog-rebuild.md` §6
- * "Navigation").
+ * Navigation bar — catalog entry.
  *
- * Standard and with-badges demos ported from
- * `showcase/pages/navigation.tsx` (one selection signal drives the bar and
+ * Standard and with-badges demos (one selection signal drives the bar and
  * the preview content). The expressive short bar is the library's own
  * flexible NavigationBar in its ShortNavigationBar configuration (labels
  * always visible — the `alwaysShowLabel` default); "Short with horizontal
  * items" turns on the horizontal item set (`iconPosition: "start"`) on the
- * centered arrangement, both added 2026-10-30 (docs/expressive-matrix.md
- * ShortNavigationBar row).
+ * centered arrangement, both added 2026-10-30.
  */
 
 import { signal, Text, View } from "nsh";

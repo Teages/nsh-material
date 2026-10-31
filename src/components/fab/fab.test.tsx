@@ -15,8 +15,7 @@
  * real nodes (icon-only FABs draw no text; an extended FAB's span carries
  * the CONTENT color), so those assertions run through fixture probes bound
  * to the component's own token tree — verifying the token definitions'
- * resolved values, not the rendered nodes (pending the CDP runtime
- * verification wave, docs/tokens.md).
+ * resolved values, not the rendered nodes.
  */
 
 import { expect, open, test } from "nsh/test";

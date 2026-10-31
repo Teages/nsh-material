@@ -1,5 +1,5 @@
 /**
- * Shape library — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Shape library — catalog entry.
  *
  * The Material 3 shape library: all 35 androidx `MaterialShapes` public
  * constructions are vendored in `tokens/material-shapes.json` (verbatim

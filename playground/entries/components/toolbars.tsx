@@ -1,6 +1,5 @@
 /**
- * Toolbars — catalog entry (`docs/catalog-rebuild.md` §2.3/§6
- * "Navigation").
+ * Toolbars — catalog entry.
  *
  * The expressive variants are the floating toolbar and the docked toolbar;
  * the catalog's bottom app bar is the docked variant (§2.3, §2.6) and its

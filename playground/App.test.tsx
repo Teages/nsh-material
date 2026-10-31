@@ -1,6 +1,6 @@
 /**
  * Catalog app tests — the rebuilt m3-shaped information architecture
- * (`docs/catalog-rebuild.md` §8.2), driven by the registry so the tests
+ *, driven by the registry so the tests
  * assert the same data the app renders.
  *
  * Nothing here hardcodes one entry's status: an entry that is fully

@@ -14,7 +14,7 @@
  *
  * Usage:
  * ```tsx
- * import { Button, Card, Icon, SPRING_FAST_SPATIAL } from "../md3";
+ * import { Button, Card, Icon, SPRING_FAST_SPATIAL } from "./src";
  * ```
  */
 

@@ -1,6 +1,5 @@
 /**
- * Pull to refresh — catalog entry (`docs/catalog-rebuild.md` §2.3: catalog
- * only; §6 "Communication"). m3.material.io has no page for this topic, so
+ * Pull to refresh — catalog entry. m3.material.io has no page for this topic, so
  * `spec` is empty. All four examples mount the real library `PullToRefresh`
  * (nsh's native refresh host + the androidx threshold/indicator semantics):
  * the platform control, a contained loading indicator while refreshing,

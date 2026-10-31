@@ -6,7 +6,7 @@
  * library component in playground/fixtures/carousel.tsx — presses, scrolls,
  * Show all, width/layout reactivity and theme probes.
  *
- * EVIDENCE BOUNDARY (docs/tokens.md; card.test.tsx precedent): headless tests
+ * EVIDENCE BOUNDARY: headless tests
  * read TEXT spans only. The item frames' rendered widths ARE observable
  * through the fixture's onLayout captions ("mb item-0 199x180"), and the
  * resolved numbers are pinned independently by the pure tests. NOT

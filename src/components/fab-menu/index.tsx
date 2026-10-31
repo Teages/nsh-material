@@ -94,7 +94,7 @@
  * EVIDENCE BOUNDARY: the headless tests read TEXT spans only — color
  * assertions run against the exported resolvers (fixture probes) and
  * verify the RESOLVER + token data, not the rendered nodes; rendered
- * visuals are the CDP verification wave's job (docs/tokens.md).
+ * visuals are the CDP verification wave's job.
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component
  * bodies (the body runs once per mount) — open/variant resolution lives

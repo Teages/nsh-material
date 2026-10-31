@@ -1,5 +1,5 @@
 /**
- * Emphasized type — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Emphasized type — catalog entry.
  *
  * The library's token data (`src/tokens/sys.json`) and `typeStyle()` do
  * support the emphasized set, so this page renders all 15 emphasized roles

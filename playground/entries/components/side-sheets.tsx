@@ -1,6 +1,5 @@
 /**
- * Side sheets — catalog entry (`docs/catalog-rebuild.md` §6
- * "Containment"). The standard demo docks the real `SideSheet` beside a
+ * Side sheets — catalog entry. The standard demo docks the real `SideSheet` beside a
  * primary content pane; the modal demo opens the real overlay from a
  * trigger and previews the dismissed state in the pane behind it.
  */

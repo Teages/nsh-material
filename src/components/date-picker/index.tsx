@@ -133,7 +133,7 @@
  * Compatibility: the public API is a backward-compatible superset of the
  * pre-rebuild one (all props, testID contract and re-exports unchanged —
  * index.ts, playground/fixtures/library.tsx + src/library.test.tsx's
- * 19 date/time boundary tests, the inputs showcase and date-range-picker.tsx keep compiling and
+ * 19 date/time boundary tests, the inputs entry and date-range-picker.tsx keep compiling and
  * passing); the spec-forced visual changes are recorded in the JSON's
  * legacyDelta (the docked card, 360 widths, body-large day labels, the
  * dialog's supporting/headline header, today's primary ring/label, the

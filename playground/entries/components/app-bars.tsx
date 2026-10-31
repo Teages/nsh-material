@@ -1,5 +1,5 @@
 /**
- * App bars — catalog entry (`docs/catalog-rebuild.md` §2.3/§6 "Navigation").
+ * App bars — catalog entry.
  *
  * Only top app bars live here; page actions belong to `toolbars` (§2.3).
  * The checklist is the §6 "App bars" list, in order, and the page follows
@@ -7,8 +7,8 @@
  * bars are superseded by the flexible pair in the expressive update, which
  * is why the flexible pair is a spec row rather than a catalog one).
  *
- * Demos ported from `showcase/pages/navigation.tsx` (small / center-aligned
- * and the scroll-collapsing medium / large pair), plus the Wave 6Q closures:
+ * Demos: small / center-aligned and the scroll-collapsing medium / large
+ * pair, plus the Wave 6Q closures:
  * adaptive actions (the hub Resizing rule → the library's AppBarRow
  * overflow), the pinned / enter-always scroll behaviors (androidx
  * TopAppBarScrollBehavior driven by a real `Scroll`'s onScroll offset — the

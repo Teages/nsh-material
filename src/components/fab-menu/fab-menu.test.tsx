@@ -13,8 +13,7 @@
  * testIDs), but container colors are NOT carried by any span of the real
  * nodes — those assertions run through fixture probes bound to
  * `fabMenuAnchorColors`/`fabMenuItemColors` and therefore verify the
- * RESOLVER's values and reactivity, NOT the rendered visuals (pending the
- * showcase / CDP runtime verification wave, docs/tokens.md). Probes carry
+ * RESOLVER's values and reactivity, NOT the rendered visuals. Probes carry
  * every resolved value as the probe text's COLOR — the headless engine
  * does not populate span backgroundColor (coordinator-isolated). The
  * anchor's open-state colors, the rotation morph and the stagger springs

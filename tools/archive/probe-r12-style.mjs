@@ -3,8 +3,7 @@
  * DatePickerDialog, DateRangePicker, TimeInput + TimePickerDialog) on the
  * PACKAGED WEB BUILD through CDP computed styles, DOM geometry and REAL
  * mouse/key input — the runtime cross-check the headless suite cannot read
- * (cards, day-cell fills, today outlines, the band and the field boxes are
- * Views; headless evidence is resolver-level per docs/tokens.md).
+ *.
  *
  * INPUT DISCIPLINE (coordinator ruling): ONE real action, then side-
  * effect-free polling and asserting. pressOnce never re-presses; bounded

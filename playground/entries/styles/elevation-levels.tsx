@@ -1,5 +1,5 @@
 /**
- * Elevation levels — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Elevation levels — catalog entry.
  *
  * Both demos render the library's real elevation data from
  * `src/foundation/theme.ts`: the CSS box-shadow strings behind `elevationStyle`

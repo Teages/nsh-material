@@ -1,5 +1,5 @@
 /**
- * Containment batch tests (`docs/catalog-rebuild.md` §8.3/B.12) — driven by
+ * Containment batch tests — driven by
  * the entry modules themselves, so the checklist is the real registry data.
  *
  * 1. every example panel renders, and the example-level placeholder is

@@ -1,8 +1,7 @@
 /**
- * Motion easing and duration — catalog entry (`docs/catalog-rebuild.md`
- * §6 "Styles").
+ * Motion easing and duration — catalog entry.
  *
- * Ported from `src/showcase/pages/motion.tsx`: every row binds a real
+ * Every row binds a real
  * `Animated.timing` to the library's easing presets and `DURATION` tokens
  * from `src/foundation/motion.ts`. Press a track to run its curve; a new press
  * reverses it from where it is. The duration example lists every token, so

@@ -13,7 +13,7 @@
  * LABELS are real Text spans of the real component: spanStyle assertions against
  * `id:<segment> >> text:<label>` DO read the rendered component;
  * container/divider pixels remain pending the CDP runtime verification wave
- * (docs/tokens.md).
+ *.
  *
  * MECHANICS: spanStyle reads TEXT spans, and a bare top-level `<Text testID>`
  * registers no span range (only NESTED texts do), so each probe is a View

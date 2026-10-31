@@ -178,7 +178,7 @@ const IS_ANDROID = platform.os === "android";
  *
  * Exported because the headless tests can only read TEXT spans (spanStyle):
  * the fixture binds probe Texts to this same resolver — the CDP probe is the
- * visual cross-check (docs/tokens.md). */
+ * visual cross-check. */
 export function segmentedButtonColors(
   state: {
     selected?: boolean;

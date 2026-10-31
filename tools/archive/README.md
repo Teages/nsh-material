@@ -7,8 +7,7 @@ it. They are kept only as historical references for their CDP techniques
 and past findings. Use `tools/catalog-visual.mjs` for current visual
 acceptance and `nsh test` / `tools/test-par.sh` for the headless suite.
 
-Their conclusions, where they matter, live in `docs/records/`
-(e.g. `docs/records/linear-hairline/`, `docs/records/r13-final/`).
+Their conclusions, where they still matter, survive only in git history.
 Screenshots and raw logs they produced are no longer tracked; they wrote
 to `artifacts/`, which is now local-only output.
 
@@ -63,7 +62,7 @@ own-bg carries the 0.08 hover layer while the pressed 0.10 rides the
 ink child, per the single-ripple architecture; on web the group's +15%
 press-expansion weights are inert under `display:block`, so the probe
 temporarily pins the observed web gain (≈+4/108 vs the +15% token
-contract — open defect, see docs/rebuild-waves.md backlog) and prints
+contract — open defect, see the old rebuild backlog in git history) and prints
 the delta — 32
 assertions from live computed styles; supports `SCHEME=dark` (per-scheme
 expected table from /theme.json cssVars). Same runbook as the smoke.

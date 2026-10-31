@@ -1,6 +1,5 @@
 /**
- * Scrollbar — catalog entry (`docs/catalog-rebuild.md` §2.3: catalog only;
- * §6 "Containment"). m3.material.io has no page for this topic. The demo
+ * Scrollbar — catalog entry. m3.material.io has no page for this topic. The demo
  * mounts the real library `ScrollArea`: a real `<Scroll>` tracks the
  * ScrollEvent content/viewport/offset and overlays the androidx
  * non-interactive scrollbar (4dp outline thumb at 0.7 alpha, visible only

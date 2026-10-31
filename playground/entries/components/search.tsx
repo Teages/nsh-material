@@ -1,9 +1,8 @@
 /**
- * Search — catalog entry (`docs/catalog-rebuild.md` §6 "Text inputs").
+ * Search — catalog entry.
  *
  * SearchBar (the unfocused entry pill) and SearchView in both focused
- * layouts: full-screen and docked. Ported from
- * `src/showcase/pages/inputs.tsx` (the Search / Search view sections).
+ * layouts: full-screen and docked.
  * Each focused view mounts inside its own relative, clipped stage so its
  * absolute surface resolves against the stage.
  */

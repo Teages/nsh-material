@@ -13,8 +13,7 @@
  * (md.comp.search-bar.*, useCompTokens): they verify the resolver's values
  * and reactivity, NOT the rendered visuals — container fills, state layers and
  * the margin morph are pending the CDP runtime verification wave
- * (docs/tokens.md; the headless engine exposes no bounds reads, so geometry
- * pins are data assertions in the test).
+ *.
  *
  * Plain rows in flow — no upward overlays, so the R3a scroll-clip ruling needs
  * no spacer.

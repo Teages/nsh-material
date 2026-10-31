@@ -1,8 +1,7 @@
 /**
  * MD3 snackbar host for nsh — token-stack rebuild (R10c): a queueing
  * container over the ./snackbar pill visuals, per the Compose
- * `SnackbarHost` / `SnackbarHostState` semantics (material-catalog
- * §Snackbar; docs/expressive-matrix.md fast-follow #11).
+ * `SnackbarHost` / `SnackbarHostState` semantics.
  *
  * ## CONTROLLED QUEUE — read before use
  *
@@ -106,7 +105,7 @@
  *    guarantees one onDismiss per departure — "the slide-out wins" over a
  *    timer that fires mid-gesture; the timer is NOT paused, it just loses).
  * 2. The live row itself slides out (`x.timing`, the overlay exit pairing
- *    — typography-and-shape.md §338) toward the side the finger dragged.
+ *    — the MD3 motion duration scale) toward the side the finger dragged.
  * 3. Only then does it take the entry's NORMAL dismiss path —
  *    `onDepart(entry, swiped)` snapshot, then `onDismiss(id)` — so the
  *    parent's removal contract is unchanged.

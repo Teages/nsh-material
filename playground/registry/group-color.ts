@@ -1,5 +1,5 @@
 /**
- * Group "Color" (Styles, first group — `docs/catalog-rebuild.md` §2.4/B.11).
+ * Group "Color".
  * A group module only imports its entry modules and lists them in display
  * order: adding an entry touches exactly one file.
  */

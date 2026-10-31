@@ -12,8 +12,7 @@
  * every color assertion runs through fixture probes bound to the
  * component's own token nodes (playground/progress.tsx) — they verify the
  * bound leaves' values and reactivity, NOT that the real nodes
- * visually update (pending the showcase / CDP runtime verification wave,
- * docs/tokens.md). Probes carry every resolved value as the probe text's
+ * visually update. Probes carry every resolved value as the probe text's
  * COLOR — the headless engine does not populate span backgroundColor
  * (coordinator-isolated). Probes are queried as
  * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID

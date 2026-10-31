@@ -1,7 +1,7 @@
 /**
- * Menus — catalog entry (`docs/catalog-rebuild.md` §2.3/§6 "Selection").
+ * Menus — catalog entry.
  *
- * Ported from `showcase/pages/overlays.tsx`. `Menu` + `MenuItem` +
+ * `Menu` + `MenuItem` +
  * `MenuDivider` cover the basic, grouped and cascading forms; `Menu`
  * `scrollable` provides the capped scrolling surface; `ExposedDropdown`,
  * `AutocompleteField` and `MultiAutocompleteField` build the three

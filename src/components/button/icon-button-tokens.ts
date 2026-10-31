@@ -31,8 +31,7 @@
  *   `outline-variant` at FULL opacity per the hub token — androidx dims it to
  *   38% (delta recorded here, hub applied). The disabled selected container is
  *   `on-surface` @0.10.
- * - **tinted** is COMPONENT-OWNED (the catalog checklist's "Tinted" example,
- *   docs/catalog-rebuild.md §6): the hub publishes exactly four color styles,
+ * - **tinted** is COMPONENT-OWNED: the hub publishes exactly four color styles,
  *   so there are no tinted color rows to transcribe. The pinned-source meaning
  *   is androidx `IconButton.kt`'s documented sample pair ("IconButton with a
  *   color tint", `TintedIconButtonSample`): a standard icon button whose

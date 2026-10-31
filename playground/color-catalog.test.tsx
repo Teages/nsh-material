@@ -1,6 +1,5 @@
 /**
- * Dynamic color + custom brand catalog demos (`docs/catalog-rebuild.md`
- * B.12): driven through the REAL entries mounted in the real catalog app.
+ * Dynamic color + custom brand catalog demos: driven through the REAL entries mounted in the real catalog app.
  *
  * Proves the demos are not decorative: the content-based demo derives its
  * source from the cover's own pixels (the same buffer the demo renders),

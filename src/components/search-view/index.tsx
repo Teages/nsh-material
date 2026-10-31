@@ -76,8 +76,7 @@
  * (dialog.tsx's mounted/exiting/seq discipline: only the latest exit may
  * report the unmount; a re-open replays the entrance). ROUTED FIX (R7
  * verification): the spring-based entrance (the fab-menu pairing) started
- * inside the press batch hung every press-open mount headlessly (10
- * tests, docs/records/verification-r7.md) — the keyframed overlay pairing is the
+ * inside the press batch hung every press-open mount headlessly — the keyframed overlay pairing is the
  * press-open projection with the green record; the FastEffects/
  * FastSpatial springs stay RECORDED in the JSON (the bar stage keeps its
  * own spring rows). Reduced motion applies natively (animation.md).
@@ -252,7 +251,7 @@ const SURFACE_RISE = DATA.motion.enter.rise;
 
 /** The surface's enter: fades in while settling 8pt down from the bar that
  * spawned it — the overlay enter pairing (Emphasized Decelerate over
- * medium4/400 ms, motion.ts ENTER_OVERLAY — typography-and-shape.md §338
+ * medium4/400 ms, motion.ts ENTER_OVERLAY — the MD3 motion duration scale
  * "Element enters screen"), the press-open projection of the recorded
  * spring pair (the JSON's motion block). Keyframed on purpose: the
  * R7 verification round hung press-open mounts when springs were started
@@ -290,7 +289,7 @@ function ActionTarget(props: {
   // getters then carry a cached value (recomputed only when the theme
   // role actually changes) instead of a fresh withAlpha allocation per
   // re-bind — the R7 headless interrupt landed inside this bind
-  // (docs/records/verification-r7.md), so the mount path carries zero per-bind
+  //, so the mount path carries zero per-bind
   // allocations.
   const hoverBg = computed(() => withAlpha(props.color, STATE_LAYER_OPACITY.hover));
   const focusBg = computed(() => withAlpha(props.color, STATE_LAYER_OPACITY.focus));
@@ -416,7 +415,7 @@ function SearchSurface(props: SearchSurfaceProps) {
   // ROUTED-FIX NOTE (R7 verification, 10× press-open hangs): the previous
   // build started fab-menu-style Animated-parallel SPRINGS inside the
   // press batch's mount; headlessly the mount render pass blew the
-  // engine's 2s budget mid-render (docs/records/verification-r7.md) and the whole
+  // engine's 2s budget mid-render and the whole
   // commit was discarded. The keyframed overlay pairing (durations, not
   // spring frame-pumps) is the proven press-open projection.
   const surface = createMotion({ enter: SURFACE_ENTER });

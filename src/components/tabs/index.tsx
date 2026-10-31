@@ -9,8 +9,7 @@
  * split androidx drew when it deprecated the merged TabRow in favor of
  * PrimaryTabRow/SecondaryTabRow.
  *
- * ── Where every value comes from (geometry in ./tokens.json, colors
- *    in ./tokens.ts; sources cited there and in docs/tokens.md) ────
+ * ── Where every value comes from ────
  * - Container: `md-surface`, corner none, level0, 48dp high — 64dp when
  *   any tab carries a STACKED icon+label (hub with-icon-and-label row;
  *   the legacy build's fixed 64/48 heights are superseded). A 1dp
@@ -295,7 +294,7 @@ export function primaryIndicatorLength(tabWidth: number): number {
  * read TEXT spans (spanStyle) — the indicator, divider, container and icons
  * are Views/Canvas — so the fixture binds probe Texts to this same resolver
  * and passes the tree it bound in its body; the CDP probe is the visual
- * cross-check (docs/tokens.md verification status). The interaction rows
+ * cross-check. The interaction rows
  * (hover/focus/pressed content swaps) ride the `interaction` field. Pure
  * data resolution: call it inside JSX/computed when it must be reactive
  * (each token read is tracked). */

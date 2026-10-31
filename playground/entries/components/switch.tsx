@@ -1,7 +1,7 @@
 /**
- * Switch — catalog entry (`docs/catalog-rebuild.md` §6 "Selection").
+ * Switch — catalog entry.
  *
- * Ported from `showcase/pages/selection.tsx`. Both hub configurations have
+ * Both hub configurations have
  * a real API: the basic track/handle and the icon variant (`icons`).
  */
 

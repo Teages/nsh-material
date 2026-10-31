@@ -1,7 +1,6 @@
 /**
- * Type scale — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Type scale — catalog entry.
  *
- * Ported from `src/showcase/pages/theme.tsx` (the Type scale section).
  * Every one of the 15 baseline roles renders its specimen with the live
  * `md.sys.type.*` style (size, line height, weight and tracking) — the same
  * token tree the components read, so the page cannot drift from the token data.

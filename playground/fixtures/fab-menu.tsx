@@ -10,8 +10,7 @@
  * carry the resolved content color), and (b) resolver probes bound to the
  * component's own `fabMenuAnchorColors`/`fabMenuItemColors` — (b) verifies the
  * RESOLVER's values and reactivity, NOT that the real nodes visually render
- * those container colors (pending the showcase / CDP runtime verification wave,
- * docs/tokens.md). Probes are queried as `id:<probeID> >> text:<probeID>` (a
+ * those container colors. Probes are queried as `id:<probeID> >> text:<probeID>` (a
  * bare top-level Text testID registers no span range — only nested texts do) and
  * carry every resolved value as the probe text's COLOR — the headless engine
  * does not populate span backgroundColor (coordinator-verified dead mechanism).

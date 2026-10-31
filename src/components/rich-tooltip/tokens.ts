@@ -18,7 +18,7 @@
  * (md.comp.rich-tooltip, 35 rows, lastmod 2026-01-30), cross-checked against
  * androidx material3 `tokens/RichTooltipTokens.kt` (VERSION v0_210, snapshot
  * fee45fa42) + `Tooltip.kt` `RichTooltipColors`. The hub wins on conflicts;
- * deltas are recorded here and in docs/tokens.md, never silently merged.
+ * deltas are recorded here, never silently merged.
  *
  * - **container**: `md.comp.rich-tooltip.container.color` =
  *   `md.sys.color.surface-container` = androidx

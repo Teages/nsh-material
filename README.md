@@ -4,7 +4,7 @@ A Material Design 3 **Expressive** component library and theme for [nsh](https:/
 
 - **`src/`** — 43 component families (buttons, selection, containers, inputs, navigation, lists, overlays), one folder each under `src/components/` with its token tree and tests, plus the shared `src/foundation/` layer (procedural stroke icons, runtime color-scheme generation, MD3 Expressive motion presets). Import everything from the barrel `src/index.ts`.
 - **`theme.json`** — the baseline M3 color scheme (purple seed) in light and dark values.
-- **A catalog app** (`App.tsx` + `playground/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly. The design spec is [`docs/catalog-rebuild.md`](docs/catalog-rebuild.md).
+- **A catalog app** (`App.tsx` + `playground/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly.
 
 All colors come from theme tokens that switch light/dark automatically — there is nothing to toggle in your code.
 
@@ -74,7 +74,7 @@ Run it with `nsh dev` (see [Commands](#commands)).
 
 `nsh.json` wires the theme with `"theme": "theme.json"` and extends the Tailwind theme with M3 shape radii and the type scale. The theme file uses the shadcn `cssVars` format with `light` and `dark` sets, so every token switches appearance automatically — **never write `dark:` variants for `md-*` tokens**.
 
-### Color tokens (32)
+### Color tokens (34)
 
 Use them as classes: `bg-md-primary`, `text-md-on-surface-variant`, `border-md-outline`, `bg-md-scrim/50`. Container/background colors support the Tailwind `/N` alpha modifier; **text colors do not** — express text alpha with `opacity-*` classes instead (e.g. `text-md-on-surface opacity-38`).
 
@@ -84,9 +84,9 @@ Use them as classes: `bg-md-primary`, `text-md-on-surface-variant`, `border-md-o
 | Secondary | `md-secondary`, `md-on-secondary`, `md-secondary-container`, `md-on-secondary-container` |
 | Tertiary | `md-tertiary`, `md-on-tertiary`, `md-tertiary-container`, `md-on-tertiary-container` |
 | Error | `md-error`, `md-on-error`, `md-error-container`, `md-on-error-container` |
-| Surface | `md-surface`, `md-on-surface`, `md-on-surface-variant`, `md-surface-container-lowest`, `md-surface-container-low`, `md-surface-container`, `md-surface-container-high`, `md-surface-container-highest`, `md-surface-dim`, `md-surface-bright` |
+| Surface | `md-surface`, `md-on-surface`, `md-on-surface-variant`, `md-surface-variant`, `md-surface-container-lowest`, `md-surface-container-low`, `md-surface-container`, `md-surface-container-high`, `md-surface-container-highest`, `md-surface-dim`, `md-surface-bright` |
 | Inverse | `md-inverse-surface`, `md-inverse-on-surface`, `md-inverse-primary` |
-| Outline & scrim | `md-outline`, `md-outline-variant`, `md-scrim` |
+| Outline, scrim & tint | `md-outline`, `md-outline-variant`, `md-scrim`, `md-surface-tint` |
 
 The shipped values are the **baseline M3 scheme seeded from purple** (`#6750a4`); an app that does nothing renders those static tokens. A runtime scheme is also available: `createColorScheme(source, { variant, contrast })` generates the full 34-role light/dark map with the official HCT/CAM16 + tonal-palette algorithm (material-color-utilities, pinned), `sourceColorFromPixels(pixels, { format })` extracts a content color through Celebi quantize + Score ranking, and `MaterialThemeProvider` (`scheme`/`seed`/`overrides`) applies a scheme or per-token assignments to a subtree — `useMaterialTheme().sys.color` reads the nearest scope, nested scopes stay independent, and a `null` scheme restores the static tokens. System-wallpaper ingestion is deferred (nsh exposes no wallpaper API), so the user-generated path is a user-chosen source color; see [Limitations](#limitations).
 
@@ -100,7 +100,7 @@ const md = useMaterialTheme();
 <Text style={{ ...md.sys.type.bodyLarge(), color: md.ref.palette.primary40() }}>…</Text>
 ```
 
-`md.sys.color.*` follows the nearest scope and the system appearance; outside a provider it is byte-identical to the static `/theme.json` tokens. `md.ref.palette.*` is the reference layer (the scope's scheme ladder, else the published baseline ladder). `md.sys.type.*` / `md.sys.shape.corner.*` come from `tokens/sys.json`. Every node is callable, groups included: `md.sys.color()` and `md.ref.palette()` return the whole group as one object (the second line above already spreads a group read, `md.sys.type.bodyLarge()`).
+`md.sys.color.*` follows the nearest scope and the system appearance; outside a provider it is byte-identical to the static `/theme.json` tokens. `md.ref.palette.*` is the reference layer (the scope's scheme ladder, else the published baseline ladder). `md.sys.type.*` / `md.sys.shape.corner.*` come from `src/foundation/tokens/sys.json`. Every node is callable, groups included: `md.sys.color()` and `md.ref.palette()` return the whole group as one object (the second line above already spreads a group read, `md.sys.type.bodyLarge()`).
 
 **Overrides are per token path.** A scope assigns tokens by their final long path and inherits everything it leaves out, so a theme restyles one leaf without restating its siblings:
 
@@ -205,7 +205,7 @@ Grouped as in the barrel (`src/index.ts`). Defaults in parentheses.
 | `Chip` | Compact 32-pt tag: assist / filter (selectable) / input (removable) / suggestion; general leading and trailing slots; filter and input take the opt-in `shapes` corner ladder. | `variant?: "assist"(default) \| "filter" \| "input" \| "suggestion"`, `label: string`, `icon?: IconName \| JSX.Element`, `trailingIcon?: IconName \| JSX.Element`, `selected?`, `shapes?: ChipShapes` (filter/input only — `CHIP_SHAPES` is the AndroidX 12dp→full→pressed 8dp ladder; omit for the static 8dp corner), `onDelete?`, `deleteLabel?` (default `"Remove"`), `onPress?`, `disabled?`, `class?`, `style?`, `testID?` |
 | `LinearProgress` | Linear indicator, determinate or indeterminate. | `value?: number` (0..1; omit for the loop), `height?` (4) |
 | `CircularProgress` | Ring indicator, determinate or indeterminate. | `value?: number`, `size?` (48), `strokeWidth?` (4) |
-| `WavyLinearProgress` | M3 Expressive indeterminate indicator: a wave travels along the track while its amplitude breathes (flattens/swells) with an eased pulse. Documented approximation — the official `LinearWavyProgressIndicator` page was never fetched (presence only, see `docs/expressive-matrix.md`). | `height?` (8 — taller than the straight bar's 4 so the wave fits), `amplitude?` (2.5), `wavelength?` (16), `color?` (reactive `md-primary`), `trackColor?` (`md-surface-container-highest`), `accessibilityLabel?` (default `"Loading"`), `class?`, `style?`, `testID?` |
+| `WavyLinearProgress` | M3 Expressive indeterminate indicator: a wave travels along the track while its amplitude breathes (flattens/swells) with an eased pulse. Documented approximation — the official `LinearWavyProgressIndicator` page was never fetched (presence only). | `height?` (8 — taller than the straight bar's 4 so the wave fits), `amplitude?` (2.5), `wavelength?` (16), `color?` (reactive `md-primary`), `trackColor?` (`md-surface-container-highest`), `accessibilityLabel?` (default `"Loading"`), `class?`, `style?`, `testID?` |
 | `CircularWavyProgress` | M3 Expressive indeterminate ring: a sine wave travels around the track while the amplitude breathes, on the same seamless cycle as the bar. Indeterminate by default (progressbar role + label, no value); `indeterminate={false}` draws a determinate arc with the wave frozen and reports a value (documented approximation — the official page was never fetched). | `size?` (48 — outer diameter), `amplitude?` (2.5), `waves?` (7), `strokeWidth?` (4), `value?` (0..1, determinate only), `color?` (reactive `md-primary`), `trackColor?` (`md-surface-container-highest`), `accessibilityLabel?` (default `"Loading"`), `class?`, `style?`, `testID?` |
 | `LoadingIndicator` | Shape-morphing loading indicator drawn on a `Canvas`: the indeterminate morph loop by default, or the determinate `progress` overload (progressbar role, value 0..100). | `size?` (48), `color?` (reactive `md-primary`), `progress?` (0..1; omit for the loop), `accessibilityLabel?` (default `"Loading"`), `class?`, `style?`, `testID?` |
 | `ContainedLoadingIndicator` | The morphing shape inside a 48-pt primary-container circle; indeterminate by default or determinate through `progress`; the optional legacy ring is opt-in. | `size?` (48), `color?` (`md-on-primary-container`), `containerColor?` (`md-primary-container`), `trackColor?` (3-pt legacy ring; omitted = no ring), `progress?` (0..1; omit for the loop), `accessibilityLabel?` (default `"Loading"`), `class?`, `style?`, `testID?` |
@@ -391,9 +391,10 @@ Honest list — things the library does not do:
 From the repo root (per `AGENTS.md`):
 
 ```sh
-nsh check    # type check (TypeScript 7 native compiler)
-nsh test     # headless tests
-nsh dev      # run with hot reload on this system's native host
+nsh check          # type check (TypeScript 7 native compiler)
+tools/test-par.sh  # full headless suite in parallel (68 files, 889 tests)
+nsh test <file>    # one test file while iterating
+nsh dev            # run with hot reload on this system's native host
 nsh build    # bundle and compile to QuickJS bytecode
 nsh run      # run in a development host (--target for mobile/desktop/browser)
 ```
@@ -403,8 +404,7 @@ nsh run      # run in a development host (--target for mobile/desktop/browser)
 `nsh dev` launches `App.tsx`, a thin `mount(App)` entry pointing at
 `playground/shell.tsx`. The app is an m3.material.io-shaped catalog: the
 registry is the single source of truth for navigation, index pages, detail
-pages, coverage counts and placeholders. See
-[`docs/catalog-rebuild.md`](docs/catalog-rebuild.md) for the design spec.
+pages, coverage counts and placeholders.
 
 - **Three top-level destinations, in m3.material.io order:** Foundations,
   Styles and Components. The app launches on the Components index.

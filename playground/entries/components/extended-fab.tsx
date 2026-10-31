@@ -1,5 +1,5 @@
 /**
- * Extended FAB — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
+ * Extended FAB — catalog entry.
  *
  * The labeled small/medium/large forms, the text-only form (the icon is
  * optional — hub extended-fab guidelines) and the animated expand/

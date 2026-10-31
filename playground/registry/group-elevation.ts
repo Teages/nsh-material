@@ -1,5 +1,5 @@
 /**
- * Group "Elevation" (Styles — `docs/catalog-rebuild.md` §2.4/B.11).
+ * Group "Elevation".
  * The catalog's `Surface` demo lives inside this group's only entry (§2.6).
  */
 

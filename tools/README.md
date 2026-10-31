@@ -67,8 +67,8 @@ user's regular browser.
 
 ## test-par.sh — parallel headless suite
 
-`test-par.sh` runs every `*.test.ts(x)` file in parallel workers (518 tests,
-~9m serial → ~1m) and fails if any file fails; logs land in
+`test-par.sh` runs every `*.test.ts(x)` file in parallel workers (68 files,
+889 tests, ~90s on this machine) and fails if any file fails; logs land in
 `.nsh/test-par/`. This is the repo's required full-suite gate (see
 AGENTS.md); use `nsh test <file>` / `nsh test <file> --filter NAME` for
 single-file iteration instead of bare `nsh test`.

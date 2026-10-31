@@ -1,5 +1,5 @@
 /**
- * Group "Shape" (Styles — `docs/catalog-rebuild.md` §2.4/B.11) — corner
+ * Group "Shape" — corner
  * radius scale, shape library and shape morph are three entries, not one.
  */
 

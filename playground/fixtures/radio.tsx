@@ -10,8 +10,7 @@
  * the glyph (ring/dot/state layer) is drawn by Views no span carries — color
  * assertions for those run through fixture probes bound to the component's own
  * `radioColors` RESOLVER and therefore verify the RESOLVER's values and
- * reactivity, NOT the rendered visuals (pending the showcase / CDP runtime
- * verification wave, docs/tokens.md). Probes are queried as `id:<probeID> >>
+ * reactivity, NOT the rendered visuals. Probes are queried as `id:<probeID> >>
  * text:<probeID>` (a bare top-level Text testID registers no span range — only
  * nested texts do) and carry every resolved value as the probe text's COLOR —
  * the headless engine does not populate span backgroundColor

@@ -1,5 +1,5 @@
 /**
- * Group "Motion" (Styles — `docs/catalog-rebuild.md` §2.4/B.11). Motion lives
+ * Group "Motion". Motion lives
  * under Styles, not under Foundations, and holds three pages.
  */
 

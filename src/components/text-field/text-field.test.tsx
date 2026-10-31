@@ -14,7 +14,7 @@
  * (./text-field/tokens.ts, bound with useCompTokens in the fixture;
  * checkbox.test.tsx precedent). They verify the resolver's values and
  * reactivity, NOT that the real nodes visually render those colors
- * (pending the showcase / CDP runtime verification wave, docs/tokens.md).
+ *.
  * Probes are queried as `id:<probeID> >> text:<probeID>` and carry every
  * resolved value as the probe text's COLOR; numeric resolver outputs (ring
  * width, indicator height) ride value probes whose text is `<id>: <n>`.

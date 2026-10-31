@@ -18,7 +18,7 @@
  * so the container geometry, the stage margins and the shapes are pinned
  * through the token DEFINITIONS and the JSON's non-color columns (+ the
  * pure theme helpers) and ride the CDP runtime verification wave
- * (docs/tokens.md). Color assertions run through fixture probes bound to
+ *. Color assertions run through fixture probes bound to
  * the component's own token tree
  * (./search-view/tokens.ts; playground/search-view.tsx): they verify the
  * resolver's values and reactivity, NOT the rendered visuals. Probes are

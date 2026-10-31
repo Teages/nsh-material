@@ -1,9 +1,8 @@
 /**
- * Date pickers — catalog entry (`docs/catalog-rebuild.md` §2.3/§6
- * "Selection"). Covers the date input and the date range picker, which
+ * Date pickers — catalog entry. Covers the date input and the date range picker, which
  * §2.3 folds into this entry.
  *
- * Ported from `showcase/pages/inputs.tsx`. `DatePicker` (docked grid with
+ * `DatePicker` (docked grid with
  * min/max/disabledDates), `DatePickerDialog` (modal, draft + confirm),
  * `DatePickerInputDialog` (the modal date input — typed MM/DD/YYYY entry)
  * and `DateRangePicker` (start → end state machine) all render.

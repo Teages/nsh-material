@@ -1,5 +1,5 @@
 /**
- * Carousel — catalog entry (`docs/catalog-rebuild.md` §6 "Containment").
+ * Carousel — catalog entry.
  *
  * Six examples, one per checklist row: multi-browse, uncontained, hero (both
  * official alignments), uncontained multi-aspect, the library's `fading`

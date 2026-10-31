@@ -9,7 +9,7 @@ adaptive chrome whose navigation state drives pages built from `registry/`
 (the single source of truth for the index), `entries/` (one demo page per
 catalog entry, in section-routed subdirectories `foundations/`, `styles/`,
 `components/` mirroring the three destinations) and `ui/` (page
-scaffolding). See `docs/catalog-rebuild.md`.
+scaffolding).
 
 The repo root's `App.tsx` is only a forwarding stub: the nsh toolchain
 resolves the app entry next to the root `nsh.json` (`nsh test` walks up
@@ -20,14 +20,14 @@ the component library's tests stay in `src`.
 ## Component fixtures
 
 Each component `fixtures/<name>.tsx` (no `.demo` suffix) is a screen that
-one or more `src/*.test.tsx` files open with
-`open("../playground/fixtures/<name>.tsx")` (paths are written relative to
-the test file). They are not routes; the catalog has its own demo panels
-in `entries/`. Two fixtures are library-wide rather than per-family:
-`library.tsx` mounts the whole interactive library (opened by
-`src/library.test.tsx` and the picker family suites), and `button-role.tsx`
-exercises the Button toggle-role regression (opened by
-`src/button.test.tsx`).
+one or more `*.test.tsx` files open with
+`open("../../../playground/fixtures/<name>.tsx")` (paths are written
+relative to the test file; foundation tests sit one level shallower). They
+are not routes; the catalog has its own demo panels in `entries/`. Two
+fixtures are library-wide rather than per-family: `library.tsx` mounts the
+whole interactive library (opened by `src/library.test.tsx` and the
+time-picker suite), and `button-role.tsx` exercises the Button toggle-role
+regression (opened by `src/components/button/button.test.tsx`).
 
 ## Why fixtures/ has its own nsh.json
 

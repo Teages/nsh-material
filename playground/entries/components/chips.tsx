@@ -1,7 +1,7 @@
 /**
- * Chips — catalog entry (`docs/catalog-rebuild.md` §6 "Selection").
+ * Chips — catalog entry.
  *
- * Ported from `showcase/pages/containers.tsx`. `Chip` exposes assist,
+ * `Chip` exposes assist,
  * filter, input and suggestion token sets, the elevated form (assist /
  * filter / suggestion), a leading icon slot and the general trailing
  * icon slot (the §6 "Filter with leading or trailing icon" row renders

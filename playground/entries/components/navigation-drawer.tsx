@@ -1,9 +1,8 @@
 /**
- * Navigation drawer — catalog entry (`docs/catalog-rebuild.md` §6
- * "Navigation").
+ * Navigation drawer — catalog entry.
  *
- * Modal, standard (permanent) and dismissible demos ported from
- * `showcase/pages/navigation.tsx`; each owns its own selection signal so
+ * Modal, standard (permanent) and dismissible demos; each owns its own
+ * selection signal so
  * the panels stay independent. The Expressive update marks the drawer as
  * no longer recommended in favour of the navigation rail or navigation bar.
  */

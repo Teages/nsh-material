@@ -251,7 +251,7 @@ const EXPAND_CHIP_RADIUS = cornerRadius(D.expand.trailingIconShape, 0);
  * TEXT spans (spanStyle) — the container, state layers and icons are
  * Views/Canvas — so the fixture binds probe Texts to this same resolver and
  * passes the tree it bound in its body; the CDP probe is the visual
- * cross-check (docs/tokens.md verification status). The hover/focus
+ * cross-check. The hover/focus
  * backgrounds pre-blend over the state's container (theme
  * stateLayerBackground semantics); the disabled rows' blends are reported
  * for completeness but never render (the engine skips interaction states

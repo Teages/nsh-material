@@ -1,5 +1,5 @@
 /**
- * Icons — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Icons — catalog entry.
  *
  * `src/foundation/icon.tsx` ships one procedural `IconName` set (drawn on a
  * Canvas, no font or network asset) and scales every glyph to the requested

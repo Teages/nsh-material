@@ -1,6 +1,6 @@
 /**
  * `DemoPanel` — one example section of a detail page (§4.2), the successor
- * of the showcase's `DemoSection`.
+ * of the old DemoSection.
  *
  * The frame is the example's title (and optional description); the body is
  * either the demo on `surface-container-low` (so demos that paint their own

@@ -52,7 +52,7 @@
  *    animation.
  * 2. PARALLAX PIXELS. The value and its binding are official and native, but
  *    a headless test reads text only — the rendered translation is visual
- *    evidence (`docs/tokens.md` evidence boundary); the pure
+ *    evidence; the pure
  *    `carouselParallax` math is pinned instead.
  * 3. SNAP. `snapToOffsets` is passed natively on the real platforms; the
  *    headless engine's scroll view does not apply it (probed: a drag that

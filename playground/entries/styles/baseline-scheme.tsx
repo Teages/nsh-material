@@ -1,5 +1,5 @@
 /**
- * Baseline scheme — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Baseline scheme — catalog entry.
  *
  * The baseline palette is the app's static `theme.json` role set rendered in
  * the active appearance. Every swatch and readout is read through

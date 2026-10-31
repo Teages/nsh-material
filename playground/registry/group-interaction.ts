@@ -1,5 +1,5 @@
 /**
- * Group "Interaction" (Foundations — `docs/catalog-rebuild.md` §2.5/B.11).
+ * Group "Interaction".
  */
 
 import type { CatalogGroup } from "../model";

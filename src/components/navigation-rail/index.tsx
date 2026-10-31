@@ -273,8 +273,7 @@ const RAIL_BOTTOM_PAD = 4;
  * the component token tree (md.comp.navigation-rail.*). Exported because the
  * headless tests can only read TEXT spans (spanStyle) while icons and
  * indicators draw on Canvas/Views — the fixture binds probe Texts to this
- * same resolver; the CDP probe is the visual cross-check (docs/tokens.md
- * verification status). Pure data resolution: call it inside JSX/computed when
+ * same resolver; the CDP probe is the visual cross-check. Pure data resolution: call it inside JSX/computed when
  * it must be reactive. `tokens` is required — the component passes the tree it
  * bound in its body, the fixture binds its own (a context read belongs in a
  * component body, not a parameter default). */

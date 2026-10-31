@@ -21,7 +21,7 @@
  * value indicator mounts only while a drag is in flight — so every
  * color assertion runs through fixture probes bound to the component's
  * own `sliderColors` RESOLVER (playground/slider.tsx): they verify the
- * resolver's values and reactivity, NOT the rendered visuals (docs/tokens.md).
+ * resolver's values and reactivity, NOT the rendered visuals.
  * The centered/vertical TRACK TOPOLOGIES (center-anchored fill, segment
  * gaps, end stops, the transposed layout) stay View-drawn — asserted by
  * inspection only; their VALUE MATH (axis mapping, mirroring, snapping,

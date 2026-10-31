@@ -1,5 +1,5 @@
 /**
- * Styles batch demo tests (`docs/catalog-rebuild.md` B.12 honesty check).
+ * Styles batch demo tests.
  *
  * Driven by the REAL entry modules: every example of the 15 Styles entries
  * must render its section, and its example-level placeholder must exist

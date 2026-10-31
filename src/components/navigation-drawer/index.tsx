@@ -237,7 +237,7 @@ const SECTION_LABEL_PAD = 12;
  * token tree (md.comp.navigation-drawer.*). Exported because the headless
  * tests can only read TEXT spans (spanStyle) while icons and pills draw on
  * Canvas/Views — the fixture binds probe Texts to this same resolver; the CDP
- * probe is the visual cross-check (docs/tokens.md verification status). Pure
+ * probe is the visual cross-check. Pure
  * data resolution: call it inside JSX/computed when it must be reactive.
  * `tokens` is required — the component passes the tree it bound in its body,
  * the fixture binds its own (a context read belongs in a component body, not a

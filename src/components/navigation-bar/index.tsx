@@ -41,9 +41,7 @@
  * default (true), so the short-bar configuration is the defaults. A bar
  * of default items with labels always on IS the short bar.
  *
- * ── Where every value comes from (non-color data in
- *    ./tokens.json, colors in ./navigation-bar/tokens.ts;
- *    sources cited there and in docs/tokens.md) ─────────────────────────
+ * ── Where every value comes from ─────────────────────────
  * - Container: surface-container, 64dp MIN height (hub a11y: the bar
  *   grows with scaled text), corner none, elevation level2 (androidx
  *   rests at level0 — hub wins, delta recorded).
@@ -206,7 +204,7 @@ const IS_ANDROID = platform.os === "android";
  * token tree (md.comp.navigation-bar.*). Exported because the headless tests
  * can only read TEXT spans (spanStyle) — the pill, container and icons are
  * Views/Canvas — so the fixture binds probe Texts to this same resolver; the
- * CDP probe is the visual cross-check (docs/tokens.md verification status).
+ * CDP probe is the visual cross-check.
  * The layer backgrounds pre-blend over the bar container (theme
  * stateLayerBackground semantics). Pure data resolution: call it inside
  * JSX/computed when it must be reactive. `tokens` is required — the component

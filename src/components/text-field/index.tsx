@@ -352,7 +352,7 @@ export interface TextFieldColorState {
  * draws. Exported because the headless tests can only read TEXT spans:
  * the fixture binds probe Texts to this same resolver (the checkbox/
  * progress precedent); the CDP probe is the visual cross-check
- * (docs/tokens.md verification status). */
+ *. */
 export interface TextFieldColors {
   /** The container fill (null for the transparent outlined container).
    * Also the pre-blended `stateLayerBackground(...)` hover input — static. */

@@ -11,8 +11,7 @@
  * (SoftBurst → Cookie9Sided → Pentagon → Pill → Sunny → Cookie4Sided →
  * Oval, closing back to SoftBurst — hub guidelines anatomy + androidx
  * `IndeterminateIndicatorPolygons`), transcribed verbatim from androidx
- * MaterialShapes.kt into src/foundation/tokens/material-shapes.json (plan
- * docs/expressive-geometry-plan.md §1.2, coordinator ruling 1).
+ * MaterialShapes.kt into src/foundation/tokens/material-shapes.json.
  *
  * The full androidx MaterialShapes library (35 public vals) is vendored in
  * the same token file: `shapes` keeps the 7 indicator constructions
@@ -30,13 +29,13 @@
  * Boom's dense spikes). `buildShape` expands a construction (doRepeat
  * rotation/mirroring → vertices → corners → closed outline) and samples it
  * onto the shared `VERTEX_COUNT` (72 @ 5°) grid, normalized to max radius 1
- * (plan §2.4 Option A). Two documented engineering notes:
+ * (Option A of the geometry record). Two documented engineering notes:
  * - Corner arcs: smoothing 0 keeps the tangent circular-arc path
  *   (first-order geometry, byte-pinned by src/shape.test.tsx); smoothing
  *   != 0 uses the official three-cubic parametrization (flanking curves +
  *   inner circular arc, RoundedPolygon.kt RoundedCorner).
  * - Normalization: max-radius-1 about the construction center instead of
- *   androidx's bounds-centering `.normalized()` (plan §2.4 divergence).
+ *   androidx's bounds-centering `.normalized()` (geometry-record divergence).
  * The sequence itself lives in ../loading-indicator/tokens.json
  * (shapes.officialSequence — ruling 1 keeps the 7-shape cycle in the
  * component token file, pointing here for the constructions).
@@ -53,7 +52,7 @@
  * official 4-point cookie at progress `t` (0..1), inside a `Canvas` draw
  * already translated to the shape's center:
  * ```tsx
- * import { LOADING_INDICATOR_SHAPES, morphPolygonPoints } from "../md3";
+ * import { LOADING_INDICATOR_SHAPES, morphPolygonPoints } from "./src";
  *
  * const points = morphPolygonPoints(
  *   LOADING_INDICATOR_SHAPES[6], // Oval
@@ -115,7 +114,7 @@ const TWO_PI = Math.PI * 2;
 /** Vertices per shape — the shared sampling grid (72 @ 5°). Raised from
  * the audit-era 24 @ 15° with the official set: the sharpest corner arcs
  * (Cookie4Sided's ~0.25-radius valleys) need the finer grid to keep the
- * polyline error well under 1% of the 38pt draw size (plan §2.4). */
+ * polyline error well under 1% of the 38pt draw size (the geometry record). */
 export const VERTEX_COUNT = 72;
 
 /** Angular distance between adjacent vertices of the `VERTEX_COUNT` grid,
@@ -455,7 +454,7 @@ function applyTransform(
  * replaced by a circular arc tangent to both adjacent edges — the arc
  * center sits on the angle bisector at r/sin(α/2), tangent points at
  * t = r/tan(α/2) along the edges, `t` capped at half the shorter edge
- * (plan §2.3 [reconstruction — verify]; Pill's radius-1.000 caps need it).
+ * ([reconstruction — verify]; Pill's radius-1.000 caps need it).
  * This is the byte-pinned smoothing-0 path (src/shape.test.tsx hash). A
  * shape with any smoothing != 0 instead uses the official androidx cubic
  * path below (assembleShapeCubics). Returns the closed outline point list
@@ -863,9 +862,9 @@ export function buildShapeOutline(def: MaterialShapeDef): {
 /** Samples a closed outline onto the shared angular grid: each grid ray's
  * farthest boundary hit is found by ray/segment intersection (max hit over
  * all segments), then normalized to max radius 1. For the star-convex
- * indicator set (plan §2.4) that hit is THE boundary crossing; for the
+ * indicator set (the geometry record) that hit is THE boundary crossing; for the
  * concave / stair-step library constructions it is the radial silhouette
- * (documented approximation, docs/expressive-matrix.md Shape library row). */
+ *. */
 function sampleOutlineRadii(
   outline: readonly Vertex[],
   center: Vertex,

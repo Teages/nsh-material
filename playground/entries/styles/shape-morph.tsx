@@ -1,5 +1,5 @@
 /**
- * Shape morph — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Shape morph — catalog entry.
  *
  * `src/foundation/shape.ts` morphs between radius tables on a shared vertex grid
  * (`morphPolygonPoints`): because every shape of a morph puts a vertex at

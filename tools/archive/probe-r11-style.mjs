@@ -2,8 +2,7 @@
  * R11-family style probe: verifies the REBUILT R11 pair (Menu +
  * Tooltip/RichTooltip) on the packaged web build through CDP computed
  * styles, DOM geometry and REAL mouse/touch/key input — the runtime
- * cross-check the headless suite cannot read (panels, pills and row fills
- * are Views; headless evidence is resolver-level per docs/tokens.md).
+ * cross-check the headless suite cannot read.
  *
  * Covered (overlays showcase page):
  *   1. Menu — a REAL press on the trigger mounts the surface-container

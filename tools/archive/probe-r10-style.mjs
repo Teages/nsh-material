@@ -2,8 +2,7 @@
  * R10-family style probe: verifies the REBUILT R10 trio (Dialog,
  * BottomSheet, Snackbar/SnackbarHost) on the packaged web build through
  * CDP computed styles, DOM geometry and REAL mouse/key input — the
- * runtime cross-check the headless suite cannot read (cards, scrims and
- * pills are Views; headless evidence is resolver-level per docs/tokens.md).
+ * runtime cross-check the headless suite cannot read.
  *
  * Covered:
  *   1. Dialog — a REAL press opens the surface-container-high card

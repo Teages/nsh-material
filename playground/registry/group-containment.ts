@@ -1,6 +1,5 @@
 /**
- * Group "Containment" (Components, third group — `docs/catalog-rebuild.md`
- * §2.3/B.11). A group module only imports its entry modules and lists them
+ * Group "Containment". A group module only imports its entry modules and lists them
  * in display order: adding an entry touches exactly one file.
  */
 

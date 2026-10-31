@@ -13,8 +13,7 @@
  * headless API reads TEXT spans only and the indicators render none (they draw
  * on Canvas) — color assertions run through resolver probes bound to the
  * component's own token nodes, which verify those leaves' values and
- * reactivity, NOT that the real nodes visually update (pending the showcase /
- * CDP runtime verification wave, docs/tokens.md). Probes are queried as
+ * reactivity, NOT that the real nodes visually update. Probes are queried as
  * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID registers no
  * span range — only nested texts do) and carry every resolved value as the probe
  * text's COLOR — the headless engine does not populate span backgroundColor

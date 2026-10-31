@@ -1,6 +1,6 @@
 /**
  * Catalog model — the data shapes and the derived helpers the whole
- * catalog reads (`docs/catalog-rebuild.md` B.3).
+ * catalog reads.
  *
  * Pure data: no JSX and no registry data lives here, so `registry.test.ts`
  * can import it (and build synthetic fixtures) without mounting the app.

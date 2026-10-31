@@ -1,5 +1,5 @@
 /**
- * Buttons — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
+ * Buttons — catalog entry.
  *
  * The five emphasis variants, both shape configurations, all five
  * Expressive sizes, the icon contract and the toggle rows have working

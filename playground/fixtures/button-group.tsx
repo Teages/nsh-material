@@ -17,7 +17,7 @@
  * the real component: spanStyle assertions against `id:<segment> >>
  * text:<label>` DO read the rendered component; container pixels and the layout
  * frames (between-space, corner radii, the 15% expansion) remain pending the CDP
- * runtime verification wave (docs/tokens.md).
+ * runtime verification wave.
  *
  * The press-expand machinery (LayoutAnimation over flex weights) and the
  * geometry have no headless observation point (the test API exposes no

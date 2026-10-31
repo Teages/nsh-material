@@ -10,8 +10,7 @@
  * resolver probes bound to the component's own `textFieldColors` RESOLVER and
  * the component token tree (md.comp.text-field.*, bound with
  * useCompTokens). They verify the resolver's VALUES and REACTIVITY, not
- * that the real nodes visually render those colors (pending the showcase / CDP
- * runtime verification wave, docs/tokens.md). Probes are queried as `id:<probeID> >> text:<probeID>` and
+ * that the real nodes visually render those colors. Probes are queried as `id:<probeID> >> text:<probeID>` and
  * carry every resolved value as the probe text's COLOR — the headless engine
  * does not populate span backgroundColor (coordinator-verified dead mechanism).
  * Numeric resolver outputs (ring width, indicator height) ride VALUE probes

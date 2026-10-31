@@ -15,7 +15,7 @@
  * ruling 3), so the container geometry, the margin morph 24↔12 and the
  * rendered state layers are pinned through the token DEFINITIONS and the
  * JSON's non-color columns (+ the pure theme helpers) and ride the CDP
- * runtime verification wave (docs/tokens.md). Color assertions run through
+ * runtime verification wave. Color assertions run through
  * fixture probes bound to the component's own search-bar token nodes
  * and token tree (./search-bar/tokens.ts; playground/search-bar.tsx):
  * they verify the bound leaves' values and reactivity, NOT the rendered

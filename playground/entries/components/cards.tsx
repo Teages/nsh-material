@@ -1,6 +1,6 @@
 /**
- * Cards — catalog entry (`docs/catalog-rebuild.md` §6 "Containment").
- * Ported from `showcase/pages/containers.tsx`: each variant demo renders
+ * Cards — catalog entry.
+ * Each variant demo renders
  * BOTH halves of the row's description (static and clickable), so the
  * "Static and clickable." row is honest as one example.
  */

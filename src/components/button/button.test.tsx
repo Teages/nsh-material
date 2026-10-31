@@ -18,8 +18,7 @@
  * values ENCODED IN THE PROBE SPANS' `color` — this engine build does
  * not surface spanStyle().backgroundColor from a nested Text's style, so
  * no assertion reads a rendered background; rendered container/hover/
- * selected visuals are pending the R3c showcase / CDP runtime
- * verification wave (docs/tokens.md). Probes are queried as
+ * selected visuals are covered by the R3c CDP verification. Probes are queried as
  * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID
  * registers no span range — only nested texts do).
  */

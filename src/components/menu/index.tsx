@@ -309,8 +309,7 @@ const SubmenuScope = context<unknown | null>(null);
  * component token tree (md.comp.menu.*). Exported because the headless
  * tests can only read TEXT spans (spanStyle) while the row's fill and its
  * state layers draw on Views — the fixture binds probe Texts to this same
- * resolver; the CDP probe is the visual cross-check (docs/tokens.md
- * verification status). `tokens` is the tree the component bound in its
+ * resolver; the CDP probe is the visual cross-check. `tokens` is the tree the component bound in its
  * body (never a hidden context read): pure data, so call it inside
  * JSX/computed when it must be reactive. */
 export function menuItemColors(

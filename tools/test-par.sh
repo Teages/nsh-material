@@ -13,15 +13,15 @@
 #   tools/test-par.sh --filter NAME [JOBS]
 #   NSH_TEST_JOBS=8 tools/test-par.sh
 #
-# Measured on this machine (10 cores): 518 tests, 42 files:
-#   `nsh test`            9m 4s
-#   tools/test-par.sh 6   95s
-#   tools/test-par.sh 8   76s   (default; floor = largest single file)
+# Measured on this machine (10 cores): 68 files, 889 tests:
+#   tools/test-par.sh 8   ~92s   (default; floor = largest single file)
+#   bare `nsh test`       runs the same files serially and is much slower
 #
 # Logs per file land in artifacts/test-par/ (gitignored). NOT under .nsh/:
 # every `nsh test` process refreshes that generated directory, so concurrent
 # jobs would delete each other's logs mid-run — which silently dropped the
-# "ok" lines of 7 of 65 files and made the summary undercount (2026-10-31).
+# "ok" lines of 7 of the then-current files and made the summary undercount
+# (2026-10-31).
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -81,7 +81,7 @@ FAILED=$(printf %s "$STATUS" | grep -c "FAIL " || true)
 PASSED=$(printf %s "$STATUS" | grep -c "ok   " || true)
 
 echo "----------------------------------------"
-echo "$PASSED files passed, $FAILED files failed, $(( $(date +%s) - START ))s total (nsh test serially: ~9m)"
+echo "$PASSED files passed, $FAILED files failed, $(( $(date +%s) - START ))s total (nsh test runs serially)"
 
 if [ "$FAILED" -gt 0 ]; then
   echo

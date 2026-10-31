@@ -1,7 +1,7 @@
 /**
- * FAB menu — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
+ * FAB menu — catalog entry.
  *
- * The basic demo is the legacy showcase's controlled FAB menu: the anchor
+ * The basic demo is a controlled FAB menu: the anchor
  * rotates its add icon into a close sign and the items stagger open above
  * it. "Go live" is disabled and takes no presses.
  */

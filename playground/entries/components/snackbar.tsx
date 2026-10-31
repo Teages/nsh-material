@@ -1,9 +1,9 @@
 /**
- * Snackbar — catalog entry (`docs/catalog-rebuild.md` §6 "Communication").
+ * Snackbar — catalog entry.
  *
  * Each demo mounts its own trigger and its own snackbar host inside a
- * relative, clipped stage (the `src/showcase/pages/overlays.tsx`
- * convention: the pill positions itself absolutely against the stage).
+ * relative, clipped stage (the pill positions itself absolutely against
+ * the stage).
  * The "Custom" example fills the library's `children` slot — caller
  * content inside the spec surface (androidx SnackbarHost's snackbar
  * slot) — styled with the inverse family and owning its own affordances.

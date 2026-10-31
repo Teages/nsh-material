@@ -5,7 +5,7 @@
  * --target web -o /tmp/linhair3-web
  * tools/archive/fixtures/linear-gate-replay.tsx`), never by the app or the
  * headless suite. Historical experiment input, archived under
- * tools/archive/fixtures/; conclusions in docs/records/linear-hairline/.
+ * tools/archive/fixtures/; conclusions survive only in git history.
  *
  * Design (HANDOFF-EXP3.md, coordinator-approved): drive the real draw's node
  * chains from FIXED inputs (no animation, no phase inference) and render each
@@ -16,8 +16,7 @@
  * attribution.
  *
  * SOURCE FIDELITY: the draw closures and every module-private helper below are
- * verbatim copies of src/progress.tsx at HEAD 1d4775d (line-by-line
- * verification recorded in docs/records/linear-hairline/EVIDENCE.md layer 3). The
+ * verbatim copies of src/progress.tsx at HEAD 1d4775d. The
  * ONLY deviations from verbatim, both design-sanctioned:
  *  1. the gate application site (gateWidth/gateAlpha below) — the exact
  *     object of the experiment;

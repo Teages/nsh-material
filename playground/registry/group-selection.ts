@@ -1,5 +1,5 @@
 /**
- * Group "Selection" (Components — `docs/catalog-rebuild.md` §2.3/B.11).
+ * Group "Selection".
  * A group module only imports its entry modules and lists them in display
  * order: adding an entry touches exactly one file.
  */

@@ -1,6 +1,5 @@
 /**
- * Navigation batch demo tests (`docs/catalog-rebuild.md` B.12 honesty
- * check).
+ * Navigation batch demo tests.
  *
  * Driven by the REAL entry modules: for every example of the six Navigation
  * entries this opens the catalog, pushes the entry and asserts that the

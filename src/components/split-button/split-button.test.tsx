@@ -20,8 +20,7 @@
  * (`useCompTokens<SplitButtonTokenContract>("split-button", SPLIT_BUTTON_TOKENS)` —
  * md.comp.split-button.*), and
  * therefore verify the RESOLVER's values and
- * reactivity, NOT the rendered visuals (pending the showcase / CDP
- * runtime verification wave, docs/tokens.md). Probes carry every resolved
+ * reactivity, NOT the rendered visuals. Probes carry every resolved
  * value as the probe text's COLOR — the headless engine does not populate
  * span backgroundColor (coordinator-verified dead mechanism), and a null
  * resolver row (outlined container) is asserted via the fixture's marker

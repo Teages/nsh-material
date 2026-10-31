@@ -1,11 +1,9 @@
 /**
- * Progress indicators — catalog entry (`docs/catalog-rebuild.md` §6
- * "Communication").
+ * Progress indicators — catalog entry.
  *
  * One demo per family (linear, linear wavy, circular, circular wavy), each
  * showing BOTH the determinate and indeterminate form the description
- * names, as §6/B.12 require. Ported from
- * `src/showcase/pages/containers.tsx` (the Progress section).
+ * names.
  */
 
 import { signal, Text, View } from "nsh";

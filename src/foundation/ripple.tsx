@@ -9,7 +9,7 @@
  * AnimatedValues (scale + opacity — both bindable), keeping the single
  * press-feedback strategy: Android = native ripple, other platforms =
  * this ink; hover/focus remain state layers on every platform
- * (CONVENTIONS.md, docs/tokens.md).
+ *.
  *
  * ORIGIN resolution, in priority order (a real mouse on web fires NO
  * touch events — only onPressDown — so the mouse position is tracked
@@ -22,10 +22,7 @@
  *    platform; cleared when the mouse leaves via `onHoverOut`);
  * 3. the host's center (keyboard activation, programmatic presses).
  *
- * (nsh upstream bug, recorded in docs/nsh-upstream-proposals.md:
- * `onMouseMove`'s documented `{x, y}` payload arrives as `{}` on web —
- * nsh-platform-web's nsh_event match has no MouseMove arm — hence hover
- * tracking instead.)
+ *
  *
  * Timing follows the material-web ripple's shape (approximation, not a
  * transcribed token — no public numeric spec exists in either snapshot):

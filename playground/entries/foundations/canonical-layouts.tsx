@@ -1,6 +1,5 @@
 /**
- * Canonical layouts — catalog entry (`docs/catalog-rebuild.md` §6
- * "Foundations").
+ * Canonical layouts — catalog entry.
  *
  * List-detail is a real two-pane selection: the list drives a signal and the
  * detail pane follows it. Supporting pane shows a main content pane beside a

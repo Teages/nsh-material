@@ -1,7 +1,7 @@
 /**
- * Motion overview — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Motion overview — catalog entry.
  *
- * Ported from `src/showcase/pages/motion.tsx`: the playground rows animate
+ * The playground rows animate
  * real `AnimatedValue`s with the library's `SPRING_*` presets from
  * `src/foundation/motion.ts`. Spatial springs (movement on screen) and effects
  * springs (in-place scale changes) are shown side by side, and the third

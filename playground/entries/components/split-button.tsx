@@ -1,5 +1,5 @@
 /**
- * Split button — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
+ * Split button — catalog entry.
  *
  * All four variants, the uncheckable trailing toggle, the attached
  * dropdown menu, text only, the icon-only leading action (label omitted;

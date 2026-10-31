@@ -1,5 +1,5 @@
 /**
- * Motion transitions — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Motion transitions — catalog entry.
  *
  * All six patterns now have real demos backed by library behavior:
  * - Top level (fade through): TRANSITION_FADE_THROUGH on one content tree.

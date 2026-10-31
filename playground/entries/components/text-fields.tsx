@@ -1,5 +1,5 @@
 /**
- * Text fields — catalog entry (`docs/catalog-rebuild.md` §6 "Text inputs").
+ * Text fields — catalog entry.
  *
  * The two variants come first, then the feature checklist that §6 lists
  * once for both styles: each feature demo shows the filled and the
@@ -8,7 +8,6 @@
  * visibility toggle) and `connected-fields` rides the ConnectedTextFields
  * composition (one shared outline across the joined outlined fields).
  *
- * Demos ported from `src/showcase/pages/inputs.tsx`.
  */
 
 import type { JSX } from "nsh";

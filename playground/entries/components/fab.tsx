@@ -1,5 +1,5 @@
 /**
- * FAB — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
+ * FAB — catalog entry.
  *
  * The three icon-only forms, all four colorways and the Expressive
  * "Animated" example (the shape-morphing FAB — `AnimatedFab`, the circle

@@ -1,6 +1,6 @@
 /**
- * Lists — catalog entry (`docs/catalog-rebuild.md` §6 "Containment").
- * Ported from `showcase/pages/lists.tsx`. All eleven examples have demos:
+ * Lists — catalog entry.
+ * All eleven examples have demos:
  * line counts, press, child action, single/multi selection, the segmented
  * variant, the Expressive expand group (md.comp.list.expand through
  * `ListExpandGroup`), the long-press selection mode (the foundation

@@ -6,9 +6,10 @@
  *
  * Sources:
  * - Springs: MD3 Expressive (May 2025) spring-based motion. The vendored
- *   reference (.agents/skills/material-3/references/typography-and-shape.md
- *   §Motion) documents the two schemes (standard = utilitarian, expressive =
- *   bouncy) but no exact constants, so the values below are documented
+ *   MD3 motion reference
+ *   (.agents/skills/material-3/references/md3-reference-hub/docs/styles/motion/)
+ *   documents the two schemes (standard = utilitarian, expressive = bouncy)
+ *   but no exact constants, so the values below are documented
  *   approximations of the Jetpack Compose expressive MotionScheme springs
  *   (dampingFraction × stiffness): damping is derived as
  *   `dampingFraction * 2 * sqrt(stiffness * mass)` with mass 1.
@@ -152,8 +153,7 @@ export const DURATION = {
  * ENTER_OVERLAY.duration, easing: ENTER_OVERLAY.easing })` or
  * `createMotion({ enter: "fadeIn", …ENTER_OVERLAY })`.
  *
- * Source: typography-and-shape.md §338 "Suggested Pairings" (Element
- * enters screen → Emphasized Decelerate, 400 ms).
+ * Source: the MD3 motion spec (Element enters screen → Emphasized Decelerate, 400 ms).
  */
 export const ENTER_OVERLAY = {
   duration: DURATION.medium4,
@@ -166,8 +166,7 @@ export const ENTER_OVERLAY = {
  * elements' exits — a snackbar dropping away, a tooltip fading) uses it;
  * the unmount waits for the exit to finish.
  *
- * Source: typography-and-shape.md §338 "Suggested Pairings" (Element exits
- * permanently → Emphasized Accelerate, 200 ms).
+ * Source: the MD3 motion spec (Element exits permanently → Emphasized Accelerate, 200 ms).
  */
 export const EXIT_OVERLAY = {
   duration: DURATION.short4,
@@ -229,7 +228,7 @@ export function createSpringFade(token: "defaultEffects" | "fastEffects") {
  * exits use EXIT_OVERLAY (the same accelerate curve, slightly longer —
  * leaving may take a beat more than a brief appearance).
  *
- * Source: typography-and-shape.md §338 duration scale (Short 3 — small
+ * Source: the MD3 motion duration scale (Short 3 — small
  * transitions) with the enter-screen curve.
  */
 export const ENTER_TRANSIENT = {
@@ -276,7 +275,7 @@ export interface PageTransition {
  * pattern's total duration on the M2 duration scale), exit = Emphasized
  * Accelerate over short4 (200 ms; §338 "Element exits permanently").
  *
- * Source level: typography-and-shape.md names the pattern class in passing
+ * Source level: the MD3 motion reference names the pattern class in passing
  * only (§299 "transitions (entering, exiting, shared-axis)"), so the 92 %
  * scale factor and the pattern (M2 Fade Through, material.io motion
  * patterns) are documented approximations keyed to the local duration
@@ -479,7 +478,7 @@ export function sharedAxisX(
  * sliding motion similar to a forward and backward pattern, but it does not
  * use a fade or parallax effect. Instead elements are grouped and slide in
  * unison, creating a strong peer relationship." Token data:
- * src/foundation/src/foundation/tokens/motion.json §lateral.
+ * src/foundation/tokens/motion.json §lateral.
  */
 export function lateralX(
   direction: TransitionDirection,
@@ -532,7 +531,7 @@ export const TRANSITION_EXIT: import("nsh").MotionSpec = {
  * duration-table caption for "a card expanding into a full screen with a
  * 500ms duration and emphasized easing" (tokens-specs.md:133-137). The
  * wrapper in ./transition measures the start/end frames; see
- * src/foundation/src/foundation/tokens/motion.json §containerTransform for the exact approximation.
+ * src/foundation/tokens/motion.json §containerTransform for the exact approximation.
  */
 export const TRANSITION_CONTAINER = {
   duration: DURATION.long2,
@@ -544,7 +543,7 @@ export const TRANSITION_CONTAINER = {
  * extra-long4 (1000 ms). The hub (transition-patterns.md:261) asks for a
  * "subtle pulsing animation to indicate indeterminate progress" but publishes
  * no rows; the duration reuses the ambient extra-long4 token and the opacity
- * floor is recorded in src/foundation/src/foundation/tokens/motion.json §skeleton. The loop ENDS at 1,
+ * floor is recorded in src/foundation/tokens/motion.json §skeleton. The loop ENDS at 1,
  * so reduced motion lands on a visible static placeholder.
  */
 export const SKELETON_PULSE: import("nsh").MotionSpec = {
@@ -583,7 +582,7 @@ const SPRING_STANDARD_FAST_SPATIAL: SpringPreset = {
 };
 
 /**
- * A motion scheme by name (typography-and-shape.md §289-291, "Two schemes:
+ * A motion scheme by name (the MD3 motion reference ("Two schemes:
  * standard (utilitarian) and expressive (bouncy)"):
  *
  * - "expressive" — the scheme this module ships by default: the SPRING_*

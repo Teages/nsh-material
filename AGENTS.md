@@ -23,7 +23,7 @@ There is **no package.json and no npm**: imports like `nsh` and `nsh/test` resol
 
 ```sh
 nsh check           # type check (TypeScript 7 native compiler, downloaded on first use)
-tools/test-par.sh   # run the full headless suite in parallel (518 tests: 9m -> ~1m)
+tools/test-par.sh   # run the full headless suite in parallel (68 files, 889 tests, ~90s)
 nsh test <file>     # run one test file while iterating; --filter NAME narrows to named tests
 nsh dev             # run with hot reload on this system's native host
 nsh build           # bundle and compile to QuickJS bytecode
@@ -37,7 +37,7 @@ per-family coverage, unique export names, the no-deep-import firewall, the
 dependency direction (foundation never imports a component; `color/` stays
 leaf-level) and the absence of family-to-family cycles, so a layout mistake
 fails in ~30ms even when the tests would pass. Use `nsh test` directly only for a single file or `--filter`
-iteration: bare `nsh test` runs every file serially and takes ~9 minutes. Tests
+iteration: bare `nsh test` runs every file serially and is much slower. Tests
 opening animation-heavy demos (infinite loops, ripples, timers) use the manual
 clock (`open(..., { clock: {} })` + `app.clock.runFor`) so steps don't burn the
 engine's 2s settle-per-step; follow that pattern in new tests.
@@ -50,12 +50,12 @@ engine's 2s settle-per-step; follow that pattern in new tests.
 - **Safe areas:** respect insets with `pt-[env(safe-area-inset-top)]` etc. at the root view.
 - **Tests:** use `open("./App.tsx")` from `nsh/test`, then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/fixtures/<name>.tsx` (no `.demo` suffix); a family test
 opens them relative to its folder (`src/components/<family>/` is 3 levels deep, so
-`../../../playground/…`; `src/foundation/` is 1 level deep, so `../../playground/…`). The library-wide integration fixture is `playground/fixtures/library.tsx`, opened by `src/library.test.tsx` and the picker family suites. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` and `playground/fixtures/nsh.json` mirror the root theme — keep all three manifests' `theme`/`tailwind` in sync (`playground/manifests.test.ts` guards the drift). Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests stay beside their component.
+`../../../playground/…`; `src/foundation/` is 1 level deep, so `../../playground/…`). The library-wide integration fixture is `playground/fixtures/library.tsx`, opened by `src/library.test.tsx` and the time-picker suite. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` and `playground/fixtures/nsh.json` mirror the root theme — keep all three manifests' `theme`/`tailwind` in sync (`playground/manifests.test.ts` guards the drift). Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests stay beside their component.
 
 ## Git
 
 - Commits: short imperative subject line, no trailing period.
-- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. Historical probe scripts live in `tools/archive/` (do not cite as current acceptance); frozen verification records live in `docs/records/` (kept verbatim — never edit them to match refactors).
+- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. Historical probe scripts live in `tools/archive/` (do not cite as current acceptance); old verification records and plans survive only in git history.
 - Bump `version` / `build` in `nsh.json` only when asked.
 - Commit at each verified refactor milestone (user directive 2026-10-31):
   the coordinating agent owns architecture and designates ONE worker-fast
@@ -63,7 +63,7 @@ opens them relative to its folder (`src/components/<family>/` is 3 levels deep, 
   write operations serialized). Commit only after `nsh check` +
   `tools/test-par.sh`
   are green; if known failures stay open, the milestone is NOT complete —
-  record an explicit checkpoint in the commit/docs and commit only with
+  record an explicit checkpoint in the commit message and commit only with
   explicit user authorization. Never push without separate user
   authorization.
 

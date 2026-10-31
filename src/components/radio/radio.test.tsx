@@ -15,8 +15,7 @@
  * row testIDs), but the glyph (ring/dot) and the state layers are
  * View-drawn — no span carries them — so those assertions run through
  * fixture probes bound to `radioColors` and verify the RESOLVER's
- * values and reactivity, NOT the rendered visuals (pending the
- * showcase / CDP runtime verification wave, docs/tokens.md). Probes are
+ * values and reactivity, NOT the rendered visuals. Probes are
  * queried as `id:<probeID> >> text:<probeID>` (a bare top-level Text
  * testID registers no span range — only nested texts do) and carry the
  * resolved values as the probe text's COLOR — this engine build does

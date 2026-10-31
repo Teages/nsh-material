@@ -1,5 +1,5 @@
 /**
- * Group "Spacing" (Styles — `docs/catalog-rebuild.md` §2.4/B.11).
+ * Group "Spacing".
  */
 
 import type { CatalogGroup } from "../model";

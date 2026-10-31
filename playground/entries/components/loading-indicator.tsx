@@ -1,6 +1,5 @@
 /**
- * Loading indicator — catalog entry (`docs/catalog-rebuild.md` §6
- * "Communication"). All four examples are live: the indeterminate
+ * Loading indicator — catalog entry. All four examples are live: the indeterminate
  * Expressive shape-morph (plain + contained, the hub's TWO configurations)
  * and the determinate overload (plain + contained) — androidx's
  * determinate overloads rendered as the optional `progress` prop: the
@@ -13,8 +12,7 @@
  * loading indicator into a progress indicator' — recorded as the usage
  * rule it is).
  *
- * Demos ported from `src/showcase/pages/containers.tsx` (the Loading
- * indicator section); the determinate Advance pattern mirrors the
+ * The determinate Advance pattern mirrors the
  * progress-indicators entry.
  */
 

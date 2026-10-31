@@ -11,7 +11,7 @@
  * Snackbar.kt/SnackbarHost.kt/SnackbarTokens.kt agree on every applied
  * shape/height row) and ./tokens.ts for the COLOR rows as
  * md.comp.snackbar.* definitions (read through useCompTokens). The
- * showcase demonstrates it; the queueing host lives in ./snackbar-host and
+ * catalog demonstrates it; the queueing host lives in ./snackbar-host and
  * shares this file's pill pieces.
  *
  * ## PLACEMENT
@@ -207,9 +207,7 @@ export function snackbarDurationMs(
   return name === "long" ? DURATIONS.long : DURATIONS.short;
 }
 
-/** Resolved colors of one pill (the test-visible resolver — the headless
- * engine reads no container/Canvas colors, so probes ride these values;
- * evidence boundary per docs/tokens.md). */
+/** Resolved colors of one pill. */
 export interface SnackbarColors {
   /** md.comp.snackbar.container.color — the pill background. STATIC: the
    * hover/focus composites blend the state layers INTO it. */

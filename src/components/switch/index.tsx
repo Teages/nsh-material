@@ -6,8 +6,8 @@
  * tokens — the hub ships no alternative switch forms); androidx Switch.kt
  * supplies the behavior evidence the hub tables leave silent (handle
  * offsets/travel, the press snap vs toggle springs). Every color deviation
- * is cited in ./tokens.ts, the geometry/motion ones in
- * ./tokens.json, and docs/tokens.md.
+ * is cited in ./tokens.ts and the geometry/motion ones in
+ * ./tokens.json.
  *
  * ── Where every value comes from ───────────────────────────────────────
  * - Track 52×32, corner full, 2dp outline (unselected only — the set has
@@ -73,7 +73,7 @@
  * switch renders none — color assertions run against the exported
  * `switchColors` resolver through fixture probes (fab-menu precedent);
  * they verify the RESOLVER + token data, not the rendered visuals
- * (pending the CDP runtime verification wave, docs/tokens.md).
+ *.
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
  * (the body runs once per mount) — every props/signal read sits inside a
@@ -169,7 +169,7 @@ export interface SwitchColorState {
  * the component passes the tree it bound in its body. Exported because the
  * headless tests can only read TEXT spans (spanStyle) and the switch renders
  * none — the fixture binds probe Texts to this same resolver; the CDP probe
- * is the visual cross-check (docs/tokens.md verification status). Pure data:
+ * is the visual cross-check. Pure data:
  * call it inside JSX/computed when it must be reactive. */
 export function switchColors(
   state: SwitchColorState,

@@ -1,7 +1,7 @@
 /**
- * Time pickers — catalog entry (`docs/catalog-rebuild.md` §6 "Selection").
+ * Time pickers — catalog entry.
  *
- * Ported from `showcase/pages/inputs.tsx`. Every demo is REAL library
+ * Every demo is REAL library
  * surface (wave 7): `TimeInput` (the official text-input mode, standard and
  * vibrant), `TimePicker` (the clock dial, 24h and 12h, standard / vibrant /
  * uncontained), `SwitchableTimePicker` (dial ⇄ input with the official

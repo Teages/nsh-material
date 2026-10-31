@@ -16,8 +16,7 @@
  * fill and the state layers are NOT carried by any span of the real nodes
  * — those assertions run through fixture probes bound to the exported
  * resolvers and therefore verify the RESOLVER's values and reactivity,
- * NOT the rendered visuals (pending the CDP verification wave,
- * docs/tokens.md). Probes carry every resolved value as the probe text's
+ * NOT the rendered visuals. Probes carry every resolved value as the probe text's
  * COLOR — the headless engine does not populate span backgroundColor.
  * Panel geometry (anchoring, the upward hang) is unreadable headlessly —
  * presence + dismissal are asserted; geometry is the CDP probe's job.

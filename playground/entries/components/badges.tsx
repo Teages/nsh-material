@@ -1,8 +1,7 @@
 /**
- * Badges — catalog entry (`docs/catalog-rebuild.md` §6 "Communication").
+ * Badges — catalog entry.
  *
- * Demos ported from `src/showcase/pages/containers.tsx` (the Badges
- * section) — counts, the dot and a navigation-item placement, plus a
+ * Demos — counts, the dot and a navigation-item placement, plus a
  * pressable control so the count can be cleared and restored.
  */
 

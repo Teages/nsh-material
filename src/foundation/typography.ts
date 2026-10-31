@@ -2,7 +2,7 @@
  * MD3 system typography tokens (TS side): the 15-row baseline type scale's
  * font weight and letter tracking, each with its spec source.
  *
- * Sources: typography-and-shape.md (local mirror) §11-30 "Baseline Type
+ * Sources: the MD3 baseline type scale ("Baseline Type
  * Scale (Default Values)" — the Weight and Tracking columns, transcribed
  * row for row; keys line up 1:1 with the `text-md-*` fontSize classes in
  * nsh.json (`tailwind.fontSize`), which still carry size + line-height.
@@ -21,7 +21,7 @@
  * headline-*, title-lg) map to `undefined` — those sites carry no style at
  * all.
  *
- * EMPHASIZED (typography-and-shape.md §31-42, Expressive): the 15
+ * EMPHASIZED (the MD3 Expressive type scale): the 15
  * emphasized rows mirror the baseline at a higher weight, but the local
  * spec gives no numeric axis values (only the qualitative "higher weight"),
  * so no TYPESCALE_EMPHASIZED table is exported yet — pending upstream
@@ -39,7 +39,7 @@ export interface TypeRow {
   tracking: number;
 }
 
-/** Baseline type scale (typography-and-shape.md §11-30), keyed by the
+/** Baseline type scale (the MD3 baseline type scale), keyed by the
  * `text-md-*` role each row pairs with in nsh.json. */
 export const TYPESCALE = {
   displayLg: { weight: 400, tracking: -0.25 },

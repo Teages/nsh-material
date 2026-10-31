@@ -10,7 +10,7 @@
  * Sources:
  * - Patterns/behavior: .agents/skills/material-3/references/md3-reference-hub/
  *   docs/styles/motion/transitions/{transition-patterns,applying-transitions}.md
- * - Values: src/foundation/src/foundation/tokens/motion.json (hub token table + androidx
+ * - Values: src/foundation/tokens/motion.json (hub token table + androidx
  *   MaterialTransitions.kt; per-row citations live in the JSON).
  *
  * Approximations are stated where they exist:
@@ -295,7 +295,7 @@ export type ContainerTransformPhase =
  * Content fades in only after the container arrives (applying-transitions.md:127
  * "Fully fade out content before fading new content in").
  *
- * APPROXIMATE (recorded in src/foundation/src/foundation/tokens/motion.json §containerTransform): nsh
+ * APPROXIMATE (recorded in src/foundation/tokens/motion.json §containerTransform): nsh
  * cannot animate layout or morph arbitrary hero slots, so the shared element
  * is the measured CONTAINER; its content is a delayed crossfade, not a
  * shared-element morph.

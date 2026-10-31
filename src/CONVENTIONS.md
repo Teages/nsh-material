@@ -34,7 +34,8 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 > live inside a JSX expression or a `computed()` it calls. A token read
 > assigned to a top-level const freezes for the component's lifetime.
 >
-> Provenance, source conflicts and framework deviations: `docs/tokens.md`.
+> Provenance and source conflicts: each `tokens.ts` header and the matching
+> `tokens.json` `source` blocks.
 > Icon slots accept icon NAMES (sized + colored by the component) or
 > elements (escape hatch, own color). See button.tsx's header.
 >
@@ -91,21 +92,21 @@ Validation commands: `nsh check` (type check), `nsh test` (headless tests). **On
 
 - nsh docs (vendored): `.agents/skills/nsh-development/source-code/website/docs/` — read `jsx-and-components.md`, `styling.md`, `tailwind.md` (§Theme tokens), `reactivity.md`, and the doc matching your task (`animation.md`, `canvas.md`, `touch-and-gestures.md`, `forms-and-keyboard.md`, `lists.md`, `testing-and-trace.md`).
 - Exact TypeScript surface of nsh exports: `.nsh/types/nsh/*.d.ts` (index.d.ts, base.d.ts, types.d.ts).
-- MD3 specs: `.agents/skills/material-3/SKILL.md` + `references/component-catalog.md`, `references/typography-and-shape.md` (shape/motion tokens), `references/color-system.md` (hex values). These are written for Compose/web — map tokens to the nsh classes defined below.
+- MD3 specs: `.agents/skills/material-3/SKILL.md` + `references/md3-reference-hub/docs/` (components, styles, foundations) and `references/androidx-material3/` for implementation evidence. These are written for Compose/web — map tokens to the nsh classes defined below.
 
 ## Theme contract (implemented in `theme.json`, wired in `nsh.json`)
 
-`nsh.json` gets `"theme": "theme.json"` plus a `"tailwind"` object extending the Tailwind theme. Theme file format is shadcn cssVars: `{ "cssVars": { "light": {...}, "dark": {...} } }`. Light values come from `references/color-system.md` (baseline M3 scheme, purple seed); dark values from the same file's dark scheme.
+`nsh.json` gets `"theme": "theme.json"` plus a `"tailwind"` object extending the Tailwind theme. Theme file format is shadcn cssVars: `{ "cssVars": { "light": {...}, "dark": {...} } }`. Light values are the baseline M3 scheme (purple seed); dark values are its dark counterpart.
 
 **Color tokens** (used as `bg-md-primary`, `text-md-on-primary/70`, `border-md-outline`, …; they switch light/dark automatically — never write `dark:` for them):
 
-`md-primary, md-on-primary, md-primary-container, md-on-primary-container, md-secondary, md-on-secondary, md-secondary-container, md-on-secondary-container, md-tertiary, md-on-tertiary, md-tertiary-container, md-on-tertiary-container, md-error, md-on-error, md-error-container, md-on-error-container, md-surface, md-on-surface, md-on-surface-variant, md-surface-container-lowest, md-surface-container-low, md-surface-container, md-surface-container-high, md-surface-container-highest, md-surface-dim, md-surface-bright, md-inverse-surface, md-inverse-on-surface, md-inverse-primary, md-outline, md-outline-variant, md-scrim`
+`md-primary, md-on-primary, md-primary-container, md-on-primary-container, md-secondary, md-on-secondary, md-secondary-container, md-on-secondary-container, md-tertiary, md-on-tertiary, md-tertiary-container, md-on-tertiary-container, md-error, md-on-error, md-error-container, md-on-error-container, md-surface, md-on-surface, md-on-surface-variant, md-surface-variant, md-surface-container-lowest, md-surface-container-low, md-surface-container, md-surface-container-high, md-surface-container-highest, md-surface-dim, md-surface-bright, md-surface-tint, md-inverse-surface, md-inverse-on-surface, md-inverse-primary, md-outline, md-outline-variant, md-scrim`
 
 **Shape tokens** (`nsh.json` → `"tailwind": { "radius": { ... } }` → class `rounded-md-*`):
 `md-xs` 4, `md-sm` 8, `md-md` 12, `md-lg` 16, `md-lg-inc` 20, `md-xl` 28, `md-xl-inc` 32, `md-xxl` 48, `md-full` 9999.
 
 **Typescale** (`nsh.json` → `"tailwind": { "fontSize": { ... } }` → class `text-md-*`, values `[size, multiple]`; MD3 spec px sizes/line-heights listed below):
-`md-display-lg` [57,64], `md-display-md` [45,52], `md-display-sm` [36,44], `md-headline-lg` [32,40], `md-headline-md` [28,36], `md-headline-sm` [24,32], `md-title-lg` [22,28], `md-title-md` [16,24], `md-title-sm` [14,20], `md-body-lg` [16,24], `md-body-md` [14,20], `md-body-sm` [12,16], `md-label-lg` [14,20], `md-label-md` [12,16], `md-label-sm` [11,16]. Weight/tracking are NOT Tailwind classes — apply the role's row from `src/foundation/typography.ts` (`TYPESCALE`, values from `typography-and-shape.md` §11-30) through `typeStyle` next to the class: `style={typeStyle(TYPESCALE.labelLg)}` (spec keys weight/tracking ≠ engine keys fontWeight/letterSpacing — never spread a raw row). Rows equal to the engine defaults (weight 400 / tracking 0: display-md/sm, headline-*, title-lg) map to `undefined` — no style.
+`md-display-lg` [57,64], `md-display-md` [45,52], `md-display-sm` [36,44], `md-headline-lg` [32,40], `md-headline-md` [28,36], `md-headline-sm` [24,32], `md-title-lg` [22,28], `md-title-md` [16,24], `md-title-sm` [14,20], `md-body-lg` [16,24], `md-body-md` [14,20], `md-body-sm` [12,16], `md-label-lg` [14,20], `md-label-md` [12,16], `md-label-sm` [11,16]. Weight/tracking are NOT Tailwind classes — apply the role's row from `src/foundation/typography.ts` (`TYPESCALE`, transcribed in `src/foundation/tokens/sys.json`) through `typeStyle` next to the class: `style={typeStyle(TYPESCALE.labelLg)}` (spec keys weight/tracking ≠ engine keys fontWeight/letterSpacing — never spread a raw row). Rows equal to the engine defaults (weight 400 / tracking 0: display-md/sm, headline-*, title-lg) map to `undefined` — no style.
 
 Entries use the `[size, multiple]` form (multiplier = lineHeight ÷ size, 4 decimals) — the `[size, px]` tuple form triggers a web-backend layout bug (rendered height = size × lineHeight); keep this form when adding styles.
 
@@ -113,10 +114,10 @@ Default shadcn tokens (`primary`, `surface`, `radius`, …) stay untouched — `
 
 ## Code conventions (mandatory for every component)
 
-- One file per component group under `src/`, kebab-case (`button.tsx`). Named exports: component + its props type (`Button`, `ButtonProps`).
+- One folder per component family under `src/components/<family>/` (`index.tsx` is the family entry; it re-exports `./tokens` and any split-out modules). Named exports: component + its props type (`Button`, `ButtonProps`).
 - Components are plain functions taking a single `props` object. **Never destructure props in the parameter list** (breaks reactivity — see jsx-and-components.md). Read `props.x` where used; defaults as `props.variant ?? "filled"` evaluated in JSX.
 - Standard prop names: `variant`, `size`, `disabled`, `selected`, `checked`, `value`, `onPress`, `onChange`, `icon?: JSX.Element` (any element; typically `<Icon name="…"/>`), `testID?: string`, plus `class?: string` and `style?: any` passthrough that the component merges AFTER its own classes (`class={\`own classes ${props.class ?? ""}\`}`) so callers can override.
-- Interactive roots: `role="button"` on the pressable `View`; `disabled` gates `onPress` and applies `disabled:` variant classes; pressed feedback via `active:` classes (state-layer approximation: tint the same token, e.g. `active:bg-md-primary/90`, or `active:opacity-90` on containers) — follow each component's states in `component-catalog.md`.
+- Interactive roots: `role="button"` on the pressable `View`; `disabled` gates `onPress` and applies `disabled:` variant classes; pressed feedback via `active:` classes (state-layer approximation: tint the same token, e.g. `active:bg-md-primary/90`, or `active:opacity-90` on containers) — follow each component's states in `references/md3-reference-hub/docs/components/`.
 - All color/shape/text classes come from the md3 tokens above. Never hardcode hex except inside `theme.json` and Icon geometry. Text only inside `<Text>`; MD3 text styles via `text-md-*` classes.
 - Springs/motion via `createMotion` / `Animated` from `nsh`; shared presets live in `src/foundation/motion.ts` — import from there, never redefine spring constants.
 - Icons: only via `src/foundation/icon.tsx` (`<Icon name="…" size={24}/>`), which draws procedural stroke icons on `Canvas` (see its header docs). Never bundle fonts, never fetch network assets.
@@ -129,7 +130,7 @@ Default shadcn tokens (`primary`, `surface`, `radius`, …) stay untouched — `
 src/
   index.ts            the ONE public entry (barrel) — one `export *` per family
   foundation/         L2/L3: theme resolution, theming, motion, shape, icon
-  components/<family>/  one folder per component family (49)
+  components/<family>/  one folder per component family (43)
     index.tsx         the family entry (impl, or `export *` of its modules)
     tokens.ts         the family's md.comp.* tree (when it has one)
     <family>.test.tsx the family suite
@@ -140,8 +141,9 @@ src/
 ```
 
 - `src/foundation/` — the layer beneath the components (L1–L3): `theme.ts`
-  (L2 resolution), `theme-scope.ts`, `tokens.ts`,
-  `material-theme.tsx`, `define-theme.tsx`, `color-scheme.tsx`, `motion.ts`,
+  (L2 resolution), `theme-resolve.ts`, `theme-scope.ts`, `token-node.ts`,
+  `component-tokens.ts`, `material-theme.tsx`, `define-theme.tsx`,
+  `color-scheme.tsx`, `motion.ts`,
   `transition.tsx`, `shape.ts`, `typography.ts`, `spacing.ts`, `calendar.ts`,
   `time.ts`, `icon.tsx`, `ripple.tsx`, plus their own colocated suites.
   `calendar`, `ripple`, `theme-scope`, `time` and `typography` are
@@ -157,9 +159,8 @@ src/
   `carousel/keyline.ts`, `progress/animated.ts`, `date-picker/data.ts`) — the
   data views are private, only the previously-public helpers are re-exported.
 - `src/foundation/tokens/*.json` + `src/components/<family>/tokens.json` — L1
-  design data (sys foundations; each family's own comp set). Provenance lives
-  in `docs/tokens.md`; each block carries its own `source`, so a block can move
-  without losing its citation. Cross-family reads are one-way (`fab-menu` →
+  design data (sys foundations; each family's own comp set). Each block carries
+  its own `source`, so a block can move without losing its citation. Cross-family reads are one-way (`fab-menu` →
   `fab/tokens.json`, `search-view` → `search-bar/tokens.json`, `time-picker` →
   `dialog/tokens.json`, `rich-tooltip` → `tooltip/tokens.json`), never copies.
   `src/color/` — the vendored material-color-utilities port, imported by the
@@ -208,7 +209,7 @@ src/
 - `playground/` — the catalog app (`App.tsx` → `shell.tsx`, `registry/`,
   `entries/`, `ui/`) plus the headless test fixtures in `fixtures/*.tsx`
   (including the library-wide `library.tsx`); see `playground/README.md`
-  and `docs/catalog-rebuild.md` for the catalog contract.
+  for the catalog contract.
 
 The barrel file (`src/index.ts`) re-exports every public module — components,
 their token trees, and the L2 resolution helpers (`blend`, `typeStyle`, …). Color values are read through `useMaterialTheme().sys.color` / `.sys.type` / `.sys.shape` nodes.

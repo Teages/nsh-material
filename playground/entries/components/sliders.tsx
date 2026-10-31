@@ -1,5 +1,5 @@
 /**
- * Sliders — catalog entry (`docs/catalog-rebuild.md` §6 "Selection").
+ * Sliders — catalog entry.
  *
  * The real `Slider` (src/components/slider/index.tsx) supports a single value, range mode
  * (`value2`), steps + stops, labeled dragging, five sizes, one inset icon

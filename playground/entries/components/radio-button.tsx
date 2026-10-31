@@ -1,7 +1,7 @@
 /**
- * Radio button — catalog entry (`docs/catalog-rebuild.md` §6 "Selection").
+ * Radio button — catalog entry.
  *
- * Ported from `showcase/pages/selection.tsx`: a standalone `Radio` (the
+ * A standalone `Radio` (the
  * caller owns its state) and a `RadioGroup` (single selection, pressing the
  * selected row is a no-op).
  */

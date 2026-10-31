@@ -1,5 +1,5 @@
 /**
- * Group "Typography" (Styles — `docs/catalog-rebuild.md` §2.4/B.11).
+ * Group "Typography".
  */
 
 import type { CatalogGroup } from "../model";

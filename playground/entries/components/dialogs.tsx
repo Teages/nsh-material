@@ -1,7 +1,6 @@
 /**
- * Dialogs — catalog entry (`docs/catalog-rebuild.md` §6 "Containment").
- * Ported from `showcase/pages/overlays.tsx` (basic + icon actions) and the
- * root `playground/dialog.tsx` form pattern (custom content). Full-screen
+ * Dialogs — catalog entry.
+ * Basic + icon actions plus a custom-content form pattern. Full-screen
  * rides the library's `FullScreenDialog` (the hub's second dialog set,
  * md.comp.full-screen-dialog): full-bleed surface, 56dp header with the
  * close (X) icon on the start and a Save text action on the end.

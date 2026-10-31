@@ -1,10 +1,10 @@
 {
-  "$comment": "MD3 system tokens (md.sys.*) — design data, independent of TS. Sources are named per section; every divergence between sources is recorded in docs/tokens.md. Color VALUES live in /theme.json (light+dark cssVars); this file carries the role inventory and non-color foundations.",
+  "$comment": "MD3 system tokens (md.sys.*) — design data, independent of TS. Sources are named per section; every divergence between sources is recorded in the token provenance notes. Color VALUES live in /theme.json (light+dark cssVars); this file carries the role inventory and non-color foundations.",
   "version": 1,
   "sources": {
     "hub": ".agents/skills/material-3/references/md3-reference-hub (m3.material.io snapshot 2026-05-21) — the requirement source",
     "androidx": ".agents/skills/material-3/references/androidx-material3 (commonMain tokens; per-file VERSION headers, v0_11_0 unless noted) — evidence source",
-    "legacyMirror": "removed official mirror typography-and-shape.md (CSS shadow values §255) — values preserved here, see docs/tokens.md"
+    "legacyMirror": "removed official mirror's CSS shadow values (§255) — values preserved here and in the component token headers"
   },
   "color": {
     "source": "hub styles/color/roles + androidx ColorSchemeKeyTokens; values in /theme.json under md-<role>",
@@ -21,7 +21,7 @@
       "outline", "outline-variant", "scrim"
     ],
     "surfaceTintValue": "primary (baseline scheme: surface-tint aliases the primary role)",
-    "notTranscribed": "fixed roles (primary-fixed, on-primary-fixed, primary-fixed-dim, secondary/tertiary variants) — see docs/tokens.md"
+    "notTranscribed": "fixed roles (primary-fixed, on-primary-fixed, primary-fixed-dim, secondary/tertiary variants) — see the token provenance notes"
   },
   "shape": {
     "source": "hub styles/shape/corner-radius-scale",
@@ -39,7 +39,7 @@
     "full": "corner radius equals half the container's smaller side (clamped by the renderer)"
   },
   "type": {
-    "source": "androidx TypeScaleTokens.kt (VERSION 31.0.11) — hub numeric tables are absent from the snapshot (TOKEN_TABLE placeholders); classic-table deltas in docs/tokens.md",
+    "source": "androidx TypeScaleTokens.kt (VERSION 31.0.11) — hub numeric tables are absent from the snapshot (TOKEN_TABLE placeholders); classic-table deltas in the token provenance notes",
     "axis": { "size": "pt", "lineHeight": "pt", "weight": "100..900", "tracking": "pt" },
     "baseline": {
       "displayLarge":  { "size": 57, "lineHeight": 64, "weight": 400, "tracking": -0.2 },

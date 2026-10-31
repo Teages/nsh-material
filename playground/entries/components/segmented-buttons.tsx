@@ -1,7 +1,7 @@
 /**
- * Segmented buttons — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
+ * Segmented buttons — catalog entry.
  *
- * Single-select and multi-select demos, ported from the legacy showcase.
+ * Single-select and multi-select demos.
  * The `note` is the m3 mirror's own deprecation notice: Expressive replaced
  * this component with the connected button group.
  */

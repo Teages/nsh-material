@@ -282,7 +282,7 @@ export function segmentGrow(count: number, pressedIndex: number | null, index: n
  * belongs in a component body, not a parameter default) — the component
  * passes the tree it bound in its body. Exported because the headless tests
  * can only read TEXT spans (spanStyle): the fixture binds probe Texts to this
- * same resolver — the CDP probe is the visual cross-check (docs/tokens.md).
+ * same resolver — the CDP probe is the visual cross-check.
  * Pure data: call it inside JSX/computed when it must be reactive (each token
  * read is tracked). */
 export function buttonGroupColors(

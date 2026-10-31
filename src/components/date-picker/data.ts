@@ -64,7 +64,7 @@ export const IS_ANDROID = platform.os === "android";
  * Exported because the headless tests can only read TEXT spans
  * (spanStyle) — the cell's fill, outline and state layers draw on Views —
  * so color assertions run on the real label spans plus these resolver
- * values; the CDP probe is the visual cross-check (docs/tokens.md).
+ * values; the CDP probe is the visual cross-check.
  * Selected wins over today and over disabled (JSON day.dateStates).
  * `tokens` is the component token tree (md.comp.date-picker.*) — the
  * component passes the tree it bound in its body; the paths are the same

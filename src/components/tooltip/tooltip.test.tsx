@@ -15,8 +15,7 @@
  * only — the pills are Views — so ALL color assertions run through fixture
  * probes bound to the component's own tooltip/rich-tooltip token nodes (the
  * snackbar.test.tsx precedent). They verify the bound leaves' values and
- * reactivity, NOT that the real nodes visually render those colors (pending
- * the showcase / CDP runtime verification wave, docs/tokens.md). Probes are
+ * reactivity, NOT that the real nodes visually render those colors. Probes are
  * queried as `id:<probeID> >> text:<probeID>` and carry every resolved value
  * as the probe's color.
  */

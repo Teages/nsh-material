@@ -22,7 +22,7 @@
  * badge token nodes (the chip label and the badge count ARE real spans and
  * assert on the real components). They verify those values and
  * reactivity, NOT that the real nodes visually render those colors
- * (pending the showcase / CDP runtime verification wave, docs/tokens.md).
+ *.
  * Probes are queried as `id:<probeID> >> text:<probeID>` and carry every
  * resolved value as the probe text's COLOR. JSON data pins are FIELD-WISE
  * (no whole-object toEqual on annotated rows).

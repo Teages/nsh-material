@@ -30,7 +30,7 @@
  * an icon button's Canvas content), so the label-color assertions below DO
  * read the rendered component; container pixels and the LAYOUT frames
  * (between-space, corner radii, the animated 15% expansion) remain
- * pending the CDP runtime verification wave (docs/tokens.md). Theme
+ * pending the CDP runtime verification wave. Theme
  * values asserted here come from /theme.json — the test fails if either
  * the data pipeline or theme.json drifts.
  *

@@ -16,8 +16,7 @@
  * assertions run through fixture probes bound to the component's own
  * `snackbarColors` RESOLVER (checkbox.test.tsx precedent). They verify the
  * resolver's values and reactivity, NOT that the real nodes visually
- * render those colors (pending the showcase / CDP runtime verification
- * wave, docs/tokens.md). Probes are queried as
+ * render those colors. Probes are queried as
  * `id:<probeID> >> text:<probeID>` and carry every resolved value as the
  * probe text's COLOR — the headless engine does not populate span
  * backgroundColor. Structure and durations are pinned FIELD-WISE on the

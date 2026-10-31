@@ -21,7 +21,7 @@
  * The segment labels ARE real component spans (unlike an icon button's
  * Canvas content), so the label-color assertions below DO read the
  * rendered component; container/divider pixels remain pending the CDP
- * runtime verification wave (docs/tokens.md). Theme values asserted
+ * runtime verification wave. Theme values asserted
  * here come from /theme.json — the test fails if either the data
  * pipeline or theme.json drifts.
  */

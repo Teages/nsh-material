@@ -1,6 +1,5 @@
 /**
- * Window size classes — catalog entry (`docs/catalog-rebuild.md` §6
- * "Foundations"). The live readout reads nsh's reactive `windowSize()`
+ * Window size classes — catalog entry. The live readout reads nsh's reactive `windowSize()`
  * inside JSX, so resizing the window (or a test viewport) re-renders the
  * width and its class. The 600/840 breakpoints are the shell's own.
  */

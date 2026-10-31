@@ -1,5 +1,5 @@
 /**
- * Color roles — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Color roles — catalog entry.
  *
  * §6 requires the roles in the light AND dark scheme side by side, so the
  * demo does not read the live appearance: each column is an explicit

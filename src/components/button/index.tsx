@@ -6,8 +6,7 @@
  * official token sets (md.comp.icon-button.*) live in
  * ./icon-button.json (icon-button wave, R1a).
  *
- * ── Where every value comes from (all in ./tokens.json, sources
- *    cited there and in docs/tokens.md) ─────────────────────────────────
+ * ── Where every value comes from ─────────────────────────────────
  * - Sizes xs/sm/md/lg/xl: height 32/40/56/96/136, leading/trailing space
  *   12/16/24/48/64, icon-label space 8/8/8/12/16, icon size 20/20/24/32/40,
  *   outlined border width 1/1/1/2/3, typescale label-large ×2,
@@ -538,7 +537,7 @@ const ICON_BUTTON_WIDTH_SPACES: Record<
  * no border. Exported because the headless tests can only read TEXT spans
  * (spanStyle) and the button's content is a Canvas icon — the fixture binds
  * probe Texts to this same resolver; the CDP probe is the visual cross-check
- * (docs/tokens.md verification status). The token tree is a REQUIRED argument:
+ *. The token tree is a REQUIRED argument:
  * it comes from `useCompTokens` in a component body, never from a context
  * lookup in a parameter default.
  */

@@ -8,8 +8,7 @@
  * headless API reads TEXT spans only and the switch renders none (its glyphs are
  * Canvas icons) — color assertions run through resolver probes bound to the
  * component's own `switchColors`, which verify the RESOLVER's values and
- * reactivity, NOT that the real nodes visually render those colors (pending the
- * showcase / CDP runtime verification wave, docs/tokens.md). Probes are queried
+ * reactivity, NOT that the real nodes visually render those colors. Probes are queried
  * as `id:<probeID> >> text:<probeID>` (a bare top-level Text testID registers no
  * span range — only nested texts do) and carry every resolved value as the probe
  * text's COLOR — the headless engine does not populate span backgroundColor

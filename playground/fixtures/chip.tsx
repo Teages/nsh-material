@@ -11,8 +11,7 @@
  * own `chipColors` state resolver and the badge token nodes (chip LABELS are
  * real spans and
  * assert on the components themselves). That verifies the resolvers' values and
- * reactivity, NOT that the real nodes visually render those colors (pending the
- * showcase / CDP runtime verification wave, docs/tokens.md). Probes are queried
+ * reactivity, NOT that the real nodes visually render those colors. Probes are queried
  * as `id:<probeID> >> text:<probeID>` (a bare top-level Text testID registers no
  * span range — only nested texts do) and carry every resolved value as the probe
  * text's COLOR. Behavior (press cycles, delete routing, gating, visibility) runs

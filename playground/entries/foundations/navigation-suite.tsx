@@ -1,6 +1,5 @@
 /**
- * Navigation suite — catalog entry (`docs/catalog-rebuild.md` §6
- * "Foundations"). The demo mounts the real `NavigationSuite`: its chrome
+ * Navigation suite — catalog entry. The demo mounts the real `NavigationSuite`: its chrome
  * is the existing NavigationBar / NavigationRail / NavigationDrawer,
  * chosen from the live M3 breakpoints (compact < 600, medium 600–839,
  * expanded >= 840). The caption reads the same exported resolver, so the

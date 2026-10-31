@@ -15,7 +15,7 @@
  * (md.comp.plain-tooltip, 9 rows, lastmod 2026-01-30), cross-checked against
  * androidx material3 `tokens/PlainTooltipTokens.kt` (snapshot fee45fa42) +
  * `Tooltip.kt` `TooltipDefaults`. The hub wins on conflicts; deltas are
- * recorded here and in docs/tokens.md, never silently merged.
+ * recorded here, never silently merged.
  *
  * - **container**: `md.comp.plain-tooltip.container.color` =
  *   `md.sys.color.inverse-surface` = androidx

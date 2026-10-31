@@ -15,7 +15,7 @@
  * expanded): spanStyle assertions against `id:<item> >> text:<label>` DO read
  * the rendered component. Container pixels, the layout frames (64dp container,
  * 48dp items, between-space) and the animated morph remain pending the CDP
- * runtime verification wave (docs/tokens.md).
+ * runtime verification wave.
  *
  * The expand morph (LayoutAnimation) has no headless observation point (the test
  * API exposes no bounds/layout reads): the cycle below is exercised END-TO-END

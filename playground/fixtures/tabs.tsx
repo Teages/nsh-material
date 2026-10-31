@@ -12,8 +12,7 @@
  * `tabColors` RESOLVER — the fixture binds the `TABS_TOKENS` tree in its body
  * and passes it in, the same required parameter Tabs passes. That verifies the
  * resolver's VALUES and REACTIVITY, not
- * that the real nodes visually render those colors (pending the showcase / CDP
- * runtime verification wave, docs/tokens.md). The LABEL spans of the real rows
+ * that the real nodes visually render those colors. The LABEL spans of the real rows
  * ARE readable — their color/size/weight assertions run on the real components.
  * Probes are queried as `id:<probeID> >> text:<probeID>` (a bare top-level Text
  * testID registers no span range — only nested texts do) and carry every

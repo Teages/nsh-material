@@ -1,6 +1,5 @@
 /**
- * Catalog registry tests — pure data, no app mount (`docs/catalog-rebuild.md`
- * §8.1 and B.11).
+ * Catalog registry tests — pure data, no app mount.
  *
  * The assertions are made against `registry/inventory.ts` (the fixed
  * 58-entry expectation), never against the registry itself, so a wrong or

@@ -2,8 +2,7 @@
  * Native animation nodes as component-token VALUES, for
  * `src/foundation/token-node.test.tsx`.
  *
- * The contract is written in the CONSUMING field's type, as docs/tokens.md
- * requires:
+ * The contract is written in the CONSUMING field's type:
  *
  * - `tint` / `group.fill` are `ViewStyle["backgroundColor"]` — nsh accepts a
  *   `ColorValue` OR an `AnimatedNode` there;

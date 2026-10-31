@@ -1,5 +1,5 @@
 /**
- * Button groups — catalog entry (`docs/catalog-rebuild.md` §6 "Actions").
+ * Button groups — catalog entry.
  *
  * All five checklist rows have demos. Custom item renders a caller-built
  * element as a segment's whole content (`ButtonGroupOption.content` — the

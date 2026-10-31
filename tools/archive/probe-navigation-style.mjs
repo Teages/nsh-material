@@ -2,8 +2,7 @@
  * Navigation-family style probe: verifies the REBUILT R8 trio (TopAppBar,
  * NavigationBar, NavigationRail) on the packaged web build through CDP
  * computed styles + REAL mouse/wheel input — the visual cross-check the
- * headless suite cannot read (icons/indicators are Canvas/Views; the
- * headless evidence is resolver-level, per docs/tokens.md).
+ * headless suite cannot read.
  *
  * Covered, from live computed styles, DOM geometry and real input:
  *   1. NavigationBar (flexible md.comp.nav-bar): the 64dp surface-

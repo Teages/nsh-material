@@ -1,7 +1,7 @@
 /**
- * Corner radius scale — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Corner radius scale — catalog entry.
  *
- * Ported from `src/showcase/pages/theme.tsx` (the Shape section). The scale
+ * The scale
  * is the `md.sys.shape.corner.*` set resolved through `useMaterialTheme()`;
  * the large preview morphs between tokens with the library's transition
  * classes. Shape is three entries here (§2.4/B.2), so the library and the

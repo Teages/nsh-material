@@ -6,10 +6,7 @@
  * .medium-flexible + .large-flexible; this file keeps the legacy
  * top-app-bar name/API and maps it onto them (apiMapping in the JSON).
  *
- * ── Where every value comes from (colors in ./top-app-bar/tokens.ts as
- *    md.comp.top-app-bar.* definitions; everything else in
- *    ./tokens.json — sources cited in both files and in
- *    docs/tokens.md) ───────────────────────────────────────────────────
+ * ── Where every value comes from ───────────────────────────────────────────────────
  * - Sizes: small → md.comp.app-bar.small (64dp, title-large); medium →
  *   medium flexible (112dp, headline-medium; 136dp with a subtitle);
  *   large → large flexible (120dp, display-small; 152dp with a subtitle).

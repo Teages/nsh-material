@@ -1,5 +1,5 @@
 /**
- * Group "Layout" (Foundations — `docs/catalog-rebuild.md` §2.5/B.11).
+ * Group "Layout".
  */
 
 import type { CatalogGroup } from "../model";

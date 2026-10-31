@@ -1,8 +1,8 @@
 /**
- * Tabs — catalog entry (`docs/catalog-rebuild.md` §6 "Navigation").
+ * Tabs — catalog entry.
  *
  * Primary/secondary rows, stacked icon rows, the leading-icon composition
- * and both scrollable rows ported from `showcase/pages/navigation.tsx`.
+ * and both scrollable rows.
  * "Custom indicator" drives the library's `indicator` slot (androidx
  * `indicator`/TabIndicatorScope): a caller-drawn fully-rounded pill at
  * half the selected tab's width, positioned from the measured tab frames.

@@ -1,6 +1,5 @@
 /**
- * Navigation rail — catalog entry (`docs/catalog-rebuild.md` §6
- * "Navigation").
+ * Navigation rail — catalog entry.
  *
  * Collapsed, expanded, expanded-modal, dismissible-modal, responsive,
  * top/center/bottom arrangement and horizontal-item demos. Wave 5 closed

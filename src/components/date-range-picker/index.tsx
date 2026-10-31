@@ -193,7 +193,7 @@ const IS_ANDROID = platform.os === "android";
  * Exported because the headless tests can only read TEXT spans
  * (spanStyle) while the cell fill, the band and the state layers draw on
  * Views — probe Texts can bind this same resolver; the CDP probe is the
- * visual cross-check (docs/tokens.md verification status). Precedence is
+ * visual cross-check. Precedence is
  * the androidx dayContentColor order: selected > inRange > today >
  * unselected. `tokens` is the component token tree (md.comp.date-range-picker.*)
  * — the component passes the tree it bound in its body. Pure data

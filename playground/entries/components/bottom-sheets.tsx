@@ -1,7 +1,5 @@
 /**
- * Bottom sheets — catalog entry (`docs/catalog-rebuild.md` §6
- * "Containment"). The modal and standard variants come from the legacy
- * `showcase/pages/overlays.tsx` demos; the nested-scroll example is the
+ * Bottom sheets — catalog entry. The modal and standard variants are covered; the nested-scroll example is the
  * same modal sheet with its own bounded `Scroll` inside the sheet.
  */
 

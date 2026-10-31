@@ -78,7 +78,7 @@
  *
  * EVIDENCE BOUNDARY: the JSON + resolver pins here verify the DATA and
  * the resolver; rendered container pixels and the animated frames are
- * the CDP runtime wave's job (docs/tokens.md).
+ * the CDP runtime wave's job.
  */
 
 import type { Bounds, JSX } from "nsh";
@@ -271,7 +271,7 @@ const IS_ANDROID = platform.os === "android";
  *
  * Exported because the headless tests can only read TEXT spans (spanStyle):
  * the fixture binds probe Texts to this same resolver — the CDP probe is the
- * visual cross-check (docs/tokens.md). Pure token reads: call it inside
+ * visual cross-check. Pure token reads: call it inside
  * JSX/computed when it must be reactive. */
 export function floatingToolbarColors(
   state: {

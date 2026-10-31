@@ -8,8 +8,7 @@
  * related md.comp.search-view rows are owned there (the JSON's
  * focusedSurface keeps the recorded configuration axes).
  *
- * ── Where every value comes from (./search-bar/tokens.ts + the JSON,
- *    sources cited there and in docs/tokens.md) ─────────────────────────
+ * ── Where every value comes from ─────────────────────────
  * - Container: 56dp corner-full pill (radius pinned to 28) on
  *   surface-container-high at M3 level 3 (the dual key+ambient shadow) —
  *   the hub's ONE container.elevation row for the enabled bar, so the

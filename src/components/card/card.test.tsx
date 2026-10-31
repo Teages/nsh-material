@@ -15,8 +15,7 @@
  * layers are View-drawn — no span carries them — so those assertions run
  * through fixture probes bound to the card token nodes and verify those
  * leaves' values and reactivity, NOT
- * the rendered visuals (pending the showcase / CDP runtime verification
- * wave, docs/tokens.md). Probes are queried as `id:<probeID> >>
+ * the rendered visuals. Probes are queried as `id:<probeID> >>
  * text:<probeID>` and carry the resolved values as the probe text's
  * COLOR — this engine build does not surface
  * spanStyle().backgroundColor. Resolvers are NEVER called from test

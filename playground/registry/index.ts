@@ -1,6 +1,6 @@
 /**
  * Catalog registry — the single data source of the app: section order,
- * group order, entry order (`docs/catalog-rebuild.md` B.2/B.11).
+ * group order, entry order.
  *
  * This file only *orders* the group modules. Groups own their entries, so
  * adding an entry touches exactly one `group-*.ts` file. Every display

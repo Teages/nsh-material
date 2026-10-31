@@ -1,6 +1,5 @@
 /**
- * Catalog shell — the app's adaptive chrome and its navigation state
- * (`docs/catalog-rebuild.md` B.4, section A §5).
+ * Catalog shell — the app's adaptive chrome and its navigation state.
  *
  * ── Navigation ────────────────────────────────────────────────────────
  * One module-level `nav` signal holds `{ section, entry }`, plus a plain
@@ -26,7 +25,7 @@
  *
  * ── Motion ────────────────────────────────────────────────────────────
  * Every content swap plays M3 fade through (`TRANSITION_FADE_THROUGH` from
- * `../../md3/motion`) on the pane that replaces itself: section switches
+ * the library's foundation motion module) on the pane that replaces itself: section switches
  * (top level) and push/pop (narrow) both reuse it. Shared axis X is not
  * used yet — the registry's Motion › Transitions page keeps "Forward and
  * backward" unimplemented until the library ships it, so the shell stays

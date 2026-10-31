@@ -1,6 +1,6 @@
 /**
- * Divider — catalog entry (`docs/catalog-rebuild.md` §6 "Containment").
- * Ported from `showcase/pages/containers.tsx`. Full-width, the three
+ * Divider — catalog entry.
+ * Full-width, the three
  * inset modes and the vertical orientation all have demos (vertical =
  * the library's `orientation="vertical"`: the same 1pt outline-variant
  * rule at a fixed width, stretching with the parent row — androidx

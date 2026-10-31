@@ -1,6 +1,5 @@
 /**
- * Scroll field — catalog entry (`docs/catalog-rebuild.md` §2.3/§6
- * "Selection"). Catalog-only: m3.material.io has no page for this
+ * Scroll field — catalog entry. Catalog-only: m3.material.io has no page for this
  * component (androidx ScrollField.kt is the specification), so `spec` is
  * empty. All three examples mount the real generic `ScrollField`: the
  * numeric wheel, hour/minute fields composed into a time-like picker

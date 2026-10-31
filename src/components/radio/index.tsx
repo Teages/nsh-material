@@ -150,8 +150,7 @@ export interface RadioColors {
  * component passes the tree it bound in its body. Exported because the
  * headless tests can only read TEXT spans (spanStyle): the fixture binds
  * probe Texts to this same resolver — that verifies the RESOLVER's values
- * and reactivity, not the rendered visuals (the ring/dot are Views;
- * docs/tokens.md). Pure data: call it inside JSX/computed when it must be
+ * and reactivity, not the rendered visuals. Pure data: call it inside JSX/computed when it must be
  * reactive. */
 export function radioColors(
   state: RadioColorsState = {},

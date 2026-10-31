@@ -1,5 +1,5 @@
 /**
- * The fixed entry inventory (`docs/catalog-rebuild.md` B.11) — what the
+ * The fixed entry inventory — what the
  * catalog is EXPECTED to hold, written down independently of the registry
  * so `registry.test.ts` can catch both invented ids and silently dropped
  * checklist rows.

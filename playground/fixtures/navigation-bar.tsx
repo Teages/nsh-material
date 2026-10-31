@@ -11,8 +11,7 @@
  * are Views/Canvas — every color assertion therefore runs through resolver
  * probes bound to the component's own `navigationBarItemColors` RESOLVER. That
  * verifies the resolver's VALUES and REACTIVITY, not that the real nodes
- * visually render those colors (pending the showcase / CDP runtime verification
- * wave, docs/tokens.md). The LABEL spans of the real bars ARE readable — their
+ * visually render those colors. The LABEL spans of the real bars ARE readable — their
  * color/size/weight assertions run on the real components. Probes are queried as
  * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID registers no
  * span range — only nested texts do) and carry every resolved value as the probe

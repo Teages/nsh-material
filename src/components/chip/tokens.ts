@@ -17,8 +17,7 @@
  * cross-checked against androidx material3: tokens AssistChipTokens.kt +
  * FilterChipTokens.kt + InputChipTokens.kt + SuggestionChipTokens.kt
  * (VERSION 7_0_1) and tokens/ChipsTokens.kt (VERSION 37.2.1) + Chip.kt. The hub
- * wins on conflicts; deltas are recorded here and in docs/tokens.md, never
- * silently merged.
+ * wins on conflicts; deltas are recorded here, never silently merged.
  *
  * - **assist**: flat outline `outline-variant` @1dp (the Aug 2024 stroke
  *   update — NOT md-outline), label `on-surface`, icon `primary` (hover/focus/

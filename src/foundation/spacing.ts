@@ -33,7 +33,7 @@
  *
  * APPLICATION
  * ```tsx
- * import { spacing, SPACING_TOKENS } from "../md3";
+ * import { spacing, SPACING_TOKENS } from "./src";
  *
  * // Typed length for a style too dynamic for a class:
  * <View style={{ padding: spacing("md-space-200"), gap: spacing("md-space-100") }} />

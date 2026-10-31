@@ -1,5 +1,5 @@
 /**
- * Dynamic color — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Dynamic color — catalog entry.
  *
  * Both examples run the REAL library algorithm (src/foundation/color-scheme.tsx +
  * the vendored material-color-utilities under src/color/):

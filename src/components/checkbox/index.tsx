@@ -256,7 +256,7 @@ const IS_ANDROID = platform.os === "android";
  * Exported because the headless tests can only read TEXT spans (spanStyle)
  * and a checkbox's content is a Canvas icon + Views — the fixture binds
  * probe Texts to this same resolver; the CDP probe is the visual
- * cross-check (docs/tokens.md). */
+ * cross-check. */
 export function checkboxColors(
   state: CheckboxColorState,
   tokens: ComponentTokenTree<CheckboxTokenContract>,

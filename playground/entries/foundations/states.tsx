@@ -1,5 +1,5 @@
 /**
- * States — catalog entry (`docs/catalog-rebuild.md` §6 "Foundations").
+ * States — catalog entry.
  *
  * The demos use the library's own state machinery rather than painting
  * overlays: Card/Button carry hover and focus state layers on the element

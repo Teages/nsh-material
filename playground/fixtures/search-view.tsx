@@ -27,8 +27,7 @@
  * (md.comp.search-view.*, useCompTokens): they verify the resolver's values
  * and reactivity, NOT the rendered visuals — container fills, the divider, the
  * scrim and the shapes are pending the CDP runtime verification wave
- * (docs/tokens.md; the headless engine exposes no bounds reads, so geometry
- * pins are data assertions in the test).
+ *.
  */
 
 import {

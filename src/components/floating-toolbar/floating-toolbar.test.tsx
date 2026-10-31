@@ -20,7 +20,7 @@
  * assertions below DO read the rendered component; container pixels and
  * the LAYOUT frames (64dp container, 48dp items, 4dp between-space, the
  * animated morph) remain pending the CDP runtime verification wave
- * (docs/tokens.md). Theme values asserted here come from /theme.json —
+ *. Theme values asserted here come from /theme.json —
  * the test fails if either the data pipeline or theme.json drifts.
  */
 

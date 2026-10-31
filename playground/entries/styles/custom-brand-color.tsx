@@ -1,5 +1,5 @@
 /**
- * Custom brand color — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
+ * Custom brand color — catalog entry.
  *
  * A product's brand color replaces the baseline source color: each brand
  * runs the REAL scheme generator (src/foundation/color-scheme.tsx, official

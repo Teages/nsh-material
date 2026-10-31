@@ -2,7 +2,7 @@
  * Test fixture for src/carousel.test.tsx — the library's Carousel mounted in
  * every layout, plus probes for the parts the headless API cannot see.
  *
- * EVIDENCE BOUNDARY (docs/tokens.md, coordinator ruling): `nsh/test` reads
+ * EVIDENCE BOUNDARY: `nsh/test` reads
  * text spans only — the rendered item frames, their 28dp corner clipping, the
  * native scroll glide, the parallax translation and the fade-out pixels are
  * visual. So this fixture exposes:

@@ -14,8 +14,8 @@
  * `components/buttons/specs.md` snapshot 2026-05-21, cross-checked against
  * androidx material3 tokens v0_11_0: `ButtonTokens.kt` +
  * `{Filled,FilledTonal,Elevated,Outlined,Text}ButtonTokens.kt` and
- * `ToggleButton.kt`). The hub wins on conflicts; deltas are recorded here and
- * in docs/tokens.md, never silently merged.
+ * `ToggleButton.kt`). The hub wins on conflicts; deltas are recorded here,
+ * never silently merged.
  *
  * - **filled/tonal/elevated**: disabled container `on-surface` @0.10, disabled
  *   content `on-surface` @0.38. androidx v0_11_0 uses `OnSurfaceVariant` @0.38

@@ -15,7 +15,7 @@
  * of the real component: spanStyle assertions against `text:<title>` DO read the
  * rendered component. Container pixels, the bar frames (64/112/136/120/152dp),
  * the scroll tint interpolation and the box-shadow flip remain pending the CDP
- * runtime verification wave (docs/tokens.md).
+ * runtime verification wave.
  *
  * The collapse phase flip (LayoutAnimation spring) changes the title's TYPESCALE
  * (headline/36-line → title-large/28-line) — observable via spanStyle; the poll

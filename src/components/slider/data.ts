@@ -49,7 +49,7 @@ export const VALUE_INDICATOR = data.valueIndicator as unknown as ValueIndicatorD
  * Exported because the headless tests can only read TEXT spans
  * (spanStyle) and the track/handle/stops are View-drawn — the fixture
  * binds probe Texts to this same resolver; that verifies the RESOLVER's
- * values and reactivity, NOT the rendered visuals (docs/tokens.md).
+ * values and reactivity, NOT the rendered visuals.
  * Pure data resolution: call it inside JSX/computed when it must be
  * reactive. */
 export type SliderInteraction = "hover" | "focus" | "pressed";

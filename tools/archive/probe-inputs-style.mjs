@@ -2,8 +2,8 @@
  * Input-family style probe: verifies the REBUILT token-stack input
  * components (R7a TextField, R7b SearchBar) on the packaged web build
  * through CDP computed styles + REAL mouse/key input — what the headless
- * suite cannot read (the headless evidence is resolver-level, docs/
- * tokens.md; the web renderer encodes only View testIDs as data-testid,
+ * suite cannot read (the headless evidence is resolver-level; the web
+ * renderer encodes only View testIDs as data-testid,
  * so all probe captions are View-wrapped).
  *
  * Covered, from live computed styles, DOM geometry and real input:
@@ -269,30 +269,7 @@ const indicatorInfo = (tid) => evalJs(`(() => {
  * input. ty/scale from the matrix; y = on-screen top; color from the
  * label Text. Label GEOMETRY may move under the notch task — only
  * direction + tolerant positions are asserted. */
-const labelInfo = (tid, text) => evalJs(`(() => {
-  const host = document.querySelector('[data-testid="${tid}-field"]');
-  if (!host) return JSON.stringify(null);
-  const wrap = [...host.children].find(ch => {
-    const cs = getComputedStyle(ch);
-    return Math.abs(parseFloat(cs.height) - ${G.vertical.labelSlotLineHeight}) <= 1.5
-      && cs.transform !== "none" && !ch.querySelector(".nsh-field");
-  });
-  if (!wrap) return JSON.stringify(null);
-  const cs = getComputedStyle(wrap);
-  const m = cs.transform.match(/matrix\\(([^)]+)\\)/);
-  const parts = m ? m[1].split(",").map(Number) : [1, 0, 0, 1, 0, 0];
-  // The renderer splits the label into per-character SPAN leaves and
-  // applies the themed color THERE — the first matching node (the
-  // wrapper DIV) only inherits the app default. Take the LAST match
-  // (the leaf run) — measurement fix R7, documented in
-  // docs/verification-r7.md.
-  const el = [...wrap.querySelectorAll("*")].filter(x => x.textContent.trim() === ${JSON.stringify(text)}).pop();
-  return JSON.stringify({
-    op: parseFloat(cs.opacity), ty: parts[5], scale: parts[0],
-    y: wrap.getBoundingClientRect().y,
-    color: el ? getComputedStyle(el).color : null,
-  });
-})()`).then((s) => JSON.parse(s));
+const labelInfo = (tid, text) => evalJs()`).then((s) => JSON.parse(s));
 
 /** A bare text span inside a field by exact trimmed text (prefix/suffix;
  * the input itself is excluded). */
@@ -399,8 +376,7 @@ await waitFor(`!!document.querySelector('[data-testid="demo-textfield-outlined"]
 
   // Blur via a REAL click into another field's input — mousedown on a
   // non-focusable caption does not move focus on web (browser rule), so
-  // a caption click cannot blur (measurement fix R7, documented in
-  // docs/verification-r7.md). The filled field is inert for the later
+  // a caption click cannot blur. The filled field is inert for the later
   // sections' reads.
   await pressCenter("demo-textfield-filled-input");
   const pop = await okPoll("populated blur keeps the label floated (populated anatomy)",
@@ -496,8 +472,7 @@ await waitFor(`!!document.querySelector('[data-testid="demo-textfield-outlined"]
   // The web layout engine CONSUMES margin into the absolutely-positioned
   // frame (left/top/width/height — computed marginLeft is always 0px),
   // so the margin morph is measured as the bar's inset from its parent's
-  // content box (measurement fix R7, documented in
-  // docs/verification-r7.md).
+  // content box.
   const barInset = async () => JSON.parse(await evalJs(`(() => {
     const el = document.querySelector('[data-testid="demo-searchbar"]');
     const p = el.parentElement;
@@ -519,7 +494,7 @@ await waitFor(`!!document.querySelector('[data-testid="demo-textfield-outlined"]
   // hover state layer legitimately composites over the fill (the M3
   // focus row changes nothing; hover adds the on-surface 8% layer).
   // Expected: exactly the flat hover pre-blend — no separate focus fill
-  // (measurement fix R7, documented in docs/verification-r7.md).
+  //.
   const SB_HOVER = blendC(cell(SB.container.color), cell("onSurface"), SYS.state.stateLayerOpacity.hover);
   ok("focused (pointer inside = hovered) container = the hover pre-blend, no separate focus fill",
     sameColor(await styleOf("demo-searchbar", "backgroundColor"), SB_HOVER),

@@ -13,8 +13,8 @@
  *
  * Style-first policy: everything below produces `style` values
  * (ViewStyle/TextStyle fragments), not Tailwind class names. Known
- * deviations from the token data are documented at each helper; the
- * deviation LIST lives in docs/tokens.md.
+ * deviations from the token data are documented at each helper and in the
+ * consuming component's tokens.ts.
  */
 
 import type { TextStyle, ViewStyle } from "nsh";
@@ -73,8 +73,8 @@ export function withAlpha(color: string, opacity: number): string {
  * spec's "state layer sandwich" (container → on-* layer → content)
  * pixel-for-pixel under standard alpha compositing; semi-transparent
  * containers must use the overlay approach instead (see
- * stateLayerBackground). Runtime pixel-equality is recorded as a
- * verification TODO in docs/tokens.md, not as an established fact.
+ * stateLayerBackground). Runtime pixel-equality remains a verification TODO,
+ * not an established fact.
  */
 export function blend(container: string, overlay: string, overlayAlpha: number): string {
   const c = parseHex(container);
