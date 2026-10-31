@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/tabs.test.tsx — mirrors the other playground
+ * Test fixture for tests/components/tabs/tabs.test.tsx — mirrors the other playground
  * component fixtures: the rebuilt Tabs across the two hub variants (primary /
  * secondary), the label-only vs icon-and-label row heights, the scrollable row,
  * the leading-icon composition (androidx LeadingIconTab), badge slots, per-item

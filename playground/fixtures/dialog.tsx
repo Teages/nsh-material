@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/dialog.test.tsx — a screen exercising the token-stack
+ * Test fixture for tests/components/dialog/dialog.test.tsx — a screen exercising the token-stack
  * dialog rebuild: the basic card (headline/supporting text/ confirm + dismiss),
  * the dismiss+confirm press paths with counters, the dismissal paths (scrim tap,
  * Escape, the card's press-swallow), the anatomy dialog (icon NAME slot,

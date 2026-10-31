@@ -84,9 +84,9 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 
 1. **`src/`** — an M3 Expressive component library in TSX for the nsh framework (native, no React, no npm; imports resolve through the nsh toolchain: `import { View, Text, signal } from "nsh"`).
 2. **Playground app** — `playground/App.tsx` (entry; the root `App.tsx` is a stub) with `playground/shell.tsx` + `playground/entries/` renders every component, adaptive (navigation rail on wide windows / bottom navigation bar on phones), follows system light/dark.
-3. **Tests** — `App.test.tsx` + component tests driven headlessly via `nsh/test`.
+3. **Tests** — `App.test.tsx` + component tests driven headlessly via `nsh/test`; they live under `tests/` (mirroring `src/`), never beside the source.
 
-Validation commands: `nsh check` (type check), `nsh test` (headless tests). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).
+Validation commands: `nsh check` (type check), `nsh test` / `tools/test-par.sh` (headless tests), `pnpm test` (the same suite under Vitest's pool). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).
 
 ## Authoritative references (read before writing code)
 
@@ -133,11 +133,14 @@ src/
   components/<family>/  one folder per component family (43)
     index.tsx         the family entry (impl, or `export *` of its modules)
     tokens.ts         the family's md.comp.* tree (when it has one)
-    <family>.test.tsx the family suite
     data.ts|geometry.ts|…  split-out modules (flat, never `index`)
   foundation/tokens/  L1 foundations (sys, motion, spacing, material-shapes)
   color/              the vendored material-color-utilities port
-  library.test.tsx    cross-family integration suite
+
+tests/                mirrors src/; no test file lives under src/
+  components/<family>/<family>.test.tsx  the family suite
+  foundation/<module>.test.tsx           foundation suites
+  library.test.tsx                       cross-family integration suite
 ```
 
 - `src/foundation/` — the layer beneath the components (L1–L3): `theme.ts`
@@ -203,9 +206,9 @@ src/
   renders, registered or not.
 - `src/components/button/tokens.ts` — Button's `md.comp.button.*` definitions, transcribed
   from `tokens/button.json` (which stays the cited design-data source).
-- `src/library.test.tsx` — the cross-family integration suite (picker
+- `tests/library.test.tsx` — the cross-family integration suite (picker
   boundaries, snackbar queue timing, overlay stacking, slider gestures);
-  per-family suites live beside their components.
+  per-family suites mirror their components under `tests/components/`.
 - `playground/` — the catalog app (`App.tsx` → `shell.tsx`, `registry/`,
   `entries/`, `ui/`) plus the headless test fixtures in `fixtures/*.tsx`
   (including the library-wide `library.tsx`); see `playground/README.md`
@@ -214,13 +217,15 @@ src/
 The barrel file (`src/index.ts`) re-exports every public module — components,
 their token trees, and the L2 resolution helpers (`blend`, `typeStyle`, …). Color values are read through `useMaterialTheme().sys.color` / `.sys.type` / `.sys.shape` nodes.
 **Everything outside `src/` imports from the barrel only** (the playground catalog
-and its fixtures were decoupled in the 2026-10 layout pass). Inside `src/`,
-modules still import each other by relative path — that is what makes the
-internal layout movable.
+and its fixtures were decoupled in the 2026-10 layout pass) — except the suites
+under `tests/`, which pin internals by relative path. Inside `src/`, modules
+still import each other by relative path — that is what makes the internal
+layout movable.
 
 `node tools/check-structure.mjs` (run by `tools/test-par.sh` before any test)
-guards the layout: family folders have an `index.tsx` and family-named suites
-(one or several is the family's call) that read only their OWN `tokens.json`,
+guards the layout: family folders have an `index.tsx`, family-named suites live
+in the `tests/` mirror (one or several is the family's call) and read only their
+own `tokens.json`, `src/` holds no test file,
 `tokens.ts` is re-exported, the barrel
 exports every family and every public foundation module exactly once, no
 exported name is claimed by two families, nothing outside `src/` deep-imports

@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/carousel.test.tsx — the library's Carousel mounted in
+ * Test fixture for tests/components/carousel/carousel.test.tsx — the library's Carousel mounted in
  * every layout, plus probes for the parts the headless API cannot see.
  *
  * EVIDENCE BOUNDARY: `nsh/test` reads

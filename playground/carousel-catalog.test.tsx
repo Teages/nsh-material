@@ -8,7 +8,7 @@
  * rendered frames, snap glide, parallax pixels and corner clipping are
  * visual. The measured geometry is exposed as text by the demo itself
  * (`demo-carousel-item-geometry-*`), and the pure keyline pins live in
- * src/carousel.test.tsx.
+ * tests/components/carousel/carousel.test.tsx.
  */
 
 import { expect, open, test } from "nsh/test";

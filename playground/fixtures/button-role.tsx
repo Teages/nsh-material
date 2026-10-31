@@ -1,6 +1,6 @@
 /**
  * Dedicated fixture for the Button toggle-role regression
- * (src/button.test.tsx "toggle role" test).
+ * (tests/components/button/button.test.tsx "toggle role" test).
  *
  * Exercises `selected` across the OPTIONAL boundary — undefined → false →
  * true → undefined — that the catalog demos (which start at `false` and

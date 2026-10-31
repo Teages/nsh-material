@@ -8,13 +8,17 @@ This is an **nsh** app: a native application written in TypeScript/TSX, built an
 
 - **Entry point:** the app lives in `playground/` — its entry `playground/App.tsx` calls `mount(App)`; the root `App.tsx` is only a forwarding stub (the nsh toolchain resolves the entry next to the root `nsh.json`, so it must stay).
 - **Manifest:** `nsh.json` — app name, id (`com.example.nshmd3e`), version, build number.
-- **Tests:** `*.test.tsx` / `*.test.ts` files importing from `nsh/test`.
+- **Tests:** `*.test.tsx` / `*.test.ts` files importing from `nsh/test`, all
+  under `tests/`, which mirrors `src/` (`tests/components/<family>/<family>.test.tsx`,
+  `tests/foundation/<module>.test.tsx`, `tests/library.test.tsx`). `src/` holds
+  no tests; `node tools/check-structure.mjs` enforces the mirror.
 - **Library layout:** `src/index.ts` is the only public entry — code outside
-  `src/` imports from it, never from a component file. Inside `src/`:
+  `src/` imports from it, never from a component file (tests are the one
+  exception: they pin internals by relative path). Inside `src/`:
   `foundation/` (theme resolution, theming, motion, shape, icon) and
   `components/<family>/` (one folder per component: `index.tsx` = family entry
-  re-exporting `./tokens`, `<family>.test.tsx`, optional `data.ts`/`geometry.ts`
-  modules), plus `tokens/*.json` design data and the vendored `color/`.
+  re-exporting `./tokens`, optional `data.ts`/`geometry.ts` modules), plus
+  `tokens/*.json` design data and the vendored `color/`.
 - **`.nsh/`** — generated editor types and build artifacts. Gitignored; never edit or commit.
 
 The app has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself (generated `.nsh/types`), never from `node_modules`. A root `package.json` exists only for repo tooling — pnpm-managed `devDependencies` (ESLint, later test tooling) — so don't add app code that imports from `node_modules`.
@@ -25,19 +29,22 @@ The app has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` r
 pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
 pnpm install        # repo tooling only; `nsh` itself needs no node_modules
 nsh check           # type check (TypeScript 7 native compiler, downloaded on first use)
-tools/test-par.sh   # run the full headless suite in parallel (68 files, 889 tests, ~90s)
+pnpm test           # same suite under Vitest's forks pool (68 files, 889 tests, ~92s)
+                    # (`pnpm test:watch`); tools/nsh-junit.mjs bridges each file to nsh
+pnpm test:nsh       # tools/test-par.sh: the Node-free parallel runner (~91s)
 nsh test <file>     # run one test file while iterating; --filter NAME narrows to named tests
 nsh dev             # run with hot reload on this system's native host
 nsh build           # bundle and compile to QuickJS bytecode
 nsh run             # run in a development host (use --target for mobile/desktop/browser)
 ```
 
-Always run `nsh check` and `tools/test-par.sh` after changes and ensure both pass
+Always run `nsh check` and `tools/test-par.sh` (or `pnpm test`) after changes and ensure both pass
 before committing. `tools/test-par.sh` runs `node tools/check-structure.mjs`
 first: that static guard enforces the directory layout, the barrel's one-line-
 per-family coverage, unique export names, the no-deep-import firewall, the
 dependency direction (foundation never imports a component; `color/` stays
-leaf-level) and the absence of family-to-family cycles, so a layout mistake
+leaf-level), the `tests/` mirror (`src/` holds no test file) and the absence of
+family-to-family cycles, so a layout mistake
 fails in ~30ms even when the tests would pass. Use `nsh test` directly only for a single file or `--filter`
 iteration: bare `nsh test` runs every file serially and is much slower. Tests
 opening animation-heavy demos (infinite loops, ripples, timers) use the manual
@@ -51,8 +58,8 @@ engine's 2s settle-per-step; follow that pattern in new tests.
 - **Components:** `View` (container/interactive, use `role="button"` + `onPress` for buttons) and `Text` (all text must be inside `Text`).
 - **Safe areas:** respect insets with `pt-[env(safe-area-inset-top)]` etc. at the root view.
 - **Tests:** use `open("./App.tsx")` from `nsh/test`, then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/fixtures/<name>.tsx` (no `.demo` suffix); a family test
-opens them relative to its folder (`src/components/<family>/` is 3 levels deep, so
-`../../../playground/…`; `src/foundation/` is 1 level deep, so `../../playground/…`). The library-wide integration fixture is `playground/fixtures/library.tsx`, opened by `src/library.test.tsx` and the time-picker suite. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` and `playground/fixtures/nsh.json` mirror the root theme — keep all three manifests' `theme`/`tailwind` in sync (`playground/manifests.test.ts` guards the drift). Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests stay beside their component.
+opens them relative to its folder (`tests/components/<family>/` is 3 levels deep, so
+`../../../playground/…`; `tests/foundation/` is 2 levels deep, so `../../playground/…`). The library-wide integration fixture is `playground/fixtures/library.tsx`, opened by `tests/library.test.tsx` and the time-picker suite. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` and `playground/fixtures/nsh.json` mirror the root theme — keep all three manifests' `theme`/`tailwind` in sync (`playground/manifests.test.ts` guards the drift). Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests mirror it under `tests/`.
 
 ## Git
 

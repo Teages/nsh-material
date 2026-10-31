@@ -1,5 +1,5 @@
 /**
- * Fixture for `src/spacing.test.tsx` — the REAL spacing-token pipeline, in
+ * Fixture for `tests/foundation/spacing.test.tsx` — the REAL spacing-token pipeline, in
  * both carriers of the same data, each measured through `onLayout` (the
  * only headless observable of a view's geometry: the engine exposes no
  * frame read, see src/CONVENTIONS.md engine ruling 3).

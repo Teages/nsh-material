@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/button.test.tsx — a screen exercising the rebuilt
+ * Test fixture for tests/components/button/button.test.tsx — a screen exercising the rebuilt
  * Button across variants, sizes, shapes, states and the icon contract. Lives in
  * playground/ with the other component fixtures.
  */

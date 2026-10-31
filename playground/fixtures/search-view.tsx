@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/search-view.test.tsx — mirrors
+ * Test fixture for tests/components/search-view/search-view.test.tsx — mirrors
  * playground/search-bar.tsx: a screen exercising the rebuilt search view across
  * the full-screen (default) and docked layouts, the divided (baseline) style,
  * the hub's focused-search flow (an entry SearchBar whose focus opens the view),

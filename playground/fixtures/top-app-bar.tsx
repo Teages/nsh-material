@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/top-app-bar.test.tsx — a screen exercising the
+ * Test fixture for tests/components/top-app-bar/top-app-bar.test.tsx — a screen exercising the
  * rebuilt TopAppBar family: the leading-action positive control, per-size
  * title/subtitle typography, the center-aligned configuration, the
  * caller-controlled collapse cycle (a demo-owned AnimatedValue drives the bar's

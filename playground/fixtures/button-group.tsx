@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/button-group.test.tsx — a screen exercising the
+ * Test fixture for tests/components/button-group/button-group.test.tsx — a screen exercising the
  * rebuilt ConnectedButtonGroup across its action-reporting semantics (single +
  * multiple), the expandOnPress press-expand mode, sizes, the disabled state, the
  * icon contract (named + element) and presses. Lives in playground/.

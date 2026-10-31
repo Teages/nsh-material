@@ -1,5 +1,5 @@
 /**
- * Test fixture for the icon-button cases in src/button.test.tsx — mirrors
+ * Test fixture for the icon-button cases in tests/components/button/button.test.tsx — mirrors
  * playground/button.tsx.
  *
  * COLOR PROBES — EVIDENCE BOUNDARY (coordinator ruling): the probes call the

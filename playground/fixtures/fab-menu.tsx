@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/fab-menu.test.tsx — mirrors
+ * Test fixture for tests/components/fab-menu/fab-menu.test.tsx — mirrors
  * playground/split-button.tsx: a screen exercising the rebuilt FAB menu across
  * the color configurations, the anchor transform, the staggered items, the
  * disabled gating and the icon contract.

@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/side-sheet.test.tsx — standard (inline, open-gated)
+ * Test fixture for tests/components/side-sheet/side-sheet.test.tsx — standard (inline, open-gated)
  * and modal (scrim overlay) side sheets, their always-present close
  * affordance, leading icon, bottom actions (enabled + disabled), a width
  * override, and probe Texts bound to the side-sheet token nodes with the

@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/split-button.test.tsx — mirrors
+ * Test fixture for tests/components/split-button/split-button.test.tsx — mirrors
  * playground/button.tsx: a screen exercising the rebuilt SplitButton across the
  * hub's four color configurations, five sizes, the menu behavior, the
  * leading-icon contract and the disabled state.

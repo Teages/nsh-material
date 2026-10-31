@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/floating-toolbar.test.tsx — a screen exercising the
+ * Test fixture for tests/components/floating-toolbar/floating-toolbar.test.tsx — a screen exercising the
  * rebuilt FloatingToolbar: the controlled expand/collapse cycle, item presses
  * (onChange + onItemPress), selection pills, the disabled gate, the vertical
  * direction, the icon contract and presses. Lives in playground/.

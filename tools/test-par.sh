@@ -17,6 +17,10 @@
 #   tools/test-par.sh 8   ~92s   (default; floor = largest single file)
 #   bare `nsh test`       runs the same files serially and is much slower
 #
+# `pnpm test` runs these same files through Vitest's forks pool instead
+# (vitest.config.mjs + tools/nsh-junit.mjs, one `nsh test --junit` per file);
+# use this script when Node/pnpm is not available.
+#
 # Logs per file land in artifacts/test-par/ (gitignored). NOT under .nsh/:
 # every `nsh test` process refreshes that generated directory, so concurrent
 # jobs would delete each other's logs mid-run — which silently dropped the

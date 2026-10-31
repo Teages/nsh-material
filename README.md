@@ -440,22 +440,24 @@ src/foundation/tokens/           foundation design data (sys, motion, spacing, s
 src/components/<family>/         index.tsx (entry, re-exports ./tokens)
                                  tokens.ts    the md.comp.* token tree
                                  tokens.json  the family's transcribed design data
-                                 <family>.test.tsx
 src/color/                       vendored material-color-utilities
-src/library.test.tsx             cross-family integration suite
+
+tests/components/<family>/<family>.test.tsx  per-family suite (src/ has no tests)
+tests/foundation/<module>.test.tsx           foundation suites
+tests/library.test.tsx                       cross-family integration suite
 ```
 
 `node tools/check-structure.mjs` enforces it (family shape, barrel coverage,
-unique export names, no deep imports, dependency direction, no family cycles,
-tests reading only their own token data);
+unique export names, the `tests/` mirror, no deep imports, dependency
+direction, no family cycles, tests reading only their own token data);
 `tools/test-par.sh` runs it first.
 
 ### Test layout
 
-- `src/components/<family>/<family>.test.tsx` — per-family suites (foundation
-  suites sit in `src/foundation/`); each opens the matching
+- `tests/components/<family>/<family>.test.tsx` — per-family suites (foundation
+  suites sit in `tests/foundation/`); each opens the matching
   `playground/fixtures/<name>.tsx` screen.
-- `src/library.test.tsx` — cross-family integration suite (picker
+- `tests/library.test.tsx` — cross-family integration suite (picker
   boundaries, snackbar queue timing, overlay stacking, slider gestures);
   opens `playground/fixtures/library.tsx`, drives controls via `fx-*` test
   IDs (`app.press("id:fx-button")`, `app.type(...)`) and asserts the
@@ -473,5 +475,5 @@ tests reading only their own token data);
   its demos and placeholders.
 
 Run all of them with `tools/test-par.sh` (parallel; bare `nsh test` runs
-every file serially), or one file at a time with
-`nsh test playground/App.test.tsx`.
+every file serially) or `pnpm test` (the same files scheduled by Vitest's pool),
+or one file at a time with `nsh test playground/App.test.tsx`.

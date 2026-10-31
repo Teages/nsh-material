@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/navigation-drawer.test.tsx — a screen exercising the
+ * Test fixture for tests/components/navigation-drawer/navigation-drawer.test.tsx — a screen exercising the
  * rebuilt navigation drawer across the modal (scrim overlay + slide-in sheet),
  * dismissible (open-gated dock) and standard (permanent dock) variants, the
  * divider/sectionLabel entries, the headline row, the icon name|element + badge

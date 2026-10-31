@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/snackbar.test.tsx — mirrors
+ * Test fixture for tests/components/snackbar/snackbar.test.tsx — mirrors
  * playground/navigation-drawer.tsx: a screen exercising the rebuilt Snackbar
  * across its dismissal paths (action, timer, Escape, close affordance), the
  * duration semantics (numeric / "short" / "indefinite" presets; "long" is pinned

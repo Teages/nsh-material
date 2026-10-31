@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/navigation-bar.test.tsx — mirrors the other
+ * Test fixture for tests/components/navigation-bar/navigation-bar.test.tsx — mirrors the other
  * playground component fixtures: the rebuilt NavigationBar across selection, the
  * active icon pair, labels, badges, per-item disabled/alwaysShowLabel and the
  * interaction machinery. The short-bar wave adds the horizontal-item

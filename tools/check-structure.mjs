@@ -6,7 +6,7 @@
 //
 // What it enforces:
 //   1. every `src/components/<family>/` has `index.tsx` (the family entry) and
-//      at most one test, named `<family>.test.tsx`;
+//      no tests (`tests/components/<family>/<family>.test.tsx` mirrors it);
 //   2. a family with `tokens.ts` re-exports it from its `index.tsx`, its test
 //      files are named after the family (`<family>.test.tsx`), and a suite
 //      never imports another family's `tokens.json`;
@@ -14,8 +14,9 @@
 //      non-test module of `src/foundation/` exactly once;
 //   4. no exported name appears in two families (or a family and foundation) —
 //      the barrel's `export *` lines must stay collision-free;
-//   5. nothing outside `src/` imports a path under `src/` (the barrel is the
-//      only public entry);
+//   5. nothing outside `src/` imports a path under `src/` except the tests
+//      under `tests/` (they pin internals; `playground/` and the app entry
+//      still use the barrel only), and `src/` itself holds no test files;
 //   6. dependency direction: `foundation/` never imports a component or the
 //      barrel, the vendored `color/` stays leaf-level, and component families
 //      may depend on each other one way only (no cycles).
@@ -128,11 +129,13 @@ for (const fam of list(COMPONENTS)) {
   }
   if (!isFile(famEntry(fam)))
     fail(dir, 'missing index.tsx (the family entry)')
-  const tests = list(dir).filter(n => /\.test\.tsx?$/.test(n))
+  // Tests live in the mirror folder, never beside the component.
+  const testDir = join(ROOT, 'tests', 'components', fam)
+  const tests = list(testDir).filter(n => /\.test\.tsx?$/.test(n))
   for (const t of tests) {
     // One suite or several is the family's call; the NAME must say whose it is.
     if (!t.startsWith(`${fam}.`) && !t.startsWith(`${fam}-`)) {
-      fail(join(dir, t), `test name should start with "${fam}." or "${fam}-"`)
+      fail(join(testDir, t), `test name should start with "${fam}." or "${fam}-"`)
     }
   }
   if (isFile(join(dir, 'tokens.ts')) && !/^export\s+\*\s+from\s+"\.\/tokens"/m.test(read(famEntry(fam)))) {
@@ -143,9 +146,9 @@ for (const fam of list(COMPONENTS)) {
   // them in the owner's suite instead, or the dependency hides in the wrong
   // place. (e.g. badge rows were pinned from chip.test.tsx until 2026-10.)
   for (const t of tests) {
-    for (const m of read(join(dir, t)).matchAll(/from\s+"\.\.\/([a-z0-9-]+)\/tokens\.json"/g)) {
+    for (const m of read(join(testDir, t)).matchAll(/from\s+"[^"]*src\/components\/([a-z0-9-]+)\/tokens\.json"/g)) {
       if (m[1] !== fam) {
-        fail(join(dir, t), `reads ${m[1]}'s tokens.json — pin those rows in ${m[1]}'s own suite`)
+        fail(join(testDir, t), `reads ${m[1]}'s tokens.json — pin those rows in ${m[1]}'s own suite`)
       }
     }
   }
@@ -210,6 +213,18 @@ for (const name of barrelFoundation.keys()) {
   if (!isFile(join(FOUNDATION, `${name}.ts`)) && !isFile(join(FOUNDATION, `${name}.tsx`))) {
     fail(BARREL, `exports missing foundation module "./foundation/${name}"`)
   }
+}
+
+// -------------------------------------------------------------------- tests
+
+const TESTS = join(ROOT, 'tests')
+for (const path of walk(SRC)) {
+  if (/\.test\.tsx?$/.test(path))
+    fail(path, 'tests live outside src/ — `tests/` mirrors the layout')
+}
+for (const fam of list(join(TESTS, 'components'))) {
+  if (!isDir(join(COMPONENTS, fam)))
+    fail(join(TESTS, 'components', fam), `no component family "${fam}" in src/components`)
 }
 
 // ------------------------------------------------------------- name clashes

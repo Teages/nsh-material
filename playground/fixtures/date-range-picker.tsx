@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/date-range-picker.test.tsx (playground/fixtures/checkbox.tsx
+ * Test fixture for tests/components/date-range-picker/date-range-picker.test.tsx (playground/fixtures/checkbox.tsx
  * precedent): resolver probes bound to the component's OWN
  * `dateRangePickerColors` resolver, so the token leaves
  * (md.comp.date-range-picker.*) are asserted where they resolve — inside a

@@ -93,7 +93,7 @@ export interface SpacingTokenEntry {
  * `space125`, `space200` … `space900`).
  *
  * The rows come from src/foundation/tokens/spacing.json; values are pinned by
- * src/spacing.test.tsx against the official table.
+ * tests/foundation/spacing.test.tsx against the official table.
  */
 export const SPACING_TOKENS: readonly SpacingTokenEntry[] = data.tokens.map((row) => ({
   name: row.name as SpacingToken,

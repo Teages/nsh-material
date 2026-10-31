@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/menu.test.tsx — a screen exercising the rebuilt
+ * Test fixture for tests/components/menu/menu.test.tsx — a screen exercising the rebuilt
  * anchored dropdown across both align values, the item states (selected /
  * disabled), the trailing slots + divider anatomy, the dismissal paths
  * (outside-press catcher / Escape / item press) and probe Texts bound to

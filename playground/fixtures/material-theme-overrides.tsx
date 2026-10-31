@@ -1,5 +1,5 @@
 /**
- * Theme-scope fixture for `src/material-theme.test.tsx` (the OVERRIDE cases).
+ * Theme-scope fixture for `tests/foundation/material-theme.test.tsx` (the OVERRIDE cases).
  *
  * Kept separate from ./material-theme.tsx on purpose: one mount has a bounded
  * node budget in the headless engine, and an oversized tree is silently

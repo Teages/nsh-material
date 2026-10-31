@@ -31,7 +31,7 @@
  * onto the shared `VERTEX_COUNT` (72 @ 5°) grid, normalized to max radius 1
  * (Option A of the geometry record). Two documented engineering notes:
  * - Corner arcs: smoothing 0 keeps the tangent circular-arc path
- *   (first-order geometry, byte-pinned by src/shape.test.tsx); smoothing
+ *   (first-order geometry, byte-pinned by tests/foundation/shape.test.tsx); smoothing
  *   != 0 uses the official three-cubic parametrization (flanking curves +
  *   inner circular arc, RoundedPolygon.kt RoundedCorner).
  * - Normalization: max-radius-1 about the construction center instead of
@@ -455,7 +455,7 @@ function applyTransform(
  * center sits on the angle bisector at r/sin(α/2), tangent points at
  * t = r/tan(α/2) along the edges, `t` capped at half the shorter edge
  * ([reconstruction — verify]; Pill's radius-1.000 caps need it).
- * This is the byte-pinned smoothing-0 path (src/shape.test.tsx hash). A
+ * This is the byte-pinned smoothing-0 path (tests/foundation/shape.test.tsx hash). A
  * shape with any smoothing != 0 instead uses the official androidx cubic
  * path below (assembleShapeCubics). Returns the closed outline point list
  * (arcs ~7.5° steps). */

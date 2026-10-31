@@ -1,5 +1,5 @@
 /**
- * MaterialTheme facade fixture for `src/material-theme.test.tsx`.
+ * MaterialTheme facade fixture for `tests/foundation/material-theme.test.tsx`.
  *
  * Mounts real library Buttons and Texts that read `useMaterialTheme()`:
  * an unscoped baseline region, a provider-driven subtree, a nested provider,

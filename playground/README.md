@@ -25,7 +25,7 @@ one or more `*.test.tsx` files open with
 relative to the test file; foundation tests sit one level shallower). They
 are not routes; the catalog has its own demo panels in `entries/`. Two
 fixtures are library-wide rather than per-family: `library.tsx` mounts the
-whole interactive library (opened by `src/library.test.tsx` and the
+whole interactive library (opened by `tests/library.test.tsx` and the
 time-picker suite), and `button-role.tsx` exercises the Button toggle-role
 regression (opened by `src/components/button/button.test.tsx`).
 

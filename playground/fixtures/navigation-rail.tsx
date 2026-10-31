@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/navigation-rail.test.tsx — a screen exercising the
+ * Test fixture for tests/components/navigation-rail/navigation-rail.test.tsx — a screen exercising the
  * rebuilt navigation rail across collapsed (narrow/wide, header, center
  * alignment, label fade) and expanded (standard/modal) variants, plus probe
  * Texts bound to navigationRailItemColors (icons and indicators draw on

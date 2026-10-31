@@ -817,7 +817,7 @@ export function MenuDivider(props: MenuDividerProps) {
  */
 
 /** The autocomplete filter: case-insensitive substring, whole list when
- * the query is blank. Pure — pinned by src/menu.test.tsx. */
+ * the query is blank. Pure — pinned by tests/components/menu/menu.test.tsx. */
 export function filterMenuOptions(options: readonly string[], query: string): string[] {
   const q = query.trim().toLowerCase();
   if (q === "") return options.slice();

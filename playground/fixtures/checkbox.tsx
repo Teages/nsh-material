@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/checkbox.test.tsx — mirrors playground/fab-menu.tsx:
+ * Test fixture for tests/components/checkbox/checkbox.test.tsx — mirrors playground/fab-menu.tsx:
  * a screen exercising the rebuilt checkbox across the tri-state selection, the
  * error set, the disabled rows and the interaction-dependent outline swap.
  *

@@ -14,7 +14,7 @@
  *    official values, and a second token reports a different one — the
  *    assertion discriminates instead of matching any number.
  *
- * The scale itself is pinned value-for-value in src/spacing.test.tsx; this
+ * The scale itself is pinned value-for-value in tests/foundation/spacing.test.tsx; this
  * suite proves the catalog page renders it.
  */
 

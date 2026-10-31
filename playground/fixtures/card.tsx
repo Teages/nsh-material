@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/card.test.tsx — mirrors playground/radio.tsx: a
+ * Test fixture for tests/components/card/card.test.tsx — mirrors playground/radio.tsx: a
  * screen exercising the rebuilt Card (pressable cards with press counters,
  * static cards, disabled cards) and Divider (full + inset rules), plus the
  * container/outline/state-layer/disabled color rules through the exported

@@ -1,6 +1,6 @@
 /**
  * Component-token fixture (MULTI-COMPONENT registration) for
- * `src/component-tokens.test.tsx`.
+ * `tests/foundation/component-tokens.test.tsx`.
  *
  * Kept separate from ./component-tokens.tsx because one headless mount has a
  * bounded node budget (an oversized tree is silently truncated).

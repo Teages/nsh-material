@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/bottom-sheet.test.tsx — a screen exercising the
+ * Test fixture for tests/components/bottom-sheet/bottom-sheet.test.tsx — a screen exercising the
  * rebuilt bottom sheet across the modal (scrim overlay + docked sheet) and
  * standard (inline dock, open ignored) variants, the drag handle (labeled
  * button, default close on modal), the dismissal paths (scrim / Escape / drag /

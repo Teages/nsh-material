@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/list.test.tsx — mirrors the other playground
+ * Test fixture for tests/components/list/list.test.tsx — mirrors the other playground
  * component fixtures: the rebuilt List/ListItem across the one/two/three-line
  * layouts, the icon-name slots, trailing text, the expressive selection +
  * disabled treatments, the segmented variant, the interaction machinery and

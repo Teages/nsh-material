@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/tooltip.test.tsx — mirrors playground/snackbar.tsx: a
+ * Test fixture for tests/components/tooltip/tooltip.test.tsx — mirrors playground/snackbar.tsx: a
  * screen exercising the rebuilt plain Tooltip (R11b md.comp.plain-tooltip) and
  * RichTooltip (md.comp.rich-tooltip) across their reveal paths (long press,
  * desktop hover), the transient timing (the hub/androidx 1500ms default, the

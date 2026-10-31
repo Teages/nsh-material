@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/search-bar.test.tsx — mirrors
+ * Test fixture for tests/components/search-bar/search-bar.test.tsx — mirrors
  * playground/progress.tsx: a screen exercising the rebuilt search bar across the
  * contained (default) and divided styles, the leading/trailing/avatar slots, the
  * default clear affordance, submit and the focus report, plus the exported

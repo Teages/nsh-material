@@ -116,7 +116,7 @@ test("navigation suite: the demo swaps chrome and selection inside the catalog",
 
   // The explicit-layout preview pins the bottom bar even in the medium
   // shell, and the bar's real items select through the same state. (The
-  // 900/drawer path is covered in src/navigation-suite.test.tsx at full
+  // 900/drawer path is covered in tests/components/navigation-suite/navigation-suite.test.tsx at full
   // window width; the catalog's expanded detail pane is narrower than the
   // 360dp drawer plus content, so this demo exercises bar/rail here.)
   await app.press("id:demo-nav-suite-pin");

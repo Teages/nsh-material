@@ -1,0 +1,525 @@
+/**
+ * Targeted validation for the token-stack Button + IconButton rebuilds
+ * (beyond the legacy 80-test suite): variant/state colors read through
+ * the theme roles, theme-switch reactivity, per-size typescale,
+ * disabled/loading gating, the icon contract, touch-target math,
+ * keyboard activation and the platform-specific press-feedback branches
+ * (android ripple vs state layer). Theme values asserted here come from
+ * /theme.json — the test fails if either the data pipeline or theme.json
+ * drifts.
+ *
+ * The icon-button cases open ../playground/icon-button.tsx. EVIDENCE
+ * BOUNDARY (coordinator ruling): the headless API reads TEXT spans only
+ * and an IconButton's content is a Canvas icon, so the color assertions
+ * run through fixture probes bound to the component's own
+ * `iconButtonColors` RESOLVER — they verify the resolver's values and
+ * reactivity, NOT that the real IconButton nodes visually update
+ * (selected/disabled/theme). CONTAINER colors are verified as resolver
+ * values ENCODED IN THE PROBE SPANS' `color` — this engine build does
+ * not surface spanStyle().backgroundColor from a nested Text's style, so
+ * no assertion reads a rendered background; rendered container/hover/
+ * selected visuals are covered by the R3c CDP verification. Probes are queried as
+ * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID
+ * registers no span range — only nested texts do).
+ */
+
+import { expect, open, test } from "nsh/test";
+
+import { iconButtonColors } from "../../../src/components/button/index";
+import { BUTTON_TOKENS, type ButtonTokenContract } from "../../../src/components/button/tokens";
+import { type ComponentTokenTree, componentTokenTree } from "../../../src/foundation/component-tokens";
+import { ICON_BUTTON_TOKENS, type IconButtonTokenContract } from "../../../src/components/button/icon-button-tokens";
+import buttonData from "../../../src/components/button/tokens.json";
+import iconButtonData from "../../../src/components/button/icon-button.json";
+import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAlpha } from "../../../src/foundation/theme";
+
+/** blend() is cross-checked against the CDP probe's live computed values
+ * (tools/probe-button-style.mjs): hover rgb(115,94,171), pressed
+ * rgb(118,98,173) — keep these three in sync. */
+
+/** theme.json light/dark values the assertions below pin to. */
+const LIGHT = {
+  onPrimary: "#ffffffff",
+  onSecondary: "#ffffffff",
+  onSecondaryContainer: "#1d192bff",
+  onSurfaceVariant: "#49454fff",
+  primary: "#6750a4ff",
+  secondary: "#625b71ff",
+  secondaryContainer: "#e8def8ff",
+  surfaceContainer: "#f3edf7ff",
+  inverseSurface: "#322f35ff",
+  inverseOnSurface: "#f5eff7ff",
+};
+const DARK = { onPrimary: "#381e72ff", primary: "#d0bcffff", onSurfaceVariant: "#cac4d0ff" };
+
+test("variants: press works and label colors follow the color-role tokens", async () => {
+  const app = await open("../../../playground/fixtures/button.tsx", { clock: {} });
+  const cases: Array<[id: string, label: string, color: string]> = [
+    ["filled", "filled", LIGHT.onPrimary],
+    ["tonal", "tonal", LIGHT.onSecondaryContainer],
+    ["outlined", "outlined", LIGHT.onSurfaceVariant],
+    ["text", "text", LIGHT.primary],
+    ["elevated", "elevated", LIGHT.primary],
+  ];
+  for (const [id, label, color] of cases) {
+    await app.press(`id:b-${id}`);
+    expect(app.texts()).toContain("1");
+    expect(app.spanStyle(`id:b-${id} >> text:${label}`).color).toBe(color);
+  }
+});
+
+test("theme switching: scoped colors are reactive to the system appearance", async () => {
+  const app = await open("../../../playground/fixtures/button.tsx", { clock: {} });
+  expect(app.spanStyle("id:b-filled >> text:filled").color).toBe(LIGHT.onPrimary);
+  await app.setColorScheme("dark");
+  await app.waitUntil(
+    () => app.spanStyle("id:b-filled >> text:filled").color === DARK.onPrimary,
+  );
+  await app.setColorScheme("light");
+  await app.waitUntil(
+    () => app.spanStyle("id:b-filled >> text:filled").color === LIGHT.onPrimary,
+  );
+});
+
+test("sizes: label typescale follows the per-size type tokens", async () => {
+  const app = await open("../../../playground/fixtures/button.tsx", { clock: {} });
+  // [label, expected fontSize, expected weight] per md.comp.button.(size)
+  const rows: Array<[string, number, number]> = [
+    ["SXS", 14, 500], // label-large
+    ["SSM", 14, 500], // label-large
+    ["SMD", 16, 500], // title-medium
+    ["SLG", 24, 400], // headline-small
+    ["SXL", 32, 400], // headline-large
+  ];
+  for (const [label, size, weight] of rows) {
+    const style = app.spanStyle(`text:${label}`);
+    expect(style.fontSize).toBe(size);
+    expect(style.fontWeight).toBe(weight);
+  }
+});
+
+test("disabled: presses are rejected and the label shows the disabled token", async () => {
+  const app = await open("../../../playground/fixtures/button.tsx", { clock: {} });
+  await expect(() => app.press("id:b-disabled")).rejects.toThrow();
+  // on-surface (#1d1b20) at 0.38 alpha → #1d1b2061
+  expect(app.spanStyle("id:b-disabled >> text:Disabled").color).toBe("#1d1b2061");
+});
+
+test("loading: not pressable while loading, released after it ends", async () => {
+  const app = await open("../../../playground/fixtures/button.tsx", { clock: {} });
+  await expect(() => app.press("id:b-loading")).rejects.toThrow();
+  await app.press("id:b-loading-off");
+  await app.press("id:b-loading");
+  expect(app.texts()).toContain("100");
+});
+
+test("icon contract: name slots render and stay pressable", async () => {
+  const app = await open("../../../playground/fixtures/button.tsx", { clock: {} });
+  await app.press("id:b-icon-name");
+  expect(app.texts()).toContain("1");
+});
+
+test("color math: withAlpha multiplies the existing alpha; blend composites opaquely", () => {
+  // opaque base at .10 / .38 (disabled container / content opacities)
+  expect(withAlpha("#1d1b20", 0.1)).toBe("#1d1b201a");
+  expect(withAlpha("#1d1b20", 0.38)).toBe("#1d1b2061");
+  // a color that already carries alpha keeps being scaled, never forced opaque
+  expect(withAlpha("#1d1b2061", 0.5)).toBe("#1d1b2031");
+  // boundaries
+  expect(withAlpha("#ffffff", 0)).toBe("#ffffff00");
+  expect(withAlpha("#ffffff", 1)).toBe("#ffffffff");
+  // flat composite: on-primary 8% over primary = the hover state layer color
+  expect(blend("#6750a4", "#ffffff", 0.08)).toBe("#735eab");
+});
+
+test("touch targets: hitSlop lifts sub-48dp sizes to the 48dp minimum", () => {
+  expect(hitSlopForTarget(32, 32)).toBe(8); // xs 32 → 48
+  expect(hitSlopForTarget(40, 40)).toBe(4); // sm 40 → 48
+  expect(hitSlopForTarget(56, 56)).toBe(undefined); // md+ already ≥ 48
+});
+
+test("geometry: rest corner resolves to half the height; fast.spatial approx is sane", () => {
+  expect(cornerRadius("full", 56)).toBe(28);
+  const t = springTransition(spring("fastSpatial"));
+  // documented approximation: ~240ms, slight overshoot in the first control point
+  expect(t.transitionDuration).toBeGreaterThanOrEqual(200);
+  expect(t.transitionDuration).toBeLessThanOrEqual(300);
+  expect(t.transitionTimingFunction).toContain("cubic-bezier(0.3, 1.");
+});
+
+test("keyboard: tab focuses the first button and return activates it (macos)", async () => {
+  // Keyboard focus traversal is a macOS/web behavior (testing-and-trace.md).
+  const app = await open("../../../playground/fixtures/button.tsx", { platform: "macos", clock: {} });
+  await app.keyboard.press("tab");
+  await app.keyboard.press("enter");
+  expect(app.texts()).toContain("1");
+});
+
+test("platform branches: android (ripple feedback) and web (state layer) both render and press", async () => {
+  const android = await open("../../../playground/fixtures/button.tsx", { platform: "android", clock: {} });
+  await android.press("id:b-filled");
+  expect(android.texts()).toContain("1");
+
+  const web = await open("../../../playground/fixtures/button.tsx", { platform: "web", clock: {} });
+  await web.press("id:b-filled");
+  expect(web.texts()).toContain("1");
+  await web.hover("id:b-filled"); // hover state layer path must not throw
+});
+
+// ─── Button toggle rows (md.comp.button.*.toggle.*, catalog gap-closing)
+// The frozen root fixture has no toggle buttons, so the INTERACTIVE
+// toggle behavior (press flips selected and re-colors the label) is
+// driven against the real catalog entry in ../playground/actions.test.tsx;
+// the data and geometry are pinned here as pure token checks.
+
+test("toggle data: the four container variants have a toggle; text does not", () => {
+  const variants = buttonData.variant as unknown as Record<string, { hasToggle?: boolean }>;
+  for (const v of ["filled", "elevated", "tonal", "outlined"]) {
+    expect(variants[v]?.hasToggle).toBe(true);
+  }
+  // hub specs.md states: "There is no toggle text button".
+  expect(variants.text?.hasToggle).toBe(false);
+});
+
+test("toggle data: every variant's toggle group has the five rows the renderer picks", () => {
+  // The COLOR rows are component tokens now (./tokens.ts), so their role
+  // table is asserted where it lives: the resolved values are covered by
+  // ./component-tokens.test.tsx against the same paths a theme overrides.
+  // What is asserted here is the SHAPE the renderer relies on — read through
+  // the resolver TREE (the contract-typed view the components use), not the raw
+  // defaults: every declared path has a handle there, which is exactly the
+  // shape the renderer picks rows from.
+  const tokens: ComponentTokenTree<ButtonTokenContract> = componentTokenTree(
+    BUTTON_TOKENS,
+    null,
+    "button",
+  );
+  const rows = ["unselected", "unselectedDisabled", "selected", "selectedDisabled"] as const;
+  for (const variant of ["filled", "tonal", "elevated", "outlined", "text"] as const) {
+    const toggle = tokens[variant].toggle;
+    expect(typeof toggle.on()).toBe("boolean");
+    for (const row of rows) {
+      const slots = toggle[row];
+      for (const slot of ["container", "content", "stateLayer", "outline"] as const) {
+        // Null-defaulted leaves still expose a handle: absence is the READ.
+        expect(typeof slots[slot]).toBe("function");
+      }
+    }
+  }
+});
+
+test("toggle shapes: selected inverts the resting configuration per size", () => {
+  const sizes = buttonData.size as unknown as Record<
+    string,
+    { height: number; selectedShapeRound: Parameters<typeof cornerRadius>[0]; selectedShapeSquare: Parameters<typeof cornerRadius>[0] }
+  >;
+  // hub md.comp.button.(size).selected.container.shape.round =
+  // medium/medium/large/extra-large/extra-large; square = full everywhere.
+  const rows: Array<[string, string]> = [
+    ["xs", "medium"],
+    ["sm", "medium"],
+    ["md", "large"],
+    ["lg", "extraLarge"],
+    ["xl", "extraLarge"],
+  ];
+  for (const [size, shape] of rows) {
+    expect(sizes[size]?.selectedShapeRound).toBe(shape);
+    expect(sizes[size]?.selectedShapeSquare).toBe("full");
+  }
+  // Corner math: a selected round md toggle rests at 16 (not the 28 pill);
+  // a selected square one inverts to the full pill (half the height).
+  expect(cornerRadius(sizes.md.selectedShapeRound, sizes.md.height)).toBe(16);
+  expect(cornerRadius(sizes.xs.selectedShapeRound, sizes.xs.height)).toBe(12);
+  expect(cornerRadius(sizes.xl.selectedShapeRound, sizes.xl.height)).toBe(28);
+  expect(cornerRadius(sizes.md.selectedShapeSquare, sizes.md.height)).toBe(28);
+});
+
+test("toggle role: engagement follows optional selected across undefined (dedicated fixture)", async () => {
+  // The catalog demos start at `false` and never cross undefined; this
+  // fixture drives the OPTIONAL boundary (undefined → false → true →
+  // undefined) where a role frozen at mount desyncs from the reactive
+  // checked state (button+checked, or a checkbox without checked).
+  // fixture: ../playground/fixtures/button-role.tsx (a dedicated fixture, not
+  // a frozen legacy demo); the aria-checked pairing is verified in the
+  // real web DOM by tools/probe-buttons-a11y.mjs — headless cannot read
+  // the state.
+  const app = await open("../../../playground/fixtures/button-role.tsx", { clock: {} });
+  // Plain at mount (selected undefined): button semantics, no checkbox.
+  expect(app.shows("role:button[Mode target]")).toBe(true);
+  expect(app.shows("role:checkbox[Mode target]")).toBe(false);
+  // undefined → false: engages the toggle — the role must swap with it.
+  await app.press("id:set-false");
+  await app.waitFor("text:unchecked");
+  expect(app.shows("role:checkbox[Mode target]")).toBe(true);
+  expect(app.shows("role:button[Mode target]")).toBe(false);
+  // false → true: the role holds; the checked state flips (read in the
+  // DOM by the probe, not headlessly).
+  await app.press("id:set-true");
+  await app.waitFor("text:checked");
+  expect(app.shows("role:checkbox[Mode target]")).toBe(true);
+  expect(app.shows("role:button[Mode target]")).toBe(false);
+  // true → undefined: back to plain — the role must swap BACK (a
+  // checkbox without checked would be the mirror desync).
+  await app.press("id:set-undefined");
+  await app.waitFor("text:plain");
+  expect(app.shows("role:button[Mode target]")).toBe(true);
+  expect(app.shows("role:checkbox[Mode target]")).toBe(false);
+  // The never-toggle control keeps plain button semantics throughout.
+  expect(app.shows("role:button[Plain]")).toBe(true);
+  expect(app.shows("role:checkbox[Plain]")).toBe(false);
+});
+
+// ─── IconButton (token-stack rebuild, R1a) ─────────────────────────────
+// Colors resolve through the component's own `iconButtonColors` (fixture
+// probes) because the headless API reads TEXT spans only; behavior runs
+// against the real IconButtons in ../playground/icon-button.tsx.
+
+test("icon buttons: content colors follow md.comp.icon-button.* (unselected + selected)", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  const cases: Array<[id: string, color: string]> = [
+    ["probe-standard-content", LIGHT.onSurfaceVariant],
+    ["probe-filled-content", LIGHT.onSurfaceVariant],
+    ["probe-tonal-content", LIGHT.onSecondaryContainer],
+    ["probe-outlined-content", LIGHT.onSurfaceVariant],
+    ["probe-standard-sel-content", LIGHT.primary],
+    ["probe-filled-sel-content", LIGHT.onPrimary],
+    ["probe-tonal-sel-content", LIGHT.onSecondary],
+    ["probe-outlined-sel-content", LIGHT.inverseOnSurface],
+  ];
+  for (const [id, color] of cases) {
+    expect(app.spanStyle(`id:${id} >> text:${id}`).color).toBe(color);
+  }
+});
+
+test("icon buttons: container colors per variant and toggle state (resolver values, color-encoded)", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  // The probe spans ENCODE the resolved container color in their `color`
+  // (this engine build does not surface span backgroundColors — see the
+  // header): same mechanism as the content probes.
+  const cases: Array<[id: string, color: string]> = [
+    ["probe-filled-container", LIGHT.surfaceContainer],
+    ["probe-tonal-container", LIGHT.secondaryContainer],
+    ["probe-filled-sel-container", LIGHT.primary],
+    ["probe-tonal-sel-container", LIGHT.secondary],
+    ["probe-outlined-sel-container", LIGHT.inverseSurface],
+  ];
+  for (const [id, color] of cases) {
+    expect(app.spanStyle(`id:${id} >> text:${id}`).color).toBe(color);
+  }
+});
+
+test("icon button resolver: transparent states carry no container or outline (pure data)", () => {
+  // Only LITERAL leaves are read here: resolving a role reference or a derive()
+  // needs a mounted app (`token()` has no value outside one), so the themed
+  // rows are probed above/below.
+  const tokens: ComponentTokenTree<IconButtonTokenContract> = componentTokenTree(
+    ICON_BUTTON_TOKENS,
+    null,
+    "icon-button",
+  );
+  expect(tokens.standard.unselected.container()).toBeNull();
+  expect(tokens.standard.unselected.outline()).toBeNull();
+  // The outlined toggle is transparent until selected (the border is its only
+  // chrome; the selected state fills inverse-surface instead).
+  expect(tokens.outlined.unselected.container()).toBeNull();
+  // The selected toggle drops the border (the fill replaces it) — a literal.
+  expect(tokens.outlined.selected.outline()).toBeNull();
+  // The disabled rows carry both containers: the unselected one stays
+  // transparent (a literal), the selected one is themed.
+  expect(tokens.outlined.disabled.container()).toBeNull();
+  expect(iconButtonColors("standard", {}, tokens).container).toBeNull();
+});
+
+test("icon button toggle: press flips selected, re-colors and reports", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  expect(app.texts()).toContain("Selected: no");
+  expect(app.spanStyle("id:probe-toggle-content >> text:probe-toggle-content").color).toBe(LIGHT.onSurfaceVariant);
+  await app.press("id:ib-toggle");
+  await app.waitFor("text:Selected: yes");
+  // The resolver re-resolved through the same `selected` the button shows.
+  expect(app.spanStyle("id:probe-toggle-content >> text:probe-toggle-content").color).toBe(LIGHT.onPrimary);
+  await app.press("id:ib-toggle");
+  await app.waitFor("text:Selected: no");
+  expect(app.spanStyle("id:probe-toggle-content >> text:probe-toggle-content").color).toBe(LIGHT.onSurfaceVariant);
+  // `accessibilityState.checked` mirrors `selected` (unassertable headlessly —
+  // the API exposes no state reader; verified by inspection of button.tsx).
+});
+
+test("icon button disabled: presses are rejected and the disabled tokens show", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  await expect(() => app.press("id:ib-disabled")).rejects.toThrow();
+  await expect(() => app.press("id:ib-disabled-selected")).rejects.toThrow();
+  expect(app.texts()).toContain("Taps: 0");
+  // on-surface at the disabled alphas: container 0.10 → …1a, content 0.38 → …61
+  // (container probes color-encode the resolved container — see the header).
+  expect(app.spanStyle("id:probe-filled-disabled-content >> text:probe-filled-disabled-content").color).toBe("#1d1b2061");
+  expect(app.spanStyle("id:probe-filled-disabled-container >> text:probe-filled-disabled-container").color).toBe("#1d1b201a");
+  // The standard variant's disabled container (hub states caption; see
+  // the JSON's standard.sourceNote for the androidx delta).
+  expect(app.spanStyle("id:probe-standard-disabled-container >> text:probe-standard-disabled-container").color).toBe("#1d1b201a");
+  // The outlined toggle fills on-surface@0.10 when disabled selected.
+  expect(app.spanStyle("id:probe-outlined-sel-disabled-container >> text:probe-outlined-sel-disabled-container").color).toBe("#1d1b201a");
+});
+
+test("icon button icon contract: named icons render and the button stays pressable", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  await app.press("id:ib-filled");
+  await app.press("id:ib-outlined-selected");
+  expect(app.texts()).toContain("Taps: 2");
+});
+
+test("icon button accessibility: the accessibility label is surfaced and pressable", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  expect(app.shows("label:Add to favorites")).toBe(true);
+  await app.press("label:Add to favorites");
+  await app.waitFor("text:Selected: yes");
+});
+
+test("icon buttons: scoped colors are reactive to the system appearance", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  expect(app.spanStyle("id:probe-filled-sel-content >> text:probe-filled-sel-content").color).toBe(LIGHT.onPrimary);
+  await app.setColorScheme("dark");
+  await app.waitUntil(
+    () => app.spanStyle("id:probe-filled-sel-content >> text:probe-filled-sel-content").color === DARK.onPrimary,
+  );
+  await app.waitUntil(
+    () => app.spanStyle("id:probe-filled-content >> text:probe-filled-content").color === DARK.onSurfaceVariant,
+  );
+  await app.setColorScheme("light");
+  await app.waitUntil(
+    () => app.spanStyle("id:probe-filled-sel-content >> text:probe-filled-sel-content").color === LIGHT.onPrimary,
+  );
+});
+
+test("icon buttons: android (ripple) and web platforms render and press", async () => {
+  const android = await open("../../../playground/fixtures/icon-button.tsx", { platform: "android", clock: {} });
+  await android.press("id:ib-filled");
+  expect(android.texts()).toContain("Taps: 1");
+
+  const web = await open("../../../playground/fixtures/icon-button.tsx", { platform: "web", clock: {} });
+  await web.press("id:ib-toggle");
+  await web.waitFor("text:Selected: yes");
+  await web.hover("id:ib-filled"); // hover state layer path must not throw
+});
+
+// ─── IconButton expressive extension (size/width props + tinted variant)
+// Same evidence boundary as the R1a cases above: colors read through the
+// fixture probes (resolver values, color-encoded), geometry reads as pure
+// token math (the headless API reads TEXT spans, not View frames).
+
+test("icon buttons tinted: content colors follow the component-owned role set", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  // md-primary-container / md-on-primary-container at rest; selected
+  // promotes to primary/on-primary (the sets' container-promotion
+  // pattern; see the JSON's variant.tinted.sourceNote).
+  const cases: Array<[id: string, color: string]> = [
+    ["probe-tinted-content", "#21005dff"],
+    ["probe-tinted-sel-content", LIGHT.onPrimary],
+  ];
+  for (const [id, color] of cases) {
+    expect(app.spanStyle(`id:${id} >> text:${id}`).color).toBe(color);
+  }
+});
+
+test("icon buttons tinted: container colors (resolver values, color-encoded)", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  const cases: Array<[id: string, color: string]> = [
+    ["probe-tinted-container", "#eaddffff"],
+    ["probe-tinted-sel-container", LIGHT.primary],
+  ];
+  for (const [id, color] of cases) {
+    expect(app.spanStyle(`id:${id} >> text:${id}`).color).toBe(color);
+  }
+});
+
+test("icon buttons tinted: disabled tokens match the shared contained rows", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  await expect(() => app.press("id:ib-tinted-disabled")).rejects.toThrow();
+  // on-surface at the disabled alphas: container 0.10 → …1a, content 0.38 → …61
+  expect(app.spanStyle("id:probe-tinted-disabled-container >> text:probe-tinted-disabled-container").color).toBe("#1d1b201a");
+});
+
+test("icon button sizes: the five hub size sets ride the Button scale names (pure data)", () => {
+  const sizes = iconButtonData.size as unknown as Record<
+    string,
+    { height: number; iconSize: number }
+  >;
+  // md.comp.icon-button.(xsmall|small|medium|large|xlarge).container.height
+  // = 32/40/56/96/136; icon.size = 20/24/24/32/40.
+  const rows: Array<[key: string, height: number, icon: number]> = [
+    ["xsmall", 32, 20],
+    ["small", 40, 24],
+    ["medium", 56, 24],
+    ["large", 96, 32],
+    ["xlarge", 136, 40],
+  ];
+  for (const [key, height, icon] of rows) {
+    expect(sizes[key]?.height).toBe(height);
+    expect(sizes[key]?.iconSize).toBe(icon);
+  }
+});
+
+test("icon button widths: container width = icon + the width config's per-side spaces (pure data)", () => {
+  const sizes = iconButtonData.size as unknown as Record<
+    string,
+    {
+      iconSize: number;
+      narrowLeadingSpace: number;
+      narrowTrailingSpace: number;
+      defaultLeadingSpace: number;
+      defaultTrailingSpace: number;
+      wideLeadingSpace: number;
+      wideTrailingSpace: number;
+    }
+  >;
+  // Hub Measurements: five sizes × three widths; small default = 24+8+8
+  // = 40dp (the JSON's defaultWidth note).
+  const expected: Array<[key: string, narrow: number, def: number, wide: number]> = [
+    ["xsmall", 28, 32, 40],
+    ["small", 32, 40, 52],
+    ["medium", 48, 56, 72],
+    ["large", 64, 96, 128],
+    ["xlarge", 104, 136, 184],
+  ];
+  for (const [key, narrow, def, wide] of expected) {
+    const s = sizes[key];
+    expect(s.iconSize + s.narrowLeadingSpace + s.narrowTrailingSpace).toBe(narrow);
+    expect(s.iconSize + s.defaultLeadingSpace + s.defaultTrailingSpace).toBe(def);
+    expect(s.iconSize + s.wideLeadingSpace + s.wideTrailingSpace).toBe(wide);
+  }
+});
+
+test("icon button widths: sub-48dp narrow targets are lifted by hit-slop on BOTH axes", () => {
+  // hub specs.md Target sizes: "Extra small and small icon buttons must
+  // have a target size of 48x48dp or larger" — the narrow widths of the
+  // two small sizes (28×32, 32×40) are under 48 wide, so the slop grows
+  // past the height-only lift (4 for the 40dp default).
+  expect(hitSlopForTarget(28, 32)).toBe(10);
+  expect(hitSlopForTarget(32, 40)).toBe(8);
+  expect(hitSlopForTarget(40, 40)).toBe(4);
+  // The medium narrow form (48×56) already clears 48 on both axes.
+  expect(hitSlopForTarget(48, 56)).toBe(undefined);
+});
+
+test("icon button sizes and widths: non-default configurations render and stay pressable", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  await app.press("id:ib-size-xs");
+  await app.press("id:ib-size-lg");
+  await app.press("id:ib-width-narrow");
+  await app.press("id:ib-width-wide");
+  expect(app.texts()).toContain("Taps: 4");
+});
+
+test("icon button size/width: ONE instance re-resolves its frame when the props flip after mount", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  // The fixture's hugging wrapper reads the button's REAL rendered frame
+  // (onLayout → caption text): the only headless observable of a View's
+  // geometry. xs/narrow → 28x32, lg/wide → 128x96, sm/default → 40x40;
+  // a body-capture regression (size/width read once at mount) would
+  // freeze the frame at 28x32 and fail the later waits.
+  await app.waitFor("text:28x32");
+  await app.press("id:ib-dynamic");
+  await app.waitFor("text:128x96");
+  await app.press("id:ib-dynamic");
+  await app.waitFor("text:40x40");
+});

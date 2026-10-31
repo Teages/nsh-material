@@ -1,5 +1,5 @@
 /**
- * Test fixture for src/progress.test.tsx — mirrors playground/switch.tsx: a
+ * Test fixture for tests/components/progress/progress.test.tsx — mirrors playground/switch.tsx: a
  * screen exercising the rebuilt progress indicators across determinate values,
  * the indeterminate↔determinate mode flips, the wavy forms and the hub's `shape`
  * configuration, plus probes bound to the progress token nodes.
