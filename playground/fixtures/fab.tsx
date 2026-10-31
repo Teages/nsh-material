@@ -7,7 +7,22 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
+import { useComponentTokens } from "../../src/component-tokens";
 import { AnimatedFab, Fab, type FabIcon, type FabSize, type FabVariant } from "../../src/fab";
+import { FAB_TOKENS } from "../../src/fab-tokens";
+
+/** A text probe for one resolved color (spanStyle reads it via
+ * `id:<id> >> text:<id>`); the resolved value rides the COLOR (the headless
+ * engine does not populate span backgroundColor). Container/disabled colors of
+ * an icon-only FAB are not carried by any span of the real nodes — these probes
+ * bind the component's own token tree instead (fab-menu/checkbox precedent). */
+function Probe(props: { id: string; color: string }) {
+  return (
+    <View testID={props.id}>
+      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
+    </View>
+  );
+}
 
 function Counter(props: {
   id: string;
@@ -86,6 +101,10 @@ function AnimatedRow() {
 }
 
 function FabDemoApp() {
+  // The component token tree (md.comp.fab.*) the probes below read — the
+  // leaves are read inside the JSX expressions, so a theme switch re-resolves
+  // them (bodies run once).
+  const tokens = useComponentTokens(FAB_TOKENS);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>
@@ -118,6 +137,18 @@ function FabDemoApp() {
             AnimatedFab shape morph */}
         <ExpandCollapseRow />
         <AnimatedRow />
+
+        {/* Resolver probes — the colorway CONTAINER/state-layer rows and the
+            shared disabled pair (the label spans above carry the content
+            rows). */}
+        <Probe id="probe-primary-container" color={tokens.primary.container()} />
+        <Probe id="probe-secondary-container" color={tokens.secondary.container()} />
+        <Probe id="probe-tertiary-container" color={tokens.tertiary.container()} />
+        <Probe id="probe-surface-container" color={tokens.surface.container()} />
+        <Probe id="probe-primary-state-layer" color={tokens.primary.stateLayer()} />
+        <Probe id="probe-surface-state-layer" color={tokens.surface.stateLayer()} />
+        <Probe id="probe-disabled-container" color={tokens.primary.disabledContainer()} />
+        <Probe id="probe-disabled-content" color={tokens.primary.disabledContent()} />
       </View>
     </Scroll>
   );

@@ -33,6 +33,7 @@
 import { Scroll, Text, View, effect, mount, signal } from "nsh";
 import type { YNode } from "nsh";
 
+import { useComponentTokens } from "../../src/component-tokens";
 import {
   Slider,
   SliderThumb,
@@ -40,6 +41,7 @@ import {
   type SliderOrientation,
   type SliderSize,
 } from "../../src/slider";
+import { SLIDER_TOKENS } from "../../src/slider-tokens";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -278,9 +280,12 @@ function RangeRow(props: { id: string; initial: [number, number] }) {
 
 function SliderDemoApp() {
   // The resolver is called inside the JSX attribute expressions below (a
-  // body-level `const c = sliderColors()` would freeze at mount —
-  // reactivity.md: bodies run once); the theme-switch test relies on it.
-  const sc = sliderColors;
+  // body-level resolved VALUE would freeze at mount — reactivity.md: bodies
+  // run once); the theme-switch test relies on it. The token tree is bound
+  // here, in the body, and passed to every resolver read.
+  const tokens = useComponentTokens(SLIDER_TOKENS);
+  const sc = (state: Parameters<typeof sliderColors>[0] = {}) =>
+    sliderColors(state, tokens);
   return (
     <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <Scroll style={{ flex: 1 }}>

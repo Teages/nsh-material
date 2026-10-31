@@ -1,0 +1,211 @@
+/**
+ * The IconButton family's component tokens (md.comp.icon-button.*).
+ *
+ * Token DEFINITIONS: every color leaf is a REFERENCE to a system role
+ * (`color("primary")` → `sys.color.primary`, resolved in the scope that reads
+ * the button) or an explicit DERIVATION (`layer("onSurface", 0.38)` → the
+ * disabled content). Sizes, width configurations, shapes and springs stay in
+ * ./tokens/icon-button.json; the color tables are not in the JSON any more.
+ *
+ * ## Sources and deltas
+ *
+ * Hub `components/icon-buttons/specs.md` (snapshot 2026-05-21), cross-checked
+ * against androidx material3 tokens v0_11_0
+ * (`{Standard,Filled,FilledTonal,Outlined}IconButtonTokens.kt` +
+ * `IconButton.kt`). The hub wins on conflicts:
+ *
+ * - **standard** has NO container tokens at rest — the hub's states section says
+ *   the standard container is "invisible at rest, but visible when the state
+ *   layer is applied", and its disabled image is captioned "Disabled (10% state
+ *   layer)". The 0.10 on-surface disabled container is transcribed from that
+ *   caption; androidx renders a transparent disabled container (delta).
+ * - **filled** agrees with androidx on every row. NOTE: it differs from the
+ *   DEPRECATED `md.comp.filled-icon-button` set (surface-container-highest
+ *   unselected container, primary unselected icon) the legacy implementation
+ *   used.
+ * - **tonal** agrees with androidx on every row.
+ * - **outlined**: only the UNSELECTED state carries an outline
+ *   (`outline-variant`); the selected state fills `inverse-surface` and drops
+ *   the border (the fill replaces it). The disabled outline stays
+ *   `outline-variant` at FULL opacity per the hub token — androidx dims it to
+ *   38% (delta recorded here, hub applied). The disabled selected container is
+ *   `on-surface` @0.10.
+ * - **tinted** is COMPONENT-OWNED (the catalog checklist's "Tinted" example,
+ *   docs/catalog-rebuild.md §6): the hub publishes exactly four color styles,
+ *   so there are no tinted color rows to transcribe. The pinned-source meaning
+ *   is androidx `IconButton.kt`'s documented sample pair ("IconButton with a
+ *   color tint", `TintedIconButtonSample`): a standard icon button whose
+ *   container is tinted via `IconButtonDefaults.iconButtonColors` — transcribed
+ *   here as primary-container / on-primary-container unselected, primary /
+ *   on-primary selected (the legacy rows, unchanged).
+ *
+ * ## Paths (the override keys)
+ *
+ *   md.comp.icon-button.<variant>.<unselected|selected>.
+ *       {container,content,stateLayer,outline}
+ *   md.comp.icon-button.<variant>.disabled.
+ *       {container,selectedContainer,content,outline}
+ *
+ * `container`/`outline` accept null (transparent / no border). The disabled
+ * rows carry BOTH containers because which one applies depends on `selected`
+ * (the selected outlined toggle fills instead of going transparent).
+ */
+
+import { defineComponentTokens, derive } from "./component-tokens";
+import type { ComponentTokenTree, Derive, TokenDefault } from "./component-tokens";
+import type { BaseTheme, TokenNode } from "./material-theme";
+import { withAlpha } from "./theme";
+import type { RoleName } from "./theme";
+import type { IconButtonVariant } from "./button";
+
+/** A color token default: a literal, a reference, or a derivation. */
+type ColorDefault = TokenDefault<string | null>;
+
+/** One enabled row: container/content/state-layer/outline. */
+interface Row {
+  container: ColorDefault;
+  content: TokenDefault<string>;
+  stateLayer: TokenDefault<string>;
+  outline: ColorDefault;
+}
+
+/** The disabled row: both possible containers, the content and the outline. */
+interface DisabledRow {
+  container: ColorDefault;
+  selectedContainer: ColorDefault;
+  content: TokenDefault<string>;
+  outline: ColorDefault;
+}
+
+/** A reference to a system color role (the NODE, not its value). */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A system role at an opacity — a derivation, because it composes two tokens. */
+function layer(role: RoleName, opacity: number): Derive<string> {
+  return derive((md) => withAlpha(md.sys.color[role](), opacity));
+}
+
+/** The shared disabled pair: container on-surface @0.10, content @0.38. */
+const DISABLED_CONTAINER = layer("onSurface", 0.1);
+const DISABLED_CONTENT = layer("onSurface", 0.38);
+
+/** The disabled row every filled-container variant shares. */
+const DISABLED_FILLED: DisabledRow = {
+  container: DISABLED_CONTAINER,
+  selectedContainer: DISABLED_CONTAINER,
+  content: DISABLED_CONTENT,
+  outline: null,
+};
+
+/** The disabled row of a variant whose rest container is transparent and whose
+ * border survives (outlined): the unselected state keeps its outline, the
+ * selected state rests on the 0.10 container the fill would have used. */
+const DISABLED_OUTLINED: DisabledRow = {
+  container: null,
+  selectedContainer: DISABLED_CONTAINER,
+  content: DISABLED_CONTENT,
+  outline: color("outlineVariant"),
+};
+
+/** `md.comp.icon-button.*` — the IconButton family's token definitions. */
+export const ICON_BUTTON_TOKENS = defineComponentTokens("icon-button", {
+  standard: {
+    unselected: {
+      container: null,
+      content: color("onSurfaceVariant"),
+      stateLayer: color("onSurfaceVariant"),
+      outline: null,
+    },
+    selected: {
+      container: null,
+      content: color("primary"),
+      stateLayer: color("primary"),
+      outline: null,
+    },
+    disabled: {
+      container: DISABLED_CONTAINER,
+      selectedContainer: DISABLED_CONTAINER,
+      content: DISABLED_CONTENT,
+      outline: null,
+    },
+  },
+  filled: {
+    unselected: {
+      container: color("surfaceContainer"),
+      content: color("onSurfaceVariant"),
+      stateLayer: color("onSurfaceVariant"),
+      outline: null,
+    },
+    selected: {
+      container: color("primary"),
+      content: color("onPrimary"),
+      stateLayer: color("onPrimary"),
+      outline: null,
+    },
+    disabled: DISABLED_FILLED,
+  },
+  tonal: {
+    unselected: {
+      container: color("secondaryContainer"),
+      content: color("onSecondaryContainer"),
+      stateLayer: color("onSecondaryContainer"),
+      outline: null,
+    },
+    selected: {
+      container: color("secondary"),
+      content: color("onSecondary"),
+      stateLayer: color("onSecondary"),
+      outline: null,
+    },
+    disabled: DISABLED_FILLED,
+  },
+  outlined: {
+    unselected: {
+      container: null,
+      content: color("onSurfaceVariant"),
+      stateLayer: color("onSurfaceVariant"),
+      outline: color("outlineVariant"),
+    },
+    selected: {
+      container: color("inverseSurface"),
+      content: color("inverseOnSurface"),
+      stateLayer: color("inverseOnSurface"),
+      outline: null,
+    },
+    disabled: DISABLED_OUTLINED,
+  },
+  tinted: {
+    unselected: {
+      container: color("primaryContainer"),
+      content: color("onPrimaryContainer"),
+      stateLayer: color("onPrimaryContainer"),
+      outline: null,
+    },
+    selected: {
+      container: color("primary"),
+      content: color("onPrimary"),
+      stateLayer: color("onPrimary"),
+      outline: null,
+    },
+    disabled: DISABLED_FILLED,
+  },
+});
+
+/** The IconButton token tree's type (what ./button's color resolver reads). */
+export type IconButtonTokenTree = ComponentTokenTree<typeof ICON_BUTTON_TOKENS.def>;
+
+/** The variants, in token order (the renderer's union). */
+export const ICON_BUTTON_VARIANTS = [
+  "standard",
+  "filled",
+  "tonal",
+  "outlined",
+  "tinted",
+] as const satisfies readonly IconButtonVariant[];
+
+/** One variant's enabled + disabled rows (a naming aid for the resolver). */
+export type IconButtonRows = (typeof ICON_BUTTON_TOKENS.def)[IconButtonVariant] & {
+  readonly unselected: Row;
+};

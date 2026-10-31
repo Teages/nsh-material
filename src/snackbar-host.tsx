@@ -151,6 +151,7 @@ import {
   untracked,
   View,
 } from "nsh";
+import { useComponentTokens } from "./component-tokens";
 import {
   createSnackbarMotion,
   SnackbarPillBody,
@@ -159,6 +160,7 @@ import {
   snackbarDurationMs,
   type SnackbarDurationName,
 } from "./snackbar";
+import { SNACKBAR_TOKENS } from "./snackbar-tokens";
 import {
   EXIT_OVERLAY,
   SPRING_DEFAULT_SPATIAL,
@@ -232,8 +234,10 @@ function SnackbarHostEntry(props: {
   // DEPARTING rows start at rest (they are already on screen) and only
   // ever exit. (./snackbar's createSnackbarMotion({ atRest }).)
   const pill = createSnackbarMotion({ atRest: props.departing });
-  // The pill's colors (./snackbar's resolver) — one computed per row.
-  const colors = computed(() => snackbarColors());
+  // The pill's colors (./snackbar's resolver over this row's own token tree
+  // binding) — one computed per row.
+  const tokens = useComponentTokens(SNACKBAR_TOKENS);
+  const colors = computed(() => snackbarColors(tokens));
 
   // LIVE rows enter on mount (the pill starts hidden below; the springs
   // play from the effect — the fab-menu stagger precedent). DEPARTING

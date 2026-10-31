@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.sheet.bottom — the bottom sheet's ONLY hub token set (13 rows). The hub ships ONE set covering both variants ('Besides this [the scrim], both variants of bottom sheets have the same specs'): the container/drag-handle/elevation/shape rows apply to modal AND standard alike; the modal-specific behavior (scrim, blocking, initial-position cap) lives in the guidelines, not token rows. Active rows are applied; the deprecated rows (surface-tint layer, drag-handle opacity 0.4) are transcribed under `deprecated`, never applied. Source conflicts resolve per docs/tokens.md: hub wins over androidx; divergences live in androidxDelta with evidence. The hub set has NO scrim rows — the scrim rides androidx ScrimDefaults (androidxDelta.scrim).",
+  "$comment": "md.comp.sheet.bottom — the NON-COLOR columns (shape, elevation, max width, content padding, the drag-handle geometry, behavior/motion/notExposed notes). The COLOR rows (container surface-container-low, drag handle on-surface-variant, scrim @ 0.32) are component TOKENS now: they live as references plus the scrim-opacity literal in /src/bottom-sheet-tokens.ts. The hub ships ONE set covering both variants ('Besides this [the scrim], both variants of bottom sheets have the same specs'): the container/drag-handle/elevation/shape rows apply to modal AND standard alike; the modal-specific behavior (scrim, blocking, initial-position cap) lives in the guidelines, not token rows. Active rows are applied; the deprecated rows (surface-tint layer, drag-handle opacity 0.4) are transcribed under `deprecated`, never applied. Source conflicts resolve per docs/tokens.md: hub wins over androidx; divergences live in androidxDelta with evidence. The hub set has NO scrim rows — the scrim rides androidx ScrimDefaults (androidxDelta.scrim).",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/bottom-sheets/specs.md (2026-05-18 snapshot) — token set md.comp.sheet.bottom (13 rows); measurements table (drag handle alignment/padding, top margin, width 640 max, height variable); guidelines.md (two variants, modal visibility cap 50%, dismissal paths, detents/preset heights, drag-handle selecting, scrolling); accessibility.md (48dp interactive top area, focusable labeled handle, Space/Enter toggles heights); overview.md ('Differences from M2': 28dp top corner, 640dp max width, optional handle with 48dp hit target). The set was previously transcribed in the audit mapping table (§276 'modal bottom sheet' row)",
@@ -11,9 +11,7 @@
     "standard": "the same container rows docked inline (surface-container-low @ level1 per the set's standard.container.elevation row — both variants rest at level1); androidx BottomSheet/BottomSheetScaffold styling at BottomSheetDefaults"
   },
   "container": {
-    "source": "md.comp.sheet.bottom.docked.container.* rows + the measurements table; androidx BottomSheetDefaults + SheetBottomTokens",
-    "color": "surfaceContainerLow",
-    "colorSource": "md.comp.sheet.bottom.docked.container.color = md.sys.color.surface-container-low; androidx DockedContainerColor = SurfaceContainerLow — the sources agree (the legacy build already applied this)",
+    "source": "md.comp.sheet.bottom.docked.container.* rows + the measurements table; androidx BottomSheetDefaults + SheetBottomTokens. The container COLOR row (surface-container-low) is a component token: /src/bottom-sheet-tokens.ts md.comp.bottom-sheet.container.",
     "shapeTop": "extraLarge",
     "shapeTopSource": "md.comp.sheet.bottom.docked.container.shape = md.sys.shape.corner.extra-large.top (28dp top corners, 0 bottom); androidx DockedContainerShape = CornerExtraLargeTop = RoundedCornerShape(topStart 28, topEnd 28, bottom 0) — applied as per-corner radii (borderTopLeftRadius/borderTopRightRadius per the CONVENTIONS engine ruling 4). The hub 'Differences from M2' note confirms 28dp as the M3 change",
     "modalElevation": "level1",
@@ -22,17 +20,13 @@
     "standardElevationSource": "md.comp.sheet.bottom.docked.standard.container.elevation = md.sys.elevation.level1; androidx DockedStandardContainerElevation = Level1 (and BottomSheet's tonalElevation defaults to BottomSheetDefaults.Elevation = Level1) — agree; NEW on the API with the standard variant",
     "maxWidth": 640,
     "maxWidthSource": "measurements table 'Width: Full width, up to max-width 640dp'; androidx SheetMaxWidth = 640.dp — agree. Applied as maxWidth + horizontal centering on the modal card (see legacyDelta.cardShell)",
-    "scrimOpacity": 0.32,
-    "scrimOpacitySource": "the hub set defines NO scrim rows (the overview specs 'modal bottom sheets are above a scrim' and the color diagram names Scrim, but no color row exists in md.comp.sheet.bottom); androidx applied by default: BottomSheetDefaults.ScrimColor = ScrimTokens.ContainerColor (md.sys.color.scrim) .copy(alpha = ScrimTokens.ContainerOpacity = 0.32f) — scrim @ 32%, the legacy build's value. See androidxDelta.scrim for the NV10@50 alternative the drawer annotation suggests",
     "maxHeight": "80%",
     "maxHeightSource": "HOUSE cap (legacyDelta): the pre-rebuild max-h-[80%] content cap is kept — the hub caps only the INITIAL POSITION at 50% of screen height (guidelines Visibility) with expansion beyond it as a detent (notExposed.detents); with no detent machinery an 80% cap + the caller's own internal Scroll keeps tall content reachable, while a 50% cap would hide it",
     "contentPaddingHorizontal": 16,
     "contentPaddingSource": "HOUSE continuity, NOT tokens: the hub/androidx pad nothing around the sheet content (androidx passes contentWindowInsets = safeDrawing bottom+top only — safe-area padding, which the nsh host applies per the root-view convention). The legacy build's px-4 (16) around caller content is kept so existing content keeps its insets; callers opt out via style overrides"
   },
   "dragHandle": {
-    "source": "md.comp.sheet.bottom.docked.drag-handle.* rows + the measurements table; androidx BottomSheetDefaults.DragHandle + SheetBottomTokens.DockedDragHandle*",
-    "color": "onSurfaceVariant",
-    "colorSource": "md.comp.sheet.bottom.docked.drag-handle.color = md.sys.color.on-surface-variant; androidx DockedDragHandleColor = OnSurfaceVariant — agree. The set's drag-handle.opacity = 0.4 row is DEPRECATED (see deprecated.dragHandleOpacity): the handle applies the color at FULL alpha, which is what androidx's Surface(color = DockedDragHandleColor) already does",
+    "source": "md.comp.sheet.bottom.docked.drag-handle.* rows + the measurements table; androidx BottomSheetDefaults.DragHandle + SheetBottomTokens.DockedDragHandle*. The handle COLOR row (on-surface-variant, full alpha) is a component token: /src/bottom-sheet-tokens.ts md.comp.bottom-sheet.dragHandle. The set's drag-handle.opacity = 0.4 row is DEPRECATED (see deprecated.dragHandleOpacity).",
     "width": 32,
     "widthSource": "md.comp.sheet.bottom.docked.drag-handle.width = 32dp; androidx DockedDragHandleWidth = 32.0.dp — agree",
     "height": 4,
@@ -58,12 +52,6 @@
     "handle": "the hub a11y table makes the drag handle a labeled BUTTON toggling the sheet through its preset heights (or closing it), and 'Differences from M2' gives it an accessible 48dp hit target. Applied: role button + accessibilityLabel (default 'Drag handle' — androidx's contentDescription string), press area 32×48 (22+4+22), Space/Enter activation via the nsh button machinery. Default press: modal → the dismissal path (with one content height there are no presets to cycle — the guideline's 'or close the sheet' arm); standard → no-op. onHandlePress overrides both. androidxDelta.handleInteractivity records androidx's non-interactive handle",
     "detents": "recorded honestly in notExposed.detents — nothing in the hub set tokenizes heights/detents; see there for what nsh CAN and CANNOT express vs androidx's anchored-drag physics",
     "content": "children render directly below the handle; give them your own <Scroll> when content may exceed the 80% cap (hub Scrolling: 'Bottom sheets should be scrollable when their content exceeds the initial viewable height')"
-  },
-  "colors": {
-    "$comment": "Flattened view of the applied color rows (the authoritative per-field sources sit on the rows above). Exposed as bottomSheetColors(variant) for the headless probes — icons/views are span-unreadable (button.tsx evidence boundary).",
-    "container": "surfaceContainerLow",
-    "dragHandle": "onSurfaceVariant",
-    "scrim": "scrim @ 0.32 (modal only — the standard sheet has no scrim)"
   },
   "androidxDelta": {
     "$comment": "hub wins over androidx; every divergence or androidx addition recorded.",

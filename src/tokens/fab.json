@@ -1,9 +1,10 @@
 {
-  "$comment": "md.comp.fab.* + md.comp.extended-fab.* — the official M3 Expressive FAB token sets, transcribed from the hub components/floating-action-button/specs.md + components/extended-fab/specs.md snapshots (2026-05-18) and cross-checked against androidx material3 FloatingActionButton.kt (FloatingActionButtonDefaults.elevation/loweredElevation, containerColor, and the per-size extended-FAB text styles; the Fab*Tokens.kt files themselves are NOT vendored). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. NOTE: the Expressive update RENAMED and RE-LADDERED the FAB sizes/colors — the API names predate that, so apiMapping below records the mapping instead of renaming anything.",
+  "$comment": "md.comp.fab.* + md.comp.extended-fab.* — the NON-COLOR columns (sizes, shapes, elevation, press/behavior records) plus the apiMapping/notExposed provenance. The COLOR tables (md.comp.fab.<primary|secondary|tertiary|surface>.{container,content,stateLayer,disabledContainer,disabledContent}) are component TOKENS now: they live as references and derivations in /src/fab-tokens.ts, transcribed from the hub components/floating-action-button/specs.md + components/extended-fab/specs.md snapshots (2026-05-18) and cross-checked against androidx material3 FloatingActionButton.kt (v0_11_0 file set). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded there and in the definition's header, never silently merged. NOTE: the Expressive update RENAMED and RE-LADDERED the FAB sizes/colors — the API names predate that, so apiMapping below records the mapping instead of renaming anything.",
   "version": 1,
   "source": {
-    "hub": "md3-reference-hub docs/components/floating-action-button/specs.md — md.comp.fab.(small|medium|large)? and md.comp.fab.(primary-container|secondary-container|tertiary-container|primary|secondary|tertiary|surface); docs/components/extended-fab/specs.md — md.comp.extended-fab.(small|medium|large) and md.comp.extended-fab.(primary-container|secondary-container|tertiary-container|primary|secondary|tertiary)",
-    "androidx": "androidx-material3 FloatingActionButton.kt (v0_11_0 file set)"
+    "$comment": "the token sets these non-color rows come from; the color-set sources are cited in /src/fab-tokens.ts.",
+    "hub": "md3-reference-hub docs/components/floating-action-button/specs.md — md.comp.fab.(small|medium|large)? and docs/components/extended-fab/specs.md — md.comp.extended-fab.(small|medium|large)",
+    "androidx": "androidx-material3 FloatingActionButton.kt (v0_11_0 file set) — elevation()/loweredElevation() defaults and the per-size extended-FAB text styles"
   },
   "apiMapping": {
     "$comment": "the hub's Expressive update renamed primary→primary-container and re-laddered the sizes (regular 56 / medium 80 / large 96, small deprecated). The component API keeps its legacy names for backward compatibility; these entries pin what each API value means.",
@@ -98,57 +99,28 @@
   },
   "variant": {
     "primary": {
-      "source": "md.comp.fab.primary-container.*",
-      "container": "primaryContainer",
-      "content": "onPrimaryContainer",
-      "stateLayer": "onPrimaryContainer",
       "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
       "hoverElevation": { "level": "level4" },
-      "disabledContainer": { "color": "onSurface", "opacity": 0.12 },
-      "disabledContent": { "color": "onSurface", "opacity": 0.38 },
       "disabledElevation": { "level": "level0" },
-      "androidxDelta": "FloatingActionButtonDefaults.containerColor = FabPrimaryContainerTokens.ContainerColor and elevation() defaults come from the same token file (not vendored) — the Kt defaults agree with the hub rows quoted here",
-      "disabledSource": "no disabled rows exist in ANY hub FAB token set, and hub accessibility says 'Don't disable the FAB. If the action represented in the FAB is unavailable, the FAB shouldn't appear.' The disabled prop stays for API compatibility (fab-menu); treatment = the md.sys.state disabled defaults (container 12% / content 38%), matching the pre-rebuild classes. disabledElevation level0 is NOT a hub token — it follows the Button comp-set precedent (elevated button drops to level0 when disabled). Recorded here so the deviation is explicit."
+      "disabledElevationSource": "NOT a hub token — the Button comp-set precedent (the elevated button drops to level0 when disabled). Recorded here so the deviation stays explicit; the color rows live in /src/fab-tokens.ts."
     },
     "secondary": {
-      "source": "md.comp.fab.secondary-container.*",
-      "container": "secondaryContainer",
-      "content": "onSecondaryContainer",
-      "stateLayer": "onSecondaryContainer",
       "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
       "hoverElevation": { "level": "level4" },
-      "disabledContainer": { "color": "onSurface", "opacity": 0.12 },
-      "disabledContent": { "color": "onSurface", "opacity": 0.38 },
       "disabledElevation": { "level": "level0" },
-      "androidxDelta": "same file/elevation() defaults as primary — agrees with the hub",
-      "disabledSource": "see variant.primary.disabledSource"
+      "disabledElevationSource": "NOT a hub token — the Button comp-set precedent (the elevated button drops to level0 when disabled). Recorded here so the deviation stays explicit; the color rows live in /src/fab-tokens.ts."
     },
     "tertiary": {
-      "source": "md.comp.fab.tertiary-container.*",
-      "container": "tertiaryContainer",
-      "content": "onTertiaryContainer",
-      "stateLayer": "onTertiaryContainer",
       "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
       "hoverElevation": { "level": "level4" },
-      "disabledContainer": { "color": "onSurface", "opacity": 0.12 },
-      "disabledContent": { "color": "onSurface", "opacity": 0.38 },
       "disabledElevation": { "level": "level0" },
-      "androidxDelta": "same file/elevation() defaults as primary — agrees with the hub",
-      "disabledSource": "see variant.primary.disabledSource"
+      "disabledElevationSource": "NOT a hub token — the Button comp-set precedent (the elevated button drops to level0 when disabled). Recorded here so the deviation stays explicit; the color rows live in /src/fab-tokens.ts."
     },
     "surface": {
-      "source": "md.comp.fab.surface.* (Enabled/Container + state rows; the lowered rows are recorded under notExposed.loweredElevation)",
-      "container": "surfaceContainerHigh",
-      "content": "primary",
-      "stateLayer": "primary",
       "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
       "hoverElevation": { "level": "level4" },
-      "disabledContainer": { "color": "onSurface", "opacity": 0.12 },
-      "disabledContent": { "color": "onSurface", "opacity": 0.38 },
       "disabledElevation": { "level": "level0" },
-      "androidxDelta": "no androidx surface-FAB composable or FabSurface tokens exist; the closest surface is loweredElevation() (Level1/Level2) — which matches the hub's OPTIONAL lowered tokens, NOT the default container elevation (level3). The hub default is applied. Legacy fab.tsx had applied L1 to the whole surface colorway — corrected here.",
-      "disabledSource": "see variant.primary.disabledSource",
-      "notTranscribed": "md.comp.fab.surface.container.surface-tint-layer.color (md.sys.color.surface-tint) — the hub marks it deprecated (opacity-based → tonal surfaces update); surfaces use the container role directly"
+      "disabledElevationSource": "NOT a hub token — the Button comp-set precedent (the elevated button drops to level0 when disabled). Recorded here so the deviation stays explicit; the color rows live in /src/fab-tokens.ts."
     }
   },
   "stateLayers": {

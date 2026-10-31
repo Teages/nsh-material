@@ -37,9 +37,21 @@ Rules that follow from it:
   Registering it in an app theme is what adds `md.comp.<name>` to that app's
   type and makes those paths overridable.
 
-Migration status: Button, Checkbox, Radio, Switch, Card, Divider, Progress,
-Chip, Badge (2026-10-31). The remaining families still resolve colors through
-`role()`; each migration moves its color columns into `src/<name>-tokens.ts`.
+Migration status (2026-10-31): **Button, IconButton, Checkbox, Radio, Switch,
+Card, Divider, Progress, Chip, Badge, SegmentedButton, SplitButton,
+ButtonGroup, NavigationBar, NavigationRail, NavigationDrawer, Tabs, List,
+TextField, SearchBar, SearchView, Menu, SideSheet, Tooltip, RichTooltip**
+— their color tables are `src/<name>-tokens.ts` and their JSONs keep only the
+non-color columns. The remainder (dialog/time-picker, the date pickers, the
+scroll family, carousel, the toolbars, FAB family, slider, bottom sheet,
+top app bar, snackbar, loading indicator) still resolves colors through
+`role()`; each migration moves its color columns into `src/<name>-tokens.ts`
+as the previous ones did.
+
+One deviation recorded with the tooltip migration: `typeStyle()` reads
+`sys.json` (androidx v31.0.11), so the rich tooltip's body tracking is 0.2, not
+the legacy `typography.ts` `TYPESCALE` 0.25 — the sys table is the authoritative
+one, and the tooltip pair is the first place where the two disagreed.
 
 ## Source hierarchy (ruling order)
 

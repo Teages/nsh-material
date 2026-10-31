@@ -19,6 +19,7 @@
 
 import { Scroll, mount, signal, Text, View } from "nsh";
 
+import { useComponentTokens } from "../../src/component-tokens";
 import {
   FabMenu,
   fabMenuAnchorColors,
@@ -26,6 +27,8 @@ import {
   type FabMenuItem,
   type FabVariant,
 } from "../../src/fab-menu";
+import { FAB_MENU_TOKENS } from "../../src/fab-menu-tokens";
+import { FAB_TOKENS } from "../../src/fab-tokens";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -113,8 +116,16 @@ function ForcedRow(props: { id: string }) {
 }
 
 function FabMenuDemoApp() {
-  const a = fabMenuAnchorColors;
-  const i = fabMenuItemColors;
+  // The resolvers take the component token trees as REQUIRED parameters: the
+  // fixture binds the same trees the component binds in its body, then reads
+  // the leaves inside the JSX probe expressions below (so a theme switch
+  // re-resolves them — bodies run once).
+  const tokens = useComponentTokens(FAB_MENU_TOKENS);
+  const fabTokens = useComponentTokens(FAB_TOKENS);
+  const a = (state: { open?: boolean; disabled?: boolean; variant?: FabVariant }) =>
+    fabMenuAnchorColors(state, tokens, fabTokens);
+  const i = (state: { disabled?: boolean; variant?: FabVariant }) =>
+    fabMenuItemColors(state, tokens);
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
@@ -156,6 +167,7 @@ function FabMenuDemoApp() {
         <Probe id="probe-surface-anchor-closed-container" color={a({ open: false, variant: "surface" }).container} />
         <Probe id="probe-primary-anchor-open-container" color={a({ open: true, variant: "primary" }).container} />
         <Probe id="probe-primary-anchor-open-content" color={a({ open: true, variant: "primary" }).content} />
+        <Probe id="probe-primary-anchor-open-state-layer" color={a({ open: true, variant: "primary" }).stateLayer} />
         <Probe id="probe-secondary-anchor-open-container" color={a({ open: true, variant: "secondary" }).container} />
         <Probe id="probe-tertiary-anchor-open-container" color={a({ open: true, variant: "tertiary" }).container} />
         <Probe id="probe-surface-anchor-open-container" color={a({ open: true, variant: "surface" }).container} />
@@ -165,6 +177,7 @@ function FabMenuDemoApp() {
         {/* Resolver probes — the item rows (enabled per set + disabled) */}
         <Probe id="probe-primary-item-container" color={i({ variant: "primary" }).container} />
         <Probe id="probe-primary-item-content" color={i({ variant: "primary" }).content} />
+        <Probe id="probe-primary-item-state-layer" color={i({ variant: "primary" }).stateLayer} />
         <Probe id="probe-secondary-item-container" color={i({ variant: "secondary" }).container} />
         <Probe id="probe-tertiary-item-container" color={i({ variant: "tertiary" }).container} />
         <Probe id="probe-surface-item-container" color={i({ variant: "surface" }).container} />

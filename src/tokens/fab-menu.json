@@ -1,9 +1,10 @@
 {
-  "$comment": "md.comp.fab-menu.* — the official M3 Expressive FAB menu token sets, transcribed from the hub components/fab-menu/{specs,guidelines,accessibility,overview}.md snapshots (2026-05-18) and cross-checked against androidx material3 FloatingActionButtonMenu.kt (v0_11_0 file set, which supplies the motion scheme the hub tables leave silent). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. The ANCHOR's closed-state metrics/colors come from ./tokens/fab.json (the FAB token sets) — this file only owns the menu-specific sets: the common geometry, the three close-button color sets (plain primary/secondary/tertiary) and the three list-item color sets (*-container). NOTE the hub RENAMED the legacy layout: items are 56dp title-medium rows in a *-container color set (the pre-rebuild build drew 48dp label-large neutral md-surface-container pills — corrected here, delta recorded under apiMapping.legacy).",
+  "$comment": "md.comp.fab-menu.* — the NON-COLOR columns (common geometry, per-set elevation, motion, behavior) plus the apiMapping/legacy/stateLayers provenance. The COLOR tables (the three close-button sets and the three list-item sets, plus the md.sys.state disabled pair) are component TOKENS now: they live as references and derivations in /src/fab-menu-tokens.ts, transcribed from the hub components/fab-menu/{specs,guidelines,accessibility,overview}.md snapshots (2026-05-18) and cross-checked against androidx material3 FloatingActionButtonMenu.kt (v0_11_0 file set, which supplies the motion scheme the hub tables leave silent). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded there and in the definition's header, never silently merged. The ANCHOR's closed-state metrics/colors come from ./tokens/fab.json + /src/fab-tokens.ts (the FAB token sets) — this file only owns the menu-specific sets: the common geometry, the per-set ELEVATION columns and the behavior/motion records. NOTE the hub RENAMED the legacy layout: items are 56dp title-medium rows in a *-container color set (the pre-rebuild build drew 48dp label-large neutral md-surface-container pills — corrected here, delta recorded under apiMapping.legacy).",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/fab-menu/specs.md — md.comp.fab-menu (common, 15 tokens) + md.comp.fab-menu.(primary|secondary|tertiary).close-button (15 each) + md.comp.fab-menu.(primary-container|secondary-container|tertiary-container) list items (19 each); guidelines.md (color pairing, 2–6 items, extended-FAB ban, appearing/transform, margins); accessibility.md (48dp targets, toggle-menu labeling, focus order)",
-    "androidx": "androidx-material3 FloatingActionButtonMenu.kt (FloatingActionButtonMenu, FloatingActionButtonMenuItem, ToggleFloatingActionButton + defaults; MotionSchemeKeyTokens stagger)"
+    "androidx": "androidx-material3 FloatingActionButtonMenu.kt (FloatingActionButtonMenu, FloatingActionButtonMenuItem, ToggleFloatingActionButton + defaults; MotionSchemeKeyTokens stagger)",
+    "colors": "/src/fab-menu-tokens.ts — the three close-button sets and the three list-item sets as role references, plus the md.sys.state disabled pair as derivations"
   },
   "apiMapping": {
     "$comment": "the component API predates the hub sets; these entries pin what each API value means.",
@@ -46,68 +47,41 @@
     },
     "androidxDelta": "androidx additionally pins FabMenuItemMinWidth = ListItemContainerHeight (56dp) and lays items out with Arrangement.spacedBy(iconLabelSpace, CenterHorizontally) — the hub defines no minWidth token; the 56dp floor is recorded here and applied"
   },
-  "closeButtonColor": {
-    "$comment": "the hub's three close-button color sets. The plain colors are deliberate: 'Contrasting close button and item colors' (overview) — the close button is the PLAIN primary/secondary/tertiary while the items are the *-container sets. shadow-color (md.sys.color.shadow) rides the sys.json elevation levels' baked rgba shadows, like every other comp set.",
+  "closeButtonElevation": {
+    "$comment": "the ELEVATION columns of the hub's three close-button color sets (the COLOR rows — plain primary/secondary/tertiary — live in /src/fab-menu-tokens.ts). shadow-color (md.sys.color.shadow) rides the sys.json elevation levels' baked rgba shadows, like every other comp set.",
     "primary": {
       "source": "md.comp.fab-menu.primary.close-button.*",
-      "container": "primary",
-      "content": "onPrimary",
-      "stateLayer": "onPrimary",
       "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
       "hoverElevation": { "level": "level4" }
     },
     "secondary": {
       "source": "md.comp.fab-menu.secondary.close-button.*",
-      "container": "secondary",
-      "content": "onSecondary",
-      "stateLayer": "onSecondary",
       "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
       "hoverElevation": { "level": "level4" }
     },
     "tertiary": {
       "source": "md.comp.fab-menu.tertiary.close-button.*",
-      "container": "tertiary",
-      "content": "onTertiary",
-      "stateLayer": "onTertiary",
       "elevation": { "rest": "level3", "focus": "level3", "pressed": "level3" },
       "hoverElevation": { "level": "level4" }
-    },
-    "stateRule": "per-state rows: hovered.icon.color = focused.icon.color = pressed.icon.color = the enabled icon color in every set; the state layer rides the content color (same rule as the FAB sets)"
+    }
   },
-  "itemColor": {
-    "$comment": "the hub's three list-item color sets (one per color configuration).",
+  "itemElevation": {
+    "$comment": "the ELEVATION columns of the hub's three list-item color sets (the COLOR rows — the *-container sets — live in /src/fab-menu-tokens.ts).",
     "primary": {
       "source": "md.comp.fab-menu.primary-container.list-item.*",
-      "container": "primaryContainer",
-      "content": "onPrimaryContainer",
-      "stateLayer": "onPrimaryContainer",
       "elevation": { "rest": "level0", "focus": "level3", "pressed": "level3" },
       "hoverElevation": { "level": "level4" }
     },
     "secondary": {
       "source": "md.comp.fab-menu.secondary-container.list-item.*",
-      "container": "secondaryContainer",
-      "content": "onSecondaryContainer",
-      "stateLayer": "onSecondaryContainer",
       "elevation": { "rest": "level0", "focus": "level3", "pressed": "level3" },
       "hoverElevation": { "level": "level4" }
     },
     "tertiary": {
       "source": "md.comp.fab-menu.tertiary-container.list-item.*",
-      "container": "tertiaryContainer",
-      "content": "onTertiaryContainer",
-      "stateLayer": "onTertiaryContainer",
       "elevation": { "rest": "level0", "focus": "level3", "pressed": "level3" },
       "hoverElevation": { "level": "level4" }
-    },
-    "stateRule": "icon.color = label-text.color = the content color in every state (hovered/focused/pressed rows repeat the enabled colors); the L0 rest → L4 hover lift mirrors the FAB sets"
-  },
-  "disabled": {
-    "$comment": "no disabled rows exist in ANY hub fab-menu token set and the accessibility snapshot does not cover disabled items; treatment = the md.sys.state defaults, matching the Button/Fab comp-set precedents.",
-    "container": { "color": "onSurface", "opacity": 0.12 },
-    "content": { "color": "onSurface", "opacity": 0.38 },
-    "disabledSource": "md.sys.state disabled defaults (container 12% / content 38%) per the button.json/fab.json disabledSource precedent; the anchor additionally drops its shadow (Fab disabledElevation precedent). Rows rest at L0 so only the anchor's shadow needs dropping.",
-    "androidxDelta": "androidx renders no disabled state for menu items either (no disabled param on FloatingActionButtonMenuItem); the itemDisabled gating is a legacy API affordance kept for callers"
+    }
   },
   "stateLayers": {
     "source": "per-state rows of every color set above (md.sys.state.hover/focus/pressed.state-layer-opacity)",

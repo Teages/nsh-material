@@ -41,6 +41,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { sliderHandleWidth, sliderValueTextStyle } from "./slider";
+import { SLIDER_TOKENS } from "./slider-tokens";
 import {
   cornerRadius,
   hitSlopForTarget,
@@ -426,7 +427,7 @@ test("data pins: the five Expressive size sets + common geometry are transcribed
     handleWidthRest: number;
     handleWidthInteracted: number;
     trackInnerCorner: number;
-    stopIndicator: { size: number; shape: string; color: string; colorSelected: string };
+    stopIndicator: { size: number; shape: string; trailingSpace: number };
   };
   // The 6dp gap (active.handle.*-space; androidx ThumbTrackGapSize agrees)
   // and the handle-width ladder (4 resting → 2 interacted, SNAPPED).
@@ -436,8 +437,11 @@ test("data pins: the five Expressive size sets + common geometry are transcribed
   expect(common.trackInnerCorner).toBe(0);
   expect(common.stopIndicator.size).toBe(4);
   expect(common.stopIndicator.shape).toBe("full");
-  expect(common.stopIndicator.color).toBe("onSecondaryContainer");
-  expect(common.stopIndicator.colorSelected).toBe("onPrimary");
+  expect(common.stopIndicator.trailingSpace).toBe(4);
+  // The stop COLORS are component tokens now (md.comp.slider.enabled.
+  // stopActive/stopInactive; pinned shape-wise below and value-wise by the
+  // fixture's resolver probes).
+  expect((common.stopIndicator as unknown as Record<string, unknown>).color).toBe(undefined);
 
   // Geometry resolutions: the gap each side of a handle center is half
   // the rest width + 6; the 4dp bar rounds at 2 ("full" of its width);
@@ -447,42 +451,68 @@ test("data pins: the five Expressive size sets + common geometry are transcribed
   expect(cornerRadius("full", size.xs.handleWidth)).toBe(2);
   expect(cornerRadius("full", size.xs.track)).toBe(size.xs.trackCorner);
   expect(hitSlopForTarget(size.xs.handle, size.xs.handle)).toBe(2);
-  // The pure width helper (no role() reads — callable anywhere).
+  // The pure width helper (no theme reads — callable anywhere).
   expect(sliderHandleWidth(false)).toBe(4);
   expect(sliderHandleWidth(true)).toBe(2);
 });
 
-test("data pins: the color rows (enabled + disabled, hub wins over androidx) are transcribed field-wise", () => {
-  const color = data.color as unknown as {
-    enabled: {
-      activeTrack: string;
-      inactiveTrack: string;
-      handle: string;
-      stopActive: string;
-      stopInactive: string;
-    };
-    disabled: {
-      activeTrack: { color: string; opacity: number };
-      inactiveTrack: { color: string; opacity: number };
-      handle: { color: string; opacity: number };
-      stopActive: { color: string; opacity: number };
-      stopInactive: { color: string; opacity: number };
-    };
+test("token definitions: the color tables are component tokens whose paths are the override keys", () => {
+  // The definition is pure data — walkable without a mounted app (the
+  // checkbox/component-tokens.test.tsx pattern). Role/DERIVE leaves can only
+  // be resolved inside a mounted app; their VALUES are verified through the
+  // fixture's resolver probes. Here the SHAPE and the override paths are
+  // pinned, and the JSON is confirmed to have lost its color columns.
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
   };
-  // Enabled: primary / secondary-container / primary; stops on-primary
-  // and on-secondary-container.
-  expect(color.enabled.activeTrack).toBe("primary");
-  expect(color.enabled.inactiveTrack).toBe("secondaryContainer");
-  expect(color.enabled.handle).toBe("primary");
-  expect(color.enabled.stopActive).toBe("onPrimary");
-  expect(color.enabled.stopInactive).toBe("onSecondaryContainer");
-  // Disabled: on-surface @0.38 (active track, handle, inactive stops),
-  // @0.12 (inactive track), inverse-on-surface @0.38 (active stops).
-  expect(color.disabled.activeTrack).toEqual({ color: "onSurface", opacity: 0.38 });
-  expect(color.disabled.inactiveTrack).toEqual({ color: "onSurface", opacity: 0.12 });
-  expect(color.disabled.handle).toEqual({ color: "onSurface", opacity: 0.38 });
-  expect(color.disabled.stopActive).toEqual({ color: "inverseOnSurface", opacity: 0.38 });
-  expect(color.disabled.stopInactive).toEqual({ color: "onSurface", opacity: 0.38 });
+  walk(SLIDER_TOKENS.def as Record<string, unknown>, ["comp", "slider"]);
+  // Handle/track/stop rows exist in EVERY interaction group — one state can
+  // be retuned without disturbing its siblings.
+  for (const state of ["enabled", "hover", "focus", "pressed", "disabled"]) {
+    for (const leaf of ["activeTrack", "inactiveTrack", "handle", "stopActive", "stopInactive"]) {
+      expect(paths).toContain(`comp.slider.${state}.${leaf}`);
+    }
+  }
+  expect(paths).toContain("comp.slider.valueIndicator.container");
+  expect(paths).toContain("comp.slider.valueIndicator.text");
+  expect(paths).toContain("comp.slider.insetIcon");
+  // The enabled/interaction rows are role references; disabled rows are
+  // derived (role @ opacity); the inset icon + indicator colors reference.
+  expect(leafKinds["comp.slider.enabled.activeTrack"]).toBe("reference");
+  expect(leafKinds["comp.slider.hover.stopInactive"]).toBe("reference");
+  expect(leafKinds["comp.slider.focus.handle"]).toBe("reference");
+  expect(leafKinds["comp.slider.pressed.stopActive"]).toBe("reference");
+  expect(leafKinds["comp.slider.disabled.activeTrack"]).toBe("derive");
+  expect(leafKinds["comp.slider.disabled.inactiveTrack"]).toBe("derive");
+  expect(leafKinds["comp.slider.disabled.handle"]).toBe("derive");
+  expect(leafKinds["comp.slider.disabled.stopActive"]).toBe("derive");
+  expect(leafKinds["comp.slider.disabled.stopInactive"]).toBe("derive");
+  expect(leafKinds["comp.slider.valueIndicator.container"]).toBe("reference");
+  expect(leafKinds["comp.slider.insetIcon"]).toBe("reference");
+  // The old JSON color columns are gone (sizes/shapes/type/behavior stay).
+  const raw = data as unknown as Record<string, Record<string, unknown>>;
+  expect(raw.color).toBe(undefined);
+  expect((raw.common.stopIndicator as Record<string, unknown>).color).toBe(undefined);
+  expect((raw.common.stopIndicator as Record<string, unknown>).colorSelected).toBe(undefined);
+  expect((raw.valueIndicator as Record<string, unknown>).container).toBe(undefined);
+  expect((raw.valueIndicator as Record<string, unknown>).text).toBe(undefined);
 });
 
 test("centered variant: the fill grows from the middle — clamp-drags reach both ends of a ±range and the center tap lands on the axis value", async () => {
@@ -574,8 +604,6 @@ test("thumb+track slots compose the exported default bar (SliderThumb): both slo
 
 test("data pins: the value indicator (mixed type row verbatim, 12dp bottom space), behavior and motion are recorded field-wise", () => {
   const vi = data.valueIndicator as unknown as {
-    container: string;
-    text: string;
     bottomSpace: number;
     typeMix: { sizeAndLineHeight: string; weightAndTracking: string };
   };
@@ -590,10 +618,9 @@ test("data pins: the value indicator (mixed type row verbatim, 12dp bottom space
     valueIndicatorEnter: string;
     valueIndicatorExit: string;
   };
-  // The value-indicator rows: inverse-surface / inverse-on-surface, 12dp
-  // above the handle, the hub's VERBATIM mixed type row.
-  expect(vi.container).toBe("inverseSurface");
-  expect(vi.text).toBe("inverseOnSurface");
+  // The value-indicator geometry/type rows: 12dp above the handle and the
+  // hub's VERBATIM mixed type row (the container/text COLORS are component
+  // tokens — pinned shape-wise above, value-wise by the fixture probes).
   expect(vi.bottomSpace).toBe(12);
   expect(vi.typeMix.sizeAndLineHeight).toBe("labelLarge");
   expect(vi.typeMix.weightAndTracking).toBe("bodyLarge");

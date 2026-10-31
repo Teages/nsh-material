@@ -6,10 +6,13 @@
  * two-line row grows it) anchored near the bottom of the screen, with an
  * optional inverse-primary text action and an optional close affordance
  * (hub anatomy: Container; Supporting text; Action; Close button).
- * Data: ./tokens/snackbar.json (hub specs.md 40-row set; androidx
+ * Data: ./tokens/snackbar.json for the geometry/elevation/shape/type/behavior
+ * rows (hub specs.md 40-row set; androidx
  * Snackbar.kt/SnackbarHost.kt/SnackbarTokens.kt agree on every applied
- * color/shape/height row). The showcase demonstrates it; the queueing
- * host lives in ./snackbar-host and shares this file's pill pieces.
+ * shape/height row) and ./snackbar-tokens.ts for the COLOR rows as
+ * md.comp.snackbar.* definitions (read through useComponentTokens). The
+ * showcase demonstrates it; the queueing host lives in ./snackbar-host and
+ * shares this file's pill pieces.
  *
  * ## PLACEMENT
  *
@@ -107,14 +110,16 @@ import {
   Text,
   View,
 } from "nsh";
+import { useComponentTokens } from "./component-tokens";
 import { Icon } from "./icon";
 import { createRipple } from "./ripple";
+import { SNACKBAR_TOKENS } from "./snackbar-tokens";
+import type { SnackbarTokenTree } from "./snackbar-tokens";
 import {
   STATE_LAYER_OPACITY,
   cornerRadius,
   elevationStyle,
   hitSlopForTarget,
-  role,
   springConfig,
   stateLayerBackground,
   withAlpha,
@@ -229,25 +234,47 @@ export interface SnackbarColors {
   iconFocus: string;
 }
 
-/** The per-state color resolution of the hub rows (call inside JSX or a
- * `computed` — the theme read is reactive). */
-export function snackbarColors(): SnackbarColors {
-  const container = role("inverseSurface");
-  const actionLayer = role("inversePrimary");
-  const iconLayer = role("inverseOnSurface");
+/** The per-state color resolution of the hub rows, read from the component
+ * token tree (md.comp.snackbar.*) — call inside JSX or a `computed` (each
+ * token read is tracked, so the theme read stays reactive).
+ *
+ * `tokens` is the tree the caller bound in its body (./component-tokens'
+ * `useComponentTokens(SNACKBAR_TOKENS)`); it is REQUIRED — the resolver never
+ * binds a tree itself, so the value a caller reads is the value the
+ * component painted. */
+export function snackbarColors(tokens: SnackbarTokenTree): SnackbarColors {
+  const container = tokens.container.color();
+  const actionLayer = tokens.action.pressed.stateLayer.color();
+  const iconLayer = tokens.icon.pressed.stateLayer.color();
   return {
     container,
-    message: role("inverseOnSurface"),
-    action: actionLayer,
+    message: tokens.supportingText.color(),
+    action: tokens.action.labelText.color(),
     actionLayer,
     actionRipple: withAlpha(actionLayer, STATE_LAYER_OPACITY.pressed),
-    actionHover: stateLayerBackground(container, actionLayer, STATE_LAYER_OPACITY.hover),
-    actionFocus: stateLayerBackground(container, actionLayer, STATE_LAYER_OPACITY.focus),
-    icon: iconLayer,
+    actionHover: stateLayerBackground(
+      container,
+      tokens.action.hover.stateLayer.color(),
+      STATE_LAYER_OPACITY.hover,
+    ),
+    actionFocus: stateLayerBackground(
+      container,
+      tokens.action.focus.stateLayer.color(),
+      STATE_LAYER_OPACITY.focus,
+    ),
+    icon: tokens.icon.color(),
     iconLayer,
     iconRipple: withAlpha(iconLayer, STATE_LAYER_OPACITY.pressed),
-    iconHover: stateLayerBackground(container, iconLayer, STATE_LAYER_OPACITY.hover),
-    iconFocus: stateLayerBackground(container, iconLayer, STATE_LAYER_OPACITY.focus),
+    iconHover: stateLayerBackground(
+      container,
+      tokens.icon.hover.stateLayer.color(),
+      STATE_LAYER_OPACITY.hover,
+    ),
+    iconFocus: stateLayerBackground(
+      container,
+      tokens.icon.focus.stateLayer.color(),
+      STATE_LAYER_OPACITY.focus,
+    ),
   };
 }
 
@@ -492,7 +519,10 @@ type SnackbarPillProps = SnackbarProps & { onExited: () => void };
  * below enters, so every appearance animates. */
 function SnackbarPill(props: SnackbarPillProps) {
   const pill = createSnackbarMotion();
-  const colors = computed(() => snackbarColors());
+  /** The Snackbar's own component tokens (md.comp.snackbar.*), bound to the
+   * nearest theme — an unregistered snackbar still renders its defaults. */
+  const tokens = useComponentTokens(SNACKBAR_TOKENS);
+  const colors = computed(() => snackbarColors(tokens));
 
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits —
   // only the LATEST exit may report the unmount. A re-open mid-exit

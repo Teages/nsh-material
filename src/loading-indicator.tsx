@@ -1,6 +1,7 @@
 /**
  * MD3 Expressive loading indicator for nsh, rebuilt on the token-data
- * architecture (L1 ./tokens/loading-indicator.json → L2 ./theme.ts → this
+ * architecture (L1 ./tokens/loading-indicator.json + the color rows as
+ * component tokens in ./loading-indicator-tokens.ts → L2 ./theme.ts → this
  * renderer). The hub's md.comp.loading-indicator set (8 tokens, ONE set,
  * indeterminate-only, Default + Contained configurations) is the
  * authoritative data; the androidx implementation (LoadingIndicator.kt +
@@ -8,8 +9,8 @@
  * hub tables leave silent (650 ms morph interval, 4666 ms linear global
  * spin, 90° quarter-turn per morph, the 38/48 ActiveIndicatorScale).
  * Every deviation and legacy correction is cited in
- * ./tokens/loading-indicator.json (apiMapping, color, shapes, motion,
- * behavior, legacy, notExposed).
+ * ./tokens/loading-indicator.json (apiMapping, shapes, motion, behavior,
+ * legacy, notExposed) and ./loading-indicator-tokens.ts (the color rows).
  *
  * ── Where every value comes from ───────────────────────────────────────
  * - Footprint: the `size` prop is the COMPONENT footprint (default 48 —
@@ -101,10 +102,15 @@
 import { Canvas, cleanup, createAnimatedValue, View } from "nsh";
 import type { KeyframeValue } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
+import {
+  LOADING_INDICATOR_TOKENS,
+  type LoadingIndicatorTokenTree,
+} from "./loading-indicator-tokens";
 import { clamp01 } from "./progress";
 import type { Shape } from "./shape";
 import { LOADING_INDICATOR_SHAPES, VERTEX_COUNT, buildShape, morphKeyframes, morphPolygonPoints } from "./shape";
-import { cornerRadius, role, type RoleName } from "./theme";
+import { cornerRadius } from "./theme";
 import loadingIndicatorData from "./tokens/loading-indicator.json";
 
 export type LoadingIndicatorProps = {
@@ -179,10 +185,6 @@ export type ContainedLoadingIndicatorProps = {
 interface LoadingIndicatorTokenData {
   container: { width: number; height: number; shape: "full" };
   activeIndicator: { size: number };
-  color: {
-    activeIndicator: RoleName;
-    contained: { container: RoleName; activeIndicator: RoleName };
-  };
   motion: {
     morph: {
       morphIntervalMillis: number;
@@ -315,28 +317,35 @@ export interface LoadingIndicatorColorState {
   contained?: boolean;
 }
 
-/** The colors of a LoadingIndicator for a containment state, resolved
- * through the theme roles (`null` = nothing drawn — the plain form has no
- * container row, and NO track row exists in the set: the legacy ring is a
- * caller color, never a token). Exported because the headless tests can
- * only read TEXT spans (spanStyle) and the indicator renders none — the
- * fixture binds probe Texts to this same resolver; the CDP probe is the
- * visual cross-check (docs/tokens.md verification status). Pure data
- * resolution: call it inside JSX/computed when it must be reactive. */
-export function loadingIndicatorColors(state: LoadingIndicatorColorState = {}): {
+/** The colors of a LoadingIndicator for a containment state, read from the
+ * component token tree (md.comp.loading-indicator.*; `null` = nothing drawn —
+ * the plain form has no container row, and NO track row exists in the set: the
+ * legacy ring is a caller color, never a token).
+ *
+ * The tree is a REQUIRED parameter: the component passes the tree it bound in
+ * its body, so a caller cannot observe a different value than the one painted.
+ * Exported because the headless tests can only read TEXT spans (spanStyle) and
+ * the indicator renders none — the fixture binds probe Texts to this same
+ * resolver; the CDP probe is the visual cross-check (docs/tokens.md
+ * verification status). Pure data resolution: call it inside JSX/computed when
+ * it must be reactive. */
+export function loadingIndicatorColors(
+  state: LoadingIndicatorColorState,
+  tokens: LoadingIndicatorTokenTree,
+): {
   indicator: string;
   container: string | null;
   track: string | null;
 } {
   if (state.contained) {
     return {
-      indicator: role(DATA.color.contained.activeIndicator),
-      container: role(DATA.color.contained.container),
+      indicator: tokens.contained.activeIndicator(),
+      container: tokens.contained.container(),
       track: null,
     };
   }
   return {
-    indicator: role(DATA.color.activeIndicator),
+    indicator: tokens.activeIndicator(),
     container: null,
     track: null,
   };
@@ -351,6 +360,10 @@ export function loadingIndicatorColors(state: LoadingIndicatorColorState = {}): 
  * a live flip unmounts these loops via cleanup).
  */
 function MorphingIndicator(props: LoadingIndicatorProps) {
+  /** The indicator's own component tokens (md.comp.loading-indicator.*),
+   * bound to the nearest theme (an UNREGISTERED indicator still renders —
+   * the defaults live in the component definition). */
+  const tokens = useComponentTokens(LOADING_INDICATOR_TOKENS);
   // Timeline 1 — the morph: 0 → SHAPE_COUNT through per-morph ramp+plateau
   // keyframes (rise+settle Béziers fitted to the official d0.6/s200 spring,
   // ruling 2) at the androidx 650 ms cadence. The timeline RESTARTS per
@@ -424,7 +437,7 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
         // shape inside the canvas by the rounding radius.
         const corner = shapeSize * CORNER_FRACTION;
         const pathRadius = Math.max(0, shapeSize / 2 - corner);
-        const color = props.color ?? loadingIndicatorColors().indicator;
+        const color = props.color ?? loadingIndicatorColors({}, tokens).indicator;
         cx.fillStyle = color;
         cx.strokeStyle = color;
         cx.lineWidth = 2 * corner;
@@ -469,6 +482,9 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
 function DeterminateMorphingIndicator(
   props: LoadingIndicatorProps & { progress: number },
 ) {
+  /** The indicator's own component tokens (md.comp.loading-indicator.*) —
+   * the static form draws the same rows as the loop. */
+  const tokens = useComponentTokens(LOADING_INDICATOR_TOKENS);
   // Reactive: a closure so a later `size` change resizes the canvas.
   const size = () => clampFootprint(props.size ?? DATA.container.width);
   return (
@@ -494,7 +510,7 @@ function DeterminateMorphingIndicator(
         const shapeSize = width * INDICATOR_SCALE;
         const corner = shapeSize * CORNER_FRACTION;
         const pathRadius = Math.max(0, shapeSize / 2 - corner);
-        const color = props.color ?? loadingIndicatorColors().indicator;
+        const color = props.color ?? loadingIndicatorColors({}, tokens).indicator;
         const p = clamp01(props.progress);
         cx.fillStyle = color;
         cx.strokeStyle = color;
@@ -589,6 +605,9 @@ export function LoadingIndicator(props: LoadingIndicatorProps) {
  * node).
  */
 export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps) {
+  /** The indicator's own component tokens (md.comp.loading-indicator.*) —
+   * the contained rows are `contained.container` / `contained.activeIndicator`. */
+  const tokens = useComponentTokens(LOADING_INDICATOR_TOKENS);
   // Reactive: as in LoadingIndicator above.
   const size = () => clampFootprint(props.size ?? DATA.container.width);
   return (
@@ -611,13 +630,13 @@ export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps)
         borderWidth: props.trackColor === undefined ? 0 : TRACK_WIDTH,
         borderColor: props.trackColor ?? "transparent",
         backgroundColor:
-          props.containerColor ?? loadingIndicatorColors({ contained: true }).container!,
+          props.containerColor ?? loadingIndicatorColors({ contained: true }, tokens).container!,
         ...props.style,
       }}
     >
       <LoadingIndicator
         size={size()}
-        color={props.color ?? loadingIndicatorColors({ contained: true }).indicator}
+        color={props.color ?? loadingIndicatorColors({ contained: true }, tokens).indicator}
         progress={props.progress}
         accessibilityElementsHidden
       />

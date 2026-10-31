@@ -7,9 +7,11 @@
  * caller-controlled collapse cycle (large bar springs to the small
  * phase's title-large and back, driven through the demo's AnimatedValue),
  * the center-aligned configuration, hub colors through the component's
- * own `topAppBarColors` resolver (probe fixtures, light + dark), and the
- * top-app-bar.json data pins (heights, fonts, on-scroll rows, elevation,
- * spacing, thresholds, notExposed sets).
+ * own `topAppBarColors` resolver over the fixture's own
+ * useComponentTokens(TOP_APP_BAR_TOKENS) binding (light + dark), the
+ * md.comp.top-app-bar.* token-shape pins (the color rows left the JSON), and
+ * the top-app-bar.json data pins (heights, fonts, elevation, spacing,
+ * thresholds, notExposed sets).
  *
  * EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): headless color
  * probes bound to the resolver verify the RESOLVER and its reactivity,
@@ -26,7 +28,9 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { componentTokenTree } from "./component-tokens";
 import { topAppBarColors } from "./top-app-bar";
+import { TOP_APP_BAR_TOKENS } from "./top-app-bar-tokens";
 import { typeStyle } from "./theme";
 import barData from "./tokens/top-app-bar.json";
 
@@ -184,6 +188,20 @@ test("theme switching: the resolver follows the system appearance", async () => 
   );
 });
 
+/** Every leaf path of a component-token definition (the override keys). */
+const tokenPaths = (def: Record<string, unknown>, prefix: string[]): string[] => {
+  const paths: string[] = [];
+  for (const key of Object.keys(def)) {
+    const value = def[key];
+    if (value !== null && typeof value === "object" && !("derive" in value)) {
+      paths.push(...tokenPaths(value as Record<string, unknown>, [...prefix, key]));
+    } else {
+      paths.push([...prefix, key].join("."));
+    }
+  }
+  return paths;
+};
+
 /** The number after a caption prefix in `app.texts()` ("enter frame: 40")
  * — the frame captions the fixture writes from real onLayout bounds. */
 function captionNumber(texts: string[], prefix: string): number {
@@ -277,33 +295,32 @@ test("custom two rows: the chrome row plus the caller's chip row (measured)", as
   expect(title.fontSize).toBe(typeStyle("titleLarge").fontSize);
 });
 
-test("data: top-app-bar.json pins the hub sets (sizes, colors, elevation, motion, notExposed)", () => {
+test("data: top-app-bar.json pins the hub sets (sizes, elevation, motion, notExposed)", () => {
   const common = barData.common as unknown as {
-    containerColor: string;
-    onScrollContainerColor: string;
+    containerColor?: unknown;
+    onScrollContainerColor?: unknown;
     containerElevation: string;
     onScrollContainerElevation: string;
-    titleColor: string;
-    subtitleColor: string;
-    leadingIconColor: string;
-    trailingIconColor: string;
+    titleColor?: unknown;
+    subtitleColor?: unknown;
+    leadingIconColor?: unknown;
+    trailingIconColor?: unknown;
     leadingSpace: number;
     trailingSpace: number;
     iconButtonSpace: number;
     iconSize: number;
   };
-  // md.comp.app-bar common: surface container that tints to
-  // surface-container on scroll; level0 → level2; on-surface title +
-  // leading icon, on-surface-variant subtitle + trailing icons; 4/4/0
-  // spacing; 24dp icons.
-  expect(common.containerColor).toBe("surface");
-  expect(common.onScrollContainerColor).toBe("surfaceContainer");
+  // The color columns moved to ./top-app-bar-tokens (md.comp.top-app-bar.*)
+  // — the JSON no longer carries them; the elevation ladder and the
+  // geometry rows stay.
+  expect(common.containerColor).toBe(undefined);
+  expect(common.onScrollContainerColor).toBe(undefined);
+  expect(common.titleColor).toBe(undefined);
+  expect(common.subtitleColor).toBe(undefined);
+  expect(common.leadingIconColor).toBe(undefined);
+  expect(common.trailingIconColor).toBe(undefined);
   expect(common.containerElevation).toBe("level0");
   expect(common.onScrollContainerElevation).toBe("level2");
-  expect(common.titleColor).toBe("onSurface");
-  expect(common.subtitleColor).toBe("onSurfaceVariant");
-  expect(common.leadingIconColor).toBe("onSurface");
-  expect(common.trailingIconColor).toBe("onSurfaceVariant");
   expect(common.leadingSpace).toBe(4);
   expect(common.trailingSpace).toBe(4);
   expect(common.iconButtonSpace).toBe(0);
@@ -413,9 +430,11 @@ test("data: the adaptive/scroll/two-row projections are recorded", () => {
 });
 
 test("resolver surface: exported colors shape matches the fixture probes", () => {
-  // Pure data, no app/theme: the shape check only surfaces role() results
-  // (token() is undefined unthemed — values ride the probes above).
-  const colors = topAppBarColors({ scrolled: true });
+  // Pure data, no app/theme: the tree is built against the root scope, so the
+  // shape check only surfaces the resolver's keys (the VALUES ride the probe
+  // assertions above, which resolve inside a mounted app).
+  const tokens = componentTokenTree(TOP_APP_BAR_TOKENS, null);
+  const colors = topAppBarColors({ scrolled: true }, tokens);
   expect(Object.keys(colors).sort()).toEqual([
     "container",
     "leadingIcon",
@@ -423,6 +442,43 @@ test("resolver surface: exported colors shape matches the fixture probes", () =>
     "title",
     "trailingIcon",
   ]);
+});
+
+test("token pins: the app-bar color rows are md.comp.top-app-bar.* references; the JSON keeps the non-color columns", () => {
+  const def = TOP_APP_BAR_TOKENS.def as unknown as Record<string, any>;
+  expect(TOP_APP_BAR_TOKENS.name).toBe("top-app-bar");
+  // Every row the resolver reads is a token, under the hub's own rows (the
+  // common set + its on-scroll fill); the size variants carry no color rows.
+  expect(tokenPaths(def, ["comp", "top-app-bar"]).sort()).toEqual([
+    "comp.top-app-bar.container.color",
+    "comp.top-app-bar.leadingIcon.color",
+    "comp.top-app-bar.onScroll.container.color",
+    "comp.top-app-bar.subtitle.color",
+    "comp.top-app-bar.title.color",
+    "comp.top-app-bar.trailingIcon.color",
+  ]);
+  // Each leaf is a REFERENCE — a function returning the token NODE, resolved
+  // in the reading scope. androidx AppBarTokens v14 agrees on every one.
+  for (const leaf of [
+    def.container.color,
+    def.onScroll.container.color,
+    def.title.color,
+    def.subtitle.color,
+    def.leadingIcon.color,
+    def.trailingIcon.color,
+  ]) {
+    expect(typeof leaf).toBe("function");
+  }
+  // The tree exposes the same override keys the resolver reads.
+  const tree = componentTokenTree(TOP_APP_BAR_TOKENS, null);
+  expect(tree.container.color.path).toBe("comp.top-app-bar.container.color");
+  expect(tree.onScroll.container.color.path).toBe(
+    "comp.top-app-bar.onScroll.container.color",
+  );
+  // The deprecated top-app-bar sets' rows stay absent: the surface-tint layer
+  // and the hub-recorded buggy on-scroll shadow-color are not applied.
+  expect(def.container.surfaceTint).toBe(undefined);
+  expect(def.onScroll.container.shadowColor).toBe(undefined);
 });
 
 test("platforms: android (native ripple inside the slot buttons) and web (ink) render and press", async () => {

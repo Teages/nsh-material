@@ -1,12 +1,12 @@
 /**
  * MD3 bottom sheets for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens/bottom-sheet.json → L2 ./theme.ts → this renderer);
+ * (L1 ./bottom-sheet-tokens.ts for the COLOR rows + ./tokens/bottom-sheet.json
+ * for the geometry/elevation rows → L2 ./theme.ts → this renderer);
  * button.tsx is the reference layering and navigation-drawer.tsx (R9a)
  * the overlay-machinery precedent this file follows — scrim + exit
  * bookkeeping + drag-to-dismiss + the scoped Escape binding.
  *
- * ── Where every value comes from (all in ./tokens/bottom-sheet.json,
- *    sources cited there) ────────────────────────────────────────────────
+ * ── Where every value comes from (both token files cite sources) ────────
  * - One hub set covers BOTH variants (md.comp.sheet.bottom, 13 rows —
  *   "Besides this [the scrim], both variants have the same specs"):
  *   container surface-container-low rounded 28 on the top corners,
@@ -127,14 +127,14 @@ import {
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
 } from "./motion";
+import { BOTTOM_SHEET_TOKENS, type BottomSheetTokenTree } from "./bottom-sheet-tokens";
+import { useComponentTokens } from "./component-tokens";
 import {
   type CornerToken,
   type ElevationLevel,
-  type RoleName,
   cornerRadius,
   elevationStyle,
   hitSlopForTarget,
-  role,
   withAlpha,
 } from "./theme";
 import sheetData from "./tokens/bottom-sheet.json";
@@ -176,17 +176,14 @@ export interface BottomSheetProps {
 /** Typed view over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). */
 interface ContainerData {
-  color: RoleName;
   shapeTop: CornerToken;
   modalElevation: ElevationLevel;
   standardElevation: ElevationLevel;
   maxWidth: number;
   maxHeight: string;
-  scrimOpacity: number;
   contentPaddingHorizontal: number;
 }
 interface DragHandleData {
-  color: RoleName;
   width: number;
   height: number;
   verticalPadding: number;
@@ -206,17 +203,20 @@ const SHEET = sheetData as unknown as Data;
  * resolver; the CDP probe is the visual cross-check (docs/tokens.md
  * verification status). Pure data resolution: call it inside JSX/computed
  * when it must be reactive. */
-export function bottomSheetColors(variant: BottomSheetVariant = "modal"): {
+export function bottomSheetColors(
+  variant: BottomSheetVariant,
+  tokens: BottomSheetTokenTree,
+): {
   container: string;
   dragHandle: string;
   scrim: string | null;
 } {
   return {
-    container: role(SHEET.container.color),
-    dragHandle: role(SHEET.dragHandle.color),
+    container: tokens.container(),
+    dragHandle: tokens.dragHandle(),
     scrim:
       variant === "modal"
-        ? withAlpha(role("scrim"), SHEET.container.scrimOpacity)
+        ? withAlpha(tokens.scrim.color(), tokens.scrim.opacity())
         : null,
   };
 }
@@ -224,11 +224,11 @@ export function bottomSheetColors(variant: BottomSheetVariant = "modal"): {
 /** The container style shared by both sheets: the container color, the
  * extra-large TOP-corner rounding (per-corner radii — CONVENTIONS engine
  * ruling 4) and the variant's level-1 elevation. */
-function containerStyle(elevation: ElevationLevel): ViewStyle {
+function containerStyle(elevation: ElevationLevel, tokens: BottomSheetTokenTree): ViewStyle {
   const r = cornerRadius(SHEET.container.shapeTop, SHEET.container.maxWidth);
   return {
     flexDirection: "column",
-    backgroundColor: role(SHEET.container.color),
+    backgroundColor: tokens.container(),
     borderTopLeftRadius: r,
     borderTopRightRadius: r,
     ...elevationStyle(elevation),
@@ -255,6 +255,7 @@ function DragHandle(props: {
   testID?: string;
   onPress: () => void;
 }) {
+  const tokens = useComponentTokens(BOTTOM_SHEET_TOKENS);
   const h = SHEET.dragHandle;
   return (
     <View
@@ -274,7 +275,7 @@ function DragHandle(props: {
           width: h.width,
           height: h.height,
           borderRadius: h.shapeRadius,
-          backgroundColor: role(h.color),
+          backgroundColor: tokens.dragHandle(),
         }}
       />
     </View>
@@ -341,6 +342,7 @@ export function BottomSheet(props: BottomSheetProps) {
  * ruling). No scrim, no Escape, no drag machinery (JSON
  * notExposed.detents); onDismiss has no path here. */
 function StandardSheet(props: BottomSheetProps) {
+  const tokens = useComponentTokens(BOTTOM_SHEET_TOKENS);
   const handlePress = () => {
     // No default dismissal exists for an inline dock (nothing to
     // dismiss) — only an explicit override speaks.
@@ -355,7 +357,7 @@ function StandardSheet(props: BottomSheetProps) {
           width: "100%",
           maxWidth: SHEET.container.maxWidth,
           alignSelf: "center",
-          ...containerStyle(SHEET.container.standardElevation),
+          ...containerStyle(SHEET.container.standardElevation, tokens),
           ...contentInsets(),
         },
         props.style,
@@ -388,6 +390,7 @@ type SheetSurfaceProps = BottomSheetProps & {
  * sheet itself enters by the spring on the passed-in `y` (BottomSheet's
  * open-effect). */
 function SheetSurface(props: SheetSurfaceProps) {
+  const tokens = useComponentTokens(BOTTOM_SHEET_TOKENS);
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity). Mounted fresh per open; fadeIn() runs from the open-effect
@@ -481,7 +484,7 @@ function SheetSurface(props: SheetSurfaceProps) {
             right: 0,
             bottom: 0,
             zIndex: 50,
-            backgroundColor: withAlpha(role("scrim"), SHEET.container.scrimOpacity),
+            backgroundColor: withAlpha(tokens.scrim.color(), tokens.scrim.opacity()),
           },
           scrim.style,
         ]}
@@ -512,7 +515,7 @@ function SheetSurface(props: SheetSurfaceProps) {
             maxWidth: SHEET.container.maxWidth,
             alignSelf: "center",
             maxHeight: SHEET.container.maxHeight,
-            ...containerStyle(SHEET.container.modalElevation),
+            ...containerStyle(SHEET.container.modalElevation, tokens),
             ...contentInsets(),
             transform: [{ translateY: props.y }],
           },

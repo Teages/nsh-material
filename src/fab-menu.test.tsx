@@ -25,6 +25,7 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { FAB_MENU_TOKENS } from "./fab-menu-tokens";
 import menuData from "./tokens/fab-menu.json";
 import {
   type CornerToken,
@@ -273,52 +274,87 @@ test("data pins: the hub common set (geometry, paddings, typescale, between-spac
   expect(ts.fontWeight).toBe(500);
 });
 
-test("data pins: the six color sets (close plain, items *-container) with per-state elevations are transcribed field-wise", () => {
-  const close = menuData.closeButtonColor as unknown as Record<
+test("data pins: the per-set ELEVATION columns (close buttons L3→L4, items L0/focus+pressed L3, hover L4) are transcribed field-wise", () => {
+  const close = menuData.closeButtonElevation as unknown as Record<
     string,
     {
-      container: string;
-      content: string;
-      stateLayer: string;
       elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel };
       hoverElevation: { level: ElevationLevel };
     }
   >;
-  const items = menuData.itemColor as unknown as Record<
+  const items = menuData.itemElevation as unknown as Record<
     string,
     {
-      container: string;
-      content: string;
-      stateLayer: string;
       elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel };
       hoverElevation: { level: ElevationLevel };
     }
   >;
-  // Close buttons rest at L3 and hover at L4 (the plain color roles).
-  expect(close.primary.container).toBe("primary");
-  expect(close.primary.content).toBe("onPrimary");
-  expect(close.secondary.container).toBe("secondary");
-  expect(close.tertiary.container).toBe("tertiary");
+  // Close buttons rest at L3 and hover at L4.
   for (const key of ["primary", "secondary", "tertiary"]) {
     expect(close[key].elevation.rest).toBe("level3");
     expect(close[key].elevation.focus).toBe("level3");
     expect(close[key].elevation.pressed).toBe("level3");
     expect(close[key].hoverElevation.level).toBe("level4");
-    // The state layer rides the content color (hub state rule).
-    expect(close[key].stateLayer).toBe(close[key].content);
   }
-  // Items rest FLAT (L0), hover L4, focus/pressed L3 (the *-container roles).
-  expect(items.primary.container).toBe("primaryContainer");
-  expect(items.secondary.container).toBe("secondaryContainer");
-  expect(items.tertiary.container).toBe("tertiaryContainer");
-  expect(items.primary.content).toBe("onPrimaryContainer");
+  // Items rest FLAT (L0), hover L4, focus/pressed L3.
   for (const key of ["primary", "secondary", "tertiary"]) {
     expect(items[key].elevation.rest).toBe("level0");
     expect(items[key].elevation.focus).toBe("level3");
     expect(items[key].elevation.pressed).toBe("level3");
     expect(items[key].hoverElevation.level).toBe("level4");
-    expect(items[key].stateLayer).toBe(items[key].content);
   }
+});
+
+test("token definitions: the six color sets (close plain, items *-container) + the shared disabled pair are component tokens", () => {
+  // The definition is pure data — walkable without a mounted app; the
+  // RESOLVED values are probed through the fixture (a role reference is only
+  // themed inside the app's own JSX).
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(FAB_MENU_TOKENS.def as Record<string, unknown>, ["comp", "fab-menu"]);
+  for (const set of ["primary", "secondary", "tertiary"]) {
+    for (const leaf of ["container", "content", "stateLayer"]) {
+      expect(paths).toContain(`comp.fab-menu.close.${set}.${leaf}`);
+      expect(paths).toContain(`comp.fab-menu.item.${set}.${leaf}`);
+    }
+  }
+  // 2 groups × 3 sets × 3 leaves + the 2 disabled leaves.
+  expect(paths.length).toBe(2 * 3 * 3 + 2);
+  // Every set leaf is a live role reference…
+  expect(leafKinds["comp.fab-menu.close.primary.container"]).toBe("reference");
+  expect(leafKinds["comp.fab-menu.close.secondary.content"]).toBe("reference");
+  expect(leafKinds["comp.fab-menu.item.tertiary.container"]).toBe("reference");
+  // …and the disabled pair is the on-surface derivation (md.sys.state
+  // defaults; no disabled rows exist in any hub fab-menu set).
+  expect(leafKinds["comp.fab-menu.disabled.container"]).toBe("derive");
+  expect(leafKinds["comp.fab-menu.disabled.content"]).toBe("derive");
+});
+
+test("resolver probes: the state layer rides the content color in the item and close-button sets", async () => {
+  const app = await open("../playground/fixtures/fab-menu.tsx");
+  const color = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
+  // The hub state rule: icon.color = label-text.color and the state layer
+  // repeats it in every set (md.comp.fab-menu.close.* / item.*).
+  expect(color("probe-primary-anchor-open-state-layer")).toBe(LIGHT.onPrimary);
+  expect(color("probe-primary-item-state-layer")).toBe(LIGHT.onPrimaryContainer);
 });
 
 test("data pins: the official stagger/toggle motion scheme + the scrim/behavior records are transcribed", () => {

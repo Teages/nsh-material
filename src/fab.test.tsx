@@ -1,6 +1,8 @@
 /**
  * Targeted validation for the token-stack FAB rebuild (beyond the legacy
- * classes): colorway content colors read through the theme roles,
+ * classes): colorway CONTENT colors read through the real label spans and
+ * the colorway CONTAINER/state-layer/disabled rows through fixture probes
+ * bound to the component token tree (md.comp.fab.*, ./fab-tokens.ts),
  * per-size geometry pinned against fab.json + the theme helpers the
  * component resolves through, the extended form (label text + typescale,
  * with and without an icon), disabled gating/colors, the icon-name
@@ -8,11 +10,19 @@
  * AnimatedFab's morph geometry. Theme values asserted here come from
  * /theme.json — the test fails if either the data pipeline or theme.json
  * drifts.
+ *
+ * EVIDENCE BOUNDARY: container colors are not carried by any span of the
+ * real nodes (icon-only FABs draw no text; an extended FAB's span carries
+ * the CONTENT color), so those assertions run through fixture probes bound
+ * to the component's own token tree — verifying the token definitions'
+ * resolved values, not the rendered nodes (pending the CDP runtime
+ * verification wave, docs/tokens.md).
  */
 
 import { expect, open, test } from "nsh/test";
 
 import { ANIMATED_FAB_SHAPES, animatedFabPoints } from "./fab";
+import { FAB_TOKENS } from "./fab-tokens";
 import { LOADING_INDICATOR_SHAPES, VERTEX_COUNT } from "./shape";
 import {
   cornerRadius,
@@ -28,9 +38,20 @@ const LIGHT = {
   onPrimaryContainer: "#21005dff",
   onSecondaryContainer: "#1d192bff",
   onTertiaryContainer: "#31111dff",
+  primaryContainer: "#eaddffff",
+  secondaryContainer: "#e8def8ff",
+  tertiaryContainer: "#ffd8e4ff",
+  surfaceContainerHigh: "#ece6f0ff",
   primary: "#6750a4ff",
   onSurface: "#1d1b20",
 };
+
+/** on-surface at the md.sys.state disabled opacities (withAlpha rounds the
+ * alpha byte): 0.12 → …1f, 0.38 → …61. */
+const DISABLED = { container: `${LIGHT.onSurface}1f`, content: `${LIGHT.onSurface}61` };
+
+const probe = (app: { spanStyle(id: string): { color?: string } }, id: string) =>
+  app.spanStyle(`id:${id} >> text:${id}`).color;
 
 test("colorways: extended label colors follow the colorway content tokens", async () => {
   const app = await open("../playground/fixtures/fab.tsx");
@@ -230,15 +251,13 @@ test("touch targets: the 40dp small FAB lifts to the 48dp minimum via hitSlop", 
   expect(hitSlopForTarget(96, 96)).toBe(undefined);
 });
 
-test("colorway data: every colorway rests at level 3 and hovers at level 4", () => {
+test("colorway elevation data: every colorway rests at level 3, hovers at level 4 and drops its shadow when disabled", () => {
   const variants = fabData.variant as unknown as Record<
     string,
     {
       elevation: { rest: string; focus: string; pressed: string };
       hoverElevation: { level: string };
-      container: string;
-      content: string;
-      stateLayer: string;
+      disabledElevation: { level: string };
     }
   >;
   for (const name of ["primary", "secondary", "tertiary", "surface"]) {
@@ -247,12 +266,66 @@ test("colorway data: every colorway rests at level 3 and hovers at level 4", () 
     expect(v.elevation.focus).toBe("level3");
     expect(v.elevation.pressed).toBe("level3");
     expect(v.hoverElevation.level).toBe("level4");
-    // the state layer rides the content color (hub FAB states rule)
-    expect(v.stateLayer).toBe(v.content);
+    // No disabled rows exist in the hub FAB sets: level0 follows the
+    // Button comp-set precedent (disabledElevationSource in the JSON).
+    expect(v.disabledElevation.level).toBe("level0");
   }
-  // the API colorways map to the hub's *-container color styles (+ surface)
-  expect(variants.primary.container).toBe("primaryContainer");
-  expect(variants.secondary.container).toBe("secondaryContainer");
-  expect(variants.tertiary.container).toBe("tertiaryContainer");
-  expect(variants.surface.container).toBe("surfaceContainerHigh");
+});
+
+test("token definitions: the FAB color rows are component tokens whose paths are the override keys", () => {
+  // The definition is pure data — walkable without a mounted app (the
+  // component-tokens.test.tsx pattern); the RESOLVED values are probed
+  // through the fixture below (a role reference is only themed inside the
+  // app's own JSX).
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(FAB_TOKENS.def as Record<string, unknown>, ["comp", "fab"]);
+  for (const name of ["primary", "secondary", "tertiary", "surface"]) {
+    for (const leaf of ["container", "content", "stateLayer", "disabledContainer", "disabledContent"]) {
+      expect(paths).toContain(`comp.fab.${name}.${leaf}`);
+    }
+  }
+  // Four colorways × five leaves — the shape the resolver relies on.
+  expect(paths.length).toBe(4 * 5);
+  // Enabled rows are live role references; the disabled pair is the
+  // on-surface derivation (md.sys.state defaults).
+  expect(leafKinds["comp.fab.primary.container"]).toBe("reference");
+  expect(leafKinds["comp.fab.surface.content"]).toBe("reference");
+  expect(leafKinds["comp.fab.surface.stateLayer"]).toBe("reference");
+  expect(leafKinds["comp.fab.primary.disabledContainer"]).toBe("derive");
+  expect(leafKinds["comp.fab.primary.disabledContent"]).toBe("derive");
+});
+
+test("resolver probes: the colorway containers, the state layer (= content) and the shared disabled pair (evidence boundary: the token tree, not the nodes)", async () => {
+  const app = await open("../playground/fixtures/fab.tsx");
+  // md.comp.fab.(primary|secondary|tertiary)-container.container.color
+  expect(probe(app, "probe-primary-container")).toBe(LIGHT.primaryContainer);
+  expect(probe(app, "probe-secondary-container")).toBe(LIGHT.secondaryContainer);
+  expect(probe(app, "probe-tertiary-container")).toBe(LIGHT.tertiaryContainer);
+  // md.comp.fab.surface.container.color = surface-container-high.
+  expect(probe(app, "probe-surface-container")).toBe(LIGHT.surfaceContainerHigh);
+  // The state layer rides the content color in every set.
+  expect(probe(app, "probe-primary-state-layer")).toBe(LIGHT.onPrimaryContainer);
+  expect(probe(app, "probe-surface-state-layer")).toBe(LIGHT.primary);
+  // No disabled rows exist in the hub FAB sets: the md.sys.state defaults.
+  expect(probe(app, "probe-disabled-container")).toBe(DISABLED.container);
+  expect(probe(app, "probe-disabled-content")).toBe(DISABLED.content);
 });

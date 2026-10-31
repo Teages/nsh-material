@@ -29,6 +29,8 @@
 import { Scroll, mount, signal, Text, View } from "nsh";
 
 import { IconButton, iconButtonColors, type IconButtonVariant } from "../../src/button";
+import { useComponentTokens } from "../../src/component-tokens";
+import { ICON_BUTTON_TOKENS } from "../../src/icon-button-tokens";
 
 /** A text probe for one resolved color, ENCODED IN THE SPAN's `color`
  * (spanStyle reads it via `id:<id> >> text:<id>`; this engine build does not
@@ -110,8 +112,9 @@ function IconButtonDemoApp() {
   const taps = signal(0);
   const selected = signal(false);
   const bump = () => taps.update((c) => c + 1);
+  const tokens = useComponentTokens(ICON_BUTTON_TOKENS);
   const colors = (v: IconButtonVariant, state?: { selected?: boolean; disabled?: boolean }) =>
-    iconButtonColors(v, state ?? {});
+    iconButtonColors(v, state ?? {}, tokens);
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>

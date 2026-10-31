@@ -11,7 +11,8 @@
  * EVIDENCE BOUNDARY (coordinator ruling; playground/checkbox.tsx precedent): the
  * headless API reads TEXT spans only — the pill (View), the message (a themed
  * span) and the close icon (Canvas) expose no container colors — so every color
- * assertion runs through resolver probes bound to snackbarColors(). Probes are
+ * assertion runs through resolver probes bound to snackbarColors() over the
+ * fixture's own useComponentTokens(SNACKBAR_TOKENS) binding. Probes are
  * queried as `id:<probeID> >> text:<probeID>` and carry each resolved value as
  * the probe text's COLOR (span backgroundColor is a dead mechanism headlessly).
  * Behavior (presses, timers, callbacks) runs on the REAL components below.
@@ -28,8 +29,10 @@
 import { computed, mount, signal, Scroll, Text, View } from "nsh";
 
 import { Button } from "../../src/button";
+import { useComponentTokens } from "../../src/component-tokens";
 import { Snackbar, snackbarColors } from "../../src/snackbar";
 import { SnackbarHost, type SnackbarEntry } from "../../src/snackbar-host";
+import { SNACKBAR_TOKENS } from "../../src/snackbar-tokens";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -76,9 +79,11 @@ function SnackbarDemoApp() {
     hostLast.set(id);
   };
 
-  // Resolver accessor for the probes (body runs once — the computed keeps
-  // the reads reactive for the theme-switch test).
-  const pc = computed(() => snackbarColors());
+  // The pill's component token tree (md.comp.snackbar.*) bound once in the
+  // body, then the resolver accessor for the probes (body runs once — the
+  // computed keeps the reads reactive for the theme-switch test).
+  const tokens = useComponentTokens(SNACKBAR_TOKENS);
+  const pc = computed(() => snackbarColors(tokens));
 
   return (
     <View style={{ flex: 1, backgroundColor: "#ffffff" }}>

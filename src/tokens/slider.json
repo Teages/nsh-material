@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.slider.* — the official M3 slider token sets (96 common tokens + one size set per XS/S/M/L/XL), transcribed from the hub components/sliders/specs.md snapshot (lastmod 2026-05-08, snapshot 2026-05-21) and cross-checked against androidx material3 tokens/SliderTokens.kt (VERSION v2_3_5) + Slider.kt (ThumbContent interaction narrowing, drawTrack gap/inside-corner/stop-indicator geometry, stepsToTickFractions, defaultSliderColors). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. The hub ships the M3 Expressive slider: five sizes, horizontal AND vertical orientation, the standard/centered/range variants, the stops configuration (the former 'discrete' slider), an optional inset icon, the handle that NARROWS on press/focus (4→2dp) and the value indicator (inverse-surface pill) — the deprecated-with-tick-marks/label-container/state-layer token generations are transcribed but not exposed (see notExposed).",
+  "$comment": "md.comp.slider.* — the NON-COLOR columns (the five size sets, the track/handle/stop geometry, the value-indicator type/space rows, behavior and motion) plus the api/notExposed/legacy notes. The COLOR tables (the per-state track/handle/stop rows, the disabled derivations, the value-indicator container/text and the inset-icon role) are component TOKENS now: they live as references and derivations in /src/slider-tokens.ts, transcribed from the hub components/sliders/specs.md snapshot (lastmod 2026-05-08, snapshot 2026-05-21) and cross-checked against androidx material3 tokens/SliderTokens.kt (VERSION v2_3_5) + Slider.kt (ThumbContent interaction narrowing, drawTrack gap/inside-corner/stop-indicator geometry, stepsToTickFractions, defaultSliderColors). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded in the definition's header, never silently merged. The hub ships the M3 Expressive slider: five sizes, horizontal AND vertical orientation, the standard/centered/range variants, the stops configuration (the former 'discrete' slider), an optional inset icon, the handle that NARROWS on press/focus (4→2dp) and the value indicator (inverse-surface pill) — the deprecated-with-tick-marks/label-container/state-layer token generations are transcribed but not exposed (see notExposed).",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/sliders/ — specs.md (md.comp.slider 96 tokens + the five size sets + Anatomy/Color/States/Measurements), guidelines.md (standard/centered/range use, stops semantics 'the slider handle snaps to the closest stop', the end-stop contrast rule, inset-icon don'ts), accessibility.md (handle shrink + value appear on press, keyboard table, labeling), overview.md (M3 Expressive update May 2025: orientation/sizes/inset icon; Dec 2023 refresh: handle narrows, track shape adjusts at the edges)",
@@ -43,12 +43,11 @@
     },
     "l": { "track": 56, "trackCorner": 16, "handle": 68, "handleWidth": 4, "insetIconSize": 24, "insetIconPadding": 6 },
     "xl": { "track": 96, "trackCorner": 28, "handle": 108, "handleWidth": 4, "insetIconSize": 32, "insetIconPadding": 8 },
-    "insetIconNote": "insetIconSize/insetIconPadding come from md.comp.slider.{medium,large}.icon.size/padding (24/6) and .xlarge.icon.size/padding (32/8); XS and S have NO icon rows (Measurements '--') — an insetIcon passed at xs/s is not rendered",
-    "iconColorNote": "NO hub or androidx row colors the inset icon; it sits ON the active track (primary), so the hub Color section's on-primary role is applied — an interpretation recorded here, UNVERIFIED as an exact token mapping"
+    "insetIconNote": "insetIconSize/insetIconPadding come from md.comp.slider.{medium,large}.icon.size/padding (24/6) and .xlarge.icon.size/padding (32/8); XS and S have NO icon rows (Measurements '--') — an insetIcon passed at xs/s is not rendered. The inset icon's COLOR (on-primary, an interpretation) is a component token: /src/slider-tokens.ts md.comp.slider.insetIcon"
   },
   "common": {
-    "$comment": "the common md.comp.slider.* geometry rows, size-independent.",
-    "source": "md.comp.slider.handle.{height,width,shape} + active.handle.{leading-space,trailing-space,padding}; md.comp.slider.stop-indicator.{size,shape,trailing-space,color,color-selected}; md.comp.slider.active/inactive.track.{height,shape,color}; md.comp.slider.active.track.{outer-corner,inner-corner}.corner-size",
+    "$comment": "the common md.comp.slider.* geometry rows, size-independent. The color columns (stop-indicator color/color-selected, track colors) live in /src/slider-tokens.ts.",
+    "source": "md.comp.slider.handle.{height,width,shape} + active.handle.{leading-space,trailing-space,padding}; md.comp.slider.stop-indicator.{size,shape,trailing-space}; md.comp.slider.active/inactive.track.{height,shape}; md.comp.slider.active.track.{outer-corner,inner-corner}.corner-size",
     "gap": 6,
     "gapSource": "md.comp.slider.active.handle.leading-space / trailing-space = 6dp — androidx draws the thumb↔track gap from exactly these: ThumbTrackGapSize = SliderTokens.ActiveHandleLeadingSpace (Slider.kt), with startGap = thumbWidth/2 + gap each side of the thumb center",
     "handleShape": "full",
@@ -58,12 +57,7 @@
       "shape": "full",
       "trailingSpace": 4,
       "trailingSpaceSource": "md.comp.slider.stop-indicator.trailing-space = 4dp",
-      "trailingSpaceAndroidxDelta": "androidx StopIndicatorTrailingSpace = 6dp — hub wins (4dp), delta recorded; unused by the renderer (the end stop insets by the track CORNER radius per androidx drawTrack's stopIndicatorOffset = end − cornerSize, not by this space — the row is transcribed for completeness)",
-      "color": "onSecondaryContainer",
-      "colorSource": "md.comp.slider.stop-indicator.color = md.sys.color.on-secondary-container (the INACTIVE side) + inactive.stop-indicator.container.color = on-secondary-container (the same row's current-generation name)",
-      "colorSelected": "onPrimary",
-      "colorSelectedSource": "md.comp.slider.stop-indicator.color-selected = md.sys.color.on-primary + active.stop-indicator.container.color = on-primary",
-      "androidxDelta": "androidx defaultSliderColors wires the ticks SWAPPED (activeTickColor = InactiveTrackColor = secondary-container, inactiveTickColor = ActiveTrackColor = primary) and colors the default END stop with the ACTIVE track color (colors.trackColor(enabled, active = true) = primary) — the hub's stop-indicator rows win on both: active side on-primary, inactive side on-secondary-container, end stop on the inactive side on-secondary-container"
+      "trailingSpaceAndroidxDelta": "androidx StopIndicatorTrailingSpace = 6dp — hub wins (4dp), delta recorded; unused by the renderer (the end stop insets by the track CORNER radius per androidx drawTrack's stopIndicatorOffset = end − cornerSize, not by this space — the row is transcribed for completeness)"
     },
     "handleWidthRest": 4,
     "handleWidthRestSource": "md.comp.slider.handle.width = 4dp + active.handle.width = 4dp (androidx HandleWidth/ActiveHandleWidth 4dp)",
@@ -74,34 +68,9 @@
     "trackInnerCornerAndroidxDelta": "androidx TrackInsideCornerSize = 2.dp (private) — hub wins (0dp), delta recorded",
     "trackElevation": "level0 [Deprecated per b/323475024] — not applied (flat tracks)"
   },
-  "color": {
-    "$comment": "per-state color rows. The current generation changes NO colors across hover/focus/pressed — only the handle WIDTH reacts (see common.handleWidthInteracted); the deprecated per-state track/stop rows from the older generation agree with the rest values where transcribed.",
-    "enabled": {
-      "source": "md.comp.slider.active.track.color = md.sys.color.primary; inactive.track.color = md.sys.color.secondary-container; handle.color = primary (androidx HandleColor/ActiveTrackColor/InactiveTrackColor agree)",
-      "activeTrack": "primary",
-      "inactiveTrack": "secondaryContainer",
-      "handle": "primary",
-      "stopActive": "onPrimary",
-      "stopInactive": "onSecondaryContainer",
-      "focusNote": "focus.active.track.color = primary / focus.inactive.track.color = secondary-container [androidx FocusActiveTrackColor/FocusInactiveTrackColor agree] — identical to rest; nothing to resolve",
-      "pressedNote": "pressed.active.track.color = primary / pressed.inactive.track.color = secondary-container [androidx agree] — identical to rest; nothing to resolve"
-    },
-    "disabled": {
-      "source": "md.comp.slider.disabled.active.track.color/opacity = on-surface @0.38; disabled.inactive.track.color/opacity = on-surface @0.12; disabled.handle.color/opacity = on-surface @0.38 (androidx DisabledActiveTrackColor/Opacity 0.38, DisabledInactiveTrackColor/Opacity 0.12, DisabledHandleColor/Opacity 0.38 — agree row-for-row); disabled.active.stop-indicator.container.color = inverse-on-surface @0.38 + disabled.inactive.stop-indicator.container.color = on-surface @0.38 (md.comp.slider.disabled.stop-indicator.container.opacity)",
-      "activeTrack": { "color": "onSurface", "opacity": 0.38 },
-      "inactiveTrack": { "color": "onSurface", "opacity": 0.12 },
-      "handle": { "color": "onSurface", "opacity": 0.38 },
-      "stopActive": { "color": "inverseOnSurface", "opacity": 0.38 },
-      "stopInactive": { "color": "onSurface", "opacity": 0.38 },
-      "widthNote": "disabled.handle.width = 4dp — the disabled handle rests at the FULL width (androidx DisabledHandleWidth 4dp); the narrowing is an interaction cue a disabled slider never shows"
-    },
-    "stateLayerGeneration": "the hover/focus/pressed STATE-LAYER rows (state-layer.size 40dp, .color primary, the per-state opacities) are ALL [Deprecating per b/323475024] — the current pressed cue is the handle narrowing + the value indicator (accessibility.md), not a state layer; transcribed under notExposed.deprecatedStateLayerGeneration, not applied"
-  },
   "valueIndicator": {
-    "$comment": "the CURRENT value-indicator rows (hub 'Pressed (ripple)' group) — these verify what the pre-rebuild build had guessed (its header marked the inverse-surface container UNVERIFIED against the vendored references; the snapshot now carries the rows).",
-    "source": "md.comp.slider.value-indicator.container.color = md.sys.color.inverse-surface; value-indicator.label.label-text.color = md.sys.color.inverse-on-surface; .size = md.sys.typescale.label-large.size; .line-height = label-large.line-height; .tracking = md.sys.typescale.BODY-large.tracking; .weight = body-large.weight; value-indicator.active.bottom-space = 12dp; androidx ValueIndicatorContainerColor = InverseSurface, ValueIndicatorLabelTextColor = InverseOnSurface, ValueIndicatorLabelTextFont = LabelLarge, ValueIndicatorActiveBottomSpace = 12dp",
-    "container": "inverseSurface",
-    "text": "inverseOnSurface",
+    "$comment": "the CURRENT value-indicator GEOMETRY/TYPE rows (hub 'Pressed (ripple)' group). The COLOR rows (container inverse-surface, label inverse-on-surface) are component tokens in /src/slider-tokens.ts (md.comp.slider.valueIndicator.*).",
+    "source": "md.comp.slider.value-indicator.size = md.sys.typescale.label-large.size; .line-height = label-large.line-height; .tracking = md.sys.typescale.BODY-large.tracking; .weight = body-large.weight; value-indicator.active.bottom-space = 12dp; androidx ValueIndicatorActiveBottomSpace = 12dp. The container/label color rows are recorded in /src/slider-tokens.ts.",
     "bottomSpace": 12,
     "typeMix": { "sizeAndLineHeight": "labelLarge", "weightAndTracking": "bodyLarge" },
     "typeMixNote": "the hub rows mix scales VERBATIM: size/line-height from label-large (14/20) but tracking/weight from body-large (0.5/400 — label-large's own would be 0.1/500); transcribed exactly, composed through theme.ts typeStyle of both rows",

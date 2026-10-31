@@ -21,13 +21,18 @@
  * `id:<probeID> >> text:<probeID>` and carry every resolved value as the
  * probe text's COLOR — the headless engine does not populate span
  * backgroundColor. Structure and durations are pinned FIELD-WISE on the
- * JSON data (pure, no theme read); behavior runs on the real components
- * in ./playground/snackbar.tsx (surfaces root-hosted per the R7-h ruling).
+ * JSON data (pure, no theme read) — the COLOR rows are no longer in the JSON:
+ * they are md.comp.snackbar.* definitions in ./snackbar-tokens.ts, pinned by
+ * shape (paths + default form) and resolved through the fixture's own
+ * useComponentTokens binding; behavior runs on the real components in
+ * ./playground/snackbar.tsx (surfaces root-hosted per the R7-h ruling).
  */
 
 import { expect, open, test } from "nsh/test";
 
+import { componentTokenTree } from "./component-tokens";
 import { snackbarDurationMs } from "./snackbar";
+import { SNACKBAR_TOKENS } from "./snackbar-tokens";
 import data from "./tokens/snackbar.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
@@ -61,6 +66,20 @@ const pressed = (layer: string) => `${layer.slice(0, 7)}1a`;
 
 const probe = (app: { spanStyle(id: string): { color?: string } }, id: string) =>
   app.spanStyle(`id:${id} >> text:${id}`).color;
+
+/** Every leaf path of a component-token definition (the override keys). */
+const tokenPaths = (def: Record<string, unknown>, prefix: string[]): string[] => {
+  const paths: string[] = [];
+  for (const key of Object.keys(def)) {
+    const value = def[key];
+    if (value !== null && typeof value === "object" && !("derive" in value)) {
+      paths.push(...tokenPaths(value as Record<string, unknown>, [...prefix, key]));
+    } else {
+      paths.push([...prefix, key].join("."));
+    }
+  }
+  return paths;
+};
 
 /* ─── positive controls FIRST (the checkbox unwired-onPress precedent) ─── */
 
@@ -276,16 +295,18 @@ test("theme switching: the resolver (and its probes) follow the system appearanc
 
 /* ─── data pins (pure JSON, no theme read — field-wise toBe) ─── */
 
-test("data pins: the container rows (color, elevation, shape, heights, padding) are transcribed field-wise", () => {
+test("data pins: the container rows (elevation, shape, heights, padding) are transcribed field-wise", () => {
   const container = data.container as unknown as {
-    color: string;
+    color?: unknown;
     elevation: string;
     shape: string;
     height: { singleLine: number; twoLine: number };
     padding: { horizontal: number; vertical: number };
     contentGap: number;
   };
-  expect(container.color).toBe("inverseSurface");
+  // The color column moved to ./snackbar-tokens (md.comp.snackbar.container
+  // .color) — the JSON no longer carries it.
+  expect(container.color).toBe(undefined);
   expect(container.elevation).toBe("level3");
   expect(container.shape).toBe("extraSmall");
   // md.comp.snackbar.with-(single|two)-lines.container.height = 48/68dp.
@@ -299,32 +320,80 @@ test("data pins: the container rows (color, elevation, shape, heights, padding) 
 
 test("data pins: the content rows (action, icon, message) and durations are transcribed field-wise", () => {
   const action = data.action as unknown as {
-    color: string;
+    color?: unknown;
     type: string;
-    stateLayer: { color: string };
+    stateLayer: { color?: unknown };
   };
-  const icon = data.icon as unknown as { color: string; size: number; stateLayer: { color: string } };
-  const message = data.message as unknown as { color: string; type: string };
+  const icon = data.icon as unknown as {
+    color?: unknown;
+    size: number;
+    stateLayer: { color?: unknown };
+  };
+  const message = data.message as unknown as { color?: unknown; type: string };
   const duration = data.behavior.duration as unknown as {
     short: number | null;
     long: number | null;
     indefinite: number | null;
   };
-  // The action set: inverse-primary label + inverse-primary layers.
-  expect(action.color).toBe("inversePrimary");
+  // The action set: label-large type (the color columns — label + layers —
+  // moved to ./snackbar-tokens as md.comp.snackbar.action.* definitions).
+  expect(action.color).toBe(undefined);
   expect(action.type).toBe("labelLarge");
-  expect(action.stateLayer.color).toBe("inversePrimary");
-  // The icon (close-affordance) set: inverse-on-surface at 24dp.
-  expect(icon.color).toBe("inverseOnSurface");
+  expect(action.stateLayer.color).toBe(undefined);
+  // The icon (close-affordance) set: 24dp (its color rows moved too).
+  expect(icon.color).toBe(undefined);
   expect(icon.size).toBe(24);
-  expect(icon.stateLayer.color).toBe("inverseOnSurface");
-  // The message (supporting text) set.
-  expect(message.color).toBe("inverseOnSurface");
+  expect(icon.stateLayer.color).toBe(undefined);
+  // The message (supporting text) set: body-medium type.
+  expect(message.color).toBe(undefined);
   expect(message.type).toBe("bodyMedium");
   // androidx toMillis: Short 4000 / Long 10000 / Indefinite (no timer).
   expect(duration.short).toBe(4000);
   expect(duration.long).toBe(10000);
   expect(duration.indefinite).toBe(null);
+});
+
+test("token pins: the snackbar color rows are md.comp.snackbar.* references; the JSON keeps the non-color columns", () => {
+  const def = SNACKBAR_TOKENS.def as unknown as Record<string, any>;
+  expect(SNACKBAR_TOKENS.name).toBe("snackbar");
+  // Every row the resolver reads is a token, under the hub's own paths.
+  const paths = tokenPaths(def, ["comp", "snackbar"]);
+  expect(paths.sort()).toEqual([
+    "comp.snackbar.action.focus.stateLayer.color",
+    "comp.snackbar.action.hover.stateLayer.color",
+    "comp.snackbar.action.labelText.color",
+    "comp.snackbar.action.pressed.stateLayer.color",
+    "comp.snackbar.container.color",
+    "comp.snackbar.icon.color",
+    "comp.snackbar.icon.focus.stateLayer.color",
+    "comp.snackbar.icon.hover.stateLayer.color",
+    "comp.snackbar.icon.pressed.stateLayer.color",
+    "comp.snackbar.supportingText.color",
+  ]);
+  // Each leaf is a REFERENCE — a function returning the token NODE (a live
+  // reference resolved in the reading scope), never a baked value. The VALUES
+  // are asserted through the fixture probes above (a token has no value at
+  // module scope).
+  const leaves = [
+    def.container.color,
+    def.supportingText.color,
+    def.action.labelText.color,
+    def.action.hover.stateLayer.color,
+    def.action.focus.stateLayer.color,
+    def.action.pressed.stateLayer.color,
+    def.icon.color,
+    def.icon.hover.stateLayer.color,
+    def.icon.focus.stateLayer.color,
+    def.icon.pressed.stateLayer.color,
+  ];
+  for (const leaf of leaves) expect(typeof leaf).toBe("function");
+  // The token tree exposes the same paths the component reads.
+  const tree = componentTokenTree(SNACKBAR_TOKENS, null);
+  expect(tree.container.color.path).toBe("comp.snackbar.container.color");
+  expect(tree.action.pressed.stateLayer.color.path).toBe(
+    "comp.snackbar.action.pressed.stateLayer.color",
+  );
+  expect(tree.icon.color.path).toBe("comp.snackbar.icon.color");
 });
 
 /* ─── platform branches (checkbox precedent) ─── */

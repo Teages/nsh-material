@@ -4,8 +4,9 @@
  * (press-driven prop changes re-resolving), the containment colors
  * through the exported `loadingIndicatorColors` resolver (fixture
  * probes), theme-switch reactivity, the platform branches, and the
- * geometry / color / shape / motion / behavior / legacy / notExposed
- * data pins (field-wise), plus pure geometry pins over the official shape
+ * geometry / shape / motion / behavior / legacy / notExposed data pins
+ * (field-wise), the COLOR rows as component-token definition pins, plus
+ * pure geometry pins over the official shape
  * expansion (shape.ts buildShape/LOADING_INDICATOR_SHAPES are headless-safe
  * pure functions) and over the determinate overload's frozen morph
  * (determinateShape/determinateRotationDegrees — the progress-driven
@@ -31,6 +32,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { determinateRotationDegrees, determinateShape } from "./loading-indicator";
+import { LOADING_INDICATOR_TOKENS } from "./loading-indicator-tokens";
 import {
   LOADING_INDICATOR_SHAPES,
   VERTEX_COUNT,
@@ -99,8 +101,8 @@ test("resolver probes: plain = primary indicator, no container; contained = on-p
   // container-visible color-change rule).
   expect(probeStyle(app, "probe-contained-indicator")).toBe(LIGHT.onPrimaryContainer);
   expect(probeStyle(app, "probe-contained-container")).toBe(LIGHT.primaryContainer);
-  // `track` resolves null in BOTH sets (no hub row exists) — pinned in
-  // the JSON data test below; the legacy ring is a caller color.
+  // `track` resolves null in BOTH sets (no hub row exists) — pinned in the
+  // token-definition test below; the legacy ring is a caller color.
 });
 
 test("theme switching: the resolver is reactive to the system appearance", async () => {
@@ -160,37 +162,50 @@ test("data pins: the geometry block (container 48×48/full, indicator 38, scale 
   expect(d.activeIndicator.cornerFraction).toBe(0.01);
 });
 
-test("data pins: the color rows (plain primary, contained primary-container/on-primary-container) + the deprecated and no-track records", () => {
+test("token definitions: the color rows are component tokens (plain primary, contained primary-container/on-primary-container) — no track/plain-container leaf", () => {
+  // The definition is pure data — walkable without a mounted app; the
+  // RESOLVED values are probed through the fixture above (a role reference is
+  // only themed inside the app's own JSX).
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(LOADING_INDICATOR_TOKENS.def as Record<string, unknown>, ["comp", "loading-indicator"]);
+  // The plain active indicator + the contained pair — nothing else: the
+  // Default configuration draws NO container (no plain container leaf) and
+  // NO track row exists in the set (the legacy ring is a caller color).
+  expect(paths).toEqual([
+    "comp.loading-indicator.activeIndicator",
+    "comp.loading-indicator.contained.container",
+    "comp.loading-indicator.contained.activeIndicator",
+  ]);
+  expect(paths).not.toContain("comp.loading-indicator.track");
+  // All three are live role references (androidx ActiveIndicatorColor /
+  // ContainedContainerColor / ContainedActiveColor agree row-for-row).
+  for (const path of paths) expect(leafKinds[path]).toBe("reference");
+  // The deprecated secondary-container container row stays a JSON record,
+  // NOT applied (androidx v0_7_0 already dropped it).
   const d = loadingIndicatorData as unknown as {
-    color: {
-      activeIndicator: string;
-      activeIndicatorSource: string;
-      plainContainer: null;
-      track: null;
-      trackNote: string;
-      contained: { container: string; activeIndicator: string; colorChangeRule: string; captionDelta: string };
-    };
     notExposed: {
       deprecatedContainerColor: { source: string; status: string };
     };
   };
-  // Plain set (androidx ActiveIndicatorColor = Primary agrees).
-  expect(d.color.activeIndicator).toBe("primary");
-  expect(d.color.activeIndicatorSource).toContain("md.sys.color.primary");
-  // Contained set (androidx ContainedContainerColor/ContainedActiveColor
-  // agree row-for-row; the resolver probes above resolve them).
-  expect(d.color.contained.container).toBe("primaryContainer");
-  expect(d.color.contained.activeIndicator).toBe("onPrimaryContainer");
-  expect(d.color.contained.colorChangeRule).toContain("on-primary-container");
-  // The hub image alt-text carry-over is recorded, not silently obeyed.
-  expect(d.color.contained.captionDelta).toContain("token table wins");
-  // No container row for the plain form; NO track row in the set (the
-  // legacy ring is opt-in via trackColor, a caller color).
-  expect(d.color.plainContainer).toBe(null);
-  expect(d.color.track).toBe(null);
-  expect(d.color.trackNote).toContain("NO track token");
-  // The deprecated secondary-container container row: transcribed, NOT
-  // applied (androidx v0_7_0 already dropped it).
   expect(d.notExposed.deprecatedContainerColor.source).toContain("secondary-container");
   expect(d.notExposed.deprecatedContainerColor.source).toContain("[Deprecated]");
   expect(d.notExposed.deprecatedContainerColor.status).toContain("not applied");

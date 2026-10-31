@@ -1,5 +1,6 @@
 {
-  "$comment": "md.comp.loading-indicator — the official M3 Expressive loading-indicator token set (8 tokens, ONE set), transcribed from the hub components/loading-indicator/{specs,guidelines,accessibility}.md snapshots (lastmod 2026-02-05, snapshot 2026-05-21) and cross-checked against androidx material3 LoadingIndicator.kt + tokens/LoadingIndicatorTokens.kt (VERSION v0_7_0). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. The hub ships ONE indeterminate component in two containment configurations (Default / Contained); the Motion section is hub-silent and carries the androidx implementation timing as evidence.",
+  "$comment": "md.comp.loading-indicator — the NON-COLOR columns of the official M3 Expressive loading-indicator set (containment geometry, scale, shape sequence, androidx motion evidence, behavior/legacy/notExposed records), transcribed from the hub components/loading-indicator/{specs,guidelines,accessibility}.md snapshots (lastmod 2026-02-05, snapshot 2026-05-21) and cross-checked against androidx material3 LoadingIndicator.kt + tokens/LoadingIndicatorTokens.kt (VERSION v0_7_0). The COLOR rows (active-indicator.color, contained.container.color, contained.active-indicator.color) are component TOKENS now: they live as role references in /src/loading-indicator-tokens.ts, with the sources and deltas recorded in that definition's header. Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. The hub ships ONE indeterminate component in two containment configurations (Default / Contained); the Motion section is hub-silent and carries the androidx implementation timing as evidence.",
+
   "version": 2,
   "source": {
     "hub": "md3-reference-hub docs/components/loading-indicator/ — specs.md (md.comp.loading-indicator, 8 tokens + Configurations Default/Contained + Color Default/Contained + Measurements 'the size is 48dp while the shape container is 38dp'), guidelines.md (usage window 200ms–5s, anatomy 'seven unique Material 3 shapes', container color-change rule, responsive 24–240dp + ratio invariant, placement, pull-to-refresh), accessibility.md (progressbar role, purpose label, 3:1 active-indicator contrast)",
@@ -8,7 +9,7 @@
   "apiMapping": {
     "$comment": "the component API predates the transcription; these entries pin what each prop means.",
     "size": "the component FOOTPRINT (square edge, default 48) — androidx sizes the Box to ContainerWidth/Height in BOTH variants (container visible or not); the morphing shape draws at the 38/48 ratio inside it, which is where the specs' margin note lands ('To ensure sufficient margins, the size is 48dp while the shape container is 38dp'). Clamped to the guidelines' 24–240dp range (behavior.sizeRange). The pre-rebuild default 40 (a drawn-edge semantic) is corrected under legacy.size",
-    "color": "the active-indicator fill — md.comp.loading-indicator.active-indicator.color for the plain form; for the contained form the API value overrides md.comp.loading-indicator.contained.active-indicator.color (androidx indicatorColor overrides ContainedActiveColor the same way)",
+    "color": "the active-indicator fill — the component token md.comp.loading-indicator.activeIndicator (/src/loading-indicator-tokens.ts) for the plain form; for the contained form the API value overrides md.comp.loading-indicator.contained.activeIndicator (androidx indicatorColor overrides ContainedActiveColor the same way)",
     "containerColor": "the contained container fill — md.comp.loading-indicator.contained.container.color (androidx containedContainerColor)",
     "trackColor": "LEGACY affordance, no token: the pre-rebuild build drew a 3pt ring around the contained container; the hub set defines no track row and androidx draws none — the prop stays for backward compatibility but is OPT-IN (undefined = no ring, the spec default; see legacy.trackRing)",
     "accessibilityLabel": "accessibility.md labeling: describe the PURPOSE ('loading news article', 'refreshing page'); the default 'Loading' is the minimal engineering fallback for unlabeled uses (switch/slider apiMapping precedent)",
@@ -29,22 +30,6 @@
     "scale": "38/48 of the footprint — androidx ActiveIndicatorScale = IndicatorSize / min(ContainerWidth, ContainerHeight); guidelines: 'The ratio between the container and the active indicator stays the same when resizing the loading indicator'",
     "cornerFraction": 0.01,
     "cornerFractionSource": "engineering — residual polish stroke (ruling 3): the real tangent-arc corners now come from the official constructions (shape.ts buildShape), so the round line-join stroke shrank from the audit-era 0.075 stand-in (RETIRED value, kept here for provenance) to a 0.01 residual that only softens the 72-vertex polyline sampling; drop to 0 if visual review shows haloing; not a token"
-  },
-  "color": {
-    "activeIndicator": "primary",
-    "activeIndicatorSource": "md.comp.loading-indicator.active-indicator.color = md.sys.color.primary (androidx ActiveIndicatorColor = ColorSchemeKeyTokens.Primary; accessibility.md: the active indicator holds ≥3:1 contrast against most container/surface colors — primary over surface)",
-    "contained": {
-      "container": "primaryContainer",
-      "activeIndicator": "onPrimaryContainer",
-      "source": "md.comp.loading-indicator.contained.container.color = md.sys.color.primary-container + contained.active-indicator.color = md.sys.color.on-primary-container (androidx ContainedContainerColor/ContainedActiveColor agree row-for-row)",
-      "colorChangeRule": "guidelines Anatomy/Container: 'When the container is visible, the active indicator should change color from primary to on-primary-container' — the resolver swaps sets on `contained`",
-      "captionDelta": "the hub Contained color-section image ALT text repeats the Default caption ('the active indicator is primary and the container is secondary container') — a stale carry-over; the section's own visible caption ('On primary container; Primary container') and the token table agree with androidx; the token table wins",
-      "containerPurpose": "guidelines: the container gives contrast when the indicator sits over other content ('It's not needed when the loading indicator is placed directly on a surface'); used with pull-to-refresh"
-    },
-    "plainContainer": null,
-    "plainContainerNote": "the Default configuration draws NO container (androidx passes Color.Unspecified — background(Unspecified) paints nothing); the deprecated secondary-container row belongs to the retired generation (see notExposed.deprecatedContainerColor)",
-    "track": null,
-    "trackNote": "NO track token exists in the hub set and androidx draws no track ring on either variant — the legacy 3pt ring is an opt-in caller color (apiMapping.trackColor), never a resolved token"
   },
   "shapes": {
     "official": "guidelines Anatomy: 'The active indicator is a looping shape morph sequence composed of seven unique Material 3 shapes'; androidx IndeterminateIndicatorPolygons names them in order: SoftBurst, Cookie9Sided, Pentagon, Pill, Sunny, Cookie4Sided, Oval (7 shapes → 7 morphs, the sequence closing back to the first — buildMorphSequence circularSequence)",

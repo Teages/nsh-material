@@ -1,9 +1,10 @@
 /**
  * MD3 Expressive slider for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens/slider.json → L2 ./theme.ts → this renderer; ./button.tsx
- * is the reference implementation this follows).
+ * (L1 ./slider-tokens.ts for the COLOR rows + ./tokens/slider.json for the
+ * geometry/type rows → L2 ./theme.ts → this renderer; ./button.tsx is the
+ * reference implementation this follows).
  *
- * ── Where every value comes from (slider.json cites sources) ──────────
+ * ── Where every value comes from (both token files cite sources) ──────
  * - Five Expressive size sets (md.comp.slider.{xsmall..xlarge}.*): the
  *   default `xs` is the pre-rebuild look (16dp track, 44dp handle,
  *   8dp corners — the hub's "XS (existing default)"); S 24/8, M 40/12,
@@ -36,7 +37,8 @@
  *   The library's single-ripple strategy governs press-host controls;
  *   this drag control uses its spec's own feedback.
  * - Value indicator (labeled): inverse-surface pill with inverse-on-
- *   surface text at the hub's mixed type row — size/line-height from
+ *   surface text (md.comp.slider.valueIndicator.* in ./slider-tokens.ts)
+ *   at the hub's mixed type row — size/line-height from
  *   label-large (14/20), weight/tracking from body-large (400/0.5),
  *   verbatim token rows — 12dp above the handle top
  *   (value-indicator.active.bottom-space). This VERIFIES what the
@@ -153,16 +155,15 @@ import { PanResponder, cleanup, createMotion, effect, keymap, signal } from "nsh
 import type { Bounds, JSX, TextStyle, YNode } from "nsh";
 import { Text, View } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
 import { ENTER_TRANSIENT, EXIT_OVERLAY } from "./motion";
+import { SLIDER_TOKENS, type SliderTokenTree } from "./slider-tokens";
 import {
-  type RoleName,
   type TypeRole,
   cornerRadius,
   hitSlopForTarget,
-  role,
   typeStyle,
-  withAlpha,
 } from "./theme";
 import data from "./tokens/slider.json";
 
@@ -303,8 +304,6 @@ interface StopIndicatorData {
   size: number;
   shape: "full";
   trailingSpace: number;
-  color: RoleName;
-  colorSelected: RoleName;
 }
 interface CommonData {
   gap: number;
@@ -313,30 +312,13 @@ interface CommonData {
   trackInnerCorner: number;
   stopIndicator: StopIndicatorData;
 }
-interface EnabledColors {
-  activeTrack: RoleName;
-  inactiveTrack: RoleName;
-  handle: RoleName;
-  stopActive: RoleName;
-  stopInactive: RoleName;
-}
-interface DisabledColors {
-  activeTrack: { color: RoleName; opacity: number };
-  inactiveTrack: { color: RoleName; opacity: number };
-  handle: { color: RoleName; opacity: number };
-  stopActive: { color: RoleName; opacity: number };
-  stopInactive: { color: RoleName; opacity: number };
-}
 interface ValueIndicatorData {
-  container: RoleName;
-  text: RoleName;
   bottomSpace: number;
   typeMix: { sizeAndLineHeight: TypeRole; weightAndTracking: TypeRole };
 }
 
 const SIZES = data.size as unknown as Record<SliderSize, SizeRow>;
 const COMMON = data.common as unknown as CommonData;
-const COLORS = data.color as unknown as { enabled: EnabledColors; disabled: DisabledColors };
 const VALUE_INDICATOR = data.valueIndicator as unknown as ValueIndicatorData;
 
 /** The slider's colors for a state, resolved through the theme roles.
@@ -346,8 +328,14 @@ const VALUE_INDICATOR = data.valueIndicator as unknown as ValueIndicatorData;
  * values and reactivity, NOT the rendered visuals (docs/tokens.md).
  * Pure data resolution: call it inside JSX/computed when it must be
  * reactive. */
+export type SliderInteraction = "hover" | "focus" | "pressed";
+
 export interface SliderColorsState {
   disabled?: boolean;
+  /** Which per-state row group to read (the current generation colors every
+   * interaction state like rest; the groups exist so a theme can retune one
+   * state without touching its siblings). */
+  interaction?: SliderInteraction;
 }
 
 export interface SliderColors {
@@ -361,39 +349,42 @@ export interface SliderColors {
   stopInactive: string;
   valueIndicatorContainer: string;
   valueIndicatorText: string;
+  /** The inset icon on the active (primary) track (on-primary). */
+  insetIcon: string;
 }
 
-export function sliderColors(state: SliderColorsState = {}): SliderColors {
-  if (state.disabled) {
-    const d = COLORS.disabled;
-    return {
-      activeTrack: withAlpha(role(d.activeTrack.color), d.activeTrack.opacity),
-      inactiveTrack: withAlpha(role(d.inactiveTrack.color), d.inactiveTrack.opacity),
-      handle: withAlpha(role(d.handle.color), d.handle.opacity),
-      stopActive: withAlpha(role(d.stopActive.color), d.stopActive.opacity),
-      stopInactive: withAlpha(role(d.stopInactive.color), d.stopInactive.opacity),
-      // The value indicator never shows while disabled (it rides a drag);
-      // resolved from the enabled rows for completeness.
-      valueIndicatorContainer: role(VALUE_INDICATOR.container),
-      valueIndicatorText: role(VALUE_INDICATOR.text),
-    };
-  }
-  const e = COLORS.enabled;
+export function sliderColors(
+  state: SliderColorsState,
+  tokens: SliderTokenTree,
+): SliderColors {
+  const interaction = state.interaction ?? "rest";
+  const row = state.disabled
+    ? tokens.disabled
+    : interaction === "hover"
+      ? tokens.hover
+      : interaction === "focus"
+        ? tokens.focus
+        : interaction === "pressed"
+          ? tokens.pressed
+          : tokens.enabled;
   return {
-    activeTrack: role(e.activeTrack),
-    inactiveTrack: role(e.inactiveTrack),
-    handle: role(e.handle),
-    stopActive: role(e.stopActive),
-    stopInactive: role(e.stopInactive),
-    valueIndicatorContainer: role(VALUE_INDICATOR.container),
-    valueIndicatorText: role(VALUE_INDICATOR.text),
+    activeTrack: row.activeTrack(),
+    inactiveTrack: row.inactiveTrack(),
+    handle: row.handle(),
+    stopActive: row.stopActive(),
+    stopInactive: row.stopInactive(),
+    // The value indicator never shows while disabled (it rides a drag);
+    // its rows are state-independent.
+    valueIndicatorContainer: tokens.valueIndicator.container(),
+    valueIndicatorText: tokens.valueIndicator.text(),
+    insetIcon: tokens.insetIcon(),
   };
 }
 
 /** The handle width for an interaction state: 4dp resting, 2dp while
  * pressed/dragged/focused (md.comp.slider.pressed/focus.handle.width;
- * androidx ThumbContent — the change SNAPS, no transition). No role()
- * reads — safe to call from anywhere. */
+ * androidx ThumbContent — the change SNAPS, no transition). No theme reads —
+ * safe to call from anywhere. */
 export function sliderHandleWidth(interacted: boolean): number {
   return interacted ? COMMON.handleWidthInteracted : COMMON.handleWidthRest;
 }
@@ -423,6 +414,10 @@ export function sliderValueTextStyle(): TextStyle {
  * seek; arrows step while keyboard-focused.
  */
 export function Slider(props: SliderProps) {
+  /** The Slider's own component tokens (md.comp.slider.*), bound to the
+   * nearest theme once per body — an unregistered slider still resolves the
+   * defaults in ./slider-tokens.ts. */
+  const tokens = useComponentTokens(SLIDER_TOKENS);
   let track: YNode | undefined;
   // Gesture state, kept in plain closures: measured once per drag on grant,
   // then reused for every move — per axis (a slider renders on ONE axis;
@@ -446,6 +441,8 @@ export function Slider(props: SliderProps) {
   // Whether the slider root holds the keyboard focus (drives the arrow
   // bindings below AND the handle narrowing — focus.handle.width 2dp).
   const focused = signal(false);
+  // Pointer hover (the hover color row group; the handle width stays 4dp).
+  const hovered = signal(false);
   // Whether a granted drag is in flight (drives the narrowing + label).
   const dragging = signal(false);
   // The value indicator mounts on drag start and STAYS mounted until its
@@ -471,6 +468,26 @@ export function Slider(props: SliderProps) {
   // Range mode is "value2 is present" — evaluated per render (reactive).
   const isRange = () => props.value2 !== undefined;
   const sizeRow = () => SIZES[props.size ?? "xs"];
+  // The per-state color row group to read: press (= drag) outranks focus,
+  // focus outranks hover. Every group defaults to the same roles, so the
+  // rendered values are unchanged; a disabled slider reads the enabled
+  // group (the pre-migration behavior — see the note below).
+  const interaction = (): SliderInteraction | undefined =>
+    props.disabled
+      ? undefined
+      : dragging()
+        ? "pressed"
+        : focused()
+          ? "focus"
+          : hovered()
+            ? "hover"
+            : undefined;
+  // NOTE: the renderer reads the interaction rows only — it has never
+  // painted the disabled rows (sliderColors({ disabled: true }) is the
+  // resolver's projection, verified by the fixture probes). Keeping that
+  // read byte-identical is deliberate; the disabled rows stay independently
+  // overridable for callers of the resolver.
+  const colors = () => sliderColors({ interaction: interaction() }, tokens);
   // The layout axes of the gap wave — both reactive prop reads. VERTICAL
   // applies to STANDARD sliders only (guidelines "Avoid using range
   // sliders vertically"; androidx ships no vertical range): a range slider
@@ -761,7 +778,7 @@ export function Slider(props: SliderProps) {
       // No token row colors the inset icon; it sits on the active track,
       // so the hub color section's on-primary role is applied (an
       // interpretation recorded in slider.json size.iconColorNote).
-      <Icon name={spec as IconName} size={size} color={sliderColors().stopActive} />
+      <Icon name={spec as IconName} size={size} color={colors().insetIcon} />
     ) : (
       spec
     );
@@ -855,6 +872,10 @@ export function Slider(props: SliderProps) {
       onLayout={(b: Bounds) => axisLength.set(vertical() ? b.size.height : b.size.width)}
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
+      onHoverIn={() => {
+        if (!props.disabled) hovered.set(true);
+      }}
+      onHoverOut={() => hovered.set(false)}
       onPress={(e) => {
         // A tap seeks to where it landed (the same measured path a drag uses).
         if (e) measureAndSeekAt({ x: e.pagePosition.x, y: e.pagePosition.y });
@@ -910,7 +931,7 @@ export function Slider(props: SliderProps) {
             style={{
               flex: 1,
               marginRight: leadingGap(),
-              backgroundColor: sliderColors().inactiveTrack,
+              backgroundColor: colors().inactiveTrack,
               borderTopLeftRadius: sizeRow().trackCorner,
               borderBottomLeftRadius: sizeRow().trackCorner,
             }}
@@ -924,7 +945,7 @@ export function Slider(props: SliderProps) {
                 width: COMMON.stopIndicator.size,
                 height: COMMON.stopIndicator.size,
                 borderRadius: cornerRadius(COMMON.stopIndicator.shape, COMMON.stopIndicator.size),
-                backgroundColor: sliderColors().stopInactive,
+                backgroundColor: colors().stopInactive,
               }}
             />
           </View>
@@ -953,7 +974,7 @@ export function Slider(props: SliderProps) {
               flex: 1,
               marginLeft: activeLeftGap(),
               marginRight: activeRightGap(),
-              backgroundColor: sliderColors().activeTrack,
+              backgroundColor: colors().activeTrack,
               borderTopLeftRadius:
                 isRange() || centered() ? COMMON.trackInnerCorner : sizeRow().trackCorner,
               borderBottomLeftRadius:
@@ -985,7 +1006,7 @@ export function Slider(props: SliderProps) {
             style={{
               flex: 1,
               marginLeft: trailingGap(),
-              backgroundColor: sliderColors().inactiveTrack,
+              backgroundColor: colors().inactiveTrack,
               borderTopRightRadius: sizeRow().trackCorner,
               borderBottomRightRadius: sizeRow().trackCorner,
             }}
@@ -999,7 +1020,7 @@ export function Slider(props: SliderProps) {
                 width: COMMON.stopIndicator.size,
                 height: COMMON.stopIndicator.size,
                 borderRadius: cornerRadius(COMMON.stopIndicator.shape, COMMON.stopIndicator.size),
-                backgroundColor: sliderColors().stopInactive,
+                backgroundColor: colors().stopInactive,
               }}
             />
           </View>
@@ -1028,7 +1049,7 @@ export function Slider(props: SliderProps) {
               width: sizeRow().track,
               flex: 1,
               marginBottom: vAboveGap(),
-              backgroundColor: sliderColors().inactiveTrack,
+              backgroundColor: colors().inactiveTrack,
               borderTopLeftRadius: sizeRow().trackCorner,
               borderTopRightRadius: sizeRow().trackCorner,
             }}
@@ -1042,7 +1063,7 @@ export function Slider(props: SliderProps) {
                 width: COMMON.stopIndicator.size,
                 height: COMMON.stopIndicator.size,
                 borderRadius: cornerRadius(COMMON.stopIndicator.shape, COMMON.stopIndicator.size),
-                backgroundColor: sliderColors().stopInactive,
+                backgroundColor: colors().stopInactive,
               }}
             />
           </View>
@@ -1066,7 +1087,7 @@ export function Slider(props: SliderProps) {
               flex: 1,
               marginTop: vActiveTopGap(),
               marginBottom: vActiveBottomGap(),
-              backgroundColor: sliderColors().activeTrack,
+              backgroundColor: colors().activeTrack,
               borderTopLeftRadius: vTopOuter() ? sizeRow().trackCorner : COMMON.trackInnerCorner,
               borderTopRightRadius: vTopOuter() ? sizeRow().trackCorner : COMMON.trackInnerCorner,
               borderBottomLeftRadius: vBottomOuter()
@@ -1096,7 +1117,7 @@ export function Slider(props: SliderProps) {
               width: sizeRow().track,
               flex: 1,
               marginTop: vBelowGap(),
-              backgroundColor: sliderColors().inactiveTrack,
+              backgroundColor: colors().inactiveTrack,
               borderBottomLeftRadius: sizeRow().trackCorner,
               borderBottomRightRadius: sizeRow().trackCorner,
             }}
@@ -1110,7 +1131,7 @@ export function Slider(props: SliderProps) {
                 width: COMMON.stopIndicator.size,
                 height: COMMON.stopIndicator.size,
                 borderRadius: cornerRadius(COMMON.stopIndicator.shape, COMMON.stopIndicator.size),
-                backgroundColor: sliderColors().stopInactive,
+                backgroundColor: colors().stopInactive,
               }}
             />
           </View>
@@ -1144,8 +1165,8 @@ export function Slider(props: SliderProps) {
                   borderRadius: cornerRadius(COMMON.stopIndicator.shape, COMMON.stopIndicator.size),
                   backgroundColor:
                     g >= drawnLo() && g <= drawnHi()
-                      ? sliderColors().stopActive
-                      : sliderColors().stopInactive,
+                      ? colors().stopActive
+                      : colors().stopInactive,
                 }}
               />
             ),
@@ -1197,7 +1218,7 @@ export function Slider(props: SliderProps) {
         <Handle
           disabled={props.disabled}
           interacted={dragging() || focused()}
-          color={sliderColors().handle}
+          color={colors().handle}
           frac={frac0()}
           yFrac={yFracOf(0)}
           vertical={vertical()}
@@ -1208,7 +1229,7 @@ export function Slider(props: SliderProps) {
           <Handle
             disabled={props.disabled}
             interacted={dragging() || focused()}
-            color={sliderColors().handle}
+            color={colors().handle}
             frac={frac1()}
             height={sizeRow().handle}
             width={sizeRow().handleWidth}
@@ -1311,8 +1332,8 @@ function Handle(props: {
  * custom thumb slots — the track-icon-at-thumb example). Horizontal bars
  * fill the component's handle-height anchor (height 100%, width 4→2);
  * vertical bars transpose (androidx VerticalThumbSize: width 44, height
- * 4→2 — ThumbContent halves the HEIGHT when isVertical). Reads
- * sliderColors() reactively — call it from JSX/slots, not bodies. */
+ * 4→2 — ThumbContent halves the HEIGHT when isVertical). Reads its handle
+ * color reactively — call it from JSX/slots, not bodies. */
 export function SliderThumb(props: {
   state: SliderState;
   size?: SliderSize;
@@ -1320,7 +1341,21 @@ export function SliderThumb(props: {
    * `onLayout` rule) — headless tests pin the bar's real laid-out frame. */
   onLayout?: (bounds: Bounds) => void;
 }) {
+  const tokens = useComponentTokens(SLIDER_TOKENS);
   const row = () => SIZES[props.size ?? "xs"];
+  const colors = () =>
+    sliderColors(
+      {
+        // The exported default bar keeps the pre-migration read (the
+        // enabled handle color; the disabled projection is resolver-only).
+        interaction: props.state.dragged
+          ? "pressed"
+          : props.state.focused
+            ? "focus"
+            : undefined,
+      },
+      tokens,
+    );
   const narrow = () =>
     sliderHandleWidth(
       props.state.disabled === true ? false : props.state.dragged || props.state.focused,
@@ -1338,13 +1373,13 @@ export function SliderThumb(props: {
               width: row().handle,
               height: narrow(),
               borderRadius: cornerRadius("full", COMMON.handleWidthRest),
-              backgroundColor: sliderColors().handle,
+              backgroundColor: colors().handle,
             }
           : {
               width: narrow(),
               height: "100%",
               borderRadius: cornerRadius("full", COMMON.handleWidthRest),
-              backgroundColor: sliderColors().handle,
+              backgroundColor: colors().handle,
             }
       }
     />
@@ -1385,6 +1420,8 @@ type ValueIndicatorProps = {
  * sizes the container — slider.json valueIndicator.containerGeometry).
  */
 function ValueIndicator(props: ValueIndicatorProps) {
+  const tokens = useComponentTokens(SLIDER_TOKENS);
+  const colors = () => sliderColors({}, tokens);
   const pill = createMotion({
     // A motion of our own: opacity 0→1 with a 4pt rise (motion.ts channels
     // only — no new timing values; ENTER_TRANSIENT supplies both).
@@ -1448,7 +1485,7 @@ function ValueIndicator(props: ValueIndicatorProps) {
         <View
           style={{
             borderRadius: cornerRadius("extraSmall", 20),
-            backgroundColor: sliderColors().valueIndicatorContainer,
+            backgroundColor: colors().valueIndicatorContainer,
             paddingHorizontal: 8,
             paddingVertical: 2,
             flexShrink: 0,
@@ -1456,7 +1493,7 @@ function ValueIndicator(props: ValueIndicatorProps) {
           }}
         >
           <Text
-            style={[sliderValueTextStyle(), { color: sliderColors().valueIndicatorText }]}
+            style={[sliderValueTextStyle(), { color: colors().valueIndicatorText }]}
           >
             {props.text}
           </Text>

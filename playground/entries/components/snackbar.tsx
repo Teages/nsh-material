@@ -13,7 +13,8 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Button, Icon, Snackbar, snackbarColors } from "../../../src";
+import { Button, Icon, Snackbar, snackbarColors, useComponentTokens } from "../../../src";
+import { SNACKBAR_TOKENS } from "../../../src/snackbar-tokens";
 import type { Entry } from "../../model";
 
 function Stage(props: { children?: JSX.Element }) {
@@ -153,6 +154,9 @@ function WithDismissActionDemo() {
 
 function CustomDemo() {
   const open = signal(true);
+  // The demo reads the pill's icon row through the component's own token
+  // tree (snackbarColors takes the tree the resolver reads).
+  const snackbarTokens = useComponentTokens(SNACKBAR_TOKENS);
   return (
     <Stage>
       <Text class="text-md-body-md text-md-on-surface-variant">
@@ -171,7 +175,7 @@ function CustomDemo() {
         testID="demo-snackbar-custom"
       >
         <View class="flex-row items-center gap-3">
-          <Icon name="check-circle" size={20} color={snackbarColors().icon} />
+          <Icon name="check-circle" size={20} color={snackbarColors(snackbarTokens).icon} />
           <Text class="flex-1 text-md-body-md text-md-inverse-on-surface">Upload complete</Text>
           <View
             role="button"

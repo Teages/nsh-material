@@ -6,8 +6,10 @@
  * .medium-flexible + .large-flexible; this file keeps the legacy
  * top-app-bar name/API and maps it onto them (apiMapping in the JSON).
  *
- * ── Where every value comes from (all in ./tokens/top-app-bar.json,
- *    sources cited there and in docs/tokens.md) ─────────────────────────
+ * ── Where every value comes from (colors in ./top-app-bar-tokens.ts as
+ *    md.comp.top-app-bar.* definitions; everything else in
+ *    ./tokens/top-app-bar.json — sources cited in both files and in
+ *    docs/tokens.md) ───────────────────────────────────────────────────
  * - Sizes: small → md.comp.app-bar.small (64dp, title-large); medium →
  *   medium flexible (112dp, headline-medium; 136dp with a subtitle);
  *   large → large flexible (120dp, display-small; 152dp with a subtitle).
@@ -15,9 +17,10 @@
  *   use the flexible bars"), so the API large bar's no-subtitle height is
  *   120 (was 152) with a display-small title — spec-forced legacyDelta,
  *   recorded in the JSON (the 152 survives as the with-subtitle height).
- * - Colors: container surface, ON SCROLL surface-container, title
- *   on-surface, subtitle on-surface-variant, leading icon on-surface,
- *   trailing icon on-surface-variant (common set; androidx v14 agrees).
+ * - Colors (token definitions, read through useComponentTokens): container
+ *   surface, ON SCROLL surface-container, title on-surface, subtitle
+ *   on-surface-variant, leading icon on-surface, trailing icon
+ *   on-surface-variant (common set; androidx v14 agrees).
  * - Elevation: level0 at rest, level2 on scroll — the M3 separation from
  *   body content is the tonal FILL; the level-2 shadow rides with it per
  *   the active set (the deprecated sets' on-scroll shadow-color row is a
@@ -118,17 +121,18 @@ import type { Bounds, JSX } from "nsh";
 import { cleanup, effect, LayoutAnimation, signal, Text, View } from "nsh";
 
 import { IconButton } from "./button";
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
 import { Menu, MenuItem } from "./menu";
 import {
   bezier,
   duration,
   elevationStyle,
-  role,
   typeStyle,
-  type RoleName,
   type TypeRole,
 } from "./theme";
+import { TOP_APP_BAR_TOKENS } from "./top-app-bar-tokens";
+import type { TopAppBarTokenTree } from "./top-app-bar-tokens";
 import barData from "./tokens/top-app-bar.json";
 
 export type TopAppBarSize = "small" | "medium" | "large";
@@ -239,12 +243,6 @@ export interface TopAppBarProps {
 /** Typed views over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). */
 interface CommonData {
-  containerColor: RoleName;
-  onScrollContainerColor: RoleName;
-  titleColor: RoleName;
-  subtitleColor: RoleName;
-  leadingIconColor: RoleName;
-  trailingIconColor: RoleName;
   leadingSpace: number;
   trailingSpace: number;
   iconButtonSpace: number;
@@ -282,13 +280,23 @@ const ADAPTIVE = barData.adaptive as unknown as AdaptiveData;
  * strings) — extracted once; the rest state is "none". */
 const SCROLLED_SHADOW = elevationStyle("level2").boxShadow as string;
 
-/** The colors of the bar for a scroll state, resolved through the theme
- * roles. Exported because the headless tests can only read TEXT spans
- * (spanStyle) and the bar's containers are Views — the fixture binds
- * probe Texts to this same resolver; the CDP probe is the visual
- * cross-check (docs/tokens.md verification status). Pure role resolution:
- * call it inside JSX/computed when it must be reactive. */
-export function topAppBarColors(state: { scrolled?: boolean } = {}): {
+/** The colors of the bar for a scroll state, read from the component token
+ * tree (md.comp.top-app-bar.*) — the common set plus its on-scroll fill.
+ *
+ * `tokens` is the tree the caller bound in its body (./component-tokens'
+ * `useComponentTokens(TOP_APP_BAR_TOKENS)`); it is REQUIRED, so the resolver
+ * never binds a tree itself and a caller cannot observe a different value
+ * than the one the bar painted.
+ *
+ * Exported because the headless tests can only read TEXT spans (spanStyle)
+ * and the bar's containers are Views — the fixture binds probe Texts to this
+ * same resolver; the CDP probe is the visual cross-check (docs/tokens.md
+ * verification status). Pure token reads: call it inside JSX/computed when it
+ * must be reactive. */
+export function topAppBarColors(
+  state: { scrolled?: boolean },
+  tokens: TopAppBarTokenTree,
+): {
   container: string;
   title: string;
   subtitle: string;
@@ -296,11 +304,13 @@ export function topAppBarColors(state: { scrolled?: boolean } = {}): {
   trailingIcon: string;
 } {
   return {
-    container: role(state.scrolled ? COMMON.onScrollContainerColor : COMMON.containerColor),
-    title: role(COMMON.titleColor),
-    subtitle: role(COMMON.subtitleColor),
-    leadingIcon: role(COMMON.leadingIconColor),
-    trailingIcon: role(COMMON.trailingIconColor),
+    container: state.scrolled
+      ? tokens.onScroll.container.color()
+      : tokens.container.color(),
+    title: tokens.title.color(),
+    subtitle: tokens.subtitle.color(),
+    leadingIcon: tokens.leadingIcon.color(),
+    trailingIcon: tokens.trailingIcon.color(),
   };
 }
 
@@ -344,10 +354,13 @@ function titleBottomPadding(size: TopAppBarSize, subtitle: string | undefined): 
  * collapsing to the small phase.
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every role() read therefore lives
- * directly inside a JSX expression, so theme and appearance switches
- * re-resolve the colors. */
+ * (the body runs once per mount) — every token read therefore lives directly
+ * inside a JSX expression, so theme and appearance switches re-resolve the
+ * colors. */
 export function TopAppBar(props: TopAppBarProps) {
+  /** The bar's own component tokens (md.comp.top-app-bar.*), bound to the
+   * nearest theme — an unregistered bar still renders its defaults. */
+  const tokens = useComponentTokens(TOP_APP_BAR_TOKENS);
   // Elevated (scrolled past the threshold) — flips the box-shadow.
   const elevated = signal(false);
 
@@ -395,7 +408,7 @@ export function TopAppBar(props: TopAppBarProps) {
         .diffClamp(0, barData.scroll.elevateThreshold)
         .interpolate({
           inputRange: [0, barData.scroll.elevateThreshold],
-          outputRange: [role("surface"), role("surfaceContainer")],
+          outputRange: [tokens.container.color(), tokens.onScroll.container.color()],
         })
     : undefined;
 
@@ -606,7 +619,7 @@ export function TopAppBar(props: TopAppBarProps) {
               <Icon
                 name={action as IconName}
                 size={COMMON.iconSize}
-                color={role(COMMON.trailingIconColor)}
+                color={tokens.trailingIcon.color()}
               />
             ) : (
               action
@@ -674,7 +687,7 @@ export function TopAppBar(props: TopAppBarProps) {
   // subtracted from the bar's width before fitting actions); otherwise
   // rendered exactly as before (no extra node in the legacy tree).
   const measureLeading = () => {
-    const slot = renderSlot(props.leading, role(COMMON.leadingIconColor));
+    const slot = renderSlot(props.leading, tokens.leadingIcon.color());
     if (!props.adaptiveActions || props.leading === undefined) return slot;
     return (
       <View
@@ -721,7 +734,7 @@ export function TopAppBar(props: TopAppBarProps) {
               (collapsed() ? SIZES.small : SIZES[props.size ?? "small"]).titleFont as TypeRole,
             ),
             {
-              color: role(COMMON.titleColor),
+              color: tokens.title.color(),
               textAlign: props.centerAligned ? "center" : undefined,
             },
           ]}
@@ -736,7 +749,7 @@ export function TopAppBar(props: TopAppBarProps) {
                 (collapsed() ? SIZES.small : SIZES[props.size ?? "small"]).subtitleFont as TypeRole,
               ),
               {
-                color: role(COMMON.subtitleColor),
+                color: tokens.subtitle.color(),
                 textAlign: props.centerAligned ? "center" : undefined,
               },
             ]}
@@ -785,7 +798,7 @@ export function TopAppBar(props: TopAppBarProps) {
           style={[
             typeStyle(SIZES[size()].titleFont as TypeRole),
             {
-              color: role(COMMON.titleColor),
+              color: tokens.title.color(),
               textAlign: props.centerAligned ? "center" : undefined,
             },
           ]}
@@ -797,7 +810,7 @@ export function TopAppBar(props: TopAppBarProps) {
             style={[
               typeStyle(SIZES[size()].subtitleFont as TypeRole),
               {
-                color: role(COMMON.subtitleColor),
+                color: tokens.subtitle.color(),
                 textAlign: props.centerAligned ? "center" : undefined,
               },
             ]}
@@ -824,7 +837,7 @@ export function TopAppBar(props: TopAppBarProps) {
         {
           height: barHeight(),
           // Scrolled state (on-scroll rows): surface → surface-container.
-          backgroundColor: scrollBg ?? role("surface"),
+          backgroundColor: scrollBg ?? tokens.container.color(),
           ...(scrollBg
             ? {
                 transitionProperty: "box-shadow",

@@ -28,6 +28,8 @@ import { expect, open, test } from "nsh/test";
 
 import { iconButtonColors } from "./button";
 import { BUTTON_TOKENS } from "./button-tokens";
+import { componentTokenTree } from "./component-tokens";
+import { ICON_BUTTON_TOKENS } from "./icon-button-tokens";
 import buttonData from "./tokens/button.json";
 import iconButtonData from "./tokens/icon-button.json";
 import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAlpha } from "./theme";
@@ -301,15 +303,21 @@ test("icon buttons: container colors per variant and toggle state (resolver valu
 });
 
 test("icon button resolver: transparent states carry no container or outline (pure data)", () => {
-  // No app/theme: the null rows short-circuit before role(); the disabled
-  // branches would pull theme colors via role() and are out of scope for
-  // a pure data test (they are probed themed, above/below).
-  const standard = iconButtonColors("standard", {});
-  expect(standard.container).toBeNull();
-  expect(standard.outline).toBeNull();
-  // The outlined toggle is transparent until selected (the border is its
-  // only chrome; the selected state fills inverse-surface instead).
-  expect(iconButtonColors("outlined", {}).container).toBeNull();
+  // Only LITERAL leaves are read here: resolving a role reference or a derive()
+  // needs a mounted app (`token()` has no value outside one), so the themed
+  // rows are probed above/below.
+  const tokens = componentTokenTree(ICON_BUTTON_TOKENS, null);
+  expect(tokens.standard.unselected.container()).toBeNull();
+  expect(tokens.standard.unselected.outline()).toBeNull();
+  // The outlined toggle is transparent until selected (the border is its only
+  // chrome; the selected state fills inverse-surface instead).
+  expect(tokens.outlined.unselected.container()).toBeNull();
+  // The selected toggle drops the border (the fill replaces it) — a literal.
+  expect(tokens.outlined.selected.outline()).toBeNull();
+  // The disabled rows carry both containers: the unselected one stays
+  // transparent (a literal), the selected one is themed.
+  expect(tokens.outlined.disabled.container()).toBeNull();
+  expect(iconButtonColors("standard", {}, tokens).container).toBeNull();
 });
 
 test("icon button toggle: press flips selected, re-colors and reports", async () => {

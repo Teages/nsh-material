@@ -25,11 +25,13 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
+import { useComponentTokens } from "../../src/component-tokens";
 import {
   ContainedLoadingIndicator,
   LoadingIndicator,
   loadingIndicatorColors,
 } from "../../src/loading-indicator";
+import { LOADING_INDICATOR_TOKENS } from "../../src/loading-indicator-tokens";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -71,11 +73,13 @@ function LoadingIndicatorDemoApp() {
   // mode branch (bodies run once — the reactive rule).
   const progress = signal(0.4);
   const modeDeterminate = signal(true);
-  // The resolver is called inside the JSX attribute expressions below (a
-  // body-level `const c = loadingIndicatorColors()` would freeze at
-  // mount — reactivity.md: bodies run once); the theme-switch test rides
-  // these.
-  const lc = loadingIndicatorColors;
+  // The resolver takes the component token tree as a REQUIRED parameter: the
+  // fixture binds the same tree the component binds in its body, and the
+  // leaves are read inside the JSX attribute expressions below (a body-level
+  // resolved color would freeze at mount — reactivity.md: bodies run once);
+  // the theme-switch test rides these.
+  const tokens = useComponentTokens(LOADING_INDICATOR_TOKENS);
+  const lc = (state: { contained?: boolean } = {}) => loadingIndicatorColors(state, tokens);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>

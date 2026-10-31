@@ -21,6 +21,7 @@ export * from "./shape"; // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOAD
 // Buttons
 export * from "./button"; // Button, IconButton + their props/variant/size types
 export * from "./button-tokens"; // BUTTON_TOKENS (md.comp.button.* definitions) + ButtonTokenTree/VariantData types
+export * from "./icon-button-tokens"; // ICON_BUTTON_TOKENS (md.comp.icon-button.*) + its tree type
 export * from "./badge-tokens"; // BADGE_TOKENS (md.comp.badge.*) + BadgeTokenTree
 export * from "./card-tokens"; // CARD_TOKENS (md.comp.card.*) + CardTokenTree
 export * from "./checkbox-tokens"; // CHECKBOX_TOKENS (md.comp.checkbox.*) + CheckboxTokenTree
@@ -44,6 +45,13 @@ export * from "./menu-tokens"; // MENU_TOKENS (md.comp.menu.*) + MenuTokenTree
 export * from "./side-sheet-tokens"; // SIDE_SHEET_TOKENS (md.comp.side-sheet.*) + its tree type
 export * from "./tooltip-tokens"; // TOOLTIP_TOKENS (md.comp.tooltip.*) + its tree type
 export * from "./rich-tooltip-tokens"; // RICH_TOOLTIP_TOKENS (md.comp.rich-tooltip.*) + its tree type
+export * from "./top-app-bar-tokens"; // TOP_APP_BAR_TOKENS (md.comp.top-app-bar.*) + its tree type
+export * from "./snackbar-tokens"; // SNACKBAR_TOKENS (md.comp.snackbar.*) + SnackbarTokenTree
+export * from "./slider-tokens"; // SLIDER_TOKENS (md.comp.slider.*) + its tree type
+export * from "./bottom-sheet-tokens"; // BOTTOM_SHEET_TOKENS (md.comp.bottom-sheet.*) + its tree type
+export * from "./fab-tokens"; // FAB_TOKENS (md.comp.fab.*) + FabTokenTree
+export * from "./fab-menu-tokens"; // FAB_MENU_TOKENS (md.comp.fab-menu.*) + its tree type
+export * from "./loading-indicator-tokens"; // LOADING_INDICATOR_TOKENS (md.comp.loading-indicator.*) + its tree type
 export * from "./component-tokens"; // defineComponentTokens/useComponentTokens/derive + TokenDefault/TokenTree/ComponentTokens types
 export * from "./fab"; // Fab (alias FAB), AnimatedFab + FabProps/FabVariant/FabSize/AnimatedFabShape/ANIMATED_FAB_SHAPES
 export * from "./segmented-button"; // SegmentedButton + option/props types

@@ -13,6 +13,7 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { BOTTOM_SHEET_TOKENS } from "./bottom-sheet-tokens";
 import sheetData from "./tokens/bottom-sheet.json";
 import { cornerRadius, type CornerToken } from "./theme";
 
@@ -156,16 +157,17 @@ test("appearance: dark scheme re-resolves the reactive probes (the scrim stays b
 
 test("geometry: bottom-sheet.json pins the hub rows the renderer resolves through", () => {
   const container = sheetData.container as unknown as {
-    color: string;
     shapeTop: string;
     modalElevation: string;
     standardElevation: string;
     maxWidth: number;
     maxHeight: string;
-    scrimOpacity: number;
     contentPaddingHorizontal: number;
   };
-  expect(container.color).toBe("surfaceContainerLow");
+  // The container COLOR and the scrim/opacity columns are component tokens
+  // now (geometry pinned here; the definition is shape-pinned below and the
+  // values are verified through the fixture's resolver probes).
+  expect((container as unknown as Record<string, unknown>).color).toBe(undefined);
   expect(container.shapeTop).toBe("extraLarge");
   // Top-corner shape: corner extra-large = 28 (the M3 sheet corner).
   expect(cornerRadius(container.shapeTop as CornerToken, container.maxWidth)).toBe(28);
@@ -174,22 +176,67 @@ test("geometry: bottom-sheet.json pins the hub rows the renderer resolves throug
   expect(container.standardElevation).toBe("level1");
   expect(container.maxWidth).toBe(640);
   expect(container.maxHeight).toBe("80%");
-  expect(container.scrimOpacity).toBe(0.32);
   expect(container.contentPaddingHorizontal).toBe(16);
   const handle = sheetData.dragHandle as unknown as {
-    color: string;
     width: number;
     height: number;
     verticalPadding: number;
     shapeRadius: number;
   };
-  expect(handle.color).toBe("onSurfaceVariant");
+  expect((handle as unknown as Record<string, unknown>).color).toBe(undefined);
   expect(handle.width).toBe(32);
   expect(handle.height).toBe(4);
   expect(handle.verticalPadding).toBe(22);
   // The handle's clamped pill radius: half the 4dp height.
   expect(handle.shapeRadius).toBe(2);
   expect(cornerRadius("full", handle.height)).toBe(2);
+});
+
+test("token definitions: the color rows are component tokens (paths are the override keys) and the JSON lost its color columns", () => {
+  // The definition is pure data — walkable without a mounted app. Role leaves
+  // are only resolvable inside a mounted app (fixture probes); the scrim
+  // opacity is a literal and pinned directly.
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(BOTTOM_SHEET_TOKENS.def as Record<string, unknown>, ["comp", "bottom-sheet"]);
+  expect(paths).toContain("comp.bottom-sheet.container");
+  expect(paths).toContain("comp.bottom-sheet.dragHandle");
+  expect(paths).toContain("comp.bottom-sheet.scrim.color");
+  expect(paths).toContain("comp.bottom-sheet.scrim.opacity");
+  expect(leafKinds["comp.bottom-sheet.container"]).toBe("reference");
+  expect(leafKinds["comp.bottom-sheet.dragHandle"]).toBe("reference");
+  expect(leafKinds["comp.bottom-sheet.scrim.color"]).toBe("reference");
+  expect(leafKinds["comp.bottom-sheet.scrim.opacity"]).toBe("literal");
+  // androidx ScrimTokens.ContainerOpacity = 0.32f — the literal kept beside
+  // the scrim role so a theme can retune either independently.
+  const def = BOTTOM_SHEET_TOKENS.def as unknown as {
+    scrim: { opacity: number };
+  };
+  expect(def.scrim.opacity).toBe(0.32);
+  // The old JSON color columns are gone (shape/elevation/handle geometry and
+  // the notes stay).
+  const raw = sheetData as unknown as Record<string, unknown>;
+  expect(raw.colors).toBe(undefined);
+  expect((raw.dragHandle as Record<string, unknown>).color).toBe(undefined);
+  expect((raw.container as Record<string, unknown>).scrimOpacity).toBe(undefined);
 });
 
 test("data: the deprecated rows are transcribed-not-applied and the detents gap is recorded", () => {

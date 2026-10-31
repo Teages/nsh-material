@@ -54,6 +54,7 @@ import { computed } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { BUTTON_TOKENS, BUTTON_VARIANTS, type ButtonTokenTree, type VariantData } from "./button-tokens";
+import { ICON_BUTTON_TOKENS, type IconButtonTokenTree } from "./icon-button-tokens";
 import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
 import { useMaterialTheme } from "./material-theme";
@@ -491,29 +492,8 @@ export interface IconButtonProps {
   testID?: string;
 }
 
-/** Typed views over the JSON data (same cast rationale as VariantData
- * above). One color set per toggle state; `outline` rows exist only on
- * transparent-container states (a filled selected container replaces the
- * outlined border — see the JSON's outlined.sourceNote). */
-interface IconButtonStateData {
-  container: RoleName | null;
-  content: RoleName;
-  stateLayer: RoleName;
-  outline: RoleName | null;
-}
-interface IconButtonVariantData {
-  unselected: IconButtonStateData;
-  selected: IconButtonStateData;
-  disabled: {
-    /** Unselected disabled container; null = stays transparent. */
-    container: { color: RoleName; opacity: number } | null;
-    /** Selected disabled container (the outlined toggle fills when it
-     * disables selected). */
-    selectedContainer: { color: RoleName; opacity: number } | null;
-    content: { color: RoleName; opacity: number };
-    outline: RoleName | null;
-  };
-}
+/** Typed view over the JSON's size sets (same cast rationale as VariantData
+ * above). The COLOR rows live in ./icon-button-tokens.ts as md.comp.* tokens. */
 interface IconButtonSizeData {
   height: number;
   iconSize: number;
@@ -532,10 +512,6 @@ interface IconButtonSizeData {
   outlineWidth: number;
 }
 
-const ICON_BUTTON_VARIANTS = iconButtonData.variant as unknown as Record<
-  IconButtonVariant,
-  IconButtonVariantData
->;
 const ICON_BUTTON_SIZES = iconButtonData.size as unknown as Record<string, IconButtonSizeData>;
 
 /** Button-scale names → the JSON's hub token-set keys (the JSON keeps the
@@ -558,39 +534,42 @@ const ICON_BUTTON_WIDTH_SPACES: Record<
   wide: (s) => ({ leading: s.wideLeadingSpace, trailing: s.wideTrailingSpace }),
 };
 
-/** The colors of an IconButton for a variant + toggle/disabled state,
- * resolved through the theme roles (null = transparent / no border).
- * Exported because the headless tests can only read TEXT spans
- * (spanStyle) and the button's content is a Canvas icon — the fixture
- * binds probe Texts to this same resolver; the CDP probe is the visual
- * cross-check (docs/tokens.md verification status). Pure data
- * resolution: call it inside JSX/computed when it must be reactive. */
+/** The colors of an IconButton for a variant + toggle/disabled state, read
+ * from the component token tree (md.comp.icon-button.*) — null = transparent /
+ * no border. Exported because the headless tests can only read TEXT spans
+ * (spanStyle) and the button's content is a Canvas icon — the fixture binds
+ * probe Texts to this same resolver; the CDP probe is the visual cross-check
+ * (docs/tokens.md verification status). The token tree is a REQUIRED argument:
+ * it comes from `useComponentTokens` in a component body, never from a context
+ * lookup in a parameter default.
+ */
 export function iconButtonColors(
   variant: IconButtonVariant,
   state: { selected?: boolean; disabled?: boolean },
-  colors?: ColorRoles,
+  tokens: IconButtonTokenTree,
 ): { container: string | null; content: string; stateLayer: string; outline: string | null } {
-  const read = roleReader(colors);
-  const v = ICON_BUTTON_VARIANTS[variant];
+  const v = tokens[variant];
   const selected = state.selected ?? false;
   if (state.disabled) {
     const d = v.disabled;
-    const row = (selected ? d.selectedContainer : d.container) ?? null;
+    const container = selected ? d.selectedContainer() : d.container();
     return {
-      container: row === null ? null : withAlpha(read(row.color), row.opacity),
-      content: withAlpha(read(d.content.color), d.content.opacity),
+      container,
+      content: d.content(),
       // Unused while disabled (the engine skips hover/focus/active);
       // reported for completeness.
-      stateLayer: read((selected ? v.selected : v.unselected).stateLayer),
-      outline: d.outline === null || row !== null ? null : read(d.outline),
+      stateLayer: (selected ? v.selected : v.unselected).stateLayer(),
+      // The border survives only where the disabled state has no fill
+      // (the outlined unselected row).
+      outline: d.outline() === null || container !== null ? null : d.outline(),
     };
   }
   const st = selected ? v.selected : v.unselected;
   return {
-    container: st.container === null ? null : read(st.container),
-    content: read(st.content),
-    stateLayer: read(st.stateLayer),
-    outline: st.outline === null ? null : read(st.outline),
+    container: st.container(),
+    content: st.content(),
+    stateLayer: st.stateLayer(),
+    outline: st.outline(),
   };
 }
 
@@ -636,7 +615,7 @@ export function IconButton(props: IconButtonProps) {
   /** Colors for the configured variant + toggle/disabled state — the
    * variant is read inside the computed for the same reason (the
    * pre-extension code captured it in the body once). */
-  const md = useMaterialTheme();
+  const tokens = useComponentTokens(ICON_BUTTON_TOKENS);
   const colors = computed(() =>
     iconButtonColors(
       props.variant ?? "standard",
@@ -644,7 +623,7 @@ export function IconButton(props: IconButtonProps) {
         selected: props.selected,
         disabled: props.disabled,
       },
-      md.sys.color,
+      tokens,
     ),
   );
 
