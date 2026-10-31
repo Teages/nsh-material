@@ -88,7 +88,7 @@ Android `labelFor/paneTitle`、Web `aria-controls`）。
 a11y 角色（映射 web `role="button" aria-pressed`、GTK ToggleButton 语义）。
 
 **本库变通**（等待期间，已实施）：`Button` 的 engaged toggle 改报
-`checkbox` 角色 + checked（`src/button.tsx`；web 产出有效的
+`checkbox` 角色 + checked（`src/components/button/index.tsx`；web 产出有效的
 `role="checkbox" aria-checked`，且与 androidx ToggleButton.kt 的
 `Role.Checkbox` 一致）；真实 DOM 验证工具
 tools/probe-buttons-a11y.mjs。注：`IconButton` 的 selected 仍是
@@ -120,7 +120,7 @@ button+checked（框架约定，原生四平台有效），待上游修复后可
 documented local `x`/`y` (types.d.ts `onMouseMove?: (e: Point)`) are
 `undefined`. Reproduced on nsh 0.3.0 (76fa8a7) with a probe app
 (`JSON.stringify(p)` → `{}`). Workaround in this repo: `onHoverMove`
-(payload `{ position, pagePosition }` is bridged) — see src/ripple.tsx.
+(payload `{ position, pagePosition }` is bridged) — see src/foundation/ripple.tsx.
 Fix upstream: add a `MouseMove` arm building the point like the Scroll arm.
 
 ---

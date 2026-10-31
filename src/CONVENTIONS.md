@@ -10,7 +10,7 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 >    component comp sets), values transcribed with sources; color VALUES stay
 >    in `theme.json` (light+dark cssVars, consumed reactively by `token()`).
 >    JSON so the data migrates to Rust without TS semantics.
-> 2. **L2 — resolution**: `src/theme.ts` turns data into structured
+> 2. **L2 — resolution**: `src/foundation/theme.ts` turns data into structured
 >    ViewStyle/TextStyle fragments (`role()`, `withAlpha`, `blend`,
 >    `typeStyle`, `elevationStyle`, `springTransition`, …). Components never
 >    read hex values or token names directly.
@@ -104,7 +104,7 @@ Validation commands: `nsh check` (type check), `nsh test` (headless tests). **On
 `md-xs` 4, `md-sm` 8, `md-md` 12, `md-lg` 16, `md-lg-inc` 20, `md-xl` 28, `md-xl-inc` 32, `md-xxl` 48, `md-full` 9999.
 
 **Typescale** (`nsh.json` → `"tailwind": { "fontSize": { ... } }` → class `text-md-*`, values `[size, multiple]`; MD3 spec px sizes/line-heights listed below):
-`md-display-lg` [57,64], `md-display-md` [45,52], `md-display-sm` [36,44], `md-headline-lg` [32,40], `md-headline-md` [28,36], `md-headline-sm` [24,32], `md-title-lg` [22,28], `md-title-md` [16,24], `md-title-sm` [14,20], `md-body-lg` [16,24], `md-body-md` [14,20], `md-body-sm` [12,16], `md-label-lg` [14,20], `md-label-md` [12,16], `md-label-sm` [11,16]. Weight/tracking are NOT Tailwind classes — apply the role's row from `src/typography.ts` (`TYPESCALE`, values from `typography-and-shape.md` §11-30) through `typeStyle` next to the class: `style={typeStyle(TYPESCALE.labelLg)}` (spec keys weight/tracking ≠ engine keys fontWeight/letterSpacing — never spread a raw row). Rows equal to the engine defaults (weight 400 / tracking 0: display-md/sm, headline-*, title-lg) map to `undefined` — no style.
+`md-display-lg` [57,64], `md-display-md` [45,52], `md-display-sm` [36,44], `md-headline-lg` [32,40], `md-headline-md` [28,36], `md-headline-sm` [24,32], `md-title-lg` [22,28], `md-title-md` [16,24], `md-title-sm` [14,20], `md-body-lg` [16,24], `md-body-md` [14,20], `md-body-sm` [12,16], `md-label-lg` [14,20], `md-label-md` [12,16], `md-label-sm` [11,16]. Weight/tracking are NOT Tailwind classes — apply the role's row from `src/foundation/typography.ts` (`TYPESCALE`, values from `typography-and-shape.md` §11-30) through `typeStyle` next to the class: `style={typeStyle(TYPESCALE.labelLg)}` (spec keys weight/tracking ≠ engine keys fontWeight/letterSpacing — never spread a raw row). Rows equal to the engine defaults (weight 400 / tracking 0: display-md/sm, headline-*, title-lg) map to `undefined` — no style.
 
 Entries use the `[size, multiple]` form (multiplier = lineHeight ÷ size, 4 decimals) — the `[size, px]` tuple form triggers a web-backend layout bug (rendered height = size × lineHeight); keep this form when adding styles.
 
@@ -117,21 +117,41 @@ Default shadcn tokens (`primary`, `surface`, `radius`, …) stay untouched — `
 - Standard prop names: `variant`, `size`, `disabled`, `selected`, `checked`, `value`, `onPress`, `onChange`, `icon?: JSX.Element` (any element; typically `<Icon name="…"/>`), `testID?: string`, plus `class?: string` and `style?: any` passthrough that the component merges AFTER its own classes (`class={\`own classes ${props.class ?? ""}\`}`) so callers can override.
 - Interactive roots: `role="button"` on the pressable `View`; `disabled` gates `onPress` and applies `disabled:` variant classes; pressed feedback via `active:` classes (state-layer approximation: tint the same token, e.g. `active:bg-md-primary/90`, or `active:opacity-90` on containers) — follow each component's states in `component-catalog.md`.
 - All color/shape/text classes come from the md3 tokens above. Never hardcode hex except inside `theme.json` and Icon geometry. Text only inside `<Text>`; MD3 text styles via `text-md-*` classes.
-- Springs/motion via `createMotion` / `Animated` from `nsh`; shared presets live in `src/motion.ts` — import from there, never redefine spring constants.
-- Icons: only via `src/icon.tsx` (`<Icon name="…" size={24}/>`), which draws procedural stroke icons on `Canvas` (see its header docs). Never bundle fonts, never fetch network assets.
+- Springs/motion via `createMotion` / `Animated` from `nsh`; shared presets live in `src/foundation/motion.ts` — import from there, never redefine spring constants.
+- Icons: only via `src/foundation/icon.tsx` (`<Icon name="…" size={24}/>`), which draws procedural stroke icons on `Canvas` (see its header docs). Never bundle fonts, never fetch network assets.
 - Tests use `import { expect, open, test } from "nsh/test"` and drive UI with `app.press("text:…")` / `app.texts()` / `app.waitFor(...)` (see testing-and-trace.md).
 - TypeScript strict; no `any` except the `style` passthrough type; no console noise.
 
 ## Repo layout
 
+```
+src/
+  index.ts            the ONE public entry (barrel) — one `export *` per family
+  foundation/         L2/L3: theme resolution, theming, motion, shape, icon
+  components/<family>/  one folder per component family (49)
+    index.tsx         the family entry (impl, or `export *` of its modules)
+    tokens.ts         the family's md.comp.* tree (when it has one)
+    <family>.test.tsx the family suite
+    data.ts|geometry.ts|…  split-out modules (flat, never `index`)
+  tokens/*.json       L1 design data (sys + per-component comp sets)
+  color/              the vendored material-color-utilities port
+  library.test.tsx    cross-family integration suite
+```
+
 - `src/foundation/` — the layer beneath the components (L1–L3): `theme.ts`
   (L2 resolution), `theme-scope.ts`, `component-tokens.ts`,
   `material-theme.tsx`, `define-theme.tsx`, `color-scheme.tsx`, `motion.ts`,
   `transition.tsx`, `shape.ts`, `typography.ts`, `spacing.ts`, `calendar.ts`,
-  `time.ts`, `icon.tsx`, `ripple.tsx`.
-- `src/` (root, being retired family by family) — components that have not yet
-  moved into a family folder `src/<family>/`; see the layout note in the file
-  map below.
+  `time.ts`, `icon.tsx`, `ripple.tsx`, plus their own colocated suites.
+  `calendar`, `ripple`, `theme-scope`, `time` and `typography` are
+  **internal** (mechanism, not API) and deliberately not in the barrel —
+  `tools/check-structure.mjs` holds that list.
+- `src/components/<family>/` — a family is a folder, not a file: its
+  `index.tsx` is the public entry and re-exports `./tokens` when it has one,
+  so the barrel needs one line per family. Big families split their pure
+  parts out flat beside `index.tsx` (`time-picker/geometry.ts`,
+  `carousel/keyline.ts`, `progress/animated.ts`, `date-picker/data.ts`) — the
+  data views are private, only the previously-public helpers are re-exported.
 - `src/tokens/*.json` — L1 design data (sys foundations + per-component comp
   sets), cited sources in `docs/tokens.md`; `src/color/` — the vendored
   material-color-utilities port, imported by the theme layer only.
@@ -148,7 +168,7 @@ Default shadcn tokens (`primary`, `surface`, `radius`, …) stay untouched — `
   `TokenNode` is expected is a compile error.
 - `src/foundation/define-theme.tsx` — `defineMaterialTheme({ comp })`: the app's
   typed theme, where `md.comp.<name>` exists only for the components it registers.
-- `src/button-tokens.ts` — Button's `md.comp.button.*` definitions, transcribed
+- `src/components/button/tokens.ts` — Button's `md.comp.button.*` definitions, transcribed
   from `tokens/button.json` (which stays the cited design-data source).
 - `src/library.test.tsx` — the cross-family integration suite (picker
   boundaries, snackbar queue timing, overlay stacking, slider gestures);
@@ -161,9 +181,15 @@ Default shadcn tokens (`primary`, `surface`, `radius`, …) stay untouched — `
 The barrel file (`src/index.ts`) re-exports every public module — components,
 their token trees, and the L2 resolution helpers (`role`, `blend`, `typeStyle`, …).
 **Everything outside `src/` imports from the barrel only** (the playground catalog
-and its fixtures were decoupled in the 2026-10 layout pass; `src/structure.test.tsx`
-guards the barrel's export surface). Inside `src/`, modules still import each other
-by relative path — that is what makes the internal layout movable.
+and its fixtures were decoupled in the 2026-10 layout pass). Inside `src/`,
+modules still import each other by relative path — that is what makes the
+internal layout movable.
+
+`node tools/check-structure.mjs` (run by `tools/test-par.sh` before any test)
+guards the layout: family folders have an `index.tsx` + one correctly named
+test, `tokens.ts` is re-exported, the barrel exports every family and every
+public foundation module exactly once, no exported name is claimed by two
+families, and nothing outside `src/` deep-imports it.
 
 ## Component API sketches
 

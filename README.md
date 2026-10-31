@@ -2,7 +2,7 @@
 
 A Material Design 3 **Expressive** component library and theme for [nsh](https://github.com/nsh) TSX apps — native, no React, no npm. It ships:
 
-- **`src/`** — 42 components (buttons, selection, containers, inputs, navigation, lists, overlays) plus procedural stroke icons, runtime color-scheme generation and MD3 Expressive motion presets.
+- **`src/`** — 43 component families (buttons, selection, containers, inputs, navigation, lists, overlays), one folder each under `src/components/` with its token tree and tests, plus the shared `src/foundation/` layer (procedural stroke icons, runtime color-scheme generation, MD3 Expressive motion presets). Import everything from the barrel `src/index.ts`.
 - **`theme.json`** — the baseline M3 color scheme (purple seed) in light and dark values.
 - **A catalog app** (`App.tsx` + `playground/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly. The design spec is [`docs/catalog-rebuild.md`](docs/catalog-rebuild.md).
 
@@ -110,7 +110,7 @@ const md = useMaterialTheme();
 </MaterialThemeProvider>
 ```
 
-**Component tokens** are owned by the component (`tokens` in `src/button-tokens.ts`), so a component always renders with its defaults. Registering it in an app theme adds `md.comp.button.*` to that app's TYPE and lets the theme override those paths:
+**Component tokens** are owned by the component (`tokens` in `src/components/button/tokens.ts`), so a component always renders with its defaults. Registering it in an app theme adds `md.comp.button.*` to that app's TYPE and lets the theme override those paths:
 
 ```tsx
 const app = defineMaterialTheme({ comp: { button: BUTTON_TOKENS } });
@@ -257,7 +257,7 @@ All overlays are **in-tree** (`absolute` positioned). `Dialog`, `BottomSheet`, `
 | `Tooltip` | Plain tooltip above wrapped content: long-press (and desktop hover) reveals; auto-hides after 1.5 s while not hovered, or `trigger: "controlled"` + `open`. | `label: string`, `children?`, `trigger?: "longpress"(default) \| "controlled"`, `open?`, `caret?`, `caretOnLayout?`, `class?`, `style?`, `testID?` |
 | `RichTooltip` | Multi-line tooltip (`md-surface-container`, `rounded-md-md`) with an optional headline and a pressable action — the pill takes touches, unlike `Tooltip`. Long-press reveal; transient default 1.5 s, actionable persistent unless `autoHideMs` is set, or `trigger: "controlled"`. | `text: string`, `headline?`, `action?: { label, onPress }` (pressable while shown, hides after), `trigger?: "longpress"(default) \| "controlled"`, `open?`, `onDismiss?`, `autoHideMs?` (1500 without an action; action + omitted = persistent), `caret?`, `caretOnLayout?`, `children?`, `class?`, `style?`, `testID?` (pill `<testID>-tooltip`, action `<testID>-action`) |
 
-The anchoring pattern for `Menu` (from `src/menu.tsx`):
+The anchoring pattern for `Menu` (from `src/components/menu/index.tsx`):
 
 ```tsx
 <View class="relative">
@@ -271,7 +271,7 @@ The anchoring pattern for `Menu` (from `src/menu.tsx`):
 
 ## Motion
 
-All timing lives in `src/motion.ts` — presets are plain config objects you spread into nsh's animation APIs. Six springs (spatial = bouncy expressive scheme, effects = standard scheme; each fast/default/slow), six MD3 easings, and the full `DURATION` scale (`DURATION.short4` = 200 … `DURATION.extraLong4` = 1000).
+All timing lives in `src/foundation/motion.ts` — presets are plain config objects you spread into nsh's animation APIs. Six springs (spatial = bouncy expressive scheme, effects = standard scheme; each fast/default/slow), six MD3 easings, and the full `DURATION` scale (`DURATION.short4` = 200 … `DURATION.extraLong4` = 1000).
 
 | Preset | Feel | Typical use |
 |---|---|---|
@@ -313,9 +313,9 @@ For a bare value: `const x = createAnimatedValue(0); x.spring(1, SPRING_FAST_SPA
 
 `check`, `close`, `add`, `remove`, `more-horiz`, `more-vert`, `arrow-back`, `arrow-forward`, `search`, `settings`, `home`, `favorite`, `star`, `share`, `delete`, `edit`, `menu`, `person`, `mail`, `phone`, `event`, `camera`, `image`, `play`, `pause`, `refresh`, `download`, `lock`, `bell`, `info`, `warning`, `check-circle`, `cancel`, `expand-more`, `expand-less`, `dark-mode`, `light-mode`, `palette`, `animation`
 
-**Adding an icon** (documented extension pattern in `src/icon.tsx`):
+**Adding an icon** (documented extension pattern in `src/foundation/icon.tsx`):
 
-1. Add the name to the `IconName` union in `src/icon.tsx`.
+1. Add the name to the `IconName` union in `src/foundation/icon.tsx`.
 2. Add a drawing function to the `ICONS` record. The context arrives pre-configured (color, lineWidth 2, round caps/joins, transform already scaled to 24×24 grid coordinates):
 
 ```ts
@@ -424,9 +424,25 @@ pages, coverage counts and placeholders. See
 - Every demo is wired to real signals, so variants and states can be
   exercised live.
 
+### Layout
+
+```
+src/index.ts            the one public entry — import everything from here
+src/foundation/         theme resolution, theming, motion, shape, icon (+ suites)
+src/components/<family>/  index.tsx (entry + token re-export), tokens.ts,
+                          <family>.test.tsx, optional data/geometry modules
+src/tokens/*.json       design-token data
+src/color/              vendored material-color-utilities
+src/library.test.tsx    cross-family integration suite
+```
+
+`node tools/check-structure.mjs` enforces it (family shape, barrel coverage,
+unique export names, no deep imports); `tools/test-par.sh` runs it first.
+
 ### Test layout
 
-- `src/*.test.tsx` — per-family component suites; each opens the matching
+- `src/components/<family>/<family>.test.tsx` — per-family suites (foundation
+  suites sit in `src/foundation/`); each opens the matching
   `playground/fixtures/<name>.tsx` screen.
 - `src/library.test.tsx` — cross-family integration suite (picker
   boundaries, snackbar queue timing, overlay stacking, slider gestures);

@@ -1,12 +1,12 @@
 # Expressive geometry plan — LoadingIndicator official shape set + wavy-ring topology
 
 **Design brief only (no implementation).** Scope: the infrastructure wave that
-upgrades `src/shape.ts` to the official LoadingIndicator shape-morphing
+upgrades `src/foundation/shape.ts` to the official LoadingIndicator shape-morphing
 set, and re-rules the wavy-ring indeterminate topology. Written against the
 vendored references (hub snapshot 2026-05-21; androidx material3 sources,
 generated token file header `VERSION: v0_7_0`, handwritten files © 2024) and
-the current code (`src/shape.ts`, `src/loading-indicator.tsx`,
-`src/tokens/loading-indicator.json`, `src/progress.tsx`). Source
+the current code (`src/foundation/shape.ts`, `src/components/loading-indicator/index.tsx`,
+`src/tokens/loading-indicator.json`, `src/components/progress/index.tsx`). Source
 hierarchy per repo rules: hub spec wins; androidx is implementation evidence;
 hub-vs-androidx conflicts are marked, never merged.
 
@@ -222,12 +222,12 @@ of A's intermediates fails the coordinator's bar.**
 | --- | --- | --- |
 | Sampled outline / morph frame | `moveTo` / `lineTo` × N + `closePath` with `CanvasNumber` = `number \| AnimatedNode` coordinates | `crates/nsh-core/src/js/canvas.rs:363` (`export type CanvasNumber = number \| AnimatedNode`); `CV_MOVE_TO`/`CV_LINE_TO` ops, `crates/nsh-core/src/canvas.rs:59-64` |
 | Cubic corners / Option B morphs | `bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y)` — node-carrying | `crates/nsh-core/src/canvas.rs:69-73`; declared in `crates/nsh-js/src/canvas.rs:1534` region |
-| Morph timeline | ONE `AnimatedValue` sweeping 0→7; per-coordinate `interpolate({ inputRange: [0..7], outputRange: 8 values })` — the existing `morphKeyframes` pattern, unchanged | `src/shape.ts` (morphKeyframes); `src/loading-indicator.tsx` draw loop; interpolate/extrapolate semantics `website/docs/animation.md:546-584` |
+| Morph timeline | ONE `AnimatedValue` sweeping 0→7; per-coordinate `interpolate({ inputRange: [0..7], outputRange: 8 values })` — the existing `morphKeyframes` pattern, unchanged | `src/foundation/shape.ts` (morphKeyframes); `src/components/loading-indicator/index.tsx` draw loop; interpolate/extrapolate semantics `website/docs/animation.md:546-584` |
 | Spring-shaped ramp + hold per morph | Per-segment `easing` on `keyframes` frames (`KeyframeValue { offset, value, easing }`) — cubic-Bézier approximating the d0.6/s200 spring, then a plateau frame | `.nsh/types/nsh/index.d.ts:990-1006` (Easing = name \| `[x1,y1,x2,y2]` \| curve \| steps); `progress.tsx:382-405` (linePositionNode) precedent |
 | Exact per-morph spring (alternative) | `value.spring(1, { stiffness: 200, damping: 0.6·2·√200 ≈ 16.97, mass: 1 })` awaited in an async loop, `set(0)` + index advance on finish, cadence `max(650 ms, settle)` — JS wakes ~2–3×/s, never per frame | `.nsh/types/nsh/index.d.ts:1221` (`spring(to, { stiffness, damping, mass, velocity }): Promise<boolean>`); damping-conversion formula **[reconstruction — verify]** (Compose dampingRatio→absolute damping) |
-| Rotation (morph·90° ramp + global 4666 ms spin) | `cx.rotate(node)` — already implemented; plateau keyframes hold the snapped quarter-turns exactly like androidx's `morphRotationTargetAngle` | `src/loading-indicator.tsx` (rotation = morph.mul(QUARTER_TURN).add(spin…)); androidx `rotate(progress * 90 + morphRotationTargetAngle + globalRotation.value)` (`LoadingIndicator.kt:517-521`) |
-| Static scale + centering | `cx.scale(s, s)` once per record (normalized-to-unit-circle shapes make androidx's `calculateScaleFactor`/maxBounds unnecessary — unit-circumscribed shapes are rotation-safe by construction) | `src/loading-indicator.tsx` (pathRadius); androidx `processPath` `LoadingIndicator.kt:657-676` |
-| Corner roundness polish | `lineJoin: "round"` + compensating stroke (today's CORNER_FRACTION 0.075 stand-in) can SHRINK once real corner arcs exist — rule: keep a small stroke (≈0.01) or none; coordinator rule needed (§5) | `src/loading-indicator.tsx` (fill + stroke comment) |
+| Rotation (morph·90° ramp + global 4666 ms spin) | `cx.rotate(node)` — already implemented; plateau keyframes hold the snapped quarter-turns exactly like androidx's `morphRotationTargetAngle` | `src/components/loading-indicator/index.tsx` (rotation = morph.mul(QUARTER_TURN).add(spin…)); androidx `rotate(progress * 90 + morphRotationTargetAngle + globalRotation.value)` (`LoadingIndicator.kt:517-521`) |
+| Static scale + centering | `cx.scale(s, s)` once per record (normalized-to-unit-circle shapes make androidx's `calculateScaleFactor`/maxBounds unnecessary — unit-circumscribed shapes are rotation-safe by construction) | `src/components/loading-indicator/index.tsx` (pathRadius); androidx `processPath` `LoadingIndicator.kt:657-676` |
+| Corner roundness polish | `lineJoin: "round"` + compensating stroke (today's CORNER_FRACTION 0.075 stand-in) can SHRINK once real corner arcs exist — rule: keep a small stroke (≈0.01) or none; coordinator rule needed (§5) | `src/components/loading-indicator/index.tsx` (fill + stroke comment) |
 
 **What the engine cannot express (with evidence):**
 
@@ -235,7 +235,7 @@ of A's intermediates fails the coordinator's bar.**
    (`DrawState`/`Recording`, `crates/nsh-js/src/canvas.rs:238,144-146`); a
    re-record requires running JS. Anything whose *topology* changes per frame
    (the wavy arc's sweep — §3) must be emulated with fixed topology +
-   zero-width strokes (`segmentWidth` precedent, `src/progress.tsx:438-459`)
+   zero-width strokes (`segmentWidth` precedent, `src/components/progress/index.tsx:438-459`)
    or JS re-recording.
 2. **Node-carrying SVG path data.** `Path2D("M…")` is parsed natively from a
    static string (`crates/nsh-js/src/canvas.rs:1442-1462` region; `Op` list in
@@ -256,7 +256,7 @@ of A's intermediates fails the coordinator's bar.**
 The official **LoadingIndicator has no ring and no wave** — it is a filled
 morphing shape (hub anatomy: active indicator + optional circle container).
 The "wavy-ring indeterminate topology" lives in **`CircularWavyProgress`**
-(`src/progress.tsx`), whose indeterminate form is a DOCUMENTED
+(`src/components/progress/index.tsx`), whose indeterminate form is a DOCUMENTED
 APPROXIMATION: the current build draws a **closed wavy ring with the wave
 traveling**; androidx drives a **rotating wavy arc**. The two components stay
 distinct in androidx (different defaults, different choreography) — the wave
@@ -267,7 +267,7 @@ LoadingIndicator plan.
 
 ### 3.2 Current implementation (cited)
 
-`IndeterminateWavyRing` (`src/progress.tsx:1254-1319`): fixed vertex grid
+`IndeterminateWavyRing` (`src/components/progress/index.tsx:1254-1319`): fixed vertex grid
 (`waves × 8` samples over 2π), radius `r(θ) = r + amplitude·sin(waves·θ −
 2π·phase)` as static `sinNode` chains, midpoint-quadratic polyline, traveling
 phase 1 λ/s (the official `waveSpeed` default), constant amplitude, NO track
@@ -555,8 +555,8 @@ Coordinator-owned follow-ups NOT for the implementing agent:
 (lastmod 2026-02-05, snapshot 2026-05-21); hub `docs/styles/shape/{overview-principles,shape-morph}.md`
 (lastmod 2026-05-06); androidx `LoadingIndicator.kt`, `MaterialShapes.kt`,
 `Shapes.kt` (corner-scale only — NOT the RoundedPolygon math), `tokens/LoadingIndicatorTokens.kt`
-(v0_7_0); repo `src/shape.ts`, `src/loading-indicator.tsx`,
-`src/tokens/loading-indicator.json`, `src/progress.tsx`,
+(v0_7_0); repo `src/foundation/shape.ts`, `src/components/loading-indicator/index.tsx`,
+`src/tokens/loading-indicator.json`, `src/components/progress/index.tsx`,
 `src/tokens/progress.json`; engine `crates/nsh-core/src/{canvas.rs,js/canvas.rs}`,
 `crates/nsh-js/src/canvas.rs`, `website/docs/{canvas,animation,reactivity}.md`,
 `.nsh/types/nsh/index.d.ts`. Missing hub images/videos were treated as

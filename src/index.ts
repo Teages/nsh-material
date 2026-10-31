@@ -9,7 +9,7 @@
  * `src/components/<name>/` whose `index.tsx` re-exports the implementation
  * and its `md.comp.*` token tree. Foundation modules under
  * `src/foundation/` are exported one by one. No two families export the
- * same name (`src/structure.test.tsx` guards this against the barrel), so
+ * same name (`tools/check-structure.mjs` guards this against the barrel), so
  * plain re-exports stay collision-free.
  *
  * Usage:

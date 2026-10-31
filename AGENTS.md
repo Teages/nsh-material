@@ -9,6 +9,12 @@ This is an **nsh** app: a native application written in TypeScript/TSX, built an
 - **Entry point:** the app lives in `playground/` — its entry `playground/App.tsx` calls `mount(App)`; the root `App.tsx` is only a forwarding stub (the nsh toolchain resolves the entry next to the root `nsh.json`, so it must stay).
 - **Manifest:** `nsh.json` — app name, id (`com.example.nshmd3e`), version, build number.
 - **Tests:** `*.test.tsx` / `*.test.ts` files importing from `nsh/test`.
+- **Library layout:** `src/index.ts` is the only public entry — code outside
+  `src/` imports from it, never from a component file. Inside `src/`:
+  `foundation/` (theme resolution, theming, motion, shape, icon) and
+  `components/<family>/` (one folder per component: `index.tsx` = family entry
+  re-exporting `./tokens`, `<family>.test.tsx`, optional `data.ts`/`geometry.ts`
+  modules), plus `tokens/*.json` design data and the vendored `color/`.
 - **`.nsh/`** — generated editor types and build artifacts. Gitignored; never edit or commit.
 
 There is **no package.json and no npm**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself.
@@ -25,7 +31,10 @@ nsh run             # run in a development host (use --target for mobile/desktop
 ```
 
 Always run `nsh check` and `tools/test-par.sh` after changes and ensure both pass
-before committing. Use `nsh test` directly only for a single file or `--filter`
+before committing. `tools/test-par.sh` runs `node tools/check-structure.mjs`
+first: that static guard enforces the directory layout, the barrel's one-line-
+per-family coverage, unique export names and the no-deep-import firewall, so a
+layout mistake fails in ~30ms even when the tests would pass. Use `nsh test` directly only for a single file or `--filter`
 iteration: bare `nsh test` runs every file serially and takes ~9 minutes. Tests
 opening animation-heavy demos (infinite loops, ripples, timers) use the manual
 clock (`open(..., { clock: {} })` + `app.clock.runFor`) so steps don't burn the
@@ -37,7 +46,9 @@ engine's 2s settle-per-step; follow that pattern in new tests.
 - **Styling:** Tailwind-like utility classes via the `class` prop, including CSS variables like `rounded-(--radius)` and theme tokens (`bg-background`, `text-foreground`, `bg-primary`).
 - **Components:** `View` (container/interactive, use `role="button"` + `onPress` for buttons) and `Text` (all text must be inside `Text`).
 - **Safe areas:** respect insets with `pt-[env(safe-area-inset-top)]` etc. at the root view.
-- **Tests:** use `open("./App.tsx")` from `nsh/test`, then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/fixtures/<name>.tsx` (no `.demo` suffix); `src` tests open them via `../playground/fixtures/<name>.tsx`. The library-wide integration fixture is `playground/fixtures/library.tsx`, opened by `src/library.test.tsx` and the picker family suites. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` and `playground/fixtures/nsh.json` mirror the root theme — keep all three manifests' `theme`/`tailwind` in sync (`playground/manifests.test.ts` guards the drift). Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests stay in `src`.
+- **Tests:** use `open("./App.tsx")` from `nsh/test`, then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/fixtures/<name>.tsx` (no `.demo` suffix); a family test
+opens them relative to its folder (`src/components/<family>/` is 3 levels deep, so
+`../../../playground/…`; `src/foundation/` is 1 level deep, so `../../playground/…`). The library-wide integration fixture is `playground/fixtures/library.tsx`, opened by `src/library.test.tsx` and the picker family suites. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` and `playground/fixtures/nsh.json` mirror the root theme — keep all three manifests' `theme`/`tailwind` in sync (`playground/manifests.test.ts` guards the drift). Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests stay beside their component.
 
 ## Git
 

@@ -1,7 +1,7 @@
 # Token stack — provenance, conflicts, decisions
 
-The record behind `src/tokens/*.json` (L1 design data), `src/theme.ts`
-(L2 resolution) and the rebuilt `src/button.tsx` (L4 reference component).
+The record behind `src/tokens/*.json` (L1 design data), `src/foundation/theme.ts`
+(L2 resolution) and the rebuilt `src/components/button/index.tsx` (L4 reference component).
 Every value in the data files cites its source; this file records the
 conflicts, the rulings and the framework deviations.
 
@@ -49,10 +49,10 @@ DateRangePicker.
 
 What is deliberately NOT a component token:
 
-- **`role()` in `src/icon.tsx`** — an Icon's default color, which every
+- **`role()` in `src/foundation/icon.tsx`** — an Icon's default color, which every
   component overrides with its own content token (icons draw on Canvas and
   cannot inherit).
-- **`role()` in `src/transition.tsx`** — the container-transform overlay's
+- **`role()` in `src/foundation/transition.tsx`** — the container-transform overlay's
   background: a motion primitive, not a component surface.
 - The **exposed-dropdown / autocomplete field** inside the menu is a composite:
   its colors are `md.comp.menu.autocomplete.*` (6 leaves), the filled-field
@@ -170,7 +170,7 @@ Added when the catalog's Buttons toggle examples were implemented (the
    would need the overlay approach (none yet).
 3. **Pressed state = ink ripple everywhere** (updated 2026-10-29): Android
    uses the native `android.ripple`; every other platform uses the PORTED
-   ink ripple (`src/ripple.tsx`) — an expanding circle from the press
+   ink ripple (`src/foundation/ripple.tsx`) — an expanding circle from the press
    point at the pressed alpha, clipped by the host's own rounded frame
    (`overflow:hidden`), fading on release; every press restarts it at its
    own origin (rapid-click safe: a finishing fade never collapses a newer

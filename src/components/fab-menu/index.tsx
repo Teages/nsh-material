@@ -137,7 +137,6 @@ import data from "../../tokens/fab-menu.json";
 
 export * from "./tokens";
 
-export type { FabVariant };
 
 /** An item icon slot: a name from ./icon (sized + colored by the
  * component) or a caller-built element (caller owns size and color). */
