@@ -32,7 +32,6 @@ export * from "./badge-tokens"; // BADGE_TOKENS (md.comp.badge.*) + BadgeTokenTr
 export * from "./card-tokens"; // CARD_TOKENS (md.comp.card.*) + CardTokenTree
 export * from "./checkbox-tokens"; // CHECKBOX_TOKENS (md.comp.checkbox.*) + CheckboxTokenTree
 export * from "./chip-tokens"; // CHIP_TOKENS (md.comp.chip.*) + ChipTokenTree
-export * from "./divider-tokens"; // DIVIDER_TOKENS (md.comp.divider.*) + DividerTokenTree
 export * from "./progress-tokens"; // PROGRESS_TOKENS (md.comp.progress.*) + ProgressTokenTree
 export * from "./radio-tokens"; // RADIO_TOKENS (md.comp.radio.*) + RadioTokenTree
 export * from "./switch-tokens"; // SWITCH_TOKENS (md.comp.switch.*) + SwitchTokenTree
@@ -86,7 +85,7 @@ export * from "./chip"; // Chip
 export * from "./progress"; // LinearProgress, CircularProgress, WavyLinearProgress, CircularWavyProgress
 export * from "./loading-indicator"; // LoadingIndicator, ContainedLoadingIndicator + props types
 export * from "./badge"; // Badge
-export * from "./divider"; // Divider
+export * from "./components/divider"; // Divider + DIVIDER_TOKENS/DividerTokenTree
 
 // Inputs
 export * from "./text-field"; // TextField

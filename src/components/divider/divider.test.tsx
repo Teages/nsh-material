@@ -20,7 +20,7 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { dividerOrientationStyle } from "./divider";
+import { dividerOrientationStyle } from "./index";
 
 test("orientation layout (pure data): vertical = 1pt fixed width + stretch, horizontal = the 1dp row", () => {
   // androidx VerticalDivider: fillMaxHeight().width(thickness) on the
@@ -34,7 +34,7 @@ test("orientation layout (pure data): vertical = 1pt fixed width + stretch, hori
 });
 
 test("the catalog's vertical demo renders (and its placeholder is gone)", async () => {
-  const app = await open("../playground/App.tsx");
+  const app = await open("../../../playground/App.tsx");
   await app.press("id:entry-divider");
   await app.waitFor("id:detail-page");
   expect(app.shows("id:demo-divider-vertical")).toBe(true);
@@ -42,7 +42,7 @@ test("the catalog's vertical demo renders (and its placeholder is gone)", async 
 });
 
 test("horizontal regression smoke: the card fixture's rules + resolver probe are untouched", async () => {
-  const app = await open("../playground/fixtures/card.tsx");
+  const app = await open("../../../playground/fixtures/card.tsx");
   // The probe (dividerColors → outline-variant) and the four rules still
   // render after the orientation change (light smoke — the deep pins are
   // card.test.tsx's).

@@ -87,7 +87,7 @@ import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, platform, Scroll, Text, View } from "nsh";
 
 import { useComponentTokens } from "./foundation/component-tokens";
-import { DIVIDER_TOKENS } from "./divider-tokens";
+import { DIVIDER_TOKENS } from "./components/divider";
 import { Icon, type IconName } from "./foundation/icon";
 import {
   createSpringFade,

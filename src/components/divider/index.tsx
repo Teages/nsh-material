@@ -52,9 +52,11 @@
 import type { ViewStyle } from "nsh";
 import { View } from "nsh";
 
-import { useComponentTokens } from "./foundation/component-tokens";
-import { DIVIDER_TOKENS, type DividerTokenTree } from "./divider-tokens";
-import data from "./tokens/card.json";
+import { useComponentTokens } from "../../foundation/component-tokens";
+import { DIVIDER_TOKENS, type DividerTokenTree } from "./tokens";
+import data from "../../tokens/card.json";
+
+export * from "./tokens";
 
 export type DividerInset = "none" | "start" | "end" | "both";
 

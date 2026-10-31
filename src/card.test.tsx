@@ -26,9 +26,9 @@ import { expect, open, test } from "nsh/test";
 
 import { CARD_TOKENS } from "./card-tokens";
 import { componentTokenTree } from "./foundation/component-tokens";
-import { DIVIDER_TOKENS } from "./divider-tokens";
+import { DIVIDER_TOKENS } from "./components/divider";
 import { blend, cornerRadius, elevationStyle, withAlpha } from "./foundation/theme";
-import { dividerInsetMargins } from "./divider";
+import { dividerInsetMargins } from "./components/divider";
 import data from "./tokens/card.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
