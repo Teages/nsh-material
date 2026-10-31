@@ -144,6 +144,7 @@ import { Input } from "nsh/base";
 import { Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { TEXT_FIELD_TOKENS, type TextFieldTokenTree } from "./tokens";
 import {
@@ -350,30 +351,46 @@ export interface TextFieldColorState {
  * progress precedent); the CDP probe is the visual cross-check
  * (docs/tokens.md verification status). */
 export interface TextFieldColors {
-  /** The container fill (null for the transparent outlined container). */
+  /** The container fill (null for the transparent outlined container).
+   * Also the pre-blended `stateLayerBackground(...)` hover input — static. */
   container: string | null;
-  /** The outlined border color (null for filled). */
+  /** The outlined border color (null for filled) — a Canvas `strokeStyle`
+   * (JS pre-composition), static. */
   outline: string | null;
   /** The SPEC outline width: 1dp rest/hover/error/disabled, 3dp focused
    * (the hub row; androidx draws 2dp — delta recorded in the JSON). */
   outlineWidth: number;
-  /** The filled bottom indicator color (null for outlined). */
-  indicator: string | null;
+  /** The filled bottom indicator color (null for outlined). Consumed only
+   * by the indicator View's `backgroundColor` — an `AnimatedColor` on the
+   * enabled rows (the disabled row resolves as a `withAlpha` derivation). */
+  indicator: AnimatedColor | null;
   /** The filled indicator height: 1dp rest/hover/error(unfocused)/
    * disabled, 2dp focused (androidx thickness rule). */
   indicatorHeight: number;
   /** The filled hover state-layer color (null on outlined — the hub
-   * defines no outlined state-layer rows). */
+   * defines no outlined state-layer rows). Feeds
+   * `stateLayerBackground(...)` — static. */
   stateLayer: string | null;
-  label: string;
-  input: string;
+  /** The label Text's `color` (an `AnimatedColor` on the enabled rows). */
+  label: AnimatedColor;
+  /** The input Text's `color` (an `AnimatedColor` on the enabled rows). */
+  input: AnimatedColor;
+  /** The placeholder — the Input's `placeholderColor` channel (declared
+   * ColorValue-only in nsh-core), static. */
   placeholder: string;
-  prefix: string;
-  suffix: string;
+  /** The prefix Text's `color` (an `AnimatedColor` on the enabled rows). */
+  prefix: AnimatedColor;
+  /** The suffix Text's `color` (an `AnimatedColor` on the enabled rows). */
+  suffix: AnimatedColor;
+  /** The leading icon — the Icon's static Canvas color. */
   leadingIcon: string;
+  /** The trailing icon — the Icon/EyeIcon static Canvas color. */
   trailingIcon: string;
-  supporting: string;
-  /** The caret color (the Input's selectionColor channel). */
+  /** The supporting text's `color` (an `AnimatedColor` on the enabled
+   * rows; the disabled rows resolve as `withAlpha` derivations). */
+  supporting: AnimatedColor;
+  /** The caret color — the Input's `selectionColor` channel (declared
+   * ColorValue-only in nsh-core), static. */
   caret: string;
 }
 

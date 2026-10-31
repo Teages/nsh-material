@@ -31,9 +31,12 @@ import {
   TimeScroll,
   timePickerColors,
 } from "../../src";
+import type { AnimatedColor } from "../../src";
 
 
-function Probe(props: { id: string; color: string }) {
+/** The probe Text's `color` is an animatable slot, so an AnimatedNode
+ * override flows through the probe exactly as through the real labels. */
+function Probe(props: { id: string; color: AnimatedColor }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>

@@ -25,15 +25,17 @@ import {
   type CheckboxColorState,
   useCompTokens,
   CHECKBOX_TOKENS,
+  type AnimatedColor,
 } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly). */
-function Probe(props: { id: string; color: string }) {
+ * span backgroundColor is a dead mechanism headlessly). AnimatedColor leaves
+ * (box/outline) ride the same slot — a Text `color` accepts an AnimatedNode. */
+function Probe(props: { id: string; color: AnimatedColor | string | null }) {
   return (
     <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
+      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color ?? undefined }}>{props.id}</Text>
     </View>
   );
 }
@@ -72,7 +74,7 @@ function CheckboxDemoApp() {
   const tokens = useCompTokens(CHECKBOX_TOKENS, "checkbox");
   const c = (state: CheckboxColorState) => checkboxColors(state, tokens);
   /** Resolver convenience: the unselected outline across interactions. */
-  const outlineFor = (interaction: CheckboxColorState["interaction"]): string =>
+  const outlineFor = (interaction: CheckboxColorState["interaction"]): AnimatedColor =>
     c({ checked: false, interaction }).outline ?? "transparent";
 
   return (

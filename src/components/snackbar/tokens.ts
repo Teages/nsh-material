@@ -7,7 +7,15 @@
  * 40 hub rows that this family applies are single-role references, and the
  * state-layer ALPHAS stay where they always were (the `sys.state` opacities,
  * applied by ./snackbar's resolver and by the hover/focus styles), so no
- * derivation is needed. Geometry (48/68 heights, the 14 padding derivation,
+ * derivation is needed. Per-leaf typing: only the two pure Text slots are
+ * animatable — `supportingText.color` (the message) and `action.labelText.
+ * color` (the action) use `animatedColor(...)` (an override may supply an
+ * AnimatedNode). Everything else feeds a static consumer: the pill fill is
+ * the `blend` input of the action/icon hover-focus composites
+ * (`stateLayerBackground`), the state-layer leaves run through
+ * `withAlpha`/`ripple.ink`/the Android ripple, and the close affordance is
+ * the static `Icon` paint — those stay `color(...)` (`StaticColor`).
+ * Geometry (48/68 heights, the 14 padding derivation,
  * the 8 gap), the elevation/shape rows, the typescale rows, the durations and
  * the behavior/API mapping stay in ./tokens.json; the color columns
  * are not in the JSON any more.
@@ -62,29 +70,43 @@
  * layer its own role without touching hover/focus).
  */
 
-import type { ComponentTokenTree } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. STATIC:
+ * the pill fill is the hover/focus blend input, the state layers run the
+ * ripple/withAlpha machinery, and the close affordance paints on the static
+ * `Icon`. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot is a Text `color` — nsh animates it, so
+ * the node passes through unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
 /** `md.comp.snackbar.*` — the Snackbar's token definitions. */
 export const SNACKBAR_TOKENS = {
   container: {
+    // STATIC: the hover/focus composites blend the state layers INTO this
+    // fill (stateLayerBackground), so it cannot animate.
     color: color("inverseSurface"),
   },
   supportingText: {
-    color: color("inverseOnSurface"),
+    // The message Text's color (animatable).
+    color: animatedColor("inverseOnSurface"),
   },
   action: {
     labelText: {
-      color: color("inversePrimary"),
+      // The action Text's color (animatable).
+      color: animatedColor("inversePrimary"),
     },
-    // md.comp.snackbar.action.hover.state-layer.color.
+    // md.comp.snackbar.action.hover.state-layer.color — STATIC: withAlpha /
+    // blend / the ink.
     hover: {
       stateLayer: {
         color: color("inversePrimary"),
@@ -102,9 +124,11 @@ export const SNACKBAR_TOKENS = {
     },
   },
   icon: {
+    // STATIC: the Icon paint takes a ColorValue.
     color: color("inverseOnSurface"),
     // md.comp.snackbar.icon.hover.state-layer.color — the close affordance's
-    // own layers (all six rows are inverse-on-surface).
+    // own layers (all six rows are inverse-on-surface) — STATIC:
+    // withAlpha/blend/ink.
     hover: {
       stateLayer: {
         color: color("inverseOnSurface"),

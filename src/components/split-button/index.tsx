@@ -93,6 +93,7 @@ import type { JSX, ViewStyle } from "nsh";
 import { Animated, createMotion, effect, platform, signal, Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import type { MenuAlign } from "../menu";
 import { Menu, MenuItem } from "../menu";
@@ -261,7 +262,7 @@ export function splitButtonColors(
   variant: SplitButtonVariant,
   state: { disabled?: boolean } = {},
   tokens: SplitButtonTokenTree,
-): { container: string | null; content: string; stateLayer: string; divider: string; outline: string | null } {
+): { container: string | null; content: string; stateLayer: string; divider: AnimatedColor; outline: AnimatedColor | null } {
   const row = tokens[variant];
   if (state.disabled) {
     return {
@@ -330,7 +331,7 @@ export function SplitButton(props: SplitButtonProps) {
   const layerBg = (alpha: number) => stateLayerBackground(colors().container, colors().stateLayer, alpha);
   /** The pill frame's border color (outlined): outline-variant, staying
    * outline-variant while disabled per the hub token. */
-  const frameOutline = (): string | null => {
+  const frameOutline = (): AnimatedColor | null => {
     const o = colors().outline;
     if (o === null) return null;
     if (props.disabled) {

@@ -88,6 +88,7 @@ import { computed, createAnimatedValue, effect } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
@@ -220,7 +221,7 @@ function renderIconSlot(
  * hub's disabled.outline (on-surface @0.12) when ALL are — the shared
  * border projects the per-segment token (see ./segmented-button/tokens.ts's
  * projection note). */
-function groupOutlineColor(allDisabled: boolean, tokens: SegmentedButtonTokenTree): string {
+function groupOutlineColor(allDisabled: boolean, tokens: SegmentedButtonTokenTree): AnimatedColor {
   return allDisabled ? tokens.unselected.disabled.divider() : tokens.outline();
 }
 

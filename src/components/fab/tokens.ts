@@ -59,6 +59,18 @@
  *
  * The colorway is the `variant` prop; `stateLayer` always equals `content`
  * (hub FAB states: "the state layer color is the same as the icon color").
+ *
+ * ## Animated slots (AnimatedNode-capable leaves)
+ *
+ * NONE — the 2026-10-31 per-leaf audit (joint with ./fab-menu, which reads
+ * this same tree through `fabMenuAnchorColors`) kept the whole table
+ * `StaticColor`: the container feeds the pre-composited `blend(...)`
+ * hover/focus state-layer backgrounds in both components (and the
+ * [[AnimatedFab]] draws it through the JS Canvas `fillStyle` path), the
+ * content feeds the Canvas-drawn icon beside the label Text, the state
+ * layer goes through `withAlpha` (the Android ripple color) and the
+ * ripple ink, and the disabled pair is a `withAlpha` derivation (the
+ * Dialog scrim ruling). The docs/tokens.md whole-family deferral applies.
  */
 
 import { derive } from "../../foundation/component-tokens";

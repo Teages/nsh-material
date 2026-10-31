@@ -29,17 +29,20 @@ import {
   TEXT_FIELD_TOKENS,
   TextField,
   textFieldColors,
+  type AnimatedColor,
   type TextFieldColorState,
   type TextFieldVariant,
 } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly). */
-function Probe(props: { id: string; color: string }) {
+ * span backgroundColor is a dead mechanism headlessly). The AnimatedColor
+ * leaves (label/input/prefix/suffix/supporting/indicator) ride the same
+ * slot — a Text `color` accepts an AnimatedNode. */
+function Probe(props: { id: string; color: AnimatedColor | string | null }) {
   return (
     <View testID={props.id}>
-      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
+      <Text style={{ fontSize: 12, lineHeight: 16, color: props.color ?? undefined }}>{props.id}</Text>
     </View>
   );
 }

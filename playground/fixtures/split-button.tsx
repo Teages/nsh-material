@@ -25,6 +25,7 @@
 
 import { Scroll, mount, signal, Text, View } from "nsh";
 
+import type { AnimatedColor } from "../../src";
 import {
   useCompTokens,
   SplitButton,
@@ -44,7 +45,7 @@ const ITEMS = [
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the
  * header — span backgroundColor is a dead mechanism headlessly). */
-function Probe(props: { id: string; color: string | null }) {
+function Probe(props: { id: string; color: string | AnimatedColor | null }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color ?? undefined }}>

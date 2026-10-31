@@ -56,6 +56,7 @@ import { Text, View, platform } from "nsh";
 import { BUTTON_TOKENS, BUTTON_VARIANTS, type ButtonTokenTree, type VariantData } from "./tokens";
 import { ICON_BUTTON_TOKENS, type IconButtonTokenTree } from "./icon-button-tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { useMaterialTheme } from "../../foundation/material-theme";
 import { CircularProgress } from "../progress";
@@ -197,7 +198,7 @@ export function buttonColors(
   variant: ButtonVariant,
   state: { selected?: boolean; disabled?: boolean },
   tokens: ButtonTokenTree,
-): { container: string | null; content: string; stateLayer: string; outline: string | null } {
+): { container: string | null; content: string; stateLayer: string; outline: AnimatedColor | null } {
   const v = tokens[variant];
   const toggle = v.toggle;
   const row =
@@ -538,7 +539,7 @@ export function iconButtonColors(
   variant: IconButtonVariant,
   state: { selected?: boolean; disabled?: boolean },
   tokens: IconButtonTokenTree,
-): { container: string | null; content: string; stateLayer: string; outline: string | null } {
+): { container: string | null; content: string; stateLayer: string; outline: AnimatedColor | null } {
   const v = tokens[variant];
   const selected = state.selected ?? false;
   if (state.disabled) {

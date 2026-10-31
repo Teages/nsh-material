@@ -50,6 +50,17 @@
  * `close` is the hub's `md.comp.fab-menu.<set>.close-button` color set and
  * `item` its `md.comp.fab-menu.<set>-container` list-item set; the API's
  * `fabVariant` selects both (see above).
+ *
+ * ## Animated slots (AnimatedNode-capable leaves)
+ *
+ * NONE — the 2026-10-31 per-leaf audit (joint with ./fab, whose tree the
+ * anchor's closed state consumes) kept the whole table `StaticColor`: the
+ * containers feed the pre-composited `blend(...)` hover/focus composites
+ * on both the anchor and the item rows, the content feeds the Canvas-drawn
+ * icons beside the label Texts, the state layer goes through `withAlpha`
+ * (the Android ripple color) and the ripple ink, and the disabled pair is
+ * a `withAlpha` derivation (the Dialog scrim ruling) that also feeds the
+ * element-icon fade. The docs/tokens.md whole-family deferral applies.
  */
 
 import { derive } from "../../foundation/component-tokens";

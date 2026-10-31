@@ -79,6 +79,7 @@ import { Input } from "nsh/base";
 import { View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import { SEARCH_BAR_TOKENS, type SearchBarTokenTree } from "./tokens";
@@ -235,12 +236,18 @@ export function searchBarColors(
   tokens: SearchBarTokenTree,
   state: SearchBarColorState = {},
 ): {
-  container: string;
-  leadingIcon: string;
-  trailingIcon: string;
-  inputText: string;
-  placeholder: string;
-  focusIndicator: string;
+  /** The pill fill — the hover state blends INTO it (`StaticColor`). */
+  container: StaticColor;
+  /** The leading icon color (the static `Icon` paint). */
+  leadingIcon: StaticColor;
+  /** The trailing icon color (Icon paint + the actions' layers). */
+  trailingIcon: StaticColor;
+  /** The query text color (the Input's animatable Text `color`). */
+  inputText: AnimatedColor;
+  /** The query placeholder color (`placeholderTextColor`, not animatable). */
+  placeholder: StaticColor;
+  /** The recorded focus-indicator color (not applied to the render). */
+  focusIndicator: StaticColor;
 } {
   const container = tokens.container();
   return {

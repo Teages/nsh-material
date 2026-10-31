@@ -25,13 +25,38 @@
  */
 
 import { expect, open, test } from "nsh/test";
+import type { AnimatedNode } from "nsh";
 
 import { tokenPath } from "../../foundation/material-theme";
 
 import { CARD_TOKENS } from "./tokens";
 import { componentTokenTree } from "../../foundation/component-tokens";
+import type { ComponentOverrides } from "../../foundation/define-theme";
 import { blend, cornerRadius, elevationStyle, withAlpha } from "../../foundation/theme";
 import data from "./tokens.json";
+
+/** Type-only: the REAL Card token table's app override surface. The outlined
+ * `outline`/`focusOutline` leaves are the animated ones (View `borderColor`),
+ * while `container` also feeds `blend(...)` and therefore stays a plain color —
+ * an app override may replace the borders with a native node and must reject
+ * one on the container. `nsh check` reads this body; the test below only keeps
+ * the function referenced. */
+const cardOverrideTypeOnly = () => {
+  type CardOverrides = ComponentOverrides<{ card: typeof CARD_TOKENS }>;
+  const node = null as unknown as AnimatedNode;
+  const ok: CardOverrides = {
+    card: { outlined: { outline: node, focusOutline: node } },
+  };
+  const bad: CardOverrides = {
+    card: {
+      outlined: {
+        // @ts-expect-error the container feeds blend(): its slot is static
+        container: node,
+      },
+    },
+  };
+  return { ok, bad };
+};
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -283,4 +308,11 @@ test("data pins: notExposed rows (icon, dragged, surface-tint deprecation, focus
   expect(behavior.pressHost).toContain("don't ripple");
   expect(behavior.elevationLift).toContain("HOVER");
   expect(behavior.disabledElevationSnap).toContain("snapTo");
+});
+
+test("the app override surface accepts a native node on the animated border leaves only", () => {
+  // Compile-time only: `nsh check` reads cardOverrideTypeOnly's body, proving
+  // the REAL Card table's override types agree with the consumer audit (the
+  // borders are AnimatedColor, the blended container is StaticColor).
+  expect(typeof cardOverrideTypeOnly).toBe("function");
 });

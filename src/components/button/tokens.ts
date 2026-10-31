@@ -41,11 +41,25 @@
  *   md.comp.button.<variant>.disabled.{…}
  *   md.comp.button.<variant>.toggle.{on,unselected,unselectedDisabled,
  *                                   selected,selectedDisabled}
+ *
+ * ## Animated slots (AnimatedNode-capable leaves)
+ *
+ * `outline` is the family's only ANIMATED leaf: its sole consumer is the
+ * View's `borderColor`, which nsh animates, so a theme override may supply
+ * an `AnimatedNode` (`TokenNode<AnimatedColor>`). Every other leaf stays
+ * static (`string`): the container feeds the pre-composited `blend(...)`
+ * hover/focus state-layer backgrounds, the content feeds the Canvas-drawn
+ * Icon beside the label Text, and the state layer goes through `withAlpha`
+ * (the Android ripple color), the ripple ink and the loading spinner.
  */
 
 import type { ButtonVariant } from "./index";
 import { derive } from "../../foundation/component-tokens";
-import type { Derive, TokenDefault } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  Derive,
+  TokenDefault,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { ElevationLevel, RoleName } from "../../foundation/theme";
@@ -75,17 +89,25 @@ export const BUTTON_VARIANTS = buttonData.variant as unknown as Record<
 type ColorDefault = TokenDefault<string | null>;
 
 /** One row's four color slots (content and the state layer are never
- * transparent, so only the container and the outline admit null). */
+ * transparent, so only the container and the outline admit null). The
+ * outline is the row's animated slot (its `borderColor` consumer); the
+ * rest are static (see the header's animated-slots note). */
 interface Row {
   container: ColorDefault;
   content: TokenDefault<string>;
   stateLayer: TokenDefault<string>;
-  outline: ColorDefault;
+  outline: TokenDefault<AnimatedColor | null>;
 }
 
 /** A reference to a system color role. Returning the NODE (not its value) is
  * what keeps the token a live reference instead of a copied string. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot is the View's `borderColor` — nsh
+ * animates that field, so the node passes through unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -106,7 +128,7 @@ function disabledRow(stateLayer: RoleName, outline: RoleName | null): Row {
     container: DISABLED_CONTAINER,
     content: DISABLED_CONTENT,
     stateLayer: color(stateLayer),
-    outline: outline === null ? null : color(outline),
+    outline: outline === null ? null : animatedColor(outline),
   };
 }
 
@@ -200,7 +222,7 @@ export const BUTTON_TOKENS = {
     container: null,
     content: color("onSurfaceVariant"),
     stateLayer: color("onSurfaceVariant"),
-    outline: color("outlineVariant"),
+    outline: animatedColor("outlineVariant"),
     // A disabled outlined button keeps its border (its container stays
     // transparent, so the border is what remains).
     disabled: disabledRow("onSurfaceVariant", "outlineVariant"),
@@ -210,7 +232,7 @@ export const BUTTON_TOKENS = {
         container: null,
         content: color("onSurfaceVariant"),
         stateLayer: color("onSurfaceVariant"),
-        outline: color("outlineVariant"),
+        outline: animatedColor("outlineVariant"),
       },
       unselectedDisabled: disabledRow("onSurfaceVariant", "outlineVariant"),
       // Selected fills inverse-surface and drops the border.

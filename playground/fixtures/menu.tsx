@@ -25,6 +25,7 @@ import {
   menuColors,
   MENU_TOKENS,
 } from "../../src";
+import type { AnimatedColor } from "../../src";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 
@@ -41,7 +42,7 @@ function ProbeRow() {
   const plain = () => menuItemColors({}, tokens);
   const sel = () => menuItemColors({ selected: true }, tokens);
   const off = () => menuItemColors({ disabled: true }, tokens);
-  const probe = (id: string, color: () => string | null): JSX.Element => (
+  const probe = (id: string, color: () => AnimatedColor | null): JSX.Element => (
     <View testID={`p-${id}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() ?? "#00000000" }}>{`p-${id}`}</Text>
     </View>

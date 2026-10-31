@@ -56,15 +56,30 @@
  * The on-scroll fill is its own group (`onScroll.container.color`, the hub's
  * `on-scroll.container.color` row) so a theme can retint the scrolled bar
  * without touching its rest fill.
+ *
+ * Leaf contracts: the title/subtitle leaves are `AnimatedColor` — their only
+ * consumers are the Text `color` slots — so a theme may override them with an
+ * `AnimatedNode`. The rest stay `StaticColor`: both container leaves feed the
+ * scroll-linked `interpolate({ outputRange })` background (a JS-sampled string
+ * pair) as well as the bar's View `backgroundColor`; the leading/trailing
+ * icons paint through the Icon's Canvas color.
  */
 
-import type { ComponentTokenTree } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
+/** A STATIC reference to a system color role. Returning the NODE (not its
+ * value) is what keeps the token a live reference instead of a copied string.
+ * STATIC because the containers feed the scroll interpolation's string
+ * `outputRange` and the slot icons paint through the Icon's Canvas color. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose only consumer is a Text `color` slot — the title and
+ * the subtitle — so the node passes through unchanged (`AnimatedColor`). */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -82,14 +97,16 @@ export const TOP_APP_BAR_TOKENS = {
     },
   },
   title: {
-    color: color("onSurface"),
+    // ANIMATED: the Text `color` slot is the only consumer.
+    color: animatedColor("onSurface"),
   },
   subtitle: {
-    color: color("onSurfaceVariant"),
+    // ANIMATED: the Text `color` slot is the only consumer.
+    color: animatedColor("onSurfaceVariant"),
   },
   // The name-rendered slot icons (elements own their own colors): leading
   // navigation icon on-surface, decorative trailing actions
-  // on-surface-variant.
+  // on-surface-variant. STATIC: both paint through the Icon's Canvas color.
   leadingIcon: {
     color: color("onSurface"),
   },

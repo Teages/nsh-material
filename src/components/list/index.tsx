@@ -96,6 +96,7 @@ import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, s
 import { Text, View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { LIST_TOKENS, type ListTokenTree } from "./tokens";
 import { createRipple } from "../../foundation/ripple";
@@ -264,12 +265,12 @@ export function listItemColors(
   tokens: ListTokenTree,
 ): {
   container: string;
-  headline: string;
-  supporting: string;
-  overline: string;
+  headline: AnimatedColor;
+  supporting: AnimatedColor;
+  overline: AnimatedColor;
   leadingIcon: string;
   trailingIcon: string;
-  trailingText: string;
+  trailingText: AnimatedColor;
   /** The hub state-layer color (the ripple/ink base, full alpha). */
   stateLayer: string;
   /** The native ripple / ported ink color: stateLayer at the pressed
@@ -330,9 +331,9 @@ export function listExpandColors(
   state: { expanded?: boolean },
   tokens: ListTokenTree,
 ): {
-  chipContainer: string;
+  chipContainer: AnimatedColor;
   chipIcon: string;
-  itemContainer: string;
+  itemContainer: AnimatedColor;
 } {
   const expanded = state.expanded ?? false;
   return {

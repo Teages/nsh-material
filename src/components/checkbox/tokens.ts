@@ -47,17 +47,36 @@
  *
  * `container`/`outline` accept null (transparent / no border); the enabled
  * rows' `outline` is a per-interaction group, a disabled row's is one leaf.
+ *
+ * Leaf contracts: the enabled boxes (`selected.container`,
+ * `errorSelected.container`) and the enabled outline rows are
+ * `AnimatedColor` — their every consumer is the box View's `backgroundColor`
+ * / `borderColor`, so a theme may override them with an `AnimatedNode`. The
+ * rest stay `StaticColor`: the mark paints through the Icon's static Canvas
+ * color and the rounded-stroke Canvas's JS `strokeStyle`, the state/pressed
+ * layers feed `withAlpha`/the ripple, and every disabled color row that
+ * composites an opacity is a `withAlpha` derivation.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
+/** A STATIC reference to a system color role. Returning the NODE (not its
+ * value) is what keeps the token a live reference instead of a copied string.
+ * STATIC: the mark paints through the Icon's static Canvas color and the
+ * rounded-stroke Canvas's `strokeStyle` (a JS pre-composition), and the
+ * state/pressed layers feed `withAlpha` and the ripple. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose every consumer is an animatable View slot — the box's
+ * `backgroundColor` and the outline's `borderColor` — so the node passes
+ * through unchanged (`AnimatedColor`). */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -73,10 +92,10 @@ export const CHECKBOX_TOKENS = {
   unselected: {
     container: null,
     outline: {
-      rest: color("onSurfaceVariant"),
-      hover: color("onSurface"),
-      focus: color("onSurface"),
-      pressed: color("onSurface"),
+      rest: animatedColor("onSurfaceVariant"),
+      hover: animatedColor("onSurface"),
+      focus: animatedColor("onSurface"),
+      pressed: animatedColor("onSurface"),
     },
     outlineWidth: 2,
     // The deprecated unselected icon row (never drawn unchecked), kept for
@@ -87,7 +106,7 @@ export const CHECKBOX_TOKENS = {
     pressedLayer: color("primary"),
   },
   selected: {
-    container: color("primary"),
+    container: animatedColor("primary"),
     // Selected outline width is 0 — no border token exists to draw.
     outline: null,
     outlineWidth: 0,
@@ -99,10 +118,10 @@ export const CHECKBOX_TOKENS = {
   errorUnselected: {
     container: null,
     outline: {
-      rest: color("error"),
-      hover: color("error"),
-      focus: color("error"),
-      pressed: color("error"),
+      rest: animatedColor("error"),
+      hover: animatedColor("error"),
+      focus: animatedColor("error"),
+      pressed: animatedColor("error"),
     },
     // The error hover/focus/pressed width rows are hub-flagged "Redundant
     // values" — the 2dp carries over from unselected.outlineWidth.
@@ -113,7 +132,7 @@ export const CHECKBOX_TOKENS = {
     pressedLayer: color("error"),
   },
   errorSelected: {
-    container: color("error"),
+    container: animatedColor("error"),
     outline: null,
     outlineWidth: 0,
     content: color("onError"),

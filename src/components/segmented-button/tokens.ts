@@ -72,10 +72,28 @@
  * `container` accepts null (transparent). The disabled rows color no
  * `stateLayer` (the engine skips hover/focus/active while disabled); the
  * resolver reports the enabled same-selection layer for completeness.
+ *
+ * ## Animated slots (AnimatedNode-capable leaves)
+ *
+ * `outline` is the set's only ANIMATED leaf: its sole consumer is the
+ * group View's `borderColor`, which nsh animates, so a theme override may
+ * supply an `AnimatedNode` (`TokenNode<AnimatedColor>`). `divider` stays
+ * static even though it is also a plain reference: its slot is the
+ * segment's `borderLeftColor`, a static-only nsh field (the generated
+ * types type it `ColorValue` with no `AnimatedNode`). Every other leaf is
+ * static as well: containers feed the pre-composited
+ * `stateLayerBackground(...)` hover/focus blends, content feeds the
+ * Canvas-drawn icons and check beside the label Text, the state layer
+ * goes through `withAlpha` (the Android ripple) and the ripple ink, and
+ * the disabled rows are `withAlpha` derivations (the Dialog scrim ruling).
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentTokenTree,
+  Derive,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -83,6 +101,12 @@ import type { RoleName } from "../../foundation/theme";
 /** A reference to a system color role. Returning the NODE (not its value) is
  * what keeps the token a live reference instead of a copied string. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot is the group View's `borderColor` — nsh
+ * animates that field, so the node passes through unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -101,7 +125,7 @@ const DISABLED_CONTENT_OPACITY = 0.38;
 
 /** `md.comp.segmented-button.*` — the Segmented Button's token definitions. */
 export const SEGMENTED_BUTTON_TOKENS = {
-  outline: color("outline"),
+  outline: animatedColor("outline"),
   // The border width rides beside its color (the checkbox/button row shape).
   outlineWidth: 1,
   // Not a hub token — the androidx per-segment-border overlap derivation.

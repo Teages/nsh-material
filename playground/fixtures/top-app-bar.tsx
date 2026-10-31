@@ -33,6 +33,7 @@ import {
   topAppBarColors,
   TOP_APP_BAR_TOKENS,
 } from "../../src";
+import type { AnimatedColor } from "../../src";
 
 /** A wrapper that reports its laid-out frame as text (the headless frame
  * channel: `onLayout` → caption), used for the app bars' real heights. */
@@ -51,8 +52,9 @@ function FrameProbe(props: { id: string; onFrame: (size: string) => void; childr
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`). Colors are carried as the TEXT color (the
  * dead-mechanism rule); every probed row resolves to a fill by data (pinned by
- * the data test), so no fallback is needed. */
-function Probe(props: { id: string; color: string }) {
+ * the data test), so no fallback is needed. The animated leaves (title/
+ * subtitle) resolve to plain strings under the fixture theme. */
+function Probe(props: { id: string; color: AnimatedColor }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>

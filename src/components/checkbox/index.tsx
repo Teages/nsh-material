@@ -103,6 +103,7 @@ import type { CanvasRenderingContext2D } from "nsh";
 
 import { CHECKBOX_TOKENS, type CheckboxTokenTree } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
 import type { TokenNode } from "../../foundation/material-theme";
 import { createRipple } from "../../foundation/ripple";
@@ -172,18 +173,21 @@ export interface CheckboxColorState {
 }
 
 export interface CheckboxColors {
-  /** The 18dp box fill (null = transparent — no unselected container token). */
-  box: string | null;
-  /** The box outline color (null = no outline — selected width is 0). */
-  outline: string | null;
+  /** The 18dp box fill (null = transparent — no unselected container
+   * token). Consumed only by the box View's `backgroundColor`, so a theme
+   * may override it with an `AnimatedNode`. */
+  box: AnimatedColor | null;
+  /** The box outline color (null = no outline — selected width is 0).
+   * Consumed only by the box View's `borderColor` (`AnimatedColor`). */
+  outline: AnimatedColor | null;
   outlineWidth: number;
-  /** The check/dash color (on-primary selected, surface disabled-checked,
-   * error rows on-error). */
+  /** The check/dash color — paints through the Icon's static Canvas color
+   * and the rounded-stroke Canvas's JS `strokeStyle`. */
   mark: string;
-  /** The hover/focus state-layer color for the 40dp circle. */
+  /** The hover/focus state-layer color (the `withAlpha` host layers). */
   stateLayer: string;
-  /** The pressed/ripple color — the hub's swapped pressed rows (unselected
-   * primary, selected on-surface), NOT the hover/focus color. */
+  /** The pressed/ripple color — the `withAlpha` Android ripple and the
+   * non-Android ink input (the hub's swapped pressed rows). */
   pressedLayer: string;
 }
 
@@ -286,7 +290,7 @@ export function checkboxColors(
   // VALUE tells them apart: the group reads as an object, the null leaf as
   // `null`.
   const outline = row.outline as unknown as TokenNode<
-    null | Record<CheckboxInteraction, string>
+    null | Record<CheckboxInteraction, AnimatedColor>
   >;
   const drawn = outline();
   const outlineColor = typeof drawn === "string" ? drawn : drawn === null ? null : drawn[interaction];

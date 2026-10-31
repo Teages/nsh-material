@@ -84,10 +84,30 @@
  *   md.comp.chip.filter.disabled.{unselected,selected}.{…}
  *   md.comp.chip.input.enabled.{unselected,selected}.{…}
  *   md.comp.chip.input.disabled.{unselected,selected}.{…}
+ *
+ * ## Animated slots (AnimatedNode-capable leaves)
+ *
+ * The ENABLED rows' `outline.{rest,focus}` and `label` leaves are the
+ * family's ANIMATED slots: the outline's only consumers are the View's
+ * `borderColor` (nsh animates it) and the outline-width presence check,
+ * and the label's only consumer is the label Text's `color` — so a theme
+ * override may supply an `AnimatedNode` for either
+ * (`TokenNode<AnimatedColor>`). Everything else stays static (`string`):
+ * containers feed the pre-composited `withAlpha`/`blend(...)` state-layer
+ * backgrounds, the icon slots feed the Canvas-drawn Icon (the trailing ✕
+ * additionally rides `withAlpha` ripple/ink colors), the state layer and
+ * the swapped `pressedLayer` go through `withAlpha`/the ripple ink, and
+ * every disabled leaf is a `withAlpha` derivation (the Dialog scrim
+ * ruling).
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive, TokenDefault } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentTokenTree,
+  Derive,
+  TokenDefault,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -95,6 +115,13 @@ import type { RoleName } from "../../foundation/theme";
 /** A reference to a system color role. Returning the NODE (not its value) is
  * what keeps the token a live reference instead of a copied string. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot nsh animates — the enabled rows'
+ * `borderColor` outline and the label Text's `color`. The node passes
+ * through unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -114,11 +141,13 @@ const DISABLED_CONTENT = layer("onSurface", 0.38);
 interface EnabledRow {
   container: TokenDefault<string | null>;
   elevatedContainer: TokenDefault<string>;
+  // The outline pair and the label are the row's ANIMATED slots (see the
+  // header's animated-slots note).
   outline: {
-    rest: TokenDefault<string | null>;
-    focus: TokenDefault<string | null>;
+    rest: TokenDefault<AnimatedColor | null>;
+    focus: TokenDefault<AnimatedColor | null>;
   };
-  label: TokenDefault<string>;
+  label: TokenDefault<AnimatedColor>;
   leadingIcon: TokenDefault<string>;
   trailingIcon: TokenDefault<string>;
   stateLayer: TokenDefault<string>;
@@ -159,8 +188,8 @@ export const CHIP_TOKENS = {
     enabled: {
       container: null,
       elevatedContainer: color("surfaceContainerLow"),
-      outline: { rest: color("outlineVariant"), focus: color("onSurface") },
-      label: color("onSurface"),
+      outline: { rest: animatedColor("outlineVariant"), focus: animatedColor("onSurface") },
+      label: animatedColor("onSurface"),
       leadingIcon: color("primary"),
       trailingIcon: color("onSurfaceVariant"),
       stateLayer: color("onSurface"),
@@ -172,8 +201,8 @@ export const CHIP_TOKENS = {
     enabled: {
       container: null,
       elevatedContainer: color("surfaceContainerLow"),
-      outline: { rest: color("outlineVariant"), focus: color("onSurfaceVariant") },
-      label: color("onSurfaceVariant"),
+      outline: { rest: animatedColor("outlineVariant"), focus: animatedColor("onSurfaceVariant") },
+      label: animatedColor("onSurfaceVariant"),
       leadingIcon: color("primary"),
       trailingIcon: color("onSurfaceVariant"),
       stateLayer: color("onSurfaceVariant"),
@@ -186,8 +215,8 @@ export const CHIP_TOKENS = {
       unselected: {
         container: null,
         elevatedContainer: color("surfaceContainerLow"),
-        outline: { rest: color("outlineVariant"), focus: color("onSurfaceVariant") },
-        label: color("onSurfaceVariant"),
+        outline: { rest: animatedColor("outlineVariant"), focus: animatedColor("onSurfaceVariant") },
+        label: animatedColor("onSurfaceVariant"),
         leadingIcon: color("primary"),
         trailingIcon: color("onSurfaceVariant"),
         stateLayer: color("onSurfaceVariant"),
@@ -200,7 +229,7 @@ export const CHIP_TOKENS = {
         elevatedContainer: color("secondaryContainer"),
         // A selected chip fills its container and draws no border.
         outline: { rest: null, focus: null },
-        label: color("onSecondaryContainer"),
+        label: animatedColor("onSecondaryContainer"),
         leadingIcon: color("onSecondaryContainer"),
         trailingIcon: color("onSecondaryContainer"),
         stateLayer: color("onSecondaryContainer"),
@@ -222,8 +251,8 @@ export const CHIP_TOKENS = {
         // NO elevated input set exists; this mirrors the filter value only so
         // the row shape is uniform (the elevated prop is ignored for input).
         elevatedContainer: color("surfaceContainerLow"),
-        outline: { rest: color("outlineVariant"), focus: color("onSurfaceVariant") },
-        label: color("onSurfaceVariant"),
+        outline: { rest: animatedColor("outlineVariant"), focus: animatedColor("onSurfaceVariant") },
+        label: animatedColor("onSurfaceVariant"),
         leadingIcon: color("onSurfaceVariant"),
         trailingIcon: color("onSurfaceVariant"),
         stateLayer: color("onSurfaceVariant"),
@@ -233,7 +262,7 @@ export const CHIP_TOKENS = {
         container: color("secondaryContainer"),
         elevatedContainer: color("secondaryContainer"),
         outline: { rest: null, focus: null },
-        label: color("onSecondaryContainer"),
+        label: animatedColor("onSecondaryContainer"),
         // The icon STAYS mounted when selected (no check swap), only recolored.
         leadingIcon: color("primary"),
         trailingIcon: color("onSecondaryContainer"),

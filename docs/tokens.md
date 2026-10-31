@@ -220,56 +220,85 @@ override surface.
 
 ## Component-slot audit: AnimatedNode contracts (2026-10-31)
 
-Every component color leaf was checked against the field that CONSUMES it. A
-family's color helper is widened to `AnimatedColor` only where EVERY consumer
-of that leaf accepts an `AnimatedNode`; a leaf whose consumer mixes/blends or
-draws through a static API stays `StaticColor` (a plain `string`). The two
-aliases live in `src/foundation/component-tokens.ts`; the runtime treats an
-`AnimatedNode` as a leaf (see "Native animation nodes are LEAVES").
+Every component color leaf is checked against the nsh field that CONSUMES it.
+A leaf is typed `AnimatedColor` only when EVERY consumer ends in a field nsh
+animates (`View` `backgroundColor` / `borderColor` / `shadowColor`, a `Text` /
+`Input` text `color`, a `CanvasPaint`); a leaf that any consumer passes through
+`withAlpha(...)`, `blend(...)` / `stateLayerBackground(...)`, a ripple/ink
+color, the `Icon` Canvas color, a JS Canvas `fillStyle` / `strokeStyle`
+composition, an `interpolate(...)` output range or a string operation stays
+`StaticColor` (a plain color string). A leaf with BOTH an animated and a static
+consumer stays static — the token is not split, snapshotted or re-coloured, and
+no cast was used to force a leaf past its static consumer.
 
-**Migrated end to end** (a theme override may now supply an `AnimatedNode`
-for the animated leaves, and the resolver hands that same object to nsh):
+Each family's token file therefore carries `color()` (static) and, where
+needed, `animatedColor()` (animated) helpers; its resolver and any public color
+prop are typed per slot from those same leaves. The two aliases live in
+`src/foundation/component-tokens.ts`; the runtime treats an `AnimatedNode` as a
+leaf (see "Native animation nodes are LEAVES"). A public component prop is
+widened to `AnimatedColor` only when the value lands directly in an animated
+slot (`Scrollbar.thumbColor` / `trackColor`, the six `ScrollField.*Color`
+props); a prop that feeds a blend/layer stays `string`.
 
-| Family | Animated leaves (consuming slot) | Static leaves (reason) |
+**All 40 color-bearing families are audited end to end — none is deferred.**
+The table's static column names the exact consuming operation, not a whole-
+family shortcut:
+
+| Family | Animated leaves (consuming slot) | Static leaves (exact consumer) |
 |---|---|---|
-| Divider | `color` → View `backgroundColor` | — |
 | Badge | `container` → View `backgroundColor`; `content` → Text `color` | — |
+| BottomSheet | `container`, `dragHandle` → View `backgroundColor` | `scrim.color` (`withAlpha`) |
+| Button | `outlined.*.outline` (incl. disabled/toggle-unselected) → View `borderColor` | `container` (`blend` hover/focus); `content` (Icon Canvas color); `stateLayer` (`withAlpha` Android ripple, `ripple.ink`, `blend`, `CircularProgress`); disabled pairs (`layer()` → `withAlpha`) |
+| ButtonGroup | — | `container` (`stateLayerBackground`); `content` (Icon + Text); `stateLayer` (`withAlpha` / ink); disabled pairs (`layer()`) |
+| Card | `outlined.outline`, `outlined.focusOutline` → View `borderColor` | `*.container` (`blend` hover/focus input); `*.stateLayer` (`blend`, `ripple.ink`, `withAlpha` Android ripple); disabled rows (`layer()`) |
+| Carousel | `withOutline.outline` → probe Text `color` (renderer does not paint the outline yet) | `container` / `content` (`blend`, `ripple.ink`, `withAlpha` ripple); `disabled.container` (transcribed, no applied prop) |
+| Checkbox | `selected.container`, `errorSelected.container` → View `backgroundColor`; `unselected.*.outline.rest/hover/focus/pressed`, `errorUnselected.*` → View `borderColor` | `content` / mark (Canvas `strokeStyle` + Icon); `stateLayer` / `pressedLayer` (`withAlpha`, ink, Android ripple); disabled rows (`layer()`) |
+| Chip | enabled `outline.{rest,focus}` → View `borderColor`; enabled `label` → Text `color` | `container` / `elevatedContainer` (`layerBackground` `withAlpha`/`blend`); icons (Icon; trailing also `withAlpha` ripple); `stateLayer` / `pressedLayer`; disabled rows (`layer()`) |
+| DatePicker | `container`, `docked.menuButton.label`, `modal.header.{headline,supporting}`, `modal.divider`, `day.unselected.content`, `day.today.{content,outline}`, `day.selected.content`, `weekdays`, `modalInput.container`, `modalInput.header.{headline,supporting}` → View bg/border, Text `color` | `day.*.stateLayer` (`withAlpha`, ink, `blend`); `day.selected.container` (`blend` input); `day.disabled.content` / `day.outsideMonth.content` (`layer()`); `scrim` (`withAlpha`) |
+| DateRangePicker | `day.{unselected,today,selected,inRange}.content`, `day.today.outline`, `weekdays`, `subhead` → Text `color` / View `borderColor` | `day.{selected,inRange}.container` (`stateLayerBackground` blend); `day.*.stateLayer` (`withAlpha`, ink); disabled rows (`layer()`) |
+| Dialog | `container`, `headline`, `supportingText`, `action.label`, `divider`, `fullScreen.container`, `fullScreen.header.container`, `fullScreen.header.headline`, `fullScreen.action.label` → View bg / Text `color` | `icon`, `fullScreen.header.icon` (Icon Canvas); `scrim` (`withAlpha`); action/full-screen state layers (ripple / `withAlpha`) |
+| Divider | `color` → View `backgroundColor` | — |
+| DockedToolbar | — | `*.container` (`stateLayerBackground`); `content` (Icon); state layers (`withAlpha`, ink); disabled (`layer()`) |
+| Fab | — | `container` (`blend`, plus AnimatedFab's JS Canvas `fillStyle`); `content` (Icon/Text); `stateLayer` (`withAlpha`, ink, `blend`); disabled pairs (`layer()`) |
+| FabMenu | — | item/anchor/close containers (View bg + `blend`); `content` (Icon/Text); state layers (`withAlpha`, ink, `blend`); disabled rows; joint audit with the reused `FAB_TOKENS` |
+| FloatingToolbar | `container` → the toolbar bar's View `backgroundColor` | row `unselected` / `selected.container` (bg + `stateLayerBackground`); `content` (Icon + expanded label Text); `stateLayer` (`blend` / `withAlpha` / ink); disabled (`layer()`) |
+| List | `text.{headline,supporting,overline,trailing}`, `selected.text.*`, `expand.itemContainer`, `expand.chip.{collapsed,expanded}` → Text `color` / View `backgroundColor` | `container` / `selected.container` / `disabled.selectedContainer` (bg + hover/focus `blend`); `leadingIcon` / `trailingIcon` / `expand.chipIcon` (Icon); `stateLayer` (`withAlpha`, ink, `blend`); `disabled.content` (`layer()`) |
+| LoadingIndicator | `indicator`, `contained.container` → Canvas paint / View `backgroundColor`; `contained.track` (nullable result field, same canvas slot) | — |
+| Menu | `container`, `divider`, `item.trailingText`, `autocomplete.container`, `autocomplete.outline`, `autocomplete.input` → View bg/border, Text/Input `color` | `focusIndicator`, `autocomplete.trailingIcon` (no applied consumer); `item.label` (Text color + selected check Icon); `item.icon` / `submenu.indicator` (Icon); `item.stateLayer.*` (`blend`, ink, `withAlpha`); `item.selected.container` (bg + `blend`); `item.selected.content` (`withAlpha`); `item.disabled.content` (`layer()`); `autocomplete.label` (Text + Icon); `autocomplete.selection` (`selectionColor`) |
+| NavigationBar | `item.indicator` → View `backgroundColor`; `item.active.{label,labelHorizontal}`, `item.inactive.label` → Text `color` | `container` (`blend`); `item.*.icon` (Icon); `item.{active,inactive}.stateLayer` (`blend`, `withAlpha`, ink); `item.disabled.content` (`layer()`) |
+| NavigationDrawer | `container.standard`, `container.modal`, `headline`, `item.<active\|inactive>.label` → View bg / Text `color` | `item.*.icon` (Icon); `item.indicator` / hover / focus / pressed (`withAlpha` / `blend` / ripple); `container.scrim` (`withAlpha`) |
+| NavigationRail | `container.{collapsed,expanded,modal}` → View `backgroundColor`; `item.active.{label,labelHorizontal}`, `item.inactive.label` → Text `color` | `item.active.indicator` (`withAlpha(..., 0)` while unselected); `item.*.icon` (Icon); `item.*.stateLayer` (`withAlpha`, ink); `scrim` (`layer()`) |
+| Progress | `activeIndicator` / `track` / `stopIndicator` → `CanvasPaint` | — |
+| Radio | `selected.content`, `unselected.content`, `unselected.interactedContent` → ring `borderColor` + dot `backgroundColor`; `label` → Text `color` | `stateLayer` (`withAlpha`); `pressedLayer` (ink / `withAlpha`); `disabled.*.content` (`layer()`) |
+| RichTooltip | `subhead`, `supportingText`, `action.labelText` → Text `color` | `container` (pill bg + caret + `stateLayerBackground` blend); `action.stateLayer` (`withAlpha`, ink, `blend`) |
+| Scrollbar | — | `thumb.color` (`withAlpha` with `thumb.opacity`); `track` (no applied consumer). Public `thumbColor` / `trackColor` are `AnimatedColor` (direct View bg) |
+| ScrollField | `colors.content`, `colors.selectedContent` → row Text `color` | `colors.container` (`withAlpha` disabled rows); `colors.disabledContent` (`withAlpha`). Public `*Color` props are `AnimatedColor` |
+| SearchBar | `inputText` → Input text `color` | `container` (bg + `blend`); `hover.stateLayer` (same `blend`); `leadingIcon` / `trailingIcon` (Icon; trailing also `withAlpha` ripple); `supportingText` (`placeholderTextColor`); `pressed.stateLayer`, `focusIndicator` (recorded-not-applied) |
+| SearchView | `container`, `background`, `divider` → View `backgroundColor`; `header.inputText` → Text `color` | `scrim.color` (`withAlpha`); `header.leadingIcon` / `header.trailingIcon` (Icon; trailing also `withAlpha` / ink); `header.supportingText` (`placeholderTextColor`) |
+| SegmentedButton | `outline` → group View `borderColor` | `divider` (`borderLeftColor`, a static-only style field); `container` (`stateLayerBackground`); `content` (Icon/Text); `stateLayer` (`withAlpha`, ink, `blend`); disabled rows |
+| SideSheet | `container.standard`, `container.modal` → View `backgroundColor`; `headline` → Text `color` | `container.scrim` (`withAlpha`); `icon` (Icon); `action` / `divider` (no applied consumer) |
+| Slider | `enabled` / `hover` / `focus` / `pressed.{activeTrack,inactiveTrack,handle,stopActive,stopInactive}`, `valueIndicator.{container,text}` → View bg / Text `color` | `disabled.*` (`layer()` → `withAlpha`); `insetIcon` (Icon) |
+| Snackbar | `supportingText.color` (message Text), `action.labelText.color` (action Text) | `container.color` (`stateLayerBackground` blend); `action.*` / `icon.*.stateLayer` (`withAlpha`, ink, `blend`); `icon.color` (Icon) |
+| SplitButton | `outlined.outline`, `outlined.disabled.outline` → View `borderColor`; `outlined.divider` → View `backgroundColor` | `container` (`stateLayerBackground`); `content` (Icon/Text); `stateLayer` (`withAlpha`, ink, `blend`); filled/tonal/elevated and every disabled divider (`layer()`) |
+| Switch | `selected` / `unselected.handle.{rest,hover,focus,pressed}`, `disabled.selected.handle` → child View `backgroundColor`; `unselected.outline` → View `borderColor` | `container` (`blend`); `stateLayer` (`blend`, ink, `withAlpha` ripple); `content` (Icon); `disabled.unselected.handle` (`layer()`) |
+| Tabs | `divider`, `indicator.{primary,secondary}` → View `backgroundColor` | `container` (bg + `blend`); all label/icon leaves (`withAlpha` disabled projection + Icon); `stateLayer*` / `pressedLayer` (`blend`, `withAlpha`, ink) |
+| TextField | `indicator` → View `backgroundColor`; `label` / `input` / `prefix` / `suffix` / `supporting` → Text `color` (enabled plain-reference rows) | `container` / `stateLayer` (`stateLayerBackground`); `outline` (Canvas `strokeStyle` notch composition); `placeholder` / `caret` (`placeholderColor` / `selectionColor`); leading/trailing icons; all disabled rows (`layer()`) |
+| TimePicker | `container`, `dial.container`, `vibrant.container`, `dial` / `vibrant.timeSelector.{selectedContainer,unselectedContainer}`, `field.focus.{container,outline,label}`, `vibrant.input.{fieldFocusContainer,fieldFocusOutline,fieldFocusLabel,fieldErrorContainer,fieldErrorOutline}`, `supportingText.error`, `dialog.{title,supportingText}`, `scroll.container`, `vibrant.scroll.container` → View bg/border, Text `color`; `headline` (input-family row, no applied consumer yet) | `dial.clockDial.*`, `vibrant.selector` (Canvas 2D `fillStyle` / `strokeStyle`); all stateLayer/period rows (`withAlpha`, ink, `blend`); `dim()` leaves (`withAlpha`); `separator`, `periodSelector.outline` (disabled `withAlpha`); `field.container` / `field.label` + vibrant counterparts (`blend` input / `withAlpha`); `scroll.{content,selectedContent}` (`withAlpha`); `dialog.scrim` (`layer()`); `periodSelector.stateLayer.*` (recorded-not-applied) |
+| TopAppBar | `title.color`, `subtitle.color` → Text `color` | `container.color`, `onScroll.container.color` (bg + `scrollBg` `interpolate` output); `leadingIcon` / `trailingIcon` (Icon) |
 | Tooltip | `container` → View `backgroundColor`; `supportingText` → Text `color` | — |
-| Progress | `activeIndicator` / `track` / `stopIndicator` → `CanvasPaint` (accepts `AnimatedNode`) | — |
-| LoadingIndicator | `indicator` / `contained.container` → Canvas paint / View `backgroundColor`; `contained.track` (nullable result field, same canvas slot) | — |
-| BottomSheet | `container` / `dragHandle` → View `backgroundColor` | `scrim.color` (`withAlpha`) |
-| Dialog | `container`, `headline`, `supportingText`, `action.label`, `divider`, `fullScreen.container`, `fullScreen.header.container`, `fullScreen.header.headline`, `fullScreen.action.label` (View bg / Text color) | `icon`, `fullScreen.header.icon` (Icon Canvas paint); `scrim` (`layer` → `withAlpha`); state layers (ripple/`withAlpha`) |
-| NavigationDrawer | `container.standard`, `container.modal`, `headline`, `item.<active\|inactive>.label` (View bg / Text color) | `item.*.icon` (Icon); `item.indicator` / hover / focus / pressed (`withAlpha`/`blend`/ripple); `container.scrim` (`withAlpha`) |
-| Slider | `enabled/hover/focus/pressed.{activeTrack,inactiveTrack,handle,stopActive,stopInactive}`, `valueIndicator.{container,text}` (View bg / Text color) | `disabled.*` (`layer` → `withAlpha`); `insetIcon` (Icon) |
 
 Evidence: `src/foundation/token-node.test.tsx` ("native animation leaves")
-covers a literal default, a `derive(...)`, an app override, an object field
-and a REAL library family override (Divider), plus the manual-clock frame
-evidence; `playground/fixtures/token-animated.tsx` is the fixture. The
-negative type case is `rule: NonNullable<ViewStyle["borderStartColor"]>` (an
-`AnimatedNode` is rejected) while `tint`/`group.fill` use
-`ViewStyle["backgroundColor"]`.
-
-**Deferred per-leaf decoupling.** The remaining 31 families keep their whole
-color table `StaticColor`, because their shared `color()` helper also feeds at
-least one static consumer. Widening the family and running `nsh check` names
-that consumer; the counts below are the static sites (not annotations) that
-block it:
-
-| Family | Static consumer that blocks a whole-family widening |
-|---|---|
-| Button, Card, Carousel, Chip, DatePicker, Fab, FabMenu, List, NavigationBar, Switch, Tabs | `blend(...)` / `withAlpha(...)` pre-composited state backgrounds |
-| ButtonGroup, DateRangePicker, DockedToolbar, FloatingToolbar, RichTooltip, SegmentedButton, Snackbar, SplitButton, TextField | `stateLayerBackground(...)` / `withAlpha(...)` state layers |
-| Checkbox, Radio, NavigationRail, ScrollField, Scrollbar, SearchBar, SearchView | `withAlpha(...)` / `blend(...)` rows |
-| Menu, TimePicker, TopAppBar, SideSheet | mixed: `withAlpha`/`blend` plus Icon `color` (Canvas) and ripple layers |
-
-Those families' non-blended leaves (e.g. a plain `backgroundColor` or a Text
-`color`) are animated-capable in principle; splitting each family's helper into
-`animatedColor`/`color` and retyping its resolver is the remaining migration
-work. It is deliberately NOT claimed done here, and no cast was used to make a
-mixed family type-check. `CanvasPaint` accepts an `AnimatedNode`, but a
+covers a literal default, a `derive(...)`, an app override, an object field and
+a REAL library family override (Divider), plus the manual-clock frame evidence;
+`playground/fixtures/token-animated.tsx` is the fixture. The negative type case
+is `rule: NonNullable<ViewStyle["borderStartColor"]>` (an `AnimatedNode` is
+rejected) while `tint`/`group.fill` use `ViewStyle["backgroundColor"]`. The
+per-family override surfaces are pinned by type-only cases on the REAL token
+tables: `card.test.tsx` (animated `outlined.outline`/`focusOutline`, static
+`container`) and `navigation-rail.test.tsx` (animated containers/labels,
+static `item.active.indicator`). `CanvasPaint` accepts an `AnimatedNode`, but a
 `Canvas` call that pre-composes or interpolates a color in JS (the icon set,
-the shape painters) is a static consumer, not a canvas slot.
+the shape painters, AnimatedFab) is a static consumer, not a canvas slot.
 
 ## MD token value types → nsh native values
 

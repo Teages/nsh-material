@@ -62,30 +62,52 @@
  *   md.comp.rich-tooltip.supportingText
  *   md.comp.rich-tooltip.action.labelText
  *   md.comp.rich-tooltip.action.stateLayer
+ *
+ * Leaf contracts: the subhead/supportingText/action.labelText leaves are
+ * `AnimatedColor` — their only consumers are the Text `color` slots — so a
+ * theme may override them with an `AnimatedNode`. The rest stay `StaticColor`:
+ * the container feeds the pill's View `backgroundColor` and the caret's
+ * animatable paint, but ALSO the `stateLayerBackground(...)` hover/focus
+ * composites over the action row; and the action state layer feeds those
+ * composites, the `withAlpha` pressed ripple and the ink.
  */
 
-import type { ComponentTokenTree } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
+/** A STATIC reference to a system color role. Returning the NODE (not its
+ * value) is what keeps the token a live reference instead of a copied string.
+ * STATIC because the container blends into the action's hover/focus composites
+ * and the state layer feeds the composites/ripple. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose only consumer is a Text `color` slot (the headline,
+ * the body and the action label) — the node passes through unchanged
+ * (`AnimatedColor`). */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
 /** `md.comp.rich-tooltip.*` — the rich Tooltip's token definitions. */
 export const RICH_TOOLTIP_TOKENS = {
-  // md.comp.rich-tooltip.container.color.
+  // md.comp.rich-tooltip.container.color. STATIC: it also blends into the
+  // action row's hover/focus stateLayerBackground(...) composites.
   container: color("surfaceContainer"),
-  // md.comp.rich-tooltip.subhead.color.
-  subhead: color("onSurfaceVariant"),
-  // md.comp.rich-tooltip.supporting-text.color.
-  supportingText: color("onSurfaceVariant"),
+  // md.comp.rich-tooltip.subhead.color. ANIMATED: the headline Text's color.
+  subhead: animatedColor("onSurfaceVariant"),
+  // md.comp.rich-tooltip.supporting-text.color. ANIMATED: the body Text's
+  // color.
+  supportingText: animatedColor("onSurfaceVariant"),
   action: {
     // The four action label rows (rest/hover/focus/pressed) are all primary.
-    labelText: color("primary"),
+    // ANIMATED: the action label Text's color.
+    labelText: animatedColor("primary"),
     // The six action state-layer rows are primary at the sys opacities.
+    // STATIC: the hover/focus composites, the pressed withAlpha ripple and
+    // the ink read it.
     stateLayer: color("primary"),
   },
 };

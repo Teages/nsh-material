@@ -5,9 +5,17 @@
  * role (`color("onSurface")` → `sys.color.onSurface`, resolved in the scope
  * that reads the bar); the state-layer OPACITIES are literals copied from the
  * sys state tokens (hover 0.08 / pressed 0.1, sys.json
- * state.stateLayerOpacity). Geometry (56dp pill, level3 elevation, the
- * contained/divided spacing rows and the margin morph) stays in
- * ./tokens.json; the color tables are not in the JSON any more.
+ * state.stateLayerOpacity). Per-leaf typing: `inputText` lands on the
+ * Input's animatable Text `color` (`animatedColor(...)` — an override may
+ * supply an AnimatedNode); everything else feeds a static consumer — the
+ * hover composite `blend`s the state layer into the fill, the trailing
+ * actions run the layer through the Android ripple / `ripple.ink` /
+ * `withAlpha` state machinery, the icons draw on the static `Icon` paint,
+ * the query placeholder reads the non-animatable `placeholderTextColor`, and
+ * the recorded-not-applied focus indicator has no animated slot — so those
+ * leaves stay `color(...)` (`StaticColor`). Geometry (56dp pill, level3
+ * elevation, the contained/divided spacing rows and the margin morph) stays
+ * in ./tokens.json; the color tables are not in the JSON any more.
  *
  * ## Where the tables come from
  *
@@ -43,34 +51,53 @@
  *   md.comp.search-bar.focusIndicator
  */
 
-import type { ComponentTokenTree } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. STATIC:
+ * icons paint on the static `Icon` API, the state layers run through
+ * `withAlpha`/`blend`/the ripples, and the placeholder reads the non-
+ * animatable `placeholderTextColor`. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
+  return (md: BaseTheme) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot is animatable — the query text rides the
+ * Input's Text `color`. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md: BaseTheme) => md.sys.color[role];
 }
 
 /** `md.comp.search-bar.*` — the SearchBar's token definitions. */
 export const SEARCH_BAR_TOKENS = {
+  // STATIC: the hover composite `blend`s the state layer into this fill.
   container: color("surfaceContainerHigh"),
   hover: {
+    // STATIC: the blend input.
     stateLayer: color("onSurface"),
     // md.sys.state.hover.state-layer-opacity (sys.json: 0.08).
     opacity: 0.08,
   },
   pressed: {
+    // Recorded rows — the pressed indication rides the trailing actions'
+    // own content-color machinery (see the header); no animated slot.
     stateLayer: color("onSurface"),
     // md.sys.state.pressed.state-layer-opacity (sys.json: 0.1).
     opacity: 0.1,
   },
+  // STATIC: the Icon paint takes a ColorValue.
   leadingIcon: color("onSurface"),
+  // STATIC: the Icon paint AND the actions' ripple/withAlpha/ink layers.
   trailingIcon: color("onSurfaceVariant"),
-  inputText: color("onSurface"),
+  // The query text — the Input's animatable Text `color`.
+  inputText: animatedColor("onSurface"),
+  // STATIC: the query placeholder reads placeholderTextColor (not
+  // animatable).
   supportingText: color("onSurfaceVariant"),
-  // Transcribed, not applied to the render (see the header).
+  // Transcribed, not applied to the render (see the header) — no animated
+  // slot exists.
   focusIndicator: color("secondary"),
 };
 

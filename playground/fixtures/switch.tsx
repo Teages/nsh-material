@@ -17,6 +17,7 @@
  * so the R3a scroll-clip ruling needs no spacer (plain rows in flow).
  */
 
+import type { TextStyle } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 import {
@@ -32,7 +33,7 @@ import {
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
  * span backgroundColor is a dead mechanism headlessly). */
-function Probe(props: { id: string; color: string }) {
+function Probe(props: { id: string; color: TextStyle["color"] }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>

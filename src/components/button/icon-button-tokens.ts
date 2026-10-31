@@ -49,10 +49,25 @@
  * `container`/`outline` accept null (transparent / no border). The disabled
  * rows carry BOTH containers because which one applies depends on `selected`
  * (the selected outlined toggle fills instead of going transparent).
+ *
+ * ## Animated slots (AnimatedNode-capable leaves)
+ *
+ * `outline` is the family's only ANIMATED leaf: its sole consumer is the
+ * View's `borderColor`, which nsh animates, so a theme override may supply
+ * an `AnimatedNode` (`TokenNode<AnimatedColor>`). Every other leaf stays
+ * static (`string`): the container feeds the pre-composited `blend(...)`
+ * hover/focus state-layer backgrounds, the content feeds the Canvas-drawn
+ * icon, and the state layer goes through `withAlpha` (the Android ripple
+ * color) and the ripple ink.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive, TokenDefault } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentTokenTree,
+  Derive,
+  TokenDefault,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -61,12 +76,14 @@ import type { IconButtonVariant } from "./index";
 /** A color token default: a literal, a reference, or a derivation. */
 type ColorDefault = TokenDefault<string | null>;
 
-/** One enabled row: container/content/state-layer/outline. */
+/** One enabled row: container/content/state-layer/outline. The outline is
+ * the row's animated slot (its `borderColor` consumer); the rest are
+ * static (see the header's animated-slots note). */
 interface Row {
   container: ColorDefault;
   content: TokenDefault<string>;
   stateLayer: TokenDefault<string>;
-  outline: ColorDefault;
+  outline: TokenDefault<AnimatedColor | null>;
 }
 
 /** The disabled row: both possible containers, the content and the outline. */
@@ -74,11 +91,17 @@ interface DisabledRow {
   container: ColorDefault;
   selectedContainer: ColorDefault;
   content: TokenDefault<string>;
-  outline: ColorDefault;
+  outline: TokenDefault<AnimatedColor | null>;
 }
 
 /** A reference to a system color role (the NODE, not its value). */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot is the View's `borderColor` — nsh
+ * animates that field, so the node passes through unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -106,7 +129,7 @@ const DISABLED_OUTLINED: DisabledRow = {
   container: null,
   selectedContainer: DISABLED_CONTAINER,
   content: DISABLED_CONTENT,
-  outline: color("outlineVariant"),
+  outline: animatedColor("outlineVariant"),
 };
 
 /** `md.comp.icon-button.*` — the IconButton family's token definitions. */
@@ -166,7 +189,7 @@ export const ICON_BUTTON_TOKENS = {
       container: null,
       content: color("onSurfaceVariant"),
       stateLayer: color("onSurfaceVariant"),
-      outline: color("outlineVariant"),
+      outline: animatedColor("outlineVariant"),
     },
     selected: {
       container: color("inverseSurface"),

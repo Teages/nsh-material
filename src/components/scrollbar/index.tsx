@@ -42,6 +42,7 @@ import type { AnimatedNode, Bounds, ScrollEvent, ScrollProps } from "nsh";
 import { Scroll, cleanup, createAnimatedValue, effect, signal, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { EASING_STANDARD } from "../../foundation/motion";
 import { SCROLLBAR_TOKENS, type ScrollbarTokenTree } from "./tokens";
 import { withAlpha } from "../../foundation/theme";
@@ -183,10 +184,14 @@ export interface ScrollbarProps {
   mainAxisInset?: number;
   /** Cross-axis inset (default 0dp). */
   crossAxisInset?: number;
-  /** Thumb color; defaults to the theme outline at 0.7 alpha. */
-  thumbColor?: string;
-  /** Optional track color (default transparent — androidx's default). */
-  trackColor?: string;
+  /** Thumb color; defaults to the theme outline at 0.7 alpha. Lands
+   * directly in the thumb View's `backgroundColor`, so an `AnimatedNode`
+   * is accepted (`AnimatedColor`). */
+  thumbColor?: AnimatedColor;
+  /** Optional track color (default transparent — androidx's default).
+   * Lands directly in the track View's `backgroundColor`
+   * (`AnimatedColor`; the `"transparent"` check only gates drawing). */
+  trackColor?: AnimatedColor;
   /** Bound to the fade animation (a number or an AnimatedNode). */
   opacity?: number | AnimatedNode;
   /** Reports the thumb's REAL laid-out frame (relative to the scroll
@@ -303,8 +308,8 @@ export interface ScrollAreaProps extends ScrollProps {
   fade?: boolean;
   fadeDelay?: number;
   fadeDuration?: number;
-  thumbColor?: string;
-  trackColor?: string;
+  thumbColor?: AnimatedColor;
+  trackColor?: AnimatedColor;
   scrollbarTestID?: string;
   /** Reports the thumb's REAL laid-out frame (forwarded to Scrollbar). */
   onThumbLayout?: (frame: Bounds) => void;

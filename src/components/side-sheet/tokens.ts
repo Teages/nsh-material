@@ -48,17 +48,36 @@
  *   md.comp.side-sheet.icon
  *   md.comp.side-sheet.action
  *   md.comp.side-sheet.divider
+ *
+ * Leaf contracts: the standard/modal container leaves and the headline are
+ * `AnimatedColor` — their every consumer is an animatable slot (the dock's
+ * View `backgroundColor`, the headline Text's `color`) — so a theme may
+ * override them with an `AnimatedNode`. The rest stay `StaticColor`: the
+ * scrim composes an alpha (the `withAlpha` derivation); the header icon
+ * paints through the Icon's Canvas color; and `action`/`divider` are rows
+ * with no applied consumer yet (the actions' ink is the Button's own; the
+ * divider slot is not rendered) — they stay plain strings on the
+ * resolver/probe surface.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
+/** A STATIC reference to a system color role. Returning the NODE (not its
+ * value) is what keeps the token a live reference instead of a copied string.
+ * STATIC because the header icon paints through the Icon's Canvas color and
+ * the not-applied rows have no animatable consumer to widen for. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose only consumers are animatable slots: the dock View's
+ * `backgroundColor` and the headline Text's `color` — the node passes
+ * through unchanged (`AnimatedColor`). */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -71,22 +90,29 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 /** `md.comp.side-sheet.*` — the Side sheet's token definitions. */
 export const SIDE_SHEET_TOKENS = {
   container: {
-    // docked.standard.container.color = surface.
-    standard: color("surface"),
-    // docked.modal.container.color = surface-container-low.
-    modal: color("surfaceContainerLow"),
+    // docked.standard.container.color = surface. ANIMATED: the dock View's
+    // `backgroundColor` (standard branch) is the only consumer.
+    standard: animatedColor("surface"),
+    // docked.modal.container.color = surface-container-low. ANIMATED: the
+    // dock View's `backgroundColor` (modal branch).
+    modal: animatedColor("surfaceContainerLow"),
     // NO hub scrim row; androidx ScrimDefaults (scrim @32%) by repository
-    // convention (dialog/bottom-sheet/navigation-drawer).
+    // convention (dialog/bottom-sheet/navigation-drawer). STATIC by
+    // construction: a withAlpha derivation.
     scrim: layer("scrim", 0.32),
   },
-  // docked.headline.color = on-surface-variant.
-  headline: color("onSurfaceVariant"),
+  // docked.headline.color = on-surface-variant. ANIMATED: the headline
+  // Text's `color` is the only consumer.
+  headline: animatedColor("onSurfaceVariant"),
   // Engineering default for the optional leading icon (the hub set
-  // publishes no icon color row).
+  // publishes no icon color row). STATIC: it paints the leading slot and
+  // the close glyph through the Icon's Canvas color.
   icon: color("onSurfaceVariant"),
-  // docked.action.(hover|focus|pressed).label-text.color = primary.
+  // docked.action.(hover|focus|pressed).label-text.color = primary. STATIC:
+  // no applied consumer — the actions' ink is the Button component's own.
   action: color("primary"),
-  // docked.divider.color = outline.
+  // docked.divider.color = outline. STATIC: the divider slot is not
+  // rendered (kept overridable/testable via the resolver).
   divider: color("outline"),
 };
 

@@ -32,15 +32,31 @@
  *
  *   md.comp.scroll-field.colors.{container,content,selectedContent,
  *                                  disabledContent,disabledAlpha}
+ *
+ * Leaf contracts: `content`/`selectedContent` are `AnimatedColor` — their
+ * every consumer is the row Texts' `color`, which nsh animates, so a theme
+ * may override them with an `AnimatedNode`. `container`/`disabledContent`
+ * stay `StaticColor`: the disabled rows are composed from them through
+ * `withAlpha` in the renderer (the alpha stays its own leaf — the
+ * bottom-sheet scrim precedent), so the same leaves feed a static
+ * composition. The public `*Color` props all land directly in animatable
+ * slots and are typed `AnimatedColor` there.
  */
 
-import type { ComponentTokenTree } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
+/** A STATIC reference to a system color role. Returning the NODE (not its
+ * value) is what keeps the token a live reference instead of a copied
+ * string. STATIC: the disabled rows compose these through `withAlpha`. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose every consumer is the row Text's `color` — the node
+ * passes through unchanged (`AnimatedColor`). */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -50,9 +66,9 @@ export const SCROLL_FIELD_TOKENS = {
     // ScrollFieldDefaults.defaultScrollFieldColors.containerColor.
     container: color("surfaceContainerLowest"),
     // defaultScrollFieldColors.contentColor.
-    content: color("outline"),
+    content: animatedColor("outline"),
     // defaultScrollFieldColors.selectedContentColor.
-    selectedContent: color("onSurface"),
+    selectedContent: animatedColor("onSurface"),
     // The disabled content rows (unselected AND selected) resolve on-surface
     // at DisabledAlpha — kept as its own reference, not `selectedContent`.
     disabledContent: color("onSurface"),

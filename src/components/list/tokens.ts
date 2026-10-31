@@ -80,10 +80,28 @@
  * The per-state groups are deliberately explicit: the unselected and selected
  * rows (and the expand chip's two states) are separate leaves, so a theme can
  * retune one row without disturbing its siblings.
+ *
+ * ## Animated slots (AnimatedNode-capable leaves)
+ *
+ * The TEXT rows (`text.{headline,supporting,overline,trailing}` and their
+ * `selected.text.*` twins), `expand.itemContainer` and the expand chip's
+ * `chip.{collapsed,expanded}` containers are the family's ANIMATED leaves:
+ * their sole consumers are Text `color` and View `backgroundColor` fields
+ * nsh animates, so a theme override may supply an `AnimatedNode`
+ * (`TokenNode<AnimatedColor>`). Everything else stays static (`string`):
+ * the containers feed the pre-composited `blend(...)` hover/focus
+ * state-layer backgrounds, the icon slots feed the Canvas-drawn Icon, the
+ * state layer goes through `withAlpha` (the Android ripple) and the ripple
+ * ink beside those blends, and the disabled pair is a `withAlpha`
+ * derivation (the Dialog scrim ruling).
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentTokenTree,
+  Derive,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -91,6 +109,13 @@ import type { RoleName } from "../../foundation/theme";
 /** A reference to a system color role. Returning the NODE (not its value) is
  * what keeps the token a live reference instead of a copied string. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot nsh animates — the text rows' Text
+ * `color` and the expand containers' View `backgroundColor`. The node
+ * passes through unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -107,11 +132,11 @@ export const LIST_TOKENS = {
   container: color("surface"),
   text: {
     // md.comp.list.list-item.label-text.color = on-surface.
-    headline: color("onSurface"),
+    headline: animatedColor("onSurface"),
     // supporting-text / overline / trailing-supporting-text = on-surface-variant.
-    supporting: color("onSurfaceVariant"),
-    overline: color("onSurfaceVariant"),
-    trailing: color("onSurfaceVariant"),
+    supporting: animatedColor("onSurfaceVariant"),
+    overline: animatedColor("onSurfaceVariant"),
+    trailing: animatedColor("onSurfaceVariant"),
   },
   // leading-icon / trailing-icon = on-surface-variant.
   leadingIcon: color("onSurfaceVariant"),
@@ -122,10 +147,10 @@ export const LIST_TOKENS = {
     text: {
       // The selected label/supporting/overline/trailing-supporting rows are
       // one token in the hub (and androidx).
-      headline: color("onSecondaryContainer"),
-      supporting: color("onSecondaryContainer"),
-      overline: color("onSecondaryContainer"),
-      trailing: color("onSecondaryContainer"),
+      headline: animatedColor("onSecondaryContainer"),
+      supporting: animatedColor("onSecondaryContainer"),
+      overline: animatedColor("onSecondaryContainer"),
+      trailing: animatedColor("onSecondaryContainer"),
     },
     leadingIcon: color("onSecondaryContainer"),
     trailingIcon: color("onSecondaryContainer"),
@@ -144,14 +169,14 @@ export const LIST_TOKENS = {
   },
   expand: {
     // md.comp.list.expand.expanded.list-item.container.color = surface.
-    itemContainer: color("surface"),
+    itemContainer: animatedColor("surface"),
     // collapsed/expanded.list-item.trailing-icon.icon.color = on-surface.
     chipIcon: color("onSurface"),
     chip: {
       // collapsed...trailing-icon.container.color = surface;
       // expanded...trailing-icon.container.color = surface-container.
-      collapsed: color("surface"),
-      expanded: color("surfaceContainer"),
+      collapsed: animatedColor("surface"),
+      expanded: animatedColor("surfaceContainer"),
     },
   },
 };

@@ -211,6 +211,7 @@ import { Canvas, cleanup, createMotion, effect, Keyboard, keymap, platform, sign
 import { Input } from "nsh/base";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
 import { Button, IconButton } from "../button";
 import { ScrollField } from "../scroll-field";
 import { Chip } from "../chip";
@@ -289,25 +290,25 @@ const DLG = dialogData as unknown as {
  * verification status). Pure data resolution: call it inside JSX/computed
  * when it must be reactive. */
 export function timeInputColors(tokens: TimePickerTokenTree): {
-  fieldContainer: string;
-  fieldFocusContainer: string;
-  fieldFocusOutline: string;
-  fieldLabel: string;
-  fieldFocusLabel: string;
+  fieldContainer: StaticColor;
+  fieldFocusContainer: AnimatedColor;
+  fieldFocusOutline: AnimatedColor;
+  fieldLabel: StaticColor;
+  fieldFocusLabel: AnimatedColor;
   fieldHoverLayer: string;
-  separator: string;
-  periodOutline: string;
-  periodSelectedContainer: string;
-  periodSelectedLabel: string;
-  periodUnselectedLabel: string;
-  periodSelectedLayer: string;
-  periodUnselectedLayer: string;
-  headline: string;
-  supporting: string;
-  supportingError: string;
-  dialogContainer: string;
-  dialogTitle: string;
-  draft: string;
+  separator: StaticColor;
+  periodOutline: StaticColor;
+  periodSelectedContainer: StaticColor;
+  periodSelectedLabel: StaticColor;
+  periodUnselectedLabel: StaticColor;
+  periodSelectedLayer: StaticColor;
+  periodUnselectedLayer: StaticColor;
+  headline: AnimatedColor;
+  supporting: StaticColor;
+  supportingError: AnimatedColor;
+  dialogContainer: AnimatedColor;
+  dialogTitle: AnimatedColor;
+  draft: AnimatedColor;
 } {
   return {
     fieldContainer: tokens.field.container(),
@@ -897,11 +898,11 @@ export function TimeInput(props: TimeInputProps) {
 // ---------------------------------------------------------------------------
 
 interface PeriodSelectorColors {
-  selectedContainer: string;
-  unselectedContainer: string | null;
-  selectedLabel: string;
-  unselectedLabel: string;
-  outline: string;
+  selectedContainer: StaticColor;
+  unselectedContainer: StaticColor | null;
+  selectedLabel: StaticColor;
+  unselectedLabel: StaticColor;
+  outline: StaticColor;
 }
 
 /** md.comp.time-(input|picker).period-selector: a 1dp-outlined column of two

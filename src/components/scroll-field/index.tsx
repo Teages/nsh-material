@@ -47,6 +47,7 @@ import type { JSX } from "nsh";
 import { cleanup, effect, keymap, signal, Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { SCROLL_FIELD_TOKENS, type ScrollFieldTokenTree } from "./tokens";
 import {
   type CornerToken,
@@ -73,11 +74,19 @@ const F = fieldData as unknown as ScrollFieldData;
  * component passes the tree it bound in its body. Theme-reactive: call it
  * inside JSX/computed when appearance switches must follow. */
 export function scrollFieldColors(tokens: ScrollFieldTokenTree): {
+  /** Also the `withAlpha` input for the disabled container row — static. */
   container: string;
-  content: string;
-  selectedContent: string;
+  /** The row Texts' `color` (animated-capable). */
+  content: AnimatedColor;
+  /** The selected row Text's `color` (animated-capable). */
+  selectedContent: AnimatedColor;
+  /** The disabled container composite (`withAlpha(container, alpha)`) —
+   * the composition is the static consumer. */
   disabledContainer: string;
+  /** The disabled row composite (`withAlpha(disabledContent, alpha)`) —
+   * static for the same reason. */
   disabledContent: string;
+  /** The disabled selected row composite (same `withAlpha` chain). */
   disabledSelectedContent: string;
 } {
   const a = tokens.colors.disabledAlpha();
@@ -156,13 +165,16 @@ export interface ScrollFieldProps {
   width?: number | `${number}%` | "auto";
   /** Container corner token (default ShapeDefaults.Large). */
   shape?: CornerToken;
-  /** Per-instance color overrides (role-resolved when omitted). */
-  containerColor?: string;
-  contentColor?: string;
-  selectedContentColor?: string;
-  disabledContainerColor?: string;
-  disabledContentColor?: string;
-  disabledSelectedContentColor?: string;
+  /** Per-instance color overrides (role-resolved when omitted). Each lands
+   * directly in an animatable slot — the container rows in the wheel View's
+   * `backgroundColor`, the content rows in the row Texts' `color` — so they
+   * accept an `AnimatedNode` (`AnimatedColor`). */
+  containerColor?: AnimatedColor;
+  contentColor?: AnimatedColor;
+  selectedContentColor?: AnimatedColor;
+  disabledContainerColor?: AnimatedColor;
+  disabledContentColor?: AnimatedColor;
+  disabledSelectedContentColor?: AnimatedColor;
   /** Type role for unselected / selected default rows. */
   itemTypeRole?: TypeRole;
   selectedTypeRole?: TypeRole;

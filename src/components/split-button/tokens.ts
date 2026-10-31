@@ -54,10 +54,29 @@
  * variant, enabled and disabled). The disabled rows color no `stateLayer` (the
  * engine skips hover/focus/active while disabled); the resolver reports the
  * variant's enabled layer for completeness.
+ *
+ * ## Animated slots (AnimatedNode-capable leaves)
+ *
+ * `outlined.outline` and `outlined.disabled.outline` are the set's only
+ * ANIMATED leaves: their sole consumer is the joined pill frame's View
+ * `borderColor`, which nsh animates, so a theme override may supply an
+ * `AnimatedNode` (`TokenNode<AnimatedColor>`); `outlined.divider` is a plain
+ * reference whose only consumer is a View `backgroundColor`, so it widens
+ * too. Every other leaf stays static (`string`): the containers feed the
+ * pre-composited `stateLayerBackground(...)`/`blend(...)` hover/focus
+ * composites, the content feeds the Canvas-drawn icons beside the label
+ * Text, the state layer goes through `withAlpha` (the Android ripple) and
+ * the ripple ink, and the filled/tonal/elevated dividers are `withAlpha`
+ * derivations (the Dialog scrim ruling: a withAlpha-composed value stays
+ * a static leaf).
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentTokenTree,
+  Derive,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -65,6 +84,13 @@ import type { RoleName } from "../../foundation/theme";
 /** A reference to a system color role. Returning the NODE (not its value) is
  * what keeps the token a live reference instead of a copied string. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot accepts an `AnimatedNode` — the outlined
+ * border (View `borderColor`) and its divider (View `backgroundColor`).
+ * The node passes through unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -132,12 +158,12 @@ export const SPLIT_BUTTON_TOKENS = {
     stateLayer: color("onSurfaceVariant"),
     outline: color("outlineVariant"),
     // md-outline at full alpha (the no-token approximation).
-    divider: color("outline"),
+    divider: animatedColor("outline"),
     disabled: {
       container: null,
       content: DISABLED_CONTENT,
       // The hub token keeps the border at full alpha while disabled.
-      outline: color("outlineVariant"),
+      outline: animatedColor("outlineVariant"),
       divider: DISABLED_DIVIDER,
     },
   },

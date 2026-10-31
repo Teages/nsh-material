@@ -60,10 +60,20 @@
  * siblings. `disabled.opacity` is the fade for caller-supplied ELEMENT icons
  * (a named icon is recolored through `disabled.content`); it is the same 0.38
  * the content derivation applies.
+ *
+ * Leaf contracts: the bar's own `container` leaf is `AnimatedColor` — its only
+ * consumer is the bar View's `backgroundColor` — so a theme may override it
+ * with an `AnimatedNode`. The rest stay `StaticColor`: the item/trigger fills
+ * (`unselected.container`, `selected.container`) also feed the
+ * `stateLayerBackground(...)` hover/focus composites; the content rows paint
+ * through the Icon's Canvas color (and the expanded label's Text `color`);
+ * the state-layer rows feed those composites, the ripple ink and the Android
+ * `android.ripple` color; and the disabled content is a `withAlpha`
+ * derivation.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -72,9 +82,18 @@ import type { RoleName } from "../../foundation/theme";
  * disabled.icon/label-text.color = on-surface @0.38). */
 export const FLOATING_TOOLBAR_DISABLED_OPACITY = 0.38;
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
+/** A STATIC reference to a system color role. Returning the NODE (not its
+ * value) is what keeps the token a live reference instead of a copied string.
+ * STATIC because the item fills feed the `stateLayerBackground(...)` state
+ * composites, the content rows paint through the Icon's Canvas color, and the
+ * state layers feed the composites/ripple. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose only consumer is the bar View's `backgroundColor` —
+ * the node passes through unchanged (`AnimatedColor`). */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -86,24 +105,30 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 
 /** `md.comp.floating-toolbar.*` — the FloatingToolbar's token definitions. */
 export const FLOATING_TOOLBAR_TOKENS = {
-  // md.comp.toolbar.standard.container.color = surface-container.
-  container: color("surfaceContainer"),
+  // md.comp.toolbar.standard.container.color = surface-container. ANIMATED:
+  // the bar View's `backgroundColor` is the only consumer.
+  container: animatedColor("surfaceContainer"),
   unselected: {
     // md.comp.toolbar.standard.button.container.color — the toolbar's own
-    // surface-container role.
+    // surface-container role (the pill merges with the bar). STATIC: the
+    // row fill also feeds the stateLayerBackground(...) composites.
     container: color("surfaceContainer"),
-    // md.comp.toolbar.standard.icon / label-text.color.
+    // md.comp.toolbar.standard.icon / label-text.color. STATIC: paints the
+    // Icon's Canvas color (and the expanded label's Text color).
     content: color("onSurfaceVariant"),
     // unselected.(hovered|focused|pressed).state-layer.color — the content
     // color (the pre-rebuild on-surface layer was corrected by the token row).
+    // STATIC: the composites, the ripple ink and the android ripple color.
     stateLayer: color("onSurfaceVariant"),
   },
   selected: {
-    // md.comp.toolbar.standard.selected.button.container.color.
+    // md.comp.toolbar.standard.selected.button.container.color. STATIC: the
+    // row fill also feeds the stateLayerBackground(...) composites.
     container: color("secondaryContainer"),
-    // selected.icon / label-text.color.
+    // selected.icon / label-text.color. STATIC: the Icon's Canvas color.
     content: color("onSecondaryContainer"),
-    // selected.(hovered|focused|pressed).state-layer.color.
+    // selected.(hovered|focused|pressed).state-layer.color. STATIC: the
+    // composites, the ripple ink and the android ripple color.
     stateLayer: color("onSecondaryContainer"),
   },
   disabled: {

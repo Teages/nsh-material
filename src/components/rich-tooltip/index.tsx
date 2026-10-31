@@ -134,6 +134,7 @@ import { TooltipCaret, tooltipPillPlacement, type TooltipCaretPlacement } from "
 import { createSpringFade } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { RICH_TOOLTIP_TOKENS, type RichTooltipTokenTree } from "./tokens";
 import {
   STATE_LAYER_OPACITY,
@@ -208,16 +209,18 @@ const IS_ANDROID = platform.os === "android";
  * headless engine reads no container colors, so probes ride these values;
  * evidence boundary per docs/tokens.md). */
 export interface RichTooltipColors {
-  /** md.comp.rich-tooltip.container — the pill background. */
+  /** md.comp.rich-tooltip.container — the pill background. STATIC: it also
+   * blends into the action row's hover/focus composites. */
   container: string;
-  /** md.comp.rich-tooltip.subhead — the headline. */
-  headline: string;
-  /** md.comp.rich-tooltip.supportingText — the body. */
-  body: string;
+  /** md.comp.rich-tooltip.subhead — the headline (the Text `color` slot). */
+  headline: AnimatedColor;
+  /** md.comp.rich-tooltip.supportingText — the body (the Text `color`). */
+  body: AnimatedColor;
   /** md.comp.rich-tooltip.action.labelText (all four label rows agree —
-   * primary). */
-  action: string;
-  /** md.comp.rich-tooltip.action.stateLayer, full alpha — the ink base. */
+   * primary; the Text `color` slot). */
+  action: AnimatedColor;
+  /** md.comp.rich-tooltip.action.stateLayer, full alpha — the ink base.
+   * STATIC: a withAlpha/blend input. */
   actionLayer: string;
   /** The native ripple / ported ink color: actionLayer at the pressed
    * state-layer alpha. */

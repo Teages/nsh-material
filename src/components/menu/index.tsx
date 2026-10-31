@@ -124,6 +124,7 @@ import {
 
 import { Chip } from "../chip";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { MENU_TOKENS, type MenuTokenTree } from "./tokens";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
@@ -316,14 +317,20 @@ export function menuItemColors(
   state: { selected?: boolean; disabled?: boolean },
   tokens: MenuTokenTree,
 ): {
+  /** STATIC: the label field also paints the selected row's check through
+   * the Icon's Canvas color. */
   label: string;
+  /** STATIC: an Icon paint (leading/trailing icons, the disabled submenu
+   * indicator). */
   icon: string;
-  trailingText: string;
+  /** ANIMATED: the trailing Text's `color` (its only consumer). */
+  trailingText: AnimatedColor;
   /** The selection fill; null = the row is transparent (the panel shows
-   * through). */
+   * through). STATIC: it also feeds the hover/focus `blend(...)` composite. */
   container: string | null;
   /** The state-layer/ink color (the content color of the row's own
-   * container — on-surface plain, on-secondary-container selected). */
+   * container — on-surface plain, on-secondary-container selected). STATIC:
+   * the `withAlpha` composites and the ripple ink read it. */
   stateLayer: string;
   hover: string;
   focus: string;
@@ -370,8 +377,13 @@ export function menuItemColors(
 }
 
 /** The panel's colors (the surface, the divider), read from the component
- * token tree. Same evidence boundary as menuItemColors. */
-export function menuColors(tokens: MenuTokenTree): { container: string; divider: string } {
+ * token tree. Same evidence boundary as menuItemColors. Both fields are
+ * ANIMATED: the panel's and the submenu panel's View `backgroundColor` and
+ * the MenuDivider's View `backgroundColor` are their only consumers. */
+export function menuColors(tokens: MenuTokenTree): {
+  container: AnimatedColor;
+  divider: AnimatedColor;
+} {
   return {
     container: tokens.container(),
     divider: tokens.divider(),

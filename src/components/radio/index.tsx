@@ -64,6 +64,7 @@ import { Text, View, platform } from "nsh";
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "../../foundation/motion";
 import { RADIO_TOKENS, type RadioTokenTree } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
@@ -118,24 +119,29 @@ export interface RadioColorsState {
 
 export interface RadioColors {
   /** The glyph color (ring + selected dot): the enabled icon rows, or
-   * on-surface @0.38 while disabled. */
-  icon: string;
+   * on-surface @0.38 while disabled. Painted through the ring's
+   * `borderColor` and the dot's `backgroundColor` — animatable slots, so a
+   * theme may override with an `AnimatedNode` (the disabled rows resolve as
+   * static `withAlpha` derivations). */
+  icon: AnimatedColor;
   /** The dot's color — equals `icon` (the dot shows only while
    * selected); spelled out for probe clarity. */
-  dot: string;
+  dot: AnimatedColor;
   /** The hover state-layer composite (the layer color at md.sys.state
-   * hover alpha 0.08), selection-aware. */
+   * hover alpha 0.08 — `withAlpha`), selection-aware. */
   hoverLayer: string;
   /** The focus state-layer composite (alpha 0.1), selection-aware. */
   focusLayer: string;
   /** The pressed state-layer BASE color (no alpha) — the ink input on
-   * non-Android platforms; the ripple/ink applies the 0.1 alpha itself. */
+   * non-Android platforms and the Android ripple color's `withAlpha`
+   * input. */
   pressedBase: string;
   /** The Android native ripple color (pressedBase at the 0.1 alpha). */
   pressedRipple: string;
   /** The adjacent label: on-surface in every state (the hub set has no
-   * disabled label row — the label does not dim). */
-  label: string;
+   * disabled label row — the label does not dim). Consumed only by the
+   * label Text's `color` (`AnimatedColor`). */
+  label: AnimatedColor;
 }
 
 /** The radio's colors for a state, read from the component token tree
@@ -182,7 +188,7 @@ export function radioColors(
  * own host natively and passes undefined). */
 function RadioGlyph(props: {
   selected: boolean;
-  iconColor: string;
+  iconColor: AnimatedColor;
   layerColor: string | undefined;
   hidden: boolean;
 }) {

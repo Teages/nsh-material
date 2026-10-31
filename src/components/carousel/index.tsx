@@ -88,6 +88,7 @@ import {
 import { Button } from "../button";
 import { CAROUSEL_TOKENS, type CarouselTokenTree } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
 import data from "./tokens.json";
 import {
@@ -556,8 +557,10 @@ export interface CarouselColors {
   pressedRipple: string;
   /** The item corner radius in points (28dp, extra-large). */
   corner: number;
-  /** The optional with-outline variant's rule (not rendered by default). */
-  outline: string;
+  /** The optional with-outline variant's rule (not rendered by default;
+   * consumed through probe Text `color` slots, so a theme may override it
+   * with an `AnimatedNode`). */
+  outline: AnimatedColor;
   outlineWidth: number;
 }
 

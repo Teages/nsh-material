@@ -22,10 +22,12 @@
  */
 
 import { expect, open, test } from "nsh/test";
+import type { AnimatedNode } from "nsh";
 
 import { tokenPath } from "../../foundation/material-theme";
 
 import { componentTokenTree } from "../../foundation/component-tokens";
+import type { ComponentOverrides } from "../../foundation/define-theme";
 import { navigationRailJustifyContent } from "./index";
 import { NAVIGATION_RAIL_TOKENS } from "./tokens";
 import railData from "./tokens.json";
@@ -35,6 +37,29 @@ import {
   hitSlopForTarget,
   type CornerToken,
 } from "../../foundation/theme";
+
+/** Type-only: the REAL NavigationRail token table's app override surface. The
+ * rail containers and item labels are the animated leaves (View background /
+ * Text color); `item.active.indicator` is composited through
+ * `withAlpha(..., 0)` while unselected and therefore stays static. */
+const railOverrideTypeOnly = () => {
+  type RailOverrides = ComponentOverrides<{ "navigation-rail": typeof NAVIGATION_RAIL_TOKENS }>;
+  const node = null as unknown as AnimatedNode;
+  const ok: RailOverrides = {
+    "navigation-rail": { container: { collapsed: node }, item: { active: { label: node } } },
+  };
+  const bad: RailOverrides = {
+    "navigation-rail": {
+      item: {
+        active: {
+          // @ts-expect-error the indicator is withAlpha-composited: static
+          indicator: node,
+        },
+      },
+    },
+  };
+  return { ok, bad };
+};
 
 /** theme.json values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
@@ -340,4 +365,10 @@ test("orientation: horizontal items take the horizontal set and the expanded con
   expect(app.spanStyle("id:r7-starred >> text:Starred").color).toBe(LIGHT.onSecondaryContainer);
   // The vertical collapsed rail is unchanged: label-medium at 80dp.
   expect(app.spanStyle("id:r1-inbox >> text:Inbox").fontSize).toBe(12);
+});
+
+test("the app override surface accepts a native node on rail containers/labels but not the indicator", () => {
+  // Compile-time only: `nsh check` reads railOverrideTypeOnly's body, proving
+  // the REAL rail table's override types agree with the per-leaf consumer audit.
+  expect(typeof railOverrideTypeOnly).toBe("function");
 });

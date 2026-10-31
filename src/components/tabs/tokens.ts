@@ -78,15 +78,34 @@
  * The per-state groups are deliberately explicit: every row the resolver
  * reads is its own leaf, so a theme can retune one state without disturbing
  * its siblings.
+ *
+ * Leaf contracts: the divider and both indicator leaves are `AnimatedColor` —
+ * their every consumer is a View `backgroundColor` (the row's closing divider,
+ * the sliding bar and the inline fallback), so a theme may override them with
+ * an `AnimatedNode`. The rest stay `StaticColor`: the container also feeds the
+ * hover/focus `blend(...)` composites; every label/icon leaf passes through
+ * the disabled projection's `withAlpha(contentOpacity)` and the icons paint
+ * through the Icon's Canvas color; and the state-layer/pressed rows feed those
+ * blends, the ripple ink and the Android `android.ripple` color.
  */
 
-import type { ComponentTokenTree } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
+/** A STATIC reference to a system color role. Returning the NODE (not its
+ * value) is what keeps the token a live reference instead of a copied string.
+ * STATIC because the container feeds the `blend(...)` state composites, the
+ * label/icon rows ride the disabled `withAlpha` projection and the Icon's
+ * Canvas color, and the state layers feed the blends/ripple. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose only consumer is a View `backgroundColor` — the row's
+ * divider and the active indicator bars — so the node passes through
+ * unchanged (`AnimatedColor`). */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -95,14 +114,16 @@ export const TABS_TOKENS = {
   // Both sets: md.sys.color.surface = androidx ContainerColor.
   container: color("surface"),
   // The hub redirects its nested divider row to md.comp.divider, whose color
-  // is outline-variant (androidx DividerTokens.Color agrees).
-  divider: color("outlineVariant"),
+  // is outline-variant (androidx DividerTokens.Color agrees). ANIMATED: the
+  // closing divider View's `backgroundColor`.
+  divider: animatedColor("outlineVariant"),
   indicator: {
     // md.comp.(primary|secondary)-navigation-tab.active-indicator.color = primary
     // — the same role in both sets, kept as two leaves so the secondary bar
-    // stays independently overridable.
-    primary: color("primary"),
-    secondary: color("primary"),
+    // stays independently overridable. ANIMATED: the sliding bar's and the
+    // inline fallback's View `backgroundColor`.
+    primary: animatedColor("primary"),
+    secondary: animatedColor("primary"),
   },
   primary: {
     // active rows keep primary in every interaction state; only the inactive

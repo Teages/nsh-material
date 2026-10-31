@@ -8,6 +8,7 @@
 
 import type { AmPm } from "../../foundation/time";
 import { from12h } from "../../foundation/time";
+import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
 import type { CornerToken, ElevationLevel, TypeRole } from "../../foundation/theme";
 import data from "./tokens.json";
 import type { TimePickerTokenTree } from "./tokens";
@@ -448,36 +449,62 @@ export function timePickerMetrics(opts: {
  * can only read TEXT spans, so fixtures bind probes to the same resolver
  * (the timeInputColors pattern). */
 export interface TimePickerColorSet {
-  container: string;
-  dial: string;
-  dialSelected: string;
-  dialUnselected: string;
-  handle: string;
-  center: string;
-  track: string;
-  timeSelectorSelectedContainer: string;
-  timeSelectorUnselectedContainer: string;
-  timeSelectorSelectedLabel: string;
-  timeSelectorUnselectedLabel: string;
-  periodSelectedContainer: string;
-  periodUnselectedContainer: string | null;
-  periodSelectedLabel: string;
-  periodUnselectedLabel: string;
-  periodOutline: string;
-  inputFieldContainer: string;
-  inputFieldFocusContainer: string;
-  inputFieldFocusOutline: string;
-  inputFieldLabel: string;
-  inputFieldFocusLabel: string;
-  inputFieldErrorContainer: string;
-  inputFieldErrorOutline: string;
-  inputSeparator: string;
-  scrollContainer: string;
-  scrollContent: string;
-  scrollSelectedContent: string;
-  headline: string;
-  supporting: string;
-  supportingError: string;
+  /** The card's View background. */
+  container: AnimatedColor;
+  /** The dial face (Canvas fillStyle). */
+  dial: StaticColor;
+  /** The selected dial label's color — dim() may `withAlpha` it. */
+  dialSelected: StaticColor;
+  /** The unselected dial labels — Canvas-composited and dim(). */
+  dialUnselected: StaticColor;
+  /** The selector handle (Canvas fillStyle). */
+  handle: StaticColor;
+  /** The selector centre dot (Canvas fillStyle). */
+  center: StaticColor;
+  /** The selector track (Canvas strokeStyle). */
+  track: StaticColor;
+  /** The active display field's View background. */
+  timeSelectorSelectedContainer: AnimatedColor;
+  /** The resting display field's View background. */
+  timeSelectorUnselectedContainer: AnimatedColor;
+  /** The display labels — dim() may `withAlpha` them. */
+  timeSelectorSelectedLabel: StaticColor;
+  timeSelectorUnselectedLabel: StaticColor;
+  /** The period halves' fills — the hover/focus blend input. */
+  periodSelectedContainer: StaticColor;
+  periodUnselectedContainer: StaticColor | null;
+  /** The period halves' state-layer/ink colors — withAlpha/blend/ink. */
+  periodSelectedLabel: StaticColor;
+  periodUnselectedLabel: StaticColor;
+  /** The period outline — withAlpha-dimmed when disabled. */
+  periodOutline: StaticColor;
+  /** The hh/mm field fill — the hover blend input as well. */
+  inputFieldContainer: StaticColor;
+  /** The focused fill (a View background). */
+  inputFieldFocusContainer: AnimatedColor;
+  /** The focused border. */
+  inputFieldFocusOutline: AnimatedColor;
+  /** The field labels — withAlpha-dimmed when disabled. */
+  inputFieldLabel: StaticColor;
+  /** The focused label's Text color. */
+  inputFieldFocusLabel: AnimatedColor;
+  /** The error fill (a View background). */
+  inputFieldErrorContainer: AnimatedColor;
+  /** The error border. */
+  inputFieldErrorOutline: AnimatedColor;
+  /** The ":" separator — withAlpha-dimmed when disabled. */
+  inputSeparator: StaticColor;
+  /** The ScrollField's container (a View background). */
+  scrollContainer: AnimatedColor;
+  /** The wheel rows — withAlpha-projected when disabled. */
+  scrollContent: StaticColor;
+  scrollSelectedContent: StaticColor;
+  /** The headline rows — dim() may `withAlpha` them. */
+  headline: StaticColor;
+  /** The helper text — dim() may `withAlpha` it on the dial. */
+  supporting: StaticColor;
+  /** The error helper text's Text color / the error field outline. */
+  supportingError: AnimatedColor;
 }
 
 export function timePickerColors(

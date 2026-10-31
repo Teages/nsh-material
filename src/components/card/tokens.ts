@@ -8,6 +8,14 @@
  * elevation, shapes and behavior stay in ./tokens.json — this file owns
  * the color tables only.
  *
+ * Leaf contracts: the outlined border leaves (`outline`, `focusOutline`) are
+ * `AnimatedColor` — their every consumer is a View `borderColor` slot, which
+ * nsh animates, so a theme may override them with an `AnimatedNode`. Every
+ * other leaf stays `StaticColor`: the containers/state layers also feed
+ * `blend(...)` composites and the ripple/`withAlpha` pressed ink (md.comp.card
+ * rows are shared by the flat hover/focus layers), and the disabled rows are
+ * `withAlpha` derivations.
+ *
  * ## Where the tables come from
  *
  * Transcribed from the MD3 card token sets (hub
@@ -54,14 +62,23 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
+/** A STATIC reference to a system color role. Returning the NODE (not its
+ * value) is what keeps the token a live reference instead of a copied string.
+ * STATIC because the card's containers/state layers feed `blend(...)` state
+ * composites, the non-Android ripple ink and the Android `android.ripple`
+ * color (`withAlpha`) — none of which accept an AnimatedNode. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot is a View `borderColor` — nsh animates
+ * border colors, so the node passes through unchanged (`AnimatedColor`). */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -98,9 +115,9 @@ export const CARD_TOKENS = {
   outlined: {
     container: color("surface"),
     stateLayer: color("onSurface"),
-    outline: color("outlineVariant"),
+    outline: animatedColor("outlineVariant"),
     // FOCUS swaps the border to on-surface (the one per-state change).
-    focusOutline: color("onSurface"),
+    focusOutline: animatedColor("onSurface"),
     disabled: {
       // No outlined disabled.container row: the container keeps the enabled
       // surface.

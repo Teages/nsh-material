@@ -111,6 +111,7 @@ import {
   View,
 } from "nsh";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import { SNACKBAR_TOKENS } from "./tokens";
@@ -210,15 +211,17 @@ export function snackbarDurationMs(
  * engine reads no container/Canvas colors, so probes ride these values;
  * evidence boundary per docs/tokens.md). */
 export interface SnackbarColors {
-  /** md.comp.snackbar.container.color — the pill background. */
-  container: string;
-  /** supporting-text.color — the message. */
-  message: string;
-  /** action.label-text.color (all states agree — inverse-primary). */
-  action: string;
+  /** md.comp.snackbar.container.color — the pill background. STATIC: the
+   * hover/focus composites blend the state layers INTO it. */
+  container: StaticColor;
+  /** supporting-text.color — the message (a Text color, animatable). */
+  message: AnimatedColor;
+  /** action.label-text.color (all states agree — inverse-primary) — the
+   * action Text's color (animatable). */
+  action: AnimatedColor;
   /** action.(hover|focus|pressed).state-layer.color, full alpha — the
-   * ink base. */
-  actionLayer: string;
+   * ink base (static). */
+  actionLayer: StaticColor;
   /** The native ripple / ported ink color: actionLayer at the pressed
    * state-layer alpha. */
   actionRipple: string;
@@ -227,10 +230,10 @@ export interface SnackbarColors {
   actionHover: string;
   actionFocus: string;
   /** icon.color = the close affordance's content color (all states
-   * agree — inverse-on-surface). */
-  icon: string;
+   * agree — inverse-on-surface; the static `Icon` paint). */
+  icon: StaticColor;
   /** icon.(hover|focus|pressed).state-layer.color, full alpha. */
-  iconLayer: string;
+  iconLayer: StaticColor;
   iconRipple: string;
   iconHover: string;
   iconFocus: string;

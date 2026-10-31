@@ -99,6 +99,7 @@ import { computed, createAnimatedValue, effect } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "../../foundation/motion";
 import { NAVIGATION_BAR_TOKENS, type NavigationBarTokenTree } from "./tokens";
@@ -224,14 +225,18 @@ export function navigationBarItemColors(
   },
   tokens: NavigationBarTokenTree,
 ): {
-  indicator: string;
-  icon: string;
-  label: string;
+  /** The indicator pill's View background (animatable). */
+  indicator: AnimatedColor;
+  /** The item icon's color (the static `Icon` paint). */
+  icon: StaticColor;
+  /** The label's Text color (animatable; the disabled dim is a string). */
+  label: AnimatedColor;
   /** The hub state-layer color (the ripple/ink base, full alpha). */
-  stateLayer: string;
+  stateLayer: StaticColor;
   /** The native ripple / ported ink color: stateLayer at the pressed
    * state-layer alpha. */
   ripple: string;
+  /** The pre-blended hover/focus backgrounds over the bar fill. */
   hoverBackground: string;
   focusBackground: string;
 } {

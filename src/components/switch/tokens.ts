@@ -46,17 +46,37 @@
  * `outline` is null when the track draws no border (selected, and the
  * selected disabled row); `container`/`content`/`handle` are colors (`handle`
  * is a per-interaction group only on the enabled rows).
+ *
+ * Leaf contracts: the handle leaves and `unselected.outline` are
+ * `AnimatedColor` — their every consumer is an animatable View slot (the
+ * handle child's `backgroundColor`, the track's `borderColor`), so a theme
+ * may override them with an `AnimatedNode`. The rest stay `StaticColor`: the
+ * track/state-layer roles feed `blend(...)` hover/focus layers, the ripple
+ * ink and the Android ripple color (`withAlpha`); the icon roles paint
+ * through the Icon's static Canvas color; and the disabled rows that composite
+ * an opacity are `withAlpha` derivations (including `disabled.unselected.handle`).
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
+/** A STATIC reference to a system color role. Returning the NODE (not its
+ * value) is what keeps the token a live reference instead of a copied string.
+ * STATIC because the track/state-layer roles feed the `blend(...)` hover and
+ * focus layers, the non-Android ripple ink and the Android ripple color
+ * (`withAlpha`), and the icon role paints through the Icon's static Canvas
+ * color. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose only consumer is an animatable slot: the handle child's
+ * View `backgroundColor` and the unselected track's View `borderColor` —
+ * the node passes through unchanged (`AnimatedColor`). */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -73,12 +93,13 @@ export const SWITCH_TOKENS = {
     // No selected track outline token; androidx draws it transparent.
     outline: null,
     // The hub's icon color (androidx says on-primary-container — hub wins).
+    // STATIC: it paints through the Icon's Canvas color.
     content: color("primary"),
     handle: {
-      rest: color("onPrimary"),
-      hover: color("primaryContainer"),
-      focus: color("primaryContainer"),
-      pressed: color("primaryContainer"),
+      rest: animatedColor("onPrimary"),
+      hover: animatedColor("primaryContainer"),
+      focus: animatedColor("primaryContainer"),
+      pressed: animatedColor("primaryContainer"),
     },
     // Equals the track color: the selected hover/focus blend is a no-op by
     // the set's own definition.
@@ -86,13 +107,15 @@ export const SWITCH_TOKENS = {
   },
   unselected: {
     container: color("surfaceContainerHighest"),
-    outline: color("outline"),
+    // The unselected track's border — consumed only by the View `borderColor`.
+    outline: animatedColor("outline"),
+    // STATIC: it paints through the Icon's Canvas color.
     content: color("surfaceContainerHighest"),
     handle: {
-      rest: color("outline"),
-      hover: color("onSurfaceVariant"),
-      focus: color("onSurfaceVariant"),
-      pressed: color("onSurfaceVariant"),
+      rest: animatedColor("outline"),
+      hover: animatedColor("onSurfaceVariant"),
+      focus: animatedColor("onSurfaceVariant"),
+      pressed: animatedColor("onSurfaceVariant"),
     },
     stateLayer: color("onSurface"),
   },
@@ -102,7 +125,7 @@ export const SWITCH_TOKENS = {
       outline: null,
       content: layer("onSurface", 0.38),
       // The selected disabled handle stays opaque surface (it is not dimmed).
-      handle: color("surface"),
+      handle: animatedColor("surface"),
     },
     unselected: {
       container: layer("surfaceContainerHighest", 0.12),

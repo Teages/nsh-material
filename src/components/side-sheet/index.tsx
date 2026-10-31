@@ -66,6 +66,7 @@ import { cleanup, createMotion, effect, keymap, signal, Keyboard, Scroll, Text, 
 
 import { Button, IconButton } from "../button";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { SIDE_SHEET_TOKENS, type SideSheetTokenTree } from "./tokens";
@@ -170,10 +171,15 @@ export function sideSheetColors(
   variant: SideSheetVariant,
   tokens: SideSheetTokenTree,
 ): {
-  container: string;
-  headline: string;
+  /** ANIMATED: the dock View's `backgroundColor` is the only consumer. */
+  container: AnimatedColor;
+  /** ANIMATED: the headline Text's `color`. */
+  headline: AnimatedColor;
+  /** STATIC: the Icon's Canvas color (leading slot + close glyph). */
   icon: string;
+  /** STATIC: no applied consumer (the actions' ink is the Button's own). */
   action: string;
+  /** The modal scrim (a withAlpha derivation) or null on standard. */
   scrim: string | null;
 } {
   return {

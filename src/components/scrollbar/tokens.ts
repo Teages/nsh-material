@@ -24,6 +24,13 @@
  *
  *   md.comp.scrollbar.thumb.{color,opacity}
  *   md.comp.scrollbar.track
+ *
+ * Leaf contracts: everything here stays `StaticColor` — the thumb color is
+ * composed with `thumb.opacity` through `withAlpha` in the renderer (the
+ * two androidx rows stay separate leaves by design), and the `track` leaf
+ * is the transparent default the component documents rather than paints
+ * (the painted track comes from the public `trackColor` prop, which lands
+ * directly in a View `backgroundColor` and is typed `AnimatedColor`).
  */
 
 import type { ComponentTokenTree } from "../../foundation/component-tokens";

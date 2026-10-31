@@ -117,6 +117,7 @@ import {
 import { Scroll, Text, View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import type { TokenNode } from "../../foundation/material-theme";
 import { SPRING_DEFAULT_SPATIAL } from "../../foundation/motion";
@@ -307,15 +308,22 @@ export function tabColors(
   },
   tokens: TabsTokenTree,
 ): {
+  /** STATIC: the label rows ride the disabled `withAlpha` projection. */
   label: string;
+  /** STATIC: the disabled projection AND the Icon's Canvas color. */
   icon: string;
-  indicator: string;
-  divider: string;
+  /** ANIMATED: the sliding bar's and the inline fallback's View
+   * `backgroundColor` (its only consumers). */
+  indicator: AnimatedColor;
+  /** ANIMATED: the closing divider View's `backgroundColor`. */
+  divider: AnimatedColor;
   /** The hover/focus state-layer color for the state (full alpha) — what
-   * hoverStyle/focusStyle blend over the surface container. */
+   * hoverStyle/focusStyle blend over the surface container. STATIC: a
+   * `blend(...)` input. */
   stateLayer: string;
   /** The PRESSED layer color (full alpha) — the hub's swapped pressed row
-   * (primary tabs: primary in BOTH states); the ported ink's base. */
+   * (primary tabs: primary in BOTH states); the ported ink's base. STATIC:
+   * the `withAlpha` ripple composite and the ink read it. */
   pressedLayer: string;
   /** pressedLayer at the pressed state-layer alpha (the android bag). */
   ripple: string;

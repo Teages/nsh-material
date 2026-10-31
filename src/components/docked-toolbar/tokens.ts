@@ -45,6 +45,14 @@
  *   pre-migration renderer's logic, kept verbatim (both variants carry the same
  *   0.38, so the rendered value is unchanged either way).
  *
+ * Leaf contracts: NONE of this family's leaves is `AnimatedColor`. The
+ * container rows (plain AND selected) feed the bar/row `backgroundColor` but
+ * also the `stateLayerBackground(...)` hover/focus composites; the content
+ * rows paint through the Icon's Canvas color; the state-layer rows feed those
+ * composites, the ripple ink and the Android `android.ripple` color; and the
+ * disabled content is a `withAlpha` derivation. Every consumer path is static,
+ * so the whole tree stays `StaticColor` — no cast-based widening.
+ *
  * ## Paths (the override keys)
  *
  *   md.comp.docked-toolbar.<standard|vibrant>.container

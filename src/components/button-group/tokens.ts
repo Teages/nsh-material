@@ -62,6 +62,16 @@
  * disabled). The disabled rows color no `stateLayer` (the engine skips
  * hover/focus/active while disabled); the resolver reports the enabled
  * same-selection layer for completeness.
+ *
+ * ## Animated slots (AnimatedNode-capable leaves)
+ *
+ * NONE — the 2026-10-31 per-leaf audit kept the whole table `StaticColor`
+ * because every leaf has a static consumer: the container feeds the
+ * pre-composited `stateLayerBackground(...)` hover/focus blends (and the
+ * unselected rows are null), the content feeds the Canvas-drawn icon
+ * beside the label Text, and the state layer goes through `withAlpha`
+ * (the Android ripple color) and the ripple ink. The docs/tokens.md
+ * whole-family deferral applies verbatim here.
  */
 
 import { derive } from "../../foundation/component-tokens";

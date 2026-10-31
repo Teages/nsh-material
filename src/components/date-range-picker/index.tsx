@@ -121,6 +121,7 @@ import {
   WEEKDAY_NAMES,
 } from "../../foundation/calendar";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
 import {
   DATE_RANGE_PICKER_TOKENS,
   type DateRangePickerTokenTree,
@@ -206,18 +207,20 @@ export function dateRangePickerColors(
   },
   tokens: DateRangePickerTokenTree,
 ): {
-  /** The day number's color. */
-  label: string;
+  /** The day number's color (the cell Text's animatable slot). */
+  label: AnimatedColor;
   /** The cell fill: the endpoint circle (primary), the in-range band
    * (secondary-container) or null = transparent (the surface shows
-   * through). */
-  container: string | null;
-  /** The state-layer/ink color (the cell's content role, JSON
-   * stateLayers.precedence). */
-  layer: string;
-  /** The today outline color, or null when no outline draws (androidx
-   * Day: `today && !selected`, regardless of enabled/in-range). */
-  outline: string | null;
+   * through). STATIC: every non-null fill is also pre-blended into the
+   * hover/focus composite (`stateLayerBackground`). */
+  container: StaticColor | null;
+  /** The state-layer/ink color — consumed through `withAlpha`, `ripple.ink`
+   * and the composite (static). */
+  layer: StaticColor;
+  /** The today outline color (`borderColor`, animatable), or null when no
+   * outline draws (androidx Day: `today && !selected`, regardless of
+   * enabled/in-range). */
+  outline: AnimatedColor | null;
 } {
   const selected = state.selected ?? false;
   const inRange = state.inRange ?? false;

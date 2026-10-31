@@ -60,17 +60,40 @@
  * explicit and independently overridable; per-state outline/indicator WIDTHS
  * are geometry rows (./tokens.json geometry.outline /
  * geometry.activeIndicator), not color tokens.
+ *
+ * Leaf contracts: `indicator`, `label`, `input`, `prefix`, `suffix` and
+ * `supporting` are `AnimatedColor` on every row whose default is a plain
+ * role reference — their consumers are the indicator View's
+ * `backgroundColor` and the label/Text/Input `color` fields, all of which
+ * nsh animates. The rest stay `StaticColor`: `container`/`stateLayer` feed
+ * the pre-blended `stateLayerBackground(...)` hover layer, `outline` is a
+ * Canvas `strokeStyle` (JS pre-composition), `placeholder`/`caret` paint
+ * through the Input's `placeholderColor`/`selectionColor` (declared
+ * `ColorValue` only — nsh-core style.rs), the icon rows draw through the
+ * Icon/EyeIcon static Canvas color, and every disabled row that composites
+ * an opacity is a `withAlpha` derivation.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
+/** A STATIC reference to a system color role. Returning the NODE (not its
+ * value) is what keeps the token a live reference instead of a copied
+ * string. STATIC: the container/state-layer roles feed the pre-blended
+ * hover layer, the outline is a Canvas stroke, placeholder/caret ride the
+ * Input's ColorValue-only channels and the icons draw through a static
+ * Canvas color. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md: BaseTheme) => md.sys.color[role];
+}
+
+/** A reference whose every consumer is an animatable slot (the indicator
+ * View's `backgroundColor`, a Text/Input `color`) — the node passes
+ * through unchanged (`AnimatedColor`). */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md: BaseTheme) => md.sys.color[role];
 }
 
@@ -86,92 +109,92 @@ export const TEXT_FIELD_TOKENS = {
     rest: {
       container: color("surfaceContainerHighest"),
       outline: null,
-      label: color("onSurfaceVariant"),
-      input: color("onSurface"),
+      label: animatedColor("onSurfaceVariant"),
+      input: animatedColor("onSurface"),
       placeholder: color("onSurfaceVariant"),
-      prefix: color("onSurfaceVariant"),
-      suffix: color("onSurfaceVariant"),
+      prefix: animatedColor("onSurfaceVariant"),
+      suffix: animatedColor("onSurfaceVariant"),
       leadingIcon: color("onSurfaceVariant"),
       trailingIcon: color("onSurfaceVariant"),
-      supporting: color("onSurfaceVariant"),
+      supporting: animatedColor("onSurfaceVariant"),
       caret: color("primary"),
-      indicator: color("onSurfaceVariant"),
+      indicator: animatedColor("onSurfaceVariant"),
       stateLayer: color("onSurface"),
     },
     hover: {
       container: color("surfaceContainerHighest"),
       outline: null,
-      label: color("onSurfaceVariant"),
-      input: color("onSurface"),
+      label: animatedColor("onSurfaceVariant"),
+      input: animatedColor("onSurface"),
       placeholder: color("onSurfaceVariant"),
-      prefix: color("onSurfaceVariant"),
-      suffix: color("onSurfaceVariant"),
+      prefix: animatedColor("onSurfaceVariant"),
+      suffix: animatedColor("onSurfaceVariant"),
       leadingIcon: color("onSurfaceVariant"),
       trailingIcon: color("onSurfaceVariant"),
-      supporting: color("onSurfaceVariant"),
+      supporting: animatedColor("onSurfaceVariant"),
       caret: color("primary"),
-      indicator: color("onSurface"),
+      indicator: animatedColor("onSurface"),
       stateLayer: color("onSurface"),
     },
     focus: {
       container: color("surfaceContainerHighest"),
       outline: null,
-      label: color("primary"),
-      input: color("onSurface"),
+      label: animatedColor("primary"),
+      input: animatedColor("onSurface"),
       placeholder: color("onSurfaceVariant"),
-      prefix: color("onSurfaceVariant"),
-      suffix: color("onSurfaceVariant"),
+      prefix: animatedColor("onSurfaceVariant"),
+      suffix: animatedColor("onSurfaceVariant"),
       leadingIcon: color("onSurfaceVariant"),
       trailingIcon: color("onSurfaceVariant"),
-      supporting: color("onSurfaceVariant"),
+      supporting: animatedColor("onSurfaceVariant"),
       caret: color("primary"),
-      indicator: color("primary"),
+      indicator: animatedColor("primary"),
       stateLayer: color("onSurface"),
     },
     error: {
       // No error container row: the enabled fill shows through.
       container: color("surfaceContainerHighest"),
       outline: null,
-      label: color("error"),
-      input: color("onSurface"),
+      label: animatedColor("error"),
+      input: animatedColor("onSurface"),
       placeholder: color("onSurfaceVariant"),
-      prefix: color("onSurfaceVariant"),
-      suffix: color("onSurfaceVariant"),
+      prefix: animatedColor("onSurfaceVariant"),
+      suffix: animatedColor("onSurfaceVariant"),
       leadingIcon: color("onSurfaceVariant"),
       trailingIcon: color("error"),
-      supporting: color("error"),
+      supporting: animatedColor("error"),
       caret: color("primary"),
-      indicator: color("error"),
+      indicator: animatedColor("error"),
       stateLayer: color("onSurface"),
     },
     errorFocus: {
       container: color("surfaceContainerHighest"),
       outline: null,
-      label: color("error"),
-      input: color("onSurface"),
+      label: animatedColor("error"),
+      input: animatedColor("onSurface"),
       placeholder: color("onSurfaceVariant"),
-      prefix: color("onSurfaceVariant"),
-      suffix: color("onSurfaceVariant"),
+      prefix: animatedColor("onSurfaceVariant"),
+      suffix: animatedColor("onSurfaceVariant"),
       leadingIcon: color("onSurfaceVariant"),
       trailingIcon: color("error"),
-      supporting: color("error"),
+      supporting: animatedColor("error"),
       caret: color("error"),
-      indicator: color("error"),
+      indicator: animatedColor("error"),
       stateLayer: color("onSurface"),
     },
     errorHover: {
       container: color("surfaceContainerHighest"),
       outline: null,
-      label: color("onErrorContainer"),
-      input: color("onSurface"),
+      label: animatedColor("onErrorContainer"),
+      input: animatedColor("onSurface"),
       placeholder: color("onSurfaceVariant"),
-      prefix: color("onSurfaceVariant"),
-      suffix: color("onSurfaceVariant"),
+      prefix: animatedColor("onSurfaceVariant"),
+      suffix: animatedColor("onSurfaceVariant"),
       leadingIcon: color("onSurfaceVariant"),
       trailingIcon: color("onErrorContainer"),
-      supporting: color("error"),
+      supporting: animatedColor("error"),
       caret: color("primary"),
-      indicator: color("onErrorContainer"),
+      indicator: animatedColor("onErrorContainer"),
       stateLayer: color("onSurface"),
     },
     disabled: {
@@ -200,14 +223,14 @@ export const TEXT_FIELD_TOKENS = {
       // No outlined container color token — transparent.
       container: null,
       outline: color("outline"),
-      label: color("onSurfaceVariant"),
-      input: color("onSurface"),
+      label: animatedColor("onSurfaceVariant"),
+      input: animatedColor("onSurface"),
       placeholder: color("onSurfaceVariant"),
-      prefix: color("onSurfaceVariant"),
-      suffix: color("onSurfaceVariant"),
+      prefix: animatedColor("onSurfaceVariant"),
+      suffix: animatedColor("onSurfaceVariant"),
       leadingIcon: color("onSurfaceVariant"),
       trailingIcon: color("onSurfaceVariant"),
-      supporting: color("onSurfaceVariant"),
+      supporting: animatedColor("onSurfaceVariant"),
       caret: color("primary"),
       indicator: null,
       // The outlined set defines no state-layer rows.
@@ -216,14 +239,14 @@ export const TEXT_FIELD_TOKENS = {
     hover: {
       container: null,
       outline: color("onSurface"),
-      label: color("onSurface"),
-      input: color("onSurface"),
+      label: animatedColor("onSurface"),
+      input: animatedColor("onSurface"),
       placeholder: color("onSurfaceVariant"),
-      prefix: color("onSurfaceVariant"),
-      suffix: color("onSurfaceVariant"),
+      prefix: animatedColor("onSurfaceVariant"),
+      suffix: animatedColor("onSurfaceVariant"),
       leadingIcon: color("onSurfaceVariant"),
       trailingIcon: color("onSurfaceVariant"),
-      supporting: color("onSurfaceVariant"),
+      supporting: animatedColor("onSurfaceVariant"),
       caret: color("primary"),
       indicator: null,
       stateLayer: null,
@@ -231,14 +254,14 @@ export const TEXT_FIELD_TOKENS = {
     focus: {
       container: null,
       outline: color("primary"),
-      label: color("primary"),
-      input: color("onSurface"),
+      label: animatedColor("primary"),
+      input: animatedColor("onSurface"),
       placeholder: color("onSurfaceVariant"),
-      prefix: color("onSurfaceVariant"),
-      suffix: color("onSurfaceVariant"),
+      prefix: animatedColor("onSurfaceVariant"),
+      suffix: animatedColor("onSurfaceVariant"),
       leadingIcon: color("onSurfaceVariant"),
       trailingIcon: color("onSurfaceVariant"),
-      supporting: color("onSurfaceVariant"),
+      supporting: animatedColor("onSurfaceVariant"),
       caret: color("primary"),
       indicator: null,
       stateLayer: null,
@@ -246,14 +269,14 @@ export const TEXT_FIELD_TOKENS = {
     error: {
       container: null,
       outline: color("error"),
-      label: color("error"),
-      input: color("onSurface"),
+      label: animatedColor("error"),
+      input: animatedColor("onSurface"),
       placeholder: color("onSurfaceVariant"),
-      prefix: color("onSurfaceVariant"),
-      suffix: color("onSurfaceVariant"),
+      prefix: animatedColor("onSurfaceVariant"),
+      suffix: animatedColor("onSurfaceVariant"),
       leadingIcon: color("onSurfaceVariant"),
       trailingIcon: color("error"),
-      supporting: color("error"),
+      supporting: animatedColor("error"),
       caret: color("primary"),
       indicator: null,
       stateLayer: null,
@@ -261,14 +284,14 @@ export const TEXT_FIELD_TOKENS = {
     errorFocus: {
       container: null,
       outline: color("error"),
-      label: color("error"),
-      input: color("onSurface"),
+      label: animatedColor("error"),
+      input: animatedColor("onSurface"),
       placeholder: color("onSurfaceVariant"),
-      prefix: color("onSurfaceVariant"),
-      suffix: color("onSurfaceVariant"),
+      prefix: animatedColor("onSurfaceVariant"),
+      suffix: animatedColor("onSurfaceVariant"),
       leadingIcon: color("onSurfaceVariant"),
       trailingIcon: color("error"),
-      supporting: color("error"),
+      supporting: animatedColor("error"),
       caret: color("error"),
       indicator: null,
       stateLayer: null,
@@ -276,14 +299,14 @@ export const TEXT_FIELD_TOKENS = {
     errorHover: {
       container: null,
       outline: color("onErrorContainer"),
-      label: color("onErrorContainer"),
-      input: color("onSurface"),
+      label: animatedColor("onErrorContainer"),
+      input: animatedColor("onSurface"),
       placeholder: color("onSurfaceVariant"),
-      prefix: color("onSurfaceVariant"),
-      suffix: color("onSurfaceVariant"),
+      prefix: animatedColor("onSurfaceVariant"),
+      suffix: animatedColor("onSurfaceVariant"),
       leadingIcon: color("onSurfaceVariant"),
       trailingIcon: color("onErrorContainer"),
-      supporting: color("error"),
+      supporting: animatedColor("error"),
       caret: color("primary"),
       indicator: null,
       stateLayer: null,

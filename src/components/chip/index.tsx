@@ -88,6 +88,7 @@ import {
   withAlpha,
 } from "../../foundation/theme";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { CHIP_TOKENS, type ChipTokenTree } from "./tokens";
 import data from "./tokens.json";
 
@@ -186,11 +187,12 @@ export interface ChipColorState {
 export interface ChipColors {
   /** The container fill (null = transparent — the flat unselected sets). */
   container: string | null;
-  /** The outline color (null = no outline — selected/elevated width 0). */
-  outline: string | null;
+  /** The outline color (null = no outline — selected/elevated width 0).
+   * An animated slot: its sole painted consumer is the View `borderColor`. */
+  outline: AnimatedColor | null;
   outlineWidth: number;
-  /** The label-text color. */
-  label: string;
+  /** The label-text color (an animated slot — the label Text's `color`). */
+  label: AnimatedColor;
   /** The leading-icon color (also the selected check's color). */
   leadingIcon: string;
   /** The trailing-icon color (the ✕). */

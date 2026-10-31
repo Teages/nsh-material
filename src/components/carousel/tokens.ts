@@ -39,15 +39,32 @@
  *   md.comp.carousel.content
  *   md.comp.carousel.withOutline.{outline,width}
  *   md.comp.carousel.disabled.{container,containerOpacity}
+ *
+ * Leaf contracts: `withOutline.outline` is `AnimatedColor` — its resolved
+ * value reaches only animatable slots (the probe Texts' `color` today; the
+ * outlined item's future View `borderColor`). The rest stay `StaticColor`:
+ * `container`/`content` also feed the `blend(...)` hover/focus layers, the
+ * ripple ink and the Android ripple color (`withAlpha`), and
+ * `disabled.container` is transcribed-not-painted (no disabled prop — the
+ * dialog's on-scroll rows treatment).
  */
 
-import type { ComponentTokenTree } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
+/** A STATIC reference to a system color role. Returning the NODE (not its
+ * value) is what keeps the token a live reference instead of a copied string.
+ * STATIC because the container/content roles also feed `blend(...)` state
+ * layers, the ripple ink and the Android ripple color, and the disabled row
+ * is transcribed-not-painted. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slots are animatable (a Text `color` / View
+ * `borderColor`) — the node passes through unchanged (`AnimatedColor`). */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -60,7 +77,7 @@ export const CAROUSEL_TOKENS = {
   content: color("onSurface"),
   // The optional outlined item: with-outline.outline.color = outline at 1dp.
   withOutline: {
-    outline: color("outline"),
+    outline: animatedColor("outline"),
     width: 1,
   },
   // disabled.container.color = surface @0.38 — no disabled prop exists yet;

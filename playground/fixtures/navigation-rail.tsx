@@ -18,6 +18,7 @@ import {
   type NavigationRailOrientation,
   NAVIGATION_RAIL_TOKENS,
 } from "../../src";
+import type { AnimatedColor } from "../../src";
 
 const ITEMS: NavigationRailItem[] = [
   // activeIcon exercises the filled/outlined pair fallback (no filled
@@ -48,7 +49,9 @@ function ProbeRow(props: { id: string; selected: boolean; orientation: Navigatio
   const tokens = useCompTokens(NAVIGATION_RAIL_TOKENS, "navigation-rail");
   const c = () =>
     navigationRailItemColors({ selected: props.selected, orientation: props.orientation }, tokens);
-  const probe = (slot: string, color: () => string): JSX.Element => (
+  // The probe Text's `color` is an animatable slot, so an AnimatedNode
+  // override flows through the probe exactly as through the real items.
+  const probe = (slot: string, color: () => AnimatedColor): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() }}>
         {`p-${props.id}-${slot}`}

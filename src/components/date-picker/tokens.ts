@@ -7,10 +7,15 @@
  * system role (`color("surfaceContainerHigh")` → `sys.color.surfaceContainerHigh`,
  * resolved in the scope that reads the picker) or an explicit DERIVATION
  * (`layer("onSurface", 0.38)` → the disabled/outside-month labels;
- * `scrim` at 0.32). Geometry (360 widths, 456/524 heights, 64/120 headers,
- * 48/40/40 day sizes, paddings, shapes), typescales, elevation, motion and
- * behavior stay in ./tokens.json; the applied color columns are
- * not in the JSON any more.
+ * `scrim` at 0.32). Each leaf is typed to its CONSUMED slot: leaves that
+ * land on a View `backgroundColor`/`borderColor` or a Text `color` use
+ * `animatedColor(...)` (an override may supply an AnimatedNode — nsh
+ * animates those fields), while leaves that feed `withAlpha`/`blend`/the
+ * ripple state machinery and the withAlpha-composed derivations stay
+ * `color(...)`/`layer(...)` strings (a `StaticColor`). Geometry (360
+ * widths, 456/524 heights, 64/120 headers, 48/40/40 day sizes, paddings,
+ * shapes), typescales, elevation, motion and behavior stay in
+ * ./tokens.json; the applied color columns are not in the JSON any more.
  *
  * ## Where the tables come from
  *
@@ -86,14 +91,24 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. STATIC:
+ * the day state layers go through `withAlpha` (the Android ripple color),
+ * `ripple.ink` and the pre-blended hover/focus composite (`blend`), and the
+ * selected fill feeds that same composite — none of those slots can animate. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot is a View `backgroundColor`/`borderColor`
+ * or a Text `color` — nsh animates all three, so the node passes through
+ * unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -105,40 +120,43 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 
 /** `md.comp.date-picker.*` — the Date Picker family's token definitions. */
 export const DATE_PICKER_TOKENS = {
-  // Both surfaces rest on surface-container-high (androidx agrees).
-  container: color("surfaceContainerHigh"),
+  // Both surfaces rest on surface-container-high (androidx agrees). The
+  // docked card, the modal card and the input card draw it on Views.
+  container: animatedColor("surfaceContainerHigh"),
   docked: {
     // The month label rides the docked menu-button label-text rows; the
     // dropdown/state-layer/disabled menu rows are captured not-applied.
     menuButton: {
-      label: color("onSurfaceVariant"),
+      label: animatedColor("onSurfaceVariant"),
     },
   },
   modal: {
     header: {
       // androidx HeaderHeadlineColor / HeaderSupportingTextColor agree.
-      headline: color("onSurfaceVariant"),
-      supporting: color("onSurfaceVariant"),
+      headline: animatedColor("onSurfaceVariant"),
+      supporting: animatedColor("onSurfaceVariant"),
     },
     // The modal anatomy's Divider redirects to md.comp.divider.color.
-    divider: color("outlineVariant"),
+    divider: animatedColor("outlineVariant"),
   },
   // The docked and modal date sets AGREE on every day row (androidx agrees);
   // only the container size differs (JSON day.dateSize) and only the docked
   // grid renders outside-month labels.
   day: {
     unselected: {
-      content: color("onSurface"),
+      content: animatedColor("onSurface"),
       stateLayer: color("onSurfaceVariant"),
     },
     today: {
-      content: color("primary"),
-      outline: color("primary"),
+      content: animatedColor("primary"),
+      outline: animatedColor("primary"),
       stateLayer: color("primary"),
     },
     selected: {
+      // STATIC: the selected fill is also pre-blended into the hover/focus
+      // state composite (DayCell's `blend`), so the leaf cannot animate.
       container: color("primary"),
-      content: color("onPrimary"),
+      content: animatedColor("onPrimary"),
       stateLayer: color("onPrimary"),
     },
     // Neither set publishes disabled day rows — the md.sys.state foundation
@@ -152,15 +170,15 @@ export const DATE_PICKER_TOKENS = {
       content: layer("onSurface", 0.38),
     },
   },
-  weekdays: color("onSurface"),
+  weekdays: animatedColor("onSurface"),
   // Neither date set defines scrim rows — androidx ScrimDefaults.
   scrim: derive((md) => withAlpha(md.sys.color.scrim(), 0.32)),
   modalInput: {
-    container: color("surfaceContainerHigh"),
+    container: animatedColor("surfaceContainerHigh"),
     header: {
       // The date-input header rows agree with the modal set's.
-      headline: color("onSurfaceVariant"),
-      supporting: color("onSurfaceVariant"),
+      headline: animatedColor("onSurfaceVariant"),
+      supporting: animatedColor("onSurfaceVariant"),
     },
   },
 };

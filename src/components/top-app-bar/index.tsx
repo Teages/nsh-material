@@ -122,6 +122,7 @@ import { cleanup, effect, LayoutAnimation, signal, Text, View } from "nsh";
 
 import { IconButton } from "../button";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { Menu, MenuItem } from "../menu";
 import {
@@ -299,10 +300,16 @@ export function topAppBarColors(
   state: { scrolled?: boolean },
   tokens: TopAppBarTokenTree,
 ): {
+  /** STATIC: both container leaves feed the scroll-linked interpolate's
+   * string `outputRange` (and the bar's View `backgroundColor`). */
   container: string;
-  title: string;
-  subtitle: string;
+  /** ANIMATED: the title Text's `color`. */
+  title: AnimatedColor;
+  /** ANIMATED: the subtitle Text's `color`. */
+  subtitle: AnimatedColor;
+  /** STATIC: the Icon's Canvas color. */
   leadingIcon: string;
+  /** STATIC: the Icon's Canvas color. */
   trailingIcon: string;
 } {
   return {

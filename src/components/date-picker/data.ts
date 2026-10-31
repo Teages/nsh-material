@@ -8,6 +8,7 @@
 
 import { platform } from "nsh";
 
+import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
 import type { CornerToken, ElevationLevel, RoleName, TypeRole } from "../../foundation/theme";
 import data from "./tokens.json";
 import type { DatePickerTokenTree } from "./tokens";
@@ -77,10 +78,17 @@ export function datePickerDayColors(
   },
   tokens: DatePickerTokenTree,
 ): {
-  container: string | null;
-  content: string;
-  stateLayer: string;
-  outline: string | null;
+  /** The cell fill (only the selected circle fills; null = transparent).
+   * STATIC: it is also pre-blended into the hover/focus composite. */
+  container: StaticColor | null;
+  /** The day label's Text color (animatable). */
+  content: AnimatedColor;
+  /** The state-layer/ink color — consumed through `withAlpha`, `ripple.ink`
+   * and the `blend` composite (static). */
+  stateLayer: StaticColor;
+  /** The today ring's `borderColor` (animatable), or null when no ring
+   * draws. */
+  outline: AnimatedColor | null;
 } {
   if (state.selected) {
     return {
@@ -121,13 +129,13 @@ export function datePickerDayColors(
  * by spanStyle — the dialogColors precedent). Pure data resolution: call it
  * inside JSX/computed when it must be reactive. */
 export function datePickerColors(tokens: DatePickerTokenTree): {
-  container: string;
+  container: AnimatedColor;
   scrim: string;
-  weekday: string;
-  monthLabel: string;
-  headline: string;
-  supporting: string;
-  divider: string;
+  weekday: AnimatedColor;
+  monthLabel: AnimatedColor;
+  headline: AnimatedColor;
+  supporting: AnimatedColor;
+  divider: AnimatedColor;
 } {
   return {
     container: tokens.container(),

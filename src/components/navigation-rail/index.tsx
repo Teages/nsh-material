@@ -95,6 +95,7 @@ import {
 } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { NAVIGATION_RAIL_TOKENS, type NavigationRailTokenTree } from "./tokens";
 import { createRipple } from "../../foundation/ripple";
@@ -283,7 +284,17 @@ export function navigationRailItemColors(
     orientation?: NavigationRailOrientation;
   },
   tokens: NavigationRailTokenTree,
-): { icon: string; label: string; indicator: string; stateLayer: string } {
+): {
+  /** The item icon's color (the static `Icon` paint). */
+  icon: StaticColor;
+  /** The label's Text color (animatable). */
+  label: AnimatedColor;
+  /** The pill fill — STATIC: composited through `withAlpha(…, 0)` while
+   * unselected. */
+  indicator: StaticColor;
+  /** The state-layer/ink base (static). */
+  stateLayer: StaticColor;
+} {
   const horizontal = options.orientation === "horizontal";
   if (options.selected) {
     return {

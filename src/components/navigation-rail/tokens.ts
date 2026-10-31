@@ -3,7 +3,13 @@
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("secondary")` → `sys.color.secondary`) or an explicit
- * DERIVATION (`layer("scrim", 0.32)` → the dismissible modal's scrim). The
+ * DERIVATION (`layer("scrim", 0.32)` → the dismissible modal's scrim). Per-leaf
+ * typing: the three container fills and the item labels land on View
+ * `backgroundColor` / Text `color` slots (`animatedColor(...)` — an override
+ * may supply an AnimatedNode); the item icons paint on the static `Icon`, the
+ * indicator pill is pre-composited through `withAlpha` while unselected, and
+ * the state layers run `withAlpha`/`ripple.ink`/the Android ripple — those
+ * stay `color(...)`/`layer(...)` strings (a `StaticColor`). The
  * rail's geometry (collapsed 96/80dp, expanded 220–360dp, the 56×32 vertical
  * pill, the 56dp horizontal pill, spaces, typescales), its motion,
  * presentation axes and behavior notes stay in ./tokens.json;
@@ -55,14 +61,23 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. STATIC:
+ * the item icons paint on the static `Icon`, the indicator is pre-composited
+ * through `withAlpha` (alpha 0 while unselected), and the state layers run
+ * `withAlpha`/`ripple.ink`/the Android ripple. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot is a View `backgroundColor` or a Text
+ * `color` — nsh animates both, so the node passes through unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -75,33 +90,43 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 /** `md.comp.navigation-rail.*` — the navigation rail's token definitions. */
 export const NAVIGATION_RAIL_TOKENS = {
   container: {
-    collapsed: color("surface"),
-    expanded: color("surface"),
+    // The rail View's background (animatable), per presentation.
+    collapsed: animatedColor("surface"),
+    expanded: animatedColor("surface"),
     // The expanded MODAL configuration's fill (only read when expanded + modal).
-    modal: color("surfaceContainer"),
+    modal: animatedColor("surfaceContainer"),
   },
   item: {
     active: {
+      // STATIC: the Icon paint takes a ColorValue.
       icon: color("onSecondaryContainer"),
-      label: color("secondary"),
+      // The selected label's Text color (animatable).
+      label: animatedColor("secondary"),
       // The horizontal (expanded) item's selected label: the indicator's own
-      // content color (hub color-roles figure; no separate token row).
-      labelHorizontal: color("onSecondaryContainer"),
+      // content color (hub color-roles figure; no separate token row) — the
+      // same Text slot.
+      labelHorizontal: animatedColor("onSecondaryContainer"),
       // The pill fill, drawn for every selection state (its opacity/scale
-      // carries the selection).
+      // carries the selection) — STATIC: the unselected state composites it
+      // through `withAlpha(…, 0)`.
       indicator: color("secondaryContainer"),
+      // STATIC: the hover/focus `withAlpha` layers + the ripple/ink.
       stateLayer: color("onSecondaryContainer"),
     },
     inactive: {
+      // STATIC: the Icon paint.
       icon: color("onSurfaceVariant"),
-      label: color("onSurfaceVariant"),
+      // The resting label's Text color (animatable).
+      label: animatedColor("onSurfaceVariant"),
       // The expressive row: on-secondary-container, NOT on-surface (that was
-      // the deprecated baseline value the legacy build implemented).
+      // the deprecated baseline value the legacy build implemented) — STATIC:
+      // the layer machinery.
       stateLayer: color("onSecondaryContainer"),
     },
   },
   // Dismissible modal only. The hub nav-rail sets define no scrim row;
-  // androidx ScrimDefaults (scrim @ 0.32) is the recorded androidx addition.
+  // androidx ScrimDefaults (scrim @ 0.32) is the recorded androidx addition
+  // (a `withAlpha` derivation — static, the dialog ruling).
   scrim: layer("scrim", 0.32),
 };
 

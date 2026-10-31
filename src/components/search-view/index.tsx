@@ -110,6 +110,7 @@ import {
 import { Input } from "nsh/base";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
@@ -278,14 +279,19 @@ const SURFACE_EXIT: import("nsh").MotionSpec = {
  * resolver. Pure data resolution — call it inside JSX/computed when it must
  * be reactive (each token read is tracked). */
 export function searchViewColors(tokens: SearchViewTokenTree): {
-  container: string;
-  background: string;
-  divider: string;
-  scrim: string;
-  headerInput: string;
-  headerSupporting: string;
-  headerLeading: string;
-  headerTrailing: string;
+  container: AnimatedColor;
+  background: AnimatedColor;
+  divider: AnimatedColor;
+  /** The applied scrim (the role `withAlpha`-composited — static). */
+  scrim: StaticColor;
+  /** The query text color (the Input's animatable Text `color`). */
+  headerInput: AnimatedColor;
+  /** The query placeholder color (`placeholderTextColor`, not animatable). */
+  headerSupporting: StaticColor;
+  /** The leading icon color (the static `Icon` paint). */
+  headerLeading: StaticColor;
+  /** The trailing icon color (Icon paint + the action targets' layers). */
+  headerTrailing: StaticColor;
 } {
   return {
     container: tokens.container(),

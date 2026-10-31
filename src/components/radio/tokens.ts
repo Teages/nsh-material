@@ -38,17 +38,35 @@
  *   md.comp.radio-button.unselected.interactedContent
  *   md.comp.radio-button.disabled.<selected|unselected>.content
  *   md.comp.radio-button.label
+ *
+ * Leaf contracts: the glyph rows (`content`, `interactedContent`) and
+ * `label` are `AnimatedColor` — the glyph paints through the ring's
+ * `borderColor` + the dot's `backgroundColor` and the label through a Text
+ * `color`, all animatable, so a theme may override them with an
+ * `AnimatedNode`. The layer rows stay `StaticColor` (the state layers
+ * resolve through `withAlpha`; the pressed layer feeds the ripple ink and
+ * the Android ripple color) and the disabled rows are `withAlpha`
+ * derivations.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, Derive } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
+/** A STATIC reference to a system color role. Returning the NODE (not its
+ * value) is what keeps the token a live reference instead of a copied string.
+ * STATIC because the state-layer roles resolve through `withAlpha` and the
+ * pressed layer feeds the ripple ink and the Android ripple color. */
 function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose every consumer is an animatable slot — the glyph's ring
+ * `borderColor` + dot `backgroundColor` and the adjacent label's Text
+ * `color` — so the node passes through unchanged (`AnimatedColor`). */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -62,16 +80,16 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 export const RADIO_TOKENS = {
   selected: {
     // Every selected icon row is primary — the glyph color never changes.
-    content: color("primary"),
+    content: animatedColor("primary"),
     stateLayer: color("primary"),
     // The asymmetric pressed row: a selected press layers on-surface.
     pressedLayer: color("onSurface"),
   },
   unselected: {
-    content: color("onSurfaceVariant"),
+    content: animatedColor("onSurfaceVariant"),
     // The unselected glyph DARKENS under hover/focus (and pressed — the
     // pressed icon row equals them).
-    interactedContent: color("onSurface"),
+    interactedContent: animatedColor("onSurface"),
     stateLayer: color("onSurface"),
     // The other half of the asymmetric pair: an unselected press layers
     // primary.
@@ -82,7 +100,7 @@ export const RADIO_TOKENS = {
     unselected: { content: layer("onSurface", 0.38) },
   },
   // The adjacent label is on-surface in every state (it never dims).
-  label: color("onSurface"),
+  label: animatedColor("onSurface"),
 };
 
 /** The Radio token tree's type (what ./radio's color resolver reads). */

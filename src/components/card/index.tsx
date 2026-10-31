@@ -48,6 +48,7 @@ import { View, platform } from "nsh";
 
 import { CARD_TOKENS, type CardTokenTree } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
@@ -134,11 +135,14 @@ export interface CardColors {
    * Kept for API stability. */
   containerFallbackOpacity?: number;
   /** The rest/hover outline color (outline-variant; null on
-   * filled/elevated). Hover equals rest per the hub rows. */
-  outline: string | null;
+   * filled/elevated). Hover equals rest per the hub rows. Consumed only by
+   * the View `borderColor` slots, so a theme may override it with an
+   * `AnimatedNode` (`AnimatedColor`). */
+  outline: AnimatedColor | null;
   /** The focus outline color — on-surface for outlined (the one
-   * per-state change); null elsewhere. */
-  focusOutline: string | null;
+   * per-state change); null elsewhere. Same `borderColor` slots
+   * (`AnimatedColor`). */
+  focusOutline: AnimatedColor | null;
   /** The disabled outline (outline @0.12 for outlined); null elsewhere. */
   disabledOutline: string | null;
   /** The flat hover/focus state-layer composites: on-surface at the sys

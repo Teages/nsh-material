@@ -5,7 +5,14 @@
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a
  * system role (`color("primaryContainer")` → `sys.color.*`, resolved in the
  * scope that reads the picker) or an explicit DERIVATION (`layer` → a role
- * at an opacity; the dialog scrim composes `scrim` at 32%). Geometry,
+ * at an opacity; the dialog scrim composes `scrim` at 32%). Each leaf is
+ * typed to its CONSUMED slot: card/fill/outline and Text slots use
+ * `animatedColor(...)` (an override may supply an AnimatedNode — nsh
+ * animates View `backgroundColor`/`borderColor` and a Text `color`), while
+ * the Canvas-painted dial leaves, the `withAlpha`/`blend` state machinery
+ * (the period selector's hover composite, the ripple, the disabled dims)
+ * and the withAlpha-composed derivations stay `color(...)`/`layer(...)`
+ * strings (a `StaticColor`). Geometry,
  * elevation, motion, behavior and the transcribed-not-applied rows stay in
  * ./tokens.json; the applied color tables are not there any
  * more.
@@ -113,14 +120,26 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. STATIC:
+ * the dial face draws on a Canvas 2D context (fillStyle/strokeStyle), the
+ * state layers and disabled dims go through `withAlpha`/`blend` (the period
+ * selector's hover composite, the Android ripple color, `ripple.ink`), and
+ * the selected/in-range fills feed that same composite — none of those slots
+ * can animate. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot is a View `backgroundColor`/`borderColor`
+ * or a Text `color` — nsh animates all three, so the node passes through
+ * unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -133,170 +152,215 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 /** `md.comp.time-picker.*` — the Time picker family's token definitions. */
 export const TIME_PICKER_TOKENS = {
   // md.comp.time-input.container.color = surface-container-high (realized by
-  // the dialog card, apiMapping.TimeInput).
-  container: color("surfaceContainerHigh"),
-  // md.comp.time-input.headline.color = on-surface-variant.
-  headline: color("onSurfaceVariant"),
+  // the dialog card, apiMapping.TimeInput) — the card View's background.
+  container: animatedColor("surfaceContainerHigh"),
+  // md.comp.time-input.headline.color = on-surface-variant — the input
+  // family's headline row (the rendered label reads dial.headline; this
+  // path stays the recorded time-input surface).
+  headline: animatedColor("onSurfaceVariant"),
   field: {
-    // md.comp.time-input.time-input-field.container.color.
+    // md.comp.time-input.time-input-field.container.color — STATIC: it is
+    // the input of the hover state composite (`blend`) as well as the fill.
     container: color("surfaceContainerHighest"),
-    // time-input-field.label-text.color = on-surface.
+    // time-input-field.label-text.color = on-surface — STATIC: disabled
+    // dims it through `withAlpha`.
     label: color("onSurface"),
     focus: {
-      // focus.container.color = primary-container.
-      container: color("primaryContainer"),
-      // focus.outline.color = primary.
-      outline: color("primary"),
-      // focus.label-text.color = on-primary-container.
-      label: color("onPrimaryContainer"),
+      // focus.container.color = primary-container — the focused fill.
+      container: animatedColor("primaryContainer"),
+      // focus.outline.color = primary — the focused border.
+      outline: animatedColor("primary"),
+      // focus.label-text.color = on-primary-container — the focused label.
+      label: animatedColor("onPrimaryContainer"),
     },
     hover: {
-      // hover.state-layer.color = on-surface (the opacity rides
-      // STATE_LAYER_OPACITY in the renderer).
+      // hover.state-layer.color = on-surface — STATIC: `blend`ed into the
+      // hover composite (the opacity rides STATE_LAYER_OPACITY).
       stateLayer: color("onSurface"),
     },
   },
-  // time-input-field.separator.color = on-surface.
+  // time-input-field.separator.color = on-surface — STATIC: disabled dims it
+  // through `withAlpha`.
   separator: color("onSurface"),
   periodSelector: {
-    // period-selector.outline.color = outline.
+    // period-selector.outline.color = outline — STATIC: disabled dims it
+    // through `withAlpha` (border + divider).
     outline: color("outline"),
     selected: {
-      // selected.container.color = tertiary-container.
+      // selected.container.color = tertiary-container — STATIC: the fill is
+      // pre-blended into the hover/focus composite.
       container: color("tertiaryContainer"),
-      // selected.label-text.color = on-tertiary-container.
+      // selected.label-text.color = on-tertiary-container — STATIC: this is
+      // also the state-layer/ink color of the selected half (withAlpha,
+      // ripple.ink, blend).
       label: color("onTertiaryContainer"),
     },
     unselected: {
       // No unselected container row exists; androidx paints it transparent.
       container: null,
-      // unselected.label-text.color = on-surface-variant.
+      // unselected.label-text.color = on-surface-variant — STATIC: the
+      // unselected half's state-layer/ink color and the disabled dim.
       label: color("onSurfaceVariant"),
     },
     stateLayer: {
       // (selected|unselected).(hover|focus|pressed).state-layer.color equal
       // the rest label rows (the label color never changes per state).
+      // Recorded rows — the renderer reuses the label leaves for its layers;
+      // no animated consumer exists, so they stay static.
       selected: color("onTertiaryContainer"),
       unselected: color("onSurfaceVariant"),
     },
   },
   supportingText: {
-    // time-input-field.supporting-text.color = on-surface-variant.
+    // time-input-field.supporting-text.color = on-surface-variant — STATIC:
+    // the dial dims it through `withAlpha` (dim()).
     color: color("onSurfaceVariant"),
     // androidx SupportingText switches to colorScheme.error while invalid
-    // (the hub publishes no error row) — adopted for the range hint.
-    error: color("error"),
+    // (the hub publishes no error row) — adopted for the range hint. It
+    // feeds only a Text color and the error field outline (both animatable).
+    error: animatedColor("error"),
   },
   dialog: {
     // md.comp.dialog.headline.color via the dialog set; androidx's
     // TimePickerDialog title slot — the legacy time dialog already rendered
-    // headline-small/on-surface.
-    title: color("onSurface"),
+    // headline-small/on-surface (Text color).
+    title: animatedColor("onSurface"),
     // The dialog set's supporting-text role, used by the legacy draft line
-    // (behavior.quickPicks).
-    supportingText: color("onSurfaceVariant"),
+    // (behavior.quickPicks) — a Text color.
+    supportingText: animatedColor("onSurfaceVariant"),
     // androidx ScrimTokens.ContainerColor (md.sys.color.scrim) at
-    // ContainerOpacity 0.32; the time set has no scrim rows.
+    // ContainerOpacity 0.32; the time set has no scrim rows (a `withAlpha`
+    // derivation — static, the dialog ruling).
     scrim: layer("scrim", 0.32),
   },
   // androidx ScrollFieldDefaults for the standard branch (TS rows in the old
-  // JSON): container surface-container-lowest, content outline, selected
-  // content on-surface.
+  // JSON): container surface-container-lowest — the ScrollField's container
+  // color (a View background); content outline / selected content on-surface
+  // — STATIC: the disabled projection feeds them through `withAlpha`.
   scroll: {
-    container: color("surfaceContainerLowest"),
+    container: animatedColor("surfaceContainerLowest"),
     content: color("outline"),
     selectedContent: color("onSurface"),
   },
   dial: {
-    // md.comp.time-picker.container.color = surface-container-high.
-    container: color("surfaceContainerHigh"),
+    // md.comp.time-picker.container.color = surface-container-high — the
+    // dial card View's background.
+    container: animatedColor("surfaceContainerHigh"),
     clockDial: {
-      // clock-dial.color = surface-container-highest.
+      // clock-dial.color = surface-container-highest — STATIC: the face is
+      // painted on a Canvas 2D context (fillStyle).
       container: color("surfaceContainerHighest"),
-      // clock-dial.selected.label-text.color = on-primary.
+      // clock-dial.selected.label-text.color = on-primary — STATIC: drawn
+      // through dim() (`withAlpha` when disabled).
       selected: color("onPrimary"),
-      // clock-dial.unselected.label-text.color = on-surface.
+      // clock-dial.unselected.label-text.color = on-surface — STATIC: the
+      // minute rim is pre-composited (`withAlpha`) and the toggle glyph
+      // paints it on a Canvas.
       unselected: color("onSurface"),
-      // selector.handle.container.color = primary.
+      // selector.handle.container.color = primary — STATIC: Canvas fill.
       handle: color("primary"),
-      // selector.center.container.color = primary.
+      // selector.center.container.color = primary — STATIC: Canvas fill.
       center: color("primary"),
-      // selector.track.container.color = primary.
+      // selector.track.container.color = primary — STATIC: Canvas stroke.
       track: color("primary"),
     },
     timeSelector: {
-      // time-selector.selected.container.color = primary-container.
-      selectedContainer: color("primaryContainer"),
-      // time-selector.unselected.container.color = surface-container-highest.
-      unselectedContainer: color("surfaceContainerHighest"),
-      // time-selector.selected.label-text.color = on-primary-container.
+      // time-selector.selected.container.color = primary-container — the
+      // display field's View background.
+      selectedContainer: animatedColor("primaryContainer"),
+      // time-selector.unselected.container.color = surface-container-highest
+      // — the display field's View background.
+      unselectedContainer: animatedColor("surfaceContainerHighest"),
+      // time-selector.selected.label-text.color = on-primary-container —
+      // STATIC: dim() (`withAlpha` when disabled).
       selectedLabel: color("onPrimaryContainer"),
-      // time-selector.unselected.label-text.color = on-surface.
+      // time-selector.unselected.label-text.color = on-surface — STATIC:
+      // dim().
       unselectedLabel: color("onSurface"),
-      // time-selector.separator.color = on-surface.
+      // time-selector.separator.color = on-surface — STATIC: dim().
       separator: color("onSurface"),
     },
     periodSelector: {
-      // period-selector.selected.container.color = tertiary-container.
+      // period-selector.selected.container.color = tertiary-container —
+      // STATIC: pre-blended into the hover/focus composite.
       selectedContainer: color("tertiaryContainer"),
       // No unselected container row exists; androidx paints it transparent.
       unselectedContainer: null,
-      // period-selector.outline.color = outline.
+      // period-selector.outline.color = outline — STATIC: withAlpha dim.
       outline: color("outline"),
-      // period-selector.selected.label-text.color = on-tertiary-container.
+      // period-selector.selected.label-text.color = on-tertiary-container —
+      // STATIC: the selected half's state-layer/ink color too.
       selectedLabel: color("onTertiaryContainer"),
-      // period-selector.unselected.label-text.color = on-surface-variant.
+      // period-selector.unselected.label-text.color = on-surface-variant —
+      // STATIC: the unselected half's layer + the disabled dim.
       unselectedLabel: color("onSurfaceVariant"),
     },
-    // md.comp.time-picker.headline.color = on-surface-variant.
+    // md.comp.time-picker.headline.color = on-surface-variant — STATIC:
+    // dim().
     headline: color("onSurfaceVariant"),
   },
   vibrant: {
     // HUB-SILENT: every leaf below is androidx Expressive (v0_210).
-    // TimePickerDefaults.vibrantColors: containerColor = surface-container.
-    container: color("surfaceContainer"),
+    // TimePickerDefaults.vibrantColors: containerColor = surface-container —
+    // the card View's background.
+    container: animatedColor("surfaceContainer"),
     clockDial: {
-      // vibrantColors: clockDialColor = surface-container-lowest.
+      // vibrantColors: clockDialColor = surface-container-lowest — STATIC:
+      // Canvas fill.
       container: color("surfaceContainerLowest"),
-      // The vibrant face keeps the standard label rows.
+      // The vibrant face keeps the standard label rows — STATIC (dim/canvas).
       selected: color("onPrimary"),
       unselected: color("onSurface"),
     },
-    // vibrantColors: selectorColor = primary (unchanged from standard).
+    // vibrantColors: selectorColor = primary (unchanged from standard) —
+    // STATIC: Canvas handle/center/track.
     selector: color("primary"),
     timeSelector: {
       // vibrantColors: both fields surface-container-lowest; the active
-      // phase is marked by the primary label, not a container swap.
-      selectedContainer: color("surfaceContainerLowest"),
-      unselectedContainer: color("surfaceContainerLowest"),
+      // phase is marked by the primary label, not a container swap — the
+      // display fields' View backgrounds.
+      selectedContainer: animatedColor("surfaceContainerLowest"),
+      unselectedContainer: animatedColor("surfaceContainerLowest"),
+      // STATIC: dim().
       selectedLabel: color("primary"),
       unselectedLabel: color("onSurface"),
     },
     periodSelector: {
       // vibrantColors: selected primary-container, unselected
-      // surface-container-lowest, border outline.
+      // surface-container-lowest — STATIC: the hover/focus blend input.
       selectedContainer: color("primaryContainer"),
       unselectedContainer: color("surfaceContainerLowest"),
+      // STATIC: the halves' state-layer/ink colors and the withAlpha dim.
       selectedLabel: color("onPrimaryContainer"),
       unselectedLabel: color("onSurfaceVariant"),
+      // STATIC: withAlpha dim.
       outline: color("outline"),
     },
     input: {
       // TimeInputDefaults.vibrantColors -> OutlinedTextFieldDefaults.colors.
+      // STATIC: the hover blend input + the fill.
       fieldContainer: color("surfaceContainerLowest"),
-      fieldFocusContainer: color("surfaceContainerLowest"),
-      fieldFocusOutline: color("primary"),
+      // The focused fill (a View background).
+      fieldFocusContainer: animatedColor("surfaceContainerLowest"),
+      // The focused border.
+      fieldFocusOutline: animatedColor("primary"),
+      // STATIC: the disabled withAlpha dim.
       fieldLabel: color("onSurface"),
-      fieldFocusLabel: color("primary"),
-      fieldErrorContainer: color("errorContainer"),
-      fieldErrorOutline: color("error"),
-      // separator = TimeFieldSeparatorColor = on-surface.
+      // The focused label's Text color.
+      fieldFocusLabel: animatedColor("primary"),
+      // The error fill (a View background).
+      fieldErrorContainer: animatedColor("errorContainer"),
+      // The error border.
+      fieldErrorOutline: animatedColor("error"),
+      // separator = TimeFieldSeparatorColor = on-surface — STATIC: the
+      // withAlpha dim.
       separator: color("onSurface"),
     },
     scroll: {
-      // ScrollFieldDefaults.colors: container surface-container-lowest,
-      // content outline, selected content on-surface.
-      container: color("surfaceContainerLowest"),
+      // ScrollFieldDefaults.colors: container surface-container-lowest —
+      // the ScrollField's View background; content outline / selected
+      // content on-surface — STATIC: the disabled withAlpha projection.
+      container: animatedColor("surfaceContainerLowest"),
       content: color("outline"),
       selectedContent: color("onSurface"),
     },

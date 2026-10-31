@@ -19,6 +19,7 @@ import {
   useCompTokens,
   SideSheet,
   sideSheetColors,
+  type AnimatedColor,
   type SideSheetIcon,
   type SideSheetVariant,
   SIDE_SHEET_TOKENS,
@@ -34,7 +35,7 @@ function Caption(props: { children: string }) {
 function ProbeRow(props: { id: string; variant: SideSheetVariant }) {
   const tokens = useCompTokens(SIDE_SHEET_TOKENS, "side-sheet");
   const c = () => sideSheetColors(props.variant, tokens);
-  const probe = (slot: string, color: () => string | null): JSX.Element => (
+  const probe = (slot: string, color: () => AnimatedColor | null): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() ?? "#00000000" }}>
         {`p-${props.id}-${slot}`}

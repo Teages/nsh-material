@@ -84,6 +84,7 @@
 import { computed, createAnimatedValue, effect, signal, View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
 import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
@@ -174,10 +175,17 @@ export function switchColors(
   state: SwitchColorState,
   tokens: SwitchTokenTree,
 ): {
+  /** The track: also the hover/focus `blend(...)` input and the ripple
+   * chain's input — static. */
   track: string;
-  trackOutline: string | null;
-  handle: string;
+  /** The unselected track's border — consumed only by View `borderColor`
+   * (animated-capable; null when the track draws none). */
+  trackOutline: AnimatedColor | null;
+  /** The handle child's View `backgroundColor` (animated-capable). */
+  handle: AnimatedColor;
+  /** The state icons' color — the Icon's static Canvas paint. */
   icon: string;
+  /** The hover/focus blend + ink/Android-ripple input — static. */
   stateLayer: string;
 } {
   const checked = state.checked ?? false;
