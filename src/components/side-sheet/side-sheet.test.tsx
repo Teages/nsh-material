@@ -8,7 +8,7 @@
  * - the token pins (container colors/elevation/shape/width cap/paddings)
  *   and the standard vs modal variant differences.
  * Theme values asserted here come from /theme.json through the component
- * token tree (src/side-sheet-tokens.ts) — the test fails if either the data
+ * token tree (src/side-sheet/tokens.ts) — the test fails if either the data
  * pipeline or theme.json drifts.
  */
 
@@ -16,7 +16,7 @@ import { expect, open, test } from "nsh/test";
 
 import { sideSheetWidth } from "./index";
 import { SIDE_SHEET_TOKENS } from "./tokens";
-import sheetData from "../../tokens/side-sheet.json";
+import sheetData from "./tokens.json";
 import { cornerRadius } from "../../foundation/theme";
 
 /** theme.json values the assertions below pin to (spanStyle reports

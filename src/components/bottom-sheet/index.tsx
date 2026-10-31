@@ -1,6 +1,6 @@
 /**
  * MD3 bottom sheets for nsh, rebuilt on the token-data architecture
- * (L1 ./bottom-sheet-tokens.ts for the COLOR rows + ./tokens/bottom-sheet.json
+ * (L1 ./bottom-sheet/tokens.ts for the COLOR rows + ./tokens.json
  * for the geometry/elevation rows → L2 ./theme.ts → this renderer);
  * button.tsx is the reference layering and navigation-drawer.tsx (R9a)
  * the overlay-machinery precedent this file follows — scrim + exit
@@ -137,7 +137,7 @@ import {
   hitSlopForTarget,
   withAlpha,
 } from "../../foundation/theme";
-import sheetData from "../../tokens/bottom-sheet.json";
+import sheetData from "./tokens.json";
 
 export * from "./tokens";
 

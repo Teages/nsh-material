@@ -5,7 +5,7 @@
  * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
  * reads the tooltip). Geometry — elevation, shape, padding, the fixed pill
  * width, the gaps and the action's min height/padding — and the typography
- * roles stay design data in ./tokens/tooltip.json (`rich.*`) and are read
+ * roles stay design data in ./tokens.json (`rich.*`) and are read
  * there. The action's state-layer OPACITIES are the system rows
  * (`sys.state.stateLayerOpacity.*`), applied by the component through
  * ./theme's `STATE_LAYER_OPACITY`; they are not component color tokens.

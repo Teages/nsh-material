@@ -4,7 +4,7 @@
  * container on the prominent weight, inactive on-surface-variant, the
  * inactive.pressed on-secondary-container ruling; the color tables are
  * md.comp.navigation-drawer.* component tokens in
- * ./navigation-drawer-tokens.ts, their shape pinned in the definition
+ * ./navigation-drawer/tokens.ts, their shape pinned in the definition
  * test), per-variant geometry pinned against navigation-drawer.json's
  * non-color columns + the theme helpers, the three
  * variants (modal / standard / dismissible), the anatomy entries
@@ -18,7 +18,7 @@ import { expect, open, test } from "nsh/test";
 
 import { componentTokenTree } from "../../foundation/component-tokens";
 import { NAVIGATION_DRAWER_TOKENS } from "./tokens";
-import drawerData from "../../tokens/navigation-drawer.json";
+import drawerData from "./tokens.json";
 import { cornerRadius, type CornerToken } from "../../foundation/theme";
 
 /** theme.json values the assertions below pin to (spanStyle reports

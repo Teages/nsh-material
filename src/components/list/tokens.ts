@@ -8,7 +8,7 @@
  * that reads the row) or an explicit DERIVATION (`layer("onSurface", 0.38)` →
  * a disabled row). Geometry — heights, spacing, the expressive shape ladder,
  * the segmented gap, the icon size and the expand chip's size — stays in
- * ./tokens/list.json; the color tables are not in the JSON any more.
+ * ./tokens.json; the color tables are not in the JSON any more.
  *
  * ## Where the tables come from
  *
@@ -55,7 +55,7 @@
  * - **expand** (md.comp.list.expand): group/item container surface, chip
  *   container surface collapsed / surface-container expanded, chip icon
  *   on-surface in both states. The set names no glyphs, chip geometry or
- *   motion — those renderer decisions stay in ./tokens/list.json §expand.
+ *   motion — those renderer decisions stay in ./tokens.json §expand.
  * - **divider**: the hub deprecates all component-nested divider tokens in
  *   favor of the standalone md.comp.divider set (outline-variant); ./divider
  *   owns that color, so there is no list divider color leaf.

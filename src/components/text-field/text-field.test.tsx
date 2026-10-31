@@ -11,7 +11,7 @@
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only — color assertions run through fixture probes bound to the
  * component's own `textFieldColors` RESOLVER and its component token tree
- * (./text-field-tokens.ts, bound with useComponentTokens in the fixture;
+ * (./text-field/tokens.ts, bound with useComponentTokens in the fixture;
  * checkbox.test.tsx precedent). They verify the resolver's values and
  * reactivity, NOT that the real nodes visually render those colors
  * (pending the showcase / CDP runtime verification wave, docs/tokens.md).
@@ -28,7 +28,7 @@ import { expect, open, test } from "nsh/test";
 import { STATE_LAYER_OPACITY, hitSlopForTarget } from "../../foundation/theme";
 import { connectedCornerRadii, notchGeometry } from "./index";
 import { TEXT_FIELD_TOKENS } from "./tokens";
-import data from "../../tokens/text-field.json";
+import data from "./tokens.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine

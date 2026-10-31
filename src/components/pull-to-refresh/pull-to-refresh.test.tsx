@@ -10,7 +10,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { pullRefreshProgress, pullRefreshScale } from "./index";
-import refreshData from "../../tokens/pull-to-refresh.json";
+import refreshData from "./tokens.json";
 
 test("pull to refresh: progress and the convenience scale clamp at the threshold", () => {
   expect(pullRefreshProgress(0, 80)).toBe(0);

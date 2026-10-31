@@ -1,12 +1,12 @@
 /**
  * MD3 Expressive navigation rail for nsh, rebuilt on the token-data
- * architecture (L1 ./navigation-rail-tokens.ts + ./tokens/navigation-rail.json
+ * architecture (L1 ./navigation-rail/tokens.ts + ./tokens.json
  * → L2 ./theme.ts → this renderer); button.tsx is the reference layering. The rail is the side
  * destination switcher of medium+ windows — 3–7 destinations (hub
  * guidelines), an optional header slot (menu / FAB / logo) above them.
  *
  * ── Where every value comes from (geometry in
- *    ./tokens/navigation-rail.json, colors in ./navigation-rail-tokens.ts;
+ *    ./tokens.json, colors in ./navigation-rail/tokens.ts;
  *    sources cited there) ────────────────────────────────────────────────
  * - The hub's Expressive update replaced the legacy baseline set
  *   (md.comp.navigation-rail, 71 tokens, "Not recommended") with six
@@ -18,7 +18,7 @@
  *   content-hugging 56-high pill (horizontal), labels label-medium /
  *   label-large, 64dp (vertical) / 56dp (horizontal) full-width rows.
  * - Colors: COMPONENT TOKENS (md.comp.navigation-rail.*) in
- *   ./navigation-rail-tokens.ts — the expressive rows correct the legacy
+ *   ./navigation-rail/tokens.ts — the expressive rows correct the legacy
  *   look: the ACTIVE label is `secondary` (not on-surface), and the state
  *   layer rides `on-secondary-container` in BOTH selection states (the
  *   legacy on-surface inactive layer was the deprecated baseline row).
@@ -110,7 +110,7 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import railData from "../../tokens/navigation-rail.json";
+import railData from "./tokens.json";
 
 export * from "./tokens";
 

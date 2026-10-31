@@ -5,7 +5,7 @@
  * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
  * reads the checkbox) or an explicit DERIVATION (`layer("onSurface", 0.38)` →
  * a disabled row). Geometry (container 18dp at 2dp, icon 18dp, 40dp state
- * layer) and the mixed dash's size stay in ./tokens/checkbox.json; the color
+ * layer) and the mixed dash's size stay in ./tokens.json; the color
  * tables are not in the JSON any more.
  *
  * ## Where the tables come from

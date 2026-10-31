@@ -7,7 +7,7 @@
  * (`layer("onSurface", 0.38)` → the disabled content). Geometry (64dp
  * full-width container, 16/16 leading/trailing space, 32/4 spacing, the 48dp
  * corner-full items), the arrangements, the FAB projection, the exit motion and
- * the overflow behavior stay in ./tokens/floating-toolbar.json's `docked` block;
+ * the overflow behavior stay in ./tokens.json's `docked` block;
  * its color tables are not in the JSON any more.
  *
  * ## Where the tables come from
@@ -55,7 +55,7 @@
  *
  * The variant groups mirror the API's `variant` prop and the two hub color
  * sets; the selected and disabled groups keep the same shape as
- * ./floating-toolbar-tokens.ts so the two members of the family read alike.
+ * ../floating-toolbar/tokens.ts so the two members of the family read alike.
  */
 
 import { defineComponentTokens, derive } from "../../foundation/component-tokens";

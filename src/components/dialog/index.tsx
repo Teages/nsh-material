@@ -1,6 +1,6 @@
 /**
  * MD3 dialog for nsh, rebuilt on the token-data architecture (L1
- * ./tokens/dialog.json (non-color data) + ./dialog-tokens.ts (the color
+ * ./tokens.json (non-color data) + ./dialog-tokens.ts (the color
  * token definitions) + sys.json → L2 ./theme.ts → this renderer;
  * ./button.tsx is the reference layering, navigation-drawer.tsx (R9a) the
  * overlay/scrim/exit-bookkeeping precedent). Sources: the hub
@@ -86,7 +86,7 @@ import {
   elevationStyle,
   typeStyle,
 } from "../../foundation/theme";
-import data from "../../tokens/dialog.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 
@@ -207,7 +207,7 @@ function renderIconSlot(spec: DialogIcon, color: string): JSX.Element {
 }
 
 /** The card's enter: fades in while growing from 80% (the M3 dialog
- * scale-in — ./tokens/dialog.json motion.scaleNote: an approximation, no
+ * scale-in — ./tokens.json motion.scaleNote: an approximation, no
  * numeric spec in either source), with the enter pairing's timing. */
 const CARD_ENTER: import("nsh").MotionSpec = {
   duration: ENTER_OVERLAY.duration,

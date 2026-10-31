@@ -1,13 +1,13 @@
 /**
  * MD3 Card for nsh, rebuilt on the token-data architecture (L1
- * ./tokens/card.json + sys.json → L2 ./theme.ts → this renderer;
+ * ./tokens.json + sys.json → L2 ./theme.ts → this renderer;
  * ./button.tsx is the reference implementation this follows).
  *
  * ── Where every value comes from ───────────────────────────────────────
  * The COLOR tables are component tokens in ./card-tokens (md.comp.card.*:
  * containers, state layers, the outlined per-state border and the disabled
  * rows — sources and androidx deltas cited there). This file keeps the
- * non-color data from ./tokens/card.json: corner medium (12dp), 16dp side
+ * non-color data from ./tokens.json: corner medium (12dp), 16dp side
  * paddings, the per-state elevation rows (rest at L0/L1/L0, lifting ONE
  * level on HOVER; focus/pressed/disabled stay at rest) and the outlined
  * 1dp border width.
@@ -60,7 +60,7 @@ import {
   springTransition,
   withAlpha,
 } from "../../foundation/theme";
-import data from "../../tokens/card.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 

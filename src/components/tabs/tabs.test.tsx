@@ -18,7 +18,7 @@ import { expect, open, test } from "nsh/test";
 
 import { TABS_TOKENS } from "./tokens";
 import { typeStyle } from "../../foundation/theme";
-import tabData from "../../tokens/tabs.json";
+import tabData from "./tokens.json";
 import { primaryIndicatorLength, tabRowHeight } from "./index";
 
 /** theme.json values the assertions below pin to (spanStyle reports

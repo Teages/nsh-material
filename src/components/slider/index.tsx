@@ -1,6 +1,6 @@
 /**
  * MD3 Expressive slider for nsh, rebuilt on the token-data architecture
- * (L1 ./slider-tokens.ts for the COLOR rows + ./tokens/slider.json for the
+ * (L1 ./slider-tokens.ts for the COLOR rows + ./tokens.json for the
  * geometry/type rows → L2 ./theme.ts → this renderer; ./button.tsx is the
  * reference implementation this follows).
  *
@@ -165,7 +165,7 @@ import {
   hitSlopForTarget,
   typeStyle,
 } from "../../foundation/theme";
-import data from "../../tokens/slider.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 

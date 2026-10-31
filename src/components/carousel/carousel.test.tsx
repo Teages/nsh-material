@@ -46,7 +46,7 @@ import {
   type CarouselKeyline,
 } from "./index";
 import { blend, withAlpha } from "../../foundation/theme";
-import data from "../../tokens/carousel.json";
+import data from "./tokens.json";
 
 /** The light/dark role values the theme probes pin to (theme.json). */
 const LIGHT = { surface: "#fef7ffff", onSurface: "#1d1b20ff", outline: "#79747eff" };

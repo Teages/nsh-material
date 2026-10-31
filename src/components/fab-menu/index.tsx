@@ -1,13 +1,13 @@
 /**
  * MD3 Expressive FAB menu for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens/fab-menu.json + ./tokens/fab.json + sys.json → L2
- * ./theme.ts; the COLOR rows are component tokens in ./fab-menu-tokens.ts
+ * (L1 ./tokens.json + ./fab/tokens.json + sys.json → L2
+ * ./theme.ts; the COLOR rows are component tokens in ./tokens.ts
  * and ./fab-tokens.ts; ./fab.tsx is the anchor reference,
  * ./segmented-button.tsx the per-row press-host reference).
  *
  * ── Where every value comes from (fab-menu.json cites sources) ────────
  * - Colors are COMPONENT TOKENS: the menu's own sets live in
- *   ./fab-menu-tokens.ts (md.comp.fab-menu.*), the anchor's closed state in
+ *   ./tokens.ts (md.comp.fab-menu.*), the anchor's closed state in
  *   ./fab-tokens.ts (md.comp.fab.*) — see the actual bullet list below.
  * - Hub docs/components/fab-menu/ (all four snapshots, 2026-05-18): ONE
  *   common set (md.comp.fab-menu) + THREE color configurations, each with
@@ -21,7 +21,7 @@
  * - The color set follows the anchor's `fabVariant` (guidelines: pair
  *   the menu set with the FAB color style); `surface` maps to the
  *   primary sets — no surface set exists (fab-menu.json apiMapping). The
- *   rows are ./fab-menu-tokens.ts references (close = plain colors,
+ *   rows are ./fab-menu/tokens.ts references (close = plain colors,
  *   items = *-container; disabled = on-surface @12%/@38% derivations).
  * - Color DELTA vs the legacy build: items were neutral
  *   md-surface-container pills; the official sets (primary-container by
@@ -31,7 +31,7 @@
  * ── The anchor transform (hub Behavior: "The FAB should transform into
  * the close button of the FAB menu") ──────────────────────────────────
  * The anchor is ONE persistent press host rendering BOTH official
- * endpoints from data: closed = the FAB itself (./tokens/fab.json
+ * endpoints from data: closed = the FAB itself (./fab/tokens.json
  * medium/extended rows + the `fabVariant` colorway — the same sets Fab
  * renders); open = the close button (56×56 full-round, plain primary
  * container, on-primary icon at 20dp). The color/elevation/shape lerp
@@ -132,8 +132,8 @@ import {
 
 import type { FabVariant } from "../fab";
 
-import fabData from "../../tokens/fab.json";
-import data from "../../tokens/fab-menu.json";
+import fabData from "../fab/tokens.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 
@@ -193,7 +193,7 @@ export interface FabMenuProps {
 /** Typed views over the JSON data (JSON values arrive widened to string;
  * the casts document the schema, which is ours and reviewed by tests). */
 
-/** Mirrors of fab.tsx's private views over the same ./tokens/fab.json
+/** Mirrors of fab.tsx's private views over the same ./fab/tokens.json
  * rows — the anchor's closed state IS the FAB. */
 interface FabSizeData {
   height: number;
@@ -207,7 +207,7 @@ interface FabSizeData {
 }
 /** The ELEVATION columns shared by the FAB colorway rows and the close-button
  * rows — the anchor morphs between the two (the colors are component tokens:
- * ./fab-tokens.ts for the closed state, ./fab-menu-tokens.ts for the open one). */
+ * ./fab-tokens.ts for the closed state, ./fab-menu/tokens.ts for the open one). */
 interface AnchorSet {
   elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel };
   hoverElevation: { level: ElevationLevel };

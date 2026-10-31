@@ -19,7 +19,7 @@ import { componentTokenTree } from "../../foundation/component-tokens";
 import { type CornerToken, cornerRadius, typeStyle } from "../../foundation/theme";
 import { navigationBarCenteredArrangement } from "./index";
 import { NAVIGATION_BAR_TOKENS } from "./tokens";
-import navData from "../../tokens/navigation-bar.json";
+import navData from "./tokens.json";
 
 /** theme.json values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */

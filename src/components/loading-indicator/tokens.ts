@@ -4,7 +4,7 @@
  * These are the token DEFINITIONS: every leaf is a REFERENCE to a system role
  * (`color("primary")` → `sys.color.primary`, resolved in the scope that reads
  * the indicator). Sizes, the 38/48 scale, the shape sequence, motion and the
- * behavior/legacy/notExposed records stay in ./tokens/loading-indicator.json —
+ * behavior/legacy/notExposed records stay in ./tokens.json —
  * the color columns are not in that JSON any more.
  *
  * ## Where the tables come from
@@ -43,7 +43,7 @@
  *   favor of a distinct variant which uses a different color mapping with, and
  *   without container" (the `contained.*` rows ARE that variant); the androidx
  *   tokens file (v_7_0) already dropped it. The full record stays in
- *   ./tokens/loading-indicator.json `notExposed.deprecatedContainerColor`.
+ *   ./tokens.json `notExposed.deprecatedContainerColor`.
  *
  * ## Paths (the override keys)
  *

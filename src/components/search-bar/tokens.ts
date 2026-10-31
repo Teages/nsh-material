@@ -7,7 +7,7 @@
  * sys state tokens (hover 0.08 / pressed 0.1, sys.json
  * state.stateLayerOpacity). Geometry (56dp pill, level3 elevation, the
  * contained/divided spacing rows and the margin morph) stays in
- * ./tokens/search-bar.json; the color tables are not in the JSON any more.
+ * ./tokens.json; the color tables are not in the JSON any more.
  *
  * ## Where the tables come from
  *

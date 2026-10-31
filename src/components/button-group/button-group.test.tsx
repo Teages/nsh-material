@@ -56,7 +56,7 @@ import { BUTTON_GROUP_TOKENS } from "./tokens";
 import { componentTokenTree } from "../../foundation/component-tokens";
 import { cornerRadius, hitSlopForTarget, typeStyle, type CornerToken } from "../../foundation/theme";
 import { buttonGroupColors, segmentGrow } from "./index";
-import bgData from "../../tokens/button-group.json";
+import bgData from "./tokens.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -335,7 +335,7 @@ test("data: button-group.json pins the non-color hub columns (geometry, metrics,
   expect(size.sm.minSegmentWidth).toBe(48);
   expect(size.md.minSegmentWidth).toBe(58);
 
-  // The COLOR tables are component tokens now (./button-group-tokens.ts) —
+  // The COLOR tables are component tokens now (./button-group/tokens.ts) —
   // the JSON carries sizes, shapes, metrics, motion and behavior only. The
   // pre-spec joined-pill tokens (group outline, hairline dividers, md-surface
   // group fill) have no home in either place anymore.

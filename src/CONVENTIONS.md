@@ -6,8 +6,9 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 > they conflict).** The library has been rebuilt on a token-data stack (R1–R12
 > closed); `Button` (button.tsx) is the reference implementation:
 >
-> 1. **L1 — design data**: `src/tokens/*.json` (sys foundations + per-
->    component comp sets), values transcribed with sources; color VALUES stay
+> 1. **L1 — design data**: `src/foundation/tokens/*.json` (sys foundations)
+>    + per-family `src/components/<family>/tokens.json` (component
+>    comp sets), values transcribed with sources; color VALUES stay
 >    in `theme.json` (light+dark cssVars, consumed reactively by `token()`).
 >    JSON so the data migrates to Rust without TS semantics.
 > 2. **L2 — resolution**: `src/foundation/theme.ts` turns data into structured
@@ -139,7 +140,7 @@ src/
 ```
 
 - `src/foundation/` — the layer beneath the components (L1–L3): `theme.ts`
-  (L2 resolution), `theme-scope.ts`, `component-tokens.ts`,
+  (L2 resolution), `theme-scope.ts`, `tokens.ts`,
   `material-theme.tsx`, `define-theme.tsx`, `color-scheme.tsx`, `motion.ts`,
   `transition.tsx`, `shape.ts`, `typography.ts`, `spacing.ts`, `calendar.ts`,
   `time.ts`, `icon.tsx`, `ripple.tsx`, plus their own colocated suites.
@@ -152,9 +153,14 @@ src/
   parts out flat beside `index.tsx` (`time-picker/geometry.ts`,
   `carousel/keyline.ts`, `progress/animated.ts`, `date-picker/data.ts`) — the
   data views are private, only the previously-public helpers are re-exported.
-- `src/tokens/*.json` — L1 design data (sys foundations + per-component comp
-  sets), cited sources in `docs/tokens.md`; `src/color/` — the vendored
-  material-color-utilities port, imported by the theme layer only.
+- `src/foundation/tokens/*.json` + `src/components/<family>/tokens.json` — L1
+  design data (sys foundations; each family's own comp set). Provenance lives
+  in `docs/tokens.md`; each block carries its own `source`, so a block can move
+  without losing its citation. Cross-family reads are one-way (`fab-menu` →
+  `fab/tokens.json`, `search-view` → `search-bar/tokens.json`, `time-picker` →
+  `dialog/tokens.json`, `rich-tooltip` → `tooltip/tokens.json`), never copies.
+  `src/color/` — the vendored material-color-utilities port, imported by the
+  theme layer only.
 - `src/foundation/theme-scope.ts` — the theme scope chain: scopes assign tokens by their
   **final long path** (`sys.color.primary`, `ref.palette.primary40`,
   `comp.button.filled.container`); resolution takes the nearest assignment and

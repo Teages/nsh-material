@@ -3,7 +3,7 @@
  * expressive color rows (active label secondary, state layer
  * on-secondary-container in BOTH states — the legacy-correcting ruling;
  * the color tables are md.comp.navigation-rail.* component tokens in
- * ./navigation-rail-tokens.ts, their shape pinned in the definition tests),
+ * ./navigation-rail/tokens.ts, their shape pinned in the definition tests),
  * per-variant geometry pinned against navigation-rail.json's non-color
  * columns + the theme helpers, expanded (standard/modal) + wide + header + alignment
  * variants, typescales, presses (positive control FIRST) and the dark
@@ -26,7 +26,7 @@ import { expect, open, test } from "nsh/test";
 import { componentTokenTree } from "../../foundation/component-tokens";
 import { navigationRailJustifyContent } from "./index";
 import { NAVIGATION_RAIL_TOKENS } from "./tokens";
-import railData from "../../tokens/navigation-rail.json";
+import railData from "./tokens.json";
 import {
   cornerRadius,
   elevationStyle,

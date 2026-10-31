@@ -1,10 +1,10 @@
 /**
  * MD3 Divider for nsh, rebuilt on the token-data architecture (L1
- * ./tokens/card.json's divider rows + sys.json → L2 ./theme.ts → this
+ * ./tokens.json's divider rows + sys.json → L2 ./theme.ts → this
  * renderer; ./button.tsx is the reference implementation this follows).
  * The divider's COLOR is the component token ./divider-tokens
  * (md.comp.divider.color = md.sys.color.outline-variant); thickness and
- * inset geometry stay in ./tokens/card.json.
+ * inset geometry stay in ./tokens.json.
  *
  * ── Where every value comes from ───────────────────────────────────────
  * md.comp.divider is exactly TWO tokens — thickness 1dp and
@@ -54,7 +54,7 @@ import { View } from "nsh";
 
 import { useComponentTokens } from "../../foundation/component-tokens";
 import { DIVIDER_TOKENS, type DividerTokenTree } from "./tokens";
-import data from "../../tokens/card.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 

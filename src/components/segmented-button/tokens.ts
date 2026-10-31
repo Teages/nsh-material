@@ -5,7 +5,7 @@
  * role (`color("outline")` → `sys.color.outline`, resolved in the scope that
  * reads the segment) or an explicit DERIVATION (`layer("onSurface", 0.38)` →
  * the disabled content). Sizes, shapes, the type role, the behavior rows and
- * the check motion stay design data in ./tokens/segmented-button.json — the
+ * the check motion stay design data in ./tokens.json — the
  * color tables are not in the JSON any more.
  *
  * The outline/divider WIDTHS (1dp) migrate beside their colors because the

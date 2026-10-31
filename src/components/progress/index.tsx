@@ -1,13 +1,13 @@
 /**
  * MD3 progress indicators for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens/progress.json → L2 ./theme.ts → this renderer). Linear and
+ * (L1 ./tokens.json → L2 ./theme.ts → this renderer). Linear and
  * circular, flat and wavy, determinate and indeterminate — the hub's MERGED
  * md.comp.progress-indicator sets (specs.md lastmod 2026-02-27) are the
  * authoritative data; androidx ProgressIndicator.kt / WavyProgressIndicator.kt
  * supply the behavior evidence the hub tables leave silent (draw math,
  * indeterminate choreography, wavy amplitude envelope, wave speed).
  *
- * ── Where every value comes from (all in ./tokens/progress.json) ───────
+ * ── Where every value comes from (all in ./tokens.json) ───────
  * - Colors (the merged common set): active indicator + stop indicator
  *   md.sys.color.primary, track md.sys.color.secondary-container — the
  *   deprecated linear set's surface-container-highest track is superseded
@@ -104,7 +104,7 @@ import {
 } from "../../foundation/motion";
 import { useComponentTokens } from "../../foundation/component-tokens";
 import { PROGRESS_TOKENS, type ProgressTokenTree } from "./tokens";
-import progressData from "../../tokens/progress.json";
+import progressData from "./tokens.json";
 
 export * from "./tokens";
 

@@ -1,6 +1,7 @@
 # Token stack — provenance, conflicts, decisions
 
-The record behind `src/tokens/*.json` (L1 design data), `src/foundation/theme.ts`
+The record behind the L1 design data (`src/foundation/tokens/*.json` + each
+family's `src/components/<family>/tokens.json`), `src/foundation/theme.ts`
 (L2 resolution) and the rebuilt `src/components/button/index.tsx` (L4 reference component).
 Every value in the data files cites its source; this file records the
 conflicts, the rulings and the framework deviations.
@@ -15,7 +16,7 @@ component and the app.
 |---|---|---|
 | **Published color hexes** (the 34 `md-*` light/dark roles, `md-space-*`) | `theme.json` (unchanged) — they must stay byte-identical to the class path | `token()` via `md.sys.color.*` / `role()`; a scope's scheme overrides them |
 | **Reference tones** (`md.ref.palette.*`) | computed: the reading scope's scheme ladder, else the classic baseline ladder (`src/color/baseline.ts`) | `md.ref.palette.<name><tone>()` |
-| **Numbers, flags, geometry** (typescale, corner radii, elevation, motion, springs, component sizes/shapes/widths) | `src/tokens/sys.json` + each component's `src/tokens/<x>.json` — still the cited design data | `md.sys.*` (sys) and each component's own `md.comp.*` defaults (component) |
+| **Numbers, flags, geometry** (typescale, corner radii, elevation, motion, springs, component sizes/shapes/widths) | `src/foundation/tokens/sys.json` + each component's own `src/components/<family>/tokens.json` — still the cited design data | `md.sys.*` (sys) and each component's own `md.comp.*` defaults (component) |
 | **Color *references* and *derivations*** (`→ sys.color.primary`, `on-surface @0.38`) | the component's `src/<name>-tokens.ts` — a reference is CODE, not data | `useComponentTokens(<X>_TOKENS)` inside the component; `md.comp.<name>.*` for a theme that registers it in `defineMaterialTheme({ comp })` |
 
 Rules that follow from it:

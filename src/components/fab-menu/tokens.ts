@@ -5,7 +5,7 @@
  * (`color("primary")` → `sys.color.primary`, resolved in the scope that reads
  * the menu); the disabled pair is an explicit DERIVATION
  * (`layer("onSurface", 0.12)` / `… 0.38`). Geometry, elevation, motion and the
- * scrim/behavior records stay in ./tokens/fab-menu.json — the color columns are
+ * scrim/behavior records stay in ./tokens.json — the color columns are
  * not in that JSON any more. The ANCHOR's CLOSED-state colors are the FAB token
  * sets (`md.comp.fab.*`, ./fab-tokens.ts): the open state is the close button.
  *
@@ -39,7 +39,7 @@
  *   itemDisabled gating is a legacy API affordance kept for callers. The
  *   anchor additionally drops its shadow (Fab disabledElevation precedent) —
  *   an elevation rule, not a color: the item rows rest at L0 anyway, so only
- *   the anchor's shadow needs dropping (./tokens/fab-menu.json).
+ *   the anchor's shadow needs dropping (./tokens.json).
  *
  * ## Paths (the override keys)
  *

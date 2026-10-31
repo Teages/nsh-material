@@ -6,7 +6,7 @@ set, and re-rules the wavy-ring indeterminate topology. Written against the
 vendored references (hub snapshot 2026-05-21; androidx material3 sources,
 generated token file header `VERSION: v0_7_0`, handwritten files © 2024) and
 the current code (`src/foundation/shape.ts`, `src/components/loading-indicator/index.tsx`,
-`src/tokens/loading-indicator.json`, `src/components/progress/index.tsx`). Source
+`src/components/loading-indicator/tokens.json`, `src/components/progress/index.tsx`). Source
 hierarchy per repo rules: hub spec wins; androidx is implementation evidence;
 hub-vs-androidx conflicts are marked, never merged.
 
@@ -396,7 +396,7 @@ as the source of truth (they remain as deprecated aliases so
 
 ### 4.2 Where the morph data lives (L1)
 
-- **Recommendation: new `src/tokens/material-shapes.json`** — a shared L1
+- **Recommendation: new `src/foundation/tokens/material-shapes.json`** — a shared L1
   library file: `{ version, source: {androidx: "MaterialShapes.kt (© 2024)…",
   hub: "styles/shape/overview-principles.md '35 shapes'"}, shapes: {
   softBurst: {kind:"custom", points:[…], reps:10, mirror:false},
@@ -509,7 +509,7 @@ simplicity. Recommendation: keyframe plateaus.
 All seven §5 questions ruled; plan accepted with Option A as the committed
 path.
 
-1. **L1 placement → shared `src/tokens/material-shapes.json`**
+1. **L1 placement → shared `src/foundation/tokens/material-shapes.json`**
    (foundation library, 35-shape schema with `smoothing` field; the 7-shape
    `loadingIndicator` stays in `loading-indicator.json` as a pointer +
    sequence). Next consumer (button-group press morphs) inherits the file.
@@ -556,8 +556,8 @@ Coordinator-owned follow-ups NOT for the implementing agent:
 (lastmod 2026-05-06); androidx `LoadingIndicator.kt`, `MaterialShapes.kt`,
 `Shapes.kt` (corner-scale only — NOT the RoundedPolygon math), `tokens/LoadingIndicatorTokens.kt`
 (v0_7_0); repo `src/foundation/shape.ts`, `src/components/loading-indicator/index.tsx`,
-`src/tokens/loading-indicator.json`, `src/components/progress/index.tsx`,
-`src/tokens/progress.json`; engine `crates/nsh-core/src/{canvas.rs,js/canvas.rs}`,
+`src/components/loading-indicator/tokens.json`, `src/components/progress/index.tsx`,
+`src/components/progress/tokens.json`; engine `crates/nsh-core/src/{canvas.rs,js/canvas.rs}`,
 `crates/nsh-js/src/canvas.rs`, `website/docs/{canvas,animation,reactivity}.md`,
 `.nsh/types/nsh/index.d.ts`. Missing hub images/videos were treated as
 non-evidence per the brief.*

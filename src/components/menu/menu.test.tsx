@@ -25,7 +25,7 @@
 
 import { expect, open, test } from "nsh/test";
 
-import menuData from "../../tokens/menu.json";
+import menuData from "./tokens.json";
 import { filterMenuOptions, menuMaxHeight } from "./index";
 import { MENU_TOKENS } from "./tokens";
 

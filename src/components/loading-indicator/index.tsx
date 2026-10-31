@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive loading indicator for nsh, rebuilt on the token-data
- * architecture (L1 ./tokens/loading-indicator.json + the color rows as
- * component tokens in ./loading-indicator-tokens.ts → L2 ./theme.ts → this
+ * architecture (L1 ./tokens.json + the color rows as
+ * component tokens in ./loading-indicator/tokens.ts → L2 ./theme.ts → this
  * renderer). The hub's md.comp.loading-indicator set (8 tokens, ONE set,
  * indeterminate-only, Default + Contained configurations) is the
  * authoritative data; the androidx implementation (LoadingIndicator.kt +
@@ -9,8 +9,8 @@
  * hub tables leave silent (650 ms morph interval, 4666 ms linear global
  * spin, 90° quarter-turn per morph, the 38/48 ActiveIndicatorScale).
  * Every deviation and legacy correction is cited in
- * ./tokens/loading-indicator.json (apiMapping, shapes, motion, behavior,
- * legacy, notExposed) and ./loading-indicator-tokens.ts (the color rows).
+ * ./tokens.json (apiMapping, shapes, motion, behavior,
+ * legacy, notExposed) and ./loading-indicator/tokens.ts (the color rows).
  *
  * ── Where every value comes from ───────────────────────────────────────
  * - Footprint: the `size` prop is the COMPONENT footprint (default 48 —
@@ -29,7 +29,7 @@
  *   (SoftBurst, Cookie9Sided, Pentagon, Pill, Sunny, Cookie4Sided, Oval
  *   — guidelines + androidx IndeterminateIndicatorPolygons) and the
  *   applied set IS that sequence: constructions transcribed verbatim
- *   into ./tokens/material-shapes.json (ruling 1), expanded by shape.ts
+ *   into src/foundation/tokens/material-shapes.json (ruling 1), expanded by shape.ts
  *   buildShape into 72-vertex radius tables (tangent-arc corners — all
  *   7 shapes use smoothing 0 — sampled on the shared 5° grid,
  *   max radius 1; plan §2.4 Option A). The audit-era 4-shape
@@ -206,7 +206,7 @@ interface LoadingIndicatorTokenData {
 const DATA = loadingIndicatorData as unknown as LoadingIndicatorTokenData;
 
 /** The morph cycle, in draw order (wraps back to SoftBurst): the OFFICIAL
- * seven-shape sequence — constructions tokens/material-shapes.json,
+ * seven-shape sequence — constructions src/foundation/tokens/material-shapes.json,
  * resolution shape.ts buildShape, sequence tokens …shapes.officialSequence
  * (the audit-era 4-shape approximation: tokens …shapes.appliedRetired). */
 const RADII: readonly Shape[] = LOADING_INDICATOR_SHAPES;

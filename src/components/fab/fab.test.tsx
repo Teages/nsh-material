@@ -30,7 +30,7 @@ import {
   type CornerToken,
   typeStyle,
 } from "../../foundation/theme";
-import fabData from "../../tokens/fab.json";
+import fabData from "./tokens.json";
 
 /** theme.json light values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
@@ -146,8 +146,8 @@ test("animated fab: the morph endpoints are the unit circle and the official Coo
   expect(ANIMATED_FAB_SHAPES.circle.length).toBe(VERTEX_COUNT);
   for (const r of ANIMATED_FAB_SHAPES.circle) expect(r).toBe(1);
   // The cookie endpoint IS the official sequence's Cookie9Sided (index 1
-  // of the loading-indicator cycle — tokens/loading-indicator.json
-  // officialSequence; construction tokens/material-shapes.json, verbatim
+  // of the loading-indicator cycle — ../loading-indicator/tokens.json
+  // officialSequence; construction src/foundation/tokens/material-shapes.json, verbatim
   // androidx MaterialShapes.kt).
   expect(ANIMATED_FAB_SHAPES.cookie).toEqual(LOADING_INDICATOR_SHAPES[1]);
   // Both endpoints sit on the shared 72-vertex grid, so the per-vertex

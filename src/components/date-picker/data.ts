@@ -9,7 +9,7 @@
 import { platform } from "nsh";
 
 import type { CornerToken, ElevationLevel, RoleName, TypeRole } from "../../foundation/theme";
-import data from "../../tokens/date-picker.json";
+import data from "./tokens.json";
 import type { DatePickerTokenTree } from "./tokens";
 
 // ---------------------------------------------------------------------------

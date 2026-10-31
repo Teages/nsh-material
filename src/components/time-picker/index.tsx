@@ -1,6 +1,6 @@
 /**
  * MD3 time pickers for nsh, rebuilt on the token-data architecture (L1
- * ./tokens/time-picker.json (non-color data) + ./time-picker-tokens.ts
+ * ./tokens.json (non-color data) + ./time-picker/tokens.ts
  * (the color token definitions) + sys.json → L2 ./theme.ts → this renderer;
  * ./button.tsx is the reference layering, ./dialog.tsx the overlay/scrim/
  * exit-bookkeeping precedent). The whole official family is here:
@@ -9,12 +9,12 @@
  * `SwitchableTimePicker` (one component, both modes, the official
  * keyboard/clock toggle), `TimeScroll` (the Expressive scrolling fields,
  * androidx ScrollField.kt) and `TimePickerDialog` (a modal draft + confirm
- * around the input mode or the dial — md.comp.dialog, tokens/dialog.json;
+ * around the input mode or the dial — md.comp.dialog, ../dialog/tokens.json;
  * androidx's TimePickerDialogDefaults resolves the same DialogTokens).
  * Sources: the hub docs/components/time-pickers/* (specs/guidelines/
  * accessibility) + androidx TimePicker.kt / TimePickerDialog.kt /
  * ScrollField.kt / tokens/TimePickerTokens.kt / tokens/TimeInputTokens.kt
- * (v0_210). Every color's source is cited in ./time-picker-tokens.ts,
+ * (v0_210). Every color's source is cited in ./time-picker/tokens.ts,
  * every other value's in the JSON; the notes below carry only the
  * renderer's own decisions.
  *
@@ -38,7 +38,7 @@
  * BasicTextField inside the selected dial display field (typing edits the
  * dial value there; here the input mode is the typing surface), and
  * `VibrantTimePickerDialog` as a dialog variant (the vibrant styles are
- * per-component; the dialog card keeps tokens/dialog.json). AM/PM labels
+ * per-component; the dialog card keeps ../dialog/tokens.json). AM/PM labels
  * are en-US only. Keyboard: the fields are real inputs (Tab reachable);
  * the hour field's return key moves focus to the minute field (androidx
  * ImeAction.Next), whose return key blurs.
@@ -48,7 +48,7 @@
  * GEOMETRY. The face is the official 256dp circle in surface-container-
  * highest with the selector's 48dp primary handle, 8dp centre dot and 2dp
  * track (all hub rows). The three numbers the hub does NOT publish come
- * from androidx and are cited in tokens/time-picker.json
+ * from androidx and are cited in Nonetokens.json
  * dial.clockDial.(outerRadius|innerRadius|ringSplit): the labels ride
  * 101dp (outer) and 69dp (inner) rings, and a touch whose distance from
  * the centre is ≥ 74dp (androidx MaxDistance) belongs to the inner ring.
@@ -230,8 +230,8 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import data from "../../tokens/time-picker.json";
-import dialogData from "../../tokens/dialog.json";
+import data from "./tokens.json";
+import dialogData from "../dialog/tokens.json";
 import { clampStepMinutes, formatTime, format12h, from12h, normalizeTime, nowTime, parseTime, stepTime, to12h } from "../../foundation/time";
 import type { AmPm } from "../../foundation/time";
 import { TIME_PICKER_TOKENS, type TimePickerTokenTree } from "./tokens";
@@ -359,7 +359,7 @@ export interface TimeInputProps {
   /** Clock: 24 (default, hh 00–23) or 12 (hh 1–12 + an AM/PM segment). */
   variant?: TimePickerVariant;
   /** The Expressive (vibrant) style: androidx's vibrant colors + metrics
-   * (tokens/time-picker.json `vibrant`) — 120dp fields with the primary
+   * (Nonetokens.json `vibrant`) — 120dp fields with the primary
    * label, the 16dp separator and the 56×120 period column. */
   vibrant?: boolean;
   /** Minutes each +/- stepper press moves by (default 1; 5 is a useful
@@ -1039,7 +1039,7 @@ export interface TimePickerProps {
    * column; dims the content. */
   disabled?: boolean;
   /** The Expressive (vibrant) style: androidx's vibrant colors + metrics
-   * (tokens/time-picker.json `vibrant`). */
+   * (Nonetokens.json `vibrant`). */
   vibrant?: boolean;
   /** Renders the picker's own container card (default true). `false` is
    * the uncontained form: no fill, elevation, shape or padding. */
@@ -1893,13 +1893,13 @@ const CARD_EXIT: import("nsh").MotionSpec = {
 /** The legacy fixed card width, kept as the FLOOR: the 12h fields row
  * (96+24+96+12+52 = 280dp of content) plus the card's 48dp padding is
  * exactly 328 — the official container width is dynamic above it
- * (tokens/time-picker.json legacyDelta.dialogWidth). */
+ * (Nonetokens.json legacyDelta.dialogWidth). */
 const CARD_MIN_WIDTH = 328;
 
 /** Modal time picker (input-mode; no clock dial): the md.comp.dialog
  * wrapper (surface-container-high card at M3 Level 3, extra-large corners,
- * 24dp padding — tokens/time-picker.json container, realized here; scrim =
- * the androidx 32% per tokens/dialog.json) holding the headline, the draft
+ * 24dp padding — Nonetokens.json container, realized here; scrim =
+ * the androidx 32% per ../dialog/tokens.json) holding the headline, the draft
  * in both clocks, a TimeInput bound to the draft, quick-pick chips (Now /
  * 09:00 / 12:00 / 18:00) and the confirm action. Draft semantics match
  * DatePickerDialog: edits touch only the draft; the draft seeds from
@@ -2016,7 +2016,7 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
 
   // Quick picks: unambiguous 24h labels regardless of the dialog's clock
   // (the draft line renders the current clock's form). LEGACY ADDITIONS —
-  // no official rows (tokens/time-picker.json behavior.quickPicks).
+  // no official rows (Nonetokens.json behavior.quickPicks).
   const quickPicks: { label: string; time: string | undefined; id: string }[] = [
     { label: "Now", time: undefined, id: "now" }, // resolved at press time
     { label: "09:00", time: "09:00", id: "0900" },

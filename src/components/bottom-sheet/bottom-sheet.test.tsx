@@ -14,7 +14,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { BOTTOM_SHEET_TOKENS } from "./tokens";
-import sheetData from "../../tokens/bottom-sheet.json";
+import sheetData from "./tokens.json";
 import { cornerRadius, type CornerToken } from "../../foundation/theme";
 
 /** theme.json values the assertions below pin to (spanStyle reports

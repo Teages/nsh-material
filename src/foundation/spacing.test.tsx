@@ -3,7 +3,7 @@
  * file, its theme tokens and the `spacing()` helper.
  *
  * What is proven here:
- * 1. DATA — the scale in ./tokens/spacing.json is the official one, value
+ * 1. DATA — the scale in src/foundation/tokens/spacing.json is the official one, value
  *    for value and in order, with the system token id each row transcribes
  *    (m3.material.io/styles/spacing/tokens, pinned mirror quoted in the
  *    JSON header: the 0x base + the 1x..9x multiples of 8dp + the nested

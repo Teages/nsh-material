@@ -16,7 +16,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { DIALOG_TOKENS } from "./tokens";
-import dialogData from "../../tokens/dialog.json";
+import dialogData from "./tokens.json";
 import { cornerRadius, type CornerToken } from "../../foundation/theme";
 
 /** theme.json values the assertions below pin to (spanStyle reports

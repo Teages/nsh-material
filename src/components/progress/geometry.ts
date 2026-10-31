@@ -1,4 +1,4 @@
-import progressData from "../../tokens/progress.json";
+import progressData from "./tokens.json";
 
 /**
  * Progress's design-data view and its pure geometry (the M3 Expressive

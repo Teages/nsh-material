@@ -5,7 +5,7 @@
  * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
  * reads the chip) or an explicit DERIVATION (`layer("onSurface", 0.38)` → the
  * disabled content/outline rows). Outline WIDTHS and the elevation ladders are
- * not colors — they stay design data in ./tokens/chip.json (`form.*`) and are
+ * not colors — they stay design data in ./tokens.json (`form.*`) and are
  * read there. An ENABLED row's `.outline` is the per-interaction (rest/focus)
  * pair, both `null` when the row draws no border; a DISABLED row has a single
  * `.outline` leaf (the engine skips interaction states while disabled).

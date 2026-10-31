@@ -6,7 +6,7 @@
  * explicit DERIVATION (`layer("onSurfaceVariant", 0.38)` → the disabled
  * content). The bar's geometry (64dp flexible height, 56×32 indicator, the
  * horizontal 40dp pill, paddings, label-medium type) and its behavior notes
- * stay in ./tokens/navigation-bar.json; the color tables are not there any
+ * stay in ./tokens.json; the color tables are not there any
  * more.
  *
  * ## Where the tables come from

@@ -1,14 +1,14 @@
 /**
  * MD3 search bar for nsh, rebuilt on the token-data architecture (L1
- * component tokens ./search-bar-tokens.ts + the non-color columns of
- * ./tokens/search-bar.json → L2 ./theme.ts → this renderer) — the
+ * component tokens ./search-bar/tokens.ts + the non-color columns of
+ * ./tokens.json → L2 ./theme.ts → this renderer) — the
  * unfocused bar of the M3 "search" family (md.comp.search-bar, "For
  * baseline search bar and expressive search"); the focused docked /
  * full-screen surfaces belong to SearchView (./search-view.tsx) and the
  * related md.comp.search-view rows are owned there (the JSON's
  * focusedSurface keeps the recorded configuration axes).
  *
- * ── Where every value comes from (./search-bar-tokens.ts + the JSON,
+ * ── Where every value comes from (./search-bar/tokens.ts + the JSON,
  *    sources cited there and in docs/tokens.md) ─────────────────────────
  * - Container: 56dp corner-full pill (radius pinned to 28) on
  *   surface-container-high at M3 level 3 (the dual key+ambient shadow) —
@@ -27,7 +27,7 @@
  *   and spring back on blur. Container shape/color/elevation NEVER change
  *   ("remains the same shape in both the unfocused and focused states").
  * - Colors: COMPONENT TOKENS (md.comp.search-bar.*) in
- *   ./search-bar-tokens.ts — leading icon on-surface (legacyDelta — the
+ *   ./search-bar/tokens.ts — leading icon on-surface (legacyDelta — the
  *   pre-rebuild build drew on-surface-variant; hub + androidx pin
  *   on-surface), trailing icon + supporting text (the placeholder hint)
  *   on-surface-variant, input text on-surface, all at body-large. The
@@ -92,7 +92,7 @@ import {
   type TypeRole,
   typeStyle,
 } from "../../foundation/theme";
-import searchBarData from "../../tokens/search-bar.json";
+import searchBarData from "./tokens.json";
 
 export * from "./tokens";
 

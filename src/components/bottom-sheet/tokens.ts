@@ -6,7 +6,7 @@
  * resolved in the scope that reads the sheet) except the scrim opacity, a
  * literal applied to the scrim role at read time. Geometry (28dp top corners,
  * 640dp max width, level1 elevation, the 32×4 handle and its 22/22 padding)
- * stays in ./tokens/bottom-sheet.json; the color table is not in the JSON any
+ * stays in ./tokens.json; the color table is not in the JSON any
  * more.
  *
  * ## Where the tables come from

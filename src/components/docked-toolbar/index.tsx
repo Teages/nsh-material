@@ -1,8 +1,8 @@
 /**
  * MD3 Expressive docked toolbar for nsh — the docked member of the
- * toolbar family: geometry from ./tokens/floating-toolbar.json's `docked`
+ * toolbar family: geometry from ./tokens.json's `docked`
  * block and COLORS from COMPONENT TOKENS (md.comp.docked-toolbar.*) in
- * ./docked-toolbar-tokens.ts, both transcribed from the hub
+ * ./tokens.ts, both transcribed from the hub
  * components/toolbars/specs.md + guidelines.md (the source deltas live in
  * the token file's header).
  *
@@ -70,7 +70,7 @@ import {
   type DockedToolbarTokenTree,
 } from "./tokens";
 import type { FloatingToolbarItem, FloatingToolbarOverflowState } from "../floating-toolbar";
-import data from "../../tokens/floating-toolbar.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 

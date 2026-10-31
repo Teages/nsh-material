@@ -9,7 +9,7 @@
  * (`layer("onSurface", 0.38)` → the disabled/outside-month labels;
  * `scrim` at 0.32). Geometry (360 widths, 456/524 heights, 64/120 headers,
  * 48/40/40 day sizes, paddings, shapes), typescales, elevation, motion and
- * behavior stay in ./tokens/date-picker.json; the applied color columns are
+ * behavior stay in ./tokens.json; the applied color columns are
  * not in the JSON any more.
  *
  * ## Where the tables come from

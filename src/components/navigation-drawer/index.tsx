@@ -1,14 +1,14 @@
 /**
  * MD3 Expressive navigation drawer for nsh, rebuilt on the token-data
- * architecture (L1 ./navigation-drawer-tokens.ts +
- * ./tokens/navigation-drawer.json → L2 ./theme.ts → this renderer);
+ * architecture (L1 ./navigation-drawer/tokens.ts +
+ * ./tokens.json → L2 ./theme.ts → this renderer);
  * button.tsx is the reference layering, navigation-rail.tsx
  * (R8c) the family precedent — the drawer item IS the rail's expanded
  * item pattern: a full-content-width pill row whose content rides the
  * indicator's colors.
  *
  * ── Where every value comes from (geometry in
- *    ./tokens/navigation-drawer.json, colors in ./navigation-drawer-tokens.ts;
+ *    ./tokens.json, colors in ./navigation-drawer/tokens.ts;
  *    sources cited there) ────────────────────────────────────────────────
  * - The hub's ONLY drawer set is the baseline md.comp.navigation-drawer
  *   (67 rows; the Expressive note points to the expanded nav rail for new
@@ -18,7 +18,7 @@
  *   56dp-high full-width pills (336 = 360 − 2×12 inset, corner-full),
  *   24dp icons, label-large labels (the selected one on the prominent
  *   weight), title-small on-surface-variant headline. The item rows were
- *   transcribed by R8c into tokens/navigation-rail.json#sharedDrawerMenuItem
+ *   transcribed by R8c into ../navigation-rail/tokens.json#sharedDrawerMenuItem
  *   and are absorbed verbatim (provenance kept in the JSON).
  * - The set's DEPRECATED rows (plain container.color, surface-tint,
  *   divider.color, scrim NV20@40) are transcribed, never applied — the
@@ -115,7 +115,7 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import drawerData from "../../tokens/navigation-drawer.json";
+import drawerData from "./tokens.json";
 
 export * from "./tokens";
 

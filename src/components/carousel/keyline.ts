@@ -7,10 +7,10 @@
  * theme layer.
  */
 
-import data from "../../tokens/carousel.json";
+import data from "./tokens.json";
 
 // ---------------------------------------------------------------------------
-// Token data (typed view over ./tokens/carousel.json — the schema is ours
+// Token data (typed view over ./tokens.json — the schema is ours
 // and reviewed by tests; JSON values arrive widened to string).
 // ---------------------------------------------------------------------------
 

@@ -1,6 +1,6 @@
 /**
  * MD3 Carousel for nsh — the public API plus a faithful port of the
- * AndroidX Material3 keyline geometry (L1 ./tokens/carousel.json + sys.json
+ * AndroidX Material3 keyline geometry (L1 ./tokens.json + sys.json
  * → L2 ./theme.ts → this renderer; ./button.tsx is the reference
  * implementation this follows).
  *
@@ -19,7 +19,7 @@
  * unadjusted offsets / cutoffs), `Arrangement.kt` (the
  * findLowestCostArrangement heuristic) and `CarouselParallaxScrollEffect.kt`
  * (getMaskIntensity + calculateItemInfo). Every numeric constant lives in
- * ./tokens/carousel.json with its row cited; the port lives below.
+ * ./tokens.json with its row cited; the port lives below.
  *
  * ── What is geometry-real and what is approximated ────────────────────
  * REAL: the keyline providers and the arrangement search are ported
@@ -89,7 +89,7 @@ import { Button } from "../button";
 import { CAROUSEL_TOKENS, type CarouselTokenTree } from "./tokens";
 import { useComponentTokens } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
-import data from "../../tokens/carousel.json";
+import data from "./tokens.json";
 import {
   STATE_LAYER_OPACITY,
   blend,

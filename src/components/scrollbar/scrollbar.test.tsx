@@ -26,7 +26,7 @@ function parseFrame(text: string | undefined, prefix: string) {
         height: Number(m[4]),
       };
 }
-import barData from "../../tokens/scrollbar.json";
+import barData from "./tokens.json";
 
 const round3 = (n: number): number => Math.round(n * 1000) / 1000;
 

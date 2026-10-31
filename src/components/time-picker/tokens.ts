@@ -7,7 +7,7 @@
  * scope that reads the picker) or an explicit DERIVATION (`layer` → a role
  * at an opacity; the dialog scrim composes `scrim` at 32%). Geometry,
  * elevation, motion, behavior and the transcribed-not-applied rows stay in
- * ./tokens/time-picker.json; the applied color tables are not there any
+ * ./tokens.json; the applied color tables are not there any
  * more.
  *
  * ## Where the tables come from

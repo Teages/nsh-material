@@ -7,7 +7,7 @@
  * literal copied from androidx's ScrimTokens (0.32). Geometry (header heights,
  * the full-screen/docked shapes and size budgets, the 12dp contained stage
  * margins, the divider thickness and motion) stays in
- * ./tokens/search-view.json; the color tables are not in the JSON any more.
+ * ./tokens.json; the color tables are not in the JSON any more.
  * Rows the embedded SearchBar already owns stay in ./search-bar.json and are
  * consumed by reference (the JSON's `consumed` block).
  *

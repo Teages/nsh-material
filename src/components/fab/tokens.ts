@@ -5,7 +5,7 @@
  * system role (`color("primaryContainer")` → `sys.color.primaryContainer`,
  * resolved in the scope that reads the FAB); the disabled pair is an explicit
  * DERIVATION (`layer("onSurface", 0.12)` / `… 0.38`). Sizes, shapes, elevation
- * and the press/motion behavior stay in ./tokens/fab.json — the color columns
+ * and the press/motion behavior stay in ./tokens.json — the color columns
  * are not in that JSON any more.
  *
  * ## Where the tables come from
@@ -32,13 +32,13 @@
  *   compatibility (fab-menu); the treatment is the md.sys.state defaults
  *   (container on-surface @0.12, content @0.38), matching the pre-rebuild
  *   classes. The level-0 disabled elevation is NOT a hub token either — it
- *   follows the Button comp-set precedent and lives in ./tokens/fab.json.
+ *   follows the Button comp-set precedent and lives in ./tokens.json.
  * - **surface elevation delta**: the legacy build applied level 1 to the whole
  *   surface colorway. The hub's surface `container.elevation` is level 3 (the
  *   lowered L1/L2 rows are OPTIONAL and `notExposed`);
  *   androidx `loweredElevation()` (L1/L2) matches those optional rows, not the
  *   default. The hub default is applied; the elevation lives in
- *   ./tokens/fab.json.
+ *   ./tokens.json.
  * - **not transcribed**: `md.comp.fab.surface.container.surface-tint-layer.color`
  *   (md.sys.color.surface-tint) — the hub marks it deprecated (opacity-based →
  *   tonal surfaces update); surfaces use the container role directly.
@@ -49,7 +49,7 @@
  *   `sys.color.on-(primary|secondary|tertiary)`, state layer the same on-*
  *   color. The API's "primary/secondary/tertiary" names are taken by the
  *   container colorways (the hub's renamed defaults); one name carrying both
- *   meanings would break every existing caller. ./tokens/fab.json
+ *   meanings would break every existing caller. ./tokens.json
  *   `notExposed.plainColorStyles` keeps the rest of the record.
  *
  * ## Paths (the override keys)

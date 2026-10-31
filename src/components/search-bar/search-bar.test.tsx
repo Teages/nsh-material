@@ -17,7 +17,7 @@
  * JSON's non-color columns (+ the pure theme helpers) and ride the CDP
  * runtime verification wave (docs/tokens.md). Color assertions run through
  * fixture probes bound to the component's own `searchBarColors` RESOLVER
- * and token tree (./search-bar-tokens.ts; playground/search-bar.tsx):
+ * and token tree (./search-bar/tokens.ts; playground/search-bar.tsx):
  * they verify the resolver's values and reactivity, NOT the rendered
  * visuals. Probes are queried as `id:<probeID> >> text:<probeID>` (a bare
  * top-level Text testID registers no span range — only nested texts do).
@@ -27,7 +27,7 @@ import { expect, open, test } from "nsh/test";
 
 import { SEARCH_BAR_TOKENS } from "./tokens";
 import { cornerRadius, hitSlopForTarget, spring, springTransition, typeStyle } from "../../foundation/theme";
-import data from "../../tokens/search-bar.json";
+import data from "./tokens.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -82,7 +82,7 @@ test("the return key submits and releases focus; CLEAR keeps input focus (the ru
   await app.waitFor("text:submitted:hello");
   await app.waitFor("text:focused:no");
   expect(app.value("id:bar-input")).toBe("hello");
-  // Clear keeps input focus (tokens/search-bar.json behavior.
+  // Clear keeps input focus (Nonetokens.json behavior.
   // clearKeepsFocus, coordinator ruling 2026-10-31): from the BLURRED
   // state the affordance empties the query AND re-takes the focus, so
   // the user continues typing. The blurred start makes the assertion
@@ -201,7 +201,7 @@ test("platform branches: android and web type, clear and press without error (th
 
 test("data pins: the container/state-layer/focus/slot rows are transcribed field-wise (geometry is data — the headless engine exposes no bounds reads)", () => {
   // Container: the Common-token NON-COLOR rows shared by both styles. The
-  // color is a component token now (./search-bar-tokens.ts); the JSON keeps
+  // color is a component token now (./search-bar/tokens.ts); the JSON keeps
   // only geometry.
   const container = data.container as unknown as {
     elevation: string;

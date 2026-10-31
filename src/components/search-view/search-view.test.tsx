@@ -20,7 +20,7 @@
  * pure theme helpers) and ride the CDP runtime verification wave
  * (docs/tokens.md). Color assertions run through fixture probes bound to
  * the component's own `searchViewColors` RESOLVER and token tree
- * (./search-view-tokens.ts; playground/search-view.tsx): they verify the
+ * (./search-view/tokens.ts; playground/search-view.tsx): they verify the
  * resolver's values and reactivity, NOT the rendered visuals. Probes are
  * queried as `id:<probeID> >> text:<probeID>` (a bare top-level Text
  * testID registers no span range — only nested texts do). No role() in
@@ -32,8 +32,8 @@ import { expect, open, test } from "nsh/test";
 import { DURATION, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { SEARCH_VIEW_TOKENS } from "./tokens";
 import { cornerRadius, withAlpha, typeStyle } from "../../foundation/theme";
-import data from "../../tokens/search-view.json";
-import barData from "../../tokens/search-bar.json";
+import data from "./tokens.json";
+import barData from "../search-bar/tokens.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -301,7 +301,7 @@ test("platform branches: android and web open, type and close without error (the
 
 test("data pins: the md.comp.search-view rows are transcribed field-wise (geometry is data — the headless engine exposes no bounds reads)", () => {
   // Container: the view's NON-COLOR rows. The container/background colors
-  // are component tokens now (./search-view-tokens.ts); the deprecated tint
+  // are component tokens now (./search-view/tokens.ts); the deprecated tint
   // row is gone with them (recorded in the definition's header).
   const container = data.container as unknown as { elevation: string };
   expect(container.elevation).toBe("level3");

@@ -1,6 +1,6 @@
 /**
  * MD3 2026 non-interactive scrollbar for nsh, rebuilt on the token-data
- * architecture (L1 ./tokens/scrollbar.json → L2 ./theme.ts → this
+ * architecture (L1 ./tokens.json → L2 ./theme.ts → this
  * renderer). m3.material.io has NO scrollbar page (the catalog entry is
  * catalogOnly), so the entire contract is androidx Material3
  * `Scrollbar.kt` / `NonInteractiveScrollbarDefaults`: a VISUAL-ONLY thumb
@@ -45,7 +45,7 @@ import { useComponentTokens } from "../../foundation/component-tokens";
 import { EASING_STANDARD } from "../../foundation/motion";
 import { SCROLLBAR_TOKENS, type ScrollbarTokenTree } from "./tokens";
 import { withAlpha } from "../../foundation/theme";
-import barData from "../../tokens/scrollbar.json";
+import barData from "./tokens.json";
 
 export * from "./tokens";
 

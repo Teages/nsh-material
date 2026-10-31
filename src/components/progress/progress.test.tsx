@@ -25,7 +25,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { componentTokenTree } from "../../foundation/component-tokens";
-import progressData from "../../tokens/progress.json";
+import progressData from "./tokens.json";
 import { PROGRESS_TOKENS } from "./tokens";
 import {
   circularArcGeometry,

@@ -9,7 +9,7 @@
 import type { AmPm } from "../../foundation/time";
 import { from12h } from "../../foundation/time";
 import type { CornerToken, ElevationLevel, TypeRole } from "../../foundation/theme";
-import data from "../../tokens/time-picker.json";
+import data from "./tokens.json";
 import type { TimePickerTokenTree } from "./tokens";
 
 /** Clock face: 24-hour (default) or 12-hour with an AM/PM segment. */
@@ -151,7 +151,7 @@ export const TS = data.timeScroll as unknown as TimeScrollData;
 // Geometry + metrics (pure; pinned independently by the tests)
 // ---------------------------------------------------------------------------
 
-/** The dial's numeric geometry, mirrored from tokens/time-picker.json
+/** The dial's numeric geometry, mirrored from Nonetokens.json
  * (dial.clockDial) so the pure angle helpers need no theme context. */
 export const DIAL_METRICS = {
   size: DD.clockDial.size,

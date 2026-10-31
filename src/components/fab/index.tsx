@@ -1,6 +1,6 @@
 /**
  * MD3 Expressive FAB (floating action button) for nsh, rebuilt on the
- * token-data architecture (L1 ./tokens/fab.json + sys.json → L2
+ * token-data architecture (L1 ./tokens.json + sys.json → L2
  * ./theme.ts; the COLOR rows are component tokens in ./fab-tokens.ts;
  * ./button.tsx is the reference implementation this follows).
  *
@@ -127,7 +127,7 @@ import {
   withAlpha,
 } from "../../foundation/theme";
 
-import fabData from "../../tokens/fab.json";
+import fabData from "./tokens.json";
 
 export * from "./tokens";
 
@@ -190,7 +190,7 @@ interface SizeData {
   trailingSpace?: number;
   typeRole?: TypeRole;
 }
-/** The NON-COLOR columns of one colorway row in ./tokens/fab.json — the
+/** The NON-COLOR columns of one colorway row in ./tokens.json — the
  * elevation set only; the color rows are ./fab-tokens.ts. */
 interface VariantData {
   elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel };
@@ -407,8 +407,8 @@ export type FABProps = FabProps;
 /** The two container silhouettes [[AnimatedFab]] morphs between, as
  * radius tables on the shared 72-vertex grid (./shape): the circle is
  * the trivial r(θ) = 1 table; the cookie is the official 9-sided cookie —
- * LOADING_INDICATOR_SHAPES[1] (tokens/loading-indicator.json
- * officialSequence; construction tokens/material-shapes.json
+ * LOADING_INDICATOR_SHAPES[1] (../loading-indicator/tokens.json
+ * officialSequence; construction src/foundation/tokens/material-shapes.json
  * `cookie9Sided`, verbatim androidx MaterialShapes.kt). Exported so the
  * headless tests can pin the geometry (they cannot read canvas pixels —
  * the evidence-boundary pattern). */

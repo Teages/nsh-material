@@ -1,13 +1,13 @@
 /**
  * MD3 switch for nsh, rebuilt on the token-data architecture
- * (L1 component tokens ./switch-tokens.ts + ./tokens/switch.json's
+ * (L1 component tokens ./switch-tokens.ts + ./tokens.json's
  * non-color columns + sys.json → L2 ./theme.ts → this renderer).
  * The hub's md.comp.switch set is the authoritative data (ONE set, 78
  * tokens — the hub ships no alternative switch forms); androidx Switch.kt
  * supplies the behavior evidence the hub tables leave silent (handle
  * offsets/travel, the press snap vs toggle springs). Every color deviation
  * is cited in ./switch-tokens.ts, the geometry/motion ones in
- * ./tokens/switch.json, and docs/tokens.md.
+ * ./tokens.json, and docs/tokens.md.
  *
  * ── Where every value comes from ───────────────────────────────────────
  * - Track 52×32, corner full, 2dp outline (unselected only — the set has
@@ -97,7 +97,7 @@ import {
   springTransition,
   withAlpha,
 } from "../../foundation/theme";
-import switchData from "../../tokens/switch.json";
+import switchData from "./tokens.json";
 
 export * from "./tokens";
 

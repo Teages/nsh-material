@@ -3,7 +3,7 @@
  * applied md.comp.time-input rows (96×72 small-corner filled fields,
  * display-medium digits, the 24dp display-large separator, the 52×72
  * tertiary-container period selector), the applied dial set + the
- * deprecated rows, the COLOR token definitions (./time-picker-tokens.ts:
+ * deprecated rows, the COLOR token definitions (./time-picker/tokens.ts:
  * the input, standard-dial and androidx-only vibrant leaves), the
  * real-span colors/typescale in both schemes, the 12h face's buffer
  * re-seed + segment reporting, the midnight wrap in the steppers and the
@@ -21,7 +21,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { TIME_PICKER_TOKENS } from "./tokens";
-import timePickerData from "../../tokens/time-picker.json";
+import timePickerData from "./tokens.json";
 
 /** theme.json values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
@@ -540,7 +540,7 @@ test("data pins: the vibrant / uncontained / scroll rows are androidx-cited and 
 
 test("token definitions: the color tables are component tokens whose paths are the override keys", () => {
   // The color tables moved out of time-picker.json into
-  // ./time-picker-tokens.ts (the checkbox/menu migration pattern). The
+  // ./time-picker/tokens.ts (the checkbox/menu migration pattern). The
   // definition is pure data — walkable without a mounted app; role values
   // are probed in the fixture (its evidence-boundary header).
   const paths: string[] = [];

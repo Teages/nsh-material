@@ -35,7 +35,7 @@ import { expect, open, test } from "nsh/test";
 
 import { SPLIT_BUTTON_TOKENS } from "./tokens";
 import { cornerRadius, hitSlopForTarget, spring, springTransition, type CornerToken } from "../../foundation/theme";
-import splitButtonData from "../../tokens/split-button.json";
+import splitButtonData from "./tokens.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -94,7 +94,7 @@ test("resolver probes: container/content/divider/outline follow md.comp.button.*
   expect(app.spanStyle("id:probe-filled-content >> text:probe-filled-content").color).toBe(LIGHT.onPrimary);
   expect(app.spanStyle("id:probe-outlined-content >> text:probe-outlined-content").color).toBe(LIGHT.onSurfaceVariant);
   // The divider approximation rows (no official token — see
-  // ./split-button-tokens.ts's divider note): content color @20%,
+  // ./split-button/tokens.ts's divider note): content color @20%,
   // outlined md-outline @100%.
   expect(app.spanStyle("id:probe-filled-divider >> text:probe-filled-divider").color).toBe("#ffffff33");
   expect(app.spanStyle("id:probe-tonal-divider >> text:probe-tonal-divider").color).toBe("#1d192b33");

@@ -5,7 +5,7 @@
  * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
  * reads the button) or an explicit DERIVATION (`layer("onSurface", 0.38)` → the
  * disabled content). Sizes, shapes, elevation and springs are not tokens yet —
- * ./button reads them from ./tokens/button.json.
+ * ./button reads them from ./tokens.json.
  *
  * ## Where the tables come from
  *
@@ -49,9 +49,9 @@ import type { Derive, TokenDefault } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { ElevationLevel, RoleName } from "../../foundation/theme";
-import buttonData from "../../tokens/button.json";
+import buttonData from "./tokens.json";
 
-/** The non-color columns of one variant row in ./tokens/button.json — the
+/** The non-color columns of one variant row in ./tokens.json — the
  * elevation set and whether the variant has a toggle at all. */
 export interface VariantData {
   elevation: {

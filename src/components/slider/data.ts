@@ -10,7 +10,7 @@ import type { TextStyle } from "nsh";
 
 import { typeStyle } from "../../foundation/theme";
 import type { TypeRole } from "../../foundation/theme";
-import data from "../../tokens/slider.json";
+import data from "./tokens.json";
 import type { SliderTokenTree } from "./tokens";
 
 export type SliderSize = "xs" | "s" | "m" | "l" | "xl";

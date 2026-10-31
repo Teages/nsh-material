@@ -1,12 +1,12 @@
 /**
  * MD3 Expressive buttons for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens/button.json + ./tokens/icon-button.json + sys.json →
+ * (L1 ./tokens.json + ./icon-button.json + sys.json →
  * L2 ./theme.ts → this renderer). `Button` is the reference
  * implementation of the layering; `IconButton` follows it exactly — its
  * official token sets (md.comp.icon-button.*) live in
- * ./tokens/icon-button.json (icon-button wave, R1a).
+ * ./icon-button.json (icon-button wave, R1a).
  *
- * ── Where every value comes from (all in ./tokens/button.json, sources
+ * ── Where every value comes from (all in ./tokens.json, sources
  *    cited there and in docs/tokens.md) ─────────────────────────────────
  * - Sizes xs/sm/md/lg/xl: height 32/40/56/96/136, leading/trailing space
  *   12/16/24/48/64, icon-label space 8/8/8/12/16, icon size 20/20/24/32/40,
@@ -77,8 +77,8 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import buttonData from "../../tokens/button.json";
-import iconButtonData from "../../tokens/icon-button.json";
+import buttonData from "./tokens.json";
+import iconButtonData from "./icon-button.json";
 
 export * from "./tokens";
 export * from "./icon-button-tokens";
@@ -134,7 +134,7 @@ export interface ButtonProps {
 
 /** The elevation column of one variant row (the COLOR columns live in
  * ./button-tokens as md.comp.button.* definitions; this file still reads the
- * elevation/size/shape columns from ./tokens/button.json). */
+ * elevation/size/shape columns from ./tokens.json). */
 interface SizeData {
   height: number;
   outlineWidth: number;
@@ -431,7 +431,7 @@ export function Button(props: ButtonProps) {
 
 /* ═══════════════════════════════════════════════════════════════════════
  * IconButton — rebuilt on the token stack (md.comp.icon-button.*, see
- * ./tokens/icon-button.json): the same L1→L4 layering and the single
+ * ./icon-button.json): the same L1→L4 layering and the single
  * ripple strategy as Button above. Expressive configurations are on the
  * API: the five hub size sets via `size` (Button's xs/sm/md/lg/xl names)
  * and the three hub width configurations via `width` (narrow/default/
@@ -484,7 +484,7 @@ export interface IconButtonProps {
 }
 
 /** Typed view over the JSON's size sets (same cast rationale as VariantData
- * above). The COLOR rows live in ./icon-button-tokens.ts as md.comp.* tokens. */
+ * above). The COLOR rows live in ./icon-tokens.ts as md.comp.* tokens. */
 interface IconButtonSizeData {
   height: number;
   iconSize: number;

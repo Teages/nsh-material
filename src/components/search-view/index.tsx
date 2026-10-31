@@ -1,7 +1,7 @@
 /**
  * MD3 search view for nsh, rebuilt on the token-data architecture (L1
- * component tokens ./search-view-tokens.ts + the non-color columns of
- * ./tokens/search-view.json → L2 ./theme.ts → this renderer; Button and
+ * component tokens ./search-view/tokens.ts + the non-color columns of
+ * ./tokens.json → L2 ./theme.ts → this renderer; Button and
  * the R7b SearchBar are the reference implementations): the FOCUSED-SEARCH
  * surface of the search family — md.comp.search-view, "For baseline search
  * view and expressive search when activated". The unfocused entry pill is
@@ -125,8 +125,8 @@ import {
   type ElevationLevel,
   type TypeRole,
 } from "../../foundation/theme";
-import searchData from "../../tokens/search-view.json";
-import searchBarData from "../../tokens/search-bar.json";
+import searchData from "./tokens.json";
+import searchBarData from "../search-bar/tokens.json";
 
 export * from "./tokens";
 
@@ -439,7 +439,7 @@ type SearchSurfaceProps = SearchViewProps & {
 function SearchSurface(props: SearchSurfaceProps) {
   // Mount-enter (dialog.tsx's overlay-exact pattern — the press-open mount
   // machinery with a green headless record; see the motion block in
-  // ./tokens/search-view.json for the routed-fix note): the surface mounts
+  // ./tokens.json for the routed-fix note): the surface mounts
   // fresh per open, so the `enter` motion plays every opening. THE
   // ROUTED-FIX NOTE (R7 verification, 10× press-open hangs): the previous
   // build started fab-menu-style Animated-parallel SPRINGS inside the

@@ -1,7 +1,7 @@
 /**
  * MD3 navigation bar for nsh — the bottom destination switcher of phone
  * layouts, rebuilt on the token-data architecture (L1
- * ./navigation-bar-tokens.ts + ./tokens/navigation-bar.json + sys.json → L2
+ * ./navigation-bar/tokens.ts + ./tokens.json + sys.json → L2
  * ./theme.ts → this renderer). The hub marks the old BASELINE bar (80dp, 64×32 pill,
  * on-surface active label — what the pre-rebuild build rendered)
  * "not recommended": this build applies the FLEXIBLE md.comp.nav-bar.*
@@ -42,7 +42,7 @@
  * of default items with labels always on IS the short bar.
  *
  * ── Where every value comes from (non-color data in
- *    ./tokens/navigation-bar.json, colors in ./navigation-bar-tokens.ts;
+ *    ./tokens.json, colors in ./navigation-bar/tokens.ts;
  *    sources cited there and in docs/tokens.md) ─────────────────────────
  * - Container: surface-container, 64dp MIN height (hub a11y: the bar
  *   grows with scaled text), corner none, elevation level2 (androidx
@@ -51,7 +51,7 @@
  *   container"), 6dp top/bottom padding, 56×32 corner-full indicator
  *   around a 24dp icon, 4dp indicator→label gap, label-medium text.
  * - Colors: COMPONENT TOKENS (md.comp.navigation-bar.*) in
- *   ./navigation-bar-tokens.ts — active icon on-secondary-container /
+ *   ./navigation-bar/tokens.ts — active icon on-secondary-container /
  *   label SECONDARY (the flexible set's row — the baseline on-surface row
  *   is deprecated); inactive icon+label on-surface-variant; indicator
  *   secondary-container; EVERY state layer (active and inactive alike) is
@@ -59,7 +59,7 @@
  *   live in the token file's header.
  * - Disabled: no hub rows — androidx treatment (inactive colors at
  *   0.38, indicator undimmed), recorded as an androidxDelta in
- *   ./navigation-bar-tokens.ts.
+ *   ./navigation-bar/tokens.ts.
  *
  * ── Indicator motion (hub guidelines; replaces the legacy slide) ──────
  * "The active indicator expands from the center of the icon when
@@ -113,7 +113,7 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import data from "../../tokens/navigation-bar.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 
@@ -173,7 +173,7 @@ export interface NavigationBarProps {
 
 /** Typed view over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). The
- * COLOR tables are component tokens now (./navigation-bar-tokens.ts) — the
+ * COLOR tables are component tokens now (./navigation-bar/tokens.ts) — the
  * JSON carries only geometry/type/behavior data. */
 interface NavigationBarData {
   container: { height: number; elevation: Parameters<typeof elevationStyle>[0] };

@@ -26,7 +26,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { FAB_MENU_TOKENS } from "./tokens";
-import menuData from "../../tokens/fab-menu.json";
+import menuData from "./tokens.json";
 import {
   type CornerToken,
   type ElevationLevel,

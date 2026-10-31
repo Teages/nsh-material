@@ -1,6 +1,6 @@
 /**
  * MD3 tri-state checkbox for nsh, rebuilt on the token-data architecture
- * (L1 component tokens ./checkbox-tokens.ts + ./tokens/checkbox.json's
+ * (L1 component tokens ./checkbox-tokens.ts + ./tokens.json's
  * non-color columns + sys.json → L2 ./theme.ts → this renderer;
  * ./button.tsx is the reference implementation this follows).
  *
@@ -82,7 +82,7 @@
  * inside a JSX expression or behind a `computed`, so theme, appearance,
  * state and interaction switches all re-resolve the colors.
  *
- * Deviations from the token data are listed in ./tokens/checkbox.json
+ * Deviations from the token data are listed in ./tokens.json
  * (motion block + notExposed) and ./checkbox-tokens.ts — headline: the DEFAULT check mark renders
  * through ./icon's procedural stroke (1.5dp round at 18) vs androidx's 2dp
  * square-cap stroke, because icon.tsx is not owned by this component; the
@@ -119,7 +119,7 @@ import {
   SPRING_FAST_EFFECTS,
   SPRING_FAST_SPATIAL,
 } from "../../foundation/motion";
-import data from "../../tokens/checkbox.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 

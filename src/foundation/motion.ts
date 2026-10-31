@@ -479,7 +479,7 @@ export function sharedAxisX(
  * sliding motion similar to a forward and backward pattern, but it does not
  * use a fade or parallax effect. Instead elements are grouped and slide in
  * unison, creating a strong peer relationship." Token data:
- * src/tokens/motion.json §lateral.
+ * src/foundation/src/foundation/tokens/motion.json §lateral.
  */
 export function lateralX(
   direction: TransitionDirection,
@@ -532,7 +532,7 @@ export const TRANSITION_EXIT: import("nsh").MotionSpec = {
  * duration-table caption for "a card expanding into a full screen with a
  * 500ms duration and emphasized easing" (tokens-specs.md:133-137). The
  * wrapper in ./transition measures the start/end frames; see
- * src/tokens/motion.json §containerTransform for the exact approximation.
+ * src/foundation/src/foundation/tokens/motion.json §containerTransform for the exact approximation.
  */
 export const TRANSITION_CONTAINER = {
   duration: DURATION.long2,
@@ -544,7 +544,7 @@ export const TRANSITION_CONTAINER = {
  * extra-long4 (1000 ms). The hub (transition-patterns.md:261) asks for a
  * "subtle pulsing animation to indicate indeterminate progress" but publishes
  * no rows; the duration reuses the ambient extra-long4 token and the opacity
- * floor is recorded in src/tokens/motion.json §skeleton. The loop ENDS at 1,
+ * floor is recorded in src/foundation/src/foundation/tokens/motion.json §skeleton. The loop ENDS at 1,
  * so reduced motion lands on a visible static placeholder.
  */
 export const SKELETON_PULSE: import("nsh").MotionSpec = {

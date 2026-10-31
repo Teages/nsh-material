@@ -1,6 +1,6 @@
 /**
  * MD3 pull-to-refresh for nsh, rebuilt on the token-data architecture (L1
- * ./tokens/pull-to-refresh.json → this wrapper). m3.material.io has NO
+ * ./tokens.json → this wrapper). m3.material.io has NO
  * page for this topic (the catalog entry is catalogOnly); the gesture,
  * spinner and pull physics belong to nsh's native scroll host
  * (`refreshing` / `onRefresh` / `refreshIndicator` / `pullValue`, see
@@ -38,7 +38,7 @@
 import type { AnimatedValue, ScrollEvent, ScrollProps } from "nsh";
 import { Scroll, createAnimatedValue, View } from "nsh";
 
-import refreshData from "../../tokens/pull-to-refresh.json";
+import refreshData from "./tokens.json";
 
 interface PullToRefreshData {
   threshold: number;

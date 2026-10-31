@@ -6,7 +6,7 @@
  * 8/4 padding — hub measurements table) anchored 4dp ABOVE the wrapped
  * content (hub placement §Plain tooltips: "positioned directly above the
  * parent element… If there's a visual boundary, like a button, the
- * distance is 4dp"). Data: ./tokens/tooltip.json (the measurements table;
+ * distance is 4dp"). Data: ./tokens.json (the measurements table;
  * androidx PlainTooltipTokens.kt agrees on every applied row and supplies
  * min-width 40 / content padding 8h·4v). The COLOR rows are the component
  * tokens in ./tooltip-tokens.ts (md.comp.tooltip.*).
@@ -103,7 +103,7 @@ import { createSpringFade } from "../../foundation/motion";
 import { useComponentTokens } from "../../foundation/component-tokens";
 import { TOOLTIP_TOKENS, type TooltipTokenTree } from "./tokens";
 import { cornerRadius, typeStyle } from "../../foundation/theme";
-import data from "../../tokens/tooltip.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 

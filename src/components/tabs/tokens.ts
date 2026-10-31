@@ -8,7 +8,7 @@
  * reads the tabs) or a LITERAL (the disabled projection's opacity). Geometry —
  * row heights, the divider thickness, the indicator's height/shape/inset/min
  * length, the tab metrics and the scrollable constants — stays in
- * ./tokens/tabs.json; the color tables are not in the JSON any more.
+ * ./tokens.json; the color tables are not in the JSON any more.
  *
  * ## Where the tables come from
  *

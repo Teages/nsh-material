@@ -5,7 +5,7 @@
  * (`color("primary")` → `sys.color.primary`, resolved in the scope that reads
  * the button) or an explicit DERIVATION (`layer("onSurface", 0.38)` → the
  * disabled content). Sizes, width configurations, shapes and springs stay in
- * ./tokens/icon-button.json; the color tables are not in the JSON any more.
+ * ./icon-button.json; the color tables are not in the JSON any more.
  *
  * ## Sources and deltas
  *

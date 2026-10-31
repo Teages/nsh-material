@@ -9,7 +9,7 @@
  * applied by ./snackbar's resolver and by the hover/focus styles), so no
  * derivation is needed. Geometry (48/68 heights, the 14 padding derivation,
  * the 8 gap), the elevation/shape rows, the typescale rows, the durations and
- * the behavior/API mapping stay in ./tokens/snackbar.json; the color columns
+ * the behavior/API mapping stay in ./tokens.json; the color columns
  * are not in the JSON any more.
  *
  * ## Where the tables come from

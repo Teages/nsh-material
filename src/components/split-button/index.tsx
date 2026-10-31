@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive split button for nsh, rebuilt on the token-data
- * architecture (L1 component tokens ./split-button-tokens.ts +
- * ./tokens/split-button.json's non-color columns + sys.json → L2
+ * architecture (L1 component tokens ./split-button/tokens.ts +
+ * ./tokens.json's non-color columns + sys.json → L2
  * ./theme.ts → this renderer; ./button.tsx is the family reference this
  * follows).
  *
@@ -22,7 +22,7 @@
  *   (transcribed as pressSpring — the sibling button sets use fast.spatial;
  *   family difference recorded in the JSON).
  * - Colors: COMPONENT TOKENS (md.comp.split-button.*) in
- *   ./split-button-tokens.ts — the hub's split-button Color section reuses
+ *   ./split-button/tokens.ts — the hub's split-button Color section reuses
  *   the CURRENT md.comp.button.* sets (elevated/filled/tonal/outlined)
  *   unselected rows; "the split button color doesn't change when selected —
  *   only a state layer is applied". State layers: hover 8% / focus 10% /
@@ -49,7 +49,7 @@
  *   radii on the two segments (the pill frame clips the outer corners);
  *   betweenSpace is transcribed but not rendered.
  * - The divider color has NO official token: the previous approximation is
- *   now a token row (./split-button-tokens.ts: filled/tonal/elevated =
+ *   now a token row (./split-button/tokens.ts: filled/tonal/elevated =
  *   content color @20%, outlined = md-outline; disabled = on-surface @12%).
  * - Per-corner radius transitions ride transitionProperty's "borderRadius"
  *   group; if an engine maps that to the uniform radius only, the morph
@@ -117,7 +117,7 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import splitButtonData from "../../tokens/split-button.json";
+import splitButtonData from "./tokens.json";
 
 export * from "./tokens";
 
@@ -200,7 +200,7 @@ interface SizeData {
   pressSpring: SpringToken;
 }
 /** The non-color column of one variant row: its elevation set. The COLOR
- * tables are component tokens (./split-button-tokens.ts). */
+ * tables are component tokens (./split-button/tokens.ts). */
 interface VariantData {
   elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel; disabled?: ElevationLevel };
   hoverElevation?: { level: string; status: string };

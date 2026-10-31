@@ -25,7 +25,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { DATE_PICKER_TOKENS } from "./tokens";
-import data from "../../tokens/date-picker.json";
+import data from "./tokens.json";
 
 /** theme.json values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes; the

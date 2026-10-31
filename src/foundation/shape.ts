@@ -11,7 +11,7 @@
  * (SoftBurst → Cookie9Sided → Pentagon → Pill → Sunny → Cookie4Sided →
  * Oval, closing back to SoftBurst — hub guidelines anatomy + androidx
  * `IndeterminateIndicatorPolygons`), transcribed verbatim from androidx
- * MaterialShapes.kt into ./tokens/material-shapes.json (plan
+ * MaterialShapes.kt into src/foundation/tokens/material-shapes.json (plan
  * docs/expressive-geometry-plan.md §1.2, coordinator ruling 1).
  *
  * The full androidx MaterialShapes library (35 public vals) is vendored in
@@ -37,7 +37,7 @@
  *   inner circular arc, RoundedPolygon.kt RoundedCorner).
  * - Normalization: max-radius-1 about the construction center instead of
  *   androidx's bounds-centering `.normalized()` (plan §2.4 divergence).
- * The sequence itself lives in tokens/loading-indicator.json
+ * The sequence itself lives in ../loading-indicator/tokens.json
  * (shapes.officialSequence — ruling 1 keeps the 7-shape cycle in the
  * component token file, pointing here for the constructions).
  *
@@ -81,7 +81,7 @@ const SHAPE_DATA = materialShapesData as unknown as {
 };
 
 /** ALL 35 vendored Material shape constructions — the 7 LoadingIndicator
- * cycle shapes first (tokens/material-shapes.json `shapes`), then the other
+ * cycle shapes first (src/foundation/tokens/material-shapes.json `shapes`), then the other
  * 28 androidx public shapes in `MaterialShapes` declaration order
  * (`libraryShapes`). Consumers (the catalog shape library, tests) should
  * read this map instead of hardcoding names. All 35 entries are
@@ -137,7 +137,7 @@ export type Vertex = readonly [x: number, y: number];
 
 /** Corner rounding, verbatim androidx CornerRounding(radius, smoothing).
  * `smoothing` is part of the 35-shape library schema; every indicator
- * shape uses 0 (see tokens/material-shapes.json conventions.smoothing). */
+ * shape uses 0 (see src/foundation/tokens/material-shapes.json conventions.smoothing). */
 export interface CornerRounding {
   readonly radius: number;
   readonly smoothing?: number;
@@ -153,7 +153,7 @@ export interface ProfilePoint {
 }
 
 /** A Material shape construction, transcribed 1:1 from MaterialShapes.kt
- * (see tokens/material-shapes.json for the per-shape citations). */
+ * (see src/foundation/tokens/material-shapes.json for the per-shape citations). */
 export type MaterialShape =
   | {
       /** A bare n-gon skeleton on the unit circle — the UNDERLYING
@@ -210,7 +210,7 @@ export type MaterialShape =
       readonly mirror: boolean;
     }
   | {
-      /** Library alias, resolved against tokens/material-shapes.json
+      /** Library alias, resolved against src/foundation/tokens/material-shapes.json
        * (schema completeness for the 35-shape library; unused by the 7). */
       readonly kind: "ref";
       readonly name: string;
@@ -906,7 +906,7 @@ function sampleOutlineRadii(
  * byte-pinned tangent-arc path when every corner is smoothing 0, and the
  * official androidx three-cubic smoothing path otherwise (buildShapeOutline).
  * Pure data-in/data-out; allocation-light, called once per shape per record
- * (see tokens/material-shapes.json for the constructions and their verbatim
+ * (see src/foundation/tokens/material-shapes.json for the constructions and their verbatim
  * citations).
  */
 export function buildShape(def: MaterialShapeDef, vertexCount: number = VERTEX_COUNT): Shape {
@@ -925,8 +925,8 @@ export function buildShape(def: MaterialShapeDef, vertexCount: number = VERTEX_C
 /** The official indeterminate sequence as radius tables, in cycle order:
  * SoftBurst → Cookie9Sided → Pentagon → Pill → Sunny → Cookie4Sided →
  * Oval (wrapping back to SoftBurst). Constructions:
- * tokens/material-shapes.json (verbatim MaterialShapes.kt); sequence:
- * tokens/loading-indicator.json shapes.officialSequence (coordinator
+ * src/foundation/tokens/material-shapes.json (verbatim MaterialShapes.kt); sequence:
+ * ../loading-indicator/tokens.json shapes.officialSequence (coordinator
  * ruling 1 keeps the 7-shape cycle in the component token file). */
 export const LOADING_INDICATOR_SHAPES: readonly Shape[] = (
   (loadingIndicatorData as unknown as { shapes: { officialSequence: readonly string[] } }).shapes

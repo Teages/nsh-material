@@ -1,11 +1,11 @@
 /**
  * MD3 Expressive radio button + radio group for nsh, rebuilt on the
  * token-data architecture (L1 component tokens ./radio-tokens.ts +
- * ./tokens/radio.json's non-color columns + sys.json → L2 ./theme.ts →
+ * ./tokens.json's non-color columns + sys.json → L2 ./theme.ts →
  * this renderer; ./button.tsx is the reference implementation this
  * follows).
  *
- * ── Where every value comes from (radio-tokens.ts/radio.json cite sources) ──
+ * ── Where every value comes from (tokens.ts/radio.json cite sources) ──
  * - The hub ships ONE set, md.comp.radio-button (26 tokens): the glyph
  *   (icon.size 20dp, stroke 2dp, dot 12dp→10dp rendered), its state
  *   layer (40dp circle) and the touch target (48dp). There is no
@@ -76,7 +76,7 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import data from "../../tokens/radio.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 

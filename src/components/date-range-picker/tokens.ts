@@ -7,7 +7,7 @@
  * (`layer("onSurface", 0.38)` → the disabled labels). Geometry (280×7×6 grid,
  * 40dp cells, band height/shape, today outline WIDTH, weekday cell size,
  * header spacing), typescales and behavior stay in
- * ./tokens/date-range-picker.json; the applied color columns are not in the
+ * ./tokens.json; the applied color columns are not in the
  * JSON any more.
  *
  * ## Where the tables come from

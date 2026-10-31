@@ -39,7 +39,8 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import data from "../../tokens/chip.json";
+import data from "./tokens.json";
+import badgeData from "../badge/tokens.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -599,7 +600,7 @@ test("token pins + probes: the trailing-icon rows the general slot renders (the 
 });
 
 test("data pins: badge rows (6dp dot / 16dp pill / 4dp padding / offsets / cap) are transcribed field-wise", () => {
-  const badge = data.badge as unknown as {
+  const badge = badgeData.badge as unknown as {
     color: { container: string; content: string };
     type: { role: string };
     geometry: {

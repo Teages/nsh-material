@@ -7,7 +7,7 @@
  * derivation is needed. Sizes (64 / 112·136 / 120·152), typescales, the
  * elevation ladder (level0 → level2), the layout geometry (spaces, 12dp title
  * inset, 64dp chrome row), the scroll thresholds/projections and the
- * behavior/API mapping stay in ./tokens/top-app-bar.json; the color rows are
+ * behavior/API mapping stay in ./tokens.json; the color rows are
  * not in the JSON any more.
  *
  * ## Where the tables come from

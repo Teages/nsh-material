@@ -5,7 +5,7 @@
  * role (`color("outline")` → `sys.color.outline`, resolved in the scope that
  * reads the scrollbar), the thumb opacity and the transparent track are
  * literals. Thickness, the thumb length clamp, the track insets and the fade
- * timings stay in ./tokens/scrollbar.json; the color columns are not in the
+ * timings stay in ./tokens.json; the color columns are not in the
  * JSON any more.
  *
  * ## Where the rows come from

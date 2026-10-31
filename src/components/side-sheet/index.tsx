@@ -1,12 +1,12 @@
 /**
  * MD3 side sheets for nsh, rebuilt on the token-data architecture (L1
- * component tokens ./side-sheet-tokens.ts + ./tokens/side-sheet.json +
+ * component tokens ./side-sheet/tokens.ts + ./tokens.json +
  * sys.json → L2 ./theme.ts → this renderer); button.tsx is the reference
  * layering, navigation-drawer.tsx (R9a) the overlay/scrim/exit-bookkeeping
  * precedent this file follows.
  *
- * ── Where every value comes from (colors in ./side-sheet-tokens.ts,
- *    non-color data in ./tokens/side-sheet.json; sources cited there) ───
+ * ── Where every value comes from (colors in ./side-sheet/tokens.ts,
+ *    non-color data in ./tokens.json; sources cited there) ───
  * - One hub set covers both variants (md.comp.sheet.side, 31 rows):
  *   standard dock = surface @ level0, corner none; modal = surface-container-low
  *   @ level1 with 16dp on the sheet's leading/start edge; both are 256dp
@@ -77,7 +77,7 @@ import {
   elevationStyle,
   typeStyle,
 } from "../../foundation/theme";
-import data from "../../tokens/side-sheet.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 

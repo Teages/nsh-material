@@ -4,7 +4,7 @@
  * tokens plus the typed lookup components and app code use.
  *
  * ── Data flow (L1 → L2 → callers) ──
- * 1. ./tokens/spacing.json carries the scale itself (name, official system
+ * 1. src/foundation/tokens/spacing.json carries the scale itself (name, official system
  *    token id, dp value, multiplier) with its source citation.
  * 2. /theme.json `cssVars.theme` carries the VALUES as numbers under
  *    `md-space-<suffix>` — nsh reads a bare number there as a length in
@@ -92,7 +92,7 @@ export interface SpacingTokenEntry {
  * (`md.sys.measurement.space0`, `space25`, `space50`, `space75`, `space100`,
  * `space125`, `space200` … `space900`).
  *
- * The rows come from ./tokens/spacing.json; values are pinned by
+ * The rows come from src/foundation/tokens/spacing.json; values are pinned by
  * src/spacing.test.tsx against the official table.
  */
 export const SPACING_TOKENS: readonly SpacingTokenEntry[] = data.tokens.map((row) => ({

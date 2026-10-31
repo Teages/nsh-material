@@ -1,7 +1,7 @@
 /**
  * MD3 Chip — the four official token sets (md.comp.assist-chip /
  * filter-chip / input-chip / suggestion-chip), rebuilt on the token-data
- * architecture (L1 ./tokens/chip.json + sys.json → L2 ./theme.ts → this
+ * architecture (L1 ./tokens.json + sys.json → L2 ./theme.ts → this
  * renderer; ./button.tsx is the reference implementation this follows).
  * The color rows are component tokens (./chip-tokens.ts, md.comp.chip.*);
  * geometry, outline widths and the elevation ladders stay in the JSON.
@@ -89,7 +89,7 @@ import {
 } from "../../foundation/theme";
 import { useComponentTokens } from "../../foundation/component-tokens";
 import { CHIP_TOKENS, type ChipTokenTree } from "./tokens";
-import data from "../../tokens/chip.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 

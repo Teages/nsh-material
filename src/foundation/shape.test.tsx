@@ -1,6 +1,6 @@
 /**
  * Shape library tests — the 35 androidx `MaterialShapes` constructions
- * vendored in `tokens/material-shapes.json` and expanded by `shape.ts`.
+ * vendored in `src/foundation/tokens/material-shapes.json` and expanded by `shape.ts`.
  *
  * Coverage:
  * - the library pin (35 official names, all renderable),

@@ -7,7 +7,7 @@
  * (`layer("onSurface", 0.38)` → the disabled content). Geometry (container
  * width 112–280, extra-small corners, 48dp rows, 12dp paddings, 24dp icons),
  * elevation, motion, anchoring/behavior and the transcribed-not-applied
- * Expressive `md.comp.menus` family stay in ./tokens/menu.json; the applied
+ * Expressive `md.comp.menus` family stay in ./tokens.json; the applied
  * color tables are not there any more.
  *
  * ## Where the tables come from

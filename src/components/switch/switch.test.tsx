@@ -21,7 +21,7 @@
 
 import { expect, open, test } from "nsh/test";
 
-import switchData from "../../tokens/switch.json";
+import switchData from "./tokens.json";
 import { travel } from "./index";
 import { SWITCH_TOKENS } from "./tokens";
 import { cornerRadius, hitSlopForTarget, withAlpha } from "../../foundation/theme";

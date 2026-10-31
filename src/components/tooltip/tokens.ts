@@ -4,7 +4,7 @@
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("inverseSurface")` → `sys.color.inverseSurface`, resolved in the
  * scope that reads the tooltip). The pill's shape, measurements and typography
- * are not colors — they stay design data in ./tokens/tooltip.json
+ * are not colors — they stay design data in ./tokens.json
  * (`plain.container.*` / `plain.supportingText.typeRole`) and are read there.
  *
  * ## Where the tables come from

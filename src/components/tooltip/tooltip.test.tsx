@@ -48,7 +48,8 @@ import {
 import { TOOLTIP_TOKENS } from "./tokens";
 import { RICH_TOOLTIP_TOKENS } from "../rich-tooltip/tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import data from "../../tokens/tooltip.json";
+import data from "./tokens.json";
+import richData from "../rich-tooltip/tokens.json";
 
 /** The role PATH a REFERENCE-form token default resolves to, without a mounted
  * app: a reference returns the token NODE and never calls it, so a
@@ -357,22 +358,22 @@ test("data pins: the plain set (container + supporting text) is transcribed fiel
 });
 
 test("data pins: the rich set (palette change, geometry, action) is transcribed field-wise", () => {
-  const container = data.rich.container as unknown as {
+  const container = richData.rich.container as unknown as {
     elevation: string;
     shape: string;
     paddingH: number;
     paddingTop: number;
     paddingBottom: number;
   };
-  const subhead = data.rich.subhead as unknown as {
+  const subhead = richData.rich.subhead as unknown as {
     typeRole: string;
     gapBelow: number;
   };
-  const text = data.rich.supportingText as unknown as {
+  const text = richData.rich.supportingText as unknown as {
     typeRole: string;
     gapBelowWithAction: number;
   };
-  const action = data.rich.action as unknown as {
+  const action = richData.rich.action as unknown as {
     typeRole: string;
     minHeight: number;
     hostPaddingH: number;
@@ -380,7 +381,7 @@ test("data pins: the rich set (palette change, geometry, action) is transcribed 
   // The CURRENT hub set (md.comp.rich-tooltip): surface-container +
   // on-surface-variant content + primary action — NOT the legacy inverse
   // palette (legacyDelta.richPalette). The COLOR rows are component tokens
-  // now (./rich-tooltip-tokens.ts), asserted as live role references here.
+  // now (./rich-tokens.ts), asserted as live role references here.
   expect(referencedRole(RICH_TOOLTIP_TOKENS.def.container)).toBe(
     "sys.color.surfaceContainer",
   );

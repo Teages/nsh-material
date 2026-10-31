@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive connected button group for nsh, rebuilt on the token-data
- * architecture (L1 component tokens ./button-group-tokens.ts +
- * ./tokens/button-group.json's non-color columns + sys.json → L2
+ * architecture (L1 component tokens ./button-group/tokens.ts +
+ * ./tokens.json's non-color columns + sys.json → L2
  * ./theme.ts → this renderer; ./button.tsx is the reference implementation,
  * ./segmented-button.tsx / ./split-button.tsx the closest siblings —
  * per-segment press hosts with per-corner radii).
@@ -28,7 +28,7 @@
  *   connected{Leading,Middle,Trailing}Button shapes). The pre-rebuild
  *   joined pill (1pt md-outline border, hairline dividers, md-surface
  *   group fill) was a pre-spec approximation and is REMOVED (the removed
- *   rows are recorded in ./button-group-tokens.ts's header; none of those
+ *   rows are recorded in ./button-group/tokens.ts's header; none of those
  *   tokens exist in the connected sets).
  * - Sizes: sm = connected.small (40dp; content metrics from the button
  *   small set — label-large, 20dp icons, 16dp side padding), md =
@@ -37,7 +37,7 @@
  *   the button specs, which is the applied evidence (the legacy
  *   label-large/18dp/16dp md row is recorded as superseded).
  * - Colors: COMPONENT TOKENS (md.comp.button-group.*) in
- *   ./button-group-tokens.ts — the hub defines none for groups ("use the
+ *   ./button-group/tokens.ts — the hub defines none for groups ("use the
  *   default button or toggle button color styles"), so the applied rows
  *   project the replaced segmented set: selected container
  *   secondary-container with on-secondary-container content; unselected
@@ -154,7 +154,7 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import data from "../../tokens/button-group.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 
@@ -213,7 +213,7 @@ export interface ConnectedButtonGroupProps {
 
 /** Typed view over the JSON data (JSON values arrive widened to string; the
  * cast documents the schema, which is ours and reviewed by tests). The COLOR
- * tables are component tokens (./button-group-tokens.ts) — the JSON carries
+ * tables are component tokens (./button-group/tokens.ts) — the JSON carries
  * only sizes, shapes, metrics, motion and behavior. */
 interface SizeData {
   height: number;

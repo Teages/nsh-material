@@ -5,7 +5,7 @@
  * `md.sys.color.outline-variant` (androidx DividerTokens v0_117 agrees:
  * Thickness = 1.dp, Color = OutlineVariant). This file owns the COLOR token;
  * the thickness, inset geometry and orientation data stay in
- * ./tokens/card.json.
+ * ./tokens.json.
  *
  * ## Where the table comes from
  *
@@ -16,7 +16,7 @@
  *
  * androidx draws the rule as a Canvas stroke and supports Dp.Hairline (1
  * physical pixel); nsh has no hairline unit, so the 1dp renders as 1 logical
- * point (the recorded deviation in ./tokens/card.json geometry.dividerThickness).
+ * point (the recorded deviation in ./tokens.json geometry.dividerThickness).
  */
 import { defineComponentTokens } from "../../foundation/component-tokens";
 import type { ComponentTokenTree } from "../../foundation/component-tokens";

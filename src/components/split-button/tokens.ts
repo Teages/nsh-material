@@ -5,7 +5,7 @@
  * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
  * reads the split button) or an explicit DERIVATION (`layer("onSurface", 0.38)`
  * → the disabled content). Sizes, shapes, elevation, the menu-icon offsets and
- * the motion rows stay design data in ./tokens/split-button.json — the color
+ * the motion rows stay design data in ./tokens.json — the color
  * tables are not in the JSON any more.
  *
  * ## Where the tables come from

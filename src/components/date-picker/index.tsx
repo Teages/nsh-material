@@ -1,6 +1,6 @@
 /**
  * MD3 date pickers for nsh, rebuilt on the token-data architecture (L1
- * ./date-picker-tokens.ts (md.comp.date-picker.*) + ./tokens/date-picker.json's
+ * ./date-picker/tokens.ts (md.comp.date-picker.*) + ./tokens.json's
  * non-color columns + sys.json → L2 ./theme.ts → this renderer; ./button.tsx
  * is the reference layering, ./dialog.tsx (R10) the
  * overlay/motion/exit-bookkeeping precedent, ./menu.tsx (R11) the row
@@ -98,7 +98,7 @@
  * the `"March 14, 2024"` long format; `startWeekday: 0` = Sunday-first
  * (default), `1` = Monday-first.
  *
- * Anatomy & interaction (all values in ./tokens/date-picker.json):
+ * Anatomy & interaction (all values in ./tokens.json):
  * - DOCKED: a 360×456 surface-container-high card (corner-large, level-3
  *   shadow) holding the 64dp header — the month label riding the
  *   menu-button label rows (label-large, on-surface-variant; the dropdown
@@ -194,7 +194,7 @@ import {
   cornerRadius,
   elevationStyle,
 } from "../../foundation/theme";
-import data from "../../tokens/date-picker.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 
@@ -640,7 +640,7 @@ export function DatePicker(props: DatePickerProps) {
 // ---------------------------------------------------------------------------
 
 /** The card's enter: fades in while growing from 80% (the M3 dialog
- * scale-in approximation — ./tokens/date-picker.json motion.scaleNote; the
+ * scale-in approximation — ./tokens.json motion.scaleNote; the
  * R10 Dialog's documented values, no numeric spec in either source). */
 const CARD_ENTER: import("nsh").MotionSpec = {
   duration: ENTER_OVERLAY.duration,

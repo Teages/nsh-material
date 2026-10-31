@@ -5,7 +5,7 @@
  * role (`color("outline")` → `sys.color.outline`, resolved in the scope that
  * reads the field). Height (120dp), item slot (52dp), shape
  * (ShapeDefaults.Large), typography and the behavior notes stay in
- * ./tokens/scroll-field.json; the color table is not in the JSON any more.
+ * ./tokens.json; the color table is not in the JSON any more.
  *
  * ## Where the rows come from
  *

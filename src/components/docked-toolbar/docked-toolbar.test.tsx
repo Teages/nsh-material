@@ -10,7 +10,7 @@
  * is the only toolbar there), so the geometry rows are pinned from
  * floating-toolbar.json's `docked` block and the applied color tables from
  * the md.comp.docked-toolbar.* token DEFINITIONS in
- * ./docked-toolbar-tokens.ts (hub specs.md/guidelines.md); the renderer
+ * ./docked-toolbar/tokens.ts (hub specs.md/guidelines.md); the renderer
  * behavior is verified headlessly. Container pixels and the exit transform
  * itself remain visual/CDP evidence (headless exposes no bounds reads and
  * never paints View backgrounds).
@@ -18,7 +18,8 @@
 
 import { expect, open, test } from "nsh/test";
 
-import ftData from "../../tokens/floating-toolbar.json";
+import ftData from "./tokens.json";
+import floatingData from "../floating-toolbar/tokens.json";
 import {
   dockedToolbarColors,
   dockedToolbarJustifyContent,
@@ -374,7 +375,7 @@ test("data: the docked rows pin the hub geometry (colors are component tokens)",
   // token-definition test below) — the JSON carries no color column.
   expect("color" in DOCKED).toBe(false);
 
-  const overflow = (ftData as unknown as { overflow: { menu: string; source: string } }).overflow;
+  const overflow = (floatingData as unknown as { overflow: { menu: string; source: string } }).overflow;
   expect(overflow.menu).toContain("overflow menu");
   expect(overflow.source).toContain("put them in an overflow menu in the trailing slot");
   expect((ftData as unknown as { docked: { $comment: string } }).docked.$comment).toContain(

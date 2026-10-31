@@ -1,6 +1,6 @@
 /**
  * MD3 menu for nsh, rebuilt on the token-data architecture (L1 component
- * tokens ./menu-tokens.ts + ./tokens/menu.json → L2 ./theme.ts → this
+ * tokens ./menu-tokens.ts + ./tokens.json → L2 ./theme.ts → this
  * renderer; ./button.tsx is the reference layering, ./navigation-drawer.tsx
  * (R9a) the overlay/motion precedent). `Menu` is the anchored dropdown
  * panel, `MenuItem` its row and `MenuDivider` the anatomy's divider entry.
@@ -143,7 +143,7 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import menuData from "../../tokens/menu.json";
+import menuData from "./tokens.json";
 
 export * from "./tokens";
 
@@ -275,7 +275,7 @@ const IS_ANDROID = platform.os === "android";
  * the whole window minus the two margins is the safe upper bound. The hub
  * publishes no menu max-height row (only the 112–280dp WIDTH row), so
  * this is recorded as an androidx-sourced engineering constant in
- * tokens/menu.json container.maxHeight. */
+ * Nonetokens.json container.maxHeight. */
 export function menuMaxHeight(windowHeight: number): number {
   return Math.max(0, windowHeight - 2 * D.containerMaxHeight.verticalMargin);
 }
@@ -815,7 +815,7 @@ export function MenuDivider(props: MenuDividerProps) {
  * The editor reports the keyboard boundary: TextField does not forward
  * arrow/Enter keys, so the field's filtering is driven by Input.onChange
  * only; Up/Down/Enter inside the option list remain the framework's focus
- * machinery (tokens/menu.json notExposed.keyboardNavigation) — the tests
+ * machinery (Nonetokens.json notExposed.keyboardNavigation) — the tests
  * record that boundary instead of faking a key path.
  */
 

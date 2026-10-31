@@ -6,7 +6,7 @@
  * DERIVATION (`layer("scrim", 0.32)` → the dismissible modal's scrim). The
  * rail's geometry (collapsed 96/80dp, expanded 220–360dp, the 56×32 vertical
  * pill, the 56dp horizontal pill, spaces, typescales), its motion,
- * presentation axes and behavior notes stay in ./tokens/navigation-rail.json;
+ * presentation axes and behavior notes stay in ./tokens.json;
  * the color tables are not there any more.
  *
  * ## Where the tables come from

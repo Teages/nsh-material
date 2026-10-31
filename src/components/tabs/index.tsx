@@ -1,7 +1,7 @@
 /**
  * MD3 tabs for nsh — primary and secondary tab rows, rebuilt on the
  * token-data architecture (L1 component tokens ./tabs-tokens.ts +
- * ./tokens/tabs.json's non-color columns + sys.json → L2 ./theme.ts →
+ * ./tokens.json's non-color columns + sys.json → L2 ./theme.ts →
  * this renderer; ./button.tsx is the reference implementation this
  * follows). `Tabs` is ONE component with a
  * `variant` prop: "primary" (default) renders md.comp.primary-navigation-
@@ -9,7 +9,7 @@
  * split androidx drew when it deprecated the merged TabRow in favor of
  * PrimaryTabRow/SecondaryTabRow.
  *
- * ── Where every value comes from (geometry in ./tokens/tabs.json, colors
+ * ── Where every value comes from (geometry in ./tokens.json, colors
  *    in ./tabs-tokens.ts; sources cited there and in docs/tokens.md) ────
  * - Container: `md-surface`, corner none, level0, 48dp high — 64dp when
  *   any tab carries a STACKED icon+label (hub with-icon-and-label row;
@@ -131,7 +131,7 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import data from "../../tokens/tabs.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 

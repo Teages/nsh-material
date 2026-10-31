@@ -1,11 +1,11 @@
 /**
  * MD3 text field for nsh, rebuilt on the token-data architecture
- * (L1 component tokens ./text-field-tokens.ts + the non-color columns of
- * ./tokens/text-field.json — the merged md.comp.filled-text-field and
+ * (L1 component tokens ./text-field/tokens.ts + the non-color columns of
+ * ./tokens.json — the merged md.comp.filled-text-field and
  * md.comp.outlined-text-field sets → L2 ./theme.ts → this renderer;
  * ./button.tsx is the reference implementation this follows).
  *
- * ── Where every value comes from (./text-field-tokens.ts + JSON) ───────
+ * ── Where every value comes from (./text-field/tokens.ts + JSON) ───────
  * - Geometry: container minHeight 56 (the hub REMOVED the fixed-height
  *   token for the dynamic variants — the note on the 56dp row — so the
  *   box grows for multi-line); corner extra-small 4dp, top-only for
@@ -18,7 +18,7 @@
  *   (the 56dp arithmetic: 8 + 16 label line + 24 input line + 8); the
  *   supporting row rides a 4dp top padding with a 16dp counter gap.
  * - Colors: COMPONENT TOKENS (md.comp.text-field.*) in
- *   ./text-field-tokens.ts — the hub's per-state rows as references and
+ *   ./text-field/tokens.ts — the hub's per-state rows as references and
  *   derivations: the filled container is surface-container-highest with an
  *   on-surface hover state layer (an androidx-absent row the hub adds); the
  *   outlined container is transparent with the outline tinting on-surface
@@ -158,11 +158,11 @@ import {
   typeStyle,
 } from "../../foundation/theme";
 import { SPRING_FAST_EFFECTS } from "../../foundation/motion";
-import data from "../../tokens/text-field.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 
-/** The Color tables moved to ./text-field-tokens.ts; the JSON keeps only
+/** The Color tables moved to ./text-field/tokens.ts; the JSON keeps only
  * the geometry/behavior/motion columns. */
 
 export type TextFieldVariant = "filled" | "outlined";
@@ -380,8 +380,8 @@ export interface TextFieldColors {
 /** The color resolver for a text field state (color.precedence: disabled >
  * error(focused ? errorFocus : hovered ? errorHover : error) > focus >
  * hover > rest — androidx's `when` order with the hub's refined groups).
- * The color rows are component tokens (./text-field-tokens.ts); the widths
- * stay geometry rows (./tokens/text-field.json). Pure data: call it inside
+ * The color rows are component tokens (./text-field/tokens.ts); the widths
+ * stay geometry rows (./tokens.json). Pure data: call it inside
  * JSX/computed when it must be reactive (each token read is tracked). */
 export function textFieldColors(
   variant: TextFieldVariant,

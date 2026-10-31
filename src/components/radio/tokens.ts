@@ -5,7 +5,7 @@
  * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
  * reads the radio) or an explicit DERIVATION (`layer("onSurface", 0.38)` → the
  * disabled glyph). Geometry (20dp glyph, 40dp state layer, 2dp stroke, 12→10dp
- * dot, the group's 48dp row metrics) stays in ./tokens/radio.json; the color
+ * dot, the group's 48dp row metrics) stays in ./tokens.json; the color
  * table is not in the JSON any more.
  *
  * ## Where the tables come from

@@ -18,7 +18,7 @@ import { expect, open, test } from "nsh/test";
 
 import { LIST_TOKENS } from "./tokens";
 import { STATE_LAYER_OPACITY, cornerRadius, typeStyle } from "../../foundation/theme";
-import listData from "../../tokens/list.json";
+import listData from "./tokens.json";
 import { listItemHeight, listItemLines } from "./index";
 
 /** theme.json values the assertions below pin to (spanStyle reports
@@ -355,7 +355,7 @@ test("swipe: a leftward drag dismisses the row; the blocked direction springs ba
   expect(app.texts()).toContain("taps(locked): 1");
   expect(app.texts()).toContain("dismissed: none · 0 dismissed · 4 left");
   // the drag harness always carries fling-level velocity, so the projected
-  // settle crosses the 56dp threshold (tokens/list.json §dismiss
+  // settle crosses the 56dp threshold (Nonetokens.json §dismiss
   // harnessDelta): the row flies off and the caller removes it — the
   // dismiss counter is strictly per-event. ENGINE FINDING (observed, not
   // worked around here): after an Each-row removal, subsequent synthetic

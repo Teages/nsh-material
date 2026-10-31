@@ -5,7 +5,7 @@
  * role (`color("surfaceContainerHighest")` → `sys.color.surfaceContainerHighest`,
  * resolved in the scope that reads the card) or an explicit DERIVATION
  * (`layer("surfaceVariant", 0.38)` → the filled disabled container). Geometry,
- * elevation, shapes and behavior stay in ./tokens/card.json — this file owns
+ * elevation, shapes and behavior stay in ./tokens.json — this file owns
  * the color tables only.
  *
  * ## Where the tables come from

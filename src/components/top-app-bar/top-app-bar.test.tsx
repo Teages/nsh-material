@@ -32,7 +32,7 @@ import { componentTokenTree } from "../../foundation/component-tokens";
 import { topAppBarColors } from "./index";
 import { TOP_APP_BAR_TOKENS } from "./tokens";
 import { typeStyle } from "../../foundation/theme";
-import barData from "../../tokens/top-app-bar.json";
+import barData from "./tokens.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine

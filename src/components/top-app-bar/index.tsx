@@ -1,14 +1,14 @@
 /**
  * MD3 Expressive app bars for nsh: the `TopAppBar` family, rebuilt on the
- * token-data architecture (L1 ./tokens/top-app-bar.json → L2 ./theme.ts →
+ * token-data architecture (L1 ./tokens.json → L2 ./theme.ts →
  * this renderer; wave R8a). The hub renamed the component to APP BAR —
  * the active sets are md.comp.app-bar (common) + .small +
  * .medium-flexible + .large-flexible; this file keeps the legacy
  * top-app-bar name/API and maps it onto them (apiMapping in the JSON).
  *
- * ── Where every value comes from (colors in ./top-app-bar-tokens.ts as
+ * ── Where every value comes from (colors in ./top-app-bar/tokens.ts as
  *    md.comp.top-app-bar.* definitions; everything else in
- *    ./tokens/top-app-bar.json — sources cited in both files and in
+ *    ./tokens.json — sources cited in both files and in
  *    docs/tokens.md) ───────────────────────────────────────────────────
  * - Sizes: small → md.comp.app-bar.small (64dp, title-large); medium →
  *   medium flexible (112dp, headline-medium; 136dp with a subtitle);
@@ -133,7 +133,7 @@ import {
 } from "../../foundation/theme";
 import { TOP_APP_BAR_TOKENS } from "./tokens";
 import type { TopAppBarTokenTree } from "./tokens";
-import barData from "../../tokens/top-app-bar.json";
+import barData from "./tokens.json";
 
 export * from "./tokens";
 
@@ -188,7 +188,7 @@ export interface TopAppBarProps {
    * cannot invoke it (androidx items carry both a slot and a menu
    * content — a JSX element cannot be introspected), so overflowed
    * actions report through this callback (the adaptation recorded in
-   * tokens/top-app-bar.json adaptive.menuActionContract). */
+   * Nonetokens.json adaptive.menuActionContract). */
   onActionPress?: (index: number) => void;
   /** androidx AppBarRow's `maxItemCount`: the most actions that render in
    * the row before the rest move into the overflow menu. When it caps the

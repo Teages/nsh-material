@@ -5,7 +5,7 @@
  * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
  * reads the switch) or an explicit DERIVATION (`layer("onSurface", 0.12)` → a
  * disabled row). Geometry (track 52×32 at 2dp, handle 16/24/28, icon 16dp, the
- * 40dp state layer) stays in ./tokens/switch.json; the color sets are not in
+ * 40dp state layer) stays in ./tokens.json; the color sets are not in
  * the JSON any more.
  *
  * ## Where the tables come from

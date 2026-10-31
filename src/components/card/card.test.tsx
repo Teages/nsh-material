@@ -29,7 +29,8 @@ import { componentTokenTree } from "../../foundation/component-tokens";
 import { DIVIDER_TOKENS } from "../divider";
 import { blend, cornerRadius, elevationStyle, withAlpha } from "../../foundation/theme";
 import { dividerInsetMargins } from "../divider";
-import data from "../../tokens/card.json";
+import data from "./tokens.json";
+import dividerData from "../divider/tokens.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -201,7 +202,7 @@ test("data pins: geometry (corner medium 12, 16dp paddings, 1dp divider) and the
   expect(geometry.paddingH.dp).toBe(16);
   expect(geometry.paddingV.dp).toBe(16);
   expect(geometry.gapBetweenCards.dpMax).toBe(8);
-  expect(geometry.dividerThickness.dp).toBe(1);
+  expect((dividerData.geometry as unknown as { dividerThickness: { dp: number } }).dividerThickness.dp).toBe(1);
 
   const variant = data.variant as unknown as Record<
     "elevated" | "filled" | "outlined",
@@ -278,7 +279,7 @@ test("data pins: the color tables now live as component tokens (md.comp.card.*) 
 });
 
 test("data pins: divider rows (2-token set, 16dp inset semantics, the vertical exposure retiring the gap) and the legacy delta are recorded field-wise", () => {
-  const divider = data.divider as unknown as {
+  const divider = dividerData.divider as unknown as {
     color?: string;
     thickness: number;
     inset: { start: number; middle: number; fullWidth: string; legacyDelta: string; mirrorEnd: string };
@@ -299,14 +300,13 @@ test("data pins: divider rows (2-token set, 16dp inset semantics, the vertical e
   expect(divider.inset.mirrorEnd).toContain("no hub row names a right-only inset");
   // The orientation row records the 2026-10-30 exposure — the
   // coordinator decision the divider prop implements.
-  const apiMapping = data.apiMapping as unknown as Record<string, string>;
-  expect(apiMapping["divider.orientation"]).toContain("EXPOSED 2026-10-30");
-  expect(apiMapping["divider.orientation"]).toContain("`orientation` prop");
+  const dividerApi = (dividerData as unknown as { apiMapping: Record<string, string> }).apiMapping;
+  expect(dividerApi["divider.orientation"]).toContain("EXPOSED 2026-10-30");
+  expect(dividerApi["divider.orientation"]).toContain("`orientation` prop");
 
-  const notExposed = data.notExposed as unknown as Record<
-    string,
-    { source: string; whyNotExposed?: string; status?: string }
-  >;
+  const notExposed = (dividerData as unknown as {
+    notExposed: Record<string, { source: string; whyNotExposed?: string; status?: string }>;
+  }).notExposed;
   // The VerticalDivider evidence is recorded; the 2026-10-30 exposure
   // RETIRED the gap (the row stays for the review trail).
   expect(notExposed.dividerVertical.source).toContain("VerticalDivider");

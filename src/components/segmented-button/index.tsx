@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive segmented buttons for nsh, rebuilt on the token-data
- * architecture (L1 component tokens ./segmented-button-tokens.ts +
- * ./tokens/segmented-button.json's non-color columns + sys.json → L2
+ * architecture (L1 component tokens ./segmented-button/tokens.ts +
+ * ./tokens.json's non-color columns + sys.json → L2
  * ./theme.ts → this renderer; ./button.tsx is the reference
  * implementation this follows).
  *
@@ -18,7 +18,7 @@
  *   leading/trailing space (hub minimum + androidx ContentPadding; the
  *   legacy 16px is superseded) and an 8dp icon-label space.
  * - Colors: COMPONENT TOKENS (md.comp.segmented-button.*) in
- *   ./segmented-button-tokens.ts — the selected container is
+ *   ./segmented-button/tokens.ts — the selected container is
  *   secondary-container with on-secondary-container content; UNSELECTED containers are
  *   transparent (no unselected container token; androidx draws
  *   Color.Transparent) — the legacy group's bg-md-surface fill is
@@ -38,7 +38,7 @@
  *   on-secondary-container, at hover 8% / focus 10% / pressed 10%
  *   (md.sys.state; the hub's pressed token cites the FOCUS opacity —
  *   numerically equal at 0.1). The source deltas (hub wins, androidx
- *   deltas recorded) live in ./segmented-button-tokens.ts's header.
+ *   deltas recorded) live in ./segmented-button/tokens.ts's header.
  *
  * ── Single press-feedback strategy (same as Button) ───────────────────
  * EACH SEGMENT is its own press host: Android draws the native
@@ -107,7 +107,7 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import data from "../../tokens/segmented-button.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 
@@ -148,7 +148,7 @@ export interface SegmentedButtonProps {
 
 /** Typed view over the JSON data (JSON values arrive widened to string; the
  * cast documents the schema, which is ours and reviewed by tests). The COLOR
- * tables are component tokens (./segmented-button-tokens.ts) — the JSON
+ * tables are component tokens (./segmented-button/tokens.ts) — the JSON
  * carries only sizes, shapes, behavior and motion. */
 interface SizeData {
   height: number;
@@ -218,7 +218,7 @@ function renderIconSlot(
 
 /** The group outline: full md-outline while any segment is enabled; the
  * hub's disabled.outline (on-surface @0.12) when ALL are — the shared
- * border projects the per-segment token (see ./segmented-button-tokens.ts's
+ * border projects the per-segment token (see ./segmented-button/tokens.ts's
  * projection note). */
 function groupOutlineColor(allDisabled: boolean, tokens: SegmentedButtonTokenTree): string {
   return allDisabled ? tokens.unselected.disabled.divider() : tokens.outline();
@@ -341,7 +341,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
             tokens,
           ),
           // No group fill: unselected containers are transparent per the
-          // token set (see ./segmented-button-tokens.ts's unselected note).
+          // token set (see ./segmented-button/tokens.ts's unselected note).
         },
         props.style,
       ]}

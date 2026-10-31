@@ -7,7 +7,7 @@
  * resolved in the scope that reads the segment) or an explicit DERIVATION
  * (`layer("onSurface", 0.38)` → the disabled content). Sizes, shapes, metrics,
  * the press-expand motion and the behavior rows stay design data in
- * ./tokens/button-group.json — the color tables are not in the JSON any more.
+ * ./tokens.json — the color tables are not in the JSON any more.
  *
  * ## Where the tables come from
  *

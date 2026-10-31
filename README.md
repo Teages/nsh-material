@@ -431,7 +431,8 @@ src/index.ts            the one public entry — import everything from here
 src/foundation/         theme resolution, theming, motion, shape, icon (+ suites)
 src/components/<family>/  index.tsx (entry + token re-export), tokens.ts,
                           <family>.test.tsx, optional data/geometry modules
-src/tokens/*.json       design-token data
+  foundation/tokens/  foundation design data (sys, motion, spacing, shapes)
+  components/<family>/tokens.json   each family's md.comp.* data
 src/color/              vendored material-color-utilities
 src/library.test.tsx    cross-family integration suite
 ```

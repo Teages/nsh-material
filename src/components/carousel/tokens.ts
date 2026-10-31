@@ -4,7 +4,7 @@
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("surface")` → `sys.color.surface`, resolved in the scope that
  * reads the carousel). The measurement tables, the elevation rows and the
- * behavior/layout notes stay in ./tokens/carousel.json; the color tables are
+ * behavior/layout notes stay in ./tokens.json; the color tables are
  * not in the JSON any more.
  *
  * ## Where the rows come from

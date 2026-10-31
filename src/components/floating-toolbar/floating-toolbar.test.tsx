@@ -5,7 +5,7 @@
  * real label colors, disabled gating, the vertical direction branch, the
  * icon contract (named + element), hub geometry/motion pinned from
  * floating-toolbar.json, the md.comp.floating-toolbar.* token DEFINITIONS
- * pinned shape-wise in ./floating-toolbar-tokens.ts, colors through the
+ * pinned shape-wise in ./floating-toolbar/tokens.ts, colors through the
  * component's own `floatingToolbarColors` resolver (probe fixtures, tree
  * passed in), and theme-switch reactivity.
  *
@@ -26,7 +26,7 @@
 
 import { expect, open, test } from "nsh/test";
 
-import ftData from "../../tokens/floating-toolbar.json";
+import ftData from "./tokens.json";
 import { cornerRadius, typeStyle } from "../../foundation/theme";
 import { floatingToolbarColors, floatingToolbarOverflowCapacity } from "./index";
 import {

@@ -6,7 +6,7 @@
  * the scope that reads the dialog) or an explicit DERIVATION (`layer` →
  * on-surface at an opacity; the scrim composes `scrim` at 32%). Geometry,
  * elevation, motion, behavior/layout and the transcribed-not-applied notes
- * stay in ./tokens/dialog.json; the applied color tables are not there any
+ * stay in ./tokens.json; the applied color tables are not there any
  * more.
  *
  * ## Where the tables come from

@@ -6,7 +6,7 @@
  * explicit DERIVATION (`layer("scrim", 0.32)` → the modal scrim). The drawer's
  * geometry (360dp width, 56dp full-width item pill, 12dp inset, end-corner
  * shape, elevations, label-large type), its motion, variants and behavior
- * notes stay in ./tokens/navigation-drawer.json; the color tables are not
+ * notes stay in ./tokens.json; the color tables are not
  * there any more.
  *
  * ## Where the tables come from
@@ -17,7 +17,7 @@
  * material3 `NavigationDrawer.kt` (`DrawerDefaults`, `ModalDrawerSheet`,
  * `DismissibleDrawerSheet`, `PermanentDrawerSheet`, `NavigationDrawerItem`) and
  * `tokens/NavigationDrawerTokens.kt` (v0_11_0). The item rows were transcribed
- * by wave R8c into `tokens/navigation-rail.json#sharedDrawerMenuItem` and are
+ * by wave R8c into `../navigation-rail/tokens.json#sharedDrawerMenuItem` and are
  * absorbed into this definition with their provenance. The hub wins on
  * conflicts; deltas are recorded here.
  *

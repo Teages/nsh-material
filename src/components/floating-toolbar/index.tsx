@@ -1,6 +1,6 @@
 /**
  * MD3 Expressive floating toolbar for nsh, rebuilt on the token-data
- * architecture (L1 ./floating-toolbar-tokens.ts + ./tokens/floating-toolbar.json
+ * architecture (L1 ./floating-toolbar/tokens.ts + ./tokens.json
  * + sys.json → L2 ./theme.ts → this renderer; ./button-group.tsx is the closest
  * anchor — the same one-LayoutAnimation machinery and per-item press hosts,
  * ./button.tsx the reference implementation).
@@ -38,7 +38,7 @@
  *   padding, vertical stack gap 4, label-md) are hub-silent house
  *   projections recorded in the JSON.
  * - Colors: COMPONENT TOKENS (md.comp.floating-toolbar.*) in
- *   ./floating-toolbar-tokens.ts — the standard set: unselected content
+ *   ./floating-toolbar/tokens.ts — the standard set: unselected content
  *   on-surface-variant over the surface-container fill, selected content
  *   on-secondary-container over secondary-container, disabled content
  *   on-surface @0.38 (the container keeps its per-state fill; the
@@ -106,7 +106,7 @@ import {
   FLOATING_TOOLBAR_TOKENS,
   type FloatingToolbarTokenTree,
 } from "./tokens";
-import data from "../../tokens/floating-toolbar.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 

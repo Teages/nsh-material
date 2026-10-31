@@ -7,7 +7,7 @@
  * reads the field) or an explicit DERIVATION (`layer("onSurface", 0.38)` → a
  * disabled row). Geometry (container 56dp minimum, 4dp corners, the 1↔3dp
  * outline, the 1↔2dp indicator, icon/spacing rows, typescale) lives in
- * ./tokens/text-field.json; the color tables are not in the JSON any more.
+ * ./tokens.json; the color tables are not in the JSON any more.
  *
  * ## Where the tables come from
  *
@@ -45,7 +45,7 @@
  * - **deprecated focus indicator**: the hub's
  *   focus.indicator.outline.color = secondary / error / thickness rows are
  *   flagged "Deprecating - instead use focus outline tokens"; they are
- *   transcribed-not-applied in ./tokens/text-field.json's
+ *   transcribed-not-applied in ./tokens.json's
  *   `deprecatedBaselineSets`, superseded by focus.outline.*.
  *
  * ## Paths (the override keys)
@@ -58,7 +58,7 @@
  * `container` / `outline` / `indicator` / `stateLayer` accept null
  * (transparent / no border / no indicator / no layer). Each state group is
  * explicit and independently overridable; per-state outline/indicator WIDTHS
- * are geometry rows (./tokens/text-field.json geometry.outline /
+ * are geometry rows (./tokens.json geometry.outline /
  * geometry.activeIndicator), not color tokens.
  */
 

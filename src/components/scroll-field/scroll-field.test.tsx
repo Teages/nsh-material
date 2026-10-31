@@ -14,7 +14,7 @@ import {
 } from "./index";
 import { SCROLL_FIELD_TOKENS } from "./tokens";
 import { withAlpha } from "../../foundation/theme";
-import fieldData from "../../tokens/scroll-field.json";
+import fieldData from "./tokens.json";
 import theme from "../../../theme.json";
 
 const round3 = (n: number): number => Math.round(n * 1000) / 1000;
@@ -65,7 +65,7 @@ test("data pins: the generic field's androidx rows", () => {
   expect(d.shape).toBe("large");
   expect(d.typography.item).toBe("displayMedium");
   expect(d.typography.selected).toBe("displayLarge");
-  // The color table moved to ./scroll-field-tokens.ts.
+  // The color table moved to ./scroll-field/tokens.ts.
   expect((fieldData as unknown as Record<string, unknown>).colors).toBe(undefined);
 });
 

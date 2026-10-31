@@ -6,7 +6,7 @@
  * circular, flat and wavy, determinate and indeterminate. Every leaf is a
  * REFERENCE to a system role (`color("primary")` → `sys.color.primary`,
  * resolved in the scope that reads the indicator). Geometry and motion data
- * stay in ./tokens/progress.json — this file owns the color table only.
+ * stay in ./tokens.json — this file owns the color table only.
  *
  * ## Where the table comes from
  *
@@ -21,7 +21,7 @@
  *   agrees row-for-row.
  * - The MERGED set REPLACED the deprecated per-variant sets
  *   (md.comp.linear-progress-indicator / md.comp.circular-progress-indicator,
- *   both deprecated and transcribed in ./tokens/progress.json
+ *   both deprecated and transcribed in ./tokens.json
  *   deprecatedBaselineSets). Its headline color change: the track is
  *   SECONDARY-CONTAINER — the deprecated linear set's
  *   surface-container-highest (what the pre-rebuild build drew) is superseded.

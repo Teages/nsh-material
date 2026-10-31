@@ -6,7 +6,7 @@
  * scope that reads the sheet) or an explicit DERIVATION
  * (`layer("scrim", 0.32)` → the modal scrim). Geometry (256dp default / 400dp
  * cap, full height, shapes, the 24/16dp paddings, title-large headline),
- * elevation, motion and behavior notes stay in ./tokens/side-sheet.json; the
+ * elevation, motion and behavior notes stay in ./tokens.json; the
  * applied color tables are not there any more.
  *
  * ## Where the tables come from

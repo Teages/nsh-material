@@ -7,7 +7,7 @@
  * (`layer("onSurface", 0.38)` → the disabled content). Geometry (64dp
  * cross-size, 8dp content padding, 4dp between-space, the 48dp corner-full
  * items, the expanded label metrics), elevation, motion, overflow behavior and
- * the notExposed sets stay in ./tokens/floating-toolbar.json; the applied
+ * the notExposed sets stay in ./tokens.json; the applied
  * color tables are not in the JSON any more.
  *
  * ## Where the tables come from

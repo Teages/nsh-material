@@ -6,7 +6,7 @@
  * two-line row grows it) anchored near the bottom of the screen, with an
  * optional inverse-primary text action and an optional close affordance
  * (hub anatomy: Container; Supporting text; Action; Close button).
- * Data: ./tokens/snackbar.json for the geometry/elevation/shape/type/behavior
+ * Data: ./tokens.json for the geometry/elevation/shape/type/behavior
  * rows (hub specs.md 40-row set; androidx
  * Snackbar.kt/SnackbarHost.kt/SnackbarTokens.kt agree on every applied
  * shape/height row) and ./snackbar-tokens.ts for the COLOR rows as
@@ -125,7 +125,7 @@ import {
   withAlpha,
 } from "../../foundation/theme";
 import { TYPESCALE, typeStyle } from "../../foundation/typography";
-import data from "../../tokens/snackbar.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 
@@ -139,7 +139,7 @@ const IS_ANDROID = platform.os === "android";
 /* ═══════════════ L1→L2: transcribed data, resolved once per pill ═══════════════ */
 
 /** The snackbar's rise/fall travel (pt) — the pre-rebuild build's
- * engineering displacement (tokens/snackbar.json behavior.motion; the
+ * engineering displacement (Nonetokens.json behavior.motion; the
  * hub publishes no number), kept over androidx's 0.8→1 scale: a scale
  * needs a transform origin an absolutely-positioned pill can't share
  * across platforms. */

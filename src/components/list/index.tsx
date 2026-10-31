@@ -1,7 +1,7 @@
 /**
  * MD3 lists for nsh — `List` (the grouping surface) and `ListItem`, rebuilt
  * on the token-data architecture (L1 component tokens ./list-tokens.ts +
- * ./tokens/list.json's non-color columns + sys.json → L2 ./theme.ts → this
+ * ./tokens.json's non-color columns + sys.json → L2 ./theme.ts → this
  * renderer; ./button.tsx is the reference implementation this follows).
  * Sources: hub docs/components/lists (md.comp.list — the common set mixes
  * baseline and EXPRESSIVE rows; the expressive variant is applied per the R8
@@ -42,7 +42,7 @@
  * (on-surface @0.10, the hub pressed state-layer rows) or the ported ink
  * elsewhere, clipped by the row's own morphing frame. No overlay children.
  *
- * ── Expand group (md.comp.list.expand, ./tokens/list.json §expand) ────
+ * ── Expand group (md.comp.list.expand, ./tokens.json §expand) ────
  * `ListExpandGroup` is the hub's folder-like expand interaction ("list
  * items containing other list items can expand and collapse in a
  * folder-like manner"): the header is a plain pressable ListItem whose
@@ -71,7 +71,7 @@
  * enableDismissFromStartToEnd/EndToStart params — springs the row off on
  * defaultSpatial (the drawer's navigation-grade settle) and reports
  * onDismiss when it lands; anything less springs back.
- * Values + sources in ./tokens/list.json §dismiss.
+ * Values + sources in ./tokens.json §dismiss.
  *
  * ── Compatibility ──────────────────────────────────────────────────────
  * The public API is a backward-compatible superset of the pre-rebuild one
@@ -112,7 +112,7 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import data from "../../tokens/list.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 
@@ -534,7 +534,7 @@ export function ListItem(props: ListItemProps) {
   );
 }
 
-/** A folder-like expandable group (md.comp.list.expand — ./tokens/list.json
+/** A folder-like expandable group (md.comp.list.expand — ./tokens.json
  * §expand; hub lists guidelines §Behavior: "list items containing other
  * list items can expand and collapse in a folder-like manner"): the
  * `children` rows reveal/collapse under the header — a plain pressable
@@ -646,7 +646,7 @@ export function ListExpandGroup(props: ListExpandGroupProps) {
 export type SwipeDismissDirection = "startToEnd" | "endToStart";
 
 /** Swipe-to-dismiss around a row (androidx SwipeToDismissBox — no
- * md.comp.list set; ./tokens/list.json §dismiss): the caller's
+ * md.comp.list set; ./tokens.json §dismiss): the caller's
  * `background` slot sits behind the row (androidx backgroundContent) and
  * a horizontal drag slides the row over it. The gesture is the slider's
  * PanResponder recipe (the repo's proven drag+press coexistence): never
@@ -708,7 +708,7 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
     // motion (the drawer's enter/exit spring precedent), not a press
     // shape-morph — a renderer approximation of androidx's
     // anchoredDraggable fling spring, whose parameters are not in the
-    // pinned snapshot (tokens/list.json §dismiss.settleSpringSource).
+    // pinned snapshot (Nonetokens.json §dismiss.settleSpringSource).
     void x.spring(to, { velocity, ...springConfig("defaultSpatial") }).then((finished) => {
       if (settling !== target) return;
       settling = null;

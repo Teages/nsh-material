@@ -32,7 +32,7 @@ import { componentTokenTree } from "../../foundation/component-tokens";
 import { segmentedButtonColors } from "./index";
 import { SEGMENTED_BUTTON_TOKENS } from "./tokens";
 import { cornerRadius, hitSlopForTarget, typeStyle, type CornerToken } from "../../foundation/theme";
-import segData from "../../tokens/segmented-button.json";
+import segData from "./tokens.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -107,7 +107,7 @@ test("resolver probes: selected/unselected/disabled colors per md.comp.segmented
   expect(app.spanStyle("id:probe-divider >> text:probe-divider").color).toBe(LIGHT.outline);
   // Disabled content is on-surface @0.38 in BOTH selection states, and
   // the SELECTED container keeps its fill (androidx; see
-  // ./segmented-button-tokens.ts's disabled note).
+  // ./segmented-button/tokens.ts's disabled note).
   expect(
     app.spanStyle("id:probe-sel-disabled-content >> text:probe-sel-disabled-content")
       .color,
@@ -235,7 +235,7 @@ test("data: segmented-button.json pins the non-color hub columns (sizes, shape, 
   // corner transitions step-free).
   expect(cornerRadius(size.sm.shape, size.sm.height)).toBe(20);
   expect(cornerRadius(size.md.shape, size.md.height)).toBe(28);
-  // The COLOR tables are component tokens now (./segmented-button-tokens.ts)
+  // The COLOR tables are component tokens now (./segmented-button/tokens.ts)
   // — the JSON carries sizes, shapes, behavior and motion only.
   expect("color" in segData).toBe(false);
   // Behavior + provenance pins.

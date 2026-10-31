@@ -6,7 +6,7 @@
  * reads the slider) or an explicit DERIVATION (`layer("onSurface", 0.38)` → a
  * disabled row). The five size sets, the track/handle/stop geometry, the
  * value-indicator type mix, the behavior and motion rows stay in
- * ./tokens/slider.json; the color tables are not in the JSON any more.
+ * ./tokens.json; the color tables are not in the JSON any more.
  *
  * ## Where the tables come from
  *
@@ -51,7 +51,7 @@
  *
  * The deprecated state-layer/tick-mark/label generations (primary layers,
  * the old stop-naming rows) remain transcribed-not-applied in
- * ./tokens/slider.json's notExposed, not here.
+ * ./tokens.json's notExposed, not here.
  *
  * ## Paths (the override keys)
  *

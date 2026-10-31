@@ -4,9 +4,9 @@
  * optional, PRESSABLE action; extends `tooltip.tsx`, which stays the plain
  * variant.
  *
- * Data: ./tokens/tooltip.json — the hub's CURRENT rich set's geometry +
+ * Data: ./tokens.json — the hub's CURRENT rich set's geometry +
  * androidx RichTooltipTokens.kt (v0_210), which agree on every applied row;
- * the COLOR rows are the component tokens in ./rich-tooltip-tokens.ts
+ * the COLOR rows are the component tokens in ./tokens.ts
  * (md.comp.rich-tooltip.*). THE PALETTE CHANGED WITH THE SETS
  * (legacyDelta.richPalette — spec-forced visual change): the pill now
  * rests on `md-surface-container` (level-2 elevation, corner-medium,
@@ -143,7 +143,8 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import data from "../../tokens/tooltip.json";
+import data from "./tokens.json";
+import tooltipData from "../tooltip/tokens.json";
 
 export * from "./tokens";
 
@@ -151,7 +152,7 @@ export * from "./tokens";
  * the legacy 3000 default is retired; JSON behavior.transient). With an
  * action and no explicit `autoHideMs` the tooltip is persistent instead —
  * see the persistence matrix in the header. */
-const TRANSIENT_MS = data.behavior.transient.durationMs as number;
+const TRANSIENT_MS = tooltipData.behavior.transient.durationMs as number;
 
 /** The rich tooltip's optional action: pressed while the tooltip shows. */
 export interface RichTooltipAction {

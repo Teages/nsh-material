@@ -6,7 +6,7 @@
  * the badge). Badges are non-interactive — neither the hub nor androidx defines
  * state/disabled color rows — so there are no interaction groups here. Type
  * (label-small), geometry (6dp dot / 16dp pill, padding, offsets) and the
- * legacy count cap stay design data in ./tokens/chip.json (`badge.*`).
+ * legacy count cap stay design data in ./tokens.json (`badge.*`).
  *
  * ## Where the tables come from
  *

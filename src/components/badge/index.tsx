@@ -1,8 +1,8 @@
 /**
  * MD3 Badge — the official token set (md.comp.badge.*), rebuilt on the
- * token-data architecture (L1 the badge rows in ./tokens/chip.json +
+ * token-data architecture (L1 the badge rows in ./tokens.json +
  * sys.json → L2 ./theme.ts → this renderer). The color rows are component
- * tokens (./badge-tokens.ts, md.comp.badge.*); type and geometry stay in the
+ * tokens (./tokens.ts, md.comp.badge.*); type and geometry stay in the
  * JSON. Non-interactive by spec: neither the hub nor androidx defines
  * state/disabled rows, so there is no press handling, ripple or state layer.
  *
@@ -33,7 +33,7 @@ import type { JSX } from "nsh";
 import { type CornerToken, cornerRadius, typeStyle } from "../../foundation/theme";
 import { useComponentTokens } from "../../foundation/component-tokens";
 import { BADGE_TOKENS, type BadgeTokenTree } from "./tokens";
-import data from "../../tokens/chip.json";
+import data from "./tokens.json";
 
 export * from "./tokens";
 
@@ -55,7 +55,7 @@ export interface BadgeProps {
 }
 
 /** Typed view over the badge rows of the shared JSON (the color rows live in
- * ./badge-tokens.ts). */
+ * ./tokens.ts). */
 interface BadgeData {
   type: { role: "labelSmall" };
   geometry: {
