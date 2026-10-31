@@ -18,7 +18,10 @@
 #   tools/test-par.sh 6   95s
 #   tools/test-par.sh 8   76s   (default; floor = largest single file)
 #
-# Logs per file land in .nsh/test-par/; failing files are summarized.
+# Logs per file land in artifacts/test-par/ (gitignored). NOT under .nsh/:
+# every `nsh test` process refreshes that generated directory, so concurrent
+# jobs would delete each other's logs mid-run — which silently dropped the
+# "ok" lines of 7 of 65 files and made the summary undercount (2026-10-31).
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -36,7 +39,7 @@ done
 # would otherwise hide (see tools/check-structure.mjs).
 node tools/check-structure.mjs
 
-LOGS=".nsh/test-par"
+LOGS="artifacts/test-par"
 rm -rf "$LOGS"
 mkdir -p "$LOGS"
 
@@ -64,7 +67,10 @@ STATUS=$(echo "$FILES" | xargs -P "$J" -n 1 sh -c '
   set --
   [ -z "$NSH_TEST_FILTER" ] || set -- --filter "$NSH_TEST_FILTER"
   if nsh test "$@" "$f" >"$log" 2>&1; then
-    tail -1 "$log" | sed "s|^|  ok   $f  |"
+    # The per-file line never depends on the log surviving: a missing log must
+    # not turn a passing file into a silent hole in the summary.
+    line=$(tail -1 "$log" 2>/dev/null || true)
+    echo "  ok   $f  ${line:-(log missing, exit 0)}"
   else
     echo "  FAIL $f"
   fi
