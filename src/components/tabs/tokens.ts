@@ -1,0 +1,156 @@
+/**
+ * The Tabs component tokens (md.comp.tabs.*), covering BOTH hub sets —
+ * `md.comp.primary-navigation-tab.*` and `md.comp.secondary-navigation-tab.*`
+ * (the `variant` prop picks which group the renderer reads).
+ *
+ * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
+ * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
+ * reads the tabs) or a LITERAL (the disabled projection's opacity). Geometry —
+ * row heights, the divider thickness, the indicator's height/shape/inset/min
+ * length, the tab metrics and the scrollable constants — stays in
+ * ./tokens/tabs.json; the color tables are not in the JSON any more.
+ *
+ * ## Where the tables come from
+ *
+ * Transcribed from the hub `components/tabs/specs.md` snapshot (2026-05-18:
+ * per-state label/icon/state-layer rows for both sets, plus §Measurements) and
+ * cross-checked against androidx material3 `Tab.kt` / `TabRow.kt` /
+ * `TabRowDefaults.kt` (v0_162) + `tokens/PrimaryNavigationTabTokens.kt` /
+ * `SecondaryNavigationTabTokens.kt` (v0_162). The hub wins on conflicts; the
+ * deltas recorded in the old JSON's color columns are kept here:
+ *
+ * - **primary interaction rows**: the inactive content darkens to on-surface
+ *   under ANY interaction (hover/focus/pressed), while the active rows keep
+ *   primary in every state. androidx
+ *   `Inactive{Hover,Focus,Pressed}LabelTextColor` = OnSurface agrees on all
+ *   three, and its active rows keep the selected content color.
+ * - **primary state layers**: active hover/focus layers primary, inactive
+ *   on-surface — androidx colours the ripple with the selected content color
+ *   (`Tab.kt`: "the color of the Ripple should always be the selected
+ *   color"), which agrees with the active row.
+ * - **primary pressed pair**: the PRESSED state layer is primary in BOTH
+ *   states (the hub's swapped pressed pair — the same pattern the
+ *   checkbox/radio rebuilds applied), not the hover/focus row. Opacities are
+ *   the md.sys state rates (hover 0.08 / focus 0.10 / pressed 0.10) on every
+ *   row.
+ * - **secondary content**: active label/icon on-surface (the legacy build
+ *   rendered the secondary active tab in md-primary — a spec-forced change;
+ *   androidx `ActiveLabelTextColor` agrees with the hub). One interaction row
+ *   set covers both states (`(hover|focus|pressed).label-text.color` =
+ *   on-surface — the secondary set does not split active/inactive), and
+ *   androidx `{Hover,Focus,Pressed}LabelTextColor` = OnSurface agrees.
+ * - **secondary state layers**: on-surface for both states on every
+ *   interaction row; the pressed row is the same on-surface token
+ *   (androidx's default content-color ripple ≈ on-surface). Kept as its OWN
+ *   leaf so the pressed row stays independently overridable.
+ * - **divider**: the hub's nested row is `md.sys.color.surface-variant`
+ *   carrying the annotation "Use standalone divider component instead of
+ *   nested tokens". The hub's own redirect is applied: the standalone
+ *   md.comp.divider color row is `outline-variant` (androidx
+ *   `DividerTokens.Color` = OutlineVariant agrees). The literal
+ *   surface-variant row was recorded in the old JSON's divider.hubRow.
+ * - **container**: both sets `md.sys.color.surface` = androidx
+ *   ContainerColor (agree); the secondary set's `container.shadow-color` row
+ *   is ruled out library-wide (the md.sys shadow role is not modelled and
+ *   level0 draws no shadow).
+ * - **disabled**: NO disabled color rows exist in either hub set and
+ *   androidx `Tab` defines none either (`enabled=false` only gates
+ *   selection). The treatment is a PROJECTION: the state's rest content
+ *   colors at md.sys 0.38 (`state.disabledContentOpacity`), with the active
+ *   indicator keeping its full color (the navigation-bar projection
+ *   precedent). `disabled.contentOpacity` is a literal token so an override
+ *   theme can retune it without touching the renderer.
+ *
+ * ## Paths (the override keys)
+ *
+ *   md.comp.tabs.container
+ *   md.comp.tabs.divider
+ *   md.comp.tabs.indicator.{primary,secondary}
+ *   md.comp.tabs.primary.
+ *       {activeLabel,activeIcon,inactiveLabel,inactiveIcon,
+ *        interactedInactiveLabel,interactedInactiveIcon,
+ *        stateLayerActive,stateLayerInactive,pressedLayer}
+ *   md.comp.tabs.secondary.
+ *       {activeLabel,activeIcon,inactiveLabel,inactiveIcon,
+ *        interactedLabel,interactedIcon,stateLayer,pressedLayer}
+ *   md.comp.tabs.disabled.contentOpacity
+ *
+ * The per-state groups are deliberately explicit: every row the resolver
+ * reads is its own leaf, so a theme can retune one state without disturbing
+ * its siblings.
+ */
+
+import { defineComponentTokens } from "../../foundation/component-tokens";
+import type { ComponentTokenTree } from "../../foundation/component-tokens";
+import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
+import type { RoleName } from "../../foundation/theme";
+
+/** A reference to a system color role. Returning the NODE (not its value) is
+ * what keeps the token a live reference instead of a copied string. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** `md.comp.tabs.*` — the Tabs' token definitions (both hub sets). */
+export const TABS_TOKENS = defineComponentTokens("tabs", {
+  // Both sets: md.sys.color.surface = androidx ContainerColor.
+  container: color("surface"),
+  // The hub redirects its nested divider row to md.comp.divider, whose color
+  // is outline-variant (androidx DividerTokens.Color agrees).
+  divider: color("outlineVariant"),
+  indicator: {
+    // md.comp.(primary|secondary)-navigation-tab.active-indicator.color = primary
+    // — the same role in both sets, kept as two leaves so the secondary bar
+    // stays independently overridable.
+    primary: color("primary"),
+    secondary: color("primary"),
+  },
+  primary: {
+    // active rows keep primary in every interaction state; only the inactive
+    // rows swap (below).
+    activeLabel: color("primary"),
+    activeIcon: color("primary"),
+    inactiveLabel: color("onSurfaceVariant"),
+    inactiveIcon: color("onSurfaceVariant"),
+    // with-label-text.inactive.(hover|focus|pressed).label-text.color =
+    // on-surface (androidx Inactive{Hover,Focus,Pressed}* = OnSurface).
+    interactedInactiveLabel: color("onSurface"),
+    interactedInactiveIcon: color("onSurface"),
+    // active.(hover|focus).state-layer.color = primary — the ripple rides the
+    // selected content color (androidx Tab.kt).
+    stateLayerActive: color("primary"),
+    // inactive.(hover|focus).state-layer.color = on-surface.
+    stateLayerInactive: color("onSurface"),
+    // The hub's swapped pressed pair: active.pressed AND
+    // inactive.pressed.state-layer.color are BOTH primary.
+    pressedLayer: color("primary"),
+  },
+  secondary: {
+    // md.comp.secondary-navigation-tab.active.label-text.color = on-surface
+    // (androidx ActiveLabelTextColor agrees; the legacy primary row is gone).
+    activeLabel: color("onSurface"),
+    activeIcon: color("onSurface"),
+    inactiveLabel: color("onSurfaceVariant"),
+    inactiveIcon: color("onSurfaceVariant"),
+    // ONE row set for both states: (hover|focus|pressed).label-text.color =
+    // on-surface (androidx agrees).
+    interactedLabel: color("onSurface"),
+    interactedIcon: color("onSurface"),
+    // (hover|focus|pressed).state-layer.color = on-surface for both states.
+    stateLayer: color("onSurface"),
+    // The secondary set has no swapped pressed pair — pressed is on-surface
+    // too; its own leaf keeps the row overridable apart from the hover/focus
+    // layer.
+    pressedLayer: color("onSurface"),
+  },
+  disabled: {
+    // No disabled color rows exist in either source: the renderer projects
+    // the md.sys generic disabled content opacity (sys.json
+    // state.disabledContentOpacity) onto the state's REST content colors, and
+    // the indicator stays undimmed.
+    contentOpacity: 0.38,
+  },
+});
+
+/** The Tabs token tree's type (what ./tabs' color resolver reads). */
+export type TabsTokenTree = ComponentTokenTree<typeof TABS_TOKENS.def>;
