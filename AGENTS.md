@@ -33,8 +33,10 @@ nsh run             # run in a development host (use --target for mobile/desktop
 Always run `nsh check` and `tools/test-par.sh` after changes and ensure both pass
 before committing. `tools/test-par.sh` runs `node tools/check-structure.mjs`
 first: that static guard enforces the directory layout, the barrel's one-line-
-per-family coverage, unique export names and the no-deep-import firewall, so a
-layout mistake fails in ~30ms even when the tests would pass. Use `nsh test` directly only for a single file or `--filter`
+per-family coverage, unique export names, the no-deep-import firewall, the
+dependency direction (foundation never imports a component; `color/` stays
+leaf-level) and the absence of family-to-family cycles, so a layout mistake
+fails in ~30ms even when the tests would pass. Use `nsh test` directly only for a single file or `--filter`
 iteration: bare `nsh test` runs every file serially and takes ~9 minutes. Tests
 opening animation-heavy demos (infinite loops, ripples, timers) use the manual
 clock (`open(..., { clock: {} })` + `app.clock.runFor`) so steps don't burn the

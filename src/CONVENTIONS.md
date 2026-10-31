@@ -195,10 +195,13 @@ modules still import each other by relative path — that is what makes the
 internal layout movable.
 
 `node tools/check-structure.mjs` (run by `tools/test-par.sh` before any test)
-guards the layout: family folders have an `index.tsx` + one correctly named
-test, `tokens.ts` is re-exported, the barrel exports every family and every
-public foundation module exactly once, no exported name is claimed by two
-families, and nothing outside `src/` deep-imports it.
+guards the layout: family folders have an `index.tsx` and family-named suites
+(one or several is the family's call), `tokens.ts` is re-exported, the barrel
+exports every family and every public foundation module exactly once, no
+exported name is claimed by two families, nothing outside `src/` deep-imports
+the library, `foundation/` never imports a component or the barrel, the
+vendored `color/` stays leaf-level, and component families may depend on each
+other one way only (no cycles).
 
 ## Component API sketches
 
