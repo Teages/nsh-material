@@ -141,6 +141,17 @@ export const MENU_TOKENS = defineComponentTokens("menu", {
     // submenu affordance).
     indicator: color("onSurfaceVariant"),
   },
+  autocomplete: {
+    // The exposed-dropdown field (md.comp.menu + text-field anatomy): the hub
+    // publishes no menu-specific field rows, so this is the FILLED text-field
+    // resting anatomy the pre-token code hard-coded — now overridable.
+    container: color("surface"),
+    outline: color("outline"),
+    label: color("onSurfaceVariant"),
+    input: color("onSurface"),
+    selection: color("primary"),
+    trailingIcon: color("onSurfaceVariant"),
+  },
 });
 
 /** The Menu token tree's type (what ./menu's color resolvers read). */

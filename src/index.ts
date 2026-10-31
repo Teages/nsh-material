@@ -51,6 +51,15 @@ export * from "./slider-tokens"; // SLIDER_TOKENS (md.comp.slider.*) + its tree 
 export * from "./bottom-sheet-tokens"; // BOTTOM_SHEET_TOKENS (md.comp.bottom-sheet.*) + its tree type
 export * from "./fab-tokens"; // FAB_TOKENS (md.comp.fab.*) + FabTokenTree
 export * from "./fab-menu-tokens"; // FAB_MENU_TOKENS (md.comp.fab-menu.*) + its tree type
+export * from "./docked-toolbar-tokens"; // DOCKED_TOOLBAR_TOKENS (md.comp.docked-toolbar.*) + its tree type
+export * from "./floating-toolbar-tokens"; // FLOATING_TOOLBAR_TOKENS (md.comp.floating-toolbar.*) + its tree type
+export * from "./dialog-tokens"; // DIALOG_TOKENS (md.comp.dialog.*) + DialogTokenTree
+export * from "./time-picker-tokens"; // TIME_PICKER_TOKENS (md.comp.time-picker.*) + its tree type
+export * from "./date-picker-tokens"; // DATE_PICKER_TOKENS (md.comp.date-picker.*) + its tree type
+export * from "./date-range-picker-tokens"; // DATE_RANGE_PICKER_TOKENS (md.comp.date-range-picker.*) + its tree type
+export * from "./carousel-tokens"; // CAROUSEL_TOKENS (md.comp.carousel.*) + its tree type
+export * from "./scroll-field-tokens"; // SCROLL_FIELD_TOKENS (md.comp.scroll-field.*) + its tree type
+export * from "./scrollbar-tokens"; // SCROLLBAR_TOKENS (md.comp.scrollbar.*) + its tree type
 export * from "./loading-indicator-tokens"; // LOADING_INDICATOR_TOKENS (md.comp.loading-indicator.*) + its tree type
 export * from "./component-tokens"; // defineComponentTokens/useComponentTokens/derive + TokenDefault/TokenTree/ComponentTokens types
 export * from "./fab"; // Fab (alias FAB), AnimatedFab + FabProps/FabVariant/FabSize/AnimatedFabShape/ANIMATED_FAB_SHAPES

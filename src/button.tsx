@@ -157,18 +157,6 @@ const SIZES = buttonData.size as unknown as Record<ButtonSize, SizeData>;
  * header); other platforms render the pressed state layer. */
 const IS_ANDROID = platform.os === "android";
 
-/** A theme's color-role reader — `md.sys.color` from useMaterialTheme().
- * Passing it in (instead of the resolver reading the context itself) is what
- * lets the exported color helpers stay pure functions usable from a fixture
- * or a test that has no component to look a context up from. */
-export type ColorRoles = Readonly<Record<RoleName, Accessor<string>>>;
-
-/** The role reader: the caller's theme when given, else `role()` (the app's
- * static tokens / nearest scope) so the helpers keep working unchanged. */
-function roleReader(colors?: ColorRoles): (name: RoleName) => string {
-  return colors === undefined ? role : (name) => colors[name]();
-}
-
 /** The enabled/rest corner radius of a size + shape + toggle state: a
  * selected toggle inverts its configuration (specs.md "When selected" —
  * round rests on the per-size selected corner, square on full). */

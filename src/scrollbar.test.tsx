@@ -9,6 +9,9 @@
 import { expect, open, test } from "nsh/test";
 
 import { scrollbarThumbGeometry } from "./scrollbar";
+import { SCROLLBAR_TOKENS } from "./scrollbar-tokens";
+import { withAlpha } from "./theme";
+import theme from "../theme.json";
 
 /** A "x,y wxh" frame caption (a real onLayout frame, not a resolver value). */
 function parseFrame(text: string | undefined, prefix: string) {
@@ -77,7 +80,6 @@ test("scrollbar geometry: horizontal orientation puts the track at the bottom ed
 
 test("data pins: the androidx NonInteractiveScrollbarDefaults rows", () => {
   const d = barData as unknown as {
-    thumbOpacity: number;
     thickness: number;
     thumbMinLength: number;
     thumbMaxLengthFraction: number;
@@ -85,9 +87,7 @@ test("data pins: the androidx NonInteractiveScrollbarDefaults rows", () => {
     crossAxisInset: number;
     fadeDurationMillis: number;
     fadeDelayMillis: number;
-    thumbColor: string;
   };
-  expect(d.thumbOpacity).toBe(0.7);
   expect(d.thickness).toBe(4);
   expect(d.thumbMinLength).toBe(24);
   expect(d.thumbMaxLengthFraction).toBe(0.9);
@@ -95,7 +95,60 @@ test("data pins: the androidx NonInteractiveScrollbarDefaults rows", () => {
   expect(d.crossAxisInset).toBe(0);
   expect(d.fadeDurationMillis).toBe(250);
   expect(d.fadeDelayMillis).toBe(400);
-  expect(d.thumbColor).toBe("outline");
+  // The color rows moved to ./scrollbar-tokens.ts.
+  const raw = barData as unknown as Record<string, unknown>;
+  expect(raw.thumbOpacity).toBe(undefined);
+  expect(raw.thumbColor).toBe(undefined);
+  expect(raw.trackColor).toBe(undefined);
+});
+
+test("token definitions: the thumb color/opacity and the transparent track are component tokens", () => {
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(SCROLLBAR_TOKENS.def as Record<string, unknown>, ["comp", "scrollbar"]);
+  for (const path of [
+    "comp.scrollbar.thumb.color",
+    "comp.scrollbar.thumb.opacity",
+    "comp.scrollbar.track",
+  ]) {
+    expect(paths).toContain(path);
+  }
+  expect(leafKinds["comp.scrollbar.thumb.color"]).toBe("reference");
+  expect(leafKinds["comp.scrollbar.thumb.opacity"]).toBe("literal");
+  expect(leafKinds["comp.scrollbar.track"]).toBe("literal");
+  const def = SCROLLBAR_TOKENS.def as unknown as {
+    thumb: { opacity: number };
+    track: string;
+  };
+  expect(def.thumb.opacity).toBe(0.7);
+  expect(def.track).toBe("transparent");
+});
+
+test("theme: the mounted scrollbar resolves outline @0.7 and the transparent track", async () => {
+  const app = await open("../playground/fixtures/scrollbar.tsx", { clock: {}, height: 2000 });
+  await app.waitFor("id:sb-colors");
+  const light = theme.cssVars.light as Record<string, string>;
+  const outline = light["md-outline"].toLowerCase() + "ff";
+  const text = app.texts().find((entry) => entry.startsWith("thumb:")) ?? "";
+  expect(text).toBe(`thumb:${withAlpha(outline, 0.7)} track:transparent`);
 });
 
 /** The fixture's one-line caption under a built scroll area. */

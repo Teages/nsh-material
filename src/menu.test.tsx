@@ -299,7 +299,11 @@ test("token definitions: the color tables are component tokens whose paths are t
   expect(paths).toContain("comp.menu.item.selected.container");
   expect(paths).toContain("comp.menu.item.selected.content");
   expect(paths).toContain("comp.menu.item.disabled.content");
-  expect(paths.length).toBe(13);
+  // 13 menu leaves + the 6 exposed-dropdown field leaves
+  // (md.comp.menu.autocomplete.*), which the field previously hard-coded.
+  expect(paths).toContain("comp.menu.autocomplete.container");
+  expect(paths).toContain("comp.menu.autocomplete.selection");
+  expect(paths.length).toBe(19);
   // Only the disabled content is a derivation (on-surface @0.38); every
   // other leaf is a live role reference, and there are no literals.
   expect(leafKinds["comp.menu.item.disabled.content"]).toBe("derive");

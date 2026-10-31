@@ -5,7 +5,8 @@
  * direction, the icon contract and presses. Lives in playground/.
  *
  * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): the
- * probe Texts bind `floatingToolbarColors` — the component's own resolver — so
+ * probe Texts bind `floatingToolbarColors` / `dockedToolbarColors` — the
+ * components' own resolvers, fed the component token trees bound here — so
  * they verify the RESOLVER's values and reactivity only, NOT the real item
  * containers' rendered visuals. The headless engine NEVER populates span
  * backgroundColor (dead mechanism), so EVERY probed color — content AND
@@ -34,6 +35,9 @@ import {
   DockedToolbar,
   dockedToolbarColors,
 } from "../../src/docked-toolbar";
+import { DOCKED_TOOLBAR_TOKENS } from "../../src/docked-toolbar-tokens";
+import { FLOATING_TOOLBAR_TOKENS } from "../../src/floating-toolbar-tokens";
+import { useComponentTokens } from "../../src/component-tokens";
 import { Fab } from "../../src/fab";
 
 /** A text probe for one resolved color (spanStyle reads it via
@@ -59,6 +63,10 @@ function Probe(props: { id: string; color: string }) {
 }
 
 function FloatingToolbarDemoApp() {
+  // The component token trees the probes read (the resolvers take the tree
+  // their component bound — md.comp.floating-toolbar.* / .docked-toolbar.*).
+  const ftTokens = useComponentTokens(FLOATING_TOOLBAR_TOKENS);
+  const dkTokens = useComponentTokens(DOCKED_TOOLBAR_TOKENS);
   // The controlled expanded flag — the demo toggle flips it (the same
   // path a scroll-direction signal would drive).
   const expanded = signal(false);
@@ -209,40 +217,40 @@ function FloatingToolbarDemoApp() {
         <View style={{ flexDirection: "row", columnGap: 8 }}>
           <Probe
             id="probe-sel-content"
-            color={floatingToolbarColors({ selected: true }).content}
+            color={floatingToolbarColors({ selected: true }, ftTokens).content}
           />
           <Probe
             id="probe-sel-container"
-            color={floatingToolbarColors({ selected: true }).container ?? "#000000"}
+            color={floatingToolbarColors({ selected: true }, ftTokens).container ?? "#000000"}
           />
-          <Probe id="probe-unsel-content" color={floatingToolbarColors({}).content} />
+          <Probe id="probe-unsel-content" color={floatingToolbarColors({}, ftTokens).content} />
           <Probe
             id="probe-unsel-container"
-            color={floatingToolbarColors({}).container ?? "#000000"}
+            color={floatingToolbarColors({}, ftTokens).container ?? "#000000"}
           />
         </View>
         <View style={{ flexDirection: "row", columnGap: 8 }}>
           <Probe
             id="probe-sel-disabled-content"
-            color={floatingToolbarColors({ selected: true, disabled: true }).content}
+            color={floatingToolbarColors({ selected: true, disabled: true }, ftTokens).content}
           />
           <Probe
             id="probe-unsel-disabled-content"
-            color={floatingToolbarColors({ disabled: true }).content}
+            color={floatingToolbarColors({ disabled: true }, ftTokens).content}
           />
           <Probe
             id="probe-sel-disabled-container"
             color={
-              floatingToolbarColors({ selected: true, disabled: true }).container ?? "#000000"
+              floatingToolbarColors({ selected: true, disabled: true }, ftTokens).container ?? "#000000"
             }
           />
           <Probe
             id="probe-unsel-disabled-container"
-            color={floatingToolbarColors({ disabled: true }).container ?? "#000000"}
+            color={floatingToolbarColors({ disabled: true }, ftTokens).container ?? "#000000"}
           />
           <Probe
             id="probe-unsel-state-layer"
-            color={floatingToolbarColors({}).stateLayer}
+            color={floatingToolbarColors({}, ftTokens).stateLayer}
           />
         </View>
 
@@ -649,23 +657,23 @@ function FloatingToolbarDemoApp() {
         <View style={{ flexDirection: "row", columnGap: 8 }}>
           <Probe
             id="probe-dk-vibrant-container"
-            color={dockedToolbarColors({ variant: "vibrant" }).container}
+            color={dockedToolbarColors({ variant: "vibrant" }, dkTokens).container}
           />
           <Probe
             id="probe-dk-vibrant-content"
-            color={dockedToolbarColors({ variant: "vibrant" }).content}
+            color={dockedToolbarColors({ variant: "vibrant" }, dkTokens).content}
           />
           <Probe
             id="probe-dk-vibrant-selected-container"
-            color={dockedToolbarColors({ variant: "vibrant", selected: true }).container}
+            color={dockedToolbarColors({ variant: "vibrant", selected: true }, dkTokens).container}
           />
           <Probe
             id="probe-dk-vibrant-selected-content"
-            color={dockedToolbarColors({ variant: "vibrant", selected: true }).content}
+            color={dockedToolbarColors({ variant: "vibrant", selected: true }, dkTokens).content}
           />
           <Probe
             id="probe-dk-container"
-            color={dockedToolbarColors({}).container}
+            color={dockedToolbarColors({}, dkTokens).container}
           />
         </View>
       </View>

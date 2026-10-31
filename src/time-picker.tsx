@@ -1,6 +1,7 @@
 /**
  * MD3 time pickers for nsh, rebuilt on the token-data architecture (L1
- * ./tokens/time-picker.json + sys.json → L2 ./theme.ts → this renderer;
+ * ./tokens/time-picker.json (non-color data) + ./time-picker-tokens.ts
+ * (the color token definitions) + sys.json → L2 ./theme.ts → this renderer;
  * ./button.tsx is the reference layering, ./dialog.tsx the overlay/scrim/
  * exit-bookkeeping precedent). The whole official family is here:
  * `TimePicker` (the **dial** picker, hub token set md.comp.time-picker),
@@ -13,8 +14,9 @@
  * Sources: the hub docs/components/time-pickers/* (specs/guidelines/
  * accessibility) + androidx TimePicker.kt / TimePickerDialog.kt /
  * ScrollField.kt / tokens/TimePickerTokens.kt / tokens/TimeInputTokens.kt
- * (v0_210). Every value's source is cited in the JSON; the notes below
- * carry only the renderer's own decisions.
+ * (v0_210). Every color's source is cited in ./time-picker-tokens.ts,
+ * every other value's in the JSON; the notes below carry only the
+ * renderer's own decisions.
  *
  * ## HONESTY — what is implemented (read before use)
  *
@@ -208,6 +210,7 @@ import type { CanvasRenderingContext2D, YNode } from "nsh";
 import { Canvas, cleanup, createMotion, effect, Keyboard, keymap, platform, signal, Text, View } from "nsh";
 import { Input } from "nsh/base";
 
+import { useComponentTokens } from "./component-tokens";
 import { Button, IconButton } from "./button";
 import { ScrollField } from "./scroll-field";
 import { Chip } from "./chip";
@@ -219,7 +222,6 @@ import {
   blend,
   type CornerToken,
   type ElevationLevel,
-  type RoleName,
   type TypeRole,
   cornerRadius,
   elevationStyle,
@@ -232,6 +234,7 @@ import data from "./tokens/time-picker.json";
 import dialogData from "./tokens/dialog.json";
 import { clampStepMinutes, formatTime, format12h, from12h, normalizeTime, nowTime, parseTime, stepTime, to12h } from "./time";
 import type { AmPm } from "./time";
+import { TIME_PICKER_TOKENS, type TimePickerTokenTree } from "./time-picker-tokens";
 
 // Public time-math surface, re-exported so the barrel keeps exposing these
 // through ./time-picker. Implementations live in ./time (internal module —
@@ -249,27 +252,23 @@ const IS_ANDROID = platform.os === "android";
 /** Typed view over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). */
 interface TimePickerData {
-  container: { color: RoleName; elevation: ElevationLevel; shape: CornerToken; padding: number };
-  headline: { color: RoleName; typeRole: TypeRole };
+  container: { elevation: ElevationLevel; shape: CornerToken; padding: number };
+  headline: { typeRole: TypeRole };
   field: {
-    container: { color: RoleName; width: number; height: number; shape: CornerToken };
-    label: { color: RoleName; typeRole: TypeRole };
-    focus: { container: RoleName; outline: RoleName; outlineWidth: number; label: RoleName };
-    hover: { stateLayer: RoleName };
+    container: { width: number; height: number; shape: CornerToken };
+    label: { typeRole: TypeRole };
+    focus: { outlineWidth: number };
   };
-  separator: { width: number; color: RoleName; typeRole: TypeRole };
+  separator: { width: number; typeRole: TypeRole };
   periodSelector: {
     container: { width: number; height: number; shape: CornerToken };
-    outline: { color: RoleName; width: number };
-    selected: { container: RoleName; label: RoleName };
-    unselected: { container: RoleName | null; label: RoleName };
+    outline: { width: number };
     label: { typeRole: TypeRole };
-    stateLayers: { selected: RoleName; unselected: RoleName };
     startGap: number;
   };
-  supportingText: { color: RoleName; typeRole: TypeRole; topGap: number; errorColor: RoleName };
+  supportingText: { typeRole: TypeRole; topGap: number };
   dialog: {
-    title: { color: RoleName; typeRole: TypeRole };
+    title: { typeRole: TypeRole };
     contentPadding: number;
     actionsGap: number;
   };
@@ -284,7 +283,7 @@ const D = data as unknown as TimePickerData;
  * (the draft line renders the supporting-text style — see
  * behavior.quickPicks in the JSON). */
 const DLG = dialogData as unknown as {
-  supportingText: { color: RoleName; typeRole: TypeRole };
+  supportingText: { typeRole: TypeRole };
 };
 
 /** The resolved colors of the rebuilt input family, through the theme
@@ -294,7 +293,7 @@ const DLG = dialogData as unknown as {
  * resolver; the CDP probe is the visual cross-check (docs/tokens.md
  * verification status). Pure data resolution: call it inside JSX/computed
  * when it must be reactive. */
-export function timeInputColors(): {
+export function timeInputColors(tokens: TimePickerTokenTree): {
   fieldContainer: string;
   fieldFocusContainer: string;
   fieldFocusOutline: string;
@@ -316,25 +315,29 @@ export function timeInputColors(): {
   draft: string;
 } {
   return {
-    fieldContainer: role(D.field.container.color),
-    fieldFocusContainer: role(D.field.focus.container),
-    fieldFocusOutline: role(D.field.focus.outline),
-    fieldLabel: role(D.field.label.color),
-    fieldFocusLabel: role(D.field.focus.label),
-    fieldHoverLayer: blend(role(D.field.container.color), role(D.field.hover.stateLayer), STATE_LAYER_OPACITY.hover),
-    separator: role(D.separator.color),
-    periodOutline: role(D.periodSelector.outline.color),
-    periodSelectedContainer: role(D.periodSelector.selected.container),
-    periodSelectedLabel: role(D.periodSelector.selected.label),
-    periodUnselectedLabel: role(D.periodSelector.unselected.label),
-    periodSelectedLayer: role(D.periodSelector.stateLayers.selected),
-    periodUnselectedLayer: role(D.periodSelector.stateLayers.unselected),
-    headline: role(D.headline.color),
-    supporting: role(D.supportingText.color),
-    supportingError: role(D.supportingText.errorColor),
-    dialogContainer: role(D.container.color),
-    dialogTitle: role(D.dialog.title.color),
-    draft: role(DLG.supportingText.color),
+    fieldContainer: tokens.field.container(),
+    fieldFocusContainer: tokens.field.focus.container(),
+    fieldFocusOutline: tokens.field.focus.outline(),
+    fieldLabel: tokens.field.label(),
+    fieldFocusLabel: tokens.field.focus.label(),
+    fieldHoverLayer: blend(
+      tokens.field.container(),
+      tokens.field.hover.stateLayer(),
+      STATE_LAYER_OPACITY.hover,
+    ),
+    separator: tokens.separator(),
+    periodOutline: tokens.periodSelector.outline(),
+    periodSelectedContainer: tokens.periodSelector.selected.container(),
+    periodSelectedLabel: tokens.periodSelector.selected.label(),
+    periodUnselectedLabel: tokens.periodSelector.unselected.label(),
+    periodSelectedLayer: tokens.periodSelector.stateLayer.selected(),
+    periodUnselectedLayer: tokens.periodSelector.stateLayer.unselected(),
+    headline: tokens.headline(),
+    supporting: tokens.supportingText.color(),
+    supportingError: tokens.supportingText.error(),
+    dialogContainer: tokens.container(),
+    dialogTitle: tokens.dialog.title(),
+    draft: tokens.dialog.supportingText(),
   };
 }
 
@@ -345,34 +348,6 @@ export function timeInputColors(): {
 /** The Expressive (vibrant) rows — hub-silent, androidx v0_210 (the JSON
  * cites every row to TimePicker.kt / ScrollField.kt). */
 interface VibrantData {
-  container: { color: RoleName };
-  clockDial: { color: RoleName };
-  clockDialLabels: { selected: RoleName; unselected: RoleName };
-  selector: { color: RoleName };
-  timeSelector: {
-    selectedContainer: RoleName;
-    unselectedContainer: RoleName;
-    selectedLabel: RoleName;
-    unselectedLabel: RoleName;
-  };
-  periodSelector: {
-    selectedContainer: RoleName;
-    unselectedContainer: RoleName;
-    selectedLabel: RoleName;
-    unselectedLabel: RoleName;
-    outline: RoleName;
-  };
-  input: {
-    fieldContainer: RoleName;
-    fieldFocusContainer: RoleName;
-    fieldFocusOutline: RoleName;
-    fieldLabel: RoleName;
-    fieldFocusLabel: RoleName;
-    fieldErrorContainer: RoleName;
-    fieldErrorOutline: RoleName;
-    separator: RoleName;
-  };
-  scroll: { container: RoleName; content: RoleName; selectedContent: RoleName };
   geometry: {
     fieldWidth: number;
     fieldWidthPortrait24h: number;
@@ -397,21 +372,18 @@ interface VibrantData {
 /** The dial token set as the renderer reads it (the applied block). */
 interface DialData {
   applied: boolean;
-  container: { color: RoleName; elevation: ElevationLevel; shape: CornerToken; padding: number };
+  container: { elevation: ElevationLevel; shape: CornerToken; padding: number };
   clockDial: {
-    color: RoleName;
     shape: CornerToken;
     size: number;
-    selectedLabel: RoleName;
-    unselectedLabel: RoleName;
     labelTypeRole: TypeRole;
     outerRadius: number;
     innerRadius: number;
     ringSplit: number;
     selector: {
-      handle: { color: RoleName; shape: CornerToken; size: number };
-      center: { color: RoleName; shape: CornerToken; size: number };
-      track: { color: RoleName; width: number };
+      handle: { shape: CornerToken; size: number };
+      center: { shape: CornerToken; size: number };
+      track: { width: number };
     };
     minuteTick: {
       count: number;
@@ -422,32 +394,24 @@ interface DialData {
     };
   };
   timeSelector: {
-    selectedContainer: RoleName;
-    unselectedContainer: RoleName;
     shape: CornerToken;
     width: number;
     width24hVertical: number;
     height: number;
-    selectedLabel: RoleName;
-    unselectedLabel: RoleName;
     labelTypeRole: TypeRole;
-    separator: { color: RoleName; typeRole: TypeRole; width: number };
+    separator: { typeRole: TypeRole; width: number };
   };
   periodSelector: {
-    selectedContainer: RoleName;
-    unselectedContainer: RoleName | null;
     shape: CornerToken;
-    outline: { color: RoleName; width: number };
+    outline: { width: number };
     verticalWidth: number;
     verticalHeight: number;
     horizontalWidth: number;
     horizontalHeight: number;
-    selectedLabel: RoleName;
-    unselectedLabel: RoleName;
     labelTypeRole: TypeRole;
     startGap: number;
   };
-  headline: { color: RoleName; typeRole: TypeRole };
+  headline: { typeRole: TypeRole };
   vertical: { displayToDial: number; bottomMargin: number };
 }
 
@@ -470,9 +434,6 @@ interface TimeScrollData {
   itemHeight: number;
   itemHeightUncontained: number;
   separatorWidth: number;
-  container: RoleName;
-  content: RoleName;
-  selectedContent: RoleName;
   labelTypeRole: TypeRole;
 }
 
@@ -696,7 +657,7 @@ export interface PickerMetrics {
   periodH: number;
   shape: CornerToken;
   periodShape: CornerToken;
-  containerColor: RoleName | null;
+  contained: boolean;
   containerShape: CornerToken;
   containerElevation: ElevationLevel;
   padding: number;
@@ -719,7 +680,7 @@ export function timePickerMetrics(opts: {
   const containerPad = contained ? DD.container.padding : U.deltas.containerPadding;
   const shared = {
     kind,
-    containerColor: contained ? ((vibrant ? V.container.color : DD.container.color) as RoleName) : null,
+    contained,
     containerShape: DD.container.shape,
     containerElevation: DD.container.elevation,
     padding: containerPad,
@@ -814,73 +775,75 @@ export interface TimePickerColorSet {
   supportingError: string;
 }
 
-export function timePickerColors(opts?: { vibrant?: boolean }): TimePickerColorSet {
+export function timePickerColors(
+  tokens: TimePickerTokenTree,
+  opts?: { vibrant?: boolean },
+): TimePickerColorSet {
   if (opts?.vibrant === true) {
     return {
-      container: role(V.container.color),
-      dial: role(V.clockDial.color),
-      dialSelected: role(V.clockDialLabels.selected),
-      dialUnselected: role(V.clockDialLabels.unselected),
-      handle: role(V.selector.color),
-      center: role(V.selector.color),
-      track: role(V.selector.color),
-      timeSelectorSelectedContainer: role(V.timeSelector.selectedContainer),
-      timeSelectorUnselectedContainer: role(V.timeSelector.unselectedContainer),
-      timeSelectorSelectedLabel: role(V.timeSelector.selectedLabel),
-      timeSelectorUnselectedLabel: role(V.timeSelector.unselectedLabel),
-      periodSelectedContainer: role(V.periodSelector.selectedContainer),
-      periodUnselectedContainer: role(V.periodSelector.unselectedContainer),
-      periodSelectedLabel: role(V.periodSelector.selectedLabel),
-      periodUnselectedLabel: role(V.periodSelector.unselectedLabel),
-      periodOutline: role(V.periodSelector.outline),
-      inputFieldContainer: role(V.input.fieldContainer),
-      inputFieldFocusContainer: role(V.input.fieldFocusContainer),
-      inputFieldFocusOutline: role(V.input.fieldFocusOutline),
-      inputFieldLabel: role(V.input.fieldLabel),
-      inputFieldFocusLabel: role(V.input.fieldFocusLabel),
-      inputFieldErrorContainer: role(V.input.fieldErrorContainer),
-      inputFieldErrorOutline: role(V.input.fieldErrorOutline),
-      inputSeparator: role(V.input.separator),
-      scrollContainer: role(V.scroll.container),
-      scrollContent: role(V.scroll.content),
-      scrollSelectedContent: role(V.scroll.selectedContent),
-      headline: role(DD.headline.color),
-      supporting: role(D.supportingText.color),
-      supportingError: role(D.supportingText.errorColor),
+      container: tokens.vibrant.container(),
+      dial: tokens.vibrant.clockDial.container(),
+      dialSelected: tokens.vibrant.clockDial.selected(),
+      dialUnselected: tokens.vibrant.clockDial.unselected(),
+      handle: tokens.vibrant.selector(),
+      center: tokens.vibrant.selector(),
+      track: tokens.vibrant.selector(),
+      timeSelectorSelectedContainer: tokens.vibrant.timeSelector.selectedContainer(),
+      timeSelectorUnselectedContainer: tokens.vibrant.timeSelector.unselectedContainer(),
+      timeSelectorSelectedLabel: tokens.vibrant.timeSelector.selectedLabel(),
+      timeSelectorUnselectedLabel: tokens.vibrant.timeSelector.unselectedLabel(),
+      periodSelectedContainer: tokens.vibrant.periodSelector.selectedContainer(),
+      periodUnselectedContainer: tokens.vibrant.periodSelector.unselectedContainer(),
+      periodSelectedLabel: tokens.vibrant.periodSelector.selectedLabel(),
+      periodUnselectedLabel: tokens.vibrant.periodSelector.unselectedLabel(),
+      periodOutline: tokens.vibrant.periodSelector.outline(),
+      inputFieldContainer: tokens.vibrant.input.fieldContainer(),
+      inputFieldFocusContainer: tokens.vibrant.input.fieldFocusContainer(),
+      inputFieldFocusOutline: tokens.vibrant.input.fieldFocusOutline(),
+      inputFieldLabel: tokens.vibrant.input.fieldLabel(),
+      inputFieldFocusLabel: tokens.vibrant.input.fieldFocusLabel(),
+      inputFieldErrorContainer: tokens.vibrant.input.fieldErrorContainer(),
+      inputFieldErrorOutline: tokens.vibrant.input.fieldErrorOutline(),
+      inputSeparator: tokens.vibrant.input.separator(),
+      scrollContainer: tokens.vibrant.scroll.container(),
+      scrollContent: tokens.vibrant.scroll.content(),
+      scrollSelectedContent: tokens.vibrant.scroll.selectedContent(),
+      headline: tokens.dial.headline(),
+      supporting: tokens.supportingText.color(),
+      supportingError: tokens.supportingText.error(),
     };
   }
   return {
-    container: role(DD.container.color),
-    dial: role(DD.clockDial.color),
-    dialSelected: role(DD.clockDial.selectedLabel),
-    dialUnselected: role(DD.clockDial.unselectedLabel),
-    handle: role(DD.clockDial.selector.handle.color),
-    center: role(DD.clockDial.selector.center.color),
-    track: role(DD.clockDial.selector.track.color),
-    timeSelectorSelectedContainer: role(DD.timeSelector.selectedContainer),
-    timeSelectorUnselectedContainer: role(DD.timeSelector.unselectedContainer),
-    timeSelectorSelectedLabel: role(DD.timeSelector.selectedLabel),
-    timeSelectorUnselectedLabel: role(DD.timeSelector.unselectedLabel),
-    periodSelectedContainer: role(DD.periodSelector.selectedContainer),
-    periodUnselectedContainer:
-      DD.periodSelector.unselectedContainer === null ? null : role(DD.periodSelector.unselectedContainer),
-    periodSelectedLabel: role(DD.periodSelector.selectedLabel),
-    periodUnselectedLabel: role(DD.periodSelector.unselectedLabel),
-    periodOutline: role(DD.periodSelector.outline.color),
-    inputFieldContainer: role(D.field.container.color),
-    inputFieldFocusContainer: role(D.field.focus.container),
-    inputFieldFocusOutline: role(D.field.focus.outline),
-    inputFieldLabel: role(D.field.label.color),
-    inputFieldFocusLabel: role(D.field.focus.label),
-    inputFieldErrorContainer: role(D.field.container.color),
-    inputFieldErrorOutline: role(D.supportingText.errorColor),
-    inputSeparator: role(D.separator.color),
-    scrollContainer: role(TS.container),
-    scrollContent: role(TS.content),
-    scrollSelectedContent: role(TS.selectedContent),
-    headline: role(DD.headline.color),
-    supporting: role(D.supportingText.color),
-    supportingError: role(D.supportingText.errorColor),
+    container: tokens.dial.container(),
+    dial: tokens.dial.clockDial.container(),
+    dialSelected: tokens.dial.clockDial.selected(),
+    dialUnselected: tokens.dial.clockDial.unselected(),
+    handle: tokens.dial.clockDial.handle(),
+    center: tokens.dial.clockDial.center(),
+    track: tokens.dial.clockDial.track(),
+    timeSelectorSelectedContainer: tokens.dial.timeSelector.selectedContainer(),
+    timeSelectorUnselectedContainer: tokens.dial.timeSelector.unselectedContainer(),
+    timeSelectorSelectedLabel: tokens.dial.timeSelector.selectedLabel(),
+    timeSelectorUnselectedLabel: tokens.dial.timeSelector.unselectedLabel(),
+    periodSelectedContainer: tokens.dial.periodSelector.selectedContainer(),
+    periodUnselectedContainer: tokens.dial.periodSelector.unselectedContainer(),
+    periodSelectedLabel: tokens.dial.periodSelector.selectedLabel(),
+    periodUnselectedLabel: tokens.dial.periodSelector.unselectedLabel(),
+    periodOutline: tokens.dial.periodSelector.outline(),
+    inputFieldContainer: tokens.field.container(),
+    inputFieldFocusContainer: tokens.field.focus.container(),
+    inputFieldFocusOutline: tokens.field.focus.outline(),
+    inputFieldLabel: tokens.field.label(),
+    inputFieldFocusLabel: tokens.field.focus.label(),
+    inputFieldErrorContainer: tokens.field.container(),
+    inputFieldErrorOutline: tokens.supportingText.error(),
+    inputSeparator: tokens.separator(),
+    scrollContainer: tokens.scroll.container(),
+    scrollContent: tokens.scroll.content(),
+    scrollSelectedContent: tokens.scroll.selectedContent(),
+    headline: tokens.dial.headline(),
+    supporting: tokens.supportingText.color(),
+    supportingError: tokens.supportingText.error(),
   };
 }
 
@@ -945,6 +908,7 @@ export interface TimeInputProps {
  * separator (96×72, corner small, display-medium digits), the 12h clock's
  * vertical AM/PM selector and the legacy +/- minute steppers. */
 export function TimeInput(props: TimeInputProps) {
+  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
   const is12 = () => (props.variant ?? 24) === 12;
   // The stepper step is a UI knob, not a trusted number: the documented
   // input policy (the clampWavy style in ./progress) takes NaN/±Infinity
@@ -1109,7 +1073,7 @@ export function TimeInput(props: TimeInputProps) {
   // mount, so `vibrant` (and the theme) must be read where it is used.
   const pm = () =>
     timePickerMetrics({ kind: "input", vibrant: props.vibrant, is24: is12() });
-  const pcs = () => timePickerColors({ vibrant: props.vibrant });
+  const pcs = () => timePickerColors(tokens, { vibrant: props.vibrant });
   const fieldRadius = () => cornerRadius(pm().shape, pm().fieldH);
   const periodRadius = () => cornerRadius(pm().periodShape, pm().periodH);
   const periodHalfHeight = () => pm().periodH / 2;
@@ -1171,7 +1135,7 @@ export function TimeInput(props: TimeInputProps) {
             : {
                 backgroundColor: blend(
                   pcs().inputFieldContainer,
-                  role(D.field.hover.stateLayer),
+                  tokens.field.hover.stateLayer(),
                   STATE_LAYER_OPACITY.hover,
                 ),
               }
@@ -1326,7 +1290,7 @@ export function TimeInput(props: TimeInputProps) {
     >
       {props.label != null ? (
         <Text
-          style={[typeStyle(D.headline.typeRole), { color: role(D.headline.color), marginBottom: 8 }]}
+          style={[typeStyle(D.headline.typeRole), { color: pcs().headline, marginBottom: 8 }]}
         >
           {props.label}
         </Text>
@@ -1412,7 +1376,7 @@ export function TimeInput(props: TimeInputProps) {
           <Text
             style={[
               typeStyle(D.supportingText.typeRole),
-              { color: role(D.supportingText.errorColor) },
+              { color: pcs().supportingError },
             ]}
           >
             {`Enter a valid time: ${is12() ? "hour 1–12" : "hour 0–23"}, minute 0–59.`}
@@ -1424,8 +1388,8 @@ export function TimeInput(props: TimeInputProps) {
             typeStyle(D.supportingText.typeRole),
             {
               color: props.error
-                ? role(D.supportingText.errorColor)
-                : role(D.supportingText.color),
+                ? pcs().supportingError
+                : pcs().supporting,
               marginTop: D.supportingText.topGap,
             },
           ]}
@@ -1609,6 +1573,7 @@ export interface TimePickerProps {
  * the 12h AM/PM column), the 256dp clock face with the hour and minute
  * phases, the selector handle/track and 12 pressable numbers per ring. */
 export function TimePicker(props: TimePickerProps) {
+  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
   const variant = (): TimePickerVariant => props.variant ?? 24;
   const is24 = () => variant() === 24;
   const autoAdvance = () => props.autoSwitchToMinute !== false;
@@ -1720,7 +1685,7 @@ export function TimePicker(props: TimePickerProps) {
       contained: props.contained,
       is24: is24(),
     });
-  const c = () => timePickerColors({ vibrant: props.vibrant });
+  const c = () => timePickerColors(tokens, { vibrant: props.vibrant });
   const dim = (color: string) =>
     props.disabled ? withAlpha(color, D.disabled.contentOpacity) : color;
   const idOf = (suffix: string) => (props.testID ? `${props.testID}-${suffix}` : suffix);
@@ -1887,10 +1852,9 @@ export function TimePicker(props: TimePickerProps) {
           flexDirection: "column",
           alignItems: "center",
           padding: m().padding,
-          backgroundColor: m().containerColor === null ? undefined : c().container,
-          borderRadius:
-            m().containerColor === null ? undefined : cornerRadius(m().containerShape, 0),
-          ...(m().containerColor === null ? {} : elevationStyle(m().containerElevation)),
+          backgroundColor: m().contained ? c().container : undefined,
+          borderRadius: m().contained ? cornerRadius(m().containerShape, 0) : undefined,
+          ...(m().contained ? elevationStyle(m().containerElevation) : {}),
         },
         props.style,
       ]}
@@ -2017,6 +1981,7 @@ export function TimePicker(props: TimePickerProps) {
  * ./icon.tsx because that module's name union is another component's file
  * and this wave stays inside its own. */
 function ToggleGlyph(props: { name: "keyboard" | "clock"; size?: number; color?: string }) {
+  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
   const size = () => props.size ?? 24;
   return (
     <Canvas
@@ -2024,7 +1989,7 @@ function ToggleGlyph(props: { name: "keyboard" | "clock"; size?: number; color?:
       draw={(cx) => {
         const scale = size() / 24;
         cx.scale(scale, scale);
-        const color = props.color ?? role(DD.clockDial.unselectedLabel);
+        const color = props.color ?? tokens.dial.clockDial.unselected();
         cx.strokeStyle = color;
         cx.fillStyle = color;
         cx.lineWidth = 2;
@@ -2087,6 +2052,7 @@ export interface SwitchableTimePickerProps
  * keyboard/clock IconButton that swaps them. The committed VALUE and the
  * dial PHASE survive the swap (see the file header's SWITCHABLE POLICY). */
 export function SwitchableTimePicker(props: SwitchableTimePickerProps) {
+  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
   const mode = signal<"dial" | "input">("dial");
   const committed = signal<string | undefined>(normalizeTime(props.value));
   const phase = signal<TimePickerPhase>("hour");
@@ -2116,7 +2082,7 @@ export function SwitchableTimePicker(props: SwitchableTimePickerProps) {
 
   const m = () =>
     timePickerMetrics({ kind: "dial", vibrant: props.vibrant, contained: props.contained, is24: (props.variant ?? 24) === 24 });
-  const c = () => timePickerColors({ vibrant: props.vibrant });
+  const c = () => timePickerColors(tokens, { vibrant: props.vibrant });
 
   return (
     <View
@@ -2127,9 +2093,9 @@ export function SwitchableTimePicker(props: SwitchableTimePickerProps) {
           flexDirection: "column",
           alignItems: "stretch",
           padding: m().padding,
-          backgroundColor: m().containerColor === null ? undefined : c().container,
-          borderRadius: m().containerColor === null ? undefined : cornerRadius(m().containerShape, 0),
-          ...(m().containerColor === null ? {} : elevationStyle(m().containerElevation)),
+          backgroundColor: m().contained ? c().container : undefined,
+          borderRadius: m().contained ? cornerRadius(m().containerShape, 0) : undefined,
+          ...(m().contained ? elevationStyle(m().containerElevation) : {}),
         },
         props.style,
       ]}
@@ -2214,6 +2180,7 @@ export interface TimeScrollProps {
 /** The MD3 Expressive scroll time picker: two wheel fields, hours and
  * minutes, in the vibrant style (androidx TimeScroll / ScrollField.kt). */
 export function TimeScroll(props: TimeScrollProps) {
+  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
   const variant = (): TimePickerVariant => props.variant ?? 24;
   const is24 = () => variant() === 24;
   const groupLabel = () => props.accessibilityLabel ?? props.label ?? "Time";
@@ -2256,7 +2223,7 @@ export function TimeScroll(props: TimeScrollProps) {
 
   const m = () =>
     timePickerMetrics({ kind: "scroll", vibrant: true, contained: props.contained, is24: is24() });
-  const c = () => timePickerColors({ vibrant: true });
+  const c = () => timePickerColors(tokens, { vibrant: true });
   const itemH = () => m().itemH;
 
   /** The item's text: 12h hours read 1..12 (androidx scrolls 12 items), the
@@ -2498,6 +2465,7 @@ type TimePickerDialogOverlayProps = TimePickerDialogProps & { onExited: () => vo
  * motions replay on every opening AND the draft seeds from the current
  * `value` at mount — the DRAFT + CONFIRM POLICY's re-seed-on-open. */
 function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
+  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
@@ -2582,7 +2550,7 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
         bottom: 0,
         zIndex: 50,
         justifyContent: "center",
-        backgroundColor: withAlpha(role("scrim"), 0.32),
+        backgroundColor: tokens.dialog.scrim(),
       }}
       onPress={dismiss}
     >
@@ -2602,7 +2570,7 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
             paddingRight: D.container.padding,
             paddingBottom: D.container.padding,
             borderRadius: cornerRadius(D.container.shape, CARD_MIN_WIDTH),
-            backgroundColor: role(D.container.color),
+            backgroundColor: tokens.container(),
             ...elevationStyle(D.container.elevation),
           },
           card.style,
@@ -2610,13 +2578,13 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
         ]}
       >
         <View testID={props.testID ? `${props.testID}-headline` : undefined}>
-          <Text style={[typeStyle(D.dialog.title.typeRole), { color: role(D.dialog.title.color) }]}>
+          <Text style={[typeStyle(D.dialog.title.typeRole), { color: tokens.dialog.title() }]}>
             {props.headline ?? "Select time"}
           </Text>
         </View>
         <View testID={props.testID ? `${props.testID}-draft` : undefined}>
           <Text
-            style={[typeStyle(DLG.supportingText.typeRole), { color: role(DLG.supportingText.color) }]}
+            style={[typeStyle(DLG.supportingText.typeRole), { color: tokens.dialog.supportingText() }]}
           >
             {draftText()}
           </Text>

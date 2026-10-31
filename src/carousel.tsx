@@ -68,8 +68,9 @@
  *
  * ── Reactivity ────────────────────────────────────────────────────────
  * Component bodies run once. The measured width, the selected index and the
- * scroll offset are signals/animated values created here; every role() read
- * lives in a JSX expression or in `carouselColors()`, which the JSX calls.
+ * scroll offset are signals/animated values created here; every component-token
+ * read lives in a JSX expression or in `carouselColors(tokens)`, which the JSX
+ * calls with the tree bound in the body.
  */
 
 import type { AnimatedNode, Bounds, JSX, YNode } from "nsh";
@@ -85,6 +86,8 @@ import {
 } from "nsh";
 
 import { Button } from "./button";
+import { CAROUSEL_TOKENS, type CarouselTokenTree } from "./carousel-tokens";
+import { useComponentTokens } from "./component-tokens";
 import { createRipple } from "./ripple";
 import data from "./tokens/carousel.json";
 import {
@@ -92,8 +95,6 @@ import {
   blend,
   cornerRadius,
   type CornerToken,
-  type RoleName,
-  role,
   withAlpha,
 } from "./theme";
 
@@ -120,16 +121,8 @@ interface CarouselTokenGeometry {
   multiAspect: { minAspect: number; maxAspect: number };
   showAllPadding: { dp: number };
 }
-interface CarouselTokenColor {
-  container: RoleName;
-  content: RoleName;
-  stateLayer: { hover: number; focus: number; pressed: number };
-  withOutline: { outline: RoleName; width: number };
-  elevation: { rest: string; hover: string; focus: string; pressed: string };
-}
 interface CarouselTokenData {
   geometry: CarouselTokenGeometry;
-  color: CarouselTokenColor;
 }
 
 const DATA = data as unknown as CarouselTokenData;
@@ -1213,11 +1206,14 @@ export interface CarouselColors {
   outlineWidth: number;
 }
 
-/** Resolves the carousel item's colors for the current theme. Exported for
- * probe-based tests (the headless API reads text spans only). */
-export function carouselColors(): CarouselColors {
-  const item = role(DATA.color.container);
-  const content = role(DATA.color.content);
+/** Resolves the carousel item's colors from the component token tree
+ * (md.comp.carousel.*). `tokens` is REQUIRED — the component passes the tree
+ * it bound in its body, so a caller can never observe a different value than
+ * the one painted. Exported for probe-based tests (the headless API reads
+ * text spans only). */
+export function carouselColors(tokens: CarouselTokenTree): CarouselColors {
+  const item = tokens.container();
+  const content = tokens.content();
   return {
     item,
     content,
@@ -1226,8 +1222,8 @@ export function carouselColors(): CarouselColors {
     pressedBase: content,
     pressedRipple: withAlpha(content, STATE_LAYER_OPACITY.pressed),
     corner: cornerRadius(GEO.itemCorner.shape as CornerToken, 0),
-    outline: role(DATA.color.withOutline.outline),
-    outlineWidth: DATA.color.withOutline.width,
+    outline: tokens.withOutline.outline(),
+    outlineWidth: tokens.withOutline.width(),
   };
 }
 
@@ -1379,6 +1375,9 @@ function CarouselItemFrame(props: {
  * providers and the recorded approximations).
  */
 export function Carousel<T = unknown>(props: CarouselProps<T>) {
+  /** The Carousel's own component tokens (md.comp.carousel.*), bound to the
+   * nearest theme in the body (a context lookup happens once). */
+  const tokens = useComponentTokens(CAROUSEL_TOKENS);
   /** The measured container width (0 before the first layout). */
   const measuredWidth = signal(0);
   /** The item at the focal keyline. */
@@ -1572,7 +1571,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
               {props.items.map((item, index) => {
                 const current = geometry();
                 const width = current.itemWidths[index] ?? 0;
-                const colors = carouselColors();
+                const colors = carouselColors(tokens);
                 const label = props.itemLabel
                   ? props.itemLabel(item, index)
                   : `Item ${index + 1}`;

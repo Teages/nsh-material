@@ -3,11 +3,11 @@
  * controlled expand/collapse cycle (labels enter/leave the tree), item
  * presses reported through onChange AND onItemPress, the selected pill's
  * real label colors, disabled gating, the vertical direction branch, the
- * icon contract (named + element), hub tokens pinned from
- * floating-toolbar.json (geometry, container colors, disabled rows,
- * motion projection), colors through the component's own
- * `floatingToolbarColors` resolver (probe fixtures), and theme-switch
- * reactivity.
+ * icon contract (named + element), hub geometry/motion pinned from
+ * floating-toolbar.json, the md.comp.floating-toolbar.* token DEFINITIONS
+ * pinned shape-wise in ./floating-toolbar-tokens.ts, colors through the
+ * component's own `floatingToolbarColors` resolver (probe fixtures, tree
+ * passed in), and theme-switch reactivity.
  *
  * EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): headless
  * color probes bound to the resolver verify the RESOLVER and its
@@ -29,6 +29,10 @@ import { expect, open, test } from "nsh/test";
 import ftData from "./tokens/floating-toolbar.json";
 import { cornerRadius, typeStyle } from "./theme";
 import { floatingToolbarColors, floatingToolbarOverflowCapacity } from "./floating-toolbar";
+import {
+  FLOATING_TOOLBAR_DISABLED_OPACITY,
+  FLOATING_TOOLBAR_TOKENS,
+} from "./floating-toolbar-tokens";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -232,7 +236,7 @@ test("label typescale: expanded labels render label-md (12/500)", async () => {
   expect(s.fontWeight).toBe(500);
 });
 
-test("data: floating-toolbar.json pins the hub tokens (geometry, colors, disabled, motion)", () => {
+test("data: floating-toolbar.json pins the non-color hub tokens (geometry, motion, notExposed)", () => {
   const container = ftData.container as unknown as {
     crossSize: number;
     contentPadding: number;
@@ -275,31 +279,10 @@ test("data: floating-toolbar.json pins the hub tokens (geometry, colors, disable
   expect(items.expandedPadding).toBe(8);
   expect(items.expandedStackSpace).toBe(4);
 
-  const color = ftData.color as unknown as {
-    toolbarContainer: string;
-    selected: { container: string; content: string; stateLayer: string };
-    unselected: { container: string; content: string; stateLayer: string };
-    disabled: { container: null; content: { color: string; opacity: number } };
-  };
-  // The container color lives in the STANDARD color set (surface-
-  // container); the floating set's own color rows are deprecated.
-  expect(color.toolbarContainer).toBe("surfaceContainer");
-  // Selected: secondary-container fill, on-secondary-container content,
-  // and the state layer rides the content color.
-  expect(color.selected.container).toBe("secondaryContainer");
-  expect(color.selected.content).toBe("onSecondaryContainer");
-  expect(color.selected.stateLayer).toBe(color.selected.content);
-  // Unselected: surface-container fill (the toolbar's own role),
-  // on-surface-variant content + state layer.
-  expect(color.unselected.container).toBe("surfaceContainer");
-  expect(color.unselected.content).toBe("onSurfaceVariant");
-  expect(color.unselected.stateLayer).toBe(color.unselected.content);
-  // Disabled rows: content on-surface @0.38; NO container override row
-  // (null = the item keeps its per-state fill) — field-wise (the row
-  // carries annotations; no byte-equality toEqual).
-  expect(color.disabled.container).toBeNull();
-  expect(color.disabled.content.color).toBe("onSurface");
-  expect(color.disabled.content.opacity).toBe(0.38);
+  // The applied color tables are component tokens now (see the token
+  // definition test below) — the JSON carries no color column any more.
+  expect("color" in ftData).toBe(false);
+  expect("containerColor" in container).toBe(false);
 
   // Motion: the fastSpatial projection of the expand morph (androidx
   // animationSpec() = FastSpatial; the button-group mapping numbers).
@@ -330,15 +313,74 @@ test("data: floating-toolbar.json pins the hub tokens (geometry, colors, disable
   expect(ftData.source.hub).toContain("toolbars/");
 });
 
-test("resolver surface: exported colors shape matches the fixture probes", () => {
-  // Pure data, no app/theme: the non-disabled calls only surface role()
-  // results and never call withAlpha, so the shape check is safe
-  // unthemed. The disabled branch resolves content through withAlpha —
-  // token() is undefined unthemed — and is out of scope for a pure data
-  // test (those rows are probed themed in the app tests above, incl. the
-  // container keeps-its-fill rows via the -container probes).
-  const colors = floatingToolbarColors({ selected: true });
-  expect(Object.keys(colors).sort()).toEqual(["container", "content", "stateLayer"]);
+test("token definitions: the color tables are component tokens whose paths are the override keys", () => {
+  // The definition is pure data — walkable without a mounted app (the
+  // component-tokens.test.tsx pattern). Every leaf's VALUE (a role or an
+  // alpha layer) resolves only inside a mounted app, so the values are
+  // probed through the fixture above; here the definition is pinned
+  // shape-wise.
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(FLOATING_TOOLBAR_TOKENS.def as Record<string, unknown>, [
+    "comp",
+    "floating-toolbar",
+  ]);
+  expect(FLOATING_TOOLBAR_TOKENS.name).toBe("floating-toolbar");
+  // The standard set's applied rows: toolbar fill, both item states (each
+  // with container/content/stateLayer) and the disabled content.
+  expect(paths.sort()).toEqual([
+    "comp.floating-toolbar.container",
+    "comp.floating-toolbar.disabled.content",
+    "comp.floating-toolbar.disabled.opacity",
+    "comp.floating-toolbar.selected.container",
+    "comp.floating-toolbar.selected.content",
+    "comp.floating-toolbar.selected.stateLayer",
+    "comp.floating-toolbar.unselected.container",
+    "comp.floating-toolbar.unselected.content",
+    "comp.floating-toolbar.unselected.stateLayer",
+  ]);
+  // Role rows stay references (live, themed at read time); the disabled
+  // content is the on-surface @0.38 derivation; the element-icon fade is
+  // the plain 0.38 literal.
+  for (const path of [
+    "comp.floating-toolbar.container",
+    "comp.floating-toolbar.unselected.container",
+    "comp.floating-toolbar.selected.container",
+    "comp.floating-toolbar.unselected.content",
+    "comp.floating-toolbar.selected.content",
+    "comp.floating-toolbar.unselected.stateLayer",
+    "comp.floating-toolbar.selected.stateLayer",
+  ]) {
+    expect(leafKinds[path]).toBe("reference");
+  }
+  expect(leafKinds["comp.floating-toolbar.disabled.content"]).toBe("derive");
+  expect(leafKinds["comp.floating-toolbar.disabled.opacity"]).toBe("literal");
+  const def = FLOATING_TOOLBAR_TOKENS.def as unknown as {
+    disabled: { content: unknown; opacity: number };
+  };
+  expect(def.disabled.opacity).toBe(0.38);
+  expect(def.disabled.opacity).toBe(FLOATING_TOOLBAR_DISABLED_OPACITY);
+  // No disabled container row exists (the item keeps its per-state fill) —
+  // the resolver returns the enabled row's fill, pinned by the probes.
+  expect("container" in (def.disabled as unknown as Record<string, unknown>)).toBe(false);
 });
 
 test("overflow capacity: the measured run decides how many trailing actions move into the menu", () => {

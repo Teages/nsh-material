@@ -21,6 +21,9 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
+import { useComponentTokens } from "../../src/component-tokens";
+import { TIME_PICKER_TOKENS } from "../../src/time-picker-tokens";
+
 import {
   SwitchableTimePicker,
   TimeInput,
@@ -47,6 +50,7 @@ function Caption(props: { testID: string; children?: unknown }) {
 }
 
 function TimePickerFixture() {
+  const tokens = useComponentTokens(TIME_PICKER_TOKENS);
   // The 24-hour dial: committed value + the phase it reported.
   const dialTime = signal<string | undefined>("09:30");
   const dialPhase = signal("hour");
@@ -67,8 +71,8 @@ function TimePickerFixture() {
   const dialogOpen = signal(false);
   const dialogCommitted = signal<string | undefined>(undefined);
 
-  const std = timePickerColors();
-  const vib = timePickerColors({ vibrant: true });
+  const std = timePickerColors(tokens);
+  const vib = timePickerColors(tokens, { vibrant: true });
 
   return (
     <Scroll class="flex-1">

@@ -1,5 +1,5 @@
 {
-  "$comment": "Date-picker family — applied by src/date-picker.tsx (DatePicker = the DOCKED set; DatePickerDialog = the MODAL set). Sources resolve per docs/tokens.md: the hub table wins over annotations and over androidx; divergences live in androidxDelta with evidence; deprecated rows are transcribed, never applied. The day-cell COLOR/TYPE rows of the docked and modal sets agree row-for-row (values cited once in `day`, sources cite both sets). Row counts per the hub token tables: md.comp.date-picker.docked 96, md.comp.date-picker.modal 111, md.comp.date-input.modal 22 — applied rows are transcribed row-level; whole NOT-applied views (menus, year selection, range selection) are captured as counted groups below, not silently dropped; the modal-input set joined the applied rows 2026-10-30 (DatePickerInputDialog).",
+  "$comment": "Date-picker family — applied by src/date-picker.tsx (DatePicker = the DOCKED set; DatePickerDialog = the MODAL set). The APPLIED COLOR rows are component TOKENS now: they live as references and derivations in src/date-picker-tokens.ts (md.comp.date-picker.*, incl. the modal-input rows under md.comp.date-picker.modalInput.*); this file carries the non-color columns (geometry, typescale, elevation, motion, behavior) plus the transcribed-not-applied records. Sources resolve per docs/tokens.md: the hub table wins over annotations and over androidx; divergences live in androidxDelta with evidence; deprecated rows are transcribed, never applied. The day-cell COLOR/TYPE rows of the docked and modal sets agree row-for-row (values cited once in `day`, sources cite both sets). Row counts per the hub token tables: md.comp.date-picker.docked 96, md.comp.date-picker.modal 111, md.comp.date-input.modal 22 — applied rows are transcribed row-level; whole NOT-applied views (menus, year selection, range selection) are captured as counted groups below, not silently dropped; the modal-input set joined the applied rows 2026-10-30 (DatePickerInputDialog).",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/date-pickers/specs.md (2026-05-18 snapshot) — token sets md.comp.date-picker.docked (96 rows) + md.comp.date-picker.modal (111 rows) + md.comp.date-input.modal (22 rows); the docked/modal/date-input measurement tables; guidelines.md (usage, month/year selection, appearing-disappearing, responsive layout); accessibility.md (48dp targets, keyboard table, labeling, verbalizations); overview.md",
@@ -13,8 +13,6 @@
   },
   "container": {
     "$comment": "The container rows the docked and modal sets SHARE; mode-specific shape/width/height live in the docked/modal blocks. Both surfaces rest at level 3 on surface-container-high.",
-    "color": "surfaceContainerHigh",
-    "colorSource": "md.comp.date-picker.docked.container.color = md.comp.date-picker.modal.container.color = md.sys.color.surface-container-high; androidx DatePickerModalTokens.ContainerColor = SurfaceContainerHigh",
     "elevation": "level3",
     "elevationSource": "md.comp.date-picker.docked.container.elevation = md.comp.date-picker.modal.container.elevation = md.sys.elevation.level3; androidx ContainerElevation = ElevationTokens.Level3 — applied as the elevationStyle box-shadow (the deprecated surface-tint row carries the tint, see deprecated.surfaceTint); androidx TonalElevation = 0 (androidxDelta.tonalElevation)",
     "horizontalPadding": 12,
@@ -35,8 +33,6 @@
     "menuButton": {
       "$comment": "The month (and year) DROPDOWN buttons of the hub anatomy. The API has no dropdown menus (notExposed.monthYearMenus), so the renderer applies the menu-button LABEL rows to the month label (it visually IS the menu button) and captures the container/icon/menu rows.",
       "applied": "label rows only",
-      "labelColor": "onSurfaceVariant",
-      "labelColorSource": "md.comp.date-picker.docked.menu-button.label-text.color = md.sys.color.on-surface-variant (hover/focus/pressed label rows stay on-surface-variant)",
       "labelType": "labelLarge",
       "labelTypeSource": "md.comp.date-picker.docked.menu-button.label-text.type = md.sys.typescale.label-large",
       "containerHeight": 40,
@@ -72,12 +68,8 @@
     "header": {
       "containerHeight": 120,
       "containerHeightSource": "md.comp.date-picker.modal.header.container.height = 120dp; androidx HeaderContainerHeight = 120.dp — the supporting text + headline block above the grid",
-      "headlineColor": "onSurfaceVariant",
-      "headlineColorSource": "md.comp.date-picker.modal.header.headline.color = md.sys.color.on-surface-variant; androidx HeaderHeadlineColor = OnSurfaceVariant — the headline IS the selected-date display (the dialog's draft)",
       "headlineType": "headlineLarge",
       "headlineTypeSource": "md.comp.date-picker.modal.header.headline.type = md.sys.typescale.headline-large; androidx HeaderHeadlineFont = HeadlineLarge",
-      "supportingColor": "onSurfaceVariant",
-      "supportingColorSource": "md.comp.date-picker.modal.header.supporting-text.color = md.sys.color.on-surface-variant; androidx HeaderSupportingTextColor = OnSurfaceVariant — the 'Select date' label (the legacy headline prop)",
       "supportingType": "labelLarge",
       "supportingTypeSource": "md.comp.date-picker.modal.header.supporting-text.type = md.sys.typescale.label-large; androidx HeaderSupportingTextFont = LabelLarge",
       "titlePadding": { "start": 24, "end": 12, "top": 16 },
@@ -89,9 +81,7 @@
     "actions": {
       "$comment": "The modal anatomy's bottom 'Text buttons' + 'Divider'. The md.comp.date-picker.modal token table defines NO rows for either (the anatomy lists them; the measurements images carry no token rows) — the R10 dialog ruling applies: the actions are text buttons hosted as Button variant 'text' size 'sm' (their own md.comp.button token machinery), the divider is 1dp outline-variant per the md.comp.divider replacement (dialog.json divider precedent).",
       "host": "Button variant 'text' size 'sm' — apiMapping for the anatomy's Text buttons (legacy confirm slot, rightmost per the dialog guidelines)",
-      "dividerHeight": 1,
-      "dividerColor": "outlineVariant",
-      "dividerSource": "precedent ruling (dialog.json divider + R9a drawer): anatomy lists 'Divider'; no rows in the set; the deprecated nested-divider redirect points at the standalone md.comp.divider tokens (md.comp.divider.color = outline-variant, .thickness = 1dp)"
+      "dividerHeight": 1
     }
   },
   "day": {
@@ -105,39 +95,12 @@
     "stateLayerRenderingNote": "DEVIATION (framework ban, not a choice): the spec draws the state layer as a 40dp circle inside the 48dp docked cell; the architecture bans state-layer OVERLAY CHILDREN (CONVENTIONS L3; the button-group lag bug), so hover/focus ride the element's own background at the full cell size and the pressed indication is the ink ripple clipped by the cell's own rounded frame. The 40dp token row is pinned, not applied at its face value. The modal cell is 40×40 so layer and container coincide there anyway. sys.state.stateLayerRule itself documents the 40-in-48 relationship.",
     "labelType": "bodyLarge",
     "labelTypeSource": "md.comp.date-picker.docked.date.label-text.type = md.comp.date-picker.modal.date.label-text.type = md.sys.typescale.body-large; androidx DateLabelTextFont = BodyLarge",
-    "unselectedContent": "onSurface",
-    "unselectedContentSource": "md.comp.date-picker.docked.date.unselected.label-text.color = md.comp.date-picker.modal.date.unselected.label-text.color = md.sys.color.on-surface; androidx DateUnselectedLabelTextColor = OnSurface",
-    "outsideMonth": {
-      "content": "onSurface",
-      "opacity": 0.38,
-      "source": "md.comp.date-picker.docked.date.unselected.outside-month.label-text.color = md.sys.color.on-surface with .opacity = 0.38 — DOCKED SET ONLY (the modal set defines no outside-month rows: the modal grid renders them as blank slots, the legacy behavior)"
-    },
+    "appliedColors": "the day colors are component tokens now — md.comp.date-picker.day.<unselected|today|selected|disabled|outsideMonth>.* in src/date-picker-tokens.ts (the docked and modal sets agree row-for-row; outside-month is docked-only, disabled is the md.sys.state @38% fallback — neither set publishes disabled day rows)",
     "today": {
-      "content": "primary",
-      "contentSource": "md.comp.date-picker.docked.date.today.label-text.color = md.comp.date-picker.modal.date.today.label-text.color = md.sys.color.primary; androidx DateTodayLabelTextColor = Primary",
-      "outlineColor": "primary",
-      "outlineWidth": 1,
-      "outlineSource": "md.comp.date-picker.docked.date.today.container.outline.color = md.comp.date-picker.modal.date.today.container.outline.color = md.sys.color.primary, .width = 1dp; androidx DateTodayContainerOutlineColor = Primary / Width = 1.dp"
-    },
-    "selected": {
-      "container": "primary",
-      "containerSource": "md.comp.date-picker.docked.date.selected.container.color = md.comp.date-picker.modal.date.selected.container.color = md.sys.color.primary; androidx DateSelectedContainerColor = Primary",
-      "content": "onPrimary",
-      "contentSource": "md.comp.date-picker.docked.date.selected.label-text.color = md.comp.date-picker.modal.date.selected.label-text.color = md.sys.color.on-primary; androidx DateSelectedLabelTextColor = OnPrimary"
+      "outlineWidth": 1
     },
     "stateLayers": {
-      "unselected": "onSurfaceVariant",
-      "unselectedSource": "md.comp.date-picker.docked.date.unselected.(hover|focus|pressed).state-layer.color = md.comp.date-picker.modal.date.unselected.(hover|focus|pressed).state-layer.color = md.sys.color.on-surface-variant",
-      "today": "primary",
-      "todaySource": "md.comp.date-picker.docked.date.today.(hover|focus|pressed).state-layer.color = md.comp.date-picker.modal.date.today.(hover|focus|pressed).state-layer.color = md.sys.color.primary",
-      "selected": "onPrimary",
-      "selectedSource": "md.comp.date-picker.docked.date.selected.(hover|focus|pressed).state-layer.color = md.comp.date-picker.modal.date.selected.(hover|focus|pressed).state-layer.color = md.sys.color.on-primary",
       "opacities": "md.sys.state.(hover|focus|pressed).state-layer-opacity (0.08/0.1/0.1 via theme STATE_LAYER_OPACITY); the pressed layer renders as the ink ripple (Android native, ported ink elsewhere) at the same alpha"
-    },
-    "disabled": {
-      "content": "onSurface",
-      "opacity": 0.38,
-      "source": "NEITHER set carries disabled day rows (the 'Element states' diagram lists a Disabled state but the tables publish none) — the generic foundation default applies: md.sys.state disabled content on-surface @38% (sys.json state.disabled; legacy matches). No state layers while disabled (engine skips the states)."
     },
     "dateSize": {
       "docked": { "width": 48, "height": 48 },
@@ -147,17 +110,12 @@
     "dateStates": "selected wins over today and over disabled on a visible cell (a selected day keeps its primary fill even if constraints turn to disallow it — constraints gate PRESSES, never committed state; the legacy priority kept)"
   },
   "weekdays": {
-    "color": "onSurface",
     "type": "bodyLarge",
-    "source": "md.comp.date-picker.docked.weekdays.label-text.color = md.comp.date-picker.modal.weekdays.label-text.color = md.sys.color.on-surface; .type = md.sys.typescale.body-large; androidx WeekdaysLabelTextColor/TextFont = OnSurface/BodyLarge",
+    "source": "md.comp.date-picker.docked.weekdays.label-text.type = md.comp.date-picker.modal.weekdays.label-text.type = md.sys.typescale.body-large; androidx WeekdaysLabelTextFont = BodyLarge (the color row is the md.comp.date-picker.weekdays token)",
     "a11y": "hub labeling: days of the week are 'Column header' in a 'Grid'; the full weekday name labels the header cell (accessibility.md verbalizations: the full date context, 'Monday, August 17')"
   },
   "scrim": {
-    "$comment": "NEITHER date-picker set defines scrim rows (both cover container/header/day/weekday rows only) — the modal scrim rides androidx ScrimDefaults, exactly the R9a drawer and R10 dialog rulings.",
-    "color": "scrim",
-    "colorSource": "androidx Scrim.kt ScrimDefaults.color = ScrimTokens.ContainerColor.copy(alpha = ScrimTokens.ContainerOpacity); ScrimTokens.ContainerColor = md.sys.color.scrim",
-    "opacity": 0.32,
-    "opacitySource": "androidx ScrimTokens.ContainerOpacity = 0.32f (the legacy build's value too)"
+    "$comment": "NEITHER date-picker set defines scrim rows (both cover container/header/day/weekday rows only) — the modal scrim rides androidx ScrimDefaults, exactly the R9a drawer and R10 dialog rulings. The applied value (scrim @0.32) is the md.comp.date-picker.scrim derivation in src/date-picker-tokens.ts: androidx Scrim.kt ScrimDefaults.color = ScrimTokens.ContainerColor.copy(alpha = ScrimTokens.ContainerOpacity); ScrimTokens.ContainerColor = md.sys.color.scrim / ContainerOpacity = 0.32f (the legacy build's value too)."
   },
   "grid": {
     "weeks": 6,
@@ -184,8 +142,8 @@
     "applied": true,
     "exposedNote": "APPLIED 2026-10-30 — rendered by DatePickerInputDialog (the Dialog overlay around this 328×512 surface-container-high card with the 120dp header slots), superseding the earlier 'no text-entry date variant' reading; androidx ships the input as a display MODE of one dialog and the calendar↔input toggle needs mode-state, so nsh keeps the input mode its own component (the toggle gap stays under notExposed.inputModeToggle)",
     "source": "md.comp.date-input.modal.* rows (container 328×512 @extra-large @L3; header 328×120; headline headline-large on-surface-variant; supporting label-large on-surface-variant); androidx DateInputModalTokens.kt agrees on every row",
-    "container": { "color": "surfaceContainerHigh", "elevation": "level3", "shape": "extraLarge", "width": 328, "height": 512 },
-    "header": { "height": 120, "headlineColor": "onSurfaceVariant", "headlineType": "headlineLarge", "supportingColor": "onSurfaceVariant", "supportingType": "labelLarge" }
+    "container": { "elevation": "level3", "shape": "extraLarge", "width": 328, "height": 512 },
+    "header": { "height": 120, "headlineType": "headlineLarge", "supportingType": "labelLarge" }
   },
   "deprecated": {
     "$comment": "hub rows marked deprecated in all three token tables — transcribed, never applied (docs/tokens.md rule).",

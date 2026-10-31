@@ -12,7 +12,10 @@ import {
   scrollFieldRowTop,
   scrollFieldVisibleOffsets,
 } from "./scroll-field";
+import { SCROLL_FIELD_TOKENS } from "./scroll-field-tokens";
+import { withAlpha } from "./theme";
 import fieldData from "./tokens/scroll-field.json";
+import theme from "../theme.json";
 
 const round3 = (n: number): number => Math.round(n * 1000) / 1000;
 
@@ -55,18 +58,72 @@ test("data pins: the generic field's androidx rows", () => {
     height: number;
     itemHeight: number;
     shape: string;
-    colors: { container: string; content: string; selectedContent: string; disabledAlpha: number };
     typography: { item: string; selected: string };
   };
   expect(d.height).toBe(120);
   expect(d.itemHeight).toBe(52);
   expect(d.shape).toBe("large");
-  expect(d.colors.container).toBe("surfaceContainerLowest");
-  expect(d.colors.content).toBe("outline");
-  expect(d.colors.selectedContent).toBe("onSurface");
-  expect(d.colors.disabledAlpha).toBe(0.38);
   expect(d.typography.item).toBe("displayMedium");
   expect(d.typography.selected).toBe("displayLarge");
+  // The color table moved to ./scroll-field-tokens.ts.
+  expect((fieldData as unknown as Record<string, unknown>).colors).toBe(undefined);
+});
+
+test("token definitions: the color rows are component tokens (paths are the override keys)", () => {
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(SCROLL_FIELD_TOKENS.def as Record<string, unknown>, ["comp", "scroll-field"]);
+  for (const path of [
+    "comp.scroll-field.colors.container",
+    "comp.scroll-field.colors.content",
+    "comp.scroll-field.colors.selectedContent",
+    "comp.scroll-field.colors.disabledContent",
+    "comp.scroll-field.colors.disabledAlpha",
+  ]) {
+    expect(paths).toContain(path);
+  }
+  expect(leafKinds["comp.scroll-field.colors.container"]).toBe("reference");
+  expect(leafKinds["comp.scroll-field.colors.content"]).toBe("reference");
+  expect(leafKinds["comp.scroll-field.colors.selectedContent"]).toBe("reference");
+  expect(leafKinds["comp.scroll-field.colors.disabledContent"]).toBe("reference");
+  expect(leafKinds["comp.scroll-field.colors.disabledAlpha"]).toBe("literal");
+  // ScrollFieldDefaults.DisabledAlpha = 0.38f.
+  const def = SCROLL_FIELD_TOKENS.def as unknown as { colors: { disabledAlpha: number } };
+  expect(def.colors.disabledAlpha).toBe(0.38);
+});
+
+test("theme: the mounted field resolves container/content/selected and the 0.38 disabled rows", async () => {
+  const app = await open("../playground/fixtures/scroll-field.tsx");
+  await app.waitFor("id:sf-colors");
+  const light = theme.cssVars.light as Record<string, string>;
+  const role = (name: string): string => light[name].toLowerCase() + "ff";
+  const container = role("md-surface-container-lowest");
+  const content = role("md-outline");
+  const selected = role("md-on-surface");
+  const text = app.texts().find((entry) => entry.startsWith("container:")) ?? "";
+  expect(text).toContain(`container:${container}`);
+  expect(text).toContain(`content:${content}`);
+  expect(text).toContain(`selected:${selected}`);
+  expect(text).toContain(`disabledContainer:${withAlpha(container, 0.38)}`);
+  expect(text).toContain(`disabledContent:${withAlpha(selected, 0.38)}`);
 });
 
 test("scroll field interaction: drag moves by rows, tap selects, and the wheel wraps", async () => {

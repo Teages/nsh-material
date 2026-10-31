@@ -24,6 +24,7 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { DATE_PICKER_TOKENS } from "./date-picker-tokens";
 import data from "./tokens/date-picker.json";
 
 /** theme.json values the assertions below pin to (spanStyle reports
@@ -34,24 +35,31 @@ const LIGHT = {
   onPrimary: "#ffffffff",
   onSurface: "#1d1b20ff",
   onSurfaceVariant: "#49454fff",
+  surfaceContainerHigh: "#ece6f0ff",
+  outlineVariant: "#cac4d0ff",
+  scrim: "#00000052", // md.sys.color.scrim @0.32
   disabledContent: "#1d1b2061",
 };
 const DARK = {
   primary: "#d0bcffff",
   onPrimary: "#381e72ff",
+  onSurface: "#e6e0e9ff",
+  onSurfaceVariant: "#cac4d0ff",
+  surfaceContainerHigh: "#2b2930ff",
+  outlineVariant: "#49454fff",
 };
 
 const JUNE_15_2025 = new Date(2025, 5, 15, 12); // local noon, pinned clock
 
 test("data pins: the applied docked/modal rows the renderer resolves through", () => {
   const d = data as unknown as {
-    container: { color: string; elevation: string; horizontalPadding: number };
+    container: { elevation: string; horizontalPadding: number };
     docked: {
       shape: string;
       width: number;
       height: number;
       header: { height: number };
-      menuButton: { labelColor: string; labelType: string; containerHeight: number };
+      menuButton: { labelType: string; containerHeight: number };
     };
     modal: {
       shape: string;
@@ -59,30 +67,21 @@ test("data pins: the applied docked/modal rows the renderer resolves through", (
       height: number;
       header: {
         containerHeight: number;
-        headlineColor: string;
         headlineType: string;
-        supportingColor: string;
         supportingType: string;
       };
-      actions: { dividerHeight: number; dividerColor: string };
+      actions: { dividerHeight: number };
     };
     day: {
       labelType: string;
-      unselectedContent: string;
-      today: { content: string; outlineColor: string; outlineWidth: number };
-      selected: { container: string; content: string };
-      stateLayers: { unselected: string; today: string; selected: string };
-      disabled: { content: string; opacity: number };
-      outsideMonth: { content: string; opacity: number };
+      today: { outlineWidth: number };
       dateSize: { docked: { width: number }; modal: { width: number } };
       stateLayerSize: number;
     };
-    weekdays: { color: string; type: string };
-    scrim: { color: string; opacity: number };
+    weekdays: { type: string };
     grid: { weeks: number };
   };
   const c = d.container;
-  expect(c.color).toBe("surfaceContainerHigh");
   expect(c.elevation).toBe("level3");
   expect(c.horizontalPadding).toBe(12);
   // Docked: hub-only geometry (androidx ships no docked token file).
@@ -90,7 +89,6 @@ test("data pins: the applied docked/modal rows the renderer resolves through", (
   expect(d.docked.width).toBe(360);
   expect(d.docked.height).toBe(456);
   expect(d.docked.header.height).toBe(64);
-  expect(d.docked.menuButton.labelColor).toBe("onSurfaceVariant");
   expect(d.docked.menuButton.labelType).toBe("labelLarge");
   expect(d.docked.menuButton.containerHeight).toBe(40);
   // Modal: hub wins over androidx on the height (568 recorded as a delta).
@@ -98,35 +96,119 @@ test("data pins: the applied docked/modal rows the renderer resolves through", (
   expect(d.modal.width).toBe(360);
   expect(d.modal.height).toBe(524);
   expect(d.modal.header.containerHeight).toBe(120);
-  expect(d.modal.header.headlineColor).toBe("onSurfaceVariant");
   expect(d.modal.header.headlineType).toBe("headlineLarge");
-  expect(d.modal.header.supportingColor).toBe("onSurfaceVariant");
   expect(d.modal.header.supportingType).toBe("labelLarge");
   expect(d.modal.actions.dividerHeight).toBe(1);
-  expect(d.modal.actions.dividerColor).toBe("outlineVariant");
-  // Day cells: the docked and modal sets agree row-for-row.
+  // Day cells: the docked and modal sets agree row-for-row; the COLOR rows
+  // are the md.comp.date-picker.day.* tokens (asserted in the token tests
+  // below), so only the WIDTH stays here.
   expect(d.day.labelType).toBe("bodyLarge");
-  expect(d.day.unselectedContent).toBe("onSurface");
-  expect(d.day.today.content).toBe("primary");
-  expect(d.day.today.outlineColor).toBe("primary");
   expect(d.day.today.outlineWidth).toBe(1);
-  expect(d.day.selected.container).toBe("primary");
-  expect(d.day.selected.content).toBe("onPrimary");
-  expect(d.day.stateLayers.unselected).toBe("onSurfaceVariant");
-  expect(d.day.stateLayers.today).toBe("primary");
-  expect(d.day.stateLayers.selected).toBe("onPrimary");
-  expect(d.day.disabled.content).toBe("onSurface");
-  expect(d.day.disabled.opacity).toBe(0.38);
-  expect(d.day.outsideMonth.content).toBe("onSurface");
-  expect(d.day.outsideMonth.opacity).toBe(0.38);
   expect(d.day.dateSize.docked.width).toBe(48);
   expect(d.day.dateSize.modal.width).toBe(40);
   expect(d.day.stateLayerSize).toBe(40);
-  expect(d.weekdays.color).toBe("onSurface");
   expect(d.weekdays.type).toBe("bodyLarge");
-  expect(d.scrim.color).toBe("scrim");
-  expect(d.scrim.opacity).toBe(0.32);
   expect(d.grid.weeks).toBe(6);
+});
+
+test("token definitions: the color tables are md.comp.date-picker.* tokens whose paths are the override keys", () => {
+  // The definition is pure data — walkable without a mounted app (the
+  // component-tokens.test.tsx pattern).
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(DATE_PICKER_TOKENS.def as Record<string, unknown>, ["comp", "date-picker"]);
+  // Surface + header rows.
+  expect(paths).toContain("comp.date-picker.container");
+  expect(paths).toContain("comp.date-picker.docked.menuButton.label");
+  expect(paths).toContain("comp.date-picker.modal.header.headline");
+  expect(paths).toContain("comp.date-picker.modal.header.supporting");
+  expect(paths).toContain("comp.date-picker.modal.divider");
+  expect(paths).toContain("comp.date-picker.weekdays");
+  expect(paths).toContain("comp.date-picker.scrim");
+  expect(paths).toContain("comp.date-picker.modalInput.container");
+  expect(paths).toContain("comp.date-picker.modalInput.header.headline");
+  expect(paths).toContain("comp.date-picker.modalInput.header.supporting");
+  // The day grid's state groups (the same groups the range grid defines).
+  for (const state of ["unselected", "today", "selected"]) {
+    expect(paths).toContain(`comp.date-picker.day.${state}.content`);
+    expect(paths).toContain(`comp.date-picker.day.${state}.stateLayer`);
+  }
+  expect(paths).toContain("comp.date-picker.day.today.outline");
+  expect(paths).toContain("comp.date-picker.day.selected.container");
+  expect(paths).toContain("comp.date-picker.day.disabled.content");
+  expect(paths).toContain("comp.date-picker.day.outsideMonth.content");
+  // Role leaves are live references; the two @0.38 rows and the scrim are
+  // derivations (they compose sys.color with an alpha); nothing is baked.
+  expect(leafKinds["comp.date-picker.container"]).toBe("reference");
+  expect(leafKinds["comp.date-picker.day.selected.container"]).toBe("reference");
+  expect(leafKinds["comp.date-picker.day.disabled.content"]).toBe("derive");
+  expect(leafKinds["comp.date-picker.day.outsideMonth.content"]).toBe("derive");
+  expect(leafKinds["comp.date-picker.scrim"]).toBe("derive");
+  // The definition carries no literal colors: every leaf is a reference or
+  // a derivation (the JSON no longer owns any color column).
+  for (const path of paths) {
+    expect(["reference", "derive"]).toContain(leafKinds[path]);
+  }
+});
+
+test("token values: the leaves resolve to theme.json roles inside a mounted app (probe fixture)", async () => {
+  // The real card/day fills draw on Views (unreadable headlessly), so the
+  // fixture binds probes to the SAME resolvers the component runs — role
+  // and derive leaves only resolve inside a mounted, themed app.
+  const app = await open("../playground/fixtures/date-picker.tsx");
+  const probe = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
+  // Surface rows: surface-container-high card, the @0.32 scrim, the
+  // on-surface-variant month label / headline / supporting text, the
+  // outline-variant divider and the on-surface weekday row.
+  expect(probe("probe-container")).toBe(LIGHT.surfaceContainerHigh);
+  expect(probe("probe-scrim")).toBe(LIGHT.scrim);
+  expect(probe("probe-weekday")).toBe(LIGHT.onSurface);
+  expect(probe("probe-month-label")).toBe(LIGHT.onSurfaceVariant);
+  expect(probe("probe-headline")).toBe(LIGHT.onSurfaceVariant);
+  expect(probe("probe-supporting")).toBe(LIGHT.onSurfaceVariant);
+  expect(probe("probe-divider")).toBe(LIGHT.outlineVariant);
+  // Day rows: unselected on-surface / on-surface-variant layer, today
+  // primary label + outline, selected primary fill with on-primary label.
+  expect(probe("probe-day-unselected")).toBe(LIGHT.onSurface);
+  expect(probe("probe-day-unselected-layer")).toBe(LIGHT.onSurfaceVariant);
+  expect(probe("probe-day-today")).toBe(LIGHT.primary);
+  expect(probe("probe-day-today-outline")).toBe(LIGHT.primary);
+  expect(probe("probe-day-today-layer")).toBe(LIGHT.primary);
+  expect(probe("probe-day-selected-fill")).toBe(LIGHT.primary);
+  expect(probe("probe-day-selected")).toBe(LIGHT.onPrimary);
+  expect(probe("probe-day-selected-layer")).toBe(LIGHT.onPrimary);
+  // The two @0.38 derivations (disabled + the docked outside-month row).
+  expect(probe("probe-day-disabled")).toBe(LIGHT.disabledContent);
+  expect(probe("probe-day-disabled-layer")).toBe(LIGHT.onSurfaceVariant);
+  expect(probe("probe-day-outside-month")).toBe(LIGHT.disabledContent);
+  // The tokens are reactive to the appearance.
+  await app.setColorScheme("dark");
+  await app.waitUntil(() => probe("probe-container") === DARK.surfaceContainerHigh);
+  expect(probe("probe-weekday")).toBe(DARK.onSurface);
+  expect(probe("probe-month-label")).toBe(DARK.onSurfaceVariant);
+  expect(probe("probe-divider")).toBe(DARK.outlineVariant);
+  expect(probe("probe-day-today")).toBe(DARK.primary);
+  expect(probe("probe-day-selected")).toBe(DARK.onPrimary);
+  expect(probe("probe-day-unselected")).toBe(DARK.onSurface);
+  await app.setColorScheme("light");
 });
 
 test("data pins: the captured sets (modal input applied 2026-10-30) and the recorded deltas", () => {

@@ -845,6 +845,10 @@ export interface ExposedDropdownProps {
 /** The exposed dropdown: a read-only field + a value menu. */
 export function ExposedDropdown(props: ExposedDropdownProps) {
   const open = signal(false);
+  /** The menu's own tokens, for the exposed-dropdown field's colors
+   * (md.comp.menu.autocomplete.*) — the same group the autocomplete field
+   * reads, because both draw the same filled-field anatomy. */
+  const tokens = useComponentTokens(MENU_TOKENS);
   const options = () => props.options;
   return (
     <View class={`relative self-stretch ${props.class ?? ""}`} style={props.style}>
@@ -873,9 +877,9 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
           columnGap: 12,
           paddingHorizontal: 16,
           borderWidth: 1,
-          borderColor: role("outline"),
+          borderColor: tokens.autocomplete.outline(),
           borderRadius: cornerRadius("extraSmall", 56),
-          backgroundColor: role("surface"),
+          backgroundColor: tokens.autocomplete.container(),
         }}
       >
         <Text
@@ -886,8 +890,8 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
               top: -8,
               left: 12,
               paddingHorizontal: 4,
-              backgroundColor: role("surface"),
-              color: role("onSurfaceVariant"),
+              backgroundColor: tokens.autocomplete.container(),
+              color: tokens.autocomplete.label(),
             },
           ]}
         >
@@ -904,10 +908,10 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
           }}
           style={[
             typeStyle("bodyLarge"),
-            { flex: 1, color: role("onSurface"), selectionColor: role("primary") },
+            { flex: 1, color: tokens.autocomplete.input(), selectionColor: tokens.autocomplete.selection() },
           ]}
         />
-        <Icon name="expand-more" size={24} color={role("onSurfaceVariant")} />
+        <Icon name="expand-more" size={24} color={tokens.autocomplete.label()} />
       </View>
       <Menu
         open={open()}
@@ -956,6 +960,9 @@ export interface AutocompleteFieldProps {
 /** The editable exposed dropdown: typing filters the menu (autocomplete). */
 export function AutocompleteField(props: AutocompleteFieldProps) {
   const open = signal(false);
+  /** The menu's own tokens, for the exposed-dropdown field's colors
+   * (md.comp.menu.autocomplete.*). */
+  const tokens = useComponentTokens(MENU_TOKENS);
   const filtered = () => filterMenuOptions(props.options, props.value);
   return (
     <View class={`relative self-stretch ${props.class ?? ""}`} style={props.style}>

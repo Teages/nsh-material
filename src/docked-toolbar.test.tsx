@@ -7,11 +7,13 @@
  * by the fixture's real layout; no prose or prop pins.
  *
  * Platform note: Compose ships no docked toolbar (androidx FloatingToolbar
- * is the only toolbar there), so the token rows are pinned from
- * floating-toolbar.json's `docked` block (hub specs.md/guidelines.md) and
- * the renderer behavior is verified headlessly. Container pixels and the
- * exit transform itself remain visual/CDP evidence (headless exposes no
- * bounds reads and never paints View backgrounds).
+ * is the only toolbar there), so the geometry rows are pinned from
+ * floating-toolbar.json's `docked` block and the applied color tables from
+ * the md.comp.docked-toolbar.* token DEFINITIONS in
+ * ./docked-toolbar-tokens.ts (hub specs.md/guidelines.md); the renderer
+ * behavior is verified headlessly. Container pixels and the exit transform
+ * itself remain visual/CDP evidence (headless exposes no bounds reads and
+ * never paints View backgrounds).
  */
 
 import { expect, open, test } from "nsh/test";
@@ -22,6 +24,10 @@ import {
   dockedToolbarJustifyContent,
   dockedToolbarOverflowCapacity,
 } from "./docked-toolbar";
+import {
+  DOCKED_TOOLBAR_DISABLED_OPACITY,
+  DOCKED_TOOLBAR_TOKENS,
+} from "./docked-toolbar-tokens";
 
 const LIGHT = {
   primaryContainer: "#eaddffff",
@@ -58,7 +64,6 @@ function parseRuntime(app: any, hidden: number, ids: string[]) {
 
 interface DockedJson {
   container: {
-    color: string;
     height: number;
     leadingSpace: number;
     trailingSpace: number;
@@ -70,22 +75,6 @@ interface DockedJson {
   arrangement: Record<string, string>;
   fab: { gap: number; size: number };
   exit: { hideDistance: number; durationMs: number };
-  color: {
-    standard: {
-      container: string;
-      selectedContainer: string;
-      content: string;
-      selectedContent: string;
-      disabled: { color: string; opacity: number };
-    };
-    vibrant: {
-      container: string;
-      selectedContainer: string;
-      content: string;
-      selectedContent: string;
-      disabled: { color: string; opacity: number };
-    };
-  };
 }
 
 const DOCKED = (ftData as unknown as { docked: DockedJson }).docked;
@@ -359,7 +348,7 @@ test("docked FAB slot measurement: a wider FAB recomputes the budget at the same
   expect(app.shows("id:dk-runtime-overflow")).toBe(true);
 });
 
-test("data: the docked token rows pin the hub geometry and vibrant color style", () => {
+test("data: the docked rows pin the hub geometry (colors are component tokens)", () => {
   // md.comp.toolbar.docked: 64dp high, 16/16 leading/trailing, 32 max /
   // 4 min spacing, corner-none, surface-container.
   expect(DOCKED.container.height).toBe(64);
@@ -368,7 +357,7 @@ test("data: the docked token rows pin the hub geometry and vibrant color style",
   expect(DOCKED.container.maxSpacing).toBe(32);
   expect(DOCKED.container.minSpacing).toBe(4);
   expect(DOCKED.container.shape).toBe("none");
-  expect(DOCKED.container.color).toBe("surfaceContainer");
+  expect("color" in DOCKED.container).toBe(false);
   // Shared standard button treatment: 24dp icon in a 48dp touch target.
   expect(DOCKED.item.iconSize).toBe(24);
   expect(DOCKED.item.cell).toBe(48);
@@ -381,17 +370,9 @@ test("data: the docked token rows pin the hub geometry and vibrant color style",
   expect(DOCKED.fab.size).toBe(56);
   expect(DOCKED.exit.hideDistance).toBe(64);
   expect(DOCKED.exit.durationMs).toBe(200);
-  // Vibrant rows from md.comp.toolbar.vibrant: primary-container fill,
-  // surface-container selected pill, on-primary-container/on-surface
-  // content, on-surface @0.38 disabled.
-  expect(DOCKED.color.vibrant.container).toBe("primaryContainer");
-  expect(DOCKED.color.vibrant.selectedContainer).toBe("surfaceContainer");
-  expect(DOCKED.color.vibrant.content).toBe("onPrimaryContainer");
-  expect(DOCKED.color.vibrant.selectedContent).toBe("onSurface");
-  expect(DOCKED.color.vibrant.disabled.color).toBe("onSurface");
-  expect(DOCKED.color.vibrant.disabled.opacity).toBe(0.38);
-  expect(DOCKED.color.standard.container).toBe("surfaceContainer");
-  expect(DOCKED.color.standard.selectedContainer).toBe("secondaryContainer");
+  // The applied color tables are component tokens now (pinned by the
+  // token-definition test below) — the JSON carries no color column.
+  expect("color" in DOCKED).toBe(false);
 
   const overflow = (ftData as unknown as { overflow: { menu: string; source: string } }).overflow;
   expect(overflow.menu).toContain("overflow menu");
@@ -399,4 +380,66 @@ test("data: the docked token rows pin the hub geometry and vibrant color style",
   expect((ftData as unknown as { docked: { $comment: string } }).docked.$comment).toContain(
     "Compose ships NO docked/plain Toolbar",
   );
+});
+
+test("token definitions: the standard/vibrant color tables are md.comp.docked-toolbar.* tokens", () => {
+  // The definition is pure data — walkable without a mounted app (the
+  // component-tokens.test.tsx pattern). Role and alpha values resolve only
+  // inside a mounted app, so they are probed through the fixture above
+  // (probe-dk-*); here the definition is pinned shape-wise.
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(DOCKED_TOOLBAR_TOKENS.def as Record<string, unknown>, ["comp", "docked-toolbar"]);
+  expect(DOCKED_TOOLBAR_TOKENS.name).toBe("docked-toolbar");
+  // Two color configurations, each with the bar/item fill + content + state
+  // layer, the selected pill row and the disabled content/opacity pair.
+  const rows = ["container", "content", "stateLayer", "selected.container",
+    "selected.content", "selected.stateLayer", "disabled.content", "disabled.opacity"];
+  expect(paths.sort()).toEqual(
+    ["standard", "vibrant"]
+      .flatMap((variant) =>
+        rows.map((row) => `comp.docked-toolbar.${variant}.${row}`),
+      )
+      .sort(),
+  );
+  for (const variant of ["standard", "vibrant"]) {
+    for (const row of ["container", "content", "stateLayer", "selected.container",
+      "selected.content", "selected.stateLayer"]) {
+      expect(leafKinds[`comp.docked-toolbar.${variant}.${row}`]).toBe("reference");
+    }
+    // disabled.icon/label-text.color = on-surface @0.38 in BOTH sets; the
+    // element-icon fade keeps the plain literal.
+    expect(leafKinds[`comp.docked-toolbar.${variant}.disabled.content`]).toBe("derive");
+    expect(leafKinds[`comp.docked-toolbar.${variant}.disabled.opacity`]).toBe("literal");
+  }
+  const def = DOCKED_TOOLBAR_TOKENS.def as unknown as Record<
+    "standard" | "vibrant",
+    { disabled: { content: unknown; opacity: number } }
+  >;
+  expect(def.standard.disabled.opacity).toBe(0.38);
+  expect(def.vibrant.disabled.opacity).toBe(0.38);
+  expect(def.standard.disabled.opacity).toBe(DOCKED_TOOLBAR_DISABLED_OPACITY);
+  // No disabled container row exists in either set (the item keeps its
+  // per-state fill) — the resolver reports the enabled row's fill.
+  for (const variant of ["standard", "vibrant"] as const) {
+    expect("container" in (def[variant].disabled as unknown as Record<string, unknown>)).toBe(false);
+  }
 });

@@ -5,24 +5,26 @@
  * transcribed-NOT-applied blocks (modal surface chrome, docked set, year
  * and menu rows), the deprecated/hub-internal records, the pure blend math
  * the cell state layers resolve through, and — on the ROOT fixture's
- * fx-range mount (this family has no dedicated demo fixture; see the
- * report) — the a11y label contract and the spec-forced typescale/color
- * changes on the real spans.
+ * fx-range mount — the a11y label contract and the spec-forced
+ * typescale/color changes on the real spans.
  *
- * EVIDENCE BOUNDARY (coordinator rulings): role() has no theme in test
- * scope, so dateRangePickerColors() itself is NOT called here — its
- * composite formulas are pinned on theme.json's literal hex values with
- * the pure withAlpha/blend helpers (the button.test precedent), and the
- * real spans carry the component's actual colors/typescales (the root
- * fixture opens themed). The RANGE STATE MACHINE and the constraint
- * gating are pinned by the root components.test boundary suite and NOT
- * duplicated. The enabled day press path is proven positive-control-first
- * inside the a11y test (the checkbox false-pass precedent): every label
- * assertion follows a press whose caption moved.
+ * EVIDENCE BOUNDARY (coordinator rulings): the headless API reads TEXT spans
+ * only, so the component's resolved COLOR VALUES are asserted twice: on the
+ * REAL spans of the root fixture (on-surface / on-primary / subhead) and on
+ * the dedicated token-probe fixture's resolver probes
+ * (playground/fixtures/date-range-picker.tsx — band fill, state layers,
+ * disabled @0.38 rows), which is the only place role/derive leaves resolve.
+ * The pure composite formulas additionally pin withAlpha/blend on theme.json's
+ * literal hex values (the button.test precedent). The RANGE STATE MACHINE
+ * and the constraint gating are pinned by the root components.test boundary
+ * suite and NOT duplicated. The enabled day press path is proven
+ * positive-control-first inside the a11y test (the checkbox false-pass
+ * precedent): every label assertion follows a press whose caption moved.
  */
 
 import { expect, open, test } from "nsh/test";
 
+import { DATE_RANGE_PICKER_TOKENS } from "./date-range-picker-tokens";
 import { hitSlopForTarget, blend, withAlpha } from "./theme";
 import rangeData from "./tokens/date-range-picker.json";
 
@@ -33,14 +35,21 @@ const JUNE_15_2025 = new Date(2025, 5, 15, 12);
 /** theme.json values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
 const LIGHT = {
+  primary: "#6750a4ff",
   onSurface: "#1d1b20ff",
   onSurfaceVariant: "#49454fff",
   onPrimary: "#ffffffff",
+  secondaryContainer: "#e8def8ff",
+  onSecondaryContainer: "#1d192bff",
+  onPrimaryContainer: "#21005dff",
+  disabledContent: "#1d1b2061", // on-surface @0.38
 };
 const DARK = {
+  primary: "#d0bcffff",
   onSurface: "#e6e0e9ff",
   onSurfaceVariant: "#cac4d0ff",
   onPrimary: "#381e72ff",
+  secondaryContainer: "#4a4458ff",
 };
 
 test("data pins: the applied grid rows pin the hub's modal range-selection data", () => {
@@ -50,14 +59,12 @@ test("data pins: the applied grid rows pin the hub's modal range-selection data"
     day: {
       size: number;
       shape: string;
-      selectedContainer: string;
     };
-    label: { typeRole: string; unselected: string; selected: string; today: string; inRange: string };
-    band: { container: string; height: number; shape: string };
-    todayOutline: { color: string; width: number };
-    stateLayers: { unselected: string; selected: string; today: string; inRange: string };
-    weekdays: { color: string; typeRole: string; cellSize: number };
-    subhead: { color: string; typeRole: string };
+    label: { typeRole: string };
+    band: { height: number; shape: string };
+    todayOutline: { width: number };
+    weekdays: { typeRole: string; cellSize: number };
+    subhead: { typeRole: string };
   };
   // Grid: 7 columns x 40dp = the 280px bare grid; 6 constant weeks.
   expect(d.grid.columns).toBe(7);
@@ -69,45 +76,110 @@ test("data pins: the applied grid rows pin the hub's modal range-selection data"
   // JSON's own top-level `label` block.
   expect(d.day.size).toBe(40);
   expect(d.day.shape).toBe("full");
-  expect(d.day.selectedContainer).toBe("primary");
   expect(d.label.typeRole).toBe("bodyLarge");
-  expect(d.label.unselected).toBe("onSurface");
-  expect(d.label.selected).toBe("onPrimary");
-  expect(d.label.today).toBe("primary");
-  // The range override: in-range labels on-secondary-container.
-  expect(d.label.inRange).toBe("onSecondaryContainer");
-  // The active-indicator band: secondary-container, 40dp, corner-full.
-  expect(d.band.container).toBe("secondaryContainer");
+  // The active-indicator band: 40dp, corner-full (its COLOR is the
+  // md.comp.date-range-picker.day.inRange.container token).
   expect(d.band.height).toBe(40);
   expect(d.band.shape).toBe("full");
-  // Today outline: primary @1dp.
-  expect(d.todayOutline.color).toBe("primary");
+  // Today outline width (its COLOR is the day.today.outline token).
   expect(d.todayOutline.width).toBe(1);
-  // State layers: on-surface-variant / on-primary / primary /
-  // on-primary-container (the hub's per-state rows).
-  expect(d.stateLayers.unselected).toBe("onSurfaceVariant");
-  expect(d.stateLayers.selected).toBe("onPrimary");
-  expect(d.stateLayers.today).toBe("primary");
-  expect(d.stateLayers.inRange).toBe("onPrimaryContainer");
-  // Weekdays: body-large on-surface in 40dp cells; subhead title-small
-  // on-surface-variant; house header spacing.
-  expect(d.weekdays.color).toBe("onSurface");
+  // Weekdays: body-large in 40dp cells; subhead title-small; house header
+  // spacing.
   expect(d.weekdays.typeRole).toBe("bodyLarge");
   expect(d.weekdays.cellSize).toBe(40);
-  expect(d.subhead.color).toBe("onSurfaceVariant");
   expect(d.subhead.typeRole).toBe("titleSmall");
   expect(d.header.gap).toBe(4);
   expect(d.header.spaceBelow).toBe(4);
 });
 
-test("data pins: the disabled treatment carries the androidx fallback", () => {
-  const d = rangeData as unknown as {
-    disabled: { contentOpacity: number; selectedContainerOpacity: number };
+test("token definitions: the color tables are md.comp.date-range-picker.* tokens whose paths are the override keys", () => {
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
   };
-  // No disabled date rows exist in either hub set; androidx applies
-  // DisabledAlpha (0.38) with the in-source "no token values" TODO.
-  expect(d.disabled.contentOpacity).toBe(0.38);
-  expect(d.disabled.selectedContainerOpacity).toBe(0.38);
+  walk(DATE_RANGE_PICKER_TOKENS.def as Record<string, unknown>, [
+    "comp",
+    "date-range-picker",
+  ]);
+  // The calendar grid's cell states — the same groups ./date-picker-tokens
+  // defines, plus the range band.
+  for (const state of ["unselected", "today", "selected", "inRange"]) {
+    expect(paths).toContain(`comp.date-range-picker.day.${state}.content`);
+    expect(paths).toContain(`comp.date-range-picker.day.${state}.stateLayer`);
+  }
+  expect(paths).toContain("comp.date-range-picker.day.today.outline");
+  expect(paths).toContain("comp.date-range-picker.day.selected.container");
+  expect(paths).toContain("comp.date-range-picker.day.inRange.container");
+  expect(paths).toContain("comp.date-range-picker.day.disabled.content");
+  expect(paths).toContain("comp.date-range-picker.day.disabled.selectedContainer");
+  expect(paths).toContain("comp.date-range-picker.day.disabled.selectedContent");
+  expect(paths).toContain("comp.date-range-picker.weekdays");
+  expect(paths).toContain("comp.date-range-picker.subhead");
+  // The disabled rows are the androidx DisabledAlpha derivations (@0.38);
+  // everything else is a live role reference — no baked colors.
+  expect(leafKinds["comp.date-range-picker.day.disabled.content"]).toBe("derive");
+  expect(leafKinds["comp.date-range-picker.day.disabled.selectedContainer"]).toBe("derive");
+  expect(leafKinds["comp.date-range-picker.day.disabled.selectedContent"]).toBe("derive");
+  expect(leafKinds["comp.date-range-picker.day.inRange.container"]).toBe("reference");
+  expect(leafKinds["comp.date-range-picker.subhead"]).toBe("reference");
+  for (const path of paths) {
+    expect(["reference", "derive"]).toContain(leafKinds[path]);
+  }
+});
+
+test("token values: the leaves resolve to theme.json roles inside a mounted app (probe fixture)", async () => {
+  // The real cell fills/band/outline draw on Views (unreadable headlessly),
+  // so the fixture binds probes to the SAME resolver the component runs —
+  // role and derive leaves only resolve inside a mounted, themed app.
+  const app = await open("../playground/fixtures/date-range-picker.tsx");
+  const probe = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
+  expect(probe("probe-weekdays")).toBe(LIGHT.onSurface);
+  expect(probe("probe-subhead")).toBe(LIGHT.onSurfaceVariant);
+  // Content precedence: selected > inRange > today > unselected.
+  expect(probe("probe-plain-label")).toBe(LIGHT.onSurface);
+  expect(probe("probe-plain-layer")).toBe(LIGHT.onSurfaceVariant);
+  expect(probe("probe-today-label")).toBe(LIGHT.primary);
+  expect(probe("probe-today-outline")).toBe(LIGHT.primary);
+  expect(probe("probe-selected-label")).toBe(LIGHT.onPrimary);
+  expect(probe("probe-selected-fill")).toBe(LIGHT.primary);
+  expect(probe("probe-in-range-label")).toBe(LIGHT.onSecondaryContainer);
+  expect(probe("probe-in-range-fill")).toBe(LIGHT.secondaryContainer);
+  // The in-range layer is the hub's on-primary-container row (distinct
+  // from its on-secondary-container label) — the pair recorded in the
+  // definition header.
+  expect(probe("probe-in-range-layer")).toBe(LIGHT.onPrimaryContainer);
+  // A band cell that is today keeps the today ring (androidx Day).
+  expect(probe("probe-in-range-today-outline")).toBe(LIGHT.primary);
+  expect(probe("probe-in-range-today-label")).toBe(LIGHT.onSecondaryContainer);
+  // Disabled: labels @0.38, the endpoint circle + label @0.38, the band
+  // stays full-alpha.
+  expect(probe("probe-disabled-label")).toBe(LIGHT.disabledContent);
+  expect(probe("probe-disabled-selected-fill")).toBe("#6750a461");
+  expect(probe("probe-disabled-selected-label")).toBe("#ffffff61");
+  expect(probe("probe-disabled-in-range-fill")).toBe(LIGHT.secondaryContainer);
+  // Reactive to the appearance.
+  await app.setColorScheme("dark");
+  await app.waitUntil(() => probe("probe-subhead") === DARK.onSurfaceVariant);
+  expect(probe("probe-plain-label")).toBe(DARK.onSurface);
+  expect(probe("probe-selected-fill")).toBe(DARK.primary);
+  expect(probe("probe-in-range-fill")).toBe(DARK.secondaryContainer);
+  await app.setColorScheme("light");
 });
 
 test("data pins: the surface chrome, docked set, year and menu rows are transcribed-NOT-applied", () => {

@@ -9,7 +9,9 @@
 import type { Bounds } from "nsh";
 import { Text, View, mount, signal } from "nsh";
 
-import { Button, ScrollArea } from "../../src";
+import { Button, ScrollArea, scrollbarColors } from "../../src";
+import { useComponentTokens } from "../../src/component-tokens";
+import { SCROLLBAR_TOKENS } from "../../src/scrollbar-tokens";
 
 /** a "x,y wxh" frame caption (origin is in the scroll viewport box). */
 function frameText(frame: Bounds): string {
@@ -37,6 +39,7 @@ function Rows(props: { count: number }) {
 }
 
 function ScrollbarApp() {
+  const tokens = useComponentTokens(SCROLLBAR_TOKENS);
   const offset = signal(0);
   const content = signal(0);
   const viewport = signal(0);
@@ -144,6 +147,9 @@ function ScrollbarApp() {
       </View>
       <Caption testID="sb-frame-h-thumb">hthumb:{hThumb()}</Caption>
       <Caption testID="sb-frame-h-track">htrack:{hTrack()}</Caption>
+
+      {/* Color probe: the token resolver's real mounted values. */}
+      <Caption testID="sb-colors">thumb:{scrollbarColors(tokens).thumb} track:{scrollbarColors(tokens).track}</Caption>
     </View>
   );
 }

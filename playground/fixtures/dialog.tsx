@@ -17,6 +17,8 @@
  */
 
 import { Button } from "../../src/button";
+import { useComponentTokens } from "../../src/component-tokens";
+import { DIALOG_TOKENS } from "../../src/dialog-tokens";
 import { TextField } from "../../src/text-field";
 import { Dialog, dialogColors } from "../../src/dialog";
 import type { JSX } from "nsh";
@@ -38,7 +40,8 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
 /** Probe Texts bound to the colors resolver (light-scheme pins; the real
  * card spans + scrim cover the reactive theme-switch assertions). */
 function ProbeRow() {
-  const c = () => dialogColors();
+  const tokens = useComponentTokens(DIALOG_TOKENS);
+  const c = () => dialogColors(tokens);
   const probe = (slot: string, color: () => string): JSX.Element => (
     <View testID={`p-${slot}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() }}>{`p-${slot}`}</Text>

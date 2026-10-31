@@ -24,6 +24,8 @@ import {
   type CarouselItemContext,
   type CarouselLayout,
 } from "../../src";
+import { useComponentTokens } from "../../src/component-tokens";
+import { CAROUSEL_TOKENS } from "../../src/carousel-tokens";
 import { role, type RoleName } from "../../src/theme";
 
 type BlockId = string;
@@ -309,15 +311,16 @@ function Block(props: {
 }
 
 function CarouselFixture() {
+  const tokens = useComponentTokens(CAROUSEL_TOKENS);
   return (
     <Scroll style={{ flex: 1, backgroundColor: role("surface") }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 0 }}>
-        <Probe id="probe-item" color={carouselColors().item} />
-        <Probe id="probe-content" color={carouselColors().content} />
-        <Probe id="probe-hover" color={carouselColors().hoverLayer} />
-        <Probe id="probe-focus" color={carouselColors().focusLayer} />
-        <Probe id="probe-ripple" color={carouselColors().pressedRipple} />
-        <Probe id="probe-outline" color={carouselColors().outline} />
+        <Probe id="probe-item" color={carouselColors(tokens).item} />
+        <Probe id="probe-content" color={carouselColors(tokens).content} />
+        <Probe id="probe-hover" color={carouselColors(tokens).hoverLayer} />
+        <Probe id="probe-focus" color={carouselColors(tokens).focusLayer} />
+        <Probe id="probe-ripple" color={carouselColors(tokens).pressedRipple} />
+        <Probe id="probe-outline" color={carouselColors(tokens).outline} />
         <Block
           id="mb"
           title="Multi-browse"

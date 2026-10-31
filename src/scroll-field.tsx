@@ -46,12 +46,12 @@
 import type { JSX } from "nsh";
 import { cleanup, effect, keymap, signal, Text, View } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
+import { SCROLL_FIELD_TOKENS, type ScrollFieldTokenTree } from "./scroll-field-tokens";
 import {
   type CornerToken,
-  type RoleName,
   type TypeRole,
   cornerRadius,
-  role,
   typeStyle,
   withAlpha,
 } from "./theme";
@@ -61,20 +61,16 @@ interface ScrollFieldData {
   height: number;
   itemHeight: number;
   shape: CornerToken;
-  colors: {
-    container: RoleName;
-    content: RoleName;
-    selectedContent: RoleName;
-    disabledAlpha: number;
-  };
   typography: { item: TypeRole; selected: TypeRole };
 }
 
 const F = fieldData as unknown as ScrollFieldData;
 
-/** The resolved colors of the generic scroll field (theme-reactive; call
- * inside JSX/computed when appearance switches must follow). */
-export function scrollFieldColors(): {
+/** The resolved colors of the generic scroll field, read from the component
+ * token tree (md.comp.scroll-field.colors.*). `tokens` is REQUIRED — the
+ * component passes the tree it bound in its body. Theme-reactive: call it
+ * inside JSX/computed when appearance switches must follow. */
+export function scrollFieldColors(tokens: ScrollFieldTokenTree): {
   container: string;
   content: string;
   selectedContent: string;
@@ -82,14 +78,17 @@ export function scrollFieldColors(): {
   disabledContent: string;
   disabledSelectedContent: string;
 } {
-  const a = F.colors.disabledAlpha;
+  const a = tokens.colors.disabledAlpha();
   return {
-    container: role(F.colors.container),
-    content: role(F.colors.content),
-    selectedContent: role(F.colors.selectedContent),
-    disabledContainer: withAlpha(role(F.colors.container), a),
-    disabledContent: withAlpha(role("onSurface"), a),
-    disabledSelectedContent: withAlpha(role("onSurface"), a),
+    container: tokens.colors.container(),
+    content: tokens.colors.content(),
+    selectedContent: tokens.colors.selectedContent(),
+    disabledContainer: withAlpha(tokens.colors.container(), a),
+    // Both disabled content rows resolve on-surface at DisabledAlpha
+    // (ScrollFieldDefaults); disabledContent is its own reference, NOT
+    // selectedContent — a theme may move one without the other.
+    disabledContent: withAlpha(tokens.colors.disabledContent(), a),
+    disabledSelectedContent: withAlpha(tokens.colors.disabledContent(), a),
   };
 }
 
@@ -176,6 +175,9 @@ export interface ScrollFieldProps {
 
 /** The generic MD3 wheel: a wrapping option field (androidx ScrollField). */
 export function ScrollField(props: ScrollFieldProps) {
+  /** The ScrollField's own component tokens (md.comp.scroll-field.*), bound
+   * to the nearest theme in the body. */
+  const tokens = useComponentTokens(SCROLL_FIELD_TOKENS);
   const focused = signal(false);
 
   const count = () => {
@@ -211,7 +213,7 @@ export function ScrollField(props: ScrollFieldProps) {
   };
 
   const rowColor = (selected: boolean) => {
-    const colors = scrollFieldColors();
+    const colors = scrollFieldColors(tokens);
     if (!enabled()) {
       return selected
         ? (props.disabledSelectedContentColor ?? colors.disabledSelectedContent)
@@ -291,8 +293,8 @@ export function ScrollField(props: ScrollFieldProps) {
           height: boxH(),
           borderRadius: cornerRadius(props.shape ?? F.shape, boxH()),
           backgroundColor: enabled()
-            ? (props.containerColor ?? scrollFieldColors().container)
-            : (props.disabledContainerColor ?? scrollFieldColors().disabledContainer),
+            ? (props.containerColor ?? scrollFieldColors(tokens).container)
+            : (props.disabledContainerColor ?? scrollFieldColors(tokens).disabledContainer),
           overflow: "hidden",
         },
         props.style,

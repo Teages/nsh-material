@@ -41,12 +41,13 @@
 import type { AnimatedNode, Bounds, ScrollEvent, ScrollProps } from "nsh";
 import { Scroll, cleanup, createAnimatedValue, effect, signal, View } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
 import { EASING_STANDARD } from "./motion";
-import { role, type RoleName, withAlpha } from "./theme";
+import { SCROLLBAR_TOKENS, type ScrollbarTokenTree } from "./scrollbar-tokens";
+import { withAlpha } from "./theme";
 import barData from "./tokens/scrollbar.json";
 
 interface ScrollbarData {
-  thumbOpacity: number;
   thickness: number;
   thumbMinLength: number;
   thumbMaxLengthFraction: number;
@@ -54,17 +55,19 @@ interface ScrollbarData {
   crossAxisInset: number;
   fadeDurationMillis: number;
   fadeDelayMillis: number;
-  thumbColor: RoleName;
 }
 
 const B = barData as unknown as ScrollbarData;
 
-/** The theme-resolved scrollbar colors: outline at the androidx 0.7 alpha
- * for the thumb; the track is transparent by default. */
-export function scrollbarColors(): { thumb: string; track: string } {
+/** The resolved scrollbar colors, read from the component token tree
+ * (md.comp.scrollbar.*): outline at the androidx 0.7 alpha for the thumb;
+ * the track is transparent by default. `tokens` is REQUIRED — the caller
+ * binds the tree it bound in its body, so a caller can never observe a
+ * different value than the one painted. */
+export function scrollbarColors(tokens: ScrollbarTokenTree): { thumb: string; track: string } {
   return {
-    thumb: withAlpha(role(B.thumbColor), B.thumbOpacity),
-    track: "transparent",
+    thumb: withAlpha(tokens.thumb.color(), tokens.thumb.opacity()),
+    track: tokens.track(),
   };
 }
 
@@ -198,6 +201,9 @@ export interface ScrollbarProps {
 /** The presentational, visual-only scrollbar (androidx
  * nonInteractiveScrollbar). It takes sizes; it never handles touches. */
 export function Scrollbar(props: ScrollbarProps) {
+  /** The Scrollbar's own component tokens (md.comp.scrollbar.*), bound to
+   * the nearest theme in the body (a context lookup happens once). */
+  const tokens = useComponentTokens(SCROLLBAR_TOKENS);
   const geometry = () =>
     scrollbarThumbGeometry({
       offset: props.offset,
@@ -213,7 +219,7 @@ export function Scrollbar(props: ScrollbarProps) {
     });
 
   const isVertical = () => (props.orientation ?? "vertical") === "vertical";
-  const thumbColor = () => props.thumbColor ?? scrollbarColors().thumb;
+  const thumbColor = () => props.thumbColor ?? scrollbarColors(tokens).thumb;
 
   return (
     <View

@@ -19,11 +19,13 @@
  * Theme probes carry the resolved value as the probe text's COLOR (the
  * headless engine does not populate span backgroundColor). Resolvers are
  * never called from test code (raw calls are unthemed) — only their
- * probe-rendered values and the pure token JSON are asserted.
+ * probe-rendered values, the component-token definitions and the pure token
+ * JSON are asserted.
  */
 
 import { expect, open, test } from "nsh/test";
 
+import { CAROUSEL_TOKENS } from "./carousel-tokens";
 import {
   CAROUSEL_DEFAULTS,
   carouselFadeAlpha,
@@ -544,6 +546,61 @@ test("token data: the official measurements are transcribed with their sources",
   expect(CAROUSEL_DEFAULTS.itemSpacing).toBe(8);
   expect(CAROUSEL_DEFAULTS.verticalPadding).toBe(8);
   near(CAROUSEL_DEFAULTS.minAspectRatio, 9 / 16);
+});
+
+test("token definitions: the color rows are component tokens (paths are the override keys) and the JSON lost its color columns", () => {
+  // The definition is pure data — walkable without a mounted app. Role
+  // leaves resolve only inside a mounted app (the fixture probes above); the
+  // width/opacity literals are pinned directly.
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(CAROUSEL_TOKENS.def as Record<string, unknown>, ["comp", "carousel"]);
+  for (const path of [
+    "comp.carousel.container",
+    "comp.carousel.content",
+    "comp.carousel.withOutline.outline",
+    "comp.carousel.withOutline.width",
+    "comp.carousel.disabled.container",
+    "comp.carousel.disabled.containerOpacity",
+  ]) {
+    expect(paths).toContain(path);
+  }
+  expect(leafKinds["comp.carousel.container"]).toBe("reference");
+  expect(leafKinds["comp.carousel.content"]).toBe("reference");
+  expect(leafKinds["comp.carousel.withOutline.outline"]).toBe("reference");
+  expect(leafKinds["comp.carousel.withOutline.width"]).toBe("literal");
+  expect(leafKinds["comp.carousel.disabled.container"]).toBe("reference");
+  expect(leafKinds["comp.carousel.disabled.containerOpacity"]).toBe("literal");
+  const def = CAROUSEL_TOKENS.def as unknown as {
+    withOutline: { width: number };
+    disabled: { containerOpacity: number };
+  };
+  expect(def.withOutline.width).toBe(1);
+  expect(def.disabled.containerOpacity).toBe(0.38);
+  // The old JSON color block is gone; the non-color elevation rows and the
+  // state-layer-opacity note stay.
+  const raw = data as unknown as Record<string, unknown>;
+  expect(raw.color).toBe(undefined);
+  expect((raw.elevation as Record<string, string>).rest).toBe("level0");
+  expect(raw.stateLayerOpacity).toContain("STATE_LAYER_OPACITY");
 });
 
 // ---------------------------------------------------------------------------

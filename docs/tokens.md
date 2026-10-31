@@ -37,16 +37,33 @@ Rules that follow from it:
   Registering it in an app theme is what adds `md.comp.<name>` to that app's
   type and makes those paths overridable.
 
-Migration status (2026-10-31): **Button, IconButton, Checkbox, Radio, Switch,
-Card, Divider, Progress, Chip, Badge, SegmentedButton, SplitButton,
+Migration status (2026-10-31): **every component family with applied color
+tables is migrated** — 40 `src/<name>-tokens.ts` files, each family's color
+columns removed from its JSON. That covers Button, IconButton, Checkbox, Radio,
+Switch, Card, Divider, Progress, Chip, Badge, SegmentedButton, SplitButton,
 ButtonGroup, NavigationBar, NavigationRail, NavigationDrawer, Tabs, List,
-TextField, SearchBar, SearchView, Menu, SideSheet, Tooltip, RichTooltip**
-— their color tables are `src/<name>-tokens.ts` and their JSONs keep only the
-non-color columns. The remainder (dialog/time-picker, the date pickers, the
-scroll family, carousel, the toolbars, FAB family, slider, bottom sheet,
-top app bar, snackbar, loading indicator) still resolves colors through
-`role()`; each migration moves its color columns into `src/<name>-tokens.ts`
-as the previous ones did.
+TextField, SearchBar, SearchView, Menu, SideSheet, Tooltip, RichTooltip,
+TopAppBar, Snackbar, Slider, BottomSheet, FAB, FabMenu, LoadingIndicator,
+Carousel, ScrollField, Scrollbar, Dialog, TimePicker, DatePicker,
+DateRangePicker.
+
+What is deliberately NOT a component token:
+
+- **`role()` in `src/icon.tsx`** — an Icon's default color, which every
+  component overrides with its own content token (icons draw on Canvas and
+  cannot inherit).
+- **`role()` in `src/transition.tsx`** — the container-transform overlay's
+  background: a motion primitive, not a component surface.
+- The **exposed-dropdown / autocomplete field** inside the menu is a composite:
+  its colors are `md.comp.menu.autocomplete.*` (6 leaves), the filled-field
+  anatomy the pre-token code hard-coded — the hub publishes no menu-specific
+  field rows.
+- **Pure data components** with no applied colors (`spacing`,
+  `pull-to-refresh`) and the shape library.
+- **State-layer opacities** stay `sys.state` / `STATE_LAYER_OPACITY` (one value
+  read by many components), except where a component token publishes its own
+  opacity leaf (`carousel.disabled.containerOpacity`, `scrollbar.thumb.opacity`,
+  segmented/button-group `contentOpacity`).
 
 One deviation recorded with the tooltip migration: `typeStyle()` reads
 `sys.json` (androidx v31.0.11), so the rich tooltip's body tracking is 0.2, not

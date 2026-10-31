@@ -1,13 +1,14 @@
 /**
  * MD3 dialog for nsh, rebuilt on the token-data architecture (L1
- * ./tokens/dialog.json + sys.json → L2 ./theme.ts → this renderer;
+ * ./tokens/dialog.json (non-color data) + ./dialog-tokens.ts (the color
+ * token definitions) + sys.json → L2 ./theme.ts → this renderer;
  * ./button.tsx is the reference layering, navigation-drawer.tsx (R9a) the
  * overlay/scrim/exit-bookkeeping precedent). Sources: the hub
  * docs/components/dialogs/* (token sets md.comp.dialog — basic dialogs —
  * and md.comp.full-screen-dialog, both applied) + androidx AlertDialog.kt /
- * tokens/DialogTokens.kt (v0_210) / Scrim.kt. Every value's source is
- * cited in the JSON; the notes below carry only the renderer's own
- * decisions.
+ * tokens/DialogTokens.kt (v0_210) / Scrim.kt. Every color's source is
+ * cited in ./dialog-tokens.ts, every other value's in the JSON; the notes
+ * below carry only the renderer's own decisions.
  *
  * ── Anatomy (hub specs + measurements) ─────────────────────────────────
  * A centered card (surface-container-high, extra-large 28 corners, level-3
@@ -72,19 +73,18 @@
 import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, Text, View } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
+import { DIALOG_TOKENS, type DialogTokenTree } from "./dialog-tokens";
 import { Icon, type IconName } from "./icon";
 import { Button, IconButton } from "./button";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
 import {
   type CornerToken,
   type ElevationLevel,
-  type RoleName,
   type TypeRole,
   cornerRadius,
   elevationStyle,
-  role,
   typeStyle,
-  withAlpha,
 } from "./theme";
 import data from "./tokens/dialog.json";
 
@@ -142,7 +142,6 @@ export interface DialogProps {
  * the cast documents the schema, which is ours and reviewed by tests). */
 interface DialogData {
   container: {
-    color: RoleName;
     elevation: ElevationLevel;
     shape: CornerToken;
     minWidth: number;
@@ -151,17 +150,16 @@ interface DialogData {
     sideInset: number;
   };
   headline: {
-    color: RoleName;
     typeRole: TypeRole;
     spaceBelow: number;
     alignWithIcon: "center" | "start";
     alignWithoutIcon: "center" | "start";
   };
-  icon: { size: number; color: RoleName; spaceBelow: number };
-  supportingText: { color: RoleName; typeRole: TypeRole; spaceBelow: number };
-  action: { color: RoleName; typeRole: TypeRole; spaceBetween: number; extraSpaceAbove: number };
-  divider: { height: number; color: RoleName };
-  scrim: { color: RoleName; opacity: number };
+  icon: { size: number; spaceBelow: number };
+  supportingText: { typeRole: TypeRole; spaceBelow: number };
+  action: { typeRole: TypeRole; spaceBetween: number; extraSpaceAbove: number };
+  divider: { height: number };
+  scrim: { opacity: number };
 }
 
 const D = data as unknown as DialogData;
@@ -172,7 +170,7 @@ const D = data as unknown as DialogData;
  * binds probe Texts to this same resolver; the CDP probe is the visual
  * cross-check (docs/tokens.md verification status). Pure data resolution:
  * call it inside JSX/computed when it must be reactive. */
-export function dialogColors(): {
+export function dialogColors(tokens: DialogTokenTree): {
   container: string;
   scrim: string;
   icon: string;
@@ -181,12 +179,12 @@ export function dialogColors(): {
   action: string;
 } {
   return {
-    container: role(D.container.color),
-    scrim: withAlpha(role(D.scrim.color), D.scrim.opacity),
-    icon: role(D.icon.color),
-    headline: role(D.headline.color),
-    supporting: role(D.supportingText.color),
-    action: role(D.action.color),
+    container: tokens.container(),
+    scrim: tokens.scrim(),
+    icon: tokens.icon(),
+    headline: tokens.headline(),
+    supporting: tokens.supportingText(),
+    action: tokens.action.label(),
   };
 }
 
@@ -198,9 +196,9 @@ function toAlign(a: "center" | "start"): "center" | "flex-start" {
 
 /** Renders an icon slot per the icon contract (name → sized + colored Icon;
  * element → untouched). */
-function renderIconSlot(spec: DialogIcon): JSX.Element {
+function renderIconSlot(spec: DialogIcon, color: string): JSX.Element {
   return typeof spec === "string" ? (
-    <Icon name={spec as IconName} size={D.icon.size} color={role(D.icon.color)} />
+    <Icon name={spec as IconName} size={D.icon.size} color={color} />
   ) : (
     spec
   );
@@ -272,6 +270,7 @@ type DialogOverlayProps = DialogProps & { onExited: () => void };
  * — which play when `createMotion` runs, i.e. when this body runs —
  * animate every opening. */
 function DialogOverlay(props: DialogOverlayProps) {
+  const tokens = useComponentTokens(DIALOG_TOKENS);
   // Scrim: one opacity spring on the default-effects token (androidx's
   // ScrimAlphaAnimation spec — see createSpringFade; NOT the enter/exit
   // screen pairings, which snap an opacity).
@@ -335,7 +334,7 @@ function DialogOverlay(props: DialogOverlayProps) {
           // container.sideInsetSource).
           paddingLeft: D.container.sideInset,
           paddingRight: D.container.sideInset,
-          backgroundColor: withAlpha(role(D.scrim.color), D.scrim.opacity),
+          backgroundColor: tokens.scrim(),
         },
         scrim.style,
       ]}
@@ -360,7 +359,7 @@ function DialogOverlay(props: DialogOverlayProps) {
             paddingRight: D.container.padding,
             paddingBottom: D.container.padding,
             borderRadius: cornerRadius(D.container.shape, D.container.minWidth),
-            backgroundColor: role(D.container.color),
+            backgroundColor: tokens.container(),
             ...elevationStyle(D.container.elevation),
             rowGap: 16,
           },
@@ -376,7 +375,7 @@ function DialogOverlay(props: DialogOverlayProps) {
               paddingBottom: D.icon.spaceBelow,
             }}
           >
-            {renderIconSlot(props.icon)}
+            {renderIconSlot(props.icon, tokens.icon())}
           </View>
         ) : null}
         {props.headline != null ? (
@@ -390,7 +389,7 @@ function DialogOverlay(props: DialogOverlayProps) {
             }}
           >
             <Text
-              style={[typeStyle(D.headline.typeRole), { color: role(D.headline.color) }]}
+              style={[typeStyle(D.headline.typeRole), { color: tokens.headline() }]}
             >
               {props.headline}
             </Text>
@@ -401,7 +400,7 @@ function DialogOverlay(props: DialogOverlayProps) {
             <Text
               style={[
                 typeStyle(D.supportingText.typeRole),
-                { color: role(D.supportingText.color) },
+                { color: tokens.supportingText() },
               ]}
             >
               {props.children}
@@ -419,7 +418,7 @@ function DialogOverlay(props: DialogOverlayProps) {
             style={{
               height: D.divider.height,
               alignSelf: "stretch",
-              backgroundColor: role(D.divider.color),
+              backgroundColor: tokens.divider(),
             }}
           />
         ) : null}
@@ -479,17 +478,12 @@ function DialogOverlay(props: DialogOverlayProps) {
  * been created" annotation and are NOT rendered — the action lives in the
  * header, which is where the applied rows put it. */
 interface FullScreenData {
-  container: { color: RoleName; elevation: ElevationLevel; shape: string };
+  container: { elevation: ElevationLevel; shape: string };
   header: {
     height: number;
-    color: RoleName;
-    onScrollColor: RoleName;
     onScrollElevation: ElevationLevel;
-    headlineColor: RoleName;
     headlineTypeRole: TypeRole;
-    iconColor: RoleName;
     iconSize: number;
-    actionColor: RoleName;
     actionTypeRole: TypeRole;
   };
 }
@@ -615,6 +609,7 @@ type FullScreenSurfaceProps = FullScreenDialogProps & { onExited: () => void };
 /** The full-bleed surface. Mounted fresh per open (FullScreenDialog's
  * `<If>` re-creates it), so the enter fade plays on every opening. */
 function FullScreenSurface(props: FullScreenSurfaceProps) {
+  const tokens = useComponentTokens(DIALOG_TOKENS);
   const surface = createMotion({ enter: SURFACE_ENTER });
 
   // Exit bookkeeping (the basic-dialog pattern, one motion): `exiting`
@@ -661,7 +656,7 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
           bottom: 0,
           zIndex: 50,
           flexDirection: "column",
-          backgroundColor: role(FS.container.color),
+          backgroundColor: tokens.fullScreen.container(),
           ...elevationStyle(FS.container.elevation),
         },
         surface.style,
@@ -680,12 +675,12 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
           alignItems: "center",
           paddingLeft: 16,
           paddingRight: 16,
-          backgroundColor: role(FS.header.color),
+          backgroundColor: tokens.fullScreen.header.container(),
         }}
       >
         <IconButton
           variant="standard"
-          icon={<Icon name="close" size={FS.header.iconSize} color={role(FS.header.iconColor)} />}
+          icon={<Icon name="close" size={FS.header.iconSize} color={tokens.fullScreen.header.icon()} />}
           accessibilityLabel="Close"
           onPress={() => {
             Keyboard.dismiss();
@@ -700,7 +695,7 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
           >
             <Text
               numberOfLines={1}
-              style={[typeStyle(FS.header.headlineTypeRole), { color: role(FS.header.headlineColor) }]}
+              style={[typeStyle(FS.header.headlineTypeRole), { color: tokens.fullScreen.header.headline() }]}
             >
               {props.headline}
             </Text>
@@ -728,7 +723,7 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
           style={{
             height: 1,
             alignSelf: "stretch",
-            backgroundColor: role(D.divider.color),
+            backgroundColor: tokens.divider(),
           }}
         />
       ) : null}

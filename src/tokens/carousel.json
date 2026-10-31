@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.carousel-item.* + the carousel layouts' measurement tables — transcribed from the hub components/carousel/{overview,specs,guidelines,accessibility}.md snapshot (2026-05-18), cross-checked against androidx material3 carousel/{Carousel.kt,Keylines.kt,KeylineList.kt,Strategy.kt,Arrangement.kt,CarouselParallaxScrollEffect.kt} (androidx-main commit fee45fa42fcd938da8c54fc9252e6a5af6709746). Source conflicts resolve per docs/tokens.md: the hub measurement tables set the requirements; androidx deltas are recorded, never silently merged. Geometry math is PORTED from the androidx keyline providers (see src/carousel.tsx) — this file only holds the numeric constants those providers take.",
+  "$comment": "md.comp.carousel-item.* + the carousel layouts' measurement tables — transcribed from the hub components/carousel/{overview,specs,guidelines,accessibility}.md snapshot (2026-05-18), cross-checked against androidx material3 carousel/{Carousel.kt,Keylines.kt,KeylineList.kt,Strategy.kt,Arrangement.kt,CarouselParallaxScrollEffect.kt} (androidx-main commit fee45fa42fcd938da8c54fc9252e6a5af6709746). Source conflicts resolve per docs/tokens.md: the hub measurement tables set the requirements; androidx deltas are recorded, never silently merged. Geometry math is PORTED from the androidx keyline providers (see src/carousel.tsx) — this file only holds the numeric constants those providers take. The COLOR rows (container, content, with-outline.outline/width, disabled) are component TOKENS now: they live as references and literals in /src/carousel-tokens.ts, transcribed from the same sources. This file keeps the measurement tables, the non-color elevation rows and the behavior/layout notes.",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/carousel/specs.md — md.comp.carousel-item (27 tokens) + the Multi-browse / Uncontained / Uncontained multi-aspect ratio / Hero / Center-aligned hero / Full-screen measurement tables; guidelines.md (snap vs default scrolling, Show all requirement); accessibility.md ('The Show all button should have a padding of 4dp', the 48dp arrow alternative, labels, reduced motion)",
@@ -74,36 +74,14 @@
       "source": "accessibility.md: 'The Show all button should have a padding of 4dp' (the dedicated vertically-scrolling page of all items is the requirement; full-screen carousels are exempt)"
     }
   },
-  "color": {
-    "source": "md.comp.carousel-item.* (the Enabled/Container + state-layer rows); the hub set defines the outline rows only under 'with-outline'",
-    "container": "surface",
-    "containerSource": "md.comp.carousel-item.container.color = md.sys.color.surface; container.elevation = md.sys.elevation.level0 — the default (no-outline) item",
-    "content": "onSurface",
-    "contentSource": "md.comp.carousel-item.(hover|focus|pressed).state-layer.color = md.sys.color.on-surface — the content color of the surface container, and the one constant state-layer color in the set",
-    "stateLayer": {
-      "hover": 0.08,
-      "focus": 0.1,
-      "pressed": 0.1,
-      "source": "md.comp.carousel-item.hover/focus/pressed.state-layer.opacity = md.sys.state.(hover|focus|pressed).state-layer-opacity; values resolve through src/theme.ts STATE_LAYER_OPACITY (sys.json)"
-    },
-    "withOutline": {
-      "outline": "outline",
-      "width": 1,
-      "source": "md.comp.carousel-item.with-outline.outline.color = md.sys.color.outline; with-outline.outline.width = 1dp; disabled.outline.opacity = 0.12 — the hub's optional outlined item variant. NOT rendered by default (the default set has no border); recorded for the option."
-    },
-    "elevation": {
-      "rest": "level0",
-      "hover": "level1",
-      "focus": "level0",
-      "pressed": "level0",
-      "source": "md.comp.carousel-item.container.elevation = md.sys.elevation.level0; hover.container.elevation = level1; focus/pressed = level0"
-    },
-    "disabled": {
-      "containerOpacity": 0.38,
-      "container": "surface",
-      "source": "md.comp.carousel-item.disabled.container.opacity = 0.38; disabled.container.color = md.sys.color.surface — no disabled prop in the API (the library's items stay actionable); recorded."
-    }
+  "elevation": {
+    "rest": "level0",
+    "hover": "level1",
+    "focus": "level0",
+    "pressed": "level0",
+    "source": "md.comp.carousel-item.container.elevation = md.sys.elevation.level0; hover.container.elevation = level1; focus/pressed = level0"
   },
+  "stateLayerOpacity": "hover/focus/pressed rows reference md.sys.state.{hover,focus,pressed}.state-layer-opacity — resolved through ./theme STATE_LAYER_OPACITY (sys.json state.stateLayerOpacity: 0.08 / 0.1 / 0.1), never duplicated here (the same note as the checkbox JSON)",
   "behavior": {
     "scroll": "guidelines.md: 'Default: Standard scrolling. Recommended for uncontained layouts.' / 'Snap-scrolling: Scrolled items snap to the carousel's layout. Recommended for multi-browse, hero, and full-screen layouts.' — the component sets snapToOffsets for multi-browse/hero/fading/full-screen, none for uncontained/multi-aspect.",
     "heroAdvance": "overview.md: 'Hero carousels swipe through one item at a time' + CarouselDefaults.singleAdvanceFlingBehavior (PagerSnapDistance.atMost(1)) → disableIntervalMomentum on hero/full-screen.",
@@ -118,8 +96,8 @@
     }
   },
   "notExposed": {
-    "withOutlineVariant": "md.comp.carousel-item.with-outline.* — the hub's optional outlined item variant; the default token set has no outline (only the with-outline set does). The component draws the default set; the rows are transcribed above for a later `outline` option.",
-    "disabledRows": "md.comp.carousel-item.disabled.* — the carousel API has no disabled prop (items stay actionable, as in androidx's CarouselState).",
+    "withOutlineVariant": "md.comp.carousel-item.with-outline.* — the hub's optional outlined item variant; the default token set has no outline (only the with-outline set does). The component draws the default set; the color/width rows are token definitions in /src/carousel-tokens.ts for a later `outline` option.",
+    "disabledRows": "md.comp.carousel-item.disabled.* — the carousel API has no disabled prop (items stay actionable, as in androidx's CarouselState). The disabled color rows are token definitions in /src/carousel-tokens.ts (transcribed, not painted).",
     "focusIndicator": "md.comp.carousel-item.focus.indicator.* (secondary, md.sys.state.focus-indicator.thickness / outer-offset) — the numeric values are absent from both snapshots (sys.json focusIndicator note); the library renders the focus state layer only (repo-wide rule).",
     "fullScreenLayout": "the spec's Full-screen layout (vertically scrolling, portrait only, 0 padding, 16dp between items) is implemented in the geometry resolver and exported as fullScreenKeylineList, but the catalog examples required this round do not include a full-screen demo (the entry's six examples are the brief's)."
   }

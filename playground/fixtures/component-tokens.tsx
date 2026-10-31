@@ -20,7 +20,8 @@ import {
   MaterialThemeProvider,
 } from "../../src/index";
 
-/** The app's theme: Button registered, so `md.comp.button` exists. */
+/** The app's theme: Button registered, so `md.comp.button` exists (and the
+ * multi-component case lives in ./component-tokens-card.tsx). */
 const app = defineMaterialTheme({ comp: { button: BUTTON_TOKENS } });
 
 const INNER = createColorScheme("#ff0000");

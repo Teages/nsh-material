@@ -8,7 +8,9 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Button, ScrollField } from "../../src";
+import { Button, ScrollField, scrollFieldColors } from "../../src";
+import { useComponentTokens } from "../../src/component-tokens";
+import { SCROLL_FIELD_TOKENS } from "../../src/scroll-field-tokens";
 
 function Caption(props: { testID: string; children?: unknown }) {
   return (
@@ -19,6 +21,8 @@ function Caption(props: { testID: string; children?: unknown }) {
 }
 
 function WheelApp() {
+  const tokens = useComponentTokens(SCROLL_FIELD_TOKENS);
+  const fieldColors = () => scrollFieldColors(tokens);
   const basic = signal(3);
   const wrap = signal(4);
   const hour = signal(9);
@@ -131,6 +135,9 @@ function WheelApp() {
           onPress={() => dynamic.set(8)}
           testID="sf-dynamic-set"
         />
+        {/* Color probes: the token resolver's real mounted values (the
+            headless API reads text spans only). */}
+        <Caption testID="sf-colors">container:{fieldColors().container} content:{fieldColors().content} selected:{fieldColors().selectedContent} disabledContainer:{fieldColors().disabledContainer} disabledContent:{fieldColors().disabledContent}</Caption>
       </View>
     </Scroll>
   );

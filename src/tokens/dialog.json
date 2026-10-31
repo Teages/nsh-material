@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.dialog — the hub's BASIC-dialog token set (45 rows) — applied by src/dialog.tsx; plus md.comp.full-screen-dialog (the hub's SECOND dialog set, 56 rows) transcribed under `fullScreen` — applied 2026-10-30 by FullScreenDialog. The hub ships NO hero dialog variants; the only other set is full-screen. Sources resolve per docs/tokens.md: the hub table wins over annotations and over androidx; divergences live in androidxDelta with evidence; deprecated rows are transcribed, never applied.",
+  "$comment": "md.comp.dialog — the NON-COLOR columns of the hub's BASIC-dialog token set (45 rows) — applied by src/dialog.tsx; plus md.comp.full-screen-dialog (the hub's SECOND dialog set, 56 rows) under `fullScreen` — applied 2026-10-30 by FullScreenDialog. The COLOR tables are component tokens now: src/dialog-tokens.ts defines md.comp.dialog.* (container, headline, icon, supportingText, action label + state layers, divider, the androidx-derived scrim, and the full-screen container/header/action rows) with the source citations and every hub-vs-androidx delta in its header. THIS file carries geometry, elevation, motion, behavior/layout and the transcribed-not-applied notes. Sources resolve per docs/tokens.md: the hub table wins over annotations and over androidx; divergences live in androidxDelta with evidence; deprecated rows are transcribed, never applied.",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/dialogs/specs.md (2026-05-18 snapshot) — token sets md.comp.dialog (45 rows) + md.comp.full-screen-dialog (56 rows); the 'Basic dialog measurements' and 'Full-screen dialog measurements' tables; guidelines.md (two variants, the two-action rules, dismissal, scrolling, adaptive/window-size guidance); accessibility.md (alert-dialog role on web, initial focus, keyboard table, labeling); overview.md",
@@ -12,8 +12,6 @@
   },
   "container": {
     "source": "md.comp.dialog.container.* rows + the 'Basic dialog measurements' table; androidx AlertDialogDefaults + DialogTokens",
-    "color": "surfaceContainerHigh",
-    "colorSource": "md.comp.dialog.container.color = md.sys.color.surface-container-high; androidx DialogTokens.ContainerColor = SurfaceContainerHigh",
     "elevation": "level3",
     "elevationSource": "md.comp.dialog.container.elevation = md.sys.elevation.level3; androidx ContainerElevation = ElevationTokens.Level3 — applied as the elevationStyle box-shadow (the tonal color row carries the tint, androidxDelta.tonalElevation)",
     "shape": "extraLarge",
@@ -29,8 +27,6 @@
   },
   "headline": {
     "source": "md.comp.dialog.headline.* + the measurements alignment rows; androidx HeadlineColor/HeadlineFont + the title Box alignment",
-    "color": "onSurface",
-    "colorSource": "md.comp.dialog.headline.color = md.sys.color.on-surface; androidx HeadlineColor = OnSurface",
     "typeRole": "headlineSmall",
     "typeRoleSource": "md.comp.dialog.headline.type = md.sys.typescale.headline-small; androidx HeadlineFont = HeadlineSmall",
     "spaceBelow": 16,
@@ -44,15 +40,11 @@
     "source": "md.comp.dialog.with-icon.*; androidx IconSize/IconColor + the icon Box alignment",
     "size": 24,
     "sizeSource": "md.comp.dialog.with-icon.icon.size = 24dp; androidx IconSize = 24.0.dp",
-    "color": "secondary",
-    "colorSource": "md.comp.dialog.with-icon.icon.color = md.sys.color.secondary; androidx IconColor = Secondary (the color-mapping diagram's 'Secondary' callout)",
     "spaceBelow": 16,
     "spaceBelowSource": "measurements 'Padding between icon and title | 16dp'; androidx IconPadding = PaddingValues(bottom = 16.dp); the icon itself is center-aligned (androidx Alignment.CenterHorizontally)"
   },
   "supportingText": {
     "source": "md.comp.dialog.supporting-text.*; androidx SupportingTextColor/SupportingTextFont + textPadding",
-    "color": "onSurfaceVariant",
-    "colorSource": "md.comp.dialog.supporting-text.color = md.sys.color.on-surface-variant; androidx SupportingTextColor = OnSurfaceVariant",
     "typeRole": "bodyMedium",
     "typeRoleSource": "md.comp.dialog.supporting-text.type = md.sys.typescale.body-medium; androidx SupportingTextFont = BodyMedium",
     "spaceBelow": 24,
@@ -60,32 +52,20 @@
   },
   "action": {
     "$comment": "Dialog actions are TEXT buttons (androidx AlertDialogContent: 'in most cases, TextButtons should be used for dismiss and confirm buttons') — the renderer hosts them as Button variant 'text' size 'sm' (40dp high, label-large, the button token set's own state layers + ink).",
-    "color": "primary",
-    "colorSource": "md.comp.dialog.action.label-text.color = md.sys.color.primary; androidx ActionLabelTextColor = Primary",
     "typeRole": "labelLarge",
     "typeRoleSource": "md.comp.dialog.action.label-text.type = md.sys.typescale.label-large; androidx ActionLabelTextFont = LabelLarge",
     "spaceBetween": 8,
     "spaceBetweenSource": "measurements 'Padding between buttons | 8dp'; androidx ButtonsMainAxisSpacing = 8.dp (ButtonsCrossAxisSpacing = 8.dp too — the stacked case is notExposed.stackedActions)",
     "extraSpaceAbove": 8,
-    "extraSpaceAboveSource": "DERIVATION, not an independent token: the card column spaces siblings at the 16dp row (the title→body measurement); the body→actions measurement is 24dp, so the actions row adds 24−16 = 8dp of top padding when a body/form sits directly above it (without the divider). Composed from the two published rows.",
-    "stateLayers": {
-      "hover": "primary",
-      "focus": "primary",
-      "pressed": "primary",
-      "source": "md.comp.dialog.action.(hover|focus|pressed).state-layer.color = md.sys.color.primary at md.sys.state.(hover|focus|pressed).state-layer-opacity (0.08/0.1/0.1 via theme STATE_LAYER_OPACITY); action.(hover|focus|pressed).label-text.color stays primary in every state. Carried by the text Buttons' own token machinery (tokens/button.json variant text) — not re-rendered here."
-    }
+    "extraSpaceAboveSource": "DERIVATION, not an independent token: the card column spaces siblings at the 16dp row (the title→body measurement); the body→actions measurement is 24dp, so the actions row adds 24−16 = 8dp of top padding when a body/form sits directly above it (without the divider). Composed from the two published rows."
   },
   "divider": {
     "$comment": "The hub anatomy lists 'Divider (optional)' between the supporting text and the buttons; the set's own divider rows are DEPRECATED with a redirect to the standalone divider component tokens (see deprecated.divider) — the renderer applies the REPLACEMENT (the R9a drawer divider ruling).",
     "height": 1,
-    "heightSource": "measurements 'Divider height | 1dp' (the deprecated with-divider.divider.height row's value; the replacement md.comp.divider.thickness)",
-    "color": "outlineVariant",
-    "colorSource": "the deprecated row names md.sys.color.outline, but its annotation redirects to md.comp.divider.color = md.sys.color.outline-variant (divider.tsx) — applied as outline-variant"
+    "heightSource": "measurements 'Divider height | 1dp' (the deprecated with-divider.divider.height row's value; the replacement md.comp.divider.thickness)"
   },
   "scrim": {
     "$comment": "The md.comp.dialog set defines NO scrim rows at all (its 45 rows cover container/actions/icon/headline/supporting-text/divider/subhead only) — the scrim rides androidx ScrimDefaults, exactly the R9a drawer ruling. The full-screen-dialog set carries no scrim rows either (it is not a modal overlay).",
-    "color": "scrim",
-    "colorSource": "androidx Scrim.kt ScrimDefaults.color = ScrimTokens.ContainerColor.copy(alpha = ScrimTokens.ContainerOpacity); ScrimTokens.ContainerColor = md.sys.color.scrim",
     "opacity": 0.32,
     "opacitySource": "androidx ScrimTokens.ContainerOpacity = 0.32f (the legacy build's value too)"
   },
@@ -95,27 +75,16 @@
     "exposedNote": "APPLIED 2026-10-30 — rendered by FullScreenDialog (full-bleed surface + pinned 56dp header with the close icon; the hub's compact-window-only guidance and the discard-confirmation on dismiss are caller-gated), superseding the earlier 'no full-screen variant in the backward-compatible API' reading; the action-bar rows stay unrendered (the bug annotation above)",
     "source": "md.comp.full-screen-dialog.* rows + the 'Full-screen dialog measurements' table (container shape 0dp, container width max 560dp, header 56dp high × container width, bottom action bar 56dp × container width, top/left/right padding 24dp, between elements 8dp, divider 1dp, close icon 24dp, headline start-aligned)",
     "container": {
-      "color": "surface",
       "elevation": "level0",
       "shape": "none"
     },
     "header": {
       "height": 56,
-      "color": "surface",
       "elevation": "level0",
-      "onScrollColor": "surfaceContainer",
       "onScrollElevation": "level2",
-      "headlineColor": "onSurface",
       "headlineTypeRole": "titleLarge",
-      "iconColor": "onSurface",
       "iconSize": 24,
-      "actionColor": "primary",
-      "actionTypeRole": "labelLarge",
-      "actionStateLayers": {
-        "hover": "primary",
-        "focus": "primary",
-        "pressed": "primary"
-      }
+      "actionTypeRole": "labelLarge"
     },
     "actionBarBugRows": "action-bar.container.height = 56dp / container.color = surface / container.elevation = level0 / on-scroll.container.elevation = level2, the whole action-bar.label-text.* group (label-large set, primary) and action-bar.{hover,focus,pressed}.{label-text.color, state-layer.color, state-layer.opacity} — every one annotated 'Bug: should not have been created. If needed, copy to your own tokens.'",
     "dividerDeprecated": "with-divider.divider.color = md.sys.color.surface-variant / divider.height = 1dp — deprecated with the md.comp.divider.{color,thickness} redirect (same annotation as the basic set)"
@@ -142,7 +111,7 @@
     "source": "hub specs.md token-table annotations",
     "surfaceTint": "md.comp.dialog.container.surface-tint-layer.color = md.sys.color.surface-tint — 'Deprecated as part of the update from opacity based surfaces to tonal surfaces. Surfaces no longer use surface-tint layers for tinting, please use the desired surface role directly as the container color.'",
     "subhead": "md.comp.dialog.subhead.* (7 rows: the headline-small type set + on-surface) — 'Tokens deprecated to align taxonomy with full-screen dialogs. Please use md.comp.dialog.headline.… instead' — the headline rows apply",
-    "divider": "md.comp.dialog.with-divider.divider.color = md.sys.color.outline and .divider.height = 1dp — 'Deprecating all divider tokens nested across components. Please use the standalone divider component token md.comp.divider.color (thickness) as a replacement' — applied as the replacement (see divider.color)"
+    "divider": "md.comp.dialog.with-divider.divider.color = md.sys.color.outline and .divider.height = 1dp — 'Deprecating all divider tokens nested across components. Please use the standalone divider component token md.comp.divider.color (thickness) as a replacement' — applied as the replacement (see src/dialog-tokens.ts md.comp.dialog.divider)"
   },
   "notExposed": {
     "$comment": "official data or behaviors transcribed for completeness with no slot in the backward-compatible API — exposing them is a coordinator decision.",

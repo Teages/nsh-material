@@ -1,15 +1,17 @@
 /**
  * MD3 Expressive docked toolbar for nsh — the docked member of the
- * toolbar family, built from the SAME token data as ./floating-toolbar.tsx
- * (src/tokens/floating-toolbar.json's `docked` block, transcribed from
- * the hub components/toolbars/specs.md + guidelines.md).
+ * toolbar family: geometry from ./tokens/floating-toolbar.json's `docked`
+ * block and COLORS from COMPONENT TOKENS (md.comp.docked-toolbar.*) in
+ * ./docked-toolbar-tokens.ts, both transcribed from the hub
+ * components/toolbars/specs.md + guidelines.md (the source deltas live in
+ * the token file's header).
  *
  * ── Platform note (recorded in the matrix) ─────────────────────────────
  * Compose ships NO docked/plain Toolbar: the MD3 spec's docked family
  * exists only in the site spec (the Expressive update replaced the
  * baseline bottom app bar with it). The floating pair in androidx is the
  * only toolbar implementation there, so every docked geometry/color value
- * below is hub-sourced; the item touch target reuses the shared standard
+ * is hub-sourced; the item touch target reuses the shared standard
  * color set's button row (and the same 48dp accessibility floor the
  * floating set cites). The two house projections are marked in the JSON:
  * the 8dp FAB gap and the 200ms exit motion.
@@ -56,14 +58,17 @@ import { Menu, MenuItem } from "./menu";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
-  type RoleName,
   type TypeRole,
   cornerRadius,
-  role,
   stateLayerBackground,
   typeStyle,
   withAlpha,
 } from "./theme";
+import { useComponentTokens } from "./component-tokens";
+import {
+  DOCKED_TOOLBAR_TOKENS,
+  type DockedToolbarTokenTree,
+} from "./docked-toolbar-tokens";
 import type { FloatingToolbarItem, FloatingToolbarOverflowState } from "./floating-toolbar";
 import data from "./tokens/floating-toolbar.json";
 
@@ -120,7 +125,6 @@ export interface DockedToolbarProps {
 
 interface DockedData {
   container: {
-    color: RoleName;
     height: number;
     leadingSpace: number;
     trailingSpace: number;
@@ -132,19 +136,6 @@ interface DockedData {
   arrangement: Record<DockedToolbarArrangement, "flex-start" | "center" | "flex-end">;
   fab: { gap: number; size: number };
   exit: { hideDistance: number; durationMs: number };
-  color: {
-    standard: DockedColorSet;
-    vibrant: DockedColorSet;
-  };
-}
-interface DockedColorSet {
-  container: RoleName;
-  selectedContainer: RoleName;
-  content: RoleName;
-  selectedContent: RoleName;
-  stateLayer: RoleName;
-  selectedStateLayer: RoleName;
-  disabled: { color: RoleName; opacity: number };
 }
 
 const DOCKED = (data as unknown as { docked: DockedData }).docked;
@@ -194,32 +185,51 @@ export function dockedToolbarOverflowCapacity(input: {
   return Math.max(0, Math.min(count - 1, fitted));
 }
 
-/** The toolbar container color of a color configuration (the docked token
- * set's own container color + the standard/vibrant color sets). */
-export function dockedToolbarContainerColor(variant: DockedToolbarVariant = "standard"): string {
-  return role(DOCKED.color[variant].container);
+/** The toolbar container color of a color configuration, read from the
+ * component token tree (md.comp.docked-toolbar.<variant>.container).
+ *
+ * `tokens` is the tree the caller bound in its body (./component-tokens'
+ * `useComponentTokens(DOCKED_TOOLBAR_TOKENS)`); it is REQUIRED, so the
+ * resolver never binds a tree itself and a caller cannot observe a different
+ * value than the one the bar painted. */
+export function dockedToolbarContainerColor(
+  variant: DockedToolbarVariant = "standard",
+  tokens: DockedToolbarTokenTree,
+): string {
+  return tokens[variant].container();
 }
 
-/** The resolved colors of one docked action for a variant + state. Same
- * evidence boundary as floatingToolbarColors: headless tests can only
- * read TEXT spans, so the fixture binds probe Texts to this resolver. */
-export function dockedToolbarColors(state: {
-  variant?: DockedToolbarVariant;
-  selected?: boolean;
-  disabled?: boolean;
-}): { container: string; content: string; stateLayer: string } {
-  const set = DOCKED.color[state.variant ?? "standard"];
+/** The resolved colors of one docked action for a variant + state, read from
+ * the component token tree (md.comp.docked-toolbar.*). Same evidence boundary
+ * as floatingToolbarColors: headless tests can only read TEXT spans, so the
+ * fixture binds probe Texts to this resolver. Pure token reads: call it inside
+ * JSX/computed when it must be reactive. */
+export function dockedToolbarColors(
+  state: {
+    variant?: DockedToolbarVariant;
+    selected?: boolean;
+    disabled?: boolean;
+  },
+  tokens: DockedToolbarTokenTree,
+): { container: string; content: string; stateLayer: string } {
+  const set = tokens[state.variant ?? "standard"];
+  // The per-state rows (selected re-fills the pill; the plain rows are the
+  // bar's own container/content roles).
+  const row = state.selected ? set.selected : set;
   if (state.disabled) {
     return {
-      container: role(state.selected ? set.selectedContainer : set.container),
-      content: withAlpha(role(set.disabled.color), set.disabled.opacity),
-      stateLayer: role(state.selected ? set.selectedStateLayer : set.stateLayer),
+      container: row.container(),
+      // disabled.icon/label-text.color = on-surface @0.38.
+      content: set.disabled.content(),
+      // Unused while disabled (the engine skips hover/focus/active);
+      // reported for completeness.
+      stateLayer: row.stateLayer(),
     };
   }
   return {
-    container: role(state.selected ? set.selectedContainer : set.container),
-    content: role(state.selected ? set.selectedContent : set.content),
-    stateLayer: role(state.selected ? set.selectedStateLayer : set.stateLayer),
+    container: row.container(),
+    content: row.content(),
+    stateLayer: row.stateLayer(),
   };
 }
 
@@ -236,12 +246,18 @@ function DockedItem(props: {
   onItemLayout?: (id: string, bounds: Bounds) => void;
 }) {
   const ripple = createRipple();
+  /** The cell's own component tokens (md.comp.docked-toolbar.*), bound to the
+   * nearest theme — a cell renders unregistered through its defaults. */
+  const tokens = useComponentTokens(DOCKED_TOOLBAR_TOKENS);
   const colors = () =>
-    dockedToolbarColors({
-      variant: props.variant(),
-      selected: props.selected(),
-      disabled: props.disabled(),
-    });
+    dockedToolbarColors(
+      {
+        variant: props.variant(),
+        selected: props.selected(),
+        disabled: props.disabled(),
+      },
+      tokens,
+    );
   const layered = (alpha: number): string =>
     stateLayerBackground(colors().container, colors().stateLayer, alpha);
   const a11yLabel = () =>
@@ -304,7 +320,7 @@ function DockedItem(props: {
           color={colors().content}
         />
       ) : props.disabled() ? (
-        <View style={{ opacity: DOCKED.color.standard.disabled.opacity }}>
+        <View style={{ opacity: tokens.standard.disabled.opacity() }}>
           {props.item().icon as JSX.Element}
         </View>
       ) : (
@@ -324,7 +340,9 @@ function DockedOverflowTrigger(props: {
 }) {
   const open = signal(false);
   const ripple = createRipple();
-  const colors = () => dockedToolbarColors({ variant: props.variant() });
+  /** The trigger's own component tokens (md.comp.docked-toolbar.*). */
+  const tokens = useComponentTokens(DOCKED_TOOLBAR_TOKENS);
+  const colors = () => dockedToolbarColors({ variant: props.variant() }, tokens);
   const layered = (alpha: number): string =>
     stateLayerBackground(colors().container, colors().stateLayer, alpha);
   return (
@@ -392,6 +410,9 @@ function DockedOverflowTrigger(props: {
 
 /** The docked toolbar: a full-width 64dp bar for global page actions. */
 export function DockedToolbar(props: DockedToolbarProps) {
+  /** The bar's own component tokens (md.comp.docked-toolbar.*), bound to the
+   * nearest theme — an unregistered bar still renders its defaults. */
+  const tokens = useComponentTokens(DOCKED_TOOLBAR_TOKENS);
   const measuredWidth = signal(0);
   // The caller's `fab` is arbitrary JSX: measure its real slot width and
   // use it for the capacity. 56dp is only the first-layout fallback
@@ -528,7 +549,7 @@ export function DockedToolbar(props: DockedToolbarProps) {
           // (0 after the last action), so the FAB's own 8dp gap is exact
           // and each item's onLayout origin stays relative to the bar.
           // md.comp.toolbar.docked.container.color + shape (corner-none).
-          backgroundColor: dockedToolbarContainerColor(variant()),
+          backgroundColor: dockedToolbarContainerColor(variant(), tokens),
           borderRadius: cornerRadius(
             DOCKED.container.shape,
             DOCKED.container.height,

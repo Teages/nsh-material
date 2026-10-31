@@ -6,14 +6,16 @@
  * dismissal paths (scrim tap, Escape — including while a form field holds
  * the keyboard focus — and the card's press-swallow), the action press
  * paths with counters, the anatomy dialog (icon NAME slot, divider, form
- * slot, a DISABLED confirming action) and the dark scheme. Theme values
- * asserted here come from /theme.json — the test fails if either the data
- * pipeline or theme.json drifts. The enabled paths are exercised BEFORE
+ * slot, a DISABLED confirming action), the color token definitions
+ * (./dialog-tokens.ts) and the dark scheme. Theme values asserted here come
+ * from /theme.json — the test fails if either the data pipeline or
+ * theme.json drifts. The enabled paths are exercised BEFORE
  * the disabled ones (checkbox false-pass precedent).
  */
 
 import { expect, open, test } from "nsh/test";
 
+import { DIALOG_TOKENS } from "./dialog-tokens";
 import dialogData from "./tokens/dialog.json";
 import { cornerRadius, type CornerToken } from "./theme";
 
@@ -186,7 +188,6 @@ test("appearance: dark scheme re-resolves the probes and the real spans", async 
 
 test("geometry/data pins: dialog.json + the shape helper pin the hub rows the renderer resolves through", () => {
   const c = dialogData.container;
-  expect(c.color).toBe("surfaceContainerHigh");
   expect(c.elevation).toBe("level3");
   expect(c.shape).toBe("extraLarge");
   // Corner extra-large = 28 regardless of the basis (numeric token).
@@ -196,21 +197,17 @@ test("geometry/data pins: dialog.json + the shape helper pin the hub rows the re
   expect(c.padding).toBe(24);
   expect(c.sideInset).toBe(24);
   const h = dialogData.headline;
-  expect(h.color).toBe("onSurface");
   expect(h.typeRole).toBe("headlineSmall");
   expect(h.spaceBelow).toBe(16);
   expect(h.alignWithIcon).toBe("center");
   expect(h.alignWithoutIcon).toBe("start");
   const icon = dialogData.icon;
   expect(icon.size).toBe(24);
-  expect(icon.color).toBe("secondary");
   expect(icon.spaceBelow).toBe(16);
   const st = dialogData.supportingText;
-  expect(st.color).toBe("onSurfaceVariant");
   expect(st.typeRole).toBe("bodyMedium");
   expect(st.spaceBelow).toBe(24);
   const a = dialogData.action;
-  expect(a.color).toBe("primary");
   expect(a.typeRole).toBe("labelLarge");
   expect(a.spaceBetween).toBe(8);
   // Derived: 24 = 16 (the column row) + 8 (this extra), the body→actions
@@ -219,27 +216,75 @@ test("geometry/data pins: dialog.json + the shape helper pin the hub rows the re
   expect(st.spaceBelow).toBe(16 + a.extraSpaceAbove);
   const d = dialogData.divider;
   expect(d.height).toBe(1);
-  expect(d.color).toBe("outlineVariant");
-  const s = dialogData.scrim;
-  expect(s.color).toBe("scrim");
-  expect(s.opacity).toBe(0.32);
+  const scrim = dialogData.scrim;
+  expect(scrim.opacity).toBe(0.32);
+});
+
+test("token definitions: the color tables are component tokens whose paths are the override keys", () => {
+  // The color tables moved out of dialog.json into ./dialog-tokens.ts (the
+  // checkbox/menu migration pattern). The definition is pure data —
+  // walkable without a mounted app; role values are probed in the fixture
+  // (the evidence boundary above).
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(DIALOG_TOKENS.def as Record<string, unknown>, ["comp", "dialog"]);
+  expect(DIALOG_TOKENS.name).toBe("dialog");
+  // The basic card's rows.
+  expect(paths).toContain("comp.dialog.container");
+  expect(paths).toContain("comp.dialog.headline");
+  expect(paths).toContain("comp.dialog.icon");
+  expect(paths).toContain("comp.dialog.supportingText");
+  expect(paths).toContain("comp.dialog.action.label");
+  expect(paths).toContain("comp.dialog.action.stateLayer.pressed");
+  expect(paths).toContain("comp.dialog.divider");
+  expect(paths).toContain("comp.dialog.scrim");
+  // The full-screen set's rows (the action-bar bug rows stay untokenized).
+  expect(paths).toContain("comp.dialog.fullScreen.container");
+  expect(paths).toContain("comp.dialog.fullScreen.header.container");
+  expect(paths).toContain("comp.dialog.fullScreen.header.onScroll");
+  expect(paths).toContain("comp.dialog.fullScreen.header.headline");
+  expect(paths).toContain("comp.dialog.fullScreen.header.icon");
+  expect(paths).toContain("comp.dialog.fullScreen.action.label");
+  expect(paths).toContain("comp.dialog.fullScreen.action.stateLayer.focus");
+  // Every leaf is a system-role reference except the scrim derivation.
+  expect(leafKinds["comp.dialog.container"]).toBe("reference");
+  expect(leafKinds["comp.dialog.divider"]).toBe("reference");
+  expect(leafKinds["comp.dialog.fullScreen.header.onScroll"]).toBe("reference");
+  expect(leafKinds["comp.dialog.fullScreen.action.stateLayer.pressed"]).toBe("reference");
+  expect(leafKinds["comp.dialog.scrim"]).toBe("derive");
 });
 
 test("data pins: the full-screen set (applied 2026-10-30 by FullScreenDialog) and the deprecated rows are recorded", () => {
   const fs = dialogData.fullScreen as unknown as {
     applied: boolean;
-    container: { color: string; elevation: string; shape: string };
-    header: { height: number; headlineTypeRole: string; onScrollColor: string; onScrollElevation: string };
+    container: { elevation: string; shape: string };
+    header: { height: number; headlineTypeRole: string; onScrollElevation: string };
     actionBarBugRows: string;
   };
   // Applied 2026-10-30 — FullScreenDialog renders the set:
   expect(fs.applied).toBe(true);
-  expect(fs.container.color).toBe("surface");
   expect(fs.container.elevation).toBe("level0");
   expect(fs.container.shape).toBe("none");
   expect(fs.header.height).toBe(56);
   expect(fs.header.headlineTypeRole).toBe("titleLarge");
-  expect(fs.header.onScrollColor).toBe("surfaceContainer");
   expect(fs.header.onScrollElevation).toBe("level2");
   // The hub's own bug annotation, quoted verbatim:
   expect(fs.actionBarBugRows).toContain("Bug: should not have been created");

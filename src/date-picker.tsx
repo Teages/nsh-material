@@ -1,7 +1,8 @@
 /**
  * MD3 date pickers for nsh, rebuilt on the token-data architecture (L1
- * ./tokens/date-picker.json + sys.json → L2 ./theme.ts → this renderer;
- * ./button.tsx is the reference layering, ./dialog.tsx (R10) the
+ * ./date-picker-tokens.ts (md.comp.date-picker.*) + ./tokens/date-picker.json's
+ * non-color columns + sys.json → L2 ./theme.ts → this renderer; ./button.tsx
+ * is the reference layering, ./dialog.tsx (R10) the
  * overlay/motion/exit-bookkeeping precedent, ./menu.tsx (R11) the row
  * ripple precedent). `DatePicker` applies the hub's DOCKED set
  * (md.comp.date-picker.docked), `DatePickerDialog` the MODAL set
@@ -137,8 +138,8 @@
  * legacyDelta (the docked card, 360 widths, body-large day labels, the
  * dialog's supporting/headline header, today's primary ring/label, the
  * dimmed outside-month labels, dialog motion + Escape). Reactivity:
- * component bodies run once per mount — every reactive read (role(),
- * signals) lives inside a JSX expression or the accessor it calls.
+ * component bodies run once per mount — every reactive read (component
+ * tokens, signals) lives inside a JSX expression or the accessor it calls.
  */
 
 import {
@@ -172,6 +173,8 @@ import {
   WEEKDAY_LETTERS,
   WEEKDAY_NAMES,
 } from "./calendar";
+import { useComponentTokens } from "./component-tokens";
+import { DATE_PICKER_TOKENS, type DatePickerTokenTree } from "./date-picker-tokens";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "./motion";
 import { createRipple } from "./ripple";
 import {
@@ -179,8 +182,6 @@ import {
   type CornerToken,
   type ElevationLevel,
   hitSlopForTarget,
-  type RoleName,
-  role,
   spring,
   springTransition,
   STATE_LAYER_OPACITY,
@@ -203,14 +204,13 @@ export { daysInMonth, formatLongISO, isLeapYear, isoOf, parseISODate, todayISO }
 // ---------------------------------------------------------------------------
 
 interface DatePickerData {
-  container: { color: RoleName; elevation: ElevationLevel; horizontalPadding: number };
+  container: { elevation: ElevationLevel; horizontalPadding: number };
   docked: {
     shape: CornerToken;
     width: number;
     height: number;
     header: { height: number };
     menuButton: {
-      labelColor: RoleName;
       labelType: TypeRole;
       containerHeight: number;
       containerShape: CornerToken;
@@ -222,28 +222,20 @@ interface DatePickerData {
     height: number;
     header: {
       containerHeight: number;
-      headlineColor: RoleName;
       headlineType: TypeRole;
-      supportingColor: RoleName;
       supportingType: TypeRole;
       titlePadding: { start: number; end: number; top: number };
       headlinePadding: { start: number; end: number; bottom: number };
       navRowHeight: number;
     };
-    actions: { dividerHeight: number; dividerColor: RoleName };
+    actions: { dividerHeight: number };
   };
   day: {
     labelType: TypeRole;
-    unselectedContent: RoleName;
-    outsideMonth: { content: RoleName; opacity: number };
-    today: { content: RoleName; outlineColor: RoleName; outlineWidth: number };
-    selected: { container: RoleName; content: RoleName };
-    stateLayers: { unselected: RoleName; today: RoleName; selected: RoleName };
-    disabled: { content: RoleName; opacity: number };
+    today: { outlineWidth: number };
     dateSize: { docked: { width: number; height: number }; modal: { width: number; height: number } };
   };
-  weekdays: { color: RoleName; type: TypeRole };
-  scrim: { color: RoleName; opacity: number };
+  weekdays: { type: TypeRole };
 }
 
 const D = data as unknown as DatePickerData;
@@ -258,13 +250,19 @@ const IS_ANDROID = platform.os === "android";
  * (spanStyle) — the cell's fill, outline and state layers draw on Views —
  * so color assertions run on the real label spans plus these resolver
  * values; the CDP probe is the visual cross-check (docs/tokens.md).
- * Selected wins over today and over disabled (JSON day.dateStates). Pure
- * data resolution: call it inside JSX/computed when it must be reactive. */
-export function datePickerDayColors(state: {
-  selected?: boolean;
-  today?: boolean;
-  disabled?: boolean;
-}): {
+ * Selected wins over today and over disabled (JSON day.dateStates).
+ * `tokens` is the component token tree (md.comp.date-picker.*) — the
+ * component passes the tree it bound in its body; the paths are the same
+ * ones a theme's `useTheme().comp.datePicker.*` reads. Pure data
+ * resolution: call it inside JSX/computed when it must be reactive. */
+export function datePickerDayColors(
+  state: {
+    selected?: boolean;
+    today?: boolean;
+    disabled?: boolean;
+  },
+  tokens: DatePickerTokenTree,
+): {
   container: string | null;
   content: string;
   stateLayer: string;
@@ -272,43 +270,43 @@ export function datePickerDayColors(state: {
 } {
   if (state.selected) {
     return {
-      container: role(D.day.selected.container),
-      content: role(D.day.selected.content),
-      stateLayer: role(D.day.stateLayers.selected),
+      container: tokens.day.selected.container(),
+      content: tokens.day.selected.content(),
+      stateLayer: tokens.day.selected.stateLayer(),
       outline: null,
     };
   }
   if (state.disabled) {
     return {
       container: null,
-      content: withAlpha(role(D.day.disabled.content), D.day.disabled.opacity),
+      content: tokens.day.disabled.content(),
       // Unused while disabled (the engine skips hover/focus/active);
       // reported for completeness.
-      stateLayer: role(D.day.stateLayers.unselected),
+      stateLayer: tokens.day.unselected.stateLayer(),
       outline: null,
     };
   }
   if (state.today) {
     return {
       container: null,
-      content: role(D.day.today.content),
-      stateLayer: role(D.day.stateLayers.today),
-      outline: role(D.day.today.outlineColor),
+      content: tokens.day.today.content(),
+      stateLayer: tokens.day.today.stateLayer(),
+      outline: tokens.day.today.outline(),
     };
   }
   return {
     container: null,
-    content: role(D.day.unselectedContent),
-    stateLayer: role(D.day.stateLayers.unselected),
+    content: tokens.day.unselected.content(),
+    stateLayer: tokens.day.unselected.stateLayer(),
     outline: null,
   };
 }
 
-/** The surface-level colors of the date-picker family, through the theme
- * roles (the card fill and scrim draw on Views, unreadable by spanStyle —
- * the dialogColors precedent). Pure data resolution: call it inside
- * JSX/computed when it must be reactive. */
-export function datePickerColors(): {
+/** The surface-level colors of the date-picker family, through the
+ * component token tree (the card fill and scrim draw on Views, unreadable
+ * by spanStyle — the dialogColors precedent). Pure data resolution: call it
+ * inside JSX/computed when it must be reactive. */
+export function datePickerColors(tokens: DatePickerTokenTree): {
   container: string;
   scrim: string;
   weekday: string;
@@ -318,13 +316,13 @@ export function datePickerColors(): {
   divider: string;
 } {
   return {
-    container: role(D.container.color),
-    scrim: withAlpha(role(D.scrim.color), D.scrim.opacity),
-    weekday: role(D.weekdays.color),
-    monthLabel: role(D.docked.menuButton.labelColor),
-    headline: role(D.modal.header.headlineColor),
-    supporting: role(D.modal.header.supportingColor),
-    divider: role(D.modal.actions.dividerColor),
+    container: tokens.container(),
+    scrim: tokens.scrim(),
+    weekday: tokens.weekdays(),
+    monthLabel: tokens.docked.menuButton.label(),
+    headline: tokens.modal.header.headline(),
+    supporting: tokens.modal.header.supporting(),
+    divider: tokens.modal.divider(),
   };
 }
 
@@ -404,8 +402,15 @@ function DayCell(props: {
   testID?: string;
 }) {
   const ripple = createRipple();
+  /** This family's component tokens (md.comp.date-picker.*), bound to the
+   * nearest theme — each cell resolves the same paths a theme override
+   * reads. */
+  const tokens = useComponentTokens(DATE_PICKER_TOKENS);
   const colors = () =>
-    datePickerDayColors({ selected: props.selected, today: props.today, disabled: !props.enabled });
+    datePickerDayColors(
+      { selected: props.selected, today: props.today, disabled: !props.enabled },
+      tokens,
+    );
 
   /** The flat state-layer composite for hover/focus: the transparent
    * unselected/today cells get the layer color at the alpha, the selected
@@ -438,7 +443,7 @@ function DayCell(props: {
         ripple: {
           // The cell's state-layer color at the pressed alpha: on-surface-
           // variant plain, primary on today, on-primary on the selected
-          // fill (JSON day.stateLayers).
+          // fill (md.comp.date-picker.day.*.state-layer).
           color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
           foreground: true,
         },
@@ -490,6 +495,7 @@ function PickerGrid(props: {
   startWeekday?: 0 | 1;
   testID?: string;
 }) {
+  const tokens = useComponentTokens(DATE_PICKER_TOKENS);
   const mode = props.mode;
   const size = D.day.dateSize[mode].width;
   const navHeight = mode === "docked" ? D.docked.header.height : D.modal.header.navRowHeight;
@@ -610,7 +616,7 @@ function PickerGrid(props: {
           <Text
             style={[
               typeStyle(D.docked.menuButton.labelType),
-              { color: role(D.docked.menuButton.labelColor) },
+              { color: tokens.docked.menuButton.label() },
             ]}
           >
             {monthLabel()}
@@ -641,7 +647,7 @@ function PickerGrid(props: {
               accessibilityLabel={WEEKDAY_NAMES[(i + start()) % 7]}
               style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
             >
-              <Text style={[typeStyle(D.weekdays.type), { color: role(D.weekdays.color) }]}>
+              <Text style={[typeStyle(D.weekdays.type), { color: tokens.weekdays() }]}>
                 {WEEKDAY_LETTERS[(i + start()) % 7]}
               </Text>
             </View>
@@ -674,12 +680,7 @@ function PickerGrid(props: {
                       <Text
                         style={[
                           typeStyle(D.day.labelType),
-                          {
-                            color: withAlpha(
-                              role(D.day.outsideMonth.content),
-                              D.day.outsideMonth.opacity,
-                            ),
-                          },
+                          { color: tokens.day.outsideMonth.content() },
                         ]}
                       >
                         {slot.day}
@@ -719,6 +720,7 @@ function PickerGrid(props: {
  * `onChange` immediately; constraints gate presses, never committed
  * state. */
 export function DatePicker(props: DatePickerProps) {
+  const tokens = useComponentTokens(DATE_PICKER_TOKENS);
   return (
     <View
       testID={props.testID}
@@ -732,7 +734,7 @@ export function DatePicker(props: DatePickerProps) {
           paddingLeft: D.container.horizontalPadding,
           paddingRight: D.container.horizontalPadding,
           borderRadius: cornerRadius(D.docked.shape, D.docked.height),
-          backgroundColor: role(D.container.color),
+          backgroundColor: tokens.container(),
           ...elevationStyle(D.container.elevation),
         },
         props.style,
@@ -787,6 +789,7 @@ type DialogSurfaceProps = DatePickerDialogProps & {
  * motions — which play when `createMotion` runs, i.e. when this body runs
  * — animate every opening. */
 function DialogSurface(props: DialogSurfaceProps) {
+  const tokens = useComponentTokens(DATE_PICKER_TOKENS);
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
@@ -851,7 +854,7 @@ function DialogSurface(props: DialogSurfaceProps) {
     <View
       /* The scrim: md.sys.color.scrim @ 32% — androidx ScrimDefaults
          (ScrimTokens.ContainerOpacity = 0.32f); neither date-picker set
-         defines scrim rows (JSON scrim). */
+         defines scrim rows (the md.comp.date-picker.scrim token). */
       testID={props.testID ? `${props.testID}-scrim` : undefined}
       accessibilityLabel={props.headline ?? "Select date"}
       role="alert"
@@ -864,7 +867,7 @@ function DialogSurface(props: DialogSurfaceProps) {
           bottom: 0,
           zIndex: 50,
           justifyContent: "center",
-          backgroundColor: withAlpha(role(D.scrim.color), D.scrim.opacity),
+          backgroundColor: tokens.scrim(),
         },
         scrim.style,
       ]}
@@ -883,7 +886,7 @@ function DialogSurface(props: DialogSurfaceProps) {
             flexDirection: "column",
             justifyContent: "center",
             borderRadius: cornerRadius(D.modal.shape, D.modal.width),
-            backgroundColor: role(D.container.color),
+            backgroundColor: tokens.container(),
             ...elevationStyle(D.container.elevation),
           },
           card.style,
@@ -907,7 +910,7 @@ function DialogSurface(props: DialogSurfaceProps) {
               testID={props.testID ? `${props.testID}-supporting` : undefined}
               style={[
                 typeStyle(D.modal.header.supportingType),
-                { color: role(D.modal.header.supportingColor) },
+                { color: tokens.modal.header.supporting() },
               ]}
             >
               {props.headline ?? "Select date"}
@@ -924,7 +927,7 @@ function DialogSurface(props: DialogSurfaceProps) {
               testID={props.testID ? `${props.testID}-draft` : undefined}
               style={[
                 typeStyle(D.modal.header.headlineType),
-                { color: role(D.modal.header.headlineColor) },
+                { color: tokens.modal.header.headline() },
               ]}
             >
               {draftText()}
@@ -958,7 +961,7 @@ function DialogSurface(props: DialogSurfaceProps) {
               height: D.modal.actions.dividerHeight,
               marginLeft: D.container.horizontalPadding,
               marginRight: D.container.horizontalPadding,
-              backgroundColor: role(D.modal.actions.dividerColor),
+              backgroundColor: tokens.modal.divider(),
             }}
           />
         ) : null}
@@ -1049,7 +1052,6 @@ export function DatePickerDialog(props: DatePickerDialogProps) {
  * values). */
 interface ModalInputData {
   container: {
-    color: RoleName;
     elevation: ElevationLevel;
     shape: CornerToken;
     width: number;
@@ -1057,9 +1059,7 @@ interface ModalInputData {
   };
   header: {
     height: number;
-    headlineColor: RoleName;
     headlineType: TypeRole;
-    supportingColor: RoleName;
     supportingType: TypeRole;
   };
 }
@@ -1187,6 +1187,7 @@ type InputDialogSurfaceProps = DatePickerInputDialogProps & { onExited: () => vo
  * enter motions replay on every opening AND the digits seed from the
  * current `value` at mount — the re-seed-on-open rule. */
 function InputDialogSurface(props: InputDialogSurfaceProps) {
+  const tokens = useComponentTokens(DATE_PICKER_TOKENS);
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity). The card rides the R10 Dialog's documented scale-in
@@ -1328,7 +1329,8 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
     <View
       /* The scrim: md.sys.color.scrim @ 32% — androidx ScrimDefaults
          (ScrimTokens.ContainerOpacity = 0.32f); the modal-input set
-         defines no scrim rows (JSON scrim — the R10 ruling). */
+         defines no scrim rows (the md.comp.date-picker.scrim token — the
+         R10 ruling). */
       testID={props.testID ? `${props.testID}-scrim` : undefined}
       accessibilityLabel={props.headline ?? "Select date"}
       role="alert"
@@ -1341,7 +1343,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
           bottom: 0,
           zIndex: 50,
           justifyContent: "center",
-          backgroundColor: withAlpha(role(D.scrim.color), D.scrim.opacity),
+          backgroundColor: tokens.scrim(),
         },
         scrim.style,
       ]}
@@ -1359,7 +1361,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             height: MI.container.height,
             flexDirection: "column",
             borderRadius: cornerRadius(MI.container.shape, MI.container.width),
-            backgroundColor: role(MI.container.color),
+            backgroundColor: tokens.modalInput.container(),
             ...elevationStyle(MI.container.elevation),
           },
           card.style,
@@ -1382,7 +1384,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
               testID={props.testID ? `${props.testID}-supporting` : undefined}
               style={[
                 typeStyle(MI.header.supportingType),
-                { color: role(MI.header.supportingColor) },
+                { color: tokens.modalInput.header.supporting() },
               ]}
             >
               {props.headline ?? "Select date"}
@@ -1399,7 +1401,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
               testID={props.testID ? `${props.testID}-draft` : undefined}
               style={[
                 typeStyle(MI.header.headlineType),
-                { color: role(MI.header.headlineColor) },
+                { color: tokens.modalInput.header.headline() },
               ]}
             >
               {draftText()}
@@ -1442,7 +1444,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
               height: D.modal.actions.dividerHeight,
               marginLeft: 24,
               marginRight: 24,
-              backgroundColor: role(D.modal.actions.dividerColor),
+              backgroundColor: tokens.modal.divider(),
             }}
           />
         ) : null}

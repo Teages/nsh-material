@@ -18,12 +18,17 @@
 
 import { describe, expect, open, test } from "nsh/test";
 
-import { BUTTON_TOKENS, createColorScheme } from "./index";
+import { BUTTON_TOKENS, CARD_TOKENS, createColorScheme, defineMaterialTheme } from "./index";
 import { componentTokenTree } from "./component-tokens";
 import { withAlpha } from "./theme";
 import theme from "../theme.json";
 
 const FIXTURE = "../playground/fixtures/component-tokens.tsx";
+const CARD_FIXTURE = "../playground/fixtures/component-tokens-card.tsx";
+
+/** The same registration the card fixture uses, for the TYPE-level assertion
+ * below (defineMaterialTheme is pure configuration — no rendering involved). */
+const app = defineMaterialTheme({ comp: { button: BUTTON_TOKENS, card: CARD_TOKENS } });
 const INNER = createColorScheme("#ff0000");
 const OUTER = createColorScheme("#6750a4");
 
@@ -58,6 +63,43 @@ describe("component tokens: definitions", () => {
     const tree = componentTokenTree(BUTTON_TOKENS, null);
     expect(typeof tree.filled.container).toBe("function");
     expect(tree.filled.container.path).toBe("comp.button.filled.container");
+  });
+});
+
+describe("component tokens: multi-component registration", () => {
+  test("each registered component reads its own namespace", async () => {
+    const app = await open(CARD_FIXTURE, { clock: {} });
+    // card.filled.container = sys.color.surfaceContainerHighest, read through
+    // the app's md.comp.card.* — the same resolver the card paints with.
+    expect(app.texts()).toContain(`base token ${OUTER.light.surfaceContainerHighest}`);
+    expect(app.texts()).toContain(`base container ${OUTER.light.surfaceContainerHighest}`);
+  });
+
+  test("an override stays inside the component it names", async () => {
+    const app = await open(CARD_FIXTURE, { clock: {} });
+    const tokens = app.texts().filter((t) => t.includes(" token "));
+    expect(tokens).toEqual([
+      `base token ${OUTER.light.surfaceContainerHighest}`,
+      "ov token #00ff00",
+    ]);
+    // The button's own leaves did not move with the card override.
+    expect(app.spanStyle("id:fx-button >> text:button").color).toBe(
+      OUTER.light.onPrimary + "ff",
+    );
+  });
+
+  test("only the registered components exist in the theme's TYPE", () => {
+    // Compile-time only (never executed): the annotation is checked by
+    // `nsh check`, and an unregistered namespace must not typecheck. If the
+    // expect-error ever stops erroring, `nsh check` reports an unused
+    // directive — a real signal, not a silent pass.
+    type Theme = ReturnType<typeof app.useTheme>;
+    const typeOnly = (theme: Theme) => {
+      theme.comp.card.filled.container();
+      // @ts-expect-error slider is not registered in this app's theme
+      theme.comp.slider.item.active.icon;
+    };
+    expect(typeof typeOnly).toBe("function");
   });
 });
 

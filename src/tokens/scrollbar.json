@@ -1,18 +1,15 @@
 {
-  "$comment": "md.comp.scrollbar — the 2026 non-interactive scrollbar. m3.material.io has NO scrollbar page (catalog-only), so every row comes from androidx Material3 Scrollbar.kt / NonInteractiveScrollbarDefaults (2026).",
+  "$comment": "md.comp.scrollbar — the 2026 non-interactive scrollbar. m3.material.io has NO scrollbar page (catalog-only), so every row comes from androidx Material3 Scrollbar.kt / NonInteractiveScrollbarDefaults (2026). The COLOR rows (thumbColor, ThumbOpacity, trackColor) are component TOKENS now: they live as a reference and literals in /src/scrollbar-tokens.ts. This file keeps the non-color geometry and fade-timing rows.",
   "version": 1,
   "source": {
     "androidx": "androidx-material3/Scrollbar.kt — NonInteractiveScrollbarDefaults: ThumbOpacity 0.7f, thumbColor = colorScheme.outline.copy(alpha = 0.7), Thickness 4.dp, ThumbMinLength 24.dp, ThumbMaxLengthFraction 0.9f, MainAxisTrackInset 2.dp, CrossAxisTrackInset 0.dp, ThumbFadeDurationMillis 250, ThumbFadeDelayMillis 400; trackColor default Color.Transparent. Draw contract: visible only when contentSize > viewportSize (strictly), thumbLength = (trackLength * viewport/content).coerceIn(min, trackLength * maxFraction), thumbOffset = offset / (content - viewport) * (trackLength - thumbLength), thumb corner radius = thickness / 2; vertical track at the end edge (right in LTR), horizontal at the bottom; fading starts at 1 on a scroll offset change, waits 400ms of no further offset change, then animates to 0 over 250ms.",
     "hub": "m3.material.io has no scrollbar page; the entry is catalogOnly. No hub rows exist to cite."
   },
-  "thumbOpacity": 0.7,
   "thickness": 4,
   "thumbMinLength": 24,
   "thumbMaxLengthFraction": 0.9,
   "mainAxisInset": 2,
   "crossAxisInset": 0,
   "fadeDurationMillis": 250,
-  "fadeDelayMillis": 400,
-  "trackColor": "transparent",
-  "thumbColor": "outline"
+  "fadeDelayMillis": 400
 }

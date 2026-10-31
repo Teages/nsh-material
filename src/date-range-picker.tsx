@@ -1,6 +1,7 @@
 /**
  * MD3 date range picker for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens/date-range-picker.json + sys.json → L2 ./theme.ts → this
+ * (L1 ./date-range-picker-tokens.ts (md.comp.date-range-picker.*) +
+ * ./tokens/date-range-picker.json's non-color columns + sys.json → L2 ./theme.ts → this
  * renderer; ./button.tsx is the reference layering, ./menu.tsx the
  * per-row press-host precedent). The strict date layer of ./calendar
  * (see that module's DATE SEMANTICS header — it applies verbatim) is
@@ -47,7 +48,7 @@
  *   the in-between band is purely geometric and does not re-validate the
  *   days it covers. Constraints gate new presses, not committed state; a
  *   committed endpoint disabled by a later boundary change dims per the
- *   androidx disabled rows (JSON disabled.selectedContainerOpacity).
+ *   androidx disabled rows (md.comp.date-range-picker.day.disabled.*).
  * - The grid is the fixed 6-week layout (height never jumps); slots
  *   outside the shown month are blank, non-interactive views.
  *
@@ -88,8 +89,8 @@
  * `startWeekday: 0` = Sunday-first (default), `1` = Monday-first.
  *
  * Reactivity: component bodies run once per mount — every reactive read
- * (`role()`, signals, props on DayCell) lives inside a JSX expression or
- * the accessor it calls. DayCell is a component (not an inline IIFE) so
+ * (component tokens, signals, props on DayCell) lives inside a JSX
+ * expression or the accessor it calls. DayCell is a component (not an inline IIFE) so
  * each cell keeps ONE ripple instance for its lifetime: the legacy inline
  * cells would have re-created every ripple on each selection change and
  * cut a running ink mid-press.
@@ -119,16 +120,19 @@ import {
   WEEKDAY_LETTERS,
   WEEKDAY_NAMES,
 } from "./calendar";
+import { useComponentTokens } from "./component-tokens";
+import {
+  DATE_RANGE_PICKER_TOKENS,
+  type DateRangePickerTokenTree,
+} from "./date-range-picker-tokens";
 import { Icon } from "./icon";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
   type CornerToken,
   hitSlopForTarget,
-  type RoleName,
   type TypeRole,
   cornerRadius,
-  role,
   spring,
   springTransition,
   stateLayerBackground,
@@ -166,18 +170,14 @@ export interface DateRangePickerProps {
 interface RangeData {
   grid: { width: number; columns: number; weeks: number };
   header: { gap: number; spaceBelow: number };
-  subhead: { color: RoleName; typeRole: TypeRole };
-  label: { typeRole: TypeRole; unselected: RoleName; selected: RoleName; today: RoleName; inRange: RoleName };
-  weekdays: { color: RoleName; typeRole: TypeRole; cellSize: number };
+  subhead: { typeRole: TypeRole };
+  label: { typeRole: TypeRole };
+  weekdays: { typeRole: TypeRole; cellSize: number };
   day: {
     size: number;
     shape: CornerToken;
-    selectedContainer: RoleName;
   };
-  band: { container: RoleName };
-  todayOutline: { color: RoleName; width: number };
-  stateLayers: { unselected: RoleName; selected: RoleName; today: RoleName; inRange: RoleName };
-  disabled: { contentOpacity: number; selectedContainerOpacity: number };
+  todayOutline: { width: number };
 }
 
 const D = data as unknown as RangeData;
@@ -192,14 +192,18 @@ const IS_ANDROID = platform.os === "android";
  * Views — probe Texts can bind this same resolver; the CDP probe is the
  * visual cross-check (docs/tokens.md verification status). Precedence is
  * the androidx dayContentColor order: selected > inRange > today >
- * unselected. Pure data resolution: call it inside JSX/computed when it
- * must be reactive. */
-export function dateRangePickerColors(state: {
-  selected?: boolean;
-  inRange?: boolean;
-  today?: boolean;
-  disabled?: boolean;
-}): {
+ * unselected. `tokens` is the component token tree (md.comp.date-range-picker.*)
+ * — the component passes the tree it bound in its body. Pure data
+ * resolution: call it inside JSX/computed when it must be reactive. */
+export function dateRangePickerColors(
+  state: {
+    selected?: boolean;
+    inRange?: boolean;
+    today?: boolean;
+    disabled?: boolean;
+  },
+  tokens: DateRangePickerTokenTree,
+): {
   /** The day number's color. */
   label: string;
   /** The cell fill: the endpoint circle (primary), the in-range band
@@ -218,57 +222,62 @@ export function dateRangePickerColors(state: {
   const today = state.today ?? false;
   const layerFor = () =>
     selected
-      ? role(D.stateLayers.selected)
+      ? tokens.day.selected.stateLayer()
       : inRange
-        ? role(D.stateLayers.inRange)
+        ? tokens.day.inRange.stateLayer()
         : today
-          ? role(D.stateLayers.today)
-          : role(D.stateLayers.unselected);
+          ? tokens.day.today.stateLayer()
+          : tokens.day.unselected.stateLayer();
   if (state.disabled) {
     // androidx dayContentColor: selected && !enabled takes the disabled
     // SELECTED content color; every other disabled cell (in-range, today,
     // plain) takes the plain disabled color. The band container stays
-    // full-alpha (no disabled row in either source — JSON disabled).
+    // full-alpha (no disabled row in either source — tokens.day.disabled).
     return {
       label: selected
-        ? withAlpha(role(D.label.selected), D.disabled.contentOpacity)
-        : withAlpha(role(D.label.unselected), D.disabled.contentOpacity),
+        ? tokens.day.disabled.selectedContent()
+        : tokens.day.disabled.content(),
       container: selected
-        ? withAlpha(role(D.day.selectedContainer), D.disabled.selectedContainerOpacity)
+        ? tokens.day.disabled.selectedContainer()
         : inRange
-          ? role(D.band.container)
+          ? tokens.day.inRange.container()
           : null,
       // Unused while disabled (the engine skips hover/focus/active);
       // reported for completeness.
       layer: layerFor(),
-      outline: today && !selected ? role(D.todayOutline.color) : null,
+      outline: today && !selected ? tokens.day.today.outline() : null,
     };
   }
   if (selected) {
     return {
-      label: role(D.label.selected),
-      container: role(D.day.selectedContainer),
+      label: tokens.day.selected.content(),
+      container: tokens.day.selected.container(),
       layer: layerFor(),
       outline: null,
     };
   }
   if (inRange) {
     return {
-      label: role(D.label.inRange),
-      container: role(D.band.container),
+      label: tokens.day.inRange.content(),
+      container: tokens.day.inRange.container(),
       layer: layerFor(),
-      outline: today ? role(D.todayOutline.color) : null,
+      outline: today ? tokens.day.today.outline() : null,
     };
   }
   if (today) {
     return {
-      label: role(D.label.today),
+      label: tokens.day.today.content(),
       container: null,
       layer: layerFor(),
-      outline: role(D.todayOutline.color),
+      outline: tokens.day.today.outline(),
     };
   }
-  return { label: role(D.label.unselected), container: null, layer: layerFor(), outline: null };
+  return {
+    label: tokens.day.unselected.content(),
+    container: null,
+    layer: layerFor(),
+    outline: null,
+  };
 }
 
 /** A 40dp day cell payload; `null` = blank slot outside the shown month. */
@@ -300,6 +309,9 @@ function DayCell(props: {
   testID?: string;
 }) {
   const ripple = createRipple();
+  /** This component's tokens (md.comp.date-range-picker.*), bound to the
+   * nearest theme — each cell resolves the same paths an override reads. */
+  const tokens = useComponentTokens(DATE_RANGE_PICKER_TOKENS);
 
   // 48dp target, vertical only (the connected-segmented-button ruling —
   // a symmetric slop would push the target into the flush neighbors).
@@ -315,12 +327,15 @@ function DayCell(props: {
   const band = () => !startHit() && !endHit() && props.start !== undefined && props.end !== undefined && props.iso > props.start! && props.iso < props.end!;
   const enabled = () => isSelectableISO(props.iso, props.min, props.max, props.disabledDates);
   const colors = () =>
-    dateRangePickerColors({
-      selected: startHit() || endHit(),
-      inRange: band(),
-      today: props.iso === props.today,
-      disabled: !enabled(),
-    });
+    dateRangePickerColors(
+      {
+        selected: startHit() || endHit(),
+        inRange: band(),
+        today: props.iso === props.today,
+        disabled: !enabled(),
+      },
+      tokens,
+    );
 
   /** a11y: long date + range role hint + ", today" (the header's a11y
    * block; androidx dayContentDescription stack). */
@@ -367,7 +382,8 @@ function DayCell(props: {
       onLayout={ripple.touchProps.onLayout}
       android={{
         ripple: {
-          // The cell's content role at the pressed alpha (JSON stateLayers).
+          // The cell's content role at the pressed alpha
+          // (md.comp.date-range-picker.day.*.stateLayer).
           color: withAlpha(colors().layer, STATE_LAYER_OPACITY.pressed),
           foreground: true,
         },
@@ -418,6 +434,7 @@ function DayCell(props: {
  * see the header's RANGE STATE MACHINE for the press transitions and the
  * JSON for every token source. */
 export function DateRangePicker(props: DateRangePickerProps) {
+  const tokens = useComponentTokens(DATE_RANGE_PICKER_TOKENS);
   const startWd = () => props.startWeekday ?? 0;
   const today = todayISO(); // local date when the picker mounted
   const startDate = () => normalizeISO(props.start);
@@ -521,7 +538,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
         }}
       >
         <Text
-          style={[typeStyle(D.subhead.typeRole), { color: role(D.subhead.color), flex: 1 }]}
+          style={[typeStyle(D.subhead.typeRole), { color: tokens.subhead(), flex: 1 }]}
         >
           {monthLabel()}
         </Text>
@@ -558,7 +575,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
                 justifyContent: "center",
               }}
             >
-              <Text style={[typeStyle(D.weekdays.typeRole), { color: role(D.weekdays.color) }]}>
+              <Text style={[typeStyle(D.weekdays.typeRole), { color: tokens.weekdays() }]}>
                 {WEEKDAY_LETTERS[(i + startWd()) % 7]}
               </Text>
             </View>
