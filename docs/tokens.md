@@ -120,10 +120,11 @@ and the overrides' business, not the resolver's. A field NODE is always there �
 no `?.` is needed to reach it, only its value carries `undefined` — and a
 possibly absent object propagates that absence downward: when the token's type
 is `X | undefined`, every child read is `| undefined` as well. An optional
-TOKEN that has no value is DECLARED absent in the defaults (`maybe: undefined`),
-which keeps its handle and makes its whole subtree read `undefined`; leaving the
-key out is an undeclared path and still throws when read (paths are the override
-keys, so a typo must stay loud).
+TOKEN may be OMITTED from the defaults entirely: its handle still exists, and
+its read plus every child read is `undefined` — no placeholder such as
+`maybe: undefined` and no schema are required. Path validity is a compile-time
+concern: a component-token path that bypasses the types is ABSENT at runtime
+(`undefined`), not an exception.
 
 **Override merging.** One read walks the scope chain NEAREST first, collecting
 every assignment of that exact final path (a resetting scope stops the walk).
@@ -135,9 +136,11 @@ and overriding one leaf never disturbs its siblings. Only a plain RECORD is
 answered field by field: a scalar, `null` or array assignment REPLACES the
 subtree, so a path beneath it reads `undefined` instead of inheriting the
 default (`title = null` makes `title.weight()` absent, not 500), and a replaced
-array loses the indexes it no longer has. No assignment and no
-default: reading throws, exactly as before (paths are the override keys, so a
-typo must not read `undefined` silently).
+array loses the indexes it no longer has. No assignment and no default: a
+component-token path reads `undefined` (the definition is an open, contract-first
+namespace whose path validity TypeScript owns — an omitted optional token is
+absent), while the closed `sys`/`ref` namespaces throw, because there a typo is
+the only way to reach an undeclared path.
 
 **References and derivations.** A default may be a literal, a *reference* — a
 function returning a NODE, `(md) => md.sys.color.primary` — or a *derivation*,

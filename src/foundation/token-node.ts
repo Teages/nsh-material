@@ -39,9 +39,10 @@
  *   derivation (`derive(...)`), and a sub-path under a reference/derivation
  *   reads through the resolved parent (so `md.title.fontWeight()` works for an
  *   object-valued reference too);
- * - no scope assigns it and no default exists: reading throws, exactly as
- *   before (paths are still the override keys, so a typo must not read
- *   `undefined` silently).
+ * - no scope assigns it and no default exists: a COMPONENT namespace reads
+ *   `undefined` (an omitted optional token is absent, and TypeScript owns path
+ *   validity), while the closed `sys`/`ref` namespaces still throw — there a
+ *   typo is the only way to reach an undeclared path.
  *
  * ## Identity and metadata
  *
@@ -144,6 +145,14 @@ export interface TokenNamespace {
   /** The scope this namespace resolves in (null = above every provider). */
   readonly scope: ThemeScopeNode | null;
   readonly defaults: TokenDefaults;
+  /**
+   * Whether a path with NO default reads `undefined` instead of throwing.
+   * Component-token namespaces opt in: a definition is an open contract whose
+   * optional tokens may be omitted, and its path validity is a COMPILE-TIME
+   * concern, so an undeclared path there is simply absent. The closed system
+   * namespaces (`sys`, `ref`) leave it off so a typo stays loud.
+   */
+  readonly unknownIsAbsent?: boolean;
   /**
    * What ONE scope itself provides for `path` (undefined = it says nothing and
    * the walk continues). The default reads the scope's overrides; the system
@@ -308,8 +317,7 @@ function resolve(
   // 5. A field of an object produced by a reference/derivation/default VALUE:
   //    read through the resolved parent (this is what makes `md.title.field()`
   //    work when `title` is one object-valued leaf rather than a group). Only a
-  //    leaf default may be indexed this way — anything else is an ILLEGAL path
-  //    and must throw, because paths are the override keys.
+  //    leaf default may be indexed this way.
   if (base !== undefined) return undefined;
   if (path.length > 0) {
     const key = path[path.length - 1];
@@ -320,6 +328,11 @@ function resolve(
     }
   }
 
+  // 6. No default anywhere. A component definition is an open, contract-first
+  //    namespace: an omitted optional token (or a path only TypeScript could
+  //    reject) is ABSENT, not illegal. The closed system namespaces keep the
+  //    throw so a typo cannot read `undefined` silently.
+  if (ns.unknownIsAbsent === true) return undefined;
   throw new Error(`${[...ns.segments, ...path].join(".")} is not a token`);
 }
 

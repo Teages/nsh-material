@@ -93,7 +93,7 @@ describe("useCompTokens: the direct defaults API", () => {
     expect(app.texts()).toContain(`anon 8/12/#aaaaaa/${INNER.light.primary}`);
     expect(app.texts()).toContain(`anon 8/12/#aaaaaa/${NEXT.light.primary}`);
     const titleLine = app.texts().find((text) => text.startsWith("anon title "));
-    expect(titleLine?.startsWith("anon title 500/Direct Sans maybe none path comp.$anon")).toBe(true);
+    expect(titleLine?.startsWith("anon title 500/Direct Sans maybe undefined/none path comp.$anon")).toBe(true);
     expect(app.texts()).toContain("anon passed 500/Direct Sans");
   });
 

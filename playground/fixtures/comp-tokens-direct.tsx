@@ -58,9 +58,6 @@ const CARD_DEFAULTS: ComponentDefaults<CardToken> = {
   backgroundColor: "#aaaaaa",
   accent: (md: BaseTheme) => md.sys.color.primary,
   title: { fontFamily: "Direct Sans", fontWeight: "500" },
-  // An optional token is DECLARED absent with `undefined`; its handle exists and
-  // its read (and every child read) is undefined.
-  maybe: undefined,
 };
 
 /** The app registers the SAME defaults under `comp.card` (the registration key
@@ -88,8 +85,8 @@ function AnonymousProbe() {
         {`anon ${md.paddingX()}/${md.paddingY()}/${md.backgroundColor()}/${md.accent()}`}
       </Text>
       <Text testID="fx-direct-anon-title">
-        {`anon title ${md.title.fontWeight()}/${md.title().fontFamily} maybe ${
-          md.maybe.label?.() ?? "none"
+        {`anon title ${md.title.fontWeight()}/${md.title().fontFamily} maybe ${String(md.maybe())}/${
+          md.maybe.label() ?? "none"
         } path ${tokenPath(md.title)}`}
       </Text>
       <Text testID="fx-direct-anon-identity">

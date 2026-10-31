@@ -8,8 +8,8 @@
  *   reference/derive resolves `token()` in a live scope only.
  *
  * Both shapes of a "missing token" are pinned: a tuple/array INDEX reads as a
- * node, and a path with no default throws when it is CALLED (building it stays
- * inert).
+ * node, and an undeclared COMPONENT path (a compile-time concern) reads
+ * `undefined` when CALLED while building it stays inert.
  */
 
 import { describe, expect, open, test } from "nsh/test";
@@ -252,16 +252,16 @@ describe("token nodes: mounted values", () => {
     await app.waitFor("text:lazy 0/0/1 true same");
   });
 
-  test("an illegal token path throws when it is READ", async () => {
-    // Building the path stays inert; only the CALL throws (paths are the
-    // override keys, so a typo must not read `undefined` silently).
+  test("an undeclared component token path is ABSENT, not an error", async () => {
+    // Path validity is TypeScript's job: a path that bypasses the types is not
+    // a declared token, so its value is absent. Building stays inert.
     const missing = (pureTree as unknown as { missing: { container: () => unknown } }).missing;
     expect(typeof missing.container).toBe("function");
-    expect(() => missing.container()).toThrow("is not a token");
+    expect(missing.container()).toBe(undefined);
 
     const app = await open(FIXTURE, { clock: {} });
     expect(app.texts()).toContain("bad pending");
     await app.press("id:fx-probe-bad");
-    await app.waitFor("text:bad comp.node.missing.container is not a token");
+    await app.waitFor("text:bad undefined");
   });
 });

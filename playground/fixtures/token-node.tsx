@@ -7,8 +7,8 @@
  * read those nodes inside a mounted app — the only place a value exists.
  *
  * The lazy probe deliberately reads nodes WITHOUT calling them first: building
- * a path and reaching a child must not evaluate a reference. The illegal panel
- * is button-driven so its root fallback cannot disturb the lazy counter.
+ * a path and reaching a child must not evaluate a reference. The undeclared
+ * panel is button-driven so its root fallback cannot disturb the lazy counter.
  *
  * The probes are compact on purpose: the headless engine silently truncates an
  * oversized mount, so several values share one Text instead of one each.
@@ -248,12 +248,10 @@ function IllegalPanel() {
   const md = useCompTokens(NODE_TOKENS, "node");
   const report = signal("bad pending");
   const probe = () => {
-    try {
-      (md as unknown as { missing: { container: () => unknown } }).missing.container();
-      report.set("bad no throw");
-    } catch (error) {
-      report.set(`bad ${error instanceof Error ? error.message : String(error)}`);
-    }
+    // Path validity is a COMPILE-TIME concern: bypassing the types reaches an
+    // undeclared component-token path, which is ABSENT (not an exception).
+    const missing = (md as unknown as { missing: { container: () => unknown } }).missing;
+    report.set(`bad ${String(missing.container())}`);
   };
   return (
     <View class="flex-col">

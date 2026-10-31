@@ -44,9 +44,11 @@
  *
  * A default is evaluated in the scope that READS the token, so a definition
  * written once follows whichever theme the consumer sits under. An optional
- * token that has no value is DECLARED absent (`maybe: undefined`): its handle
- * exists, its whole subtree reads `undefined`, while a key that is not declared
- * at all is still an illegal path (the call throws).
+ * token may be omitted from the defaults entirely: its handle exists, its
+ * read (and every child read) is `undefined`, and path validity stays a
+ * COMPILE-TIME concern — the runtime does not require a placeholder or a
+ * schema. Unknown component-token paths read `undefined` for the same reason;
+ * only the closed `sys`/`ref` namespaces throw on a typo.
  *
  * ## Identity and app-level overrides (OPTIONAL)
  *
@@ -209,46 +211,23 @@ function isNestable(value: unknown): value is Record<string, unknown> | unknown[
   return isGroup(value) || Array.isArray(value);
 }
 
-/** One lookup result. `undefined` means the path is NOT DECLARED (a typo);
- * `{ value: undefined }` means the path IS declared but has no value — the
- * explicit-absence form of an optional token (`maybe: undefined`). The two
- * must stay distinct: a declared absent token reads `undefined`, an unknown
- * path still throws. */
-interface DefLookup {
-  readonly value: unknown;
-}
-
-/** Walks a definition to the node at `path` (undefined when not declared). */
-function defAt(def: unknown, path: readonly string[]): DefLookup | undefined {
+/** Walks a definition to the node at `path` (undefined when absent). */
+function defAt(def: unknown, path: readonly string[]): unknown {
   let node = def;
   for (const segment of path) {
-    if (Array.isArray(node)) {
-      const index = Number(segment);
-      if (!(index >= 0 && index < node.length && index in node)) return undefined;
-      node = node[index];
-      // A declared index whose value is undefined declares an absent subtree.
-      if (node === undefined) return { value: undefined };
-      continue;
-    }
-    if (!isNestable(node)) return undefined;
-    const group = node as Record<string, unknown>;
-    if (!(segment in group)) return undefined;
-    node = group[segment];
-    // An explicit `undefined` is a DECLARED absence, not a missing key: the
-    // remaining path belongs to that absent subtree and reads undefined.
-    if (node === undefined) return { value: undefined };
+    if (Array.isArray(node)) node = node[Number(segment)];
+    else if (isNestable(node)) node = (node as Record<string, unknown>)[segment];
+    else return undefined;
   }
-  return { value: node };
+  return node;
 }
 
 /** A definition's defaults, published to the resolver (./token-node). */
 function defaultsFor(defaults: object, node: ThemeScopeNode | null): TokenDefaults {
   return {
     at(path) {
-      const lookup = defAt(defaults, path);
-      if (lookup === undefined) return undefined;
-      const def = lookup.value;
-      if (def === undefined) return { kind: "value", value: undefined };
+      const def = defAt(defaults, path);
+      if (def === undefined) return undefined;
       if (isDerive(def)) {
         return { kind: "derive", run: () => def.derive(baseThemeFor(node)) };
       }
@@ -293,6 +272,9 @@ function namespaceFor(
     segments: namespaceSegments(defaults, name),
     scope: node,
     defaults: defaultsFor(defaults, node),
+    // A component definition is an open, contract-first namespace: an omitted
+    // optional token is ABSENT, not an illegal path (see ./token-node).
+    unknownIsAbsent: true,
   };
 }
 
