@@ -109,6 +109,26 @@ reads one field and `md.title()` aggregates the effective object, and the two
 always agree. A definition does not need a marker type or a schema pass for
 this.
 
+**Native animation nodes are LEAVES.** nsh's `AnimatedNode` (what
+`createAnimatedValue(...)` and `.interpolate(...)` return) is an object at the
+value level, but it is ONE value to the token layer: property access extends a
+path, while the CALL at that path returns the node ITSELF — same identity,
+same native graph. The token layer never evaluates it to the current frame,
+never rebuilds `{ __av: id }`, and never exposes its graph members
+(`add`, `interpolate`, …) as token paths or override fields. The runtime
+recognises it by the real class (`instanceof AnimatedNode`, the class nsh
+exports; `__av` is only nsh's wire encoding, not a JS shape to sniff for), so a
+default, a `derive(...)` result, a reference's value and a theme override all
+stay leaves through the contract, the override type and the read.
+
+Whether a slot may hold a node is the CONSUMING field's decision, not a
+global token rule: `ViewStyle["backgroundColor"]` (and `borderColor`,
+`shadowColor`, a text's `color`) accepts `ColorValue | AnimatedNode`, while
+`ViewStyle["borderStartColor"]` (and `withAlpha` / `blend` / a ripple color)
+is `ColorValue` only. A token used in several places must satisfy ALL of them,
+which is why a color that is mixed with `withAlpha`/`blend` stays a static
+`ColorValue` (the component-token files record those exceptions).
+
 **Arrays are ONE value.** An override replaces the whole array (never merged by
 index), but the indexes a tuple declares — and every index of a plain array —
 are readable as nodes. Array METHODS are not token paths: no `push`/`map`, and
@@ -198,6 +218,59 @@ default, and `componentTokenTree(defaults, scope, name?)` /
 registering it in an app theme only adds `md.comp.<name>` to that app's
 override surface.
 
+## Component-slot audit: AnimatedNode contracts (2026-10-31)
+
+Every component color leaf was checked against the field that CONSUMES it. A
+family's color helper is widened to `AnimatedColor` only where EVERY consumer
+of that leaf accepts an `AnimatedNode`; a leaf whose consumer mixes/blends or
+draws through a static API stays `StaticColor` (a plain `string`). The two
+aliases live in `src/foundation/component-tokens.ts`; the runtime treats an
+`AnimatedNode` as a leaf (see "Native animation nodes are LEAVES").
+
+**Migrated end to end** (a theme override may now supply an `AnimatedNode`
+for the animated leaves, and the resolver hands that same object to nsh):
+
+| Family | Animated leaves (consuming slot) | Static leaves (reason) |
+|---|---|---|
+| Divider | `color` → View `backgroundColor` | — |
+| Badge | `container` → View `backgroundColor`; `content` → Text `color` | — |
+| Tooltip | `container` → View `backgroundColor`; `supportingText` → Text `color` | — |
+| Progress | `activeIndicator` / `track` / `stopIndicator` → `CanvasPaint` (accepts `AnimatedNode`) | — |
+| LoadingIndicator | `indicator` / `contained.container` → Canvas paint / View `backgroundColor`; `contained.track` (nullable result field, same canvas slot) | — |
+| BottomSheet | `container` / `dragHandle` → View `backgroundColor` | `scrim.color` (`withAlpha`) |
+| Dialog | `container`, `headline`, `supportingText`, `action.label`, `divider`, `fullScreen.container`, `fullScreen.header.container`, `fullScreen.header.headline`, `fullScreen.action.label` (View bg / Text color) | `icon`, `fullScreen.header.icon` (Icon Canvas paint); `scrim` (`layer` → `withAlpha`); state layers (ripple/`withAlpha`) |
+| NavigationDrawer | `container.standard`, `container.modal`, `headline`, `item.<active\|inactive>.label` (View bg / Text color) | `item.*.icon` (Icon); `item.indicator` / hover / focus / pressed (`withAlpha`/`blend`/ripple); `container.scrim` (`withAlpha`) |
+| Slider | `enabled/hover/focus/pressed.{activeTrack,inactiveTrack,handle,stopActive,stopInactive}`, `valueIndicator.{container,text}` (View bg / Text color) | `disabled.*` (`layer` → `withAlpha`); `insetIcon` (Icon) |
+
+Evidence: `src/foundation/token-node.test.tsx` ("native animation leaves")
+covers a literal default, a `derive(...)`, an app override, an object field
+and a REAL library family override (Divider), plus the manual-clock frame
+evidence; `playground/fixtures/token-animated.tsx` is the fixture. The
+negative type case is `rule: NonNullable<ViewStyle["borderStartColor"]>` (an
+`AnimatedNode` is rejected) while `tint`/`group.fill` use
+`ViewStyle["backgroundColor"]`.
+
+**Deferred per-leaf decoupling.** The remaining 31 families keep their whole
+color table `StaticColor`, because their shared `color()` helper also feeds at
+least one static consumer. Widening the family and running `nsh check` names
+that consumer; the counts below are the static sites (not annotations) that
+block it:
+
+| Family | Static consumer that blocks a whole-family widening |
+|---|---|
+| Button, Card, Carousel, Chip, DatePicker, Fab, FabMenu, List, NavigationBar, Switch, Tabs | `blend(...)` / `withAlpha(...)` pre-composited state backgrounds |
+| ButtonGroup, DateRangePicker, DockedToolbar, FloatingToolbar, RichTooltip, SegmentedButton, Snackbar, SplitButton, TextField | `stateLayerBackground(...)` / `withAlpha(...)` state layers |
+| Checkbox, Radio, NavigationRail, ScrollField, Scrollbar, SearchBar, SearchView | `withAlpha(...)` / `blend(...)` rows |
+| Menu, TimePicker, TopAppBar, SideSheet | mixed: `withAlpha`/`blend` plus Icon `color` (Canvas) and ripple layers |
+
+Those families' non-blended leaves (e.g. a plain `backgroundColor` or a Text
+`color`) are animated-capable in principle; splitting each family's helper into
+`animatedColor`/`color` and retyping its resolver is the remaining migration
+work. It is deliberately NOT claimed done here, and no cast was used to make a
+mixed family type-check. `CanvasPaint` accepts an `AnimatedNode`, but a
+`Canvas` call that pre-composes or interpolates a color in JS (the icon set,
+the shape painters) is a static consumer, not a canvas slot.
+
 ## MD token value types → nsh native values
 
 The MD token types map onto nsh's own value types rather than a parallel token
@@ -208,6 +281,7 @@ property table; importable as types from `nsh`, whose entry does
 | nsh style value type | Definition | Where |
 |---|---|---|
 | `ColorValue` | `string` (`#rgb`, `#rrggbbaa`, `rgb()`/`rgba()`, named colors) | every color field |
+| `AnimatedNode` | nsh's native animation graph node (`createAnimatedValue`, `.interpolate`, `.add`, …) | ONLY the fields nsh declares animatable: `backgroundColor`, `borderColor`, `shadowColor`/`shadowOpacity`/`shadowRadius`, `opacity`, a text's `color`, sticky `top`/`left`, transform parts. A token contract names the whole field type (`NonNullable<ViewStyle["backgroundColor"]>`), so a static-only slot (`borderStartColor`, `withAlpha`, `blend`, ripple) rejects a node at compile time. |
 | `DimensionValue` | ``number \| `${number}%` \| "auto"`` | layout sizes, inset, margin |
 | `LengthValue` | ``number \| `${number}%``` | lengths without `auto` |
 | `EnvValue` | `env(…)` / `calc(…)` | padding and margin only |

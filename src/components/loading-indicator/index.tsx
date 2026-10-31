@@ -103,6 +103,7 @@ import { Canvas, cleanup, createAnimatedValue, View } from "nsh";
 import type { KeyframeValue } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import {
   LOADING_INDICATOR_TOKENS,
   type LoadingIndicatorTokenTree,
@@ -123,8 +124,10 @@ export type LoadingIndicatorProps = {
    * draws at 38/48 of it, which is where the spec's margin lands. */
   size?: number;
   /** Fill color; defaults to the theme-reactive `md-primary` token
-   * (md.comp.loading-indicator.active-indicator.color). */
-  color?: string;
+   * (md.comp.loading-indicator.active-indicator.color). Consumed as a
+   * Canvas paint (`fillStyle`/`strokeStyle` — `CanvasPaint` accepts an
+   * `AnimatedNode`), so an animated color binds unchanged. */
+  color?: AnimatedColor;
   /** DETERMINATE progress, 0..1 (androidx's determinate overload): the
    * morph freezes into the progress-driven Circle → SoftBurst geometry
    * (determinateShape) with the −progress·180° counterclockwise rotation
@@ -159,8 +162,10 @@ export type ContainedLoadingIndicatorProps = {
   size?: number;
   /** Morphing shape color; defaults to the theme-reactive
    * `md-on-primary-container` token (the official
-   * contained.active-indicator.color — the container-visible color rule). */
-  color?: string;
+   * contained.active-indicator.color — the container-visible color rule).
+   * Consumed as the inner indicator's Canvas paint (animated-capable —
+   * see LoadingIndicatorProps.color). */
+  color?: AnimatedColor;
   /** Container fill; defaults to the theme-reactive `md-primary-container`
    * token (the official contained.container.color). */
   containerColor?: string;
@@ -337,9 +342,9 @@ export function loadingIndicatorColors(
   state: LoadingIndicatorColorState,
   tokens: LoadingIndicatorTokenTree,
 ): {
-  indicator: string;
-  container: string | null;
-  track: string | null;
+  indicator: AnimatedColor;
+  container: AnimatedColor | null;
+  track: AnimatedColor | null;
 } {
   if (state.contained) {
     return {

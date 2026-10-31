@@ -87,6 +87,7 @@ import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, platform, Scroll, Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { DIVIDER_TOKENS } from "../divider";
 import { Icon, type IconName } from "../../foundation/icon";
 import {
@@ -244,7 +245,7 @@ export function navigationDrawerItemColors(
   tokens: NavigationDrawerTokenTree,
 ): {
   icon: string;
-  label: string;
+  label: AnimatedColor;
   indicator: string;
   hover: string;
   focus: string;

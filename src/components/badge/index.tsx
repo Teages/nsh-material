@@ -32,6 +32,7 @@ import type { JSX } from "nsh";
 
 import { type CornerToken, cornerRadius, typeStyle } from "../../foundation/theme";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { BADGE_TOKENS, type BadgeTokenTree } from "./tokens";
 import data from "./tokens.json";
 
@@ -73,11 +74,16 @@ interface BadgeData {
 const BADGE = (data as unknown as { badge: BadgeData }).badge;
 
 /** The colors of a Badge (error container / on-error content — the set's
- * only rows; badges have no states). Exported for the headless tests: the
- * dot is View-drawn and unreadable by spanStyle, so the fixture binds
- * probe Texts to this resolver. The token reads are tracked, so call it
- * inside JSX/computed when it must be reactive. */
-export function badgeColors(tokens: BadgeTokenTree): { container: string; content: string } {
+ * only rows; badges have no states). Both slots are animatable
+ * (`AnimatedColor`), so a theme override may carry an `AnimatedNode`.
+ * Exported for the headless tests: the dot is View-drawn and unreadable by
+ * spanStyle, so the fixture binds probe Texts to this resolver. The token
+ * reads are tracked, so call it inside JSX/computed when it must be
+ * reactive. */
+export function badgeColors(tokens: BadgeTokenTree): {
+  container: AnimatedColor;
+  content: AnimatedColor;
+} {
   return {
     container: tokens.container(),
     content: tokens.content(),

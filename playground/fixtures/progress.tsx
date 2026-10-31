@@ -23,7 +23,7 @@
  */
 
 import { Scroll, Text, View, mount, signal } from "nsh";
-import type { JSX } from "nsh";
+import type { JSX, TextStyle } from "nsh";
 
 import {
   useCompTokens,
@@ -37,8 +37,10 @@ import {
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly). */
-function Probe(props: { id: string; color: string }) {
+ * span backgroundColor is a dead mechanism headlessly). The prop is the
+ * consuming `TextStyle["color"]` slot, so a resolved token that carries an
+ * AnimatedNode binds unchanged. */
+function Probe(props: { id: string; color: TextStyle["color"] }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>

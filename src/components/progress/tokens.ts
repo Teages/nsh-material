@@ -31,13 +31,17 @@
  *
  *   md.comp.progress.{activeIndicator,track,stopIndicator}
  */
-import type { ComponentTokenTree } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. The
+ * consumed slots are the indicator's Canvas paints (`strokeStyle`/
+ * `fillStyle` — `CanvasPaint` accepts an `AnimatedNode`), so a component
+ * theme may override a leaf with an animation node and the resolver hands
+ * that node to the draw unchanged. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 

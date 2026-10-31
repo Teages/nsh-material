@@ -18,13 +18,16 @@
  * physical pixel); nsh has no hairline unit, so the 1dp renders as 1 logical
  * point (the recorded deviation in ./tokens.json geometry.dividerThickness).
  */
-import type { ComponentTokenTree } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. The
+ * consumed slot is the divider rule's `backgroundColor`, which nsh can
+ * animate (`AnimatedColor`), so a component theme may override it with an
+ * `AnimatedNode` and the resolver hands that node to the View unchanged. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 

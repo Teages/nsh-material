@@ -74,6 +74,7 @@ import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { DIALOG_TOKENS, type DialogTokenTree } from "./tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { Button, IconButton } from "../button";
@@ -173,12 +174,12 @@ const D = data as unknown as DialogData;
  * cross-check (docs/tokens.md verification status). Pure data resolution:
  * call it inside JSX/computed when it must be reactive. */
 export function dialogColors(tokens: DialogTokenTree): {
-  container: string;
+  container: AnimatedColor;
   scrim: string;
   icon: string;
-  headline: string;
-  supporting: string;
-  action: string;
+  headline: AnimatedColor;
+  supporting: AnimatedColor;
+  action: AnimatedColor;
 } {
   return {
     container: tokens.container(),

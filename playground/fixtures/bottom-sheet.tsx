@@ -23,6 +23,7 @@ import {
   useCompTokens,
 } from "../../src";
 import type { JSX } from "nsh";
+import type { TextStyle } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 function Caption(props: { children: string }) {
@@ -44,7 +45,7 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
 function ProbeRow(props: { id: string; variant: BottomSheetVariant }) {
   const tokens = useCompTokens(BOTTOM_SHEET_TOKENS, "bottom-sheet");
   const c = () => bottomSheetColors(props.variant, tokens);
-  const probe = (slot: string, color: () => string | null): JSX.Element => (
+  const probe = (slot: string, color: () => TextStyle["color"] | null): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>
       <Text
         style={{ fontSize: 14, lineHeight: 20, color: color() ?? "#00000000" }}

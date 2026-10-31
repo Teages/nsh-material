@@ -19,6 +19,7 @@
  */
 
 import { Scroll, Text, View, mount, signal } from "nsh";
+import type { TextStyle } from "nsh";
 
 import {
   Card,
@@ -36,7 +37,7 @@ import {
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
  * span backgroundColor is a dead mechanism headlessly). A null color renders
  * without one, so the span's color reads undefined. */
-function Probe(props: { id: string; color: string | null | undefined }) {
+function Probe(props: { id: string; color: TextStyle["color"] | null }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color ?? undefined }}>

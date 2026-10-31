@@ -23,7 +23,7 @@ import {
   type NavigationDrawerEntry,
   NAVIGATION_DRAWER_TOKENS,
 } from "../../src";
-import type { JSX } from "nsh";
+import type { JSX, TextStyle } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 /** Modal destinations: presses bump per-id counters (positive control). */
@@ -57,7 +57,7 @@ function ProbeRow(props: { id: string; selected: boolean }) {
   // The drawer's own token tree, bound as the drawer binds it.
   const tokens = useCompTokens(NAVIGATION_DRAWER_TOKENS, "navigation-drawer");
   const c = () => navigationDrawerItemColors({ selected: props.selected }, tokens);
-  const probe = (slot: string, color: () => string): JSX.Element => (
+  const probe = (slot: string, color: () => TextStyle["color"]): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() }}>{`p-${props.id}-${slot}`}</Text>
     </View>

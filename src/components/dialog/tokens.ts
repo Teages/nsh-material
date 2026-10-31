@@ -66,14 +66,22 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. STATIC:
+ * icons draw on Canvas with a ColorValue and state layers go through
+ * `withAlpha`/the ripple, so those leaves cannot be AnimatedNodes. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot is a View `backgroundColor` or a Text
+ * `color` — nsh animates both, so the node passes through unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -86,16 +94,16 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 /** `md.comp.dialog.*` — the Dialog family's token definitions. */
 export const DIALOG_TOKENS = {
   // md.comp.dialog.container.color = surface-container-high.
-  container: color("surfaceContainerHigh"),
+  container: animatedColor("surfaceContainerHigh"),
   // md.comp.dialog.headline.color = on-surface.
-  headline: color("onSurface"),
+  headline: animatedColor("onSurface"),
   // md.comp.dialog.with-icon.icon.color = secondary.
   icon: color("secondary"),
   // md.comp.dialog.supporting-text.color = on-surface-variant.
-  supportingText: color("onSurfaceVariant"),
+  supportingText: animatedColor("onSurfaceVariant"),
   action: {
     // md.comp.dialog.action.label-text.color = primary.
-    label: color("primary"),
+    label: animatedColor("primary"),
     // action.(hover|focus|pressed).state-layer.color = primary; the label
     // stays primary in every state (carried by the text Buttons).
     stateLayer: {
@@ -106,27 +114,27 @@ export const DIALOG_TOKENS = {
   },
   // The deprecated nested divider row redirects to md.comp.divider.color =
   // outline-variant (androidx DividerTokens.Color agrees) — redirect applied.
-  divider: color("outlineVariant"),
+  divider: animatedColor("outlineVariant"),
   // The dialog set defines no scrim rows; androidx ScrimTokens pins
   // md.sys.color.scrim at ContainerOpacity 0.32 (the R9a drawer ruling).
   scrim: layer("scrim", 0.32),
   fullScreen: {
     // md.comp.full-screen-dialog.container.color = surface.
-    container: color("surface"),
+    container: animatedColor("surface"),
     header: {
       // md.comp.full-screen-dialog.header.container.color = surface.
-      container: color("surface"),
+      container: animatedColor("surface"),
       // header.on-scroll.container.color = surface-container —
       // transcribed, NOT applied (no scroll signal in this API).
       onScroll: color("surfaceContainer"),
       // header.headline.color = on-surface.
-      headline: color("onSurface"),
+      headline: animatedColor("onSurface"),
       // header.close.icon.color = on-surface.
       icon: color("onSurface"),
     },
     action: {
       // header.action.label-text.color = primary.
-      label: color("primary"),
+      label: animatedColor("primary"),
       // header.action.(hover|focus|pressed).state-layer.color = primary.
       stateLayer: {
         hover: color("primary"),

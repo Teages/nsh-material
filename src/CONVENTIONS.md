@@ -172,6 +172,9 @@ src/
   (internal; its public names are re-exported by `material-theme.tsx`): property
   access extends a path, calling reads it, objects are both groups and values,
   and the path metadata lives under a symbol (`tokenPath(node)`, not `.path`).
+  A native `AnimatedNode` is a LEAF, not a group: it is returned by identity,
+  never evaluated, aggregated, or exposed as overridable sub-fields (recognised
+  by `instanceof AnimatedNode`, the class nsh exports).
 - `src/foundation/material-theme.tsx` — the token facade: `md.ref` + `md.sys`,
   every token a node (`md.sys.color.primary()` reads, `md.sys.color.primary` is
   the reference); a scope's color scheme is a bulk assignment at that scope.
@@ -186,7 +189,11 @@ src/
   scope but is anonymous (identified by the defaults object) and not
   app-overridable; with it, the app registers the same defaults under the same
   key (`defineMaterialTheme({ comp: { card: CARD_DEFAULTS } })` — registration
-  key = name) to expose and override `md.comp.card.*`.
+  key = name) to expose and override `md.comp.card.*`. A color contract names
+  its consuming nsh slot: `AnimatedColor` (`ViewStyle["backgroundColor"]`) where
+  every consumer takes an `AnimatedNode`, `StaticColor` (`borderStartColor`,
+  `withAlpha`/`blend`, a ripple, an Icon paint) where it does not — never a
+  blanket widening or a cast.
 - `src/foundation/define-theme.tsx` — `defineMaterialTheme({ comp })`: the app's
   typed theme, where `md.comp.<name>` exists only for the components it
   registers (the registration key must match the name the component passes to

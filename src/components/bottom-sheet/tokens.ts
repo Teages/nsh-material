@@ -39,20 +39,29 @@
  *   md.comp.bottom-sheet.scrim.{color,opacity}
  */
 
-import type { ComponentTokenTree } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. STATIC:
+ * the scrim goes through `withAlpha` (a string operation), so it cannot be an
+ * AnimatedNode. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot is a View's `backgroundColor`, which nsh
+ * animates: the container and the drag handle are painted directly, so the
+ * contract hands an AnimatedNode through unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
 /** `md.comp.bottom-sheet.*` — the Bottom Sheet's token definitions. */
 export const BOTTOM_SHEET_TOKENS = {
-  container: color("surfaceContainerLow"),
-  dragHandle: color("onSurfaceVariant"),
+  container: animatedColor("surfaceContainerLow"),
+  dragHandle: animatedColor("onSurfaceVariant"),
   scrim: {
     // The hub ships no scrim rows; androidx ScrimTokens.ContainerColor.
     color: color("scrim"),

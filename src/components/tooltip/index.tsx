@@ -101,6 +101,7 @@ import type { Bounds, DimensionValue, JSX, ViewStyle } from "nsh";
 import { cleanup, computed, effect, signal, Text, View } from "nsh";
 import { createSpringFade } from "../../foundation/motion";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { TOOLTIP_TOKENS, type TooltipTokenTree } from "./tokens";
 import { cornerRadius, typeStyle } from "../../foundation/theme";
 import data from "./tokens.json";
@@ -115,12 +116,13 @@ export const TOOLTIP_TRANSIENT_MS = data.behavior.transient.durationMs as number
 
 /** The plain tooltip's resolved colors (the test-visible resolver — the
  * headless engine reads no container colors, so probes ride these values;
- * evidence boundary per docs/tokens.md). */
+ * evidence boundary per docs/tokens.md). Both slots are animatable
+ * (`AnimatedColor`), so a theme override may carry an `AnimatedNode`. */
 export interface TooltipColors {
-  /** md.comp.tooltip.container — the pill background. */
-  container: string;
+  /** md.comp.tooltip.container — the pill background (and the caret's). */
+  container: AnimatedColor;
   /** md.comp.tooltip.supportingText — the label. */
-  text: string;
+  text: AnimatedColor;
 }
 
 /** The plain tooltip's color resolution from its component token tree
@@ -446,7 +448,10 @@ const PILL_FRAME: ViewStyle = {
  * precedent). */
 export function TooltipCaret(props: {
   placement: TooltipCaretPlacement;
-  color: string;
+  /** Painted into the square View's `backgroundColor` — animatable
+   * (`AnimatedColor`); the plain and rich pills hand their resolved
+   * container color straight through. */
+  color: AnimatedColor;
   /** The absolute along-edge center offset (the anchor's mid for the
    * leading-aligned rich pill; undefined = the edge's midpoint). */
   alongEdge?: number;

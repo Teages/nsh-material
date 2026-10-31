@@ -27,7 +27,7 @@
  * the downward-opening placement.
  */
 
-import type { JSX } from "nsh";
+import type { JSX, TextStyle } from "nsh";
 import { computed, mount, signal, Scroll, Text, View } from "nsh";
 
 import {
@@ -44,8 +44,10 @@ import {
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
- * span backgroundColor is a dead mechanism headlessly). */
-function Probe(props: { id: string; color: string }) {
+ * span backgroundColor is a dead mechanism headlessly). Typed as the
+ * consuming `TextStyle["color"]` — the resolvers may hand through an
+ * `AnimatedNode` theme override. */
+function Probe(props: { id: string; color: TextStyle["color"] }) {
   return (
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>

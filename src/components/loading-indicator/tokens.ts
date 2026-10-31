@@ -53,13 +53,18 @@
  * The `activeIndicator` leaves are the hub's `active-indicator.color` rows.
  */
 
-import type { ComponentTokenTree } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. The
+ * consumed slots are the indicator's Canvas paints (`fillStyle`/
+ * `strokeStyle` — `CanvasPaint` accepts an `AnimatedNode`) and the
+ * container's `backgroundColor`, so a component theme may override a leaf
+ * with an animation node and the resolver hands that node through
+ * unchanged. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md: BaseTheme) => md.sys.color[role];
 }
 

@@ -64,14 +64,22 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. STATIC:
+ * the inset icon draws on Canvas with a ColorValue; the disabled rows go
+ * through `withAlpha` (`layer`). */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot is a View `backgroundColor` or a Text
+ * `color` — nsh animates both, so the node passes through unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -86,13 +94,13 @@ function layer(role: RoleName, opacity: number): Derive<string> {
  * overridable. */
 function enabledRow() {
   return {
-    activeTrack: color("primary"),
-    inactiveTrack: color("secondaryContainer"),
-    handle: color("primary"),
+    activeTrack: animatedColor("primary"),
+    inactiveTrack: animatedColor("secondaryContainer"),
+    handle: animatedColor("primary"),
     // The active-side stop indicators (stop-indicator.color-selected).
-    stopActive: color("onPrimary"),
+    stopActive: animatedColor("onPrimary"),
     // The inactive-side and end stops (stop-indicator.color).
-    stopInactive: color("onSecondaryContainer"),
+    stopInactive: animatedColor("onSecondaryContainer"),
   };
 }
 
@@ -113,8 +121,8 @@ export const SLIDER_TOKENS = {
     stopInactive: layer("onSurface", 0.38),
   },
   valueIndicator: {
-    container: color("inverseSurface"),
-    text: color("inverseOnSurface"),
+    container: animatedColor("inverseSurface"),
+    text: animatedColor("inverseOnSurface"),
   },
   // No hub/androidx row colors the inset icon; on-primary is the recorded
   // interpretation (it sits on the active primary track).

@@ -156,6 +156,7 @@ import type { Bounds, JSX, TextStyle, YNode } from "nsh";
 import { Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { ENTER_TRANSIENT, EXIT_OVERLAY } from "../../foundation/motion";
 import { SLIDER_TOKENS, type SliderTokenTree } from "./tokens";
@@ -1172,7 +1173,7 @@ export function Slider(props: SliderProps) {
 function Handle(props: {
   disabled?: boolean;
   interacted: boolean;
-  color: string;
+  color: AnimatedColor;
   frac: number;
   /** Vertical: the fraction measured from the TOP of the track. */
   yFrac?: number;

@@ -129,6 +129,7 @@ import {
 } from "../../foundation/motion";
 import { BOTTOM_SHEET_TOKENS, type BottomSheetTokenTree } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import {
   type CornerToken,
   type ElevationLevel,
@@ -209,8 +210,8 @@ export function bottomSheetColors(
   variant: BottomSheetVariant,
   tokens: BottomSheetTokenTree,
 ): {
-  container: string;
-  dragHandle: string;
+  container: AnimatedColor;
+  dragHandle: AnimatedColor;
   scrim: string | null;
 } {
   return {

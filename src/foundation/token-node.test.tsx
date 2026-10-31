@@ -13,6 +13,7 @@
  */
 
 import { describe, expect, open, test } from "nsh/test";
+import type { AnimatedNode, ViewStyle } from "nsh";
 
 import {
   componentTokenTree,
@@ -20,9 +21,15 @@ import {
   defineMaterialTheme,
   tokenPath,
 } from "../index";
-import type { ComponentDefaults, TokenNode } from "../index";
+import type {
+  ComponentDefaults,
+  ComponentOverrides,
+  TokenNode,
+  TokenTree,
+} from "../index";
 
 const FIXTURE = "../../playground/fixtures/token-node.tsx";
+const ANIMATED_FIXTURE = "../../playground/fixtures/token-animated.tsx";
 const INNER = createColorScheme("#ff0000");
 const OUTER = createColorScheme("#6750a4");
 const NEXT = createColorScheme("#00ff00");
@@ -53,6 +60,52 @@ const OPTIONAL_TOKENS: ComponentDefaults<OptionalContract> = {
   maybe: { label: "maybe label" },
 };
 const optionalTree = componentTokenTree(OPTIONAL_TOKENS, null, "optional");
+
+/** The consumption-typed shape a native animation node must satisfy: it is a
+ * VALUE in a `backgroundColor` slot (ColorValue | AnimatedNode), never a group
+ * whose graph members are token paths, and `borderStartColor` (a static slot)
+ * rejects it. */
+interface AnimatedTypeContract {
+  progress: AnimatedNode;
+  bg: NonNullable<ViewStyle["backgroundColor"]>;
+  rule: NonNullable<ViewStyle["borderStartColor"]>;
+}
+
+/** Type-only: the contract/override/read trio must agree about native leaves. */
+const animatedTypeOnly = () => {
+  const tree = null as unknown as TokenTree<AnimatedTypeContract>;
+  // backgroundColor reads as ColorValue | AnimatedNode; borderStartColor as ColorValue.
+  const bg: ViewStyle["backgroundColor"] = tree.bg();
+  const rule: ViewStyle["borderStartColor"] = tree.rule();
+  const progress: AnimatedNode = tree.progress();
+  // @ts-expect-error a native node's graph members are not token paths
+  void tree.progress.add;
+  // @ts-expect-error neither is `interpolate`
+  void tree.progress.interpolate;
+  // @ts-expect-error borderStartColor has no animated form: the slot is static
+  const badRule: NonNullable<ViewStyle["borderStartColor"]> = null as unknown as AnimatedNode;
+  // An AnimatedNode CONTRACT is one default value, not a schema of its methods.
+  const defaults: ComponentDefaults<AnimatedTypeContract> = {
+    progress: null as unknown as AnimatedNode,
+    bg: null as unknown as AnimatedNode,
+    rule: "#000000",
+  };
+  // Overrides follow the same rule: whole node where animated, plain color where static.
+  const ok: ComponentOverrides<{ anim: AnimatedTypeContract }> = {
+    anim: {
+      progress: null as unknown as AnimatedNode,
+      bg: null as unknown as AnimatedNode,
+      rule: "#ffffff",
+    },
+  };
+  const bad: ComponentOverrides<{ anim: AnimatedTypeContract }> = {
+    anim: {
+      // @ts-expect-error the static slot's override rejects an AnimatedNode too
+      rule: null as unknown as AnimatedNode,
+    },
+  };
+  return [bg, rule, progress, badRule, defaults, ok, bad] as const;
+};
 
 /** A type-only check: never executed, but `nsh check` reads every line. */
 const typeOnly = () => {
@@ -157,6 +210,44 @@ describe("token nodes: shape, identity and metadata", () => {
     };
     expect(typeof read).toBe("function");
     expect(typeof wrong).toBe("function");
+  });
+});
+
+describe("token nodes: native animation leaves", () => {
+  test("the contract/override/read trio keeps a native object a leaf", () => {
+    // Compile-time only (the body is checked by `nsh check`).
+    expect(typeof animatedTypeOnly).toBe("function");
+  });
+
+  test("a native node default, derivation, override and object field keep identity", async () => {
+    const app = await open(ANIMATED_FIXTURE, { clock: {} });
+    // The literal default, the derive(...) default and the object's animated
+    // FIELD all read back as the SAME object — never an aggregated `{__av}`
+    // record, never a copied/rebuilt node.
+    expect(app.texts()).toContain("shape true/true/true/true/Overridden group");
+    // The app override replaces the whole token with the native object, leaves
+    // the static `rule` out of it, and a partial object override keeps the
+    // default's animated field.
+    expect(app.texts()).toContain("override true/#857370/true/Overridden group");
+    // A real component family's token (Divider.color) carries the same node.
+    expect(app.texts()).toContain("library true");
+  });
+
+  test("nsh consumes the animated token value directly, frame by frame", async () => {
+    const app = await open(ANIMATED_FIXTURE, { clock: {} });
+    // The mount accepted the token's AnimatedNode in both slots and the static
+    // sibling still reads through spanStyle (the headless base style for an
+    // animated color is documented in the fixture).
+    expect(app.spanStyle("id:fx-anim-static >> text:fx-anim-static").color).toBe("#ff0000ff");
+    expect(app.spanStyle("id:fx-anim-tint >> text:fx-anim-tint").color).toBe("#000000ff");
+    // The SAME native graph the token handed the style advances under the
+    // manual clock: nsh's getValue() samples it at two frames.
+    const first = Number(app.texts().find((text) => text.startsWith("frame "))?.slice(6));
+    expect(first).toBeGreaterThan(0.3);
+    expect(first).toBeLessThan(0.7);
+    await app.clock.runFor(600);
+    await app.waitUntil(() => app.texts().includes("frame 1.00"));
+    expect(app.texts()).toContain("frame 1.00");
   });
 });
 

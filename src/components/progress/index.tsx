@@ -103,6 +103,7 @@ import {
   EASING_STANDARD,
 } from "../../foundation/motion";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { PROGRESS_TOKENS, type ProgressTokenTree } from "./tokens";
 import progressData from "./tokens.json";
 
@@ -142,9 +143,9 @@ import {
  * verification status). Pure data resolution: call it inside JSX/computed
  * when it must be theme-reactive (each token read is tracked). */
 export function progressColors(tokens: ProgressTokenTree): {
-  activeIndicator: string;
-  track: string;
-  stopIndicator: string;
+  activeIndicator: AnimatedColor;
+  track: AnimatedColor;
+  stopIndicator: AnimatedColor;
 } {
   return {
     activeIndicator: tokens.activeIndicator(),
@@ -495,7 +496,7 @@ interface ImplProps {
 function drawColors(
   props: ImplProps,
   tokens: ProgressTokenTree,
-): { ink: string; track: string; stop: string } {
+): { ink: AnimatedColor; track: AnimatedColor; stop: AnimatedColor } {
   const resolved = progressColors(tokens);
   return {
     ink: props.color ?? resolved.activeIndicator,

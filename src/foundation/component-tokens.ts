@@ -95,7 +95,25 @@ import { themeScope } from "./theme-scope";
 import type { ThemeScopeNode } from "./theme-scope";
 import type { TokenDefaults, TokenNamespace } from "./token-node";
 import { tokenNodeAt, tokenValueAt } from "./token-node";
-import type { Accessor } from "nsh";
+import { AnimatedNode } from "nsh";
+import type { Accessor, ViewStyle } from "nsh";
+
+/**
+ * A color slot nsh can animate: the VALUE type of `ViewStyle`'s animatable
+ * color fields (`backgroundColor`, `borderColor`, …). A token contract should
+ * normally spell the consuming field itself
+ * (`NonNullable<ViewStyle["backgroundColor"]>`); this alias is the same type
+ * and keeps a component-token file's leaf signatures short.
+ */
+export type AnimatedColor = NonNullable<ViewStyle["backgroundColor"]>;
+
+/**
+ * A color slot nsh CANNOT animate (`borderStartColor`, a ripple color, a
+ * Canvas/Icon paint that takes only a `ColorValue`, any value passed through
+ * `withAlpha`/`blend`). Using it in a contract is a deliberate exception, not
+ * a default: it says the token is consumed as a static string by every consumer.
+ */
+export type StaticColor = NonNullable<ViewStyle["borderStartColor"]>;
 
 /** A value derived from the theme at READ time (the explicit "compute" form). */
 export interface Derive<T> {
@@ -133,15 +151,19 @@ type CheckLeaf<V> = V extends (...args: never[]) => infer R
   : unknown;
 
 /** Walks a definition and flags every function leaf whose return is not a
- * `TokenNode` — the compile-time half of the reference rule. */
+ * `TokenNode` — the compile-time half of the reference rule. A native
+ * animation node is a LEAF: its fields are nsh's graph, never token defaults,
+ * so the walk stops there. */
 type CheckDef<D> = {
-  readonly [K in keyof D]: D[K] extends Derive<unknown>
+  readonly [K in keyof D]: D[K] extends AnimatedNode
     ? unknown
-    : D[K] extends (...args: never[]) => unknown
-      ? CheckLeaf<D[K]>
-      : D[K] extends object
-        ? CheckDef<D[K]>
-        : unknown;
+    : D[K] extends Derive<unknown>
+      ? unknown
+      : D[K] extends (...args: never[]) => unknown
+        ? CheckLeaf<D[K]>
+        : D[K] extends object
+          ? CheckDef<D[K]>
+          : unknown;
 };
 
 /**
@@ -154,11 +176,13 @@ type CheckDef<D> = {
  * `derive(...)`, or as `(md) => md.sys.color.surface`.
  */
 export type ComponentDefaults<C> = {
-  readonly [K in keyof C]: C[K] extends readonly unknown[]
+  readonly [K in keyof C]: [C[K]] extends [AnimatedNode]
     ? DefaultForm<C[K]>
-    : C[K] extends object
-      ? ComponentDefaults<C[K]> | DefaultForm<C[K]>
-      : DefaultForm<C[K]>;
+    : C[K] extends readonly unknown[]
+      ? DefaultForm<C[K]>
+      : C[K] extends object
+        ? ComponentDefaults<C[K]> | DefaultForm<C[K]>
+        : DefaultForm<C[K]>;
 };
 
 type DefaultForm<T> = T | Derive<T> | ((md: BaseTheme) => TokenNode<T>);
@@ -170,9 +194,11 @@ export type ResolvedDefault<V> = V extends Derive<infer T>
     ? T
     : V extends readonly unknown[]
       ? V
-      : V extends object
-        ? { readonly [K in keyof V]: ResolvedDefault<V[K]> }
-        : V;
+      : V extends AnimatedNode
+        ? V
+        : V extends object
+          ? { readonly [K in keyof V]: ResolvedDefault<V[K]> }
+          : V;
 
 /** A definition turned into read-time nodes (`md.comp.<name>.<path>`). Every
  * node is callable, so a group can also be read as one object.
@@ -198,10 +224,12 @@ function isDerive(value: unknown): value is Derive<unknown> {
 }
 
 /** A definition node is a group when it is a plain object that is not a
- * `derive(…)` wrapper. A plain object is BOTH a group and a value — the reader
- * decides which by property access or by calling the node. */
+ * `derive(…)` wrapper and not a native animation node. A plain object is BOTH
+ * a group and a value — the reader decides which by property access or by
+ * calling the node. An AnimatedNode is a LEAF: its fields are the native
+ * graph, never token defaults or override paths. */
 function isGroup(value: unknown): value is Record<string, unknown> {
-  return isRecord(value) && !isDerive(value);
+  return isRecord(value) && !isDerive(value) && !(value instanceof AnimatedNode);
 }
 
 /** A definition node that can nest: a group OR an array literal (an array is

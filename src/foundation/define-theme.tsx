@@ -41,7 +41,7 @@
  * entry: `md.ref` + `md.sys`, no component tokens, no type pollution.
  */
 
-import type { JSX } from "nsh";
+import type { AnimatedNode, JSX } from "nsh";
 
 import type { ResolvedDefault, TokenTree } from "./component-tokens";
 import { componentTokenTree } from "./component-tokens";
@@ -56,12 +56,17 @@ export type ComponentTheme<C> = {
   readonly [K in keyof C]: TokenTree<C[K]>;
 };
 
-/** A nested PARTIAL of a token value tree — what an override may assign. */
+/** A nested PARTIAL of a token value tree — what an override may assign.
+ * A native animation node is ONE value: an override replaces it whole (an
+ * AnimatedNode's members are nsh's graph, not token fields, so they are never
+ * partially overridable). */
 export type OverrideTree<T> = T extends readonly unknown[]
   ? T
-  : T extends object
-    ? { readonly [K in keyof T]?: OverrideTree<T[K]> }
-    : T;
+  : T extends AnimatedNode
+    ? T
+    : T extends object
+      ? { readonly [K in keyof T]?: OverrideTree<T[K]> }
+      : T;
 
 /** The `comp` half of an app theme's overrides: only REGISTERED components, and
  * only fields their defaults declare (a wrong key or a wrong value type is a

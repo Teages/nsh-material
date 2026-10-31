@@ -25,13 +25,17 @@
  *   md.comp.badge.content
  */
 
-import type { ComponentTokenTree } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. Both
+ * consumed slots are animatable (container → the dot/pill View's
+ * `backgroundColor`, content → the label Text's `color`), so a component
+ * theme may override either with an `AnimatedNode` and the resolver hands
+ * that node to the consumer unchanged (`AnimatedColor`). */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 

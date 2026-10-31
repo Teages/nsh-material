@@ -8,6 +8,7 @@
 
 import type { TextStyle } from "nsh";
 
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { typeStyle } from "../../foundation/theme";
 import type { TypeRole } from "../../foundation/theme";
 import data from "./tokens.json";
@@ -62,17 +63,18 @@ export interface SliderColorsState {
 }
 
 export interface SliderColors {
-  activeTrack: string;
-  inactiveTrack: string;
-  handle: string;
+  activeTrack: AnimatedColor;
+  inactiveTrack: AnimatedColor;
+  handle: AnimatedColor;
   /** Per-step stop indicators on the active span (on-primary; disabled:
    * inverse-on-surface @0.38). */
-  stopActive: string;
+  stopActive: AnimatedColor;
   /** Stop indicators + the end stops on an inactive segment. */
-  stopInactive: string;
-  valueIndicatorContainer: string;
-  valueIndicatorText: string;
-  /** The inset icon on the active (primary) track (on-primary). */
+  stopInactive: AnimatedColor;
+  valueIndicatorContainer: AnimatedColor;
+  valueIndicatorText: AnimatedColor;
+  /** The inset icon on the active (primary) track (on-primary). Canvas paint:
+   * a ColorValue, so this leaf stays static. */
   insetIcon: string;
 }
 

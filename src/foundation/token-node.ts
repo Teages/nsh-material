@@ -29,7 +29,9 @@
  * One read of `path`:
  * - walk the scope chain (./theme-scope), NEAREST first, collecting every
  *   assignment of that exact final path (a resetting scope stops the walk);
- * - a scalar/array/`null` assignment wins outright;
+ * - a scalar/array/`null` assignment wins outright — and so does a native
+ *   `AnimatedNode`, which is a LEAF even though it is an object (the token
+ *   layer hands the node back by identity; nsh, not this resolver, runs it);
  * - otherwise the value is an OBJECT: its keys are the union of the default's
  *   keys, the reference/derivation's own keys and every assignment's keys at
  *   that path or below it — each field resolved by the same rule. Overrides
@@ -52,6 +54,7 @@
  * other — the node exposes no function properties to shadow it.
  */
 
+import { AnimatedNode } from "nsh";
 import type { Accessor } from "nsh";
 
 import type { ThemeScopeNode } from "./theme-scope";
@@ -87,9 +90,13 @@ type ObjectChildren<T> = [NonMaybe<T>] extends [never]
   ? unknown
   : NonMaybe<T> extends readonly unknown[]
     ? unknown
-    : [NonMaybe<T>] extends [object]
-      ? { readonly [K in keyof NonMaybe<T>]-?: TokenNode<NonMaybe<T>[K] | Uncertain<T>> }
-      : unknown;
+    : // A native animation node is a LEAF: its fields are nsh's graph, not
+      // token paths, so none of them is addressable or overridable here.
+      [NonMaybe<T>] extends [AnimatedNode]
+      ? unknown
+      : [NonMaybe<T>] extends [object]
+        ? { readonly [K in keyof NonMaybe<T>]-?: TokenNode<NonMaybe<T>[K] | Uncertain<T>> }
+        : unknown;
 
 type ArrayChildren<T> = [NonMaybe<T>] extends [never]
   ? unknown
@@ -184,9 +191,9 @@ function scopeAnswer(ns: TokenNamespace, scope: ThemeScopeNode, path: readonly s
     if (depth === path.length) return { value };
 
     // Below an assignment, only a RECORD can still be partially answered.
-    // A `null`, a scalar or an array REPLACES the subtree, so everything under
-    // it is absent: `title = null` must make `title.weight()` read
-    // `undefined`, never fall back to the default's 500.
+    // A `null`, a scalar, an array or a native AnimatedNode REPLACES the
+    // subtree, so everything under it is absent: `title = null` must make
+    // `title.weight()` read `undefined`, never fall back to the default's 500.
     let cursor: unknown = value;
     let blocked = false;
     let missing = false;
@@ -230,9 +237,21 @@ function assignedValues(ns: TokenNamespace, path: readonly string[]): Answer[] {
   return values;
 }
 
-/** A plain object (not an array, not `null`) — the only aggregatable value. */
+/** An nsh native animation node. It is an OBJECT at the value level, but a
+ * token LEAF: the graph belongs to nsh, so the token layer must never walk it,
+ * aggregate its fields, or take it apart while resolving. `instanceof` is the
+ * class the runtime exports (the `__av` field the prop decoder reads is its
+ * encoding, not a JS property the token layer should sniff for), so this is
+ * the real native identity, not a structural guess. */
+function isAnimated(value: unknown): value is AnimatedNode {
+  return value instanceof AnimatedNode;
+}
+
+/** A plain object (not an array, not `null`, not a native animation node) —
+ * the only aggregatable value. An AnimatedNode is a scalar leaf whose identity
+ * is returned as-is. */
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value) && !isAnimated(value);
 }
 
 /** Indexes a record OR an array by one path segment (arrays are values, but a

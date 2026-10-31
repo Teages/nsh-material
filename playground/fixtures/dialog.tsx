@@ -24,7 +24,7 @@ import {
   Dialog,
   dialogColors,
 } from "../../src";
-import type { JSX } from "nsh";
+import type { JSX, TextStyle } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 function Caption(props: { children: string }) {
@@ -45,7 +45,7 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
 function ProbeRow() {
   const tokens = useCompTokens(DIALOG_TOKENS, "dialog");
   const c = () => dialogColors(tokens);
-  const probe = (slot: string, color: () => string): JSX.Element => (
+  const probe = (slot: string, color: () => TextStyle["color"]): JSX.Element => (
     <View testID={`p-${slot}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() }}>{`p-${slot}`}</Text>
     </View>

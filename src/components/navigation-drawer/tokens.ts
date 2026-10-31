@@ -61,14 +61,22 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. STATIC:
+ * icons draw on Canvas and the state layers are mixed with `withAlpha`/`blend`
+ * and the ripple, so those leaves cannot be AnimatedNodes. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
+  return (md) => md.sys.color[role];
+}
+
+/** A reference whose consumed slot is a View `backgroundColor` or a Text
+ * `color` — nsh animates both, so the node passes through unchanged. */
+function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -84,9 +92,9 @@ export const NAVIGATION_DRAWER_TOKENS = {
   container: {
     // Standard + dismissible docks (the same styling — androidx gives both
     // sheets the same defaults).
-    standard: color("surface"),
+    standard: animatedColor("surface"),
     // The modal sheet.
-    modal: color("surfaceContainerLow"),
+    modal: animatedColor("surfaceContainerLow"),
     // Modal only. androidx ScrimDefaults; the hub's scrim rows are deprecated.
     scrim: layer("scrim", 0.32),
   },
@@ -98,14 +106,14 @@ export const NAVIGATION_DRAWER_TOKENS = {
       icon: color("onSecondaryContainer"),
       // The drawer's cross-family ruling: the active label rides the
       // indicator's content color (not the rail's `secondary`).
-      label: color("onSecondaryContainer"),
+      label: animatedColor("onSecondaryContainer"),
       hoverLayer: color("onSecondaryContainer"),
       focusLayer: color("onSecondaryContainer"),
       pressedLayer: color("onSecondaryContainer"),
     },
     inactive: {
       icon: color("onSurfaceVariant"),
-      label: color("onSurfaceVariant"),
+      label: animatedColor("onSurfaceVariant"),
       // The drawer's OWN rows darken the layer to on-surface (unlike the
       // expressive rail's on-secondary-container)…
       hoverLayer: color("onSurface"),
@@ -115,7 +123,7 @@ export const NAVIGATION_DRAWER_TOKENS = {
       pressedLayer: color("onSecondaryContainer"),
     },
   },
-  headline: color("onSurfaceVariant"),
+  headline: animatedColor("onSurfaceVariant"),
 };
 
 /** The Navigation drawer token tree's type (what ./navigation-drawer's color

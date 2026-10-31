@@ -53,6 +53,7 @@ import type { ViewStyle } from "nsh";
 import { View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { AnimatedColor } from "../../foundation/component-tokens";
 import { DIVIDER_TOKENS, type DividerTokenTree } from "./tokens";
 import data from "./tokens.json";
 
@@ -99,7 +100,7 @@ const DIVIDER = data.divider as unknown as DividerData;
  * data resolution: call it inside JSX when it must be reactive (the token
  * read is tracked). */
 export function dividerColors(tokens: DividerTokenTree): {
-  color: string;
+  color: AnimatedColor;
   thickness: number;
 } {
   return { color: tokens.color(), thickness: DIVIDER.thickness };
