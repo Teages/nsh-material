@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.switch — the official M3 switch token set (78 tokens, ONE set — the hub ships no alternative switch forms), transcribed from the hub components/switch/specs.md snapshot (2026-05-21, lastmod 2026-01-06) + guidelines/accessibility, and cross-checked against androidx material3 Switch.kt + tokens/SwitchTokens.kt (v0_210). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. Rows the hub marks superseded by the switch redesign (20dp handle, level-1 handle elevation, …) are transcribed under notExposed.deprecatedPriorDesign, not applied.",
+  "$comment": "md.comp.switch — the NON-COLOR columns (track/handle/icon/state-layer sizes, behavior and motion) plus the api/notExposed notes. The COLOR sets (md.comp.switch.<selected|unselected>.{container,outline,content,handle,stateLayer}, the per-state handle rows and disabled.<selected|unselected>.*) are component TOKENS now: they live as references and derivations in /src/switch-tokens.ts, transcribed from the hub components/switch/specs.md snapshot (2026-05-21, lastmod 2026-01-06) + guidelines/accessibility, and cross-checked against androidx material3 Switch.kt + tokens/SwitchTokens.kt (v0_210). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded in the definition's header, never silently merged. Rows the hub marks superseded by the switch redesign (20dp handle, level-1 handle elevation, …) are kept under notExposed.deprecatedPriorDesign, not applied.",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/switch/specs.md — md.comp.switch (78 tokens) + the Measurements table + Configurations (without icons / icon on selected / icon on selected and unselected); guidelines.md (icon semantics 'an X and a checkmark', inline label, immediate effect); accessibility.md (48dp target, keyboard toggle)",
@@ -39,47 +39,6 @@
     "unselectedGlyph": "close",
     "glyphSource": "guidelines.md Do: 'Use icons that clearly communicate whether the switch is on or off, such as an X and a checkmark'; androidx leaves the glyphs to thumbContent"
   },
-  "color": {
-    "selected": {
-      "source": "md.comp.switch.selected.* (enabled rows) + selected.(hover|focus|pressed).handle/track/state-layer/icon rows",
-      "track": "primary",
-      "trackOutline": null,
-      "trackOutlineSource": "the set has NO selected track outline token; androidx checkedBorderColor = Color.Transparent — the outline is not drawn on",
-      "handle": { "rest": "onPrimary", "hover": "primaryContainer", "focus": "primaryContainer", "pressed": "primaryContainer" },
-      "icon": { "enabled": "primary" },
-      "iconAndroidxDelta": "androidx SelectedIconColor and the Selected(Hover|Focus|Pressed)IconColor rows = OnPrimaryContainer; the hub's md.sys.color.primary wins (recorded, not merged)",
-      "stateLayer": "primary",
-      "stateLayerNote": "the layer color equals the selected track color, so the selected hover/focus/pressed TRACK blend is a visual no-op — the selected feedback lives on the HANDLE (its hover/focus/pressed color) per the set"
-    },
-    "unselected": {
-      "source": "md.comp.switch.unselected.* (enabled rows) + unselected.(hover|focus|pressed).* rows",
-      "track": "surfaceContainerHighest",
-      "trackOutline": "outline",
-      "handle": { "rest": "outline", "hover": "onSurfaceVariant", "focus": "onSurfaceVariant", "pressed": "onSurfaceVariant" },
-      "icon": { "enabled": "surfaceContainerHighest" },
-      "stateLayer": "onSurface"
-    },
-    "disabled": {
-      "source": "md.comp.switch.disabled.* (per selected/unselected rows)",
-      "trackOpacity": 0.12,
-      "selected": {
-        "track": { "color": "onSurface", "opacity": 0.12 },
-        "trackOutline": null,
-        "handle": { "color": "surface", "opacity": 1 },
-        "icon": { "color": "onSurface", "opacity": 0.38 }
-      },
-      "unselected": {
-        "track": { "color": "surfaceContainerHighest", "opacity": 0.12 },
-        "trackOutline": {
-          "color": "onSurface",
-          "opacity": 0.12,
-          "androidxDelta": "the hub gives only the outline color (no outline-opacity row); androidx composites DisabledUnselectedTrackOutlineColor with DisabledTrackOpacity (0.12) — androidx applied"
-        },
-        "handle": { "color": "onSurface", "opacity": 0.38 },
-        "icon": { "color": "surfaceContainerHighest", "opacity": 0.38 }
-      }
-    }
-  },
   "stateLayer": {
     "source": "md.comp.switch.state-layer.size/shape + the (hover|focus|pressed).state-layer.color/opacity rows (grouped under Track in the set)",
     "size": 40,
@@ -114,32 +73,13 @@
     "label": "guidelines: pair the switch with an inline label OUTSIDE the control ('Don't add label text into the switch') — the component renders no text by design",
     "density": "accessibility.md: never apply density by default (48dp targets) — no density API"
   },
-  "legacy": {
-    "$comment": "what the pre-rebuild build drew, corrected by this rebuild (coordinator ruling: 'keeps the legacy look' is not a reason to skip spec values).",
-    "icons": "16px check (md-primary) in the on-thumb + 12px close (md-on-surface-variant) in the 16dp off-thumb, thumbs 16/24 regardless of icons — replaced by the 16dp icon in BOTH states with the hub colors, and the with-icon 24dp handle in both states while icons show",
-    "stateLayer": "an overlay child INSIDE the track (on-primary/on-surface at 8/12/12%) — replaced by the single ripple strategy + flat hover/focus blends at the sys opacities (0.08/0.1/0.1) and the hub layer colors (selected layer = primary, not on-primary)",
-    "pressed": "group-active:scale-125 on the thumb (≈20/30pt) — replaced by the official 28dp growth with the androidx snap/spring timing and the pressed handle colors",
-    "disabled": "both thumbs md-on-surface/38, both tracks md-on-surface/12 — replaced by the per-state rows (selected handle surface @1, unselected handle on-surface @0.38; unselected track surface-container-highest @0.12)",
-    "geometry": "marginLeft 6 + travel 12 — replaced by the androidx ThumbNode geometry (rest inset (32−size)/2, checked offset 24, travel 16 plain / 20 with-icon)",
-    "rippleColor": "md-on-primary/md-on-surface at 12% from legacy tokens.ts — replaced by the hub pressed state-layer colors (primary / on-surface) at the sys 0.1; the tokens.ts import is gone"
-  },
   "notExposed": {
     "$comment": "official token rows transcribed for completeness with no slot in the API — exposing them is a coordinator decision.",
     "deprecatedPriorDesign": {
       "source": "md.comp.switch.(handle.height|handle.width|handle.elevation|handle.shadow-color|disabled.handle.opacity|disabled.handle.elevation) — every row carries the hub note 'The Material Switch component has been updated to a new design. Deprecated tokens are no longer required… The new tokens only correspond to the new design'",
       "handle": "20dp square (superseded by the per-state 16/24/28)",
       "handleElevation": "md.sys.elevation.level1 (superseded — the new design's handle is flat; disabled.handle.elevation level0 likewise)",
-      "handleShadowColor": "md.sys.color.shadow (superseded with the elevation)",
-      "disabledHandleOpacity": "0.38 catch-all (superseded by the per-state disabled rows: selected @1, unselected @0.38)",
       "whyNotExposed": "the active design applies the new tokens only; rendering the old 20dp/level-1 handle would mix two generations"
-    },
-    "focusIndicator": {
-      "source": "md.comp.switch.focus.indicator.color = md.sys.color.secondary; thickness/offset = md.sys.state.focus-indicator.*",
-      "status": "notExposed — the numeric thickness/offset values are not in either snapshot (sys.json focusIndicator note); nsh renders the focus state layer only, consistent with the rebuilt Button precedent"
-    },
-    "highContrastRows": {
-      "source": "the hub token table's context-value columns (Theme/Platform/Contrast overrides, e.g. selected.track.color → md.ref.palette.primary50/60 for dark iOS)",
-      "whyNotExposed": "nsh exposes one light/dark pair per role (theme.json); per-contrast/per-platform palette overrides have no slot"
     }
   }
 }

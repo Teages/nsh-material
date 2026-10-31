@@ -1,29 +1,32 @@
 /**
  * MD3 tri-state checkbox for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens/checkbox.json + sys.json → L2 ./theme.ts → this renderer;
+ * (L1 component tokens ./checkbox-tokens.ts + ./tokens/checkbox.json's
+ * non-color columns + sys.json → L2 ./theme.ts → this renderer;
  * ./button.tsx is the reference implementation this follows).
  *
- * ── Where every value comes from (sources cited in the JSON) ───────────
+ * ── Where every value comes from (sources cited in the JSON/token file) ──
  * - Geometry: the hub ships ONE size — an 18dp container at a 2dp corner
  *   with an 18dp icon, a 40dp corner-full state layer and a 48dp target
  *   (measurements table). The 40dp press host lifts to the target with
  *   hitSlopForTarget (4pt).
- * - Colors: the hub's per-state rows — unselected outline
+ * - Colors: COMPONENT TOKENS (md.comp.checkbox.*) in ./checkbox-tokens.ts —
+ *   the hub's per-state rows as references/derivations: unselected outline
  *   on-surface-variant at rest SWAPPING to on-surface in
  *   hover/focus/pressed; selected container primary with the on-primary
  *   check; the error set on md-error; disabled = on-surface @38%
  *   (outline unchecked, box checked) with a SURFACE mark (hub + androidx
- *   agree).
+ *   agree). The source deltas live in the token file's header.
  * - State layers: selection-aware — unselected layers tint on-surface,
  *   selected primary, error error, at the md.sys.state opacities. The
  *   PRESSED rows are genuinely different data (unselected pressed =
  *   primary, selected pressed = on-surface — the hub swaps them vs
  *   hover; androidx colors the ripple with the box color instead: the
- *   hub wins, the delta is recorded in the JSON).
+ *   hub wins, the delta is recorded in ./checkbox-tokens.ts).
  * - Mixed/indeterminate: the hub defines no indeterminate rows; androidx
  *   draws it with the SELECTED rows and gravitates the check path into a
  *   centered 9dp dash (drawCheck, 25%→75% of the width, 2dp stroke) —
- *   mixed resolves through the selected rows and renders that 9×2dp bar.
+ *   mixed resolves through the selected token rows and renders that
+ *   9×2dp bar (its size is the JSON's `mixed` block).
  *
  * ── Single press-feedback strategy (Button precedent) ──────────────────
  * The 40dp state-layer CIRCLE is the press host: Android draws the
@@ -75,12 +78,12 @@
  * pop (squash → springy return) is the legacy Expressive character, kept.
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every role()/props/signal read sits
+ * (the body runs once per mount) — every token/props/signal read sits
  * inside a JSX expression or behind a `computed`, so theme, appearance,
  * state and interaction switches all re-resolve the colors.
  *
  * Deviations from the token data are listed in ./tokens/checkbox.json
- * (motion block + notExposed) — headline: the DEFAULT check mark renders
+ * (motion block + notExposed) and ./checkbox-tokens.ts — headline: the DEFAULT check mark renders
  * through ./icon's procedural stroke (1.5dp round at 18) vs androidx's 2dp
  * square-cap stroke, because icon.tsx is not owned by this component; the
  * `roundedStrokes` branch owns its stroke instead (the block above).
@@ -98,13 +101,13 @@ import {
 } from "nsh";
 import type { CanvasRenderingContext2D } from "nsh";
 
+import { CHECKBOX_TOKENS, type CheckboxTokenTree } from "./checkbox-tokens";
+import { useComponentTokens } from "./component-tokens";
 import { Icon } from "./icon";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
-  type RoleName,
   hitSlopForTarget,
-  role,
   spring,
   springTransition,
   withAlpha,
@@ -181,47 +184,18 @@ export interface CheckboxColors {
   pressedLayer: string;
 }
 
-/** Typed views over the JSON data (JSON values arrive widened to string;
- * the casts document the schema, which is ours and reviewed by tests). */
-interface OutlineRow {
-  rest: RoleName;
-  hover: RoleName;
-  focus: RoleName;
-  pressed: RoleName;
-}
-interface MarkRow {
-  color: RoleName;
-  opacity: number;
-}
-interface EnabledColorRow {
-  container: RoleName | null;
-  outline: OutlineRow | null;
-  outlineWidth: number;
-  mark: MarkRow;
-  stateLayer: RoleName;
-  pressedLayer: RoleName;
-}
-interface DisabledColorRow {
-  box: { color: RoleName; opacity: number } | null;
-  outline: { color: RoleName; opacity: number } | null;
-  outlineWidth: number;
-  mark: MarkRow;
-}
+/** Typed view over the JSON data (JSON values arrive widened to string;
+ * the casts document the schema, which is ours and reviewed by tests). The
+ * COLOR tables are component tokens now (./checkbox-tokens.ts) — the JSON
+ * carries only geometry and the mixed dash's size. */
 interface CheckboxGeometry {
   container: { size: number; corner: number };
   icon: { size: number };
   stateLayer: { size: number; shape: string };
 }
 
-const COLORS = data.color as unknown as {
-  unselected: EnabledColorRow;
-  selected: EnabledColorRow;
-  errorUnselected: EnabledColorRow;
-  errorSelected: EnabledColorRow;
-  disabled: { unchecked: DisabledColorRow; checked: DisabledColorRow };
-};
 const GEOMETRY = data.geometry as unknown as CheckboxGeometry;
-const MIXED = data.color.mixed as unknown as { dashWidth: number; dashHeight: number };
+const MIXED = data.mixed as unknown as { dashWidth: number; dashHeight: number };
 
 /** The androidx Expressive rounded-strokes check treatment, cited against
  * references/androidx-material3/Checkbox.kt (the tokens JSON is frozen, so
@@ -258,50 +232,64 @@ export function checkmarkPath(size: number, gravitation: number): Array<{ x: num
 const IS_ANDROID = platform.os === "android";
 
 /** The colors of a Checkbox for a selection/error/disabled/interaction
- * state, resolved through the theme roles (null = transparent / none).
+ * state, read from the component token tree (md.comp.checkbox.*) — null =
+ * transparent / no border.
+ *
+ * This is the SAME resolver the component runs and the same paths a theme's
+ * `useTheme().comp.checkbox.*` reads, so a caller cannot observe a different
+ * value than the one painted. `tokens` defaults to the tree of the nearest
+ * theme scope (an unregistered checkbox still resolves its defaults); the
+ * component passes the tree it bound in its body. Pure data: call it inside
+ * JSX/computed when it must be reactive (each token read is tracked).
+ *
  * Exported because the headless tests can only read TEXT spans (spanStyle)
  * and a checkbox's content is a Canvas icon + Views — the fixture binds
  * probe Texts to this same resolver; the CDP probe is the visual
- * cross-check (docs/tokens.md). Pure data resolution: call it inside
- * JSX/computed when it must be reactive. */
-export function checkboxColors(state: CheckboxColorState): CheckboxColors {
+ * cross-check (docs/tokens.md). */
+export function checkboxColors(
+  state: CheckboxColorState,
+  tokens: CheckboxTokenTree,
+): CheckboxColors {
   // Mixed renders the indeterminate dash through the SELECTED rows —
   // androidx boxColor/borderColor/checkmarkColor share the checked rows
-  // for ToggleableState.Indeterminate (see the JSON's color.mixed).
+  // for ToggleableState.Indeterminate (no mixed group exists in the tokens).
   const checked = state.checked === true || state.checked === "mixed";
   if (state.disabled) {
     // Disabled wins over error: no disabled+error rows exist in either
     // source (both color every disabled state from on-surface).
-    const row = checked ? COLORS.disabled.checked : COLORS.disabled.unchecked;
-    const enabled = checked ? COLORS.selected : COLORS.unselected;
+    const row = checked ? tokens.disabled.checked : tokens.disabled.unchecked;
+    const enabled = checked ? tokens.selected : tokens.unselected;
     return {
-      box: row.box === null ? null : withAlpha(role(row.box.color), row.box.opacity),
-      outline:
-        row.outline === null ? null : withAlpha(role(row.outline.color), row.outline.opacity),
-      outlineWidth: row.outlineWidth,
-      mark: withAlpha(role(row.mark.color), row.mark.opacity),
+      box: row.container(),
+      outline: row.outline(),
+      outlineWidth: row.outlineWidth(),
+      mark: row.content(),
       // Unused while disabled (the engine skips hover/focus/active);
       // the enabled same-selection rows, reported for completeness.
-      stateLayer: role(enabled.stateLayer),
-      pressedLayer: role(enabled.pressedLayer),
+      stateLayer: enabled.stateLayer(),
+      pressedLayer: enabled.pressedLayer(),
     };
   }
   const row = checked
     ? state.error
-      ? COLORS.errorSelected
-      : COLORS.selected
+      ? tokens.errorSelected
+      : tokens.selected
     : state.error
-      ? COLORS.errorUnselected
-      : COLORS.unselected;
+      ? tokens.errorUnselected
+      : tokens.unselected;
   const interaction: CheckboxInteraction = state.interaction ?? "rest";
-  const outlineColor = row.outline === null ? null : row.outline[interaction];
+  // An enabled row's outline is EITHER a per-interaction group or the null
+  // token (selected/error-selected draw no border) — `typeof` tells them
+  // apart because the null leaf is still an accessor.
+  const outline = row.outline;
+  const outlineColor = typeof outline === "function" ? outline() : outline[interaction]();
   return {
-    box: row.container === null ? null : role(row.container),
-    outline: outlineColor === null ? null : role(outlineColor),
-    outlineWidth: row.outlineWidth,
-    mark: withAlpha(role(row.mark.color), row.mark.opacity),
-    stateLayer: role(row.stateLayer),
-    pressedLayer: role(row.pressedLayer),
+    box: row.container(),
+    outline: outlineColor,
+    outlineWidth: row.outlineWidth(),
+    mark: row.content(),
+    stateLayer: row.stateLayer(),
+    pressedLayer: row.pressedLayer(),
   };
 }
 
@@ -311,6 +299,11 @@ export function checkboxColors(state: CheckboxColorState): CheckboxColors {
 export function Checkbox(props: CheckboxProps) {
   const ripple = createRipple();
   const pop = createMotion();
+  /** The Checkbox's own component tokens (md.comp.checkbox.*), bound to the
+   * nearest theme. Bound here, in the body, because a context lookup happens
+   * once; this is also why an UNREGISTERED checkbox still renders: the
+   * defaults live in the component's definition, not in the app's theme. */
+  const tokens = useComponentTokens(CHECKBOX_TOKENS);
 
   // Interaction signals feeding the box's per-state OUTLINE rows (a child
   // view cannot carry the host's state styles — see the header). The state
@@ -361,12 +354,15 @@ export function Checkbox(props: CheckboxProps) {
   // props (selection/error/disabled) AND the interaction signals (the
   // box's per-state outline rows) track through it.
   const colors = computed(() =>
-    checkboxColors({
-      checked: props.checked,
-      disabled: props.disabled,
-      error: props.error,
-      interaction: pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest",
-    }),
+    checkboxColors(
+      {
+        checked: props.checked,
+        disabled: props.disabled,
+        error: props.error,
+        interaction: pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest",
+      },
+      tokens,
+    ),
   );
 
   return (
@@ -513,7 +509,7 @@ export function Checkbox(props: CheckboxProps) {
         <If when={props.checked === "mixed" && !props.roundedStrokes}>
           {/* The androidx-derived indeterminate mark: a centered line from
               25% to 75% of the container (9dp) with the 2dp stroke, square
-              ends (drawCheck gravitation; see the JSON's color.mixed).
+              ends (drawCheck gravitation; see the JSON's mixed block).
               Under rounded strokes the Canvas above draws it round-ended
               (the same gravitated path through the caller's stroke). */}
           <View

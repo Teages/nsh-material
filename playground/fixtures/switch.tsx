@@ -19,6 +19,9 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
+import { useComponentTokens } from "../../src/component-tokens";
+import { SWITCH_TOKENS, type SwitchTokenTree } from "../../src/switch-tokens";
+
 import { Switch, switchColors, type SwitchColorState } from "../../src/switch";
 
 /** A text probe for one resolved color (spanStyle reads it via
@@ -67,11 +70,13 @@ function probe(
   id: string,
   state: SwitchColorState,
   key: "track" | "trackOutline" | "handle" | "icon" | "stateLayer",
+  tokens: SwitchTokenTree,
 ) {
-  return <Probe id={id} color={switchColors(state)[key]!} />;
+  return <Probe id={id} color={switchColors(state, tokens)[key]!} />;
 }
 
 function SwitchDemoApp() {
+  const tokens = useComponentTokens(SWITCH_TOKENS);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>
@@ -84,39 +89,39 @@ function SwitchDemoApp() {
 
         {/* Resolver probes — enabled rest states (track/outline/handle/
             icon/state-layer per the set's rows) */}
-        {probe("probe-on-track", { checked: true }, "track")}
-        {probe("probe-on-handle", { checked: true }, "handle")}
-        {probe("probe-on-icon", { checked: true }, "icon")}
-        {probe("probe-on-state-layer", { checked: true }, "stateLayer")}
-        {probe("probe-off-track", { checked: false }, "track")}
+        {probe("probe-on-track", { checked: true }, "track", tokens)}
+        {probe("probe-on-handle", { checked: true }, "handle", tokens)}
+        {probe("probe-on-icon", { checked: true }, "icon", tokens)}
+        {probe("probe-on-state-layer", { checked: true }, "stateLayer", tokens)}
+        {probe("probe-off-track", { checked: false }, "track", tokens)}
         {/* The unselected outline is a real color (the selected one is null
             — no probe carries it; pinned in the JSON data test). */}
         <Probe
           id="probe-off-outline"
-          color={switchColors({ checked: false }).trackOutline ?? ""}
+          color={switchColors({ checked: false }, tokens).trackOutline ?? ""}
         />
-        {probe("probe-off-handle", { checked: false }, "handle")}
-        {probe("probe-off-icon", { checked: false }, "icon")}
-        {probe("probe-off-state-layer", { checked: false }, "stateLayer")}
+        {probe("probe-off-handle", { checked: false }, "handle", tokens)}
+        {probe("probe-off-icon", { checked: false }, "icon", tokens)}
+        {probe("probe-off-state-layer", { checked: false }, "stateLayer", tokens)}
 
         {/* Resolver probes — disabled (selected + unselected) */}
-        {probe("probe-disabled-on-track", { checked: true, disabled: true }, "track")}
-        {probe("probe-disabled-on-handle", { checked: true, disabled: true }, "handle")}
-        {probe("probe-disabled-on-icon", { checked: true, disabled: true }, "icon")}
-        {probe("probe-disabled-off-track", { checked: false, disabled: true }, "track")}
-        {probe("probe-disabled-off-outline", { checked: false, disabled: true }, "trackOutline")}
-        {probe("probe-disabled-off-handle", { checked: false, disabled: true }, "handle")}
-        {probe("probe-disabled-off-icon", { checked: false, disabled: true }, "icon")}
+        {probe("probe-disabled-on-track", { checked: true, disabled: true }, "track", tokens)}
+        {probe("probe-disabled-on-handle", { checked: true, disabled: true }, "handle", tokens)}
+        {probe("probe-disabled-on-icon", { checked: true, disabled: true }, "icon", tokens)}
+        {probe("probe-disabled-off-track", { checked: false, disabled: true }, "track", tokens)}
+        {probe("probe-disabled-off-outline", { checked: false, disabled: true }, "trackOutline", tokens)}
+        {probe("probe-disabled-off-handle", { checked: false, disabled: true }, "handle", tokens)}
+        {probe("probe-disabled-off-icon", { checked: false, disabled: true }, "icon", tokens)}
 
         {/* Resolver probes — interaction states (hover/focus/pressed
             handle colors; the pressed state-layer colors per state) */}
-        {probe("probe-hover-on-handle", { checked: true, hovered: true }, "handle")}
-        {probe("probe-hover-off-handle", { checked: false, hovered: true }, "handle")}
-        {probe("probe-focus-on-handle", { checked: true, focused: true }, "handle")}
-        {probe("probe-pressed-on-handle", { checked: true, pressed: true }, "handle")}
-        {probe("probe-pressed-off-handle", { checked: false, pressed: true }, "handle")}
-        {probe("probe-pressed-on-state-layer", { checked: true, pressed: true }, "stateLayer")}
-        {probe("probe-pressed-off-state-layer", { checked: false, pressed: true }, "stateLayer")}
+        {probe("probe-hover-on-handle", { checked: true, hovered: true }, "handle", tokens)}
+        {probe("probe-hover-off-handle", { checked: false, hovered: true }, "handle", tokens)}
+        {probe("probe-focus-on-handle", { checked: true, focused: true }, "handle", tokens)}
+        {probe("probe-pressed-on-handle", { checked: true, pressed: true }, "handle", tokens)}
+        {probe("probe-pressed-off-handle", { checked: false, pressed: true }, "handle", tokens)}
+        {probe("probe-pressed-on-state-layer", { checked: true, pressed: true }, "stateLayer", tokens)}
+        {probe("probe-pressed-off-state-layer", { checked: false, pressed: true }, "stateLayer", tokens)}
       </View>
     </Scroll>
   );

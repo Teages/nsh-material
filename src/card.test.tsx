@@ -24,6 +24,9 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { CARD_TOKENS } from "./card-tokens";
+import { componentTokenTree } from "./component-tokens";
+import { DIVIDER_TOKENS } from "./divider-tokens";
 import { blend, cornerRadius, elevationStyle, withAlpha } from "./theme";
 import { dividerInsetMargins } from "./divider";
 import data from "./tokens/card.json";
@@ -233,60 +236,59 @@ test("data pins: geometry (corner medium 12, 16dp paddings, 1dp divider) and the
   expect(variant.elevated.outlineWidth).toBe(0);
 });
 
-test("data pins: the color rows (containers, constant on-surface state layers, outlined per-state outline, disabled rows, filled themeGap) are transcribed field-wise", () => {
-  const variant = data.variant as unknown as Record<
-    "elevated" | "filled" | "outlined",
-    {
-      container: string;
-      stateLayer: string;
-      outline: { rest: string; hover: string; focus: string; pressed: string } | null;
-      disabledContainer: { color: string; opacity: number; themeGap?: string } | null;
-      disabledOpacityFallback: number | null;
-      disabledOutline: { color: string; opacity: number } | null;
-    }
-  >;
-  // Containers + state layers (on-surface, constant across states).
-  expect(variant.elevated.container).toBe("surfaceContainerLow");
-  expect(variant.filled.container).toBe("surfaceContainerHighest");
-  expect(variant.outlined.container).toBe("surface");
+test("data pins: the color tables now live as component tokens (md.comp.card.*) — references/derivations, no JSON color columns", () => {
+  // The definition's shape and paths are data; the VALUES are asserted
+  // through the fixture probes above (the evidence boundary: a token has no
+  // value at module scope, and raw resolver calls are unthemed).
+  const card = componentTokenTree(CARD_TOKENS, null);
+  expect(card.elevated.container.path).toBe("comp.card.elevated.container");
+  expect(card.filled.container.path).toBe("comp.card.filled.container");
+  expect(card.outlined.container.path).toBe("comp.card.outlined.container");
+  expect(card.outlined.focusOutline.path).toBe("comp.card.outlined.focusOutline");
+  expect(card.outlined.disabled.outline.path).toBe("comp.card.outlined.disabled.outline");
+  expect(card.elevated.disabled.container.path).toBe("comp.card.elevated.disabled.container");
+  expect(card.filled.disabled.container.path).toBe("comp.card.filled.disabled.container");
+  // Literal leaves: no border on filled/elevated, no outlined disabled
+  // container (the container keeps its enabled surface).
+  expect(CARD_TOKENS.def.elevated.outline).toBeNull();
+  expect(CARD_TOKENS.def.filled.outline).toBeNull();
+  expect(CARD_TOKENS.def.outlined.disabled.container).toBeNull();
+  // References are the node-returning function form; derived rows are
+  // explicit `derive(...)` constructors (the disabled color rows).
+  expect(typeof CARD_TOKENS.def.filled.container).toBe("function");
+  expect(typeof CARD_TOKENS.def.outlined.stateLayer).toBe("function");
+  expect(typeof CARD_TOKENS.def.outlined.focusOutline).toBe("function");
+  expect(typeof CARD_TOKENS.def.elevated.disabled.container.derive).toBe("function");
+  expect(typeof CARD_TOKENS.def.outlined.disabled.outline.derive).toBe("function");
+  // The JSON keeps the non-color columns only: containers/state layers/
+  // disabled rows are gone, while the elevation set and the outlined border
+  // width stay.
+  const raw = data.variant as unknown as Record<string, Record<string, unknown>>;
   for (const name of ["elevated", "filled", "outlined"] as const) {
-    expect(variant[name].stateLayer).toBe("onSurface");
+    expect("container" in raw[name]).toBe(false);
+    expect("stateLayer" in raw[name]).toBe(false);
+    expect("disabledContainer" in raw[name]).toBe(false);
+    expect("disabledOutline" in raw[name]).toBe(false);
+    expect("disabledOpacityFallback" in raw[name]).toBe(false);
+    expect(raw[name].outlineWidth).toBe(name === "outlined" ? 1 : 0);
   }
-  // Outlined per-state outline (focus = on-surface, the one change) —
-  // field-wise (the row carries width/widthSource annotations).
-  expect(variant.outlined.outline?.rest).toBe("outlineVariant");
-  expect(variant.outlined.outline?.hover).toBe("outlineVariant");
-  expect(variant.outlined.outline?.focus).toBe("onSurface");
-  expect(variant.outlined.outline?.pressed).toBe("outlineVariant");
-  expect(variant.elevated.outline).toBeNull();
-  expect(variant.filled.outline).toBeNull();
-  // Disabled rows — field-wise: elevated surface @0.38, outlined border
-  // outline @0.12 (container row absent), filled surfaceVariant @0.38
-  // with the whole-card-opacity fallback.
-  expect(variant.elevated.disabledContainer?.color).toBe("surface");
-  expect(variant.elevated.disabledContainer?.opacity).toBe(0.38);
-  expect(variant.outlined.disabledContainer).toBeNull();
-  expect(variant.outlined.disabledOutline?.color).toBe("outline");
-  expect(variant.outlined.disabledOutline?.opacity).toBe(0.12);
-  expect(variant.filled.disabledContainer?.color).toBe("surfaceVariant");
-  expect(variant.filled.disabledContainer?.opacity).toBe(0.38);
-  // The whole-card-opacity fallback is RETIRED (surfaceVariant joined
-  // the theme 2026-10-30) — every variant resolves its exact row.
-  expect(variant.filled.disabledOpacityFallback).toBeNull();
-  expect(variant.elevated.disabledOpacityFallback).toBeNull();
-  expect(variant.outlined.disabledOpacityFallback).toBeNull();
-  // The themeGap record now marks the role RESOLVED.
-  expect(variant.filled.disabledContainer?.themeGap).toContain("RESOLVED");
-  expect(variant.filled.disabledContainer?.themeGap).toContain("surfaceVariant");
+  expect("outline" in raw.elevated).toBe(false);
+  expect("outline" in raw.filled).toBe(false);
+  expect((raw.outlined.outline as { width: number }).width).toBe(1);
 });
 
 test("data pins: divider rows (2-token set, 16dp inset semantics, the vertical exposure retiring the gap) and the legacy delta are recorded field-wise", () => {
   const divider = data.divider as unknown as {
-    color: string;
+    color?: string;
     thickness: number;
     inset: { start: number; middle: number; fullWidth: string; legacyDelta: string; mirrorEnd: string };
   };
-  expect(divider.color).toBe("outlineVariant");
+  // The color is the component token (md.comp.divider.color); the JSON keeps
+  // the non-color thickness/inset rows.
+  const dividerTokens = componentTokenTree(DIVIDER_TOKENS, null);
+  expect(dividerTokens.color.path).toBe("comp.divider.color");
+  expect(typeof DIVIDER_TOKENS.def.color).toBe("function");
+  expect(divider.color).toBe(undefined);
   expect(divider.thickness).toBe(1);
   expect(divider.inset.start).toBe(16);
   expect(divider.inset.middle).toBe(16);

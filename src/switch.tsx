@@ -1,12 +1,13 @@
 /**
  * MD3 switch for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens/switch.json + sys.json → L2 ./theme.ts → this renderer).
+ * (L1 component tokens ./switch-tokens.ts + ./tokens/switch.json's
+ * non-color columns + sys.json → L2 ./theme.ts → this renderer).
  * The hub's md.comp.switch set is the authoritative data (ONE set, 78
  * tokens — the hub ships no alternative switch forms); androidx Switch.kt
  * supplies the behavior evidence the hub tables leave silent (handle
- * offsets/travel, the press snap vs toggle springs). Every deviation and
- * legacy correction is cited in ./tokens/switch.json (sources, apiMapping,
- * color.*.iconAndroidxDelta, motion, legacy, notExposed) and docs/tokens.md.
+ * offsets/travel, the press snap vs toggle springs). Every color deviation
+ * is cited in ./switch-tokens.ts, the geometry/motion ones in
+ * ./tokens/switch.json, and docs/tokens.md.
  *
  * ── Where every value comes from ───────────────────────────────────────
  * - Track 52×32, corner full, 2dp outline (unselected only — the set has
@@ -22,9 +23,9 @@
  *   exactly on the androidx pressed geometry (off 2..30, on 22..50).
  * - Icons (props.icons = the hub's "icon on selected AND unselected"
  *   configuration): 16dp glyphs in both handles, which therefore take the
- *   24dp with-icon size in both states. Colors per the set: selected icon
- *   md.sys.color.primary (HUB WINS — androidx says on-primary-container,
- *   recorded as iconAndroidxDelta), unselected icon
+ *   24dp with-icon size in both states. Colors per the set (component
+ *   tokens): selected icon md.sys.color.primary (HUB WINS — androidx says
+ *   on-primary-container, recorded in ./switch-tokens.ts), unselected icon
  *   surface-container-highest; glyphs check/close per the guidelines'
  *   "an X and a checkmark".
  * - Per-state handle colors: hover/focus/pressed swap the handle to
@@ -82,16 +83,16 @@
 
 import { computed, createAnimatedValue, effect, signal, View, platform } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
 import { Icon } from "./icon";
 import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "./motion";
 import { createRipple } from "./ripple";
+import { SWITCH_TOKENS, type SwitchTokenTree } from "./switch-tokens";
 import {
   STATE_LAYER_OPACITY,
-  type RoleName,
   blend,
   cornerRadius,
   hitSlopForTarget,
-  role,
   spring,
   springTransition,
   withAlpha,
@@ -126,26 +127,9 @@ export interface SwitchProps {
 }
 
 /** Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
-interface HandleStateColors {
-  rest: RoleName;
-  hover: RoleName;
-  focus: RoleName;
-  pressed: RoleName;
-}
-interface ColorSet {
-  track: RoleName;
-  trackOutline: RoleName | null;
-  handle: HandleStateColors;
-  icon: { enabled: RoleName };
-  stateLayer: RoleName;
-}
-interface DisabledSide {
-  track: { color: RoleName; opacity: number };
-  trackOutline: { color: RoleName; opacity: number } | null;
-  handle: { color: RoleName; opacity: number };
-  icon: { color: RoleName; opacity: number };
-}
+ * the cast documents the schema, which is ours and reviewed by tests). The
+ * COLOR sets are component tokens now (./switch-tokens.ts) — the JSON
+ * carries only geometry and behavior. */
 interface SwitchTokenData {
   track: { width: number; height: number; outlineWidth: number; shape: "full" };
   handle: {
@@ -156,12 +140,10 @@ interface SwitchTokenData {
     checkedOffsetFromStart: number;
   };
   icon: { size: number };
-  color: { selected: ColorSet; unselected: ColorSet; disabled: { trackOpacity: number; selected: DisabledSide; unselected: DisabledSide } };
   behavior: { minTouchTarget: number };
 }
 
 const DATA = switchData as unknown as SwitchTokenData;
-const COLORS = DATA.color;
 
 /** Android gets its pressed feedback from the native ripple (see the
  * header); other platforms render the ported ink. */
@@ -177,14 +159,19 @@ export interface SwitchColorState {
   pressed?: boolean;
 }
 
-/** The colors of a Switch for an interaction/value state, resolved
- * through the theme roles (`null` outline = not drawn — the set has no
- * selected-outline token). Exported because the headless tests can only
- * read TEXT spans (spanStyle) and the switch renders none — the fixture
- * binds probe Texts to this same resolver; the CDP probe is the visual
- * cross-check (docs/tokens.md verification status). Pure data resolution:
+/** The colors of a Switch for an interaction/value state, read from the
+ * component token tree (md.comp.switch.*) — `null` outline = not drawn (the
+ * set has no selected-outline token). `tokens` defaults to the tree of the
+ * nearest theme scope (an unregistered switch still resolves its defaults);
+ * the component passes the tree it bound in its body. Exported because the
+ * headless tests can only read TEXT spans (spanStyle) and the switch renders
+ * none — the fixture binds probe Texts to this same resolver; the CDP probe
+ * is the visual cross-check (docs/tokens.md verification status). Pure data:
  * call it inside JSX/computed when it must be reactive. */
-export function switchColors(state: SwitchColorState): {
+export function switchColors(
+  state: SwitchColorState,
+  tokens: SwitchTokenTree,
+): {
   track: string;
   trackOutline: string | null;
   handle: string;
@@ -193,19 +180,19 @@ export function switchColors(state: SwitchColorState): {
 } {
   const checked = state.checked ?? false;
   if (state.disabled) {
-    const d = checked ? COLORS.disabled.selected : COLORS.disabled.unselected;
+    const d = checked ? tokens.disabled.selected : tokens.disabled.unselected;
     return {
-      track: withAlpha(role(d.track.color), d.track.opacity),
-      trackOutline: d.trackOutline === null ? null : withAlpha(role(d.trackOutline.color), d.trackOutline.opacity),
-      handle: withAlpha(role(d.handle.color), d.handle.opacity),
-      icon: withAlpha(role(d.icon.color), d.icon.opacity),
+      track: d.container(),
+      trackOutline: d.outline(),
+      handle: d.handle(),
+      icon: d.content(),
       // Unused while disabled (the engine skips hover/focus/active);
       // reported for completeness.
-      stateLayer: role((checked ? COLORS.selected : COLORS.unselected).stateLayer),
+      stateLayer: (checked ? tokens.selected : tokens.unselected).stateLayer(),
     };
   }
-  const enabled = checked ? COLORS.selected : COLORS.unselected;
-  const handleRow: RoleName = state.pressed
+  const enabled = checked ? tokens.selected : tokens.unselected;
+  const handleRow = state.pressed
     ? enabled.handle.pressed
     : state.focused
       ? enabled.handle.focus
@@ -213,11 +200,11 @@ export function switchColors(state: SwitchColorState): {
         ? enabled.handle.hover
         : enabled.handle.rest;
   return {
-    track: role(enabled.track),
-    trackOutline: enabled.trackOutline === null ? null : role(enabled.trackOutline),
-    handle: role(handleRow),
-    icon: role(enabled.icon.enabled),
-    stateLayer: role(enabled.stateLayer),
+    track: enabled.container(),
+    trackOutline: enabled.outline(),
+    handle: handleRow(),
+    icon: enabled.content(),
+    stateLayer: enabled.stateLayer(),
   };
 }
 
@@ -258,6 +245,10 @@ export function travel(icons: boolean): number {
  */
 export function Switch(props: SwitchProps) {
   const ripple = createRipple();
+  /** The Switch's own component tokens (md.comp.switch.*), bound to the
+   * nearest theme. Bound here, in the body, because a context lookup happens
+   * once; an UNREGISTERED switch still renders from the defaults. */
+  const tokens = useComponentTokens(SWITCH_TOKENS);
   // Interaction signals for the CHILD handle's per-state colors (the
   // track's own hover/focus blends are native state styles; a child
   // cannot follow the host's native states). Ripple composes its own
@@ -269,13 +260,16 @@ export function Switch(props: SwitchProps) {
   // All colors for one state, resolved once (reactive: re-reads on
   // value/disabled/interaction/theme changes inside the JSX below).
   const colors = computed(() =>
-    switchColors({
-      checked: props.checked,
-      disabled: props.disabled,
-      hovered: hovered(),
-      focused: focused(),
-      pressed: pressed(),
-    }),
+    switchColors(
+      {
+        checked: props.checked,
+        disabled: props.disabled,
+        hovered: hovered(),
+        focused: focused(),
+        pressed: pressed(),
+      },
+      tokens,
+    ),
   );
 
   // The handle slide (androidx: FastSpatial on a checked change). The

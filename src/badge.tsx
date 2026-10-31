@@ -1,9 +1,10 @@
 /**
  * MD3 Badge — the official token set (md.comp.badge.*), rebuilt on the
  * token-data architecture (L1 the badge rows in ./tokens/chip.json +
- * sys.json → L2 ./theme.ts → this renderer). Non-interactive by spec:
- * neither the hub nor androidx defines state/disabled rows, so there is
- * no press handling, ripple or state layer.
+ * sys.json → L2 ./theme.ts → this renderer). The color rows are component
+ * tokens (./badge-tokens.ts, md.comp.badge.*); type and geometry stay in the
+ * JSON. Non-interactive by spec: neither the hub nor androidx defines
+ * state/disabled rows, so there is no press handling, ripple or state layer.
  *
  * ── Where every value comes from (sources cited in the JSON) ───────────
  * - Two forms: the SMALL badge — a 6dp corner-full error dot (corner.full
@@ -26,16 +27,12 @@
  *   block it.
  */
 
-import { Text, View } from "nsh";
+import { computed, Text, View } from "nsh";
 import type { JSX } from "nsh";
 
-import {
-  type CornerToken,
-  type RoleName,
-  cornerRadius,
-  role,
-  typeStyle,
-} from "./theme";
+import { type CornerToken, cornerRadius, typeStyle } from "./theme";
+import { useComponentTokens } from "./component-tokens";
+import { BADGE_TOKENS, type BadgeTokenTree } from "./badge-tokens";
 import data from "./tokens/chip.json";
 
 export interface BadgeProps {
@@ -55,9 +52,9 @@ export interface BadgeProps {
   style?: any;
 }
 
-/** Typed view over the badge rows of the shared JSON. */
+/** Typed view over the badge rows of the shared JSON (the color rows live in
+ * ./badge-tokens.ts). */
 interface BadgeData {
-  color: { container: RoleName; content: RoleName };
   type: { role: "labelSmall" };
   geometry: {
     dot: { size: number; shape: CornerToken };
@@ -76,12 +73,12 @@ const BADGE = (data as unknown as { badge: BadgeData }).badge;
 /** The colors of a Badge (error container / on-error content — the set's
  * only rows; badges have no states). Exported for the headless tests: the
  * dot is View-drawn and unreadable by spanStyle, so the fixture binds
- * probe Texts to this resolver. Pure data resolution: call it inside
- * JSX/computed when it must be reactive. */
-export function badgeColors(): { container: string; content: string } {
+ * probe Texts to this resolver. The token reads are tracked, so call it
+ * inside JSX/computed when it must be reactive. */
+export function badgeColors(tokens: BadgeTokenTree): { container: string; content: string } {
   return {
-    container: role(BADGE.color.container),
-    content: role(BADGE.color.content),
+    container: tokens.container(),
+    content: tokens.content(),
   };
 }
 
@@ -89,6 +86,11 @@ export function badgeColors(): { container: string; content: string } {
  * (label-small, on-error), optionally wrapped around a child element it
  * pins to the child's top-trailing corner per the hub measurements. */
 export function Badge(props: BadgeProps) {
+  /** The badge's own component tokens (md.comp.badge.*), bound to the nearest
+   * theme — an UNREGISTERED badge still renders from its definition. */
+  const tokens = useComponentTokens(BADGE_TOKENS);
+  const colors = computed(() => badgeColors(tokens));
+
   // Once-only decision: wrapping a child vs standing alone.
   const wrapped = props.children !== undefined;
   const isDot = () => props.dot === true || props.count === undefined;
@@ -118,7 +120,7 @@ export function Badge(props: BadgeProps) {
                 width: BADGE.geometry.dot.size,
                 height: BADGE.geometry.dot.size,
                 borderRadius: cornerRadius(BADGE.geometry.dot.shape, BADGE.geometry.dot.size),
-                backgroundColor: badgeColors().container,
+                backgroundColor: colors().container,
               },
               // The 6x6 measurement pins the dot's box exactly at the
               // anchor's top-trailing corner (top 6-6=0, right 6-6=0).
@@ -133,7 +135,7 @@ export function Badge(props: BadgeProps) {
                 height: BADGE.geometry.large.size,
                 minWidth: BADGE.geometry.large.oneDigitMinWidth,
                 borderRadius: cornerRadius(BADGE.geometry.large.shape, BADGE.geometry.large.size),
-                backgroundColor: badgeColors().container,
+                backgroundColor: colors().container,
                 alignItems: "center",
                 justifyContent: "center",
                 paddingHorizontal: BADGE.geometry.large.horizontalPadding,
@@ -145,7 +147,7 @@ export function Badge(props: BadgeProps) {
               wrapped ? { position: "absolute", ...BADGE.geometry.offset.large } : {},
             ]}
           >
-            <Text style={[typeStyle(BADGE.type.role), { color: badgeColors().content }]}>
+            <Text style={[typeStyle(BADGE.type.role), { color: colors().content }]}>
               {count() > 99 ? "99+" : String(count())}
             </Text>
           </View>

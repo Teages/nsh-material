@@ -11,10 +11,10 @@
  * - Colors (the merged common set): active indicator + stop indicator
  *   md.sys.color.primary, track md.sys.color.secondary-container — the
  *   deprecated linear set's surface-container-highest track is superseded
- *   (the legacy change the merged set exists to make). `color`/`trackColor`
- *   props override per instance; without them the draw resolves the roles
- *   through theme.ts `role()`, so theme/appearance switches re-record the
- *   canvas (reactive reads inside the draw closure).
+ *   (the legacy change the merged set exists to make). The table now lives
+ *   as component tokens in ./progress-tokens (md.comp.progress.*), so theme/
+ *   appearance switches re-record the canvas (reactive token reads inside
+ *   the draw closure). `color`/`trackColor` props override per instance.
  * - Geometry: linear height 4 / wavy 10; circular size 40 / wavy 48
  *   (LEGACY CHANGE: the old 48 default was the deprecated circular set);
  *   strokes 4; stop indicator 4 (0 trailing space); the Expressive 4dp
@@ -102,7 +102,8 @@ import {
   EASING_EMPHASIZED_DECELERATE,
   EASING_STANDARD,
 } from "./motion";
-import { role, type RoleName } from "./theme";
+import { useComponentTokens } from "./component-tokens";
+import { PROGRESS_TOKENS, type ProgressTokenTree } from "./progress-tokens";
 import progressData from "./tokens/progress.json";
 
 /* ═══════════════════════ token data (L1 → typed view) ═════════════════ */
@@ -114,7 +115,6 @@ interface LinearMotionLine {
   tailDuration: number;
 }
 interface ProgressTokenData {
-  common: { color: { activeIndicator: RoleName; track: RoleName; stopIndicator: RoleName } };
   linear: {
     height: number;
     withWaveHeight: number;
@@ -162,21 +162,22 @@ const TWO_PI = Math.PI * 2;
 /* ═══════════════════════ resolution (L2) ══════════════════════════════ */
 
 /** The colors of every progress-indicator form — the hub's MERGED common
- * set (one row set for linear + circular, flat + wavy). Exported because
- * the headless tests can only read TEXT spans (spanStyle) and the
- * indicators render none — the fixture binds probe Texts to this same
- * resolver (switch/slider precedent); the CDP probe is the visual
- * cross-check (docs/tokens.md verification status). Pure data resolution:
- * call it inside JSX/computed when it must be theme-reactive. */
-export function progressColors(): {
+ * set (one row set for linear + circular, flat + wavy), read from the
+ * component token tree (md.comp.progress.*). Exported because the headless
+ * tests can only read TEXT spans (spanStyle) and the indicators render none
+ * — the fixture binds probe Texts to this same resolver (switch/slider
+ * precedent); the CDP probe is the visual cross-check (docs/tokens.md
+ * verification status). Pure data resolution: call it inside JSX/computed
+ * when it must be theme-reactive (each token read is tracked). */
+export function progressColors(tokens: ProgressTokenTree): {
   activeIndicator: string;
   track: string;
   stopIndicator: string;
 } {
   return {
-    activeIndicator: role(DATA.common.color.activeIndicator),
-    track: role(DATA.common.color.track),
-    stopIndicator: role(DATA.common.color.stopIndicator),
+    activeIndicator: tokens.activeIndicator(),
+    track: tokens.track(),
+    stopIndicator: tokens.stopIndicator(),
   };
 }
 
@@ -888,8 +889,11 @@ interface ImplProps {
  * the merged common roles resolve (reactive — the draw re-records on
  * theme/appearance changes). The stop dot has no per-instance override
  * (no legacy prop) — it rides the common row. */
-function drawColors(props: ImplProps): { ink: string; track: string; stop: string } {
-  const resolved = progressColors();
+function drawColors(
+  props: ImplProps,
+  tokens: ProgressTokenTree,
+): { ink: string; track: string; stop: string } {
+  const resolved = progressColors(tokens);
   return {
     ink: props.color ?? resolved.activeIndicator,
     track: props.trackColor ?? resolved.track,
@@ -902,6 +906,7 @@ function drawColors(props: ImplProps): { ink: string; track: string; stop: strin
 function DeterminateLinear(
   props: ImplProps & { value: number; height: number; stop: boolean },
 ) {
+  const tokens = useComponentTokens(PROGRESS_TOKENS);
   return (
     <Canvas
       testID={props.testID}
@@ -915,7 +920,7 @@ function DeterminateLinear(
       class={`w-full ${props.class ?? ""}`}
       style={{ height: props.height, ...props.style }}
       draw={(cx, { width }) => {
-        const colors = drawColors(props);
+        const colors = drawColors(props, tokens);
         const h = props.height;
         const mid = h / 2;
         const seg = linearSegments(width, props.value, h, props.stop);
@@ -952,6 +957,7 @@ function DeterminateLinear(
  * with the 4dp gap (androidx drawIndeterminateLinearIndicator; the
  * presence conditionals are the node emulations above). */
 function IndeterminateLinear(props: ImplProps & { height: number }) {
+  const tokens = useComponentTokens(PROGRESS_TOKENS);
   const motion = DATA.motion.linearIndeterminate;
   const l1 = motion.lines[0];
   const l2 = motion.lines[1];
@@ -967,7 +973,7 @@ function IndeterminateLinear(props: ImplProps & { height: number }) {
       class={`w-full ${props.class ?? ""}`}
       style={{ height: props.height, ...props.style }}
       draw={(cx, { width }) => {
-        const colors = drawColors(props);
+        const colors = drawColors(props, tokens);
         const h = props.height;
         const mid = h / 2;
         const gapFraction = linearSegments(width, 0, h, false).gapFraction;
@@ -1027,6 +1033,7 @@ function IndeterminateLinear(props: ImplProps & { height: number }) {
 function DeterminateRing(
   props: ImplProps & { value: number; size: number; strokeWidth: number },
 ) {
+  const tokens = useComponentTokens(PROGRESS_TOKENS);
   return (
     <Canvas
       testID={props.testID}
@@ -1040,7 +1047,7 @@ function DeterminateRing(
       class={`shrink-0 ${props.class ?? ""}`}
       style={{ width: props.size, height: props.size, ...props.style }}
       draw={(cx) => {
-        const colors = drawColors(props);
+        const colors = drawColors(props, tokens);
         const arc = circularArcGeometry(props.size, props.value, props.strokeWidth);
         const c = arc.center;
         const rad = Math.PI / 180;
@@ -1069,6 +1076,7 @@ function DeterminateRing(
  * to the max). The whole canvas rotation composes into the start angle;
  * no track unless `trackColor` is passed (androidx default transparent). */
 function IndeterminateRing(props: ImplProps & { size: number; strokeWidth: number }) {
+  const tokens = useComponentTokens(PROGRESS_TOKENS);
   const { rotationDeg, progress } = indeterminateCycle();
   return (
     <Canvas
@@ -1078,7 +1086,7 @@ function IndeterminateRing(props: ImplProps & { size: number; strokeWidth: numbe
       class={`shrink-0 ${props.class ?? ""}`}
       style={{ width: props.size, height: props.size, ...props.style }}
       draw={(cx) => {
-        const colors = drawColors(props);
+        const colors = drawColors(props, tokens);
         const c = props.size / 2;
         const r = Math.max(0, c - props.strokeWidth / 2);
         // The arc starts at 12 o'clock and sweeps clockwise; androidx
@@ -1124,6 +1132,7 @@ function DeterminateWavyLinear(
     wavelength?: number;
   },
 ) {
+  const tokens = useComponentTokens(PROGRESS_TOKENS);
   // The wave phase (2π/s) and the amplitude envelope (timed on value
   // changes) are nodes; the vertices re-record when `value` changes.
   const phase = wavePhase();
@@ -1141,7 +1150,7 @@ function DeterminateWavyLinear(
       class={`w-full ${props.class ?? ""}`}
       style={{ height: props.height, ...props.style }}
       draw={(cx, { width }) => {
-        const colors = drawColors(props);
+        const colors = drawColors(props, tokens);
         const g = wavyLinearGeometry(props.height, props.amplitude, props.wavelength, true);
         const mid = g.height / 2;
         const seg = linearSegments(width, props.value, g.stroke, props.stop);
@@ -1192,6 +1201,7 @@ function DeterminateWavyLinear(
 function IndeterminateWavyLinear(
   props: ImplProps & { height: number; amplitude?: number; wavelength?: number },
 ) {
+  const tokens = useComponentTokens(PROGRESS_TOKENS);
   const motion = DATA.motion.linearIndeterminate;
   const l1 = motion.lines[0];
   const l2 = motion.lines[1];
@@ -1208,7 +1218,7 @@ function IndeterminateWavyLinear(
       class={`w-full ${props.class ?? ""}`}
       style={{ height: props.height, ...props.style }}
       draw={(cx, { width }) => {
-        const colors = drawColors(props);
+        const colors = drawColors(props, tokens);
         const g = wavyLinearGeometry(props.height, props.amplitude, props.wavelength, false);
         const mid = g.height / 2;
         const gapFraction = linearSegments(width, 0, g.stroke, false).gapFraction;
@@ -1341,6 +1351,7 @@ function IndeterminateWavyRing(
     wavelength?: number;
   },
 ) {
+  const tokens = useComponentTokens(PROGRESS_TOKENS);
   const cycle = indeterminateCycle();
   const phase = wavePhase();
   const geo = () =>
@@ -1353,7 +1364,7 @@ function IndeterminateWavyRing(
       class={`shrink-0 ${props.class ?? ""}`}
       style={{ width: geo().size, height: geo().size, ...props.style }}
       draw={(cx, { width }) => {
-        const colors = drawColors(props);
+        const colors = drawColors(props, tokens);
         const { strokeWidth, amplitude, waves, radius: r } = geo();
         const c = width / 2;
         const { samples, fadeTurns } = wavyArcTopology(waves);
@@ -1436,6 +1447,7 @@ function DeterminateWavyRing(
     wavelength?: number;
   },
 ) {
+  const tokens = useComponentTokens(PROGRESS_TOKENS);
   const phase = wavePhase();
   const env = amplitudeEnvelope(() => props.value);
   const geo = () =>
@@ -1453,7 +1465,7 @@ function DeterminateWavyRing(
       class={`shrink-0 ${props.class ?? ""}`}
       style={{ width: geo().size, height: geo().size, ...props.style }}
       draw={(cx) => {
-        const colors = drawColors(props);
+        const colors = drawColors(props, tokens);
         const { strokeWidth, amplitude, waves, radius: r } = geo();
         const size = geo().size;
         const frac = clamp01(props.value);

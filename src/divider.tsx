@@ -2,9 +2,11 @@
  * MD3 Divider for nsh, rebuilt on the token-data architecture (L1
  * ./tokens/card.json's divider rows + sys.json → L2 ./theme.ts → this
  * renderer; ./button.tsx is the reference implementation this follows).
+ * The divider's COLOR is the component token ./divider-tokens
+ * (md.comp.divider.color = md.sys.color.outline-variant); thickness and
+ * inset geometry stay in ./tokens/card.json.
  *
- * ── Where every value comes from (card.json's divider rows cite
- * sources) ─────────────────────────────────────────────────────────────
+ * ── Where every value comes from ───────────────────────────────────────
  * md.comp.divider is exactly TWO tokens — thickness 1dp and
  * md.sys.color.outline-variant (androidx DividerTokens v0_117 agrees:
  * Thickness = 1.dp, Color = OutlineVariant). androidx draws the rule as
@@ -50,7 +52,8 @@
 import type { ViewStyle } from "nsh";
 import { View } from "nsh";
 
-import { role, type RoleName } from "./theme";
+import { useComponentTokens } from "./component-tokens";
+import { DIVIDER_TOKENS, type DividerTokenTree } from "./divider-tokens";
 import data from "./tokens/card.json";
 
 export type DividerInset = "none" | "start" | "end" | "both";
@@ -78,22 +81,26 @@ export type DividerProps = {
   testID?: string;
 };
 
-/** Typed view over the JSON divider rows. */
+/** Typed view over the non-color JSON divider rows (the color lives in
+ * ./divider-tokens). */
 interface DividerData {
-  color: RoleName;
   thickness: number;
   inset: { start: number; middle: number };
 }
 
 const DIVIDER = data.divider as unknown as DividerData;
 
-/** The divider's rule color resolved through the theme roles — exported
- * because headless tests can only read TEXT spans (the rule is a View;
- * the fixture binds probe Texts to this resolver, verifying the
- * RESOLVER + data, not the rendered visuals). Pure data resolution:
- * call it inside JSX when it must be reactive. */
-export function dividerColors(): { color: string; thickness: number } {
-  return { color: role(DIVIDER.color), thickness: DIVIDER.thickness };
+/** The divider's rule color, read from the component token tree
+ * (md.comp.divider.color). Exported because headless tests can only read
+ * TEXT spans (the rule is a View; the fixture binds probe Texts to this
+ * resolver, verifying the RESOLVER + data, not the rendered visuals). Pure
+ * data resolution: call it inside JSX when it must be reactive (the token
+ * read is tracked). */
+export function dividerColors(tokens: DividerTokenTree): {
+  color: string;
+  thickness: number;
+} {
+  return { color: tokens.color(), thickness: DIVIDER.thickness };
 }
 
 /** The inset margins for an inset mode, straight from the hub
@@ -132,6 +139,10 @@ export function dividerOrientationStyle(orientation: DividerOrientation | undefi
  * layouts, horizontal (default) or vertical. No interaction states —
  * the hub set has none. */
 export function Divider(props: DividerProps) {
+  /** The Divider's own component token (md.comp.divider.color), bound to the
+   * nearest theme; the defaults live in the definition, so an unregistered
+   * divider still renders. */
+  const tokens = useComponentTokens(DIVIDER_TOKENS);
   // The hub's inset margins are horizontal-rule geometry (left/right);
   // androidx's VerticalDivider takes no insets — vertical zeroes them.
   const vertical = props.orientation === "vertical";
@@ -145,7 +156,7 @@ export function Divider(props: DividerProps) {
         {
           ...dividerOrientationStyle(props.orientation),
           flexShrink: 0,
-          backgroundColor: dividerColors().color,
+          backgroundColor: dividerColors(tokens).color,
           marginLeft: margins.marginLeft,
           marginRight: margins.marginRight,
           // Horizontal full-width mode keeps the legacy w-full (a fixed

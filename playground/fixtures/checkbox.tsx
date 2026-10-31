@@ -20,6 +20,8 @@
 import { Scroll, mount, signal, Text, View } from "nsh";
 
 import { Checkbox, checkboxColors, type CheckboxColorState } from "../../src/checkbox";
+import { useComponentTokens } from "../../src/component-tokens";
+import { CHECKBOX_TOKENS } from "../../src/checkbox-tokens";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -63,7 +65,8 @@ function StateRow(props: {
 }
 
 function CheckboxDemoApp() {
-  const c = checkboxColors;
+  const tokens = useComponentTokens(CHECKBOX_TOKENS);
+  const c = (state: CheckboxColorState) => checkboxColors(state, tokens);
   /** Resolver convenience: the unselected outline across interactions. */
   const outlineFor = (interaction: CheckboxColorState["interaction"]): string =>
     c({ checked: false, interaction }).outline ?? "transparent";

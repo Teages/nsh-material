@@ -18,13 +18,15 @@
  * (coordinator-isolated). Probes are queried as
  * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID
  * registers no span range — only nested texts do). The pure geometry
- * helpers carry no role() reads, so test-code calls are safe (values ride
+ * helpers carry no token reads, so test-code calls are safe (values ride
  * probes only; the resolver emits 8-digit hex).
  */
 
 import { expect, open, test } from "nsh/test";
 
+import { componentTokenTree } from "./component-tokens";
 import progressData from "./tokens/progress.json";
+import { PROGRESS_TOKENS } from "./progress-tokens";
 import {
   circularArcGeometry,
   clamp01,
@@ -161,7 +163,7 @@ test("data pins: the circular rows (size 40 / wavy 48, thicknesses 4, space 4, w
       waveWavelength: number;
     };
     deprecatedBaselineSets: {
-      linearSet: { trackColor: string };
+      linearSet: { trackColor?: string };
       circularSet: { size: number };
     };
   };
@@ -174,22 +176,31 @@ test("data pins: the circular rows (size 40 / wavy 48, thicknesses 4, space 4, w
   expect(d.circular.waveAmplitude).toBe(1.6);
   expect(d.circular.waveWavelength).toBe(15);
   // The superseded per-variant sets stay transcribed, not applied: the
-  // legacy track (surface-container-highest) and legacy size (48).
-  expect(d.deprecatedBaselineSets.linearSet.trackColor).toBe("surfaceContainerHighest");
+  // legacy size (48) stays; the legacy track color column moved to
+  // ./progress-tokens (the merged set's secondary-container).
+  expect(d.deprecatedBaselineSets.linearSet.trackColor).toBe(undefined);
   expect(d.deprecatedBaselineSets.circularSet.size).toBe(48);
 });
 
-test("data pins: the merged color set + shapes are transcribed field-wise", () => {
+test("data pins: the merged color set now lives as component tokens (md.comp.progress.*); the shape rows stay in the JSON", () => {
+  // The definition's shape and paths are data; the VALUES are asserted
+  // through the fixture probes above (the evidence boundary: a token has no
+  // value at module scope, and raw resolver calls are unthemed).
+  const tokens = componentTokenTree(PROGRESS_TOKENS, null);
+  expect(tokens.activeIndicator.path).toBe("comp.progress.activeIndicator");
+  expect(tokens.track.path).toBe("comp.progress.track");
+  expect(tokens.stopIndicator.path).toBe("comp.progress.stopIndicator");
+  expect(typeof PROGRESS_TOKENS.def.activeIndicator).toBe("function");
+  expect(typeof PROGRESS_TOKENS.def.track).toBe("function");
+  expect(typeof PROGRESS_TOKENS.def.stopIndicator).toBe("function");
+  // The JSON keeps the non-color shape rows; the color column is gone.
   const d = progressData as unknown as {
     common: {
-      color: { activeIndicator: string; track: string; stopIndicator: string; trackLegacyNote: string };
+      color?: unknown;
       shape: { activeIndicator: string; track: string; stopIndicator: string };
     };
   };
-  expect(d.common.color.activeIndicator).toBe("primary");
-  expect(d.common.color.track).toBe("secondaryContainer");
-  expect(d.common.color.stopIndicator).toBe("primary");
-  expect(d.common.color.trackLegacyNote).toContain("surface-container-highest");
+  expect(d.common.color).toBe(undefined);
   // md.sys.shape.corner.full ×3 (drawn as round caps/joins, not radii).
   expect(d.common.shape.activeIndicator).toBe("full");
   expect(d.common.shape.track).toBe("full");
@@ -312,7 +323,7 @@ test("data pins: the behavior rules + legacy corrections + not-exposed records a
       a11yRole: string;
     };
     legacy: {
-      trackColor: string;
+      trackColor?: string;
       circularDefaultSize: string;
       linearIndeterminate: string;
       circularIndeterminate: string;
@@ -342,8 +353,9 @@ test("data pins: the behavior rules + legacy corrections + not-exposed records a
   expect(d.behavior.rtl).toContain("no RTL direction signal");
   expect(d.behavior.a11yRole).toContain("progressbar");
   expect(d.behavior.inButton).toContain("remove the track");
-  // Legacy corrections (reviewable without git archaeology).
-  expect(d.legacy.trackColor).toContain("secondary-container");
+  // Legacy corrections (reviewable without git archaeology); the track
+  // color note moved to ./progress-tokens with the color table itself.
+  expect(d.legacy.trackColor).toBe(undefined);
   expect(d.legacy.circularDefaultSize).toContain("48");
   expect(d.legacy.linearIndeterminate).toContain("1750ms");
   expect(d.legacy.circularIndeterminate).toContain("6s");

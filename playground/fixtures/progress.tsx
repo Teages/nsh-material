@@ -25,6 +25,7 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
+import { useComponentTokens } from "../../src/component-tokens";
 import {
   CircularWavyProgress,
   CircularProgress,
@@ -32,6 +33,7 @@ import {
   WavyLinearProgress,
   progressColors,
 } from "../../src/progress";
+import { PROGRESS_TOKENS } from "../../src/progress-tokens";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -112,6 +114,9 @@ function ModeRow(props: {
 }
 
 function ProgressDemoApp() {
+  // The indicators' own token tree, bound in this fixture body exactly as the
+  // components bind it (the probes then read the same resolved values).
+  const tokens = useComponentTokens(PROGRESS_TOKENS);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 18, padding: 16 }}>
@@ -155,9 +160,9 @@ function ProgressDemoApp() {
 
         {/* Resolver probes — the merged common color set (active
             indicator / track / stop indicator per the hub rows) */}
-        <Probe id="probe-active" color={progressColors().activeIndicator} />
-        <Probe id="probe-track" color={progressColors().track} />
-        <Probe id="probe-stop" color={progressColors().stopIndicator} />
+        <Probe id="probe-active" color={progressColors(tokens).activeIndicator} />
+        <Probe id="probe-track" color={progressColors(tokens).track} />
+        <Probe id="probe-stop" color={progressColors(tokens).stopIndicator} />
       </View>
     </Scroll>
   );

@@ -21,6 +21,8 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 import { Radio, RadioGroup, radioColors, type RadioGroupOption } from "../../src/radio";
+import { useComponentTokens } from "../../src/component-tokens";
+import { RADIO_TOKENS } from "../../src/radio-tokens";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -89,7 +91,8 @@ function BareRow(props: { id: string; disabled?: boolean; initial?: boolean }) {
 }
 
 function RadioDemoApp() {
-  const rc = radioColors;
+  const radioTokens = useComponentTokens(RADIO_TOKENS);
+  const rc = (state: Parameters<typeof radioColors>[0]) => radioColors(state, radioTokens);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>

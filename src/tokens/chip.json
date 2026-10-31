@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.assist-chip.* + md.comp.filter-chip.* + md.comp.input-chip.* + md.comp.suggestion-chip.* (the four official M3 chip token sets) AND md.comp.badge.* (the badge rows below), transcribed from the hub components/chips/specs.md + components/badges/specs.md snapshots (2026-05-18 / 2026-02-05) and cross-checked against androidx material3: tokens AssistChipTokens.kt + FilterChipTokens.kt + InputChipTokens.kt + SuggestionChipTokens.kt (VERSION 7_0_1), tokens/ChipsTokens.kt (VERSION 37.2.1 — Expressive-era shape rows), Chip.kt (content padding/arrangement, AnimatingChipContent motion specs, role semantics), tokens/BadgeTokens.kt (VERSION 0_103) + Badge.kt (BadgedBox offsets). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged.",
+  "$comment": "md.comp.chip.* (the four official M3 chip token sets: assist / filter / input / suggestion) AND md.comp.badge.* (the badge rows below). The COLOR tables now live in src/chip-tokens.ts (md.comp.chip.*) and src/badge-tokens.ts (md.comp.badge.*); this file keeps geometry, outline widths, the elevation ladders, type, behavior, motion and the non-color transcription notes. Transcribed from the hub components/chips/specs.md + components/badges/specs.md snapshots (2026-05-18 / 2026-02-05) and cross-checked against androidx material3: tokens AssistChipTokens.kt + FilterChipTokens.kt + InputChipTokens.kt + SuggestionChipTokens.kt (VERSION 7_0_1), tokens/ChipsTokens.kt (VERSION 37.2.1 — Expressive-era shape rows), Chip.kt (content padding/arrangement, AnimatingChipContent motion specs, role semantics), tokens/BadgeTokens.kt (VERSION 0_103) + Badge.kt (BadgedBox offsets). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged.",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/chips/specs.md — md.comp.assist-chip (51 tokens) / md.comp.filter-chip (107) / md.comp.input-chip (107) / md.comp.suggestion-chip (51) + the four Measurements tables + states images; guidelines.md (chips aren't buttons, sets, 48dp density floor); overview.md (Aug 2024 update: 'Updated stroke color from outline to outline variant'); accessibility.md (remove action is its own action, 48x48 targets); docs/components/badges/specs.md — md.comp.badge (13 tokens) + Measurements + guidelines.md ('anchored inside the icon bounding box; width expands, keeps the same placement')",
@@ -11,7 +11,7 @@
     "selected": "filter: the set's selected/unselected rows AND the leading-slot check contract (hub anatomy lists the leading icon; guidelines: a selected filter chip shows 'a checkmark … appended at the starting edge of the chip's label'). input: the set's OWN selected rows (the hub update introduced them — secondary-container fill, outline width 0, recolored content; the leading icon STAYS and recolors to primary, so no check swap). assist/suggestion: their sets define NO selected rows — the legacy 'selected styles as a selected filter chip' borrow is KEPT for backward compatibility and resolves through the filter rows (a recorded borrow, not a hub row of those sets).",
     "icon": "upgraded to the Button precedent: an icon NAME renders at the 18dp token size colored by the variant's per-state leading-icon rows; an element stays the documented escape hatch that owns its size and color (the legacy semantic for elements)",
     "elevated": "the hub elevated sets — assist/suggestion/filter: container surface-container-low, elevation L1 rest / L2 hover / L1 focus / L1 pressed, NO outline rows. Input has NO elevated set: the prop is ignored there (legacy semantic kept, and now hub-true).",
-    "onDelete": "the trailing ✕ (remove) affordance of the input set's trailing-icon slot; usable with any variant for backward compatibility — assist/suggestion define no trailing-icon rows and borrow the input unselected/selected trailing rows (recorded in color.assist.trailingIconSource)",
+    "onDelete": "the trailing ✕ (remove) affordance of the input set's trailing-icon slot; usable with any variant for backward compatibility — assist/suggestion define no trailing-icon rows and borrow the input unselected trailing row (recorded in src/chip-tokens.ts's header)",
     "deleteLabel": "accessibility label for the remove action (hub accessibility: the remove action is a separate focusable action inside the chip)",
     "onPress": "the chip press. androidx marks non-selectable chips Role.Button and selectables Role.Checkbox; the API keeps role=button + accessibilityState.selected (aria-pressed semantics) for backward compatibility — delta recorded in behavior.a11yRoles",
     "noSizeProps": "every hub set defines ONE container (32dp) — no expressive chip size ladder exists; nothing to expose",
@@ -26,12 +26,23 @@
     },
     "shapeMorph": {
       "$comment": "androidx ChipShapes resolved to the 32dp chip. Applied through the opt-in ChipProps.shapes on filter (including elevated filter) and input; assist/suggestion ignore it because androidx gives them no ChipShapes overload. Without shapes the hub default 8dp applies at every state.",
-      "appliesTo": ["filter", "input"],
+      "appliesTo": [
+        "filter",
+        "input"
+      ],
       "shape": "medium",
       "selectedShape": "full",
       "pressedShape": "small",
-      "resolved": { "shape": 12, "selectedShape": 16, "pressedShape": 8 },
-      "precedence": ["pressed", "selected", "rest"],
+      "resolved": {
+        "shape": 12,
+        "selectedShape": 16,
+        "pressedShape": 8
+      },
+      "precedence": [
+        "pressed",
+        "selected",
+        "rest"
+      ],
       "spring": "fastSpatial",
       "source": "ChipsTokens.kt:57-58 PressedShape = ShapeKeyTokens.CornerSmall; :76-77 SelectedShape = CornerFull; :101-102 UnselectedShape = CornerMedium. ShapeTokens.kt:70 CornerMedium RoundedCornerShape(12.dp), :72 CornerSmall RoundedCornerShape(8.dp), :79 CornerValueMedium 12dp, :81 CornerValueSmall 8dp; Shapes.kt:332/380 CornerFull = CornerSize(100) -> CircleShape (16dp on the 32dp chip, ChipsTokens.kt:53 Height 32dp). Chip.kt:4208-4221 ChipShapes(shape, selectedShape, pressedShape = selectedShape); :4268-4282 shapeByInteraction pressed > selected > rest; :3312 defaultAnimationSpec = MotionSchemeKeyTokens.FastSpatial; internal/AnimatedShape.kt:81-120 corner-size lerp with FastSpatial."
     },
@@ -56,190 +67,143 @@
       "legacyDelta": "the legacy delete was a 24px glyph box + hitSlop 8 = a 40dp target; the hub's 48dp minimum is applied"
     }
   },
-  "color": {
-    "$comment": "per-set rows of the four md.comp.*-chip sets. 'stateLayer' = the hover/focus state-layer color; 'pressedLayer' = the pressed (ripple) row — the FILTER set genuinely swaps its pressed rows vs hover/focus (like the checkbox), while assist/suggestion/input pressed rows equal their hover/focus rows (transcribed as data, not normalized). Opacities resolve through theme.ts STATE_LAYER_OPACITY (sys.json state.stateLayerOpacity), never duplicated here. 'outline' carries the interaction-dependent flat rows (only the focus row differs from rest in every set); hover/pressed keep the rest outline.",
+  "form": {
+    "$comment": "The non-color columns of the former color rows: the outline stroke width per row and the elevation ladder (all values unchanged). The color tables now live in src/chip-tokens.ts (md.comp.chip.*) — same rows, same cited sources; see that file's header for the per-set source rows and the recorded borrows (assist/suggestion selected -> the filter selected rows) and androidx deltas. A selected row has width 0 (its container replaces the border); the disabled rows keep their widths so a disabled unselected flat chip still draws its outline. Elevations: elevated L1 rest / L2 hover / L1 focus / L1 pressed; flat L0 EXCEPT the selected flat filter chip, whose hover row lifts to L1; the disabled form drops to L0 (resolver constant, the elevated shadow is stripped).",
     "assist": {
-      "source": "md.comp.assist-chip.flat.outline.color = md.sys.color.outline-variant @1dp [the Aug 2024 stroke update]; label-text.color on-surface; with-icon.icon.color primary (hover/focus/pressed rows equal); hover/focus/pressed.state-layer.color on-surface; flat.focus.outline.color on-surface; elevated.container.color surface-container-low + elevated.container.elevation level1 + elevated.hover/focus/pressed.container.elevation level2/level1/level1; disabled: flat.disabled.outline on-surface@0.12, elevated.disabled.container on-surface@0.12 @level0, label-text on-surface@0.38, with-icon.disabled.icon on-surface@0.38",
       "enabled": {
-        "container": null,
-        "containerSource": "no enabled flat container row — the flat assist chip is transparent under its outline (androidx containerColor resolves transparent for the flat set)",
-        "elevatedContainer": "surfaceContainerLow",
-        "outline": { "rest": "outlineVariant", "focus": "onSurface" },
         "outlineWidth": 1,
-        "label": "onSurface",
-        "leadingIcon": "primary",
-        "trailingIcon": "onSurfaceVariant",
-        "trailingIconSource": "the assist set defines NO trailing-icon rows; the ✕ (an input-set affordance) borrows the input unselected trailing row when onDelete is used with this variant (apiMapping.onDelete)",
-        "stateLayer": "onSurface",
-        "pressedLayer": "onSurface",
         "elevation": {
-          "flat": { "rest": "level0", "hover": "level0", "focus": "level0", "pressed": "level0" },
-          "elevated": { "rest": "level1", "hover": "level2", "focus": "level1", "pressed": "level1" }
+          "flat": {
+            "rest": "level0",
+            "hover": "level0",
+            "focus": "level0",
+            "pressed": "level0"
+          },
+          "elevated": {
+            "rest": "level1",
+            "hover": "level2",
+            "focus": "level1",
+            "pressed": "level1"
+          }
         }
       },
       "disabled": {
-        "source": "flat.disabled.outline + elevated.disabled.container + disabled.label-text + with-icon.disabled.icon (values above)",
-        "container": null,
-        "elevatedContainer": { "color": "onSurface", "opacity": 0.12 },
-        "outline": { "color": "onSurface", "opacity": 0.12 },
-        "outlineWidth": 1,
-        "label": { "color": "onSurface", "opacity": 0.38 },
-        "leadingIcon": { "color": "onSurface", "opacity": 0.38 },
-        "trailingIcon": { "color": "onSurface", "opacity": 0.38 }
-      },
-      "androidxDelta": "AssistChipTokens 7_0_1 agrees row-for-row (FlatOutlineColor OutlineVariant, FlatFocusOutlineColor OnSurface, ElevatedContainerColor SurfaceContainerLow, elevation ladder L0/L1/L2/L1/L1, disabled 0.12/0.38 rows)."
+        "outlineWidth": 1
+      }
     },
     "suggestion": {
-      "source": "md.comp.suggestion-chip.* — the assist pattern with the variant's own content colors: label-text.color on-surface-VARIANT (all states); hover/focus/pressed.state-layer.color on-surface-variant; flat.focus.outline.color on-surface-variant; with-leading-icon.leading-icon.color primary; elevated set identical to assist (surface-container-low, L1/L2/L1/L1); disabled rows on-surface@0.12 / on-surface@0.38",
       "enabled": {
-        "container": null,
-        "elevatedContainer": "surfaceContainerLow",
-        "outline": { "rest": "outlineVariant", "focus": "onSurfaceVariant" },
         "outlineWidth": 1,
-        "label": "onSurfaceVariant",
-        "leadingIcon": "primary",
-        "trailingIcon": "onSurfaceVariant",
-        "trailingIconSource": "no suggestion trailing-icon rows — the input unselected trailing row is borrowed (see color.assist.trailingIconSource)",
-        "stateLayer": "onSurfaceVariant",
-        "pressedLayer": "onSurfaceVariant",
         "elevation": {
-          "flat": { "rest": "level0", "hover": "level0", "focus": "level0", "pressed": "level0" },
-          "elevated": { "rest": "level1", "hover": "level2", "focus": "level1", "pressed": "level1" }
+          "flat": {
+            "rest": "level0",
+            "hover": "level0",
+            "focus": "level0",
+            "pressed": "level0"
+          },
+          "elevated": {
+            "rest": "level1",
+            "hover": "level2",
+            "focus": "level1",
+            "pressed": "level1"
+          }
         }
       },
       "disabled": {
-        "source": "flat.disabled.outline + elevated.disabled.container + disabled.label-text + with-leading-icon.disabled.leading-icon (values above)",
-        "container": null,
-        "elevatedContainer": { "color": "onSurface", "opacity": 0.12 },
-        "outline": { "color": "onSurface", "opacity": 0.12 },
-        "outlineWidth": 1,
-        "label": { "color": "onSurface", "opacity": 0.38 },
-        "leadingIcon": { "color": "onSurface", "opacity": 0.38 },
-        "trailingIcon": { "color": "onSurface", "opacity": 0.38 }
-      },
-      "androidxDelta": "SuggestionChipTokens 7_0_1 agrees row-for-row (LabelTextColor OnSurfaceVariant, FlatFocusOutlineColor OnSurfaceVariant, identical elevation ladder and disabled rows)."
+        "outlineWidth": 1
+      }
     },
     "filter": {
-      "source": "md.comp.filter-chip.* — flat.unselected.outline outline-variant @1dp; flat.selected.container secondary-container + selected.outline.width 0dp; elevated.unselected.container surface-container-low; elevated.selected.container secondary-container; label unselected on-surface-variant / selected on-secondary-container; leading icon unselected PRIMARY / selected on-secondary-container (the 'distinct leading and trailing icon tokens' update — the deprecated with-icon.* rows said on-surface-variant unselected; superseded); trailing icon unselected on-surface-variant / selected on-secondary-container; state layers: unselected hover/focus on-surface-variant, selected hover/focus on-secondary-container; PRESSED rows SWAP (unselected.pressed on-secondary-container, selected.pressed on-surface-variant); elevations: flat.selected.hover level1, flat.unselected hover/focus/pressed level0, flat.selected focus/pressed level0; elevated rest level1 / hover level2 / focus level1 / pressed level1; flat.unselected.focus.outline.color on-surface-variant; disabled: flat.unselected.outline on-surface@0.12, flat.selected.container on-surface@0.12, elevated.disabled.container on-surface@0.12 @level0, label on-surface@0.38, leading/trailing icons on-surface@0.38",
       "enabled": {
         "unselected": {
-          "container": null,
-          "elevatedContainer": "surfaceContainerLow",
-          "outline": { "rest": "outlineVariant", "focus": "onSurfaceVariant" },
           "outlineWidth": 1,
-          "label": "onSurfaceVariant",
-          "leadingIcon": "primary",
-          "trailingIcon": "onSurfaceVariant",
-          "stateLayer": "onSurfaceVariant",
-          "pressedLayer": "onSecondaryContainer",
-          "pressedLayerSource": "md.comp.filter-chip.unselected.pressed.state-layer.color = md.sys.color.on-secondary-container — the set's swapped pressed row (hover/focus tint on-surface-variant, the press ripples the SELECTED container color)",
           "elevation": {
-            "flat": { "rest": "level0", "hover": "level0", "focus": "level0", "pressed": "level0" },
-            "elevated": { "rest": "level1", "hover": "level2", "focus": "level1", "pressed": "level1" }
+            "flat": {
+              "rest": "level0",
+              "hover": "level0",
+              "focus": "level0",
+              "pressed": "level0"
+            },
+            "elevated": {
+              "rest": "level1",
+              "hover": "level2",
+              "focus": "level1",
+              "pressed": "level1"
+            }
           }
         },
         "selected": {
-          "container": "secondaryContainer",
-          "elevatedContainer": "secondaryContainer",
-          "outline": null,
           "outlineWidth": 0,
-          "label": "onSecondaryContainer",
-          "leadingIcon": "onSecondaryContainer",
-          "trailingIcon": "onSecondaryContainer",
-          "stateLayer": "onSecondaryContainer",
-          "pressedLayer": "onSurfaceVariant",
-          "pressedLayerSource": "md.comp.filter-chip.selected.pressed.state-layer.color = md.sys.color.on-surface-variant — the swapped pressed row",
           "elevation": {
-            "flat": { "rest": "level0", "hover": "level1", "focus": "level0", "pressed": "level0" },
-            "elevated": { "rest": "level1", "hover": "level2", "focus": "level1", "pressed": "level1" }
-          },
-          "hoverElevationSource": "md.comp.filter-chip.flat.selected.hover.container.elevation = level1 — a flat chip lifts on hover ONLY while selected; androidx FlatSelectedHoverContainerElevation = Level1 agrees"
+            "flat": {
+              "rest": "level0",
+              "hover": "level1",
+              "focus": "level0",
+              "pressed": "level0"
+            },
+            "elevated": {
+              "rest": "level1",
+              "hover": "level2",
+              "focus": "level1",
+              "pressed": "level1"
+            }
+          }
         }
       },
       "disabled": {
         "unselected": {
-          "source": "flat.disabled.unselected.outline on-surface@0.12 + disabled.label-text@0.38 + with-leading-icon.disabled.leading-icon@0.38 + with-trailing-icon.disabled.trailing-icon@0.38",
-          "container": null,
-          "elevatedContainer": { "color": "onSurface", "opacity": 0.12 },
-          "outline": { "color": "onSurface", "opacity": 0.12 },
-          "outlineWidth": 1,
-          "label": { "color": "onSurface", "opacity": 0.38 },
-          "leadingIcon": { "color": "onSurface", "opacity": 0.38 },
-          "trailingIcon": { "color": "onSurface", "opacity": 0.38 }
+          "outlineWidth": 1
         },
         "selected": {
-          "source": "flat.disabled.selected.container on-surface@0.12 + disabled.label-text@0.38 + icon rows@0.38 (the disabled SELECTED container fill, unlike the unselected outline-only row)",
-          "container": { "color": "onSurface", "opacity": 0.12 },
-          "elevatedContainer": { "color": "onSurface", "opacity": 0.12 },
-          "outline": null,
-          "outlineWidth": 0,
-          "label": { "color": "onSurface", "opacity": 0.38 },
-          "leadingIcon": { "color": "onSurface", "opacity": 0.38 },
-          "trailingIcon": { "color": "onSurface", "opacity": 0.38 }
+          "outlineWidth": 0
         }
-      },
-      "androidxDelta": "FilterChipTokens 7_0_1 agrees on every applied row (FlatSelectedContainerColor SecondaryContainer, selected outline width 0, ElevatedUnselected/Selected colors, the L1 flat-selected hover lift, the swapped pressed rows via the state-layer color rows, disabled 0.12/0.38)."
+      }
     },
     "input": {
-      "source": "md.comp.input-chip.* — the hub update introduced selected/unselected rows: unselected.outline outline-variant @1dp; selected.container secondary-container + selected.outline.width 0dp; label unselected on-surface-variant / selected on-secondary-container; leading icon unselected on-surface-variant / selected PRIMARY (selected.leading-icon.color = md.sys.color.primary — an input chip keeps its icon when selected and recolors it); trailing icon unselected on-surface-variant / selected on-secondary-container; state layers unselected on-surface-variant / selected on-secondary-container (hover/focus/pressed all agree — NO swap); unselected.focus.outline on-surface-variant; container.elevation level0 (no elevated set); avatar 24dp; disabled: unselected.outline on-surface@0.12 / selected.container on-surface@0.12, label@0.38, leading/trailing icons@0.38, avatar@0.38",
       "enabled": {
         "unselected": {
-          "container": null,
-          "elevatedContainer": "surfaceContainerLow",
-          "elevatedContainerSource": "NO elevated input set exists (no md.comp.input-chip.elevated.* rows); the row mirrors the filter value only so the row shape is uniform — the elevated prop is ignored for input (apiMapping.elevated)",
-          "outline": { "rest": "outlineVariant", "focus": "onSurfaceVariant" },
           "outlineWidth": 1,
-          "label": "onSurfaceVariant",
-          "leadingIcon": "onSurfaceVariant",
-          "trailingIcon": "onSurfaceVariant",
-          "stateLayer": "onSurfaceVariant",
-          "pressedLayer": "onSurfaceVariant",
           "elevation": {
-            "flat": { "rest": "level0", "hover": "level0", "focus": "level0", "pressed": "level0" },
-            "elevated": { "rest": "level0", "hover": "level0", "focus": "level0", "pressed": "level0" }
+            "flat": {
+              "rest": "level0",
+              "hover": "level0",
+              "focus": "level0",
+              "pressed": "level0"
+            },
+            "elevated": {
+              "rest": "level0",
+              "hover": "level0",
+              "focus": "level0",
+              "pressed": "level0"
+            }
           }
         },
         "selected": {
-          "container": "secondaryContainer",
-          "elevatedContainer": "secondaryContainer",
-          "outline": null,
           "outlineWidth": 0,
-          "label": "onSecondaryContainer",
-          "leadingIcon": "primary",
-          "leadingIconSource": "md.comp.input-chip.with-leading-icon.selected.leading-icon.color = md.sys.color.primary; androidx SelectedLeadingIconColor = Primary — the icon stays mounted when selected (unlike the filter check swap), only recolored",
-          "trailingIcon": "onSecondaryContainer",
-          "stateLayer": "onSecondaryContainer",
-          "pressedLayer": "onSecondaryContainer",
           "elevation": {
-            "flat": { "rest": "level0", "hover": "level0", "focus": "level0", "pressed": "level0" },
-            "elevated": { "rest": "level0", "hover": "level0", "focus": "level0", "pressed": "level0" }
+            "flat": {
+              "rest": "level0",
+              "hover": "level0",
+              "focus": "level0",
+              "pressed": "level0"
+            },
+            "elevated": {
+              "rest": "level0",
+              "hover": "level0",
+              "focus": "level0",
+              "pressed": "level0"
+            }
           }
         }
       },
       "disabled": {
         "unselected": {
-          "source": "disabled.unselected.outline on-surface@0.12 + disabled.label-text@0.38 + icon rows@0.38 + with-avatar.disabled.avatar.opacity 0.38",
-          "container": null,
-          "elevatedContainer": { "color": "onSurface", "opacity": 0.12 },
-          "outline": { "color": "onSurface", "opacity": 0.12 },
-          "outlineWidth": 1,
-          "label": { "color": "onSurface", "opacity": 0.38 },
-          "leadingIcon": { "color": "onSurface", "opacity": 0.38 },
-          "trailingIcon": { "color": "onSurface", "opacity": 0.38 }
+          "outlineWidth": 1
         },
         "selected": {
-          "source": "disabled.selected.container on-surface@0.12 + disabled.label-text@0.38 + icon rows@0.38",
-          "container": { "color": "onSurface", "opacity": 0.12 },
-          "elevatedContainer": { "color": "onSurface", "opacity": 0.12 },
-          "outline": null,
-          "outlineWidth": 0,
-          "label": { "color": "onSurface", "opacity": 0.38 },
-          "leadingIcon": { "color": "onSurface", "opacity": 0.38 },
-          "trailingIcon": { "color": "onSurface", "opacity": 0.38 }
+          "outlineWidth": 0
         }
-      },
-      "androidxDelta": "InputChipTokens 7_0_1 agrees on every applied row (UnselectedOutlineColor OutlineVariant, SelectedContainerColor SecondaryContainer with 0dp outline, SelectedLeadingIconColor Primary vs Unselected OnSurfaceVariant, no pressed-layer swap).",
-      "legacyDelta": "the legacy build rendered the input chip with NO selected treatment ('the catalog documents no input-specific fill' — true of the OLD hub set); the hub update added the selected rows above and they are now applied (secondary-container fill etc.). The legacy generic rows (md.comp.input-chip.outline.color = md.sys.color.outline, label on-surface-variant, …) are hub-flagged 'replace with the selected/unselected tokens' and are superseded (recorded under notExposed.inputLegacyRows)."
+      }
     }
   },
   "stateLayerOpacity": "hover/focus/pressed rows reference md.sys.state.{hover,focus,pressed}.state-layer-opacity — resolved through ./theme STATE_LAYER_OPACITY (sys.json: 0.08 / 0.1 / 0.1), never duplicated here",
@@ -251,7 +215,7 @@
     "status": "notExposed — the numeric values are not in either snapshot (see sys.json focusIndicator note); nsh renders the focus state layer only, consistent with the rebuilt Button/Checkbox precedent"
   },
   "badge": {
-    "$comment": "md.comp.badge.* — the badge shares this file per the wave plan (one chip.json carrying the badge rows). Badges are non-interactive: neither source defines state/disabled rows, so the component takes no press handling.",
+    "$comment": "md.comp.badge.* — the badge shares this file per the wave plan (one chip.json carrying the badge rows). Badges are non-interactive: neither source defines state/disabled rows, so the component takes no press handling. The color rows (error container / on-error content) now live in src/badge-tokens.ts (md.comp.badge.*); this block keeps the type, geometry and legacy notes.",
     "source": "md3-reference-hub docs/components/badges/specs.md — md.comp.badge (13 tokens) + Measurements + guidelines.md ('placed on the ending edge of icons'; 'anchored inside the icon bounding box. As the number count increases for large badges, their width expands, but keeps the same placement'); androidx tokens/BadgeTokens.kt (VERSION 0_103) + Badge.kt (Badge min-size + BadgeWithContentHorizontalPadding 4dp + BadgedBox offsets 6/6 and 12/14)",
     "apiMapping": {
       "count": "the large badge's label text (counts); the legacy cap renders '99+' above 99 — the hub overview shows a 4-digit max-count anatomy (16x34 container), recorded in geometry.large.maxCount and kept as the recorded (not applied) form",
@@ -259,12 +223,6 @@
       "dot": "forces the small badge regardless of count (legacy)",
       "children": "the anchor element: legacy wraps an optional child and pins the badge to its top-trailing corner (hub guidelines: 'placed on the ending edge of icons'); without a child the badge stands alone",
       "noInteractionProps": "badges are never pressable in either source — no onPress/ripple exists"
-    },
-    "color": {
-      "container": "error",
-      "containerSource": "md.comp.badge.color + md.comp.badge.large.color = md.sys.color.error; androidx BadgeTokens.Color/LargeColor = Error",
-      "content": "onError",
-      "contentSource": "md.comp.badge.large.label-text.color = md.sys.color.on-error; androidx LargeLabelTextColor = OnError"
     },
     "type": {
       "role": "labelSmall",
@@ -284,11 +242,21 @@
         "cornerResolved": 8,
         "horizontalPadding": 4,
         "oneDigitMinWidth": 16,
-        "maxCount": { "width": 34, "height": 16, "source": "hub Measurements 'Large badge max character count size 16x34dp' — the 4-digit max-count anatomy; the legacy '99+' cap renders narrower under label-small, recorded not enforced" }
+        "maxCount": {
+          "width": 34,
+          "height": 16,
+          "source": "hub Measurements 'Large badge max character count size 16x34dp' — the 4-digit max-count anatomy; the legacy '99+' cap renders narrower under label-small, recorded not enforced"
+        }
       },
       "offset": {
-        "dot": { "top": 0, "right": 0 },
-        "large": { "top": -2, "right": -4 },
+        "dot": {
+          "top": 0,
+          "right": 0
+        },
+        "large": {
+          "top": -2,
+          "right": -4
+        },
         "source": "hub Measurements 'Small badge: distance from top trailing icon corner to bottom leading badge corner 6x6dp / Large badge: 14x12dp': the 6dp dot's bottom-leading corner sits 6 down / 6 in from the anchor's top-trailing corner, which pins the dot's bounding box exactly AT the corner (top 6-6=0, right 6-6=0); the 16dp large badge's bottom-leading corner sits 14 down / 12 in → top 14-16=-2, right 12-16=-4 for the one-digit 16-wide box",
         "androidxDelta": "BadgedBox pins the badge's LEADING edge 12dp in from the anchor's trailing edge (BadgeWithContentHorizontalOffset; dot BadgeOffset 6), so wider badges grow RIGHTWARD off the anchor; the nsh wrapper pins the TRAILING edge (right -4) so wider caps grow over the anchor — the legacy look is kept, delta recorded",
         "legacyDelta": "the legacy build pinned -4/-4 for BOTH forms; the rebuilt dot pins 0/0 per the 6x6 measurement"
@@ -314,8 +282,16 @@
       "shape": "medium",
       "selectedShape": "full",
       "pressedShape": "small",
-      "resolved": { "shape": 12, "selectedShape": 16, "pressedShape": 8 },
-      "precedence": ["pressed", "selected", "rest"],
+      "resolved": {
+        "shape": 12,
+        "selectedShape": 16,
+        "pressedShape": 8
+      },
+      "precedence": [
+        "pressed",
+        "selected",
+        "rest"
+      ],
       "spring": "fastSpatial",
       "source": "Chip.kt:3312 MotionSchemeKeyTokens.FastSpatial; internal/AnimatedShape.kt:81-120 Animatable + Interpolatable.lerp; ChipsTokens.kt:57-58/76-77/101-102; ShapeTokens.kt:70/72/79/81; Shapes.kt:332/380; Chip.kt:4208-4221/4268-4282",
       "transitionApproximation": "nsh maps transitionProperty borderRadius to TransitionProps::SHAPE (nsh-core style.rs:2167-2169), and SHAPE lerps border_radius, corner_radius, border widths and outline width together (transition.rs:711-725,770-785). AndroidX animates the corner shape but not the stroke width, so enabling borderRadius in the chip transition also animates the selected 1dp -> 0 outline width. Recorded approximation; end states are exact."
@@ -334,7 +310,7 @@
       "whyNotExposed": "no drag API exists in nsh or the legacy component"
     },
     "surfaceTint": "md.comp.assist-chip.container.surface-tint-layer.color (and the filter container.surface-tint rows) are hub-flagged [Deprecated] ('surfaces no longer use surface-tint layers') — not applied; md.sys.color.shadow rows (elevated.container.shadow-color, filter container.shadow-color) ride the sys.json boxShadow strings per the R1 ruling that ruled md.sys.color.shadow out as a role",
-    "inputLegacyRows": "the pre-update generic input rows (outline.color md.sys.color.outline @1dp, label-text on-surface-variant, hover/focus/pressed generics) are hub-flagged 'replace with the newly added … selected/unselected tokens' — superseded by color.input, recorded only",
+    "inputLegacyRows": "the pre-update generic input rows (outline.color md.sys.color.outline @1dp, label-text on-surface-variant, hover/focus/pressed generics) are hub-flagged 'replace with the newly added … selected/unselected tokens' — superseded by md.comp.chip.input, recorded only",
     "filterDeprecatedIconRows": "md.comp.filter-chip.with-icon.unselected.icon.color / with-icon.selected.icon.color rows are hub-flagged deprecated ('Established distinct leading and trailing icon tokens… use corresponding token added for leading and trailing instead') — the with-leading-icon / with-trailing-icon rows are applied"
   }
 }

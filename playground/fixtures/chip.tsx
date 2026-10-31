@@ -22,6 +22,9 @@ import { Scroll, Text, View, mount, signal } from "nsh";
 
 import { Badge, badgeColors } from "../../src/badge";
 import { CHIP_SHAPES, Chip, chipColors, chipShape } from "../../src/chip";
+import { useComponentTokens } from "../../src/component-tokens";
+import { CHIP_TOKENS } from "../../src/chip-tokens";
+import { BADGE_TOKENS } from "../../src/badge-tokens";
 import { STATE_LAYER_OPACITY, blend } from "../../src/theme";
 
 /** A text probe for one resolved color (spanStyle reads it via
@@ -45,7 +48,11 @@ function Caption(props: { id: string; text: string }) {
 }
 
 function ChipDemoApp() {
-  const c = chipColors;
+  // The probes read the same component token trees the components do (the
+  // resolvers take the bound tree; defaults live in the definitions).
+  const chipTokens = useComponentTokens(CHIP_TOKENS);
+  const badgeTokens = useComponentTokens(BADGE_TOKENS);
+  const c = (state: Parameters<typeof chipColors>[0]) => chipColors(state, chipTokens);
   // Behavior signals (REAL components drive these).
   const assistTaps = signal(0);
   const suggestionTaps = signal(0);
@@ -182,6 +189,7 @@ function ChipDemoApp() {
           color={c({ variant: "assist", elevated: true }).container ?? "transparent"}
         />
         <Probe id="probe-assist-lead-icon" color={c({ variant: "assist" }).leadingIcon} />
+        <Probe id="probe-assist-trailing" color={c({ variant: "assist" }).trailingIcon} />
         {/* The recorded borrow: a selected assist chip resolves the FILTER
             selected rows (secondary-container / on-secondary-container). */}
         <Probe
@@ -194,6 +202,7 @@ function ChipDemoApp() {
         />
         <Probe id="probe-suggestion-state-layer" color={c({ variant: "suggestion" }).stateLayer} />
         <Probe id="probe-suggestion-pressed-layer" color={c({ variant: "suggestion" }).pressedLayer} />
+        <Probe id="probe-suggestion-trailing" color={c({ variant: "suggestion" }).trailingIcon} />
 
         {/* ── Resolver probes — the filter set (incl. the swapped
             pressed rows) ────────────────────────────────────────────── */}
@@ -272,10 +281,14 @@ function ChipDemoApp() {
           id="probe-disabled-input-trailing"
           color={c({ variant: "input", disabled: true }).trailingIcon}
         />
+        <Probe
+          id="probe-disabled-filter-trailing"
+          color={c({ variant: "filter", disabled: true }).trailingIcon}
+        />
 
         {/* ── Badge probes + rows ────────────────────────────────────── */}
-        <Probe id="probe-badge-container" color={badgeColors().container} />
-        <Probe id="probe-badge-content" color={badgeColors().content} />
+        <Probe id="probe-badge-container" color={badgeColors(badgeTokens).container} />
+        <Probe id="probe-badge-content" color={badgeColors(badgeTokens).content} />
 
         <View style={{ flexDirection: "row", columnGap: 16, alignItems: "center" }}>
           {/* Standalone: dot (no count), pill, 0 hidden, showZero, cap. */}

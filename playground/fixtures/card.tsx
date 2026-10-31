@@ -20,8 +20,11 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Card, cardColors, type CardVariant } from "../../src/card";
+import { Card, cardColors, type CardColorsState, type CardVariant } from "../../src/card";
+import { CARD_TOKENS } from "../../src/card-tokens";
+import { useComponentTokens } from "../../src/component-tokens";
 import { Divider, dividerColors } from "../../src/divider";
+import { DIVIDER_TOKENS } from "../../src/divider-tokens";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -72,8 +75,13 @@ function StaticCard(props: { id: string; variant: CardVariant }) {
 }
 
 function CardDemoApp() {
-  const cc = cardColors;
-  const dc = dividerColors;
+  // The components' own token trees, bound in this fixture body exactly as the
+  // components bind them (the probes then read the same resolved values).
+  const cardTokens = useComponentTokens(CARD_TOKENS);
+  const dividerTokens = useComponentTokens(DIVIDER_TOKENS);
+  const cc = (variant: CardVariant, state: CardColorsState = {}) =>
+    cardColors(variant, state, cardTokens);
+  const dc = () => dividerColors(dividerTokens);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>
@@ -106,10 +114,9 @@ function CardDemoApp() {
         <Probe id="probe-disabled-elevated-container" color={cc("elevated", { disabled: true }).container} />
         <Probe id="probe-disabled-outlined-outline" color={cc("outlined", { disabled: true }).disabledOutline} />
         <Probe id="probe-disabled-outlined-container" color={cc("outlined", { disabled: true }).container} />
-        {/* Filled's surface-variant row is not resolvable (themeGap):
-            the resolver falls back to the enabled container + the
-            whole-card opacity — the container probe carries the enabled
-            color, the gap itself is pinned through the JSON data. */}
+        {/* Filled's exact disabled row: surfaceVariant @0.38 (the
+            themeGap RESOLVED 2026-10-30; the whole-card-opacity fallback
+            is retired). */}
         <Probe id="probe-disabled-filled-container" color={cc("filled", { disabled: true }).container} />
         <Probe id="probe-divider-color" color={dc().color} />
 

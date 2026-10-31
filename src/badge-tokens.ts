@@ -1,0 +1,46 @@
+/**
+ * The Badge's component tokens (md.comp.badge.*).
+ *
+ * These are the token DEFINITIONS: both color leaves are REFERENCES to system
+ * roles (`color("error")` → `sys.color.error`, resolved in the scope that reads
+ * the badge). Badges are non-interactive — neither the hub nor androidx defines
+ * state/disabled color rows — so there are no interaction groups here. Type
+ * (label-small), geometry (6dp dot / 16dp pill, padding, offsets) and the
+ * legacy count cap stay design data in ./tokens/chip.json (`badge.*`).
+ *
+ * ## Where the tables come from
+ *
+ * Transcribed from the hub `components/badges/specs.md` snapshot (2026-02-05),
+ * cross-checked against androidx material3 `tokens/BadgeTokens.kt` (VERSION
+ * 0_103) + `Badge.kt`. The hub wins on conflicts; no color delta exists here.
+ *
+ * - `md.comp.badge.color` + `md.comp.badge.large.color` = `md.sys.color.error`
+ *   (androidx BadgeTokens.Color / LargeColor = Error).
+ * - `md.comp.badge.large.label-text.color` = `md.sys.color.on-error`
+ *   (androidx LargeLabelTextColor = OnError).
+ *
+ * ## Paths (the override keys)
+ *
+ *   md.comp.badge.container
+ *   md.comp.badge.content
+ */
+
+import { defineComponentTokens } from "./component-tokens";
+import type { ComponentTokenTree } from "./component-tokens";
+import type { BaseTheme, TokenNode } from "./material-theme";
+import type { RoleName } from "./theme";
+
+/** A reference to a system color role. Returning the NODE (not its value) is
+ * what keeps the token a live reference instead of a copied string. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+  return (md) => md.sys.color[role];
+}
+
+/** `md.comp.badge.*` — the Badge's token definitions. */
+export const BADGE_TOKENS = defineComponentTokens("badge", {
+  container: color("error"),
+  content: color("onError"),
+});
+
+/** The Badge token tree's type (what ./badge's color resolver reads). */
+export type BadgeTokenTree = ComponentTokenTree<typeof BADGE_TOKENS.def>;

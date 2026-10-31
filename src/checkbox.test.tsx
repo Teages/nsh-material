@@ -23,6 +23,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { CHECKBOX_ROUNDED_STROKES, checkmarkPath } from "./checkbox";
+import { CHECKBOX_TOKENS } from "./checkbox-tokens";
 import { STATE_LAYER_OPACITY, hitSlopForTarget } from "./theme";
 import data from "./tokens/checkbox.json";
 
@@ -168,8 +169,8 @@ test("data pins: the geometry rows (container, icon, state layer, dash) are tran
     icon: { size: number };
     stateLayer: { size: number; shape: string };
   };
-  const mixed = data.color as unknown as {
-    mixed: { dashWidth: number; dashHeight: number; dashCap: string };
+  const mixed = data.mixed as unknown as {
+    dashWidth: number; dashHeight: number; dashCap: string;
   };
   // md.comp.checkbox.container.* — 18dp at corner 2dp (androidx ContainerSize/Shape).
   expect(geometry.container.size).toBe(18);
@@ -180,140 +181,119 @@ test("data pins: the geometry rows (container, icon, state layer, dash) are tran
   expect(geometry.stateLayer.size).toBe(40);
   expect(geometry.stateLayer.shape).toBe("full");
   // The androidx-derived indeterminate mark (drawCheck gravitation).
-  expect(mixed.mixed.dashWidth).toBe(9);
-  expect(mixed.mixed.dashHeight).toBe(2);
-  expect(mixed.mixed.dashCap).toBe("square");
+  expect(mixed.dashWidth).toBe(9);
+  expect(mixed.dashHeight).toBe(2);
+  expect(mixed.dashCap).toBe("square");
   // The 40dp host lifts to the 48dp target with a symmetric 4pt hitSlop.
   expect(hitSlopForTarget(geometry.stateLayer.size, geometry.stateLayer.size)).toBe(4);
   expect((data.behavior as unknown as { minTouchTarget: number }).minTouchTarget).toBe(48);
 });
 
-test("data pins: the color rows (outline swap, widths, pressed swap, disabled) are transcribed field-wise", () => {
-  const color = data.color as unknown as {
-    unselected: {
-      container: null;
-      outline: { rest: string; hover: string; focus: string; pressed: string };
-      outlineWidth: number;
-      stateLayer: string;
-      pressedLayer: string;
-    };
-    selected: {
-      container: string;
-      outline: null;
-      outlineWidth: number;
-      mark: { color: string };
-      stateLayer: string;
-      pressedLayer: string;
-    };
-    errorUnselected: { outline: { rest: string }; stateLayer: string; pressedLayer: string };
-    errorSelected: { container: string; mark: { color: string } };
-    disabled: {
-      unchecked: { box: null; outline: { color: string; opacity: number }; outlineWidth: number };
-      checked: { box: { color: string; opacity: number }; outline: null; outlineWidth: number; mark: { color: string } };
-    };
+test("token definitions: the color tables are component tokens whose paths are the override keys", () => {
+  // The definition is pure data — walkable without a mounted app (the
+  // component-tokens.test.tsx pattern).
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
   };
-  // Unselected: transparent box, on-surface-variant rest outline swapping
-  // to on-surface, 2dp; layers on-surface but PRESSED primary (the swap).
-  expect(color.unselected.container).toBe(null);
-  expect(color.unselected.outline.rest).toBe("onSurfaceVariant");
-  expect(color.unselected.outline.hover).toBe("onSurface");
-  expect(color.unselected.outline.focus).toBe("onSurface");
-  expect(color.unselected.outline.pressed).toBe("onSurface");
-  expect(color.unselected.outlineWidth).toBe(2);
-  expect(color.unselected.stateLayer).toBe("onSurface");
-  expect(color.unselected.pressedLayer).toBe("primary");
-  // Selected: primary box, no outline, on-primary mark; pressed = on-surface.
-  expect(color.selected.container).toBe("primary");
-  expect(color.selected.outline).toBe(null);
-  expect(color.selected.outlineWidth).toBe(0);
-  expect(color.selected.mark.color).toBe("onPrimary");
-  expect(color.selected.stateLayer).toBe("primary");
-  expect(color.selected.pressedLayer).toBe("onSurface");
-  // Error sets: error everywhere, on-error mark.
-  expect(color.errorUnselected.outline.rest).toBe("error");
-  expect(color.errorUnselected.stateLayer).toBe("error");
-  expect(color.errorUnselected.pressedLayer).toBe("error");
-  expect(color.errorSelected.container).toBe("error");
-  expect(color.errorSelected.mark.color).toBe("onError");
-  // Disabled: on-surface @0.38 outline/box, checked mark = SURFACE.
-  expect(color.disabled.unchecked.box).toBe(null);
-  expect(color.disabled.unchecked.outline.color).toBe("onSurface");
-  expect(color.disabled.unchecked.outline.opacity).toBe(0.38);
-  expect(color.disabled.unchecked.outlineWidth).toBe(2);
-  expect(color.disabled.checked.box.color).toBe("onSurface");
-  expect(color.disabled.checked.box.opacity).toBe(0.38);
-  expect(color.disabled.checked.outline).toBe(null);
-  expect(color.disabled.checked.outlineWidth).toBe(0);
-  expect(color.disabled.checked.mark.color).toBe("surface");
-  // Opacities resolve through sys.json, never duplicated here.
+  walk(CHECKBOX_TOKENS.def as Record<string, unknown>, ["comp", "checkbox"]);
+  // The four enabled rows carry the hub's per-state outline group; the
+  // disabled rows one outline leaf each.
+  expect(paths).toContain("comp.checkbox.unselected.outline.rest");
+  expect(paths).toContain("comp.checkbox.unselected.outline.pressed");
+  expect(paths).toContain("comp.checkbox.errorUnselected.outline.focus");
+  expect(paths).toContain("comp.checkbox.selected.container");
+  expect(paths).toContain("comp.checkbox.unselected.container");
+  expect(paths).toContain("comp.checkbox.disabled.unchecked.outline");
+  expect(paths).toContain("comp.checkbox.disabled.checked.container");
+  expect(paths).toContain("comp.checkbox.disabled.checked.content");
+  // The enabled rows contribute 5 base slots (container, outlineWidth,
+  // content, stateLayer, pressedLayer) plus their outline leaves (4 for the
+  // outlined rows, 1 null leaf for the filled ones); each disabled row
+  // contributes 4. The shape the resolver and the type both rely on.
+  expect(paths.length).toBe(2 * (5 + 4) + 2 * (5 + 1) + 2 * 4);
+  // Null containers/outlines stay literals; the disabled opacities are
+  // derivations; everything else is a role reference.
+  expect(leafKinds["comp.checkbox.unselected.container"]).toBe("literal");
+  expect(leafKinds["comp.checkbox.selected.outline"]).toBe("literal");
+  expect(leafKinds["comp.checkbox.unselected.outlineWidth"]).toBe("literal");
+  expect(leafKinds["comp.checkbox.disabled.checked.container"]).toBe("derive");
+  expect(leafKinds["comp.checkbox.disabled.unchecked.outline"]).toBe("derive");
+  expect(leafKinds["comp.checkbox.selected.container"]).toBe("reference");
+  expect(leafKinds["comp.checkbox.disabled.checked.content"]).toBe("reference");
+  // Widths: 2dp while an outline is drawn, 0 when it is not (the JSON's
+  // former per-row width columns, now token literals).
+  const def = CHECKBOX_TOKENS.def as unknown as Record<string, { outlineWidth: number; outline: unknown; container: unknown }>;
+  expect(def.unselected.outlineWidth).toBe(2);
+  expect(def.errorUnselected.outlineWidth).toBe(2);
+  expect(def.selected.outlineWidth).toBe(0);
+  expect(def.errorSelected.outlineWidth).toBe(0);
+  expect(def.selected.outline).toBe(null);
+  expect(def.errorSelected.outline).toBe(null);
+  expect(def.unselected.container).toBe(null);
+  expect(def.errorUnselected.container).toBe(null);
+  // Opacities resolve through sys.json, never duplicated in the JSON.
   expect(STATE_LAYER_OPACITY.hover).toBe(0.08);
   expect(STATE_LAYER_OPACITY.focus).toBe(0.1);
   expect(STATE_LAYER_OPACITY.pressed).toBe(0.1);
 });
 
-test("data pins: the resolver's disabled interaction rule is pure (no layer rows of its own)", () => {
-  // The JSON records that interaction is pinned to rest while disabled and
-  // the layers report the enabled same-selection rows — assert the shape
-  // without a themed app by checking the resolver's structure field-wise
-  // on the mixed/disabled notes.
-  const disabled = data.color as unknown as {
-    disabled: { interactionNote: string; errorNote: string };
-    mixed: { applied: string; dashWidthSource: string };
-  };
-  expect(disabled.disabled.interactionNote).toContain("pins interaction to rest");
-  expect(disabled.disabled.errorNote).toContain("disabled+error rows exist");
-  expect(disabled.mixed.applied).toContain("selected");
-  expect(disabled.mixed.dashWidthSource).toContain("25% to 75%");
+test("token shapes: no mixed group, and the disabled rows carry no layer colors", () => {
+  // Mixed renders through the SELECTED rows (androidx boxColor/borderColor/
+  // checkmarkColor share the checked rows for Indeterminate), so the tree
+  // has no `mixed` group to drift from them.
+  const def = CHECKBOX_TOKENS.def as unknown as Record<string, any>;
+  expect(def.mixed).toBe(undefined);
+  // Disabled wins over error and its rows color no layers (the engine skips
+  // hover/focus/active while disabled) — the resolver reports the enabled
+  // same-selection layers for completeness instead.
+  expect(Object.keys(def.disabled)).toEqual(["unchecked", "checked"]);
+  for (const row of [def.disabled.unchecked, def.disabled.checked]) {
+    expect(row.stateLayer).toBe(undefined);
+    expect(row.pressedLayer).toBe(undefined);
+  }
 });
 
-test("resolver sanity: the JSON rows the resolver folds are structurally complete (pure data, no theme context)", () => {
-  // Values are probed in the fixture (role() reads are only themed inside
-  // the app's own JSX — a raw call from test code has no provider, the R2
-  // evidence ruling); here the DATA rows are pinned shape-wise: every
-  // enabled row carries both layer colors, an outline row or null, a
-  // width, and a mark; disabled rows carry their box/outline/mark rows.
-  interface OutlineRow {
-    rest: string;
-    hover: string;
-    focus: string;
-    pressed: string;
-  }
-  interface EnabledRow {
-    container: string | null;
-    outline: OutlineRow | null;
-    outlineWidth: number;
-    mark: { color: string; opacity: number };
-    stateLayer: string;
-    pressedLayer: string;
-  }
-  interface DisabledRow {
-    box: { color: string; opacity: number } | null;
-    outline: { color: string; opacity: number } | null;
-    outlineWidth: number;
-    mark: { color: string; opacity?: number };
-  }
-  const color = data.color as unknown as {
-    unselected: EnabledRow;
-    selected: EnabledRow;
-    errorUnselected: EnabledRow;
-    errorSelected: EnabledRow;
-    disabled: { unchecked: DisabledRow; checked: DisabledRow };
-  };
-  for (const key of ["unselected", "selected", "errorUnselected", "errorSelected"] as const) {
-    const row = color[key];
-    expect(typeof row.stateLayer).toBe("string");
-    expect(typeof row.pressedLayer).toBe("string");
-    expect(row.outline === null || typeof row.outline.rest === "string").toBe(true);
+test("token shapes: every enabled row is structurally complete (pure data, no theme context)", () => {
+  // Values are probed in the fixture (a role reference is only themed
+  // inside the app's own JSX — the R2 evidence ruling); here the
+  // DEFINITION is pinned shape-wise: every enabled row carries both layer
+  // leaves, an outline group or null, a width, a container and a content
+  // leaf; the disabled rows carry container/outline/width/content.
+  const isLeaf = (value: unknown): boolean =>
+    typeof value === "function" ||
+    (value !== null && typeof value === "object" && "derive" in value);
+  const def = CHECKBOX_TOKENS.def as unknown as Record<string, Record<string, any>>;
+  for (const key of ["unselected", "selected", "errorUnselected", "errorSelected"]) {
+    const row = def[key];
+    expect(isLeaf(row.stateLayer)).toBe(true);
+    expect(isLeaf(row.pressedLayer)).toBe(true);
+    expect(row.outline === null || isLeaf(row.outline.rest)).toBe(true);
     expect([0, 2]).toContain(row.outlineWidth);
-    expect(row.container === null || typeof row.container === "string").toBe(true);
-    expect(typeof row.mark.color).toBe("string");
-    expect(typeof row.mark.opacity).toBe("number");
+    expect(row.container === null || isLeaf(row.container)).toBe(true);
+    expect(isLeaf(row.content)).toBe(true);
   }
-  for (const row of [color.disabled.unchecked, color.disabled.checked]) {
-    expect(row.box === null || typeof row.box.color === "string").toBe(true);
-    expect(row.outline === null || typeof row.outline.color === "string").toBe(true);
+  for (const row of [def.disabled.unchecked, def.disabled.checked]) {
+    expect(row.container === null || isLeaf(row.container)).toBe(true);
+    expect(row.outline === null || isLeaf(row.outline)).toBe(true);
     expect([0, 2]).toContain(row.outlineWidth);
-    expect(typeof row.mark.color).toBe("string");
+    expect(isLeaf(row.content)).toBe(true);
   }
 });
 
@@ -333,8 +313,8 @@ test("rounded strokes: the Expressive treatment constants are pinned field-wise 
   expect(CHECKBOX_ROUNDED_STROKES.path.rightY).toBe(0.3);
   // The DEFAULT dash keeps its square JSON row (the View bar); only the
   // rounded branch draws the dash through the round-cap stroke.
-  const mixed = data.color as unknown as { mixed: { dashCap: string } };
-  expect(mixed.mixed.dashCap).toBe("square");
+  const mixed = data.mixed as unknown as { dashCap: string };
+  expect(mixed.dashCap).toBe("square");
 });
 
 test("rounded strokes: checkmarkPath draws the check and the gravitated dash (drawCheck geometry)", () => {

@@ -1,10 +1,11 @@
 /**
  * MD3 Expressive radio button + radio group for nsh, rebuilt on the
- * token-data architecture (L1 ./tokens/radio.json + sys.json → L2
- * ./theme.ts → this renderer; ./button.tsx is the reference
- * implementation this follows).
+ * token-data architecture (L1 component tokens ./radio-tokens.ts +
+ * ./tokens/radio.json's non-color columns + sys.json → L2 ./theme.ts →
+ * this renderer; ./button.tsx is the reference implementation this
+ * follows).
  *
- * ── Where every value comes from (radio.json cites sources) ───────────
+ * ── Where every value comes from (radio-tokens.ts/radio.json cite sources) ──
  * - The hub ships ONE set, md.comp.radio-button (26 tokens): the glyph
  *   (icon.size 20dp, stroke 2dp, dot 12dp→10dp rendered), its state
  *   layer (40dp circle) and the touch target (48dp). There is no
@@ -12,12 +13,14 @@
  *   a COLOR rule only (on-surface, never dimming); its body-large type
  *   and the 12/8 row gaps are pre-rebuild API values recorded in the
  *   JSON's behavior block.
- * - Colors: selected glyph = primary in EVERY state; unselected glyph =
- *   on-surface-variant resting, darkening to on-surface under
- *   hover/focus/press; disabled glyph = on-surface @0.38 (hub = androidx).
- *   The pressed state layers are the set's one asymmetric pair: a
- *   selected radio layers ON-SURFACE, an unselected one layers PRIMARY
- *   (hover/focus layer with the icon color instead).
+ * - Colors: COMPONENT TOKENS (md.comp.radio-button.*) in
+ *   ./radio-tokens.ts — selected glyph = primary in EVERY state;
+ *   unselected glyph = on-surface-variant resting, darkening to
+ *   on-surface under hover/focus/press; disabled glyph = on-surface @0.38
+ *   (hub = androidx). The pressed state layers are the set's one
+ *   asymmetric pair: a selected radio layers ON-SURFACE, an unselected
+ *   one layers PRIMARY (hover/focus layer with the icon color instead).
+ *   The source deltas live in the token file's header.
  * - Motion: the dot is resident and springs in/out (selection pops,
  *   ./motion) — androidx animates the dot RADIUS on FastSpatial instead
  *   (delta recorded); the glyph color transitions on the default-effects
@@ -48,7 +51,7 @@
  * hidden from accessibility inside rows.
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component
- * bodies (bodies run once per mount) — every role()/props read sits
+ * bodies (bodies run once per mount) — every token/props read sits
  * inside a JSX expression or an accessor closure; per-row state (the
  * ripple instance, the hover/focus signals, the dot's animated values)
  * lives inside the Each row, which persists across selection changes.
@@ -59,15 +62,15 @@ import type { GestureResponderEvent } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "./motion";
+import { RADIO_TOKENS, type RadioTokenTree } from "./radio-tokens";
+import { useComponentTokens } from "./component-tokens";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
   type CornerToken,
-  type RoleName,
   type TypeRole,
   cornerRadius,
   hitSlopForTarget,
-  role,
   spring,
   springTransition,
   typeStyle,
@@ -85,20 +88,6 @@ interface SizeData {
   dotSize: number;
   dotRendered: number;
 }
-interface StateLayerMap {
-  hover: RoleName;
-  focus: RoleName;
-  pressed: RoleName;
-}
-interface ColorData {
-  selected: { icon: RoleName; stateLayer: StateLayerMap };
-  unselected: { icon: { rest: RoleName; interacted: RoleName }; stateLayer: StateLayerMap };
-  disabled: {
-    selected: { color: RoleName; opacity: number };
-    unselected: { color: RoleName; opacity: number };
-  };
-  adjacentLabel: { color: RoleName };
-}
 interface BehaviorData {
   minTouchTarget: number;
   rowHeight: number;
@@ -109,7 +98,6 @@ interface BehaviorData {
 }
 
 const SIZES = data.size as unknown as SizeData;
-const COLORS = data.color as unknown as ColorData;
 const BEHAVIOR = data.behavior as unknown as BehaviorData;
 
 /** Android gets its pressed feedback from the native ripple (see the
@@ -148,30 +136,37 @@ export interface RadioColors {
   label: string;
 }
 
-/** The radio's colors for a state, resolved through the theme roles.
- * Exported because the headless tests can only read TEXT spans
- * (spanStyle): the fixture binds probe Texts to this same resolver —
- * that verifies the RESOLVER's values and reactivity, not the rendered
- * visuals (the ring/dot are Views; docs/tokens.md). Pure data
- * resolution: call it inside JSX/computed when it must be reactive. */
-export function radioColors(state: RadioColorsState = {}): RadioColors {
+/** The radio's colors for a state, read from the component token tree
+ * (md.comp.radio-button.*). `tokens` defaults to the tree of the nearest
+ * theme scope (an unregistered radio still resolves its defaults); the
+ * component passes the tree it bound in its body. Exported because the
+ * headless tests can only read TEXT spans (spanStyle): the fixture binds
+ * probe Texts to this same resolver — that verifies the RESOLVER's values
+ * and reactivity, not the rendered visuals (the ring/dot are Views;
+ * docs/tokens.md). Pure data: call it inside JSX/computed when it must be
+ * reactive. */
+export function radioColors(
+  state: RadioColorsState = {},
+  tokens: RadioTokenTree,
+): RadioColors {
   const selected = state.selected ?? false;
-  const set = selected ? COLORS.selected : COLORS.unselected;
-  const disabledRow = selected ? COLORS.disabled.selected : COLORS.disabled.unselected;
+  const set = selected ? tokens.selected : tokens.unselected;
   const icon = state.disabled
-    ? withAlpha(role(disabledRow.color), disabledRow.opacity)
+    ? (selected ? tokens.disabled.selected : tokens.disabled.unselected).content()
     : selected
-      ? role(COLORS.selected.icon)
-      : role(state.interacted ? COLORS.unselected.icon.interacted : COLORS.unselected.icon.rest);
-  const pressedBase = role(set.stateLayer.pressed);
+      ? tokens.selected.content()
+      : state.interacted
+        ? tokens.unselected.interactedContent()
+        : tokens.unselected.content();
+  const pressedBase = set.pressedLayer();
   return {
     icon,
     dot: icon,
-    hoverLayer: withAlpha(role(set.stateLayer.hover), STATE_LAYER_OPACITY.hover),
-    focusLayer: withAlpha(role(set.stateLayer.focus), STATE_LAYER_OPACITY.focus),
+    hoverLayer: withAlpha(set.stateLayer(), STATE_LAYER_OPACITY.hover),
+    focusLayer: withAlpha(set.stateLayer(), STATE_LAYER_OPACITY.focus),
     pressedBase,
     pressedRipple: withAlpha(pressedBase, STATE_LAYER_OPACITY.pressed),
-    label: role(COLORS.adjacentLabel.color),
+    label: tokens.label(),
   };
 }
 
@@ -279,19 +274,26 @@ export interface RadioProps {
  * react to the host's native state styles). */
 export function Radio(props: RadioProps) {
   const ripple = createRipple();
+  /** The Radio's own component tokens (md.comp.radio-button.*), bound to
+   * the nearest theme. Bound here, in the body, because a context lookup
+   * happens once; an UNREGISTERED radio still renders from the defaults. */
+  const tokens = useComponentTokens(RADIO_TOKENS);
   const hovered = signal(false);
   const focused = signal(false);
   /** Colors for the host's own styles: selection/disabled-aware, per
    * JSX evaluation (reactive to props + theme). */
   const colors = () =>
-    radioColors({ selected: props.checked, disabled: props.disabled });
+    radioColors({ selected: props.checked, disabled: props.disabled }, tokens);
   /** The glyph darkens while hovered/focused (unselected rows only). */
   const glyphColors = () =>
-    radioColors({
-      selected: props.checked,
-      disabled: props.disabled,
-      interacted: hovered() || focused(),
-    });
+    radioColors(
+      {
+        selected: props.checked,
+        disabled: props.disabled,
+        interacted: hovered() || focused(),
+      },
+      tokens,
+    );
 
   /** The ripple handlers composed with the hover tracking (ripple's
    * onHoverOut must still run — it clears the ink origin). */
@@ -401,6 +403,9 @@ export interface RadioGroupProps {
  * inside it — the row itself carries no background layer (the state
  * layer belongs to the radio's circle). */
 export function RadioGroup(props: RadioGroupProps) {
+  /** The group's rows read the same component token tree the bare Radio
+   * does — bound once for the whole group (one context lookup). */
+  const tokens = useComponentTokens(RADIO_TOKENS);
   return (
     <View
       role="radiogroup"
@@ -420,11 +425,14 @@ export function RadioGroup(props: RadioGroupProps) {
           const selected = () => props.value === o().id;
           const disabled = () => o().disabled === true;
           const colors = () =>
-            radioColors({
-              selected: selected(),
-              disabled: disabled(),
-              interacted: hovered() || focused(),
-            });
+            radioColors(
+              {
+                selected: selected(),
+                disabled: disabled(),
+                interacted: hovered() || focused(),
+              },
+              tokens,
+            );
           /** The glyph circle's state layer while the ROW is hovered or
            * focused (the press host is the row; the layer is the
            * circle's). */

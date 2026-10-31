@@ -3,6 +3,8 @@
  * filter-chip / input-chip / suggestion-chip), rebuilt on the token-data
  * architecture (L1 ./tokens/chip.json + sys.json → L2 ./theme.ts → this
  * renderer; ./button.tsx is the reference implementation this follows).
+ * The color rows are component tokens (./chip-tokens.ts, md.comp.chip.*);
+ * geometry, outline widths and the elevation ladders stay in the JSON.
  *
  * ── Where every value comes from (sources cited in the JSON) ───────────
  * - Geometry: one container per set — 32dp at corner-small (8dp), 18dp
@@ -77,16 +79,16 @@ import {
   blend,
   type CornerToken,
   type ElevationLevel,
-  type RoleName,
   cornerRadius,
   elevationStyle,
   hitSlopForTarget,
-  role,
   spring,
   springTransition,
   typeStyle,
   withAlpha,
 } from "./theme";
+import { useComponentTokens } from "./component-tokens";
+import { CHIP_TOKENS, type ChipTokenTree } from "./chip-tokens";
 import data from "./tokens/chip.json";
 
 export type ChipVariant = "assist" | "filter" | "input" | "suggestion";
@@ -203,31 +205,20 @@ export interface ChipColors {
 }
 
 /** Typed views over the JSON data (JSON values arrive widened to string;
- * the casts document the schema, which is ours and reviewed by tests). */
+ * the casts document the schema, which is ours and reviewed by tests).
+ * The color rows live in ./chip-tokens.ts; the JSON keeps the non-color
+ * columns of those rows — the outline stroke width and the elevation
+ * ladder. */
 interface ElevationLadder {
   flat: Record<"rest" | "hover" | "focus" | "pressed", ElevationLevel>;
   elevated: Record<"rest" | "hover" | "focus" | "pressed", ElevationLevel>;
 }
-interface EnabledRow {
-  container: RoleName | null;
-  elevatedContainer: RoleName;
-  outline: { rest: RoleName; focus: RoleName } | null;
+interface FormEnabledRow {
   outlineWidth: number;
-  label: RoleName;
-  leadingIcon: RoleName;
-  trailingIcon: RoleName;
-  stateLayer: RoleName;
-  pressedLayer: RoleName;
   elevation: ElevationLadder;
 }
-interface DisabledRow {
-  container: { color: RoleName; opacity: number } | null;
-  elevatedContainer: { color: RoleName; opacity: number };
-  outline: { color: RoleName; opacity: number } | null;
+interface FormDisabledRow {
   outlineWidth: number;
-  label: { color: RoleName; opacity: number };
-  leadingIcon: { color: RoleName; opacity: number };
-  trailingIcon: { color: RoleName; opacity: number };
 }
 interface ChipData {
   geometry: {
@@ -237,16 +228,16 @@ interface ChipData {
     chipTarget: { min: number };
     deleteTarget: { min: number };
   };
-  color: {
-    assist: { enabled: EnabledRow; disabled: DisabledRow };
-    suggestion: { enabled: EnabledRow; disabled: DisabledRow };
+  form: {
+    assist: { enabled: FormEnabledRow; disabled: FormDisabledRow };
+    suggestion: { enabled: FormEnabledRow; disabled: FormDisabledRow };
     filter: {
-      enabled: { unselected: EnabledRow; selected: EnabledRow };
-      disabled: { unselected: DisabledRow; selected: DisabledRow };
+      enabled: { unselected: FormEnabledRow; selected: FormEnabledRow };
+      disabled: { unselected: FormDisabledRow; selected: FormDisabledRow };
     };
     input: {
-      enabled: { unselected: EnabledRow; selected: EnabledRow };
-      disabled: { unselected: DisabledRow; selected: DisabledRow };
+      enabled: { unselected: FormEnabledRow; selected: FormEnabledRow };
+      disabled: { unselected: FormDisabledRow; selected: FormDisabledRow };
     };
   };
 }
@@ -359,76 +350,96 @@ const IS_ANDROID = platform.os === "android";
  * / no outline). Exported because the headless tests can only read TEXT
  * spans (spanStyle) and the chip's containers/layers are View-drawn — the
  * fixture binds probe Texts to this same resolver (the label IS a real
- * span, so label colors assert on the component too). Pure data
- * resolution: call it inside JSX/computed when it must be reactive. */
-export function chipColors(state: ChipColorState): ChipColors {
+ * span, so label colors assert on the component too). The color rows come
+ * from the component token tree (md.comp.chip.*), bound once by the
+ * component; the token reads are tracked, so call it inside JSX/computed
+ * when it must be reactive. */
+export function chipColors(state: ChipColorState, tokens: ChipTokenTree): ChipColors {
   const variant = state.variant ?? "assist";
   const selected = state.selected ?? false;
   const elevated = state.elevated === true && variant !== "input";
   if (state.disabled) {
-    const set = COLORS_DISABLED(variant, selected);
+    const set = DISABLED_TOKENS(tokens, variant, selected);
+    const form = FORM_DISABLED(variant, selected);
     return {
       // The ELEVATED form's disabled container is its own row (on-surface
       // @0.12); the flat sets have no disabled container row (transparent).
-      container: elevated
-        ? withAlpha(role(set.elevatedContainer.color), set.elevatedContainer.opacity)
-        : set.container === null
-          ? null
-          : withAlpha(role(set.container.color), set.container.opacity),
-      outline:
-        set.outline === null
-          ? null
-          : withAlpha(role(set.outline.color), set.outline.opacity),
-      outlineWidth: set.outlineWidth,
-      label: withAlpha(role(set.label.color), set.label.opacity),
-      leadingIcon: withAlpha(role(set.leadingIcon.color), set.leadingIcon.opacity),
-      trailingIcon: withAlpha(role(set.trailingIcon.color), set.trailingIcon.opacity),
+      container: elevated ? set.elevatedContainer() : set.container(),
+      outline: set.outline(),
+      outlineWidth: form.outlineWidth,
+      label: set.label(),
+      leadingIcon: set.leadingIcon(),
+      trailingIcon: set.trailingIcon(),
       // Unused while disabled (the engine skips hover/focus/active); the
       // enabled same-selection rows, reported for completeness.
-      stateLayer: role(ENABLED_ROW(variant, selected, elevated).stateLayer),
-      pressedLayer: role(ENABLED_ROW(variant, selected, elevated).pressedLayer),
+      stateLayer: ENABLED_TOKENS(tokens, variant, selected).stateLayer(),
+      pressedLayer: ENABLED_TOKENS(tokens, variant, selected).pressedLayer(),
       elevation: "level0",
       hoverElevation: "level0",
     };
   }
-  const row = ENABLED_ROW(variant, selected, elevated);
+  const row = ENABLED_TOKENS(tokens, variant, selected);
+  const form = FORM_ROW(variant, selected);
   const interaction: ChipInteraction = state.interaction ?? "rest";
-  const outlineRole = row.outline === null ? null : row.outline[interaction === "focus" ? "focus" : "rest"];
-  const ladder = elevated ? row.elevation.elevated : row.elevation.flat;
+  const outline =
+    interaction === "focus" ? row.outline.focus() : row.outline.rest();
+  const ladder = elevated ? form.elevation.elevated : form.elevation.flat;
   return {
     // The elevated form swaps the container to its surface-container-low /
     // secondary-container row; the flat form stays transparent-or-filled.
-    container: elevated ? role(row.elevatedContainer) : row.container === null ? null : role(row.container),
-    outline: outlineRole === null ? null : role(outlineRole),
-    outlineWidth: row.outlineWidth,
-    label: role(row.label),
-    leadingIcon: role(row.leadingIcon),
-    trailingIcon: role(row.trailingIcon),
-    stateLayer: role(row.stateLayer),
-    pressedLayer: role(row.pressedLayer),
+    container: elevated ? row.elevatedContainer() : row.container(),
+    outline,
+    outlineWidth: form.outlineWidth,
+    label: row.label(),
+    leadingIcon: row.leadingIcon(),
+    trailingIcon: row.trailingIcon(),
+    stateLayer: row.stateLayer(),
+    pressedLayer: row.pressedLayer(),
     elevation: ladder.rest,
     hoverElevation: ladder.hover,
   };
 }
 
-/** The enabled color row a state resolves to (filter/input carry their
+/** The enabled token row a state resolves to (filter/input carry their
  * own selected rows; assist/suggestion borrow the filter selected row —
  * the recorded legacy semantic, see the JSON's apiMapping.selected). */
-function ENABLED_ROW(variant: ChipVariant, selected: boolean, elevated: boolean): EnabledRow {
-  const c = CHIP.color;
-  if (variant === "filter") return c.filter.enabled[selected ? "selected" : "unselected"];
-  if (variant === "input") return c.input.enabled[selected ? "selected" : "unselected"];
-  return selected ? c.filter.enabled.selected : c[variant].enabled;
+function ENABLED_TOKENS(
+  tokens: ChipTokenTree,
+  variant: ChipVariant,
+  selected: boolean,
+) {
+  if (variant === "filter") return tokens.filter.enabled[selected ? "selected" : "unselected"];
+  if (variant === "input") return tokens.input.enabled[selected ? "selected" : "unselected"];
+  return selected ? tokens.filter.enabled.selected : tokens[variant].enabled;
 }
 
-/** The disabled color row a state resolves to (assist/suggestion have one
+/** The disabled token row a state resolves to (assist/suggestion have one
  * row; filter/input split unselected/selected — the selected containers
  * fill on-surface @0.12 while the unselected side only dims its outline). */
-function COLORS_DISABLED(variant: ChipVariant, selected: boolean): DisabledRow {
-  const c = CHIP.color;
-  if (variant === "filter") return c.filter.disabled[selected ? "selected" : "unselected"];
-  if (variant === "input") return c.input.disabled[selected ? "selected" : "unselected"];
-  return c[variant].disabled;
+function DISABLED_TOKENS(
+  tokens: ChipTokenTree,
+  variant: ChipVariant,
+  selected: boolean,
+) {
+  if (variant === "filter") return tokens.filter.disabled[selected ? "selected" : "unselected"];
+  if (variant === "input") return tokens.input.disabled[selected ? "selected" : "unselected"];
+  return tokens[variant].disabled;
+}
+
+/** The JSON's non-color row a state resolves to (outline width + elevation). */
+function FORM_ROW(variant: ChipVariant, selected: boolean): FormEnabledRow {
+  const f = CHIP.form;
+  if (variant === "filter") return f.filter.enabled[selected ? "selected" : "unselected"];
+  if (variant === "input") return f.input.enabled[selected ? "selected" : "unselected"];
+  return f[variant].enabled;
+}
+
+/** The JSON's non-color disabled row (the outline stroke width). */
+function FORM_DISABLED(variant: ChipVariant, selected: boolean): FormDisabledRow {
+  const f = CHIP.form;
+  if (variant === "filter") return f.filter.disabled[selected ? "selected" : "unselected"];
+  if (variant === "input") return f.input.disabled[selected ? "selected" : "unselected"];
+  return f[variant].disabled;
 }
 
 /** Whether a selection check replaces the leading slot: the filter set's
@@ -483,15 +494,23 @@ export function Chip(props: ChipProps) {
   const focused = signal(false);
   const pressed = signal(false);
 
+  /** The chip's own component tokens (md.comp.chip.*), bound to the nearest
+   * theme — an UNREGISTERED chip still renders because the defaults live in
+   * the definition. */
+  const tokens = useComponentTokens(CHIP_TOKENS);
+
   // Every color the renderer touches, folded into one reactive read.
   const colors = computed(() =>
-    chipColors({
-      variant: variant(),
-      selected: props.selected,
-      elevated: elevated(),
-      disabled: props.disabled,
-      interaction: pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest",
-    }),
+    chipColors(
+      {
+        variant: variant(),
+        selected: props.selected,
+        elevated: elevated(),
+        disabled: props.disabled,
+        interaction: pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest",
+      },
+      tokens,
+    ),
   );
 
   /** Resolve the corner + transition from the live selection/press state. */

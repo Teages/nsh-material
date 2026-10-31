@@ -23,6 +23,7 @@ import { expect, open, test } from "nsh/test";
 
 import switchData from "./tokens/switch.json";
 import { travel } from "./switch";
+import { SWITCH_TOKENS } from "./switch-tokens";
 import { cornerRadius, hitSlopForTarget, withAlpha } from "./theme";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
@@ -211,79 +212,61 @@ test("data pins: the geometry block (track 52×32/2dp/full, handle 16/24/28, ico
   expect(hitSlopForTarget(d.track.width, d.track.height)).toBe(8);
 });
 
-test("data pins: the color sets (selected/unselected/disabled, per-state handles) are transcribed field-wise", () => {
-  const color = (switchData as unknown as {
-    color: {
-      selected: {
-        track: string;
-        trackOutline: string | null;
-        handle: { rest: string; hover: string; focus: string; pressed: string };
-        icon: { enabled: string };
-        stateLayer: string;
-      };
-      unselected: {
-        track: string;
-        trackOutline: string;
-        handle: { rest: string; hover: string; focus: string; pressed: string };
-        icon: { enabled: string };
-        stateLayer: string;
-      };
-      disabled: {
-        trackOpacity: number;
-        selected: {
-          track: { color: string; opacity: number };
-          trackOutline: null;
-          handle: { color: string; opacity: number };
-          icon: { color: string; opacity: number };
-        };
-        unselected: {
-          track: { color: string; opacity: number };
-          trackOutline: { color: string; opacity: number };
-          handle: { color: string; opacity: number };
-          icon: { color: string; opacity: number };
-        };
-      };
-    };
-  }).color;
-  // Selected set: primary track, no outline, on-primary handle swapping
-  // to primary-container on hover/focus/pressed, primary icon+layer.
-  expect(color.selected.track).toBe("primary");
-  expect(color.selected.trackOutline).toBe(null);
-  expect(color.selected.handle.rest).toBe("onPrimary");
-  expect(color.selected.handle.hover).toBe("primaryContainer");
-  expect(color.selected.handle.focus).toBe("primaryContainer");
-  expect(color.selected.handle.pressed).toBe("primaryContainer");
-  expect(color.selected.icon.enabled).toBe("primary");
-  expect(color.selected.stateLayer).toBe("primary");
-  // Unselected set: surface-container-highest + outline track, outline
-  // handle swapping to on-surface-variant, sch icon, on-surface layer.
-  expect(color.unselected.track).toBe("surfaceContainerHighest");
-  expect(color.unselected.trackOutline).toBe("outline");
-  expect(color.unselected.handle.rest).toBe("outline");
-  expect(color.unselected.handle.hover).toBe("onSurfaceVariant");
-  expect(color.unselected.handle.pressed).toBe("onSurfaceVariant");
-  expect(color.unselected.icon.enabled).toBe("surfaceContainerHighest");
-  expect(color.unselected.stateLayer).toBe("onSurface");
-  // Disabled rows (per selected/unselected, per the set) — FIELD-WISE
-  // (the JSON rows carry source/androidxDelta annotations a whole-object
-  // toEqual would trip over — the R2 field-wise ruling).
-  expect(color.disabled.trackOpacity).toBe(0.12);
-  expect(color.disabled.selected.trackOutline).toBe(null);
-  expect(color.disabled.selected.track.color).toBe("onSurface");
-  expect(color.disabled.selected.track.opacity).toBe(0.12);
-  expect(color.disabled.selected.handle.color).toBe("surface");
-  expect(color.disabled.selected.handle.opacity).toBe(1);
-  expect(color.disabled.selected.icon.color).toBe("onSurface");
-  expect(color.disabled.selected.icon.opacity).toBe(0.38);
-  expect(color.disabled.unselected.track.color).toBe("surfaceContainerHighest");
-  expect(color.disabled.unselected.track.opacity).toBe(0.12);
-  expect(color.disabled.unselected.trackOutline.color).toBe("onSurface");
-  expect(color.disabled.unselected.trackOutline.opacity).toBe(0.12);
-  expect(color.disabled.unselected.handle.color).toBe("onSurface");
-  expect(color.disabled.unselected.handle.opacity).toBe(0.38);
-  expect(color.disabled.unselected.icon.color).toBe("surfaceContainerHighest");
-  expect(color.disabled.unselected.icon.opacity).toBe(0.38);
-  // The disabled hex values the probes assert derive from these rows.
+test("token definitions: the color sets are component tokens whose paths are the override keys", () => {
+  // The definition is pure data — walkable without a mounted app (the
+  // component-tokens.test.tsx pattern). The RESOLVED values are probed in
+  // the fixture above; here the tree's SHAPE is pinned.
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(SWITCH_TOKENS.def as Record<string, unknown>, ["comp", "switch"]);
+  // Enabled sides: track (container), outline, icon (content), state layer
+  // and the per-interaction handle group.
+  expect(paths).toContain("comp.switch.selected.container");
+  expect(paths).toContain("comp.switch.selected.outline");
+  expect(paths).toContain("comp.switch.selected.content");
+  expect(paths).toContain("comp.switch.selected.stateLayer");
+  expect(paths).toContain("comp.switch.unselected.outline");
+  expect(paths).toContain("comp.switch.selected.handle.rest");
+  expect(paths).toContain("comp.switch.selected.handle.pressed");
+  expect(paths).toContain("comp.switch.unselected.handle.hover");
+  // Disabled sides keep the same four slots, each one leaf (no interaction
+  // group — disabled state is flat).
+  expect(paths).toContain("comp.switch.disabled.selected.container");
+  expect(paths).toContain("comp.switch.disabled.selected.outline");
+  expect(paths).toContain("comp.switch.disabled.selected.content");
+  expect(paths).toContain("comp.switch.disabled.selected.handle");
+  expect(paths).toContain("comp.switch.disabled.unselected.outline");
+  // 2 enabled sides × (4 slots + 4 handle states) + 2 disabled sides × 4.
+  expect(paths.length).toBe(2 * (4 + 4) + 2 * 4);
+  // Null outlines stay literals; the disabled opacities are derivations;
+  // everything else is a live role reference.
+  expect(leafKinds["comp.switch.selected.outline"]).toBe("literal");
+  expect(leafKinds["comp.switch.disabled.selected.outline"]).toBe("literal");
+  expect(leafKinds["comp.switch.disabled.selected.container"]).toBe("derive");
+  expect(leafKinds["comp.switch.disabled.unselected.outline"]).toBe("derive");
+  expect(leafKinds["comp.switch.disabled.selected.handle"]).toBe("reference");
+  expect(leafKinds["comp.switch.unselected.container"]).toBe("reference");
+  expect(leafKinds["comp.switch.unselected.handle.rest"]).toBe("reference");
+  // The disabled opacities the probes assert derive from the definition's
+  // 0.12 / 0.38 rows, not from the JSON.
   expect(withAlpha("#1d1b20", 0.12)).toBe(DISABLED.onSurface.a12);
   expect(withAlpha("#e6e0e9", 0.38)).toBe(DISABLED.sch.a38);
 });

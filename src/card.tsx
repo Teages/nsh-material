@@ -3,25 +3,20 @@
  * ./tokens/card.json + sys.json → L2 ./theme.ts → this renderer;
  * ./button.tsx is the reference implementation this follows).
  *
- * ── Where every value comes from (card.json cites sources per row) ────
+ * ── Where every value comes from ───────────────────────────────────────
+ * The COLOR tables are component tokens in ./card-tokens (md.comp.card.*:
+ * containers, state layers, the outlined per-state border and the disabled
+ * rows — sources and androidx deltas cited there). This file keeps the
+ * non-color data from ./tokens/card.json: corner medium (12dp), 16dp side
+ * paddings, the per-state elevation rows (rest at L0/L1/L0, lifting ONE
+ * level on HOVER; focus/pressed/disabled stay at rest) and the outlined
+ * 1dp border width.
  * - The hub ships THREE card sets (md.comp.filled/elevated/outlined-card,
- *   25/25/31 tokens): containers surface-container-highest /
- *   surface-container-low / surface at corner medium (12dp), 16dp
- *   side paddings. Elevations rest at L0/L1/L0 and lift ONE level on
- *   HOVER (filled L1, elevated L2, outlined L1); focus/pressed/disabled
- *   stay at rest in every set. State layers: on-surface at the
- *   md.sys.state alphas (the layer color is constant across states — no
- *   swapped pressed pairs here).
- * - Outlined: a 1dp outline-variant border at rest/hover/pressed; FOCUS
- *   swaps it to on-surface (the set's one per-state outline change).
- * - Disabled rows: elevated container surface @0.38, outlined border
- *   outline @0.12 (container unchanged), filled container
- *   md.sys.color.surface-variant @0.38 — the exact row, resolvable since
- *   surfaceVariant joined theme.json/ROLE_TOKEN (coordinator ruling
- *   2026-10-30 on the R5b proposal; the interim whole-card-opacity
- *   fallback is retired).
- * - The hub defines NO Expressive card forms beyond the classic trio
- *   (guidelines name only the container-transform motion pattern).
+ *   25/25/31 tokens); the hub defines NO Expressive card forms beyond the
+ *   classic trio (guidelines name only the container-transform motion
+ *   pattern).
+ * - State-layer opacities are the md.sys.state alphas (the layer color is
+ *   constant across states — no swapped pressed pairs here).
  *
  * ── Pressable vs static ───────────────────────────────────────────────
  * A card with `onPress` is a press host (accessibility.md: "a touch
@@ -42,7 +37,7 @@
  *   propagation; recorded under notExposed.contentColor).
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component
- * bodies (the body runs once per mount) — every role() read lives in the
+ * bodies (the body runs once per mount) — every token read lives in the
  * `colors` computed or inside a JSX expression, so theme and appearance
  * switches re-resolve.
  */
@@ -51,16 +46,16 @@ import type { GestureResponderEvent, JSX, PressEvent } from "nsh";
 import { computed } from "nsh";
 import { View, platform } from "nsh";
 
+import { CARD_TOKENS, type CardTokenTree } from "./card-tokens";
+import { useComponentTokens } from "./component-tokens";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
   blend,
   type CornerToken,
   type ElevationLevel,
-  type RoleName,
   cornerRadius,
   elevationStyle,
-  role,
   spring,
   springTransition,
   withAlpha,
@@ -89,8 +84,6 @@ export type CardProps = {
 /** Typed views over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). */
 interface CardVariantData {
-  container: RoleName;
-  stateLayer: RoleName;
   elevation: {
     rest: ElevationLevel;
     hover: ElevationLevel;
@@ -98,17 +91,10 @@ interface CardVariantData {
     pressed: ElevationLevel;
     disabled: ElevationLevel;
   };
-  /** The disabled container row (elevated surface@0.38); null = the hub
-   * set has no disabled container row (outlined keeps its enabled
-   * container; filled resolves through the opacity fallback below). */
-  disabledContainer: { color: RoleName; opacity: number } | null;
-  /** Filled only: RETIRED (null) — surfaceVariant joined the theme
-   * 2026-10-30, so the exact disabledContainer row applies like
-   * elevated's; kept in the schema for the record. */
-  disabledOpacityFallback: number | null;
-  outline: { rest: RoleName; hover: RoleName; focus: RoleName; pressed: RoleName } | null;
+  /** The non-color border column; the border COLORS live in ./card-tokens
+   * (md.comp.card.<variant>.outline/focusOutline/disabled.outline). */
   outlineWidth: number;
-  disabledOutline: { color: RoleName; opacity: number } | null;
+  outline?: { width: number };
 }
 interface GeometryData {
   corner: CornerToken;
@@ -138,12 +124,12 @@ export interface CardColorsState {
 
 export interface CardColors {
   /** The container background: the enabled container role, or the
-   * disabled row (elevated surface @0.38). Outlined disabled keeps the
-   * enabled surface (no hub row); filled disabled keeps the enabled
-   * container too and dims the whole card via `containerFallbackOpacity`. */
+   * disabled row (elevated surface @0.38, filled surfaceVariant @0.38).
+   * Outlined disabled keeps the enabled surface (no hub row). */
   container: string;
-  /** The whole-card disabled opacity (filled's themeGap fallback;
-   * undefined when not disabled or when the variant has a color row). */
+  /** Retired whole-card disabled opacity (the filled themeGap fallback):
+   * always undefined now that the exact surfaceVariant @0.38 row resolves.
+   * Kept for API stability. */
   containerFallbackOpacity?: number;
   /** The rest/hover outline color (outline-variant; null on
    * filled/elevated). Hover equals rest per the hub rows. */
@@ -166,32 +152,39 @@ export interface CardColors {
   elevation: CardVariantData["elevation"];
 }
 
-/** The card's colors for a variant + state, resolved through the theme
- * roles. Exported because the headless tests can only read TEXT spans
- * (spanStyle): the fixture binds probe Texts to this same resolver —
- * that verifies the RESOLVER's values and reactivity, not the rendered
- * visuals (containers are Views; docs/tokens.md). Pure data resolution:
- * call it inside JSX/computed when it must be reactive. */
-export function cardColors(variant: CardVariant, state: CardColorsState = {}): CardColors {
-  const v = CARDS[variant];
-  const enabledContainer = role(v.container);
+/** The card's colors for a variant + state, read from the component token
+ * tree (md.comp.card.*) — null = no border / no disabled row.
+ *
+ * This is the SAME resolver the component runs and the same paths a theme's
+ * `useTheme().comp.card.*` reads, so a caller cannot observe a different
+ * value than the one painted. Exported because the headless tests can only
+ * read TEXT spans (spanStyle): the fixture binds probe Texts to this same
+ * resolver — that verifies the RESOLVER's values and reactivity, not the
+ * rendered visuals (containers are Views; docs/tokens.md). Pure data
+ * resolution: call it inside JSX/computed when it must be reactive (each
+ * token read is tracked). */
+export function cardColors(
+  variant: CardVariant,
+  state: CardColorsState,
+  tokens: CardTokenTree,
+): CardColors {
+  const v = tokens[variant];
+  const enabledContainer = v.container();
   const disabled = state.disabled ?? false;
+  const disabledContainer = v.disabled.container();
   return {
-    container:
-      disabled && v.disabledContainer
-        ? withAlpha(role(v.disabledContainer.color), v.disabledContainer.opacity)
-        : enabledContainer,
-    containerFallbackOpacity: disabled ? (v.disabledOpacityFallback ?? undefined) : undefined,
-    outline: v.outline ? role(v.outline.rest) : null,
-    focusOutline: v.outline ? role(v.outline.focus) : null,
-    disabledOutline: v.disabledOutline
-      ? withAlpha(role(v.disabledOutline.color), v.disabledOutline.opacity)
-      : null,
-    hoverLayer: blend(enabledContainer, role(v.stateLayer), STATE_LAYER_OPACITY.hover),
-    focusLayer: blend(enabledContainer, role(v.stateLayer), STATE_LAYER_OPACITY.focus),
-    pressedBase: role(v.stateLayer),
-    pressedRipple: withAlpha(role(v.stateLayer), STATE_LAYER_OPACITY.pressed),
-    elevation: v.elevation,
+    container: disabled && disabledContainer !== null ? disabledContainer : enabledContainer,
+    // The whole-card-opacity fallback is RETIRED (surfaceVariant joined the
+    // theme 2026-10-30); the output field stays for API stability.
+    containerFallbackOpacity: undefined,
+    outline: v.outline(),
+    focusOutline: v.focusOutline(),
+    disabledOutline: v.disabled.outline(),
+    hoverLayer: blend(enabledContainer, v.stateLayer(), STATE_LAYER_OPACITY.hover),
+    focusLayer: blend(enabledContainer, v.stateLayer(), STATE_LAYER_OPACITY.focus),
+    pressedBase: v.stateLayer(),
+    pressedRipple: withAlpha(v.stateLayer(), STATE_LAYER_OPACITY.pressed),
+    elevation: CARDS[variant].elevation,
   };
 }
 
@@ -203,8 +196,13 @@ export function Card(props: CardProps) {
   const variant = props.variant ?? "filled";
   const v = CARDS[variant];
   const ripple = createRipple();
+  /** The Card's own component tokens (md.comp.card.*), bound to the nearest
+   * theme. Bound here, in the body, because a context lookup happens once;
+   * this is also why an UNREGISTERED card still renders: the defaults live in
+   * the component's definition, not in the app's theme type. */
+  const tokens = useComponentTokens(CARD_TOKENS);
 
-  const colors = computed(() => cardColors(variant, { disabled: props.disabled }));
+  const colors = computed(() => cardColors(variant, { disabled: props.disabled }, tokens));
 
   /** Press handlers only run for actionable, enabled cards (the ripple
    * instance is inert otherwise). */
@@ -288,10 +286,12 @@ export function Card(props: CardProps) {
           : undefined
       }
       disabledStyle={{
-        // Elevated: the hub's disabled container row; outlined: no
+        // Elevated/filled: the hub's disabled container row; outlined: no
         // container row (keeps its surface) — both undefined-safe here.
-        backgroundColor: v.disabledContainer ? colors().container : undefined,
-        borderColor: v.disabledOutline ? colors().disabledOutline ?? undefined : undefined,
+        backgroundColor:
+          tokens[variant].disabled.container() !== null ? colors().container : undefined,
+        borderColor:
+          colors().disabledOutline !== null ? colors().disabledOutline ?? undefined : undefined,
         // Filled: the exact surfaceVariant@0.38 row (themeGap resolved
         // 2026-10-30) — no whole-card opacity fallback anymore.
         opacity: colors().containerFallbackOpacity,

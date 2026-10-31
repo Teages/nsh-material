@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.filled-card.* + md.comp.elevated-card.* + md.comp.outlined-card.* + md.comp.divider.* \u2014 the official M3 token sets, transcribed from the hub components/cards/specs.md snapshot (2026-05-18) + components/divider/specs.md (2026-02-11) and cross-checked against androidx material3 Card.kt (CardDefaults colors/elevation/border composition) + tokens/FilledCardTokens.kt (VERSION v0_210) + ElevatedCardTokens.kt (v0_210) + OutlinedCardTokens.kt (v0_192) + Divider.kt + DividerTokens.kt (VERSION v0_117). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. The hub snapshot carries NO Expressive card forms beyond the classic trio (guidelines.md names only the container-transform motion pattern) and the divider set is its minimal two-token self.",
+  "$comment": "COLOR tables now live in src/card-tokens.ts (md.comp.card.* + md.comp.divider.* definitions; geometry/elevation/shapes/behavior stay here). md.comp.filled-card.* + md.comp.elevated-card.* + md.comp.outlined-card.* + md.comp.divider.* \u2014 the official M3 token sets, transcribed from the hub components/cards/specs.md snapshot (2026-05-18) + components/divider/specs.md (2026-02-11) and cross-checked against androidx material3 Card.kt (CardDefaults colors/elevation/border composition) + tokens/FilledCardTokens.kt (VERSION v0_210) + ElevatedCardTokens.kt (v0_210) + OutlinedCardTokens.kt (v0_192) + Divider.kt + DividerTokens.kt (VERSION v0_117). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. The hub snapshot carries NO Expressive card forms beyond the classic trio (guidelines.md names only the container-transform motion pattern) and the divider set is its minimal two-token self.",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/cards/specs.md \u2014 md.comp.filled-card (25 tokens) + md.comp.elevated-card (25) + md.comp.outlined-card (31) + the measurements table; cards/accessibility.md ('a touch ripple appears across the card' / 'Non-actionable cards don't ripple', keyboard); docs/components/divider/specs.md \u2014 md.comp.divider (2 tokens) + the measurements table",
@@ -9,7 +9,7 @@
     "$comment": "the pre-rebuild APIs (Card: variant/onPress/disabled/children/class/style/testID; Divider: inset union/class/style/testID) stay; the geometry/values move onto the hub rows.",
     "variant": "\"elevated\" | \"filled\" (default) | \"outlined\" \u2014 one hub token set each; the pre-rebuild default (filled) is kept",
     "onPress": "optional press host \u2014 accessibility.md: a DIRECTLY actionable card ripples on tap, 'Non-actionable cards don't ripple'. Without onPress the card is a static surface: no role, no state styles, no ripple",
-    "disabled": "gates presses (role=button + disabled) and applies the variant's disabled rows (see variant.*.disabledContainer/disabledOutline)",
+    "disabled": "gates presses (role=button + disabled) and applies the variant's disabled color rows \u2014 the color tables live in src/card-tokens.ts (md.comp.card.<variant>.disabled.*)",
     "children": "caller content \u2014 cards are containers; androidx renders Card content as a plain Column (no slots, no own padding in either source; the hub measurements' 16dp paddings apply to the CONTAINER)",
     "noIconProp": "md.comp.*-card.icon.color/size (primary, 24dp) style the typical leading icon the CALLER renders \u2014 the card API has no icon slot (androidx: content is a Column); recorded under notExposed.iconRows",
     "divider.inset": "\"none\" (default, full width) | \"start\" (hub 'inset': left 16 / right 0) | \"end\" (mirror: left 0 / right 16 \u2014 no explicit hub row) | \"both\" (hub 'middle-inset': 16/16). The union API is kept; the geometry moves 72pt \u2192 the hub's 16dp",
@@ -40,11 +40,6 @@
   },
   "variant": {
     "elevated": {
-      "source": "md.comp.elevated-card.* \u2014 container.color/elevation/shape + hover/focus/pressed/dragged.container.elevation + hover/focus/pressed.state-layer.color/opacity + disabled.container.* + focus.indicator.*",
-      "container": "surfaceContainerLow",
-      "containerSource": "md.comp.elevated-card.container.color = md.sys.color.surface-container-low; ElevatedCardTokens.ContainerColor = SurfaceContainerLow \u2014 agree",
-      "stateLayer": "onSurface",
-      "stateLayerSource": "md.comp.elevated-card.(hover|focus|pressed).state-layer.color = md.sys.color.on-surface \u2014 the layer color is CONSTANT across states in every card set (no checkbox/radio-style swapped pressed pairs)",
       "elevation": {
         "rest": "level1",
         "hover": "level2",
@@ -53,23 +48,9 @@
         "disabled": "level1",
         "source": "md.comp.elevated-card.container.elevation = level1; hover = level2; focus/pressed/disabled = level1 (ElevatedCardTokens v0_210 agrees row-for-row). Only HOVER lifts; disabled keeps its shadow"
       },
-      "disabledContainer": {
-        "color": "surface",
-        "opacity": 0.38
-      },
-      "disabledContainerSource": "md.comp.elevated-card.disabled.container.color = md.sys.color.surface + disabled.container.opacity 0.38; ElevatedCardTokens.DisabledContainerColor = Surface, DisabledContainerOpacity = 0.38 \u2014 agree",
-      "disabledOpacityFallback": null,
-      "outline": null,
-      "outlineWidth": 0,
-      "disabledOutline": null,
-      "androidxDelta": "defaultElevatedCardColors composites the disabled color over DisabledContainerColor ITSELF (surface@0.38 over surface \u2014 a self-composite; compositing a color over itself is that color, so withAlpha(role, 0.38) is pixel-equal). No conflict."
+      "outlineWidth": 0
     },
     "filled": {
-      "source": "md.comp.filled-card.* \u2014 container.color/elevation/shape + hover/focus/pressed/dragged.container.elevation + state-layer rows + disabled.container.* + focus.indicator.*",
-      "container": "surfaceContainerHighest",
-      "containerSource": "md.comp.filled-card.container.color = md.sys.color.surface-container-highest; FilledCardTokens.ContainerColor = SurfaceContainerHighest \u2014 agree",
-      "stateLayer": "onSurface",
-      "stateLayerSource": "md.comp.filled-card.(hover|focus|pressed).state-layer.color = md.sys.color.on-surface",
       "elevation": {
         "rest": "level0",
         "hover": "level1",
@@ -78,25 +59,9 @@
         "disabled": "level0",
         "source": "md.comp.filled-card.container.elevation = level0; hover = level1; focus/pressed/disabled = level0 (FilledCardTokens v0_210 agrees)"
       },
-      "disabledContainer": {
-        "color": "surfaceVariant",
-        "opacity": 0.38,
-        "source": "md.comp.filled-card.disabled.container.color = md.sys.color.surface-variant + disabled.container.opacity 0.38; FilledCardTokens.DisabledContainerColor = SurfaceVariant",
-        "themeGap": "RESOLVED 2026-10-30: md-surface-variant added to theme.json + theme.ts ROLE_TOKEN (coordinator ruling on the R5b proposal) \u2014 the exact hub row now applies: disabled container = surfaceVariant @0.38, matching the elevated pattern (container row only; content dimming is hub-silent and not applied). The interim whole-card-opacity fallback (disabledOpacityFallback 0.38) is retired (null).",
-        "androidxDelta": "defaultCardColors composites surfaceVariant@0.38 OVER the enabled container (surface-container-highest) \u2014 the composite needs surfaceVariant too, so it shares the themeGap fallback"
-      },
-      "disabledOpacityFallback": null,
-      "outline": null,
-      "outlineWidth": 0,
-      "disabledOutline": null,
-      "androidxDelta": "FilledCardTokens v0_210 agrees on every elevation/color row; only the disabled composite (above) differs in composition order, which the themeGap fallback covers"
+      "outlineWidth": 0
     },
     "outlined": {
-      "source": "md.comp.outlined-card.* \u2014 the widest set (31 tokens): container rows + outline.width/color per state + state-layer rows + disabled.outline.* + focus.indicator.*",
-      "container": "surface",
-      "containerSource": "md.comp.outlined-card.container.color = md.sys.color.surface; OutlinedCardTokens.ContainerColor = Surface \u2014 agree",
-      "stateLayer": "onSurface",
-      "stateLayerSource": "md.comp.outlined-card.(hover|focus|pressed).state-layer.color = md.sys.color.on-surface",
       "elevation": {
         "rest": "level0",
         "hover": "level1",
@@ -106,35 +71,14 @@
         "source": "md.comp.outlined-card.container.elevation = level0; hover = level1; focus/pressed/disabled = level0 (OutlinedCardTokens v0_192 agrees)"
       },
       "outline": {
-        "rest": "outlineVariant",
-        "hover": "outlineVariant",
-        "focus": "onSurface",
-        "pressed": "outlineVariant",
-        "source": "md.comp.outlined-card.outline.color = outline-variant; hover.outline.color = outline-variant; FOCUS.outline.color = md.sys.color.on-surface (the one per-state outline change); pressed.outline.color = outline-variant; OutlinedCardTokens v0_192 agrees row-for-row (FocusOutlineColor = OnSurface)",
         "width": 1,
         "widthSource": "md.comp.outlined-card.outline.width = 1dp; OutlinedCardTokens.OutlineWidth = 1.dp \u2014 agree"
       },
-      "outlineWidth": 1,
-      "disabledContainer": null,
-      "disabledContainerSource": "no outlined disabled.container row in the hub set \u2014 the container stays the enabled surface; androidx defaultOutlinedCardColors likewise passes the containerColor itself as disabledContainerColor (agrees)",
-      "disabledOpacityFallback": null,
-      "disabledOutline": {
-        "color": "outline",
-        "opacity": 0.12
-      },
-      "disabledOutlineSource": "md.comp.outlined-card.disabled.outline.color = md.sys.color.outline + disabled.outline.opacity 0.12; OutlinedCardTokens.DisabledOutlineColor = Outline, DisabledOutlineOpacity = 0.12 \u2014 agree",
-      "androidxDelta": "OutlinedCardTokens v0_192 agrees on every row. Two androidx composition quirks recorded, not merged: (1) outlinedCardBorder composites the disabled border over ELEVATEDCardTokens.ContainerColor (surface-container-low \u2014 the ELEVATED card's container; presumably a copy/paste, the outlined container is surface); (2) the hub carries no outlined disabled.container row and androidx keeps the enabled container \u2014 both applied as-is (container unchanged, border swaps)"
+      "outlineWidth": 1
     }
-  },
-  "stateLayers": {
-    "source": "per-state rows of all three sets: md.comp.*-card.(hover|focus|pressed).state-layer.color = md.sys.color.on-surface; opacities reference md.sys.state.(hover|focus|pressed).state-layer-opacity",
-    "rule": "the layer color is the CONTENT color (androidx Surface: contentColor = contentColorFor(container) = on-surface for all three card containers) and is the same in every interaction state \u2014 no swapped pairs",
-    "resolution": "opacities resolve through theme.ts STATE_LAYER_OPACITY (sys.json state.stateLayerOpacity: hover 0.08 / focus 0.1 / pressed 0.1); hover/focus render as flat blends on the element, pressed renders as the ripple (Android native at the pressed alpha, the ported ink elsewhere)"
   },
   "divider": {
     "source": "md3-reference-hub docs/components/divider/specs.md (2026-02-11) \u2014 md.comp.divider (2 tokens) + measurements; androidx Divider.kt + tokens/DividerTokens.kt (VERSION v0_117)",
-    "color": "outlineVariant",
-    "colorSource": "md.comp.divider.color = md.sys.color.outline-variant; DividerTokens.Color = OutlineVariant \u2014 agree",
     "thickness": 1,
     "thicknessSource": "md.comp.divider.thickness = 1dp; DividerTokens.Thickness = 1.dp \u2014 agree (see geometry.dividerThickness for the hairline note)",
     "inset": {
@@ -200,7 +144,7 @@
       "shape": "rounded-md-md + p-4 \u2014 kept (hub corner medium 12, paddings 16)",
       "stateLayer": "an absolute overlay CHILD: hover 8% / focus+pressed 12% on-surface \u2014 the overlay child is banned for interaction states (CONVENTIONS) and the 12% focus/pressed alpha was wrong (hub: focus 0.1, pressed 0.1); replaced by native hover/focus styles at the official alphas + the ripple for pressed",
       "ripple": "Android native ripple rippleColor('md-on-surface'), foreground \u2014 kept; the color is now withAlpha(on-surface, 0.1) (the legacy rippleColor helper predated STATE_LAYER_OPACITY and used full alpha)",
-      "disabled": "disabled:opacity-40 on the whole card, every variant \u2014 now: elevated swaps its container to surface @0.38 (hub row), outlined swaps the border to outline @0.12 (hub row), filled keeps the whole-card opacity at the hub's exact 0.38 (its row names surface-variant, which theme.json lacks \u2014 themeGap recorded in variant.filled.disabledContainer)",
+      "disabled": "disabled:opacity-40 on the whole card, every variant \u2014 now: elevated swaps its container to surface @0.38 (hub row), outlined swaps the border to outline @0.12 (hub row), filled uses the exact surfaceVariant @0.38 row (themeGap RESOLVED 2026-10-30; the whole-card-opacity fallback is retired). The color rows live in src/card-tokens.ts (md.comp.card.<variant>.disabled.*).",
       "elevation": "static L1 on elevated only \u2014 now the hub's per-state rows (hover lifts one level; focus/pressed/disabled stay at rest)"
     },
     "divider": "h-px w-full shrink-0 bg-md-outline-variant + 72pt inset margins \u2014 same rule color/thickness (token-driven now); the 72pt indent moves to the hub's 16dp inset margins (legacyDelta in divider.inset)"

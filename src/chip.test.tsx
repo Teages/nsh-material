@@ -6,8 +6,9 @@
  * disabled colors + label-large typescale), the resolvers' per-state
  * rows INCLUDING the filter set's swapped pressed pair and the input
  * set's own selected rows, theme-switch reactivity, badge visibility +
- * colors, the platform press-feedback branches and field-wise token-data
- * pins.
+ * colors, the platform press-feedback branches, field-wise token-data
+ * pins for the non-color columns, and the component-token definitions
+ * (md.comp.chip.* / md.comp.badge.*) the resolvers read.
  *
  * EVIDENCE BOUNDARY (coordinator ruling; checkbox.test.tsx precedent):
  * the headless API reads TEXT spans only and does not surface container
@@ -26,6 +27,8 @@
 import { expect, open, test } from "nsh/test";
 
 import { CHIP_SHAPES, chipCornerRadius, chipShape, chipShapeMotion } from "./chip";
+import { CHIP_TOKENS } from "./chip-tokens";
+import { BADGE_TOKENS } from "./badge-tokens";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -71,6 +74,20 @@ const layer = (base: string, alpha: number) => withAlpha(base.slice(0, 7), alpha
 
 const probe = (app: { spanStyle(id: string): { color?: string } }, id: string) =>
   app.spanStyle(`id:${id} >> text:${id}`).color;
+
+/** Every leaf path of a component-token definition (the override keys). */
+const tokenPaths = (def: Record<string, unknown>, prefix: string[]): string[] => {
+  const paths: string[] = [];
+  for (const key of Object.keys(def)) {
+    const value = def[key];
+    if (value !== null && typeof value === "object" && !("derive" in value)) {
+      paths.push(...tokenPaths(value as Record<string, unknown>, [...prefix, key]));
+    } else {
+      paths.push([...prefix, key].join("."));
+    }
+  }
+  return paths;
+};
 
 test("press cycle: assist and suggestion chips report every press (the controls report before any gating test)", async () => {
   const app = await open("../playground/fixtures/chip.tsx");
@@ -483,132 +500,102 @@ test("data pins: geometry (32dp corner-small, 18dp icons, 16/8/8 spacing, 48dp t
   expect(hitSlopForTarget(geometry.icon.size, geometry.icon.size, geometry.deleteTarget.min)).toBe(15);
 });
 
-test("data pins: the color rows (outline swap, filter pressed swap, input selected rows, disabled) are transcribed field-wise", () => {
-  const color = data.color as unknown as {
+test("token pins: the chip color rows are md.comp.chip.* definitions (paths + default forms); the non-color columns stay in the JSON", () => {
+  const def = CHIP_TOKENS.def as unknown as Record<string, any>;
+  expect(CHIP_TOKENS.name).toBe("chip");
+  // Every row the resolver reads is a token: the outline interaction split,
+  // the swapped pressed pair, the disabled rows and the selected rows.
+  const paths = tokenPaths(def, ["comp", "chip"]);
+  expect(paths).toContain("comp.chip.assist.enabled.container");
+  expect(paths).toContain("comp.chip.assist.enabled.outline.rest");
+  expect(paths).toContain("comp.chip.assist.enabled.outline.focus");
+  expect(paths).toContain("comp.chip.assist.disabled.outline");
+  expect(paths).toContain("comp.chip.suggestion.enabled.stateLayer");
+  expect(paths).toContain("comp.chip.filter.enabled.unselected.pressedLayer");
+  expect(paths).toContain("comp.chip.filter.enabled.selected.pressedLayer");
+  expect(paths).toContain("comp.chip.filter.disabled.selected.container");
+  expect(paths).toContain("comp.chip.input.enabled.selected.leadingIcon");
+  expect(paths).toContain("comp.chip.input.disabled.unselected.outline");
+  // A REFERENCE is a function returning the node (a live reference), never
+  // a resolved string — assist label, the filter pressed pair, the icons.
+  expect(typeof def.assist.enabled.label).toBe("function");
+  expect(typeof def.assist.enabled.leadingIcon).toBe("function");
+  expect(typeof def.filter.enabled.unselected.pressedLayer).toBe("function");
+  expect(typeof def.filter.enabled.selected.pressedLayer).toBe("function");
+  expect(typeof def.input.enabled.selected.leadingIcon).toBe("function");
+  // A DERIVATION composes a role with an alpha (the disabled rows).
+  expect("derive" in def.assist.disabled.outline).toBe(true);
+  expect("derive" in def.assist.disabled.label).toBe(true);
+  expect("derive" in def.filter.disabled.selected.container).toBe(true);
+  // Literals stay literal: the flat containers, the selected rows' border.
+  expect(def.assist.enabled.container).toBe(null);
+  expect(def.input.enabled.unselected.container).toBe(null);
+  expect(def.filter.enabled.selected.outline).toEqual({ rest: null, focus: null });
+  expect(def.input.enabled.selected.outline).toEqual({ rest: null, focus: null });
+  // The non-color columns of those rows remain design data: outline widths
+  // and the elevation ladders (a selected row has width 0; the selected flat
+  // filter chip lifts to L1 on hover only).
+  const form = data.form as unknown as {
     assist: {
-      enabled: {
-        container: null;
-        outline: { rest: string; focus: string };
-        outlineWidth: number;
-        label: string;
-        leadingIcon: string;
-        trailingIcon: string;
-        stateLayer: string;
-        pressedLayer: string;
-        elevation: { flat: Record<string, string>; elevated: Record<string, string> };
-      };
-      disabled: { outline: { color: string; opacity: number }; label: { color: string; opacity: number } };
+      enabled: { outlineWidth: number; elevation: { flat: Record<string, string>; elevated: Record<string, string> } };
+      disabled: { outlineWidth: number };
     };
-    suggestion: { enabled: { label: string; stateLayer: string } };
     filter: {
       enabled: {
-        unselected: { leadingIcon: string; pressedLayer: string; stateLayer: string; outline: { rest: string } };
-        selected: {
-          container: string;
-          outline: null;
-          outlineWidth: number;
-          label: string;
-          leadingIcon: string;
-          trailingIcon: string;
-          pressedLayer: string;
-          stateLayer: string;
-          elevation: { flat: { hover: string } };
-        };
+        unselected: { outlineWidth: number };
+        selected: { outlineWidth: number; elevation: { flat: { hover: string } } };
       };
-      disabled: {
-        selected: { container: { color: string; opacity: number } | null };
-      };
+      disabled: { unselected: { outlineWidth: number }; selected: { outlineWidth: number } };
     };
-    input: {
-      enabled: {
-        unselected: { outline: { rest: string }; stateLayer: string; pressedLayer: string };
-        selected: { container: string; leadingIcon: string; trailingIcon: string };
-      };
-      disabled: { selected: { container: { color: string; opacity: number } } };
-    };
+    input: { enabled: { unselected: { outlineWidth: number }; selected: { outlineWidth: number } } };
   };
-  // Assist: transparent flat container, outline-variant → on-surface focus
-  // outline @1dp, on-surface label + layers, primary icon.
-  expect(color.assist.enabled.container).toBe(null);
-  expect(color.assist.enabled.outline.rest).toBe("outlineVariant");
-  expect(color.assist.enabled.outline.focus).toBe("onSurface");
-  expect(color.assist.enabled.outlineWidth).toBe(1);
-  expect(color.assist.enabled.label).toBe("onSurface");
-  expect(color.assist.enabled.leadingIcon).toBe("primary");
-  expect(color.assist.enabled.stateLayer).toBe("onSurface");
-  expect(color.assist.enabled.pressedLayer).toBe("onSurface");
-  // Elevated ladder L1/L2/L1/L1; flat stays L0.
-  expect(color.assist.enabled.elevation.elevated.rest).toBe("level1");
-  expect(color.assist.enabled.elevation.elevated.hover).toBe("level2");
-  expect(color.assist.enabled.elevation.elevated.focus).toBe("level1");
-  expect(color.assist.enabled.elevation.elevated.pressed).toBe("level1");
-  expect(color.assist.enabled.elevation.flat.rest).toBe("level0");
-  // Disabled: on-surface @0.12 outline, @0.38 label.
-  expect(color.assist.disabled.outline.color).toBe("onSurface");
-  expect(color.assist.disabled.outline.opacity).toBe(0.12);
-  expect(color.assist.disabled.label.opacity).toBe(0.38);
-  // Suggestion: the assist pattern with on-surface-variant content rows.
-  expect(color.suggestion.enabled.label).toBe("onSurfaceVariant");
-  expect(color.suggestion.enabled.stateLayer).toBe("onSurfaceVariant");
-  // Filter: the unselected leading icon is PRIMARY; the pressed rows SWAP
-  // (unselected pressed = on-secondary-container, selected pressed =
-  // on-surface-variant); the selected flat chip lifts to L1 on hover.
-  expect(color.filter.enabled.unselected.leadingIcon).toBe("primary");
-  expect(color.filter.enabled.unselected.outline.rest).toBe("outlineVariant");
-  expect(color.filter.enabled.unselected.stateLayer).toBe("onSurfaceVariant");
-  expect(color.filter.enabled.unselected.pressedLayer).toBe("onSecondaryContainer");
-  expect(color.filter.enabled.selected.container).toBe("secondaryContainer");
-  expect(color.filter.enabled.selected.outline).toBe(null);
-  expect(color.filter.enabled.selected.outlineWidth).toBe(0);
-  expect(color.filter.enabled.selected.label).toBe("onSecondaryContainer");
-  expect(color.filter.enabled.selected.leadingIcon).toBe("onSecondaryContainer");
-  expect(color.filter.enabled.selected.trailingIcon).toBe("onSecondaryContainer");
-  expect(color.filter.enabled.selected.stateLayer).toBe("onSecondaryContainer");
-  expect(color.filter.enabled.selected.pressedLayer).toBe("onSurfaceVariant");
-  expect(color.filter.enabled.selected.elevation.flat.hover).toBe("level1");
-  // Disabled selected: the container still fills (on-surface @0.12).
-  expect(color.filter.disabled.selected.container).toEqual({ color: "onSurface", opacity: 0.12 });
-  // Input: outline-variant unselected, NO pressed swap; the selected rows
-  // fill secondary-container with a PRIMARY leading icon.
-  expect(color.input.enabled.unselected.outline.rest).toBe("outlineVariant");
-  expect(color.input.enabled.unselected.pressedLayer).toBe("onSurfaceVariant");
-  expect(color.input.enabled.selected.container).toBe("secondaryContainer");
-  expect(color.input.enabled.selected.leadingIcon).toBe("primary");
-  expect(color.input.enabled.selected.trailingIcon).toBe("onSecondaryContainer");
-  expect(color.input.disabled.selected.container).toEqual({ color: "onSurface", opacity: 0.12 });
+  expect(form.assist.enabled.outlineWidth).toBe(1);
+  expect(form.assist.enabled.elevation.elevated.rest).toBe("level1");
+  expect(form.assist.enabled.elevation.elevated.hover).toBe("level2");
+  expect(form.assist.enabled.elevation.elevated.focus).toBe("level1");
+  expect(form.assist.enabled.elevation.elevated.pressed).toBe("level1");
+  expect(form.assist.enabled.elevation.flat.rest).toBe("level0");
+  expect(form.filter.enabled.selected.outlineWidth).toBe(0);
+  expect(form.filter.enabled.selected.elevation.flat.hover).toBe("level1");
+  expect(form.filter.disabled.selected.outlineWidth).toBe(0);
+  expect(form.filter.disabled.unselected.outlineWidth).toBe(1);
+  expect(form.input.enabled.unselected.outlineWidth).toBe(1);
+  expect(form.input.enabled.selected.outlineWidth).toBe(0);
   // Opacities resolve through sys.json, never duplicated here.
   expect(STATE_LAYER_OPACITY.hover).toBe(0.08);
   expect(STATE_LAYER_OPACITY.focus).toBe(0.1);
   expect(STATE_LAYER_OPACITY.pressed).toBe(0.1);
 });
 
-test("data pins: the trailing-icon rows the general slot renders are transcribed field-wise (the filter set's 2024 with-trailing-icon split; assist/suggestion keep their legacy on-surface-variant row)", () => {
-  const color = data.color as unknown as {
-    assist: { enabled: { trailingIcon: string }; disabled: { trailingIcon: { color: string; opacity: number } } };
-    suggestion: { enabled: { trailingIcon: string } };
-    filter: {
-      enabled: { unselected: { trailingIcon: string }; selected: { trailingIcon: string } };
-      disabled: { unselected: { trailingIcon: { color: string; opacity: number } } };
-    };
-    input: {
-      enabled: { unselected: { trailingIcon: string }; selected: { trailingIcon: string } };
-      disabled: { unselected: { trailingIcon: { color: string; opacity: number } } };
-    };
-  };
-  // md.comp.filter-chip.with-trailing-icon.{unselected,selected}.trailing-icon.color.
-  expect(color.filter.enabled.unselected.trailingIcon).toBe("onSurfaceVariant");
-  expect(color.filter.enabled.selected.trailingIcon).toBe("onSecondaryContainer");
+test("token pins + probes: the trailing-icon rows the general slot renders (the filter set's 2024 with-trailing-icon split; assist/suggestion keep their legacy on-surface-variant row)", async () => {
+  const def = CHIP_TOKENS.def as unknown as Record<string, any>;
+  // md.comp.chip.filter.enabled.{unselected,selected}.trailingIcon.
+  expect(typeof def.filter.enabled.unselected.trailingIcon).toBe("function");
+  expect(typeof def.filter.enabled.selected.trailingIcon).toBe("function");
   // md.comp.input-chip.with-trailing-icon.*: required slot (the remove
   // affordance) with the same selection split.
-  expect(color.input.enabled.unselected.trailingIcon).toBe("onSurfaceVariant");
-  expect(color.input.enabled.selected.trailingIcon).toBe("onSecondaryContainer");
+  expect(typeof def.input.enabled.unselected.trailingIcon).toBe("function");
+  expect(typeof def.input.enabled.selected.trailingIcon).toBe("function");
   // Assist/suggestion define no trailing tokens in the hub — the
   // transcribed legacy row the general slot falls back to.
-  expect(color.assist.enabled.trailingIcon).toBe("onSurfaceVariant");
-  expect(color.suggestion.enabled.trailingIcon).toBe("onSurfaceVariant");
-  // Disabled: on-surface @0.38 (the sets' shared dimming row).
-  expect(color.filter.disabled.unselected.trailingIcon).toEqual({ color: "onSurface", opacity: 0.38 });
-  expect(color.assist.disabled.trailingIcon).toEqual({ color: "onSurface", opacity: 0.38 });
+  expect(typeof def.assist.enabled.trailingIcon).toBe("function");
+  expect(typeof def.suggestion.enabled.trailingIcon).toBe("function");
+  // Disabled: on-surface @0.38 (the sets' shared dimming derivation).
+  expect("derive" in def.filter.disabled.unselected.trailingIcon).toBe(true);
+  expect("derive" in def.assist.disabled.trailingIcon).toBe(true);
+
+  const app = await open("../playground/fixtures/chip.tsx");
+  // Filter: unselected on-surface-variant, selected on-secondary-container.
+  expect(probe(app, "probe-filter-trailing")).toBe(LIGHT.onSurfaceVariant);
+  expect(probe(app, "probe-filter-selected-trailing")).toBe(LIGHT.onSecondaryContainer);
+  // Input: the same split (the ✕ slot).
+  expect(probe(app, "probe-input-selected-trailing")).toBe(LIGHT.onSecondaryContainer);
+  // Assist/suggestion: the borrowed on-surface-variant row.
+  expect(probe(app, "probe-assist-trailing")).toBe(LIGHT.onSurfaceVariant);
+  expect(probe(app, "probe-suggestion-trailing")).toBe(LIGHT.onSurfaceVariant);
+  // Disabled: on-surface @0.38 on the ✕ rows.
+  expect(probe(app, "probe-disabled-filter-trailing")).toBe(DISABLED);
+  expect(probe(app, "probe-disabled-input-trailing")).toBe(DISABLED);
 });
 
 test("data pins: badge rows (6dp dot / 16dp pill / 4dp padding / offsets / cap) are transcribed field-wise", () => {
@@ -628,9 +615,16 @@ test("data pins: badge rows (6dp dot / 16dp pill / 4dp padding / offsets / cap) 
       offset: { dot: { top: number; right: number }; large: { top: number; right: number } };
     };
   };
-  // md.comp.badge: error containers, on-error label-small content.
-  expect(badge.color.container).toBe("error");
-  expect(badge.color.content).toBe("onError");
+  // md.comp.badge: the color rows are token references (their resolved
+  // values are asserted through the fixture probes above).
+  const badgeTokens = BADGE_TOKENS.def as unknown as Record<string, unknown>;
+  expect(BADGE_TOKENS.name).toBe("badge");
+  expect(typeof badgeTokens.container).toBe("function");
+  expect(typeof badgeTokens.content).toBe("function");
+  expect(tokenPaths(badgeTokens, ["comp", "badge"])).toEqual([
+    "comp.badge.container",
+    "comp.badge.content",
+  ]);
   expect(badge.type.role).toBe("labelSmall");
   // Small badge: 6dp corner-full (= the measurements' 3dp radius).
   expect(badge.geometry.dot.size).toBe(6);

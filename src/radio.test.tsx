@@ -28,6 +28,7 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { RADIO_TOKENS } from "./radio-tokens";
 import { STATE_LAYER_OPACITY, cornerRadius, hitSlopForTarget, spring, springTransition, typeStyle, withAlpha } from "./theme";
 import data from "./tokens/radio.json";
 
@@ -251,37 +252,53 @@ test("data pins: geometry (20dp glyph / 40dp state layer / 48dp target / 2dp str
   expect(hitSlopForTarget(size.target, size.target)).toBe(undefined);
 });
 
-test("data pins: the color rows (selection-aware state layers, unselected interacted icon, disabled, adjacent label) are transcribed field-wise", () => {
-  const color = data.color as unknown as {
-    selected: { icon: string; stateLayer: { hover: string; focus: string; pressed: string } };
-    unselected: {
-      icon: { rest: string; interacted: string };
-      stateLayer: { hover: string; focus: string; pressed: string };
-    };
-    disabled: {
-      selected: { color: string; opacity: number };
-      unselected: { color: string; opacity: number };
-    };
-    adjacentLabel: { color: string };
+test("token definitions: the color table is component tokens whose paths are the override keys", () => {
+  // The definition is pure data — walkable without a mounted app (the
+  // component-tokens.test.tsx pattern). The RESOLVED values are probed in
+  // the fixture above; here the tree's SHAPE is pinned.
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
   };
-  // Selected: primary everywhere; the pressed layer flips to on-surface
-  // (the set's one selection-asymmetric pair).
-  expect(color.selected.icon).toBe("primary");
-  expect(color.selected.stateLayer.hover).toBe("primary");
-  expect(color.selected.stateLayer.focus).toBe("primary");
-  expect(color.selected.stateLayer.pressed).toBe("onSurface");
-  // Unselected: on-surface-variant resting, on-surface interacted; the
-  // pressed layer flips to primary.
-  expect(color.unselected.icon.rest).toBe("onSurfaceVariant");
-  expect(color.unselected.icon.interacted).toBe("onSurface");
-  expect(color.unselected.stateLayer.hover).toBe("onSurface");
-  expect(color.unselected.stateLayer.focus).toBe("onSurface");
-  expect(color.unselected.stateLayer.pressed).toBe("primary");
-  // Disabled glyph rows (hub = androidx): on-surface @0.38, both states.
-  expect(color.disabled.selected).toEqual({ color: "onSurface", opacity: 0.38 });
-  expect(color.disabled.unselected).toEqual({ color: "onSurface", opacity: 0.38 });
-  // The adjacent label: on-surface, no disabled row.
-  expect(color.adjacentLabel.color).toBe("onSurface");
+  walk(RADIO_TOKENS.def as Record<string, unknown>, ["comp", "radio"]);
+  // Selected/unselected sides carry content + the two layer colors; the
+  // unselected side adds the interacted (hover/focus/press) glyph row.
+  expect(paths).toContain("comp.radio.selected.content");
+  expect(paths).toContain("comp.radio.selected.stateLayer");
+  expect(paths).toContain("comp.radio.selected.pressedLayer");
+  expect(paths).toContain("comp.radio.unselected.content");
+  expect(paths).toContain("comp.radio.unselected.interactedContent");
+  expect(paths).toContain("comp.radio.unselected.stateLayer");
+  expect(paths).toContain("comp.radio.unselected.pressedLayer");
+  // Disabled glyph rows + the adjacent label.
+  expect(paths).toContain("comp.radio.disabled.selected.content");
+  expect(paths).toContain("comp.radio.disabled.unselected.content");
+  expect(paths).toContain("comp.radio.label");
+  // 2 sides × 3 leaves + 1 interacted + 2 disabled + 1 label.
+  expect(paths.length).toBe(2 * 3 + 1 + 2 + 1);
+  // The disabled rows are derivations (on-surface @0.38); the rest are live
+  // role references.
+  expect(leafKinds["comp.radio.disabled.selected.content"]).toBe("derive");
+  expect(leafKinds["comp.radio.disabled.unselected.content"]).toBe("derive");
+  expect(leafKinds["comp.radio.selected.content"]).toBe("reference");
+  expect(leafKinds["comp.radio.unselected.pressedLayer"]).toBe("reference");
+  expect(leafKinds["comp.radio.label"]).toBe("reference");
 });
 
 test("data pins: behavior + motion (row metrics as API values, the no-deselect rule, the dot springs, the androidx deltas) are recorded field-wise", () => {
