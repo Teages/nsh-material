@@ -21,6 +21,7 @@ import {
   defineMaterialTheme,
   tokenPath,
 } from "../index";
+import type { TokenNode } from "../index";
 
 const FIXTURE = "../../playground/fixtures/token-node.tsx";
 const INNER = createColorScheme("#ff0000");
@@ -63,14 +64,23 @@ const typeOnly = () => {
   void tree.tuple.push;
   // @ts-expect-error map is a method, not a child token
   void tree.tuple.map;
-  // An optional field reads through as possibly undefined.
-  const maybe: string | undefined = optionalTree.opt.label?.();
+  // An optional FIELD's node is a REQUIRED member (no `?.` to reach it), and
+  // its VALUE is possibly undefined.
+  const maybe: string | undefined = optionalTree.opt.label();
   // An optional TOKEN keeps its children (`NonMaybe`), and its reads are
   // possibly undefined too.
-  const maybeToken: string | undefined = optionalTree.maybe?.label?.();
-  // @ts-expect-error `maybe` is an optional field, so it may be absent
+  const maybeToken: string | undefined = optionalTree.maybe?.label();
+  // @ts-expect-error `label` is optional, so its read may be absent
   const forced: string = optionalTree.opt.label();
-  return [maybe, maybeToken, forced] as const;
+  // A MISSING parent propagates into every child read: the field node exists,
+  // the value carries `undefined`.
+  const maybeObj = (node: TokenNode<{ weight: number } | undefined>) => {
+    const weight: number | undefined = node.weight();
+    // @ts-expect-error the parent may be absent, so the child read may be too
+    const forcedWeight: number = node.weight();
+    return [weight, forcedWeight] as const;
+  };
+  return [maybe, maybeToken, forced, maybeObj] as const;
 };
 
 describe("token nodes: shape, identity and metadata", () => {

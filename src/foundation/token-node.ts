@@ -73,22 +73,33 @@ export type TokenNode<T> = Accessor<T> & ArrayChildren<T> & ObjectChildren<T>;
 /** An optional value (`X | undefined`) keeps X's children; the node's CALL
  * still returns `X | undefined`. `[T] extends [...]` keeps the check from
  * distributing over the union, which would collapse it to `unknown`. */
-type NonMaybe<T> = [T] extends [null | undefined] ? never : NonNullable<T>;
+type NonMaybe<T> = [T] extends [null | undefined] ? never : Exclude<T, null | undefined>;
 
+/** `undefined` when the PARENT may be absent, `never` when it cannot be: a
+ * missing parent means its fields read as absent too, so the child's value type
+ * must carry `undefined` as well (spec: absence propagates down the path). */
+type Uncertain<T> = [T] extends [NonMaybe<T>] ? never : undefined;
+
+/** Fields are REQUIRED node members (a node is the handle, not the value), and
+ * each child's VALUE carries the parent's possible absence. */
 type ObjectChildren<T> = [NonMaybe<T>] extends [never]
   ? unknown
   : NonMaybe<T> extends readonly unknown[]
     ? unknown
     : [NonMaybe<T>] extends [object]
-      ? { readonly [K in keyof NonMaybe<T>]: TokenNode<NonMaybe<T>[K]> }
+      ? { readonly [K in keyof NonMaybe<T>]-?: TokenNode<NonMaybe<T>[K] | Uncertain<T>> }
       : unknown;
 
 type ArrayChildren<T> = [NonMaybe<T>] extends [never]
   ? unknown
   : NonMaybe<T> extends readonly unknown[]
     ? number extends NonMaybe<T>["length"]
-      ? { readonly [index: number]: TokenNode<NonMaybe<T>[number]> }
-      : { readonly [K in Extract<keyof NonMaybe<T>, `${number}`>]: TokenNode<NonMaybe<T>[K]> }
+      ? { readonly [index: number]: TokenNode<NonMaybe<T>[number] | Uncertain<T>> }
+      : {
+          readonly [K in Extract<keyof NonMaybe<T>, `${number}`>]-?: TokenNode<
+            NonMaybe<T>[K] | Uncertain<T>
+          >;
+        }
     : unknown;
 
 /** A node's metadata (never a contract key — see the module header). */

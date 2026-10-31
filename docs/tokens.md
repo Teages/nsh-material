@@ -110,7 +110,10 @@ are readable as nodes. Array METHODS are not token paths: no `push`/`map`, and
 
 **Optional fields.** A value type with an optional field reads `undefined` for
 an absent one (`node.field()` yields `undefined`); presence is the definition's
-and the overrides' business, not the resolver's.
+and the overrides' business, not the resolver's. A field NODE is always there —
+no `?.` is needed to reach it, only its value carries `undefined` — and a
+possibly absent object propagates that absence downward: when the token's type
+is `X | undefined`, every child read is `| undefined` as well.
 
 **Override merging.** One read walks the scope chain NEAREST first, collecting
 every assignment of that exact final path (a resetting scope stops the walk).
