@@ -34,15 +34,14 @@ import { BASELINE_REF } from "../color/baseline";
 import { REF_PALETTES, REF_TONES } from "../color/ref";
 import type { RefKey } from "../color/ref";
 import sys from "./tokens/sys.json";
+import { ROLE_NAMES, typeStyle } from "./theme";
 import {
-  ROLE_NAMES,
+  baselineRole,
   cornerAtScope,
   refAtScope,
   roleAtScope,
-  roleIn,
   typeAtScope,
-  typeStyle,
-} from "./theme";
+} from "./theme-resolve";
 import type { CornerToken, RoleName, TypeRole } from "./theme";
 import { themeScope } from "./theme-scope";
 import type { ThemeOverrides, ThemeScopeNode } from "./theme-scope";
@@ -131,7 +130,7 @@ function sysDefaults(): TokenDefaults {
         if (b !== undefined) return undefined;
         // `null` scope = the app's static baseline: the per-scope answer was
         // the namespace's `scopeValue` hook, so this is not a second walk.
-        return { kind: "value", value: roleIn(null, a as RoleName) };
+        return { kind: "value", value: baselineRole(a as RoleName) };
       }
       if (layer === "type") {
         if (a === undefined) return { kind: "group", keys: TYPE_KEYS };

@@ -158,6 +158,7 @@ const foundationModules = modules(FOUNDATION).filter((p) => /\.tsx?$/.test(p));
 const INTERNAL_FOUNDATION = new Set([
   "calendar",
   "ripple",
+  "theme-resolve",
   "theme-scope",
   "time",
   "token-node",

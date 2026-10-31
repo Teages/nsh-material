@@ -484,9 +484,10 @@ remaining duplicate or deprecated scope helpers were deleted, not aliased:
 publish the app's static baseline only: the per-scope answer comes from the
 namespace's `scopeValue` hook, so a read walks the chain once instead of twice.
 No resolved value changed. The ambient `role()` / `refValue()` / `refIn()`
-getters were removed: `roleIn`/`roleAtScope`/`refAtScope` remain only as the
-scope-bound internals behind the node resolver, so `md.sys.*` / `md.ref.*` are
-the one public read path.
+getters were removed. The per-scope resolvers (`baselineRole`, `roleAtScope`,
+`refAtScope`, `cornerAtScope`, `typeAtScope`, `asColor`) live in the internal
+`src/foundation/theme-resolve.ts`, which the structure guard keeps out of the
+barrel; `md.sys.*` / `md.ref.*` remain the one public read path.
 
 ## Source hierarchy (ruling order)
 
