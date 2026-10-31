@@ -59,7 +59,6 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -102,10 +101,3 @@ export const LOADING_INDICATOR_TOKENS: ComponentDefaults<LoadingIndicatorTokenCo
     activeIndicator: color("onPrimaryContainer"),
   },
 };
-
-/** The Loading indicator token tree's type (what
- * ./loading-indicator's color resolver reads) — from the declared contract,
- * never inferred from the defaults' narrow expressions. */
-export type LoadingIndicatorTokenTree = ComponentTokenTree<
-  LoadingIndicatorTokenContract
->;

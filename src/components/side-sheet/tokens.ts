@@ -67,7 +67,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -145,8 +144,3 @@ export const SIDE_SHEET_TOKENS: ComponentDefaults<SideSheetTokenContract> = {
   // rendered (kept overridable/testable via the resolver).
   divider: color("outline"),
 };
-
-/** The Side sheet token tree's type (what ./side-sheet's color resolver
- * reads) — from the declared contract, never inferred from the defaults'
- * narrow expressions. */
-export type SideSheetTokenTree = ComponentTokenTree<SideSheetTokenContract>;

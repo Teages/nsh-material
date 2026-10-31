@@ -127,8 +127,8 @@ import {
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
 } from "../../foundation/motion";
-import { BOTTOM_SHEET_TOKENS, type BottomSheetTokenTree } from "./tokens";
-import { useCompTokens } from "../../foundation/component-tokens";
+import { BOTTOM_SHEET_TOKENS, type BottomSheetTokenContract } from "./tokens";
+import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
 import {
   type CornerToken,
   type ElevationLevel,
@@ -138,8 +138,6 @@ import {
   withAlpha,
 } from "../../foundation/theme";
 import sheetData from "./tokens.json";
-
-import type { BottomSheetTokenContract } from "./tokens";
 
 export * from "./tokens";
 
@@ -203,7 +201,10 @@ const SHEET = sheetData as unknown as Data;
 /** The container style shared by both sheets: the container color, the
  * extra-large TOP-corner rounding (per-corner radii — CONVENTIONS engine
  * ruling 4) and the variant's level-1 elevation. */
-function containerStyle(elevation: ElevationLevel, tokens: BottomSheetTokenTree): ViewStyle {
+function containerStyle(
+  elevation: ElevationLevel,
+  tokens: ComponentTokenTree<BottomSheetTokenContract>,
+): ViewStyle {
   const r = cornerRadius(SHEET.container.shapeTop, SHEET.container.maxWidth);
   return {
     flexDirection: "column",

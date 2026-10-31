@@ -28,13 +28,17 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { componentTokenTree, type ComponentDefaults } from "../../foundation/component-tokens";
+import {
+  type ComponentTokenTree,
+  type ComponentDefaults,
+  componentTokenTree,
+} from "../../foundation/component-tokens";
 import { segmentedButtonColors } from "./index";
 import {
   SEGMENTED_BUTTON_TOKENS,
   type SegmentedButtonDisabledTokenContract,
   type SegmentedButtonStateTokenContract,
-  type SegmentedButtonTokenTree,
+  type SegmentedButtonTokenContract,
 } from "./tokens";
 import { cornerRadius, hitSlopForTarget, typeStyle, type CornerToken } from "../../foundation/theme";
 import segData from "./tokens.json";
@@ -140,7 +144,7 @@ test("segmented button tokens: the unselected container resolves null (pure data
   // here: any role reference or derive() needs a mounted app (`token()` has no
   // value outside one), so the themed rows are probed in the app tests above
   // and below (including the opaque fills via the -container probes).
-  const tokens: SegmentedButtonTokenTree = componentTokenTree(
+  const tokens: ComponentTokenTree<SegmentedButtonTokenContract> = componentTokenTree(
     SEGMENTED_BUTTON_TOKENS,
     null,
     "segmented-button",

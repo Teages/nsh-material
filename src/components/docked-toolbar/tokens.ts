@@ -71,7 +71,6 @@
 import { derive } from "../../foundation/component-tokens";
 import type {
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -179,8 +178,3 @@ export const DOCKED_TOOLBAR_TOKENS: ComponentDefaults<DockedToolbarTokenContract
     selectedStateLayer: "onSurface",
   }),
 };
-
-/** The DockedToolbar token tree's type (what ./docked-toolbar's color
- * resolvers read) — from the explicit contract, never inferred from the
- * defaults. */
-export type DockedToolbarTokenTree = ComponentTokenTree<DockedToolbarTokenContract>;

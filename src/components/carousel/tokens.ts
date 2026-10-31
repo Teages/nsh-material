@@ -55,7 +55,6 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
@@ -118,8 +117,3 @@ export const CAROUSEL_TOKENS: ComponentDefaults<CarouselTokenContract> = {
     containerOpacity: 0.38,
   },
 };
-
-/** The Carousel token tree's type (what ./carousel's color resolver reads) —
- * from the declared contract, never inferred from the defaults' narrow
- * expressions. */
-export type CarouselTokenTree = ComponentTokenTree<CarouselTokenContract>;

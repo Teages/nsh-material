@@ -86,9 +86,9 @@ import {
 } from "nsh";
 
 import { Button } from "../button";
-import { CAROUSEL_TOKENS, type CarouselTokenTree } from "./tokens";
+import { CAROUSEL_TOKENS, type CarouselTokenContract } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
 import data from "./tokens.json";
 import {
@@ -98,8 +98,6 @@ import {
   type CornerToken,
   withAlpha,
 } from "../../foundation/theme";
-
-import type { CarouselTokenContract } from "./tokens";
 
 export * from "./tokens";
 
@@ -121,7 +119,6 @@ import {
   uncontainedKeylineList,
 } from "./keyline";
 import type { CarouselKeyline } from "./keyline";
-
 
 // ---------------------------------------------------------------------------
 // Resolved layout for a measured container
@@ -571,7 +568,7 @@ export interface CarouselColors {
  * it bound in its body, so a caller can never observe a different value than
  * the one painted. Exported for probe-based tests (the headless API reads
  * text spans only). */
-export function carouselColors(tokens: CarouselTokenTree): CarouselColors {
+export function carouselColors(tokens: ComponentTokenTree<CarouselTokenContract>): CarouselColors {
   const item = tokens.container();
   const content = tokens.content();
   return {

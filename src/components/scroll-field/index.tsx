@@ -47,8 +47,8 @@ import type { JSX } from "nsh";
 import { cleanup, effect, keymap, signal, Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
-import { SCROLL_FIELD_TOKENS, type ScrollFieldTokenTree } from "./tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import { SCROLL_FIELD_TOKENS, type ScrollFieldTokenContract } from "./tokens";
 import {
   type CornerToken,
   type TypeRole,
@@ -57,8 +57,6 @@ import {
   withAlpha,
 } from "../../foundation/theme";
 import fieldData from "./tokens.json";
-
-import type { ScrollFieldTokenContract } from "./tokens";
 
 export * from "./tokens";
 
@@ -75,7 +73,7 @@ const F = fieldData as unknown as ScrollFieldData;
  * token tree (md.comp.scroll-field.colors.*). `tokens` is REQUIRED — the
  * component passes the tree it bound in its body. Theme-reactive: call it
  * inside JSX/computed when appearance switches must follow. */
-export function scrollFieldColors(tokens: ScrollFieldTokenTree): {
+export function scrollFieldColors(tokens: ComponentTokenTree<ScrollFieldTokenContract>): {
   /** Also the `withAlpha` input for the disabled container row — static. */
   container: string;
   /** The row Texts' `color` (animated-capable). */

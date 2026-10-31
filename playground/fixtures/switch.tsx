@@ -21,10 +21,10 @@ import type { TextStyle } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 import {
+  type ComponentTokenTree,
   useCompTokens,
   SWITCH_TOKENS,
   type SwitchTokenContract,
-  type SwitchTokenTree,
   Switch,
   switchColors,
   type SwitchColorState,
@@ -77,7 +77,7 @@ function probe(
   id: string,
   state: SwitchColorState,
   key: "track" | "trackOutline" | "handle" | "icon" | "stateLayer",
-  tokens: SwitchTokenTree,
+  tokens: ComponentTokenTree<SwitchTokenContract>,
 ) {
   return <Probe id={id} color={switchColors(state, tokens)[key]!} />;
 }

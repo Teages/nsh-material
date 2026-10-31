@@ -68,7 +68,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -119,7 +118,7 @@ export interface IconButtonVariantContract {
 /** `md.comp.icon-button.*` — the IconButton family's PUBLIC value contract,
  * the single source for the component read
  * (`useCompTokens<IconButtonTokenContract>`), the resolver tree
- * (`IconButtonTokenTree`), the app's `md.comp.icon-button.*` and its
+ * (`ComponentTokenTree<IconButtonTokenContract>`), the app's `md.comp.icon-button.*` and its
  * overrides. Never derived from `typeof ICON_BUTTON_TOKENS`. */
 export interface IconButtonTokenContract {
   standard: IconButtonVariantContract;
@@ -253,11 +252,6 @@ export const ICON_BUTTON_TOKENS: ComponentDefaults<IconButtonTokenContract> = {
     disabled: DISABLED_FILLED,
   },
 };
-
-/** The IconButton token tree's type (what ./button's color resolver reads) —
- * from the explicit contract, never inferred from the defaults' narrow
- * expressions. */
-export type IconButtonTokenTree = ComponentTokenTree<IconButtonTokenContract>;
 
 /** The variants, in token order (the renderer's union). */
 export const ICON_BUTTON_VARIANTS = [

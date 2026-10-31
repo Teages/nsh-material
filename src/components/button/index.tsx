@@ -57,16 +57,14 @@ import {
   BUTTON_TOKENS,
   BUTTON_VARIANTS,
   type ButtonTokenContract,
-  type ButtonTokenTree,
   type VariantData,
 } from "./tokens";
 import {
   ICON_BUTTON_TOKENS,
   type IconButtonTokenContract,
-  type IconButtonTokenTree,
 } from "./icon-button-tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { useMaterialTheme } from "../../foundation/material-theme";
 import { CircularProgress } from "../progress";
@@ -207,7 +205,7 @@ function pressedCorner(size: ButtonSize): number {
 export function buttonColors(
   variant: ButtonVariant,
   state: { selected?: boolean; disabled?: boolean },
-  tokens: ButtonTokenTree,
+  tokens: ComponentTokenTree<ButtonTokenContract>,
 ): { container: string | null; content: string; stateLayer: string; outline: AnimatedColor | null } {
   const v = tokens[variant];
   const toggle = v.toggle;
@@ -548,7 +546,7 @@ const ICON_BUTTON_WIDTH_SPACES: Record<
 export function iconButtonColors(
   variant: IconButtonVariant,
   state: { selected?: boolean; disabled?: boolean },
-  tokens: IconButtonTokenTree,
+  tokens: ComponentTokenTree<IconButtonTokenContract>,
 ): { container: string | null; content: string; stateLayer: string; outline: AnimatedColor | null } {
   const v = tokens[variant];
   const selected = state.selected ?? false;

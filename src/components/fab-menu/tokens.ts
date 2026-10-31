@@ -68,7 +68,6 @@
 import { derive } from "../../foundation/component-tokens";
 import type {
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -158,8 +157,3 @@ export const FAB_MENU_TOKENS: ComponentDefaults<FabMenuTokenContract> = {
     content: layer("onSurface", FAB_MENU_DISABLED_CONTENT_OPACITY),
   },
 };
-
-/** The FAB menu token tree's type (what ./fab-menu's color resolvers read) —
- * from the declared contract, never inferred from the defaults' narrow
- * expressions. */
-export type FabMenuTokenTree = ComponentTokenTree<FabMenuTokenContract>;

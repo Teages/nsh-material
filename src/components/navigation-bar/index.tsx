@@ -99,10 +99,10 @@ import { computed, createAnimatedValue, effect } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "../../foundation/motion";
-import { NAVIGATION_BAR_TOKENS, type NavigationBarTokenTree } from "./tokens";
+import { NAVIGATION_BAR_TOKENS, type NavigationBarTokenContract } from "./tokens";
 import { createRipple } from "../../foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
@@ -115,8 +115,6 @@ import {
   withAlpha,
 } from "../../foundation/theme";
 import data from "./tokens.json";
-
-import type { NavigationBarTokenContract } from "./tokens";
 
 export * from "./tokens";
 
@@ -225,7 +223,7 @@ export function navigationBarItemColors(
      * per-position label row; applied verbatim (androidxAddition). */
     iconPositionStart?: boolean;
   },
-  tokens: NavigationBarTokenTree,
+  tokens: ComponentTokenTree<NavigationBarTokenContract>,
 ): {
   /** The indicator pill's View background (animatable). */
   indicator: AnimatedColor;

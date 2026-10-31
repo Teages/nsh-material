@@ -84,11 +84,11 @@
 import { computed, createAnimatedValue, effect, signal, View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
 import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
-import { SWITCH_TOKENS, type SwitchTokenContract, type SwitchTokenTree } from "./tokens";
+import { SWITCH_TOKENS, type SwitchTokenContract } from "./tokens";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -173,7 +173,7 @@ export interface SwitchColorState {
  * call it inside JSX/computed when it must be reactive. */
 export function switchColors(
   state: SwitchColorState,
-  tokens: SwitchTokenTree,
+  tokens: ComponentTokenTree<SwitchTokenContract>,
 ): {
   /** The track: also the hover/focus `blend(...)` input and the ripple
    * chain's input — static. */

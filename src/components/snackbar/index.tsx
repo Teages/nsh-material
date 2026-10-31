@@ -111,11 +111,11 @@ import {
   View,
 } from "nsh";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import { SNACKBAR_TOKENS } from "./tokens";
-import type { SnackbarTokenContract, SnackbarTokenTree } from "./tokens";
+import type { SnackbarTokenContract } from "./tokens";
 import {
   STATE_LAYER_OPACITY,
   cornerRadius,
@@ -247,7 +247,7 @@ export interface SnackbarColors {
  * `useCompTokens("snackbar", SNACKBAR_TOKENS)`); it is REQUIRED — the resolver never
  * binds a tree itself, so the value a caller reads is the value the
  * component painted. */
-export function snackbarColors(tokens: SnackbarTokenTree): SnackbarColors {
+export function snackbarColors(tokens: ComponentTokenTree<SnackbarTokenContract>): SnackbarColors {
   const container = tokens.container.color();
   const actionLayer = tokens.action.pressed.stateLayer.color();
   const iconLayer = tokens.icon.pressed.stateLayer.color();

@@ -126,7 +126,7 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentDefaults, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentDefaults, Derive, StaticColor } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -565,8 +565,3 @@ export const TIME_PICKER_TOKENS: ComponentDefaults<TimePickerTokenContract> = {
     },
   },
 };
-
-/** The Time picker token tree's type (what ./time-picker's color resolvers
- * read) — from the explicit contract, never inferred from the defaults'
- * narrow expressions. */
-export type TimePickerTokenTree = ComponentTokenTree<TimePickerTokenContract>;

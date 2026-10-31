@@ -38,7 +38,6 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -73,8 +72,3 @@ export const TOOLTIP_TOKENS: ComponentDefaults<TooltipTokenContract> = {
   // md.comp.plain-tooltip.supporting-text.color.
   supportingText: color("inverseOnSurface"),
 };
-
-/** The plain Tooltip token tree's type (what ./tooltip's color resolver reads)
- * — from the declared contract, never inferred from the defaults' narrow
- * expressions. */
-export type TooltipTokenTree = ComponentTokenTree<TooltipTokenContract>;

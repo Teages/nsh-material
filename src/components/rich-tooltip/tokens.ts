@@ -78,7 +78,6 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
@@ -139,8 +138,3 @@ export const RICH_TOOLTIP_TOKENS: ComponentDefaults<RichTooltipTokenContract> = 
     stateLayer: color("primary"),
   },
 };
-
-/** The rich Tooltip token tree's type (what ./rich-tooltip's color resolver
- * reads) — from the declared contract, never inferred from the defaults'
- * narrow expressions. */
-export type RichTooltipTokenTree = ComponentTokenTree<RichTooltipTokenContract>;

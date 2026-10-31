@@ -61,7 +61,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -127,7 +126,7 @@ export interface ButtonVariantContract extends ButtonRowContract {
 
 /** `md.comp.button.*` — the Button family's PUBLIC value contract, the single
  * source for the component read (`useCompTokens<ButtonTokenContract>`), the
- * resolver tree (`ButtonTokenTree`), the app's `md.comp.button.*` and its
+ * resolver tree (`ComponentTokenTree<ButtonTokenContract>`), the app's `md.comp.button.*` and its
  * overrides. Never derived from `typeof BUTTON_TOKENS`. */
 export interface ButtonTokenContract {
   filled: ButtonVariantContract;
@@ -313,8 +312,3 @@ export const BUTTON_TOKENS: ComponentDefaults<ButtonTokenContract> = {
     },
   },
 };
-
-/** The Button token tree's type (what ./button's color resolver reads) — from
- * the explicit contract, never inferred from the defaults' narrow
- * expressions. */
-export type ButtonTokenTree = ComponentTokenTree<ButtonTokenContract>;

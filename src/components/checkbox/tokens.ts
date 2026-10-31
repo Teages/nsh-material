@@ -62,7 +62,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -230,7 +229,3 @@ export const CHECKBOX_TOKENS: ComponentDefaults<CheckboxTokenContract> = {
     },
   },
 };
-
-/** The Checkbox token tree's type (what ./checkbox's color resolver reads) —
- * from the explicit contract, never inferred from the defaults. */
-export type CheckboxTokenTree = ComponentTokenTree<CheckboxTokenContract>;

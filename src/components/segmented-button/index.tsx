@@ -88,14 +88,13 @@ import { computed, createAnimatedValue, effect } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import {
   SEGMENTED_BUTTON_TOKENS,
   type SegmentedButtonTokenContract,
-  type SegmentedButtonTokenTree,
 } from "./tokens";
 import {
   STATE_LAYER_OPACITY,
@@ -185,7 +184,7 @@ export function segmentedButtonColors(
     selected?: boolean;
     disabled?: boolean;
   },
-  tokens: SegmentedButtonTokenTree,
+  tokens: ComponentTokenTree<SegmentedButtonTokenContract>,
 ): { container: string | null; content: string; stateLayer: string; divider: string } {
   const enabled = state.selected ? tokens.selected : tokens.unselected;
   if (state.disabled) {
@@ -222,7 +221,10 @@ function renderIconSlot(
  * hub's disabled.outline (on-surface @0.12) when ALL are — the shared
  * border projects the per-segment token (see ./segmented-button/tokens.ts's
  * projection note). */
-function groupOutlineColor(allDisabled: boolean, tokens: SegmentedButtonTokenTree): AnimatedColor {
+function groupOutlineColor(
+  allDisabled: boolean,
+  tokens: ComponentTokenTree<SegmentedButtonTokenContract>,
+): AnimatedColor {
   return allDisabled ? tokens.unselected.disabled.divider() : tokens.outline();
 }
 

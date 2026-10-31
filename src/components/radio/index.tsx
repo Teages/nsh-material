@@ -62,9 +62,9 @@ import type { GestureResponderEvent } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "../../foundation/motion";
-import { RADIO_TOKENS, type RadioTokenContract, type RadioTokenTree } from "./tokens";
+import { RADIO_TOKENS, type RadioTokenContract } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
@@ -155,7 +155,7 @@ export interface RadioColors {
  * reactive. */
 export function radioColors(
   state: RadioColorsState = {},
-  tokens: RadioTokenTree,
+  tokens: ComponentTokenTree<RadioTokenContract>,
 ): RadioColors {
   const selected = state.selected ?? false;
   const set = selected ? tokens.selected : tokens.unselected;

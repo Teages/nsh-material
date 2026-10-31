@@ -105,13 +105,13 @@ import type { JSX } from "nsh";
 import { Animated, cleanup, computed, createMotion, effect, Keyboard, keymap } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { useCompTokens } from "../../foundation/component-tokens";
+import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
 import {
   FAB_MENU_DISABLED_CONTENT_OPACITY,
   FAB_MENU_TOKENS,
-  type FabMenuTokenTree,
+  type FabMenuTokenContract,
 } from "./tokens";
-import { FAB_TOKENS, type FabTokenTree } from "../fab/tokens";
+import { FAB_TOKENS, type FabTokenContract } from "../fab/tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
@@ -135,11 +135,7 @@ import type { FabVariant } from "../fab";
 import fabData from "../fab/tokens.json";
 import data from "./tokens.json";
 
-import type { FabMenuTokenContract } from "./tokens";
-import type { FabTokenContract } from "../fab/tokens";
-
 export * from "./tokens";
-
 
 /** An item icon slot: a name from ./icon (sized + colored by the
  * component) or a caller-built element (caller owns size and color). */
@@ -301,8 +297,8 @@ export function fabMenuAnchorColors(
     disabled?: boolean;
     variant?: FabVariant;
   },
-  tokens: FabMenuTokenTree,
-  fabTokens: FabTokenTree,
+  tokens: ComponentTokenTree<FabMenuTokenContract>,
+  fabTokens: ComponentTokenTree<FabTokenContract>,
 ): FabMenuColors {
   const variant = state.variant ?? "primary";
   // A CLOSED anchor is the plain FAB: the fab set for its own variant (which
@@ -333,7 +329,7 @@ export function fabMenuItemColors(
     disabled?: boolean;
     variant?: FabVariant;
   },
-  tokens: FabMenuTokenTree,
+  tokens: ComponentTokenTree<FabMenuTokenContract>,
 ): FabMenuColors {
   const row = tokens.item[SET_FOR_VARIANT[state.variant ?? "primary"]];
   if (state.disabled) {

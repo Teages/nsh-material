@@ -85,7 +85,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -224,8 +223,3 @@ export const DATE_RANGE_PICKER_TOKENS: ComponentDefaults<DateRangePickerTokenCon
   // The hub's range-selection month-subhead row (androidx agrees).
   subhead: animatedColor("onSurfaceVariant"),
 };
-
-/** The Date Range Picker token tree's type (what ./date-range-picker's color
- * resolvers read) — from the explicit contract, never inferred from the
- * defaults. */
-export type DateRangePickerTokenTree = ComponentTokenTree<DateRangePickerTokenContract>;

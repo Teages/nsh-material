@@ -38,7 +38,6 @@
 
 import type {
   ComponentDefaults,
-  ComponentTokenTree,
   StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
@@ -78,8 +77,3 @@ export const SCROLLBAR_TOKENS: ComponentDefaults<ScrollbarTokenContract> = {
   // NonInteractiveScrollbarDefaults.trackColor = Color.Transparent.
   track: "transparent",
 };
-
-/** The Scrollbar token tree's type (what ./scrollbar's color resolver reads) —
- * from the declared contract, never inferred from the defaults' narrow
- * expressions. */
-export type ScrollbarTokenTree = ComponentTokenTree<ScrollbarTokenContract>;

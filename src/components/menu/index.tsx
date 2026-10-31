@@ -125,9 +125,9 @@ import {
 
 import { Chip } from "../chip";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
-import { MENU_TOKENS, type MenuTokenContract, type MenuTokenTree } from "./tokens";
+import { MENU_TOKENS, type MenuTokenContract } from "./tokens";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { TextField } from "../text-field";
 import { createRipple } from "../../foundation/ripple";
@@ -316,7 +316,7 @@ const SubmenuScope = context<unknown | null>(null);
  * JSX/computed when it must be reactive. */
 export function menuItemColors(
   state: { selected?: boolean; disabled?: boolean },
-  tokens: MenuTokenTree,
+  tokens: ComponentTokenTree<MenuTokenContract>,
 ): {
   /** STATIC: the label field also paints the selected row's check through
    * the Icon's Canvas color. */

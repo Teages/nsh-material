@@ -66,7 +66,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -167,8 +166,3 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
   },
   headline: animatedColor("onSurfaceVariant"),
 };
-
-/** The Navigation drawer token tree's type (what ./navigation-drawer's color
- * resolver reads) — from the declared contract, never inferred from the
- * defaults' narrow expressions. */
-export type NavigationDrawerTokenTree = ComponentTokenTree<NavigationDrawerTokenContract>;

@@ -103,11 +103,9 @@ import {
   EASING_STANDARD,
 } from "../../foundation/motion";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
-import { PROGRESS_TOKENS, type ProgressTokenTree } from "./tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import { PROGRESS_TOKENS, type ProgressTokenContract } from "./tokens";
 import progressData from "./tokens.json";
-
-import type { ProgressTokenContract } from "./tokens";
 
 export * from "./tokens";
 
@@ -133,7 +131,6 @@ import {
 
 /* ═══════════════════════ token data (L1 → typed view) ═════════════════ */
 
-
 /* ═══════════════════════ resolution (L2) ══════════════════════════════ */
 
 /* ═══════════════════════ pure geometry (exported for tests) ═══════════ */
@@ -141,7 +138,6 @@ import {
 /** Clamps a progress value into 0..1; NaN reports 0 and infinite values
  * coerce into the range (androidx progressBarRangeInfo: coerceIn + the
  * "if NaN then 0" guard). */
-
 
 /* ═══════════════════════ public props + components (L4) ═══════════════ */
 
@@ -477,7 +473,7 @@ interface ImplProps {
  * (no legacy prop) — it rides the common row. */
 function drawColors(
   props: ImplProps,
-  tokens: ProgressTokenTree,
+  tokens: ComponentTokenTree<ProgressTokenContract>,
 ): { ink: AnimatedColor; track: AnimatedColor; stop: AnimatedColor } {
   return {
     ink: props.color ?? tokens.activeIndicator(),

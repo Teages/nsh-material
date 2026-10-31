@@ -65,7 +65,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -200,7 +199,3 @@ export const SWITCH_TOKENS: ComponentDefaults<SwitchTokenContract> = {
     },
   },
 };
-
-/** The Switch token tree's type (what ./switch's color resolver reads) —
- * from the explicit contract, never inferred from the defaults. */
-export type SwitchTokenTree = ComponentTokenTree<SwitchTokenContract>;

@@ -87,7 +87,7 @@ import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, platform, Scroll, Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { DIVIDER_TOKENS } from "../divider";
 import { Icon, type IconName } from "../../foundation/icon";
 import {
@@ -100,7 +100,7 @@ import {
 } from "../../foundation/motion";
 import {
   NAVIGATION_DRAWER_TOKENS,
-  type NavigationDrawerTokenTree,
+  type NavigationDrawerTokenContract,
 } from "./tokens";
 import { createRipple } from "../../foundation/ripple";
 import {
@@ -118,7 +118,6 @@ import {
 } from "../../foundation/theme";
 import drawerData from "./tokens.json";
 
-import type { NavigationDrawerTokenContract } from "./tokens";
 import type { DividerTokenContract } from "../divider/tokens";
 
 export * from "./tokens";
@@ -245,7 +244,7 @@ const SECTION_LABEL_PAD = 12;
  * parameter default). */
 export function navigationDrawerItemColors(
   options: { selected: boolean },
-  tokens: NavigationDrawerTokenTree,
+  tokens: ComponentTokenTree<NavigationDrawerTokenContract>,
 ): {
   icon: string;
   label: AnimatedColor;

@@ -319,10 +319,13 @@ the shape painters, AnimatedFab) is a static consumer, not a canvas slot.
 
 The Card pilot's pattern is now the rule for ALL 41 component-token tables (the
 40 color-bearing families + IconButton). Each `src/components/<family>/tokens.ts`
-declares its public value contract interfaces BEFORE the defaults, annotates
-`X_TOKENS: ComponentDefaults<XTokenContract>`, and types `XTokenTree` as
-`ComponentTokenTree<XTokenContract>`; no public type is inferred from
-`typeof X_TOKENS`. Every component, fixture and test reads
+declares its public value contract interfaces BEFORE the defaults and annotates
+`X_TOKENS: ComponentDefaults<XTokenContract>`; no public type is inferred from
+`typeof X_TOKENS`, and there is no per-family tree alias — every place that
+needs the accessor type (component prop, geometry/data helper, resolver
+parameter, fixture, test) writes `ComponentTokenTree<XTokenContract>` itself,
+imported from `src/foundation/component-tokens` inside `src/` and from the
+public barrel outside it. Every component, fixture and test reads
 `useCompTokens<XTokenContract>("<name>", X_TOKENS)`, and every app registration
 states the contracts explicitly (`defineMaterialTheme<{ card: CardTokenContract }>({ ... })`).
 

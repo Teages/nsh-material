@@ -8,10 +8,10 @@
 
 import { platform } from "nsh";
 
-import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import type { CornerToken, ElevationLevel, RoleName, TypeRole } from "../../foundation/theme";
 import data from "./tokens.json";
-import type { DatePickerTokenTree } from "./tokens";
+import type { DatePickerTokenContract } from "./tokens";
 
 // ---------------------------------------------------------------------------
 // Token data (typed view — JSON values arrive widened to string; the cast
@@ -76,7 +76,7 @@ export function datePickerDayColors(
     today?: boolean;
     disabled?: boolean;
   },
-  tokens: DatePickerTokenTree,
+  tokens: ComponentTokenTree<DatePickerTokenContract>,
 ): {
   /** The cell fill (only the selected circle fills; null = transparent).
    * STATIC: it is also pre-blended into the hover/focus composite. */

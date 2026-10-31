@@ -95,9 +95,9 @@ import {
 } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
-import { NAVIGATION_RAIL_TOKENS, type NavigationRailTokenTree } from "./tokens";
+import { NAVIGATION_RAIL_TOKENS, type NavigationRailTokenContract } from "./tokens";
 import { createRipple } from "../../foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
@@ -112,8 +112,6 @@ import {
   withAlpha,
 } from "../../foundation/theme";
 import railData from "./tokens.json";
-
-import type { NavigationRailTokenContract } from "./tokens";
 
 export * from "./tokens";
 
@@ -285,7 +283,7 @@ export function navigationRailItemColors(
     selected: boolean;
     orientation?: NavigationRailOrientation;
   },
-  tokens: NavigationRailTokenTree,
+  tokens: ComponentTokenTree<NavigationRailTokenContract>,
 ): {
   /** The item icon's color (the static `Icon` paint). */
   icon: StaticColor;

@@ -65,7 +65,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -86,11 +85,11 @@ import type { RoleName } from "../../foundation/theme";
  * override to supply a real color.
  *
  * This interface is the single source for the component read
- * (`useCompTokens<CardTokenContract>`), the resolver tree (`CardTokenTree`),
- * the app's `md.comp.card.*` and `overrides.comp.card.*`. The defaults below
- * are CHECKED against it (`ComponentDefaults<CardTokenContract>`), so a wrong
- * or missing default is a compile error; nothing is inferred back from
- * `typeof CARD_TOKENS`.
+ * (`useCompTokens<CardTokenContract>`), the resolver tree
+ * (`ComponentTokenTree<CardTokenContract>`), the app's `md.comp.card.*` and
+ * `overrides.comp.card.*`. The defaults below are CHECKED against it
+ * (`ComponentDefaults<CardTokenContract>`), so a wrong or missing default is
+ * a compile error; nothing is inferred back from `typeof CARD_TOKENS`.
  */
 export interface CardVariantTokenContract {
   /** The variant's enabled/disabled container fill. Static: the card passes
@@ -185,7 +184,3 @@ export const CARD_TOKENS: ComponentDefaults<CardTokenContract> = {
     },
   },
 };
-
-/** The Card token tree's type (what ./card's color resolver reads) — from the
- * explicit contract, never inferred from the defaults' narrow expressions. */
-export type CardTokenTree = ComponentTokenTree<CardTokenContract>;

@@ -156,10 +156,10 @@ import type { Bounds, JSX, TextStyle, YNode } from "nsh";
 import { Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { ENTER_TRANSIENT, EXIT_OVERLAY } from "../../foundation/motion";
-import { SLIDER_TOKENS, type SliderTokenTree } from "./tokens";
+import { SLIDER_TOKENS, type SliderTokenContract } from "./tokens";
 import {
   type TypeRole,
   cornerRadius,
@@ -167,8 +167,6 @@ import {
   typeStyle,
 } from "../../foundation/theme";
 import data from "./tokens.json";
-
-import type { SliderTokenContract } from "./tokens";
 
 export * from "./tokens";
 

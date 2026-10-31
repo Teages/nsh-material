@@ -102,7 +102,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -135,7 +134,7 @@ function layer(role: RoleName, opacity: number): Derive<StaticColor> {
 
 /** `md.comp.menu.*` — the Menu's PUBLIC value contract, the single source
  * for the component read (`useCompTokens<MenuTokenContract>`), the
- * resolver tree (`MenuTokenTree`), the app's `md.comp.menu.*` and its
+ * resolver tree (`ComponentTokenTree<MenuTokenContract>`), the app's `md.comp.menu.*` and its
  * overrides. Never derived from `typeof MENU_TOKENS`; see the header's
  * leaf-contracts note for the per-slot classification. */
 export interface MenuTokenContract {
@@ -267,8 +266,3 @@ export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
     trailingIcon: color("onSurfaceVariant"),
   },
 };
-
-/** The Menu token tree's type (what ./menu's color resolvers read) — from
- * the explicit contract, never inferred from the defaults' narrow
- * expressions. */
-export type MenuTokenTree = ComponentTokenTree<MenuTokenContract>;

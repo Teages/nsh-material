@@ -69,7 +69,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -175,8 +174,3 @@ export const SLIDER_TOKENS: ComponentDefaults<SliderTokenContract> = {
   // interpretation (it sits on the active primary track).
   insetIcon: color("onPrimary"),
 };
-
-/** The Slider token tree's type (what ./slider's color resolver reads) — from
- * the declared contract, never inferred from the defaults' narrow
- * expressions. */
-export type SliderTokenTree = ComponentTokenTree<SliderTokenContract>;

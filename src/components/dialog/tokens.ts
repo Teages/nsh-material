@@ -78,7 +78,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -220,7 +219,3 @@ export const DIALOG_TOKENS: ComponentDefaults<DialogTokenContract> = {
     },
   },
 };
-
-/** The Dialog token tree's type (what ./dialog's color resolver reads) —
- * from the explicit contract, never inferred from the defaults. */
-export type DialogTokenTree = ComponentTokenTree<DialogTokenContract>;

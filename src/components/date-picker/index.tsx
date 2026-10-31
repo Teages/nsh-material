@@ -176,8 +176,8 @@ import {
 
 // Design-data view + pure color resolvers live in ./data.
 import { D, IS_ANDROID, datePickerDayColors } from "./data";
-import { useCompTokens } from "../../foundation/component-tokens";
-import { DATE_PICKER_TOKENS, type DatePickerTokenContract, type DatePickerTokenTree } from "./tokens";
+import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
+import { DATE_PICKER_TOKENS, type DatePickerTokenContract } from "./tokens";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import {

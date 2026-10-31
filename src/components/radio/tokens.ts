@@ -56,7 +56,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -66,9 +65,10 @@ import type { RoleName } from "../../foundation/theme";
 
 /** `md.comp.radio-button.*` — the Radio family's PUBLIC value contract,
  * declared BEFORE its defaults. The single source for the component read
- * (`useCompTokens<RadioTokenContract>`), the resolver tree (`RadioTokenTree`),
- * the app's `md.comp.radio-button.*` and its overrides; the defaults below
- * are CHECKED against it, never inferred back from `typeof RADIO_TOKENS`. */
+ * (`useCompTokens<RadioTokenContract>`), the resolver tree
+ * (`ComponentTokenTree<RadioTokenContract>`), the app's
+ * `md.comp.radio-button.*` and its overrides; the defaults below are CHECKED
+ * against it, never inferred back from `typeof RADIO_TOKENS`. */
 export interface RadioTokenContract {
   selected: {
     /** The selected glyph — the ring's `borderColor` + the dot's
@@ -151,8 +151,3 @@ export const RADIO_TOKENS: ComponentDefaults<RadioTokenContract> = {
   // The adjacent label is on-surface in every state (it never dims).
   label: animatedColor("onSurface"),
 };
-
-/** The Radio token tree's type (what ./radio's color resolver reads) — from
- * the explicit contract, never inferred from the defaults' narrow
- * expressions. */
-export type RadioTokenTree = ComponentTokenTree<RadioTokenContract>;

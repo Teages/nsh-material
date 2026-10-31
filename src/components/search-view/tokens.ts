@@ -55,7 +55,6 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
@@ -64,7 +63,7 @@ import type { RoleName } from "../../foundation/theme";
 /** `md.comp.search-view.*` — the SearchView's PUBLIC value contract, declared
  * BEFORE its defaults. The single source for the component read
  * (`useCompTokens<SearchViewTokenContract>`), the resolver tree
- * (`SearchViewTokenTree`), the app's `md.comp.search-view.*` and its
+ * (`ComponentTokenTree<SearchViewTokenContract>`), the app's `md.comp.search-view.*` and its
  * overrides; the defaults below are CHECKED against it, never inferred back
  * from `typeof SEARCH_VIEW_TOKENS`. */
 export interface SearchViewTokenContract {
@@ -142,8 +141,3 @@ export const SEARCH_VIEW_TOKENS: ComponentDefaults<SearchViewTokenContract> = {
     trailingIcon: color("onSurfaceVariant"),
   },
 };
-
-/** The SearchView token tree's type (what ./search-view's color resolver
- * reads) — from the explicit contract, never inferred from the defaults'
- * narrow expressions. */
-export type SearchViewTokenTree = ComponentTokenTree<SearchViewTokenContract>;

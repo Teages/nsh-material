@@ -27,9 +27,9 @@
 import { expect, open, test } from "nsh/test";
 
 import { iconButtonColors } from "./index";
-import { BUTTON_TOKENS, type ButtonTokenTree } from "./tokens";
-import { componentTokenTree } from "../../foundation/component-tokens";
-import { ICON_BUTTON_TOKENS, type IconButtonTokenTree } from "./icon-button-tokens";
+import { BUTTON_TOKENS, type ButtonTokenContract } from "./tokens";
+import { type ComponentTokenTree, componentTokenTree } from "../../foundation/component-tokens";
+import { ICON_BUTTON_TOKENS, type IconButtonTokenContract } from "./icon-button-tokens";
 import buttonData from "./tokens.json";
 import iconButtonData from "./icon-button.json";
 import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAlpha } from "../../foundation/theme";
@@ -190,7 +190,11 @@ test("toggle data: every variant's toggle group has the five rows the renderer p
   // the resolver TREE (the contract-typed view the components use), not the raw
   // defaults: every declared path has a handle there, which is exactly the
   // shape the renderer picks rows from.
-  const tokens: ButtonTokenTree = componentTokenTree(BUTTON_TOKENS, null, "button");
+  const tokens: ComponentTokenTree<ButtonTokenContract> = componentTokenTree(
+    BUTTON_TOKENS,
+    null,
+    "button",
+  );
   const rows = ["unselected", "unselectedDisabled", "selected", "selectedDisabled"] as const;
   for (const variant of ["filled", "tonal", "elevated", "outlined", "text"] as const) {
     const toggle = tokens[variant].toggle;
@@ -309,7 +313,11 @@ test("icon button resolver: transparent states carry no container or outline (pu
   // Only LITERAL leaves are read here: resolving a role reference or a derive()
   // needs a mounted app (`token()` has no value outside one), so the themed
   // rows are probed above/below.
-  const tokens: IconButtonTokenTree = componentTokenTree(ICON_BUTTON_TOKENS, null, "icon-button");
+  const tokens: ComponentTokenTree<IconButtonTokenContract> = componentTokenTree(
+    ICON_BUTTON_TOKENS,
+    null,
+    "icon-button",
+  );
   expect(tokens.standard.unselected.container()).toBeNull();
   expect(tokens.standard.unselected.outline()).toBeNull();
   // The outlined toggle is transparent until selected (the border is its only

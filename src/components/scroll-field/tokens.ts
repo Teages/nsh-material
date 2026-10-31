@@ -49,7 +49,6 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
@@ -103,8 +102,3 @@ export const SCROLL_FIELD_TOKENS: ComponentDefaults<ScrollFieldTokenContract> = 
     disabledAlpha: 0.38,
   },
 };
-
-/** The Scroll Field token tree's type (what ./scroll-field's color resolver
- * reads) — from the declared contract, never inferred from the defaults'
- * narrow expressions. */
-export type ScrollFieldTokenTree = ComponentTokenTree<ScrollFieldTokenContract>;

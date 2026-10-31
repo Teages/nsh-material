@@ -8,11 +8,11 @@
 
 import type { TextStyle } from "nsh";
 
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { typeStyle } from "../../foundation/theme";
 import type { TypeRole } from "../../foundation/theme";
 import data from "./tokens.json";
-import type { SliderTokenTree } from "./tokens";
+import type { SliderTokenContract } from "./tokens";
 
 export type SliderSize = "xs" | "s" | "m" | "l" | "xl";
 
@@ -80,7 +80,7 @@ export interface SliderColors {
 
 export function sliderColors(
   state: SliderColorsState,
-  tokens: SliderTokenTree,
+  tokens: ComponentTokenTree<SliderTokenContract>,
 ): SliderColors {
   const interaction = state.interaction ?? "rest";
   const row = state.disabled

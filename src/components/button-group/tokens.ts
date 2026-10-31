@@ -79,7 +79,6 @@
 import { derive } from "../../foundation/component-tokens";
 import type {
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -158,8 +157,3 @@ export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = 
     },
   },
 };
-
-/** The Connected Button Group token tree's type (what the color resolver
- * reads) — from the declared contract, never inferred from the defaults'
- * narrow expressions. */
-export type ButtonGroupTokenTree = ComponentTokenTree<ButtonGroupTokenContract>;

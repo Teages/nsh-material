@@ -102,7 +102,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -140,7 +139,7 @@ export interface ListRowTokenContract {
 /** `md.comp.list.*` — the List family's PUBLIC value contract, declared
  * BEFORE its defaults. The single source for the component read
  * (`useCompTokens<ListTokenContract>`), the resolver trees
- * (`ListTokenTree`), the app's `md.comp.list.*` and its overrides; the
+ * (`ComponentTokenTree<ListTokenContract>`), the app's `md.comp.list.*` and its overrides; the
  * defaults below are CHECKED against it, never inferred back from
  * `typeof LIST_TOKENS`. */
 export interface ListTokenContract extends ListRowTokenContract {
@@ -249,7 +248,3 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
     },
   },
 };
-
-/** The List token tree's type (what ./list's color resolvers read) — from the
- * explicit contract, never inferred from the defaults' narrow expressions. */
-export type ListTokenTree = ComponentTokenTree<ListTokenContract>;

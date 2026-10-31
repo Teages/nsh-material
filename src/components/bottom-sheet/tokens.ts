@@ -44,7 +44,6 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
@@ -93,8 +92,3 @@ export const BOTTOM_SHEET_TOKENS: ComponentDefaults<BottomSheetTokenContract> = 
     opacity: 0.32,
   },
 };
-
-/** The Bottom Sheet token tree's type (what ./bottom-sheet's color resolver
- * reads) — from the declared contract, never inferred from the defaults'
- * narrow expressions. */
-export type BottomSheetTokenTree = ComponentTokenTree<BottomSheetTokenContract>;

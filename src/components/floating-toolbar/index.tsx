@@ -101,11 +101,10 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import { useCompTokens } from "../../foundation/component-tokens";
+import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
 import {
   FLOATING_TOOLBAR_TOKENS,
   type FloatingToolbarTokenContract,
-  type FloatingToolbarTokenTree,
 } from "./tokens";
 import data from "./tokens.json";
 
@@ -279,7 +278,7 @@ export function floatingToolbarColors(
     selected?: boolean;
     disabled?: boolean;
   },
-  tokens: FloatingToolbarTokenTree,
+  tokens: ComponentTokenTree<FloatingToolbarTokenContract>,
 ): { container: string | null; content: string; stateLayer: string } {
   const selected = state.selected ?? false;
   // The per-state rows (the disabled branch keeps the same container and

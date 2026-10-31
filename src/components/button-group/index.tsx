@@ -137,8 +137,8 @@ import type { JSX, ViewStyle } from "nsh";
 import { computed, LayoutAnimation, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { BUTTON_GROUP_TOKENS, type ButtonGroupTokenTree } from "./tokens";
-import { useCompTokens } from "../../foundation/component-tokens";
+import { BUTTON_GROUP_TOKENS, type ButtonGroupTokenContract } from "./tokens";
+import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import {
@@ -155,8 +155,6 @@ import {
   withAlpha,
 } from "../../foundation/theme";
 import data from "./tokens.json";
-
-import type { ButtonGroupTokenContract } from "./tokens";
 
 export * from "./tokens";
 
@@ -292,7 +290,7 @@ export function buttonGroupColors(
     selected?: boolean;
     disabled?: boolean;
   },
-  tokens: ButtonGroupTokenTree,
+  tokens: ComponentTokenTree<ButtonGroupTokenContract>,
 ): { container: string | null; content: string; stateLayer: string } {
   const enabled = state.selected ? tokens.selected : tokens.unselected;
   if (state.disabled) {

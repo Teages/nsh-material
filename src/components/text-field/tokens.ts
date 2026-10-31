@@ -82,7 +82,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -164,7 +163,7 @@ export interface TextFieldVariantContract {
 /** `md.comp.text-field.*` — the TextField family's PUBLIC value contract,
  * the single source for the component read
  * (`useCompTokens<TextFieldTokenContract>`), the resolver tree
- * (`TextFieldTokenTree`), the app's `md.comp.text-field.*` and its
+ * (`ComponentTokenTree<TextFieldTokenContract>`), the app's `md.comp.text-field.*` and its
  * overrides. Never derived from `typeof TEXT_FIELD_TOKENS`. */
 export interface TextFieldTokenContract {
   filled: TextFieldVariantContract;
@@ -399,8 +398,3 @@ export const TEXT_FIELD_TOKENS: ComponentDefaults<TextFieldTokenContract> = {
     },
   },
 };
-
-/** The TextField token tree's type (what ./text-field's color resolver
- * reads) — from the explicit contract, never inferred from the defaults'
- * narrow expressions. */
-export type TextFieldTokenTree = ComponentTokenTree<TextFieldTokenContract>;

@@ -93,7 +93,7 @@ import type { JSX, ViewStyle } from "nsh";
 import { Animated, createMotion, effect, platform, signal, Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import type { MenuAlign } from "../menu";
 import { Menu, MenuItem } from "../menu";
@@ -101,7 +101,6 @@ import { createRipple } from "../../foundation/ripple";
 import {
   SPLIT_BUTTON_TOKENS,
   type SplitButtonTokenContract,
-  type SplitButtonTokenTree,
 } from "./tokens";
 import {
   STATE_LAYER_OPACITY,
@@ -262,7 +261,7 @@ function renderIconSlot(spec: SplitButtonIcon | undefined, size: number, color: 
 export function splitButtonColors(
   variant: SplitButtonVariant,
   state: { disabled?: boolean } = {},
-  tokens: SplitButtonTokenTree,
+  tokens: ComponentTokenTree<SplitButtonTokenContract>,
 ): { container: string | null; content: string; stateLayer: string; divider: AnimatedColor; outline: AnimatedColor | null } {
   const row = tokens[variant];
   if (state.disabled) {

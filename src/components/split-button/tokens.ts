@@ -77,7 +77,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -119,7 +118,7 @@ export interface SplitButtonVariantTokenContract {
 /** `md.comp.split-button.*` — the Split Button family's PUBLIC value
  * contract, the single source for the component read
  * (`useCompTokens<SplitButtonTokenContract>`), the resolver tree
- * (`SplitButtonTokenTree`), the app's `md.comp.split-button.*` and its
+ * (`ComponentTokenTree<SplitButtonTokenContract>`), the app's `md.comp.split-button.*` and its
  * overrides. Never derived from `typeof SPLIT_BUTTON_TOKENS`. */
 export interface SplitButtonTokenContract {
   filled: SplitButtonVariantTokenContract;
@@ -219,8 +218,3 @@ export const SPLIT_BUTTON_TOKENS: ComponentDefaults<SplitButtonTokenContract> = 
     },
   },
 };
-
-/** The Split Button token tree's type (what the color resolver reads) — from
- * the explicit contract, never inferred from the defaults' narrow
- * expressions. */
-export type SplitButtonTokenTree = ComponentTokenTree<SplitButtonTokenContract>;

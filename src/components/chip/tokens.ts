@@ -111,7 +111,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -214,7 +213,7 @@ export interface ChipSelectableSetContract {
 
 /** `md.comp.chip.*` — the Chip family's PUBLIC value contract, the single
  * source for the component read (`useCompTokens<ChipTokenContract>`), the
- * resolver tree (`ChipTokenTree`), the app's `md.comp.chip.*` and its
+ * resolver tree (`ComponentTokenTree<ChipTokenContract>`), the app's `md.comp.chip.*` and its
  * overrides. Never derived from `typeof CHIP_TOKENS`. */
 export interface ChipTokenContract {
   assist: ChipPlainSetContract;
@@ -335,8 +334,3 @@ export const CHIP_TOKENS: ComponentDefaults<ChipTokenContract> = {
     },
   },
 };
-
-/** The Chip token tree's type (what ./chip's color resolver reads) — from
- * the explicit contract, never inferred from the defaults' narrow
- * expressions. */
-export type ChipTokenTree = ComponentTokenTree<ChipTokenContract>;

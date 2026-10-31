@@ -8,10 +8,10 @@
 
 import type { AmPm } from "../../foundation/time";
 import { from12h } from "../../foundation/time";
-import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import type { CornerToken, ElevationLevel, TypeRole } from "../../foundation/theme";
 import data from "./tokens.json";
-import type { TimePickerTokenTree } from "./tokens";
+import type { TimePickerTokenContract } from "./tokens";
 
 /** Clock face: 24-hour (default) or 12-hour with an AM/PM segment. */
 export type TimePickerVariant = 24 | 12;
@@ -507,7 +507,7 @@ export interface TimePickerColorSet {
 }
 
 export function timePickerColors(
-  tokens: TimePickerTokenTree,
+  tokens: ComponentTokenTree<TimePickerTokenContract>,
   opts?: { vibrant?: boolean },
 ): TimePickerColorSet {
   if (opts?.vibrant === true) {

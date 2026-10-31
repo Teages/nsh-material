@@ -88,8 +88,8 @@ import {
   withAlpha,
 } from "../../foundation/theme";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
-import { CHIP_TOKENS, type ChipTokenContract, type ChipTokenTree } from "./tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import { CHIP_TOKENS, type ChipTokenContract } from "./tokens";
 import data from "./tokens.json";
 
 export * from "./tokens";
@@ -358,7 +358,10 @@ const IS_ANDROID = platform.os === "android";
  * from the component token tree (md.comp.chip.*), bound once by the
  * component; the token reads are tracked, so call it inside JSX/computed
  * when it must be reactive. */
-export function chipColors(state: ChipColorState, tokens: ChipTokenTree): ChipColors {
+export function chipColors(
+  state: ChipColorState,
+  tokens: ComponentTokenTree<ChipTokenContract>,
+): ChipColors {
   const variant = state.variant ?? "assist";
   const selected = state.selected ?? false;
   const elevated = state.elevated === true && variant !== "input";
@@ -408,7 +411,7 @@ export function chipColors(state: ChipColorState, tokens: ChipTokenTree): ChipCo
  * own selected rows; assist/suggestion borrow the filter selected row —
  * the recorded legacy semantic, see the JSON's apiMapping.selected). */
 function ENABLED_TOKENS(
-  tokens: ChipTokenTree,
+  tokens: ComponentTokenTree<ChipTokenContract>,
   variant: ChipVariant,
   selected: boolean,
 ) {
@@ -421,7 +424,7 @@ function ENABLED_TOKENS(
  * row; filter/input split unselected/selected — the selected containers
  * fill on-surface @0.12 while the unselected side only dims its outline). */
 function DISABLED_TOKENS(
-  tokens: ChipTokenTree,
+  tokens: ComponentTokenTree<ChipTokenContract>,
   variant: ChipVariant,
   selected: boolean,
 ) {

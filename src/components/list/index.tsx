@@ -96,9 +96,9 @@ import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, s
 import { Text, View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
-import { LIST_TOKENS, type ListTokenContract, type ListTokenTree } from "./tokens";
+import { LIST_TOKENS, type ListTokenContract } from "./tokens";
 import { createRipple } from "../../foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
@@ -262,7 +262,7 @@ export function listItemColors(
     selected?: boolean;
     disabled?: boolean;
   },
-  tokens: ListTokenTree,
+  tokens: ComponentTokenTree<ListTokenContract>,
 ): {
   container: string;
   headline: AnimatedColor;
@@ -329,7 +329,7 @@ export function listItemColors(
  * reactive. */
 export function listExpandColors(
   state: { expanded?: boolean },
-  tokens: ListTokenTree,
+  tokens: ComponentTokenTree<ListTokenContract>,
 ): {
   chipContainer: AnimatedColor;
   chipIcon: string;

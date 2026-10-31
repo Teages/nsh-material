@@ -78,7 +78,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -177,8 +176,3 @@ export const FLOATING_TOOLBAR_TOKENS: ComponentDefaults<FloatingToolbarTokenCont
     opacity: FLOATING_TOOLBAR_DISABLED_OPACITY,
   },
 };
-
-/** The FloatingToolbar token tree's type (what ./floating-toolbar's color
- * resolver reads) — from the explicit contract, never inferred from the
- * defaults. */
-export type FloatingToolbarTokenTree = ComponentTokenTree<FloatingToolbarTokenContract>;

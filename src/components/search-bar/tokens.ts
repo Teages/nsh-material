@@ -56,7 +56,6 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
@@ -65,7 +64,7 @@ import type { RoleName } from "../../foundation/theme";
 /** `md.comp.search-bar.*` — the SearchBar's PUBLIC value contract, declared
  * BEFORE its defaults. The single source for the component read
  * (`useCompTokens<SearchBarTokenContract>`), the resolver tree
- * (`SearchBarTokenTree`), the app's `md.comp.search-bar.*` and its
+ * (`ComponentTokenTree<SearchBarTokenContract>`), the app's `md.comp.search-bar.*` and its
  * overrides; the defaults below are CHECKED against it, never inferred back
  * from `typeof SEARCH_BAR_TOKENS`. */
 export interface SearchBarTokenContract {
@@ -149,8 +148,3 @@ export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
   // slot exists.
   focusIndicator: color("secondary"),
 };
-
-/** The SearchBar token tree's type (what ./search-bar's color resolver
- * reads) — from the explicit contract, never inferred from the defaults'
- * narrow expressions. */
-export type SearchBarTokenTree = ComponentTokenTree<SearchBarTokenContract>;

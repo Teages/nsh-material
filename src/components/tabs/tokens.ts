@@ -94,7 +94,6 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
@@ -149,9 +148,10 @@ export interface TabsSecondaryTokenContract {
 
 /** `md.comp.tabs.*` — the Tabs family's PUBLIC value contract, declared
  * BEFORE its defaults. The single source for the component read
- * (`useCompTokens<TabsTokenContract>`), the resolver tree (`TabsTokenTree`),
- * the app's `md.comp.tabs.*` and its overrides; the defaults below are
- * CHECKED against it, never inferred back from `typeof TABS_TOKENS`. */
+ * (`useCompTokens<TabsTokenContract>`), the resolver tree
+ * (`ComponentTokenTree<TabsTokenContract>`), the app's `md.comp.tabs.*` and
+ * its overrides; the defaults below are CHECKED against it, never inferred
+ * back from `typeof TABS_TOKENS`. */
 export interface TabsTokenContract {
   /** Static: the tablist View `backgroundColor` is only one consumer — the
    * hover/focus `blend(...)` composites read it too. */
@@ -253,7 +253,3 @@ export const TABS_TOKENS: ComponentDefaults<TabsTokenContract> = {
     contentOpacity: 0.38,
   },
 };
-
-/** The Tabs token tree's type (what ./tabs' color resolver reads) — from the
- * explicit contract, never inferred from the defaults' narrow expressions. */
-export type TabsTokenTree = ComponentTokenTree<TabsTokenContract>;

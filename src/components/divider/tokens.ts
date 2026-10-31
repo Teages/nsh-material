@@ -22,7 +22,6 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -50,8 +49,3 @@ export interface DividerTokenContract {
 export const DIVIDER_TOKENS: ComponentDefaults<DividerTokenContract> = {
   color: color("outlineVariant"),
 };
-
-/** The Divider token tree's type (what ./divider's color resolver reads) —
- * from the declared contract, never inferred from the defaults' narrow
- * expressions. */
-export type DividerTokenTree = ComponentTokenTree<DividerTokenContract>;

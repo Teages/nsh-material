@@ -105,10 +105,9 @@ import {
   CHECKBOX_TOKENS,
   type CheckboxOutlineTokenContract,
   type CheckboxTokenContract,
-  type CheckboxTokenTree,
 } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
 import type { TokenNode } from "../../foundation/material-theme";
 import { createRipple } from "../../foundation/ripple";
@@ -260,7 +259,7 @@ const IS_ANDROID = platform.os === "android";
  * cross-check (docs/tokens.md). */
 export function checkboxColors(
   state: CheckboxColorState,
-  tokens: CheckboxTokenTree,
+  tokens: ComponentTokenTree<CheckboxTokenContract>,
 ): CheckboxColors {
   // Mixed renders the indeterminate dash through the SELECTED rows —
   // androidx boxColor/borderColor/checkmarkColor share the checked rows

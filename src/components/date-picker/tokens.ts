@@ -99,7 +99,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -150,7 +149,7 @@ export interface DatePickerDayTokenContract {
 /** `md.comp.date-picker.*` — the Date Picker family's PUBLIC value
  * contract, declared BEFORE its defaults. The single source for the
  * component read (`useCompTokens<DatePickerTokenContract>`), the resolver
- * tree (`DatePickerTokenTree`), the app's `md.comp.date-picker.*` and its
+ * tree (`ComponentTokenTree<DatePickerTokenContract>`), the app's `md.comp.date-picker.*` and its
  * overrides; the defaults below are CHECKED against it, never inferred back
  * from `typeof DATE_PICKER_TOKENS`. */
 export interface DatePickerTokenContract {
@@ -283,8 +282,3 @@ export const DATE_PICKER_TOKENS: ComponentDefaults<DatePickerTokenContract> = {
     },
   },
 };
-
-/** The Date Picker token tree's type (what ./date-picker's color resolvers
- * read) — from the explicit contract, never inferred from the defaults'
- * narrow expressions. */
-export type DatePickerTokenTree = ComponentTokenTree<DatePickerTokenContract>;

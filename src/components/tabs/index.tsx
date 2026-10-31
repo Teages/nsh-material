@@ -117,12 +117,12 @@ import {
 import { Scroll, Text, View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import type { TokenNode } from "../../foundation/material-theme";
 import { SPRING_DEFAULT_SPATIAL } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
-import { TABS_TOKENS, type TabsTokenContract, type TabsTokenTree } from "./tokens";
+import { TABS_TOKENS, type TabsTokenContract } from "./tokens";
 import {
   blend,
   type ElevationLevel,
@@ -306,7 +306,7 @@ export function tabColors(
     disabled?: boolean;
     interaction?: TabInteraction;
   },
-  tokens: TabsTokenTree,
+  tokens: ComponentTokenTree<TabsTokenContract>,
 ): {
   /** STATIC: the label rows ride the disabled `withAlpha` projection. */
   label: string;
@@ -417,7 +417,7 @@ function TabCell(props: {
   customIndicator: () => boolean;
   /** The row's component token tree, bound once by Tabs (a context read
    * belongs in a component body, not in a resolver). */
-  tokens: TabsTokenTree;
+  tokens: ComponentTokenTree<TabsTokenContract>;
   onSelect: (id: string) => void;
   reportLayout: (id: string, bounds: Bounds) => void;
   testID: string;

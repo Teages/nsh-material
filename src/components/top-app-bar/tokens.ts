@@ -71,7 +71,6 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
@@ -154,8 +153,3 @@ export const TOP_APP_BAR_TOKENS: ComponentDefaults<TopAppBarTokenContract> = {
     color: color("onSurfaceVariant"),
   },
 };
-
-/** The TopAppBar token tree's type (what ./top-app-bar's color resolver reads)
- * — from the declared contract, never inferred from the defaults' narrow
- * expressions. */
-export type TopAppBarTokenTree = ComponentTokenTree<TopAppBarTokenContract>;

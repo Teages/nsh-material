@@ -64,11 +64,10 @@ import {
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import { useCompTokens } from "../../foundation/component-tokens";
+import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
 import {
   DOCKED_TOOLBAR_TOKENS,
   type DockedToolbarTokenContract,
-  type DockedToolbarTokenTree,
 } from "./tokens";
 import type { FloatingToolbarItem, FloatingToolbarOverflowState } from "../floating-toolbar";
 import data from "./tokens.json";
@@ -197,7 +196,7 @@ export function dockedToolbarOverflowCapacity(input: {
  * value than the one the bar painted. */
 export function dockedToolbarContainerColor(
   variant: DockedToolbarVariant = "standard",
-  tokens: DockedToolbarTokenTree,
+  tokens: ComponentTokenTree<DockedToolbarTokenContract>,
 ): string {
   return tokens[variant].container();
 }
@@ -213,7 +212,7 @@ export function dockedToolbarColors(
     selected?: boolean;
     disabled?: boolean;
   },
-  tokens: DockedToolbarTokenTree,
+  tokens: ComponentTokenTree<DockedToolbarTokenContract>,
 ): { container: string; content: string; stateLayer: string } {
   const set = tokens[state.variant ?? "standard"];
   // The per-state rows (selected re-fills the pill; the plain rows are the

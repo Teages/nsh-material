@@ -68,7 +68,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -169,8 +168,3 @@ export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract
     },
   },
 };
-
-/** The Navigation bar token tree's type (what ./navigation-bar's color
- * resolver reads) — from the declared contract, never inferred from the
- * defaults' narrow expressions. */
-export type NavigationBarTokenTree = ComponentTokenTree<NavigationBarTokenContract>;

@@ -94,7 +94,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -206,7 +205,3 @@ export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenCont
     },
   },
 };
-
-/** The Segmented Button token tree's type (what the color resolver reads) —
- * from the explicit contract, never inferred from the defaults. */
-export type SegmentedButtonTokenTree = ComponentTokenTree<SegmentedButtonTokenContract>;

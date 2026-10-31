@@ -30,7 +30,6 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
@@ -63,8 +62,3 @@ export const BADGE_TOKENS: ComponentDefaults<BadgeTokenContract> = {
   container: color("error"),
   content: color("onError"),
 };
-
-/** The Badge token tree's type (what ./badge's color resolver reads) — from
- * the declared contract, never inferred from the defaults' narrow
- * expressions. */
-export type BadgeTokenTree = ComponentTokenTree<BadgeTokenContract>;

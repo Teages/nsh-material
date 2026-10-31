@@ -121,11 +121,10 @@ import {
   WEEKDAY_NAMES,
 } from "../../foundation/calendar";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import {
   DATE_RANGE_PICKER_TOKENS,
   type DateRangePickerTokenContract,
-  type DateRangePickerTokenTree,
 } from "./tokens";
 import { Icon } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
@@ -206,7 +205,7 @@ export function dateRangePickerColors(
     today?: boolean;
     disabled?: boolean;
   },
-  tokens: DateRangePickerTokenTree,
+  tokens: ComponentTokenTree<DateRangePickerTokenContract>,
 ): {
   /** The day number's color (the cell Text's animatable slot). */
   label: AnimatedColor;

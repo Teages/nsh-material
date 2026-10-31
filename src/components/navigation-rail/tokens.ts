@@ -66,7 +66,6 @@ import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -169,8 +168,3 @@ export const NAVIGATION_RAIL_TOKENS: ComponentDefaults<NavigationRailTokenContra
   // (a `withAlpha` derivation — static, the dialog ruling).
   scrim: layer("scrim", 0.32),
 };
-
-/** The Navigation rail token tree's type (what ./navigation-rail's color
- * resolver reads) — from the declared contract, never inferred from the
- * defaults' narrow expressions. */
-export type NavigationRailTokenTree = ComponentTokenTree<NavigationRailTokenContract>;

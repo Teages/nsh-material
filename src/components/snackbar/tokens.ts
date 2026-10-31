@@ -73,7 +73,6 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenTree,
   StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
@@ -194,7 +193,3 @@ export const SNACKBAR_TOKENS: ComponentDefaults<SnackbarTokenContract> = {
     },
   },
 };
-
-/** The Snackbar token tree's type (what ./snackbar's color resolver reads) —
- * from the explicit contract, never inferred from the defaults. */
-export type SnackbarTokenTree = ComponentTokenTree<SnackbarTokenContract>;

@@ -144,12 +144,11 @@ import { Input } from "nsh/base";
 import { Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import {
   TEXT_FIELD_TOKENS,
   type TextFieldTokenContract,
-  type TextFieldTokenTree,
 } from "./tokens";
 import {
   STATE_LAYER_OPACITY,
@@ -407,7 +406,7 @@ export interface TextFieldColors {
 export function textFieldColors(
   variant: TextFieldVariant,
   state: TextFieldColorState,
-  tokens: TextFieldTokenTree,
+  tokens: ComponentTokenTree<TextFieldTokenContract>,
 ): TextFieldColors {
   const v = tokens[variant];
   const row = state.disabled

@@ -79,7 +79,6 @@
 import { derive } from "../../foundation/component-tokens";
 import type {
   ComponentDefaults,
-  ComponentTokenTree,
   Derive,
   StaticColor,
 } from "../../foundation/component-tokens";
@@ -152,7 +151,3 @@ export const FAB_TOKENS: ComponentDefaults<FabTokenContract> = {
   // md.comp.fab.surface.* — baseline style; icon.color = primary.
   surface: colorway("surfaceContainerHigh", "primary"),
 };
-
-/** The FAB token tree's type (what ./fab's color resolver reads) — from the
- * declared contract, never inferred from the defaults' narrow expressions. */
-export type FabTokenTree = ComponentTokenTree<FabTokenContract>;

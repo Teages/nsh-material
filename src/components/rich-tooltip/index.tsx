@@ -133,8 +133,8 @@ import {
 import { TooltipCaret, tooltipPillPlacement, type TooltipCaretPlacement } from "../tooltip";
 import { createSpringFade } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
-import { useCompTokens } from "../../foundation/component-tokens";
-import { RICH_TOOLTIP_TOKENS, type RichTooltipTokenTree } from "./tokens";
+import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
+import { RICH_TOOLTIP_TOKENS, type RichTooltipTokenContract } from "./tokens";
 import {
   STATE_LAYER_OPACITY,
   cornerRadius,
@@ -145,8 +145,6 @@ import {
 } from "../../foundation/theme";
 import data from "./tokens.json";
 import tooltipData from "../tooltip/tokens.json";
-
-import type { RichTooltipTokenContract } from "./tokens";
 
 export * from "./tokens";
 
@@ -495,7 +493,7 @@ function RichTooltipPill(props: RichTooltipPillProps) {
 function RichTooltipActionRow(props: {
   label: string;
   onPress: () => void;
-  tokens: RichTooltipTokenTree;
+  tokens: ComponentTokenTree<RichTooltipTokenContract>;
   layers: () => { ripple: string; hover: string; focus: string };
   testID?: string;
 }) {
