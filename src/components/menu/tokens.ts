@@ -72,29 +72,40 @@
  *   md.comp.menu.item.stateLayer.{hover,focus,pressed}
  *   md.comp.menu.item.selected.{container,content}
  *   md.comp.menu.item.disabled.content
+ *   md.comp.menu.autocomplete.{container,outline,label,input,selection,
+ *                               trailingIcon}
  *
  * The per-state groups are deliberately explicit: every row the resolver
  * reads is its own leaf, so a theme can retune one state without disturbing
  * its siblings.
  *
- * Leaf contracts: the panel/divider fills and the trailing-text, autocomplete
- * container/outline/input leaves are `AnimatedColor` — their every consumer
- * is an animatable slot (the panels' and the field's View `backgroundColor`
- * / `borderColor`, the floating label's `backgroundColor`, the Text `color`
- * and the Input text `color`), so a theme may override them with an
- * `AnimatedNode`. The rest stay `StaticColor`: `item.label` also paints the
- * selected row's check through the Icon's Canvas color; `item.icon` and
- * `submenu.indicator` are Icon paints; the state layers feed the
- * `blend(...)`/`withAlpha(...)` hover composites and the ripple ink (and
- * `item.selected.container` also feeds that blend); `autocomplete.label`
- * paints the trailing Icon next to its Text; the selection rides the Input's
- * static `selectionColor` channel; and `focusIndicator` /
- * `autocomplete.trailingIcon` are transcribed-not-applied rows with no
- * consumer yet.
+ * Leaf contracts: the PUBLIC value contract is `MenuTokenContract` below,
+ * declared BEFORE the defaults (`MENU_TOKENS` is checked against it as
+ * `ComponentDefaults<MenuTokenContract>`; the public type never comes from
+ * `typeof MENU_TOKENS`). The panel/divider fills and the trailing-text,
+ * autocomplete container/outline/input leaves are `AnimatedColor` — their
+ * every consumer is an animatable slot (the panels' and the field's View
+ * `backgroundColor` / `borderColor`, the floating label's `backgroundColor`,
+ * the Text `color` and the Input text `color`), so a theme may override
+ * them with an `AnimatedNode`. The rest stay `StaticColor`: `item.label`
+ * also paints the selected row's check through the Icon's Canvas color;
+ * `item.icon` and `submenu.indicator` are Icon paints; the state layers
+ * feed the `blend(...)`/`withAlpha(...)` hover composites and the ripple
+ * ink (and `item.selected.container` also feeds that blend);
+ * `autocomplete.label` paints the trailing Icon next to its Text; the
+ * selection rides the Input's static `selectionColor` channel; and
+ * `focusIndicator` / `autocomplete.trailingIcon` are
+ * transcribed-not-applied rows with no consumer yet.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -104,7 +115,7 @@ import type { RoleName } from "../../foundation/theme";
  * STATIC because icons paint through the Icon's Canvas color, the state
  * layers go through `withAlpha`/`blend`/the ripple, and the not-applied rows
  * have no consumer to widen for. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -118,12 +129,76 @@ function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedCol
 
 /** A system role at an opacity — a derivation, because it composes two
  * tokens (the disabled content: on-surface @0.38). */
-function layer(role: RoleName, opacity: number): Derive<string> {
+function layer(role: RoleName, opacity: number): Derive<StaticColor> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/** `md.comp.menu.*` — the Menu's token definitions. */
-export const MENU_TOKENS = {
+/** `md.comp.menu.*` — the Menu's PUBLIC value contract, the single source
+ * for the component read (`useCompTokens<MenuTokenContract>`), the
+ * resolver tree (`MenuTokenTree`), the app's `md.comp.menu.*` and its
+ * overrides. Never derived from `typeof MENU_TOKENS`; see the header's
+ * leaf-contracts note for the per-slot classification. */
+export interface MenuTokenContract {
+  /** The panel's and the submenu panel's View `backgroundColor`. */
+  container: AnimatedColor;
+  /** The MenuDivider's View `backgroundColor`. */
+  divider: AnimatedColor;
+  /** Static: transcribed-not-applied (no consumer to widen for). */
+  focusIndicator: StaticColor;
+  item: {
+    /** Static: the label Text `color` AND the selected check's Icon Canvas
+     * paint. */
+    label: StaticColor;
+    /** Static: an Icon Canvas paint (leading/trailing icons). */
+    icon: StaticColor;
+    /** The trailing Text's `color` (its only consumer). */
+    trailingText: AnimatedColor;
+    /** Static: the `blend`/`withAlpha` hover composites and the ripple
+     * ink. */
+    stateLayer: {
+      hover: StaticColor;
+      focus: StaticColor;
+      pressed: StaticColor;
+    };
+    selected: {
+      /** Static: the row fill AND the hover/focus `blend(...)` input. */
+      container: StaticColor;
+      /** Static: label/icons/layer share this content color — the layer
+       * rides `withAlpha`. */
+      content: StaticColor;
+    };
+    disabled: {
+      /** Static: the dim feeds the label (check Icon Canvas), the icons
+       * and the trailing Text. */
+      content: StaticColor;
+    };
+  };
+  submenu: {
+    /** Static: the submenu affordance's Icon Canvas paint. */
+    indicator: StaticColor;
+  };
+  autocomplete: {
+    /** The trigger's and the floating label's View/Text `backgroundColor`
+     * (one slot type — TextStyle extends ViewStyle). */
+    container: AnimatedColor;
+    /** The trigger View's `borderColor`. */
+    outline: AnimatedColor;
+    /** Static: the floating Text AND the trailing expand-more Icon read
+     * it (the Icon paints through the static Canvas color). */
+    label: StaticColor;
+    /** The Input's text `color` (the text-field input precedent). */
+    input: AnimatedColor;
+    /** Static: the Input's `selectionColor` channel (ColorValue-only). */
+    selection: StaticColor;
+    /** Static: transcribed with no consumer (the trigger's trailing Icon
+     * reads `label`, not this row). */
+    trailingIcon: StaticColor;
+  };
+}
+
+/** `md.comp.menu.*` — the Menu's token definitions, CHECKED against the
+ * contract above (a wrong or missing default is a compile error). */
+export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
   // md.comp.menu.container.color = surface-container (androidx
   // MenuTokens.ContainerColor agrees). ANIMATED: the panel's and the
   // submenu panel's View `backgroundColor`.
@@ -193,5 +268,7 @@ export const MENU_TOKENS = {
   },
 };
 
-/** The Menu token tree's type (what ./menu's color resolvers read). */
-export type MenuTokenTree = ComponentTokenTree<typeof MENU_TOKENS>;
+/** The Menu token tree's type (what ./menu's color resolvers read) — from
+ * the explicit contract, never inferred from the defaults' narrow
+ * expressions. */
+export type MenuTokenTree = ComponentTokenTree<MenuTokenContract>;

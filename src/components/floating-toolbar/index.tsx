@@ -104,6 +104,7 @@ import {
 import { useCompTokens } from "../../foundation/component-tokens";
 import {
   FLOATING_TOOLBAR_TOKENS,
+  type FloatingToolbarTokenContract,
   type FloatingToolbarTokenTree,
 } from "./tokens";
 import data from "./tokens.json";
@@ -337,7 +338,10 @@ function FloatingToolbarRow(props: {
   const ripple = createRipple();
   /** The row's own component tokens (md.comp.floating-toolbar.*), bound to
    * the nearest theme — a row renders unregistered through its defaults. */
-  const tokens = useCompTokens(FLOATING_TOOLBAR_TOKENS, "floating-toolbar");
+  const tokens = useCompTokens<FloatingToolbarTokenContract>(
+    FLOATING_TOOLBAR_TOKENS,
+    "floating-toolbar",
+  );
   const label = () => props.item().label;
   // Accessible name in BOTH states (collapsed pill is icon-only):
   // explicit `accessibilityLabel` > `label` > icon NAME humanized
@@ -459,7 +463,10 @@ function FloatingToolbarOverflowTrigger(props: {
   const open = signal(false);
   const ripple = createRipple();
   /** The trigger's own component tokens (md.comp.floating-toolbar.*). */
-  const tokens = useCompTokens(FLOATING_TOOLBAR_TOKENS, "floating-toolbar");
+  const tokens = useCompTokens<FloatingToolbarTokenContract>(
+    FLOATING_TOOLBAR_TOKENS,
+    "floating-toolbar",
+  );
   const colors = () => floatingToolbarColors({}, tokens);
   const layered = (alpha: number): string =>
     stateLayerBackground(colors().container, colors().stateLayer, alpha);
@@ -538,7 +545,10 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   /** The toolbar's own component tokens (md.comp.floating-toolbar.*), bound
    * to the nearest theme — an unregistered toolbar still renders its
    * defaults. */
-  const tokens = useCompTokens(FLOATING_TOOLBAR_TOKENS, "floating-toolbar");
+  const tokens = useCompTokens<FloatingToolbarTokenContract>(
+    FLOATING_TOOLBAR_TOKENS,
+    "floating-toolbar",
+  );
   // The measured main-axis run is the overflow input when the host does
   // not already pin `maxSize` (onLayout reports the real frame; the
   // demos' narrow/short boxes pass maxSize so hiding rows cannot feed

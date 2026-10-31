@@ -31,6 +31,7 @@ import { Scroll, mount, signal, Text, View } from "nsh";
 import {
   IconButton,
   iconButtonColors,
+  type IconButtonTokenContract,
   type IconButtonVariant,
   useCompTokens,
   ICON_BUTTON_TOKENS,
@@ -116,7 +117,7 @@ function IconButtonDemoApp() {
   const taps = signal(0);
   const selected = signal(false);
   const bump = () => taps.update((c) => c + 1);
-  const tokens = useCompTokens(ICON_BUTTON_TOKENS, "icon-button");
+  const tokens = useCompTokens<IconButtonTokenContract>(ICON_BUTTON_TOKENS, "icon-button");
   const colors = (v: IconButtonVariant, state?: { selected?: boolean; disabled?: boolean }) =>
     iconButtonColors(v, state ?? {}, tokens);
 

@@ -27,9 +27,9 @@
 import { expect, open, test } from "nsh/test";
 
 import { iconButtonColors } from "./index";
-import { BUTTON_TOKENS } from "./tokens";
+import { BUTTON_TOKENS, type ButtonTokenTree } from "./tokens";
 import { componentTokenTree } from "../../foundation/component-tokens";
-import { ICON_BUTTON_TOKENS } from "./icon-button-tokens";
+import { ICON_BUTTON_TOKENS, type IconButtonTokenTree } from "./icon-button-tokens";
 import buttonData from "./tokens.json";
 import iconButtonData from "./icon-button.json";
 import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAlpha } from "../../foundation/theme";
@@ -186,17 +186,20 @@ test("toggle data: every variant's toggle group has the five rows the renderer p
   // The COLOR rows are component tokens now (./button-tokens.ts), so their role
   // table is asserted where it lives: the resolved values are covered by
   // ./component-tokens.test.tsx against the same paths a theme overrides.
-  // What is asserted here is the SHAPE the renderer relies on.
+  // What is asserted here is the SHAPE the renderer relies on — read through
+  // the resolver TREE (the contract-typed view the components use), not the raw
+  // defaults: every declared path has a handle there, which is exactly the
+  // shape the renderer picks rows from.
+  const tokens: ButtonTokenTree = componentTokenTree(BUTTON_TOKENS, null, "button");
   const rows = ["unselected", "unselectedDisabled", "selected", "selectedDisabled"] as const;
   for (const variant of ["filled", "tonal", "elevated", "outlined", "text"] as const) {
-    const toggle = (BUTTON_TOKENS as Record<string, { toggle: Record<string, unknown> }>)[
-      variant
-    ].toggle;
-    expect(typeof toggle.on).toBe("boolean");
+    const toggle = tokens[variant].toggle;
+    expect(typeof toggle.on()).toBe("boolean");
     for (const row of rows) {
-      const slots = toggle[row] as Record<string, unknown>;
-      for (const slot of ["container", "content", "stateLayer", "outline"]) {
-        expect(slot in slots).toBe(true);
+      const slots = toggle[row];
+      for (const slot of ["container", "content", "stateLayer", "outline"] as const) {
+        // Null-defaulted leaves still expose a handle: absence is the READ.
+        expect(typeof slots[slot]).toBe("function");
       }
     }
   }
@@ -306,7 +309,7 @@ test("icon button resolver: transparent states carry no container or outline (pu
   // Only LITERAL leaves are read here: resolving a role reference or a derive()
   // needs a mounted app (`token()` has no value outside one), so the themed
   // rows are probed above/below.
-  const tokens = componentTokenTree(ICON_BUTTON_TOKENS, null, "icon-button");
+  const tokens: IconButtonTokenTree = componentTokenTree(ICON_BUTTON_TOKENS, null, "icon-button");
   expect(tokens.standard.unselected.container()).toBeNull();
   expect(tokens.standard.unselected.outline()).toBeNull();
   // The outlined toggle is transparent until selected (the border is its only

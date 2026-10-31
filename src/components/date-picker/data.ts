@@ -130,7 +130,10 @@ export function datePickerDayColors(
  * inside JSX/computed when it must be reactive. */
 export function datePickerColors(tokens: DatePickerTokenTree): {
   container: AnimatedColor;
-  scrim: string;
+  /** The scrim leaf lands only on a View `backgroundColor`, so an override
+   * may supply an AnimatedNode; the DEFAULT is the `withAlpha` composite
+   * (the resolver reports the leaf as-is). */
+  scrim: AnimatedColor;
   weekday: AnimatedColor;
   monthLabel: AnimatedColor;
   headline: AnimatedColor;

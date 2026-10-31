@@ -55,35 +55,84 @@
  * engine skips hover/focus/active while disabled); the resolver reports the
  * variant's enabled layer for completeness.
  *
- * ## Animated slots (AnimatedNode-capable leaves)
+ * ## Leaf contracts
  *
- * `outlined.outline` and `outlined.disabled.outline` are the set's only
- * ANIMATED leaves: their sole consumer is the joined pill frame's View
- * `borderColor`, which nsh animates, so a theme override may supply an
- * `AnimatedNode` (`TokenNode<AnimatedColor>`); `outlined.divider` is a plain
- * reference whose only consumer is a View `backgroundColor`, so it widens
- * too. Every other leaf stays static (`string`): the containers feed the
- * pre-composited `stateLayerBackground(...)`/`blend(...)` hover/focus
- * composites, the content feeds the Canvas-drawn icons beside the label
- * Text, the state layer goes through `withAlpha` (the Android ripple) and
- * the ripple ink, and the filled/tonal/elevated dividers are `withAlpha`
- * derivations (the Dialog scrim ruling: a withAlpha-composed value stays
- * a static leaf).
+ * The PUBLIC value contract is `SplitButtonVariantTokenContract` /
+ * `SplitButtonTokenContract` below (declared before the defaults;
+ * `SPLIT_BUTTON_TOKENS` is checked against them). The border and divider
+ * leaves are the set's ANIMATED slots: `outline` (enabled and disabled)
+ * lands only on the joined pill frame's View `borderColor`, and EVERY
+ * variant's `divider` — the outlined plain reference AND the
+ * filled/tonal/elevated `layer()` approximations — lands only on the
+ * hairline divider View's `backgroundColor`, so a theme override may supply
+ * an `AnimatedNode` on any of them (a derived DEFAULT does not constrain its
+ * slot). Every other leaf stays `StaticColor`: the containers (disabled
+ * included — `stateLayerBackground` reads whatever container the state
+ * resolves to) feed the hover/focus composites, the content feeds the
+ * Canvas-drawn icons beside the label Text, and the state layer goes
+ * through `withAlpha` (the Android ripple) and the ripple ink.
  */
 
 import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
+  ComponentDefaults,
   ComponentTokenTree,
   Derive,
+  StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
+/** One configuration's PUBLIC value contract (the override surface of
+ * `md.comp.split-button.<variant>.*`). Declared BEFORE the defaults; see the
+ * header's leaf-contracts note for the per-slot classification. */
+export interface SplitButtonVariantTokenContract {
+  /** Static: the segment View `backgroundColor` is only one consumer — the
+   * hover/focus `stateLayerBackground(...)` composite reads it too. `null` =
+   * the outlined variant's transparent rest container. */
+  container: StaticColor | null;
+  /** Static: the Canvas-drawn Icon color beside the label Text. */
+  content: StaticColor;
+  /** Static: `withAlpha` (the Android ripple color) and the ripple ink. */
+  stateLayer: StaticColor;
+  /** The joined pill frame's View `borderColor` (its only consumer);
+   * `null` = no border (every non-outlined variant). */
+  outline: AnimatedColor | null;
+  /** The hairline divider View's `backgroundColor` (its only consumer). */
+  divider: AnimatedColor;
+  disabled: {
+    /** Static: the disabled fill also flows through the
+     * `stateLayerBackground(...)` composite (`layerBg` reads the resolver's
+     * container row). `null` = the outlined variant stays transparent. */
+    container: StaticColor | null;
+    /** Static: the Canvas-drawn Icon color beside the label Text. */
+    content: StaticColor;
+    /** The disabled border → View `borderColor` only; `null` = none. */
+    outline: AnimatedColor | null;
+    /** The disabled divider → the hairline View `backgroundColor` only. */
+    divider: AnimatedColor;
+  };
+}
+
+/** `md.comp.split-button.*` — the Split Button family's PUBLIC value
+ * contract, the single source for the component read
+ * (`useCompTokens<SplitButtonTokenContract>`), the resolver tree
+ * (`SplitButtonTokenTree`), the app's `md.comp.split-button.*` and its
+ * overrides. Never derived from `typeof SPLIT_BUTTON_TOKENS`. */
+export interface SplitButtonTokenContract {
+  filled: SplitButtonVariantTokenContract;
+  tonal: SplitButtonVariantTokenContract;
+  elevated: SplitButtonVariantTokenContract;
+  outlined: SplitButtonVariantTokenContract;
+}
+
 /** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+ * what keeps the token a live reference instead of a copied string. STATIC:
+ * the containers feed the `stateLayerBackground(...)` composites and the
+ * content feeds the Canvas-drawn icons. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -96,7 +145,7 @@ function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedCol
 
 /** A system role at an opacity — a derivation, because it composes two tokens
  * (the disabled rows and the divider approximation). */
-function layer(role: RoleName, opacity: number): Derive<string> {
+function layer(role: RoleName, opacity: number): Derive<StaticColor> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
@@ -109,8 +158,10 @@ const DISABLED_CONTENT = layer("onSurface", 0.38);
  * = the md.sys disabled container opacity). */
 const DISABLED_DIVIDER = layer("onSurface", 0.12);
 
-/** `md.comp.split-button.*` — the Split Button's token definitions. */
-export const SPLIT_BUTTON_TOKENS = {
+/** `md.comp.split-button.*` — the Split Button's token definitions, CHECKED
+ * against the contract above (a wrong or missing default is a compile
+ * error; the public type never comes from `typeof SPLIT_BUTTON_TOKENS`). */
+export const SPLIT_BUTTON_TOKENS: ComponentDefaults<SplitButtonTokenContract> = {
   filled: {
     container: color("primary"),
     content: color("onPrimary"),
@@ -169,5 +220,7 @@ export const SPLIT_BUTTON_TOKENS = {
   },
 };
 
-/** The Split Button token tree's type (what the color resolver reads). */
-export type SplitButtonTokenTree = ComponentTokenTree<typeof SPLIT_BUTTON_TOKENS>;
+/** The Split Button token tree's type (what the color resolver reads) — from
+ * the explicit contract, never inferred from the defaults' narrow
+ * expressions. */
+export type SplitButtonTokenTree = ComponentTokenTree<SplitButtonTokenContract>;

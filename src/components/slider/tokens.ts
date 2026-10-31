@@ -4,7 +4,9 @@
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
  * reads the slider) or an explicit DERIVATION (`layer("onSurface", 0.38)` → a
- * disabled row). The five size sets, the track/handle/stop geometry, the
+ * disabled row). The public value contract (`SliderTokenContract`) is declared
+ * before the defaults and every leaf is checked against it. The five size
+ * sets, the track/handle/stop geometry, the
  * value-indicator type mix, the behavior and motion rows stay in
  * ./tokens.json; the color tables are not in the JSON any more.
  *
@@ -64,7 +66,13 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -104,8 +112,47 @@ function enabledRow() {
   };
 }
 
-/** `md.comp.slider.*` — the Slider's token definitions. */
-export const SLIDER_TOKENS = {
+/**
+ * The Slider's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * The enabled/interaction rows land in animatable View/Text color slots, so
+ * each leaf is `AnimatedColor`. The disabled rows are `layer(...)`
+ * (`withAlpha`) derivations and the inset icon paints through the Icon's
+ * Canvas color, so those stay `StaticColor`.
+ */
+export interface SliderRowTokenContract {
+  activeTrack: AnimatedColor;
+  inactiveTrack: AnimatedColor;
+  handle: AnimatedColor;
+  stopActive: AnimatedColor;
+  stopInactive: AnimatedColor;
+}
+
+/** The disabled row's leaves are all `withAlpha` compositions. */
+export interface SliderDisabledRowTokenContract {
+  activeTrack: StaticColor;
+  inactiveTrack: StaticColor;
+  handle: StaticColor;
+  stopActive: StaticColor;
+  stopInactive: StaticColor;
+}
+
+export interface SliderTokenContract {
+  enabled: SliderRowTokenContract;
+  hover: SliderRowTokenContract;
+  focus: SliderRowTokenContract;
+  pressed: SliderRowTokenContract;
+  disabled: SliderDisabledRowTokenContract;
+  valueIndicator: {
+    container: AnimatedColor;
+    text: AnimatedColor;
+  };
+  insetIcon: StaticColor;
+}
+
+/** `md.comp.slider.*` — the Slider's token definitions, checked against the
+ * contract above. */
+export const SLIDER_TOKENS: ComponentDefaults<SliderTokenContract> = {
   enabled: enabledRow(),
   // The current generation does not change colors under interaction — only
   // the handle width reacts. The rows are kept separate so each state is
@@ -129,5 +176,7 @@ export const SLIDER_TOKENS = {
   insetIcon: color("onPrimary"),
 };
 
-/** The Slider token tree's type (what ./slider's color resolver reads). */
-export type SliderTokenTree = ComponentTokenTree<typeof SLIDER_TOKENS>;
+/** The Slider token tree's type (what ./slider's color resolver reads) — from
+ * the declared contract, never inferred from the defaults' narrow
+ * expressions. */
+export type SliderTokenTree = ComponentTokenTree<SliderTokenContract>;

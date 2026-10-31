@@ -24,6 +24,7 @@ import {
   menuItemColors,
   menuColors,
   MENU_TOKENS,
+  type MenuTokenContract,
 } from "../../src";
 import type { AnimatedColor } from "../../src";
 import type { JSX } from "nsh";
@@ -37,7 +38,7 @@ function Caption(props: { children: string }) {
  * fill and the state layers draw on Views — span-unreadable; the resolver values
  * ride the probe text's COLOR, per the encoded-probe precedent). */
 function ProbeRow() {
-  const tokens = useCompTokens(MENU_TOKENS, "menu");
+  const tokens = useCompTokens<MenuTokenContract>(MENU_TOKENS, "menu");
   const surface = () => menuColors(tokens);
   const plain = () => menuItemColors({}, tokens);
   const sel = () => menuItemColors({ selected: true }, tokens);

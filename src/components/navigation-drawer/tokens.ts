@@ -3,7 +3,9 @@
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("surfaceContainerLow")` → `sys.color.surfaceContainerLow`) or an
- * explicit DERIVATION (`layer("scrim", 0.32)` → the modal scrim). The drawer's
+ * explicit DERIVATION (`layer("scrim", 0.32)` → the modal scrim). The public
+ * value contract (`NavigationDrawerTokenContract`) is declared before the
+ * defaults and every leaf is checked against it. The drawer's
  * geometry (360dp width, 56dp full-width item pill, 12dp inset, end-corner
  * shape, elevations, label-large type), its motion, variants and behavior
  * notes stay in ./tokens.json; the color tables are not
@@ -61,7 +63,13 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -86,9 +94,43 @@ function layer(role: RoleName, opacity: number): Derive<string> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/** `md.comp.navigation-drawer.*` — the navigation drawer's token
- * definitions. */
-export const NAVIGATION_DRAWER_TOKENS = {
+/**
+ * The navigation drawer's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * The standard/modal containers, the headline and every item label land in
+ * animatable View/Text color slots (`AnimatedColor`). The `withAlpha` scrim,
+ * the icons, the indicator and every state layer have static consumers, so
+ * they stay `StaticColor`.
+ */
+export interface NavigationDrawerTokenContract {
+  container: {
+    standard: AnimatedColor;
+    modal: AnimatedColor;
+    scrim: StaticColor;
+  };
+  item: {
+    indicator: StaticColor;
+    active: {
+      icon: StaticColor;
+      label: AnimatedColor;
+      hoverLayer: StaticColor;
+      focusLayer: StaticColor;
+      pressedLayer: StaticColor;
+    };
+    inactive: {
+      icon: StaticColor;
+      label: AnimatedColor;
+      hoverLayer: StaticColor;
+      focusLayer: StaticColor;
+      pressedLayer: StaticColor;
+    };
+  };
+  headline: AnimatedColor;
+}
+
+/** `md.comp.navigation-drawer.*` — the navigation drawer's token definitions,
+ * checked against the contract above. */
+export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenContract> = {
   container: {
     // Standard + dismissible docks (the same styling — androidx gives both
     // sheets the same defaults).
@@ -127,5 +169,6 @@ export const NAVIGATION_DRAWER_TOKENS = {
 };
 
 /** The Navigation drawer token tree's type (what ./navigation-drawer's color
- * resolver reads). */
-export type NavigationDrawerTokenTree = ComponentTokenTree<typeof NAVIGATION_DRAWER_TOKENS>;
+ * resolver reads) — from the declared contract, never inferred from the
+ * defaults' narrow expressions. */
+export type NavigationDrawerTokenTree = ComponentTokenTree<NavigationDrawerTokenContract>;

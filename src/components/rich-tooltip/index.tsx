@@ -147,6 +147,8 @@ import {
 import data from "./tokens.json";
 import tooltipData from "../tooltip/tokens.json";
 
+import type { RichTooltipTokenContract } from "./tokens";
+
 export * from "./tokens";
 
 /** Plain tooltip's transient default (the brief's hub/androidx 1500ms —
@@ -428,7 +430,7 @@ function RichTooltipPill(props: RichTooltipPillProps) {
   /** The rich Tooltip's own component tokens (md.comp.rich-tooltip.*), bound
    * to the nearest theme — so an unregistered tooltip still resolves the
    * defaults, and the caller reads the value the pill paints. */
-  const tokens = useCompTokens(RICH_TOOLTIP_TOKENS, "rich-tooltip");
+  const tokens = useCompTokens<RichTooltipTokenContract>(RICH_TOOLTIP_TOKENS, "rich-tooltip");
   const colors = computed(() => richTooltipColors(tokens));
   // The pill's own half height, for the side placements' vertical
   // centering (a percentage translate does not exist): measured from the

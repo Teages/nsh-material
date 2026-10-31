@@ -5,17 +5,19 @@
  * role (`color("onSurface")` → `sys.color.onSurface`, resolved in the scope
  * that reads the bar); the state-layer OPACITIES are literals copied from the
  * sys state tokens (hover 0.08 / pressed 0.1, sys.json
- * state.stateLayerOpacity). Per-leaf typing: `inputText` lands on the
- * Input's animatable Text `color` (`animatedColor(...)` — an override may
- * supply an AnimatedNode); everything else feeds a static consumer — the
- * hover composite `blend`s the state layer into the fill, the trailing
- * actions run the layer through the Android ripple / `ripple.ink` /
- * `withAlpha` state machinery, the icons draw on the static `Icon` paint,
- * the query placeholder reads the non-animatable `placeholderTextColor`, and
- * the recorded-not-applied focus indicator has no animated slot — so those
- * leaves stay `color(...)` (`StaticColor`). Geometry (56dp pill, level3
- * elevation, the contained/divided spacing rows and the margin morph) stays
- * in ./tokens.json; the color tables are not in the JSON any more.
+ * state.stateLayerOpacity). Leaf contracts: the PUBLIC value contract is
+ * `SearchBarTokenContract` below (declared before the defaults;
+ * `SEARCH_BAR_TOKENS` is checked against it). `inputText` lands on the
+ * Input's animatable Text `color` (`AnimatedColor` — an override may supply
+ * an AnimatedNode); everything else feeds a static consumer — the hover
+ * composite `blend`s the state layer into the fill, the trailing actions run
+ * the layer through the Android ripple / `ripple.ink` / `withAlpha` state
+ * machinery, the icons draw on the static `Icon` paint, the query placeholder
+ * reads the non-animatable `placeholderTextColor`, and the recorded-not-
+ * applied pressed/focus rows have no animated slot — so those leaves stay
+ * `StaticColor`. Geometry (56dp pill, level3 elevation, the contained/divided
+ * spacing rows and the margin morph) stays in ./tokens.json; the color
+ * tables are not in the JSON any more.
  *
  * ## Where the tables come from
  *
@@ -51,9 +53,54 @@
  *   md.comp.search-bar.focusIndicator
  */
 
-import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
+
+/** `md.comp.search-bar.*` — the SearchBar's PUBLIC value contract, declared
+ * BEFORE its defaults. The single source for the component read
+ * (`useCompTokens<SearchBarTokenContract>`), the resolver tree
+ * (`SearchBarTokenTree`), the app's `md.comp.search-bar.*` and its
+ * overrides; the defaults below are CHECKED against it, never inferred back
+ * from `typeof SEARCH_BAR_TOKENS`. */
+export interface SearchBarTokenContract {
+  /** Static: the pill View `backgroundColor` is only one consumer — the
+   * hover composite `blend(...)`s the state layer into this fill. */
+  container: StaticColor;
+  hover: {
+    /** Static: the `blend(...)` input. */
+    stateLayer: StaticColor;
+    /** md.sys.state.hover.state-layer-opacity (sys.json: 0.08). */
+    opacity: number;
+  };
+  pressed: {
+    /** Static: a recorded row with no applied consumer — the pressed
+     * indication rides the trailing actions' own content-color machinery,
+     * which composes through `withAlpha` (no animated slot). */
+    stateLayer: StaticColor;
+    /** md.sys.state.pressed.state-layer-opacity (sys.json: 0.1). */
+    opacity: number;
+  };
+  /** Static: the Canvas-drawn Icon's paint color. */
+  leadingIcon: StaticColor;
+  /** Static: the Icon paint AND the trailing actions' ripple / `withAlpha`
+   * / ink layers. */
+  trailingIcon: StaticColor;
+  /** The query text — the Input's animatable Text `color` (its only
+   * consumer). */
+  inputText: AnimatedColor;
+  /** Static: the query placeholder reads `placeholderColor` (not
+   * animatable). */
+  supportingText: StaticColor;
+  /** Static: transcribed, not applied to the render (see the header) — no
+   * animated slot exists. */
+  focusIndicator: StaticColor;
+}
 
 /** A reference to a system color role. Returning the NODE (not its value) is
  * what keeps the token a live reference instead of a copied string. STATIC:
@@ -67,11 +114,13 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
 /** A reference whose consumed slot is animatable — the query text rides the
  * Input's Text `color`. */
 function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
-  return (md: BaseTheme) => md.sys.color[role];
+  return (md) => md.sys.color[role];
 }
 
-/** `md.comp.search-bar.*` — the SearchBar's token definitions. */
-export const SEARCH_BAR_TOKENS = {
+/** `md.comp.search-bar.*` — the SearchBar's token definitions, CHECKED
+ * against the contract above (a wrong or missing default is a compile
+ * error; the public type never comes from `typeof SEARCH_BAR_TOKENS`). */
+export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
   // STATIC: the hover composite `blend`s the state layer into this fill.
   container: color("surfaceContainerHigh"),
   hover: {
@@ -101,5 +150,7 @@ export const SEARCH_BAR_TOKENS = {
   focusIndicator: color("secondary"),
 };
 
-/** The SearchBar token tree's type (what ./search-bar's color resolver reads). */
-export type SearchBarTokenTree = ComponentTokenTree<typeof SEARCH_BAR_TOKENS>;
+/** The SearchBar token tree's type (what ./search-bar's color resolver
+ * reads) — from the explicit contract, never inferred from the defaults'
+ * narrow expressions. */
+export type SearchBarTokenTree = ComponentTokenTree<SearchBarTokenContract>;

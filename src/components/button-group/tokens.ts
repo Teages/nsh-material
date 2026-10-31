@@ -5,7 +5,9 @@
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("secondaryContainer")` → `sys.color.secondaryContainer`,
  * resolved in the scope that reads the segment) or an explicit DERIVATION
- * (`layer("onSurface", 0.38)` → the disabled content). Sizes, shapes, metrics,
+ * (`layer("onSurface", 0.38)` → the disabled content). The public value
+ * contract (`ButtonGroupTokenContract`) is declared before the defaults and
+ * every leaf is checked against it. Sizes, shapes, metrics,
  * the press-expand motion and the behavior rows stay design data in
  * ./tokens.json — the color tables are not in the JSON any more.
  *
@@ -70,12 +72,17 @@
  * pre-composited `stateLayerBackground(...)` hover/focus blends (and the
  * unselected rows are null), the content feeds the Canvas-drawn icon
  * beside the label Text, and the state layer goes through `withAlpha`
- * (the Android ripple color) and the ripple ink. The docs/tokens.md
- * whole-family deferral applies verbatim here.
+ * (the Android ripple color) and the ripple ink — the declared contract keeps
+ * them `StaticColor`.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type {
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -99,8 +106,34 @@ function layer(role: RoleName, opacity: number): Derive<string> {
  * the token color cannot apply to it). */
 const DISABLED_CONTENT_OPACITY = 0.38;
 
-/** `md.comp.button-group.*` — the Connected Button Group's token definitions. */
-export const BUTTON_GROUP_TOKENS = {
+/**
+ * The Connected Button Group's PUBLIC value contract, declared BEFORE the
+ * defaults.
+ *
+ * Every leaf has a static consumer (`stateLayerBackground`, the Canvas-drawn
+ * icon beside the label, `withAlpha` ripples/ink), so all colors are
+ * `StaticColor`. `container` is nullable: the unselected rows are the
+ * transparent/no-container rows; `contentOpacity` is the literal 0.38.
+ */
+export interface ButtonGroupStateTokenContract {
+  container: StaticColor | null;
+  content: StaticColor;
+  stateLayer: StaticColor;
+  disabled: {
+    container: StaticColor | null;
+    content: StaticColor;
+    contentOpacity: number;
+  };
+}
+
+export interface ButtonGroupTokenContract {
+  selected: ButtonGroupStateTokenContract;
+  unselected: ButtonGroupStateTokenContract;
+}
+
+/** `md.comp.button-group.*` — the Connected Button Group's token definitions,
+ * checked against the contract above. */
+export const BUTTON_GROUP_TOKENS: ComponentDefaults<ButtonGroupTokenContract> = {
   selected: {
     container: color("secondaryContainer"),
     content: color("onSecondaryContainer"),
@@ -127,5 +160,6 @@ export const BUTTON_GROUP_TOKENS = {
 };
 
 /** The Connected Button Group token tree's type (what the color resolver
- * reads). */
-export type ButtonGroupTokenTree = ComponentTokenTree<typeof BUTTON_GROUP_TOKENS>;
+ * reads) — from the declared contract, never inferred from the defaults'
+ * narrow expressions. */
+export type ButtonGroupTokenTree = ComponentTokenTree<ButtonGroupTokenContract>;

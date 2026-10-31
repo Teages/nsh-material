@@ -42,23 +42,28 @@
  *   md.comp.button.<variant>.toggle.{on,unselected,unselectedDisabled,
  *                                   selected,selectedDisabled}
  *
- * ## Animated slots (AnimatedNode-capable leaves)
+ * ## Leaf contracts
  *
- * `outline` is the family's only ANIMATED leaf: its sole consumer is the
- * View's `borderColor`, which nsh animates, so a theme override may supply
- * an `AnimatedNode` (`TokenNode<AnimatedColor>`). Every other leaf stays
- * static (`string`): the container feeds the pre-composited `blend(...)`
- * hover/focus state-layer backgrounds, the content feeds the Canvas-drawn
- * Icon beside the label Text, and the state layer goes through `withAlpha`
- * (the Android ripple color), the ripple ink and the loading spinner.
+ * The PUBLIC value contract is `ButtonTokenContract` below (declared before
+ * the defaults; `BUTTON_TOKENS` is checked against it). `outline` is the
+ * family's only ANIMATED leaf: its sole consumer is the View's `borderColor`,
+ * which nsh animates, so a theme override may supply an `AnimatedNode`. Every
+ * other leaf stays `StaticColor`: the container (DISABLED rows included —
+ * the hover/focus blend reads whatever row `buttonColors` returns) feeds the
+ * pre-composited `blend(...)` state-layer backgrounds, the content feeds the
+ * Canvas-drawn Icon beside the label Text, and the state layer goes through
+ * `withAlpha` (the Android ripple color), the ripple ink and the loading
+ * spinner.
  */
 
 import type { ButtonVariant } from "./index";
 import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
   Derive,
-  TokenDefault,
+  StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -85,34 +90,67 @@ export const BUTTON_VARIANTS = buttonData.variant as unknown as Record<
   VariantData
 >;
 
-/** A color token default: a literal, a reference, or a derivation. */
-type ColorDefault = TokenDefault<string | null>;
+/** One color row's PUBLIC value contract (the override surface of
+ * `md.comp.button.<variant>.<row>.*`). Declared BEFORE the defaults; see the
+ * header's leaf-contracts note for the per-slot classification. */
+export interface ButtonRowContract {
+  /** Static: `layeredBackground` passes it through `blend(...)`/`withAlpha`
+   * for the hover/focus layers (disabled rows included). `null` =
+   * transparent container (outlined/text). */
+  container: StaticColor | null;
+  /** Static: the Canvas-drawn Icon color beside the label Text. */
+  content: StaticColor;
+  /** Static: `withAlpha` (Android ripple), the ink ripple and the loading
+   * spinner color. */
+  stateLayer: StaticColor;
+  /** The row's only animated slot → View `borderColor`; `null` = no
+   * border. */
+  outline: AnimatedColor | null;
+}
 
-/** One row's four color slots (content and the state layer are never
- * transparent, so only the container and the outline admit null). The
- * outline is the row's animated slot (its `borderColor` consumer); the
- * rest are static (see the header's animated-slots note). */
-interface Row {
-  container: ColorDefault;
-  content: TokenDefault<string>;
-  stateLayer: TokenDefault<string>;
-  outline: TokenDefault<AnimatedColor | null>;
+/** The toggle rows of one variant (`<variant>.toggle.*`): `on` carries the
+ * hub's "there is no toggle text button" fact, and the four rows are the
+ * unselected/selected × enabled/disabled color sets. */
+export interface ButtonToggleContract {
+  on: boolean;
+  unselected: ButtonRowContract;
+  unselectedDisabled: ButtonRowContract;
+  selected: ButtonRowContract;
+  selectedDisabled: ButtonRowContract;
+}
+
+/** One variant's own row plus its disabled row and toggle rows. */
+export interface ButtonVariantContract extends ButtonRowContract {
+  disabled: ButtonRowContract;
+  toggle: ButtonToggleContract;
+}
+
+/** `md.comp.button.*` — the Button family's PUBLIC value contract, the single
+ * source for the component read (`useCompTokens<ButtonTokenContract>`), the
+ * resolver tree (`ButtonTokenTree`), the app's `md.comp.button.*` and its
+ * overrides. Never derived from `typeof BUTTON_TOKENS`. */
+export interface ButtonTokenContract {
+  filled: ButtonVariantContract;
+  tonal: ButtonVariantContract;
+  elevated: ButtonVariantContract;
+  outlined: ButtonVariantContract;
+  text: ButtonVariantContract;
 }
 
 /** A reference to a system color role. Returning the NODE (not its value) is
  * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
   return (md) => md.sys.color[role];
 }
 
-/** A reference whose consumed slot is the View's `borderColor` — nsh
- * animates that field, so the node passes through unchanged. */
+/** A reference whose consumed slot is the View's `borderColor` — nsh animates
+ * that field, so the node passes through unchanged. */
 function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
 /** A system role at an opacity — a derivation, because it composes two tokens. */
-function layer(role: RoleName, opacity: number): Derive<string> {
+function layer(role: RoleName, opacity: number): Derive<StaticColor> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
@@ -123,7 +161,7 @@ const DISABLED_CONTENT = layer("onSurface", 0.38);
 
 /** A row whose container/content are the shared disabled pair, with that
  * variant's own state layer and (outlined only) border. */
-function disabledRow(stateLayer: RoleName, outline: RoleName | null): Row {
+function disabledRow(stateLayer: RoleName, outline: RoleName | null): ComponentDefaults<ButtonRowContract> {
   return {
     container: DISABLED_CONTAINER,
     content: DISABLED_CONTENT,
@@ -134,7 +172,7 @@ function disabledRow(stateLayer: RoleName, outline: RoleName | null): Row {
 
 /** A disabled row whose container is the shared pair instead of transparent
  * (the selected outlined toggle fills when it disables selected). */
-function filledDisabledRow(stateLayer: RoleName): Row {
+function filledDisabledRow(stateLayer: RoleName): ComponentDefaults<ButtonRowContract> {
   return {
     container: DISABLED_CONTAINER,
     content: DISABLED_CONTENT,
@@ -143,8 +181,10 @@ function filledDisabledRow(stateLayer: RoleName): Row {
   };
 }
 
-/** `md.comp.button.*` — the Button family's token definitions. */
-export const BUTTON_TOKENS = {
+/** `md.comp.button.*` — the Button family's token definitions, CHECKED
+ * against the contract above (a wrong or missing default is a compile
+ * error; the public type never comes from `typeof BUTTON_TOKENS`). */
+export const BUTTON_TOKENS: ComponentDefaults<ButtonTokenContract> = {
   filled: {
     container: color("primary"),
     content: color("onPrimary"),
@@ -274,7 +314,7 @@ export const BUTTON_TOKENS = {
   },
 };
 
-/** The Button token tree's type (what ./button's color resolver reads). */
-export type ButtonTokenTree = import("../../foundation/component-tokens").ComponentTokenTree<
-  typeof BUTTON_TOKENS
->;
+/** The Button token tree's type (what ./button's color resolver reads) — from
+ * the explicit contract, never inferred from the defaults' narrow
+ * expressions. */
+export type ButtonTokenTree = ComponentTokenTree<ButtonTokenContract>;

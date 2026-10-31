@@ -31,6 +31,7 @@ import {
   navigationBarItemColors,
   NAVIGATION_BAR_TOKENS,
 } from "../../src";
+import type { NavigationBarTokenContract } from "../../src";
 import type { AnimatedColor } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
@@ -49,7 +50,7 @@ function Probe(props: { id: string; color: AnimatedColor }) {
 function DemoApp() {
   // The bar's own token tree, bound in this fixture body exactly as the
   // component binds it (the probes then read the same resolved values).
-  const tokens = useCompTokens(NAVIGATION_BAR_TOKENS, "navigation-bar");
+  const tokens = useCompTokens<NavigationBarTokenContract>(NAVIGATION_BAR_TOKENS, "navigation-bar");
   const itemColors = (state: Parameters<typeof navigationBarItemColors>[0]) =>
     navigationBarItemColors(state, tokens);
   const value = signal("home");

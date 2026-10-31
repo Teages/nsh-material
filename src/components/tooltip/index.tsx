@@ -106,6 +106,8 @@ import { TOOLTIP_TOKENS, type TooltipTokenTree } from "./tokens";
 import { cornerRadius, typeStyle } from "../../foundation/theme";
 import data from "./tokens.json";
 
+import type { TooltipTokenContract } from "./tokens";
+
 export * from "./tokens";
 
 /** How long a transient tooltip stays up (and how long it lingers after
@@ -491,7 +493,7 @@ function TooltipPill(props: TooltipPillProps) {
   /** The plain Tooltip's own component tokens (md.comp.tooltip.*), bound to
    * the nearest theme — so an unregistered tooltip still resolves the
    * defaults, and the caller reads the value the pill paints. */
-  const tokens = useCompTokens(TOOLTIP_TOKENS, "tooltip");
+  const tokens = useCompTokens<TooltipTokenContract>(TOOLTIP_TOKENS, "tooltip");
   const colors = computed(() => tooltipColors(tokens));
   // The plain pill is anchor-centered (self-center), so the caret rides
   // the edge's midpoint — androidx caretX centers on the anchor and the

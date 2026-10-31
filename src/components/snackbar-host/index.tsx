@@ -160,7 +160,7 @@ import {
   snackbarDurationMs,
   type SnackbarDurationName,
 } from "../snackbar";
-import { SNACKBAR_TOKENS } from "../snackbar/tokens";
+import { SNACKBAR_TOKENS, type SnackbarTokenContract } from "../snackbar/tokens";
 import {
   EXIT_OVERLAY,
   SPRING_DEFAULT_SPATIAL,
@@ -236,7 +236,7 @@ function SnackbarHostEntry(props: {
   const pill = createSnackbarMotion({ atRest: props.departing });
   // The pill's colors (./snackbar's resolver over this row's own token tree
   // binding) — one computed per row.
-  const tokens = useCompTokens(SNACKBAR_TOKENS, "snackbar");
+  const tokens = useCompTokens<SnackbarTokenContract>(SNACKBAR_TOKENS, "snackbar");
   const colors = computed(() => snackbarColors(tokens));
 
   // LIVE rows enter on mount (the pill starts hidden below; the springs

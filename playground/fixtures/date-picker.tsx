@@ -25,6 +25,7 @@ import {
   useCompTokens,
   datePickerColors,
   datePickerDayColors,
+  type DatePickerTokenContract,
   DATE_PICKER_TOKENS,
 } from "../../src";
 import type { AnimatedColor } from "../../src";
@@ -42,7 +43,7 @@ function Probe(props: { id: string; color: AnimatedColor }) {
 }
 
 function DatePickerTokensApp() {
-  const tokens = useCompTokens(DATE_PICKER_TOKENS, "date-picker");
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKENS, "date-picker");
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>

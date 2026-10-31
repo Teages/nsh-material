@@ -4,7 +4,9 @@
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("surface")` → `sys.color.surface`, resolved in the scope that
  * reads the bar). All app-bar color rows are single-role references, so no
- * derivation is needed. Sizes (64 / 112·136 / 120·152), typescales, the
+ * derivation is needed. The public value contract (`TopAppBarTokenContract`)
+ * is declared before the defaults and every leaf is checked against it.
+ * Sizes (64 / 112·136 / 120·152), typescales, the
  * elevation ladder (level0 → level2), the layout geometry (spaces, 12dp title
  * inset, 64dp chrome row), the scroll thresholds/projections and the
  * behavior/API mapping stay in ./tokens.json; the color rows are
@@ -57,7 +59,8 @@
  * `on-scroll.container.color` row) so a theme can retint the scrolled bar
  * without touching its rest fill.
  *
- * Leaf contracts: the title/subtitle leaves are `AnimatedColor` — their only
+ * Leaf contracts (declared in `TopAppBarTokenContract` below): the
+ * title/subtitle leaves are `AnimatedColor` — their only
  * consumers are the Text `color` slots — so a theme may override them with an
  * `AnimatedNode`. The rest stay `StaticColor`: both container leaves feed the
  * scroll-linked `interpolate({ outputRange })` background (a JS-sampled string
@@ -65,7 +68,12 @@
  * icons paint through the Icon's Canvas color.
  */
 
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
@@ -83,8 +91,40 @@ function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedCol
   return (md) => md.sys.color[role];
 }
 
-/** `md.comp.top-app-bar.*` — the TopAppBar family's token definitions. */
-export const TOP_APP_BAR_TOKENS = {
+/**
+ * The TopAppBar family's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * The title/subtitle land only in Text `color` slots (`AnimatedColor`). Both
+ * container leaves feed the scroll-linked `interpolate({ outputRange })`
+ * string pair as well as the bar's View `backgroundColor`, and the slot icons
+ * paint through the Icon's Canvas color, so those stay `StaticColor`.
+ */
+export interface TopAppBarTokenContract {
+  container: {
+    color: StaticColor;
+  };
+  onScroll: {
+    container: {
+      color: StaticColor;
+    };
+  };
+  title: {
+    color: AnimatedColor;
+  };
+  subtitle: {
+    color: AnimatedColor;
+  };
+  leadingIcon: {
+    color: StaticColor;
+  };
+  trailingIcon: {
+    color: StaticColor;
+  };
+}
+
+/** `md.comp.top-app-bar.*` — the TopAppBar family's token definitions,
+ * checked against the contract above. */
+export const TOP_APP_BAR_TOKENS: ComponentDefaults<TopAppBarTokenContract> = {
   // md.comp.app-bar.container.color.
   container: {
     color: color("surface"),
@@ -115,5 +155,7 @@ export const TOP_APP_BAR_TOKENS = {
   },
 };
 
-/** The TopAppBar token tree's type (what ./top-app-bar's color resolver reads). */
-export type TopAppBarTokenTree = ComponentTokenTree<typeof TOP_APP_BAR_TOKENS>;
+/** The TopAppBar token tree's type (what ./top-app-bar's color resolver reads)
+ * — from the declared contract, never inferred from the defaults' narrow
+ * expressions. */
+export type TopAppBarTokenTree = ComponentTokenTree<TopAppBarTokenContract>;

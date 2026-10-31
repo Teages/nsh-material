@@ -118,6 +118,9 @@ import {
 } from "../../foundation/theme";
 import drawerData from "./tokens.json";
 
+import type { NavigationDrawerTokenContract } from "./tokens";
+import type { DividerTokenContract } from "../divider/tokens";
+
 export * from "./tokens";
 
 export type NavigationDrawerVariant = "modal" | "standard" | "dismissible";
@@ -286,8 +289,8 @@ function DrawerContent(props: NavigationDrawerProps) {
    * divider entry renders the divider component's own token
    * (md.comp.divider.color → outline-variant), per the hub's replacement
    * annotation, so its tree is bound here too. */
-  const tokens = useCompTokens(NAVIGATION_DRAWER_TOKENS, "navigation-drawer");
-  const dividerTokens = useCompTokens(DIVIDER_TOKENS, "divider");
+  const tokens = useCompTokens<NavigationDrawerTokenContract>(NAVIGATION_DRAWER_TOKENS, "navigation-drawer");
+  const dividerTokens = useCompTokens<DividerTokenContract>(DIVIDER_TOKENS, "divider");
   return (
     <>
       {props.header ? (
@@ -472,7 +475,7 @@ function DrawerContent(props: NavigationDrawerProps) {
 function DrawerDock(props: NavigationDrawerProps & { children?: JSX.Element }) {
   /** The drawer's own component tokens (md.comp.navigation-drawer.*) — the
    * standard dock's fill is a token leaf. */
-  const tokens = useCompTokens(NAVIGATION_DRAWER_TOKENS, "navigation-drawer");
+  const tokens = useCompTokens<NavigationDrawerTokenContract>(NAVIGATION_DRAWER_TOKENS, "navigation-drawer");
   const w = props.width ?? CONTAINER.width;
   return (
     <View
@@ -574,7 +577,7 @@ type DrawerOverlayProps = NavigationDrawerProps & {
 function DrawerOverlay(props: DrawerOverlayProps) {
   /** The drawer's own component tokens (md.comp.navigation-drawer.*) — the
    * modal sheet's fill and the scrim (scrim @ 0.32) are token leaves. */
-  const tokens = useCompTokens(NAVIGATION_DRAWER_TOKENS, "navigation-drawer");
+  const tokens = useCompTokens<NavigationDrawerTokenContract>(NAVIGATION_DRAWER_TOKENS, "navigation-drawer");
   const open = () => props.open ?? true;
   const w = props.width ?? CONTAINER.width;
   // The scrim: one opacity spring on the default-effects token (see

@@ -81,34 +81,101 @@
  * rows (and the expand chip's two states) are separate leaves, so a theme can
  * retune one row without disturbing its siblings.
  *
- * ## Animated slots (AnimatedNode-capable leaves)
+ * ## Leaf contracts
  *
- * The TEXT rows (`text.{headline,supporting,overline,trailing}` and their
- * `selected.text.*` twins), `expand.itemContainer` and the expand chip's
- * `chip.{collapsed,expanded}` containers are the family's ANIMATED leaves:
- * their sole consumers are Text `color` and View `backgroundColor` fields
- * nsh animates, so a theme override may supply an `AnimatedNode`
- * (`TokenNode<AnimatedColor>`). Everything else stays static (`string`):
- * the containers feed the pre-composited `blend(...)` hover/focus
- * state-layer backgrounds, the icon slots feed the Canvas-drawn Icon, the
- * state layer goes through `withAlpha` (the Android ripple) and the ripple
- * ink beside those blends, and the disabled pair is a `withAlpha`
- * derivation (the Dialog scrim ruling).
+ * The PUBLIC value contract is `ListTokenContract` below (declared before the
+ * defaults; `LIST_TOKENS` is checked against it). The TEXT rows
+ * (`text.{headline,supporting,overline,trailing}` and their `selected.text.*`
+ * twins), `expand.itemContainer` and the expand chip's `chip.{collapsed,expanded}`
+ * containers are the family's ANIMATED leaves (`AnimatedColor`): their sole
+ * consumers are Text `color` and View `backgroundColor` fields nsh animates,
+ * so a theme override may supply an `AnimatedNode`. Everything else stays
+ * `StaticColor`: the containers (selected/disabled included) feed the
+ * pre-composited `blend(...)` hover/focus state-layer backgrounds, the icon
+ * slots feed the Canvas-drawn Icon, the state layer goes through `withAlpha`
+ * (the Android ripple) and the ripple ink beside those blends, and the
+ * disabled CONTENT row feeds both the Text colors and the icon paints (a
+ * mixed leaf stays static).
  */
 
 import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
+  ComponentDefaults,
   ComponentTokenTree,
   Derive,
+  StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
 
-/** A reference to a system color role. Returning the NODE (not its value) is
- * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+/** The four text rows of one row state — every leaf's only consumer is a
+ * Text `color`, which nsh animates (`AnimatedColor`). */
+export interface ListTextTokenContract {
+  /** The label text color (headline) → Text `color`. */
+  headline: AnimatedColor;
+  /** The supporting text color → Text `color`. */
+  supporting: AnimatedColor;
+  /** The overline color → Text `color`. */
+  overline: AnimatedColor;
+  /** The trailing meta text color → Text `color`. */
+  trailing: AnimatedColor;
+}
+
+/** One row state's own color group (the root's unselected rows and the
+ * `selected` twin share the shape — the resolver reads either through the
+ * same `row` handle). */
+export interface ListRowTokenContract {
+  /** Static: the View `backgroundColor` is only one consumer — the
+   * hover/focus `blend(...)` composites read it too. */
+  container: StaticColor;
+  text: ListTextTokenContract;
+  /** Static: the Canvas-drawn Icon's paint color. */
+  leadingIcon: StaticColor;
+  /** Static: the Canvas-drawn Icon's paint color. */
+  trailingIcon: StaticColor;
+}
+
+/** `md.comp.list.*` — the List family's PUBLIC value contract, declared
+ * BEFORE its defaults. The single source for the component read
+ * (`useCompTokens<ListTokenContract>`), the resolver trees
+ * (`ListTokenTree`), the app's `md.comp.list.*` and its overrides; the
+ * defaults below are CHECKED against it, never inferred back from
+ * `typeof LIST_TOKENS`. */
+export interface ListTokenContract extends ListRowTokenContract {
+  selected: ListRowTokenContract;
+  /** Static: `withAlpha` (the Android ripple color), the ripple ink and the
+   * hover/focus `blend(...)` composites consume it. */
+  stateLayer: StaticColor;
+  disabled: {
+    /** Static: a MIXED leaf — it feeds the four Text `color` slots AND the
+     * two icon paints while disabled. */
+    content: StaticColor;
+    /** Static: the disabled selected fill also feeds the hover/focus
+     * `blend(...)` composites (the resolver blends whatever container the
+     * state resolves to). */
+    selectedContainer: StaticColor;
+  };
+  expand: {
+    /** The expand group's surface → View `backgroundColor` only. */
+    itemContainer: AnimatedColor;
+    /** Static: the Canvas-drawn Icon's paint color. */
+    chipIcon: StaticColor;
+    chip: {
+      /** The collapsed chip fill → View `backgroundColor` only. */
+      collapsed: AnimatedColor;
+      /** The expanded chip fill → View `backgroundColor` only. */
+      expanded: AnimatedColor;
+    };
+  };
+}
+
+/** A STATIC reference to a system color role. Returning the NODE (not its
+ * value) is what keeps the token a live reference instead of a copied string.
+ * STATIC because the containers/state layer feed `blend(...)` composites, the
+ * `withAlpha` ripple and the Icon's Canvas paint. */
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
   return (md) => md.sys.color[role];
 }
 
@@ -121,12 +188,14 @@ function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedCol
 
 /** A system role at an opacity — a derivation, because it composes two
  * tokens (the disabled rows: on-surface @0.38). */
-function layer(role: RoleName, opacity: number): Derive<string> {
+function layer(role: RoleName, opacity: number): Derive<StaticColor> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/** `md.comp.list.*` — the List's token definitions. */
-export const LIST_TOKENS = {
+/** `md.comp.list.*` — the List's token definitions, CHECKED against the
+ * contract above (a wrong or missing default is a compile error; the public
+ * type never comes from `typeof LIST_TOKENS`). */
+export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
   // md.comp.list.list-item.container.color = surface (androidx
   // ItemContainerColor agrees); an unselected disabled row keeps it.
   container: color("surface"),
@@ -181,5 +250,6 @@ export const LIST_TOKENS = {
   },
 };
 
-/** The List token tree's type (what ./list's color resolvers read). */
-export type ListTokenTree = ComponentTokenTree<typeof LIST_TOKENS>;
+/** The List token tree's type (what ./list's color resolvers read) — from the
+ * explicit contract, never inferred from the defaults' narrow expressions. */
+export type ListTokenTree = ComponentTokenTree<ListTokenContract>;

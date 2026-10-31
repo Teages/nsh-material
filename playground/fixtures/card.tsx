@@ -32,6 +32,7 @@ import {
   dividerColors,
   DIVIDER_TOKENS,
 } from "../../src";
+import type { CardTokenContract, DividerTokenContract } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -84,8 +85,8 @@ function StaticCard(props: { id: string; variant: CardVariant }) {
 function CardDemoApp() {
   // The components' own token trees, bound in this fixture body exactly as the
   // components bind them (the probes then read the same resolved values).
-  const cardTokens = useCompTokens(CARD_TOKENS, "card");
-  const dividerTokens = useCompTokens(DIVIDER_TOKENS, "divider");
+  const cardTokens = useCompTokens<CardTokenContract>(CARD_TOKENS, "card");
+  const dividerTokens = useCompTokens<DividerTokenContract>(DIVIDER_TOKENS, "divider");
   const cc = (variant: CardVariant, state: CardColorsState = {}) =>
     cardColors(variant, state, cardTokens);
   const dc = () => dividerColors(dividerTokens);

@@ -39,6 +39,7 @@ import {
   listItemColors,
   listExpandColors,
   LIST_TOKENS,
+  type ListTokenContract,
 } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
@@ -245,7 +246,7 @@ function DemoApp() {
   // The component token tree the probes resolve through: bound here in the
   // body (a context read belongs in a component body) and passed to the
   // exported resolvers — exactly what List/ListItem/ListExpandGroup do.
-  const tokens = useCompTokens(LIST_TOKENS, "list");
+  const tokens = useCompTokens<ListTokenContract>(LIST_TOKENS, "list");
   const itemColors = (state: { selected?: boolean; disabled?: boolean }) =>
     listItemColors(state, tokens);
   const expandColors = (state: { expanded?: boolean }) => listExpandColors(state, tokens);

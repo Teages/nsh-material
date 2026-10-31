@@ -34,6 +34,7 @@ import {
   progressColors,
   PROGRESS_TOKENS,
 } from "../../src";
+import type { ProgressTokenContract } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -118,7 +119,7 @@ function ModeRow(props: {
 function ProgressDemoApp() {
   // The indicators' own token tree, bound in this fixture body exactly as the
   // components bind it (the probes then read the same resolved values).
-  const tokens = useCompTokens(PROGRESS_TOKENS, "progress");
+  const tokens = useCompTokens<ProgressTokenContract>(PROGRESS_TOKENS, "progress");
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 18, padding: 16 }}>

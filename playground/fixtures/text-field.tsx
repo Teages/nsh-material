@@ -31,6 +31,7 @@ import {
   textFieldColors,
   type AnimatedColor,
   type TextFieldColorState,
+  type TextFieldTokenContract,
   type TextFieldVariant,
 } from "../../src";
 
@@ -115,7 +116,7 @@ function MeasuredLabel(props: { id: string; text: string }) {
 }
 
 function TextFieldDemoApp() {
-  const tokens = useCompTokens(TEXT_FIELD_TOKENS, "text-field");
+  const tokens = useCompTokens<TextFieldTokenContract>(TEXT_FIELD_TOKENS, "text-field");
   const c = (variant: TextFieldVariant, state: TextFieldColorState) =>
     textFieldColors(variant, state, tokens);
   // The error toggle: a press host flips the signal a REAL field and the

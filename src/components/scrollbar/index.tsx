@@ -48,6 +48,8 @@ import { SCROLLBAR_TOKENS, type ScrollbarTokenTree } from "./tokens";
 import { withAlpha } from "../../foundation/theme";
 import barData from "./tokens.json";
 
+import type { ScrollbarTokenContract } from "./tokens";
+
 export * from "./tokens";
 
 interface ScrollbarData {
@@ -210,7 +212,7 @@ export interface ScrollbarProps {
 export function Scrollbar(props: ScrollbarProps) {
   /** The Scrollbar's own component tokens (md.comp.scrollbar.*), bound to
    * the nearest theme in the body (a context lookup happens once). */
-  const tokens = useCompTokens(SCROLLBAR_TOKENS, "scrollbar");
+  const tokens = useCompTokens<ScrollbarTokenContract>(SCROLLBAR_TOKENS, "scrollbar");
   const geometry = () =>
     scrollbarThumbGeometry({
       offset: props.offset,

@@ -146,7 +146,11 @@ import { Text, View } from "nsh";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
-import { TEXT_FIELD_TOKENS, type TextFieldTokenTree } from "./tokens";
+import {
+  TEXT_FIELD_TOKENS,
+  type TextFieldTokenContract,
+  type TextFieldTokenTree,
+} from "./tokens";
 import {
   STATE_LAYER_OPACITY,
   type CornerToken,
@@ -508,7 +512,7 @@ export function TextField(props: TextFieldProps) {
   /** The field's own component tokens (md.comp.text-field.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED field still resolves its defaults. */
-  const tokens = useCompTokens(TEXT_FIELD_TOKENS, "text-field");
+  const tokens = useCompTokens<TextFieldTokenContract>(TEXT_FIELD_TOKENS, "text-field");
   const focused = signal(false);
   const hovered = signal(false);
   // The measured advance width of the label text (onLayout) — sizes the
@@ -941,7 +945,7 @@ export interface SecureTextFieldProps extends Omit<TextFieldProps, "trailingIcon
 export function SecureTextField(props: SecureTextFieldProps) {
   /** The field's own component tokens (md.comp.text-field.*) for the eye's
    * per-state trailing-icon color. */
-  const tokens = useCompTokens(TEXT_FIELD_TOKENS, "text-field");
+  const tokens = useCompTokens<TextFieldTokenContract>(TEXT_FIELD_TOKENS, "text-field");
   const internalVisible = signal(false);
   const visible = () => props.visible ?? internalVisible();
   const toggle = () => {

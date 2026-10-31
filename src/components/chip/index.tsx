@@ -89,7 +89,7 @@ import {
 } from "../../foundation/theme";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor } from "../../foundation/component-tokens";
-import { CHIP_TOKENS, type ChipTokenTree } from "./tokens";
+import { CHIP_TOKENS, type ChipTokenContract, type ChipTokenTree } from "./tokens";
 import data from "./tokens.json";
 
 export * from "./tokens";
@@ -501,7 +501,7 @@ export function Chip(props: ChipProps) {
   /** The chip's own component tokens (md.comp.chip.*), bound to the nearest
    * theme — an UNREGISTERED chip still renders because the defaults live in
    * the definition. */
-  const tokens = useCompTokens(CHIP_TOKENS, "chip");
+  const tokens = useCompTokens<ChipTokenContract>(CHIP_TOKENS, "chip");
 
   // Every color the renderer touches, folded into one reactive read.
   const colors = computed(() =>

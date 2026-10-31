@@ -177,7 +177,7 @@ import {
 // Design-data view + pure color resolvers live in ./data.
 import { D, IS_ANDROID, datePickerDayColors } from "./data";
 import { useCompTokens } from "../../foundation/component-tokens";
-import { DATE_PICKER_TOKENS, type DatePickerTokenTree } from "./tokens";
+import { DATE_PICKER_TOKENS, type DatePickerTokenContract, type DatePickerTokenTree } from "./tokens";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import {
@@ -286,7 +286,7 @@ function DayCell(props: {
   /** This family's component tokens (md.comp.date-picker.*), bound to the
    * nearest theme — each cell resolves the same paths a theme override
    * reads. */
-  const tokens = useCompTokens(DATE_PICKER_TOKENS, "date-picker");
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKENS, "date-picker");
   const colors = () =>
     datePickerDayColors(
       { selected: props.selected, today: props.today, disabled: !props.enabled },
@@ -376,7 +376,7 @@ function PickerGrid(props: {
   startWeekday?: 0 | 1;
   testID?: string;
 }) {
-  const tokens = useCompTokens(DATE_PICKER_TOKENS, "date-picker");
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKENS, "date-picker");
   const mode = props.mode;
   const size = D.day.dateSize[mode].width;
   const navHeight = mode === "docked" ? D.docked.header.height : D.modal.header.navRowHeight;
@@ -601,7 +601,7 @@ function PickerGrid(props: {
  * `onChange` immediately; constraints gate presses, never committed
  * state. */
 export function DatePicker(props: DatePickerProps) {
-  const tokens = useCompTokens(DATE_PICKER_TOKENS, "date-picker");
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKENS, "date-picker");
   return (
     <View
       testID={props.testID}
@@ -670,7 +670,7 @@ type DialogSurfaceProps = DatePickerDialogProps & {
  * motions — which play when `createMotion` runs, i.e. when this body runs
  * — animate every opening. */
 function DialogSurface(props: DialogSurfaceProps) {
-  const tokens = useCompTokens(DATE_PICKER_TOKENS, "date-picker");
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKENS, "date-picker");
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
@@ -1068,7 +1068,7 @@ type InputDialogSurfaceProps = DatePickerInputDialogProps & { onExited: () => vo
  * enter motions replay on every opening AND the digits seed from the
  * current `value` at mount — the re-seed-on-open rule. */
 function InputDialogSurface(props: InputDialogSurfaceProps) {
-  const tokens = useCompTokens(DATE_PICKER_TOKENS, "date-picker");
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKENS, "date-picker");
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity). The card rides the R10 Dialog's documented scale-in

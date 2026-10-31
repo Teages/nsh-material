@@ -135,6 +135,9 @@ import type { FabVariant } from "../fab";
 import fabData from "../fab/tokens.json";
 import data from "./tokens.json";
 
+import type { FabMenuTokenContract } from "./tokens";
+import type { FabTokenContract } from "../fab/tokens";
+
 export * from "./tokens";
 
 
@@ -378,8 +381,8 @@ export function FabMenu(props: FabMenuProps) {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED menu still renders (the defaults live in the
    * component definitions). */
-  const tokens = useCompTokens(FAB_MENU_TOKENS, "fab-menu");
-  const fabTokens = useCompTokens(FAB_TOKENS, "fab");
+  const tokens = useCompTokens<FabMenuTokenContract>(FAB_MENU_TOKENS, "fab-menu");
+  const fabTokens = useCompTokens<FabTokenContract>(FAB_TOKENS, "fab");
 
   // The Add→Close swap as the legacy rotation morph (fab-menu.json
   // motion.toggle): the close glyph rests at −135° while closed — which

@@ -115,7 +115,7 @@ import type { AnimatedColor, StaticColor } from "../../foundation/component-toke
 import { Icon } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import { SNACKBAR_TOKENS } from "./tokens";
-import type { SnackbarTokenTree } from "./tokens";
+import type { SnackbarTokenContract, SnackbarTokenTree } from "./tokens";
 import {
   STATE_LAYER_OPACITY,
   cornerRadius,
@@ -526,7 +526,7 @@ function SnackbarPill(props: SnackbarPillProps) {
   const pill = createSnackbarMotion();
   /** The Snackbar's own component tokens (md.comp.snackbar.*), bound to the
    * nearest theme — an unregistered snackbar still renders its defaults. */
-  const tokens = useCompTokens(SNACKBAR_TOKENS, "snackbar");
+  const tokens = useCompTokens<SnackbarTokenContract>(SNACKBAR_TOKENS, "snackbar");
   const colors = computed(() => snackbarColors(tokens));
 
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits —

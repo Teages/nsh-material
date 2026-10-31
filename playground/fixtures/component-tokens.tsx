@@ -24,11 +24,13 @@ import {
   useCompTokens,
   withAlpha,
 } from "../../src";
-import type { ComponentDefaults, ComponentTokenTree } from "../../src";
+import type { ButtonTokenContract, ComponentDefaults, ComponentTokenTree } from "../../src";
 
 /** The app's theme: Button registered, so `md.comp.button` exists (and the
  * multi-component case lives in ./component-tokens-card.tsx). */
-const app = defineMaterialTheme({ comp: { button: BUTTON_TOKENS } });
+const app = defineMaterialTheme<{ button: ButtonTokenContract }>({
+  comp: { button: BUTTON_TOKENS },
+});
 
 const INNER = createColorScheme("#ff0000");
 const GREEN = "#00ff00";
@@ -80,7 +82,7 @@ export function statusContractTypes() {
 /** Reads the contract component's own tokens (unregistered: defaults only;
  * the name keeps the `comp.status.*` paths while nothing is registered). */
 function StatusProbe() {
-  const md = useCompTokens(STATUS_TOKENS, "status");
+  const md = useCompTokens<StatusToken>(STATUS_TOKENS, "status");
   return (
     <Text testID="fx-status">{`status ${md.accent()} ${md.muted()} ${
       md.title.fontWeight()

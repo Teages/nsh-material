@@ -57,6 +57,8 @@ import type { AnimatedColor } from "../../foundation/component-tokens";
 import { DIVIDER_TOKENS, type DividerTokenTree } from "./tokens";
 import data from "./tokens.json";
 
+import type { DividerTokenContract } from "./tokens";
+
 export * from "./tokens";
 
 export type DividerInset = "none" | "start" | "end" | "both";
@@ -145,7 +147,7 @@ export function Divider(props: DividerProps) {
   /** The Divider's own component token (md.comp.divider.color), bound to the
    * nearest theme; the defaults live in the definition, so an unregistered
    * divider still renders. */
-  const tokens = useCompTokens(DIVIDER_TOKENS, "divider");
+  const tokens = useCompTokens<DividerTokenContract>(DIVIDER_TOKENS, "divider");
   // The hub's inset margins are horizontal-rule geometry (left/right);
   // androidx's VerticalDivider takes no insets — vertical zeroes them.
   const vertical = props.orientation === "vertical";

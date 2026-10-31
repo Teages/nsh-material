@@ -36,7 +36,7 @@ import {
   MaterialThemeProvider,
   useCompTokens,
 } from "../../src";
-import type { ComponentDefaults } from "../../src";
+import type { ComponentDefaults, DividerTokenContract } from "../../src";
 
 const INNER = createColorScheme("#ff0000");
 
@@ -77,7 +77,9 @@ const ANIM_TOKENS: ComponentDefaults<AnimatedContract> = {
 };
 
 /** The app registers the same defaults under `comp.anim`. */
-const app = defineMaterialTheme({ comp: { anim: ANIM_TOKENS, divider: DIVIDER_TOKENS } });
+const app = defineMaterialTheme<{ anim: AnimatedContract; divider: DividerTokenContract }>({
+  comp: { anim: ANIM_TOKENS, divider: DIVIDER_TOKENS },
+});
 
 /** The provider's override: the whole animated node replaces `tint`, and a
  * partial OBJECT override must leave `group.fill` (the default's animated

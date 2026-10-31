@@ -53,8 +53,18 @@ import type { Accessor, JSX } from "nsh";
 import { computed } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { BUTTON_TOKENS, BUTTON_VARIANTS, type ButtonTokenTree, type VariantData } from "./tokens";
-import { ICON_BUTTON_TOKENS, type IconButtonTokenTree } from "./icon-button-tokens";
+import {
+  BUTTON_TOKENS,
+  BUTTON_VARIANTS,
+  type ButtonTokenContract,
+  type ButtonTokenTree,
+  type VariantData,
+} from "./tokens";
+import {
+  ICON_BUTTON_TOKENS,
+  type IconButtonTokenContract,
+  type IconButtonTokenTree,
+} from "./icon-button-tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
@@ -282,7 +292,7 @@ export function Button(props: ButtonProps) {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; this is also why an UNREGISTERED button still renders: the defaults
    * live in the component's definition, not in the app's theme type. */
-  const tokens = useCompTokens(BUTTON_TOKENS, "button");
+  const tokens = useCompTokens<ButtonTokenContract>(BUTTON_TOKENS, "button");
 
   /** The button's colors for its current variant/toggle/disabled state (null
    * container = transparent; null outline = no border). Every input is read
@@ -607,7 +617,7 @@ export function IconButton(props: IconButtonProps) {
   /** Colors for the configured variant + toggle/disabled state — the
    * variant is read inside the computed for the same reason (the
    * pre-extension code captured it in the body once). */
-  const tokens = useCompTokens(ICON_BUTTON_TOKENS, "icon-button");
+  const tokens = useCompTokens<IconButtonTokenContract>(ICON_BUTTON_TOKENS, "icon-button");
   const colors = computed(() =>
     iconButtonColors(
       props.variant ?? "standard",

@@ -28,6 +28,7 @@ import {
   role,
   type RoleName,
 } from "../../src";
+import type { CarouselTokenContract } from "../../src";
 
 type BlockId = string;
 
@@ -312,7 +313,7 @@ function Block(props: {
 }
 
 function CarouselFixture() {
-  const tokens = useCompTokens(CAROUSEL_TOKENS, "carousel");
+  const tokens = useCompTokens<CarouselTokenContract>(CAROUSEL_TOKENS, "carousel");
   return (
     <Scroll style={{ flex: 1, backgroundColor: role("surface") }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 0 }}>

@@ -5,14 +5,20 @@
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a
  * system role (`color("primaryContainer")` → `sys.color.*`, resolved in the
  * scope that reads the picker) or an explicit DERIVATION (`layer` → a role
- * at an opacity; the dialog scrim composes `scrim` at 32%). Each leaf is
- * typed to its CONSUMED slot: card/fill/outline and Text slots use
- * `animatedColor(...)` (an override may supply an AnimatedNode — nsh
- * animates View `backgroundColor`/`borderColor` and a Text `color`), while
- * the Canvas-painted dial leaves, the `withAlpha`/`blend` state machinery
- * (the period selector's hover composite, the ripple, the disabled dims)
- * and the withAlpha-composed derivations stay `color(...)`/`layer(...)`
- * strings (a `StaticColor`). Geometry,
+ * at an opacity; the dialog scrim composes `scrim` at 32%).
+ *
+ * ## Leaf contracts
+ *
+ * The PUBLIC value contract is `TimePickerTokenContract` below, declared
+ * BEFORE the defaults (`TIME_PICKER_TOKENS` is checked against it as
+ * `ComponentDefaults<TimePickerTokenContract>`; the public type never comes
+ * from `typeof TIME_PICKER_TOKENS`). Each leaf names its CONSUMED slot:
+ * card/fill/outline and Text slots are `AnimatedColor` (an override may
+ * supply an AnimatedNode — nsh animates View `backgroundColor`/`borderColor`
+ * and a Text `color`), while the Canvas-painted dial leaves, the
+ * `withAlpha`/`blend` state machinery (the period selector's hover
+ * composite, the ripple, the disabled dims) and the `dim()`-composed rows
+ * are `StaticColor`. Geometry,
  * elevation, motion, behavior and the transcribed-not-applied rows stay in
  * ./tokens.json; the applied color tables are not there any
  * more.
@@ -120,7 +126,7 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentDefaults, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -145,12 +151,206 @@ function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedCol
 
 /** A system role at an opacity — a derivation, because it composes two
  * tokens (the dialog scrim: scrim @ 32%). */
-function layer(role: RoleName, opacity: number): Derive<string> {
+function layer(role: RoleName, opacity: number): Derive<StaticColor> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/** `md.comp.time-picker.*` — the Time picker family's token definitions. */
-export const TIME_PICKER_TOKENS = {
+/** The hh/mm input field's contract: `container`/`label` are static (the
+ * container is the hover `blend` input, the label the disabled `withAlpha`
+ * dim), the FOCUS trio lands in View `backgroundColor`/`borderColor` and a
+ * Text `color` (animated), and `hover.stateLayer` is `blend`ed. */
+export interface TimePickerFieldContract {
+  container: StaticColor;
+  label: StaticColor;
+  focus: {
+    container: AnimatedColor;
+    outline: AnimatedColor;
+    label: AnimatedColor;
+  };
+  hover: {
+    stateLayer: StaticColor;
+  };
+}
+
+/** The input-mode AM/PM selector: containers/labels feed the hover/focus
+ * `blend`, the halves' ink/`withAlpha` layers and the disabled dims (all
+ * static); `unselected.container` has no hub row (`null` = transparent). */
+export interface TimePickerPeriodSelectorContract {
+  outline: StaticColor;
+  selected: {
+    container: StaticColor;
+    label: StaticColor;
+  };
+  unselected: {
+    container: StaticColor | null;
+    label: StaticColor;
+  };
+  stateLayer: {
+    selected: StaticColor;
+    unselected: StaticColor;
+  };
+}
+
+/** `supportingText`: `color` is `dim()`-composed on the dial (static);
+ * `error` feeds only a Text `color` and the error field outline (animated). */
+export interface TimePickerSupportingTextContract {
+  color: StaticColor;
+  error: AnimatedColor;
+}
+
+/** The dialog wrapper's own copies of the md.comp.dialog roles: the title
+ * and draft line are Text `color`s; the scrim's only consumer is the scrim
+ * View's `backgroundColor` (animated — the `layer(...)` DEFAULT does not
+ * constrain the slot). */
+export interface TimePickerDialogContract {
+  title: AnimatedColor;
+  supportingText: AnimatedColor;
+  scrim: AnimatedColor;
+}
+
+/** The standard scroll-field branch: `container` is the ScrollField's View
+ * background (animated); the row contents are `withAlpha`-projected when
+ * disabled (static). */
+export interface TimePickerScrollContract {
+  container: AnimatedColor;
+  content: StaticColor;
+  selectedContent: StaticColor;
+}
+
+/** The dial face's Canvas-painted contract — every leaf is a JS 2D
+ * `fillStyle`/`strokeStyle` (static); the selected/unselected labels are
+ * also `dim()`-composed. */
+export interface TimePickerClockDialContract {
+  container: StaticColor;
+  selected: StaticColor;
+  unselected: StaticColor;
+  handle: StaticColor;
+  center: StaticColor;
+  track: StaticColor;
+}
+
+/** The dial's hh/mm display fields: the two containers are View
+ * backgrounds (animated); the labels and separator are `dim()`-composed
+ * (static). */
+export interface TimePickerTimeSelectorContract {
+  selectedContainer: AnimatedColor;
+  unselectedContainer: AnimatedColor;
+  selectedLabel: StaticColor;
+  unselectedLabel: StaticColor;
+  separator: StaticColor;
+}
+
+/** The dial's AM/PM halves: containers are the hover/focus `blend` input,
+ * labels are the halves' state-layer/ink colors and the disabled dim (all
+ * static); no unselected container row exists (`null` = transparent). */
+export interface TimePickerDialPeriodSelectorContract {
+  selectedContainer: StaticColor;
+  unselectedContainer: StaticColor | null;
+  outline: StaticColor;
+  selectedLabel: StaticColor;
+  unselectedLabel: StaticColor;
+}
+
+/** The dial set: the card is a View background (animated); the clock face,
+ * the display labels and the headline are Canvas-`fillStyle`/`dim()`
+ * statics. */
+export interface TimePickerDialContract {
+  container: AnimatedColor;
+  clockDial: TimePickerClockDialContract;
+  timeSelector: TimePickerTimeSelectorContract;
+  periodSelector: TimePickerDialPeriodSelectorContract;
+  headline: StaticColor;
+}
+
+/** The vibrant clock face + selector: Canvas `fillStyle`/`strokeStyle`
+ * paints (static; `selector` covers handle/center/track). */
+export interface TimePickerVibrantClockDialContract {
+  container: StaticColor;
+  selected: StaticColor;
+  unselected: StaticColor;
+}
+
+/** The vibrant display fields: View-background containers (animated),
+ * `dim()`-composed labels (static). */
+export interface TimePickerVibrantTimeSelectorContract {
+  selectedContainer: AnimatedColor;
+  unselectedContainer: AnimatedColor;
+  selectedLabel: StaticColor;
+  unselectedLabel: StaticColor;
+}
+
+/** The vibrant AM/PM halves: `blend` inputs and ink/`withAlpha` layers
+ * (static). */
+export interface TimePickerVibrantPeriodSelectorContract {
+  selectedContainer: StaticColor;
+  unselectedContainer: StaticColor;
+  selectedLabel: StaticColor;
+  unselectedLabel: StaticColor;
+  outline: StaticColor;
+}
+
+/** The vibrant input fields: the hover `blend` input + disabled dim are
+ * static; the focus/error fills, borders and focus label land in View
+ * slots and a Text `color` (animated). */
+export interface TimePickerVibrantInputContract {
+  fieldContainer: StaticColor;
+  fieldFocusContainer: AnimatedColor;
+  fieldFocusOutline: AnimatedColor;
+  fieldLabel: StaticColor;
+  fieldFocusLabel: AnimatedColor;
+  fieldErrorContainer: AnimatedColor;
+  fieldErrorOutline: AnimatedColor;
+  separator: StaticColor;
+}
+
+/** The vibrant scroll field: View-background container (animated),
+ * `withAlpha`-projected contents (static). */
+export interface TimePickerVibrantScrollContract {
+  container: AnimatedColor;
+  content: StaticColor;
+  selectedContent: StaticColor;
+}
+
+/** The androidx Expressive vibrant set (hub-silent): same slot
+ * classification as its standard counterparts. */
+export interface TimePickerVibrantContract {
+  container: AnimatedColor;
+  clockDial: TimePickerVibrantClockDialContract;
+  /** Canvas handle/center/track paint — static. */
+  selector: StaticColor;
+  timeSelector: TimePickerVibrantTimeSelectorContract;
+  periodSelector: TimePickerVibrantPeriodSelectorContract;
+  input: TimePickerVibrantInputContract;
+  scroll: TimePickerVibrantScrollContract;
+}
+
+/** `md.comp.time-picker.*` — the Time picker family's PUBLIC value contract,
+ * the single source for the component reads
+ * (`useCompTokens<TimePickerTokenContract>`), the resolver trees
+ * (`TimePickerTokenTree`, `timeInputColors`, `timePickerColors`), the app's
+ * `md.comp.time-picker.*` and its overrides. Never derived from `typeof
+ * TIME_PICKER_TOKENS`. */
+export interface TimePickerTokenContract {
+  /** The dialog card's View background. */
+  container: AnimatedColor;
+  /** The input family's headline row (a Text `color`; the rendered dial
+   * label reads `dial.headline`). */
+  headline: AnimatedColor;
+  field: TimePickerFieldContract;
+  /** The ":" separator — `dim()`-composed when disabled. */
+  separator: StaticColor;
+  periodSelector: TimePickerPeriodSelectorContract;
+  supportingText: TimePickerSupportingTextContract;
+  dialog: TimePickerDialogContract;
+  scroll: TimePickerScrollContract;
+  dial: TimePickerDialContract;
+  vibrant: TimePickerVibrantContract;
+}
+
+/** `md.comp.time-picker.*` — the Time picker family's token definitions,
+ * CHECKED against the contract above (a wrong or missing default is a
+ * compile error). */
+export const TIME_PICKER_TOKENS: ComponentDefaults<TimePickerTokenContract> = {
   // md.comp.time-input.container.color = surface-container-high (realized by
   // the dialog card, apiMapping.TimeInput) — the card View's background.
   container: animatedColor("surfaceContainerHigh"),
@@ -368,5 +568,6 @@ export const TIME_PICKER_TOKENS = {
 };
 
 /** The Time picker token tree's type (what ./time-picker's color resolvers
- * read). */
-export type TimePickerTokenTree = ComponentTokenTree<typeof TIME_PICKER_TOKENS>;
+ * read) — from the explicit contract, never inferred from the defaults'
+ * narrow expressions. */
+export type TimePickerTokenTree = ComponentTokenTree<TimePickerTokenContract>;

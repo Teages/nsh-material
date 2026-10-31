@@ -42,6 +42,7 @@ import {
   type SliderSize,
   SLIDER_TOKENS,
 } from "../../src";
+import type { SliderTokenContract } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -283,7 +284,7 @@ function SliderDemoApp() {
   // body-level resolved VALUE would freeze at mount — reactivity.md: bodies
   // run once); the theme-switch test relies on it. The token tree is bound
   // here, in the body, and passed to every resolver read.
-  const tokens = useCompTokens(SLIDER_TOKENS, "slider");
+  const tokens = useCompTokens<SliderTokenContract>(SLIDER_TOKENS, "slider");
   const sc = (state: Parameters<typeof sliderColors>[0] = {}) =>
     sliderColors(state, tokens);
   return (

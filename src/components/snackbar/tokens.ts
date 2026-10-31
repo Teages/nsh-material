@@ -7,15 +7,15 @@
  * 40 hub rows that this family applies are single-role references, and the
  * state-layer ALPHAS stay where they always were (the `sys.state` opacities,
  * applied by ./snackbar's resolver and by the hover/focus styles), so no
- * derivation is needed. Per-leaf typing: only the two pure Text slots are
- * animatable — `supportingText.color` (the message) and `action.labelText.
- * color` (the action) use `animatedColor(...)` (an override may supply an
- * AnimatedNode). Everything else feeds a static consumer: the pill fill is
- * the `blend` input of the action/icon hover-focus composites
- * (`stateLayerBackground`), the state-layer leaves run through
- * `withAlpha`/`ripple.ink`/the Android ripple, and the close affordance is
- * the static `Icon` paint — those stay `color(...)` (`StaticColor`).
- * Geometry (48/68 heights, the 14 padding derivation,
+ * derivation is needed. Leaf contracts: `SnackbarTokenContract` below
+ * (declared BEFORE the defaults) is the per-leaf slot classification —
+ * only the two pure Text slots are animatable (`supportingText.color`, the
+ * message, and `action.labelText.color`, the action) because their every
+ * consumer is a Text `color`; everything else feeds a static consumer (the
+ * pill fill is the `blend` input of the action/icon hover-focus composites,
+ * `stateLayerBackground`; the state-layer leaves run through
+ * `withAlpha`/`ripple.ink`/the Android ripple; the close affordance is the
+ * static `Icon` paint). Geometry (48/68 heights, the 14 padding derivation,
  * the 8 gap), the elevation/shape rows, the typescale rows, the durations and
  * the behavior/API mapping stay in ./tokens.json; the color columns
  * are not in the JSON any more.
@@ -70,7 +70,12 @@
  * layer its own role without touching hover/focus).
  */
 
-import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
@@ -89,8 +94,51 @@ function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedCol
   return (md) => md.sys.color[role];
 }
 
-/** `md.comp.snackbar.*` — the Snackbar's token definitions. */
-export const SNACKBAR_TOKENS = {
+/** `md.comp.snackbar.*` — the Snackbar's public value contract, declared
+ * BEFORE its defaults (the Card pilot's pattern). Each leaf names the nsh
+ * slot that consumes it, not the literal a default happens to use. */
+
+/** One interaction row's state layer (`action`/`icon` × hover/focus/pressed)
+ * — static: `stateLayerBackground(...)` composites, `withAlpha` ripple and
+ * the ported ink. */
+export interface SnackbarStateLayerTokenContract {
+  stateLayer: { color: StaticColor };
+}
+
+/** `md.comp.snackbar.*` — the Snackbar's token contract. */
+export interface SnackbarTokenContract {
+  container: {
+    /** Static: the hover/focus composites blend the state layers INTO this
+     * fill (`stateLayerBackground`), so it cannot animate. */
+    color: StaticColor;
+  };
+  supportingText: {
+    /** The message Text's `color` (animated). */
+    color: AnimatedColor;
+  };
+  action: {
+    labelText: {
+      /** The action Text's `color` (animated). */
+      color: AnimatedColor;
+    };
+    hover: SnackbarStateLayerTokenContract;
+    focus: SnackbarStateLayerTokenContract;
+    pressed: SnackbarStateLayerTokenContract;
+  };
+  icon: {
+    /** Static: the close affordance paints through the `Icon`'s Canvas
+     * color. */
+    color: StaticColor;
+    hover: SnackbarStateLayerTokenContract;
+    focus: SnackbarStateLayerTokenContract;
+    pressed: SnackbarStateLayerTokenContract;
+  };
+}
+
+/** `md.comp.snackbar.*` — the Snackbar's token definitions, CHECKED against
+ * the contract above (the annotation fixes the public value type without
+ * changing a single design value). */
+export const SNACKBAR_TOKENS: ComponentDefaults<SnackbarTokenContract> = {
   container: {
     // STATIC: the hover/focus composites blend the state layers INTO this
     // fill (stateLayerBackground), so it cannot animate.
@@ -147,5 +195,6 @@ export const SNACKBAR_TOKENS = {
   },
 };
 
-/** The Snackbar token tree's type (what ./snackbar's color resolver reads). */
-export type SnackbarTokenTree = ComponentTokenTree<typeof SNACKBAR_TOKENS>;
+/** The Snackbar token tree's type (what ./snackbar's color resolver reads) —
+ * from the explicit contract, never inferred from the defaults. */
+export type SnackbarTokenTree = ComponentTokenTree<SnackbarTokenContract>;

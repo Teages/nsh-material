@@ -99,6 +99,8 @@ import {
   withAlpha,
 } from "../../foundation/theme";
 
+import type { CarouselTokenContract } from "./tokens";
+
 export * from "./tokens";
 
 // Public surface of the split-out module (data views stay internal).
@@ -735,7 +737,7 @@ function CarouselItemFrame(props: {
 export function Carousel<T = unknown>(props: CarouselProps<T>) {
   /** The Carousel's own component tokens (md.comp.carousel.*), bound to the
    * nearest theme in the body (a context lookup happens once). */
-  const tokens = useCompTokens(CAROUSEL_TOKENS, "carousel");
+  const tokens = useCompTokens<CarouselTokenContract>(CAROUSEL_TOKENS, "carousel");
   /** The measured container width (0 before the first layout). */
   const measuredWidth = signal(0);
   /** The item at the focal keyline. */

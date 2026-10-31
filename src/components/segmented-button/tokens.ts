@@ -73,26 +73,30 @@
  * `stateLayer` (the engine skips hover/focus/active while disabled); the
  * resolver reports the enabled same-selection layer for completeness.
  *
- * ## Animated slots (AnimatedNode-capable leaves)
+ * ## Leaf contracts
  *
- * `outline` is the set's only ANIMATED leaf: its sole consumer is the
- * group View's `borderColor`, which nsh animates, so a theme override may
- * supply an `AnimatedNode` (`TokenNode<AnimatedColor>`). `divider` stays
- * static even though it is also a plain reference: its slot is the
- * segment's `borderLeftColor`, a static-only nsh field (the generated
- * types type it `ColorValue` with no `AnimatedNode`). Every other leaf is
+ * `SegmentedButtonTokenContract` below (declared BEFORE the defaults) is the
+ * per-leaf slot classification. `outline` is the set's only ANIMATED leaf:
+ * its sole consumer is the group View's `borderColor`, which nsh animates,
+ * so a theme override may supply an `AnimatedNode` — and the disabled
+ * `divider` row, which the renderer ALSO routes into that `borderColor`
+ * when every segment is disabled, still lands in the static-only
+ * `borderLeftColor` per segment, so it stays static. Every other leaf is
  * static as well: containers feed the pre-composited
  * `stateLayerBackground(...)` hover/focus blends, content feeds the
  * Canvas-drawn icons and check beside the label Text, the state layer
  * goes through `withAlpha` (the Android ripple) and the ripple ink, and
- * the disabled rows are `withAlpha` derivations (the Dialog scrim ruling).
+ * the disabled color rows are `withAlpha` derivations (the Dialog scrim
+ * ruling).
  */
 
 import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
+  ComponentDefaults,
   ComponentTokenTree,
   Derive,
+  StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -123,8 +127,53 @@ function layer(role: RoleName, opacity: number): Derive<string> {
  * cannot apply to it). */
 const DISABLED_CONTENT_OPACITY = 0.38;
 
-/** `md.comp.segmented-button.*` — the Segmented Button's token definitions. */
-export const SEGMENTED_BUTTON_TOKENS = {
+/** `md.comp.segmented-button.*` — the Segmented Button's public value
+ * contract, declared BEFORE its defaults (the Card pilot's pattern). Each
+ * leaf names the nsh slot that consumes it, not the literal a default
+ * happens to use. */
+
+/** A selection state's disabled rows. `container` keeps the nullable
+ * unselected row (absence, not a locked type); the colors are static —
+ * `content` paints the Icon/Canvas check and the label Text, `divider`
+ * lands in the static-only `borderLeftColor` (and the shared group
+ * `borderColor` projection), and `container` feeds the
+ * `stateLayerBackground(...)` hover/focus composites. */
+export interface SegmentedButtonDisabledTokenContract {
+  container: StaticColor | null;
+  content: StaticColor;
+  contentOpacity: number;
+  divider: StaticColor;
+}
+
+/** One selection state (selected or unselected). */
+export interface SegmentedButtonStateTokenContract {
+  /** Static: the fill also feeds the `stateLayerBackground(...)`
+   * hover/focus composites. Null = the unselected transparent row. */
+  container: StaticColor | null;
+  /** Static: the Icon/Canvas check, the named icons and the label Text. */
+  content: StaticColor;
+  /** Static: the composites, the `withAlpha` Android ripple, the ink. */
+  stateLayer: StaticColor;
+  disabled: SegmentedButtonDisabledTokenContract;
+}
+
+/** `md.comp.segmented-button.*` — the Segmented Button's token contract. */
+export interface SegmentedButtonTokenContract {
+  /** The group border → the group View's `borderColor` only (animated):
+  a theme override may supply an `AnimatedNode`. */
+  outline: AnimatedColor;
+  outlineWidth: number;
+  /** Static: the per-segment `borderLeftColor` slot (static-only field). */
+  divider: StaticColor;
+  dividerWidth: number;
+  selected: SegmentedButtonStateTokenContract;
+  unselected: SegmentedButtonStateTokenContract;
+}
+
+/** `md.comp.segmented-button.*` — the Segmented Button's token definitions,
+ * CHECKED against the contract above (the annotation fixes the public
+ * value type without changing a single design value). */
+export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenContract> = {
   outline: animatedColor("outline"),
   // The border width rides beside its color (the checkbox/button row shape).
   outlineWidth: 1,
@@ -158,5 +207,6 @@ export const SEGMENTED_BUTTON_TOKENS = {
   },
 };
 
-/** The Segmented Button token tree's type (what the color resolver reads). */
-export type SegmentedButtonTokenTree = ComponentTokenTree<typeof SEGMENTED_BUTTON_TOKENS>;
+/** The Segmented Button token tree's type (what the color resolver reads) —
+ * from the explicit contract, never inferred from the defaults. */
+export type SegmentedButtonTokenTree = ComponentTokenTree<SegmentedButtonTokenContract>;

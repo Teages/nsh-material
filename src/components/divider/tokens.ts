@@ -12,13 +12,18 @@
  * Transcribed from the hub `components/divider/specs.md` snapshot 2026-02-11
  * (`md.comp.divider`), cross-checked against androidx `Divider.kt` +
  * `tokens/DividerTokens.kt` (VERSION v0_117). No conflicts: both sources name
- * `outline-variant`.
+ * `outline-variant`. The public value contract (`DividerTokenContract`) is
+ * declared before the defaults and the color leaf is checked against it.
  *
  * androidx draws the rule as a Canvas stroke and supports Dp.Hairline (1
  * physical pixel); nsh has no hairline unit, so the 1dp renders as 1 logical
  * point (the recorded deviation in ./tokens.json geometry.dividerThickness).
  */
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
@@ -31,10 +36,22 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
-/** `md.comp.divider.*` — the Divider's color token definition. */
-export const DIVIDER_TOKENS = {
+/**
+ * The Divider's PUBLIC value contract, declared BEFORE the defaults. The rule
+ * lands in a View `backgroundColor`, which nsh animates, so the leaf is
+ * `AnimatedColor`.
+ */
+export interface DividerTokenContract {
+  color: AnimatedColor;
+}
+
+/** `md.comp.divider.*` — the Divider's color token definition, checked against
+ * the contract above. */
+export const DIVIDER_TOKENS: ComponentDefaults<DividerTokenContract> = {
   color: color("outlineVariant"),
 };
 
-/** The Divider token tree's type (what ./divider's color resolver reads). */
-export type DividerTokenTree = ComponentTokenTree<typeof DIVIDER_TOKENS>;
+/** The Divider token tree's type (what ./divider's color resolver reads) —
+ * from the declared contract, never inferred from the defaults' narrow
+ * expressions. */
+export type DividerTokenTree = ComponentTokenTree<DividerTokenContract>;

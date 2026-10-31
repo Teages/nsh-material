@@ -107,6 +107,8 @@ import type { AnimatedColor } from "../../foundation/component-tokens";
 import { PROGRESS_TOKENS, type ProgressTokenTree } from "./tokens";
 import progressData from "./tokens.json";
 
+import type { ProgressTokenContract } from "./tokens";
+
 export * from "./tokens";
 
 // Public surface of the split-out module (data views stay internal).
@@ -510,7 +512,7 @@ function drawColors(
 function DeterminateLinear(
   props: ImplProps & { value: number; height: number; stop: boolean },
 ) {
-  const tokens = useCompTokens(PROGRESS_TOKENS, "progress");
+  const tokens = useCompTokens<ProgressTokenContract>(PROGRESS_TOKENS, "progress");
   return (
     <Canvas
       testID={props.testID}
@@ -561,7 +563,7 @@ function DeterminateLinear(
  * with the 4dp gap (androidx drawIndeterminateLinearIndicator; the
  * presence conditionals are the node emulations above). */
 function IndeterminateLinear(props: ImplProps & { height: number }) {
-  const tokens = useCompTokens(PROGRESS_TOKENS, "progress");
+  const tokens = useCompTokens<ProgressTokenContract>(PROGRESS_TOKENS, "progress");
   const motion = DATA.motion.linearIndeterminate;
   const l1 = motion.lines[0];
   const l2 = motion.lines[1];
@@ -637,7 +639,7 @@ function IndeterminateLinear(props: ImplProps & { height: number }) {
 function DeterminateRing(
   props: ImplProps & { value: number; size: number; strokeWidth: number },
 ) {
-  const tokens = useCompTokens(PROGRESS_TOKENS, "progress");
+  const tokens = useCompTokens<ProgressTokenContract>(PROGRESS_TOKENS, "progress");
   return (
     <Canvas
       testID={props.testID}
@@ -680,7 +682,7 @@ function DeterminateRing(
  * to the max). The whole canvas rotation composes into the start angle;
  * no track unless `trackColor` is passed (androidx default transparent). */
 function IndeterminateRing(props: ImplProps & { size: number; strokeWidth: number }) {
-  const tokens = useCompTokens(PROGRESS_TOKENS, "progress");
+  const tokens = useCompTokens<ProgressTokenContract>(PROGRESS_TOKENS, "progress");
   const { rotationDeg, progress } = indeterminateCycle();
   return (
     <Canvas
@@ -736,7 +738,7 @@ function DeterminateWavyLinear(
     wavelength?: number;
   },
 ) {
-  const tokens = useCompTokens(PROGRESS_TOKENS, "progress");
+  const tokens = useCompTokens<ProgressTokenContract>(PROGRESS_TOKENS, "progress");
   // The wave phase (2π/s) and the amplitude envelope (timed on value
   // changes) are nodes; the vertices re-record when `value` changes.
   const phase = wavePhase();
@@ -805,7 +807,7 @@ function DeterminateWavyLinear(
 function IndeterminateWavyLinear(
   props: ImplProps & { height: number; amplitude?: number; wavelength?: number },
 ) {
-  const tokens = useCompTokens(PROGRESS_TOKENS, "progress");
+  const tokens = useCompTokens<ProgressTokenContract>(PROGRESS_TOKENS, "progress");
   const motion = DATA.motion.linearIndeterminate;
   const l1 = motion.lines[0];
   const l2 = motion.lines[1];
@@ -955,7 +957,7 @@ function IndeterminateWavyRing(
     wavelength?: number;
   },
 ) {
-  const tokens = useCompTokens(PROGRESS_TOKENS, "progress");
+  const tokens = useCompTokens<ProgressTokenContract>(PROGRESS_TOKENS, "progress");
   const cycle = indeterminateCycle();
   const phase = wavePhase();
   const geo = () =>
@@ -1051,7 +1053,7 @@ function DeterminateWavyRing(
     wavelength?: number;
   },
 ) {
-  const tokens = useCompTokens(PROGRESS_TOKENS, "progress");
+  const tokens = useCompTokens<ProgressTokenContract>(PROGRESS_TOKENS, "progress");
   const phase = wavePhase();
   const env = amplitudeEnvelope(() => props.value);
   const geo = () =>

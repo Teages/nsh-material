@@ -19,7 +19,8 @@ import { expect, open, test } from "nsh/test";
 import { tokenPath } from "../../foundation/material-theme";
 
 import { componentTokenTree } from "../../foundation/component-tokens";
-import { NAVIGATION_DRAWER_TOKENS } from "./tokens";
+import type { ComponentDefaults, Derive } from "../../foundation/component-tokens";
+import { NAVIGATION_DRAWER_TOKENS, type NavigationDrawerTokenContract } from "./tokens";
 import drawerData from "./tokens.json";
 import { cornerRadius, type CornerToken } from "../../foundation/theme";
 
@@ -235,9 +236,17 @@ test("colors: the hub rows are component tokens now, including the inactive pres
   expect(tokenPath(tokens.headline)).toBe("comp.navigation-drawer.headline");
   // Reference leaves are node-returning functions; the scrim is an explicit
   // derive(...) (scrim @ 0.32, androidx ScrimDefaults).
-  expect(typeof NAVIGATION_DRAWER_TOKENS.item.indicator).toBe("function");
-  expect(typeof NAVIGATION_DRAWER_TOKENS.item.inactive.pressedLayer).toBe("function");
-  expect(typeof NAVIGATION_DRAWER_TOKENS.container.scrim.derive).toBe("function");
+  // The public type is the CONTRACT, so a nested group may be a whole
+  // reference/derive; narrow to the inline defaults we wrote.
+  type ItemDefaults = ComponentDefaults<NavigationDrawerTokenContract["item"]>;
+  type StateDefaults = ComponentDefaults<NavigationDrawerTokenContract["item"]["inactive"]>;
+  type ContainerDefaults = ComponentDefaults<NavigationDrawerTokenContract["container"]>;
+  const itemTokens = NAVIGATION_DRAWER_TOKENS.item as ItemDefaults;
+  const inactive = itemTokens.inactive as StateDefaults;
+  const containerTokens = NAVIGATION_DRAWER_TOKENS.container as ContainerDefaults;
+  expect(typeof itemTokens.indicator).toBe("function");
+  expect(typeof inactive.pressedLayer).toBe("function");
+  expect(typeof (containerTokens.scrim as Derive<string>).derive).toBe("function");
   // The JSON keeps the non-color columns only.
   const raw = drawerData as unknown as Record<string, unknown>;
   const container = raw.container as Record<string, unknown>;

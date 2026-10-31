@@ -10,7 +10,8 @@
  * resolved content color (queried on the real segment testIDs, e.g.
  * `id:sb-filled-action >> text:Save`), and (b) resolver probes bound to the
  * component's own `splitButtonColors` over the component TOKEN TREE this page
- * binds (`useCompTokens(SPLIT_BUTTON_TOKENS, "split-button")`, the same
+ * binds (`useCompTokens<SplitButtonTokenContract>(SPLIT_BUTTON_TOKENS, "split-button")`,
+ * the same
  * md.comp.split-button.* tree the component reads) — (b) verifies the
  * RESOLVER's values and reactivity, NOT that the real segment nodes visually
  * render those container/divider/outline colors (pending the showcase / CDP
@@ -32,6 +33,7 @@ import {
   splitButtonColors,
   type SplitButtonSize,
   type SplitButtonVariant,
+  type SplitButtonTokenContract,
   SPLIT_BUTTON_TOKENS,
 } from "../../src";
 
@@ -92,7 +94,7 @@ function SplitButtonDemoApp() {
   const taps = signal(0);
   // The component token tree the probes resolve through (the component binds
   // the same tree in its own body — md.comp.split-button.*).
-  const tokens = useCompTokens(SPLIT_BUTTON_TOKENS, "split-button");
+  const tokens = useCompTokens<SplitButtonTokenContract>(SPLIT_BUTTON_TOKENS, "split-button");
   const c = (variant: SplitButtonVariant, state: { disabled?: boolean } = {}) =>
     splitButtonColors(variant, state, tokens);
 

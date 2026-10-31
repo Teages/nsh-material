@@ -34,6 +34,7 @@ import {
   segmentedButtonColors,
   type SegmentedButtonOption,
   SEGMENTED_BUTTON_TOKENS,
+  type SegmentedButtonTokenContract,
 } from "../../src";
 
 /** A text probe carrying one resolved color as its Text color
@@ -52,7 +53,10 @@ function Probe(props: { id: string; color: string }) {
 function SegmentedButtonDemoApp() {
   // The component token tree the probes resolve through (the component binds
   // the same tree in its own body — md.comp.segmented-button.*).
-  const tokens = useCompTokens(SEGMENTED_BUTTON_TOKENS, "segmented-button");
+  const tokens = useCompTokens<SegmentedButtonTokenContract>(
+    SEGMENTED_BUTTON_TOKENS,
+    "segmented-button",
+  );
   const c = (state: { selected?: boolean; disabled?: boolean }) =>
     segmentedButtonColors(state, tokens);
 

@@ -115,7 +115,7 @@ import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { SearchBar, type SearchBarVariant } from "../search-bar";
-import { SEARCH_VIEW_TOKENS, type SearchViewTokenTree } from "./tokens";
+import { SEARCH_VIEW_TOKENS, type SearchViewTokenContract, type SearchViewTokenTree } from "./tokens";
 import {
   cornerRadius,
   elevationStyle,
@@ -458,7 +458,7 @@ function SearchSurface(props: SearchSurfaceProps) {
    * nearest theme. Bound here, in the mounted surface body, because a
    * context lookup happens once; an UNREGISTERED view still resolves its
    * defaults. */
-  const tokens = useCompTokens(SEARCH_VIEW_TOKENS, "search-view");
+  const tokens = useCompTokens<SearchViewTokenContract>(SEARCH_VIEW_TOKENS, "search-view");
 
   // Exit bookkeeping (dialog.tsx): `exiting` marks an exit in flight (a
   // re-open then replays the entrance, interrupting it); `seq` invalidates

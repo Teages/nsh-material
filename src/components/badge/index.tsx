@@ -36,6 +36,8 @@ import type { AnimatedColor } from "../../foundation/component-tokens";
 import { BADGE_TOKENS, type BadgeTokenTree } from "./tokens";
 import data from "./tokens.json";
 
+import type { BadgeTokenContract } from "./tokens";
+
 export * from "./tokens";
 
 export interface BadgeProps {
@@ -96,7 +98,7 @@ export function badgeColors(tokens: BadgeTokenTree): {
 export function Badge(props: BadgeProps) {
   /** The badge's own component tokens (md.comp.badge.*), bound to the nearest
    * theme — an UNREGISTERED badge still renders from its definition. */
-  const tokens = useCompTokens(BADGE_TOKENS, "badge");
+  const tokens = useCompTokens<BadgeTokenContract>(BADGE_TOKENS, "badge");
   const colors = computed(() => badgeColors(tokens));
 
   // Once-only decision: wrapping a child vs standing alone.

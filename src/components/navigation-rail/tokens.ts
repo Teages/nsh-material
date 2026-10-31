@@ -3,7 +3,9 @@
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("secondary")` → `sys.color.secondary`) or an explicit
- * DERIVATION (`layer("scrim", 0.32)` → the dismissible modal's scrim). Per-leaf
+ * DERIVATION (`layer("scrim", 0.32)` → the dismissible modal's scrim). The
+ * public value contract (`NavigationRailTokenContract`) is declared before the
+ * defaults and every leaf is checked against it. Per-leaf
  * typing: the three container fills and the item labels land on View
  * `backgroundColor` / Text `color` slots (`animatedColor(...)` — an override
  * may supply an AnimatedNode); the item icons paint on the static `Icon`, the
@@ -61,7 +63,13 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -87,8 +95,40 @@ function layer(role: RoleName, opacity: number): Derive<string> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/** `md.comp.navigation-rail.*` — the navigation rail's token definitions. */
-export const NAVIGATION_RAIL_TOKENS = {
+/**
+ * The navigation rail's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * The three container fills and every item label land in animatable View/Text
+ * color slots (`AnimatedColor`). The item icons, the `withAlpha`-composited
+ * indicator, the state layers and the `withAlpha` scrim have static consumers,
+ * so they stay `StaticColor`.
+ */
+export interface NavigationRailTokenContract {
+  container: {
+    collapsed: AnimatedColor;
+    expanded: AnimatedColor;
+    modal: AnimatedColor;
+  };
+  item: {
+    active: {
+      icon: StaticColor;
+      label: AnimatedColor;
+      labelHorizontal: AnimatedColor;
+      indicator: StaticColor;
+      stateLayer: StaticColor;
+    };
+    inactive: {
+      icon: StaticColor;
+      label: AnimatedColor;
+      stateLayer: StaticColor;
+    };
+  };
+  scrim: StaticColor;
+}
+
+/** `md.comp.navigation-rail.*` — the navigation rail's token definitions,
+ * checked against the contract above. */
+export const NAVIGATION_RAIL_TOKENS: ComponentDefaults<NavigationRailTokenContract> = {
   container: {
     // The rail View's background (animatable), per presentation.
     collapsed: animatedColor("surface"),
@@ -131,5 +171,6 @@ export const NAVIGATION_RAIL_TOKENS = {
 };
 
 /** The Navigation rail token tree's type (what ./navigation-rail's color
- * resolver reads). */
-export type NavigationRailTokenTree = ComponentTokenTree<typeof NAVIGATION_RAIL_TOKENS>;
+ * resolver reads) — from the declared contract, never inferred from the
+ * defaults' narrow expressions. */
+export type NavigationRailTokenTree = ComponentTokenTree<NavigationRailTokenContract>;

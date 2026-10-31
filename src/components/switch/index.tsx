@@ -88,7 +88,7 @@ import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
 import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
-import { SWITCH_TOKENS, type SwitchTokenTree } from "./tokens";
+import { SWITCH_TOKENS, type SwitchTokenContract, type SwitchTokenTree } from "./tokens";
 import {
   STATE_LAYER_OPACITY,
   blend,
@@ -258,7 +258,7 @@ export function Switch(props: SwitchProps) {
   /** The Switch's own component tokens (md.comp.switch.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED switch still renders from the defaults. */
-  const tokens = useCompTokens(SWITCH_TOKENS, "switch");
+  const tokens = useCompTokens<SwitchTokenContract>(SWITCH_TOKENS, "switch");
   // Interaction signals for the CHILD handle's per-state colors (the
   // track's own hover/focus blends are native state styles; a child
   // cannot follow the host's native states). Ripple composes its own

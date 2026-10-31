@@ -61,21 +61,31 @@
  * are geometry rows (./tokens.json geometry.outline /
  * geometry.activeIndicator), not color tokens.
  *
- * Leaf contracts: `indicator`, `label`, `input`, `prefix`, `suffix` and
- * `supporting` are `AnimatedColor` on every row whose default is a plain
- * role reference — their consumers are the indicator View's
+ * Leaf contracts: the PUBLIC value contract is `TextFieldTokenContract`
+ * below, declared BEFORE the defaults (`TEXT_FIELD_TOKENS` is checked
+ * against it as `ComponentDefaults<TextFieldTokenContract>`; the public
+ * type never comes from `typeof TEXT_FIELD_TOKENS`). `indicator`, `label`,
+ * `input`, `prefix`, `suffix` and `supporting` are `AnimatedColor` on
+ * EVERY row — their only consumers are the indicator View's
  * `backgroundColor` and the label/Text/Input `color` fields, all of which
- * nsh animates. The rest stay `StaticColor`: `container`/`stateLayer` feed
+ * nsh animates (a `layer(...)` disabled DEFAULT does not constrain the
+ * slot). The rest stay `StaticColor`: `container`/`stateLayer` feed
  * the pre-blended `stateLayerBackground(...)` hover layer, `outline` is a
  * Canvas `strokeStyle` (JS pre-composition), `placeholder`/`caret` paint
  * through the Input's `placeholderColor`/`selectionColor` (declared
- * `ColorValue` only — nsh-core style.rs), the icon rows draw through the
- * Icon/EyeIcon static Canvas color, and every disabled row that composites
- * an opacity is a `withAlpha` derivation.
+ * `ColorValue` only — nsh-core style.rs) and the icon rows draw through the
+ * Icon/EyeIcon static Canvas color. Null defaults (`container`, `outline`,
+ * `indicator`, `stateLayer`) keep their slot overridable: `… | null`.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -86,7 +96,7 @@ import type { RoleName } from "../../foundation/theme";
  * hover layer, the outline is a Canvas stroke, placeholder/caret ride the
  * Input's ColorValue-only channels and the icons draw through a static
  * Canvas color. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
   return (md: BaseTheme) => md.sys.color[role];
 }
 
@@ -99,12 +109,72 @@ function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedCol
 
 /** A system role at an opacity — a derivation, because it composes two
  * tokens (the disabled rows). */
-function layer(role: RoleName, opacity: number): Derive<string> {
+function layer(role: RoleName, opacity: number): Derive<StaticColor> {
   return derive((md: BaseTheme) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/** `md.comp.text-field.*` — the TextField family's color definitions. */
-export const TEXT_FIELD_TOKENS = {
+/** One state row's PUBLIC value contract (the override surface of
+ * `md.comp.text-field.<variant>.<state>.*`). Declared BEFORE the defaults;
+ * see the header's leaf-contracts note for the per-slot classification. */
+export interface TextFieldStateContract {
+  /** Static: also the `stateLayerBackground(...)` hover-blend input. `null`
+   * = the transparent outlined container. */
+  container: StaticColor | null;
+  /** Static: the notch Canvas `strokeStyle`. `null` on filled (no
+   * border). */
+  outline: StaticColor | null;
+  /** The label Text's `color`. */
+  label: AnimatedColor;
+  /** The input Text/Input `color`. */
+  input: AnimatedColor;
+  /** Static: the Input's `placeholderColor` channel (ColorValue-only). */
+  placeholder: StaticColor;
+  /** The prefix Text's `color`. */
+  prefix: AnimatedColor;
+  /** The suffix Text's `color`. */
+  suffix: AnimatedColor;
+  /** Static: the Icon Canvas color. */
+  leadingIcon: StaticColor;
+  /** Static: the Icon/EyeIcon Canvas color. */
+  trailingIcon: StaticColor;
+  /** The supporting Text's `color`. */
+  supporting: AnimatedColor;
+  /** Static: the Input's `selectionColor` channel (ColorValue-only). */
+  caret: StaticColor;
+  /** The filled indicator View's `backgroundColor`; `null` = no indicator
+   * (every outlined row). */
+  indicator: AnimatedColor | null;
+  /** Static: the `stateLayerBackground(...)` input; `null` where the set
+   * defines no state-layer rows (outlined). */
+  stateLayer: StaticColor | null;
+}
+
+/** One variant's seven explicit state groups (rest / hover / focus / error /
+ * errorFocus / errorHover / disabled — the resolver's precedence rows). */
+export interface TextFieldVariantContract {
+  rest: TextFieldStateContract;
+  hover: TextFieldStateContract;
+  focus: TextFieldStateContract;
+  error: TextFieldStateContract;
+  errorFocus: TextFieldStateContract;
+  errorHover: TextFieldStateContract;
+  disabled: TextFieldStateContract;
+}
+
+/** `md.comp.text-field.*` — the TextField family's PUBLIC value contract,
+ * the single source for the component read
+ * (`useCompTokens<TextFieldTokenContract>`), the resolver tree
+ * (`TextFieldTokenTree`), the app's `md.comp.text-field.*` and its
+ * overrides. Never derived from `typeof TEXT_FIELD_TOKENS`. */
+export interface TextFieldTokenContract {
+  filled: TextFieldVariantContract;
+  outlined: TextFieldVariantContract;
+}
+
+/** `md.comp.text-field.*` — the TextField family's color definitions,
+ * CHECKED against the contract above (a wrong or missing default is a
+ * compile error). */
+export const TEXT_FIELD_TOKENS: ComponentDefaults<TextFieldTokenContract> = {
   filled: {
     rest: {
       container: color("surfaceContainerHighest"),
@@ -330,5 +400,7 @@ export const TEXT_FIELD_TOKENS = {
   },
 };
 
-/** The TextField token tree's type (what ./text-field's color resolver reads). */
-export type TextFieldTokenTree = ComponentTokenTree<typeof TEXT_FIELD_TOKENS>;
+/** The TextField token tree's type (what ./text-field's color resolver
+ * reads) — from the explicit contract, never inferred from the defaults'
+ * narrow expressions. */
+export type TextFieldTokenTree = ComponentTokenTree<TextFieldTokenContract>;

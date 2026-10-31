@@ -62,7 +62,7 @@ import type { GestureResponderEvent } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "../../foundation/motion";
-import { RADIO_TOKENS, type RadioTokenTree } from "./tokens";
+import { RADIO_TOKENS, type RadioTokenContract, type RadioTokenTree } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
@@ -285,7 +285,7 @@ export function Radio(props: RadioProps) {
   /** The Radio's own component tokens (md.comp.radio-button.*), bound to
    * the nearest theme. Bound here, in the body, because a context lookup
    * happens once; an UNREGISTERED radio still renders from the defaults. */
-  const tokens = useCompTokens(RADIO_TOKENS, "radio");
+  const tokens = useCompTokens<RadioTokenContract>(RADIO_TOKENS, "radio");
   const hovered = signal(false);
   const focused = signal(false);
   /** Colors for the host's own styles: selection/disabled-aware, per
@@ -413,7 +413,7 @@ export interface RadioGroupProps {
 export function RadioGroup(props: RadioGroupProps) {
   /** The group's rows read the same component token tree the bare Radio
    * does — bound once for the whole group (one context lookup). */
-  const tokens = useCompTokens(RADIO_TOKENS, "radio");
+  const tokens = useCompTokens<RadioTokenContract>(RADIO_TOKENS, "radio");
   return (
     <View
       role="radiogroup"

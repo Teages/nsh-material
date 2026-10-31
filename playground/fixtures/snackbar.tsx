@@ -36,6 +36,7 @@ import {
   SnackbarHost,
   type SnackbarEntry,
   SNACKBAR_TOKENS,
+  type SnackbarTokenContract,
 } from "../../src";
 import type { AnimatedColor } from "../../src";
 
@@ -89,7 +90,7 @@ function SnackbarDemoApp() {
   // The pill's component token tree (md.comp.snackbar.*) bound once in the
   // body, then the resolver accessor for the probes (body runs once — the
   // computed keeps the reads reactive for the theme-switch test).
-  const tokens = useCompTokens(SNACKBAR_TOKENS, "snackbar");
+  const tokens = useCompTokens<SnackbarTokenContract>(SNACKBAR_TOKENS, "snackbar");
   const pc = computed(() => snackbarColors(tokens));
 
   return (

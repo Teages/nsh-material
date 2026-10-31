@@ -15,6 +15,7 @@ import {
   useCompTokens,
   SCROLL_FIELD_TOKENS,
 } from "../../src";
+import type { ScrollFieldTokenContract } from "../../src";
 
 function Caption(props: { testID: string; children?: unknown }) {
   return (
@@ -25,7 +26,7 @@ function Caption(props: { testID: string; children?: unknown }) {
 }
 
 function WheelApp() {
-  const tokens = useCompTokens(SCROLL_FIELD_TOKENS, "scroll-field");
+  const tokens = useCompTokens<ScrollFieldTokenContract>(SCROLL_FIELD_TOKENS, "scroll-field");
   const fieldColors = () => scrollFieldColors(tokens);
   const basic = signal(3);
   const wrap = signal(4);

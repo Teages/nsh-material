@@ -4,7 +4,9 @@
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("secondaryContainer")` → `sys.color.secondaryContainer`) or an
  * explicit DERIVATION (`layer("onSurfaceVariant", 0.38)` → the disabled
- * content). Per-leaf typing: the indicator pill and the item labels land on
+ * content). The public value contract (`NavigationBarTokenContract`) is
+ * declared before the defaults and every leaf is checked against it. Per-leaf
+ * typing: the indicator pill and the item labels land on
  * View `backgroundColor` / Text `color` slots (`animatedColor(...)` — an
  * override may supply an AnimatedNode); the bar fill is the hover/focus
  * `blend` input, the item icons paint on the static `Icon`, and the state
@@ -63,7 +65,13 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -88,8 +96,39 @@ function layer(role: RoleName, opacity: number): Derive<string> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/** `md.comp.navigation-bar.*` — the navigation bar's token definitions. */
-export const NAVIGATION_BAR_TOKENS = {
+/**
+ * The navigation bar's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * Leaves name the value nsh's consuming field accepts: the indicator pill and
+ * every label land in animatable View/Text color slots (`AnimatedColor`); the
+ * bar fill, the item icons, the state layers and the disabled content all have
+ * static consumers (`blend`, the Icon Canvas paint, `withAlpha`, the ripple
+ * ink), so they stay `StaticColor`.
+ */
+export interface NavigationBarTokenContract {
+  container: StaticColor;
+  item: {
+    indicator: AnimatedColor;
+    active: {
+      icon: StaticColor;
+      label: AnimatedColor;
+      labelHorizontal: AnimatedColor;
+      stateLayer: StaticColor;
+    };
+    inactive: {
+      icon: StaticColor;
+      label: AnimatedColor;
+      stateLayer: StaticColor;
+    };
+    disabled: {
+      content: StaticColor;
+    };
+  };
+}
+
+/** `md.comp.navigation-bar.*` — the navigation bar's token definitions,
+ * checked against the contract above. */
+export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract> = {
   // STATIC: the item hover/focus backgrounds blend their layers INTO this
   // fill (theme stateLayerBackground semantics).
   container: color("surfaceContainer"),
@@ -132,5 +171,6 @@ export const NAVIGATION_BAR_TOKENS = {
 };
 
 /** The Navigation bar token tree's type (what ./navigation-bar's color
- * resolver reads). */
-export type NavigationBarTokenTree = ComponentTokenTree<typeof NAVIGATION_BAR_TOKENS>;
+ * resolver reads) — from the declared contract, never inferred from the
+ * defaults' narrow expressions. */
+export type NavigationBarTokenTree = ComponentTokenTree<NavigationBarTokenContract>;

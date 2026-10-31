@@ -28,9 +28,14 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { componentTokenTree } from "../../foundation/component-tokens";
+import { componentTokenTree, type ComponentDefaults } from "../../foundation/component-tokens";
 import { segmentedButtonColors } from "./index";
-import { SEGMENTED_BUTTON_TOKENS } from "./tokens";
+import {
+  SEGMENTED_BUTTON_TOKENS,
+  type SegmentedButtonDisabledTokenContract,
+  type SegmentedButtonStateTokenContract,
+  type SegmentedButtonTokenTree,
+} from "./tokens";
 import { cornerRadius, hitSlopForTarget, typeStyle, type CornerToken } from "../../foundation/theme";
 import segData from "./tokens.json";
 
@@ -123,14 +128,23 @@ test("resolver probes: selected/unselected/disabled colors per md.comp.segmented
 });
 
 test("segmented button tokens: the unselected container resolves null (pure data)", () => {
-  // The definition's null default…
-  expect(SEGMENTED_BUTTON_TOKENS.unselected.container).toBeNull();
-  expect(SEGMENTED_BUTTON_TOKENS.unselected.disabled.container).toBeNull();
+  // The definition's null default. The defaults' public type is the
+  // CONTRACT, so a nested group can also be a whole reference/derive —
+  // narrow to the inline defaults we wrote (the card.test precedent).
+  type StateDefaults = ComponentDefaults<SegmentedButtonStateTokenContract>;
+  const unselected = SEGMENTED_BUTTON_TOKENS.unselected as StateDefaults;
+  const disabled = unselected.disabled as ComponentDefaults<SegmentedButtonDisabledTokenContract>;
+  expect(unselected.container).toBeNull();
+  expect(disabled.container).toBeNull();
   // …and the leaves over a theme-less tree. Only the LITERAL leaves are read
   // here: any role reference or derive() needs a mounted app (`token()` has no
   // value outside one), so the themed rows are probed in the app tests above
   // and below (including the opaque fills via the -container probes).
-  const tokens = componentTokenTree(SEGMENTED_BUTTON_TOKENS, null, "segmented-button");
+  const tokens: SegmentedButtonTokenTree = componentTokenTree(
+    SEGMENTED_BUTTON_TOKENS,
+    null,
+    "segmented-button",
+  );
   expect(tokens.unselected.container()).toBeNull();
   expect(tokens.unselected.disabled.container()).toBeNull();
   expect(segmentedButtonColors({}, tokens).container).toBeNull();

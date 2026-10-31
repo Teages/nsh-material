@@ -18,9 +18,10 @@ import { expect, open, test } from "nsh/test";
 import { tokenPath } from "../../foundation/material-theme";
 
 import { componentTokenTree } from "../../foundation/component-tokens";
+import type { ComponentDefaults, Derive } from "../../foundation/component-tokens";
 import { type CornerToken, cornerRadius, typeStyle } from "../../foundation/theme";
 import { navigationBarCenteredArrangement } from "./index";
-import { NAVIGATION_BAR_TOKENS } from "./tokens";
+import { NAVIGATION_BAR_TOKENS, type NavigationBarTokenContract } from "./tokens";
 import navData from "./tokens.json";
 
 /** theme.json values the assertions below pin to (spanStyle reports
@@ -202,9 +203,17 @@ test("data pins: the label-medium typescale matches the hub row; the color table
   // References are node-returning functions; the androidx disabled content is
   // an explicit derive(...) (on-surface-variant @0.38).
   expect(typeof NAVIGATION_BAR_TOKENS.container).toBe("function");
-  expect(typeof NAVIGATION_BAR_TOKENS.item.active.label).toBe("function");
-  expect(typeof NAVIGATION_BAR_TOKENS.item.active.labelHorizontal).toBe("function");
-  expect(typeof NAVIGATION_BAR_TOKENS.item.disabled.content.derive).toBe("function");
+  // The public type is the CONTRACT, so a nested group may be a whole
+  // reference/derive; narrow to the inline defaults we wrote.
+  type ItemDefaults = ComponentDefaults<NavigationBarTokenContract["item"]>;
+  type StateDefaults = ComponentDefaults<NavigationBarTokenContract["item"]["active"]>;
+  type DisabledDefaults = ComponentDefaults<NavigationBarTokenContract["item"]["disabled"]>;
+  const itemDefaults = NAVIGATION_BAR_TOKENS.item as ItemDefaults;
+  const active = itemDefaults.active as StateDefaults;
+  const disabled = itemDefaults.disabled as DisabledDefaults;
+  expect(typeof active.label).toBe("function");
+  expect(typeof active.labelHorizontal).toBe("function");
+  expect(typeof (disabled.content as Derive<string>).derive).toBe("function");
   // The JSON keeps the non-color columns only.
   const raw = navData as unknown as Record<string, unknown>;
   const container = raw.container as Record<string, unknown>;

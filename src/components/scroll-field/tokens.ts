@@ -3,7 +3,9 @@
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("outline")` → `sys.color.outline`, resolved in the scope that
- * reads the field). Height (120dp), item slot (52dp), shape
+ * reads the field). The public value contract (`ScrollFieldTokenContract`) is
+ * declared before the defaults and every leaf is checked against it.
+ * Height (120dp), item slot (52dp), shape
  * (ShapeDefaults.Large), typography and the behavior notes stay in
  * ./tokens.json; the color table is not in the JSON any more.
  *
@@ -33,7 +35,8 @@
  *   md.comp.scroll-field.colors.{container,content,selectedContent,
  *                                  disabledContent,disabledAlpha}
  *
- * Leaf contracts: `content`/`selectedContent` are `AnimatedColor` — their
+ * Leaf contracts (declared in `ScrollFieldTokenContract` below):
+ * `content`/`selectedContent` are `AnimatedColor` — their
  * every consumer is the row Texts' `color`, which nsh animates, so a theme
  * may override them with an `AnimatedNode`. `container`/`disabledContent`
  * stay `StaticColor`: the disabled rows are composed from them through
@@ -43,7 +46,12 @@
  * slots and are typed `AnimatedColor` there.
  */
 
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
@@ -60,8 +68,27 @@ function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedCol
   return (md) => md.sys.color[role];
 }
 
-/** `md.comp.scroll-field.*` — the generic wheel's token definitions. */
-export const SCROLL_FIELD_TOKENS = {
+/**
+ * The Scroll Field's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * `content`/`selectedContent` land only in the row Texts' `color`
+ * (`AnimatedColor`). `container`/`disabledContent` feed the `withAlpha`
+ * disabled compositions, so they stay `StaticColor`; `disabledAlpha` is the
+ * literal 0.38.
+ */
+export interface ScrollFieldTokenContract {
+  colors: {
+    container: StaticColor;
+    content: AnimatedColor;
+    selectedContent: AnimatedColor;
+    disabledContent: StaticColor;
+    disabledAlpha: number;
+  };
+}
+
+/** `md.comp.scroll-field.*` — the generic wheel's token definitions, checked
+ * against the contract above. */
+export const SCROLL_FIELD_TOKENS: ComponentDefaults<ScrollFieldTokenContract> = {
   colors: {
     // ScrollFieldDefaults.defaultScrollFieldColors.containerColor.
     container: color("surfaceContainerLowest"),
@@ -78,5 +105,6 @@ export const SCROLL_FIELD_TOKENS = {
 };
 
 /** The Scroll Field token tree's type (what ./scroll-field's color resolver
- * reads). */
-export type ScrollFieldTokenTree = ComponentTokenTree<typeof SCROLL_FIELD_TOKENS>;
+ * reads) — from the declared contract, never inferred from the defaults'
+ * narrow expressions. */
+export type ScrollFieldTokenTree = ComponentTokenTree<ScrollFieldTokenContract>;

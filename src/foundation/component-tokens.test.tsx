@@ -21,7 +21,7 @@ import { describe, expect, open, test } from "nsh/test";
 import { tokenPath } from "./material-theme";
 
 import { BUTTON_TOKENS, CARD_TOKENS, createColorScheme, defineMaterialTheme } from "../index";
-import type { CardTokenContract } from "../index";
+import type { ButtonTokenContract, CardTokenContract } from "../index";
 import { componentTokenTree } from "./component-tokens";
 import { withAlpha } from "./theme";
 import theme from "../../theme.json";
@@ -31,7 +31,7 @@ const CARD_FIXTURE = "../../playground/fixtures/component-tokens-card.tsx";
 
 /** The same registration the card fixture uses, for the TYPE-level assertion
  * below (defineMaterialTheme is pure configuration — no rendering involved). */
-const app = defineMaterialTheme<{ button: typeof BUTTON_TOKENS; card: CardTokenContract }>({
+const app = defineMaterialTheme<{ button: ButtonTokenContract; card: CardTokenContract }>({
   comp: { button: BUTTON_TOKENS, card: CARD_TOKENS },
 });
 const INNER = createColorScheme("#ff0000");

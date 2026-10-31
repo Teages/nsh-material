@@ -3,7 +3,9 @@
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("surface")` → `sys.color.surface`, resolved in the scope that
- * reads the carousel). The measurement tables, the elevation rows and the
+ * reads the carousel). The public value contract
+ * (`CarouselTokenContract`) is declared before the defaults and every leaf is
+ * checked against it. The measurement tables, the elevation rows and the
  * behavior/layout notes stay in ./tokens.json; the color tables are
  * not in the JSON any more.
  *
@@ -40,7 +42,8 @@
  *   md.comp.carousel.withOutline.{outline,width}
  *   md.comp.carousel.disabled.{container,containerOpacity}
  *
- * Leaf contracts: `withOutline.outline` is `AnimatedColor` — its resolved
+ * Leaf contracts (declared in `CarouselTokenContract` below):
+ * `withOutline.outline` is `AnimatedColor` — its resolved
  * value reaches only animatable slots (the probe Texts' `color` today; the
  * outlined item's future View `borderColor`). The rest stay `StaticColor`:
  * `container`/`content` also feed the `blend(...)` hover/focus layers, the
@@ -49,7 +52,12 @@
  * dialog's on-scroll rows treatment).
  */
 
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
@@ -68,8 +76,31 @@ function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedCol
   return (md) => md.sys.color[role];
 }
 
-/** `md.comp.carousel-item.*` — the Carousel item's token definitions. */
-export const CAROUSEL_TOKENS = {
+/**
+ * The Carousel item's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * `withOutline.outline` reaches only animatable slots (`AnimatedColor`). The
+ * container/content also feed `blend(...)` hover/focus layers, the ripple ink
+ * and the Android ripple color (`withAlpha`), and the disabled row is
+ * transcribed-not-painted, so those stay `StaticColor`; width and opacity are
+ * plain numbers.
+ */
+export interface CarouselTokenContract {
+  container: StaticColor;
+  content: StaticColor;
+  withOutline: {
+    outline: AnimatedColor;
+    width: number;
+  };
+  disabled: {
+    container: StaticColor;
+    containerOpacity: number;
+  };
+}
+
+/** `md.comp.carousel-item.*` — the Carousel item's token definitions, checked
+ * against the contract above. */
+export const CAROUSEL_TOKENS: ComponentDefaults<CarouselTokenContract> = {
   // md.comp.carousel-item.container.color = surface (elevation level0 stays
   // in the JSON).
   container: color("surface"),
@@ -88,5 +119,7 @@ export const CAROUSEL_TOKENS = {
   },
 };
 
-/** The Carousel token tree's type (what ./carousel's color resolver reads). */
-export type CarouselTokenTree = ComponentTokenTree<typeof CAROUSEL_TOKENS>;
+/** The Carousel token tree's type (what ./carousel's color resolver reads) —
+ * from the declared contract, never inferred from the defaults' narrow
+ * expressions. */
+export type CarouselTokenTree = ComponentTokenTree<CarouselTokenContract>;

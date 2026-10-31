@@ -122,7 +122,7 @@ import { Icon, type IconName } from "../../foundation/icon";
 import type { TokenNode } from "../../foundation/material-theme";
 import { SPRING_DEFAULT_SPATIAL } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
-import { TABS_TOKENS, type TabsTokenTree } from "./tokens";
+import { TABS_TOKENS, type TabsTokenContract, type TabsTokenTree } from "./tokens";
 import {
   blend,
   type ElevationLevel,
@@ -633,7 +633,7 @@ export function Tabs(props: TabsProps) {
    * theme. Bound here, in the body, because a context lookup happens once;
    * this is also why an UNREGISTERED tabs row still renders: the defaults
    * live in the component's definition, not in the app's theme. */
-  const tokens = useCompTokens(TABS_TOKENS, "tabs");
+  const tokens = useCompTokens<TabsTokenContract>(TABS_TOKENS, "tabs");
   // Scrollable is mount-time configuration (structural, not reactive).
   const scrollable = () => props.scrollable ?? false;
   // Whether the tablist holds the keyboard focus (drives the arrow

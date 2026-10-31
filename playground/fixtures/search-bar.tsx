@@ -26,6 +26,7 @@ import {
   SearchBar,
   searchBarColors,
   type SearchBarColorState,
+  type SearchBarTokenContract,
   SEARCH_BAR_TOKENS,
 } from "../../src";
 import type { AnimatedColor } from "../../src";
@@ -170,7 +171,7 @@ function LegacyHintRow() {
 }
 
 function SearchBarDemoApp() {
-  const tokens = useCompTokens(SEARCH_BAR_TOKENS, "search-bar");
+  const tokens = useCompTokens<SearchBarTokenContract>(SEARCH_BAR_TOKENS, "search-bar");
   const c = (state: SearchBarColorState = {}) => searchBarColors(tokens, state);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>

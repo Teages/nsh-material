@@ -5,7 +5,9 @@
  * md.comp.progress-indicator color set — one row set shared by linear and
  * circular, flat and wavy, determinate and indeterminate. Every leaf is a
  * REFERENCE to a system role (`color("primary")` → `sys.color.primary`,
- * resolved in the scope that reads the indicator). Geometry and motion data
+ * resolved in the scope that reads the indicator). The public value contract
+ * (`ProgressTokenContract`) is declared before the defaults and every leaf is
+ * checked against it. Geometry and motion data
  * stay in ./tokens.json — this file owns the color table only.
  *
  * ## Where the table comes from
@@ -31,7 +33,11 @@
  *
  *   md.comp.progress.{activeIndicator,track,stopIndicator}
  */
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
@@ -45,12 +51,26 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
-/** `md.comp.progress.*` — the merged progress-indicator color definitions. */
-export const PROGRESS_TOKENS = {
+/**
+ * The Progress indicator's PUBLIC value contract, declared BEFORE the
+ * defaults. Every leaf lands in a `CanvasPaint` slot, which accepts an
+ * `AnimatedNode`, so all three leaves are `AnimatedColor`.
+ */
+export interface ProgressTokenContract {
+  activeIndicator: AnimatedColor;
+  track: AnimatedColor;
+  stopIndicator: AnimatedColor;
+}
+
+/** `md.comp.progress.*` — the merged progress-indicator color definitions,
+ * checked against the contract above. */
+export const PROGRESS_TOKENS: ComponentDefaults<ProgressTokenContract> = {
   activeIndicator: color("primary"),
   track: color("secondaryContainer"),
   stopIndicator: color("primary"),
 };
 
-/** The Progress token tree's type (what ./progress's color resolver reads). */
-export type ProgressTokenTree = ComponentTokenTree<typeof PROGRESS_TOKENS>;
+/** The Progress token tree's type (what ./progress's color resolver reads) —
+ * from the declared contract, never inferred from the defaults' narrow
+ * expressions. */
+export type ProgressTokenTree = ComponentTokenTree<ProgressTokenContract>;

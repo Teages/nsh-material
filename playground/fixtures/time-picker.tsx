@@ -31,7 +31,7 @@ import {
   TimeScroll,
   timePickerColors,
 } from "../../src";
-import type { AnimatedColor } from "../../src";
+import type { AnimatedColor, TimePickerTokenContract } from "../../src";
 
 
 /** The probe Text's `color` is an animatable slot, so an AnimatedNode
@@ -53,7 +53,7 @@ function Caption(props: { testID: string; children?: unknown }) {
 }
 
 function TimePickerFixture() {
-  const tokens = useCompTokens(TIME_PICKER_TOKENS, "time-picker");
+  const tokens = useCompTokens<TimePickerTokenContract>(TIME_PICKER_TOKENS, "time-picker");
   // The 24-hour dial: committed value + the phase it reported.
   const dialTime = signal<string | undefined>("09:30");
   const dialPhase = signal("hour");

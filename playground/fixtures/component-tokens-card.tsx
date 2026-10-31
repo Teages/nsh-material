@@ -21,13 +21,14 @@ import {
   createColorScheme,
   defineMaterialTheme,
   useCompTokens,
+  type ButtonTokenContract,
   type CardTokenContract,
 } from "../../src";
 
 /** The Card pilot registers with its EXPLICIT contract, so the app's
  * `md.comp.card.*` and `overrides.comp.card.*` keep the declared value types
  * (not the narrow types of the defaults' expressions). */
-const app = defineMaterialTheme<{ button: typeof BUTTON_TOKENS; card: CardTokenContract }>({
+const app = defineMaterialTheme<{ button: ButtonTokenContract; card: CardTokenContract }>({
   comp: { button: BUTTON_TOKENS, card: CARD_TOKENS },
 });
 

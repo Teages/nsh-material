@@ -4,7 +4,9 @@
  * These are the token DEFINITIONS: every leaf is a REFERENCE to a system role
  * (`color("primary")` → `sys.color.primary`, resolved in the scope that reads
  * the menu); the disabled pair is an explicit DERIVATION
- * (`layer("onSurface", 0.12)` / `… 0.38`). Geometry, elevation, motion and the
+ * (`layer("onSurface", 0.12)` / `… 0.38`). The public value contract
+ * (`FabMenuTokenContract`) is declared before the defaults and every leaf is
+ * checked against it. Geometry, elevation, motion and the
  * scrim/behavior records stay in ./tokens.json — the color columns are
  * not in that JSON any more. The ANCHOR's CLOSED-state colors are the FAB token
  * sets (`md.comp.fab.*`, ./fab-tokens.ts): the open state is the close button.
@@ -60,11 +62,16 @@
  * icons beside the label Texts, the state layer goes through `withAlpha`
  * (the Android ripple color) and the ripple ink, and the disabled pair is
  * a `withAlpha` derivation (the Dialog scrim ruling) that also feeds the
- * element-icon fade. The docs/tokens.md whole-family deferral applies.
+ * element-icon fade — the declared contract keeps every leaf `StaticColor`.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type {
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -97,8 +104,40 @@ function set(container: RoleName, content: RoleName) {
   };
 }
 
-/** `md.comp.fab-menu.*` — the FAB menu's token definitions. */
-export const FAB_MENU_TOKENS = {
+/**
+ * The FAB menu's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * Every leaf has a static consumer (`blend(...)` hover/focus composites on the
+ * anchor and item rows, the Canvas-drawn icons beside the label Texts,
+ * `withAlpha` ripple/ink, and the `withAlpha` disabled pair), so all colors
+ * stay `StaticColor`.
+ */
+export interface FabMenuColorSetTokenContract {
+  container: StaticColor;
+  content: StaticColor;
+  stateLayer: StaticColor;
+}
+
+export interface FabMenuTokenContract {
+  close: {
+    primary: FabMenuColorSetTokenContract;
+    secondary: FabMenuColorSetTokenContract;
+    tertiary: FabMenuColorSetTokenContract;
+  };
+  item: {
+    primary: FabMenuColorSetTokenContract;
+    secondary: FabMenuColorSetTokenContract;
+    tertiary: FabMenuColorSetTokenContract;
+  };
+  disabled: {
+    container: StaticColor;
+    content: StaticColor;
+  };
+}
+
+/** `md.comp.fab-menu.*` — the FAB menu's token definitions, checked against
+ * the contract above. */
+export const FAB_MENU_TOKENS: ComponentDefaults<FabMenuTokenContract> = {
   // md.comp.fab-menu.<set>.close-button.* — the PLAIN colors (contrasting
   // against the *-container item rows below).
   close: {
@@ -120,5 +159,7 @@ export const FAB_MENU_TOKENS = {
   },
 };
 
-/** The FAB menu token tree's type (what ./fab-menu's color resolvers read). */
-export type FabMenuTokenTree = ComponentTokenTree<typeof FAB_MENU_TOKENS>;
+/** The FAB menu token tree's type (what ./fab-menu's color resolvers read) —
+ * from the declared contract, never inferred from the defaults' narrow
+ * expressions. */
+export type FabMenuTokenTree = ComponentTokenTree<FabMenuTokenContract>;

@@ -61,19 +61,27 @@
  * (a named icon is recolored through `disabled.content`); it is the same 0.38
  * the content derivation applies.
  *
- * Leaf contracts: the bar's own `container` leaf is `AnimatedColor` — its only
- * consumer is the bar View's `backgroundColor` — so a theme may override it
- * with an `AnimatedNode`. The rest stay `StaticColor`: the item/trigger fills
- * (`unselected.container`, `selected.container`) also feed the
- * `stateLayerBackground(...)` hover/focus composites; the content rows paint
- * through the Icon's Canvas color (and the expanded label's Text `color`);
- * the state-layer rows feed those composites, the ripple ink and the Android
- * `android.ripple` color; and the disabled content is a `withAlpha`
- * derivation.
+ * Leaf contracts: `FloatingToolbarTokenContract` below (declared BEFORE the
+ * defaults) is the per-leaf slot classification. The bar's own `container`
+ * leaf is `AnimatedColor` — its only consumer is the bar View's
+ * `backgroundColor` — so a theme may override it with an `AnimatedNode`. The
+ * rest stay `StaticColor`: the item/trigger fills (`unselected.container`,
+ * `selected.container`) also feed the `stateLayerBackground(...)` hover/focus
+ * composites; the content rows paint through the Icon's Canvas color AND the
+ * expanded label's Text `color` (mixed consumers = static); the state-layer
+ * rows feed those composites, the ripple ink and the Android `android.ripple`
+ * color; and the disabled content's `withAlpha` derivation lands in the Icon
+ * paint.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -103,8 +111,38 @@ function layer(role: RoleName, opacity: number): Derive<string> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/** `md.comp.floating-toolbar.*` — the FloatingToolbar's token definitions. */
-export const FLOATING_TOOLBAR_TOKENS = {
+/** `md.comp.floating-toolbar.*` — the FloatingToolbar's public value
+ * contract, declared BEFORE its defaults (the Card pilot's pattern). */
+
+/** One selection row (selected or unselected). */
+export interface FloatingToolbarStateTokenContract {
+  /** Static: the fill also feeds the `stateLayerBackground(...)`
+   * hover/focus composites. */
+  container: StaticColor;
+  /** Static: the Icon Canvas paint and the expanded label's Text color. */
+  content: StaticColor;
+  /** Static: the composites, the ripple ink, the Android ripple color. */
+  stateLayer: StaticColor;
+}
+
+/** `md.comp.floating-toolbar.*` — the FloatingToolbar's token contract. */
+export interface FloatingToolbarTokenContract {
+  /** The bar View's `backgroundColor` only (animated). */
+  container: AnimatedColor;
+  unselected: FloatingToolbarStateTokenContract;
+  selected: FloatingToolbarStateTokenContract;
+  disabled: {
+    /** Static: the Icon Canvas paint (the @0.38 `withAlpha` DEFAULT does
+     * not lock the slot). */
+    content: StaticColor;
+    opacity: number;
+  };
+}
+
+/** `md.comp.floating-toolbar.*` — the FloatingToolbar's token definitions,
+ * CHECKED against the contract above (the annotation fixes the public value
+ * type without changing a single design value). */
+export const FLOATING_TOOLBAR_TOKENS: ComponentDefaults<FloatingToolbarTokenContract> = {
   // md.comp.toolbar.standard.container.color = surface-container. ANIMATED:
   // the bar View's `backgroundColor` is the only consumer.
   container: animatedColor("surfaceContainer"),
@@ -141,5 +179,6 @@ export const FLOATING_TOOLBAR_TOKENS = {
 };
 
 /** The FloatingToolbar token tree's type (what ./floating-toolbar's color
- * resolver reads). */
-export type FloatingToolbarTokenTree = ComponentTokenTree<typeof FLOATING_TOOLBAR_TOKENS>;
+ * resolver reads) — from the explicit contract, never inferred from the
+ * defaults. */
+export type FloatingToolbarTokenTree = ComponentTokenTree<FloatingToolbarTokenContract>;

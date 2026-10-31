@@ -11,7 +11,8 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { RICH_TOOLTIP_TOKENS } from "./tokens";
+import { RICH_TOOLTIP_TOKENS, type RichTooltipTokenContract } from "./tokens";
+import type { ComponentDefaults } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { TOKEN_META, tokenPath } from "../../foundation/material-theme";
 import richData from "./tokens.json";
@@ -244,10 +245,14 @@ test("data pins: the rich set (palette change, geometry, action) is transcribed 
   expect(text.gapBelowWithAction).toBe(16);
   // Action: label-large primary, 36dp min height, primary layers (the four
   // label rows and the six state-layer rows collapse into one leaf each).
-  expect(referencedRole(RICH_TOOLTIP_TOKENS.action.labelText)).toBe(
+  // The public type is the CONTRACT, so a nested group may be a whole
+  // reference/derive; narrow to the inline defaults we wrote.
+  type ActionDefaults = ComponentDefaults<RichTooltipTokenContract["action"]>;
+  const actionTokens = RICH_TOOLTIP_TOKENS.action as ActionDefaults;
+  expect(referencedRole(actionTokens.labelText)).toBe(
     "sys.color.primary",
   );
-  expect(referencedRole(RICH_TOOLTIP_TOKENS.action.stateLayer)).toBe(
+  expect(referencedRole(actionTokens.stateLayer)).toBe(
     "sys.color.primary",
   );
   expect(action.typeRole).toBe("labelLg");

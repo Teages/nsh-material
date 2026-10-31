@@ -4,7 +4,9 @@
  * These are the token DEFINITIONS: every enabled leaf is a REFERENCE to a
  * system role (`color("primaryContainer")` → `sys.color.primaryContainer`,
  * resolved in the scope that reads the FAB); the disabled pair is an explicit
- * DERIVATION (`layer("onSurface", 0.12)` / `… 0.38`). Sizes, shapes, elevation
+ * DERIVATION (`layer("onSurface", 0.12)` / `… 0.38`). The public value
+ * contract (`FabTokenContract`) is declared before the defaults and every leaf
+ * is checked against it. Sizes, shapes, elevation
  * and the press/motion behavior stay in ./tokens.json — the color columns
  * are not in that JSON any more.
  *
@@ -70,11 +72,17 @@
  * content feeds the Canvas-drawn icon beside the label Text, the state
  * layer goes through `withAlpha` (the Android ripple color) and the
  * ripple ink, and the disabled pair is a `withAlpha` derivation (the
- * Dialog scrim ruling). The docs/tokens.md whole-family deferral applies.
+ * Dialog scrim ruling) — the declared contract keeps every leaf
+ * `StaticColor`.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type {
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -109,8 +117,32 @@ function colorway(container: RoleName, content: RoleName) {
   };
 }
 
-/** `md.comp.fab.*` — the FAB family's token definitions. */
-export const FAB_TOKENS = {
+/**
+ * The FAB family's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * Every leaf has a static consumer: the containers feed `blend(...)` and the
+ * AnimatedFab's JS Canvas `fillStyle`, the content paints through the Icon's
+ * Canvas color beside the label Text, the state layer goes through `withAlpha`
+ * and the ripple ink, and the disabled pair is a `withAlpha` derivation.
+ */
+export interface FabColorwayTokenContract {
+  container: StaticColor;
+  content: StaticColor;
+  stateLayer: StaticColor;
+  disabledContainer: StaticColor;
+  disabledContent: StaticColor;
+}
+
+export interface FabTokenContract {
+  primary: FabColorwayTokenContract;
+  secondary: FabColorwayTokenContract;
+  tertiary: FabColorwayTokenContract;
+  surface: FabColorwayTokenContract;
+}
+
+/** `md.comp.fab.*` — the FAB family's token definitions, checked against the
+ * contract above. */
+export const FAB_TOKENS: ComponentDefaults<FabTokenContract> = {
   // md.comp.fab.primary-container.* — the hub's DEFAULT color style.
   primary: colorway("primaryContainer", "onPrimaryContainer"),
   // md.comp.fab.secondary-container.*
@@ -121,5 +153,6 @@ export const FAB_TOKENS = {
   surface: colorway("surfaceContainerHigh", "primary"),
 };
 
-/** The FAB token tree's type (what ./fab's color resolver reads). */
-export type FabTokenTree = ComponentTokenTree<typeof FAB_TOKENS>;
+/** The FAB token tree's type (what ./fab's color resolver reads) — from the
+ * declared contract, never inferred from the defaults' narrow expressions. */
+export type FabTokenTree = ComponentTokenTree<FabTokenContract>;

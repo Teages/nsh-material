@@ -3,7 +3,10 @@
  *
  * These are the token DEFINITIONS: every leaf is a REFERENCE to a system role
  * (`color("primary")` → `sys.color.primary`, resolved in the scope that reads
- * the indicator). Sizes, the 38/48 scale, the shape sequence, motion and the
+ * the indicator). The public value contract
+ * (`LoadingIndicatorTokenContract`) is declared before the defaults and every
+ * leaf is checked against it. Sizes, the 38/48 scale, the shape sequence,
+ * motion and the
  * behavior/legacy/notExposed records stay in ./tokens.json —
  * the color columns are not in that JSON any more.
  *
@@ -53,7 +56,11 @@
  * The `activeIndicator` leaves are the hub's `active-indicator.color` rows.
  */
 
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
@@ -68,8 +75,24 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md: BaseTheme) => md.sys.color[role];
 }
 
-/** `md.comp.loading-indicator.*` — the indicator's token definitions. */
-export const LOADING_INDICATOR_TOKENS = {
+/**
+ * The loading indicator's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * Every leaf lands in a slot nsh can animate: the indicator's Canvas paints
+ * (`CanvasPaint` accepts an `AnimatedNode`) and the contained form's View
+ * `backgroundColor`, so all leaves are `AnimatedColor`.
+ */
+export interface LoadingIndicatorTokenContract {
+  activeIndicator: AnimatedColor;
+  contained: {
+    container: AnimatedColor;
+    activeIndicator: AnimatedColor;
+  };
+}
+
+/** `md.comp.loading-indicator.*` — the indicator's token definitions, checked
+ * against the contract above. */
+export const LOADING_INDICATOR_TOKENS: ComponentDefaults<LoadingIndicatorTokenContract> = {
   // md.comp.loading-indicator.active-indicator.color = md.sys.color.primary.
   activeIndicator: color("primary"),
   // md.comp.loading-indicator.contained.* — the container-visible color map
@@ -81,7 +104,8 @@ export const LOADING_INDICATOR_TOKENS = {
 };
 
 /** The Loading indicator token tree's type (what
- * ./loading-indicator's color resolver reads). */
+ * ./loading-indicator's color resolver reads) — from the declared contract,
+ * never inferred from the defaults' narrow expressions. */
 export type LoadingIndicatorTokenTree = ComponentTokenTree<
-  typeof LOADING_INDICATOR_TOKENS
+  LoadingIndicatorTokenContract
 >;

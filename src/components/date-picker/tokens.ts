@@ -7,15 +7,20 @@
  * system role (`color("surfaceContainerHigh")` → `sys.color.surfaceContainerHigh`,
  * resolved in the scope that reads the picker) or an explicit DERIVATION
  * (`layer("onSurface", 0.38)` → the disabled/outside-month labels;
- * `scrim` at 0.32). Each leaf is typed to its CONSUMED slot: leaves that
- * land on a View `backgroundColor`/`borderColor` or a Text `color` use
- * `animatedColor(...)` (an override may supply an AnimatedNode — nsh
- * animates those fields), while leaves that feed `withAlpha`/`blend`/the
- * ripple state machinery and the withAlpha-composed derivations stay
- * `color(...)`/`layer(...)` strings (a `StaticColor`). Geometry (360
- * widths, 456/524 heights, 64/120 headers, 48/40/40 day sizes, paddings,
- * shapes), typescales, elevation, motion and behavior stay in
- * ./tokens.json; the applied color columns are not in the JSON any more.
+ * `scrim` at 0.32). Leaf contracts: the PUBLIC value contract is
+ * `DatePickerTokenContract` / `DatePickerDayTokenContract` below (declared
+ * before the defaults; `DATE_PICKER_TOKENS` is checked against them). Leaves
+ * that land on a View `backgroundColor`/`borderColor` or a Text `color` use
+ * `AnimatedColor` — an override may supply an AnimatedNode (nsh animates
+ * those fields), and the DISABLED/OUTSIDE-MONTH labels and the SCRIM are
+ * included: their `layer()`/`derive()` defaults are resolved values, not slot
+ * constraints, and their only consumers are the label Text `color` and the
+ * scrim View `backgroundColor`. Leaves that feed `withAlpha`/`blend`/the
+ * ripple state machinery — the day state layers and the selected fill — stay
+ * `StaticColor`. Geometry (360 widths, 456/524 heights, 64/120 headers,
+ * 48/40/40 day sizes, paddings, shapes), typescales, elevation, motion and
+ * behavior stay in ./tokens.json; the applied color columns are not in the
+ * JSON any more.
  *
  * ## Where the tables come from
  *
@@ -91,10 +96,103 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
+
+/** The day grid's PUBLIC value contract (the override surface of
+ * `md.comp.date-picker.day.*`). Declared BEFORE the defaults; see the
+ * header's leaf-contracts note for the per-slot classification. */
+export interface DatePickerDayTokenContract {
+  unselected: {
+    /** The day label's Text `color` (its only consumer). */
+    content: AnimatedColor;
+    /** Static: `withAlpha` (the Android ripple color), the ripple ink and
+     * the pre-blended hover/focus `blend(...)` composite. */
+    stateLayer: StaticColor;
+  };
+  today: {
+    /** The today label's Text `color`. */
+    content: AnimatedColor;
+    /** The today ring's View `borderColor` (its only consumer). */
+    outline: AnimatedColor;
+    /** Static: the same `withAlpha`/ink/`blend` consumers. */
+    stateLayer: StaticColor;
+  };
+  selected: {
+    /** Static: the selected fill is also pre-blended into the hover/focus
+     * state composite (DayCell's `blend`) — a mixed leaf stays static. */
+    container: StaticColor;
+    /** The selected label's Text `color`. */
+    content: AnimatedColor;
+    /** Static: the same `withAlpha`/ink/`blend` consumers. */
+    stateLayer: StaticColor;
+  };
+  disabled: {
+    /** The disabled label's Text `color` (its only consumer — the
+     * `layer()` default is the resolved value, not a slot constraint). */
+    content: AnimatedColor;
+  };
+  outsideMonth: {
+    /** The outside-month label's Text `color` (same ruling as the disabled
+     * row). */
+    content: AnimatedColor;
+  };
+}
+
+/** `md.comp.date-picker.*` — the Date Picker family's PUBLIC value
+ * contract, declared BEFORE its defaults. The single source for the
+ * component read (`useCompTokens<DatePickerTokenContract>`), the resolver
+ * tree (`DatePickerTokenTree`), the app's `md.comp.date-picker.*` and its
+ * overrides; the defaults below are CHECKED against it, never inferred back
+ * from `typeof DATE_PICKER_TOKENS`. */
+export interface DatePickerTokenContract {
+  /** Both surfaces' card fill → View `backgroundColor` (its only
+   * consumer). */
+  container: AnimatedColor;
+  docked: {
+    menuButton: {
+      /** The month label → Text `color` (the dropdown/state-layer/disabled
+       * menu rows are captured not-applied). */
+      label: AnimatedColor;
+    };
+  };
+  modal: {
+    header: {
+      /** The modal headline → Text `color`. */
+      headline: AnimatedColor;
+      /** The modal supporting text → Text `color`. */
+      supporting: AnimatedColor;
+    };
+    /** The modal anatomy's divider → View `backgroundColor` only. */
+    divider: AnimatedColor;
+  };
+  /** The day grid both pickers share (see `DatePickerDayTokenContract`). */
+  day: DatePickerDayTokenContract;
+  /** The weekday header row → Text `color` (its only consumer). */
+  weekdays: AnimatedColor;
+  /** The dialog scrim → View `backgroundColor` only (the `withAlpha`
+   * happens in the DEFAULT, so an override may supply an AnimatedNode —
+   * e.g. an animated scrim fade). */
+  scrim: AnimatedColor;
+  modalInput: {
+    /** The input dialog's card fill → View `backgroundColor` only. */
+    container: AnimatedColor;
+    header: {
+      /** The input headline → Text `color`. */
+      headline: AnimatedColor;
+      /** The input supporting text → Text `color`. */
+      supporting: AnimatedColor;
+    };
+  };
+}
 
 /** A reference to a system color role. Returning the NODE (not its value) is
  * what keeps the token a live reference instead of a copied string. STATIC:
@@ -114,12 +212,15 @@ function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedCol
 
 /** A system role at an opacity — a derivation, because it composes two
  * tokens (the disabled and outside-month labels: on-surface @0.38). */
-function layer(role: RoleName, opacity: number): Derive<string> {
+function layer(role: RoleName, opacity: number): Derive<StaticColor> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/** `md.comp.date-picker.*` — the Date Picker family's token definitions. */
-export const DATE_PICKER_TOKENS = {
+/** `md.comp.date-picker.*` — the Date Picker family's token definitions,
+ * CHECKED against the contract above (a wrong or missing default is a
+ * compile error; the public type never comes from `typeof
+ * DATE_PICKER_TOKENS`). */
+export const DATE_PICKER_TOKENS: ComponentDefaults<DatePickerTokenContract> = {
   // Both surfaces rest on surface-container-high (androidx agrees). The
   // docked card, the modal card and the input card draw it on Views.
   container: animatedColor("surfaceContainerHigh"),
@@ -184,5 +285,6 @@ export const DATE_PICKER_TOKENS = {
 };
 
 /** The Date Picker token tree's type (what ./date-picker's color resolvers
- * read). */
-export type DatePickerTokenTree = ComponentTokenTree<typeof DATE_PICKER_TOKENS>;
+ * read) — from the explicit contract, never inferred from the defaults'
+ * narrow expressions. */
+export type DatePickerTokenTree = ComponentTokenTree<DatePickerTokenContract>;

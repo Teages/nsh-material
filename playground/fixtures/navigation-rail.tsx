@@ -18,6 +18,7 @@ import {
   type NavigationRailOrientation,
   NAVIGATION_RAIL_TOKENS,
 } from "../../src";
+import type { NavigationRailTokenContract } from "../../src";
 import type { AnimatedColor } from "../../src";
 
 const ITEMS: NavigationRailItem[] = [
@@ -46,7 +47,7 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
  * rail spans cover the reactive theme-switch assertions). */
 function ProbeRow(props: { id: string; selected: boolean; orientation: NavigationRailOrientation }) {
   // The rail's own token tree, bound as the rail binds it.
-  const tokens = useCompTokens(NAVIGATION_RAIL_TOKENS, "navigation-rail");
+  const tokens = useCompTokens<NavigationRailTokenContract>(NAVIGATION_RAIL_TOKENS, "navigation-rail");
   const c = () =>
     navigationRailItemColors({ selected: props.selected, orientation: props.orientation }, tokens);
   // The probe Text's `color` is an animatable slot, so an AnimatedNode

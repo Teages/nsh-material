@@ -3,7 +3,9 @@
  *
  * These are the token DEFINITIONS: both color leaves are REFERENCES to system
  * roles (`color("error")` → `sys.color.error`, resolved in the scope that reads
- * the badge). Badges are non-interactive — neither the hub nor androidx defines
+ * the badge). The public value contract (`BadgeTokenContract`) is declared
+ * before the defaults and every leaf is checked against it. Badges are
+ * non-interactive — neither the hub nor androidx defines
  * state/disabled color rows — so there are no interaction groups here. Type
  * (label-small), geometry (6dp dot / 16dp pill, padding, offsets) and the
  * legacy count cap stay design data in ./tokens.json (`badge.*`).
@@ -25,7 +27,11 @@
  *   md.comp.badge.content
  */
 
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
@@ -39,11 +45,26 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
-/** `md.comp.badge.*` — the Badge's token definitions. */
-export const BADGE_TOKENS = {
+/**
+ * The Badge's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * Both consumed slots are animatable (container → the dot/pill View's
+ * `backgroundColor`, content → the label Text's `color`), so both leaves are
+ * `AnimatedColor`.
+ */
+export interface BadgeTokenContract {
+  container: AnimatedColor;
+  content: AnimatedColor;
+}
+
+/** `md.comp.badge.*` — the Badge's token definitions, checked against the
+ * contract above. */
+export const BADGE_TOKENS: ComponentDefaults<BadgeTokenContract> = {
   container: color("error"),
   content: color("onError"),
 };
 
-/** The Badge token tree's type (what ./badge's color resolver reads). */
-export type BadgeTokenTree = ComponentTokenTree<typeof BADGE_TOKENS>;
+/** The Badge token tree's type (what ./badge's color resolver reads) — from
+ * the declared contract, never inferred from the defaults' narrow
+ * expressions. */
+export type BadgeTokenTree = ComponentTokenTree<BadgeTokenContract>;

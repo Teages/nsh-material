@@ -41,6 +41,7 @@ import {
   type TooltipCaretPlacement,
   TOOLTIP_TOKENS,
 } from "../../src";
+import type { TooltipTokenContract, RichTooltipTokenContract } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -172,8 +173,8 @@ function TooltipDemoApp() {
   // bind their own; the probes read the same paths) — and the resolver
   // accessors for the probes (bodies run once — the computeds keep the
   // reads reactive for the theme-switch test).
-  const plainTokens = useCompTokens(TOOLTIP_TOKENS, "tooltip");
-  const richTokens = useCompTokens(RICH_TOOLTIP_TOKENS, "rich-tooltip");
+  const plainTokens = useCompTokens<TooltipTokenContract>(TOOLTIP_TOKENS, "tooltip");
+  const richTokens = useCompTokens<RichTooltipTokenContract>(RICH_TOOLTIP_TOKENS, "rich-tooltip");
   const pc = computed(() => tooltipColors(plainTokens));
   const rc = computed(() => richTooltipColors(richTokens));
 

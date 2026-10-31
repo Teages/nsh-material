@@ -63,10 +63,25 @@
  *   md.comp.dialog.fullScreen.header.{container,onScroll,headline,icon}
  *   md.comp.dialog.fullScreen.action.label
  *   md.comp.dialog.fullScreen.action.stateLayer.{hover,focus,pressed}
+ *
+ * Leaf contracts: `DialogTokenContract` below (declared BEFORE the
+ * defaults) is the per-leaf slot classification — the container, headline,
+ * supporting-text, divider, scrim and full-screen surface/header/headline/
+ * action-label leaves land only in View `backgroundColor` / Text `color`
+ * slots (animated; the scrim's `withAlpha` DEFAULT does not lock its slot),
+ * while the icon rows paint through the `Icon`'s static Canvas color and the
+ * action state layers ride the buttons' `withAlpha`/ripple machinery
+ * (static), as does the recorded-not-applied `onScroll` row.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -91,8 +106,69 @@ function layer(role: RoleName, opacity: number): Derive<string> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/** `md.comp.dialog.*` — the Dialog family's token definitions. */
-export const DIALOG_TOKENS = {
+/** `md.comp.dialog.*` — the Dialog family's public value contract, declared
+ * BEFORE its defaults (the Card pilot's pattern). Each leaf names the nsh
+ * slot that consumes it, not the literal a default happens to use. */
+
+/** An action's state-layer rows — static: they ride the hosting text
+ * Buttons' `withAlpha`/ripple machinery (recorded for the override
+ * surface, not re-rendered by the dialog). */
+export interface DialogStateLayerTokenContract {
+  hover: StaticColor;
+  focus: StaticColor;
+  pressed: StaticColor;
+}
+
+/** One action row (the basic card's and the full-screen header's share the
+ * shape). */
+export interface DialogActionTokenContract {
+  /** The action Text's `color` (animated; the actions host as text
+   * Buttons, which carry their own state machinery). */
+  label: AnimatedColor;
+  stateLayer: DialogStateLayerTokenContract;
+}
+
+/** The full-screen header's rows. */
+export interface DialogFullScreenHeaderTokenContract {
+  /** The header bar's View `backgroundColor` (animated). */
+  container: AnimatedColor;
+  /** Recorded-not-applied (no scroll signal in the API): no consumer, so
+   * no animated slot evidence — it stays static. */
+  onScroll: StaticColor;
+  /** The header title Text's `color` (animated). */
+  headline: AnimatedColor;
+  /** The close icon — the `Icon`'s static Canvas paint. */
+  icon: StaticColor;
+}
+
+/** `md.comp.dialog.*` — the Dialog family's token contract. */
+export interface DialogTokenContract {
+  /** The card's View `backgroundColor` (animated). */
+  container: AnimatedColor;
+  /** The headline Text's `color` (animated). */
+  headline: AnimatedColor;
+  /** The icon — the `Icon`'s static Canvas paint. */
+  icon: StaticColor;
+  /** The body Text's `color` (animated). */
+  supportingText: AnimatedColor;
+  action: DialogActionTokenContract;
+  /** The divider bar's View `backgroundColor` (animated). */
+  divider: AnimatedColor;
+  /** The scrim overlay's View `backgroundColor` (animated; the @0.32
+   * DEFAULT is a derivation, which does not lock the slot). */
+  scrim: AnimatedColor;
+  fullScreen: {
+    /** The surface's View `backgroundColor` (animated). */
+    container: AnimatedColor;
+    header: DialogFullScreenHeaderTokenContract;
+    action: DialogActionTokenContract;
+  };
+}
+
+/** `md.comp.dialog.*` — the Dialog family's token definitions, CHECKED
+ * against the contract above (the annotation fixes the public value type
+ * without changing a single design value). */
+export const DIALOG_TOKENS: ComponentDefaults<DialogTokenContract> = {
   // md.comp.dialog.container.color = surface-container-high.
   container: animatedColor("surfaceContainerHigh"),
   // md.comp.dialog.headline.color = on-surface.
@@ -145,5 +221,6 @@ export const DIALOG_TOKENS = {
   },
 };
 
-/** The Dialog token tree's type (what ./dialog's color resolver reads). */
-export type DialogTokenTree = ComponentTokenTree<typeof DIALOG_TOKENS>;
+/** The Dialog token tree's type (what ./dialog's color resolver reads) —
+ * from the explicit contract, never inferred from the defaults. */
+export type DialogTokenTree = ComponentTokenTree<DialogTokenContract>;

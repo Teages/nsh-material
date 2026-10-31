@@ -101,7 +101,12 @@ import {
 } from "nsh";
 import type { CanvasRenderingContext2D } from "nsh";
 
-import { CHECKBOX_TOKENS, type CheckboxTokenTree } from "./tokens";
+import {
+  CHECKBOX_TOKENS,
+  type CheckboxOutlineTokenContract,
+  type CheckboxTokenContract,
+  type CheckboxTokenTree,
+} from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
@@ -288,10 +293,8 @@ export function checkboxColors(
   // An enabled row's outline is EITHER a per-interaction group or the null
   // token (selected/error-selected draw no border). Both are NODES now, so the
   // VALUE tells them apart: the group reads as an object, the null leaf as
-  // `null`.
-  const outline = row.outline as unknown as TokenNode<
-    null | Record<CheckboxInteraction, AnimatedColor>
-  >;
+  // `null`. The union is narrowed to the declared contract's two shapes.
+  const outline = row.outline as unknown as TokenNode<null | CheckboxOutlineTokenContract>;
   const drawn = outline();
   const outlineColor = typeof drawn === "string" ? drawn : drawn === null ? null : drawn[interaction];
   return {
@@ -314,7 +317,7 @@ export function Checkbox(props: CheckboxProps) {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; this is also why an UNREGISTERED checkbox still renders: the
    * defaults live in the component's definition, not in the app's theme. */
-  const tokens = useCompTokens(CHECKBOX_TOKENS, "checkbox");
+  const tokens = useCompTokens<CheckboxTokenContract>(CHECKBOX_TOKENS, "checkbox");
 
   // Interaction signals feeding the box's per-state OUTLINE rows (a child
   // view cannot carry the host's state styles — see the header). The state

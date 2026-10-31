@@ -27,9 +27,10 @@ import type { AnimatedNode } from "nsh";
 import { tokenPath } from "../../foundation/material-theme";
 
 import { componentTokenTree } from "../../foundation/component-tokens";
+import type { ComponentDefaults, Derive } from "../../foundation/component-tokens";
 import type { ComponentOverrides } from "../../foundation/define-theme";
 import { navigationRailJustifyContent } from "./index";
-import { NAVIGATION_RAIL_TOKENS } from "./tokens";
+import { NAVIGATION_RAIL_TOKENS, type NavigationRailTokenContract } from "./tokens";
 import railData from "./tokens.json";
 import {
   cornerRadius,
@@ -38,12 +39,12 @@ import {
   type CornerToken,
 } from "../../foundation/theme";
 
-/** Type-only: the REAL NavigationRail token table's app override surface. The
+/** Type-only: the REAL NavigationRail contract's app override surface. The
  * rail containers and item labels are the animated leaves (View background /
  * Text color); `item.active.indicator` is composited through
  * `withAlpha(..., 0)` while unselected and therefore stays static. */
 const railOverrideTypeOnly = () => {
-  type RailOverrides = ComponentOverrides<{ "navigation-rail": typeof NAVIGATION_RAIL_TOKENS }>;
+  type RailOverrides = ComponentOverrides<{ "navigation-rail": NavigationRailTokenContract }>;
   const node = null as unknown as AnimatedNode;
   const ok: RailOverrides = {
     "navigation-rail": { container: { collapsed: node }, item: { active: { label: node } } },
@@ -245,9 +246,17 @@ test("colors: the expressive rows are component tokens now (md.comp.navigation-r
   expect(tokenPath(tokens.scrim)).toBe("comp.navigation-rail.scrim");
   // Reference leaves are node-returning functions; the scrim is an explicit
   // derive(...) (scrim @ 0.32 — the recorded androidx addition).
-  expect(typeof NAVIGATION_RAIL_TOKENS.item.active.label).toBe("function");
-  expect(typeof NAVIGATION_RAIL_TOKENS.item.inactive.stateLayer).toBe("function");
-  expect(typeof NAVIGATION_RAIL_TOKENS.scrim.derive).toBe("function");
+  // The public type is the CONTRACT, so a nested group may be a whole
+  // reference/derive; narrow to the inline defaults we wrote.
+  type ItemDefaults = ComponentDefaults<NavigationRailTokenContract["item"]>;
+  type ActiveDefaults = ComponentDefaults<NavigationRailTokenContract["item"]["active"]>;
+  type InactiveDefaults = ComponentDefaults<NavigationRailTokenContract["item"]["inactive"]>;
+  const itemTokens = NAVIGATION_RAIL_TOKENS.item as ItemDefaults;
+  const active = itemTokens.active as ActiveDefaults;
+  const inactive = itemTokens.inactive as InactiveDefaults;
+  expect(typeof active.label).toBe("function");
+  expect(typeof inactive.stateLayer).toBe("function");
+  expect(typeof (NAVIGATION_RAIL_TOKENS.scrim as Derive<string>).derive).toBe("function");
   // The row the legacy build corrected (inactive state layer) is NOT
   // on-surface — it lives as the inactive.stateLayer reference now.
   expect("colors" in (railData as unknown as Record<string, unknown>)).toBe(false);

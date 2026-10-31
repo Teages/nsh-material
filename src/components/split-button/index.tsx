@@ -100,6 +100,7 @@ import { Menu, MenuItem } from "../menu";
 import { createRipple } from "../../foundation/ripple";
 import {
   SPLIT_BUTTON_TOKENS,
+  type SplitButtonTokenContract,
   type SplitButtonTokenTree,
 } from "./tokens";
 import {
@@ -294,7 +295,7 @@ export function SplitButton(props: SplitButtonProps) {
    * to the nearest theme. Bound here, in the body, because a context lookup
    * happens once; this is also why an UNREGISTERED split button still renders:
    * the defaults live in the component's definition, not in the app's theme. */
-  const tokens = useCompTokens(SPLIT_BUTTON_TOKENS, "split-button");
+  const tokens = useCompTokens<SplitButtonTokenContract>(SPLIT_BUTTON_TOKENS, "split-button");
 
   // The chevron: rotates 180° when the menu opens, and the icon's optical
   // offset (-menuIconOffset while collapsed, 0 when open — hub

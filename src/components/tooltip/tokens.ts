@@ -3,7 +3,9 @@
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("inverseSurface")` → `sys.color.inverseSurface`, resolved in the
- * scope that reads the tooltip). The pill's shape, measurements and typography
+ * scope that reads the tooltip). The public value contract
+ * (`TooltipTokenContract`) is declared before the defaults and every leaf is
+ * checked against it. The pill's shape, measurements and typography
  * are not colors — they stay design data in ./tokens.json
  * (`plain.container.*` / `plain.supportingText.typeRole`) and are read there.
  *
@@ -33,7 +35,11 @@
  *   md.comp.tooltip.supportingText
  */
 
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
@@ -47,13 +53,28 @@ function color(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
-/** `md.comp.tooltip.*` — the plain Tooltip's token definitions. */
-export const TOOLTIP_TOKENS = {
+/**
+ * The plain Tooltip's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * Both consumed slots are animatable (container → the pill/caret View's
+ * `backgroundColor`, supportingText → the label Text's `color`), so both
+ * leaves are `AnimatedColor`.
+ */
+export interface TooltipTokenContract {
+  container: AnimatedColor;
+  supportingText: AnimatedColor;
+}
+
+/** `md.comp.tooltip.*` — the plain Tooltip's token definitions, checked against
+ * the contract above. */
+export const TOOLTIP_TOKENS: ComponentDefaults<TooltipTokenContract> = {
   // md.comp.plain-tooltip.container.color.
   container: color("inverseSurface"),
   // md.comp.plain-tooltip.supporting-text.color.
   supportingText: color("inverseOnSurface"),
 };
 
-/** The plain Tooltip token tree's type (what ./tooltip's color resolver reads). */
-export type TooltipTokenTree = ComponentTokenTree<typeof TOOLTIP_TOKENS>;
+/** The plain Tooltip token tree's type (what ./tooltip's color resolver reads)
+ * — from the declared contract, never inferred from the defaults' narrow
+ * expressions. */
+export type TooltipTokenTree = ComponentTokenTree<TooltipTokenContract>;

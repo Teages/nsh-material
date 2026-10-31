@@ -47,18 +47,28 @@
  * selected disabled row); `container`/`content`/`handle` are colors (`handle`
  * is a per-interaction group only on the enabled rows).
  *
- * Leaf contracts: the handle leaves and `unselected.outline` are
- * `AnimatedColor` — their every consumer is an animatable View slot (the
- * handle child's `backgroundColor`, the track's `borderColor`), so a theme
- * may override them with an `AnimatedNode`. The rest stay `StaticColor`: the
- * track/state-layer roles feed `blend(...)` hover/focus layers, the ripple
- * ink and the Android ripple color (`withAlpha`); the icon roles paint
- * through the Icon's static Canvas color; and the disabled rows that composite
- * an opacity are `withAlpha` derivations (including `disabled.unselected.handle`).
+ * Leaf contracts: `SwitchTokenContract` below (declared BEFORE the
+ * defaults) is the per-leaf slot classification. The handle leaves (the
+ * enabled per-interaction group, `disabled.selected.handle` AND
+ * `disabled.unselected.handle`) land only in the handle child View's
+ * `backgroundColor`, and `unselected.outline`/`disabled.*.outline` only in
+ * the track View's `borderColor` — `AnimatedColor` (a `layer()` DEFAULT does
+ * not lock its slot; only the consumer does). The rest stay `StaticColor`:
+ * the track containers also feed the unconditional
+ * `trackLayerBackground`/`blend(...)` hover/focus composites, the
+ * state-layer rows feed the blend, the ripple ink and the Android ripple
+ * color (`withAlpha`), and the icon rows paint through the Icon's static
+ * Canvas color.
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -86,8 +96,62 @@ function layer(role: RoleName, opacity: number): Derive<string> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/** `md.comp.switch.*` — the Switch's token definitions. */
-export const SWITCH_TOKENS = {
+/** `md.comp.switch.*` — the Switch's public value contract, declared BEFORE
+ * its defaults (the Card pilot's pattern). Each leaf names the nsh slot
+ * that consumes it, not the literal a default happens to use. */
+
+/** The handle's per-interaction rows — each lands only in the handle child
+ * View's `backgroundColor` (animated), so a theme may override any of them
+ * with an `AnimatedNode`. */
+export interface SwitchHandleTokenContract {
+  rest: AnimatedColor;
+  hover: AnimatedColor;
+  focus: AnimatedColor;
+  pressed: AnimatedColor;
+}
+
+/** An enabled row (selected or unselected). */
+export interface SwitchStateTokenContract {
+  /** Static: the track also feeds the unconditional hover/focus
+   * `blend(...)` composite (`trackLayerBackground`) and the ripple chain. */
+  container: StaticColor;
+  /** Null = the track draws no border (the selected row); otherwise the
+   * track View's `borderColor` only (animated). */
+  outline: AnimatedColor | null;
+  /** The icons' color — the Icon's static Canvas paint. */
+  content: StaticColor;
+  handle: SwitchHandleTokenContract;
+  /** Static: `blend`/`withAlpha`/the ink. */
+  stateLayer: StaticColor;
+}
+
+/** A disabled row. The containers stay static for the same reason as the
+ * enabled ones (the blend composite reads the resolved track while the
+ * engine merely skips applying hover/focus); the outline and handle land
+ * only in the track's `borderColor` / the handle's `backgroundColor`. */
+export interface SwitchDisabledStateTokenContract {
+  container: StaticColor;
+  /** Null on the selected row; the unselected disabled outline composites
+   * the track opacity in its DEFAULT but consumes only `borderColor`. */
+  outline: AnimatedColor | null;
+  content: StaticColor;
+  handle: AnimatedColor;
+}
+
+/** `md.comp.switch.*` — the Switch's token contract. */
+export interface SwitchTokenContract {
+  selected: SwitchStateTokenContract;
+  unselected: SwitchStateTokenContract;
+  disabled: {
+    selected: SwitchDisabledStateTokenContract;
+    unselected: SwitchDisabledStateTokenContract;
+  };
+}
+
+/** `md.comp.switch.*` — the Switch's token definitions, CHECKED against the
+ * contract above (the annotation fixes the public value type without
+ * changing a single design value). */
+export const SWITCH_TOKENS: ComponentDefaults<SwitchTokenContract> = {
   selected: {
     container: color("primary"),
     // No selected track outline token; androidx draws it transparent.
@@ -137,5 +201,6 @@ export const SWITCH_TOKENS = {
   },
 };
 
-/** The Switch token tree's type (what ./switch's color resolver reads). */
-export type SwitchTokenTree = ComponentTokenTree<typeof SWITCH_TOKENS>;
+/** The Switch token tree's type (what ./switch's color resolver reads) —
+ * from the explicit contract, never inferred from the defaults. */
+export type SwitchTokenTree = ComponentTokenTree<SwitchTokenContract>;

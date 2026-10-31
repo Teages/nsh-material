@@ -3,7 +3,9 @@
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("primary")` → `sys.color.primary`, resolved in the scope that
- * reads the tooltip). Geometry — elevation, shape, padding, the fixed pill
+ * reads the tooltip). The public value contract
+ * (`RichTooltipTokenContract`) is declared before the defaults and every leaf
+ * is checked against it. Geometry — elevation, shape, padding, the fixed pill
  * width, the gaps and the action's min height/padding — and the typography
  * roles stay design data in ./tokens.json (`rich.*`) and are read
  * there. The action's state-layer OPACITIES are the system rows
@@ -63,7 +65,8 @@
  *   md.comp.rich-tooltip.action.labelText
  *   md.comp.rich-tooltip.action.stateLayer
  *
- * Leaf contracts: the subhead/supportingText/action.labelText leaves are
+ * Leaf contracts (declared in `RichTooltipTokenContract` below): the
+ * subhead/supportingText/action.labelText leaves are
  * `AnimatedColor` — their only consumers are the Text `color` slots — so a
  * theme may override them with an `AnimatedNode`. The rest stay `StaticColor`:
  * the container feeds the pill's View `backgroundColor` and the caret's
@@ -72,7 +75,12 @@
  * composites, the `withAlpha` pressed ripple and the ink.
  */
 
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
@@ -91,8 +99,28 @@ function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedCol
   return (md) => md.sys.color[role];
 }
 
-/** `md.comp.rich-tooltip.*` — the rich Tooltip's token definitions. */
-export const RICH_TOOLTIP_TOKENS = {
+/**
+ * The rich Tooltip's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * The subhead/supportingText/action.labelText land only in Text `color` slots
+ * (`AnimatedColor`). The container also blends into the action's hover/focus
+ * `stateLayerBackground(...)` composites, and the action state layer feeds
+ * those composites plus the `withAlpha` ripple and ink, so both stay
+ * `StaticColor`.
+ */
+export interface RichTooltipTokenContract {
+  container: StaticColor;
+  subhead: AnimatedColor;
+  supportingText: AnimatedColor;
+  action: {
+    labelText: AnimatedColor;
+    stateLayer: StaticColor;
+  };
+}
+
+/** `md.comp.rich-tooltip.*` — the rich Tooltip's token definitions, checked
+ * against the contract above. */
+export const RICH_TOOLTIP_TOKENS: ComponentDefaults<RichTooltipTokenContract> = {
   // md.comp.rich-tooltip.container.color. STATIC: it also blends into the
   // action row's hover/focus stateLayerBackground(...) composites.
   container: color("surfaceContainer"),
@@ -113,5 +141,6 @@ export const RICH_TOOLTIP_TOKENS = {
 };
 
 /** The rich Tooltip token tree's type (what ./rich-tooltip's color resolver
- * reads). */
-export type RichTooltipTokenTree = ComponentTokenTree<typeof RICH_TOOLTIP_TOKENS>;
+ * reads) — from the declared contract, never inferred from the defaults'
+ * narrow expressions. */
+export type RichTooltipTokenTree = ComponentTokenTree<RichTooltipTokenContract>;

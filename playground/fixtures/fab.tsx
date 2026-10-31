@@ -16,6 +16,7 @@ import {
   type FabVariant,
   FAB_TOKENS,
 } from "../../src";
+import type { FabTokenContract } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (the headless
@@ -110,7 +111,7 @@ function FabDemoApp() {
   // The component token tree (md.comp.fab.*) the probes below read — the
   // leaves are read inside the JSX expressions, so a theme switch re-resolves
   // them (bodies run once).
-  const tokens = useCompTokens(FAB_TOKENS, "fab");
+  const tokens = useCompTokens<FabTokenContract>(FAB_TOKENS, "fab");
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>

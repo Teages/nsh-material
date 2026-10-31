@@ -4,7 +4,9 @@
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a
  * system role (`color("surface")` → `sys.color.surface`, resolved in the
  * scope that reads the sheet) or an explicit DERIVATION
- * (`layer("scrim", 0.32)` → the modal scrim). Geometry (256dp default / 400dp
+ * (`layer("scrim", 0.32)` → the modal scrim). The public value contract
+ * (`SideSheetTokenContract`) is declared before the defaults and every leaf is
+ * checked against it. Geometry (256dp default / 400dp
  * cap, full height, shapes, the 24/16dp paddings, title-large headline),
  * elevation, motion and behavior notes stay in ./tokens.json; the
  * applied color tables are not there any more.
@@ -49,7 +51,8 @@
  *   md.comp.side-sheet.action
  *   md.comp.side-sheet.divider
  *
- * Leaf contracts: the standard/modal container leaves and the headline are
+ * Leaf contracts (declared in `SideSheetTokenContract` below): the
+ * standard/modal container leaves and the headline are
  * `AnimatedColor` — their every consumer is an animatable slot (the dock's
  * View `backgroundColor`, the headline Text's `color`) — so a theme may
  * override them with an `AnimatedNode`. The rest stay `StaticColor`: the
@@ -61,7 +64,13 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -87,8 +96,29 @@ function layer(role: RoleName, opacity: number): Derive<string> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
-/** `md.comp.side-sheet.*` — the Side sheet's token definitions. */
-export const SIDE_SHEET_TOKENS = {
+/**
+ * The Side sheet's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * The standard/modal containers and the headline land in animatable View/Text
+ * color slots (`AnimatedColor`). The scrim is a `withAlpha` derivation, the
+ * header icon paints on the Icon's Canvas color, and `action`/`divider` have
+ * no applied consumer yet, so those stay `StaticColor`.
+ */
+export interface SideSheetTokenContract {
+  container: {
+    standard: AnimatedColor;
+    modal: AnimatedColor;
+    scrim: StaticColor;
+  };
+  headline: AnimatedColor;
+  icon: StaticColor;
+  action: StaticColor;
+  divider: StaticColor;
+}
+
+/** `md.comp.side-sheet.*` — the Side sheet's token definitions, checked
+ * against the contract above. */
+export const SIDE_SHEET_TOKENS: ComponentDefaults<SideSheetTokenContract> = {
   container: {
     // docked.standard.container.color = surface. ANIMATED: the dock View's
     // `backgroundColor` (standard branch) is the only consumer.
@@ -117,5 +147,6 @@ export const SIDE_SHEET_TOKENS = {
 };
 
 /** The Side sheet token tree's type (what ./side-sheet's color resolver
- * reads). */
-export type SideSheetTokenTree = ComponentTokenTree<typeof SIDE_SHEET_TOKENS>;
+ * reads) — from the declared contract, never inferred from the defaults'
+ * narrow expressions. */
+export type SideSheetTokenTree = ComponentTokenTree<SideSheetTokenContract>;

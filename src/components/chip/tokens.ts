@@ -85,28 +85,35 @@
  *   md.comp.chip.input.enabled.{unselected,selected}.{…}
  *   md.comp.chip.input.disabled.{unselected,selected}.{…}
  *
- * ## Animated slots (AnimatedNode-capable leaves)
+ * ## Leaf contracts
  *
- * The ENABLED rows' `outline.{rest,focus}` and `label` leaves are the
- * family's ANIMATED slots: the outline's only consumers are the View's
- * `borderColor` (nsh animates it) and the outline-width presence check,
- * and the label's only consumer is the label Text's `color` — so a theme
- * override may supply an `AnimatedNode` for either
- * (`TokenNode<AnimatedColor>`). Everything else stays static (`string`):
- * containers feed the pre-composited `withAlpha`/`blend(...)` state-layer
- * backgrounds, the icon slots feed the Canvas-drawn Icon (the trailing ✕
- * additionally rides `withAlpha` ripple/ink colors), the state layer and
- * the swapped `pressedLayer` go through `withAlpha`/the ripple ink, and
- * every disabled leaf is a `withAlpha` derivation (the Dialog scrim
- * ruling).
+ * The PUBLIC value contract is `ChipTokenContract` below, declared BEFORE
+ * the defaults (`CHIP_TOKENS` is checked against it as
+ * `ComponentDefaults<ChipTokenContract>`; the public type never comes from
+ * `typeof CHIP_TOKENS`). The rows' `outline` leaves (the enabled
+ * rest/focus pair and the disabled single leaf) and `label` are the
+ * family's ANIMATED slots on EVERY row: the outline's only painted
+ * consumer is the View's `borderColor` (nsh animates it; the width check
+ * is a presence test) and the label's only consumer is the label Text's
+ * `color` — so a theme override may supply an `AnimatedNode` for either (a
+ * `layer(...)` disabled DEFAULT does not constrain the slot). Everything
+ * else stays `StaticColor`: containers feed the pre-composited
+ * `withAlpha`/`blend(...)` state-layer backgrounds (disabled rows included
+ * — `layerBackground` reads whatever row `chipColors` returns), the icon
+ * slots feed the Canvas-drawn Icon (the trailing ✕ additionally rides
+ * `withAlpha` ripple/ink colors), and the state layer and the swapped
+ * `pressedLayer` go through `withAlpha`/the ripple ink. Null defaults keep
+ * their slot overridable: `container` and the outline leaves are
+ * `… | null`.
  */
 
 import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
+  ComponentDefaults,
   ComponentTokenTree,
   Derive,
-  TokenDefault,
+  StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
@@ -114,19 +121,19 @@ import type { RoleName } from "../../foundation/theme";
 
 /** A reference to a system color role. Returning the NODE (not its value) is
  * what keeps the token a live reference instead of a copied string. */
-function color(role: RoleName): (md: BaseTheme) => TokenNode<string> {
+function color(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
   return (md) => md.sys.color[role];
 }
 
-/** A reference whose consumed slot nsh animates — the enabled rows'
- * `borderColor` outline and the label Text's `color`. The node passes
- * through unchanged. */
+/** A reference whose consumed slot nsh animates — the rows' `borderColor`
+ * outline and the label Text's `color`. The node passes through
+ * unchanged. */
 function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedColor> {
   return (md) => md.sys.color[role];
 }
 
 /** A system role at an opacity — a derivation, because it composes two tokens. */
-function layer(role: RoleName, opacity: number): Derive<string> {
+function layer(role: RoleName, opacity: number): Derive<StaticColor> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
@@ -135,43 +142,94 @@ function layer(role: RoleName, opacity: number): Derive<string> {
 const DISABLED_CONTAINER = layer("onSurface", 0.12);
 const DISABLED_CONTENT = layer("onSurface", 0.38);
 
-/** One enabled row's color slots. The container admits null (the flat
- * unselected sets are transparent); an outline pair carries null when the row
- * draws no border (selected rows, elevated rows). */
-interface EnabledRow {
-  container: TokenDefault<string | null>;
-  elevatedContainer: TokenDefault<string>;
-  // The outline pair and the label are the row's ANIMATED slots (see the
-  // header's animated-slots note).
+/** One ENABLED row's PUBLIC value contract (the override surface of
+ * `md.comp.chip.<set>.enabled[.unselected|.selected].*`). Declared BEFORE
+ * the defaults; see the header's leaf-contracts note for the per-slot
+ * classification. */
+export interface ChipEnabledRowContract {
+  /** Static: `layerBackground` passes it through `blend(...)`. `null` = the
+   * transparent flat unselected sets. */
+  container: StaticColor | null;
+  /** Static: the elevated form's container — the same `blend`/View
+   * background path. */
+  elevatedContainer: StaticColor;
+  /** The row's animated slots → View `borderColor`; `null` when the row
+   * draws no border (selected fills, elevated rows). */
   outline: {
-    rest: TokenDefault<AnimatedColor | null>;
-    focus: TokenDefault<AnimatedColor | null>;
+    rest: AnimatedColor | null;
+    focus: AnimatedColor | null;
   };
-  label: TokenDefault<AnimatedColor>;
-  leadingIcon: TokenDefault<string>;
-  trailingIcon: TokenDefault<string>;
-  stateLayer: TokenDefault<string>;
-  pressedLayer: TokenDefault<string>;
+  /** The label Text's `color`. */
+  label: AnimatedColor;
+  /** Static: the Icon Canvas color (also the selected check's color). */
+  leadingIcon: StaticColor;
+  /** Static: the ✕ Icon Canvas color; also its ripple/`withAlpha` layers. */
+  trailingIcon: StaticColor;
+  /** Static: `withAlpha`/`blend` in `layerBackground`. */
+  stateLayer: StaticColor;
+  /** Static: the Android ripple `withAlpha` + the ink color. */
+  pressedLayer: StaticColor;
 }
 
-/** One disabled row: no interaction split (the engine skips hover/focus while
- * disabled), so the outline is a single leaf that may be null. */
-interface DisabledRow {
-  container: TokenDefault<string | null>;
-  elevatedContainer: TokenDefault<string>;
-  outline: TokenDefault<string | null>;
-  label: TokenDefault<string>;
-  leadingIcon: TokenDefault<string>;
-  trailingIcon: TokenDefault<string>;
+/** One DISABLED row's PUBLIC value contract — no interaction split (the
+ * engine skips hover/focus while disabled), so the outline is a single
+ * leaf. */
+export interface ChipDisabledRowContract {
+  /** Static: the same `blend`/View background path; `null` = the flat sets
+   * (no disabled container row). */
+  container: StaticColor | null;
+  /** Static: the elevated form's disabled fill. */
+  elevatedContainer: StaticColor;
+  /** Animated: View `borderColor` only; `null` when a selected container
+   * replaces the border. */
+  outline: AnimatedColor | null;
+  /** The label Text's `color` (its `layer(...)` default does not constrain
+   * the slot). */
+  label: AnimatedColor;
+  /** Static: the Icon Canvas color. */
+  leadingIcon: StaticColor;
+  /** Static: the Icon Canvas color. */
+  trailingIcon: StaticColor;
+}
+
+/** A non-selectable set (assist/suggestion): one enabled and one disabled
+ * row. */
+export interface ChipPlainSetContract {
+  enabled: ChipEnabledRowContract;
+  disabled: ChipDisabledRowContract;
+}
+
+/** A selectable set (filter/input): unselected/selected rows on both the
+ * enabled and the disabled side. */
+export interface ChipSelectableSetContract {
+  enabled: {
+    unselected: ChipEnabledRowContract;
+    selected: ChipEnabledRowContract;
+  };
+  disabled: {
+    unselected: ChipDisabledRowContract;
+    selected: ChipDisabledRowContract;
+  };
+}
+
+/** `md.comp.chip.*` — the Chip family's PUBLIC value contract, the single
+ * source for the component read (`useCompTokens<ChipTokenContract>`), the
+ * resolver tree (`ChipTokenTree`), the app's `md.comp.chip.*` and its
+ * overrides. Never derived from `typeof CHIP_TOKENS`. */
+export interface ChipTokenContract {
+  assist: ChipPlainSetContract;
+  suggestion: ChipPlainSetContract;
+  filter: ChipSelectableSetContract;
+  input: ChipSelectableSetContract;
 }
 
 /** A disabled row. `outline` is the shared @0.12 pair unless the row draws no
  * border (a selected container replaces it); `container` is the @0.12 fill for
  * the rows that stay filled when disabled. */
 function disabledRow(
-  outline: TokenDefault<string | null>,
-  container: TokenDefault<string | null> = null,
-): DisabledRow {
+  outline: ComponentDefaults<ChipDisabledRowContract>["outline"],
+  container: ComponentDefaults<ChipDisabledRowContract>["container"] = null,
+): ComponentDefaults<ChipDisabledRowContract> {
   return {
     container,
     elevatedContainer: DISABLED_CONTAINER,
@@ -182,8 +240,9 @@ function disabledRow(
   };
 }
 
-/** `md.comp.chip.*` — the Chip family's token definitions. */
-export const CHIP_TOKENS = {
+/** `md.comp.chip.*` — the Chip family's token definitions, CHECKED against
+ * the contract above (a wrong or missing default is a compile error). */
+export const CHIP_TOKENS: ComponentDefaults<ChipTokenContract> = {
   assist: {
     enabled: {
       container: null,
@@ -277,5 +336,7 @@ export const CHIP_TOKENS = {
   },
 };
 
-/** The Chip token tree's type (what ./chip's color resolver reads). */
-export type ChipTokenTree = ComponentTokenTree<typeof CHIP_TOKENS>;
+/** The Chip token tree's type (what ./chip's color resolver reads) — from
+ * the explicit contract, never inferred from the defaults' narrow
+ * expressions. */
+export type ChipTokenTree = ComponentTokenTree<ChipTokenContract>;

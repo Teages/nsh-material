@@ -45,13 +45,15 @@
  *   pre-migration renderer's logic, kept verbatim (both variants carry the same
  *   0.38, so the rendered value is unchanged either way).
  *
- * Leaf contracts: NONE of this family's leaves is `AnimatedColor`. The
- * container rows (plain AND selected) feed the bar/row `backgroundColor` but
- * also the `stateLayerBackground(...)` hover/focus composites; the content
- * rows paint through the Icon's Canvas color; the state-layer rows feed those
- * composites, the ripple ink and the Android `android.ripple` color; and the
- * disabled content is a `withAlpha` derivation. Every consumer path is static,
- * so the whole tree stays `StaticColor` — no cast-based widening.
+ * Leaf contracts: `DockedToolbarTokenContract` below (declared BEFORE the
+ * defaults) is the per-leaf slot classification, and NONE of this family's
+ * leaves is `AnimatedColor`. The container rows (plain AND selected) feed the
+ * bar/row `backgroundColor` but also the `stateLayerBackground(...)`
+ * hover/focus composites; the content rows paint through the Icon's Canvas
+ * color; the state-layer rows feed those composites, the ripple ink and the
+ * Android `android.ripple` color; and the disabled content's `withAlpha`
+ * derivation lands in the Icon paint. Every consumer path is static, so every
+ * leaf is `StaticColor` — no cast-based widening.
  *
  * ## Paths (the override keys)
  *
@@ -67,7 +69,12 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { ComponentTokenTree, Derive } from "../../foundation/component-tokens";
+import type {
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -88,6 +95,34 @@ function layer(role: RoleName, opacity: number): Derive<string> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
+/** `md.comp.docked-toolbar.*` — the DockedToolbar's public value contract,
+ * declared BEFORE its defaults (the Card pilot's pattern). Every leaf is
+ * static (see the header's leaf-contract note). */
+export interface DockedToolbarStateTokenContract {
+  container: StaticColor;
+  content: StaticColor;
+  stateLayer: StaticColor;
+}
+
+/** One color configuration's rows (md.comp.toolbar.<standard|vibrant>), also
+ * carrying its selected and disabled groups. */
+export interface DockedToolbarColorSetTokenContract {
+  container: StaticColor;
+  content: StaticColor;
+  stateLayer: StaticColor;
+  selected: DockedToolbarStateTokenContract;
+  disabled: {
+    content: StaticColor;
+    opacity: number;
+  };
+}
+
+/** `md.comp.docked-toolbar.*` — the DockedToolbar's token contract. */
+export interface DockedToolbarTokenContract {
+  standard: DockedToolbarColorSetTokenContract;
+  vibrant: DockedToolbarColorSetTokenContract;
+}
+
 /** One color configuration's rows (md.comp.toolbar.<standard|vibrant>). */
 function colorSet(set: {
   container: RoleName;
@@ -96,7 +131,7 @@ function colorSet(set: {
   selectedContainer: RoleName;
   selectedContent: RoleName;
   selectedStateLayer: RoleName;
-}) {
+}): ComponentDefaults<DockedToolbarColorSetTokenContract> {
   return {
     container: color(set.container),
     content: color(set.content),
@@ -115,8 +150,10 @@ function colorSet(set: {
   };
 }
 
-/** `md.comp.docked-toolbar.*` — the DockedToolbar's token definitions. */
-export const DOCKED_TOOLBAR_TOKENS = {
+/** `md.comp.docked-toolbar.*` — the DockedToolbar's token definitions,
+ * CHECKED against the contract above (the annotation fixes the public value
+ * type without changing a single design value). */
+export const DOCKED_TOOLBAR_TOKENS: ComponentDefaults<DockedToolbarTokenContract> = {
   // md.comp.toolbar.standard: container/button.container surface-container;
   // selected.button.container secondary-container; icon/label-text
   // on-surface-variant; selected.icon/label-text on-secondary-container;
@@ -144,5 +181,6 @@ export const DOCKED_TOOLBAR_TOKENS = {
 };
 
 /** The DockedToolbar token tree's type (what ./docked-toolbar's color
- * resolvers read). */
-export type DockedToolbarTokenTree = ComponentTokenTree<typeof DOCKED_TOOLBAR_TOKENS>;
+ * resolvers read) — from the explicit contract, never inferred from the
+ * defaults. */
+export type DockedToolbarTokenTree = ComponentTokenTree<DockedToolbarTokenContract>;

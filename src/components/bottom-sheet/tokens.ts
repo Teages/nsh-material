@@ -4,7 +4,9 @@
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`color("surfaceContainerLow")` → `sys.color.surfaceContainerLow`,
  * resolved in the scope that reads the sheet) except the scrim opacity, a
- * literal applied to the scrim role at read time. Geometry (28dp top corners,
+ * literal applied to the scrim role at read time. The public value contract
+ * (`BottomSheetTokenContract`) is declared before the defaults and every leaf
+ * is checked against it. Geometry (28dp top corners,
  * 640dp max width, level1 elevation, the 32×4 handle and its 22/22 padding)
  * stays in ./tokens.json; the color table is not in the JSON any
  * more.
@@ -39,7 +41,12 @@
  *   md.comp.bottom-sheet.scrim.{color,opacity}
  */
 
-import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import type { RoleName } from "../../foundation/theme";
 
@@ -58,8 +65,25 @@ function animatedColor(role: RoleName): (md: BaseTheme) => TokenNode<AnimatedCol
   return (md) => md.sys.color[role];
 }
 
-/** `md.comp.bottom-sheet.*` — the Bottom Sheet's token definitions. */
-export const BOTTOM_SHEET_TOKENS = {
+/**
+ * The Bottom Sheet's PUBLIC value contract, declared BEFORE the defaults.
+ *
+ * The container and drag handle land directly in View `backgroundColor`
+ * fields (`AnimatedColor`). The scrim color goes through `withAlpha` (a string
+ * operation), so it stays `StaticColor`; the scrim opacity is a plain number.
+ */
+export interface BottomSheetTokenContract {
+  container: AnimatedColor;
+  dragHandle: AnimatedColor;
+  scrim: {
+    color: StaticColor;
+    opacity: number;
+  };
+}
+
+/** `md.comp.bottom-sheet.*` — the Bottom Sheet's token definitions, checked
+ * against the contract above. */
+export const BOTTOM_SHEET_TOKENS: ComponentDefaults<BottomSheetTokenContract> = {
   container: animatedColor("surfaceContainerLow"),
   dragHandle: animatedColor("onSurfaceVariant"),
   scrim: {
@@ -71,5 +95,6 @@ export const BOTTOM_SHEET_TOKENS = {
 };
 
 /** The Bottom Sheet token tree's type (what ./bottom-sheet's color resolver
- * reads). */
-export type BottomSheetTokenTree = ComponentTokenTree<typeof BOTTOM_SHEET_TOKENS>;
+ * reads) — from the declared contract, never inferred from the defaults'
+ * narrow expressions. */
+export type BottomSheetTokenTree = ComponentTokenTree<BottomSheetTokenContract>;

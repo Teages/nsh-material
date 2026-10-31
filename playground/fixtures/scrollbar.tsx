@@ -16,6 +16,7 @@ import {
   useCompTokens,
   SCROLLBAR_TOKENS,
 } from "../../src";
+import type { ScrollbarTokenContract } from "../../src";
 
 /** a "x,y wxh" frame caption (origin is in the scroll viewport box). */
 function frameText(frame: Bounds): string {
@@ -43,7 +44,7 @@ function Rows(props: { count: number }) {
 }
 
 function ScrollbarApp() {
-  const tokens = useCompTokens(SCROLLBAR_TOKENS, "scrollbar");
+  const tokens = useCompTokens<ScrollbarTokenContract>(SCROLLBAR_TOKENS, "scrollbar");
   const offset = signal(0);
   const content = signal(0);
   const viewport = signal(0);

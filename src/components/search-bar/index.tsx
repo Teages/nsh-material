@@ -82,7 +82,7 @@ import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
-import { SEARCH_BAR_TOKENS, type SearchBarTokenTree } from "./tokens";
+import { SEARCH_BAR_TOKENS, type SearchBarTokenContract, type SearchBarTokenTree } from "./tokens";
 import {
   blend,
   cornerRadius,
@@ -326,7 +326,7 @@ export function SearchBar(props: SearchBarProps) {
   /** The bar's own component tokens (md.comp.search-bar.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED bar still resolves its defaults. */
-  const tokens = useCompTokens(SEARCH_BAR_TOKENS, "search-bar");
+  const tokens = useCompTokens<SearchBarTokenContract>(SEARCH_BAR_TOKENS, "search-bar");
   const variant = props.variant ?? "contained";
   const contained = variant === "contained";
   // The contained style's focus response: the 24↔12dp margin morph (the

@@ -17,7 +17,8 @@
  * container/divider/outline colors are NOT carried by any span of the
  * real nodes — those assertions run through fixture probes bound to
  * `splitButtonColors` over the tree the fixture binds
- * (`useCompTokens(SPLIT_BUTTON_TOKENS, "split-button")` — md.comp.split-button.*), and
+ * (`useCompTokens<SplitButtonTokenContract>(SPLIT_BUTTON_TOKENS, "split-button")` —
+ * md.comp.split-button.*), and
  * therefore verify the RESOLVER's values and
  * reactivity, NOT the rendered visuals (pending the showcase / CDP
  * runtime verification wave, docs/tokens.md). Probes carry every resolved

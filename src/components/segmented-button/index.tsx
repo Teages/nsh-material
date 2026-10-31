@@ -94,6 +94,7 @@ import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import {
   SEGMENTED_BUTTON_TOKENS,
+  type SegmentedButtonTokenContract,
   type SegmentedButtonTokenTree,
 } from "./tokens";
 import {
@@ -310,7 +311,10 @@ export function SegmentedButton(props: SegmentedButtonProps) {
    * lookup happens once; this is also why an UNREGISTERED segmented button
    * still renders: the defaults live in the component's definition, not in the
    * app's theme. */
-  const tokens = useCompTokens(SEGMENTED_BUTTON_TOKENS, "segmented-button");
+  const tokens = useCompTokens<SegmentedButtonTokenContract>(
+    SEGMENTED_BUTTON_TOKENS,
+    "segmented-button",
+  );
 
   // Body runs once: the size data resolves through a computed so a
   // dynamic `size` prop still re-resolves the metrics.

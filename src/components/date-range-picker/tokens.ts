@@ -4,13 +4,14 @@
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a
  * system role (`color("secondaryContainer")` → the range band, resolved in
  * the scope that reads the picker) or an explicit DERIVATION
- * (`layer("onSurface", 0.38)` → the disabled labels). Each leaf is typed to
- * its CONSUMED slot: labels and the today outline land on a Text `color` /
- * View `borderColor` through `animatedColor(...)` (an override may supply an
- * AnimatedNode), while the fills that feed the hover/focus blend composite
+ * (`layer("onSurface", 0.38)` → the disabled labels). Leaf contracts:
+ * `DateRangePickerTokenContract` below (declared BEFORE the defaults) is the
+ * per-leaf slot classification — labels and the today outline land only on a
+ * Text `color` / View `borderColor` (animated, so an override may supply an
+ * AnimatedNode; the disabled labels' `layer()` DEFAULT does not lock them),
+ * while the fills that feed the hover/focus blend composite
  * (`stateLayerBackground` → `blend`) and every state layer (`withAlpha` /
- * `ripple.ink` / the Android ripple color) stay `color(...)`/`layer(...)`
- * strings (a `StaticColor`). Geometry (280×7×6 grid,
+ * `ripple.ink` / the Android ripple color) stay `StaticColor`. Geometry (280×7×6 grid,
  * 40dp cells, band height/shape, today outline WIDTH, weekday cell size,
  * header spacing), typescales and behavior stay in
  * ./tokens.json; the applied color columns are not in the
@@ -81,7 +82,13 @@
  */
 
 import { derive } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree, Derive, StaticColor } from "../../foundation/component-tokens";
+import type {
+  AnimatedColor,
+  ComponentDefaults,
+  ComponentTokenTree,
+  Derive,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
 import type { RoleName } from "../../foundation/theme";
@@ -109,9 +116,71 @@ function layer(role: RoleName, opacity: number): Derive<string> {
   return derive((md) => withAlpha(md.sys.color[role](), opacity));
 }
 
+/** `md.comp.date-range-picker.*` — the Date Range Picker's public value
+ * contract, declared BEFORE its defaults (the Card pilot's pattern). Each
+ * leaf names the nsh slot that consumes it, not the literal a default
+ * happens to use. */
+
+/** The plain and in-range day rows: a day-number Text and a state layer. */
+export interface DateRangePickerDayStateTokenContract {
+  /** The cell Text's `color` (animated). */
+  content: AnimatedColor;
+  /** Static: `withAlpha`, `ripple.ink` and the hover/focus blend. */
+  stateLayer: StaticColor;
+}
+
+/** The today row adds the ring that draws on every non-selected today cell. */
+export interface DateRangePickerTodayTokenContract {
+  /** The cell Text's `color` (animated). */
+  content: AnimatedColor;
+  /** The cell View's `borderColor` (animated). */
+  outline: AnimatedColor;
+  /** Static: `withAlpha`, `ripple.ink` and the hover/focus blend. */
+  stateLayer: StaticColor;
+}
+
+/** A filled day row (endpoint or in-range band). */
+export interface DateRangePickerFilledTokenContract {
+  /** Static: the fill is also pre-blended into the hover/focus composite
+   * (`stateLayerBackground` → `blend`). */
+  container: StaticColor;
+  /** The cell Text's `color` (animated). */
+  content: AnimatedColor;
+  /** Static: `withAlpha`, `ripple.ink` and the hover/focus blend. */
+  stateLayer: StaticColor;
+}
+
+/** The androidx DisabledAlpha fallback rows. */
+export interface DateRangePickerDisabledTokenContract {
+  /** The cell Text's `color` (animated; the @0.38 DEFAULT is a derivation,
+   * which does not lock the slot). */
+  content: AnimatedColor;
+  /** Static: the endpoint circle is also pre-blended into the hover/focus
+   * composite. */
+  selectedContainer: StaticColor;
+  /** The endpoint Text's `color` (animated). */
+  selectedContent: AnimatedColor;
+}
+
+/** `md.comp.date-range-picker.*` — the Date Range Picker's token contract. */
+export interface DateRangePickerTokenContract {
+  day: {
+    unselected: DateRangePickerDayStateTokenContract;
+    today: DateRangePickerTodayTokenContract;
+    selected: DateRangePickerFilledTokenContract;
+    inRange: DateRangePickerFilledTokenContract;
+    disabled: DateRangePickerDisabledTokenContract;
+  };
+  /** The weekday header Text's `color` (animated). */
+  weekdays: AnimatedColor;
+  /** The month subhead Text's `color` (animated). */
+  subhead: AnimatedColor;
+}
+
 /** `md.comp.date-range-picker.*` — the Date Range Picker's token
- * definitions. */
-export const DATE_RANGE_PICKER_TOKENS = {
+ * definitions, CHECKED against the contract above (the annotation fixes the
+ * public value type without changing a single design value). */
+export const DATE_RANGE_PICKER_TOKENS: ComponentDefaults<DateRangePickerTokenContract> = {
   // The calendar grid's cell states — the same groups ./date-picker-tokens
   // defines, plus the range band.
   day: {
@@ -157,5 +226,6 @@ export const DATE_RANGE_PICKER_TOKENS = {
 };
 
 /** The Date Range Picker token tree's type (what ./date-range-picker's color
- * resolvers read). */
-export type DateRangePickerTokenTree = ComponentTokenTree<typeof DATE_RANGE_PICKER_TOKENS>;
+ * resolvers read) — from the explicit contract, never inferred from the
+ * defaults. */
+export type DateRangePickerTokenTree = ComponentTokenTree<DateRangePickerTokenContract>;
