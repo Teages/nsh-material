@@ -29,7 +29,7 @@
 import { describe, expect, open, test } from "nsh/test";
 
 import { SPACING_TOKENS, type SpacingToken } from "./spacing";
-import data from "../tokens/spacing.json";
+import data from "./tokens/spacing.json";
 
 /**
  * The official scale, transcribed from the pinned hub page: `space0` (0dp),

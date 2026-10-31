@@ -44,7 +44,7 @@ import {
 } from "./motion";
 import type { PageTransition, TransitionDirection } from "./motion";
 import { role } from "./theme";
-import motionTokens from "../tokens/motion.json";
+import motionTokens from "./tokens/motion.json";
 
 /** The observable phase of a page/presence transition. */
 export type TransitionPhase = "idle" | "exiting" | "entering";

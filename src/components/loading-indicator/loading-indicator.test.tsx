@@ -41,7 +41,7 @@ import {
   toVertices,
 } from "../../foundation/shape";
 import loadingIndicatorData from "../../tokens/loading-indicator.json";
-import materialShapesData from "../../tokens/material-shapes.json";
+import materialShapesData from "../../foundation/tokens/material-shapes.json";
 import { cornerRadius } from "../../foundation/theme";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle

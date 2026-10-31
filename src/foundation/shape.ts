@@ -68,7 +68,7 @@
  * ```
  */
 
-import materialShapesData from "../tokens/material-shapes.json";
+import materialShapesData from "./tokens/material-shapes.json";
 import loadingIndicatorData from "../tokens/loading-indicator.json";
 
 /** The L1 library (JSON values arrive widened; the schema is ours and
