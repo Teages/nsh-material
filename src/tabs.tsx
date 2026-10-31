@@ -1,15 +1,16 @@
 /**
  * MD3 tabs for nsh — primary and secondary tab rows, rebuilt on the
- * token-data architecture (L1 ./tokens/tabs.json + sys.json → L2
- * ./theme.ts → this renderer; ./button.tsx is the reference
- * implementation this follows). `Tabs` is ONE component with a
+ * token-data architecture (L1 component tokens ./tabs-tokens.ts +
+ * ./tokens/tabs.json's non-color columns + sys.json → L2 ./theme.ts →
+ * this renderer; ./button.tsx is the reference implementation this
+ * follows). `Tabs` is ONE component with a
  * `variant` prop: "primary" (default) renders md.comp.primary-navigation-
  * tab, "secondary" renders md.comp.secondary-navigation-tab — the same
  * split androidx drew when it deprecated the merged TabRow in favor of
  * PrimaryTabRow/SecondaryTabRow.
  *
- * ── Where every value comes from (all in ./tokens/tabs.json, sources
- *    cited there and in docs/tokens.md) ─────────────────────────────────
+ * ── Where every value comes from (geometry in ./tokens/tabs.json, colors
+ *    in ./tabs-tokens.ts; sources cited there and in docs/tokens.md) ────
  * - Container: `md-surface`, corner none, level0, 48dp high — 64dp when
  *   any tab carries a STACKED icon+label (hub with-icon-and-label row;
  *   the legacy build's fixed 64/48 heights are superseded). A 1dp
@@ -97,9 +98,10 @@
  * tablist's accessibilityLabel (nsh has no aria-controls equivalent).
  *
  * Reactivity: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (the body runs once per mount) — every role()/signal read lives in a
- * JSX expression or a `computed()` it calls, so theme, appearance and
- * selection changes re-resolve the colors.
+ * (the body runs once per mount) — the component token tree is bound once
+ * in the body and every token/signal read lives in a JSX expression or a
+ * `computed()` it calls, so theme, appearance and selection changes
+ * re-resolve the colors.
  */
 
 import type { Bounds, JSX } from "nsh";
@@ -114,17 +116,18 @@ import {
 } from "nsh";
 import { Scroll, Text, View, platform } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
+import type { TokenNode } from "./material-theme";
 import { SPRING_DEFAULT_SPATIAL } from "./motion";
 import { createRipple } from "./ripple";
+import { TABS_TOKENS, type TabsTokenTree } from "./tabs-tokens";
 import {
   blend,
   type ElevationLevel,
-  type RoleName,
   STATE_LAYER_OPACITY,
   type TypeRole,
   elevationStyle,
-  role,
   typeStyle,
   withAlpha,
 } from "./theme";
@@ -225,18 +228,19 @@ export interface TabsProps {
 export type TabInteraction = "rest" | "hover" | "focus" | "pressed";
 
 /** Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
+ * the cast documents the schema, which is ours and reviewed by tests). The
+ * COLOR tables are component tokens now (./tabs-tokens.ts) — the JSON
+ * carries only geometry and the tab metrics. */
 interface TabsData {
   container: {
-    color: RoleName;
     height: number;
     heightWithIconAndLabel: number;
     elevation: ElevationLevel;
   };
-  divider: { color: RoleName; height: number };
+  divider: { height: number };
   indicator: {
-    primary: { color: RoleName; height: number; topCorner: number; inset: number; minLength: number };
-    secondary: { color: RoleName; height: number };
+    primary: { height: number; topCorner: number; inset: number; minLength: number };
+    secondary: { height: number };
   };
   tab: {
     iconSize: number;
@@ -249,29 +253,6 @@ interface TabsData {
     badgeInlineGap: number;
     badgeStackedOverlap: number;
   };
-  colors: {
-    primary: {
-      activeLabel: RoleName;
-      activeIcon: RoleName;
-      inactiveLabel: RoleName;
-      inactiveIcon: RoleName;
-      interactedInactiveLabel: RoleName;
-      interactedInactiveIcon: RoleName;
-      stateLayerActive: RoleName;
-      stateLayerInactive: RoleName;
-      pressedLayer: RoleName;
-    };
-    secondary: {
-      activeLabel: RoleName;
-      activeIcon: RoleName;
-      inactiveLabel: RoleName;
-      inactiveIcon: RoleName;
-      interactedLabel: RoleName;
-      interactedIcon: RoleName;
-      stateLayer: RoleName;
-    };
-  };
-  disabled: { contentOpacity: number };
 }
 
 const D = data as unknown as TabsData;
@@ -302,14 +283,19 @@ export function primaryIndicatorLength(tabWidth: number): number {
   return Math.max(tabWidth - 2 * D.indicator.primary.inset, D.indicator.primary.minLength);
 }
 
-/** The resolved colors of one tab for a variant + state, through the
- * theme roles. Exported because the headless tests can only read TEXT
- * spans (spanStyle) — the indicator, divider, container and icons are
- * Views/Canvas — so the fixture binds probe Texts to this same resolver;
- * the CDP probe is the visual cross-check (docs/tokens.md verification
- * status). The interaction rows (hover/focus/pressed content swaps) ride
- * the `interaction` field. Pure data resolution: call it inside
- * JSX/computed when it must be reactive. */
+/** The resolved colors of one tab for a variant + state, read from the
+ * component token tree (md.comp.tabs.*).
+ *
+ * This is the SAME resolver the component runs and the same paths a theme's
+ * `useTheme().comp.tabs.*` reads, so a caller cannot observe a different
+ * value than the one painted. Exported because the headless tests can only
+ * read TEXT spans (spanStyle) — the indicator, divider, container and icons
+ * are Views/Canvas — so the fixture binds probe Texts to this same resolver
+ * and passes the tree it bound in its body; the CDP probe is the visual
+ * cross-check (docs/tokens.md verification status). The interaction rows
+ * (hover/focus/pressed content swaps) ride the `interaction` field. Pure
+ * data resolution: call it inside JSX/computed when it must be reactive
+ * (each token read is tracked). */
 export function tabColors(
   variant: TabsVariant,
   state: {
@@ -317,6 +303,7 @@ export function tabColors(
     disabled?: boolean;
     interaction?: TabInteraction;
   },
+  tokens: TabsTokenTree,
 ): {
   label: string;
   icon: string;
@@ -337,21 +324,22 @@ export function tabColors(
 } {
   const selected = state.selected ?? false;
   const interaction = state.interaction ?? "rest";
-  const container = role(D.container.color);
-  const p = D.colors.primary;
-  const s = D.colors.secondary;
+  const container = tokens.container();
+  const p = tokens.primary;
+  const s = tokens.secondary;
 
-  let label: RoleName;
-  let icon: RoleName;
-  let hoverLayer: RoleName;
-  let pressedLayer: RoleName;
+  let label: TokenNode<string>;
+  let icon: TokenNode<string>;
+  let hoverLayer: TokenNode<string>;
+  let pressedLayer: TokenNode<string>;
   if (variant === "secondary") {
     // One interaction row set covering both states: on-surface.
     const interacted = !state.disabled && interaction !== "rest";
     label = interacted ? s.interactedLabel : selected ? s.activeLabel : s.inactiveLabel;
     icon = interacted ? s.interactedIcon : selected ? s.activeIcon : s.inactiveIcon;
     hoverLayer = s.stateLayer;
-    pressedLayer = s.stateLayer;
+    // The secondary set's pressed row is its own leaf (on-surface too).
+    pressedLayer = s.pressedLayer;
   } else {
     const interactedInactive = !state.disabled && interaction !== "rest" && !selected;
     label = interactedInactive ? p.interactedInactiveLabel : selected ? p.activeLabel : p.inactiveLabel;
@@ -377,16 +365,18 @@ export function tabColors(
         ? s.inactiveIcon
         : p.inactiveIcon;
   }
+  const disabledOpacity = tokens.disabled.contentOpacity();
   return {
-    label: state.disabled ? withAlpha(role(label), D.disabled.contentOpacity) : role(label),
-    icon: state.disabled ? withAlpha(role(icon), D.disabled.contentOpacity) : role(icon),
-    indicator: role(variant === "secondary" ? D.indicator.secondary.color : D.indicator.primary.color),
-    divider: role(D.divider.color),
-    stateLayer: role(hoverLayer),
-    pressedLayer: role(pressedLayer),
-    ripple: withAlpha(role(pressedLayer), STATE_LAYER_OPACITY.pressed),
-    hoverBackground: blend(container, role(hoverLayer), STATE_LAYER_OPACITY.hover),
-    focusBackground: blend(container, role(hoverLayer), STATE_LAYER_OPACITY.focus),
+    label: state.disabled ? withAlpha(label(), disabledOpacity) : label(),
+    icon: state.disabled ? withAlpha(icon(), disabledOpacity) : icon(),
+    indicator:
+      variant === "secondary" ? tokens.indicator.secondary() : tokens.indicator.primary(),
+    divider: tokens.divider(),
+    stateLayer: hoverLayer(),
+    pressedLayer: pressedLayer(),
+    ripple: withAlpha(pressedLayer(), STATE_LAYER_OPACITY.pressed),
+    hoverBackground: blend(container, hoverLayer(), STATE_LAYER_OPACITY.hover),
+    focusBackground: blend(container, hoverLayer(), STATE_LAYER_OPACITY.focus),
   };
 }
 
@@ -415,6 +405,9 @@ function TabCell(props: {
   /** A custom `indicator` is mounted: the default machinery (including
    * this cell's inline fallback) stands down — the caller owns the mark. */
   customIndicator: () => boolean;
+  /** The row's component token tree, bound once by Tabs (a context read
+   * belongs in a component body, not in a resolver). */
+  tokens: TabsTokenTree;
   onSelect: (id: string) => void;
   reportLayout: (id: string, bounds: Bounds) => void;
   testID: string;
@@ -437,11 +430,15 @@ function TabCell(props: {
   // (variant/selection/disabled) AND the interaction signals track
   // through it (checkbox resolver pattern).
   const colors = computed(() =>
-    tabColors(variant(), {
-      selected: props.active(),
-      disabled: disabled(),
-      interaction: pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest",
-    }),
+    tabColors(
+      variant(),
+      {
+        selected: props.active(),
+        disabled: disabled(),
+        interaction: pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest",
+      },
+      props.tokens,
+    ),
   );
 
   /** The label: title-small on both variants; the text BOX carries the
@@ -622,6 +619,11 @@ function TabCell(props: {
  * its engine constraints, the ripple strategy and the keyboard model. */
 export function Tabs(props: TabsProps) {
   const variant = () => props.variant ?? "primary";
+  /** The Tabs' own component tokens (md.comp.tabs.*), bound to the nearest
+   * theme. Bound here, in the body, because a context lookup happens once;
+   * this is also why an UNREGISTERED tabs row still renders: the defaults
+   * live in the component's definition, not in the app's theme. */
+  const tokens = useComponentTokens(TABS_TOKENS);
   // Scrollable is mount-time configuration (structural, not reactive).
   const scrollable = () => props.scrollable ?? false;
   // Whether the tablist holds the keyboard focus (drives the arrow
@@ -757,7 +759,7 @@ export function Tabs(props: TabsProps) {
         {
           flexDirection: "row",
           height: tabRowHeight(variant(), props.items),
-          backgroundColor: role(D.container.color),
+          backgroundColor: tokens.container(),
           ...elevationStyle(D.container.elevation),
         },
         props.style,
@@ -773,6 +775,7 @@ export function Tabs(props: TabsProps) {
         {(tab) => (
           <TabCell
             tab={tab}
+            tokens={tokens}
             active={() => props.value === tab().id}
             variant={variant}
             scrollable={scrollable}
@@ -795,7 +798,7 @@ export function Tabs(props: TabsProps) {
           left: 0,
           right: 0,
           height: D.divider.height,
-          backgroundColor: role(D.divider.color),
+          backgroundColor: tokens.divider(),
         }}
       />
       {/* The ONE sliding indicator (see the header for the motion and the
@@ -816,9 +819,9 @@ export function Tabs(props: TabsProps) {
             height:
               variant() === "secondary" ? D.indicator.secondary.height : D.indicator.primary.height,
             backgroundColor:
-              role(
-                variant() === "secondary" ? D.indicator.secondary.color : D.indicator.primary.color,
-              ),
+              variant() === "secondary"
+                ? tokens.indicator.secondary()
+                : tokens.indicator.primary(),
             ...(variant() === "primary"
               ? {
                   borderTopLeftRadius: D.indicator.primary.topCorner,

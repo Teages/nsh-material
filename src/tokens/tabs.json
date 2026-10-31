@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.primary-navigation-tab.* (48 tokens) + md.comp.secondary-navigation-tab.* (35) — the M3 tabs sets, transcribed from the hub components/tabs/specs.md snapshot (2026-05-18) + guidelines.md §Anatomy/§Measurements and cross-checked against androidx material3 Tab.kt / TabRow.kt / TabRowDefaults.kt (v0_162) + tokens/PrimaryNavigationTabTokens.kt / SecondaryNavigationTabTokens.kt (v0_162). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded in androidxDelta fields, never silently merged. The pre-rebuild nsh component implemented a house approximation of both variants (fixed 64/48 heights, label-large secondary labels, primary-colored secondary active content, a fixed 64dp corner-full indicator, no divider) — apiMapping records every visual move.",
+  "$comment": "md.comp.primary-navigation-tab.* + md.comp.secondary-navigation-tab.* — the M3 tabs sets. The COLOR tables are component tokens now: src/tabs-tokens.ts defines md.comp.tabs.* (container, divider, indicator, the per-state content/state-layer rows and the disabled projection), with the source citations and the hub-vs-androidx color deltas in its header. THIS file carries the geometry (row heights, divider thickness, indicator height/shape/inset/min length), the tab metrics, motion and behavior. Transcribed from the hub components/tabs/specs.md snapshot (2026-05-18) + guidelines.md §Anatomy/§Measurements and cross-checked against androidx material3 Tab.kt / TabRow.kt / TabRowDefaults.kt (v0_162) + tokens/PrimaryNavigationTabTokens.kt / SecondaryNavigationTabTokens.kt (v0_162). Source conflicts resolve per docs/tokens.md: the hub wins, androidx deltas are recorded in androidxDelta fields, never silently merged. The pre-rebuild nsh component implemented a house approximation of both variants — apiMapping records every visual move.",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/tabs/specs.md — md.comp.primary-navigation-tab (48 tokens), md.comp.secondary-navigation-tab (35 tokens), §Measurements (indicator inset/min-length/shape, badge gaps); guidelines.md §Anatomy (Divider element, scrollable 52dp offset) + accessibility.md (touch ripple, keyboard, density warning)",
@@ -20,8 +20,6 @@
   },
   "container": {
     "source": "md.comp.(primary|secondary)-navigation-tab.container.*",
-    "color": "surface",
-    "colorSource": "both sets: md.sys.color.surface = androidx ContainerColor (agree)",
     "shape": "none",
     "shapeSource": "both sets: md.sys.shape.corner.none = androidx ContainerShape (agree)",
     "height": 48,
@@ -35,9 +33,6 @@
   },
   "divider": {
     "source": "md.comp.(primary|secondary)-navigation-tab.divider.* + hub guidelines §Anatomy (Divider element)",
-    "color": "outlineVariant",
-    "hubRow": "md.comp.(primary|secondary)-navigation-tab.divider.color = md.sys.color.surface-variant, carrying the hub annotation 'Use standalone divider component instead of nested tokens' / 'Please use standalone divider component tokens instead'",
-    "ruling": "the hub's own annotation redirects the divider to the standalone md.comp.divider tokens, whose color row is md.sys.color.outline-variant (tokens/card.json divider rows; androidx DividerTokens.Color = OutlineVariant agrees) — outline-variant is applied; the literal surface-variant row is recorded in hubRow",
     "height": 1,
     "heightSource": "both sets: divider.height = 1dp = androidx DividerTokens.Thickness; hub §Measurements 'The divider is included in the height, placed inside the container'",
     "placement": "absolute along the row's bottom edge, UNDER the active indicator (androidx TabRowImpl places the divider at the bottom and the indicator 'on top of the divider' — TabRowDefaults kdoc)"
@@ -45,8 +40,6 @@
   "indicator": {
     "source": "md.comp.(primary|secondary)-navigation-tab.active-indicator.* + hub §Measurements; androidx TabRowDefaults.PrimaryIndicator/SecondaryIndicator + TabIndicatorModifier",
     "primary": {
-      "color": "primary",
-      "colorSource": "md.comp.primary-navigation-tab.active-indicator.color = md.sys.color.primary = androidx ActiveIndicatorColor (agree)",
       "height": 3,
       "heightSource": "md.comp.primary-navigation-tab.active-indicator.height = 3dp = androidx ActiveIndicatorHeight (agree)",
       "topCorner": 3,
@@ -57,8 +50,6 @@
       "minLengthSource": "hub §Measurements 'a minimum length of 24dp'; androidx clamps the same 24dp floor in TabRowImpl (indicatorWidth = maxOf(contentWidth, 24.dp))"
     },
     "secondary": {
-      "color": "primary",
-      "colorSource": "md.comp.secondary-navigation-tab.active-indicator.color = md.sys.color.primary",
       "height": 2,
       "heightSource": "md.comp.secondary-navigation-tab.active-indicator.height = 2dp",
       "fullWidth": true,
@@ -94,42 +85,6 @@
     "badgeStackedOverlap": 6,
     "badgeStackedOverlapSource": "hub §Measurements 'Overlap of badge on stacked icon | 6dp' — the badge protrudes 6dp past the icon's top-trailing corner per edge (see notExposed.badgeGeometry)",
     "minTouchTarget": "hub accessibility: targets stay ≥48dp — the row height (48) already meets it; no hitSlop (edge-to-edge slots must not steal neighbor touches, segmented-button precedent)"
-  },
-  "colors": {
-    "source": "md.comp.primary-navigation-tab.* / md.comp.secondary-navigation-tab.* per-state rows (hub); androidx Primary/SecondaryNavigationTabTokens agree on every applied color row",
-    "primary": {
-      "activeLabel": "primary",
-      "activeIcon": "primary",
-      "inactiveLabel": "onSurfaceVariant",
-      "inactiveIcon": "onSurfaceVariant",
-      "interactedInactiveLabel": "onSurface",
-      "interactedInactiveLabelSource": "with-label-text.inactive.(hover|focus|pressed).label-text.color = md.sys.color.on-surface = androidx Inactive{Hover,Focus,Pressed}LabelTextColor (agree) — the inactive content darkens under ANY interaction; the active rows keep primary in every state (androidx agrees)",
-      "interactedInactiveIcon": "onSurface",
-      "stateLayerActive": "primary",
-      "stateLayerActiveSource": "active.(hover|focus).state-layer.color = md.sys.color.primary (androidx: the ripple rides the selected content color — Tab.kt 'the color of the Ripple should always be the selected color')",
-      "stateLayerInactive": "onSurface",
-      "stateLayerInactiveSource": "inactive.(hover|focus).state-layer.color = md.sys.color.on-surface (androidx default content-color ripple ≈ on-surface — hub row applied)",
-      "pressedLayer": "primary",
-      "pressedLayerSource": "active.pressed.state-layer.color = md.sys.color.primary AND inactive.pressed.state-layer.color = md.sys.color.primary — the swapped pressed pair (unselected presses layer with the PRIMARY color, not on-surface; the same hub pattern the checkbox/radio rebuilds applied). Opacities = md.sys.state (hover 0.08 / focus 0.10 / pressed 0.10) on every row"
-    },
-    "secondary": {
-      "activeLabel": "onSurface",
-      "activeIcon": "onSurface",
-      "activeSource": "md.comp.secondary-navigation-tab.active.label-text.color = md.sys.color.on-surface = androidx ActiveLabelTextColor (agree; the legacy md-primary row is the apiMapping.secondaryActiveColor legacyDelta)",
-      "inactiveLabel": "onSurfaceVariant",
-      "inactiveIcon": "onSurfaceVariant",
-      "interactedLabel": "onSurface",
-      "interactedLabelSource": "(hover|focus|pressed).label-text.color = md.sys.color.on-surface — ONE row set covering both tab states (the secondary set does not split active/inactive interaction rows); androidx {Hover,Focus,Pressed}LabelTextColor = OnSurface (agree)",
-      "interactedIcon": "onSurface",
-      "stateLayer": "onSurface",
-      "stateLayerSource": "(hover|focus|pressed).state-layer.color = md.sys.color.on-surface for both states; opacities = md.sys.state"
-    }
-  },
-  "disabled": {
-    "$comment": "NO disabled rows exist in either hub tab set and androidx Tab defines none either (enabled=false only gates selection). The treatment below is a projection, applied and recorded as such.",
-    "source": "projection: md.sys generic disabled (content colors at 0.38 — sys.json state.disabledContentOpacity) on the state's REST content colors; the active indicator keeps its full color (nav-bar disabled projection precedent)",
-    "contentOpacity": 0.38,
-    "indicatorKept": "the indicator stays md.sys.color.primary when a selected tab disables"
   },
   "behavior": {
     "pressFeedback": "single ripple strategy (./ripple header): the press host is the TAB CELL (androidx makes the whole Tab selectable); Android draws the native android.ripple at the pressed state-layer alpha — primary tabs ripple PRIMARY in BOTH states (the swapped pressed rows), secondary tabs ripple on-surface; other platforms render the ported ink from the press point, clipped by the cell frame (overflow:hidden). Hover/focus are flat state-layer blends over the surface container on every platform. NO state-layer overlay children",

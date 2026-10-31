@@ -1,9 +1,11 @@
 /**
  * MD3 Expressive split button for nsh, rebuilt on the token-data
- * architecture (L1 ./tokens/split-button.json + sys.json → L2 ./theme.ts →
- * this renderer; ./button.tsx is the family reference this follows).
+ * architecture (L1 component tokens ./split-button-tokens.ts +
+ * ./tokens/split-button.json's non-color columns + sys.json → L2
+ * ./theme.ts → this renderer; ./button.tsx is the family reference this
+ * follows).
  *
- * ── Where every value comes from (all in ./tokens/split-button.json) ──
+ * ── Where every value comes from (JSON = non-color columns only) ──────
  * - Sizes: the hub's five sets md.comp.split-button.(xsmall|small|medium|
  *   large|xlarge) — height 32/40/56/96/136; the API's sm/md map to the
  *   hub's small/medium (xs/lg/xl are additive, mirroring Button's union).
@@ -19,14 +21,16 @@
  *   androidx animates the shape with MotionSchemeKeyTokens.DefaultEffects
  *   (transcribed as pressSpring — the sibling button sets use fast.spatial;
  *   family difference recorded in the JSON).
- * - Colors: the hub's split-button Color section reuses the CURRENT
- *   md.comp.button.* sets (elevated/filled/tonal/outlined) — unselected
- *   rows; "the split button color doesn't change when selected — only a
- *   state layer is applied". State layers: hover 8% / focus 10% /
+ * - Colors: COMPONENT TOKENS (md.comp.split-button.*) in
+ *   ./split-button-tokens.ts — the hub's split-button Color section reuses
+ *   the CURRENT md.comp.button.* sets (elevated/filled/tonal/outlined)
+ *   unselected rows; "the split button color doesn't change when selected —
+ *   only a state layer is applied". State layers: hover 8% / focus 10% /
  *   pressed 10% of the content color (md.sys.state.*). Disabled: container
  *   on-surface @10%, content on-surface @38%, outlined border stays
  *   outline-variant (hub; the pre-rebuild build used the generic 12%/38%
- *   and md-outline — corrected).
+ *   and md-outline — corrected). The source deltas (hub wins, androidx
+ *   deltas recorded) live in the token file's header.
  * - Chevron: icon size 22/22/26/38/50 per size; it sits menuIconOffset
  *   (-1/-1/-2/-3/-6dp, hub Measurements) left of center while collapsed
  *   (optical centering) and centers when open — the offset rides the same
@@ -45,11 +49,12 @@
  *   radii on the two segments (the pill frame clips the outer corners);
  *   betweenSpace is transcribed but not rendered.
  * - The divider color has NO official token: the previous approximation is
- *   transcribed in the JSON (filled/tonal/elevated: content color @20%,
- *   outlined: md-outline; disabled: on-surface @12%).
+ *   now a token row (./split-button-tokens.ts: filled/tonal/elevated =
+ *   content color @20%, outlined = md-outline; disabled = on-surface @12%).
  * - Per-corner radius transitions ride transitionProperty's "borderRadius"
  *   group; if an engine maps that to the uniform radius only, the morph
- *   snaps instead of springing (visual-only degradation, JSON motion note).
+ *   snaps instead of springing (visual-only degradation, JSON motion note
+ *   still applies).
  * - The attached menu reuses ./menu (Menu/MenuItem); selecting closes and
  *   reports onChange(id). Compose leaves popup wiring to the caller.
  * - Menu-item icons stay IconName (MenuItem's surface); the LEADING
@@ -80,28 +85,31 @@
  *
  * Reactivity: nsh re-evaluates JSX EXPRESSIONS, not component bodies —
  * variant/size resolution stays in closures called inside JSX; every
- * role() read sits inside an expression (or a closure one calls), so
+ * token/props read sits inside an expression (or a closure one calls), so
  * theme/appearance/prop switches re-resolve.
  */
 
 import type { JSX, ViewStyle } from "nsh";
 import { Animated, createMotion, effect, platform, signal, Text, View } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
 import type { MenuAlign } from "./menu";
 import { Menu, MenuItem } from "./menu";
 import { createRipple } from "./ripple";
 import {
+  SPLIT_BUTTON_TOKENS,
+  type SplitButtonTokenTree,
+} from "./split-button-tokens";
+import {
   STATE_LAYER_OPACITY,
   type CornerToken,
   type ElevationLevel,
-  type RoleName,
   type SpringToken,
   type TypeRole,
   cornerRadius,
   elevationStyle,
   hitSlopForTarget,
-  role,
   spring,
   springConfig,
   springTransition,
@@ -189,17 +197,11 @@ interface SizeData {
   iconLabelSpace: number;
   pressSpring: SpringToken;
 }
+/** The non-color column of one variant row: its elevation set. The COLOR
+ * tables are component tokens (./split-button-tokens.ts). */
 interface VariantData {
-  container: RoleName | null;
-  content: RoleName;
-  stateLayer: RoleName;
-  divider: { color: RoleName; opacity: number };
-  outlineColor?: RoleName;
-  disabledContainer: { color: RoleName; opacity: number } | null;
-  disabledContent: { color: RoleName; opacity: number };
-  disabledDivider: { color: RoleName; opacity: number };
-  disabledOutline?: { color: RoleName };
   elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel; disabled?: ElevationLevel };
+  hoverElevation?: { level: string; status: string };
 }
 
 const SIZES = splitButtonData.size as unknown as Record<SplitButtonSize, SizeData>;
@@ -240,37 +242,42 @@ function renderIconSlot(spec: SplitButtonIcon | undefined, size: number, color: 
   return typeof spec === "string" ? <Icon name={spec as IconName} size={size} color={color} /> : spec;
 }
 
-/** The resolved colors of a SplitButton for a variant + disabled state,
- * through the theme roles (null = transparent / no border). Exported
- * because the headless tests can only read TEXT spans (spanStyle) — the
- * fixture binds probe Texts to this same resolver (the iconButtonColors
- * precedent; see split-button.test.tsx's evidence boundary). Pure data
- * resolution: call it inside JSX/computed when it must be reactive. */
+/** The resolved colors of a SplitButton for a variant + disabled state, read
+ * from the component token tree (md.comp.split-button.*) — null =
+ * transparent / no border.
+ *
+ * This is the SAME resolver the component runs and the same paths a theme's
+ * `useTheme().comp.split-button.*` reads, so a caller cannot observe a
+ * different value than the one painted. `tokens` is REQUIRED (a context read
+ * belongs in a component body, not a parameter default) — the component
+ * passes the tree it bound in its body. Exported because the headless tests
+ * can only read TEXT spans (spanStyle) — the fixture binds probe Texts to this
+ * same resolver (the iconButtonColors precedent; see split-button.test.tsx's
+ * evidence boundary). Pure data: call it inside JSX/computed when it must be
+ * reactive (each token read is tracked). */
 export function splitButtonColors(
   variant: SplitButtonVariant,
   state: { disabled?: boolean } = {},
+  tokens: SplitButtonTokenTree,
 ): { container: string | null; content: string; stateLayer: string; divider: string; outline: string | null } {
-  const v = VARIANTS[variant];
+  const row = tokens[variant];
   if (state.disabled) {
     return {
-      container:
-        v.disabledContainer === null
-          ? null
-          : withAlpha(role(v.disabledContainer.color), v.disabledContainer.opacity),
-      content: withAlpha(role(v.disabledContent.color), v.disabledContent.opacity),
+      container: row.disabled.container(),
+      content: row.disabled.content(),
       // Unused while disabled (the engine skips hover/focus/active);
       // reported for completeness.
-      stateLayer: role(v.stateLayer),
-      divider: withAlpha(role(v.disabledDivider.color), v.disabledDivider.opacity),
-      outline: v.disabledOutline ? role(v.disabledOutline.color) : null,
+      stateLayer: row.stateLayer(),
+      divider: row.disabled.divider(),
+      outline: row.disabled.outline(),
     };
   }
   return {
-    container: v.container === null ? null : role(v.container),
-    content: role(v.content),
-    stateLayer: role(v.stateLayer),
-    divider: withAlpha(role(v.divider.color), v.divider.opacity),
-    outline: v.outlineColor ? role(v.outlineColor) : null,
+    container: row.container(),
+    content: row.content(),
+    stateLayer: row.stateLayer(),
+    divider: row.divider(),
+    outline: row.outline(),
   };
 }
 
@@ -280,6 +287,11 @@ export function SplitButton(props: SplitButtonProps) {
   const open = signal(false);
   const actionRipple = createRipple();
   const menuRipple = createRipple();
+  /** The Split Button's own component tokens (md.comp.split-button.*), bound
+   * to the nearest theme. Bound here, in the body, because a context lookup
+   * happens once; this is also why an UNREGISTERED split button still renders:
+   * the defaults live in the component's definition, not in the app's theme. */
+  const tokens = useComponentTokens(SPLIT_BUTTON_TOKENS);
 
   // The chevron: rotates 180° when the menu opens, and the icon's optical
   // offset (-menuIconOffset while collapsed, 0 when open — hub
@@ -305,8 +317,10 @@ export function SplitButton(props: SplitButtonProps) {
   const variant = () => props.variant ?? "filled";
   const size = () => props.size ?? "md";
   const v = () => VARIANTS[variant()];
+  const row = () => tokens[variant()];
   const s = () => SIZES[size()];
-  const colors = () => splitButtonColors(variant(), { disabled: props.disabled === true });
+  const colors = () =>
+    splitButtonColors(variant(), { disabled: props.disabled === true }, tokens);
   const contentColor = () => colors().content;
   /** The flat state-layer composite for hover/focus (theme helper: a null
    * container gets the layer color at alpha, an opaque one a pre-blended
@@ -318,8 +332,8 @@ export function SplitButton(props: SplitButtonProps) {
     const o = colors().outline;
     if (o === null) return null;
     if (props.disabled) {
-      const d = v().disabledOutline;
-      if (d) return role(d.color);
+      const d = row().disabled.outline();
+      if (d !== null) return d;
     }
     return o;
   };
@@ -327,11 +341,8 @@ export function SplitButton(props: SplitButtonProps) {
    * JSON; the colors ride the same transition). */
   const morph = () => springTransition(spring(s().pressSpring));
   /** The disabled container color, or undefined for the transparent rows
-   * (the narrowing lives on a local — two v() calls do not narrow). */
-  const disabledContainerBg = (): string | undefined => {
-    const row = v().disabledContainer;
-    return row === null ? undefined : withAlpha(role(row.color), row.opacity);
-  };
+   * (the outlined variant's null disabled container). */
+  const disabledContainerBg = (): string | undefined => row().disabled.container() ?? undefined;
 
   return (
     <View class={`relative self-start ${props.class ?? ""}`} style={props.style}>

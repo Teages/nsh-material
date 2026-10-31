@@ -9,6 +9,7 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
+import { useComponentTokens } from "../../src/component-tokens";
 import { Fab } from "../../src/fab";
 import {
   NavigationRail,
@@ -16,6 +17,7 @@ import {
   type NavigationRailItem,
   type NavigationRailOrientation,
 } from "../../src/navigation-rail";
+import { NAVIGATION_RAIL_TOKENS } from "../../src/navigation-rail-tokens";
 
 const ITEMS: NavigationRailItem[] = [
   // activeIcon exercises the filled/outlined pair fallback (no filled
@@ -42,8 +44,10 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
 /** Probe Texts bound to the colors resolver (light-scheme pins; the real
  * rail spans cover the reactive theme-switch assertions). */
 function ProbeRow(props: { id: string; selected: boolean; orientation: NavigationRailOrientation }) {
+  // The rail's own token tree, bound as the rail binds it.
+  const tokens = useComponentTokens(NAVIGATION_RAIL_TOKENS);
   const c = () =>
-    navigationRailItemColors({ selected: props.selected, orientation: props.orientation });
+    navigationRailItemColors({ selected: props.selected, orientation: props.orientation }, tokens);
   const probe = (slot: string, color: () => string): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() }}>

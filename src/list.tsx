@@ -1,11 +1,12 @@
 /**
  * MD3 lists for nsh — `List` (the grouping surface) and `ListItem`, rebuilt
- * on the token-data architecture (L1 ./tokens/list.json + sys.json → L2
- * ./theme.ts → this renderer; ./button.tsx is the reference implementation
- * this follows). Sources: hub docs/components/lists (md.comp.list — the
- * common set mixes baseline and EXPRESSIVE rows; the expressive variant is
- * applied per the R8 precedent) + androidx ListItem.kt / ListItemDefaults.kt
- * / ListTokens.kt. Every value's source is cited in the JSON; the notes
+ * on the token-data architecture (L1 component tokens ./list-tokens.ts +
+ * ./tokens/list.json's non-color columns + sys.json → L2 ./theme.ts → this
+ * renderer; ./button.tsx is the reference implementation this follows).
+ * Sources: hub docs/components/lists (md.comp.list — the common set mixes
+ * baseline and EXPRESSIVE rows; the expressive variant is applied per the R8
+ * precedent) + androidx ListItem.kt / ListItemDefaults.kt / ListTokens.kt.
+ * Colors are cited in ./list-tokens.ts, geometry in the JSON; the notes
  * below only carry the renderer's own decisions.
  *
  * ── Anatomy (hub measurements) ─────────────────────────────────────────
@@ -84,26 +85,27 @@
  * `ListExpandGroup` expandable group, `SwipeToDismiss` +
  * `SwipeDismissDirection`, and the `listExpandColors` resolver.
  *
- * Reactivity: component bodies run once per mount — every role()/state
- * read lives in a JSX expression or the per-row `computed` colors, so
- * theme, appearance and selection changes re-resolve.
+ * Reactivity: component bodies run once per mount — the component token
+ * tree is bound once in the body and every token/state read lives in a JSX
+ * expression or the per-row `computed` colors, so theme, appearance and
+ * selection changes re-resolve.
  */
 
 import type { JSX, LayoutAnimationConfig, PressEvent } from "nsh";
 import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
+import { LIST_TOKENS, type ListTokenTree } from "./list-tokens";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
   blend,
   type CornerToken,
-  type RoleName,
   type SpringToken,
   type TypeRole,
   cornerRadius,
-  role,
   spring,
   springConfig,
   springTransition,
@@ -176,9 +178,11 @@ export interface ListItemProps {
 }
 
 /** Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
+ * the cast documents the schema, which is ours and reviewed by tests). The
+ * COLOR tables are component tokens now (./list-tokens.ts) — the JSON
+ * carries only geometry, type roles and the expand chip's size. */
 interface ListData {
-  container: { color: RoleName; shape: CornerToken; segmentedGap: number };
+  container: { shape: CornerToken; segmentedGap: number };
   item: {
     heights: { oneLine: number; twoLine: number; threeLine: number };
     spacing: { leading: number; trailing: number; top: number; bottom: number; between: number };
@@ -193,33 +197,9 @@ interface ListData {
     selected: CornerToken;
     pressSpring: SpringToken;
   };
-  colors: {
-    container: RoleName;
-    headline: RoleName;
-    supporting: RoleName;
-    overline: RoleName;
-    leadingIcon: RoleName;
-    trailingIcon: RoleName;
-    trailingText: RoleName;
-    selectedContainer: RoleName;
-    selectedContent: RoleName;
-    selectedLeadingIcon: RoleName;
-    selectedTrailingIcon: RoleName;
-    stateLayer: RoleName;
-  };
-  disabled: {
-    contentColor: RoleName;
-    contentOpacity: number;
-    selectedContainer: RoleName;
-    selectedContainerOpacity: number;
-  };
   expand: {
     containerShape: CornerToken;
     trailingIconShape: CornerToken;
-    itemContainerColor: RoleName;
-    collapsedChipContainerColor: RoleName;
-    expandedChipContainerColor: RoleName;
-    chipIconColor: RoleName;
     chipSize: number;
   };
   dismiss: { positionalThreshold: number; velocityThreshold: number };
@@ -259,20 +239,28 @@ const EXPAND_LAYOUT_SPRING: LayoutAnimationConfig = {
 const EXPAND_RADIUS = cornerRadius(D.expand.containerShape, 0);
 const EXPAND_CHIP_RADIUS = cornerRadius(D.expand.trailingIconShape, 0);
 
-/** The resolved colors of a row for a state, through the theme roles.
- * Exported because headless tests can only read TEXT spans (spanStyle) —
- * the container, state layers and icons are Views/Canvas — so the fixture
- * binds probe Texts to this same resolver; the CDP probe is the visual
+/** The resolved colors of a row for a state, read from the component token
+ * tree (md.comp.list.*).
+ *
+ * This is the SAME resolver the component runs and the same paths a theme's
+ * `useTheme().comp.list.*` reads, so a caller cannot observe a different
+ * value than the one painted. Exported because headless tests can only read
+ * TEXT spans (spanStyle) — the container, state layers and icons are
+ * Views/Canvas — so the fixture binds probe Texts to this same resolver and
+ * passes the tree it bound in its body; the CDP probe is the visual
  * cross-check (docs/tokens.md verification status). The hover/focus
  * backgrounds pre-blend over the state's container (theme
  * stateLayerBackground semantics); the disabled rows' blends are reported
  * for completeness but never render (the engine skips interaction states
  * while disabled). Pure data resolution: call it inside JSX/computed when
  * it must be reactive. */
-export function listItemColors(state: {
-  selected?: boolean;
-  disabled?: boolean;
-}): {
+export function listItemColors(
+  state: {
+    selected?: boolean;
+    disabled?: boolean;
+  },
+  tokens: ListTokenTree,
+): {
   container: string;
   headline: string;
   supporting: string;
@@ -288,13 +276,14 @@ export function listItemColors(state: {
   hoverBackground: string;
   focusBackground: string;
 } {
-  const layer = role(D.colors.stateLayer);
+  const layer = tokens.stateLayer();
   const ripple = withAlpha(layer, STATE_LAYER_OPACITY.pressed);
   if (state.disabled) {
-    const content = withAlpha(role(D.disabled.contentColor), D.disabled.contentOpacity);
+    // The disabled rows are already the on-surface @0.38 derivations.
+    const content = tokens.disabled.content();
     const container = state.selected
-      ? withAlpha(role(D.disabled.selectedContainer), D.disabled.selectedContainerOpacity)
-      : role(D.colors.container);
+      ? tokens.disabled.selectedContainer()
+      : tokens.container();
     return {
       container,
       headline: content,
@@ -310,17 +299,18 @@ export function listItemColors(state: {
     };
   }
   const selected = state.selected ?? false;
-  const container = role(selected ? D.colors.selectedContainer : D.colors.container);
-  const content = role(selected ? D.colors.selectedContent : D.colors.headline);
-  const muted = role(selected ? D.colors.selectedContent : D.colors.supporting);
+  const row = selected ? tokens.selected : tokens;
+  const container = row.container();
+  const content = row.text.headline();
+  const muted = row.text.supporting();
   return {
     container,
     headline: content,
     supporting: muted,
-    overline: muted,
-    leadingIcon: role(selected ? D.colors.selectedLeadingIcon : D.colors.leadingIcon),
-    trailingIcon: role(selected ? D.colors.selectedTrailingIcon : D.colors.trailingIcon),
-    trailingText: muted,
+    overline: row.text.overline(),
+    leadingIcon: row.leadingIcon(),
+    trailingIcon: row.trailingIcon(),
+    trailingText: row.text.trailing(),
     stateLayer: layer,
     ripple,
     hoverBackground: blend(container, layer, STATE_LAYER_OPACITY.hover),
@@ -328,23 +318,25 @@ export function listItemColors(state: {
   };
 }
 
-/** The resolved colors of the expand group (./tokens/list.json §expand —
- * the md.comp.list.expand set): the trailing chip's container + icon and
- * the group/item container. Exported for the headless probe-fixture
- * pattern (same evidence boundary as listItemColors). Pure data: call it
- * inside JSX/computed when it must be reactive. */
-export function listExpandColors(state: { expanded?: boolean }): {
+/** The resolved colors of the expand group (md.comp.list.expand.* —
+ * ./list-tokens.ts): the trailing chip's container + icon and the
+ * group/item container. Exported for the headless probe-fixture pattern
+ * (same evidence boundary as listItemColors; the tree is a required
+ * parameter). Pure data: call it inside JSX/computed when it must be
+ * reactive. */
+export function listExpandColors(
+  state: { expanded?: boolean },
+  tokens: ListTokenTree,
+): {
   chipContainer: string;
   chipIcon: string;
   itemContainer: string;
 } {
   const expanded = state.expanded ?? false;
   return {
-    chipContainer: role(
-      expanded ? D.expand.expandedChipContainerColor : D.expand.collapsedChipContainerColor,
-    ),
-    chipIcon: role(D.expand.chipIconColor),
-    itemContainer: role(D.expand.itemContainerColor),
+    chipContainer: expanded ? tokens.expand.chip.expanded() : tokens.expand.chip.collapsed(),
+    chipIcon: tokens.expand.chipIcon(),
+    itemContainer: tokens.expand.itemContainer(),
   };
 }
 
@@ -386,6 +378,9 @@ function renderSlot(
  * caller's (`<Divider inset="both" />` matches the list divider's 16/16
  * inset rows). */
 export function List(props: ListProps) {
+  /** The List's own component tokens (md.comp.list.*), bound to the nearest
+   * theme (bound in the body — a context lookup happens once). */
+  const tokens = useComponentTokens(LIST_TOKENS);
   return (
     <View
       role="list"
@@ -395,7 +390,7 @@ export function List(props: ListProps) {
         {
           width: "100%",
           flexDirection: "column",
-          backgroundColor: role(D.container.color),
+          backgroundColor: tokens.container(),
           borderRadius: cornerRadius(D.container.shape, 0),
           rowGap: props.variant === "segmented" ? D.container.segmentedGap : undefined,
         },
@@ -418,8 +413,13 @@ export function List(props: ListProps) {
  * (colors) and one ripple state machine. */
 export function ListItem(props: ListItemProps) {
   const ripple = createRipple();
+  /** The row's own component tokens (md.comp.list.*), bound to the nearest
+   * theme. Bound here, in the body, because a context lookup happens once;
+   * this is also why an UNREGISTERED row still renders: the defaults live in
+   * the component's definition, not in the app's theme. */
+  const tokens = useComponentTokens(LIST_TOKENS);
   const colors = computed(() =>
-    listItemColors({ selected: props.selected, disabled: props.disabled }),
+    listItemColors({ selected: props.selected, disabled: props.disabled }, tokens),
   );
   // Reactive accessor (the body runs once per mount; the reads must stay
   // inside JSX expressions so toggling supporting/overline re-derives).
@@ -563,6 +563,9 @@ export interface ListExpandGroupProps {
 }
 
 export function ListExpandGroup(props: ListExpandGroupProps) {
+  /** The expand set's component tokens (md.comp.list.expand.*), bound to the
+   * nearest theme (bound in the body — a context lookup happens once). */
+  const tokens = useComponentTokens(LIST_TOKENS);
   const internal = signal(props.expanded ?? false);
   const expanded = () => {
     // internal() is read in BOTH modes on purpose: an unread signal node
@@ -570,7 +573,7 @@ export function ListExpandGroup(props: ListExpandGroupProps) {
     const mine = internal();
     return props.expanded === undefined ? mine : props.expanded;
   };
-  const colors = computed(() => listExpandColors({ expanded: expanded() }));
+  const colors = computed(() => listExpandColors({ expanded: expanded() }, tokens));
   // The layout spring is announced from an effect (the fab's
   // expanded-watcher precedent), not the press handler: the commit it
   // animates is the state flip itself, wherever it comes from.

@@ -9,10 +9,12 @@
  * the action label span, which IS the real component's Text carrying the
  * resolved content color (queried on the real segment testIDs, e.g.
  * `id:sb-filled-action >> text:Save`), and (b) resolver probes bound to the
- * component's own `splitButtonColors` — (b) verifies the RESOLVER's values and
- * reactivity, NOT that the real segment nodes visually render those
- * container/divider/outline colors (pending the showcase / CDP runtime
- * verification wave, docs/tokens.md). Probes are queried as `id:<probeID> >>
+ * component's own `splitButtonColors` over the component TOKEN TREE this page
+ * binds (`useComponentTokens(SPLIT_BUTTON_TOKENS)`, the same
+ * md.comp.split-button.* tree the component reads) — (b) verifies the
+ * RESOLVER's values and reactivity, NOT that the real segment nodes visually
+ * render those container/divider/outline colors (pending the showcase / CDP
+ * runtime verification wave, docs/tokens.md). Probes are queried as `id:<probeID> >>
  * text:<probeID>` (a bare top-level Text testID registers no span range — only
  * nested texts do) and carry every resolved value as the probe text's COLOR —
  * the headless engine does not populate span backgroundColor
@@ -23,12 +25,14 @@
 
 import { Scroll, mount, signal, Text, View } from "nsh";
 
+import { useComponentTokens } from "../../src/component-tokens";
 import {
   SplitButton,
   splitButtonColors,
   type SplitButtonSize,
   type SplitButtonVariant,
 } from "../../src/split-button";
+import { SPLIT_BUTTON_TOKENS } from "../../src/split-button-tokens";
 
 /** The attached menu's entries (IconNames used by the legacy fixture). */
 const ITEMS = [
@@ -85,7 +89,11 @@ function Row(props: {
 
 function SplitButtonDemoApp() {
   const taps = signal(0);
-  const c = splitButtonColors;
+  // The component token tree the probes resolve through (the component binds
+  // the same tree in its own body — md.comp.split-button.*).
+  const tokens = useComponentTokens(SPLIT_BUTTON_TOKENS);
+  const c = (variant: SplitButtonVariant, state: { disabled?: boolean } = {}) =>
+    splitButtonColors(variant, state, tokens);
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>

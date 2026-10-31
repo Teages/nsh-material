@@ -1,9 +1,11 @@
 /**
  * Targeted validation for the token-stack navigation-rail rebuild: the
  * expressive color rows (active label secondary, state layer
- * on-secondary-container in BOTH states — the legacy-correcting ruling),
- * per-variant geometry pinned against navigation-rail.json + the theme
- * helpers, expanded (standard/modal) + wide + header + alignment
+ * on-secondary-container in BOTH states — the legacy-correcting ruling;
+ * the color tables are md.comp.navigation-rail.* component tokens in
+ * ./navigation-rail-tokens.ts, their shape pinned in the definition tests),
+ * per-variant geometry pinned against navigation-rail.json's non-color
+ * columns + the theme helpers, expanded (standard/modal) + wide + header + alignment
  * variants, typescales, presses (positive control FIRST) and the dark
  * scheme. Theme values asserted here come from /theme.json — the test
  * fails if either the data pipeline or theme.json drifts.
@@ -21,7 +23,9 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { componentTokenTree } from "./component-tokens";
 import { navigationRailJustifyContent } from "./navigation-rail";
+import { NAVIGATION_RAIL_TOKENS } from "./navigation-rail-tokens";
 import railData from "./tokens/navigation-rail.json";
 import {
   cornerRadius,
@@ -122,7 +126,10 @@ test("expanded: presses land and the modal container tokens pin", async () => {
   // Modal container rows (JSON pins; the modal look itself is runtime
   // verification: surface-container fill, level-2 shadow, 16dp corners).
   const expanded = railData.container.expanded;
-  expect(expanded.modalColor).toBe("surfaceContainer");
+  // The modal fill is the `container.modal` token now (surface-container).
+  expect(componentTokenTree(NAVIGATION_RAIL_TOKENS, null).container.modal.path).toBe(
+    "comp.navigation-rail.container.modal",
+  );
   expect(expanded.modalElevation).toBe("level2");
   expect(expanded.modalShape).toBe("large");
   expect(cornerRadius(expanded.modalShape as CornerToken, expanded.widthMin)).toBe(16);
@@ -159,10 +166,8 @@ test("geometry: navigation-rail.json pins the hub rows the renderer resolves thr
   const collapsed = railData.container.collapsed;
   expect(collapsed.topSpace).toBe(44);
   expect(collapsed.itemVerticalSpace).toBe(4);
-  expect(collapsed.color).toBe("surface");
   expect(collapsed.elevation).toBe("level0");
   const expanded = railData.container.expanded;
-  expect(expanded.color).toBe("surface");
   expect(expanded.betweenItemSpace).toBe(0);
   expect(expanded.topSpace).toBe(44);
   const common = railData.item.common;
@@ -189,20 +194,36 @@ test("geometry: navigation-rail.json pins the hub rows the renderer resolves thr
   expect(cornerRadius("full", vertical.indicatorHeight)).toBe(16);
 });
 
-test("colors: the JSON role rows match the expressive sets (field-wise)", () => {
-  const colors = railData.colors as unknown as {
-    active: { icon: string; label: string; labelHorizontal: string; indicator: string; stateLayer: string };
-    inactive: { icon: string; label: string; stateLayer: string };
-  };
-  expect(colors.active.icon).toBe("onSecondaryContainer");
-  expect(colors.active.label).toBe("secondary");
-  expect(colors.active.labelHorizontal).toBe("onSecondaryContainer");
-  expect(colors.active.indicator).toBe("secondaryContainer");
-  expect(colors.active.stateLayer).toBe("onSecondaryContainer");
-  expect(colors.inactive.icon).toBe("onSurfaceVariant");
-  expect(colors.inactive.label).toBe("onSurfaceVariant");
-  // The row the legacy build corrected: NOT on-surface.
-  expect(colors.inactive.stateLayer).toBe("onSecondaryContainer");
+test("colors: the expressive rows are component tokens now (md.comp.navigation-rail.*)", () => {
+  // The VALUES are asserted through the fixture probes above (the evidence
+  // boundary: a token has no value at module scope); the definition's paths
+  // and default forms are the data pinned here.
+  const tokens = componentTokenTree(NAVIGATION_RAIL_TOKENS, null);
+  expect(tokens.container.collapsed.path).toBe("comp.navigation-rail.container.collapsed");
+  expect(tokens.container.expanded.path).toBe("comp.navigation-rail.container.expanded");
+  expect(tokens.item.active.icon.path).toBe("comp.navigation-rail.item.active.icon");
+  expect(tokens.item.active.label.path).toBe("comp.navigation-rail.item.active.label");
+  expect(tokens.item.active.labelHorizontal.path).toBe(
+    "comp.navigation-rail.item.active.labelHorizontal",
+  );
+  expect(tokens.item.active.indicator.path).toBe(
+    "comp.navigation-rail.item.active.indicator",
+  );
+  expect(tokens.item.active.stateLayer.path).toBe(
+    "comp.navigation-rail.item.active.stateLayer",
+  );
+  expect(tokens.item.inactive.stateLayer.path).toBe(
+    "comp.navigation-rail.item.inactive.stateLayer",
+  );
+  expect(tokens.scrim.path).toBe("comp.navigation-rail.scrim");
+  // Reference leaves are node-returning functions; the scrim is an explicit
+  // derive(...) (scrim @ 0.32 — the recorded androidx addition).
+  expect(typeof NAVIGATION_RAIL_TOKENS.def.item.active.label).toBe("function");
+  expect(typeof NAVIGATION_RAIL_TOKENS.def.item.inactive.stateLayer).toBe("function");
+  expect(typeof NAVIGATION_RAIL_TOKENS.def.scrim.derive).toBe("function");
+  // The row the legacy build corrected (inactive state layer) is NOT
+  // on-surface — it lives as the inactive.stateLayer reference now.
+  expect("colors" in (railData as unknown as Record<string, unknown>)).toBe(false);
 });
 
 test("touch targets: the 80×64 item already meets the 48dp minimum (no hitSlop)", () => {

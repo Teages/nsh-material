@@ -2,8 +2,11 @@
  * Targeted validation for the token-stack navigation-drawer rebuild: the
  * baseline md.comp.navigation-drawer rows (active label on-secondary-
  * container on the prominent weight, inactive on-surface-variant, the
- * inactive.pressed on-secondary-container ruling), per-variant geometry
- * pinned against navigation-drawer.json + the theme helpers, the three
+ * inactive.pressed on-secondary-container ruling; the color tables are
+ * md.comp.navigation-drawer.* component tokens in
+ * ./navigation-drawer-tokens.ts, their shape pinned in the definition
+ * test), per-variant geometry pinned against navigation-drawer.json's
+ * non-color columns + the theme helpers, the three
  * variants (modal / standard / dismissible), the anatomy entries
  * (headline, section label, divider, icon name|element, badge), typescale,
  * presses (positive control FIRST), dismissal paths (scrim, escape, drag)
@@ -13,6 +16,8 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { componentTokenTree } from "./component-tokens";
+import { NAVIGATION_DRAWER_TOKENS } from "./navigation-drawer-tokens";
 import drawerData from "./tokens/navigation-drawer.json";
 import { cornerRadius, type CornerToken } from "./theme";
 
@@ -169,8 +174,6 @@ test("dismissal: a leftward drag past the threshold closes the modal (pan-to-dis
 test("geometry: navigation-drawer.json pins the hub rows the renderer resolves through", () => {
   const c = drawerData.container;
   expect(c.width).toBe(360);
-  expect(c.standardColor).toBe("surface");
-  expect(c.modalColor).toBe("surfaceContainerLow");
   expect(c.standardElevation).toBe("level0");
   expect(c.modalElevation).toBe("level1");
   expect(c.shapeEnd).toBe("large");
@@ -178,7 +181,6 @@ test("geometry: navigation-drawer.json pins the hub rows the renderer resolves t
   expect(cornerRadius(c.shapeEnd as CornerToken, c.width)).toBe(16);
   expect(c.itemInset).toBe(12);
   expect(c.elementSpace).toBe(0);
-  expect(c.scrimOpacity).toBe(0.32);
   const item = drawerData.item as unknown as {
     iconSize: number;
     indicatorHeight: number;
@@ -202,33 +204,49 @@ test("geometry: navigation-drawer.json pins the hub rows the renderer resolves t
   expect(item.iconLabelSpace).toBe(12);
   expect(item.labelTypeRole).toBe("labelLarge");
   expect(item.activeLabelEmphasized).toBe(true);
-  const headline = drawerData.headline as unknown as { color: string; typeRole: string };
-  expect(headline.color).toBe("onSurfaceVariant");
+  const headline = drawerData.headline as unknown as { typeRole: string };
   expect(headline.typeRole).toBe("titleSmall");
 });
 
-test("colors: the JSON role rows match the hub sets field-wise, including the pressed ruling", () => {
-  const item = drawerData.item as unknown as {
-    activeIndicator: { color: string };
-    label: { activeColor: string; inactiveColor: string };
-    icon: { activeColor: string; inactiveColor: string };
-    stateLayers: {
-      active: { hover: string; focus: string; pressed: string };
-      inactive: { hover: string; focus: string; pressed: string };
-    };
-  };
-  expect(item.activeIndicator.color).toBe("secondaryContainer");
-  expect(item.label.activeColor).toBe("onSecondaryContainer");
-  expect(item.label.inactiveColor).toBe("onSurfaceVariant");
-  expect(item.icon.activeColor).toBe("onSecondaryContainer");
-  expect(item.icon.inactiveColor).toBe("onSurfaceVariant");
-  expect(item.stateLayers.active.hover).toBe("onSecondaryContainer");
-  expect(item.stateLayers.active.focus).toBe("onSecondaryContainer");
-  expect(item.stateLayers.active.pressed).toBe("onSecondaryContainer");
+test("colors: the hub rows are component tokens now, including the inactive pressed ruling", () => {
+  // The VALUES are asserted through the fixture probes above (the evidence
+  // boundary: a token has no value at module scope); the definition's paths
+  // and default forms are the data pinned here.
+  const tokens = componentTokenTree(NAVIGATION_DRAWER_TOKENS, null);
+  expect(tokens.container.standard.path).toBe("comp.navigation-drawer.container.standard");
+  expect(tokens.container.modal.path).toBe("comp.navigation-drawer.container.modal");
+  expect(tokens.container.scrim.path).toBe("comp.navigation-drawer.container.scrim");
+  expect(tokens.item.indicator.path).toBe("comp.navigation-drawer.item.indicator");
+  expect(tokens.item.active.icon.path).toBe("comp.navigation-drawer.item.active.icon");
+  expect(tokens.item.active.label.path).toBe("comp.navigation-drawer.item.active.label");
   // The drawer's OWN hover/focus rows (on-surface — darker than the
-  // expressive rail's)…
-  expect(item.stateLayers.inactive.hover).toBe("onSurface");
-  expect(item.stateLayers.inactive.focus).toBe("onSurface");
-  // …and the ruled pressed row: on-secondary-container, NOT on-surface.
-  expect(item.stateLayers.inactive.pressed).toBe("onSecondaryContainer");
+  // expressive rail's) and the ruled pressed row…
+  expect(tokens.item.inactive.hoverLayer.path).toBe(
+    "comp.navigation-drawer.item.inactive.hoverLayer",
+  );
+  expect(tokens.item.inactive.focusLayer.path).toBe(
+    "comp.navigation-drawer.item.inactive.focusLayer",
+  );
+  expect(tokens.item.inactive.pressedLayer.path).toBe(
+    "comp.navigation-drawer.item.inactive.pressedLayer",
+  );
+  expect(tokens.headline.path).toBe("comp.navigation-drawer.headline");
+  // Reference leaves are node-returning functions; the scrim is an explicit
+  // derive(...) (scrim @ 0.32, androidx ScrimDefaults).
+  expect(typeof NAVIGATION_DRAWER_TOKENS.def.item.indicator).toBe("function");
+  expect(typeof NAVIGATION_DRAWER_TOKENS.def.item.inactive.pressedLayer).toBe("function");
+  expect(typeof NAVIGATION_DRAWER_TOKENS.def.container.scrim.derive).toBe("function");
+  // The JSON keeps the non-color columns only.
+  const raw = drawerData as unknown as Record<string, unknown>;
+  const container = raw.container as Record<string, unknown>;
+  const item = raw.item as Record<string, unknown>;
+  const headline = raw.headline as Record<string, unknown>;
+  expect("standardColor" in container).toBe(false);
+  expect("modalColor" in container).toBe(false);
+  expect("scrimOpacity" in container).toBe(false);
+  expect("activeIndicator" in item).toBe(false);
+  expect("stateLayers" in item).toBe(false);
+  expect("icon" in item).toBe(false);
+  expect("color" in headline).toBe(false);
+  expect("colors" in raw).toBe(false);
 });

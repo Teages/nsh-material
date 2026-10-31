@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.list.* — the M3 list token sets, transcribed from the hub docs/components/lists/specs.md snapshot (2026-05-18: 'List - Common' md.comp.list, 171 tokens — the common set mixes BASELINE and EXPRESSIVE rows — plus 'List - Expand' md.comp.list.expand, 8 tokens) and cross-checked against androidx material3 ListItem.kt + ListItemDefaults.kt + tokens/ListTokens.kt (VERSION 29.0.0, snapshot fee45fa42fcd938da8c54fc9252e6a5af6709746). Source conflicts resolve per docs/tokens.md: hub wins, androidx deltas recorded in androidxDelta fields, never silently merged. VARIANT RULING (R8b precedent): the hub keeps the baseline list 'available' but recommends the expressive variant ('the expressive list variant is recommended for new designs'), so every row that exists in an `.expressive.` form is applied from the EXPRESSIVE value (shape ladder, 20dp icons); the baseline counterparts are transcribed under deprecated/baseline. The pre-rebuild nsh List/ListItem rendered baseline values (square items, no selected container, whole-row 40% disabled dim, 16px fixed slots) — apiMapping records each visual move.",
+  "$comment": "md.comp.list.* — the M3 list token sets. The COLOR tables are component tokens now: src/list-tokens.ts defines md.comp.list.* (container, text, leading/trailing icon rows per item state, the state layer, the disabled derivations and the md.comp.list.expand chip rows), with the source citations and the hub-vs-androidx color deltas in its header. THIS file carries the geometry (heights, spacing, shapes, icon size), the expand chip geometry/motion and the behavior. Transcribed from the hub docs/components/lists/specs.md snapshot (2026-05-18: 'List - Common' md.comp.list, 171 tokens — the common set mixes BASELINE and EXPRESSIVE rows — plus 'List - Expand' md.comp.list.expand, 8 tokens) and cross-checked against androidx material3 ListItem.kt + ListItemDefaults.kt + tokens/ListTokens.kt (VERSION 29.0.0, snapshot fee45fa42fcd938da8c54fc9252e6a5af6709746). Source conflicts resolve per docs/tokens.md: hub wins, androidx deltas recorded as androidxDelta notes, never silently merged. VARIANT RULING (R8b precedent): the hub keeps the baseline list 'available' but recommends the expressive variant ('the expressive list variant is recommended for new designs'), so every row that exists in an `.expressive.` form is applied from the EXPRESSIVE value (shape ladder, 20dp icons); the baseline counterparts are transcribed under deprecated/baseline. The pre-rebuild nsh List/ListItem rendered baseline values — apiMapping records each visual move.",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/lists/specs.md — md.comp.list (List - Common, 171 tokens: baseline + expressive), md.comp.list.expand (8); measurements table (§Layout); guidelines.md §Usage/§Slots; accessibility.md",
@@ -20,9 +20,7 @@
     "additive.longPress": "the foundation gesture set (docs/foundations/interaction/selection.md §Entering and exiting selection mode: 'To select an item and enter selection mode, long press the item') — applied as the ListItem `onLongPress` pass-through; the mode's state machine is the caller's composition"
   },
   "container": {
-    "source": "md.comp.list.container.shape + md.comp.list.list-item.segmented.container.color + md.comp.list.segmented.gap",
-    "color": "surface",
-    "colorSource": "md.comp.list.list-item.container.color = md.sys.color.surface = androidx ListTokens.ItemContainerColor (agree); the segmented row (segmented.container.color) is the same md.sys.color.surface",
+    "source": "md.comp.list.container.shape + md.comp.list.segmented.gap",
     "shape": "large",
     "shapeSource": "md.comp.list.container.shape = md.sys.shape.corner.large = androidx ListTokens.ContainerShape (agree)",
     "segmentedGap": 2,
@@ -96,55 +94,6 @@
     "pressSpring": "fastSpatial",
     "pressSpringSource": "androidx ListItem.kt:1504 shapeAnimationSpec = MotionSchemeKeyTokens.FastSpatial — the shape morph (and with it, projected, the container color) transitions on the fast-spatial spring; the renderer combines both properties into one CSS transition on that spring (androidx separates colors onto DefaultEffects, ListItem.kt:1503 — recorded as behavior.colorMotionDelta)"
   },
-  "colors": {
-    "source": "md.comp.list common color rows (hub) — androidx defaultListItemColors (ListItemDefaults.kt:192-243) agrees on every applied row",
-    "container": "surface",
-    "headline": "onSurface",
-    "headlineSource": "md.comp.list.list-item.label-text.color = md.sys.color.on-surface = androidx ItemLabelTextColor (agree)",
-    "supporting": "onSurfaceVariant",
-    "supportingSource": "md.comp.list.list-item.supporting-text.color = md.sys.color.on-surface-variant = androidx ItemSupportingTextColor (agree)",
-    "overline": "onSurfaceVariant",
-    "overlineSource": "md.comp.list.list-item.overline.color = md.sys.color.on-surface-variant = androidx ItemOverlineColor (agree)",
-    "leadingIcon": "onSurfaceVariant",
-    "leadingIconSource": "md.comp.list.list-item.leading-icon.color = md.sys.color.on-surface-variant = androidx ItemLeadingIconColor (agree)",
-    "trailingIcon": "onSurfaceVariant",
-    "trailingIconSource": "md.comp.list.list-item.trailing-icon.color = md.sys.color.on-surface-variant = androidx ItemTrailingIconColor (agree)",
-    "trailingText": "onSurfaceVariant",
-    "trailingTextSource": "md.comp.list.list-item.trailing-supporting-text.color = md.sys.color.on-surface-variant = androidx ItemTrailingSupportingTextColor (agree)",
-    "unselectedTrailingIcon": "onSurface",
-    "unselectedTrailingIconSource": "md.comp.list.list-item.unselected.trailing-icon.color = md.sys.color.on-surface exists in BOTH sources (androidx ItemUnselectedTrailingIconColor) but is UNUSED by androidx's defaultListItemColors (trailing content resolves ItemTrailingIconColor on-surface-variant) and its selection-list context is unstated on the hub — transcribed, not applied; selection controls compose through the slots owning their own colors",
-    "selectedContainer": "secondaryContainer",
-    "selectedContainerSource": "md.comp.list.list-item.selected.container.color = md.sys.color.secondary-container = androidx ItemSelectedContainerColor (agree)",
-    "selectedContent": "onSecondaryContainer",
-    "selectedContentSource": "md.comp.list.list-item.selected.label-text.color = md.sys.color.on-secondary-container = androidx ItemSelectedLabelTextColor (agree); the selected supporting/overline/trailing-supporting rows are the same token (androidx ItemSelectedSupportingTextColor/ItemSelectedOverlineColor/ItemSelectedTrailingSupportingTextColor agree)",
-    "selectedLeadingIcon": "onSecondaryContainer",
-    "selectedLeadingIconSource": "md.comp.list.list-item.selected.leading-icon.color = md.sys.color.on-secondary-container = androidx ItemSelectedLeadingIconColor (agree)",
-    "selectedTrailingIcon": "onSecondaryContainer",
-    "selectedTrailingIconSource": "md.comp.list.list-item.selected.trailing-icon.color = md.sys.color.on-secondary-container = androidx ItemSelectedTrailingIconColor (agree)",
-    "selectedInteractionIcons": "onSurface",
-    "selectedInteractionIconsSource": "the hub's selected.hover/focus/pressed leading/trailing-icon rows read md.sys.color.on-surface (≠ the selected rest on-secondary-container) in BOTH the state tables — an apparent hub inconsistency (the paired label rows keep on-secondary-container); transcribed, not applied: this renderer carries interaction feedback on the row's own state layer and does not recolor children per hover/focus; the rows are recorded for a future spec clarification",
-    "stateLayer": "onSurface",
-    "stateLayerSource": "md.comp.list.list-item.(hover|focus|pressed).state-layer.color = md.sys.color.on-surface — the SELECTED state rows are also on-surface (androidx tracks the same pairs in its state-layer rows; the androidx InteractiveListItem ripples with the default content color ≈ on-surface — agree)"
-  },
-  "stateLayer": {
-    "source": "md.sys.state rates printed on the hub's list state rows (opacity columns); androidx StateTokens agrees",
-    "hover": 0.08,
-    "focus": 0.1,
-    "pressed": 0.1,
-    "pressedIsRipple": "the hub marks the pressed rows 'Pressed (ripple)' — the pressed state layer IS the ink ripple (single ripple strategy, ./ripple header): Android draws the native android.ripple at on-surface @0.10; other platforms render the ported ink at the same alpha; hover/focus are flat state-layer blends over the container on every platform. NO overlay children",
-    "disabledStateLayerNotApplied": "the disabled state-layer rows (on-surface @0.1) are transcribed, not applied — the engine skips hover/focus/active styles for disabled views, so no interaction layer ever renders; rows recorded under deprecated/disabledStateRows"
-  },
-  "disabled": {
-    "source": "md.comp.list.list-item.disabled.* + md.comp.list.list-item.selected.disabled.* (hub rows; androidx defaultListItemColors agrees on the content pairs)",
-    "contentColor": "onSurface",
-    "contentOpacity": 0.38,
-    "contentSource": "md.comp.list.list-item.disabled.(label-text|supporting-text|overline|leading-icon|trailing-icon).color = md.sys.color.on-surface with opacity rows 0.38 (androidx ItemDisabled* tokens + DisabledLabelTextOpacity etc. agree); the selected.disabled rows carry the same on-surface @0.38 pairs",
-    "selectedContainer": "onSurface",
-    "selectedContainerOpacity": 0.38,
-    "selectedContainerSource": "md.comp.list.list-item.selected.disabled.container.color = md.sys.color.on-surface @0.38 — applied (the selected container goes translucent gray)",
-    "androidxDelta": "androidx's defaultListItemColors maps disabledContainerColor to ItemContainerColor (surface — the container NEVER dims, even selected) — the hub's selected.disabled.container row (on-surface @0.38) is applied, the androidx default recorded here",
-    "unselectedContainerKept": "the unselected disabled container stays md.sys.color.surface (no hub row changes it; androidx agrees)"
-  },
   "behavior": {
     "pressFeedback": "single ripple strategy (./ripple header): the press host is the whole row when `onPress` is set (androidx interactive overloads ripple the whole item via combinedClickable; the STANDARD androidx ListItem has no interaction — the same rule here: rows without onPress render no ripple and no interaction state layers); Android native android.ripple at the pressed state-layer alpha, the ported ink from the press point elsewhere, clipped by the row's own (morphing) frame via overflow hidden; hover/focus state layers as flat blends on the element on every platform",
     "pressGate": "disabled rows keep the press host mounted but the engine's `disabled` blocks activation and skips hover/focus/active styles (androidx combinedClickable(enabled=false))",
@@ -162,26 +111,17 @@
     "topSpace": 0,
     "bottomSpace": 0,
     "source": "md.comp.list.divider.leading-space/trailing-space = 16dp, top-space/bottom-space = 0dp (androidx ListTokens.Divider* agree)",
-    "legacyColorRow": "md.comp.list.divider.color = md.sys.color.outline + divider.height 1dp — hub annotation: 'Deprecating all divider tokens nested across components. Please use the standalone divider component token md.comp.divider.color' (= outline-variant) — transcribed, not applied (./divider.tsx owns the color)",
     "whyNotExposed": "callers compose <Divider inset=\"both\" /> between rows for the 16/16 inset geometry; auto-insertion would need child iteration the JSX contract does not offer"
   },
   "expand": {
-    "$comment": "md.comp.list.expand.* — the 8-token Expand set (hub specs.md §List interactions/Expand + guidelines.md §Behavior/Expand & collapse: 'list items containing other list items can expand and collapse in a folder-like manner'), applied through ListExpandGroup. The set names only colors and shapes — where it is silent (chip geometry, glyphs, motion) the renderer decision is recorded with its basis.",
+    "$comment": "md.comp.list.expand.* — the 8-token Expand set (hub specs.md §List interactions/Expand + guidelines.md §Behavior/Expand & collapse: 'list items containing other list items can expand and collapse in a folder-like manner'), applied through ListExpandGroup. The set's COLOR rows are component tokens now (src/list-tokens.ts §expand, md.comp.list.expand.*); this section keeps the shapes and the renderer decisions the set is silent on (chip geometry, glyphs, motion).",
     "containerShape": "large",
     "containerShapeSource": "md.comp.list.expand.container.shape = md.sys.shape.corner.large — the group frame",
     "trailingIconShape": "full",
     "trailingIconShapeSource": "md.comp.list.expand.trailing-icon.shape = md.sys.shape.corner.full — the trailing chip is a circle",
-    "itemContainerColor": "surface",
-    "itemContainerColorSource": "md.comp.list.expand.expanded.list-item.container.color = md.sys.color.surface (the segmented row of the same token equals it) — expanded children keep the plain row surface",
-    "collapsedChipContainerColor": "surface",
-    "collapsedChipContainerColorSource": "md.comp.list.expand.collapsed.list-item.trailing-icon.container.color = md.sys.color.surface",
-    "expandedChipContainerColor": "surfaceContainer",
-    "expandedChipContainerColorSource": "md.comp.list.expand.expanded.list-item.trailing-icon.container.color = md.sys.color.surface-container",
-    "chipIconColor": "onSurface",
-    "chipIconColorSource": "md.comp.list.expand.collapsed/expanded.list-item.trailing-icon.icon.color = md.sys.color.on-surface (both states)",
     "chipSize": 40,
     "chipSizeSource": "NOT in the pinned set — renderer decision: the corner-full chip wraps the expressive 20dp icon with 10dp side padding (item.spacing.top); the press target is the WHOLE header row (≥56dp, hub slot targets ≥48dp), so the chip is a state indicator, not a separate target",
-    "glyphs": "expand-more collapsed / expand-less expanded — the token set names no glyphs; both are ./icon names, the swap records the state alongside the chip color",
+    "glyphs": "expand-more collapsed / expand-less expanded — the token set names no glyphs; both are ./icon names, the swap records the state alongside the chip color (the chip's colors are md.comp.list.expand.* tokens, see src/list-tokens.ts)",
     "motion": "the reveal/collapse runs one LayoutAnimation spring (duration 250, springDamping 0.9 ≈ the fastSpatial projection over medium2 — the fab/floating-toolbar EXPAND_LAYOUT_SPRING precedent; Animated cannot bind height and native transitions have no width — the navigation-rail/tabs engine findings)",
     "accessibility": "the header row reports accessibilityState.expanded (the hub lists accessibility page has no expand rows; the a11y state is the nsh AccessibilityState row) — additive ListItem `expanded` prop"
   },
@@ -205,8 +145,7 @@
     "leadingVideo": "md.comp.list.list-item.leading-video.* (100×56, large 114×64, corner-small) — no video primitive in nsh",
     "supportingMultiline": "androidx's ListItemType also reaches three-line via MULTILINE supporting text (>30sp heuristic) — supporting is one-line ellipsized here (pre-rebuild contract); the hub heights make the geometry available if ever exposed",
     "dragged": "md.comp.list.list-item.dragged.* (baseline-only rows: on-surface layers @0.16, level4 elevation, label on-surface / on-secondary-container selected) + androidx ReorderListTokens defaults — no drag/reorder interaction in scope",
-    "focusIndicator": "md.comp.list.focus.indicator.color = md.sys.color.secondary with thickness/outline-offset = md.sys.state.focus-indicator.* — the sys VALUES are unpublished (sys.json focusIndicator note); search-bar precedent: transcribed-not-applied, revisit when a source publishes them",
-    "selectedInteractionIconRecolor": "the hub's selected hover/focus/pressed ICON rows (on-surface) — see colors.selectedInteractionIconsSource"
+    "focusIndicator": "md.comp.list.focus.indicator with thickness/outline-offset = md.sys.state.focus-indicator.* — the sys VALUES are unpublished (sys.json focusIndicator note); search-bar precedent: transcribed-not-applied, revisit when a source publishes them"
   },
   "deprecated": {
     "$comment": "hub-deprecated or superseded rows, transcribed NOT applied.",
@@ -217,8 +156,6 @@
       "leadingImageShape": "md.comp.list.list-item.leading-image.shape = corner-none (superseded by leading-image.expressive.shape = corner-small)"
     },
     "singleHeightRow": "md.comp.list.list-item.container.height = 56dp — hub annotation: 'Removing single height value in favor of distinct height values for 1, 2, or 3 line list items'",
-    "typoRows": "md.comp.list.md.comp.list.list-item.(one-line|two-line|three-line).container.height — hub annotation: 'Typo in token name'; values equal the canonical rows (56/72/88)",
-    "disabledStateRows": "md.comp.list.list-item.(selected.)disabled.state-layer.color/opacity (on-surface @0.1) — unreachable: the engine skips interaction states for disabled views (see stateLayer.disabledStateLayerNotApplied)",
-    "hoverFocusPressedLabelRows": "md.comp.list.list-item.(selected.)(hover|focus|pressed).label-text.color — every row equals the state's rest label color (on-surface / on-secondary-container selected), so applying them changes nothing; recorded for completeness"
+    "typoRows": "md.comp.list.md.comp.list.list-item.(one-line|two-line|three-line).container.height — hub annotation: 'Typo in token name'; values equal the canonical rows (56/72/88)"
   }
 }

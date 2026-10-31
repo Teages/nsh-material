@@ -1,11 +1,12 @@
 /**
  * MD3 Expressive navigation rail for nsh, rebuilt on the token-data
- * architecture (L1 ./tokens/navigation-rail.json → L2 ./theme.ts → this
- * renderer); button.tsx is the reference layering. The rail is the side
+ * architecture (L1 ./navigation-rail-tokens.ts + ./tokens/navigation-rail.json
+ * → L2 ./theme.ts → this renderer); button.tsx is the reference layering. The rail is the side
  * destination switcher of medium+ windows — 3–7 destinations (hub
  * guidelines), an optional header slot (menu / FAB / logo) above them.
  *
- * ── Where every value comes from (all in ./tokens/navigation-rail.json,
+ * ── Where every value comes from (geometry in
+ *    ./tokens/navigation-rail.json, colors in ./navigation-rail-tokens.ts;
  *    sources cited there) ────────────────────────────────────────────────
  * - The hub's Expressive update replaced the legacy baseline set
  *   (md.comp.navigation-rail, 71 tokens, "Not recommended") with six
@@ -16,14 +17,16 @@
  * - Items: 24dp icon, 56×32 corner-full active indicator (vertical) or a
  *   content-hugging 56-high pill (horizontal), labels label-medium /
  *   label-large, 64dp (vertical) / 56dp (horizontal) full-width rows.
- * - Colors: the expressive rows correct the legacy look — the ACTIVE
- *   label is `secondary` (not on-surface), and the state layer rides
- *   `on-secondary-container` in BOTH selection states (the legacy
- *   on-surface inactive layer was the deprecated baseline row). Content
- *   colors no longer darken under hover/focus/pressed (baseline rows,
- *   not applied). The indicator is `secondary-container` behind
+ * - Colors: COMPONENT TOKENS (md.comp.navigation-rail.*) in
+ *   ./navigation-rail-tokens.ts — the expressive rows correct the legacy
+ *   look: the ACTIVE label is `secondary` (not on-surface), and the state
+ *   layer rides `on-secondary-container` in BOTH selection states (the
+ *   legacy on-surface inactive layer was the deprecated baseline row).
+ *   Content colors no longer darken under hover/focus/pressed (baseline
+ *   rows, not applied). The indicator is `secondary-container` behind
  *   `on-secondary-container` content — there is no primary-indicator
- *   variant in either source.
+ *   variant in either source. The source deltas live in the token file's
+ *   header.
  * - Selection motion: the pill "expands from the center of the icon"
  *   (hub guidelines) on the androidx springs — size fastSpatial, alpha
  *   defaultEffects (JSON motion; the hub sets define no motion tokens).
@@ -91,17 +94,17 @@ import {
   windowSize,
 } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
+import { NAVIGATION_RAIL_TOKENS, type NavigationRailTokenTree } from "./navigation-rail-tokens";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
   type CornerToken,
   type ElevationLevel,
-  type RoleName,
   type TypeRole,
   cornerRadius,
   elevationStyle,
-  role,
   spring,
   springTransition,
   typeStyle,
@@ -208,7 +211,6 @@ export interface NavigationRailProps {
 interface CollapsedSet {
   width: number;
   narrowWidth: number;
-  color: RoleName;
   elevation: ElevationLevel;
   topSpace: number;
   itemVerticalSpace: number;
@@ -216,9 +218,7 @@ interface CollapsedSet {
 interface ExpandedSet {
   widthMin: number;
   widthMax: number;
-  color: RoleName;
   elevation: ElevationLevel;
-  modalColor: RoleName;
   modalElevation: ElevationLevel;
   modalShape: CornerToken;
   topSpace: number;
@@ -248,17 +248,6 @@ interface HorizontalItemSet {
   fullWidthTrailingSpace: number;
   iconLabelSpace: number;
 }
-interface ColorsSet {
-  active: {
-    icon: RoleName;
-    label: RoleName;
-    labelHorizontal: RoleName;
-    indicator: RoleName;
-    stateLayer: RoleName;
-  };
-  inactive: { icon: RoleName; label: RoleName; stateLayer: RoleName };
-}
-
 const CONTAINER = railData.container as unknown as {
   collapsed: CollapsedSet;
   expanded: ExpandedSet;
@@ -268,7 +257,6 @@ const ITEM = railData.item as unknown as {
   vertical: VerticalItemSet;
   horizontal: HorizontalItemSet;
 };
-const COLORS = railData.colors as unknown as ColorsSet;
 
 /** Android gets its pressed feedback from the native ripple (see the
  * header); other platforms render the ported ink. */
@@ -278,33 +266,38 @@ const IS_ANDROID = platform.os === "android";
  * NavigationRailVerticalPadding (4dp) — the recorded androidx addition. */
 const RAIL_BOTTOM_PAD = 4;
 
-/** The colors of a rail item for a selection state + orientation,
- * resolved through the theme roles. Exported because the headless tests
- * can only read TEXT spans (spanStyle) while icons and indicators draw on
- * Canvas/Views — the fixture binds probe Texts to this same resolver;
- * the CDP probe is the visual cross-check (docs/tokens.md verification
- * status). Pure data resolution: call it inside JSX/computed when it
- * must be reactive. */
-export function navigationRailItemColors(options: {
-  selected: boolean;
-  orientation?: NavigationRailOrientation;
-}): { icon: string; label: string; indicator: string; stateLayer: string } {
+/** The colors of a rail item for a selection state + orientation, read from
+ * the component token tree (md.comp.navigation-rail.*). Exported because the
+ * headless tests can only read TEXT spans (spanStyle) while icons and
+ * indicators draw on Canvas/Views — the fixture binds probe Texts to this
+ * same resolver; the CDP probe is the visual cross-check (docs/tokens.md
+ * verification status). Pure data resolution: call it inside JSX/computed when
+ * it must be reactive. `tokens` is required — the component passes the tree it
+ * bound in its body, the fixture binds its own (a context read belongs in a
+ * component body, not a parameter default). */
+export function navigationRailItemColors(
+  options: {
+    selected: boolean;
+    orientation?: NavigationRailOrientation;
+  },
+  tokens: NavigationRailTokenTree,
+): { icon: string; label: string; indicator: string; stateLayer: string } {
   const horizontal = options.orientation === "horizontal";
   if (options.selected) {
     return {
-      icon: role(COLORS.active.icon),
-      label: role(horizontal ? COLORS.active.labelHorizontal : COLORS.active.label),
-      indicator: role(COLORS.active.indicator),
-      stateLayer: role(COLORS.active.stateLayer),
+      icon: tokens.item.active.icon(),
+      label: horizontal ? tokens.item.active.labelHorizontal() : tokens.item.active.label(),
+      indicator: tokens.item.active.indicator(),
+      stateLayer: tokens.item.active.stateLayer(),
     };
   }
   return {
-    icon: role(COLORS.inactive.icon),
-    label: role(COLORS.inactive.label),
+    icon: tokens.item.inactive.icon(),
+    label: tokens.item.inactive.label(),
     // The pill's own color, drawn at alpha 0 while unselected (the
     // alpha fade carries the selection, like androidx's graphicsLayer).
-    indicator: role(COLORS.active.indicator),
-    stateLayer: role(COLORS.inactive.stateLayer),
+    indicator: tokens.item.active.indicator(),
+    stateLayer: tokens.item.inactive.stateLayer(),
   };
 }
 
@@ -403,6 +396,11 @@ interface SurfaceProps {
  * (horizontal items by default), standard or modal. Structural props
  * bind here, when the presenting `<If>` mounts it. */
 function NavigationRailSurface(props: SurfaceProps) {
+  /** The rail's own component tokens (md.comp.navigation-rail.*), bound to
+   * the nearest theme. Bound here, in the body, because a context lookup
+   * happens once; an UNREGISTERED rail still renders (the defaults live in
+   * the definition). */
+  const tokens = useComponentTokens(NAVIGATION_RAIL_TOKENS);
   const rail = props.rail;
   const variant = props.variant;
   const orientation = props.orientation ?? (variant === "expanded" ? "horizontal" : "vertical");
@@ -452,10 +450,12 @@ function NavigationRailSurface(props: SurfaceProps) {
           paddingTop: container.topSpace,
           paddingBottom: RAIL_BOTTOM_PAD,
           // The expanded MODAL surface swaps the container fill to the
-          // expanded set's modalColor row (surface-container).
-          backgroundColor: role(
-            expandedContainer && modal ? CONTAINER.expanded.modalColor : container.color,
-          ),
+          // container.modal token (surface-container).
+          backgroundColor: (expandedContainer && modal
+            ? tokens.container.modal
+            : expandedContainer
+              ? tokens.container.expanded
+              : tokens.container.collapsed)(),
           alignItems: "center",
           ...(expandedContainer && modal
             ? {
@@ -503,10 +503,13 @@ function NavigationRailSurface(props: SurfaceProps) {
             const ripple = createRipple();
             const selected = () => rail.value === item().id;
             const colors = () =>
-              navigationRailItemColors({
-                selected: selected(),
-                orientation: horizontalItems ? "horizontal" : "vertical",
-              });
+              navigationRailItemColors(
+                {
+                  selected: selected(),
+                  orientation: horizontalItems ? "horizontal" : "vertical",
+                },
+                tokens,
+              );
 
             return (
               <View
@@ -696,6 +699,9 @@ function NavigationRailSurface(props: SurfaceProps) {
  * scrim is androidx's ScrimDefaults (scrim @ 32%, the drawer/dialog
  * precedent); the hub nav-rail sets define no scrim row. */
 function NavigationRailOverlay(props: NavigationRailProps) {
+  /** The rail's own component tokens (md.comp.navigation-rail.*) — the scrim
+   * color is a derived leaf (scrim @ 0.32). */
+  const tokens = useComponentTokens(NAVIGATION_RAIL_TOKENS);
   // Escape closes the modal — the same path as the scrim tap. `when:
   // "always"` keeps it alive while a field holds the keyboard focus
   // (drawer/dialog precedent). The binding is scoped to this overlay's
@@ -725,7 +731,7 @@ function NavigationRailOverlay(props: NavigationRailProps) {
           right: 0,
           bottom: 0,
           zIndex: 49,
-          backgroundColor: withAlpha(role("scrim"), 0.32),
+          backgroundColor: tokens.scrim(),
         }}
         onPress={() => {
           Keyboard.dismiss();

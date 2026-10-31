@@ -52,9 +52,11 @@
 
 import { expect, open, test } from "nsh/test";
 
-import bgData from "./tokens/button-group.json";
+import { BUTTON_GROUP_TOKENS } from "./button-group-tokens";
+import { componentTokenTree } from "./component-tokens";
 import { cornerRadius, hitSlopForTarget, typeStyle, type CornerToken } from "./theme";
 import { buttonGroupColors, segmentGrow } from "./button-group";
+import bgData from "./tokens/button-group.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -116,7 +118,7 @@ test("real labels re-color on selection (single group)", async () => {
   expect(app.spanStyle("id:bg-single-cut >> text:Cut").color).toBe(LIGHT.onSurface);
 });
 
-test("resolver probes: selected/unselected/disabled colors per button-group.json", async () => {
+test("resolver probes: selected/unselected/disabled colors per md.comp.button-group.*", async () => {
   const app = await open("../playground/fixtures/button-group.tsx");
   // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the component's
   // own `buttonGroupColors` resolver — the resolver + data, not the real
@@ -274,7 +276,7 @@ test("expansion weights: pressed +15% of its resting share, neighbors fund propo
 // the component regressed to bare flexBasis weights. The enforceable pin
 // is segmentGrow above (the exact function the renderer consumes).
 
-test("data: button-group.json pins the hub tokens (geometry, metrics, colors, disabled, motion)", () => {
+test("data: button-group.json pins the non-color hub columns (geometry, metrics, motion)", () => {
   const size = bgData.size as unknown as Record<
     string,
     {
@@ -333,39 +335,11 @@ test("data: button-group.json pins the hub tokens (geometry, metrics, colors, di
   expect(size.sm.minSegmentWidth).toBe(48);
   expect(size.md.minSegmentWidth).toBe(58);
 
-  const color = bgData.color as unknown as {
-    selected: { container: string; content: string; stateLayer: string };
-    unselected: { container: string | null; content: string; stateLayer: string };
-    disabled: {
-      container: null;
-      selectedContainer: { color: string; opacity: number };
-      content: { color: string; opacity: number };
-    };
-  };
-  // Selected: secondary-container fill, on-secondary-container content,
-  // and the state layer rides the content color.
-  expect(color.selected.container).toBe("secondaryContainer");
-  expect(color.selected.content).toBe("onSecondaryContainer");
-  expect(color.selected.stateLayer).toBe(color.selected.content);
-  // Unselected: transparent container, on-surface content + state layer.
-  expect(color.unselected.container).toBeNull();
-  expect(color.unselected.content).toBe("onSurface");
-  expect(color.unselected.stateLayer).toBe(color.unselected.content);
-  // Disabled rows (hub + the recorded androidx container behavior) —
-  // compared FIELD-WISE: the selectedContainer row carries a sourceNote
-  // annotation that byte-equality toEqual must not trip over (the
-  // segmented-button test's fixed pattern).
-  expect(color.disabled.container).toBeNull();
-  expect(color.disabled.selectedContainer.color).toBe("secondaryContainer");
-  expect(color.disabled.selectedContainer.opacity).toBe(1);
-  expect(color.disabled.content.color).toBe("onSurface");
-  expect(color.disabled.content.opacity).toBe(0.38);
-  // The pre-spec joined-pill tokens (group outline, hairline dividers,
-  // md-surface group fill) are REMOVED — no such rows exist anymore.
-  expect("groupFill" in color).toBe(false);
-  expect("outline" in color).toBe(false);
-  expect("divider" in color).toBe(false);
-  expect("divider" in color.disabled).toBe(false);
+  // The COLOR tables are component tokens now (./button-group-tokens.ts) —
+  // the JSON carries sizes, shapes, metrics, motion and behavior only. The
+  // pre-spec joined-pill tokens (group outline, hairline dividers, md-surface
+  // group fill) have no home in either place anymore.
+  expect("color" in bgData).toBe(false);
 
   // Motion: the spec's 15% width multiplier is APPLIED (weighted-share
   // model); the legacy 1.5/0.75 grow ratios are recorded as notApplied;
@@ -494,6 +468,65 @@ test("platforms (new modes): android and web render + press the custom item and 
 // surface check guards against the exported signature drifting away from
 // what the probes bind).
 test("resolver surface: exported colors shape matches the fixture probes", () => {
-  const colors = buttonGroupColors({ selected: true });
+  const tokens = componentTokenTree(BUTTON_GROUP_TOKENS, null);
+  const colors = buttonGroupColors({ selected: true }, tokens);
   expect(Object.keys(colors).sort()).toEqual(["container", "content", "stateLayer"]);
+});
+
+test("token definitions: the selection rows are component tokens whose paths are the override keys", () => {
+  // The definition is pure data — walkable without a mounted app (the
+  // component-tokens.test.tsx pattern).
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(BUTTON_GROUP_TOKENS.def as Record<string, unknown>, ["comp", "button-group"]);
+  for (const row of ["selected", "unselected"]) {
+    for (const leaf of [
+      "container",
+      "content",
+      "stateLayer",
+      "disabled.container",
+      "disabled.content",
+      "disabled.contentOpacity",
+    ]) {
+      expect(paths).toContain(`comp.button-group.${row}.${leaf}`);
+    }
+  }
+  // 3 enabled leaves + 3 disabled ones per selection row; the disabled rows
+  // color no state layer (the engine skips hover/focus/active while disabled).
+  expect(paths.length).toBe(2 * (3 + 3));
+  // Leaf kinds: selected is a role reference, unselected's container is the
+  // transparent null literal, the disabled rows are derivations (on-surface
+  // @0.38, the selected fill at 1.0) and the opacity is a literal.
+  expect(leafKinds["comp.button-group.selected.container"]).toBe("reference");
+  expect(leafKinds["comp.button-group.selected.stateLayer"]).toBe("reference");
+  expect(leafKinds["comp.button-group.unselected.container"]).toBe("literal");
+  expect(leafKinds["comp.button-group.unselected.disabled.container"]).toBe("literal");
+  expect(leafKinds["comp.button-group.selected.disabled.container"]).toBe("derive");
+  expect(leafKinds["comp.button-group.selected.disabled.content"]).toBe("derive");
+  expect(leafKinds["comp.button-group.unselected.disabled.contentOpacity"]).toBe("literal");
+  expect(leafKinds["comp.button-group.unselected.disabled.stateLayer"]).toBe(undefined);
+  // Values (field-wise).
+  const def = BUTTON_GROUP_TOKENS.def as unknown as Record<string, any>;
+  expect(def.unselected.container).toBeNull();
+  expect(def.unselected.disabled.container).toBeNull();
+  expect(def.unselected.disabled.contentOpacity).toBe(0.38);
+  expect(def.selected.disabled.contentOpacity).toBe(0.38);
 });

@@ -4,8 +4,9 @@
  * label-medium), selection behavior with an ENABLED positive control
  * before any disabled assertion (false-pass guard), the resolver probes
  * for the View/Canvas colors (pill, container, icons — spanStyle cannot
- * read those), light/dark re-resolution, the JSON geometry pins and the
- * additive per-item capabilities (badge slot, alwaysShowLabel, disabled).
+ * read those), light/dark re-resolution, the JSON geometry pins, the
+ * md.comp.navigation-bar.* token-definition pins and the additive per-item
+ * capabilities (badge slot, alwaysShowLabel, disabled).
  * The short-bar wave (2026-10-30) adds the horizontal-item set
  * (iconPosition "start") + centered arrangement pins and its label-color
  * resolver rows. Theme values asserted here come from /theme.json — the
@@ -14,8 +15,10 @@
 
 import { expect, open, test } from "nsh/test";
 
+import { componentTokenTree } from "./component-tokens";
 import { type CornerToken, cornerRadius, typeStyle } from "./theme";
 import { navigationBarCenteredArrangement } from "./navigation-bar";
+import { NAVIGATION_BAR_TOKENS } from "./navigation-bar-tokens";
 import navData from "./tokens/navigation-bar.json";
 
 /** theme.json values the assertions below pin to (spanStyle reports
@@ -145,11 +148,9 @@ test("alwaysShowLabel=false: the unselected label unmounts and mounts on selecti
 test("data pins: the flexible container/item geometry is field-exact", () => {
   const container = navData.container as unknown as {
     height: number;
-    color: string;
     elevation: string;
   };
   expect(container.height).toBe(64);
-  expect(container.color).toBe("surfaceContainer");
   expect(container.elevation).toBe("level2");
   const item = navData.item as unknown as {
     iconSize: number;
@@ -157,7 +158,7 @@ test("data pins: the flexible container/item geometry is field-exact", () => {
     verticalPadding: number;
     iconLabelSpace: number;
     typeRole: string;
-    indicator: { width: number; height: number; shape: CornerToken; color: string };
+    indicator: { width: number; height: number; shape: CornerToken };
   };
   expect(item.iconSize).toBe(24);
   expect(item.betweenSpace).toBe(0);
@@ -168,24 +169,49 @@ test("data pins: the flexible container/item geometry is field-exact", () => {
   expect(item.indicator.width).toBe(56);
   expect(item.indicator.height).toBe(32);
   expect(item.indicator.shape).toBe("full");
-  expect(item.indicator.color).toBe("secondaryContainer");
   // corner.full of a 32dp pill = 16
   expect(cornerRadius(item.indicator.shape, item.indicator.height)).toBe(16);
 });
 
-test("data pins: the label-medium typescale matches the hub row the JSON names", () => {
+test("data pins: the label-medium typescale matches the hub row; the color tables are component tokens now", () => {
   const s = typeStyle("labelMedium");
   expect(s.fontSize).toBe(12);
   expect(s.lineHeight).toBe(16);
   expect(s.fontWeight).toBe(500);
-  // the pill row stateLayer colors: one row for BOTH item states (the
-  // flexible set's on-secondary-container layering)
-  const colors = navData.colors as unknown as Record<string, string>;
-  expect(colors.stateLayer).toBe("onSecondaryContainer");
-  expect(colors.activeIcon).toBe("onSecondaryContainer");
-  expect(colors.activeLabel).toBe("secondary");
-  expect(colors.inactiveIcon).toBe("onSurfaceVariant");
-  expect(colors.inactiveLabel).toBe("onSurfaceVariant");
+  // The color rows (the flexible set's on-secondary-container layering in
+  // BOTH states, active icon/label, inactive content) are component tokens
+  // (md.comp.navigation-bar.*) — the VALUES are asserted through the fixture
+  // probes above; here the definition's paths and default forms are data.
+  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, null);
+  expect(tokens.container.path).toBe("comp.navigation-bar.container");
+  expect(tokens.item.indicator.path).toBe("comp.navigation-bar.item.indicator");
+  expect(tokens.item.active.icon.path).toBe("comp.navigation-bar.item.active.icon");
+  expect(tokens.item.active.label.path).toBe("comp.navigation-bar.item.active.label");
+  expect(tokens.item.active.labelHorizontal.path).toBe(
+    "comp.navigation-bar.item.active.labelHorizontal",
+  );
+  expect(tokens.item.active.stateLayer.path).toBe(
+    "comp.navigation-bar.item.active.stateLayer",
+  );
+  expect(tokens.item.inactive.stateLayer.path).toBe(
+    "comp.navigation-bar.item.inactive.stateLayer",
+  );
+  expect(tokens.item.disabled.content.path).toBe("comp.navigation-bar.item.disabled.content");
+  // References are node-returning functions; the androidx disabled content is
+  // an explicit derive(...) (on-surface-variant @0.38).
+  expect(typeof NAVIGATION_BAR_TOKENS.def.container).toBe("function");
+  expect(typeof NAVIGATION_BAR_TOKENS.def.item.active.label).toBe("function");
+  expect(typeof NAVIGATION_BAR_TOKENS.def.item.active.labelHorizontal).toBe("function");
+  expect(typeof NAVIGATION_BAR_TOKENS.def.item.disabled.content.derive).toBe("function");
+  // The JSON keeps the non-color columns only.
+  const raw = navData as unknown as Record<string, unknown>;
+  const container = raw.container as Record<string, unknown>;
+  const item = raw.item as { indicator: Record<string, unknown>; horizontal: Record<string, unknown> };
+  expect("color" in container).toBe(false);
+  expect("color" in item.indicator).toBe(false);
+  expect("activeLabel" in item.horizontal).toBe(false);
+  expect("colors" in raw).toBe(false);
+  expect("disabled" in raw).toBe(false);
 });
 
 test("short bar: the horizontal item set is field-exact (md.comp.nav-bar.item.horizontal.*)", () => {
@@ -198,10 +224,10 @@ test("short bar: the horizontal item set is field-exact (md.comp.nav-bar.item.ho
       trailingSpace: number;
       iconLabelSpace: number;
       typeRole: string;
-      activeLabel: string;
     };
   };
   const h = item.horizontal;
+  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, null);
   expect(h.iconSize).toBe(24);
   // md.comp.nav-bar.item.horizontal.active-indicator.height = 40dp
   expect(h.indicatorHeight).toBe(40);
@@ -211,8 +237,11 @@ test("short bar: the horizontal item set is field-exact (md.comp.nav-bar.item.ho
   expect(h.trailingSpace).toBe(16);
   expect(h.iconLabelSpace).toBe(4);
   expect(h.typeRole).toBe("labelMedium");
-  // androidx selectedTextColorStartIconPosition = the active-icon color
-  expect(h.activeLabel).toBe("onSecondaryContainer");
+  // androidx selectedTextColorStartIconPosition = the active-icon color —
+  // now the `item.active.labelHorizontal` token (probed in the fixture).
+  expect(tokens.item.active.labelHorizontal.path).toBe(
+    "comp.navigation-bar.item.active.labelHorizontal",
+  );
   // corner.full of the 40dp pill = 20
   expect(cornerRadius("full", h.indicatorHeight)).toBe(20);
 });

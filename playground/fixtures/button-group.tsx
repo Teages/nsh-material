@@ -5,9 +5,11 @@
  * icon contract (named + element) and presses. Lives in playground/.
  *
  * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): the
- * probe Texts bind `buttonGroupColors` — the component's own resolver — so they
- * verify the RESOLVER's values and reactivity only, NOT the real segment
- * containers' rendered visuals. The headless engine NEVER populates span
+ * probe Texts bind `buttonGroupColors` — the component's own resolver, over the
+ * component TOKEN TREE this page binds (`useComponentTokens(BUTTON_GROUP_TOKENS)`,
+ * the same md.comp.button-group.* tree the component reads) — so they verify
+ * the RESOLVER's values and reactivity only, NOT the real segment containers'
+ * rendered visuals. The headless engine NEVER populates span
  * backgroundColor (dead mechanism), so EVERY probed color — content AND
  * container — is encoded as a probe Text COLOR: probe-sel- container carries the
  * selected container fill as its text color, probe- sel-disabled-container the
@@ -32,12 +34,14 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Icon } from "../../src/icon";
 import {
   ConnectedButtonGroup,
   buttonGroupColors,
   type ButtonGroupOption,
 } from "../../src/button-group";
+import { BUTTON_GROUP_TOKENS } from "../../src/button-group-tokens";
+import { useComponentTokens } from "../../src/component-tokens";
+import { Icon } from "../../src/icon";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`). Container colors are carried as the TEXT color
@@ -62,6 +66,12 @@ function Probe(props: { id: string; color: string }) {
 }
 
 function ButtonGroupDemoApp() {
+  // The component token tree the probes resolve through (the component binds
+  // the same tree in its own body — md.comp.button-group.*).
+  const tokens = useComponentTokens(BUTTON_GROUP_TOKENS);
+  const c = (state: { selected?: boolean; disabled?: boolean }) =>
+    buttonGroupColors(state, tokens);
+
   // Single group (md, the default): each press re-fires the action and
   // reports it — the echo shows the last-fired id.
   const action = signal("cut");
@@ -180,30 +190,25 @@ function ButtonGroupDemoApp() {
             fills, each as a probe Text COLOR. All reads are inline JSX
             expressions so the probes stay reactive across theme switches. */}
         <View style={{ flexDirection: "row", columnGap: 8 }}>
-          <Probe
-            id="probe-sel-content"
-            color={buttonGroupColors({ selected: true }).content}
-          />
+          <Probe id="probe-sel-content" color={c({ selected: true }).content} />
           <Probe
             id="probe-sel-container"
-            color={buttonGroupColors({ selected: true }).container ?? "#000000"}
+            color={c({ selected: true }).container ?? "#000000"}
           />
-          <Probe id="probe-unsel-content" color={buttonGroupColors({}).content} />
+          <Probe id="probe-unsel-content" color={c({}).content} />
         </View>
         <View style={{ flexDirection: "row", columnGap: 8 }}>
           <Probe
             id="probe-sel-disabled-content"
-            color={buttonGroupColors({ selected: true, disabled: true }).content}
+            color={c({ selected: true, disabled: true }).content}
           />
           <Probe
             id="probe-sel-disabled-container"
-            color={
-              buttonGroupColors({ selected: true, disabled: true }).container ?? "#000000"
-            }
+            color={c({ selected: true, disabled: true }).container ?? "#000000"}
           />
           <Probe
             id="probe-unsel-disabled-content"
-            color={buttonGroupColors({ disabled: true }).content}
+            color={c({ disabled: true }).content}
           />
         </View>
       </View>

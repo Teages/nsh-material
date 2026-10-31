@@ -9,7 +9,9 @@
  * precedent): the headless API reads TEXT spans only, and the row's indicator,
  * divider, container and icons are Views/Canvas — every color assertion
  * therefore runs through resolver probes bound to the component's own
- * `tabColors` RESOLVER. That verifies the resolver's VALUES and REACTIVITY, not
+ * `tabColors` RESOLVER — the fixture binds the `TABS_TOKENS` tree in its body
+ * and passes it in, the same required parameter Tabs passes. That verifies the
+ * resolver's VALUES and REACTIVITY, not
  * that the real nodes visually render those colors (pending the showcase / CDP
  * runtime verification wave, docs/tokens.md). The LABEL spans of the real rows
  * ARE readable — their color/size/weight assertions run on the real components.
@@ -28,7 +30,9 @@
 import { mount, signal, Scroll, Text, View } from "nsh";
 
 import { Badge } from "../../src/badge";
+import { useComponentTokens } from "../../src/component-tokens";
 import { Tabs, tabColors } from "../../src/tabs";
+import { TABS_TOKENS } from "../../src/tabs-tokens";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -42,6 +46,14 @@ function Probe(props: { id: string; color: string }) {
 }
 
 function DemoApp() {
+  // The component token tree the probes resolve through: bound here in the
+  // body (a context read belongs in a component body) and passed to the
+  // exported resolver — exactly what Tabs itself does.
+  const tokens = useComponentTokens(TABS_TOKENS);
+  const colors = (
+    variant: "primary" | "secondary",
+    state: { selected?: boolean; disabled?: boolean; interaction?: "rest" | "hover" | "focus" | "pressed" },
+  ) => tabColors(variant, state, tokens);
   const iconRow = signal("home");
   const textRow = signal("one");
   const secondaryRow = signal("overview");
@@ -56,98 +68,98 @@ function DemoApp() {
         <View style={{ flexDirection: "column", padding: 16, rowGap: 10 }}>
         {/* Resolver probes — the primary set's enabled rows (see the
             header's evidence boundary). */}
-        <Probe id="probe-p-active-label" color={tabColors("primary", { selected: true }).label} />
-        <Probe id="probe-p-inactive-label" color={tabColors("primary", { selected: false }).label} />
-        <Probe id="probe-p-active-icon" color={tabColors("primary", { selected: true }).icon} />
-        <Probe id="probe-p-inactive-icon" color={tabColors("primary", { selected: false }).icon} />
-        <Probe id="probe-p-indicator" color={tabColors("primary", { selected: true }).indicator} />
-        <Probe id="probe-divider" color={tabColors("primary", {}).divider} />
+        <Probe id="probe-p-active-label" color={colors("primary", { selected: true }).label} />
+        <Probe id="probe-p-inactive-label" color={colors("primary", { selected: false }).label} />
+        <Probe id="probe-p-active-icon" color={colors("primary", { selected: true }).icon} />
+        <Probe id="probe-p-inactive-icon" color={colors("primary", { selected: false }).icon} />
+        <Probe id="probe-p-indicator" color={colors("primary", { selected: true }).indicator} />
+        <Probe id="probe-divider" color={colors("primary", {}).divider} />
         {/* State layers: active primary / inactive on-surface; the
             PRESSED row is primary in BOTH states (the swapped pressed
             pair) — ripple = pressed layer at the pressed alpha. */}
         <Probe
           id="probe-p-state-layer-active"
-          color={tabColors("primary", { selected: true }).stateLayer}
+          color={colors("primary", { selected: true }).stateLayer}
         />
         <Probe
           id="probe-p-state-layer-inactive"
-          color={tabColors("primary", { selected: false }).stateLayer}
+          color={colors("primary", { selected: false }).stateLayer}
         />
         <Probe
           id="probe-p-pressed-layer"
-          color={tabColors("primary", { selected: false }).pressedLayer}
+          color={colors("primary", { selected: false }).pressedLayer}
         />
-        <Probe id="probe-p-ripple-active" color={tabColors("primary", { selected: true }).ripple} />
+        <Probe id="probe-p-ripple-active" color={colors("primary", { selected: true }).ripple} />
         <Probe
           id="probe-p-ripple-inactive"
-          color={tabColors("primary", { selected: false }).ripple}
+          color={colors("primary", { selected: false }).ripple}
         />
         <Probe
           id="probe-p-hover-background-active"
-          color={tabColors("primary", { selected: true }).hoverBackground}
+          color={colors("primary", { selected: true }).hoverBackground}
         />
         <Probe
           id="probe-p-hover-background-inactive"
-          color={tabColors("primary", { selected: false }).hoverBackground}
+          color={colors("primary", { selected: false }).hoverBackground}
         />
         <Probe
           id="probe-p-focus-background-active"
-          color={tabColors("primary", { selected: true }).focusBackground}
+          color={colors("primary", { selected: true }).focusBackground}
         />
         {/* The interaction content rows: the inactive tab darkens to
             on-surface under ANY interaction; the active stays primary. */}
         <Probe
           id="probe-p-inactive-hover-label"
-          color={tabColors("primary", { selected: false, interaction: "hover" }).label}
+          color={colors("primary", { selected: false, interaction: "hover" }).label}
         />
         <Probe
           id="probe-p-inactive-focus-label"
-          color={tabColors("primary", { selected: false, interaction: "focus" }).label}
+          color={colors("primary", { selected: false, interaction: "focus" }).label}
         />
         <Probe
           id="probe-p-inactive-pressed-label"
-          color={tabColors("primary", { selected: false, interaction: "pressed" }).label}
+          color={colors("primary", { selected: false, interaction: "pressed" }).label}
         />
         <Probe
           id="probe-p-active-pressed-label"
-          color={tabColors("primary", { selected: true, interaction: "pressed" }).label}
+          color={colors("primary", { selected: true, interaction: "pressed" }).label}
         />
         <Probe
           id="probe-p-inactive-hover-background"
-          color={tabColors("primary", { selected: false, interaction: "hover" }).hoverBackground}
+          color={colors("primary", { selected: false, interaction: "hover" }).hoverBackground}
         />
         {/* The secondary set: on-surface active content (the spec change),
             one on-surface layer set for both states. */}
-        <Probe id="probe-sec-active-label" color={tabColors("secondary", { selected: true }).label} />
+        <Probe id="probe-sec-active-label" color={colors("secondary", { selected: true }).label} />
         <Probe
           id="probe-sec-inactive-label"
-          color={tabColors("secondary", { selected: false }).label}
+          color={colors("secondary", { selected: false }).label}
         />
-        <Probe id="probe-sec-active-icon" color={tabColors("secondary", { selected: true }).icon} />
-        <Probe id="probe-sec-state-layer" color={tabColors("secondary", { selected: true }).stateLayer} />
-        <Probe id="probe-sec-pressed-layer" color={tabColors("secondary", { selected: true }).pressedLayer} />
-        <Probe id="probe-sec-ripple" color={tabColors("secondary", { selected: true }).ripple} />
+        <Probe id="probe-sec-active-icon" color={colors("secondary", { selected: true }).icon} />
+        <Probe id="probe-sec-state-layer" color={colors("secondary", { selected: true }).stateLayer} />
+        <Probe id="probe-sec-pressed-layer" color={colors("secondary", { selected: true }).pressedLayer} />
+        <Probe id="probe-sec-ripple" color={colors("secondary", { selected: true }).ripple} />
         <Probe
           id="probe-sec-hover-background"
-          color={tabColors("secondary", { selected: true }).hoverBackground}
+          color={colors("secondary", { selected: true }).hoverBackground}
         />
         {/* The disabled projection (no hub rows): the state's rest
             content colors at md.sys 0.38, indicator undimmed. */}
         <Probe
           id="probe-disabled-label"
-          color={tabColors("primary", { selected: false, disabled: true }).label}
+          color={colors("primary", { selected: false, disabled: true }).label}
         />
         <Probe
           id="probe-disabled-active-label"
-          color={tabColors("primary", { selected: true, disabled: true }).label}
+          color={colors("primary", { selected: true, disabled: true }).label}
         />
         <Probe
           id="probe-disabled-indicator"
-          color={tabColors("primary", { selected: true, disabled: true }).indicator}
+          color={colors("primary", { selected: true, disabled: true }).indicator}
         />
         <Probe
           id="probe-disabled-sec-label"
-          color={tabColors("secondary", { selected: true, disabled: true }).label}
+          color={colors("secondary", { selected: true, disabled: true }).label}
         />
 
         {/* Behavior captions (press a tab → the caption tracks it) */}

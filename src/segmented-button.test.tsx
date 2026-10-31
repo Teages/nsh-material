@@ -3,19 +3,21 @@
  * selection semantics (single + multiple), selected/unselected label
  * colors read on the REAL component's Text spans, container/divider/
  * disabled colors through the component's own `segmentedButtonColors`
- * resolver (probe fixtures), theme-switch reactivity, disabled gating,
- * the icon contract, presses, and geometry/data pins against
+ * resolver over the component token tree (probe fixtures), the token
+ * definitions' shape, theme-switch reactivity, disabled gating, the icon
+ * contract, presses, and the non-color data pins against
  * segmented-button.json + the theme helpers the component resolves
  * through.
  *
  * EVIDENCE BOUNDARY (coordinator ruling): headless color probes bound to
- * the resolver verify the RESOLVER and its reactivity, not the real
- * segment containers' rendered visuals — spanStyle reads TEXT spans
+ * the resolver (over the component token tree bound in the fixture —
+ * md.comp.segmented-button.*) verify the RESOLVER and its reactivity, not
+ * the real segment containers' rendered visuals — spanStyle reads TEXT spans
  * only, and carries a span's COLOR (not its backgroundColor — the
  * engine does not populate it, coordinator-isolated), so EVERY resolved
  * value is COLOR-ENCODED on the probe Text; the enabled unselected
- * container's null row is asserted in a pure-data case (no fixture —
- * the disabled/selected branches need a theme and are probed themed).
+ * container's null row is asserted in a pure-data case against the token
+ * definition and a theme-less tree (the themed rows are probed themed).
  * The segment labels ARE real component spans (unlike an icon button's
  * Canvas content), so the label-color assertions below DO read the
  * rendered component; container/divider pixels remain pending the CDP
@@ -26,9 +28,11 @@
 
 import { expect, open, test } from "nsh/test";
 
-import segData from "./tokens/segmented-button.json";
+import { componentTokenTree } from "./component-tokens";
 import { segmentedButtonColors } from "./segmented-button";
+import { SEGMENTED_BUTTON_TOKENS } from "./segmented-button-tokens";
 import { cornerRadius, hitSlopForTarget, typeStyle, type CornerToken } from "./theme";
+import segData from "./tokens/segmented-button.json";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -83,7 +87,7 @@ test("multiple: presses toggle ids in and out of the value array", async () => {
   expect(app.spanStyle("id:seg-multi-low >> text:Low").color).toBe(LIGHT.onSurface);
 });
 
-test("resolver probes: selected/unselected/disabled colors per segmented-button.json", async () => {
+test("resolver probes: selected/unselected/disabled colors per md.comp.segmented-button.*", async () => {
   const app = await open("../playground/fixtures/segmented-button.tsx");
   // EVIDENCE BOUNDARY: these probes read the component's own
   // `segmentedButtonColors` resolver — the resolver + data, not the real
@@ -102,8 +106,8 @@ test("resolver probes: selected/unselected/disabled colors per segmented-button.
   // The enabled divider rides md-outline.
   expect(app.spanStyle("id:probe-divider >> text:probe-divider").color).toBe(LIGHT.outline);
   // Disabled content is on-surface @0.38 in BOTH selection states, and
-  // the SELECTED container keeps its fill (androidx; see the JSON's
-  // disabled note).
+  // the SELECTED container keeps its fill (androidx; see
+  // ./segmented-button-tokens.ts's disabled note).
   expect(
     app.spanStyle("id:probe-sel-disabled-content >> text:probe-sel-disabled-content")
       .color,
@@ -118,16 +122,18 @@ test("resolver probes: selected/unselected/disabled colors per segmented-button.
   ).toBe(LIGHT.disabledContent);
 });
 
-test("segmented button resolver: the unselected container resolves null (pure data)", () => {
-  // No app/theme: the null container row short-circuits before role();
-  // every other branch (disabled, selected) pulls theme colors via
-  // role()/withAlpha() — token() is undefined unthemed — and is out of
-  // scope for a pure data test (those rows are probed themed in the app
-  // tests above/below, incl. the opaque fills via the -container probes).
-  expect(segmentedButtonColors({}).container).toBeNull();
-  // The disabled UNSELECTED container is also null per the JSON, but its
-  // branch resolves content through withAlpha and cannot run unthemed —
-  // not asserted here (see the icon-button.test.tsx precedent).
+test("segmented button tokens: the unselected container resolves null (pure data)", () => {
+  // The definition's null default…
+  expect(SEGMENTED_BUTTON_TOKENS.def.unselected.container).toBeNull();
+  expect(SEGMENTED_BUTTON_TOKENS.def.unselected.disabled.container).toBeNull();
+  // …and the leaves over a theme-less tree. Only the LITERAL leaves are read
+  // here: any role reference or derive() needs a mounted app (`token()` has no
+  // value outside one), so the themed rows are probed in the app tests above
+  // and below (including the opaque fills via the -container probes).
+  const tokens = componentTokenTree(SEGMENTED_BUTTON_TOKENS, null);
+  expect(tokens.unselected.container()).toBeNull();
+  expect(tokens.unselected.disabled.container()).toBeNull();
+  expect(segmentedButtonColors({}, tokens).container).toBeNull();
 });
 
 test("disabled: presses are swallowed and the disabled tokens show on the real label", async () => {
@@ -199,7 +205,7 @@ test("label typescale: segments render label-large (14/500) on the real spans", 
   expect(label.fontWeight).toBe(500);
 });
 
-test("data: segmented-button.json pins the hub tokens (sizes, shape, outline, colors, disabled rows)", () => {
+test("data: segmented-button.json pins the non-color hub columns (sizes, shape, behavior)", () => {
   const size = segData.size as unknown as Record<
     string,
     {
@@ -229,47 +235,83 @@ test("data: segmented-button.json pins the hub tokens (sizes, shape, outline, co
   // corner transitions step-free).
   expect(cornerRadius(size.sm.shape, size.sm.height)).toBe(20);
   expect(cornerRadius(size.md.shape, size.md.height)).toBe(28);
-  // Outline + divider: md-outline at 1dp (divider is the androidx
-  // per-segment-border derivation; see the JSON).
-  const color = segData.color as unknown as {
-    outline: { color: string; width: number };
-    divider: { color: string; width: number };
-    selected: { container: string | null; content: string; stateLayer: string };
-    unselected: { container: string | null; content: string; stateLayer: string };
-    disabled: {
-      container: null;
-      selectedContainer: { color: string; opacity: number };
-      content: { color: string; opacity: number };
-      divider: { color: string; opacity: number };
-    };
-  };
-  expect(color.outline.color).toBe("outline");
-  expect(color.outline.width).toBe(1);
-  expect(color.divider.color).toBe("outline");
-  expect(color.divider.width).toBe(1);
-  // Selected: secondary-container fill, on-secondary-container content,
-  // and the state layer rides the content color.
-  expect(color.selected.container).toBe("secondaryContainer");
-  expect(color.selected.content).toBe("onSecondaryContainer");
-  expect(color.selected.stateLayer).toBe(color.selected.content);
-  // Unselected: transparent container, on-surface content + state layer.
-  expect(color.unselected.container).toBeNull();
-  expect(color.unselected.content).toBe("onSurface");
-  expect(color.unselected.stateLayer).toBe(color.unselected.content);
-  // Disabled rows (hub + the recorded androidx container behavior).
-  // FIELD-WISE — the annotated JSON rows also carry sourceNote strings,
-  // so byte-equality would fail on documentation, not data.
-  expect(color.disabled.container).toBeNull();
-  expect(color.disabled.selectedContainer.color).toBe("secondaryContainer");
-  expect(color.disabled.selectedContainer.opacity).toBe(1);
-  expect(color.disabled.content.color).toBe("onSurface");
-  expect(color.disabled.content.opacity).toBe(0.38);
-  expect(color.disabled.divider.color).toBe("onSurface");
-  expect(color.disabled.divider.opacity).toBe(0.12);
+  // The COLOR tables are component tokens now (./segmented-button-tokens.ts)
+  // — the JSON carries sizes, shapes, behavior and motion only.
+  expect("color" in segData).toBe(false);
   // Behavior + provenance pins.
   expect(segData.behavior.minSegmentWidth).toBe(58);
   expect(segData.behavior.minTouchTarget).toBe(48);
   expect(segData.source.hub).toContain("segmented-buttons/specs.md");
+});
+
+test("token definitions: the color tables are component tokens whose paths are the override keys", () => {
+  // The definition is pure data — walkable without a mounted app (the
+  // component-tokens.test.tsx pattern).
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(SEGMENTED_BUTTON_TOKENS.def as Record<string, unknown>, [
+    "comp",
+    "segmented-button",
+  ]);
+  // The outline/divider rows carry the color AND its width (both moved out
+  // of the JSON's former color block — see the token file's header; the
+  // outline/outlineWidth pair is the checkbox/button row shape).
+  expect(paths).toContain("comp.segmented-button.outline");
+  expect(paths).toContain("comp.segmented-button.outlineWidth");
+  expect(paths).toContain("comp.segmented-button.divider");
+  expect(paths).toContain("comp.segmented-button.dividerWidth");
+  // The two selection rows and their disabled sub-rows.
+  expect(paths).toContain("comp.segmented-button.selected.container");
+  expect(paths).toContain("comp.segmented-button.selected.content");
+  expect(paths).toContain("comp.segmented-button.selected.disabled.container");
+  expect(paths).toContain("comp.segmented-button.unselected.disabled.content");
+  expect(paths).toContain("comp.segmented-button.unselected.disabled.divider");
+  // Shape: 4 leaves per state row (container/content/stateLayer + the
+  // disabled group's 4) — the shape the resolver and the type rely on.
+  expect(paths.length).toBe(4 + 2 * (3 + 4));
+  // Leaf kinds: widths and the content opacity are literals, null
+  // containers stay literals, selected is a role reference, the disabled
+  // rows are derivations (on-surface @0.38 / @0.12, the fill at 1.0).
+  expect(leafKinds["comp.segmented-button.outlineWidth"]).toBe("literal");
+  expect(leafKinds["comp.segmented-button.dividerWidth"]).toBe("literal");
+  expect(leafKinds["comp.segmented-button.outline"]).toBe("reference");
+  expect(leafKinds["comp.segmented-button.divider"]).toBe("reference");
+  expect(leafKinds["comp.segmented-button.unselected.disabled.contentOpacity"]).toBe("literal");
+  expect(leafKinds["comp.segmented-button.unselected.container"]).toBe("literal");
+  expect(leafKinds["comp.segmented-button.selected.container"]).toBe("reference");
+  expect(leafKinds["comp.segmented-button.selected.stateLayer"]).toBe("reference");
+  expect(leafKinds["comp.segmented-button.selected.disabled.container"]).toBe("derive");
+  expect(leafKinds["comp.segmented-button.selected.disabled.content"]).toBe("derive");
+  expect(leafKinds["comp.segmented-button.unselected.disabled.divider"]).toBe("derive");
+  // The disabled rows color no state layer (the engine skips hover/focus while
+  // disabled; the resolver reports the enabled same-selection layer).
+  expect(leafKinds["comp.segmented-button.unselected.disabled.stateLayer"]).toBe(undefined);
+  // Values: the hub rows, field-wise.
+  const def = SEGMENTED_BUTTON_TOKENS.def as unknown as Record<string, any>;
+  expect(def.outlineWidth).toBe(1);
+  expect(def.dividerWidth).toBe(1);
+  expect(def.unselected.container).toBeNull();
+  expect(def.unselected.disabled.container).toBeNull();
+  expect(def.unselected.disabled.contentOpacity).toBe(0.38);
+  expect(def.selected.disabled.contentOpacity).toBe(0.38);
 });
 
 test("touch targets: the 40dp sm size lifts to 48 vertically (connected group — no horizontal slop)", () => {

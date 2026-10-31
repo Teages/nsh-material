@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.button-group.connected.* — the official M3 Expressive connected-button-group token sets (five sizes, 6 tokens each), transcribed from the hub components/button-groups/specs.md snapshot (2026-05-18) and cross-checked against androidx material3 ButtonGroup.kt (ButtonGroupDefaults: ExpandedRatio, ConnectedSpaceBetween, connected{Leading,Middle,Trailing}Button{,Press,Checked}Shape + ConnectedButtonGroupSmallTokens). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. No deprecated button-group sets exist in the snapshot; the related deprecation runs the other way — the hub deprecates the SEGMENTED BUTTON in favor of this component (recorded under deprecation). The hub's Color section: 'Button groups have no color properties. They can use the default button or toggle button color styles, like filled, tonal, and outlined' — every color row below cites that rule plus the concrete source it projects (the replaced segmented-button set), never a new hub token. Content metrics (typescale/icon/side padding) ride the button sets the button-groups page defers to ('Go to the button and icon button pages to view their tokens').",
+  "$comment": "md.comp.button-group.connected.* — the official M3 Expressive connected-button-group token sets (five sizes, 6 tokens each), transcribed from the hub components/button-groups/specs.md snapshot (2026-05-18) and cross-checked against androidx material3 ButtonGroup.kt (ButtonGroupDefaults: ExpandedRatio, ConnectedSpaceBetween, connected{Leading,Middle,Trailing}Button{,Press,Checked}Shape + ConnectedButtonGroupSmallTokens). Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. No deprecated button-group sets exist in the snapshot; the related deprecation runs the other way — the hub deprecates the SEGMENTED BUTTON in favor of this component (recorded under deprecation). The hub's Color section: 'Button groups have no color properties. They can use the default button or toggle button color styles, like filled, tonal, and outlined' — the applied color rows (projected from the replaced segmented-button set, never a new hub token) are COMPONENT TOKENS now: their definitions, source citations and the removed-joined-pill legacyDelta live in src/button-group-tokens.ts; this file carries the non-color columns (sizes, shapes, metrics, behavior, motion) only. Content metrics (typescale/icon/side padding) ride the button sets the button-groups page defers to ('Go to the button and icon button pages to view their tokens').",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/button-groups/(specs|guidelines|overview|accessibility).md — md.comp.button-group.connected.(xsmall|small|medium|large|xlarge) + the standard sets' pressed.item.width.* rows + Measurements/States/Anatomy/Behavior tables; content metrics deferred to md.comp.button.(small|medium)",
@@ -54,41 +54,11 @@
       "sourceNote": "legacyDelta: the pre-rebuild md row used label-large / 18dp icon / 16dp side padding (carried from the replaced segmented set); the button medium set's title-medium / 24dp / 24dp supersedes it (coordinator ruling: correct legacy non-spec values)"
     }
   },
-  "color": {
-    "$comment": "legacyDelta (removed pre-spec approximations): the pre-rebuild joined pill drew a 1pt md-outline group border, 1pt md-outline hairline dividers between segments, and an md-surface group fill behind both. The connected token sets carry NO outline, NO divider and NO group-fill tokens (the official layout is separate rounded segments over a 2dp gap — a background behind them would paint the gaps), so all three are removed; the surviving rows are the segmented-set projections below.",
-    "selected": {
-      "source": "hub button-groups Color section (selected toggle buttons use the button/toggle color styles), projected from md.comp.outlined-segmented-button.selected: container secondary-container, label/icon on-secondary-container, and the state layers ride the content color",
-      "container": "secondaryContainer",
-      "content": "onSecondaryContainer",
-      "stateLayer": "onSecondaryContainer",
-      "sourceNote": "the state layer rides the content color (same ruling as the segmented set: every per-state content row equals the rest color — only the layer changes)"
-    },
-    "unselected": {
-      "source": "projected from md.comp.outlined-segmented-button.unselected (label/icon on-surface; NO unselected container token — androidx draws transparent)",
-      "container": null,
-      "content": "onSurface",
-      "stateLayer": "onSurface",
-      "sourceNote": "the unselected container is transparent: the segment composites over the app surface, and the flat state layers render as the semi-transparent layer color (withAlpha) over whatever sits behind — exactly the spec's rendering for transparent containers (theme stateLayerBackground's null-container branch). The pre-rebuild md-surface group fill (a joined-pill leftover) is removed — see the color $comment"
-    },
-    "disabled": {
-      "source": "projected from md.comp.outlined-segmented-button.disabled.* (label/icon on-surface @0.38); the hub has no disabled container row",
-      "container": null,
-      "selectedContainer": {
-        "color": "secondaryContainer",
-        "opacity": 1,
-        "sourceNote": "androidx keeps the selected container color when a segment disables selected (DisabledActiveContainerColor = SelectedContainerColor, full opacity); unselected disabled containers stay transparent"
-      },
-      "content": { "color": "onSurface", "opacity": 0.38 },
-      "androidxDelta": "hub and androidx agree on disabled content (OnSurface @0.38). The former disabled divider row (on-surface @0.12) rode the removed hairline dividers and the removed group outline — dropped with them (legacyDelta). Element icons (caller-owned color) fade at the 0.38 content opacity on their slot to keep the legacy look",
-      "legacyDelta": "the pre-rebuild build faded the WHOLE segment to 38% opacity (disabled:opacity-38); the rebuild applies the token rows instead (content 0.38, container per androidx)"
-    },
-    "stateLayerOpacity": "hover/focus/pressed reference md.sys.state.* — resolved through ./theme STATE_LAYER_OPACITY (sys.json), never duplicated here. Quirk carried over from the segmented set: the hub's pressed.state-layer.opacity token cites md.sys.state.focus.state-layer-opacity (0.1), numerically equal to pressed (0.1) — STATE_LAYER_OPACITY.pressed is used either way",
-    "focusIndicator": {
-      "color": "secondary",
-      "thicknessToken": "md.sys.state.focus-indicator.thickness",
-      "outerOffsetToken": "md.sys.state.focus-indicator.outer-offset",
-      "status": "notExposed — the numeric values are not in either snapshot (see sys.json focusIndicator note); nsh renders the focus state layer only, consistent with the rebuilt Button precedent"
-    }
+  "stateLayerOpacity": "hover/focus/pressed reference md.sys.state.* — resolved through ./theme STATE_LAYER_OPACITY (sys.json), never duplicated here. Quirk carried over from the segmented set: the hub's pressed.state-layer.opacity token cites md.sys.state.focus.state-layer-opacity (0.1), numerically equal to pressed (0.1) — STATE_LAYER_OPACITY.pressed is used either way",
+  "focusIndicator": {
+    "thicknessToken": "md.sys.state.focus-indicator.thickness",
+    "outerOffsetToken": "md.sys.state.focus-indicator.outer-offset",
+    "status": "notExposed — the numeric thickness/offset values are in NEITHER snapshot (sys.json focusIndicator note); nsh renders the focus STATE LAYER only. The focus-indicator COLOR row (md.sys.color.secondary, inherited from the segmented set) is a color column and is recorded with the component's colors in /src/button-group-tokens.ts, not rendered. Recorded, not applied."
   },
   "behavior": {
     "minTouchTarget": 48,

@@ -1,8 +1,8 @@
 /**
  * MD3 navigation bar for nsh — the bottom destination switcher of phone
  * layouts, rebuilt on the token-data architecture (L1
- * ./tokens/navigation-bar.json + sys.json → L2 ./theme.ts → this
- * renderer). The hub marks the old BASELINE bar (80dp, 64×32 pill,
+ * ./navigation-bar-tokens.ts + ./tokens/navigation-bar.json + sys.json → L2
+ * ./theme.ts → this renderer). The hub marks the old BASELINE bar (80dp, 64×32 pill,
  * on-surface active label — what the pre-rebuild build rendered)
  * "not recommended": this build applies the FLEXIBLE md.comp.nav-bar.*
  * sets (64dp bar, 56×32 indicator, secondary active label). The legacy
@@ -41,7 +41,8 @@
  * default (true), so the short-bar configuration is the defaults. A bar
  * of default items with labels always on IS the short bar.
  *
- * ── Where every value comes from (all in ./tokens/navigation-bar.json,
+ * ── Where every value comes from (non-color data in
+ *    ./tokens/navigation-bar.json, colors in ./navigation-bar-tokens.ts;
  *    sources cited there and in docs/tokens.md) ─────────────────────────
  * - Container: surface-container, 64dp MIN height (hub a11y: the bar
  *   grows with scaled text), corner none, elevation level2 (androidx
@@ -49,13 +50,16 @@
  * - Item (vertical): equal-width slots (hub: items "equally fit the
  *   container"), 6dp top/bottom padding, 56×32 corner-full indicator
  *   around a 24dp icon, 4dp indicator→label gap, label-medium text.
- * - Colors: active icon on-secondary-container / label SECONDARY (the
- *   flexible set's row — the baseline on-surface row is deprecated);
- *   inactive icon+label on-surface-variant; indicator secondary-
- *   container; EVERY state layer (active and inactive alike) is
- *   on-secondary-container at the sys 8/10/10 rates.
+ * - Colors: COMPONENT TOKENS (md.comp.navigation-bar.*) in
+ *   ./navigation-bar-tokens.ts — active icon on-secondary-container /
+ *   label SECONDARY (the flexible set's row — the baseline on-surface row
+ *   is deprecated); inactive icon+label on-surface-variant; indicator
+ *   secondary-container; EVERY state layer (active and inactive alike) is
+ *   on-secondary-container at the sys 8/10/10 rates. The source deltas
+ *   live in the token file's header.
  * - Disabled: no hub rows — androidx treatment (inactive colors at
- *   0.38, indicator undimmed), recorded as an androidxDelta.
+ *   0.38, indicator undimmed), recorded as an androidxDelta in
+ *   ./navigation-bar-tokens.ts.
  *
  * ── Indicator motion (hub guidelines; replaces the legacy slide) ──────
  * "The active indicator expands from the center of the icon when
@@ -94,18 +98,18 @@ import type { JSX } from "nsh";
 import { computed, createAnimatedValue, effect } from "nsh";
 import { Text, View, platform } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
 import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "./motion";
+import { NAVIGATION_BAR_TOKENS, type NavigationBarTokenTree } from "./navigation-bar-tokens";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
   blend,
   type CornerToken,
-  type RoleName,
   type TypeRole,
   cornerRadius,
   elevationStyle,
-  role,
   typeStyle,
   withAlpha,
 } from "./theme";
@@ -166,15 +170,17 @@ export interface NavigationBarProps {
 }
 
 /** Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
+ * the cast documents the schema, which is ours and reviewed by tests). The
+ * COLOR tables are component tokens now (./navigation-bar-tokens.ts) — the
+ * JSON carries only geometry/type/behavior data. */
 interface NavigationBarData {
-  container: { height: number; color: RoleName; elevation: Parameters<typeof elevationStyle>[0] };
+  container: { height: number; elevation: Parameters<typeof elevationStyle>[0] };
   item: {
     iconSize: number;
     verticalPadding: number;
     iconLabelSpace: number;
     typeRole: TypeRole;
-    indicator: { width: number; height: number; shape: CornerToken | "full"; color: RoleName };
+    indicator: { width: number; height: number; shape: CornerToken | "full" };
     horizontal: {
       iconSize: number;
       indicatorHeight: number;
@@ -183,17 +189,8 @@ interface NavigationBarData {
       trailingSpace: number;
       iconLabelSpace: number;
       typeRole: TypeRole;
-      activeLabel: RoleName;
     };
   };
-  colors: {
-    activeIcon: RoleName;
-    inactiveIcon: RoleName;
-    activeLabel: RoleName;
-    inactiveLabel: RoleName;
-    stateLayer: RoleName;
-  };
-  disabled: { contentColor: RoleName; contentOpacity: number };
 }
 
 const D = data as unknown as NavigationBarData;
@@ -202,24 +199,29 @@ const D = data as unknown as NavigationBarData;
  * header); other platforms render the ported ink. */
 const IS_ANDROID = platform.os === "android";
 
-/** The resolved colors of one item for a state, through the theme roles.
- * Exported because the headless tests can only read TEXT spans
- * (spanStyle) — the pill, container and icons are Views/Canvas — so the
- * fixture binds probe Texts to this same resolver; the CDP probe is the
- * visual cross-check (docs/tokens.md verification status). The layer
- * backgrounds pre-blend over the bar container (theme stateLayerBackground
- * semantics). Pure data resolution: call it inside JSX/computed when it
- * must be reactive. */
-export function navigationBarItemColors(state: {
-  selected?: boolean;
-  disabled?: boolean;
-  /** The item renders its icon at the START position (the horizontal
-   * item): androidx ShortNavigationBarItemDefaults resolves a selected
-   * start-position label to the ACTIVE ICON color (on-secondary-container)
-   * instead of the top-position secondary row — the hub publishes no
-   * per-position label row; applied verbatim (androidxAddition). */
-  iconPositionStart?: boolean;
-}): {
+/** The resolved colors of one item for a state, read from the component
+ * token tree (md.comp.navigation-bar.*). Exported because the headless tests
+ * can only read TEXT spans (spanStyle) — the pill, container and icons are
+ * Views/Canvas — so the fixture binds probe Texts to this same resolver; the
+ * CDP probe is the visual cross-check (docs/tokens.md verification status).
+ * The layer backgrounds pre-blend over the bar container (theme
+ * stateLayerBackground semantics). Pure data resolution: call it inside
+ * JSX/computed when it must be reactive. `tokens` is required — the component
+ * passes the tree it bound in its body, the fixture binds its own (a context
+ * read belongs in a component body, not a parameter default). */
+export function navigationBarItemColors(
+  state: {
+    selected?: boolean;
+    disabled?: boolean;
+    /** The item renders its icon at the START position (the horizontal
+     * item): androidx ShortNavigationBarItemDefaults resolves a selected
+     * start-position label to the ACTIVE ICON color (on-secondary-container)
+     * instead of the top-position secondary row — the hub publishes no
+     * per-position label row; applied verbatim (androidxAddition). */
+    iconPositionStart?: boolean;
+  },
+  tokens: NavigationBarTokenTree,
+): {
   indicator: string;
   icon: string;
   label: string;
@@ -231,16 +233,19 @@ export function navigationBarItemColors(state: {
   hoverBackground: string;
   focusBackground: string;
 } {
-  const container = role(D.container.color);
-  const layer = role(D.colors.stateLayer);
+  const selected = state.selected ?? false;
+  const container = tokens.container();
+  // The state layer is a per-selection row, so each item state layers its
+  // own leaf (the flexible set gives both states on-secondary-container).
+  const layer = (selected ? tokens.item.active.stateLayer : tokens.item.inactive.stateLayer)();
   const hoverBackground = blend(container, layer, STATE_LAYER_OPACITY.hover);
   const focusBackground = blend(container, layer, STATE_LAYER_OPACITY.focus);
   if (state.disabled) {
     // androidx disabled pair: the UNSELECTED content colors at 0.38 for
     // selected and unselected items alike; the indicator stays undimmed.
-    const content = withAlpha(role(D.disabled.contentColor), D.disabled.contentOpacity);
+    const content = tokens.item.disabled.content();
     return {
-      indicator: role(D.item.indicator.color),
+      indicator: tokens.item.indicator(),
       icon: content,
       label: content,
       stateLayer: layer,
@@ -249,12 +254,13 @@ export function navigationBarItemColors(state: {
       focusBackground,
     };
   }
-  const selected = state.selected ?? false;
-  const activeLabel = state.iconPositionStart ? D.colors.activeIcon : D.colors.activeLabel;
+  const activeLabel = state.iconPositionStart
+    ? tokens.item.active.labelHorizontal()
+    : tokens.item.active.label();
   return {
-    indicator: role(D.item.indicator.color),
-    icon: role(selected ? D.colors.activeIcon : D.colors.inactiveIcon),
-    label: role(selected ? activeLabel : D.colors.inactiveLabel),
+    indicator: tokens.item.indicator(),
+    icon: selected ? tokens.item.active.icon() : tokens.item.inactive.icon(),
+    label: selected ? activeLabel : tokens.item.inactive.label(),
     stateLayer: layer,
     ripple: withAlpha(layer, STATE_LAYER_OPACITY.pressed),
     hoverBackground,
@@ -274,17 +280,25 @@ function NavigationBarItemCell(props: {
 }) {
   const item = props.item;
   const ripple = createRipple();
+  /** The bar's own component tokens (md.comp.navigation-bar.*), bound to the
+   * nearest theme. Bound here, in the body, because a context lookup happens
+   * once; an UNREGISTERED bar still renders (the defaults live in the
+   * definition). */
+  const tokens = useComponentTokens(NAVIGATION_BAR_TOKENS);
   const active = () => props.value() === item().id;
   const disabled = () => item().disabled === true;
   // The horizontal item (iconPosition "start" — see the header's short-bar
   // axes): a row cell whose pill wraps the icon+label content.
   const horizontal = () => item().iconPosition === "start";
   const colors = computed(() =>
-    navigationBarItemColors({
-      selected: active(),
-      disabled: disabled(),
-      iconPositionStart: horizontal(),
-    }),
+    navigationBarItemColors(
+      {
+        selected: active(),
+        disabled: disabled(),
+        iconPositionStart: horizontal(),
+      },
+      tokens,
+    ),
   );
   const showLabel = () => item().alwaysShowLabel !== false || active();
 
@@ -487,6 +501,9 @@ export function navigationBarCenteredArrangement(itemCount: number): {
  * the safe area (pad the bar's bottom via `class`/`style`, which merge
  * after the component's own styles). */
 export function NavigationBar(props: NavigationBarProps) {
+  /** The bar's own component tokens (md.comp.navigation-bar.*), bound to the
+   * nearest theme (the container fill is a token leaf). */
+  const tokens = useComponentTokens(NAVIGATION_BAR_TOKENS);
   const centered = () => (props.arrangement ?? "equalWeight") === "centered";
   const flex = () => navigationBarCenteredArrangement(props.items.length);
   const cells = () => (
@@ -512,7 +529,7 @@ export function NavigationBar(props: NavigationBarProps) {
           flexDirection: "row",
           // alignItems keeps its "stretch" default: every cell fills the
           // bar's height, so label-less cells center their icon.
-          backgroundColor: role(D.container.color),
+          backgroundColor: tokens.container(),
           ...elevationStyle(D.container.elevation),
         },
         props.style,

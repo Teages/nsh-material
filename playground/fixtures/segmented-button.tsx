@@ -4,9 +4,12 @@
  * the disabled state, the icon contract and presses. Lives in playground/.
  *
  * COLOR PROBES — EVIDENCE BOUNDARY (coordinator ruling): the probe Texts bind
- * `segmentedButtonColors` — the component's own resolver — so they verify the
- * RESOLVER's values and reactivity only, NOT the real segment containers'
- * rendered visuals (View containers are unreadable by spanStyle). The segment
+ * `segmentedButtonColors` — the component's own resolver, over the component
+ * TOKEN TREE this page binds (`useComponentTokens(SEGMENTED_BUTTON_TOKENS)`,
+ * the same md.comp.segmented-button.* tree the component reads) — so they
+ * verify the RESOLVER's values and reactivity only, NOT the real segment
+ * containers' rendered visuals (View containers are unreadable by spanStyle).
+ * The segment
  * LABELS are real Text spans of the real component: spanStyle assertions against
  * `id:<segment> >> text:<label>` DO read the rendered component;
  * container/divider pixels remain pending the CDP runtime verification wave
@@ -25,11 +28,13 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
+import { useComponentTokens } from "../../src/component-tokens";
 import {
   SegmentedButton,
   segmentedButtonColors,
   type SegmentedButtonOption,
 } from "../../src/segmented-button";
+import { SEGMENTED_BUTTON_TOKENS } from "../../src/segmented-button-tokens";
 
 /** A text probe carrying one resolved color as its Text color
  * (spanStyle reads it via `id:<id> >> text:<id>`; color-encoding — see the
@@ -45,6 +50,12 @@ function Probe(props: { id: string; color: string }) {
 }
 
 function SegmentedButtonDemoApp() {
+  // The component token tree the probes resolve through (the component binds
+  // the same tree in its own body — md.comp.segmented-button.*).
+  const tokens = useComponentTokens(SEGMENTED_BUTTON_TOKENS);
+  const c = (state: { selected?: boolean; disabled?: boolean }) =>
+    segmentedButtonColors(state, tokens);
+
   // Single-select (md, the default): exactly one id at a time.
   const plan = signal("days");
   // Multi-select: ids toggle in and out.
@@ -149,31 +160,26 @@ function SegmentedButtonDemoApp() {
             the divider color. The transparent containers assert null in
             the test's pure-data case. */}
         <View style={{ flexDirection: "row", columnGap: 8 }}>
-          <Probe
-            id="probe-sel-content"
-            color={segmentedButtonColors({ selected: true }).content}
-          />
+          <Probe id="probe-sel-content" color={c({ selected: true }).content} />
           <Probe
             id="probe-sel-container"
-            color={segmentedButtonColors({ selected: true }).container ?? ""}
+            color={c({ selected: true }).container ?? ""}
           />
-          <Probe id="probe-unsel-content" color={segmentedButtonColors({}).content} />
-          <Probe id="probe-divider" color={segmentedButtonColors({}).divider} />
+          <Probe id="probe-unsel-content" color={c({}).content} />
+          <Probe id="probe-divider" color={c({}).divider} />
         </View>
         <View style={{ flexDirection: "row", columnGap: 8 }}>
           <Probe
             id="probe-sel-disabled-content"
-            color={segmentedButtonColors({ selected: true, disabled: true }).content}
+            color={c({ selected: true, disabled: true }).content}
           />
           <Probe
             id="probe-sel-disabled-container"
-            color={
-              segmentedButtonColors({ selected: true, disabled: true }).container ?? ""
-            }
+            color={c({ selected: true, disabled: true }).container ?? ""}
           />
           <Probe
             id="probe-unsel-disabled-content"
-            color={segmentedButtonColors({ disabled: true }).content}
+            color={c({ disabled: true }).content}
           />
         </View>
       </View>

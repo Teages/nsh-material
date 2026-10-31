@@ -9,7 +9,9 @@
  * precedent): the headless API reads TEXT spans only, and the rows' containers,
  * state layers and icons are Views/Canvas — every color assertion therefore runs
  * through resolver probes bound to the component's own `listItemColors`
- * RESOLVER. That verifies the resolver's VALUES and REACTIVITY, not that the
+ * RESOLVER — the fixture binds the `LIST_TOKENS` tree in its body and passes it
+ * in, the same required parameter List/ListItem pass. That verifies the
+ * resolver's VALUES and REACTIVITY, not that the
  * real nodes visually render those colors (pending the showcase / CDP runtime
  * verification wave, docs/tokens.md). The REAL text spans (headlines,
  * supporting, overline, trailing text) ARE readable — their color/size/weight
@@ -27,6 +29,7 @@
 
 import { mount, signal, Scroll, Text, View } from "nsh";
 
+import { useComponentTokens } from "../../src/component-tokens";
 import {
   List,
   ListExpandGroup,
@@ -35,6 +38,7 @@ import {
   listItemColors,
   listExpandColors,
 } from "../../src/list";
+import { LIST_TOKENS } from "../../src/list-tokens";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -235,6 +239,13 @@ function ExpandDemo(props: { onPick?: (what: string) => void }) {
 }
 
 function DemoApp() {
+  // The component token tree the probes resolve through: bound here in the
+  // body (a context read belongs in a component body) and passed to the
+  // exported resolvers — exactly what List/ListItem/ListExpandGroup do.
+  const tokens = useComponentTokens(LIST_TOKENS);
+  const itemColors = (state: { selected?: boolean; disabled?: boolean }) =>
+    listItemColors(state, tokens);
+  const expandColors = (state: { expanded?: boolean }) => listExpandColors(state, tokens);
   const picked = signal("none");
   const sel = signal("b");
 
@@ -252,48 +263,48 @@ function DemoApp() {
 
         {/* Resolver probes — the ENABLED unselected rows (see the header's
             evidence boundary): the hub's enabled color rows. */}
-        <Probe id="probe-container" color={listItemColors({ selected: false }).container} />
-        <Probe id="probe-headline" color={listItemColors({ selected: false }).headline} />
-        <Probe id="probe-supporting" color={listItemColors({ selected: false }).supporting} />
-        <Probe id="probe-overline" color={listItemColors({ selected: false }).overline} />
-        <Probe id="probe-leading-icon" color={listItemColors({ selected: false }).leadingIcon} />
-        <Probe id="probe-trailing-icon" color={listItemColors({ selected: false }).trailingIcon} />
-        <Probe id="probe-trailing-text" color={listItemColors({ selected: false }).trailingText} />
-        <Probe id="probe-state-layer" color={listItemColors({ selected: false }).stateLayer} />
-        <Probe id="probe-ripple" color={listItemColors({ selected: false }).ripple} />
-        <Probe id="probe-hover" color={listItemColors({ selected: false }).hoverBackground} />
-        <Probe id="probe-focus" color={listItemColors({ selected: false }).focusBackground} />
+        <Probe id="probe-container" color={itemColors({ selected: false }).container} />
+        <Probe id="probe-headline" color={itemColors({ selected: false }).headline} />
+        <Probe id="probe-supporting" color={itemColors({ selected: false }).supporting} />
+        <Probe id="probe-overline" color={itemColors({ selected: false }).overline} />
+        <Probe id="probe-leading-icon" color={itemColors({ selected: false }).leadingIcon} />
+        <Probe id="probe-trailing-icon" color={itemColors({ selected: false }).trailingIcon} />
+        <Probe id="probe-trailing-text" color={itemColors({ selected: false }).trailingText} />
+        <Probe id="probe-state-layer" color={itemColors({ selected: false }).stateLayer} />
+        <Probe id="probe-ripple" color={itemColors({ selected: false }).ripple} />
+        <Probe id="probe-hover" color={itemColors({ selected: false }).hoverBackground} />
+        <Probe id="probe-focus" color={itemColors({ selected: false }).focusBackground} />
 
         {/* Resolver probes — the SELECTED rows (secondary-container fill,
             on-secondary-container content; the state layer stays
             on-surface for selected rows too). */}
-        <Probe id="probe-sel-container" color={listItemColors({ selected: true }).container} />
-        <Probe id="probe-sel-headline" color={listItemColors({ selected: true }).headline} />
-        <Probe id="probe-sel-supporting" color={listItemColors({ selected: true }).supporting} />
-        <Probe id="probe-sel-leading-icon" color={listItemColors({ selected: true }).leadingIcon} />
-        <Probe id="probe-sel-trailing-icon" color={listItemColors({ selected: true }).trailingIcon} />
-        <Probe id="probe-sel-ripple" color={listItemColors({ selected: true }).ripple} />
-        <Probe id="probe-sel-hover" color={listItemColors({ selected: true }).hoverBackground} />
-        <Probe id="probe-sel-focus" color={listItemColors({ selected: true }).focusBackground} />
+        <Probe id="probe-sel-container" color={itemColors({ selected: true }).container} />
+        <Probe id="probe-sel-headline" color={itemColors({ selected: true }).headline} />
+        <Probe id="probe-sel-supporting" color={itemColors({ selected: true }).supporting} />
+        <Probe id="probe-sel-leading-icon" color={itemColors({ selected: true }).leadingIcon} />
+        <Probe id="probe-sel-trailing-icon" color={itemColors({ selected: true }).trailingIcon} />
+        <Probe id="probe-sel-ripple" color={itemColors({ selected: true }).ripple} />
+        <Probe id="probe-sel-hover" color={itemColors({ selected: true }).hoverBackground} />
+        <Probe id="probe-sel-focus" color={itemColors({ selected: true }).focusBackground} />
 
         {/* Resolver probes — the DISABLED rows (content on-surface @0.38;
             a selected disabled row paints the translucent on-surface
             container; an unselected one keeps the surface container). */}
         <Probe
           id="probe-dis-headline"
-          color={listItemColors({ selected: false, disabled: true }).headline}
+          color={itemColors({ selected: false, disabled: true }).headline}
         />
         <Probe
           id="probe-dis-container"
-          color={listItemColors({ selected: false, disabled: true }).container}
+          color={itemColors({ selected: false, disabled: true }).container}
         />
         <Probe
           id="probe-dis-sel-container"
-          color={listItemColors({ selected: true, disabled: true }).container}
+          color={itemColors({ selected: true, disabled: true }).container}
         />
         <Probe
           id="probe-dis-sel-headline"
-          color={listItemColors({ selected: true, disabled: true }).headline}
+          color={itemColors({ selected: true, disabled: true }).headline}
         />
 
         {/* The REAL rows — one/two/three-line layouts, icon-name slots,
@@ -368,13 +379,13 @@ function DemoApp() {
             expanded containers, icon, the group container). */}
         <Probe
           id="probe-exp-chip-collapsed"
-          color={listExpandColors({ expanded: false }).chipContainer}
+          color={expandColors({ expanded: false }).chipContainer}
         />
-        <Probe id="probe-exp-chip-icon" color={listExpandColors({ expanded: false }).chipIcon} />
-        <Probe id="probe-exp-item" color={listExpandColors({ expanded: false }).itemContainer} />
+        <Probe id="probe-exp-chip-icon" color={expandColors({ expanded: false }).chipIcon} />
+        <Probe id="probe-exp-item" color={expandColors({ expanded: false }).itemContainer} />
         <Probe
           id="probe-exp-chip-expanded"
-          color={listExpandColors({ expanded: true }).chipContainer}
+          color={expandColors({ expanded: true }).chipContainer}
         />
 
         {/* The expand group, the long-press selection mode, the

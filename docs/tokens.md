@@ -5,6 +5,42 @@ The record behind `src/tokens/*.json` (L1 design data), `src/theme.ts`
 Every value in the data files cites its source; this file records the
 conflicts, the rulings and the framework deviations.
 
+## Where a value lives now (2026-10-31, token-stack v2)
+
+The stack gained a **token layer above `theme.ts`**: every value a component
+paints is addressed by its final long path, and one resolver serves both the
+component and the app.
+
+| Kind of value | Home | Read through |
+|---|---|---|
+| **Published color hexes** (the 34 `md-*` light/dark roles, `md-space-*`) | `theme.json` (unchanged) — they must stay byte-identical to the class path | `token()` via `md.sys.color.*` / `role()`; a scope's scheme overrides them |
+| **Reference tones** (`md.ref.palette.*`) | computed: the reading scope's scheme ladder, else the classic baseline ladder (`src/color/baseline.ts`) | `md.ref.palette.<name><tone>()` |
+| **Numbers, flags, geometry** (typescale, corner radii, elevation, motion, springs, component sizes/shapes/widths) | `src/tokens/sys.json` + each component's `src/tokens/<x>.json` — still the cited design data | `md.sys.*` (sys) and each component's own `md.comp.*` defaults (component) |
+| **Color *references* and *derivations*** (`→ sys.color.primary`, `on-surface @0.38`) | the component's `src/<name>-tokens.ts` — a reference is CODE, not data | `useComponentTokens(<X>_TOKENS)` inside the component; `md.comp.<name>.*` for a theme that registers it in `defineMaterialTheme({ comp })` |
+
+Rules that follow from it:
+
+- **One leaf, one home.** A component JSON no longer carries color rows: those
+  columns were dead data the moment the definitions existed (nothing read them
+  and nothing could fail), so they were deleted with their provenance moved into
+  the definition file's header.
+- **Overrides are keyed by the final long path** (`sys.color.primary`,
+  `ref.palette.primary40`, `comp.button.filled.container`). Resolution walks the
+  scope chain nearest-first; an absent leaf keeps walking, so overriding one
+  leaf never disturbs its siblings. `scheme={null}` is the explicit reset.
+- **A component default is one of three forms**: a literal, a type-locked
+  *reference* returning a `TokenNode` (`(md: BaseTheme) => md.sys.color.primary`),
+  or an explicit `derive((md) => …)` for a composed value. Calling a token in a
+  default does not compile; a component token may only reference `ref`/`sys`
+  (its parameter type has no `comp`), which keeps the graph acyclic.
+- **A component renders unregistered**: its defaults live in its own definition.
+  Registering it in an app theme is what adds `md.comp.<name>` to that app's
+  type and makes those paths overridable.
+
+Migration status: Button, Checkbox, Radio, Switch, Card, Divider, Progress,
+Chip, Badge (2026-10-31). The remaining families still resolve colors through
+`role()`; each migration moves its color columns into `src/<name>-tokens.ts`.
+
 ## Source hierarchy (ruling order)
 
 1. **Hub** — `.agents/skills/material-3/references/md3-reference-hub`

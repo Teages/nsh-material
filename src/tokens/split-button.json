@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.split-button.* — the official M3 Expressive split-button SIZE token sets, transcribed from the hub components/split-button/specs.md snapshot (2026-05-21: five sets, xsmall→xlarge), cross-checked against androidx material3 SplitButton.kt + SplitButton{XSmall,Small,Medium,Large,XLarge}Tokens.kt. The hub's split-button COLOR section defines NO new color tokens: 'Split buttons use the same colors and state layers as buttons' — the four color configurations (elevated/filled/tonal/outlined) reuse the CURRENT md.comp.button.* sets, unselected rows (the split button color does not change when selected — only a state layer is applied), transcribed per variant below. Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. No [Deprecated] split-button sets exist in the snapshot (the deprecated button/icon-button sets do not carry over).",
+  "$comment": "md.comp.split-button.* — the official M3 Expressive split-button SIZE token sets, transcribed from the hub components/split-button/specs.md snapshot (2026-05-21: five sets, xsmall→xlarge), cross-checked against androidx material3 SplitButton.kt + SplitButton{XSmall,Small,Medium,Large,XLarge}Tokens.kt. The hub's split-button COLOR section defines NO new color tokens: 'Split buttons use the same colors and state layers as buttons' — the four color configurations (elevated/filled/tonal/outlined) reuse the CURRENT md.comp.button.* sets, unselected rows (the split button color does not change when selected — only a state layer is applied). The COLOR tables, the no-official-divider approximation, and the source/androidxDelta notes that used to sit on the variant rows are component tokens now — see src/split-button-tokens.ts; this file carries the non-color columns (sizes, shapes, elevation, motion, behavior) only. Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded, never silently merged. No [Deprecated] split-button sets exist in the snapshot (the deprecated button/icon-button sets do not carry over).",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/split-button/specs.md — md.comp.split-button.(xsmall|small|medium|large|xlarge) + the Color section reusing md.comp.button.(elevated|filled|tonal|outlined)",
@@ -115,57 +115,19 @@
   },
   "variant": {
     "filled": {
-      "source": "md.comp.button.filled via the hub split-button Color section (unselected rows)",
-      "container": "primary",
-      "content": "onPrimary",
-      "stateLayer": "onPrimary",
-      "divider": { "color": "onPrimary", "opacity": 0.2 },
-      "disabledContainer": { "color": "onSurface", "opacity": 0.1 },
-      "disabledContent": { "color": "onSurface", "opacity": 0.38 },
-      "disabledDivider": { "color": "onSurface", "opacity": 0.12 },
-      "elevation": { "rest": "level0", "focus": "level0", "pressed": "level0" },
-      "androidxDelta": "v0_11_0 disabled content = OnSurfaceVariant @0.38; hub says on-surface — hub applied (same ruling as button.json)"
+      "elevation": { "rest": "level0", "focus": "level0", "pressed": "level0" }
     },
     "tonal": {
-      "source": "md.comp.button.tonal via the hub split-button Color section (unselected rows)",
-      "container": "secondaryContainer",
-      "content": "onSecondaryContainer",
-      "stateLayer": "onSecondaryContainer",
-      "divider": { "color": "onSecondaryContainer", "opacity": 0.2 },
-      "disabledContainer": { "color": "onSurface", "opacity": 0.1 },
-      "disabledContent": { "color": "onSurface", "opacity": 0.38 },
-      "disabledDivider": { "color": "onSurface", "opacity": 0.12 },
-      "elevation": { "rest": "level0", "focus": "level0", "pressed": "level0" },
-      "androidxDelta": "v0_11_0 disabled content = OnSurfaceVariant @0.38; hub says on-surface — hub applied (same ruling as button.json)"
+      "elevation": { "rest": "level0", "focus": "level0", "pressed": "level0" }
     },
     "elevated": {
-      "source": "md.comp.button.elevated via the hub split-button Color section (unselected rows); additive API slot (the hub's fourth color configuration)",
-      "container": "surfaceContainerLow",
-      "content": "primary",
-      "stateLayer": "primary",
-      "divider": { "color": "primary", "opacity": 0.2 },
-      "disabledContainer": { "color": "onSurface", "opacity": 0.1 },
-      "disabledContent": { "color": "onSurface", "opacity": 0.38 },
-      "disabledDivider": { "color": "onSurface", "opacity": 0.12 },
       "elevation": { "rest": "level1", "focus": "level1", "pressed": "level1", "disabled": "level0" },
       "hoverElevation": { "level": "level2", "status": "hub marks this token 'No longer part of the design spec' — not applied (as in button.json)" }
     },
     "outlined": {
-      "source": "md.comp.button.outlined via the hub split-button Color section (unselected rows)",
-      "container": null,
-      "content": "onSurfaceVariant",
-      "stateLayer": "onSurfaceVariant",
-      "outlineColor": "outlineVariant",
-      "divider": { "color": "outline", "opacity": 1 },
-      "disabledContainer": null,
-      "disabledContent": { "color": "onSurface", "opacity": 0.38 },
-      "disabledOutline": { "color": "outlineVariant" },
-      "disabledDivider": { "color": "onSurface", "opacity": 0.12 },
-      "elevation": { "rest": "level0", "focus": "level0", "pressed": "level0" },
-      "androidxDelta": "v0_11_0 agrees: outline = OutlineVariant (baseline M3 used md-outline — the hub token supersedes it; the pre-rebuild border used md-outline, the rebuild corrects to outline-variant, as in button.json)"
+      "elevation": { "rest": "level0", "focus": "level0", "pressed": "level0" }
     }
   },
-  "dividerNote": "NO official divider token exists in any snapshot — the pre-rebuild build's approximation, transcribed: the variant's content color at 20% (filled/tonal/elevated), md-outline at full alpha for outlined; disabled, every variant md.sys.state disabled containerOpacity 0.12. Rendered as the 1pt hairline of the joined-pill treatment.",
   "motion": {
     "pressMorph": {
       "spring": "defaultEffects",

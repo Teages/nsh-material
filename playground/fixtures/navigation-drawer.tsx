@@ -16,11 +16,13 @@
 
 import { Button } from "../../src/button";
 import { Badge } from "../../src/badge";
+import { useComponentTokens } from "../../src/component-tokens";
 import {
   NavigationDrawer,
   navigationDrawerItemColors,
   type NavigationDrawerEntry,
 } from "../../src/navigation-drawer";
+import { NAVIGATION_DRAWER_TOKENS } from "../../src/navigation-drawer-tokens";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 
@@ -52,7 +54,9 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
 /** Probe Texts bound to the colors resolver (light-scheme pins; the real
  * drawer spans cover the reactive theme-switch assertions). */
 function ProbeRow(props: { id: string; selected: boolean }) {
-  const c = () => navigationDrawerItemColors({ selected: props.selected });
+  // The drawer's own token tree, bound as the drawer binds it.
+  const tokens = useComponentTokens(NAVIGATION_DRAWER_TOKENS);
+  const c = () => navigationDrawerItemColors({ selected: props.selected }, tokens);
   const probe = (slot: string, color: () => string): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() }}>{`p-${props.id}-${slot}`}</Text>

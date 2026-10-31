@@ -1,5 +1,5 @@
 {
-  "$comment": "md.comp.nav-bar.* — the M3 Expressive (flexible) navigation-bar token sets, transcribed from the hub components/navigation-bar/specs.md snapshot (2026-05-18: 'Nav bar - Common' 23 tokens + 'Nav bar - Item - Vertical' + 'Nav bar - Item - Horizontal') and cross-checked against androidx material3 NavigationBar.kt / ShortNavigationBar.kt (v0_11_0) + NavigationBarTokens.kt / NavigationBarVerticalItemTokens.kt / NavigationBarHorizontalItemTokens.kt. Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded in androidxDelta fields, never silently merged. NOTE: the hub marks the BASELINE nav bar (md.comp.navigation-bar, 52 tokens) 'not recommended' for Expressive — its rows live in `deprecated` transcribed-not-applied; the pre-rebuild nsh component had implemented BASELINE values (80dp bar, 64×32 pill, on-surface active label), so `apiMapping` records the visual move to the flexible set.",
+  "$comment": "md.comp.nav-bar.* — the NON-COLOR columns (geometry, typescales, motion, behavior and the api/deprecated/notExposed notes). The COLOR tables (container, item.indicator, the active/inactive icon+label+state-layer rows, the horizontal selected-label row and the androidx disabled content pair) are component TOKENS now: they live as references and derivations in /src/navigation-bar-tokens.ts, transcribed from the hub components/navigation-bar/specs.md snapshot (2026-05-18: 'Nav bar - Common' 23 tokens + 'Nav bar - Item - Vertical' + 'Nav bar - Item - Horizontal') and cross-checked against androidx material3 NavigationBar.kt / ShortNavigationBar.kt / NavigationItem.kt (v0_11_0) + tokens/NavigationBarTokens.kt / NavigationBarVerticalItemTokens.kt / NavigationBarHorizontalItemTokens.kt. Source conflicts resolve per docs/tokens.md: the hub sets requirements; androidx deltas are recorded in the definition's header, never silently merged. NOTE: the hub marks the BASELINE nav bar (md.comp.navigation-bar, 52 tokens) 'not recommended' for Expressive — its rows live in `deprecated` transcribed-not-applied; the pre-rebuild nsh component had implemented BASELINE values (80dp bar, 64×32 pill, on-surface active label), so `apiMapping` records the visual move to the flexible set.",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/navigation-bar/specs.md — md.comp.nav-bar (common), md.comp.nav-bar.item.vertical, md.comp.nav-bar.item.horizontal; guidelines.md §Anatomy/§Active indicator; accessibility.md §Interaction & style",
@@ -10,7 +10,6 @@
     "layout": "vertical items (iconPosition \"top\", default) equally distributed (arrangement \"equalWeight\", default) are the compact-window configuration the hub makes the default; the horizontal item (iconPosition \"start\", md.comp.nav-bar.item.horizontal.*) and the centered arrangement (androidx ShortNavigationBarArrangement.Centered) are exposed additively per the coordinator's short-bar directive (2026-10-30) — the prop names follow androidx (NavigationItemIconPosition / ShortNavigationBarArrangement)",
     "container": "md.comp.nav-bar.container.* — the flexible 64dp bar (the legacy build rendered the baseline 80dp; legacyDelta recorded here)",
     "item.indicator": "md.comp.nav-bar.item.vertical.active-indicator.* — 56×32 corner-full (the legacy build rendered the baseline 64×32; legacyDelta)",
-    "colors.activeLabel": "md.comp.nav-bar.item.active.label-text.color = md.sys.color.secondary (the legacy build used the baseline row on-surface; legacyDelta)",
     "additive.disabled": "per-item disabled — no row exists in any hub nav-bar set; treatment = androidx NavigationBarItemColors disabled pair (inactive colors at DisabledAlpha)",
     "additive.alwaysShowLabel": "per-item label visibility — androidx NavigationBarItem.alwaysShowLabel semantics (hub silent)",
     "additive.badge": "per-item badge slot rendering an md.comp.badge.* element (the baseline set's own badge rows are deprecated → see deprecated.badgeRows)",
@@ -19,10 +18,9 @@
     "additive.iconPosition": "per-item iconPosition \"top\" | \"start\" — androidx NavigationItemIconPosition (Top default: the vertical item; Start: the horizontal item recommended for medium windows) → see item.horizontal"
   },
   "container": {
-    "source": "md.comp.nav-bar.container.color/height/shape/elevation (+ shadow-color, ruled below)",
+    "source": "md.comp.nav-bar.container.height/shape/elevation (+ shadow-color, ruled below); the container COLOR row is a component token in /src/navigation-bar-tokens.ts",
     "height": 64,
     "heightSource": "md.comp.nav-bar.container.height = 64dp (flexible); androidx ShortNavigationBar containerHeight = NavigationBarTokens.ContainerHeight = 64dp — agree",
-    "color": "surfaceContainer",
     "shape": "none",
     "elevation": "level2",
     "elevationSource": "md.comp.nav-bar.container.elevation = md.sys.elevation.level2 (flexible AND baseline sets)",
@@ -44,9 +42,7 @@
       "height": 32,
       "heightSource": "md.comp.nav-bar.item.vertical.active-indicator.height = 32dp = androidx ActiveIndicatorHeight",
       "shape": "full",
-      "shapeSource": "md.comp.nav-bar.item.active-indicator.shape = md.sys.shape.corner.full (androidx ItemActiveIndicatorShape = CornerFull)",
-      "color": "secondaryContainer",
-      "colorSource": "md.comp.nav-bar.item.active.indicator.color = md.sys.color.secondary-container (androidx ItemActiveIndicatorColor — agree)"
+      "shapeSource": "md.comp.nav-bar.item.active-indicator.shape = md.sys.shape.corner.full (androidx ItemActiveIndicatorShape = CornerFull)"
     },
     "iconLabelSpace": 4,
     "iconLabelSpaceSource": "md.comp.nav-bar.item.active-indicator.icon-label-space = 4dp (common and both item sets; androidx TopIconIndicatorToLabelPadding = 4dp)",
@@ -74,30 +70,9 @@
       "iconLabelSpaceSource": "md.comp.nav-bar.item.horizontal.active-indicator.icon-label-space = 4dp = androidx StartIconToLabelPadding = the common md.comp.nav-bar.item.active-indicator.icon-label-space row (agree)",
       "typeRole": "labelMedium",
       "typeRoleSource": "md.comp.nav-bar.item.horizontal.label-text.font = md.sys.typescale.label-medium",
-      "activeLabel": "onSecondaryContainer",
-      "activeLabelSource": "androidx ShortNavigationBarItemDefaults.colors(): selectedTextColorStartIconPosition = NavigationBarTokens.ItemActiveIconColor (on-secondary-container) — androidx itself flags the gap ('TODO: Replace with the correct token once it is available in NavigationBarTokens') and the hub common set publishes only md.comp.nav-bar.item.active.label-text.color = secondary with no per-position row; applied verbatim, recorded as an androidxAddition",
       "pillWrapsContent": "androidx StartIconMeasurePolicy: totalIndicatorWidth = icon + label + icon-label space + leading + trailing spaces (no published width row — content-driven); the pill is an absolute layer in an unpadded host wrapping the padded icon+label row, the same scaleX/opacity spring pair animating it",
       "cellPadding": "androidx startIconItemPadding = PaddingValues(0.dp) — the pill's own spaces replace the vertical item's 6dp container padding"
     }
-  },
-  "colors": {
-    "source": "md.comp.nav-bar common color rows (hub) — androidx NavigationBarTokens color tokens agree on every applied row",
-    "activeIcon": "onSecondaryContainer",
-    "inactiveIcon": "onSurfaceVariant",
-    "activeLabel": "secondary",
-    "activeLabelSource": "md.comp.nav-bar.item.active.label-text.color = md.sys.color.secondary; androidx ItemActiveLabelTextColor = Secondary (the BASELINE row on-surface is deprecated — see deprecated.baseline)",
-    "inactiveLabel": "onSurfaceVariant",
-    "stateLayer": "onSecondaryContainer",
-    "stateLayerSource": "md.comp.nav-bar.item.(active|inactive).(hovered|focused|pressed).state-layer.color are ALL md.sys.color.on-secondary-container — the flexible set layers inactive items with the ACTIVE content color too; the baseline set's on-surface rows are deprecated (see deprecated.baseline)",
-    "stateLayerOpacity": "the flexible set prints opacity rows only on the ACTIVE state (hover 0.08 / focus 0.10 / pressed 0.10 = md.sys.state); the missing inactive rows take the same sys values",
-    "androidxDelta": "androidx ripples with the default content color (≈ on-surface on inactive items); the hub's on-secondary-container layer color is applied, the androidx default recorded here"
-  },
-  "disabled": {
-    "$comment": "NO disabled rows exist in any hub nav-bar set (baseline included). The treatment below is androidx evidence, applied and recorded as an androidxDelta.",
-    "source": "androidx NavigationBarItemDefaults.colors(): disabledIconColor/disabledTextColor = the UNSELECTED colors at DisabledAlpha (0.38), for selected and unselected items alike; the indicator keeps selectedIndicatorColor undimmed",
-    "contentColor": "onSurfaceVariant",
-    "contentOpacity": 0.38,
-    "indicatorKept": "the active indicator stays secondaryContainer when a selected item disables (androidx indicatorColor ignores enabled)"
   },
   "behavior": {
     "pressFeedback": "single ripple strategy (./ripple header): Android native android.ripple at the pressed state-layer alpha (on-secondary-container @0.10 — hub flexible rows, both item states); the ported ink on every other platform; hover/focus state layers (8%/10%) render as flat blends over the bar container on every platform. NO state-layer overlay children",
@@ -121,8 +96,6 @@
       "containerHeight": 80,
       "indicatorWidth": 64,
       "indicatorHeight": 32,
-      "activeLabel": "onSurface",
-      "stateLayers": "onSurface (all item states)",
       "whyNotApplied": "hub variant table: baseline nav bar 'Not recommended' — the flexible set is the Expressive requirement; every applied row above cites the flexible set instead",
       "surfaceTintLayer": "md.comp.navigation-bar.container.surface-tint-layer.color = md.sys.color.surface-tint — hub: 'Deprecated as part of the update from opacity based surfaces to tonal surfaces' (not transcribed as a value; not applied)",
       "shadowColorBug": "md.comp.navigation-bar.container.shadow-color — hub annotation: 'Bug: should not have been created. Remove any shadows on navigation bars.'",

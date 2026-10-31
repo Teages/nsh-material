@@ -8,13 +8,15 @@
  * assertion (false-pass guard), the resolver probes for the View/Canvas
  * colors (indicator, divider, container, icons — spanStyle cannot read
  * those), light/dark re-resolution, the swapped pressed pair, the
- * disabled projection and the JSON geometry pins. Theme values asserted
- * here come from /theme.json — the test fails if either the data
- * pipeline or theme.json drifts.
+ * disabled projection, the component-token definition (src/tabs-tokens.ts)
+ * and the JSON geometry pins. Theme values asserted here come from
+ * /theme.json — the test fails if either the data pipeline or theme.json
+ * drifts.
  */
 
 import { expect, open, test } from "nsh/test";
 
+import { TABS_TOKENS } from "./tabs-tokens";
 import { typeStyle } from "./theme";
 import tabData from "./tokens/tabs.json";
 import { primaryIndicatorLength, tabRowHeight } from "./tabs";
@@ -196,28 +198,35 @@ test("leading composition and badge slots render and stay pressable", async () =
 
 test("data pins: the container/divider/indicator geometry is field-exact", () => {
   const container = tabData.container as unknown as {
-    color: string;
+    color?: string;
     height: number;
     heightWithIconAndLabel: number;
     elevation: string;
   };
-  expect(container.color).toBe("surface");
+  // The color column moved to the component tokens (src/tabs-tokens.ts).
+  expect(container.color).toBe(undefined);
   expect(container.height).toBe(48);
   expect(container.heightWithIconAndLabel).toBe(64);
   expect(container.elevation).toBe("level0");
-  const divider = tabData.divider as unknown as { color: string; height: number };
-  expect(divider.color).toBe("outlineVariant");
+  const divider = tabData.divider as unknown as { color?: string; height: number };
+  expect(divider.color).toBe(undefined);
   expect(divider.height).toBe(1);
   const indicator = tabData.indicator as unknown as {
-    primary: { color: string; height: number; topCorner: number; inset: number; minLength: number };
-    secondary: { color: string; height: number };
+    primary: {
+      color?: string;
+      height: number;
+      topCorner: number;
+      inset: number;
+      minLength: number;
+    };
+    secondary: { color?: string; height: number };
   };
-  expect(indicator.primary.color).toBe("primary");
+  expect(indicator.primary.color).toBe(undefined);
   expect(indicator.primary.height).toBe(3);
   expect(indicator.primary.topCorner).toBe(3);
   expect(indicator.primary.inset).toBe(2);
   expect(indicator.primary.minLength).toBe(24);
-  expect(indicator.secondary.color).toBe("primary");
+  expect(indicator.secondary.color).toBe(undefined);
   expect(indicator.secondary.height).toBe(2);
 });
 
@@ -234,28 +243,79 @@ test("data pins: the tab metrics and scrollable constants are field-exact", () =
   expect(tab.badgeStackedOverlap).toBe(6);
 });
 
-test("data pins: the per-state color rows match the hub sets", () => {
-  const p = (tabData.colors as unknown as { primary: Record<string, string> }).primary;
-  expect(p.activeLabel).toBe("primary");
-  expect(p.activeIcon).toBe("primary");
-  expect(p.inactiveLabel).toBe("onSurfaceVariant");
-  expect(p.inactiveIcon).toBe("onSurfaceVariant");
-  expect(p.interactedInactiveLabel).toBe("onSurface");
-  expect(p.interactedInactiveIcon).toBe("onSurface");
-  expect(p.stateLayerActive).toBe("primary");
-  expect(p.stateLayerInactive).toBe("onSurface");
-  // the swapped pressed pair: pressed = primary in BOTH states
-  expect(p.pressedLayer).toBe("primary");
-  const s = (tabData.colors as unknown as { secondary: Record<string, string> }).secondary;
-  expect(s.activeLabel).toBe("onSurface");
-  expect(s.activeIcon).toBe("onSurface");
-  expect(s.inactiveLabel).toBe("onSurfaceVariant");
-  expect(s.inactiveIcon).toBe("onSurfaceVariant");
-  expect(s.interactedLabel).toBe("onSurface");
-  expect(s.interactedIcon).toBe("onSurface");
-  expect(s.stateLayer).toBe("onSurface");
-  const disabled = tabData.disabled as unknown as { contentOpacity: number };
-  expect(disabled.contentOpacity).toBe(0.38);
+test("token definitions: the per-state color rows are component tokens whose paths are the override keys", () => {
+  // The definition is pure data — walkable without a mounted app (the
+  // component-tokens.test.tsx pattern). Values are probed in the fixture
+  // (a role reference is only themed inside the app's own JSX).
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(TABS_TOKENS.def as Record<string, unknown>, ["comp", "tabs"]);
+  // container/divider/indicator: the rows that used to be JSON color columns.
+  expect(paths).toContain("comp.tabs.container");
+  expect(paths).toContain("comp.tabs.divider");
+  expect(paths).toContain("comp.tabs.indicator.primary");
+  expect(paths).toContain("comp.tabs.indicator.secondary");
+  expect(leafKinds["comp.tabs.container"]).toBe("reference");
+  expect(leafKinds["comp.tabs.divider"]).toBe("reference");
+  // The per-state groups stay explicit so each row is independently
+  // overridable: 9 primary rows, 8 secondary rows, one disabled literal.
+  expect(paths).toContain("comp.tabs.primary.activeLabel");
+  expect(paths).toContain("comp.tabs.primary.pressedLayer");
+  expect(paths).toContain("comp.tabs.secondary.interactedLabel");
+  expect(paths).toContain("comp.tabs.secondary.pressedLayer");
+  expect(paths).toContain("comp.tabs.disabled.contentOpacity");
+  expect(leafKinds["comp.tabs.disabled.contentOpacity"]).toBe("literal");
+  expect(paths.length).toBe(1 + 1 + 2 + 9 + 8 + 1);
+  const def = TABS_TOKENS.def as unknown as {
+    primary: Record<string, unknown>;
+    secondary: Record<string, unknown>;
+    disabled: { contentOpacity: number };
+  };
+  expect(Object.keys(def.primary)).toEqual([
+    "activeLabel",
+    "activeIcon",
+    "inactiveLabel",
+    "inactiveIcon",
+    "interactedInactiveLabel",
+    "interactedInactiveIcon",
+    "stateLayerActive",
+    "stateLayerInactive",
+    "pressedLayer",
+  ]);
+  expect(Object.keys(def.secondary)).toEqual([
+    "activeLabel",
+    "activeIcon",
+    "inactiveLabel",
+    "inactiveIcon",
+    "interactedLabel",
+    "interactedIcon",
+    "stateLayer",
+    "pressedLayer",
+  ]);
+  // The disabled projection's opacity is a token literal (0.38), not a JSON
+  // duplicate of sys.json's state rate.
+  expect(def.disabled.contentOpacity).toBe(0.38);
+  // The color rows are gone from the JSON.
+  expect((tabData as unknown as { colors?: unknown }).colors).toBe(undefined);
+  expect((tabData as unknown as { disabled?: unknown }).disabled).toBe(undefined);
 });
 
 test("helpers: the row height and indicator length follow the hub rules", () => {

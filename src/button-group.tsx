@@ -1,7 +1,8 @@
 /**
  * MD3 Expressive connected button group for nsh, rebuilt on the token-data
- * architecture (L1 ./tokens/button-group.json + sys.json → L2 ./theme.ts →
- * this renderer; ./button.tsx is the reference implementation,
+ * architecture (L1 component tokens ./button-group-tokens.ts +
+ * ./tokens/button-group.json's non-color columns + sys.json → L2
+ * ./theme.ts → this renderer; ./button.tsx is the reference implementation,
  * ./segmented-button.tsx / ./split-button.tsx the closest siblings —
  * per-segment press hosts with per-corner radii).
  *
@@ -26,22 +27,25 @@
  *   start corners, last segment's end corners — the androidx
  *   connected{Leading,Middle,Trailing}Button shapes). The pre-rebuild
  *   joined pill (1pt md-outline border, hairline dividers, md-surface
- *   group fill) was a pre-spec approximation and is REMOVED (JSON
- *   legacyDelta; none of those tokens exist in the connected sets).
+ *   group fill) was a pre-spec approximation and is REMOVED (the removed
+ *   rows are recorded in ./button-group-tokens.ts's header; none of those
+ *   tokens exist in the connected sets).
  * - Sizes: sm = connected.small (40dp; content metrics from the button
  *   small set — label-large, 20dp icons, 16dp side padding), md =
  *   connected.medium (56dp, the API default; title-medium, 24dp icons,
  *   24dp side padding) — the button-group page defers content metrics to
  *   the button specs, which is the applied evidence (the legacy
  *   label-large/18dp/16dp md row is recorded as superseded).
- * - Colors: the hub defines none for groups ("use the default button or
- *   toggle button color styles") — the applied rows project the replaced
- *   segmented set: selected container secondary-container with
- *   on-secondary-container content; unselected content on-surface over a
- *   TRANSPARENT container (composites over the app surface; hover/focus
- *   state layers render as the semi-transparent layer color); disabled
- *   content on-surface @0.38 with the container per androidx (a selected
- *   segment keeps its fill).
+ * - Colors: COMPONENT TOKENS (md.comp.button-group.*) in
+ *   ./button-group-tokens.ts — the hub defines none for groups ("use the
+ *   default button or toggle button color styles"), so the applied rows
+ *   project the replaced segmented set: selected container
+ *   secondary-container with on-secondary-container content; unselected
+ *   content on-surface over a TRANSPARENT container (composites over the
+ *   app surface; hover/focus state layers render as the semi-transparent
+ *   layer color); disabled content on-surface @0.38 with the container per
+ *   androidx (a selected segment keeps its fill). The source deltas live in
+ *   the token file's header.
  * - Motion: the press-expand is the spec's 15% width multiplier (the hub
  *   standard sets' pressed.item.width.rows; androidx ExpandedRatio 0.15):
  *   the pressed segment gains exactly 15% of its resting width, funded
@@ -98,8 +102,8 @@
  * chrome stays managed so the connected geometry is intact: the custom
  * item keeps the press host, the position's corner silhouette, the
  * selection container fill, a weight shell in expand mode, and the
- * disabled fade at the disabled content opacity (the element-icon
- * contract; the caller owns size and color of the element itself).
+ * disabled fade at the disabled content opacity (the `contentOpacity`
+ * token leaf; the caller owns size and color of the element itself).
  *
  * ── Vertical orientation ──────────────────────────────────────────────
  * `orientation: "vertical"` stacks the segments in a column: the androidx
@@ -123,7 +127,7 @@
  * metrics (platform adaptation; the snapshot has no vertical anatomy).
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
- * (bodies run once per mount) — every role()/props read sits inside a
+ * (bodies run once per mount) — every token/props read sits inside a
  * JSX expression or a computed; the per-segment state lives in accessor
  * closures inside the Each row (rows persist across selection changes,
  * so each row's ripple instance persists with it).
@@ -133,17 +137,17 @@ import type { JSX, ViewStyle } from "nsh";
 import { computed, LayoutAnimation, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
+import { BUTTON_GROUP_TOKENS, type ButtonGroupTokenTree } from "./button-group-tokens";
+import { useComponentTokens } from "./component-tokens";
 import { Icon, type IconName } from "./icon";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
   type CornerToken,
-  type RoleName,
   type SpringToken,
   type TypeRole,
   cornerRadius,
   hitSlopForTarget,
-  role,
   spring,
   springTransition,
   stateLayerBackground,
@@ -205,8 +209,10 @@ export interface ConnectedButtonGroupProps {
   testID?: string;
 }
 
-/** Typed views over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
+/** Typed view over the JSON data (JSON values arrive widened to string; the
+ * cast documents the schema, which is ours and reviewed by tests). The COLOR
+ * tables are component tokens (./button-group-tokens.ts) — the JSON carries
+ * only sizes, shapes, metrics, motion and behavior. */
 interface SizeData {
   height: number;
   betweenSpace: number;
@@ -222,23 +228,7 @@ interface SizeData {
   minSegmentWidth: number;
   pressSpring: SpringToken;
 }
-interface StateColorData {
-  container: RoleName | null;
-  content: RoleName;
-  stateLayer: RoleName;
-}
-interface DisabledColorData {
-  container: null;
-  selectedContainer: { color: RoleName; opacity: number };
-  content: { color: RoleName; opacity: number };
-}
-
 const SIZES = data.size as unknown as Record<ButtonGroupSize, SizeData>;
-const COLORS = data.color as unknown as {
-  selected: StateColorData;
-  unselected: StateColorData;
-  disabled: DisabledColorData;
-};
 
 /** The press-expand spring projection (the JSON's motion.pressExpand):
  * ONE LayoutAnimation config — AnimatedValue cannot bind width/flex, and
@@ -281,33 +271,39 @@ export function segmentGrow(count: number, pressedIndex: number | null, index: n
   return count > 1 ? 1 - EXPAND_RATIO / (count - 1) : 1;
 }
 
-/** The colors of one segment for a selection/disabled state, resolved
- * through the theme roles (null = transparent). Exported because the
- * headless tests can only read TEXT spans (spanStyle): the fixture binds
- * probe Texts to this same resolver — the CDP probe is the visual
- * cross-check (docs/tokens.md). Pure data resolution: call it inside
- * JSX/computed when it must be reactive. */
-export function buttonGroupColors(state: {
-  selected?: boolean;
-  disabled?: boolean;
-}): { container: string | null; content: string; stateLayer: string } {
-  const selected = state.selected ?? false;
+/** The colors of one segment for a selection/disabled state, read from the
+ * component token tree (md.comp.button-group.*) — null = transparent.
+ *
+ * This is the SAME resolver the component runs and the same paths a theme's
+ * `useTheme().comp.button-group.*` reads, so a caller cannot observe a
+ * different value than the one painted. `tokens` is REQUIRED (a context read
+ * belongs in a component body, not a parameter default) — the component
+ * passes the tree it bound in its body. Exported because the headless tests
+ * can only read TEXT spans (spanStyle): the fixture binds probe Texts to this
+ * same resolver — the CDP probe is the visual cross-check (docs/tokens.md).
+ * Pure data: call it inside JSX/computed when it must be reactive (each token
+ * read is tracked). */
+export function buttonGroupColors(
+  state: {
+    selected?: boolean;
+    disabled?: boolean;
+  },
+  tokens: ButtonGroupTokenTree,
+): { container: string | null; content: string; stateLayer: string } {
+  const enabled = state.selected ? tokens.selected : tokens.unselected;
   if (state.disabled) {
-    const d = COLORS.disabled;
-    const fill = selected ? d.selectedContainer : d.container;
     return {
-      container: fill === null ? null : withAlpha(role(fill.color), fill.opacity),
-      content: withAlpha(role(d.content.color), d.content.opacity),
+      container: enabled.disabled.container(),
+      content: enabled.disabled.content(),
       // Unused while disabled (the engine skips hover/focus/active);
       // reported for completeness.
-      stateLayer: role((selected ? COLORS.selected : COLORS.unselected).stateLayer),
+      stateLayer: enabled.stateLayer(),
     };
   }
-  const st = selected ? COLORS.selected : COLORS.unselected;
   return {
-    container: st.container === null ? null : role(st.container),
-    content: role(st.content),
-    stateLayer: role(st.stateLayer),
+    container: enabled.container(),
+    content: enabled.content(),
+    stateLayer: enabled.stateLayer(),
   };
 }
 
@@ -383,6 +379,12 @@ function renderIconSlot(
 /** A connected group of related actions (NOT a selection control — see the
  * header for the distinction from SegmentedButton). */
 export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
+  /** The group's own component tokens (md.comp.button-group.*), bound to the
+   * nearest theme. Bound here, in the body, because a context lookup happens
+   * once; this is also why an UNREGISTERED group still renders: the defaults
+   * live in the component's definition, not in the app's theme. */
+  const tokens = useComponentTokens(BUTTON_GROUP_TOKENS);
+
   // The segment currently held down (expandOnPress mode only).
   const pressed = signal<string | null>(null);
 
@@ -456,7 +458,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
           const segDisabled = () => o().disabled === true;
           const segSelected = () => props.value.includes(o().id);
           const colors = () =>
-            buttonGroupColors({ selected: segSelected(), disabled: segDisabled() });
+            buttonGroupColors({ selected: segSelected(), disabled: segDisabled() }, tokens);
           /** The flat state-layer for hover/focus (theme helper: the
            * unselected container is transparent, so the layer renders
            * semi-transparent over the app surface; the selected segment
@@ -578,7 +580,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
                   (the element-icon contract: the caller owns its color). */}
               {o().content != null ? (
                 segDisabled() ? (
-                  <View style={{ opacity: COLORS.disabled.content.opacity }}>
+                  <View style={{ opacity: tokens.unselected.disabled.contentOpacity() }}>
                     {o().content}
                   </View>
                 ) : (
@@ -591,7 +593,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
                     s().iconSize,
                     colors().content,
                     segDisabled(),
-                    COLORS.disabled.content.opacity,
+                    tokens.unselected.disabled.contentOpacity(),
                   )}
                   {o().label != null ? (
                     <Text style={[typeStyle(s().typeRole), { color: colors().content }]}>

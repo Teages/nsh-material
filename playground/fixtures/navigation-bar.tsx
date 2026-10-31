@@ -25,7 +25,9 @@
 import { mount, signal, Text, View } from "nsh";
 
 import { Badge } from "../../src/badge";
+import { useComponentTokens } from "../../src/component-tokens";
 import { NavigationBar, navigationBarItemColors } from "../../src/navigation-bar";
+import { NAVIGATION_BAR_TOKENS } from "../../src/navigation-bar-tokens";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -39,6 +41,11 @@ function Probe(props: { id: string; color: string }) {
 }
 
 function DemoApp() {
+  // The bar's own token tree, bound in this fixture body exactly as the
+  // component binds it (the probes then read the same resolved values).
+  const tokens = useComponentTokens(NAVIGATION_BAR_TOKENS);
+  const itemColors = (state: Parameters<typeof navigationBarItemColors>[0]) =>
+    navigationBarItemColors(state, tokens);
   const value = signal("home");
   const five = signal("one");
   const horizontal = signal("inbox");
@@ -59,20 +66,20 @@ function DemoApp() {
 
         {/* Resolver probes — enabled states (see the header's evidence
             boundary): the flexible set's colors. */}
-        <Probe id="probe-active-indicator" color={navigationBarItemColors({ selected: true }).indicator} />
-        <Probe id="probe-active-icon" color={navigationBarItemColors({ selected: true }).icon} />
-        <Probe id="probe-active-label" color={navigationBarItemColors({ selected: true }).label} />
-        <Probe id="probe-inactive-icon" color={navigationBarItemColors({ selected: false }).icon} />
-        <Probe id="probe-inactive-label" color={navigationBarItemColors({ selected: false }).label} />
-        <Probe id="probe-state-layer" color={navigationBarItemColors({ selected: true }).stateLayer} />
-        <Probe id="probe-ripple" color={navigationBarItemColors({ selected: true }).ripple} />
+        <Probe id="probe-active-indicator" color={itemColors({ selected: true }).indicator} />
+        <Probe id="probe-active-icon" color={itemColors({ selected: true }).icon} />
+        <Probe id="probe-active-label" color={itemColors({ selected: true }).label} />
+        <Probe id="probe-inactive-icon" color={itemColors({ selected: false }).icon} />
+        <Probe id="probe-inactive-label" color={itemColors({ selected: false }).label} />
+        <Probe id="probe-state-layer" color={itemColors({ selected: true }).stateLayer} />
+        <Probe id="probe-ripple" color={itemColors({ selected: true }).ripple} />
         <Probe
           id="probe-hover-background"
-          color={navigationBarItemColors({ selected: true }).hoverBackground}
+          color={itemColors({ selected: true }).hoverBackground}
         />
         <Probe
           id="probe-focus-background"
-          color={navigationBarItemColors({ selected: true }).focusBackground}
+          color={itemColors({ selected: true }).focusBackground}
         />
 
         {/* Resolver probes — the START-icon (horizontal) item's label:
@@ -80,25 +87,25 @@ function DemoApp() {
             start label to the ACTIVE ICON color (on-secondary-container). */}
         <Probe
           id="probe-start-active-label"
-          color={navigationBarItemColors({ selected: true, iconPositionStart: true }).label}
+          color={itemColors({ selected: true, iconPositionStart: true }).label}
         />
         <Probe
           id="probe-start-inactive-label"
-          color={navigationBarItemColors({ selected: false, iconPositionStart: true }).label}
+          color={itemColors({ selected: false, iconPositionStart: true }).label}
         />
 
         {/* Resolver probes — the disabled treatment (androidx: the
             inactive content colors at 0.38, indicator undimmed even on a
             selected disabled item) */}
-        <Probe id="probe-disabled-icon" color={navigationBarItemColors({ selected: false, disabled: true }).icon} />
-        <Probe id="probe-disabled-label" color={navigationBarItemColors({ selected: false, disabled: true }).label} />
+        <Probe id="probe-disabled-icon" color={itemColors({ selected: false, disabled: true }).icon} />
+        <Probe id="probe-disabled-label" color={itemColors({ selected: false, disabled: true }).label} />
         <Probe
           id="probe-disabled-selected-indicator"
-          color={navigationBarItemColors({ selected: true, disabled: true }).indicator}
+          color={itemColors({ selected: true, disabled: true }).indicator}
         />
         <Probe
           id="probe-disabled-selected-icon"
-          color={navigationBarItemColors({ selected: true, disabled: true }).icon}
+          color={itemColors({ selected: true, disabled: true }).icon}
         />
       </View>
 

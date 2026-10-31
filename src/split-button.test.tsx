@@ -1,21 +1,24 @@
 /**
  * Targeted validation for the token-stack SplitButton rebuild: variant
- * content colors read through the theme roles (label spans) and through
- * the component's own `splitButtonColors` resolver (fixture probes),
- * per-size typescale, the hub size-set geometry (heights, trailing toggle
- * width, inner-corner tokens, menu-icon offsets), the menu cycle (open →
- * select closes + reports → toggle closes), disabled gating, theme-switch
- * reactivity, the leading-icon contract, the icon-only leading action
- * (label omitted) and the platform press-feedback
- * branches. Theme values asserted here come from /theme.json — the test
- * fails if either the data pipeline or theme.json drifts.
+ * content colors read on the real label spans and through the component's
+ * own `splitButtonColors` resolver over the component token tree (fixture
+ * probes), the token definitions' shape, the per-size typescale, the hub
+ * size-set geometry (heights, trailing toggle width, inner-corner tokens,
+ * menu-icon offsets), the menu cycle (open → select closes + reports →
+ * toggle closes), disabled gating, theme-switch reactivity, the
+ * leading-icon contract, the icon-only leading action (label omitted) and
+ * the platform press-feedback branches. Theme values asserted here come
+ * from /theme.json — the test fails if either the data pipeline or
+ * theme.json drifts.
  *
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only. The action-label span IS the real component's Text (content
  * color; queried on the real `<testID>-action` segment), but
  * container/divider/outline colors are NOT carried by any span of the
  * real nodes — those assertions run through fixture probes bound to
- * `splitButtonColors` and therefore verify the RESOLVER's values and
+ * `splitButtonColors` over the tree the fixture binds
+ * (`useComponentTokens(SPLIT_BUTTON_TOKENS)` — md.comp.split-button.*), and
+ * therefore verify the RESOLVER's values and
  * reactivity, NOT the rendered visuals (pending the showcase / CDP
  * runtime verification wave, docs/tokens.md). Probes carry every resolved
  * value as the probe text's COLOR — the headless engine does not populate
@@ -24,19 +27,15 @@
  * caption. Geometry and behavior (menu, presses, gating) run against the
  * real component. The chevron's rotation and the per-corner morphs are
  * Animated/transition values the headless API cannot read — pinned
- * through the token DATA (JSON assertions) + inspection, stated per test.
+ * through the token DATA (JSON + token-definition assertions) +
+ * inspection, stated per test.
  */
 
 import { expect, open, test } from "nsh/test";
 
+import { SPLIT_BUTTON_TOKENS } from "./split-button-tokens";
+import { cornerRadius, hitSlopForTarget, spring, springTransition, type CornerToken } from "./theme";
 import splitButtonData from "./tokens/split-button.json";
-import {
-  type CornerToken,
-  cornerRadius,
-  hitSlopForTarget,
-  spring,
-  springTransition,
-} from "./theme";
 
 /** theme.json light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
@@ -94,8 +93,9 @@ test("resolver probes: container/content/divider/outline follow md.comp.button.*
   // Content colors (redundant with the label spans, kept for the matrix).
   expect(app.spanStyle("id:probe-filled-content >> text:probe-filled-content").color).toBe(LIGHT.onPrimary);
   expect(app.spanStyle("id:probe-outlined-content >> text:probe-outlined-content").color).toBe(LIGHT.onSurfaceVariant);
-  // The divider approximation rows (no official token — see the JSON's
-  // dividerNote): content color @20%, outlined md-outline @100%.
+  // The divider approximation rows (no official token — see
+  // ./split-button-tokens.ts's divider note): content color @20%,
+  // outlined md-outline @100%.
   expect(app.spanStyle("id:probe-filled-divider >> text:probe-filled-divider").color).toBe("#ffffff33");
   expect(app.spanStyle("id:probe-tonal-divider >> text:probe-tonal-divider").color).toBe("#1d192b33");
   expect(app.spanStyle("id:probe-elevated-divider >> text:probe-elevated-divider").color).toBe("#6750a433");
@@ -223,11 +223,11 @@ test("disabled: both segments reject presses and the disabled tokens show", asyn
   expect(app.spanStyle("id:probe-filled-disabled-container >> text:probe-filled-disabled-container").color).toBe(DISABLED.container);
   expect(app.spanStyle("id:probe-filled-disabled-divider >> text:probe-filled-disabled-divider").color).toBe(DISABLED.divider);
   // The outlined border stays outline-variant while disabled (hub token;
-  // full alpha — androidx dims it, recorded as a delta in the JSON).
+  // full alpha — androidx dims it, recorded as a delta in the token file).
   expect(app.spanStyle("id:probe-outlined-disabled-outline >> text:probe-outlined-disabled-outline").color).toBe(LIGHT.outlineVariant);
 });
 
-test("theme switching: role() is reactive to the system appearance", async () => {
+test("theme switching: the tokens are reactive to the system appearance", async () => {
   const app = await open("../playground/fixtures/split-button.tsx");
   expect(app.spanStyle("id:sb-filled-action >> text:Save").color).toBe(LIGHT.onPrimary);
   await app.setColorScheme("dark");
@@ -296,20 +296,84 @@ test("motion + divider data: the morph spring, rotation scheme and divider opaci
   // The chevron rotation is pinned to the hub's STANDARD scheme.
   expect(motion.chevronRotation.scheme).toBe("standard");
   expect(motion.chevronRotation.token).toBe("fastSpatial");
-  // State-layer opacities resolve through sys.json, never duplicated.
+  // State-layer opacities resolve through sys.json, never duplicated. The
+  // divider rows (content @20%, outline @100%, disabled on-surface @0.12)
+  // are token DERIVATIONS now — their resolved alpha is pinned by the
+  // resolver probes above (…#33 / …#1f) and their shape by the token-
+  // definition test below; the variant rows here carry elevation only.
   const variants = splitButtonData.variant as unknown as Record<
     string,
-    { divider: { opacity: number }; disabledDivider: { opacity: number }; elevation: { rest: string; disabled?: string } }
+    { elevation: { rest: string; disabled?: string } }
   >;
-  for (const key of ["filled", "tonal", "elevated"]) {
-    expect(variants[key].divider.opacity).toBe(0.2);
-  }
-  expect(variants.outlined.divider.opacity).toBe(1);
-  for (const key of Object.keys(variants)) {
-    expect(variants[key].disabledDivider.opacity).toBe(0.12);
-  }
+  expect("divider" in variants.filled).toBe(false);
+  expect("disabledDivider" in variants.filled).toBe(false);
+  expect("container" in variants.filled).toBe(false);
   // Only elevated carries a rest shadow; it drops when disabled.
   expect(variants.filled.elevation.rest).toBe("level0");
   expect(variants.elevated.elevation.rest).toBe("level1");
   expect(variants.elevated.elevation.disabled).toBe("level0");
+});
+
+test("token definitions: the four variant rows are component tokens whose paths are the override keys", () => {
+  // The definition is pure data — walkable without a mounted app (the
+  // component-tokens.test.tsx pattern).
+  const paths: string[] = [];
+  const leafKinds: Record<string, string> = {};
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        const path = prefix.concat(key).join(".");
+        paths.push(path);
+        leafKinds[path] = kind(value);
+      }
+    }
+  };
+  walk(SPLIT_BUTTON_TOKENS.def as Record<string, unknown>, ["comp", "split-button"]);
+  for (const variant of ["filled", "tonal", "elevated", "outlined"]) {
+    for (const leaf of [
+      "container",
+      "content",
+      "stateLayer",
+      "outline",
+      "divider",
+      "disabled.container",
+      "disabled.content",
+      "disabled.outline",
+      "disabled.divider",
+    ]) {
+      expect(paths).toContain(`comp.split-button.${variant}.${leaf}`);
+    }
+  }
+  // 5 enabled leaves + 4 disabled ones per variant; the disabled rows color
+  // no state layer (the engine skips hover/focus/active while disabled).
+  expect(paths.length).toBe(4 * (5 + 4));
+  // Leaf kinds: variant 2/3/4 rest on role references, outlined's container
+  // and every non-outlined border are null literals, the disabled rows and
+  // the divider approximations are derivations.
+  expect(leafKinds["comp.split-button.filled.container"]).toBe("reference");
+  expect(leafKinds["comp.split-button.elevated.container"]).toBe("reference");
+  expect(leafKinds["comp.split-button.outlined.container"]).toBe("literal");
+  expect(leafKinds["comp.split-button.filled.outline"]).toBe("literal");
+  expect(leafKinds["comp.split-button.outlined.outline"]).toBe("reference");
+  expect(leafKinds["comp.split-button.filled.divider"]).toBe("derive");
+  expect(leafKinds["comp.split-button.outlined.divider"]).toBe("reference");
+  expect(leafKinds["comp.split-button.filled.disabled.container"]).toBe("derive");
+  expect(leafKinds["comp.split-button.filled.disabled.content"]).toBe("derive");
+  expect(leafKinds["comp.split-button.filled.disabled.divider"]).toBe("derive");
+  expect(leafKinds["comp.split-button.outlined.disabled.outline"]).toBe("reference");
+  expect(leafKinds["comp.split-button.filled.disabled.stateLayer"]).toBe(undefined);
+  // Values (field-wise): the disabled pair and the outlined rows.
+  const def = SPLIT_BUTTON_TOKENS.def as unknown as Record<string, any>;
+  expect(def.outlined.container).toBeNull();
+  expect(def.filled.disabled.outline).toBeNull();
+  expect(def.outlined.disabled.container).toBeNull();
 });

@@ -1,12 +1,14 @@
 /**
  * MD3 Expressive navigation drawer for nsh, rebuilt on the token-data
- * architecture (L1 ./tokens/navigation-drawer.json → L2 ./theme.ts → this
- * renderer); button.tsx is the reference layering, navigation-rail.tsx
+ * architecture (L1 ./navigation-drawer-tokens.ts +
+ * ./tokens/navigation-drawer.json → L2 ./theme.ts → this renderer);
+ * button.tsx is the reference layering, navigation-rail.tsx
  * (R8c) the family precedent — the drawer item IS the rail's expanded
  * item pattern: a full-content-width pill row whose content rides the
  * indicator's colors.
  *
- * ── Where every value comes from (all in ./tokens/navigation-drawer.json,
+ * ── Where every value comes from (geometry in
+ *    ./tokens/navigation-drawer.json, colors in ./navigation-drawer-tokens.ts;
  *    sources cited there) ────────────────────────────────────────────────
  * - The hub's ONLY drawer set is the baseline md.comp.navigation-drawer
  *   (67 rows; the Expressive note points to the expanded nav rail for new
@@ -22,7 +24,9 @@
  *   divider.color, scrim NV20@40) are transcribed, never applied — the
  *   scrim rides androidx ScrimDefaults (scrim @ 32%), the divider entry
  *   renders md.comp.divider.color (outline-variant, per the replacement
- *   annotation).
+ *   annotation) through ./divider-tokens.ts. The color rows are COMPONENT
+ *   TOKENS now (md.comp.navigation-drawer.*): the token file's header
+ *   records the sources and deltas.
  * - R9A RULING (JSON drawerRulings.inactivePressedLayer): the hub's
  *   inactive.pressed.state-layer row says on-secondary-container while
  *   its hover/focus siblings say on-surface (and androidx is silent).
@@ -82,6 +86,8 @@
 import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, platform, Scroll, Text, View } from "nsh";
 
+import { useComponentTokens } from "./component-tokens";
+import { DIVIDER_TOKENS } from "./divider-tokens";
 import { Icon, type IconName } from "./icon";
 import {
   createSpringFade,
@@ -91,17 +97,19 @@ import {
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
 } from "./motion";
+import {
+  NAVIGATION_DRAWER_TOKENS,
+  type NavigationDrawerTokenTree,
+} from "./navigation-drawer-tokens";
 import { createRipple } from "./ripple";
 import {
   STATE_LAYER_OPACITY,
   blend,
   type CornerToken,
   type ElevationLevel,
-  type RoleName,
   type TypeRole,
   cornerRadius,
   elevationStyle,
-  role,
   spring,
   springTransition,
   typeStyle,
@@ -182,14 +190,11 @@ export interface NavigationDrawerProps {
  * the cast documents the schema, which is ours and reviewed by tests). */
 interface ContainerSet {
   width: number;
-  standardColor: RoleName;
-  modalColor: RoleName;
   standardElevation: ElevationLevel;
   modalElevation: ElevationLevel;
   shapeEnd: CornerToken;
   headlineBottomSpace: number;
   itemInset: number;
-  scrimOpacity: number;
 }
 interface ItemSet {
   iconSize: number;
@@ -200,16 +205,8 @@ interface ItemSet {
   iconLabelSpace: number;
   labelTypeRole: TypeRole;
   activeLabelEmphasized: boolean;
-  activeIndicator: { color: RoleName };
-  label: { activeColor: RoleName; inactiveColor: RoleName };
-  icon: { activeColor: RoleName; inactiveColor: RoleName };
-  stateLayers: {
-    active: { hover: RoleName; focus: RoleName; pressed: RoleName };
-    inactive: { hover: RoleName; focus: RoleName; pressed: RoleName };
-  };
 }
 interface HeadlineSet {
-  color: RoleName;
   typeRole: TypeRole;
 }
 interface Data {
@@ -231,13 +228,19 @@ const IS_ANDROID = platform.os === "android";
  * title-small text); this vertical padding is an engineering constant. */
 const SECTION_LABEL_PAD = 12;
 
-/** The colors of a drawer item for a selection state, resolved through
- * the theme roles. Exported because the headless tests can only read
- * TEXT spans (spanStyle) while icons and pills draw on Canvas/Views —
- * the fixture binds probe Texts to this same resolver; the CDP probe is
- * the visual cross-check (docs/tokens.md verification status). Pure data
- * resolution: call it inside JSX/computed when it must be reactive. */
-export function navigationDrawerItemColors(options: { selected: boolean }): {
+/** The colors of a drawer item for a selection state, read from the component
+ * token tree (md.comp.navigation-drawer.*). Exported because the headless
+ * tests can only read TEXT spans (spanStyle) while icons and pills draw on
+ * Canvas/Views — the fixture binds probe Texts to this same resolver; the CDP
+ * probe is the visual cross-check (docs/tokens.md verification status). Pure
+ * data resolution: call it inside JSX/computed when it must be reactive.
+ * `tokens` is required — the component passes the tree it bound in its body,
+ * the fixture binds its own (a context read belongs in a component body, not a
+ * parameter default). */
+export function navigationDrawerItemColors(
+  options: { selected: boolean },
+  tokens: NavigationDrawerTokenTree,
+): {
   icon: string;
   label: string;
   indicator: string;
@@ -245,23 +248,14 @@ export function navigationDrawerItemColors(options: { selected: boolean }): {
   focus: string;
   pressed: string;
 } {
-  if (options.selected) {
-    return {
-      icon: role(ITEM.icon.activeColor),
-      label: role(ITEM.label.activeColor),
-      indicator: role(ITEM.activeIndicator.color),
-      hover: role(ITEM.stateLayers.active.hover),
-      focus: role(ITEM.stateLayers.active.focus),
-      pressed: role(ITEM.stateLayers.active.pressed),
-    };
-  }
+  const row = options.selected ? tokens.item.active : tokens.item.inactive;
   return {
-    icon: role(ITEM.icon.inactiveColor),
-    label: role(ITEM.label.inactiveColor),
-    indicator: role(ITEM.activeIndicator.color),
-    hover: role(ITEM.stateLayers.inactive.hover),
-    focus: role(ITEM.stateLayers.inactive.focus),
-    pressed: role(ITEM.stateLayers.inactive.pressed),
+    icon: row.icon(),
+    label: row.label(),
+    indicator: tokens.item.indicator(),
+    hover: row.hoverLayer(),
+    focus: row.focusLayer(),
+    pressed: row.pressedLayer(),
   };
 }
 
@@ -284,6 +278,13 @@ type ViewStyleEnd = { borderTopRightRadius: number; borderBottomRightRadius: num
  * variants. Dividers ride md.comp.divider.color (the replacement for the
  * deprecated drawer divider row): outline-variant, full content width. */
 function DrawerContent(props: NavigationDrawerProps) {
+  /** The drawer's own component tokens (md.comp.navigation-drawer.*), bound
+   * to the nearest theme — the headline/divider colors are leaves. The
+   * divider entry renders the divider component's own token
+   * (md.comp.divider.color → outline-variant), per the hub's replacement
+   * annotation, so its tree is bound here too. */
+  const tokens = useComponentTokens(NAVIGATION_DRAWER_TOKENS);
+  const dividerTokens = useComponentTokens(DIVIDER_TOKENS);
   return (
     <>
       {props.header ? (
@@ -308,7 +309,7 @@ function DrawerContent(props: NavigationDrawerProps) {
         >
           <Text
             numberOfLines={1}
-            style={[typeStyle(HEADLINE.typeRole), { color: role(HEADLINE.color) }]}
+            style={[typeStyle(HEADLINE.typeRole), { color: tokens.headline() }]}
           >
             {props.headline}
           </Text>
@@ -340,7 +341,7 @@ function DrawerContent(props: NavigationDrawerProps) {
                     style={{
                       height: 1,
                       alignSelf: "stretch",
-                      backgroundColor: role("outlineVariant"),
+                      backgroundColor: dividerTokens.color(),
                     }}
                   />
                 ) : (
@@ -355,7 +356,7 @@ function DrawerContent(props: NavigationDrawerProps) {
                   >
                     <Text
                       numberOfLines={1}
-                      style={[typeStyle(HEADLINE.typeRole), { color: role(HEADLINE.color) }]}
+                      style={[typeStyle(HEADLINE.typeRole), { color: tokens.headline() }]}
                     >
                       {e.label}
                     </Text>
@@ -371,7 +372,8 @@ function DrawerContent(props: NavigationDrawerProps) {
               const ripple = createRipple();
               const it = () => entry() as NavigationDrawerItem;
               const selected = () => props.value === it().id;
-              const colors = () => navigationDrawerItemColors({ selected: selected() });
+              const colors = () =>
+                navigationDrawerItemColors({ selected: selected() }, tokens);
               return (
                 <View
                   role="tab"
@@ -465,6 +467,9 @@ function DrawerContent(props: NavigationDrawerProps) {
 /** The inline dock (standard / dismissible — identical styling per the
  * hub's standard rows; androidx gives both sheets the same defaults). */
 function DrawerDock(props: NavigationDrawerProps & { children?: JSX.Element }) {
+  /** The drawer's own component tokens (md.comp.navigation-drawer.*) — the
+   * standard dock's fill is a token leaf. */
+  const tokens = useComponentTokens(NAVIGATION_DRAWER_TOKENS);
   const w = props.width ?? CONTAINER.width;
   return (
     <View
@@ -476,7 +481,7 @@ function DrawerDock(props: NavigationDrawerProps & { children?: JSX.Element }) {
           width: w,
           alignSelf: "stretch",
           flexDirection: "column",
-          backgroundColor: role(CONTAINER.standardColor),
+          backgroundColor: tokens.container.standard(),
           ...elevationStyle(CONTAINER.standardElevation),
           ...endShape(CONTAINER.width),
           overflow: "hidden",
@@ -564,6 +569,9 @@ type DrawerOverlayProps = NavigationDrawerProps & {
  * header's legacy approximation note; width is a layout constant in
  * practice). */
 function DrawerOverlay(props: DrawerOverlayProps) {
+  /** The drawer's own component tokens (md.comp.navigation-drawer.*) — the
+   * modal sheet's fill and the scrim (scrim @ 0.32) are token leaves. */
+  const tokens = useComponentTokens(NAVIGATION_DRAWER_TOKENS);
   const open = () => props.open ?? true;
   const w = props.width ?? CONTAINER.width;
   // The scrim: one opacity spring on the default-effects token (see
@@ -641,7 +649,7 @@ function DrawerOverlay(props: DrawerOverlayProps) {
             right: 0,
             bottom: 0,
             zIndex: 50,
-            backgroundColor: withAlpha(role("scrim"), CONTAINER.scrimOpacity),
+            backgroundColor: tokens.container.scrim(),
           },
           scrim.style,
         ]}
@@ -670,7 +678,7 @@ function DrawerOverlay(props: DrawerOverlayProps) {
             zIndex: 50,
             width: w,
             flexDirection: "column",
-            backgroundColor: role(CONTAINER.modalColor),
+            backgroundColor: tokens.container.modal(),
             ...elevationStyle(CONTAINER.modalElevation),
             ...endShape(CONTAINER.width),
             overflow: "hidden",
