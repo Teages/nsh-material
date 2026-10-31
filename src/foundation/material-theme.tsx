@@ -30,15 +30,14 @@ import type { JSX, TextStyle } from "nsh";
 
 import type { ColorScheme, ColorSchemeVariant } from "./color-scheme";
 import { createColorScheme } from "./color-scheme";
+import { BASELINE_REF } from "../color/baseline";
 import { REF_PALETTES, REF_TONES } from "../color/ref";
 import type { RefKey } from "../color/ref";
 import sys from "./tokens/sys.json";
 import {
   ROLE_NAMES,
   cornerAtScope,
-  cornerIn,
   refAtScope,
-  refIn,
   roleAtScope,
   roleIn,
   typeAtScope,
@@ -91,32 +90,36 @@ const REF_KEYS = REF_PALETTES.flatMap((palette) =>
 );
 
 /**
- * `md.ref.palette.*` defaults. A reference tone is a LEAF: the value comes from
- * the nearest scope's ladder (scheme or baseline). Its group is enumerable, so
- * `md.ref.palette()` reads the whole ladder.
+ * `md.ref.palette.*` defaults. A reference tone is a LEAF whose baseline is the
+ * published ladder; the nearest scope's ladder (an explicit tone or its scheme)
+ * is answered by the namespace's `scopeValue` hook, so this layer publishes the
+ * bottom of the chain only. Its group is enumerable, so `md.ref.palette()`
+ * reads the whole ladder.
  */
-function refDefaults(node: ThemeScopeNode | null): TokenDefaults {
+function refDefaults(): TokenDefaults {
   return {
     at(path) {
       if (path.length === 0) return undefined;
       if (path[0] !== "palette") return undefined;
       if (path.length === 1) return { kind: "group", keys: REF_KEYS };
       if (path.length > 2) return undefined;
-      return { kind: "value", value: refIn(node, path[1] as RefKey) };
+      return { kind: "value", value: BASELINE_REF[path[1] as RefKey] };
     },
   };
 }
 
 /**
- * `md.sys.*` defaults. Every leaf reads the nearest scope (the scheme, an
- * explicit assignment, the `reset` baseline); the groups (`md.sys.color`,
- * `md.sys.shape.corner`) are enumerable, so calling one aggregates it.
+ * `md.sys.*` defaults. The nearest scope (an explicit assignment or its scheme,
+ * up to `reset`) is answered by the namespace's `scopeValue` hook; a leaf only
+ * publishes the app's static baseline, so the chain is walked once. The groups
+ * (`md.sys.color`, `md.sys.shape.corner`) are enumerable, so calling one
+ * aggregates it.
  *
  * `sys.type` is a leaf whose VALUE is an object, so an override of one field
  * (`{ fontWeight: 700 }`) merges over the baseline fragment — the resolver owns
  * that, this layer only publishes the baseline.
  */
-function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
+function sysDefaults(): TokenDefaults {
   return {
     at(path) {
       const [layer, a, b] = path;
@@ -126,7 +129,9 @@ function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
       if (layer === "color") {
         if (a === undefined) return { kind: "group", keys: ROLE_KEYS };
         if (b !== undefined) return undefined;
-        return { kind: "value", value: roleIn(node, a as RoleName) };
+        // `null` scope = the app's static baseline: the per-scope answer was
+        // the namespace's `scopeValue` hook, so this is not a second walk.
+        return { kind: "value", value: roleIn(null, a as RoleName) };
       }
       if (layer === "type") {
         if (a === undefined) return { kind: "group", keys: TYPE_KEYS };
@@ -136,7 +141,7 @@ function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
       if (layer === "shape" && a === "corner") {
         if (b === undefined) return { kind: "group", keys: CORNER_KEYS };
         if (path.length > 3) return undefined;
-        return { kind: "value", value: cornerIn(node, b as CornerToken) };
+        return { kind: "value", value: sys.shape.corner[b as CornerToken] };
       }
       return undefined;
     },
@@ -148,7 +153,7 @@ function themeFor(node: ThemeScopeNode | null): BaseTheme {
   const refNs: TokenNamespace = {
     segments: ["ref"],
     scope: node,
-    defaults: refDefaults(node),
+    defaults: refDefaults(),
     // A scheme is a bulk `ref.palette` assignment at its scope, so a nearer
     // scheme answers before a farther explicit tone.
     scopeValue: (scope, path) =>
@@ -159,7 +164,7 @@ function themeFor(node: ThemeScopeNode | null): BaseTheme {
   const sysNs: TokenNamespace = {
     segments: ["sys"],
     scope: node,
-    defaults: sysDefaults(node),
+    defaults: sysDefaults(),
     // Same for `sys.color`: the scope's own assignment, else its scheme.
     scopeValue: (scope, path) => {
       if (path[0] === "color" && path.length === 2) return roleAtScope(scope, path[1] as RoleName);

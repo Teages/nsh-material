@@ -1,6 +1,6 @@
 /**
  * MD3 progress indicators for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens.json → L2 ./theme.ts → this renderer). Linear and
+ * (L1 ./tokens.json → L2 ../../foundation/theme.ts → this renderer). Linear and
  * circular, flat and wavy, determinate and indeterminate — the hub's MERGED
  * md.comp.progress-indicator sets (specs.md lastmod 2026-02-27) are the
  * authoritative data; androidx ProgressIndicator.kt / WavyProgressIndicator.kt

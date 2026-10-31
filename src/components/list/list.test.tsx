@@ -6,7 +6,7 @@
  * resolver probes for the View/Canvas colors (containers, state layers,
  * icons — spanStyle cannot read those), light/dark re-resolution, the
  * one/two/three-line derivation + JSON geometry pins, the expressive shape
- * ladder, the component-token definition (src/list-tokens.ts) and the
+ * ladder, the component-token definition (./tokens.ts) and the
  * additive capabilities (overline, trailing text, icon-name slots, segmented
  * variant, the md.comp.list.expand group, the long-press selection mode,
  * swipe-to-dismiss with its disabled contract). Theme values asserted here
@@ -200,7 +200,7 @@ test("data pins: the container/item geometry and spacing are field-exact", () =>
       iconSize: { value: number };
     };
   };
-  // The color column moved to the component tokens (src/list-tokens.ts).
+  // The color column moved to the component tokens (./tokens.ts).
   expect((data.container as unknown as { color?: string }).color).toBe(undefined);
   expect(data.container.shape).toBe("large");
   expect(data.container.segmentedGap).toBe(2);
@@ -246,7 +246,7 @@ test("data pins: the expressive shape ladder names the hub tokens", () => {
   expect(data.shapes.selected).toBe("large");
   // androidx animates the shapes on FastSpatial (ListItem.kt:1504)
   expect(data.shapes.pressSpring).toBe("fastSpatial");
-  // The color columns moved to the component tokens (src/list-tokens.ts);
+  // The color columns moved to the component tokens (./tokens.ts);
   // the state-layer opacities are the sys rates, not a JSON duplicate.
   expect(data.colors).toBe(undefined);
   expect(data.stateLayer).toBe(undefined);
@@ -490,7 +490,7 @@ test("data pins: the expand geometry and the dismiss thresholds name their sourc
     dismiss: { positionalThreshold: number; velocityThreshold: number };
   };
   // md.comp.list.expand (hub specs.md List - Expand) — shapes stay in the
-  // JSON, colors moved to src/list-tokens.ts.
+  // JSON, colors moved to ./tokens.ts.
   expect(data.expand.containerShape).toBe("large");
   expect(data.expand.trailingIconShape).toBe("full");
   expect(data.expand.chipSize).toBe(40); // renderer decision, cited in the JSON

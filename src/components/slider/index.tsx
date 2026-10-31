@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive slider for nsh, rebuilt on the token-data architecture
- * (L1 ./slider-tokens.ts for the COLOR rows + ./tokens.json for the
- * geometry/type rows → L2 ./theme.ts → this renderer; ./button.tsx is the
+ * (L1 ./tokens.ts for the COLOR rows + ./tokens.json for the
+ * geometry/type rows → L2 ../../foundation/theme.ts → this renderer; ../button/index.tsx is the
  * reference implementation this follows).
  *
  * ── Where every value comes from (both token files cite sources) ──────
@@ -37,7 +37,7 @@
  *   The library's single-ripple strategy governs press-host controls;
  *   this drag control uses its spec's own feedback.
  * - Value indicator (labeled): inverse-surface pill with inverse-on-
- *   surface text (md.comp.slider.valueIndicator.* in ./slider-tokens.ts)
+ *   surface text (md.comp.slider.valueIndicator.* in ./tokens.ts)
  *   at the hub's mixed type row — size/line-height from
  *   label-large (14/20), weight/tracking from body-large (400/0.5),
  *   verbatim token rows — 12dp above the handle top
@@ -321,7 +321,7 @@ type End = 0 | 1;
 export function Slider(props: SliderProps) {
   /** The Slider's own component tokens (md.comp.slider.*), bound to the
    * nearest theme once per body — an unregistered slider still resolves the
-   * defaults in ./slider-tokens.ts. */
+   * defaults in ./tokens.ts. */
   const tokens = useCompTokens<SliderTokenContract>("slider", SLIDER_TOKENS);
   let track: YNode | undefined;
   // Gesture state, kept in plain closures: measured once per drag on grant,

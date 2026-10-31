@@ -275,11 +275,7 @@ interface Answer {
   readonly value: unknown;
 }
 
-/** Reads the value at `path` (the whole resolution, see the module header). */
-export function tokenValueAt(ns: TokenNamespace, path: readonly string[]): unknown {
-  return resolve(ns, path, undefined);
-}
-
+/** The resolution at `path` (see the module header). */
 function resolve(
   ns: TokenNamespace,
   path: readonly string[],

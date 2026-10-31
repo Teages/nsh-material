@@ -1,12 +1,12 @@
 /**
  * MD3 lists for nsh — `List` (the grouping surface) and `ListItem`, rebuilt
- * on the token-data architecture (L1 component tokens ./list-tokens.ts +
- * ./tokens.json's non-color columns + sys.json → L2 ./theme.ts → this
- * renderer; ./button.tsx is the reference implementation this follows).
+ * on the token-data architecture (L1 component tokens ./tokens.ts +
+ * ./tokens.json's non-color columns + sys.json → L2 ../../foundation/theme.ts → this
+ * renderer; ../button/index.tsx is the reference implementation this follows).
  * Sources: hub docs/components/lists (md.comp.list — the common set mixes
  * baseline and EXPRESSIVE rows; the expressive variant is applied per the R8
  * precedent) + androidx ListItem.kt / ListItemDefaults.kt / ListTokens.kt.
- * Colors are cited in ./list-tokens.ts, geometry in the JSON; the notes
+ * Colors are cited in ./tokens.ts, geometry in the JSON; the notes
  * below only carry the renderer's own decisions.
  *
  * ── Anatomy (hub measurements) ─────────────────────────────────────────
@@ -182,7 +182,7 @@ export interface ListItemProps {
 
 /** Typed view over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). The
- * COLOR tables are component tokens now (./list-tokens.ts) — the JSON
+ * COLOR tables are component tokens now (./tokens.ts) — the JSON
  * carries only geometry, type roles and the expand chip's size. */
 interface ListData {
   container: { shape: CornerToken; segmentedGap: number };
@@ -322,7 +322,7 @@ export function listItemColors(
 }
 
 /** The resolved colors of the expand group (md.comp.list.expand.* —
- * ./list-tokens.ts): the trailing chip's container + icon and the
+ * ./tokens.ts): the trailing chip's container + icon and the
  * group/item container. Exported for the headless probe-fixture pattern
  * (same evidence boundary as listItemColors; the tree is a required
  * parameter). Pure data: call it inside JSX/computed when it must be

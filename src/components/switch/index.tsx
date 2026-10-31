@@ -1,12 +1,12 @@
 /**
  * MD3 switch for nsh, rebuilt on the token-data architecture
- * (L1 component tokens ./switch-tokens.ts + ./tokens.json's
- * non-color columns + sys.json → L2 ./theme.ts → this renderer).
+ * (L1 component tokens ./tokens.ts + ./tokens.json's
+ * non-color columns + sys.json → L2 ../../foundation/theme.ts → this renderer).
  * The hub's md.comp.switch set is the authoritative data (ONE set, 78
  * tokens — the hub ships no alternative switch forms); androidx Switch.kt
  * supplies the behavior evidence the hub tables leave silent (handle
  * offsets/travel, the press snap vs toggle springs). Every color deviation
- * is cited in ./switch-tokens.ts, the geometry/motion ones in
+ * is cited in ./tokens.ts, the geometry/motion ones in
  * ./tokens.json, and docs/tokens.md.
  *
  * ── Where every value comes from ───────────────────────────────────────
@@ -25,7 +25,7 @@
  *   configuration): 16dp glyphs in both handles, which therefore take the
  *   24dp with-icon size in both states. Colors per the set (component
  *   tokens): selected icon md.sys.color.primary (HUB WINS — androidx says
- *   on-primary-container, recorded in ./switch-tokens.ts), unselected icon
+ *   on-primary-container, recorded in ./tokens.ts), unselected icon
  *   surface-container-highest; glyphs check/close per the guidelines'
  *   "an X and a checkmark".
  * - Per-state handle colors: hover/focus/pressed swap the handle to
@@ -131,7 +131,7 @@ export interface SwitchProps {
 
 /** Typed view over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). The
- * COLOR sets are component tokens now (./switch-tokens.ts) — the JSON
+ * COLOR sets are component tokens now (./tokens.ts) — the JSON
  * carries only geometry and behavior. */
 interface SwitchTokenData {
   track: { width: number; height: number; outlineWidth: number; shape: "full" };

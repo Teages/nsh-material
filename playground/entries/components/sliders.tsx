@@ -1,7 +1,7 @@
 /**
  * Sliders — catalog entry (`docs/catalog-rebuild.md` §6 "Selection").
  *
- * The real `Slider` (src/slider.tsx) supports a single value, range mode
+ * The real `Slider` (src/components/slider/index.tsx) supports a single value, range mode
  * (`value2`), steps + stops, labeled dragging, five sizes, one inset icon
  * at the leading end of the track, the centered variant (`centered`), the
  * vertical orientation (`orientation` + `topToBottom` — the hub's

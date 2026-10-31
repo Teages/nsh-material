@@ -220,7 +220,7 @@ test("data pins: the rich set (palette change, geometry, action) is transcribed 
   // The CURRENT hub set (md.comp.rich-tooltip): surface-container +
   // on-surface-variant content + primary action — NOT the legacy inverse
   // palette (legacyDelta.richPalette). The COLOR rows are component tokens
-  // now (./rich-tokens.ts), asserted as live role references here.
+  // now (./tokens.ts), asserted as live role references here.
   expect(referencedRole(RICH_TOOLTIP_TOKENS.container)).toBe(
     "sys.color.surfaceContainer",
   );

@@ -141,7 +141,7 @@ function bbox(table: Shape): { xMin: number; xMax: number; yMin: number; yMax: n
 // ── Independent RoundedCorner transcription (test-local authority) ─────
 // Deliberately re-implements the official formulas from the vendored
 // RoundedPolygon.kt rather than importing shape.ts internals, so a
-// transcription slip in src/shape.ts fails a real numeric comparison.
+// transcription slip in src/foundation/shape.ts fails a real numeric comparison.
 
 const tSub = (a: Vertex, b: Vertex): Vertex => [a[0] - b[0], a[1] - b[1]];
 const tAdd = (a: Vertex, b: Vertex): Vertex => [a[0] + b[0], a[1] + b[1]];

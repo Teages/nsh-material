@@ -1,9 +1,9 @@
 /**
  * MD3 Expressive floating toolbar for nsh, rebuilt on the token-data
  * architecture (L1 ./floating-toolbar/tokens.ts + ./tokens.json
- * + sys.json → L2 ./theme.ts → this renderer; ./button-group.tsx is the closest
+ * + sys.json → L2 ../../foundation/theme.ts → this renderer; ../button-group/index.tsx is the closest
  * anchor — the same one-LayoutAnimation machinery and per-item press hosts,
- * ./button.tsx the reference implementation).
+ * ../button/index.tsx the reference implementation).
  *
  * ── What this component IS (public contract unchanged) ────────────────
  * A contextual action pill that floats above content: `direction`

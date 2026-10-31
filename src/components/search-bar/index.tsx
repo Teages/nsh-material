@@ -1,10 +1,10 @@
 /**
  * MD3 search bar for nsh, rebuilt on the token-data architecture (L1
  * component tokens ./search-bar/tokens.ts + the non-color columns of
- * ./tokens.json → L2 ./theme.ts → this renderer) — the
+ * ./tokens.json → L2 ../../foundation/theme.ts → this renderer) — the
  * unfocused bar of the M3 "search" family (md.comp.search-bar, "For
  * baseline search bar and expressive search"); the focused docked /
- * full-screen surfaces belong to SearchView (./search-view.tsx) and the
+ * full-screen surfaces belong to SearchView (../search-view/index.tsx) and the
  * related md.comp.search-view rows are owned there (the JSON's
  * focusedSurface keeps the recorded configuration axes).
  *

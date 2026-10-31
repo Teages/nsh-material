@@ -2,7 +2,7 @@
  * MD3 Expressive segmented buttons for nsh, rebuilt on the token-data
  * architecture (L1 component tokens ./segmented-button/tokens.ts +
  * ./tokens.json's non-color columns + sys.json → L2
- * ./theme.ts → this renderer; ./button.tsx is the reference
+ * ../../foundation/theme.ts → this renderer; ../button/index.tsx is the reference
  * implementation this follows).
  *
  * ── Where every value comes from (segmented-button.json cites sources)

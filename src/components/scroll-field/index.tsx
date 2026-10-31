@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive scroll field for nsh — the generic wrapping wheel, rebuilt
  * on the token-data architecture (L1 ./tokens.json → L2
- * ./theme.ts → this renderer). The m3.material.io mirror has NO page for
+ * ../../foundation/theme.ts → this renderer). The m3.material.io mirror has NO page for
  * this component (the catalog entry is catalogOnly), so the ONLY
  * specification is androidx Material3 `ScrollField.kt` (2026) and the
  * geometry/colors/behavior rows it publishes: 120dp height, 52dp item

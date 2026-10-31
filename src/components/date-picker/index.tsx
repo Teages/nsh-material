@@ -1,9 +1,9 @@
 /**
  * MD3 date pickers for nsh, rebuilt on the token-data architecture (L1
  * ./date-picker/tokens.ts (md.comp.date-picker.*) + ./tokens.json's
- * non-color columns + sys.json → L2 ./theme.ts → this renderer; ./button.tsx
- * is the reference layering, ./dialog.tsx (R10) the
- * overlay/motion/exit-bookkeeping precedent, ./menu.tsx (R11) the row
+ * non-color columns + sys.json → L2 ../../foundation/theme.ts → this renderer; ../button/index.tsx
+ * is the reference layering, ../dialog/index.tsx (R10) the
+ * overlay/motion/exit-bookkeeping precedent, ../menu/index.tsx (R11) the row
  * ripple precedent). `DatePicker` applies the hub's DOCKED set
  * (md.comp.date-picker.docked), `DatePickerDialog` the MODAL set
  * (md.comp.date-picker.modal); the modal-input set is transcribed

@@ -228,17 +228,6 @@ export function cornerRadius(corner: CornerToken | "full", containerMinSide: num
   return sys.shape.corner[corner];
 }
 
-/** [[cornerRadius]]'s fixed corner honouring `sys.shape.corner.*` assignments
- * in the nearest scope. */
-export function cornerIn(node: ThemeScopeNode | null, corner: CornerToken): number {
-  for (let scope = node; scope !== null; scope = scope.parent) {
-    const value = cornerAtScope(scope, corner);
-    if (value !== undefined) return value;
-    if (scope.reset()) break;
-  }
-  return sys.shape.corner[corner];
-}
-
 /** What ONE scope assigns to a fixed corner radius (`undefined` = nothing). */
 export function cornerAtScope(scope: ThemeScopeNode, corner: CornerToken): number | undefined {
   return pathValue(scope.overrides(), ["sys", "shape", "corner", corner]) as number | undefined;
@@ -268,23 +257,6 @@ export function typeStyle(r: TypeRole, set: TypeSet = "baseline"): TextStyle {
     fontWeight: row.weight,
     letterSpacing: row.tracking,
   };
-}
-
-/** [[typeStyle]] honouring `sys.type.<role>` assignments in the nearest scope.
- * A type style is ONE token, but the token resolver merges its fields: an
- * assignment of `{ fontWeight }` keeps the baseline size/leading/tracking,
- * while a whole `TextStyle` replaces every field it names. */
-export function typeIn(
-  node: ThemeScopeNode | null,
-  r: TypeRole,
-  set: TypeSet = "baseline",
-): TextStyle {
-  for (let scope = node; scope !== null; scope = scope.parent) {
-    const value = typeAtScope(scope, r);
-    if (value !== undefined) return value;
-    if (scope.reset()) break;
-  }
-  return typeStyle(r, set);
 }
 
 /** What ONE scope assigns to a typescale role (`undefined` = nothing). A type

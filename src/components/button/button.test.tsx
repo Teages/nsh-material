@@ -183,7 +183,7 @@ test("toggle data: the four container variants have a toggle; text does not", ()
 });
 
 test("toggle data: every variant's toggle group has the five rows the renderer picks", () => {
-  // The COLOR rows are component tokens now (./button-tokens.ts), so their role
+  // The COLOR rows are component tokens now (./tokens.ts), so their role
   // table is asserted where it lives: the resolved values are covered by
   // ./component-tokens.test.tsx against the same paths a theme overrides.
   // What is asserted here is the SHAPE the renderer relies on — read through

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// ScrollField (src/scroll-field.tsx) — the generic wrapping wheel.
+// ScrollField (src/components/scroll-field/index.tsx) — the generic wrapping wheel.
 // Layers: pure index/geometry pins, TOKEN data pins, real drag/tap/disabled/
 // dynamic-prop interactions through the fixture's own captions.
 // ---------------------------------------------------------------------------

@@ -2,7 +2,7 @@
  * Custom brand color — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
  * A product's brand color replaces the baseline source color: each brand
- * runs the REAL scheme generator (src/color-scheme.tsx, official
+ * runs the REAL scheme generator (src/foundation/color-scheme.tsx, official
  * material-color-utilities) and the preview subtree is a real
  * `ColorSchemeScope`. Switching brands changes every `role()` inside the
  * scope, which the live role swatches and real library Buttons show.

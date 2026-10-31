@@ -11,7 +11,7 @@
  * The outline/divider WIDTHS (1dp) migrate beside their colors because the
  * JSON carried them inside its `color` block: a border color and its width are
  * one row's data, and the renderer reads both from this tree (the
- * `outline`/`outlineWidth` pair is ./checkbox-tokens.ts's row shape).
+ * `outline`/`outlineWidth` pair is ../checkbox/tokens.ts's row shape).
  *
  * ## Where the tables come from
  *

@@ -1,8 +1,8 @@
 /**
  * MD3 Expressive FAB (floating action button) for nsh, rebuilt on the
  * token-data architecture (L1 ./tokens.json + sys.json → L2
- * ./theme.ts; the COLOR rows are component tokens in ./fab-tokens.ts;
- * ./button.tsx is the reference implementation this follows).
+ * ../../foundation/theme.ts; the COLOR rows are component tokens in ./tokens.ts;
+ * ../button/index.tsx is the reference implementation this follows).
  *
  * ── Where every value comes from (fab.json cites sources per value) ───
  * - Sizes: small 40 (corner medium 12 — hub-deprecated set, kept for
@@ -13,7 +13,7 @@
  *   small/medium lifts the container to the 56dp extended-fab.small
  *   metrics (the smallest official labeled form — no 40dp extended set
  *   exists).
- * - Colors: COMPONENT TOKENS (md.comp.fab.*) in ./fab-tokens.ts —
+ * - Colors: COMPONENT TOKENS (md.comp.fab.*) in ./tokens.ts —
  *   primary/secondary/tertiary map to the hub's DEFAULT *-container color
  *   styles (the API names predate the hub's rename of primary → primary
  *   container); surface is the baseline surface style (hub: not
@@ -26,7 +26,7 @@
  *   (on-*) color (md.sys.state.*). The hub FAB sets have NO disabled
  *   rows — disabled uses the md.sys.state defaults (container on-surface
  *   @12%, content @38%, shadow dropped per the Button elevated
- *   precedent), defined as derivations in ./fab-tokens.ts. Hub a11y
+ *   precedent), defined as derivations in ./tokens.ts. Hub a11y
  *   guidance is "Don't disable the FAB" — the prop stays for callers
  *   that need it (fab-menu).
  *
@@ -60,7 +60,7 @@
  *   applied, delta recorded in fab.json.
  * - The hover L3→L4 elevation bump animates as a CSS box-shadow
  *   transition approximating the fast.effects spring (springTransition,
- *   ./theme.ts documents the math).
+ *   ../../foundation/theme.ts documents the math).
  *
  * ── The animated forms (androidx expressive evidence) ─────────────────
  * - The extended FAB's icon is OPTIONAL (hub extended-fab guidelines:
@@ -194,7 +194,7 @@ interface SizeData {
   typeRole?: TypeRole;
 }
 /** The NON-COLOR columns of one colorway row in ./tokens.json — the
- * elevation set only; the color rows are ./fab-tokens.ts. */
+ * elevation set only; the color rows are ./tokens.ts. */
 interface VariantData {
   elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel };
   hoverElevation: { level: ElevationLevel };

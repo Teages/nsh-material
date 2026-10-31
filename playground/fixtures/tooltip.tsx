@@ -23,7 +23,7 @@
  * spacer); the 48×48 wrapper tiles live at the root. A second root row
  * (additive) hosts the CONTROLLED plain tooltip (caller `open` toggle) and the
  * caret tiles — one per placement, plus the rich caret (16×8 pointer on the
- * anchor-facing edge; src/tooltip.tsx §CARET), with 140dp bottom clearance for
+ * anchor-facing edge; src/components/tooltip/index.tsx §CARET), with 140dp bottom clearance for
  * the downward-opening placement.
  */
 

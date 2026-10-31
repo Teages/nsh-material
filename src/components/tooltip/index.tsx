@@ -9,7 +9,7 @@
  * distance is 4dp"). Data: ./tokens.json (the measurements table;
  * androidx PlainTooltipTokens.kt agrees on every applied row and supplies
  * min-width 40 / content padding 8h·4v). The COLOR rows are the component
- * tokens in ./tooltip-tokens.ts (md.comp.tooltip.*).
+ * tokens in ./tokens.ts (md.comp.tooltip.*).
  *
  * ## REVEAL (hub guidelines §Behavior)
  *

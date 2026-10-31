@@ -2,7 +2,7 @@
  * Elevation levels — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
  * Both demos render the library's real elevation data from
- * `src/theme.ts`: the CSS box-shadow strings behind `elevationStyle`
+ * `src/foundation/theme.ts`: the CSS box-shadow strings behind `elevationStyle`
  * for levels 0–5, and the surface-container tokens that raise a surface
  * tonally without a shadow (`Surface`, which §2.6 folds into this entry).
  */

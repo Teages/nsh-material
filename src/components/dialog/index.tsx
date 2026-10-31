@@ -1,13 +1,13 @@
 /**
  * MD3 dialog for nsh, rebuilt on the token-data architecture (L1
- * ./tokens.json (non-color data) + ./dialog-tokens.ts (the color
- * token definitions) + sys.json → L2 ./theme.ts → this renderer;
- * ./button.tsx is the reference layering, navigation-drawer.tsx (R9a) the
+ * ./tokens.json (non-color data) + ./tokens.ts (the color
+ * token definitions) + sys.json → L2 ../../foundation/theme.ts → this renderer;
+ * ../button/index.tsx is the reference layering, navigation-drawer.tsx (R9a) the
  * overlay/scrim/exit-bookkeeping precedent). Sources: the hub
  * docs/components/dialogs/* (token sets md.comp.dialog — basic dialogs —
  * and md.comp.full-screen-dialog, both applied) + androidx AlertDialog.kt /
  * tokens/DialogTokens.kt (v0_210) / Scrim.kt. Every color's source is
- * cited in ./dialog-tokens.ts, every other value's in the JSON; the notes
+ * cited in ./tokens.ts, every other value's in the JSON; the notes
  * below carry only the renderer's own decisions.
  *
  * ── Anatomy (hub specs + measurements) ─────────────────────────────────

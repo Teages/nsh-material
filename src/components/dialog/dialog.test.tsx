@@ -7,7 +7,7 @@
  * the keyboard focus — and the card's press-swallow), the action press
  * paths with counters, the anatomy dialog (icon NAME slot, divider, form
  * slot, a DISABLED confirming action), the color token definitions
- * (./dialog-tokens.ts) and the dark scheme. Theme values asserted here come
+ * (./tokens.ts) and the dark scheme. Theme values asserted here come
  * from /theme.json — the test fails if either the data pipeline or
  * theme.json drifts. The enabled paths are exercised BEFORE
  * the disabled ones (checkbox false-pass precedent).
@@ -221,7 +221,7 @@ test("geometry/data pins: dialog.json + the shape helper pin the hub rows the re
 });
 
 test("token definitions: the color tables are component tokens whose paths are the override keys", () => {
-  // The color tables moved out of dialog.json into ./dialog-tokens.ts (the
+  // The color tables moved out of dialog.json into ./tokens.ts (the
   // checkbox/menu migration pattern). The definition is pure data —
   // walkable without a mounted app; role values are probed in the fixture
   // (the evidence boundary above).

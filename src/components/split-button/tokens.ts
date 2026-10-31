@@ -23,7 +23,7 @@
  * - **filled / tonal / elevated**: disabled container `on-surface` @0.10,
  *   disabled content `on-surface` @0.38 (hub). androidx v0_11_0 uses
  *   `OnSurfaceVariant` @0.38 for the disabled content — the hub says
- *   on-surface, hub applied (the same ruling as ./button-tokens.ts).
+ *   on-surface, hub applied (the same ruling as ../button/tokens.ts).
  * - **outlined**: the border is `outline-variant` (baseline M3 used
  *   `md-outline`; the hub token supersedes it — the pre-rebuild build used
  *   md-outline and the rebuild corrected it). Unlike the button set, the split

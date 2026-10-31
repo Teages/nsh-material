@@ -22,7 +22,7 @@
  * probe text's COLOR — the headless engine does not populate span
  * backgroundColor. Structure and durations are pinned FIELD-WISE on the
  * JSON data (pure, no theme read) — the COLOR rows are no longer in the JSON:
- * they are md.comp.snackbar.* definitions in ./snackbar-tokens.ts, pinned by
+ * they are md.comp.snackbar.* definitions in ./tokens.ts, pinned by
  * shape (paths + default form) and resolved through the fixture's own
  * useCompTokens binding; behavior runs on the real components in
  * ./playground/snackbar.tsx (surfaces root-hosted per the R7-h ruling).

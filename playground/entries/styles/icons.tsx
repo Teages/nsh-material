@@ -1,7 +1,7 @@
 /**
  * Icons — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
- * `src/icon.tsx` ships one procedural `IconName` set (drawn on a
+ * `src/foundation/icon.tsx` ships one procedural `IconName` set (drawn on a
  * Canvas, no font or network asset) and scales every glyph to the requested
  * `size`. Both examples render exactly that surface: the whole set, and the
  * four sizes the component can draw. There is no separate filled/outlined

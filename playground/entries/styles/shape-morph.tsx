@@ -1,7 +1,7 @@
 /**
  * Shape morph — catalog entry (`docs/catalog-rebuild.md` §6 "Styles").
  *
- * `src/shape.ts` morphs between radius tables on a shared vertex grid
+ * `src/foundation/shape.ts` morphs between radius tables on a shared vertex grid
  * (`morphPolygonPoints`): because every shape of a morph puts a vertex at
  * the same angles, the interpolation can never self-intersect. The demo
  * samples the library's morph at five progress steps between the Soft

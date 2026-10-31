@@ -2,7 +2,7 @@
  * MD3 navigation bar for nsh — the bottom destination switcher of phone
  * layouts, rebuilt on the token-data architecture (L1
  * ./navigation-bar/tokens.ts + ./tokens.json + sys.json → L2
- * ./theme.ts → this renderer). The hub marks the old BASELINE bar (80dp, 64×32 pill,
+ * ../../foundation/theme.ts → this renderer). The hub marks the old BASELINE bar (80dp, 64×32 pill,
  * on-surface active label — what the pre-rebuild build rendered)
  * "not recommended": this build applies the FLEXIBLE md.comp.nav-bar.*
  * sets (64dp bar, 56×32 indicator, secondary active label). The legacy

@@ -1,7 +1,7 @@
 /**
  * MD3 bottom sheets for nsh, rebuilt on the token-data architecture
  * (L1 ./bottom-sheet/tokens.ts for the COLOR rows + ./tokens.json
- * for the geometry/elevation rows → L2 ./theme.ts → this renderer);
+ * for the geometry/elevation rows → L2 ../../foundation/theme.ts → this renderer);
  * button.tsx is the reference layering and navigation-drawer.tsx (R9a)
  * the overlay-machinery precedent this file follows — scrim + exit
  * bookkeeping + drag-to-dismiss + the scoped Escape binding.

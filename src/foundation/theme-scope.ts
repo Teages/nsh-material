@@ -15,9 +15,10 @@
  * - the parent link is fixed when the provider mounts, so a scope's ancestry
  *   cannot change under a reader.
  *
- * This module holds no token values: `theme.ts` owns resolution and
- * ./material-theme owns the public accessors. It only defines the shape of an
- * assignment set and the path walk.
+ * This module holds no token values: ./token-node owns path resolution,
+ * `theme.ts` the per-scope answers and the legacy direct helpers, and
+ * ./material-theme the public accessors. It only defines the shape of a scope
+ * and its assignment set.
  */
 
 import { context } from "nsh";
@@ -89,47 +90,8 @@ export interface ThemeScopeNode {
   readonly parent: ThemeScopeNode | null;
 }
 
-/** The default: inherit from the enclosing scope. */
-export const NO_RESET: Accessor<boolean> = () => false;
-
 /** The nearest scope, or null above every provider. */
 export const themeScope = context<ThemeScopeNode | null>(null);
-
-/**
- * The nearest assignment of `path` in the chain: `undefined` when no scope
- * assigns it. Every scope walked past is read (so its signal is tracked), which
- * is what makes a later assignment in a NEARER scope re-resolve a read that
- * previously fell through to a farther one.
- *
- * `reset` stops the walk: a resetting scope deliberately severs inheritance, so
- * an unassigned token reads the app's static baseline instead of the enclosing
- * scope's value.
- */
-export function chainValue(node: ThemeScopeNode | null, path: readonly string[]): unknown {
-  return assignedValues(node, path)[0];
-}
-
-/**
- * EVERY assignment of `path` in the chain, nearest first (empty when none).
- *
- * Object-valued tokens need the whole list, not just the nearest answer: a
- * nearer `{ fontWeight }` over a farther `{ fontFamily }` must merge field by
- * field, so both scopes' assignments are read. Every scope walked is also
- * TRACKED (its `overrides`/`reset` read), which is what makes a later
- * assignment in a nearer scope re-resolve a read that used to fall through.
- */
-export function assignedValues(
-  node: ThemeScopeNode | null,
-  path: readonly string[],
-): unknown[] {
-  const values: unknown[] = [];
-  for (let scope = node; scope !== null; scope = scope.parent) {
-    const assigned = pathValue(scope.overrides(), path);
-    if (assigned !== undefined) values.push(assigned);
-    if (scope.reset()) break;
-  }
-  return values;
-}
 
 /** Reads `path` from an assignment set (no chain walk). */
 export function pathValue(overrides: ThemeOverrides | null, path: readonly string[]): unknown {

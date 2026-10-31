@@ -98,9 +98,9 @@ import { baseThemeFor } from "./material-theme";
 import { themeScope } from "./theme-scope";
 import type { ThemeScopeNode } from "./theme-scope";
 import type { TokenDefaults, TokenNamespace } from "./token-node";
-import { tokenNodeAt, tokenValueAt } from "./token-node";
+import { tokenNodeAt } from "./token-node";
 import { AnimatedNode } from "nsh";
-import type { Accessor, ViewStyle } from "nsh";
+import type { ViewStyle } from "nsh";
 
 /**
  * A color slot nsh can animate: the VALUE type of `ViewStyle`'s animatable
@@ -181,15 +181,13 @@ type CheckDef<D> = {
  */
 export type ComponentDefaults<C> = {
   readonly [K in keyof C]: [C[K]] extends [AnimatedNode]
-    ? DefaultForm<C[K]>
+    ? TokenDefault<C[K]>
     : C[K] extends readonly unknown[]
-      ? DefaultForm<C[K]>
+      ? TokenDefault<C[K]>
       : C[K] extends object
-        ? ComponentDefaults<C[K]> | DefaultForm<C[K]>
-        : DefaultForm<C[K]>;
+        ? ComponentDefaults<C[K]> | TokenDefault<C[K]>
+        : TokenDefault<C[K]>;
 };
-
-type DefaultForm<T> = T | Derive<T> | ((md: BaseTheme) => TokenNode<T>);
 
 /** The value a default form resolves to (references and derivations unwrap). */
 export type ResolvedDefault<V> = V extends Derive<infer T>
@@ -297,20 +295,6 @@ function namespaceFor(
 }
 
 /**
- * Resolves one token path: the nearest assignment for `comp.<name>.<path>`,
- * else the definition's default evaluated against the READING scope. Kept as a
- * direct entry point for callers that address a token by path.
- */
-export function resolveComponentToken<D extends object>(
-  defaults: D,
-  path: readonly string[],
-  node: ThemeScopeNode | null,
-  name: string,
-): unknown {
-  return tokenValueAt(namespaceFor(defaults, node, name), path);
-}
-
-/**
  * Builds (or returns) the accessor tree of one definition, bound to `node`.
  * The tree is lazy: only the root node is created here, and its children are
  * created as they are reached (./token-node).
@@ -386,6 +370,3 @@ export function useCompTokens<C extends object>(
 export function useCompTokens(name: string, defaults: object): TokenTree<never> {
   return treeFor(defaults, themeScope(), name) as TokenTree<never>;
 }
-
-/** Re-exported so a definition file names one import. */
-export type { Accessor };

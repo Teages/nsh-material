@@ -187,20 +187,6 @@ export function dockedToolbarOverflowCapacity(input: {
   return Math.max(0, Math.min(count - 1, fitted));
 }
 
-/** The toolbar container color of a color configuration, read from the
- * component token tree (md.comp.docked-toolbar.<variant>.container).
- *
- * `tokens` is the tree the caller bound in its body (./component-tokens'
- * `useCompTokens("docked-toolbar", DOCKED_TOOLBAR_TOKENS)`); it is REQUIRED, so the
- * resolver never binds a tree itself and a caller cannot observe a different
- * value than the one the bar painted. */
-export function dockedToolbarContainerColor(
-  variant: DockedToolbarVariant = "standard",
-  tokens: ComponentTokenTree<DockedToolbarTokenContract>,
-): string {
-  return tokens[variant].container();
-}
-
 /** The resolved colors of one docked action for a variant + state, read from
  * the component token tree (md.comp.docked-toolbar.*). Same evidence boundary
  * as floatingToolbarColors: headless tests can only read TEXT spans, so the
@@ -551,7 +537,7 @@ export function DockedToolbar(props: DockedToolbarProps) {
           // (0 after the last action), so the FAB's own 8dp gap is exact
           // and each item's onLayout origin stays relative to the bar.
           // md.comp.toolbar.docked.container.color + shape (corner-none).
-          backgroundColor: dockedToolbarContainerColor(variant(), tokens),
+          backgroundColor: tokens[variant()].container(),
           borderRadius: cornerRadius(
             DOCKED.container.shape,
             DOCKED.container.height,

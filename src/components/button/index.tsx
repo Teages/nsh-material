@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive buttons for nsh, rebuilt on the token-data architecture
  * (L1 ./tokens.json + ./icon-button.json + sys.json →
- * L2 ./theme.ts → this renderer). `Button` is the reference
+ * L2 ../../foundation/theme.ts → this renderer). `Button` is the reference
  * implementation of the layering; `IconButton` follows it exactly — its
  * official token sets (md.comp.icon-button.*) live in
  * ./icon-button.json (icon-button wave, R1a).
@@ -42,7 +42,7 @@
  *
  * ── Deviations from the token data (framework limits, not choices) ─────
  * - The press corner morph runs on a CSS transition approximating the
- *   `fast.spatial` spring (springTransition, ./theme.ts documents the
+ *   `fast.spatial` spring (springTransition, ../../foundation/theme.ts documents the
  *   math); AnimatedValue cannot bind borderRadius in nsh.
  * - The leading-space tokens are applied uniformly; androidx shrinks the
  *   40dp baseline start padding to 16dp only with a leading icon, which
@@ -493,7 +493,7 @@ export interface IconButtonProps {
 }
 
 /** Typed view over the JSON's size sets (same cast rationale as VariantData
- * above). The COLOR rows live in ./icon-tokens.ts as md.comp.* tokens. */
+ * above). The COLOR rows live in ./icon-button-tokens.ts as md.comp.* tokens. */
 interface IconButtonSizeData {
   height: number;
   iconSize: number;

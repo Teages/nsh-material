@@ -1,8 +1,8 @@
 /**
  * MD3 Expressive radio button + radio group for nsh, rebuilt on the
- * token-data architecture (L1 component tokens ./radio-tokens.ts +
- * ./tokens.json's non-color columns + sys.json → L2 ./theme.ts →
- * this renderer; ./button.tsx is the reference implementation this
+ * token-data architecture (L1 component tokens ./tokens.ts +
+ * ./tokens.json's non-color columns + sys.json → L2 ../../foundation/theme.ts →
+ * this renderer; ../button/index.tsx is the reference implementation this
  * follows).
  *
  * ── Where every value comes from (tokens.ts/radio.json cite sources) ──
@@ -14,7 +14,7 @@
  *   and the 12/8 row gaps are pre-rebuild API values recorded in the
  *   JSON's behavior block.
  * - Colors: COMPONENT TOKENS (md.comp.radio-button.*) in
- *   ./radio-tokens.ts — selected glyph = primary in EVERY state;
+ *   ./tokens.ts — selected glyph = primary in EVERY state;
  *   unselected glyph = on-surface-variant resting, darkening to
  *   on-surface under hover/focus/press; disabled glyph = on-surface @0.38
  *   (hub = androidx). The pressed state layers are the set's one

@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive loading indicator for nsh, rebuilt on the token-data
  * architecture (L1 ./tokens.json + the color rows as
- * component tokens in ./loading-indicator/tokens.ts → L2 ./theme.ts → this
+ * component tokens in ./loading-indicator/tokens.ts → L2 ../../foundation/theme.ts → this
  * renderer). The hub's md.comp.loading-indicator set (8 tokens, ONE set,
  * indeterminate-only, Default + Contained configurations) is the
  * authoritative data; the androidx implementation (LoadingIndicator.kt +

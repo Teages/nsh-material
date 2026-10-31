@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// PullToRefresh (src/pull-to-refresh.tsx) — the wrapper over nsh's native
+// PullToRefresh (src/components/pull-to-refresh/index.tsx) — the wrapper over nsh's native
 // pull-to-refresh host. Layers: PURE threshold/scale pins, DATA pins, and
 // REAL drag-past-top interactions whose reports come back through the
 // fixture's captions and its sampled pullValue peaks. The native spinner's

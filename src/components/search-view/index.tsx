@@ -1,11 +1,11 @@
 /**
  * MD3 search view for nsh, rebuilt on the token-data architecture (L1
  * component tokens ./search-view/tokens.ts + the non-color columns of
- * ./tokens.json → L2 ./theme.ts → this renderer; Button and
+ * ./tokens.json → L2 ../../foundation/theme.ts → this renderer; Button and
  * the R7b SearchBar are the reference implementations): the FOCUSED-SEARCH
  * surface of the search family — md.comp.search-view, "For baseline search
  * view and expressive search when activated". The unfocused entry pill is
- * SearchBar (./search-bar.tsx); this file owns the docked / full-screen
+ * SearchBar (../search-bar/index.tsx); this file owns the docked / full-screen
  * expanded layouts that search-bar.json's focusedSurface block recorded
  * as transcribed-not-applied (the R7b → R7c ownership handoff).
  *

@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive navigation drawer for nsh, rebuilt on the token-data
  * architecture (L1 ./navigation-drawer/tokens.ts +
- * ./tokens.json → L2 ./theme.ts → this renderer);
+ * ./tokens.json → L2 ../../foundation/theme.ts → this renderer);
  * button.tsx is the reference layering, navigation-rail.tsx
  * (R8c) the family precedent — the drawer item IS the rail's expanded
  * item pattern: a full-content-width pill row whose content rides the
@@ -24,7 +24,7 @@
  *   divider.color, scrim NV20@40) are transcribed, never applied — the
  *   scrim rides androidx ScrimDefaults (scrim @ 32%), the divider entry
  *   renders md.comp.divider.color (outline-variant, per the replacement
- *   annotation) through ./divider-tokens.ts. The color rows are COMPONENT
+ *   annotation) through ../divider/tokens.ts. The color rows are COMPONENT
  *   TOKENS now (md.comp.navigation-drawer.*): the token file's header
  *   records the sources and deltas.
  * - R9A RULING (JSON drawerRulings.inactivePressedLayer): the hub's

@@ -1,8 +1,8 @@
 /**
  * MD3 date range picker for nsh, rebuilt on the token-data architecture
  * (L1 ./date-range-picker/tokens.ts (md.comp.date-range-picker.*) +
- * ./tokens.json's non-color columns + sys.json → L2 ./theme.ts → this
- * renderer; ./button.tsx is the reference layering, ./menu.tsx the
+ * ./tokens.json's non-color columns + sys.json → L2 ../../foundation/theme.ts → this
+ * renderer; ../button/index.tsx is the reference layering, ../menu/index.tsx the
  * per-row press-host precedent). The strict date layer of ./calendar
  * (see that module's DATE SEMANTICS header — it applies verbatim) is
  * IMPORTED, unchanged: local ISO `"YYYY-MM-DD"` strings, `undefined` =

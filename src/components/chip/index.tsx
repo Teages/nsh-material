@@ -1,9 +1,9 @@
 /**
  * MD3 Chip — the four official token sets (md.comp.assist-chip /
  * filter-chip / input-chip / suggestion-chip), rebuilt on the token-data
- * architecture (L1 ./tokens.json + sys.json → L2 ./theme.ts → this
- * renderer; ./button.tsx is the reference implementation this follows).
- * The color rows are component tokens (./chip-tokens.ts, md.comp.chip.*);
+ * architecture (L1 ./tokens.json + sys.json → L2 ../../foundation/theme.ts → this
+ * renderer; ../button/index.tsx is the reference implementation this follows).
+ * The color rows are component tokens (./tokens.ts, md.comp.chip.*);
  * geometry, outline widths and the elevation ladders stay in the JSON.
  *
  * ── Where every value comes from (sources cited in the JSON) ───────────
@@ -210,7 +210,7 @@ export interface ChipColors {
 
 /** Typed views over the JSON data (JSON values arrive widened to string;
  * the casts document the schema, which is ours and reviewed by tests).
- * The color rows live in ./chip-tokens.ts; the JSON keeps the non-color
+ * The color rows live in ./tokens.ts; the JSON keeps the non-color
  * columns of those rows — the outline stroke width and the elevation
  * ladder. */
 interface ElevationLadder {

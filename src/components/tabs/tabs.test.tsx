@@ -8,7 +8,7 @@
  * assertion (false-pass guard), the resolver probes for the View/Canvas
  * colors (indicator, divider, container, icons — spanStyle cannot read
  * those), light/dark re-resolution, the swapped pressed pair, the
- * disabled projection, the component-token definition (src/tabs-tokens.ts)
+ * disabled projection, the component-token definition (./tokens.ts)
  * and the JSON geometry pins. Theme values asserted here come from
  * /theme.json — the test fails if either the data pipeline or theme.json
  * drifts.
@@ -203,7 +203,7 @@ test("data pins: the container/divider/indicator geometry is field-exact", () =>
     heightWithIconAndLabel: number;
     elevation: string;
   };
-  // The color column moved to the component tokens (src/tabs-tokens.ts).
+  // The color column moved to the component tokens (./tokens.ts).
   expect(container.color).toBe(undefined);
   expect(container.height).toBe(48);
   expect(container.heightWithIconAndLabel).toBe(64);

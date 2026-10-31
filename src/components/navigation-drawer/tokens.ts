@@ -49,7 +49,7 @@
  *   androidx-vs-hub divergence is recorded in the JSON's `androidxDelta.scrim`.
  * - **divider**: the hub deprecated every nested divider row ("use the
  *   standalone divider component token md.comp.divider.color") — the drawer's
- *   divider entry therefore reads ./divider-tokens.ts's `outlineVariant` leaf,
+ *   divider entry therefore reads ../divider/tokens.ts's `outlineVariant` leaf,
  *   not a drawer token.
  *
  * ## Paths (the override keys)

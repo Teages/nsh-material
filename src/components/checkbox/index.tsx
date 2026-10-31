@@ -1,15 +1,15 @@
 /**
  * MD3 tri-state checkbox for nsh, rebuilt on the token-data architecture
- * (L1 component tokens ./checkbox-tokens.ts + ./tokens.json's
- * non-color columns + sys.json → L2 ./theme.ts → this renderer;
- * ./button.tsx is the reference implementation this follows).
+ * (L1 component tokens ./tokens.ts + ./tokens.json's
+ * non-color columns + sys.json → L2 ../../foundation/theme.ts → this renderer;
+ * ../button/index.tsx is the reference implementation this follows).
  *
  * ── Where every value comes from (sources cited in the JSON/token file) ──
  * - Geometry: the hub ships ONE size — an 18dp container at a 2dp corner
  *   with an 18dp icon, a 40dp corner-full state layer and a 48dp target
  *   (measurements table). The 40dp press host lifts to the target with
  *   hitSlopForTarget (4pt).
- * - Colors: COMPONENT TOKENS (md.comp.checkbox.*) in ./checkbox-tokens.ts —
+ * - Colors: COMPONENT TOKENS (md.comp.checkbox.*) in ./tokens.ts —
  *   the hub's per-state rows as references/derivations: unselected outline
  *   on-surface-variant at rest SWAPPING to on-surface in
  *   hover/focus/pressed; selected container primary with the on-primary
@@ -21,7 +21,7 @@
  *   PRESSED rows are genuinely different data (unselected pressed =
  *   primary, selected pressed = on-surface — the hub swaps them vs
  *   hover; androidx colors the ripple with the box color instead: the
- *   hub wins, the delta is recorded in ./checkbox-tokens.ts).
+ *   hub wins, the delta is recorded in ./tokens.ts).
  * - Mixed/indeterminate: the hub defines no indeterminate rows; androidx
  *   draws it with the SELECTED rows and gravitates the check path into a
  *   centered 9dp dash (drawCheck, 25%→75% of the width, 2dp stroke) —
@@ -83,7 +83,7 @@
  * state and interaction switches all re-resolve the colors.
  *
  * Deviations from the token data are listed in ./tokens.json
- * (motion block + notExposed) and ./checkbox-tokens.ts — headline: the DEFAULT check mark renders
+ * (motion block + notExposed) and ./tokens.ts — headline: the DEFAULT check mark renders
  * through ./icon's procedural stroke (1.5dp round at 18) vs androidx's 2dp
  * square-cap stroke, because icon.tsx is not owned by this component; the
  * `roundedStrokes` branch owns its stroke instead (the block above).
@@ -197,7 +197,7 @@ export interface CheckboxColors {
 
 /** Typed view over the JSON data (JSON values arrive widened to string;
  * the casts document the schema, which is ours and reviewed by tests). The
- * COLOR tables are component tokens now (./checkbox-tokens.ts) — the JSON
+ * COLOR tables are component tokens now (./tokens.ts) — the JSON
  * carries only geometry and the mixed dash's size. */
 interface CheckboxGeometry {
   container: { size: number; corner: number };

@@ -2,8 +2,8 @@
  * MD3 Expressive connected button group for nsh, rebuilt on the token-data
  * architecture (L1 component tokens ./button-group/tokens.ts +
  * ./tokens.json's non-color columns + sys.json → L2
- * ./theme.ts → this renderer; ./button.tsx is the reference implementation,
- * ./segmented-button.tsx / ./split-button.tsx the closest siblings —
+ * ../../foundation/theme.ts → this renderer; ../button/index.tsx is the reference implementation,
+ * ../segmented-button/index.tsx / ../split-button/index.tsx the closest siblings —
  * per-segment press hosts with per-corner radii).
  *
  * ── What this component IS (public contract unchanged) ────────────────

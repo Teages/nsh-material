@@ -4,7 +4,7 @@
  * Six examples, one per checklist row: multi-browse, uncontained, hero (both
  * official alignments), uncontained multi-aspect, the library's `fading`
  * extension, and the accessibility "Show all" solution. Every example mounts
- * the real `Carousel` from src/carousel.tsx — the geometry (paddings,
+ * the real `Carousel` from src/components/carousel/index.tsx — the geometry (paddings,
  * spacing, item widths, corner 28, snap offsets) comes from the ported
  * AndroidX keyline providers, and the item visuals use the official parallax
  * value through `ctx.parallax` (a natively bound translateX on the colored

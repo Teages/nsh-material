@@ -9,7 +9,7 @@
  * checked against it. Geometry, elevation, motion and the
  * scrim/behavior records stay in ./tokens.json — the color columns are
  * not in that JSON any more. The ANCHOR's CLOSED-state colors are the FAB token
- * sets (`md.comp.fab.*`, ./fab-tokens.ts): the open state is the close button.
+ * sets (`md.comp.fab.*`, ../fab/tokens.ts): the open state is the close button.
  *
  * ## Where the tables come from
  *

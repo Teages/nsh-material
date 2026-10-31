@@ -1,7 +1,7 @@
 /**
  * MD3 menu for nsh, rebuilt on the token-data architecture (L1 component
- * tokens ./menu-tokens.ts + ./tokens.json → L2 ./theme.ts → this
- * renderer; ./button.tsx is the reference layering, ./navigation-drawer.tsx
+ * tokens ./tokens.ts + ./tokens.json → L2 ../../foundation/theme.ts → this
+ * renderer; ../button/index.tsx is the reference layering, ../navigation-drawer/index.tsx
  * (R9a) the overlay/motion precedent). `Menu` is the anchored dropdown
  * panel, `MenuItem` its row and `MenuDivider` the anatomy's divider entry.
  * Sources: the hub docs/components/menus/* — the BASELINE set md.comp.menu
@@ -9,7 +9,7 @@
  * full-bleed rows — verified against androidx MenuTokens v0_210, which
  * agrees on every applied core row) + the Expressive vertical-menu sets
  * (md.comp.menus standard/vibrant, 213 rows) transcribed-not-applied in
- * the JSON. The color rows' sources live in ./menu-tokens.ts; the non-color
+ * the JSON. The color rows' sources live in ./tokens.ts; the non-color
  * sources stay in the JSON. The notes below carry only the renderer's own
  * decisions.
  *

@@ -505,7 +505,7 @@ export function lateralX(
  * Enter within screen bounds — the element's own entrance: Emphasized
  * Decelerate over medium4 (400 ms), fading in while scaling up from 80 %.
  *
- * Sources: src/motion.ts ENTER_OVERLAY (§338 enter-screen pairing);
+ * Sources: src/foundation/motion.ts ENTER_OVERLAY (§338 enter-screen pairing);
  * MaterialTransitions.kt:246 `InitialScale = 0.8f` (the androidx transition
  * scale; the hub gives enter/exit no numeric row). The hub
  * (transition-patterns.md:190-249) describes scale as the iOS reading and

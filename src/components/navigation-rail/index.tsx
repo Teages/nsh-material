@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive navigation rail for nsh, rebuilt on the token-data
  * architecture (L1 ./navigation-rail/tokens.ts + ./tokens.json
- * → L2 ./theme.ts → this renderer); button.tsx is the reference layering. The rail is the side
+ * → L2 ../../foundation/theme.ts → this renderer); button.tsx is the reference layering. The rail is the side
  * destination switcher of medium+ windows — 3–7 destinations (hub
  * guidelines), an optional header slot (menu / FAB / logo) above them.
  *

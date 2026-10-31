@@ -4,7 +4,7 @@
  * The MD3 transition patterns are *behavior*, not styling: they need a
  * measured frame (container transform), a direction (forward/backward,
  * lateral), a phase that a caller can observe (enter/exit) or placeholders
- * that outlive the loading state (skeletons). src/motion.ts owns the timing
+ * that outlive the loading state (skeletons). src/foundation/motion.ts owns the timing
  * data; this file owns the state machines around it.
  *
  * Sources:

@@ -2,7 +2,7 @@
  * Targeted validation for the token-stack FAB rebuild (beyond the legacy
  * classes): colorway CONTENT colors read through the real label spans and
  * the colorway CONTAINER/state-layer/disabled rows through fixture probes
- * bound to the component token tree (md.comp.fab.*, ./fab-tokens.ts),
+ * bound to the component token tree (md.comp.fab.*, ./tokens.ts),
  * per-size geometry pinned against fab.json + the theme helpers the
  * component resolves through, the extended form (label text + typescale,
  * with and without an icon), disabled gating/colors, the icon-name

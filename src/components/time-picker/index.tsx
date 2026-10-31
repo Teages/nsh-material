@@ -1,8 +1,8 @@
 /**
  * MD3 time pickers for nsh, rebuilt on the token-data architecture (L1
  * ./tokens.json (non-color data) + ./time-picker/tokens.ts
- * (the color token definitions) + sys.json → L2 ./theme.ts → this renderer;
- * ./button.tsx is the reference layering, ./dialog.tsx the overlay/scrim/
+ * (the color token definitions) + sys.json → L2 ../../foundation/theme.ts → this renderer;
+ * ../button/index.tsx is the reference layering, ../dialog/index.tsx the overlay/scrim/
  * exit-bookkeeping precedent). The whole official family is here:
  * `TimePicker` (the **dial** picker, hub token set md.comp.time-picker),
  * `TimeInput` (the **text-input** mode, md.comp.time-input),
@@ -160,7 +160,7 @@
  * branch); the TimeInput's half-typed buffers do not — the input remounts
  * on switch and re-seeds from the committed value, which is the documented
  * consequence of two independent modes. The toggle is an IconButton with
- * the official glyph pair (keyboard ⇄ clock) drawn locally (./icon.tsx
+ * the official glyph pair (keyboard ⇄ clock) drawn locally (../../foundation/icon.tsx
  * does not carry them and this wave must not edit other components).
  *
  * ## SCROLL POLICY (TimeScroll)
@@ -272,7 +272,7 @@ export type { AmPm } from "../../foundation/time";
 
 
 /** Android gets its pressed feedback from the native ripple (see
- * ./button.tsx's header); other platforms render the ported ink. */
+ * ../button/index.tsx's header); other platforms render the ported ink. */
 const IS_ANDROID = platform.os === "android";
 
 /** The dialog-set rows the time dialog borrows for its legacy additions
@@ -1415,7 +1415,7 @@ export function TimePicker(props: TimePickerProps) {
 /** The two official toggle icons (hub: "Icon buttons are used to switch
  * between the input selector, represented by a keyboard, and the dial
  * selector, represented by a clock"). Drawn here on the same 24×24 grid as
- * ./icon.tsx because that module's name union is another component's file
+ * ../../foundation/icon.tsx because that module's name union is another component's file
  * and this wave stays inside its own. */
 function ToggleGlyph(props: { name: "keyboard" | "clock"; size?: number; color?: string }) {
   const tokens = useCompTokens<TimePickerTokenContract>("time-picker", TIME_PICKER_TOKENS);

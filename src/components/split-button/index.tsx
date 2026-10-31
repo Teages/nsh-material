@@ -2,7 +2,7 @@
  * MD3 Expressive split button for nsh, rebuilt on the token-data
  * architecture (L1 component tokens ./split-button/tokens.ts +
  * ./tokens.json's non-color columns + sys.json → L2
- * ./theme.ts → this renderer; ./button.tsx is the family reference this
+ * ../../foundation/theme.ts → this renderer; ../button/index.tsx is the family reference this
  * follows).
  *
  * ── Where every value comes from (JSON = non-color columns only) ──────

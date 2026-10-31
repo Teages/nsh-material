@@ -214,11 +214,11 @@ identity from function name, call order or call stack. Trees are cached per
 per scope and shared between the component and the app; two DIFFERENT defaults
 objects under the SAME name share the override address but stay separate
 definitions (ordinary resolution, not a registry). `derive(fn)` marks a computed
-default, and `componentTokenTree(defaults, scope, name)` /
-`resolveComponentToken(defaults, path, scope, name)` are the direct
-(defaults, scope) entry points with the same required name. A component renders
-unregistered; registering it in an app theme only adds `md.comp.<name>` to that
-app's override surface.
+default, and `componentTokenTree(defaults, scope, name)` is the direct
+(defaults, scope) entry point shared by `useCompTokens` and
+`defineMaterialTheme` (same required name). A component renders unregistered;
+registering it in an app theme only adds `md.comp.<name>` to that app's
+override surface.
 
 ## Component-slot audit: AnimatedNode contracts (2026-10-31, historical)
 
@@ -390,17 +390,20 @@ Retained layers and their real computation (audited, not mirrors):
 
 - `buttonColors`, `iconButtonColors`, `buttonGroupColors`, `segmentedButtonColors`,
   `splitButtonColors`, `dockedToolbarColors`, `floatingToolbarColors`,
-  `fabMenuAnchorColors`, `fabMenuItemColors`, `navigationDrawerItemColors`,
-  `navigationRailItemColors`, `menuItemColors`, `switchColors`,
-  `datePickerDayColors`, `dateRangePickerColors`, `sliderColors`,
+  `fabMenuAnchorColors`, `fabMenuItemColors`, `navigationBarItemColors`,
+  `navigationDrawerItemColors`, `navigationRailItemColors`, `menuItemColors`,
+  `switchColors`, `datePickerDayColors`, `dateRangePickerColors`, `sliderColors`,
   `textFieldColors`, `checkboxColors`, `listItemColors`, `listExpandColors` —
   select the enabled/selected/disabled/interaction token row from state; the
   selected row IS the return value.
-- `chipColors`, `radioColors`, `tabs` `tabColors`, `carouselColors`,
-  `scrollFieldColors`, `snackbarColors`, `rich-tooltip` action layers,
-  `timePickerColors` — select rows AND build the `withAlpha`/`blend`/
-  `stateLayerBackground` composites the painter consumes. Splitting these would
-  duplicate the M3 state-layer math at every JSX site.
+- `chipColors`, `radioColors`, `tabs` `tabColors` — select a row AND build the
+  `withAlpha`/`blend`/`stateLayerBackground` composites the painter consumes.
+  `carouselColors`, `scrollFieldColors`, `snackbarColors` and the `rich-tooltip`
+  action layers build those composites without a row input. Splitting any of
+  these would duplicate the M3 state-layer math at every JSX site.
+- `timePickerColors` — selects the `vibrant` / standard color subtree behind one
+  stable flat interface, so the shared dial JSX branches once instead of at
+  every leaf; it performs no compositing.
 - `snackbarContainerStyle` — composes the shared `PILL_FRAME` (layout/elevation)
   with the resolved container color for both Snackbar and SnackbarHost; it is a
   shared frame assembly, not a color-copy mirror.
@@ -461,6 +464,26 @@ deliberately no unified `TokenValue` union and no `toNshValue()` conversion
 layer, and `sys.json` gets no runtime `kind` marker: the MD names/hierarchy
 come from the data, the types come from nsh, and the node resolver needs
 neither a union nor a marker.
+
+### Dead entries removed (2026-10-31, final pass)
+
+The scope walk has ONE implementation (`src/foundation/token-node.ts`). The
+remaining duplicate or deprecated scope helpers were deleted, not aliased:
+
+| Removed | Why |
+|---|---|
+| `chainValue` / `assignedValues` (`theme-scope.ts`) | a second chain walker with no caller; the resolver owns that walk |
+| `NO_RESET` | a constant no scope ever passed |
+| `typeIn` | chain-walking sibling of `typeAtScope`, which the `sys.type` hook uses |
+| `cornerIn` | chain-walking sibling of `cornerAtScope`, which the `sys.shape.corner` hook uses |
+| `resolveComponentToken` / `tokenValueAt` | a path-level entry with no consumer; `useCompTokens` and `componentTokenTree` are the entry points |
+| `dockedToolbarContainerColor` | a one-leaf copy (`tokens[variant].container()`); the bar reads that node directly |
+
+`md.ref.palette.*`, `md.sys.color.*` and `md.sys.shape.corner.*` defaults now
+publish the app's static baseline only: the per-scope answer comes from the
+namespace's `scopeValue` hook, so a read walks the chain once instead of twice.
+No resolved value changed. `role`/`roleIn`/`refValue`/`refIn` remain the direct
+(non-node) helpers for callers outside the node API.
 
 ## Source hierarchy (ruling order)
 

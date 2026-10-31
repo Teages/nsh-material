@@ -2,8 +2,8 @@
  * MD3 text field for nsh, rebuilt on the token-data architecture
  * (L1 component tokens ./text-field/tokens.ts + the non-color columns of
  * ./tokens.json — the merged md.comp.filled-text-field and
- * md.comp.outlined-text-field sets → L2 ./theme.ts → this renderer;
- * ./button.tsx is the reference implementation this follows).
+ * md.comp.outlined-text-field sets → L2 ../../foundation/theme.ts → this renderer;
+ * ../button/index.tsx is the reference implementation this follows).
  *
  * ── Where every value comes from (./text-field/tokens.ts + JSON) ───────
  * - Geometry: container minHeight 56 (the hub REMOVED the fixed-height

@@ -1,7 +1,7 @@
 /**
  * MD3 Carousel for nsh — the public API plus a faithful port of the
  * AndroidX Material3 keyline geometry (L1 ./tokens.json + sys.json
- * → L2 ./theme.ts → this renderer; ./button.tsx is the reference
+ * → L2 ../../foundation/theme.ts → this renderer; ../button/index.tsx is the reference
  * implementation this follows).
  *
  * ── Sources ───────────────────────────────────────────────────────────

@@ -5,7 +5,7 @@
  * the plain tooltip's controlled API mirrors the rich one
  * (`trigger="controlled"` + `open`), and the caret (plain ×4 placements +
  * rich) rides the opt-in `caret` prop — androidx's caret mechanic (the hub
- * set has no caret rows; see src/tooltip.tsx §CARET). Ported from
+ * set has no caret rows; see src/components/tooltip/index.tsx §CARET). Ported from
  * `src/showcase/pages/overlays.tsx`.
  */
 

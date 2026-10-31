@@ -9,7 +9,7 @@
  * Data: ./tokens.json for the geometry/elevation/shape/type/behavior
  * rows (hub specs.md 40-row set; androidx
  * Snackbar.kt/SnackbarHost.kt/SnackbarTokens.kt agree on every applied
- * shape/height row) and ./snackbar-tokens.ts for the COLOR rows as
+ * shape/height row) and ./tokens.ts for the COLOR rows as
  * md.comp.snackbar.* definitions (read through useCompTokens). The
  * showcase demonstrates it; the queueing host lives in ./snackbar-host and
  * shares this file's pill pieces.

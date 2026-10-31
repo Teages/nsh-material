@@ -3,7 +3,7 @@
  *
  * Ported from `src/showcase/pages/motion.tsx`: the playground rows animate
  * real `AnimatedValue`s with the library's `SPRING_*` presets from
- * `src/motion.ts`. Spatial springs (movement on screen) and effects
+ * `src/foundation/motion.ts`. Spatial springs (movement on screen) and effects
  * springs (in-place scale changes) are shown side by side, and the third
  * demo compares the standard and expressive schemes' fast spatial springs
  * with `createMotionScheme`. Everything is press-driven, so mounting a

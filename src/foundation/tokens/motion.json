@@ -1,5 +1,5 @@
 {
-  "$comment": "Transition-pattern motion data (src/motion.ts + src/transition.tsx). The hub's transitions pages name the six patterns and their behavior but give no per-pattern numbers; the hub explicitly says 'M3 transitions use the legacy easing and duration system'. Values below are therefore transcribed from the androidx implementations and the hub's easing/duration token table. Sources are per-group; deviations are recorded, never silently merged.",
+  "$comment": "Transition-pattern motion data (src/foundation/motion.ts + src/foundation/transition.tsx). The hub's transitions pages name the six patterns and their behavior but give no per-pattern numbers; the hub explicitly says 'M3 transitions use the legacy easing and duration system'. Values below are therefore transcribed from the androidx implementations and the hub's easing/duration token table. Sources are per-group; deviations are recorded, never silently merged.",
   "version": 1,
   "sources": {
     "hub": ".agents/skills/material-3/references/md3-reference-hub/docs/styles/motion/transitions/{transition-patterns,applying-transitions}.md + docs/styles/motion/easing-and-duration/tokens-specs.md",
@@ -19,7 +19,7 @@
     "duration": 300,
     "durationSource": "the existing TRANSITION_SHARED_AXIS_* presets keep the M2 pattern's 300 ms and the hub's md.sys.motion.duration.medium2 = 300ms (tokens-specs.md:118); androidx supplies the 90 ms fade overlay above",
     "slideDistance": 30,
-    "slideDistanceSource": "existing TRANSITION_SHARED_AXIS_* presets' 30 dp M2 slide distance (src/motion.ts header; the vendored hub gives no number). New factories default to it; the catalog demo uses slideFraction × measured width instead."
+    "slideDistanceSource": "existing TRANSITION_SHARED_AXIS_* presets' 30 dp M2 slide distance (src/foundation/motion.ts header; the vendored hub gives no number). New factories default to it; the catalog demo uses slideFraction × measured width instead."
   },
   "lateral": {
     "$comment": "The hub's Lateral section (transition-patterns.md:158-172): 'uses a sliding motion similar to a forward and backward pattern, but it does not use a fade or parallax effect. Instead elements are grouped and slide in unison'. No numbers are published; the full measured width is the engineering default so peers move as one group.",
@@ -42,9 +42,9 @@
   "enterExit": {
     "$comment": "Hub transition-patterns.md:190-249 'Introduce or remove a component on the screen'. Android expands along x/y and avoids scale/z; iOS scales uniformly. The library follows the hub's shared fade/scale reading and the androidx FadeThrough scale row because nsh has no per-axis expand primitive.",
     "enterDuration": 400,
-    "enterDurationSource": "tokens-specs.md:120 + src/motion.ts ENTER_OVERLAY — md.sys.motion.duration.medium4 = 400ms; the §338 enter-screen pairing (Emphasized Decelerate) already used by every overlay",
+    "enterDurationSource": "tokens-specs.md:120 + src/foundation/motion.ts ENTER_OVERLAY — md.sys.motion.duration.medium4 = 400ms; the §338 enter-screen pairing (Emphasized Decelerate) already used by every overlay",
     "exitDuration": 200,
-    "exitDurationSource": "tokens-specs.md:105 + src/motion.ts EXIT_OVERLAY — md.sys.motion.duration.short4 = 200ms; the §338 exit-screen pairing (Emphasized Accelerate)",
+    "exitDurationSource": "tokens-specs.md:105 + src/foundation/motion.ts EXIT_OVERLAY — md.sys.motion.duration.short4 = 200ms; the §338 exit-screen pairing (Emphasized Accelerate)",
     "scale": 0.8,
     "scaleSource": "MaterialTransitions.kt:246 `InitialScale = 0.8f` — the androidx FadeThrough entrance scale; the hub publishes no enter/exit number, so the closest official transition scale is used",
     "reducedMotion": "hub applying-transitions.md:33-36: reduced motion should 'use subtle fades instead of intense sliding or scaling'. nsh's play() lands reduced motions at their end at once (animation.md §Reduced motion); the demos/catalog can also read reduceMotion() to skip the slot's motion entirely."

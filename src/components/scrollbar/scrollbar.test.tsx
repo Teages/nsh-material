@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Scrollbar / ScrollArea (src/scrollbar.tsx) — the androidx 2026
+// Scrollbar / ScrollArea (src/components/scrollbar/index.tsx) — the androidx 2026
 // non-interactive scrollbar. Layers: PURE thumb geometry pins, DATA pins,
 // and REAL scroll events through the fixture's measured captions (the
 // headless API cannot read View opacity/pixels; the visibility callback is
@@ -95,7 +95,7 @@ test("data pins: the androidx NonInteractiveScrollbarDefaults rows", () => {
   expect(d.crossAxisInset).toBe(0);
   expect(d.fadeDurationMillis).toBe(250);
   expect(d.fadeDelayMillis).toBe(400);
-  // The color rows moved to ./scrollbar-tokens.ts.
+  // The color rows moved to ./tokens.ts.
   const raw = barData as unknown as Record<string, unknown>;
   expect(raw.thumbOpacity).toBe(undefined);
   expect(raw.thumbColor).toBe(undefined);

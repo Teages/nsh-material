@@ -1,14 +1,14 @@
 /**
  * MD3 Expressive FAB menu for nsh, rebuilt on the token-data architecture
  * (L1 ./tokens.json + ./fab/tokens.json + sys.json → L2
- * ./theme.ts; the COLOR rows are component tokens in ./tokens.ts
- * and ./fab-tokens.ts; ./fab.tsx is the anchor reference,
- * ./segmented-button.tsx the per-row press-host reference).
+ * ../../foundation/theme.ts; the COLOR rows are component tokens in ./tokens.ts
+ * and ../fab/tokens.ts; ../fab/index.tsx is the anchor reference,
+ * ../segmented-button/index.tsx the per-row press-host reference).
  *
  * ── Where every value comes from (fab-menu.json cites sources) ────────
  * - Colors are COMPONENT TOKENS: the menu's own sets live in
  *   ./tokens.ts (md.comp.fab-menu.*), the anchor's closed state in
- *   ./fab-tokens.ts (md.comp.fab.*) — see the actual bullet list below.
+ *   ../fab/tokens.ts (md.comp.fab.*) — see the actual bullet list below.
  * - Hub docs/components/fab-menu/ (all four snapshots, 2026-05-18): ONE
  *   common set (md.comp.fab-menu) + THREE color configurations, each with
  *   a close-button set (plain primary/secondary/tertiary — "Contrasting
@@ -206,7 +206,7 @@ interface FabSizeData {
 }
 /** The ELEVATION columns shared by the FAB colorway rows and the close-button
  * rows — the anchor morphs between the two (the colors are component tokens:
- * ./fab-tokens.ts for the closed state, ./fab-menu/tokens.ts for the open one). */
+ * ../fab/tokens.ts for the closed state, ./fab-menu/tokens.ts for the open one). */
 interface AnchorSet {
   elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel };
   hoverElevation: { level: ElevationLevel };

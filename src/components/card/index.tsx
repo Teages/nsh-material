@@ -1,7 +1,7 @@
 /**
  * MD3 Card for nsh, rebuilt on the token-data architecture (L1
- * ./tokens.json + sys.json → L2 ./theme.ts → this renderer;
- * ./button.tsx is the reference implementation this follows).
+ * ./tokens.json + sys.json → L2 ../../foundation/theme.ts → this renderer;
+ * ../button/index.tsx is the reference implementation this follows).
  *
  * ── Where every value comes from ───────────────────────────────────────
  * The COLOR tables are component tokens in ./card-tokens (md.comp.card.*:

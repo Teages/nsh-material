@@ -1,8 +1,8 @@
 /**
  * MD3 tabs for nsh — primary and secondary tab rows, rebuilt on the
- * token-data architecture (L1 component tokens ./tabs-tokens.ts +
- * ./tokens.json's non-color columns + sys.json → L2 ./theme.ts →
- * this renderer; ./button.tsx is the reference implementation this
+ * token-data architecture (L1 component tokens ./tokens.ts +
+ * ./tokens.json's non-color columns + sys.json → L2 ../../foundation/theme.ts →
+ * this renderer; ../button/index.tsx is the reference implementation this
  * follows). `Tabs` is ONE component with a
  * `variant` prop: "primary" (default) renders md.comp.primary-navigation-
  * tab, "secondary" renders md.comp.secondary-navigation-tab — the same
@@ -10,7 +10,7 @@
  * PrimaryTabRow/SecondaryTabRow.
  *
  * ── Where every value comes from (geometry in ./tokens.json, colors
- *    in ./tabs-tokens.ts; sources cited there and in docs/tokens.md) ────
+ *    in ./tokens.ts; sources cited there and in docs/tokens.md) ────
  * - Container: `md-surface`, corner none, level0, 48dp high — 64dp when
  *   any tab carries a STACKED icon+label (hub with-icon-and-label row;
  *   the legacy build's fixed 64/48 heights are superseded). A 1dp
@@ -232,7 +232,7 @@ export type TabInteraction = "rest" | "hover" | "focus" | "pressed";
 
 /** Typed view over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). The
- * COLOR tables are component tokens now (./tabs-tokens.ts) — the JSON
+ * COLOR tables are component tokens now (./tokens.ts) — the JSON
  * carries only geometry and the tab metrics. */
 interface TabsData {
   container: {

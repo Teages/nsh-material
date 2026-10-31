@@ -5,7 +5,7 @@
  * demos do not read the live appearance at all: every swatch fill and hex
  * label comes from the literal `cssVars.light` / `cssVars.dark` values in
  * `/theme.json`, rendered in two labeled columns. The labels keep the
- * `role()` names from `src/theme.ts` so the mapping to the library is
+ * `role()` names from `src/foundation/theme.ts` so the mapping to the library is
  * still visible, and pressing a swatch reports the exact scheme value.
  */
 
