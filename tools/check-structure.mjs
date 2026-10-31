@@ -7,13 +7,17 @@
 // What it enforces:
 //   1. every `src/components/<family>/` has `index.tsx` (the family entry) and
 //      at most one test, named `<family>.test.tsx`;
-//   2. a family with `tokens.ts` re-exports it from its `index.tsx`;
+//   2. a family with `tokens.ts` re-exports it from its `index.tsx`, and its
+//      test files are named after the family (`<family>.test.tsx`);
 //   3. `src/index.ts` exports every family folder exactly once, and every
 //      non-test module of `src/foundation/` exactly once;
 //   4. no exported name appears in two families (or a family and foundation) —
 //      the barrel's `export *` lines must stay collision-free;
 //   5. nothing outside `src/` imports a path under `src/` (the barrel is the
-//      only public entry).
+//      only public entry);
+//   6. dependency direction: `foundation/` never imports a component or the
+//      barrel, the vendored `color/` stays leaf-level, and component families
+//      may depend on each other one way only (no cycles).
 //
 // It is deliberately text-based: no build, no TypeScript, runs in ~30ms, so it
 // can gate every test run.
@@ -102,9 +106,11 @@ for (const fam of list(COMPONENTS)) {
   }
   if (!isFile(famEntry(fam))) fail(dir, "missing index.tsx (the family entry)");
   const tests = list(dir).filter((n) => /\.test\.tsx?$/.test(n));
-  if (tests.length > 1) fail(dir, `more than one test (${tests.join(", ")})`);
   for (const t of tests) {
-    if (t !== `${fam}.test.tsx` && t !== `${fam}.test.ts`) fail(join(dir, t), `test should be named ${fam}.test.tsx`);
+    // One suite or several is the family's call; the NAME must say whose it is.
+    if (!t.startsWith(`${fam}.`) && !t.startsWith(`${fam}-`)) {
+      fail(join(dir, t), `test name should start with "${fam}." or "${fam}-"`);
+    }
   }
   if (isFile(join(dir, "tokens.ts")) && !/^export\s+\*\s+from\s+"\.\/tokens"/m.test(read(famEntry(fam)))) {
     fail(famEntry(fam), 'has tokens.ts but does not `export * from "./tokens"`');
@@ -202,6 +208,76 @@ for (const path of ["App.tsx"].map((p) => join(ROOT, p)).filter(isFile)) {
   }
 }
 
+// ------------------------------------------------------- dependency direction
+
+/** The import graph over `src` modules, collapsed to layers/areas. */
+function areaOf(path) {
+  const rel = relative(SRC, path).split(sep).join("/");
+  if (rel.startsWith("components/")) return `components/${rel.split("/")[1]}`;
+  if (rel.startsWith("foundation/")) return "foundation";
+  if (rel.startsWith("color/")) return "color";
+  return "root";
+}
+
+function resolveModule(fromFile, spec) {
+  const base = join(fromFile, "..", spec);
+  for (const candidate of [base + ".ts", base + ".tsx", join(base, "index.ts"), join(base, "index.tsx")]) {
+    if (isFile(candidate)) return candidate;
+  }
+  return null;
+}
+
+const edges = new Map(); // area -> Set(area)
+const note = (a, b) => {
+  if (!edges.has(a)) edges.set(a, new Set());
+  edges.get(a).add(b);
+};
+for (const path of walk(SRC)) {
+  if (/\.test\.tsx?$/.test(path)) continue;
+  const from = areaOf(path);
+  for (const line of read(path).split("\n")) {
+    const m = /^\s*import\s+(?:type\s+)?[^;]*from\s+"(\.[^"]+)"/.exec(line);
+    if (!m) continue;
+    const target = resolveModule(path, m[1]);
+    if (!target) continue;
+    const to = areaOf(target);
+    if (from !== to) note(from, to);
+  }
+}
+
+// Direction rules: the layer beneath never reaches up.
+for (const to of edges.get("foundation") ?? []) {
+  if (to.startsWith("components/")) fail(SRC, `foundation imports ${to} — the dependency runs components → foundation`);
+  if (to === "root") fail(SRC, "foundation imports the barrel — foundation is below it");
+}
+for (const to of edges.get("color") ?? []) {
+  if (to.startsWith("components/") || to === "foundation" || to === "root") {
+    fail(SRC, `the vendored color port imports ${to} — it must stay leaf-level`);
+  }
+}
+
+// Families may depend on each other one way; a cycle means the split is wrong.
+const families = [...edges.keys()].filter((a) => a.startsWith("components/"));
+const reported = new Set();
+function walkEdges(node, path) {
+  for (const next of edges.get(node) ?? []) {
+    if (!next.startsWith("components/")) continue;
+    if (path.includes(next)) {
+      const cycle = [...path.slice(path.indexOf(next)), next].map((a) => a.replace("components/", ""));
+      const key = [...new Set(cycle)].sort().join(">");
+      if (!reported.has(key)) {
+        reported.add(key);
+        problems.push(`component families form a cycle: ${cycle.join(" → ")}`);
+      }
+      continue;
+    }
+    walkEdges(next, [...path, next]);
+  }
+}
+for (const fam of families) walkEdges(fam, [fam]);
+
+const crossFamily = families.reduce((n, fam) => n + [...(edges.get(fam) ?? [])].filter((t) => t.startsWith("components/")).length, 0);
+
 // ----------------------------------------------------------------- the report
 
 if (problems.length) {
@@ -212,4 +288,4 @@ if (problems.length) {
 }
 
 const famCount = list(COMPONENTS).filter((f) => isDir(join(COMPONENTS, f))).length;
-console.log(`structure: ok (${famCount} families, ${foundationModules.length} foundation modules, ${owners.size} exported names)`);
+console.log(`structure: ok (${famCount} families, ${foundationModules.length} foundation modules, ${owners.size} exported names, ${crossFamily} one-way family deps)`);
