@@ -415,7 +415,7 @@ function NavigationRailSurface(props: SurfaceProps) {
    * the nearest theme. Bound here, in the body, because a context lookup
    * happens once; an UNREGISTERED rail still renders (the defaults live in
    * the definition). */
-  const tokens = useCompTokens<NavigationRailTokenContract>(NAVIGATION_RAIL_TOKENS, "navigation-rail");
+  const tokens = useCompTokens<NavigationRailTokenContract>("navigation-rail", NAVIGATION_RAIL_TOKENS);
   const rail = props.rail;
   const variant = props.variant;
   const orientation = props.orientation ?? (variant === "expanded" ? "horizontal" : "vertical");
@@ -716,7 +716,7 @@ function NavigationRailSurface(props: SurfaceProps) {
 function NavigationRailOverlay(props: NavigationRailProps) {
   /** The rail's own component tokens (md.comp.navigation-rail.*) — the scrim
    * color is a derived leaf (scrim @ 0.32). */
-  const tokens = useCompTokens<NavigationRailTokenContract>(NAVIGATION_RAIL_TOKENS, "navigation-rail");
+  const tokens = useCompTokens<NavigationRailTokenContract>("navigation-rail", NAVIGATION_RAIL_TOKENS);
   // Escape closes the modal — the same path as the scrim tap. `when:
   // "always"` keeps it alive while a field holds the keyboard focus
   // (drawer/dialog precedent). The binding is scoped to this overlay's

@@ -289,7 +289,7 @@ const SCROLLED_SHADOW = elevationStyle("level2").boxShadow as string;
  * tree (md.comp.top-app-bar.*) — the common set plus its on-scroll fill.
  *
  * `tokens` is the tree the caller bound in its body (./component-tokens'
- * `useCompTokens<TopAppBarTokenContract>(TOP_APP_BAR_TOKENS, "top-app-bar")`); it is REQUIRED, so the resolver
+ * `useCompTokens<TopAppBarTokenContract>("top-app-bar", TOP_APP_BAR_TOKENS)`); it is REQUIRED, so the resolver
  * never binds a tree itself and a caller cannot observe a different value
  * than the one the bar painted.
  *
@@ -371,7 +371,7 @@ function titleBottomPadding(size: TopAppBarSize, subtitle: string | undefined): 
 export function TopAppBar(props: TopAppBarProps) {
   /** The bar's own component tokens (md.comp.top-app-bar.*), bound to the
    * nearest theme — an unregistered bar still renders its defaults. */
-  const tokens = useCompTokens<TopAppBarTokenContract>(TOP_APP_BAR_TOKENS, "top-app-bar");
+  const tokens = useCompTokens<TopAppBarTokenContract>("top-app-bar", TOP_APP_BAR_TOKENS);
   // Elevated (scrolled past the threshold) — flips the box-shadow.
   const elevated = signal(false);
 

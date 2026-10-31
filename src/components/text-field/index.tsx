@@ -512,7 +512,7 @@ export function TextField(props: TextFieldProps) {
   /** The field's own component tokens (md.comp.text-field.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED field still resolves its defaults. */
-  const tokens = useCompTokens<TextFieldTokenContract>(TEXT_FIELD_TOKENS, "text-field");
+  const tokens = useCompTokens<TextFieldTokenContract>("text-field", TEXT_FIELD_TOKENS);
   const focused = signal(false);
   const hovered = signal(false);
   // The measured advance width of the label text (onLayout) — sizes the
@@ -945,7 +945,7 @@ export interface SecureTextFieldProps extends Omit<TextFieldProps, "trailingIcon
 export function SecureTextField(props: SecureTextFieldProps) {
   /** The field's own component tokens (md.comp.text-field.*) for the eye's
    * per-state trailing-icon color. */
-  const tokens = useCompTokens<TextFieldTokenContract>(TEXT_FIELD_TOKENS, "text-field");
+  const tokens = useCompTokens<TextFieldTokenContract>("text-field", TEXT_FIELD_TOKENS);
   const internalVisible = signal(false);
   const visible = () => props.visible ?? internalVisible();
   const toggle = () => {

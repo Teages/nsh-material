@@ -98,7 +98,7 @@ export function badgeColors(tokens: BadgeTokenTree): {
 export function Badge(props: BadgeProps) {
   /** The badge's own component tokens (md.comp.badge.*), bound to the nearest
    * theme — an UNREGISTERED badge still renders from its definition. */
-  const tokens = useCompTokens<BadgeTokenContract>(BADGE_TOKENS, "badge");
+  const tokens = useCompTokens<BadgeTokenContract>("badge", BADGE_TOKENS);
   const colors = computed(() => badgeColors(tokens));
 
   // Once-only decision: wrapping a child vs standing alone.

@@ -284,7 +284,7 @@ function SliderDemoApp() {
   // body-level resolved VALUE would freeze at mount — reactivity.md: bodies
   // run once); the theme-switch test relies on it. The token tree is bound
   // here, in the body, and passed to every resolver read.
-  const tokens = useCompTokens<SliderTokenContract>(SLIDER_TOKENS, "slider");
+  const tokens = useCompTokens<SliderTokenContract>("slider", SLIDER_TOKENS);
   const sc = (state: Parameters<typeof sliderColors>[0] = {}) =>
     sliderColors(state, tokens);
   return (

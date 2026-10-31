@@ -147,7 +147,7 @@ export function Divider(props: DividerProps) {
   /** The Divider's own component token (md.comp.divider.color), bound to the
    * nearest theme; the defaults live in the definition, so an unregistered
    * divider still renders. */
-  const tokens = useCompTokens<DividerTokenContract>(DIVIDER_TOKENS, "divider");
+  const tokens = useCompTokens<DividerTokenContract>("divider", DIVIDER_TOKENS);
   // The hub's inset margins are horizontal-rule geometry (left/right);
   // androidx's VerticalDivider takes no insets — vertical zeroes them.
   const vertical = props.orientation === "vertical";

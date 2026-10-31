@@ -458,7 +458,7 @@ function SearchSurface(props: SearchSurfaceProps) {
    * nearest theme. Bound here, in the mounted surface body, because a
    * context lookup happens once; an UNREGISTERED view still resolves its
    * defaults. */
-  const tokens = useCompTokens<SearchViewTokenContract>(SEARCH_VIEW_TOKENS, "search-view");
+  const tokens = useCompTokens<SearchViewTokenContract>("search-view", SEARCH_VIEW_TOKENS);
 
   // Exit bookkeeping (dialog.tsx): `exiting` marks an exit in flight (a
   // re-open then replays the entrance, interrupting it); `seq` invalidates

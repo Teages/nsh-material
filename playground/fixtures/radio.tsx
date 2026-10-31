@@ -98,7 +98,7 @@ function BareRow(props: { id: string; disabled?: boolean; initial?: boolean }) {
 }
 
 function RadioDemoApp() {
-  const radioTokens = useCompTokens<RadioTokenContract>(RADIO_TOKENS, "radio");
+  const radioTokens = useCompTokens<RadioTokenContract>("radio", RADIO_TOKENS);
   const rc = (state: Parameters<typeof radioColors>[0]) => radioColors(state, radioTokens);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>

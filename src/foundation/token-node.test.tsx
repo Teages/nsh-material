@@ -2,7 +2,7 @@
  * Token nodes — the path-first value model behind every `md.*` layer.
  *
  * Two evidence surfaces:
- * - pure: `componentTokenTree(DEF, null)` builds paths, metadata and literal
+ * - pure: `componentTokenTree(DEF, null, "name")` builds paths, metadata and literal
  *   defaults without an app (the default tree IS data);
  * - mounted: every VALUE assertion reads through the fixture, because a
  *   reference/derive resolves `token()` in a live scope only.

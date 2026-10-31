@@ -1,12 +1,13 @@
 /**
- * Direct `useCompTokens<Contract>(defaults)` — the public API without a
- * definition wrapper.
+ * Direct `useCompTokens<Contract>(name, defaults)` — the one public API,
+ * without a definition wrapper.
  *
  * EVIDENCE BOUNDARY: this suite pins the VALUES the direct API resolves
  * (literals, `sys` references, object fields, optional absence), the identity
- * rules (defaults-object identity, per-(scope,defaults,name) cache, app and
- * component trees being the same nodes), the reactive behavior (a nearer
- * override added later re-resolves), and the whole-object reads
+ * rules (per-(scope,name,defaults) cache, same-name distinct defaults staying
+ * distinct, app and component trees being the same nodes), the reactive
+ * behavior (a nearer override added later re-resolves), the required name
+ * (first argument, no anonymous form, no old order), and the whole-object reads
  * (`md.sys.color()`, `md.ref.palette()`). It asserts through `app.texts()`,
  * i.e. through the same resolver the renderer runs; the pixel matrix stays with
  * the visual checks. No wall-clock benchmark is claimed here — only the lazy
@@ -48,15 +49,20 @@ const typeOnly = () => {
   // @ts-expect-error an optional token's read may be absent
   const forced: { label: string } = tree.maybe();
 
-  // The user's original call shape, inline defaults and all.
-  const original = useCompTokens<CardToken>({
+  const DEFAULTS: ComponentDefaults<CardToken> = {
     paddingX: 8,
     paddingY: 8,
     backgroundColor: "#aaaaaa",
     accent: "#000000",
     title: { fontFamily: "xxx", fontWeight: "500" },
-  });
+  };
+  // The one shape: name first (required), defaults second.
+  const original = useCompTokens<CardToken>("card-inline", DEFAULTS);
   const pad: number | `${number}%` = original.paddingX();
+  // @ts-expect-error the old (defaults, name) order is gone
+  const oldOrder = useCompTokens<CardToken>(DEFAULTS, "card");
+  // @ts-expect-error the name is required
+  const missingName = useCompTokens<CardToken>(DEFAULTS);
 
   // A literal, a reference and a whole-object default all fit the contract.
   const good: ComponentDefaults<CardToken> = {
@@ -82,40 +88,40 @@ const typeOnly = () => {
     accent: (md: BaseTheme) => md.sys.color.primary(),
     title: { fontFamily: "xxx", fontWeight: "500" },
   };
-  return [weight, passed, forced, pad, good, badColor, baked] as const;
+  return [weight, passed, forced, pad, good, badColor, baked, oldOrder, missingName] as const;
 };
 
 describe("useCompTokens: the direct defaults API", () => {
-  test("anonymous defaults resolve literals and sys references in the nearest scope", async () => {
+  test("a named defaults definition resolves literals and sys references in the nearest scope", async () => {
     const app = await open(FIXTURE, { clock: {} });
-    // The same anonymous definition renders under two providers; the literal
+    // The same unregistered name renders under two providers; the literal
     // values stay, the reference follows each provider's scheme.
-    expect(app.texts()).toContain(`anon 8/12/#aaaaaa/${INNER.light.primary}`);
-    expect(app.texts()).toContain(`anon 8/12/#aaaaaa/${NEXT.light.primary}`);
-    const titleLine = app.texts().find((text) => text.startsWith("anon title "));
-    expect(titleLine?.startsWith("anon title 500/Direct Sans maybe undefined/none path comp.$anon")).toBe(true);
-    expect(app.texts()).toContain("anon passed 500/Direct Sans");
+    expect(app.texts()).toContain(`plain 8/12/#aaaaaa/${INNER.light.primary}`);
+    expect(app.texts()).toContain(`plain 8/12/#aaaaaa/${NEXT.light.primary}`);
+    const titleLine = app.texts().find((text) => text.startsWith("plain title "));
+    expect(titleLine?.startsWith("plain title 500/Direct Sans maybe undefined/none path comp.plain")).toBe(true);
+    expect(app.texts()).toContain("plain passed 500/Direct Sans");
   });
 
-  test("the defaults object is the identity: repeated calls share one tree", async () => {
+  test("(scope, name, defaults) is the identity: repeated calls share one tree", async () => {
     const app = await open(FIXTURE, { clock: {} });
-    expect(app.texts()).toContain("anon identity true true");
-    // An anonymous path is synthetic but stable within its tree.
-    const title = app.texts().find((text) => text.startsWith("anon title "));
+    expect(app.texts()).toContain("plain identity true true");
+    // The path is the real comp.<name> address, never a synthetic one.
+    const title = app.texts().find((text) => text.startsWith("plain title "));
     expect(
       title !== undefined &&
-        title.includes(" path comp.$anon") &&
+        title.includes(" path comp.plain") &&
         title.endsWith(".title"),
     ).toBe(true);
   });
 
-  test("an inline defaults literal is a distinct definition, never aliased", async () => {
+  test("inline defaults under distinct names are distinct definitions, never aliased", async () => {
     const app = await open(FIXTURE, { clock: {} });
     expect(app.texts()).toContain("inline 1/2");
     expect(app.texts()).toContain("literal 4/6/700/Literal Sans");
   });
 
-  test("the optional NAME adds the comp.<name> address without changing values", async () => {
+  test("the required NAME is the comp.<name> override address", async () => {
     const app = await open(FIXTURE, { clock: {} });
     expect(app.texts()).toContain(`base 500/${OUTER.light.primary}/500`);
     // The component's own node and the registered theme's node are the SAME
@@ -149,7 +155,7 @@ describe("useCompTokens: the direct defaults API", () => {
     await app.waitFor("text:lazy 0/1 true");
   });
 
-  test("the compile-time contract checks are enforced by nsh check", () => {
+  test("the compile-time contract and name checks are enforced by nsh check", () => {
     expect(typeof typeOnly).toBe("function");
   });
 });

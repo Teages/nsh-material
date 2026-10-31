@@ -178,18 +178,19 @@ src/
 - `src/foundation/material-theme.tsx` — the token facade: `md.ref` + `md.sys`,
   every token a node (`md.sys.color.primary()` reads, `md.sys.color.primary` is
   the reference); a scope's color scheme is a bulk assignment at that scope.
-- `src/foundation/component-tokens.ts` — `useCompTokens<Contract>(defaults,
-  name?)` / `derive`: the ONE component-token API — the plain defaults object
-  IS the definition (no wrapper, no registration step). A default is a literal,
-  a type-locked reference (`(md) => md.sys.color.primary` — returning a value
-  where a `TokenNode` is expected is a compile error), or a `derive(...)`; the
-  contract type parameter publishes platform value types instead of the
-  narrowed literals. The optional `name` is only the `comp.<name>` override
-  ADDRESS: without it the definition still resolves its defaults in the nearest
-  scope but is anonymous (identified by the defaults object) and not
-  app-overridable; with it, the app registers the same defaults under the same
-  key (`defineMaterialTheme({ comp: { card: CARD_DEFAULTS } })` — registration
-  key = name) to expose and override `md.comp.card.*`. A color contract names
+- `src/foundation/component-tokens.ts` — `useCompTokens<Contract>(name,
+  defaults)` / `derive`: the ONE component-token API — the plain defaults
+  object IS the definition (no wrapper, no registration step). The name is
+  REQUIRED and FIRST: it is the `comp.<name>` override address, and there is no
+  anonymous form, synthetic namespace or old argument order. A default is a
+  literal, a type-locked reference (`(md) => md.sys.color.primary` — returning
+  a value where a `TokenNode` is expected is a compile error), or a
+  `derive(...)`; the contract type parameter publishes platform value types
+  instead of the narrowed literals. The app registers the same defaults under
+  the same key (`defineMaterialTheme({ comp: { card: CARD_DEFAULTS } })` —
+  registration key = name) to expose and override `md.comp.card.*`. Trees are
+  cached per (scope, name, defaults); different defaults under the same name
+  share the override address but stay separate definitions. A color contract names
   its consuming nsh slot: `AnimatedColor` (`ViewStyle["backgroundColor"]`) where
   every consumer takes an `AnimatedNode`, `StaticColor` (`borderStartColor`,
   `withAlpha`/`blend`, a ripple, an Icon paint) where it does not — never a

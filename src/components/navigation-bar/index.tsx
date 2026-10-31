@@ -293,7 +293,7 @@ function NavigationBarItemCell(props: {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED bar still renders (the defaults live in the
    * definition). */
-  const tokens = useCompTokens<NavigationBarTokenContract>(NAVIGATION_BAR_TOKENS, "navigation-bar");
+  const tokens = useCompTokens<NavigationBarTokenContract>("navigation-bar", NAVIGATION_BAR_TOKENS);
   const active = () => props.value() === item().id;
   const disabled = () => item().disabled === true;
   // The horizontal item (iconPosition "start" — see the header's short-bar
@@ -512,7 +512,7 @@ export function navigationBarCenteredArrangement(itemCount: number): {
 export function NavigationBar(props: NavigationBarProps) {
   /** The bar's own component tokens (md.comp.navigation-bar.*), bound to the
    * nearest theme (the container fill is a token leaf). */
-  const tokens = useCompTokens<NavigationBarTokenContract>(NAVIGATION_BAR_TOKENS, "navigation-bar");
+  const tokens = useCompTokens<NavigationBarTokenContract>("navigation-bar", NAVIGATION_BAR_TOKENS);
   const centered = () => (props.arrangement ?? "equalWeight") === "centered";
   const flex = () => navigationBarCenteredArrangement(props.items.length);
   const cells = () => (

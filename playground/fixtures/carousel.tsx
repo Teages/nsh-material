@@ -313,7 +313,7 @@ function Block(props: {
 }
 
 function CarouselFixture() {
-  const tokens = useCompTokens<CarouselTokenContract>(CAROUSEL_TOKENS, "carousel");
+  const tokens = useCompTokens<CarouselTokenContract>("carousel", CAROUSEL_TOKENS);
   return (
     <Scroll style={{ flex: 1, backgroundColor: role("surface") }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 0 }}>

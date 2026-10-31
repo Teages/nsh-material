@@ -383,7 +383,7 @@ function renderSlot(
 export function List(props: ListProps) {
   /** The List's own component tokens (md.comp.list.*), bound to the nearest
    * theme (bound in the body — a context lookup happens once). */
-  const tokens = useCompTokens<ListTokenContract>(LIST_TOKENS, "list");
+  const tokens = useCompTokens<ListTokenContract>("list", LIST_TOKENS);
   return (
     <View
       role="list"
@@ -420,7 +420,7 @@ export function ListItem(props: ListItemProps) {
    * theme. Bound here, in the body, because a context lookup happens once;
    * this is also why an UNREGISTERED row still renders: the defaults live in
    * the component's definition, not in the app's theme. */
-  const tokens = useCompTokens<ListTokenContract>(LIST_TOKENS, "list");
+  const tokens = useCompTokens<ListTokenContract>("list", LIST_TOKENS);
   const colors = computed(() =>
     listItemColors({ selected: props.selected, disabled: props.disabled }, tokens),
   );
@@ -568,7 +568,7 @@ export interface ListExpandGroupProps {
 export function ListExpandGroup(props: ListExpandGroupProps) {
   /** The expand set's component tokens (md.comp.list.expand.*), bound to the
    * nearest theme (bound in the body — a context lookup happens once). */
-  const tokens = useCompTokens<ListTokenContract>(LIST_TOKENS, "list");
+  const tokens = useCompTokens<ListTokenContract>("list", LIST_TOKENS);
   const internal = signal(props.expanded ?? false);
   const expanded = () => {
     // internal() is read in BOTH modes on purpose: an unread signal node

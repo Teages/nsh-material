@@ -464,7 +464,7 @@ function MenuSurface(props: MenuSurfaceProps) {
   /** The Menu's own component tokens (md.comp.menu.*), bound to the nearest
    * theme. Bound in the body because a context lookup happens once; the
    * leaves are read inside JSX so theme switches re-resolve. */
-  const tokens = useCompTokens<MenuTokenContract>(MENU_TOKENS, "menu");
+  const tokens = useCompTokens<MenuTokenContract>("menu", MENU_TOKENS);
   // Scale about the edge that touches the anchor: a panel hanging BELOW
   // the trigger ("bottom") grows from its top edge; one hanging ABOVE
   // ("top") grows from its bottom edge.
@@ -591,7 +591,7 @@ export function MenuItem(props: MenuItemProps) {
   const ripple = createRipple();
   /** The Menu's component tokens, bound in this row's body (the tree is
    * shared per scope by useCompTokens, not re-built per row). */
-  const tokens = useCompTokens<MenuTokenContract>(MENU_TOKENS, "menu");
+  const tokens = useCompTokens<MenuTokenContract>("menu", MENU_TOKENS);
   const menuCtx = MenuContext();
   const parentToken = SubmenuScope();
   // This row's submenu identity on the menu-wide open path (one CHAIN of
@@ -782,7 +782,7 @@ export function MenuItem(props: MenuItemProps) {
 }
 
 export function MenuDivider(props: MenuDividerProps) {
-  const tokens = useCompTokens<MenuTokenContract>(MENU_TOKENS, "menu");
+  const tokens = useCompTokens<MenuTokenContract>("menu", MENU_TOKENS);
   return (
     <View
       testID={props.testID}
@@ -862,7 +862,7 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
   /** The menu's own tokens, for the exposed-dropdown field's colors
    * (md.comp.menu.autocomplete.*) — the same group the autocomplete field
    * reads, because both draw the same filled-field anatomy. */
-  const tokens = useCompTokens<MenuTokenContract>(MENU_TOKENS, "menu");
+  const tokens = useCompTokens<MenuTokenContract>("menu", MENU_TOKENS);
   const options = () => props.options;
   return (
     <View class={`relative self-stretch ${props.class ?? ""}`} style={props.style}>
@@ -976,7 +976,7 @@ export function AutocompleteField(props: AutocompleteFieldProps) {
   const open = signal(false);
   /** The menu's own tokens, for the exposed-dropdown field's colors
    * (md.comp.menu.autocomplete.*). */
-  const tokens = useCompTokens<MenuTokenContract>(MENU_TOKENS, "menu");
+  const tokens = useCompTokens<MenuTokenContract>("menu", MENU_TOKENS);
   const filtered = () => filterMenuOptions(props.options, props.value);
   return (
     <View class={`relative self-stretch ${props.class ?? ""}`} style={props.style}>

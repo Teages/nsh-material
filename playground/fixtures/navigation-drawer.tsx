@@ -56,7 +56,7 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
  * drawer spans cover the reactive theme-switch assertions). */
 function ProbeRow(props: { id: string; selected: boolean }) {
   // The drawer's own token tree, bound as the drawer binds it.
-  const tokens = useCompTokens<NavigationDrawerTokenContract>(NAVIGATION_DRAWER_TOKENS, "navigation-drawer");
+  const tokens = useCompTokens<NavigationDrawerTokenContract>("navigation-drawer", NAVIGATION_DRAWER_TOKENS);
   const c = () => navigationDrawerItemColors({ selected: props.selected }, tokens);
   const probe = (slot: string, color: () => TextStyle["color"]): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>

@@ -121,8 +121,8 @@ function FabMenuDemoApp() {
   // fixture binds the same trees the component binds in its body, then reads
   // the leaves inside the JSX probe expressions below (so a theme switch
   // re-resolves them — bodies run once).
-  const tokens = useCompTokens<FabMenuTokenContract>(FAB_MENU_TOKENS, "fab-menu");
-  const fabTokens = useCompTokens<FabTokenContract>(FAB_TOKENS, "fab");
+  const tokens = useCompTokens<FabMenuTokenContract>("fab-menu", FAB_MENU_TOKENS);
+  const fabTokens = useCompTokens<FabTokenContract>("fab", FAB_TOKENS);
   const a = (state: { open?: boolean; disabled?: boolean; variant?: FabVariant }) =>
     fabMenuAnchorColors(state, tokens, fabTokens);
   const i = (state: { disabled?: boolean; variant?: FabVariant }) =>

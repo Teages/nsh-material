@@ -44,7 +44,7 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
 /** Probe Texts bound to the colors resolver (light-scheme pins; the real
  * card spans + scrim cover the reactive theme-switch assertions). */
 function ProbeRow() {
-  const tokens = useCompTokens<DialogTokenContract>(DIALOG_TOKENS, "dialog");
+  const tokens = useCompTokens<DialogTokenContract>("dialog", DIALOG_TOKENS);
   const c = () => dialogColors(tokens);
   const probe = (slot: string, color: () => TextStyle["color"]): JSX.Element => (
     <View testID={`p-${slot}`}>

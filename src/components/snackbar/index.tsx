@@ -244,7 +244,7 @@ export interface SnackbarColors {
  * token read is tracked, so the theme read stays reactive).
  *
  * `tokens` is the tree the caller bound in its body (./component-tokens'
- * `useCompTokens(SNACKBAR_TOKENS, "snackbar")`); it is REQUIRED — the resolver never
+ * `useCompTokens("snackbar", SNACKBAR_TOKENS)`); it is REQUIRED — the resolver never
  * binds a tree itself, so the value a caller reads is the value the
  * component painted. */
 export function snackbarColors(tokens: SnackbarTokenTree): SnackbarColors {
@@ -526,7 +526,7 @@ function SnackbarPill(props: SnackbarPillProps) {
   const pill = createSnackbarMotion();
   /** The Snackbar's own component tokens (md.comp.snackbar.*), bound to the
    * nearest theme — an unregistered snackbar still renders its defaults. */
-  const tokens = useCompTokens<SnackbarTokenContract>(SNACKBAR_TOKENS, "snackbar");
+  const tokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);
   const colors = computed(() => snackbarColors(tokens));
 
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits —

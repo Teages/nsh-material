@@ -26,7 +26,7 @@ function Caption(props: { testID: string; children?: unknown }) {
 }
 
 function WheelApp() {
-  const tokens = useCompTokens<ScrollFieldTokenContract>(SCROLL_FIELD_TOKENS, "scroll-field");
+  const tokens = useCompTokens<ScrollFieldTokenContract>("scroll-field", SCROLL_FIELD_TOKENS);
   const fieldColors = () => scrollFieldColors(tokens);
   const basic = signal(3);
   const wrap = signal(4);

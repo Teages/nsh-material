@@ -48,7 +48,7 @@ function DemoApp() {
   // The component token tree the probes resolve through: bound here in the
   // body (a context read belongs in a component body) and passed to the
   // exported resolver — exactly what Tabs itself does.
-  const tokens = useCompTokens<TabsTokenContract>(TABS_TOKENS, "tabs");
+  const tokens = useCompTokens<TabsTokenContract>("tabs", TABS_TOKENS);
   const colors = (
     variant: "primary" | "secondary",
     state: { selected?: boolean; disabled?: boolean; interaction?: "rest" | "hover" | "focus" | "pressed" },

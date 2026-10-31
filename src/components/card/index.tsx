@@ -210,7 +210,7 @@ export function Card(props: CardProps) {
    * theme. Bound here, in the body, because a context lookup happens once;
    * this is also why an UNREGISTERED card still renders: the defaults live in
    * the component's definition, not in the app's theme type. */
-  const tokens = useCompTokens<CardTokenContract>(CARD_TOKENS, "card");
+  const tokens = useCompTokens<CardTokenContract>("card", CARD_TOKENS);
 
   const colors = computed(() => cardColors(variant, { disabled: props.disabled }, tokens));
 

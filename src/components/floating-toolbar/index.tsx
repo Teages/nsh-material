@@ -266,7 +266,7 @@ const IS_ANDROID = platform.os === "android";
  * override (the disabled row has none, so the item keeps its per-state fill).
  *
  * `tokens` is the tree the caller bound in its body (./component-tokens'
- * `useCompTokens(FLOATING_TOOLBAR_TOKENS, "floating-toolbar")`); it is REQUIRED, so the
+ * `useCompTokens("floating-toolbar", FLOATING_TOOLBAR_TOKENS)`); it is REQUIRED, so the
  * resolver never binds a tree itself and a caller cannot observe a different
  * value than the one painted.
  *
@@ -338,10 +338,7 @@ function FloatingToolbarRow(props: {
   const ripple = createRipple();
   /** The row's own component tokens (md.comp.floating-toolbar.*), bound to
    * the nearest theme — a row renders unregistered through its defaults. */
-  const tokens = useCompTokens<FloatingToolbarTokenContract>(
-    FLOATING_TOOLBAR_TOKENS,
-    "floating-toolbar",
-  );
+  const tokens = useCompTokens<FloatingToolbarTokenContract>("floating-toolbar", FLOATING_TOOLBAR_TOKENS);
   const label = () => props.item().label;
   // Accessible name in BOTH states (collapsed pill is icon-only):
   // explicit `accessibilityLabel` > `label` > icon NAME humanized
@@ -463,10 +460,7 @@ function FloatingToolbarOverflowTrigger(props: {
   const open = signal(false);
   const ripple = createRipple();
   /** The trigger's own component tokens (md.comp.floating-toolbar.*). */
-  const tokens = useCompTokens<FloatingToolbarTokenContract>(
-    FLOATING_TOOLBAR_TOKENS,
-    "floating-toolbar",
-  );
+  const tokens = useCompTokens<FloatingToolbarTokenContract>("floating-toolbar", FLOATING_TOOLBAR_TOKENS);
   const colors = () => floatingToolbarColors({}, tokens);
   const layered = (alpha: number): string =>
     stateLayerBackground(colors().container, colors().stateLayer, alpha);
@@ -545,10 +539,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   /** The toolbar's own component tokens (md.comp.floating-toolbar.*), bound
    * to the nearest theme — an unregistered toolbar still renders its
    * defaults. */
-  const tokens = useCompTokens<FloatingToolbarTokenContract>(
-    FLOATING_TOOLBAR_TOKENS,
-    "floating-toolbar",
-  );
+  const tokens = useCompTokens<FloatingToolbarTokenContract>("floating-toolbar", FLOATING_TOOLBAR_TOKENS);
   // The measured main-axis run is the overflow input when the host does
   // not already pin `maxSize` (onLayout reports the real frame; the
   // demos' narrow/short boxes pass maxSize so hiding rows cannot feed

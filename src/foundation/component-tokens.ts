@@ -17,7 +17,7 @@
  * };
  *
  * function Card() {
- *   const md = useCompTokens<CardToken>(CARD_DEFAULTS);
+ *   const md = useCompTokens<CardToken>("card", CARD_DEFAULTS);
  *   const title = md.title;                 // pass the NODE downstream
  *   return <Text style={{ fontWeight: md.title.fontWeight() }}>…</Text>;
  * }
@@ -50,26 +50,30 @@
  * schema. Unknown component-token paths read `undefined` for the same reason;
  * only the closed `sys`/`ref` namespaces throw on a typo.
  *
- * ## Identity and app-level overrides (OPTIONAL)
+ * ## The name IS the override address (required, first)
  *
- * Values never need an identity. A NAME is needed only to address overrides
- * (`md.comp.<name>.*`), so it is a separate, optional second argument:
+ * Every definition is addressed by its component NAME: the first argument is
+ * the `comp.<name>` namespace the app registers and overrides.
  *
  * ```ts
- * // component side — same defaults, now overridable at comp.card.*
- * const md = useCompTokens<CardToken>(CARD_DEFAULTS, "card");
+ * // component side — defaults checked against the contract at comp.card.*
+ * const md = useCompTokens<CardToken>("card", CARD_DEFAULTS);
  * // app side — the registration key IS the name
  * const app = defineMaterialTheme({ comp: { card: CARD_DEFAULTS } });
  * ```
  *
- * Omitting the name is fully supported: the tree resolves its defaults (and
- * every `ref`/`sys` reference) in the nearest theme scope like any other
- * token, but no `comp.<name>` override is addressed to it. An anonymous
- * definition is identified by its DEFAULTS OBJECT, so a module-level defaults
- * constant is built once per scope and shared by every consumer; an inline
- * defaults literal is a distinct anonymous definition per mount (lazily built,
- * never aliased into another component). Nothing is keyed by function name,
- * call order or call stack.
+ * The name is required and first — there is no anonymous definition, no
+ * synthetic namespace, and no identity from call order, function name or call
+ * stack. An app that never registers the name still renders: the defaults (and
+ * every `ref`/`sys` reference) resolve in the nearest theme scope, the app just
+ * has no typed `md.comp.<name>` surface.
+ *
+ * Trees are cached per (scope, name, defaults object). Two DIFFERENT defaults
+ * objects under the SAME name share the `comp.<name>` override address but stay
+ * separate definitions: each falls back to its own defaults where no override
+ * covers a leaf, and neither aliases the other. That is ordinary resolution
+ * behavior, not a registry — registering the name in an app theme only adds the
+ * typed `md.comp.<name>` surface and its overrides.
  *
  * ## Resolution (schema-free)
  *
@@ -271,33 +275,19 @@ function defaultsFor(defaults: object, node: ThemeScopeNode | null): TokenDefaul
   };
 }
 
-/**
- * Anonymous definitions get a synthetic namespace segment. It keeps them from
- * ever aliasing a REGISTERED `comp.<name>` path (a contract key may be any
- * string), while making clear in `tokenPath` that the definition has no
- * override address.
- */
-const ANON_NAMES = new WeakMap<object, string>();
-let anonCount = 0;
-
-function namespaceSegments(defaults: object, name: string | undefined): readonly string[] {
-  if (name !== undefined) return ["comp", name];
-  let anon = ANON_NAMES.get(defaults);
-  if (anon === undefined) {
-    anonCount += 1;
-    anon = `$anon${anonCount}`;
-    ANON_NAMES.set(defaults, anon);
-  }
-  return ["comp", anon];
+/** The definition's namespace segments: the REQUIRED component name is the
+ * override address (`comp.<name>`), never a synthetic placeholder. */
+function namespaceSegments(name: string): readonly string[] {
+  return ["comp", name];
 }
 
 function namespaceFor(
   defaults: object,
   node: ThemeScopeNode | null,
-  name: string | undefined,
+  name: string,
 ): TokenNamespace {
   return {
-    segments: namespaceSegments(defaults, name),
+    segments: namespaceSegments(name),
     scope: node,
     defaults: defaultsFor(defaults, node),
     // A component definition is an open, contract-first namespace: an omitted
@@ -315,7 +305,7 @@ export function resolveComponentToken<D extends object>(
   defaults: D,
   path: readonly string[],
   node: ThemeScopeNode | null,
-  name?: string,
+  name: string,
 ): unknown {
   return tokenValueAt(namespaceFor(defaults, node, name), path);
 }
@@ -325,16 +315,17 @@ export function resolveComponentToken<D extends object>(
  * The tree is lazy: only the root node is created here, and its children are
  * created as they are reached (./token-node).
  *
- * Trees are cached per (scope, defaults, name), so the app's `md.comp.card.*`
- * and the component's own `useCompTokens(CARD_DEFAULTS, "card")` are the SAME
+ * Trees are cached per (scope, name, defaults), so the app's `md.comp.card.*`
+ * and the component's own `useCompTokens("card", CARD_DEFAULTS)` are the SAME
  * nodes, not two views of the same value. Safe because the nodes are plain
  * closures over the scope — no `computed()`, so nothing is owned by the
  * component that happened to read first (nsh disposes a component's
  * computations with it, which would break a shared cached tree).
  *
- * The defaults OBJECT is the identity, so a module-level definition is built
- * once per scope; an inline literal is a fresh identity (a WeakMap key, never
- * a leak) and can never alias another component's tokens.
+ * The defaults OBJECT is the definition's identity within one name, so a
+ * module-level definition is built once per scope; an inline literal is a fresh
+ * identity (a WeakMap key, never a leak) and can never alias another
+ * component's tokens.
  */
 const TREES = new WeakMap<ThemeScopeNode, WeakMap<object, Map<string, unknown>>>();
 const ROOT_TREES = new WeakMap<object, Map<string, unknown>>();
@@ -352,7 +343,7 @@ function cacheFor(node: ThemeScopeNode | null): WeakMap<object, Map<string, unkn
 function treeFor<D extends object>(
   defaults: D,
   node: ThemeScopeNode | null,
-  name: string | undefined,
+  name: string,
 ): TokenTree<D> {
   const byDefaults = cacheFor(node);
   let byName = byDefaults.get(defaults);
@@ -360,11 +351,10 @@ function treeFor<D extends object>(
     byName = new Map();
     byDefaults.set(defaults, byName);
   }
-  const key = name ?? "";
-  let tree = byName.get(key);
+  let tree = byName.get(name);
   if (tree === undefined) {
     tree = tokenNodeAt(namespaceFor(defaults, node, name));
-    byName.set(key, tree);
+    byName.set(name, tree);
   }
   return tree as TokenTree<D>;
 }
@@ -372,7 +362,7 @@ function treeFor<D extends object>(
 export function componentTokenTree<D extends object>(
   defaults: D,
   node: ThemeScopeNode | null,
-  name?: string,
+  name: string,
 ): TokenTree<D> {
   return treeFor(defaults, node, name);
 }
@@ -380,21 +370,20 @@ export function componentTokenTree<D extends object>(
 /**
  * A component's own tokens, bound to the nearest theme. Call it in a component
  * body and read the nodes where they must react. This is the whole public
- * definition API: pass the defaults (and, only when the app should be able to
- * override them through `comp.<name>`, the name).
+ * definition API: the component NAME (required, first) and its defaults.
+ *
+ * `name` is the override address (`md.comp.<name>.*`); the app registers the
+ * same defaults under the same key to expose that address. There is no
+ * anonymous form and no second argument order.
  *
  * Pass the NODE (`<Title tokens={md.title} />`) and read it where it is
  * consumed; call it (`md.title()`) only when an API wants the plain object.
  */
-export function useCompTokens<D extends object>(
-  defaults: D & CheckDef<D>,
-  name?: string,
-): TokenTree<D>;
 export function useCompTokens<C extends object>(
-  defaults: ComponentDefaults<C>,
-  name?: string,
+  name: string,
+  defaults: ComponentDefaults<C> & CheckDef<ComponentDefaults<C>>,
 ): TokenTree<C>;
-export function useCompTokens(defaults: object, name?: string): TokenTree<never> {
+export function useCompTokens(name: string, defaults: object): TokenTree<never> {
   return treeFor(defaults, themeScope(), name) as TokenTree<never>;
 }
 

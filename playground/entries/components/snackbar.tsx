@@ -163,7 +163,7 @@ function CustomDemo() {
   const open = signal(true);
   // The demo reads the pill's icon row through the component's own token
   // tree (snackbarColors takes the tree the resolver reads).
-  const snackbarTokens = useCompTokens<SnackbarTokenContract>(SNACKBAR_TOKENS, "snackbar");
+  const snackbarTokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);
   return (
     <Stage>
       <Text class="text-md-body-md text-md-on-surface-variant">

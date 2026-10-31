@@ -72,7 +72,7 @@ function StateRow(props: {
 }
 
 function CheckboxDemoApp() {
-  const tokens = useCompTokens<CheckboxTokenContract>(CHECKBOX_TOKENS, "checkbox");
+  const tokens = useCompTokens<CheckboxTokenContract>("checkbox", CHECKBOX_TOKENS);
   const c = (state: CheckboxColorState) => checkboxColors(state, tokens);
   /** Resolver convenience: the unselected outline across interactions. */
   const outlineFor = (interaction: CheckboxColorState["interaction"]): AnimatedColor =>

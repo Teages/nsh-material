@@ -82,7 +82,7 @@ function LoadingIndicatorDemoApp() {
   // leaves are read inside the JSX attribute expressions below (a body-level
   // resolved color would freeze at mount — reactivity.md: bodies run once);
   // the theme-switch test rides these.
-  const tokens = useCompTokens<LoadingIndicatorTokenContract>(LOADING_INDICATOR_TOKENS, "loading-indicator");
+  const tokens = useCompTokens<LoadingIndicatorTokenContract>("loading-indicator", LOADING_INDICATOR_TOKENS);
   const lc = (state: { contained?: boolean } = {}) => loadingIndicatorColors(state, tokens);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>

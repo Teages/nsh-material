@@ -501,7 +501,7 @@ export function Chip(props: ChipProps) {
   /** The chip's own component tokens (md.comp.chip.*), bound to the nearest
    * theme — an UNREGISTERED chip still renders because the defaults live in
    * the definition. */
-  const tokens = useCompTokens<ChipTokenContract>(CHIP_TOKENS, "chip");
+  const tokens = useCompTokens<ChipTokenContract>("chip", CHIP_TOKENS);
 
   // Every color the renderer touches, folded into one reactive read.
   const colors = computed(() =>

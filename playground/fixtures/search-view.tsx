@@ -324,7 +324,7 @@ function TrailingSurface(props: { s: TrailingState }) {
 }
 
 function SearchViewDemoApp() {
-  const tokens = useCompTokens<SearchViewTokenContract>(SEARCH_VIEW_TOKENS, "search-view");
+  const tokens = useCompTokens<SearchViewTokenContract>("search-view", SEARCH_VIEW_TOKENS);
   const c = () => searchViewColors(tokens);
   // Per-row state: the in-flow controls and the root-hosted surfaces share
   // one record per mount (see the header's root-host ruling).

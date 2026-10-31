@@ -39,10 +39,7 @@ function Probe(props: { id: string; color: AnimatedColor }) {
 }
 
 function DateRangePickerTokensApp() {
-  const tokens = useCompTokens<DateRangePickerTokenContract>(
-    DATE_RANGE_PICKER_TOKENS,
-    "date-range-picker",
-  );
+  const tokens = useCompTokens<DateRangePickerTokenContract>("date-range-picker", DATE_RANGE_PICKER_TOKENS);
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>

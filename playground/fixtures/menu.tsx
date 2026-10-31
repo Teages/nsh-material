@@ -38,7 +38,7 @@ function Caption(props: { children: string }) {
  * fill and the state layers draw on Views — span-unreadable; the resolver values
  * ride the probe text's COLOR, per the encoded-probe precedent). */
 function ProbeRow() {
-  const tokens = useCompTokens<MenuTokenContract>(MENU_TOKENS, "menu");
+  const tokens = useCompTokens<MenuTokenContract>("menu", MENU_TOKENS);
   const surface = () => menuColors(tokens);
   const plain = () => menuItemColors({}, tokens);
   const sel = () => menuItemColors({ selected: true }, tokens);

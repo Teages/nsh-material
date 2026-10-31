@@ -292,7 +292,7 @@ export function Button(props: ButtonProps) {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; this is also why an UNREGISTERED button still renders: the defaults
    * live in the component's definition, not in the app's theme type. */
-  const tokens = useCompTokens<ButtonTokenContract>(BUTTON_TOKENS, "button");
+  const tokens = useCompTokens<ButtonTokenContract>("button", BUTTON_TOKENS);
 
   /** The button's colors for its current variant/toggle/disabled state (null
    * container = transparent; null outline = no border). Every input is read
@@ -617,7 +617,7 @@ export function IconButton(props: IconButtonProps) {
   /** Colors for the configured variant + toggle/disabled state — the
    * variant is read inside the computed for the same reason (the
    * pre-extension code captured it in the body once). */
-  const tokens = useCompTokens<IconButtonTokenContract>(ICON_BUTTON_TOKENS, "icon-button");
+  const tokens = useCompTokens<IconButtonTokenContract>("icon-button", ICON_BUTTON_TOKENS);
   const colors = computed(() =>
     iconButtonColors(
       props.variant ?? "standard",

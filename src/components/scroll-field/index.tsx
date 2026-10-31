@@ -193,7 +193,7 @@ export interface ScrollFieldProps {
 export function ScrollField(props: ScrollFieldProps) {
   /** The ScrollField's own component tokens (md.comp.scroll-field.*), bound
    * to the nearest theme in the body. */
-  const tokens = useCompTokens<ScrollFieldTokenContract>(SCROLL_FIELD_TOKENS, "scroll-field");
+  const tokens = useCompTokens<ScrollFieldTokenContract>("scroll-field", SCROLL_FIELD_TOKENS);
   const focused = signal(false);
 
   const count = () => {

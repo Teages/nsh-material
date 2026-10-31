@@ -387,7 +387,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; this is also why an UNREGISTERED group still renders: the defaults
    * live in the component's definition, not in the app's theme. */
-  const tokens = useCompTokens<ButtonGroupTokenContract>(BUTTON_GROUP_TOKENS, "button-group");
+  const tokens = useCompTokens<ButtonGroupTokenContract>("button-group", BUTTON_GROUP_TOKENS);
 
   // The segment currently held down (expandOnPress mode only).
   const pressed = signal<string | null>(null);

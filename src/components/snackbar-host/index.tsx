@@ -236,7 +236,7 @@ function SnackbarHostEntry(props: {
   const pill = createSnackbarMotion({ atRest: props.departing });
   // The pill's colors (./snackbar's resolver over this row's own token tree
   // binding) — one computed per row.
-  const tokens = useCompTokens<SnackbarTokenContract>(SNACKBAR_TOKENS, "snackbar");
+  const tokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);
   const colors = computed(() => snackbarColors(tokens));
 
   // LIVE rows enter on mount (the pill starts hidden below; the springs

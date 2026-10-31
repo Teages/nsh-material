@@ -34,7 +34,7 @@ function Caption(props: { children: string }) {
  * docks/scrim are Views). The standard row's scrim slot is null → a fully
  * transparent probe. */
 function ProbeRow(props: { id: string; variant: SideSheetVariant }) {
-  const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKENS, "side-sheet");
+  const tokens = useCompTokens<SideSheetTokenContract>("side-sheet", SIDE_SHEET_TOKENS);
   const c = () => sideSheetColors(props.variant, tokens);
   const probe = (slot: string, color: () => AnimatedColor | null): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>

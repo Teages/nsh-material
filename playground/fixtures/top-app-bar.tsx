@@ -66,7 +66,7 @@ function Probe(props: { id: string; color: AnimatedColor }) {
 function TopAppBarDemoApp() {
   // The bar's component token tree (md.comp.top-app-bar.*), bound once for
   // the resolver probes below (topAppBarColors takes the tree it reads).
-  const tokens = useCompTokens<TopAppBarTokenContract>(TOP_APP_BAR_TOKENS, "top-app-bar");
+  const tokens = useCompTokens<TopAppBarTokenContract>("top-app-bar", TOP_APP_BAR_TOKENS);
   // The leading/actions presses echo here (the positive control).
   const presses = signal(0);
   // The caller-owned scroll value — a real Scroll's scrollValue stands in

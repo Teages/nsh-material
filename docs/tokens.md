@@ -17,7 +17,7 @@ component and the app.
 | **Published color hexes** (the 34 `md-*` light/dark roles, `md-space-*`) | `theme.json` (unchanged) — they must stay byte-identical to the class path | `token()` via `md.sys.color.*` / `role()`; a scope's scheme overrides them |
 | **Reference tones** (`md.ref.palette.*`) | computed: the reading scope's scheme ladder, else the classic baseline ladder (`src/color/baseline.ts`) | `md.ref.palette.<name><tone>()` |
 | **Numbers, flags, geometry** (typescale, corner radii, elevation, motion, springs, component sizes/shapes/widths) | `src/foundation/tokens/sys.json` + each component's own `src/components/<family>/tokens.json` — still the cited design data | `md.sys.*` (sys) and each component's own `md.comp.*` defaults (component) |
-| **Color *references* and *derivations*** (`→ sys.color.primary`, `on-surface @0.38`) | the component's `src/<name>-tokens.ts` — a reference is CODE, not data | `useCompTokens(<X>_TOKENS, "<name>")` inside the component (the name only when the app should override it); `md.comp.<name>.*` for a theme that registers the same defaults in `defineMaterialTheme({ comp })` |
+| **Color *references* and *derivations*** (`→ sys.color.primary`, `on-surface @0.38`) | the component's `src/components/<family>/tokens.ts` — a reference is CODE, not data | `useCompTokens<XTokenContract>("<name>", <X>_TOKENS)` inside the component — the name is required and first; `md.comp.<name>.*` for a theme that registers the same defaults in `defineMaterialTheme({ comp })` |
 
 Rules that follow from it:
 
@@ -40,11 +40,12 @@ Rules that follow from it:
 - **A component renders unregistered**: its defaults live in its own definition.
   Registering it in an app theme is what adds `md.comp.<name>` to that app's
   type and makes those paths overridable — the registration key must match the
-  name the component passes to `useCompTokens`.
+  required first argument the component passes to `useCompTokens`.
 
 Migration status (2026-10-31, history): **every component family with applied
-color tables is migrated** — 40 `src/<name>-tokens.ts` files, each family's
-color columns removed from its JSON. (History: those files were written under
+color tables is migrated** — each family's `src/components/<family>/tokens.ts`
+(41 tables; IconButton keeps its own `button/icon-button-tokens.ts`), each
+family's color columns removed from its JSON. (History: those files were written under
 the earlier `defineComponentTokens`/`useComponentTokens` wrapper, which the
 direct `useCompTokens` API has since replaced — same defaults objects, no
 wrapper.) That covers Button, IconButton, Checkbox, Radio,
@@ -182,8 +183,11 @@ other. The former `node.path` string property is gone — use `tokenPath(node)`.
 **Cache and identity.** Nodes are cached per (definition/namespace, scope,
 path): `md.title === md.title`, and `tokenPath(md.title)` is stable for as long
 as that tree lives. A component's tree (`useCompTokens`) is cached per
-(scope, defaults, name) and holds no `computed()`, so a shared tree is not
-owned — and not disposed — by whichever component read it first.
+(scope, name, defaults object) and holds no `computed()`, so a shared tree is
+not owned — and not disposed — by whichever component read it first. Two
+different defaults objects under the SAME name share the `comp.<name>`
+override address but remain separate definitions: each falls back to its own
+defaults where no override covers a leaf, and neither aliases the other.
 
 **In a component.** Pass the NODE and read it where it is consumed
 (`<Title tokens={md.title} />`, then `tokens.title.fontWeight()` in the
@@ -191,34 +195,43 @@ consuming expression); call the token (`md.title()`) only when an API wants a
 plain object. nsh re-evaluates JSX expressions, not component bodies, so a
 value read in a body freezes at mount.
 
-**The component-token API.** `useCompTokens<Contract>(defaults, name?)` is the
-ONE component-token API, and the plain defaults object IS the definition:
-there is no wrapper, no provider and no schema step before a component can
-read its own tokens. The type parameter
-(`useCompTokens<CardToken>(CARD_DEFAULTS)`) publishes the platform value types
-so a literal default cannot narrow the public type, and so a theme's override
-object is checked against those types rather than the literal defaults; it
-does not restrict the default FORMS: under a contract, a leaf may still be a
-literal, a `derive(...)`, or a reference (`(md) => md.sys.color.surface`),
-because each one is checked against the contract's value type. The optional
-`name` is the override ADDRESS only: values never need an identity, and an
-unnamed definition still resolves its defaults (and every `ref`/`sys`
-reference) in the nearest theme scope — it just has no `comp.<name>` override
-address. Naming pairs with registration: the app registers the same defaults
-under the same key (`defineMaterialTheme({ comp: { card: CARD_DEFAULTS } })`)
-to add `md.comp.card.*` to its type and make those paths overridable. An
-anonymous definition is identified by its DEFAULTS OBJECT — a module-level
-defaults constant is built once per scope and shared by every consumer, while
-an inline defaults literal is a distinct anonymous definition per mount
-(lazily built, never aliased into another component); nothing is keyed by
-function name, call order or call stack. `derive(fn)` marks a computed
-default, and `componentTokenTree(defaults, scope, name?)` /
-`resolveComponentToken(defaults, path, scope, name?)` are the direct
-(defaults, scope) entry points. A component renders unregistered;
-registering it in an app theme only adds `md.comp.<name>` to that app's
-override surface.
+**The component-token API.** `useCompTokens<Contract>(name, defaults)` is the
+ONE component-token API: the component NAME comes first and is required, the
+defaults object second. The plain defaults object IS the definition — there is
+no wrapper, no provider and no schema step before a component can read its own
+tokens. The type parameter publishes the platform value types so a literal
+default cannot narrow the public type, and so a theme's override object is
+checked against the contract rather than the literal defaults; it does not
+restrict the default FORMS: under a contract a leaf may still be a literal, a
+`derive(...)`, or a reference (`(md) => md.sys.color.surface`), because each is
+checked against the contract's value type. The name IS the override address
+(`comp.<name>`): the app registers the same defaults under the same key
+(`defineMaterialTheme({ comp: { card: CARD_DEFAULTS } })`) to add
+`md.comp.card.*` to its type and make those paths overridable. There is no
+anonymous call, no synthetic namespace, no second argument order, and no
+identity from function name, call order or call stack. Trees are cached per
+(scope, name, defaults object): the same defaults under one name are built once
+per scope and shared between the component and the app; two DIFFERENT defaults
+objects under the SAME name share the override address but stay separate
+definitions (ordinary resolution, not a registry). `derive(fn)` marks a computed
+default, and `componentTokenTree(defaults, scope, name)` /
+`resolveComponentToken(defaults, path, scope, name)` are the direct
+(defaults, scope) entry points with the same required name. A component renders
+unregistered; registering it in an app theme only adds `md.comp.<name>` to that
+app's override surface.
 
-## Component-slot audit: AnimatedNode contracts (2026-10-31)
+## Component-slot audit: AnimatedNode contracts (2026-10-31, historical)
+
+> **Superseded where it conflicts with a family's contract (2026-10-31).**
+> This table was written before the contract migration and in several rows
+> named the DEFAULT's construction (`layer()`/`withAlpha`) as the static
+> consumer. The authoritative classification is each family's
+> `<Family>TokenContract`. The contracts corrected: Dialog `scrim`, DatePicker
+> `scrim` + disabled/outside-month day `content`, DateRangePicker disabled day
+> `content`, Radio disabled `content`, Switch disabled handles/outlines,
+> Checkbox disabled containers, and TextField `indicator`/`label`/`input`/
+> `prefix`/`suffix`/`supporting` to `AnimatedColor`, because their only
+> consumers are animated View/Text slots.
 
 Every component color leaf is checked against the nsh field that CONSUMES it.
 A leaf is typed `AnimatedColor` only when EVERY consumer ends in a field nsh
@@ -241,9 +254,10 @@ slot (`Scrollbar.thumbColor` / `trackColor`, the six `ScrollField.*Color`
 props); a prop that feeds a blend/layer stays `string`.
 
 **All 40 color-bearing families were audited end to end in this slot pass —
-none was left in the old deferred bucket.** The table's static column names the
-exact consuming operation, not a whole-family shortcut (the Card contract-first
-pilot below is a separate, later step):
+none was left in the old deferred bucket.** The table records that pass; the
+authoritative per-leaf types are now the family contracts (next section). The
+static column names the operation the audit attributed to the default, which is
+why the correction note above supersedes rows that named a derived default:
 
 | Family | Animated leaves (consuming slot) | Static leaves (exact consumer) |
 |---|---|---|
@@ -251,7 +265,7 @@ pilot below is a separate, later step):
 | BottomSheet | `container`, `dragHandle` → View `backgroundColor` | `scrim.color` (`withAlpha`) |
 | Button | `outlined.*.outline` (incl. disabled/toggle-unselected) → View `borderColor` | `container` (`blend` hover/focus); `content` (Icon Canvas color); `stateLayer` (`withAlpha` Android ripple, `ripple.ink`, `blend`, `CircularProgress`); disabled pairs (`layer()` → `withAlpha`) |
 | ButtonGroup | — | `container` (`stateLayerBackground`); `content` (Icon + Text); `stateLayer` (`withAlpha` / ink); disabled pairs (`layer()`) |
-| Card | `outlined.outline`, `outlined.focusOutline` → View `borderColor`; every variant's `disabled.container` / `disabled.outline` → the final View `backgroundColor` / `borderColor` (contract-first pilot below) | enabled `*.container` (`blend` hover/focus input); `*.stateLayer` (`blend`, `ripple.ink`, `withAlpha` Android ripple) |
+| Card | `outlined.outline`, `outlined.focusOutline` → View `borderColor`; every variant's `disabled.container` / `disabled.outline` → the final View `backgroundColor` / `borderColor` (see the contract correction note above) | enabled `*.container` (`blend` hover/focus input); `*.stateLayer` (`blend`, `ripple.ink`, `withAlpha` Android ripple) |
 | Carousel | `withOutline.outline` → probe Text `color` (renderer does not paint the outline yet) | `container` / `content` (`blend`, `ripple.ink`, `withAlpha` ripple); `disabled.container` (transcribed, no applied prop) |
 | Checkbox | `selected.container`, `errorSelected.container` → View `backgroundColor`; `unselected.*.outline.rest/hover/focus/pressed`, `errorUnselected.*` → View `borderColor` | `content` / mark (Canvas `strokeStyle` + Icon); `stateLayer` / `pressedLayer` (`withAlpha`, ink, Android ripple); disabled rows (`layer()`) |
 | Chip | enabled `outline.{rest,focus}` → View `borderColor`; enabled `label` → Text `color` | `container` / `elevatedContainer` (`layerBackground` `withAlpha`/`blend`); icons (Icon; trailing also `withAlpha` ripple); `stateLayer` / `pressedLayer`; disabled rows (`layer()`) |
@@ -301,28 +315,26 @@ static `item.active.indicator`). `CanvasPaint` accepts an `AnimatedNode`, but a
 `Canvas` call that pre-composes or interpolates a color in JS (the icon set,
 the shape painters, AnimatedFab) is a static consumer, not a canvas slot.
 
-## Contract-first pilot: Card (2026-10-31)
+## Contract-first: every family (2026-10-31)
 
-Card is the first (and currently ONLY) family migrated to a declared value
-contract. `src/components/card/tokens.ts` now states `CardTokenContract` /
-`CardVariantTokenContract` BEFORE the defaults: `container`/`stateLayer` are
-`StaticColor` (their enabled leaves feed `blend`/`withAlpha`), the border leaves
-are `AnimatedColor | null`, and the disabled pair is `AnimatedColor | null`
-because `disabled.container` only selects the final View `backgroundColor` and
-`disabled.outline` only feeds the View `borderColor` — `blend` reads the ENABLED
-container, never the disabled one. A `withAlpha(...)` default therefore does not
-make its slot static: the default's construction is not the override's consumer
-constraint. `CARD_TOKENS` is annotated `ComponentDefaults<CardTokenContract>`
-(so the defaults are checked against the contract and the public type is not
-inferred back from `typeof`), `CardTokenTree` is
-`ComponentTokenTree<CardTokenContract>`, and the component reads
-`useCompTokens<CardTokenContract>(CARD_TOKENS, "card")`. An app keeps the same
-contract through `defineMaterialTheme<{ card: CardTokenContract }>({ comp: {
-card: CARD_TOKENS } })`; `md.comp.card.*` and `overrides.comp.card.*` then use
-the declared value types — native nodes on the animated leaves, plain colors on
-the static ones, and a legal value (including a native node) on a slot whose
-DEFAULT was `null`. Defaults remain literal, reference or `derive(...)` forms
-resolved in the reading scope; no Material value, visual or interaction changed.
+The Card pilot's pattern is now the rule for ALL 41 component-token tables (the
+40 color-bearing families + IconButton). Each `src/components/<family>/tokens.ts`
+declares its public value contract interfaces BEFORE the defaults, annotates
+`X_TOKENS: ComponentDefaults<XTokenContract>`, and types `XTokenTree` as
+`ComponentTokenTree<XTokenContract>`; no public type is inferred from
+`typeof X_TOKENS`. Every component, fixture and test reads
+`useCompTokens<XTokenContract>("<name>", X_TOKENS)`, and every app registration
+states the contracts explicitly (`defineMaterialTheme<{ card: CardTokenContract }>({ ... })`).
+
+The contract's leaf type is the CONSUMING nsh field, never the default's
+construction. Card's enabled `container`/`stateLayer` stay `StaticColor`
+(their values feed `blend`/`withAlpha`), its border leaves and disabled pair are
+`AnimatedColor | null`; `disabled.container: null` widens instead of locking the
+slot because its only consumer is the final View `backgroundColor`. A
+`withAlpha(...)`/`layer()`/`derive(...)` default therefore does not make its slot
+static, and a null default never locks it. Defaults remain literal, reference or
+`derive(...)` forms resolved in the reading scope; no Material value, visual or
+interaction changed.
 
 Evidence: `card.test.tsx` pins the app-override type surface (animated borders +
 disabled pair accepted; enabled container/stateLayer reject `AnimatedNode`; a
@@ -330,14 +342,8 @@ disabled pair accepted; enabled container/stateLayer reject `AnimatedNode`; a
 and the defaults check (missing field / wrong leaf rejected); the real
 `playground/fixtures/component-tokens-card.tsx` mount overrides the disabled
 container/outline with a native graph node and asserts the resolver/`md.comp.card`
-read it back by identity.
-
-**Deferred:** the other 39 color-bearing families still derive their public
-types from their defaults (`typeof DEFAULTS`) and keep the audit table's
-defaults-era static leaves (e.g. `layer()` disabled rows) — they have NOT been
-migrated to explicit contracts. The component-slot audit above is a consumer
-audit of the tree as typed at that milestone, not a claim that every family is
-contract-first. Extending this pilot is separate work.
+read it back by identity. Every family carries the same contract-first shape;
+its type-only override cases (where present) are pinned beside the family suite.
 
 ## MD token value types → nsh native values
 

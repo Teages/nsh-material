@@ -53,7 +53,7 @@ function Caption(props: { testID: string; children?: unknown }) {
 }
 
 function TimePickerFixture() {
-  const tokens = useCompTokens<TimePickerTokenContract>(TIME_PICKER_TOKENS, "time-picker");
+  const tokens = useCompTokens<TimePickerTokenContract>("time-picker", TIME_PICKER_TOKENS);
   // The 24-hour dial: committed value + the phase it reported.
   const dialTime = signal<string | undefined>("09:30");
   const dialPhase = signal("hour");

@@ -258,7 +258,7 @@ export function Switch(props: SwitchProps) {
   /** The Switch's own component tokens (md.comp.switch.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED switch still renders from the defaults. */
-  const tokens = useCompTokens<SwitchTokenContract>(SWITCH_TOKENS, "switch");
+  const tokens = useCompTokens<SwitchTokenContract>("switch", SWITCH_TOKENS);
   // Interaction signals for the CHILD handle's per-state colors (the
   // track's own hover/focus blends are native state styles; a child
   // cannot follow the host's native states). Ripple composes its own

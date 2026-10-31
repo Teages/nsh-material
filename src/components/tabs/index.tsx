@@ -633,7 +633,7 @@ export function Tabs(props: TabsProps) {
    * theme. Bound here, in the body, because a context lookup happens once;
    * this is also why an UNREGISTERED tabs row still renders: the defaults
    * live in the component's definition, not in the app's theme. */
-  const tokens = useCompTokens<TabsTokenContract>(TABS_TOKENS, "tabs");
+  const tokens = useCompTokens<TabsTokenContract>("tabs", TABS_TOKENS);
   // Scrollable is mount-time configuration (structural, not reactive).
   const scrollable = () => props.scrollable ?? false;
   // Whether the tablist holds the keyboard focus (drives the arrow

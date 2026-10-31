@@ -324,7 +324,7 @@ export function Slider(props: SliderProps) {
   /** The Slider's own component tokens (md.comp.slider.*), bound to the
    * nearest theme once per body — an unregistered slider still resolves the
    * defaults in ./slider-tokens.ts. */
-  const tokens = useCompTokens<SliderTokenContract>(SLIDER_TOKENS, "slider");
+  const tokens = useCompTokens<SliderTokenContract>("slider", SLIDER_TOKENS);
   let track: YNode | undefined;
   // Gesture state, kept in plain closures: measured once per drag on grant,
   // then reused for every move — per axis (a slider renders on ONE axis;
@@ -1248,7 +1248,7 @@ export function SliderThumb(props: {
    * `onLayout` rule) — headless tests pin the bar's real laid-out frame. */
   onLayout?: (bounds: Bounds) => void;
 }) {
-  const tokens = useCompTokens<SliderTokenContract>(SLIDER_TOKENS, "slider");
+  const tokens = useCompTokens<SliderTokenContract>("slider", SLIDER_TOKENS);
   const row = () => SIZES[props.size ?? "xs"];
   const colors = () =>
     sliderColors(
@@ -1327,7 +1327,7 @@ type ValueIndicatorProps = {
  * sizes the container — slider.json valueIndicator.containerGeometry).
  */
 function ValueIndicator(props: ValueIndicatorProps) {
-  const tokens = useCompTokens<SliderTokenContract>(SLIDER_TOKENS, "slider");
+  const tokens = useCompTokens<SliderTokenContract>("slider", SLIDER_TOKENS);
   const colors = () => sliderColors({}, tokens);
   const pill = createMotion({
     // A motion of our own: opacity 0→1 with a 4pt rise (motion.ts channels

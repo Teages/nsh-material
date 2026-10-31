@@ -326,7 +326,7 @@ export function SearchBar(props: SearchBarProps) {
   /** The bar's own component tokens (md.comp.search-bar.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED bar still resolves its defaults. */
-  const tokens = useCompTokens<SearchBarTokenContract>(SEARCH_BAR_TOKENS, "search-bar");
+  const tokens = useCompTokens<SearchBarTokenContract>("search-bar", SEARCH_BAR_TOKENS);
   const variant = props.variant ?? "contained";
   const contained = variant === "contained";
   // The contained style's focus response: the 24↔12dp margin morph (the

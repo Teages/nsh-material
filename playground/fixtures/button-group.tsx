@@ -6,7 +6,7 @@
  *
  * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): the
  * probe Texts bind `buttonGroupColors` — the component's own resolver, over the
- * component TOKEN TREE this page binds (`useCompTokens<ButtonGroupTokenContract>(BUTTON_GROUP_TOKENS, "button-group")`,
+ * component TOKEN TREE this page binds (`useCompTokens<ButtonGroupTokenContract>("button-group", BUTTON_GROUP_TOKENS)`,
  * the same md.comp.button-group.* tree the component reads) — so they verify
  * the RESOLVER's values and reactivity only, NOT the real segment containers'
  * rendered visuals. The headless engine NEVER populates span
@@ -69,7 +69,7 @@ function Probe(props: { id: string; color: string }) {
 function ButtonGroupDemoApp() {
   // The component token tree the probes resolve through (the component binds
   // the same tree in its own body — md.comp.button-group.*).
-  const tokens = useCompTokens<ButtonGroupTokenContract>(BUTTON_GROUP_TOKENS, "button-group");
+  const tokens = useCompTokens<ButtonGroupTokenContract>("button-group", BUTTON_GROUP_TOKENS);
   const c = (state: { selected?: boolean; disabled?: boolean }) =>
     buttonGroupColors(state, tokens);
 

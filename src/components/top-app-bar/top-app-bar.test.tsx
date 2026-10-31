@@ -8,7 +8,7 @@
  * phase's title-large and back, driven through the demo's AnimatedValue),
  * the center-aligned configuration, hub colors through the component's
  * own `topAppBarColors` resolver over the fixture's own
- * useCompTokens<TopAppBarTokenContract>(TOP_APP_BAR_TOKENS, "top-app-bar") binding (light + dark), the
+ * useCompTokens<TopAppBarTokenContract>("top-app-bar", TOP_APP_BAR_TOKENS) binding (light + dark), the
  * md.comp.top-app-bar.* token-shape pins (the color rows left the JSON), and
  * the top-app-bar.json data pins (heights, fonts, elevation, spacing,
  * thresholds, notExposed sets).

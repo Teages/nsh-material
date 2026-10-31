@@ -111,7 +111,7 @@ setTimeout(() => {
 }, 1100);
 
 function Probe() {
-  const md = useCompTokens<AnimatedContract>(ANIM_TOKENS, "anim");
+  const md = useCompTokens<AnimatedContract>("anim", ANIM_TOKENS);
   const theme = app.useTheme();
   const group = md.group();
   return (

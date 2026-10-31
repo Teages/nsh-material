@@ -4,7 +4,7 @@
  *
  * ```tsx
  * // a component owns plain defaults (src/components/card/tokens.ts)
- * const md = useCompTokens<CardToken>(CARD_DEFAULTS, "card");
+ * const md = useCompTokens<CardToken>("card", CARD_DEFAULTS);
  *
  * // the app names the same defaults under comp.card to make them overridable
  * const app = defineMaterialTheme({ comp: { card: CARD_DEFAULTS } });

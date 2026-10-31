@@ -116,7 +116,7 @@ function MeasuredLabel(props: { id: string; text: string }) {
 }
 
 function TextFieldDemoApp() {
-  const tokens = useCompTokens<TextFieldTokenContract>(TEXT_FIELD_TOKENS, "text-field");
+  const tokens = useCompTokens<TextFieldTokenContract>("text-field", TEXT_FIELD_TOKENS);
   const c = (variant: TextFieldVariant, state: TextFieldColorState) =>
     textFieldColors(variant, state, tokens);
   // The error toggle: a press host flips the signal a REAL field and the

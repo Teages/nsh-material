@@ -217,7 +217,7 @@ function leadingShape(): { borderTopLeftRadius: number; borderBottomLeftRadius: 
 /** The width-stable dock shell shared by both variants. `modal` selects
  * the modal container rows + leading-corner shape. */
 function SideSheetDock(props: SideSheetProps & { modal: boolean; children?: JSX.Element }) {
-  const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKENS, "side-sheet");
+  const tokens = useCompTokens<SideSheetTokenContract>("side-sheet", SIDE_SHEET_TOKENS);
   return (
     <View
       role={props.modal ? "alert" : "none"}
@@ -251,7 +251,7 @@ function SideSheetDock(props: SideSheetProps & { modal: boolean; children?: JSX.
 
 /** The header + scrollable body + bottom actions shared by both variants. */
 function SideSheetContent(props: SideSheetProps) {
-  const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKENS, "side-sheet");
+  const tokens = useCompTokens<SideSheetTokenContract>("side-sheet", SIDE_SHEET_TOKENS);
   return (
     <>
       {/* The header must read props.leadingIcon INSIDE JSX: a body-level
@@ -358,7 +358,7 @@ function SideSheetContent(props: SideSheetProps) {
  * mounted fresh per open so the entrance replays. Mirrors the drawer's
  * exit bookkeeping (seq-guarded unmount; a re-open mid-exit replays). */
 function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
-  const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKENS, "side-sheet");
+  const tokens = useCompTokens<SideSheetTokenContract>("side-sheet", SIDE_SHEET_TOKENS);
   const open = () => props.open ?? true;
   // Accessor, not a frozen value: the exit and re-open read the current
   // requested width. The INITIAL entrance distance is necessarily the width

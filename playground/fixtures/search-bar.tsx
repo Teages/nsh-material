@@ -171,7 +171,7 @@ function LegacyHintRow() {
 }
 
 function SearchBarDemoApp() {
-  const tokens = useCompTokens<SearchBarTokenContract>(SEARCH_BAR_TOKENS, "search-bar");
+  const tokens = useCompTokens<SearchBarTokenContract>("search-bar", SEARCH_BAR_TOKENS);
   const c = (state: SearchBarColorState = {}) => searchBarColors(tokens, state);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>

@@ -42,7 +42,7 @@ const NATIVE = createAnimatedValue(0).interpolate({
 
 function CardProbe(props: { prefix: string }) {
   const md = app.useTheme();
-  const tokens = useCompTokens<CardTokenContract>(CARD_TOKENS, "card");
+  const tokens = useCompTokens<CardTokenContract>("card", CARD_TOKENS);
   const colors = cardColors("filled", {}, tokens);
   const disabled = cardColors("filled", { disabled: true }, tokens);
   return (

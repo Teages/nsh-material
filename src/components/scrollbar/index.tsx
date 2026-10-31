@@ -212,7 +212,7 @@ export interface ScrollbarProps {
 export function Scrollbar(props: ScrollbarProps) {
   /** The Scrollbar's own component tokens (md.comp.scrollbar.*), bound to
    * the nearest theme in the body (a context lookup happens once). */
-  const tokens = useCompTokens<ScrollbarTokenContract>(SCROLLBAR_TOKENS, "scrollbar");
+  const tokens = useCompTokens<ScrollbarTokenContract>("scrollbar", SCROLLBAR_TOKENS);
   const geometry = () =>
     scrollbarThumbGeometry({
       offset: props.offset,

@@ -317,7 +317,7 @@ export function Checkbox(props: CheckboxProps) {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; this is also why an UNREGISTERED checkbox still renders: the
    * defaults live in the component's definition, not in the app's theme. */
-  const tokens = useCompTokens<CheckboxTokenContract>(CHECKBOX_TOKENS, "checkbox");
+  const tokens = useCompTokens<CheckboxTokenContract>("checkbox", CHECKBOX_TOKENS);
 
   // Interaction signals feeding the box's per-state OUTLINE rows (a child
   // view cannot carry the host's state styles — see the header). The state

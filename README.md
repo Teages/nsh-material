@@ -110,11 +110,11 @@ const md = useMaterialTheme();
 </MaterialThemeProvider>
 ```
 
-**Component tokens** are owned by the component (the plain defaults object in `src/components/button/tokens.ts`), and that object IS the definition — there is no provider, schema or wrapper step before a component can read its own tokens: it calls `useCompTokens(BUTTON_TOKENS, "button")` and renders with its defaults whether or not any app registers it. The optional second argument is the component's `comp.<name>` namespace — the override ADDRESS: an app that wants to restyle the component registers the same defaults under the same name, which adds `md.comp.button.*` to that app's TYPE and lets the theme override those paths:
+**Component tokens** are owned by the component (the plain defaults object in `src/components/button/tokens.ts`), and that object IS the definition — there is no provider, schema or wrapper step before a component can read its own tokens: it calls `useCompTokens("button", BUTTON_TOKENS)` and renders with its defaults whether or not any app registers it. The name is required and comes first; it IS the component's `comp.<name>` namespace — the override ADDRESS: an app that wants to restyle the component registers the same defaults under the same name, which adds `md.comp.button.*` to that app's TYPE and lets the theme override those paths:
 
 ```tsx
 // component side — binds its own defaults to the nearest theme
-const tokens = useCompTokens(BUTTON_TOKENS, "button");
+const tokens = useCompTokens("button", BUTTON_TOKENS);
 tokens.filled.container(); // the value the Button paints
 
 // app side — the registration key must match the useCompTokens name
@@ -131,7 +131,7 @@ function Toolbar() {
 </app.Provider>
 ```
 
-Omitting the name is fully supported: an unnamed definition still resolves its defaults (and every `ref`/`sys` reference) in the nearest scope, it just has no `comp.<name>` override address. An unnamed definition is anonymous — identified by its defaults object, so a module-level defaults constant is shared per scope while an inline literal is a distinct definition per mount.
+A component renders unregistered: an unregistered name still resolves its defaults (and every `ref`/`sys` reference) in the nearest scope; the app just has no typed `md.comp.<name>` surface. There is no anonymous form and no old argument order. Trees are cached per (scope, name, defaults object), so a module-level defaults constant is built once per scope and shared by the component and the app, while two DIFFERENT defaults objects under the SAME name share the override address but stay separate definitions.
 
 A token default is a literal (`56`), a **reference** (`(md: BaseTheme) => md.sys.color.primary` — type-locked: returning the value instead of the token node does not compile), or an explicit `derive((md) => …)` for a value composed from several tokens (the disabled rows are `onSurface` at 38%). A component token may only reference `ref`/`sys`, which keeps the graph acyclic; `scheme={null}` remains the explicit reset that severs inheritance.
 

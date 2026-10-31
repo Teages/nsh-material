@@ -1,20 +1,21 @@
 /**
- * Direct `useCompTokens<Contract>(defaults)` fixture.
+ * Direct `useCompTokens<Contract>(name, defaults)` fixture.
  *
- * This is the user-facing shape: a component owns a plain defaults object and
- * reads it through ONE public call — no definition wrapper, no registration,
- * no provider change required. Every probe below is a real mounted read:
+ * This is the only public shape: a component owns a plain defaults object and
+ * reads it through ONE public call — the component NAME first, then the
+ * defaults. No definition wrapper, no registration, no provider change is
+ * required, and there is no anonymous form. Every probe below is mounted:
  *
- * - anonymous defaults resolve their literals AND their `ref`/`sys` references
- *   in the nearest theme scope (the reference default `accent` follows the
+ * - named defaults resolve their literals AND their `ref`/`sys` references in
+ *   the nearest theme scope (the reference default `accent` follows the
  *   provider's scheme);
- * - the defaults object is the identity, so the same module-level constant is
- *   cached per scope and two calls in one body return the SAME node;
- * - an inline defaults literal is a distinct anonymous definition, so two
- *   inline components cannot alias each other;
- * - the OPTIONAL name adds a `comp.<name>` override address, but the values do
- *   not depend on it: the app registers `{ comp: { card: CARD_DEFAULTS } }`
- *   and the component passes "card"; both read the same node;
+ * - a (scope, name, defaults) triple is the cache identity, so the same
+ *   module-level constant under the same name is built once and two calls in
+ *   one body return the SAME node;
+ * - two inline defaults literals under different names stay distinct, so they
+ *   cannot alias each other;
+ * - "card" is also REGISTERED by the app (`{ comp: { card: CARD_DEFAULTS } }`):
+ *   the component and the app read the same nodes at `comp.card.*`;
  * - whole-object reads (`md.sys.color()`, `md.ref.palette()`) aggregate the
  *   effective object, and the aggregate agrees with the field reads.
  *
@@ -74,25 +75,27 @@ function TitleProbe(props: { label: string; node: TokenNode<CardToken["title"]> 
   );
 }
 
-/** Anonymous: values without any name or registration. */
-function AnonymousProbe() {
-  const md = useCompTokens<CardToken>(CARD_DEFAULTS);
-  // Both calls resolve to the SAME cached tree for this (scope, defaults).
-  const again = useCompTokens<CardToken>(CARD_DEFAULTS);
+/** Plain: a named definition the app never registers. Its `comp.plain.*`
+ * address still resolves the defaults (and sys references) in the nearest
+ * scope; the app simply has no typed override surface for it. */
+function PlainProbe() {
+  const md = useCompTokens<CardToken>("plain", CARD_DEFAULTS);
+  // Both calls resolve to the SAME cached tree for this (scope, name, defaults).
+  const again = useCompTokens<CardToken>("plain", CARD_DEFAULTS);
   return (
     <View class="flex-col">
-      <Text testID="fx-direct-anon">
-        {`anon ${md.paddingX()}/${md.paddingY()}/${md.backgroundColor()}/${md.accent()}`}
+      <Text testID="fx-direct-plain">
+        {`plain ${md.paddingX()}/${md.paddingY()}/${md.backgroundColor()}/${md.accent()}`}
       </Text>
-      <Text testID="fx-direct-anon-title">
-        {`anon title ${md.title.fontWeight()}/${md.title().fontFamily} maybe ${String(md.maybe())}/${
+      <Text testID="fx-direct-plain-title">
+        {`plain title ${md.title.fontWeight()}/${md.title().fontFamily} maybe ${String(md.maybe())}/${
           md.maybe.label() ?? "none"
         } path ${tokenPath(md.title)}`}
       </Text>
-      <Text testID="fx-direct-anon-identity">
-        {`anon identity ${md.title === again.title} ${md === again}`}
+      <Text testID="fx-direct-plain-identity">
+        {`plain identity ${md.title === again.title} ${md === again}`}
       </Text>
-      <TitleProbe label="anon passed" node={md.title} />
+      <TitleProbe label="plain passed" node={md.title} />
     </View>
   );
 }
@@ -100,7 +103,7 @@ function AnonymousProbe() {
 /** Named: the same defaults object with the `comp.card` override address, read
  * through the component's own call. */
 function NamedProbe(props: { prefix: string }) {
-  const md = useCompTokens<CardToken>(CARD_DEFAULTS, "card");
+  const md = useCompTokens<CardToken>("card", CARD_DEFAULTS);
   const theme = app.useTheme();
   return (
     <View class="flex-col">
@@ -119,7 +122,7 @@ function NamedProbe(props: { prefix: string }) {
 /** The ORIGINAL request shape: an inline defaults literal with the contract as
  * the type parameter, mounted directly. */
 function LiteralProbe() {
-  const md = useCompTokens<CardToken>({
+  const md = useCompTokens<CardToken>("literal-inline", {
     paddingX: 4,
     paddingY: 6,
     backgroundColor: "#eeeeee",
@@ -133,11 +136,11 @@ function LiteralProbe() {
   );
 }
 
-/** Two inline anonymous definitions with the same keys, different values: the
- * defaults object identity keeps them apart (no first-consumer aliasing). */
+/** Two inline definitions with the same keys, different names AND values: the
+ * (name, defaults) identity keeps them apart (no first-consumer aliasing). */
 function InlineProbe() {
-  const one = useCompTokens<{ value: number }>({ value: 1 });
-  const two = useCompTokens<{ value: number }>({ value: 2 });
+  const one = useCompTokens<{ value: number }>("inline-one", { value: 1 });
+  const two = useCompTokens<{ value: number }>("inline-two", { value: 2 });
   return <Text testID="fx-direct-inline">{`inline ${one.value()}/${two.value()}`}</Text>;
 }
 
@@ -159,7 +162,11 @@ function GroupProbe() {
 /** Counts reference evaluations (see LazyProbe): a repeatable probe that
  * building/reaching nodes is free and only a CALL evaluates a default. */
 let lazyEvals = 0;
-const LAZY_DEFAULTS = {
+interface LazyContract {
+  ref: ColorValue;
+  title: { label: string };
+}
+const LAZY_DEFAULTS: ComponentDefaults<LazyContract> = {
   ref: (md: BaseTheme) => {
     lazyEvals += 1;
     return md.sys.color.primary;
@@ -168,7 +175,7 @@ const LAZY_DEFAULTS = {
 };
 
 function LazyProbe() {
-  const md = useCompTokens(LAZY_DEFAULTS);
+  const md = useCompTokens<LazyContract>("lazy", LAZY_DEFAULTS);
   const report = signal("lazy pending");
   const probe = () => {
     lazyEvals = 0;
@@ -202,7 +209,7 @@ function ReactiveSection() {
         <NamedProbe prefix="toggle" />
       </app.Provider>
       <app.Provider scheme={NEXT}>
-        <AnonymousProbe />
+        <PlainProbe />
       </app.Provider>
       <Button
         testID="fx-direct-toggle"
@@ -218,7 +225,7 @@ function App() {
     <View class="flex-col gap-2">
       {/* No registration at all. */}
       <MaterialThemeProvider scheme={INNER}>
-        <AnonymousProbe />
+        <PlainProbe />
       </MaterialThemeProvider>
 
       <app.Provider scheme={OUTER}>

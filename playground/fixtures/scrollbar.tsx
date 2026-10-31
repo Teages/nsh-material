@@ -44,7 +44,7 @@ function Rows(props: { count: number }) {
 }
 
 function ScrollbarApp() {
-  const tokens = useCompTokens<ScrollbarTokenContract>(SCROLLBAR_TOKENS, "scrollbar");
+  const tokens = useCompTokens<ScrollbarTokenContract>("scrollbar", SCROLLBAR_TOKENS);
   const offset = signal(0);
   const content = signal(0);
   const viewport = signal(0);

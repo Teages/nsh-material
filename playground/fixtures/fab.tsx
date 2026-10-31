@@ -111,7 +111,7 @@ function FabDemoApp() {
   // The component token tree (md.comp.fab.*) the probes below read — the
   // leaves are read inside the JSX expressions, so a theme switch re-resolves
   // them (bodies run once).
-  const tokens = useCompTokens<FabTokenContract>(FAB_TOKENS, "fab");
+  const tokens = useCompTokens<FabTokenContract>("fab", FAB_TOKENS);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>

@@ -119,7 +119,7 @@ function ModeRow(props: {
 function ProgressDemoApp() {
   // The indicators' own token tree, bound in this fixture body exactly as the
   // components bind it (the probes then read the same resolved values).
-  const tokens = useCompTokens<ProgressTokenContract>(PROGRESS_TOKENS, "progress");
+  const tokens = useCompTokens<ProgressTokenContract>("progress", PROGRESS_TOKENS);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 18, padding: 16 }}>

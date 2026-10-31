@@ -83,7 +83,7 @@ function probe(
 }
 
 function SwitchDemoApp() {
-  const tokens = useCompTokens<SwitchTokenContract>(SWITCH_TOKENS, "switch");
+  const tokens = useCompTokens<SwitchTokenContract>("switch", SWITCH_TOKENS);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>

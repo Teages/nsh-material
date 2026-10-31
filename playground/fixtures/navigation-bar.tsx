@@ -50,7 +50,7 @@ function Probe(props: { id: string; color: AnimatedColor }) {
 function DemoApp() {
   // The bar's own token tree, bound in this fixture body exactly as the
   // component binds it (the probes then read the same resolved values).
-  const tokens = useCompTokens<NavigationBarTokenContract>(NAVIGATION_BAR_TOKENS, "navigation-bar");
+  const tokens = useCompTokens<NavigationBarTokenContract>("navigation-bar", NAVIGATION_BAR_TOKENS);
   const itemColors = (state: Parameters<typeof navigationBarItemColors>[0]) =>
     navigationBarItemColors(state, tokens);
   const value = signal("home");

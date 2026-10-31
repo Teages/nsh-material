@@ -35,7 +35,24 @@ const SYS_OVERRIDE = "#b00020";
 /** Counts lazy reference evaluations (see LazyPanel). */
 let lazyCalls = 0;
 
-const NODE_TOKENS = {
+/** The fixture's own public contract (the test-local definition follows the
+ * same contract-first rule as the library families). */
+interface NodeContract {
+  title: { fontFamily: string; fontWeight: number; fontStyle: string };
+  sizes: number[];
+  tuple: readonly [number, number];
+  list: string[];
+  opt: { label?: string };
+  optEmpty: { label?: string };
+  ref: string;
+  objRef: ReturnType<BaseTheme["sys"]["color"]>;
+  derived: { label: string; color: string };
+  derivedScalar: string;
+  names: { path: string; name: string; length: number };
+  lazyObj: ReturnType<BaseTheme["sys"]["color"]>;
+}
+
+const NODE_TOKENS: ComponentDefaults<NodeContract> = {
   title: { fontFamily: "Fixture Sans", fontWeight: 500, fontStyle: "normal" },
   sizes: [16, 24, 32],
   tuple: [8, 12] as const,
@@ -56,7 +73,7 @@ const NODE_TOKENS = {
   },
 };
 
-const app = defineMaterialTheme({ comp: { node: NODE_TOKENS } });
+const app = defineMaterialTheme<{ node: NodeContract }>({ comp: { node: NODE_TOKENS } });
 
 const DEF_SNAPSHOT = JSON.stringify(NODE_TOKENS);
 const TITLE_OVERRIDES = {
@@ -67,7 +84,7 @@ const OVERRIDE_SNAPSHOT = JSON.stringify(TITLE_OVERRIDES);
 /** Unregistered: `useCompTokens` renders the defaults with no app theme (the
  * name keeps the probes' `comp.node.*` paths while nothing is registered). */
 function DefaultProbe() {
-  const md = useCompTokens(NODE_TOKENS, "node");
+  const md = useCompTokens<NodeContract>("node", NODE_TOKENS);
   return (
     <View class="flex-col">
       <Text testID="fx-unreg-a">
@@ -103,7 +120,7 @@ interface HudContract {
   hud: { weight: number } | null;
 }
 const HUD_TOKENS: ComponentDefaults<HudContract> = { hud: { weight: 500 } };
-const hudApp = defineMaterialTheme({ comp: { hud: HUD_TOKENS } });
+const hudApp = defineMaterialTheme<{ hud: HudContract }>({ comp: { hud: HUD_TOKENS } });
 
 function HudProbe(props: { prefix: string }) {
   const md = hudApp.useTheme();
@@ -220,7 +237,7 @@ function ReactiveSection() {
 }
 
 function LazyPanel() {
-  const md = useCompTokens(NODE_TOKENS, "node");
+  const md = useCompTokens<NodeContract>("node", NODE_TOKENS);
   const report = signal("lazy pending");
   const probe = () => {
     lazyCalls = 0;
@@ -245,7 +262,7 @@ function LazyPanel() {
 }
 
 function IllegalPanel() {
-  const md = useCompTokens(NODE_TOKENS, "node");
+  const md = useCompTokens<NodeContract>("node", NODE_TOKENS);
   const report = signal("bad pending");
   const probe = () => {
     // Path validity is a COMPILE-TIME concern: bypassing the types reaches an

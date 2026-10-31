@@ -82,7 +82,7 @@ export function statusContractTypes() {
 /** Reads the contract component's own tokens (unregistered: defaults only;
  * the name keeps the `comp.status.*` paths while nothing is registered). */
 function StatusProbe() {
-  const md = useCompTokens<StatusToken>(STATUS_TOKENS, "status");
+  const md = useCompTokens<StatusToken>("status", STATUS_TOKENS);
   return (
     <Text testID="fx-status">{`status ${md.accent()} ${md.muted()} ${
       md.title.fontWeight()

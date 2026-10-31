@@ -285,7 +285,7 @@ export function Radio(props: RadioProps) {
   /** The Radio's own component tokens (md.comp.radio-button.*), bound to
    * the nearest theme. Bound here, in the body, because a context lookup
    * happens once; an UNREGISTERED radio still renders from the defaults. */
-  const tokens = useCompTokens<RadioTokenContract>(RADIO_TOKENS, "radio");
+  const tokens = useCompTokens<RadioTokenContract>("radio", RADIO_TOKENS);
   const hovered = signal(false);
   const focused = signal(false);
   /** Colors for the host's own styles: selection/disabled-aware, per
@@ -413,7 +413,7 @@ export interface RadioGroupProps {
 export function RadioGroup(props: RadioGroupProps) {
   /** The group's rows read the same component token tree the bare Radio
    * does — bound once for the whole group (one context lookup). */
-  const tokens = useCompTokens<RadioTokenContract>(RADIO_TOKENS, "radio");
+  const tokens = useCompTokens<RadioTokenContract>("radio", RADIO_TOKENS);
   return (
     <View
       role="radiogroup"

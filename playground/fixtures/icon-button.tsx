@@ -117,7 +117,7 @@ function IconButtonDemoApp() {
   const taps = signal(0);
   const selected = signal(false);
   const bump = () => taps.update((c) => c + 1);
-  const tokens = useCompTokens<IconButtonTokenContract>(ICON_BUTTON_TOKENS, "icon-button");
+  const tokens = useCompTokens<IconButtonTokenContract>("icon-button", ICON_BUTTON_TOKENS);
   const colors = (v: IconButtonVariant, state?: { selected?: boolean; disabled?: boolean }) =>
     iconButtonColors(v, state ?? {}, tokens);
 

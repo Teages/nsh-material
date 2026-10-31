@@ -270,7 +270,7 @@ export function Fab(props: FabProps) {
    * theme. Bound here, in the body, because a context lookup happens once;
    * this is also why an UNREGISTERED FAB still renders: the color defaults
    * live in the component's definition, not in the app's theme type. */
-  const tokens = useCompTokens<FabTokenContract>(FAB_TOKENS, "fab");
+  const tokens = useCompTokens<FabTokenContract>("fab", FAB_TOKENS);
 
   // The visible label: static (labeled iff `label`) unless the caller
   // controls `expanded` — then only while expanded (header §animated).
@@ -476,7 +476,7 @@ export function AnimatedFab(props: AnimatedFabProps) {
   const press = createMotion();
   /** The FAB's own component tokens (md.comp.fab.*) — the animated form
    * draws the same colorway rows (see [[Fab]]). */
-  const tokens = useCompTokens<FabTokenContract>(FAB_TOKENS, "fab");
+  const tokens = useCompTokens<FabTokenContract>("fab", FAB_TOKENS);
   // The morph progress: 0 = circle, 1 = cookie — ONE spring retargeted
   // per silhouette flip (critically damped: it never overshoots past an
   // endpoint, so no clamping).
