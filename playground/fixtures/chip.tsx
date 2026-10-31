@@ -20,12 +20,19 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Badge, badgeColors } from "../../src/badge";
-import { CHIP_SHAPES, Chip, chipColors, chipShape } from "../../src/chip";
-import { useComponentTokens } from "../../src/component-tokens";
-import { CHIP_TOKENS } from "../../src/chip-tokens";
-import { BADGE_TOKENS } from "../../src/badge-tokens";
-import { STATE_LAYER_OPACITY, blend } from "../../src/theme";
+import {
+  Badge,
+  badgeColors,
+  CHIP_SHAPES,
+  Chip,
+  chipColors,
+  chipShape,
+  useComponentTokens,
+  CHIP_TOKENS,
+  BADGE_TOKENS,
+  STATE_LAYER_OPACITY,
+  blend,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

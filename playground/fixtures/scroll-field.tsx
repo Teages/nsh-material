@@ -8,9 +8,13 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Button, ScrollField, scrollFieldColors } from "../../src";
-import { useComponentTokens } from "../../src/component-tokens";
-import { SCROLL_FIELD_TOKENS } from "../../src/scroll-field-tokens";
+import {
+  Button,
+  ScrollField,
+  scrollFieldColors,
+  useComponentTokens,
+  SCROLL_FIELD_TOKENS,
+} from "../../src";
 
 function Caption(props: { testID: string; children?: unknown }) {
   return (

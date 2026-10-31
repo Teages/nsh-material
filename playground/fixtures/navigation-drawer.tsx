@@ -14,15 +14,15 @@
  * subtree).
  */
 
-import { Button } from "../../src/button";
-import { Badge } from "../../src/badge";
-import { useComponentTokens } from "../../src/component-tokens";
 import {
+  Button,
+  Badge,
+  useComponentTokens,
   NavigationDrawer,
   navigationDrawerItemColors,
   type NavigationDrawerEntry,
-} from "../../src/navigation-drawer";
-import { NAVIGATION_DRAWER_TOKENS } from "../../src/navigation-drawer-tokens";
+  NAVIGATION_DRAWER_TOKENS,
+} from "../../src";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 

@@ -30,12 +30,17 @@
 import type { JSX } from "nsh";
 import { computed, mount, signal, Scroll, Text, View } from "nsh";
 
-import { Button } from "../../src/button";
-import { useComponentTokens } from "../../src/component-tokens";
-import { RICH_TOOLTIP_TOKENS } from "../../src/rich-tooltip-tokens";
-import { RichTooltip, richTooltipColors } from "../../src/rich-tooltip";
-import { Tooltip, tooltipColors, type TooltipCaretPlacement } from "../../src/tooltip";
-import { TOOLTIP_TOKENS } from "../../src/tooltip-tokens";
+import {
+  Button,
+  useComponentTokens,
+  RICH_TOOLTIP_TOKENS,
+  RichTooltip,
+  richTooltipColors,
+  Tooltip,
+  tooltipColors,
+  type TooltipCaretPlacement,
+  TOOLTIP_TOKENS,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

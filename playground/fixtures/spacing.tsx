@@ -20,7 +20,7 @@
 
 import { mount, Scroll, signal, Text, View } from "nsh";
 
-import { Button, spacing, SPACING_TOKENS, type SpacingToken } from "../../src/index";
+import { Button, spacing, SPACING_TOKENS, type SpacingToken } from "../../src";
 
 /** The toggle cycles between two tokens with clearly different sizes. */
 const PICK: SpacingToken[] = ["md-space-200", "md-space-700"];

@@ -18,9 +18,11 @@
 
 import { Scroll, mount, Text, View } from "nsh";
 
-import { useComponentTokens } from "../../src/component-tokens";
-import { dateRangePickerColors } from "../../src/date-range-picker";
-import { DATE_RANGE_PICKER_TOKENS } from "../../src/date-range-picker-tokens";
+import {
+  useComponentTokens,
+  dateRangePickerColors,
+  DATE_RANGE_PICKER_TOKENS,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR. */

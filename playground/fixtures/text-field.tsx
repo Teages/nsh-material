@@ -24,14 +24,14 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
-import { useComponentTokens } from "../../src/component-tokens";
-import { TEXT_FIELD_TOKENS } from "../../src/text-field-tokens";
 import {
+  useComponentTokens,
+  TEXT_FIELD_TOKENS,
   TextField,
   textFieldColors,
   type TextFieldColorState,
   type TextFieldVariant,
-} from "../../src/text-field";
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

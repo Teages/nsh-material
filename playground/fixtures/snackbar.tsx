@@ -28,11 +28,15 @@
 
 import { computed, mount, signal, Scroll, Text, View } from "nsh";
 
-import { Button } from "../../src/button";
-import { useComponentTokens } from "../../src/component-tokens";
-import { Snackbar, snackbarColors } from "../../src/snackbar";
-import { SnackbarHost, type SnackbarEntry } from "../../src/snackbar-host";
-import { SNACKBAR_TOKENS } from "../../src/snackbar-tokens";
+import {
+  Button,
+  useComponentTokens,
+  Snackbar,
+  snackbarColors,
+  SnackbarHost,
+  type SnackbarEntry,
+  SNACKBAR_TOKENS,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

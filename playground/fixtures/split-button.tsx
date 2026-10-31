@@ -25,14 +25,14 @@
 
 import { Scroll, mount, signal, Text, View } from "nsh";
 
-import { useComponentTokens } from "../../src/component-tokens";
 import {
+  useComponentTokens,
   SplitButton,
   splitButtonColors,
   type SplitButtonSize,
   type SplitButtonVariant,
-} from "../../src/split-button";
-import { SPLIT_BUTTON_TOKENS } from "../../src/split-button-tokens";
+  SPLIT_BUTTON_TOKENS,
+} from "../../src";
 
 /** The attached menu's entries (IconNames used by the legacy fixture). */
 const ITEMS = [

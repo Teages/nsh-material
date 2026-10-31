@@ -19,10 +19,15 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { useComponentTokens } from "../../src/component-tokens";
-import { SWITCH_TOKENS, type SwitchTokenTree } from "../../src/switch-tokens";
+import {
+  useComponentTokens,
+  SWITCH_TOKENS,
+  type SwitchTokenTree,
+  Switch,
+  switchColors,
+  type SwitchColorState,
+} from "../../src";
 
-import { Switch, switchColors, type SwitchColorState } from "../../src/switch";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

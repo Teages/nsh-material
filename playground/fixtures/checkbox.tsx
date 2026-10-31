@@ -19,9 +19,13 @@
 
 import { Scroll, mount, signal, Text, View } from "nsh";
 
-import { Checkbox, checkboxColors, type CheckboxColorState } from "../../src/checkbox";
-import { useComponentTokens } from "../../src/component-tokens";
-import { CHECKBOX_TOKENS } from "../../src/checkbox-tokens";
+import {
+  Checkbox,
+  checkboxColors,
+  type CheckboxColorState,
+  useComponentTokens,
+  CHECKBOX_TOKENS,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

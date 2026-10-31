@@ -9,9 +9,13 @@
 import type { Bounds } from "nsh";
 import { Text, View, mount, signal } from "nsh";
 
-import { Button, ScrollArea, scrollbarColors } from "../../src";
-import { useComponentTokens } from "../../src/component-tokens";
-import { SCROLLBAR_TOKENS } from "../../src/scrollbar-tokens";
+import {
+  Button,
+  ScrollArea,
+  scrollbarColors,
+  useComponentTokens,
+  SCROLLBAR_TOKENS,
+} from "../../src";
 
 /** a "x,y wxh" frame caption (origin is in the scroll viewport box). */
 function frameText(frame: Bounds): string {

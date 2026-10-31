@@ -21,7 +21,7 @@ import {
   createColorScheme,
   defineMaterialTheme,
   useComponentTokens,
-} from "../../src/index";
+} from "../../src";
 
 const app = defineMaterialTheme({ comp: { button: BUTTON_TOKENS, card: CARD_TOKENS } });
 

@@ -31,13 +31,17 @@
  * pins are data assertions in the test).
  */
 
-import { Button } from "../../src/button";
-import { useComponentTokens } from "../../src/component-tokens";
-import { Icon } from "../../src/icon";
-import { SearchBar } from "../../src/search-bar";
-import { List, ListItem } from "../../src/list";
-import { SearchView, searchViewColors } from "../../src/search-view";
-import { SEARCH_VIEW_TOKENS } from "../../src/search-view-tokens";
+import {
+  Button,
+  useComponentTokens,
+  Icon,
+  SearchBar,
+  List,
+  ListItem,
+  SearchView,
+  searchViewColors,
+  SEARCH_VIEW_TOKENS,
+} from "../../src";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 

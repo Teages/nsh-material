@@ -14,14 +14,14 @@
  * the root. The standard dock is in-flow (no mount machinery at all).
  */
 
-import { Button } from "../../src/button";
 import {
+  Button,
   BottomSheet,
   bottomSheetColors,
   type BottomSheetVariant,
-} from "../../src/bottom-sheet";
-import { BOTTOM_SHEET_TOKENS } from "../../src/bottom-sheet-tokens";
-import { useComponentTokens } from "../../src/component-tokens";
+  BOTTOM_SHEET_TOKENS,
+  useComponentTokens,
+} from "../../src";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 

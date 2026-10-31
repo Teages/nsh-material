@@ -20,10 +20,14 @@
  * no spacer.
  */
 
-import { useComponentTokens } from "../../src/component-tokens";
-import { Icon } from "../../src/icon";
-import { SearchBar, searchBarColors, type SearchBarColorState } from "../../src/search-bar";
-import { SEARCH_BAR_TOKENS } from "../../src/search-bar-tokens";
+import {
+  useComponentTokens,
+  Icon,
+  SearchBar,
+  searchBarColors,
+  type SearchBarColorState,
+  SEARCH_BAR_TOKENS,
+} from "../../src";
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 /** A text probe for one resolved color (spanStyle reads it via

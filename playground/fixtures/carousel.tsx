@@ -23,10 +23,11 @@ import {
   carouselColors,
   type CarouselItemContext,
   type CarouselLayout,
+  useComponentTokens,
+  CAROUSEL_TOKENS,
+  role,
+  type RoleName,
 } from "../../src";
-import { useComponentTokens } from "../../src/component-tokens";
-import { CAROUSEL_TOKENS } from "../../src/carousel-tokens";
-import { role, type RoleName } from "../../src/theme";
 
 type BlockId = string;
 

@@ -21,17 +21,17 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { useComponentTokens } from "../../src/component-tokens";
-import { TIME_PICKER_TOKENS } from "../../src/time-picker-tokens";
-
 import {
+  useComponentTokens,
+  TIME_PICKER_TOKENS,
   SwitchableTimePicker,
   TimeInput,
   TimePicker,
   TimePickerDialog,
   TimeScroll,
   timePickerColors,
-} from "../../src/time-picker";
+} from "../../src";
+
 
 function Probe(props: { id: string; color: string }) {
   return (

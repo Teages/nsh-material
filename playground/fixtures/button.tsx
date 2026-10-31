@@ -6,7 +6,12 @@
 
 import { Scroll, mount, signal, Text, View } from "nsh";
 
-import { Button, type ButtonShape, type ButtonSize, type ButtonVariant } from "../../src/button";
+import {
+  Button,
+  type ButtonShape,
+  type ButtonSize,
+  type ButtonVariant,
+} from "../../src";
 
 function Counter(props: {
   id: string;

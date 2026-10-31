@@ -25,11 +25,14 @@
 
 import { Scroll, Text, View, createAnimatedValue, mount, signal } from "nsh";
 
-import { IconButton } from "../../src/button";
-import { Chip } from "../../src/chip";
-import { useComponentTokens } from "../../src/component-tokens";
-import { TopAppBar, topAppBarColors } from "../../src/top-app-bar";
-import { TOP_APP_BAR_TOKENS } from "../../src/top-app-bar-tokens";
+import {
+  IconButton,
+  Chip,
+  useComponentTokens,
+  TopAppBar,
+  topAppBarColors,
+  TOP_APP_BAR_TOKENS,
+} from "../../src";
 
 /** A wrapper that reports its laid-out frame as text (the headless frame
  * channel: `onLayout` → caption), used for the app bars' real heights. */

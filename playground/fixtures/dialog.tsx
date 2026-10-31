@@ -16,11 +16,14 @@
  * at the scrim testID's middle lands on the scrim, not on the card.
  */
 
-import { Button } from "../../src/button";
-import { useComponentTokens } from "../../src/component-tokens";
-import { DIALOG_TOKENS } from "../../src/dialog-tokens";
-import { TextField } from "../../src/text-field";
-import { Dialog, dialogColors } from "../../src/dialog";
+import {
+  Button,
+  useComponentTokens,
+  DIALOG_TOKENS,
+  TextField,
+  Dialog,
+  dialogColors,
+} from "../../src";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 

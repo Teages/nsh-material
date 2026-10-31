@@ -33,15 +33,15 @@
 import { Scroll, Text, View, effect, mount, signal } from "nsh";
 import type { YNode } from "nsh";
 
-import { useComponentTokens } from "../../src/component-tokens";
 import {
+  useComponentTokens,
   Slider,
   SliderThumb,
   sliderColors,
   type SliderOrientation,
   type SliderSize,
-} from "../../src/slider";
-import { SLIDER_TOKENS } from "../../src/slider-tokens";
+  SLIDER_TOKENS,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

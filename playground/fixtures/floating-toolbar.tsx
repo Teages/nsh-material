@@ -25,20 +25,18 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Icon } from "../../src/icon";
 import {
+  Icon,
   FloatingToolbar,
   floatingToolbarColors,
   type FloatingToolbarItem,
-} from "../../src/floating-toolbar";
-import {
   DockedToolbar,
   dockedToolbarColors,
-} from "../../src/docked-toolbar";
-import { DOCKED_TOOLBAR_TOKENS } from "../../src/docked-toolbar-tokens";
-import { FLOATING_TOOLBAR_TOKENS } from "../../src/floating-toolbar-tokens";
-import { useComponentTokens } from "../../src/component-tokens";
-import { Fab } from "../../src/fab";
+  DOCKED_TOOLBAR_TOKENS,
+  FLOATING_TOOLBAR_TOKENS,
+  useComponentTokens,
+  Fab,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`). Container colors are carried as the TEXT color (the

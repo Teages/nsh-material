@@ -10,8 +10,7 @@
 
 import { computed, mount, signal, Text, View } from "nsh";
 
-import { Button, ColorSchemeScope, createColorScheme } from "../../src/index";
-import { role } from "../../src/theme";
+import { Button, ColorSchemeScope, createColorScheme, role } from "../../src";
 
 /** The inner scope's fixed scheme source (independent of the outer one). */
 const INNER_SOURCE = "#ff0000";

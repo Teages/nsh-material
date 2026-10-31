@@ -19,16 +19,16 @@
 
 import { Scroll, mount, signal, Text, View } from "nsh";
 
-import { useComponentTokens } from "../../src/component-tokens";
 import {
+  useComponentTokens,
   FabMenu,
   fabMenuAnchorColors,
   fabMenuItemColors,
   type FabMenuItem,
   type FabVariant,
-} from "../../src/fab-menu";
-import { FAB_MENU_TOKENS } from "../../src/fab-menu-tokens";
-import { FAB_TOKENS } from "../../src/fab-tokens";
+  FAB_MENU_TOKENS,
+  FAB_TOKENS,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

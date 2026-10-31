@@ -7,9 +7,15 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { useComponentTokens } from "../../src/component-tokens";
-import { AnimatedFab, Fab, type FabIcon, type FabSize, type FabVariant } from "../../src/fab";
-import { FAB_TOKENS } from "../../src/fab-tokens";
+import {
+  useComponentTokens,
+  AnimatedFab,
+  Fab,
+  type FabIcon,
+  type FabSize,
+  type FabVariant,
+  FAB_TOKENS,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (the headless

@@ -28,9 +28,13 @@
 
 import { Scroll, mount, signal, Text, View } from "nsh";
 
-import { IconButton, iconButtonColors, type IconButtonVariant } from "../../src/button";
-import { useComponentTokens } from "../../src/component-tokens";
-import { ICON_BUTTON_TOKENS } from "../../src/icon-button-tokens";
+import {
+  IconButton,
+  iconButtonColors,
+  type IconButtonVariant,
+  useComponentTokens,
+  ICON_BUTTON_TOKENS,
+} from "../../src";
 
 /** A text probe for one resolved color, ENCODED IN THE SPAN's `color`
  * (spanStyle reads it via `id:<id> >> text:<id>`; this engine build does not

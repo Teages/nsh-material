@@ -10,12 +10,12 @@
 
 import { computed, Text, View, mount, signal, windowSize } from "nsh";
 
-import { Button } from "../../src/button";
 import {
+  Button,
   NavigationSuite,
   navigationSuitePresentation,
   type NavigationSuiteItem,
-} from "../../src/navigation-suite";
+} from "../../src";
 
 const DESTINATIONS: NavigationSuiteItem[] = [
   { id: "home", label: "Home", icon: "home" },

@@ -20,7 +20,7 @@
 
 import { mount, signal, Text, View } from "nsh";
 
-import { Button } from "../../src/button";
+import { Button } from "../../src";
 
 function ButtonRoleFixture() {
   const selected = signal<boolean | undefined>(undefined);

@@ -28,13 +28,13 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { useComponentTokens } from "../../src/component-tokens";
 import {
+  useComponentTokens,
   SegmentedButton,
   segmentedButtonColors,
   type SegmentedButtonOption,
-} from "../../src/segmented-button";
-import { SEGMENTED_BUTTON_TOKENS } from "../../src/segmented-button-tokens";
+  SEGMENTED_BUTTON_TOKENS,
+} from "../../src";
 
 /** A text probe carrying one resolved color as its Text color
  * (spanStyle reads it via `id:<id> >> text:<id>`; color-encoding — see the

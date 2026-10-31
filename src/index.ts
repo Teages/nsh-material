@@ -1,10 +1,15 @@
 /**
  * MD3 Expressive — public barrel.
  *
- * Re-exports every public component, its props type and the shared
- * motion/shape/Icon surface from `src/`. One `export *` per file: no two
- * files export the same name (verified at integration — see the table in
- * CONVENTIONS.md's file map), so plain re-exports are collision-free.
+ * The ONE public entry: everything outside `src/` (the playground catalog,
+ * its fixtures, apps) imports from here, never from a component file. That
+ * firewall is what lets the internal layout move without touching callers.
+ *
+ * Re-exports every public component, its props type, the shared
+ * motion/shape/Icon surface and the L2 theme resolution helpers (`role`,
+ * `blend`, `typeStyle`, …) that component authors need. One `export *` per
+ * file: no two files export the same name (`src/structure.test.tsx` guards
+ * this against the barrel), so plain re-exports are collision-free.
  *
  * Usage:
  * ```tsx
@@ -13,6 +18,7 @@
  */
 
 // Foundation
+export * from "./theme"; // role/roleIn/withAlpha/blend/cornerRadius/elevationStyle/typeStyle/springTransition/stateLayerBackground/hitSlopForTarget + ROLE_NAMES, STATE_LAYER_OPACITY
 export * from "./icon"; // Icon, IconProps, IconName
 export * from "./motion"; // SPRING_*/EASING_*/DURATION presets, PageTransition, directional/enter-exit/container/skeleton motion data
 export * from "./transition"; // createPageTransition/createPresence/ContainerTransform/Skeleton controllers + primitives

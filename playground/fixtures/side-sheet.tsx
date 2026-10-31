@@ -14,15 +14,15 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
-import { Button } from "../../src/button";
-import { useComponentTokens } from "../../src/component-tokens";
 import {
+  Button,
+  useComponentTokens,
   SideSheet,
   sideSheetColors,
   type SideSheetIcon,
   type SideSheetVariant,
-} from "../../src/side-sheet";
-import { SIDE_SHEET_TOKENS } from "../../src/side-sheet-tokens";
+  SIDE_SHEET_TOKENS,
+} from "../../src";
 
 function Caption(props: { children: string }) {
   return <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>{props.children}</Text>;

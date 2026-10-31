@@ -56,9 +56,10 @@ import {
   TextField,
   TimeInput,
   TimePickerDialog,
-} from "../../src/index";
-import type { SnackbarEntry, TimePickerVariant } from "../../src/index";
-import { Icon } from "../../src/icon";
+  type SnackbarEntry,
+  type TimePickerVariant,
+  Icon,
+} from "../../src";
 
 export function FixtureApp() {
   const taps = signal(0);

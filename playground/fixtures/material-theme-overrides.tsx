@@ -14,7 +14,7 @@
 
 import { computed, mount, signal, Text, View } from "nsh";
 
-import { createColorScheme, MaterialThemeProvider, useMaterialTheme } from "../../src/index";
+import { createColorScheme, MaterialThemeProvider, useMaterialTheme } from "../../src";
 
 const OUTER_SOURCE = "#6750a4";
 const INNER_SOURCE = "#ff0000";

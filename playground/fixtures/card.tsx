@@ -20,11 +20,17 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Card, cardColors, type CardColorsState, type CardVariant } from "../../src/card";
-import { CARD_TOKENS } from "../../src/card-tokens";
-import { useComponentTokens } from "../../src/component-tokens";
-import { Divider, dividerColors } from "../../src/divider";
-import { DIVIDER_TOKENS } from "../../src/divider-tokens";
+import {
+  Card,
+  cardColors,
+  type CardColorsState,
+  type CardVariant,
+  CARD_TOKENS,
+  useComponentTokens,
+  Divider,
+  dividerColors,
+  DIVIDER_TOKENS,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

@@ -28,7 +28,7 @@ import {
   type SectionId,
 } from "../model";
 import { entriesOf, groupsOf, sectionById } from "../registry";
-import { List, ListItem } from "../../src/list";
+import { List, ListItem } from "../../src";
 import { StatusChip } from "./status-chip";
 
 /** The groups of a section that hold entries (P1: only Actions does). */

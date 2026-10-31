@@ -13,8 +13,13 @@
 
 import { computed, mount, signal, Text, View } from "nsh";
 
-import type { ColorScheme } from "../../src/index";
-import { Button, createColorScheme, MaterialThemeProvider, useMaterialTheme } from "../../src/index";
+import {
+  type ColorScheme,
+  Button,
+  createColorScheme,
+  MaterialThemeProvider,
+  useMaterialTheme,
+} from "../../src";
 
 const OUTER_SOURCE = "#6750a4";
 const NEXT_SOURCE = "#00ff00";

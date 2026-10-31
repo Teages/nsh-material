@@ -10,8 +10,8 @@
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal, windowSize } from "nsh";
 
-import { Button } from "../../src/button";
 import {
+  Button,
   AutocompleteField,
   ExposedDropdown,
   Menu,
@@ -19,7 +19,7 @@ import {
   MenuItem,
   MultiAutocompleteField,
   menuMaxHeight,
-} from "../../src/menu";
+} from "../../src";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
   return (

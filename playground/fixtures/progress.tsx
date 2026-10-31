@@ -25,15 +25,15 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
-import { useComponentTokens } from "../../src/component-tokens";
 import {
+  useComponentTokens,
   CircularWavyProgress,
   CircularProgress,
   LinearProgress,
   WavyLinearProgress,
   progressColors,
-} from "../../src/progress";
-import { PROGRESS_TOKENS } from "../../src/progress-tokens";
+  PROGRESS_TOKENS,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

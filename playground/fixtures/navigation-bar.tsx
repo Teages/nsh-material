@@ -24,10 +24,13 @@
 
 import { mount, signal, Text, View } from "nsh";
 
-import { Badge } from "../../src/badge";
-import { useComponentTokens } from "../../src/component-tokens";
-import { NavigationBar, navigationBarItemColors } from "../../src/navigation-bar";
-import { NAVIGATION_BAR_TOKENS } from "../../src/navigation-bar-tokens";
+import {
+  Badge,
+  useComponentTokens,
+  NavigationBar,
+  navigationBarItemColors,
+  NAVIGATION_BAR_TOKENS,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

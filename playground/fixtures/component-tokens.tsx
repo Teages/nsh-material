@@ -18,7 +18,7 @@ import {
   createColorScheme,
   defineMaterialTheme,
   MaterialThemeProvider,
-} from "../../src/index";
+} from "../../src";
 
 /** The app's theme: Button registered, so `md.comp.button` exists (and the
  * multi-component case lives in ./component-tokens-card.tsx). */

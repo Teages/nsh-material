@@ -15,10 +15,16 @@
  * vertical Scroll's content above the scroll content origin.
  */
 
-import { Button } from "../../src/button";
-import { useComponentTokens } from "../../src/component-tokens";
-import { Menu, MenuDivider, MenuItem, menuItemColors, menuColors } from "../../src/menu";
-import { MENU_TOKENS } from "../../src/menu-tokens";
+import {
+  Button,
+  useComponentTokens,
+  Menu,
+  MenuDivider,
+  MenuItem,
+  menuItemColors,
+  menuColors,
+  MENU_TOKENS,
+} from "../../src";
 import type { JSX } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
 

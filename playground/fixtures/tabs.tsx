@@ -29,10 +29,7 @@
 
 import { mount, signal, Scroll, Text, View } from "nsh";
 
-import { Badge } from "../../src/badge";
-import { useComponentTokens } from "../../src/component-tokens";
-import { Tabs, tabColors } from "../../src/tabs";
-import { TABS_TOKENS } from "../../src/tabs-tokens";
+import { Badge, useComponentTokens, Tabs, tabColors, TABS_TOKENS } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

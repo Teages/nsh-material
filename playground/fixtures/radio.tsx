@@ -20,9 +20,14 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { Radio, RadioGroup, radioColors, type RadioGroupOption } from "../../src/radio";
-import { useComponentTokens } from "../../src/component-tokens";
-import { RADIO_TOKENS } from "../../src/radio-tokens";
+import {
+  Radio,
+  RadioGroup,
+  radioColors,
+  type RadioGroupOption,
+  useComponentTokens,
+  RADIO_TOKENS,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

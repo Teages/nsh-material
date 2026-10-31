@@ -25,13 +25,13 @@
 
 import { Scroll, Text, View, mount, signal } from "nsh";
 
-import { useComponentTokens } from "../../src/component-tokens";
 import {
+  useComponentTokens,
   ContainedLoadingIndicator,
   LoadingIndicator,
   loadingIndicatorColors,
-} from "../../src/loading-indicator";
-import { LOADING_INDICATOR_TOKENS } from "../../src/loading-indicator-tokens";
+  LOADING_INDICATOR_TOKENS,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —

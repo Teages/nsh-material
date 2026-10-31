@@ -38,10 +38,10 @@ import {
   ConnectedButtonGroup,
   buttonGroupColors,
   type ButtonGroupOption,
-} from "../../src/button-group";
-import { BUTTON_GROUP_TOKENS } from "../../src/button-group-tokens";
-import { useComponentTokens } from "../../src/component-tokens";
-import { Icon } from "../../src/icon";
+  BUTTON_GROUP_TOKENS,
+  useComponentTokens,
+  Icon,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`). Container colors are carried as the TEXT color

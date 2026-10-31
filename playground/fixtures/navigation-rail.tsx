@@ -9,15 +9,15 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
-import { useComponentTokens } from "../../src/component-tokens";
-import { Fab } from "../../src/fab";
 import {
+  useComponentTokens,
+  Fab,
   NavigationRail,
   navigationRailItemColors,
   type NavigationRailItem,
   type NavigationRailOrientation,
-} from "../../src/navigation-rail";
-import { NAVIGATION_RAIL_TOKENS } from "../../src/navigation-rail-tokens";
+  NAVIGATION_RAIL_TOKENS,
+} from "../../src";
 
 const ITEMS: NavigationRailItem[] = [
   // activeIcon exercises the filled/outlined pair fallback (no filled

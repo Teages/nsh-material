@@ -151,7 +151,12 @@ Default shadcn tokens (`primary`, `surface`, `radius`, …) stay untouched — `
   (including the library-wide `library.tsx`); see `playground/README.md`
   and `docs/catalog-rebuild.md` for the catalog contract.
 
-The barrel file (`src/index.ts`) re-exports every public component module — import from it rather than component files (internal mechanism like `theme.ts`/`ripple.tsx` is imported directly).
+The barrel file (`src/index.ts`) re-exports every public module — components,
+their token trees, and the L2 resolution helpers (`role`, `blend`, `typeStyle`, …).
+**Everything outside `src/` imports from the barrel only** (the playground catalog
+and its fixtures were decoupled in the 2026-10 layout pass; `src/structure.test.tsx`
+guards the barrel's export surface). Inside `src/`, modules still import each other
+by relative path — that is what makes the internal layout movable.
 
 ## Component API sketches
 
