@@ -316,7 +316,13 @@ export function Button(props: ButtonProps) {
 
   /** Toggle engagement: the caller passed `selected` and the variant has
    * toggle rows (text has none). */
-  const engaged = () => props.selected !== undefined && v.toggle !== null && v.toggle !== undefined;
+  /** Whether this instance is a toggle: the caller passed `selected` at all AND
+   * the variant HAS a toggle. Asked of the component TOKEN
+   * (`comp.button.<variant>.toggle.on`), not of the JSON, so the rendering
+   * decision and the color rows read one source. */
+  const engaged = () =>
+    props.selected !== undefined &&
+    tokens[props.variant ?? "filled"].toggle.on();
 
   // Accessibility role: an engaged toggle reports `checkbox` +
   // `accessibilityState.checked`, NOT `button` + checked — ARIA's button
