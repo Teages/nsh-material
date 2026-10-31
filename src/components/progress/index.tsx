@@ -108,9 +108,12 @@ import progressData from "../../tokens/progress.json";
 
 export * from "./tokens";
 
+// Public surface of the split-out module (data views stay internal).
+export { circularArcGeometry, clamp01, linearSegments, wavyLinearGeometry, wavyRingGeometry } from "./geometry";
+export type { CircularArc, LinearSegments, WavyLinearGeometry, WavyRingGeometry } from "./geometry";
+
 // Pure geometry (exported for the tests) and the animated primitives live in
 // sibling modules; the geometry surface stays public through the family.
-export * from "./geometry";
 import { DATA, TWO_PI, circularArcGeometry, clamp01, linearSegments, wavyLinearGeometry, wavyRingGeometry } from "./geometry";
 import {
   amplitudeEnvelope,

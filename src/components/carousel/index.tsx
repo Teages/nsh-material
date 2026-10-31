@@ -100,9 +100,12 @@ import {
 
 export * from "./tokens";
 
+// Public surface of the split-out module (data views stay internal).
+export { CAROUSEL_DEFAULTS, createCenterAlignedKeylineList, createLeftAlignedKeylineList, findLowestCostArrangement, fullScreenKeylineList, heroKeylineList, multiBrowseKeylineList, uncontainedKeylineList } from "./keyline";
+export type { CarouselArrangement, CarouselArrangementSearch, CarouselKeyline, HeroKeylineOptions, MultiBrowseKeylineOptions, UncontainedKeylineOptions } from "./keyline";
+
 // Design-data view + the ported keyline geometry live in ./keyline (pure,
 // pinned against the AndroidX fixtures); re-exported for one public surface.
-export * from "./keyline";
 import {
   CAROUSEL_DEFAULTS,
   GEO,

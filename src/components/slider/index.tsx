@@ -169,7 +169,21 @@ import data from "../../tokens/slider.json";
 
 export * from "./tokens";
 
-export type SliderSize = "xs" | "s" | "m" | "l" | "xl";
+// Public surface of the split-out module (data views stay internal).
+export { sliderColors, sliderHandleWidth, sliderValueTextStyle } from "./data";
+export type { SliderColors, SliderColorsState, SliderInteraction, SliderSize } from "./data";
+
+// Design-data rows and the pure colour/metric resolvers live in ./data.
+import {
+  COMMON,
+  SIZES,
+  VALUE_INDICATOR,
+  sliderColors,
+  sliderHandleWidth,
+  sliderValueTextStyle,
+} from "./data";
+import type { SliderInteraction, SliderSize } from "./data";
+
 /** An inset icon slot: a name from ./icon (sized + colored by the
  * slider) or a caller-built element (caller owns size and color). */
 export type SliderIcon = IconName | JSX.Element;
@@ -294,118 +308,6 @@ type End = 0 | 1;
 
 /** Typed views over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). */
-interface SizeRow {
-  track: number;
-  trackCorner: number;
-  handle: number;
-  handleWidth: number;
-  insetIconSize?: number;
-  insetIconPadding?: number;
-}
-interface StopIndicatorData {
-  size: number;
-  shape: "full";
-  trailingSpace: number;
-}
-interface CommonData {
-  gap: number;
-  handleWidthRest: number;
-  handleWidthInteracted: number;
-  trackInnerCorner: number;
-  stopIndicator: StopIndicatorData;
-}
-interface ValueIndicatorData {
-  bottomSpace: number;
-  typeMix: { sizeAndLineHeight: TypeRole; weightAndTracking: TypeRole };
-}
-
-const SIZES = data.size as unknown as Record<SliderSize, SizeRow>;
-const COMMON = data.common as unknown as CommonData;
-const VALUE_INDICATOR = data.valueIndicator as unknown as ValueIndicatorData;
-
-/** The slider's colors for a state, resolved through the theme roles.
- * Exported because the headless tests can only read TEXT spans
- * (spanStyle) and the track/handle/stops are View-drawn — the fixture
- * binds probe Texts to this same resolver; that verifies the RESOLVER's
- * values and reactivity, NOT the rendered visuals (docs/tokens.md).
- * Pure data resolution: call it inside JSX/computed when it must be
- * reactive. */
-export type SliderInteraction = "hover" | "focus" | "pressed";
-
-export interface SliderColorsState {
-  disabled?: boolean;
-  /** Which per-state row group to read (the current generation colors every
-   * interaction state like rest; the groups exist so a theme can retune one
-   * state without touching its siblings). */
-  interaction?: SliderInteraction;
-}
-
-export interface SliderColors {
-  activeTrack: string;
-  inactiveTrack: string;
-  handle: string;
-  /** Per-step stop indicators on the active span (on-primary; disabled:
-   * inverse-on-surface @0.38). */
-  stopActive: string;
-  /** Stop indicators + the end stops on an inactive segment. */
-  stopInactive: string;
-  valueIndicatorContainer: string;
-  valueIndicatorText: string;
-  /** The inset icon on the active (primary) track (on-primary). */
-  insetIcon: string;
-}
-
-export function sliderColors(
-  state: SliderColorsState,
-  tokens: SliderTokenTree,
-): SliderColors {
-  const interaction = state.interaction ?? "rest";
-  const row = state.disabled
-    ? tokens.disabled
-    : interaction === "hover"
-      ? tokens.hover
-      : interaction === "focus"
-        ? tokens.focus
-        : interaction === "pressed"
-          ? tokens.pressed
-          : tokens.enabled;
-  return {
-    activeTrack: row.activeTrack(),
-    inactiveTrack: row.inactiveTrack(),
-    handle: row.handle(),
-    stopActive: row.stopActive(),
-    stopInactive: row.stopInactive(),
-    // The value indicator never shows while disabled (it rides a drag);
-    // its rows are state-independent.
-    valueIndicatorContainer: tokens.valueIndicator.container(),
-    valueIndicatorText: tokens.valueIndicator.text(),
-    insetIcon: tokens.insetIcon(),
-  };
-}
-
-/** The handle width for an interaction state: 4dp resting, 2dp while
- * pressed/dragged/focused (md.comp.slider.pressed/focus.handle.width;
- * androidx ThumbContent — the change SNAPS, no transition). No theme reads —
- * safe to call from anywhere. */
-export function sliderHandleWidth(interacted: boolean): number {
-  return interacted ? COMMON.handleWidthInteracted : COMMON.handleWidthRest;
-}
-
-/** The value indicator's text style — the hub's VERBATIM mixed row:
- * size/line-height from label-large, weight/tracking from body-large
- * (slider.json valueIndicator.typeMix). Composed through theme.ts
- * typeStyle of both rows, so no token value is restated here. */
-export function sliderValueTextStyle(): TextStyle {
-  const sizeRow = typeStyle(VALUE_INDICATOR.typeMix.sizeAndLineHeight);
-  const weightRow = typeStyle(VALUE_INDICATOR.typeMix.weightAndTracking);
-  return {
-    fontSize: sizeRow.fontSize,
-    lineHeight: sizeRow.lineHeight,
-    fontWeight: weightRow.fontWeight,
-    letterSpacing: weightRow.letterSpacing,
-  };
-}
-
 /**
  * The MD3 Expressive slider: a thick rounded track (active `primary`,
  * inactive `secondary-container`) with a vertical handle bar that

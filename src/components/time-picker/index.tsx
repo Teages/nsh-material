@@ -238,9 +238,12 @@ import { TIME_PICKER_TOKENS, type TimePickerTokenTree } from "./tokens";
 
 export * from "./tokens";
 
+// Public surface of the split-out module (data views stay internal).
+export { DIAL_METRICS, dialBearing, dialFaceHour, dialHourFromSector, dialHourLabel, dialLabelSelected, dialLabels, dialPoint, dialRadiusForValue, dialRingForHour, dialRingFromPoint, dialValueFromPoint, timePickerColors, timePickerMetrics } from "./geometry";
+export type { DialLabel, DialRing, PickerMetrics, TimePickerColorSet, TimePickerPhase, TimePickerVariant } from "./geometry";
+
 // Geometry, metrics and colors live in ./geometry (pure — pinned headlessly);
 // re-exported so the family keeps one public surface.
-export * from "./geometry";
 import {
   D,
   DD,
@@ -259,7 +262,6 @@ import {
   timePickerMetrics,
 } from "./geometry";
 import type { DialLabel, TimePickerPhase, TimePickerVariant } from "./geometry";
-export type { TimePickerVariant };
 
 // Public time-math surface, re-exported so the barrel keeps exposing these
 // through ./time-picker. Implementations live in ./time (internal module —
