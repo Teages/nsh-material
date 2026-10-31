@@ -173,26 +173,39 @@ function scopeAnswer(ns: TokenNamespace, scope: ThemeScopeNode, path: readonly s
     const value = scopeValueAt(ns, scope, path.slice(0, depth));
     if (value === undefined) continue;
     if (depth === path.length) return { value };
-    if (Array.isArray(value)) {
-      // An ARRAY is replaced whole, so an index it no longer has reads
-      // `undefined` — the replaced array must not fall back to the default's
-      // element.
-      let cursor: unknown = value;
-      for (const segment of path.slice(depth)) cursor = indexInto(cursor, segment);
-      return { value: cursor };
-    }
+
+    // Below an assignment, only a RECORD can still be partially answered.
+    // A `null`, a scalar or an array REPLACES the subtree, so everything under
+    // it is absent: `title = null` must make `title.weight()` read
+    // `undefined`, never fall back to the default's 500.
     let cursor: unknown = value;
+    let blocked = false;
     let missing = false;
     for (const segment of path.slice(depth)) {
-      cursor = indexInto(cursor, segment);
-      if (cursor === undefined) {
-        // A RECORD assignment is a partial subtree: an absent field keeps
-        // inheriting, so this scope simply says nothing about it.
+      if (Array.isArray(cursor)) {
+        // An array is one value: an index it does not have is ABSENT, not
+        // inheritable (the default's element must not resurface).
+        const index = Number(segment);
+        if (index >= cursor.length || cursor[index] === undefined) {
+          blocked = true;
+          break;
+        }
+        cursor = cursor[index];
+        continue;
+      }
+      if (!isRecord(cursor)) {
+        blocked = true;
+        break;
+      }
+      // A record assignment is a partial subtree: an absent (or explicitly
+      // `undefined`) field keeps inheriting, so this scope says nothing.
+      if (!(segment in cursor) || cursor[segment] === undefined) {
         missing = true;
         break;
       }
+      cursor = cursor[segment];
     }
-    if (!missing) return { value: cursor };
+    if (!missing) return { value: blocked ? undefined : cursor };
   }
   return undefined;
 }

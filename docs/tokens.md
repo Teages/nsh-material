@@ -121,7 +121,11 @@ A scalar, array or `null` assignment wins outright. An object is merged field by
 field: the key union of the default, the reference/derivation's own keys and
 every assignment at or below that path, each field resolved by the same rule —
 so an absent field keeps inheriting (from the next scope out, or the default),
-and overriding one leaf never disturbs its siblings. No assignment and no
+and overriding one leaf never disturbs its siblings. Only a plain RECORD is
+answered field by field: a scalar, `null` or array assignment REPLACES the
+subtree, so a path beneath it reads `undefined` instead of inheriting the
+default (`title = null` makes `title.weight()` absent, not 500), and a replaced
+array loses the indexes it no longer has. No assignment and no
 default: reading throws, exactly as before (paths are the override keys, so a
 typo must not read `undefined` silently).
 

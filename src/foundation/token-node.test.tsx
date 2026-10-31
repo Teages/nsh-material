@@ -69,7 +69,7 @@ const typeOnly = () => {
   const maybe: string | undefined = optionalTree.opt.label();
   // An optional TOKEN keeps its children (`NonMaybe`), and its reads are
   // possibly undefined too.
-  const maybeToken: string | undefined = optionalTree.maybe?.label();
+  const maybeToken: string | undefined = optionalTree.maybe.label();
   // @ts-expect-error `label` is optional, so its read may be absent
   const forced: string = optionalTree.opt.label();
   // A MISSING parent propagates into every child read: the field node exists,
@@ -80,7 +80,14 @@ const typeOnly = () => {
     const forcedWeight: number = node.weight();
     return [weight, forcedWeight] as const;
   };
-  return [maybe, maybeToken, forced, maybeObj] as const;
+  // `null` is a real value, and it blocks the subtree the same way.
+  const nullObj = (node: TokenNode<{ weight: number } | null>) => {
+    const weight: number | undefined = node.weight();
+    // @ts-expect-error a null parent means the child read may be absent
+    const forcedWeight: number = node.weight();
+    return [weight, forcedWeight] as const;
+  };
+  return [maybe, maybeToken, forced, maybeObj, nullObj] as const;
 };
 
 describe("token nodes: shape, identity and metadata", () => {
@@ -190,6 +197,14 @@ describe("token nodes: mounted values", () => {
       reset?.startsWith("reset 500/500/Fixture Sans/normal path comp.node.title/true ref "),
     ).toBe(true);
     expect(reset?.endsWith(" stable true")).toBe(true);
+  });
+
+  test("a null ancestor override blocks every child read", async () => {
+    const app = await open(FIXTURE, { clock: {} });
+    // `null` is an assigned value, not "no override": the object is REPLACED,
+    // so the field below it reads undefined instead of inheriting 500.
+    expect(app.texts()).toContain('hud default {"weight":500}/500');
+    expect(app.texts()).toContain("hud null null/undefined");
   });
 
   test("an array override replaces the whole value, not one index", async () => {

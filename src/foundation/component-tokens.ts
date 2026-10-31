@@ -191,9 +191,13 @@ export type ResolvedDefault<V> = V extends Derive<infer T>
         : V;
 
 /** A definition turned into read-time nodes (`md.comp.<name>.<path>`). Every
- * node is callable, so a group can also be read as one object. */
+ * node is callable, so a group can also be read as one object.
+ *
+ * The HANDLES are required even for an optional token: a declared token always
+ * has a node, and only its READ carries `undefined` (`-?` + `TokenNode<… |
+ * undefined>`'s `Uncertain` propagation). */
 export type TokenTree<D> = {
-  readonly [K in keyof D]: TokenNode<ResolvedDefault<D[K]>>;
+  readonly [K in keyof D]-?: TokenNode<ResolvedDefault<D[K]>>;
 };
 
 /** A plain object (not an array, not `null`). */

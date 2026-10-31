@@ -97,6 +97,25 @@ function DefaultProbe() {
   );
 }
 
+/** A NULLABLE object value: `null` is a REAL assignment (not "no override"),
+ * so it replaces the object and every field below it reads `undefined`. */
+interface HudContract {
+  hud: { weight: number } | null;
+}
+const HUD_TOKENS = defineComponentTokens<HudContract>("hud", { hud: { weight: 500 } });
+const hudApp = defineMaterialTheme({ comp: { hud: HUD_TOKENS } });
+
+function HudProbe(props: { prefix: string }) {
+  const md = hudApp.useTheme();
+  return (
+    <Text testID={`fx-${props.prefix}`}>
+      {`${props.prefix} ${JSON.stringify(md.comp.hud.hud())}/${String(
+        md.comp.hud.hud.weight(),
+      )}`}
+    </Text>
+  );
+}
+
 /** Registered: the app theme's `md.comp.node.*` reads the same paths. */
 function RegisteredProbe(props: { prefix: string }) {
   const md = app.useTheme();
@@ -275,6 +294,14 @@ function App() {
       <app.Provider overrides={ARRAY_OVERRIDES}>
         <ArrayProbe />
       </app.Provider>
+
+      <hudApp.Provider>
+        <HudProbe prefix="hud default" />
+      </hudApp.Provider>
+      {/* `null` is an ASSIGNED value: it blocks inheritance for the subtree. */}
+      <hudApp.Provider overrides={{ comp: { hud: { hud: null } } }}>
+        <HudProbe prefix="hud null" />
+      </hudApp.Provider>
 
       <ReactiveSection />
       <LazyPanel />
