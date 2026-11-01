@@ -21,6 +21,7 @@ import {
   NavigationDrawer,
   navigationDrawerItemColors,
   type NavigationDrawerEntry,
+  NAVIGATION_DRAWER_TOKEN_NAME,
   NAVIGATION_DRAWER_TOKENS,
 } from "../../src";
 import type { NavigationDrawerTokenContract } from "../../src";
@@ -56,7 +57,10 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
  * drawer spans cover the reactive theme-switch assertions). */
 function ProbeRow(props: { id: string; selected: boolean }) {
   // The drawer's own token tree, bound as the drawer binds it.
-  const tokens = useCompTokens<NavigationDrawerTokenContract>("navigation-drawer", NAVIGATION_DRAWER_TOKENS);
+  const tokens = useCompTokens<NavigationDrawerTokenContract>(
+    NAVIGATION_DRAWER_TOKEN_NAME,
+    NAVIGATION_DRAWER_TOKENS,
+  );
   const c = () => navigationDrawerItemColors({ selected: props.selected }, tokens);
   const probe = (slot: string, color: () => TextStyle["color"]): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>
@@ -174,8 +178,8 @@ function NavigationDrawerDemoApp() {
             />
           </View>
 
-          {/* Colors resolver probes — md.comp.navigation-drawer's per-
-              state color rows (see the header's evidence boundary). */}
+          {/* Colors resolver probes — comp.navigationDrawer's per-state
+              color rows (see the header's evidence boundary). */}
           <Caption>Item colors</Caption>
           <View style={{ flexDirection: "column", rowGap: 8 }}>
             <ProbeRow id="s" selected />

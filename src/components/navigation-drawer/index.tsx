@@ -7,26 +7,36 @@
  * item pattern: a full-content-width pill row whose content rides the
  * indicator's colors.
  *
- * ── Where every value comes from (geometry in
- *    ./tokens.json, colors in ./navigation-drawer/tokens.ts;
- *    sources cited there) ────────────────────────────────────────────────
+ * ── Where every value comes from (rows in ./navigation-drawer/tokens.ts,
+ *    the non-token measurements/behaviors in ./tokens.json; sources cited
+ *    there) ─────────────────────────────────────────────────────────────
  * - The hub's ONLY drawer set is the baseline md.comp.navigation-drawer
- *   (67 rows; the Expressive note points to the expanded nav rail for new
- *   work). Its ACTIVE rows are applied: modal sheet surface-container-low
- *   @ level1, standard sheet surface @ level0, both rounding their END
- *   corners at `large` (16 — "0,16,16,0dp"), 360dp width, items as
- *   56dp-high full-width pills (336 = 360 − 2×12 inset, corner-full),
- *   24dp icons, label-large labels (the selected one on the prominent
- *   weight), title-small on-surface-variant headline. The item rows were
- *   transcribed by R8c into ../navigation-rail/tokens.json#sharedDrawerMenuItem
- *   and are absorbed verbatim (provenance kept in the JSON).
+ *   (67 rows; the hub's Expressive note points to the expanded nav rail
+ *   for new work). Every row with a channel is a COMPONENT TOKEN under
+ *   the hub's OWN name (`md.comp.navigationDrawer.*`): modal sheet
+ *   surface-container-low @ level1, standard sheet surface @ level0,
+ *   container 360×100% with the END corners at `large` (16 —
+ *   "0,16,16,0dp"), the 56dp-high full-width pill (336 = 360 − 2×12
+ *   inset, corner-full — the inset is DERIVED from the container width
+ *   and the pill width rows), 24dp icons, the label-large TYPOGRAPHY row
+ *   (five columns + derived `type`) with the selected label's
+ *   `active.labelText.weight` on the prominent weight, and the title-small
+ *   on-surface-variant headline. The rows are read through the bound tree
+ *   inside the JSX expressions, so theme overrides re-resolve.
  * - The set's DEPRECATED rows (plain container.color, surface-tint,
- *   divider.color, scrim NV20@40) are transcribed, never applied — the
- *   scrim rides androidx ScrimDefaults (scrim @ 32%), the divider entry
- *   renders md.comp.divider.color (outline-variant, per the replacement
- *   annotation) through ../divider/tokens.ts. The color rows are COMPONENT
- *   TOKENS now (md.comp.navigation-drawer.*): the token file's header
- *   records the sources and deltas.
+ *   divider.color, the NV20@40 scrim pair) are transcribed, never applied
+ *   (./tokens.json deprecated) — the scrim is the androidx extension row
+ *   comp.navigationDrawer.scrim.* (scrim @ 32%), the divider entry renders
+ *   md.comp.divider.color (outline-variant, per the replacement
+ *   annotation) through ../divider/tokens.ts. The rows with no channel or
+ *   no slot (the 12 content-darkening rows, the large-badge-label set, the
+ *   bottom-drawer shape) are recorded in ./tokens.json notExposed.
+ * - FOCUS INDICATOR: the hub's focus.indicator rows are tokens too — the
+ *   `secondary` color is live and the two length rows (thickness /
+ *   outline.offset) reference md.sys.state.focus-indicator.*, whose values
+ *   neither snapshot publishes: they stay addressable `null`s (no ring by
+ *   default) and a theme assignment is consumed through
+ *   `drawerFocusIndicator` on the item's focus style.
  * - R9A RULING (JSON drawerRulings.inactivePressedLayer): the hub's
  *   inactive.pressed.state-layer row says on-secondary-container while
  *   its hover/focus siblings say on-surface (and androidx is silent).
@@ -42,9 +52,12 @@
  * The press host is the whole pill row (androidx makes the entire item
  * selectable, Role.Tab). Hover/focus are flat state layers on the pill;
  * the PRESSED indication is the ink — Android's native android.ripple at
- * the pressed state-layer alpha (on-secondary-container @10%, both
- * states, the ruling above), the ported ./ripple ink elsewhere, clipped
- * by the pill's own frame. The legacy build's state-layer OVERLAY
+ * the pressed state-layer row's own alpha
+ * (`pressed.stateLayer.opacity` — on-secondary-container @10%, both
+ * states, the ruling above), the ported ./ripple ink elsewhere (its own
+ * PRESSED_ALPHA constant, ./ripple), clipped by the pill's own frame. The
+ * hover/focus layers blend at `hover.stateLayer.opacity` /
+ * `focus.stateLayer.opacity`. The legacy build's state-layer OVERLAY
  * CHILDREN (audit FIX-1b) are gone.
  *
  * ── Variants (hub: standard + modal; androidx splits standard) ──────────
@@ -99,23 +112,13 @@ import {
   SWIPE_DISMISS_VELOCITY,
 } from "../../foundation/motion";
 import {
+  NAVIGATION_DRAWER_TOKEN_NAME,
   NAVIGATION_DRAWER_TOKENS,
+  drawerFocusIndicator,
   type NavigationDrawerTokenContract,
 } from "./tokens";
 import { createRipple } from "../../foundation/ripple";
-import {
-  STATE_LAYER_OPACITY,
-  blend,
-  type CornerToken,
-  type ElevationLevel,
-  type TypeRole,
-  cornerRadius,
-  elevationStyle,
-  spring,
-  springTransition,
-  typeStyle,
-  withAlpha,
-} from "../../foundation/theme";
+import { blend, cornerRadius, spring, springTransition, withAlpha } from "../../foundation/theme";
 import drawerData from "./tokens.json";
 
 import type { DividerTokenContract } from "../divider/tokens";
@@ -191,39 +194,30 @@ export interface NavigationDrawerProps {
   testID?: string;
 }
 
-/** Typed views over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
+/** Typed view over the JSON measurements (JSON values arrive widened to
+ * string; the cast documents the schema, which is ours and reviewed by
+ * tests). Every hub ROW (colors, state layers, elevations, typography,
+ * indicator geometry, container width/height/shape) is a component token in
+ * ./navigation-drawer/tokens.ts now — the JSON carries only the non-token
+ * measurements and behavior notes. */
 interface ContainerSet {
-  width: number;
-  standardElevation: ElevationLevel;
-  modalElevation: ElevationLevel;
-  shapeEnd: CornerToken;
+  elementSpace: number;
   headlineBottomSpace: number;
-  itemInset: number;
 }
 interface ItemSet {
-  iconSize: number;
-  indicatorHeight: number;
-  indicatorShape: CornerToken | "full";
   contentLeadingSpace: number;
   contentTrailingSpace: number;
   iconLabelSpace: number;
-  labelTypeRole: TypeRole;
-  activeLabelEmphasized: boolean;
-}
-interface HeadlineSet {
-  typeRole: TypeRole;
+  badgeGap: number;
 }
 interface Data {
   container: ContainerSet;
   item: ItemSet;
-  headline: HeadlineSet;
 }
 
 const DATA = drawerData as unknown as Data;
 const CONTAINER = DATA.container;
 const ITEM = DATA.item;
-const HEADLINE = DATA.headline;
 
 /** Android gets its pressed feedback from the native ripple (see the
  * header); other platforms render the ported ink. */
@@ -234,7 +228,7 @@ const IS_ANDROID = platform.os === "android";
 const SECTION_LABEL_PAD = 12;
 
 /** The colors of a drawer item for a selection state, read from the component
- * token tree (md.comp.navigation-drawer.*). Exported because the headless
+ * token tree (comp.navigationDrawer.*). Exported because the headless
  * tests can only read TEXT spans (spanStyle) while icons and pills draw on
  * Canvas/Views — the fixture binds probe Texts to this same resolver; the CDP
  * probe is the visual cross-check. Pure
@@ -253,14 +247,18 @@ export function navigationDrawerItemColors(
   focus: string;
   pressed: string;
 } {
-  const row = options.selected ? tokens.item.active : tokens.item.inactive;
+  const selected = options.selected;
+  const row = selected ? tokens.active : tokens.inactive;
   return {
-    icon: row.icon(),
-    label: row.label(),
-    indicator: tokens.item.indicator(),
-    hover: row.hoverLayer(),
-    focus: row.focusLayer(),
-    pressed: row.pressedLayer(),
+    icon: row.icon.color(),
+    label: row.labelText.color(),
+    indicator: tokens.activeIndicator.color(),
+    // The state-layer COLORS are per-selection rows; their shared opacities
+    // sit at the hub's set-root rows (tokens.<hover|focus|pressed>
+    // .stateLayer.opacity).
+    hover: row.hover.stateLayer.color(),
+    focus: row.focus.stateLayer.color(),
+    pressed: row.pressed.stateLayer.color(),
   };
 }
 
@@ -270,11 +268,12 @@ function renderIconSlot(spec: NavigationDrawerIcon, size: number, color: string)
   return typeof spec === "string" ? <Icon name={spec as IconName} size={size} color={color} /> : spec;
 }
 
-/** The end-corner rounding shared by both sheets (hub container.shape =
- * corner.large.end — "0,16,16,0dp"; per-corner radii per CONVENTIONS
- * engine ruling 4; LTR assumed — RTL mirroring is a framework gap). */
-function endShape(widthBasis: number): ViewStyleEnd {
-  const r = cornerRadius(CONTAINER.shapeEnd, widthBasis);
+/** The end-corner rounding shared by both sheets (the `container.shape` row —
+ * the hub's corner.large.end applied as per-corner radii: "0,16,16,0dp" per
+ * CONVENTIONS engine ruling 4; LTR assumed — RTL mirroring is a framework
+ * gap). Reads the bound tree, so a shape/width override re-resolves. */
+function endShape(tokens: ComponentTokenTree<NavigationDrawerTokenContract>): ViewStyleEnd {
+  const r = cornerRadius(tokens.container.shape(), tokens.container.width());
   return { borderTopRightRadius: r, borderBottomRightRadius: r };
 }
 type ViewStyleEnd = { borderTopRightRadius: number; borderBottomRightRadius: number };
@@ -283,13 +282,20 @@ type ViewStyleEnd = { borderTopRightRadius: number; borderBottomRightRadius: num
  * variants. Dividers ride md.comp.divider.color (the replacement for the
  * deprecated drawer divider row): outline-variant, full content width. */
 function DrawerContent(props: NavigationDrawerProps) {
-  /** The drawer's own component tokens (md.comp.navigation-drawer.*), bound
-   * to the nearest theme — the headline/divider colors are leaves. The
-   * divider entry renders the divider component's own token
+  /** The drawer's own component tokens (md.comp.navigationDrawer.*), bound
+   * to the nearest theme — the headline/divider colors and every item row
+   * are leaves. The divider entry renders the divider component's own token
    * (md.comp.divider.color → outline-variant), per the hub's replacement
    * annotation, so its tree is bound here too. */
-  const tokens = useCompTokens<NavigationDrawerTokenContract>("navigation-drawer", NAVIGATION_DRAWER_TOKENS);
+  const tokens = useCompTokens<NavigationDrawerTokenContract>(
+    NAVIGATION_DRAWER_TOKEN_NAME,
+    NAVIGATION_DRAWER_TOKENS,
+  );
   const dividerTokens = useCompTokens<DividerTokenContract>("divider", DIVIDER_TOKENS);
+  /** The measurements table's "Active indicator padding 12dp" = the 360dp
+   * container minus the 336dp pill, over two — DERIVED from the two token
+   * rows, so an override of either stays live. */
+  const itemInset = () => (tokens.container.width() - tokens.activeIndicator.width()) / 2;
   return (
     <>
       {props.header ? (
@@ -307,14 +313,14 @@ function DrawerContent(props: NavigationDrawerProps) {
       {props.headline ? (
         <View
           style={{
-            paddingLeft: ITEM.contentLeadingSpace + CONTAINER.itemInset,
-            paddingRight: ITEM.contentTrailingSpace + CONTAINER.itemInset,
+            paddingLeft: ITEM.contentLeadingSpace + itemInset(),
+            paddingRight: ITEM.contentTrailingSpace + itemInset(),
             paddingBottom: CONTAINER.headlineBottomSpace,
           }}
         >
           <Text
             numberOfLines={1}
-            style={[typeStyle(HEADLINE.typeRole), { color: tokens.headline() }]}
+            style={[tokens.headline.type(), { color: tokens.headline.color() }]}
           >
             {props.headline}
           </Text>
@@ -327,8 +333,8 @@ function DrawerContent(props: NavigationDrawerProps) {
             alignSelf: "stretch",
             flexDirection: "column",
             alignItems: "stretch",
-            paddingLeft: CONTAINER.itemInset,
-            paddingRight: CONTAINER.itemInset,
+            paddingLeft: itemInset(),
+            paddingRight: itemInset(),
           }}
         >
           <Each
@@ -361,7 +367,7 @@ function DrawerContent(props: NavigationDrawerProps) {
                   >
                     <Text
                       numberOfLines={1}
-                      style={[typeStyle(HEADLINE.typeRole), { color: tokens.headline() }]}
+                      style={[tokens.headline.type(), { color: tokens.headline.color() }]}
                     >
                       {e.label}
                     </Text>
@@ -397,21 +403,28 @@ function DrawerContent(props: NavigationDrawerProps) {
                   onLayout={ripple.touchProps.onLayout}
                   android={{
                     ripple: {
-                      // on-secondary-container @10% in BOTH states — the
-                      // hub's inactive.pressed row (drawerRulings).
-                      color: withAlpha(colors().pressed, STATE_LAYER_OPACITY.pressed),
+                      // The pressed layer at ITS OWN opacity row, in both
+                      // selection states (the hub's inactive.pressed row —
+                      // drawerRulings.inactivePressedLayer).
+                      color: withAlpha(colors().pressed, tokens.pressed.stateLayer.opacity()),
                       foreground: true,
                     },
                   }}
                   style={{
                     width: "100%",
-                    minHeight: ITEM.indicatorHeight,
+                    // md.comp.navigationDrawer.activeIndicator.{height,shape} —
+                    // the item row IS the pill, so the height row is the
+                    // row's minHeight and its shape is corner-full of it.
+                    minHeight: tokens.activeIndicator.height(),
                     flexDirection: "row",
                     alignItems: "center",
                     columnGap: ITEM.iconLabelSpace,
                     paddingLeft: ITEM.contentLeadingSpace,
                     paddingRight: ITEM.contentTrailingSpace,
-                    borderRadius: cornerRadius(ITEM.indicatorShape, ITEM.indicatorHeight),
+                    borderRadius: cornerRadius(
+                      tokens.activeIndicator.shape(),
+                      tokens.activeIndicator.height(),
+                    ),
                     backgroundColor: selected()
                       ? colors().indicator
                       : withAlpha(colors().indicator, 0),
@@ -420,14 +433,28 @@ function DrawerContent(props: NavigationDrawerProps) {
                     overflow: "hidden",
                   }}
                   hoverStyle={{
+                    // Each selection state keeps its OWN layer color; the
+                    // hub's set-root opacity row is shared by both.
                     backgroundColor: selected()
-                      ? blend(colors().indicator, colors().hover, STATE_LAYER_OPACITY.hover)
-                      : withAlpha(colors().hover, STATE_LAYER_OPACITY.hover),
+                      ? blend(
+                          colors().indicator,
+                          colors().hover,
+                          tokens.hover.stateLayer.opacity(),
+                        )
+                      : withAlpha(colors().hover, tokens.hover.stateLayer.opacity()),
                   }}
                   focusStyle={{
                     backgroundColor: selected()
-                      ? blend(colors().indicator, colors().focus, STATE_LAYER_OPACITY.focus)
-                      : withAlpha(colors().focus, STATE_LAYER_OPACITY.focus),
+                      ? blend(
+                          colors().indicator,
+                          colors().focus,
+                          tokens.focus.stateLayer.opacity(),
+                        )
+                      : withAlpha(colors().focus, tokens.focus.stateLayer.opacity()),
+                    // md.comp.navigationDrawer.focus.indicator.* — no ring by
+                    // default (the pinned snapshots publish no thickness /
+                    // offset); a theme assignment is consumed here.
+                    ...drawerFocusIndicator(tokens),
                   }}
                 >
                   {/* The pressed ink (non-Android): clipped by this
@@ -437,18 +464,23 @@ function DrawerContent(props: NavigationDrawerProps) {
                   {it().icon !== undefined
                     ? renderIconSlot(
                         selected() ? (it().activeIcon ?? it().icon) : it().icon,
-                        ITEM.iconSize,
+                        tokens.icon.size(),
                         colors().icon,
                       )
                     : null}
-                  {/* The label: label-large, the selected one on the
-                      prominent weight (the set's active.weight row);
+                  {/* The label: the label-text TYPOGRAPHY row's derived
+                      `type` aggregate, the selected one on the
+                      active.labelText.weight row (label-large prominent);
                       single line, truncates (hub label guidelines). */}
                   <Text
                     numberOfLines={1}
                     style={[
-                      typeStyle(ITEM.labelTypeRole, ITEM.activeLabelEmphasized && selected() ? "emphasized" : "baseline"),
-                      { color: colors().label, flexShrink: 1 },
+                      tokens.labelText.type(),
+                      {
+                        ...(selected() ? { fontWeight: tokens.active.labelText.weight() } : {}),
+                        color: colors().label,
+                        flexShrink: 1,
+                      },
                     ]}
                   >
                     {it().label}
@@ -472,10 +504,13 @@ function DrawerContent(props: NavigationDrawerProps) {
 /** The inline dock (standard / dismissible — identical styling per the
  * hub's standard rows; androidx gives both sheets the same defaults). */
 function DrawerDock(props: NavigationDrawerProps & { children?: JSX.Element }) {
-  /** The drawer's own component tokens (md.comp.navigation-drawer.*) — the
-   * standard dock's fill is a token leaf. */
-  const tokens = useCompTokens<NavigationDrawerTokenContract>("navigation-drawer", NAVIGATION_DRAWER_TOKENS);
-  const w = props.width ?? CONTAINER.width;
+  /** The drawer's own component tokens (comp.navigationDrawer.*) — the
+   * standard dock's fill/elevation are token leaves. */
+  const tokens = useCompTokens<NavigationDrawerTokenContract>(
+    NAVIGATION_DRAWER_TOKEN_NAME,
+    NAVIGATION_DRAWER_TOKENS,
+  );
+  const w = props.width ?? tokens.container.width();
   return (
     <View
       role="tablist"
@@ -484,11 +519,14 @@ function DrawerDock(props: NavigationDrawerProps & { children?: JSX.Element }) {
       style={[
         {
           width: w,
+          // md.comp.navigationDrawer.container.height = 100 percent.
+          height: tokens.container.height(),
           alignSelf: "stretch",
           flexDirection: "column",
-          backgroundColor: tokens.container.standard(),
-          ...elevationStyle(CONTAINER.standardElevation),
-          ...endShape(CONTAINER.width),
+          // md.comp.navigationDrawer.standard.container.{color,elevation}
+          backgroundColor: tokens.standard.container.color(),
+          boxShadow: tokens.standard.container.elevation().boxShadow ?? undefined,
+          ...endShape(tokens),
           overflow: "hidden",
         },
         props.style,
@@ -574,11 +612,14 @@ type DrawerOverlayProps = NavigationDrawerProps & {
  * header's legacy approximation note; width is a layout constant in
  * practice). */
 function DrawerOverlay(props: DrawerOverlayProps) {
-  /** The drawer's own component tokens (md.comp.navigation-drawer.*) — the
-   * modal sheet's fill and the scrim (scrim @ 0.32) are token leaves. */
-  const tokens = useCompTokens<NavigationDrawerTokenContract>("navigation-drawer", NAVIGATION_DRAWER_TOKENS);
+  /** The drawer's own component tokens (md.comp.navigationDrawer.*) — the
+   * modal sheet's fill/elevation and the scrim rows are token leaves. */
+  const tokens = useCompTokens<NavigationDrawerTokenContract>(
+    NAVIGATION_DRAWER_TOKEN_NAME,
+    NAVIGATION_DRAWER_TOKENS,
+  );
   const open = () => props.open ?? true;
-  const w = props.width ?? CONTAINER.width;
+  const w = props.width ?? tokens.container.width();
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
@@ -642,9 +683,10 @@ function DrawerOverlay(props: DrawerOverlayProps) {
   return (
     <>
       <View
-        /* The scrim: scrim @ 32% — androidx ScrimDefaults (Scrim.kt
-           ScrimTokens.ContainerOpacity = 0.32f); the hub's own scrim rows
-           are deprecated (JSON deprecated.scrim). */
+        /* The scrim: the ANDROIDX EXTENSION rows comp.navigationDrawer
+           .scrim.{color,opacity} — md.sys.color.scrim @ 0.32 (androidx
+           ScrimDefaults, ScrimTokens.ContainerOpacity); the hub's own scrim
+           rows are deprecated (./tokens.json deprecated.scrim). */
         testID={props.testID ? `${props.testID}-scrim` : undefined}
         style={[
           {
@@ -654,7 +696,7 @@ function DrawerOverlay(props: DrawerOverlayProps) {
             right: 0,
             bottom: 0,
             zIndex: 50,
-            backgroundColor: tokens.container.scrim(),
+            backgroundColor: withAlpha(tokens.scrim.color(), tokens.scrim.opacity()),
           },
           scrim.style,
         ]}
@@ -682,10 +724,13 @@ function DrawerOverlay(props: DrawerOverlayProps) {
             bottom: 0,
             zIndex: 50,
             width: w,
+            // md.comp.navigationDrawer.container.height = 100 percent.
+            height: tokens.container.height(),
             flexDirection: "column",
-            backgroundColor: tokens.container.modal(),
-            ...elevationStyle(CONTAINER.modalElevation),
-            ...endShape(CONTAINER.width),
+            // md.comp.navigationDrawer.modal.container.{color,elevation}
+            backgroundColor: tokens.modal.container.color(),
+            boxShadow: tokens.modal.container.elevation().boxShadow ?? undefined,
+            ...endShape(tokens),
             overflow: "hidden",
           },
           panel.style,

@@ -1,17 +1,17 @@
 /**
  * Targeted validation for the token-stack navigation-drawer rebuild: the
- * baseline md.comp.navigation-drawer rows (active label on-secondary-
- * container on the prominent weight, inactive on-surface-variant, the
- * inactive.pressed on-secondary-container ruling; the color tables are
- * md.comp.navigation-drawer.* component tokens in
- * ./navigation-drawer/tokens.ts, their shape pinned in the definition
- * test), per-variant geometry pinned against navigation-drawer.json's
- * non-color columns + the theme helpers, the three
- * variants (modal / standard / dismissible), the anatomy entries
- * (headline, section label, divider, icon name|element, badge), typescale,
- * presses (positive control FIRST), dismissal paths (scrim, escape, drag)
- * and the dark scheme. Theme values asserted here come from src/foundation/tokens/color.json —
- * the test fails if either the data pipeline or the baseline color data drifts.
+ * baseline md.comp.navigation-drawer rows — every row with a channel is an
+ * addressable component token under the hub's own name
+ * (comp.navigationDrawer.* in ./navigation-drawer/tokens.ts; the deprecated
+ * and channel-less rows are documented in ./navigation-drawer/tokens.json),
+ * the three variants (modal / standard / dismissible), the anatomy entries
+ * (headline, section label, divider, icon name|element, badge), the label
+ * TYPOGRAPHY aggregate + the selected prominent weight, presses (positive
+ * control FIRST), dismissal paths (scrim, escape, drag), the dark scheme,
+ * and a theme-override fixture proving a column override reaches the REAL
+ * label Text while the derived inset and a state-layer row stay live. Theme
+ * values asserted here come from src/foundation/tokens/color.json — the test
+ * fails if either the data pipeline or the baseline color data drifts.
  */
 
 import { expect, open, test } from "nsh/test";
@@ -19,10 +19,12 @@ import { expect, open, test } from "nsh/test";
 import { tokenPath } from "../../../src/foundation/material-theme";
 
 import { componentTokenTree } from "../../../src/foundation/component-tokens";
-import type { ComponentDefaults, Derive } from "../../../src/foundation/component-tokens";
-import { NAVIGATION_DRAWER_TOKENS, type NavigationDrawerTokenContract } from "../../../src/components/navigation-drawer/tokens";
+import {
+  NAVIGATION_DRAWER_TOKEN_NAME,
+  NAVIGATION_DRAWER_TOKENS,
+} from "../../../src/components/navigation-drawer/tokens";
 import drawerData from "../../../src/components/navigation-drawer/tokens.json";
-import { cornerRadius, type CornerToken } from "../../../src/foundation/theme";
+import { cornerRadius } from "../../../src/foundation/theme";
 
 /** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
@@ -174,90 +176,201 @@ test("dismissal: a leftward drag past the threshold closes the modal (pan-to-dis
   await app.waitFor("id:mx-scrim", { state: "gone" });
 });
 
-test("geometry: navigation-drawer.json pins the hub rows the renderer resolves through", () => {
-  const c = drawerData.container;
-  expect(c.width).toBe(360);
-  expect(c.standardElevation).toBe("level0");
-  expect(c.modalElevation).toBe("level1");
-  expect(c.shapeEnd).toBe("large");
-  // End-corner shape: corner large of the 360dp basis = 16.
-  expect(cornerRadius(c.shapeEnd as CornerToken, c.width)).toBe(16);
-  expect(c.itemInset).toBe(12);
-  expect(c.elementSpace).toBe(0);
-  const item = drawerData.item as unknown as {
-    iconSize: number;
-    indicatorHeight: number;
-    indicatorShape: string;
-    contentLeadingSpace: number;
-    contentTrailingSpace: number;
-    iconLabelSpace: number;
-    labelTypeRole: string;
-    activeLabelEmphasized: boolean;
-  };
-  expect(item.iconSize).toBe(24);
-  expect(item.indicatorHeight).toBe(56);
-  expect(item.indicatorShape).toBe("full");
+test("geometry: every hub row is a token; the JSON keeps the non-token measurements", () => {
+  const t = componentTokenTree(NAVIGATION_DRAWER_TOKENS, null, NAVIGATION_DRAWER_TOKEN_NAME);
+  // md.comp.navigation-drawer.container.{width,height,shape}
+  expect(t.container.width()).toBe(360);
+  expect(t.container.height()).toBe("100%");
+  expect(t.container.shape()).toBe("large");
+  // End-corner shape: corner large of the 360dp basis = 16 ("0,16,16,0dp").
+  expect(cornerRadius(t.container.shape(), t.container.width())).toBe(16);
+  // md.comp.navigation-drawer.{standard,modal}.container.elevation
+  expect(t.standard.container.elevation().dp).toBe(0);
+  expect(t.modal.container.elevation().dp).toBe(1);
+  // md.comp.navigation-drawer.active-indicator.* — the row IS the pill.
+  expect(t.activeIndicator.height()).toBe(56);
+  expect(t.activeIndicator.width()).toBe(336);
+  expect(t.activeIndicator.shape()).toBe("full");
   // Indicator pill radius: corner full of the 56dp pill = 28.
-  expect(cornerRadius(item.indicatorShape as CornerToken, item.indicatorHeight)).toBe(28);
-  // Content inset: hub 28 = 12 inset + 16 leading; the symmetric 16
-  // trailing (androidxDelta.contentTrailingSpace records androidx's 24).
+  expect(cornerRadius(t.activeIndicator.shape(), t.activeIndicator.height())).toBe(28);
+  // The hub publishes NO inset row: the measurements table's 12dp "Active
+  // indicator padding" is DERIVED from the two rows above (the renderer's
+  // own expression), so an override of either stays live.
+  expect((t.container.width() - t.activeIndicator.width()) / 2).toBe(12);
+  // md.comp.navigation-drawer.icon.size
+  expect(t.icon.size()).toBe(24);
+  // The non-token measurements stay in the JSON (hub measurements table +
+  // androidx's item Row spacers).
+  const c = drawerData.container;
+  expect(c.elementSpace).toBe(0);
+  expect(c.headlineBottomSpace).toBe(8);
+  const item = drawerData.item as unknown as Record<string, number>;
+  // Content inset: hub 28 = 12 inset + 16 leading; the symmetric 16 trailing
+  // (androidxDelta.contentTrailingSpace records androidx's 24).
   expect(item.contentLeadingSpace).toBe(16);
   expect(item.contentTrailingSpace).toBe(16);
-  expect(c.itemInset + item.contentLeadingSpace).toBe(28);
+  expect((t.container.width() - t.activeIndicator.width()) / 2 + item.contentLeadingSpace).toBe(
+    28,
+  );
   expect(item.iconLabelSpace).toBe(12);
-  expect(item.labelTypeRole).toBe("labelLarge");
-  expect(item.activeLabelEmphasized).toBe(true);
-  const headline = drawerData.headline as unknown as { typeRole: string };
-  expect(headline.typeRole).toBe("titleSmall");
+  expect(item.badgeGap).toBe(12);
 });
 
-test("colors: the hub rows are component tokens now, including the inactive pressed ruling", () => {
+test("typography: the label + headline TYPOGRAPHY rows derive their type from the columns", () => {
+  const t = componentTokenTree(NAVIGATION_DRAWER_TOKENS, null, NAVIGATION_DRAWER_TOKEN_NAME);
+  // md.comp.navigation-drawer.label-text.* = md.sys.typescale.label-large.
+  expect(t.labelText.size()).toBe(14);
+  expect(t.labelText.lineHeight()).toBe(20);
+  expect(t.labelText.tracking()).toBe(0.1);
+  expect(t.labelText.weight()).toBe(500);
+  expect(t.labelText.font()).toBe(null);
+  const label = t.labelText.type();
+  expect(label.fontSize).toBe(14);
+  expect(label.lineHeight).toBe(20);
+  expect(label.fontWeight).toBe(500);
+  // md.comp.navigation-drawer.active.label-text.weight =
+  // label-large.weight.prominent (the sys emphasized weight).
+  expect(t.active.labelText.weight()).toBe(700);
+  // md.comp.navigation-drawer.headline.* = md.sys.typescale.title-small.
+  expect(t.headline.size()).toBe(14);
+  expect(t.headline.lineHeight()).toBe(20);
+  expect(t.headline.weight()).toBe(500);
+  expect(t.headline.type().fontSize).toBe(14);
+  expect(t.headline.type().fontWeight).toBe(500);
+});
+
+test("colors: the hub rows are component tokens under the hub's own names", () => {
   // The VALUES are asserted through the fixture probes above (the evidence
   // boundary: a token has no value at module scope); the definition's paths
   // and default forms are the data pinned here.
-  const tokens = componentTokenTree(NAVIGATION_DRAWER_TOKENS, null, "navigation-drawer");
-  expect(tokenPath(tokens.container.standard)).toBe("comp.navigation-drawer.container.standard");
-  expect(tokenPath(tokens.container.modal)).toBe("comp.navigation-drawer.container.modal");
-  expect(tokenPath(tokens.container.scrim)).toBe("comp.navigation-drawer.container.scrim");
-  expect(tokenPath(tokens.item.indicator)).toBe("comp.navigation-drawer.item.indicator");
-  expect(tokenPath(tokens.item.active.icon)).toBe("comp.navigation-drawer.item.active.icon");
-  expect(tokenPath(tokens.item.active.label)).toBe("comp.navigation-drawer.item.active.label");
-  // The drawer's OWN hover/focus rows (on-surface — darker than the
-  // expressive rail's) and the ruled pressed row…
-  expect(tokenPath(tokens.item.inactive.hoverLayer)).toBe(
-    "comp.navigation-drawer.item.inactive.hoverLayer",
+  const tokens = componentTokenTree(NAVIGATION_DRAWER_TOKENS, null, NAVIGATION_DRAWER_TOKEN_NAME);
+  expect(NAVIGATION_DRAWER_TOKEN_NAME).toBe("navigationDrawer");
+  // The two sheet fills + their elevations.
+  expect(tokenPath(tokens.standard.container.color)).toBe(
+    "comp.navigationDrawer.standard.container.color",
   );
-  expect(tokenPath(tokens.item.inactive.focusLayer)).toBe(
-    "comp.navigation-drawer.item.inactive.focusLayer",
+  expect(tokenPath(tokens.standard.container.elevation)).toBe(
+    "comp.navigationDrawer.standard.container.elevation",
   );
-  expect(tokenPath(tokens.item.inactive.pressedLayer)).toBe(
-    "comp.navigation-drawer.item.inactive.pressedLayer",
+  expect(tokenPath(tokens.modal.container.color)).toBe(
+    "comp.navigationDrawer.modal.container.color",
   );
-  expect(tokenPath(tokens.headline)).toBe("comp.navigation-drawer.headline");
-  // Reference leaves are node-returning functions; the scrim is an explicit
-  // derive(...) (scrim @ 0.32, androidx ScrimDefaults).
-  // The public type is the CONTRACT, so a nested group may be a whole
-  // reference/derive; narrow to the inline defaults we wrote.
-  type ItemDefaults = ComponentDefaults<NavigationDrawerTokenContract["item"]>;
-  type StateDefaults = ComponentDefaults<NavigationDrawerTokenContract["item"]["inactive"]>;
-  type ContainerDefaults = ComponentDefaults<NavigationDrawerTokenContract["container"]>;
-  const itemTokens = NAVIGATION_DRAWER_TOKENS.item as ItemDefaults;
-  const inactive = itemTokens.inactive as StateDefaults;
-  const containerTokens = NAVIGATION_DRAWER_TOKENS.container as ContainerDefaults;
-  expect(typeof itemTokens.indicator).toBe("function");
-  expect(typeof inactive.pressedLayer).toBe("function");
-  expect(typeof (containerTokens.scrim as Derive<string>).derive).toBe("function");
-  // The JSON keeps the non-color columns only.
+  // The androidx scrim extension rows.
+  expect(tokenPath(tokens.scrim.color)).toBe("comp.navigationDrawer.scrim.color");
+  expect(tokenPath(tokens.scrim.opacity)).toBe("comp.navigationDrawer.scrim.opacity");
+  // The indicator + the content rows.
+  expect(tokenPath(tokens.activeIndicator.color)).toBe("comp.navigationDrawer.activeIndicator.color");
+  expect(tokenPath(tokens.active.icon.color)).toBe("comp.navigationDrawer.active.icon.color");
+  expect(tokenPath(tokens.active.labelText.color)).toBe(
+    "comp.navigationDrawer.active.labelText.color",
+  );
+  expect(tokenPath(tokens.active.labelText.weight)).toBe(
+    "comp.navigationDrawer.active.labelText.weight",
+  );
+  expect(tokenPath(tokens.inactive.icon.color)).toBe(
+    "comp.navigationDrawer.inactive.icon.color",
+  );
+  expect(tokenPath(tokens.inactive.labelText.color)).toBe(
+    "comp.navigationDrawer.inactive.labelText.color",
+  );
+  // Every selection state owns its own state-layer COLOR row (the drawer's
+  // inactive hover/focus rows are on-surface, its pressed row is the ruled
+  // on-secondary-container), while the OPACITY rows sit once at the hub's
+  // set-root names.
+  for (const row of [tokens.active, tokens.inactive]) {
+    expect(tokenPath(row.hover.stateLayer.color)).toMatch(
+      /^comp\.navigationDrawer\.(active|inactive)\.hover\.stateLayer\.color$/,
+    );
+    expect(tokenPath(row.focus.stateLayer.color)).toMatch(
+      /^comp\.navigationDrawer\.(active|inactive)\.focus\.stateLayer\.color$/,
+    );
+    expect(tokenPath(row.pressed.stateLayer.color)).toMatch(
+      /^comp\.navigationDrawer\.(active|inactive)\.pressed\.stateLayer\.color$/,
+    );
+  }
+  for (const [state, row] of [
+    ["hover", tokens.hover],
+    ["focus", tokens.focus],
+    ["pressed", tokens.pressed],
+  ] as const) {
+    expect(tokenPath(row.stateLayer.opacity)).toBe(
+      `comp.navigationDrawer.${state}.stateLayer.opacity`,
+    );
+  }
+  // The focus indicator ring rows (color live, the two lengths the
+  // unpublished sys rows as addressable nulls).
+  expect(tokenPath(tokens.focus.indicator.color)).toBe(
+    "comp.navigationDrawer.focus.indicator.color",
+  );
+  expect(tokens.focus.indicator.thickness()).toBe(null);
+  expect(tokens.focus.indicator.offset()).toBe(null);
+  // Both TYPOGRAPHY rows: the aggregate + its columns are addressable.
+  expect(tokenPath(tokens.labelText.type)).toBe("comp.navigationDrawer.labelText.type");
+  expect(tokenPath(tokens.labelText.size)).toBe("comp.navigationDrawer.labelText.size");
+  expect(tokenPath(tokens.headline.type)).toBe("comp.navigationDrawer.headline.type");
+  expect(tokenPath(tokens.headline.color)).toBe("comp.navigationDrawer.headline.color");
+  // Reference leaves are node-returning functions; the refinement below
+  // pins that the sheet fills are still references (not baked values).
+  const standard = (
+    NAVIGATION_DRAWER_TOKENS.standard as {
+      container: { color: unknown; elevation: unknown };
+    }
+  ).container;
+  expect(typeof standard.color).toBe("function");
+  expect(typeof standard.elevation).toBe("function");
+  // The JSON keeps provenance/measurements/behavior only — no row values.
   const raw = drawerData as unknown as Record<string, unknown>;
   const container = raw.container as Record<string, unknown>;
   const item = raw.item as Record<string, unknown>;
-  const headline = raw.headline as Record<string, unknown>;
-  expect("standardColor" in container).toBe(false);
-  expect("modalColor" in container).toBe(false);
-  expect("scrimOpacity" in container).toBe(false);
-  expect("activeIndicator" in item).toBe(false);
-  expect("stateLayers" in item).toBe(false);
-  expect("icon" in item).toBe(false);
-  expect("color" in headline).toBe(false);
+  for (const key of [
+    "width",
+    "height",
+    "shapeEnd",
+    "standardElevation",
+    "modalElevation",
+    "itemInset",
+  ]) {
+    expect(key in container).toBe(false);
+  }
+  for (const key of [
+    "iconSize",
+    "indicatorHeight",
+    "indicatorWidth",
+    "indicatorShape",
+    "labelTypeRole",
+    "activeLabelEmphasized",
+  ]) {
+    expect(key in item).toBe(false);
+  }
+  expect("headline" in raw).toBe(false);
   expect("colors" in raw).toBe(false);
+  // The rows with no channel / no slot are documented, not invented.
+  const notExposed = raw.notExposed as Record<string, unknown>;
+  expect("contentDarkening" in notExposed).toBe(true);
+  expect("largeBadgeLabel" in notExposed).toBe(true);
+  const deprecated = raw.deprecated as Record<string, unknown>;
+  expect("containerColor" in deprecated).toBe(true);
+  expect("divider" in deprecated).toBe(true);
+  expect("scrim" in deprecated).toBe(true);
+});
+
+test("a column override reaches the label Text; the derived inset and a state row stay live", async () => {
+  const app = await open("../../../playground/fixtures/navigation-drawer-override.tsx");
+  // The derived aggregate sees the overridden size …
+  expect(app.texts()).toContain("17");
+  // … and the REAL label spans carry it while the untouched columns stay at
+  // their sys rows (label-large 14/20) and the selected item keeps the
+  // active label weight row.
+  const active = app.spanStyle("id:ndo-item-inbox >> text:Inbox");
+  expect(active.fontSize).toBe(17);
+  expect(active.fontWeight).toBe(700);
+  const inactive = app.spanStyle("id:ndo-item-settings >> text:Settings");
+  expect(inactive.fontSize).toBe(17);
+  expect(inactive.fontWeight).toBe(500);
+  // The derived item inset follows the overridden pill width:
+  // (360 − 320)/2 = 20 (the renderer's own expression).
+  expect(app.texts()).toContain("20");
+  // One set-root state-layer opacity override composes at ITS row's alpha:
+  // on-surface #1d1b20 @0.2 = #1d1b2033.
+  expect(app.texts()).toContain("#1d1b2033");
 });
