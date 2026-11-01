@@ -110,7 +110,7 @@ import {
   type SplitButtonTokenContract,
 } from "./tokens";
 import {
-  STATE_LAYER_OPACITY,
+  stateLayerOpacityFrom,
   type SpringToken,
   cornerRadius,
   hitSlopForTarget,
@@ -401,7 +401,7 @@ export function SplitButton(props: SplitButtonProps) {
           onLayout={actionRipple.touchProps.onLayout}
           android={{
             ripple: {
-              color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+              color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, "pressed")),
               foreground: true,
             },
           }}
@@ -437,7 +437,7 @@ export function SplitButton(props: SplitButtonProps) {
               outerRadius(),
               cornerRadius(s().innerCorner.hovered.cornerSize(), height()),
             ),
-            { backgroundColor: layerBg(STATE_LAYER_OPACITY.hover) },
+            { backgroundColor: layerBg(stateLayerOpacityFrom(md, "hover")) },
           ]}
           focusStyle={[
             segmentRadii(
@@ -445,7 +445,7 @@ export function SplitButton(props: SplitButtonProps) {
               outerRadius(),
               cornerRadius(s().innerCorner.hovered.cornerSize(), height()),
             ),
-            { backgroundColor: layerBg(STATE_LAYER_OPACITY.focus) },
+            { backgroundColor: layerBg(stateLayerOpacityFrom(md, "focus")) },
           ]}
           activeStyle={segmentRadii(
             "leading",
@@ -491,7 +491,7 @@ export function SplitButton(props: SplitButtonProps) {
           onLayout={menuRipple.touchProps.onLayout}
           android={{
             ripple: {
-              color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+              color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, "pressed")),
               foreground: true,
             },
           }}
@@ -518,7 +518,7 @@ export function SplitButton(props: SplitButtonProps) {
               outerRadius(),
               cornerRadius(s().innerCorner.hovered.cornerSize(), height()),
             ),
-            { backgroundColor: layerBg(STATE_LAYER_OPACITY.hover) },
+            { backgroundColor: layerBg(stateLayerOpacityFrom(md, "hover")) },
           ]}
           focusStyle={[
             segmentRadii(
@@ -526,7 +526,7 @@ export function SplitButton(props: SplitButtonProps) {
               outerRadius(),
               cornerRadius(s().innerCorner.hovered.cornerSize(), height()),
             ),
-            { backgroundColor: layerBg(STATE_LAYER_OPACITY.focus) },
+            { backgroundColor: layerBg(stateLayerOpacityFrom(md, "focus")) },
           ]}
           activeStyle={segmentRadii(
             "trailing",

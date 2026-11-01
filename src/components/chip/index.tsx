@@ -87,7 +87,7 @@ import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "../../foundation/motion";
 import {
-  STATE_LAYER_OPACITY,
+  stateLayerOpacityFrom,
   blend,
   type CornerToken,
   cornerRadius,
@@ -99,6 +99,7 @@ import {
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import type { ElevationRow } from "../../foundation/material-theme";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
@@ -802,6 +803,7 @@ function hasCheckContract(variant: ChipVariant): boolean {
  * it. Corner morphing is opt-in through `shapes`; without it the hub's
  * static 8dp corner applies at every state. */
 export function Chip(props: ChipProps) {
+  const md = useMaterialTheme();
   const ripple = createRipple();
   const deleteRipple = createRipple();
 
@@ -1112,7 +1114,7 @@ export function Chip(props: ChipProps) {
           onLayout={deleteRipple.touchProps.onLayout}
           android={{
             ripple: {
-              color: withAlpha(colors().trailingIcon, STATE_LAYER_OPACITY.pressed),
+              color: withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, "pressed")),
               foreground: true,
             },
           }}
@@ -1127,10 +1129,10 @@ export function Chip(props: ChipProps) {
             },
           ]}
           hoverStyle={{
-            backgroundColor: withAlpha(colors().trailingIcon, STATE_LAYER_OPACITY.hover),
+            backgroundColor: withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, "hover")),
           }}
           focusStyle={{
-            backgroundColor: withAlpha(colors().trailingIcon, STATE_LAYER_OPACITY.focus),
+            backgroundColor: withAlpha(colors().trailingIcon, stateLayerOpacityFrom(md, "focus")),
           }}
         >
           {/* The pressed ink (non-Android): clipped by this view's own

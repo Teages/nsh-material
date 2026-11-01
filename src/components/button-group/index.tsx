@@ -149,7 +149,7 @@ import { useMaterialTheme } from "../../foundation/material-theme";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import {
-  STATE_LAYER_OPACITY,
+  stateLayerOpacityFrom,
   hitSlopForTarget,
   springTransition,
   stateLayerBackground,
@@ -566,7 +566,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
               }}
               android={{
                 ripple: {
-                  color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+                  color: withAlpha(colors().stateLayer, stateLayerOpacityFrom(md, "pressed")),
                   foreground: true,
                 },
               }}
@@ -601,8 +601,8 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
                   vertical(),
                 ),
               ]}
-              hoverStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.hover) }}
-              focusStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.focus) }}
+              hoverStyle={{ backgroundColor: layered(stateLayerOpacityFrom(md, "hover")) }}
+              focusStyle={{ backgroundColor: layered(stateLayerOpacityFrom(md, "focus")) }}
               activeStyle={segmentRadii(
                 position(),
                 outer(),

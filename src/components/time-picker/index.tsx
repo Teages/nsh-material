@@ -211,6 +211,7 @@ import { Canvas, cleanup, createMotion, effect, Keyboard, keymap, platform, sign
 import { Input } from "nsh/base";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import type { AnimatedColor, StaticColor } from "../../foundation/component-tokens";
 import { Button, IconButton } from "../button";
 import { ScrollField } from "../scroll-field";
@@ -219,7 +220,7 @@ import { Icon } from "../../foundation/icon";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import {
-  STATE_LAYER_OPACITY,
+  stateLayerOpacityFrom,
   blend,
   type CornerToken,
   cornerRadius,
@@ -338,6 +339,7 @@ export interface TimeInputProps {
  * separator (96×72, corner small, display-medium digits), the 12h clock's
  * vertical AM/PM selector and the legacy +/- minute steppers. */
 export function TimeInput(props: TimeInputProps) {
+  const md = useMaterialTheme();
   const tokens = useCompTokens<TimeInputTokenContract>(TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS);
   const pickerTokens = useCompTokens<TimePickerTokenContract>(
     TIME_PICKER_TOKEN_NAME,
@@ -574,7 +576,7 @@ export function TimeInput(props: TimeInputProps) {
                 backgroundColor: blend(
                   pcs().inputFieldContainer,
                   tokens.timeInputField.hover.stateLayer.color(),
-                  STATE_LAYER_OPACITY.hover,
+                  stateLayerOpacityFrom(md, "hover"),
                 ),
               }
         }
@@ -663,7 +665,7 @@ export function TimeInput(props: TimeInputProps) {
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
         android={{
-          ripple: { color: withAlpha(layer(), STATE_LAYER_OPACITY.pressed), foreground: true },
+          ripple: { color: withAlpha(layer(), stateLayerOpacityFrom(md, "pressed")), foreground: true },
         }}
         style={{
           flex: 1,
@@ -672,10 +674,10 @@ export function TimeInput(props: TimeInputProps) {
           backgroundColor: container() ?? undefined,
         }}
         hoverStyle={
-          props.disabled ? undefined : { backgroundColor: layerBackground(STATE_LAYER_OPACITY.hover) }
+          props.disabled ? undefined : { backgroundColor: layerBackground(stateLayerOpacityFrom(md, "hover")) }
         }
         focusStyle={
-          props.disabled ? undefined : { backgroundColor: layerBackground(STATE_LAYER_OPACITY.focus) }
+          props.disabled ? undefined : { backgroundColor: layerBackground(stateLayerOpacityFrom(md, "focus")) }
         }
       >
         {/* The pressed ink (non-Android), clipped by the selector's rounded
@@ -869,6 +871,7 @@ function PeriodSelector(props: {
   accessibilityLabel?: string;
   startGap?: number;
 }) {
+  const md = useMaterialTheme();
   const ripples: Record<AmPm, ReturnType<typeof createRipple>> = {
     AM: createRipple(),
     PM: createRipple(),
@@ -919,7 +922,7 @@ function PeriodSelector(props: {
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
         android={{
-          ripple: { color: withAlpha(layer(), STATE_LAYER_OPACITY.pressed), foreground: true },
+          ripple: { color: withAlpha(layer(), stateLayerOpacityFrom(md, "pressed")), foreground: true },
         }}
         style={{
           flex: 1,
@@ -928,10 +931,10 @@ function PeriodSelector(props: {
           backgroundColor: container() ?? undefined,
         }}
         hoverStyle={
-          props.disabled ? undefined : { backgroundColor: layerBackground(STATE_LAYER_OPACITY.hover) }
+          props.disabled ? undefined : { backgroundColor: layerBackground(stateLayerOpacityFrom(md, "hover")) }
         }
         focusStyle={
-          props.disabled ? undefined : { backgroundColor: layerBackground(STATE_LAYER_OPACITY.focus) }
+          props.disabled ? undefined : { backgroundColor: layerBackground(stateLayerOpacityFrom(md, "focus")) }
         }
       >
         {IS_ANDROID ? null : ripple.ink(layer())}

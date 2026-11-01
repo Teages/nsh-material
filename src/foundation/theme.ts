@@ -339,8 +339,19 @@ export function springTransition(s: SpringSpec): Pick<
   return { transitionDuration: Math.round(ms / 10) * 10, transitionTimingFunction: curve };
 }
 
-/** State-layer opacities (sys.json state.stateLayerOpacity). */
+/** State-layer opacities (sys.json state.stateLayerOpacity) — the STATIC
+ * baseline. Components that must follow the reading scope call
+ * [[stateLayerOpacityFrom]] with the theme bound in their body. */
 export const STATE_LAYER_OPACITY = sys.state.stateLayerOpacity;
+
+/** One state-layer opacity in the reading scope
+ * (`md.sys.state.<state>.stateLayerOpacity`). */
+export function stateLayerOpacityFrom(
+  md: BaseTheme,
+  state: "hover" | "focus" | "pressed" | "dragged",
+): number {
+  return md.sys.state[state].stateLayerOpacity();
+}
 
 /**
  * The pressed/hovered/focused layer color for a container: with a filled

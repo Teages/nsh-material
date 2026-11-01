@@ -28,6 +28,7 @@ import {
   shadowWithColor,
   springConfigFrom,
   springFrom,
+  stateLayerOpacityFrom,
 } from "../../src/foundation/theme";
 import type { ThemeOverrides, ThemeScopeNode } from "../../src/foundation/theme-scope";
 
@@ -392,6 +393,19 @@ describe("MaterialTheme sys foundations", () => {
     expect(springFrom(scoped, "defaultSpatial", "standard").stiffness).toBe(700);
     expect(durationFrom(scoped, "short2")).toBe(111);
     expect(bezierFrom(scoped, "standard")).toBe("cubic-bezier(0.1, 0.2, 0.3, 0.4)");
+  });
+
+  test("state-layer opacities read the scope, not the static table", () => {
+    const md = baseThemeFor(null);
+    expect(stateLayerOpacityFrom(md, "hover")).toBe(0.08);
+    expect(stateLayerOpacityFrom(md, "focus")).toBe(0.1);
+    expect(stateLayerOpacityFrom(md, "pressed")).toBe(0.1);
+    const scoped = baseThemeFor(
+      overrideScope({ sys: { state: { hover: { stateLayerOpacity: 0.12 } } } }),
+    );
+    expect(stateLayerOpacityFrom(scoped, "hover")).toBe(0.12);
+    // Sibling states keep the data.
+    expect(stateLayerOpacityFrom(scoped, "focus")).toBe(0.1);
   });
 
   test("a scope overrides ONE leaf; siblings and fields keep inheriting", () => {

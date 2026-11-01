@@ -112,6 +112,7 @@ import {
 import { Input } from "nsh/base";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
@@ -127,7 +128,7 @@ import {
   SEARCH_VIEW_TOKENS,
   type SearchViewTokenContract,
 } from "./tokens";
-import { cornerRadius, STATE_LAYER_OPACITY, withAlpha } from "../../foundation/theme";
+import { cornerRadius, stateLayerOpacityFrom, withAlpha } from "../../foundation/theme";
 import searchData from "./tokens.json";
 import searchBarData from "../search-bar/tokens.json";
 
@@ -261,6 +262,7 @@ function ActionTarget(props: {
   onPress?: () => void;
   testID?: string;
 }) {
+  const md = useMaterialTheme();
   const ripple = createRipple();
   // The state-layer colors, memoized in computeds: the hover/focus bind
   // getters then carry a cached value (recomputed only when the theme
@@ -268,8 +270,8 @@ function ActionTarget(props: {
   // re-bind — the R7 headless interrupt landed inside this bind
   //, so the mount path carries zero per-bind
   // allocations.
-  const hoverBg = computed(() => withAlpha(props.color, STATE_LAYER_OPACITY.hover));
-  const focusBg = computed(() => withAlpha(props.color, STATE_LAYER_OPACITY.focus));
+  const hoverBg = computed(() => withAlpha(props.color, stateLayerOpacityFrom(md, "hover")));
+  const focusBg = computed(() => withAlpha(props.color, stateLayerOpacityFrom(md, "focus")));
   return (
     <View
       role="button"

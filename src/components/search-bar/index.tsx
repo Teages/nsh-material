@@ -83,6 +83,7 @@ import { Input } from "nsh/base";
 import { View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import {
@@ -94,7 +95,7 @@ import {
 import {
   blend,
   cornerRadius,
-  STATE_LAYER_OPACITY,
+  stateLayerOpacityFrom,
   springTransition,
   withAlpha,
 } from "../../foundation/theme";
@@ -226,6 +227,7 @@ function TrailingAction(props: {
   onPress?: () => void;
   testID?: string;
 }) {
+  const md = useMaterialTheme();
   const ripple = createRipple();
   const layer = props.color;
   return (
@@ -249,7 +251,7 @@ function TrailingAction(props: {
       // (on-surface-variant) at the bar set's own opacity rows.
       activeStyle={{ backgroundColor: withAlpha(layer(), props.pressedOpacity) }}
       hoverStyle={{ backgroundColor: withAlpha(layer(), props.hoverOpacity) }}
-      focusStyle={{ backgroundColor: withAlpha(layer(), STATE_LAYER_OPACITY.focus) }}
+      focusStyle={{ backgroundColor: withAlpha(layer(), stateLayerOpacityFrom(md, "focus")) }}
     >
       {IS_ANDROID ? null : ripple.ink(layer())}
       {renderIconSlot(props.icon, props.iconSize, layer())}

@@ -37,8 +37,8 @@
  * - **state layers**: `md.comp.*-card.(hover|focus|pressed).state-layer.color`
  *   is `md.sys.color.on-surface` in every set — the layer color is CONSTANT
  *   across interaction states (no checkbox/radio-style swapped pressed pairs).
- *   Opacities resolve through `STATE_LAYER_OPACITY` in ./theme (hover 0.08 /
- *   focus 0.1 / pressed 0.1); hover/focus render as flat blends on the element
+ *   Opacities resolve through `md.sys.state.<state>.stateLayerOpacity` (hover
+ *   0.08 / focus 0.1 / pressed 0.1) in the reading scope; hover/focus render as flat blends on the element
  *   and pressed renders as the ripple.
  * - **elevated disabled**: container `surface` @0.38. androidx composites that
  *   row over `DisabledContainerColor` ITSELF (surface@0.38 over surface — a

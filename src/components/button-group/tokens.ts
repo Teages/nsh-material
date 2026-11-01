@@ -86,8 +86,8 @@
  *   connected sets carry NO outline, divider or group-fill token; the official
  *   layout is separate rounded segments over a 2dp gap.
  * - **state layers / focus indicator**: hover 8% / focus 10% / pressed 10%
- *   (`md.sys.state.*`) resolve through STATE_LAYER_OPACITY in ./theme — never
- *   duplicated here. The hub's focus-indicator color/thickness/offset rows are
+ *   (`md.sys.state.*`) resolve through stateLayerOpacityFrom() in the reading
+ *   scope — never duplicated here. The hub's focus-indicator color/thickness/offset rows are
  *   not published numerically in either snapshot (see sys.json's
  *   focusIndicator note), so only the focus state layer renders.
  *
