@@ -73,7 +73,7 @@
  * calls with the tree bound in the body.
  */
 
-import type { AnimatedNode, Bounds, JSX, YNode } from "nsh";
+import type { AnimatedNode, Bounds, JSX, ViewStyle, YNode } from "nsh";
 import {
   Scroll,
   View,
@@ -86,18 +86,16 @@ import {
 } from "nsh";
 
 import { Button } from "../button";
-import { CAROUSEL_TOKENS, type CarouselTokenContract } from "./tokens";
+import {
+  CAROUSEL_TOKEN_NAME,
+  CAROUSEL_TOKENS,
+  type CarouselTokenContract,
+} from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
 import data from "./tokens.json";
-import {
-  STATE_LAYER_OPACITY,
-  blend,
-  cornerRadius,
-  type CornerToken,
-  withAlpha,
-} from "../../foundation/theme";
+import { blend, cornerRadius, withAlpha } from "../../foundation/theme";
 
 export * from "./tokens";
 
@@ -109,7 +107,6 @@ export type { CarouselArrangement, CarouselArrangementSearch, CarouselKeyline, H
 // pinned against the AndroidX fixtures); re-exported for one public surface.
 import {
   CAROUSEL_DEFAULTS,
-  GEO,
   clamp,
   fullScreenKeylineList,
   heroKeylineList,
@@ -544,43 +541,84 @@ export function carouselFadeAlpha(input: {
 // ---------------------------------------------------------------------------
 
 export interface CarouselColors {
-  /** The item's container (md.comp.carousel-item.container.color). */
+  /** The item's container (md.comp.carouselItem.container.color). */
   item: string;
-  /** The item's content / state-layer color. */
-  content: string;
+  /** The hover state layer's content color (hover.stateLayer.color). */
+  hoverContent: string;
+  /** The focus state layer's content color (focus.stateLayer.color). */
+  focusContent: string;
+  /** `container.color` blended with hover.stateLayer.{color,opacity}. */
   hoverLayer: string;
+  /** `container.color` blended with focus.stateLayer.{color,opacity}. */
   focusLayer: string;
-  /** The ripple/ink input color (non-Android). */
+  /** The ripple/ink input color (pressed.stateLayer.color, non-Android). */
   pressedBase: string;
-  /** The Android native ripple color (pressed @ the state-layer alpha). */
+  /** The Android native ripple color (pressed color @ the pressed opacity). */
   pressedRipple: string;
-  /** The item corner radius in points (28dp, extra-large). */
+  /** `container.elevation.boxShadow` (level0 today). */
+  boxShadow: string | undefined;
+  /** `hover.container.elevation.boxShadow` (level1). */
+  hoverShadow: string | undefined;
+  /** `focus.container.elevation.boxShadow` (level0 today). */
+  focusShadow: string | undefined;
+  /** `pressed.container.elevation.boxShadow` (level0 today). */
+  pressedShadow: string | undefined;
+  /** The item corner radius in points (`container.shape` = extra-large, 28dp). */
   corner: number;
   /** The optional with-outline variant's rule (not rendered by default;
    * consumed through probe Text `color` slots, so a theme may override it
    * with an `AnimatedNode`). */
   outline: AnimatedColor;
   outlineWidth: number;
+  /** The native focus-indicator ring (`focus.indicator.*`); `{}` when the sys
+   * rows publish no thickness/offset. */
+  focusRing: ViewStyle;
 }
 
-/** Resolves the carousel item's colors from the component token tree
- * (md.comp.carousel.*). `tokens` is REQUIRED — the component passes the tree
- * it bound in its body, so a caller can never observe a different value than
- * the one painted. Exported for probe-based tests (the headless API reads
+/** The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel
+ * for a line outside the border — the Switch/SegmentedButton precedent). The
+ * pinned snapshots publish no numeric thickness/offset, so the sys rows read
+ * null and no ring is drawn; a theme that assigns them gets a real ring here. */
+export function carouselFocusIndicator(
+  tokens: ComponentTokenTree<CarouselTokenContract>,
+): ViewStyle {
+  const thickness = tokens.focus.indicator.thickness();
+  const offset = tokens.focus.indicator.outline.offset();
+  if (thickness === null || offset === null) return {};
+  return {
+    outlineWidth: thickness,
+    outlineColor: tokens.focus.indicator.color(),
+    outlineOffset: offset,
+    outlineStyle: "solid",
+  };
+}
+
+/** Resolves the carousel item's colors/geometry from the component token tree
+ * (md.comp.carouselItem.*). `tokens` is REQUIRED — the component passes the
+ * tree it bound in its body, so a caller can never observe a different value
+ * than the one painted. Exported for probe-based tests (the headless API reads
  * text spans only). */
 export function carouselColors(tokens: ComponentTokenTree<CarouselTokenContract>): CarouselColors {
-  const item = tokens.container();
-  const content = tokens.content();
+  const item = tokens.container.color();
+  const hoverContent = tokens.hover.stateLayer.color();
+  const focusContent = tokens.focus.stateLayer.color();
+  const pressedContent = tokens.pressed.stateLayer.color();
   return {
     item,
-    content,
-    hoverLayer: blend(item, content, STATE_LAYER_OPACITY.hover),
-    focusLayer: blend(item, content, STATE_LAYER_OPACITY.focus),
-    pressedBase: content,
-    pressedRipple: withAlpha(content, STATE_LAYER_OPACITY.pressed),
-    corner: cornerRadius(GEO.itemCorner.shape as CornerToken, 0),
-    outline: tokens.withOutline.outline(),
-    outlineWidth: tokens.withOutline.width(),
+    hoverContent,
+    focusContent,
+    hoverLayer: blend(item, hoverContent, tokens.hover.stateLayer.opacity()),
+    focusLayer: blend(item, focusContent, tokens.focus.stateLayer.opacity()),
+    pressedBase: pressedContent,
+    pressedRipple: withAlpha(pressedContent, tokens.pressed.stateLayer.opacity()),
+    boxShadow: tokens.container.elevation().boxShadow ?? undefined,
+    hoverShadow: tokens.hover.container.elevation().boxShadow ?? undefined,
+    focusShadow: tokens.focus.container.elevation().boxShadow ?? undefined,
+    pressedShadow: tokens.pressed.container.elevation().boxShadow ?? undefined,
+    corner: cornerRadius(tokens.container.shape(), 0),
+    outline: tokens.withOutline.outline.color(),
+    outlineWidth: tokens.withOutline.outline.width(),
+    focusRing: carouselFocusIndicator(tokens),
   };
 }
 
@@ -700,13 +738,22 @@ function CarouselItemFrame(props: {
         borderRadius: props.colors.corner,
         overflow: "hidden",
         backgroundColor: props.colors.item,
+        boxShadow: props.colors.boxShadow,
         // The carousel's own item surfaces draw no outline (the hub's
         // default set has only the with-outline variant's rows).
         flexShrink: 0,
         opacity: opacity(),
       }}
-      hoverStyle={{ backgroundColor: props.colors.hoverLayer }}
-      focusStyle={{ backgroundColor: props.colors.focusLayer }}
+      hoverStyle={{
+        backgroundColor: props.colors.hoverLayer,
+        boxShadow: props.colors.hoverShadow,
+      }}
+      focusStyle={{
+        backgroundColor: props.colors.focusLayer,
+        boxShadow: props.colors.focusShadow,
+        ...props.colors.focusRing,
+      }}
+      activeStyle={{ boxShadow: props.colors.pressedShadow }}
     >
       {props.renderItem(props.item, {
         index: props.index,
@@ -732,9 +779,9 @@ function CarouselItemFrame(props: {
  * providers and the recorded approximations).
  */
 export function Carousel<T = unknown>(props: CarouselProps<T>) {
-  /** The Carousel's own component tokens (md.comp.carousel.*), bound to the
-   * nearest theme in the body (a context lookup happens once). */
-  const tokens = useCompTokens<CarouselTokenContract>("carousel", CAROUSEL_TOKENS);
+  /** The Carousel's own component tokens (md.comp.carouselItem.*), bound to
+   * the nearest theme in the body (a context lookup happens once). */
+  const tokens = useCompTokens<CarouselTokenContract>(CAROUSEL_TOKEN_NAME, CAROUSEL_TOKENS);
   /** The measured container width (0 before the first layout). */
   const measuredWidth = signal(0);
   /** The item at the focal keyline. */

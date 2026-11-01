@@ -25,7 +25,10 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { CAROUSEL_TOKENS } from "../../../src/components/carousel/tokens";
+import {
+  CAROUSEL_TOKEN_NAME,
+  CAROUSEL_TOKENS,
+} from "../../../src/components/carousel/tokens";
 import {
   CAROUSEL_DEFAULTS,
   carouselFadeAlpha,
@@ -515,7 +518,6 @@ test("fading alpha: 1 while visible, falling to 0 as the item leaves", () => {
 
 test("token data: the official measurements are transcribed with their sources", () => {
   const geometry = data.geometry as {
-    itemCorner: { dp: number };
     itemSpacing: { dp: number };
     fullScreenItemSpacing: { dp: number };
     leadingPadding: { dp: number };
@@ -529,7 +531,6 @@ test("token data: the official measurements are transcribed with their sources",
     multiAspect: { minAspect: number; maxAspect: number };
     showAllPadding: { dp: number };
   };
-  expect(geometry.itemCorner.dp).toBe(28);
   expect(geometry.itemSpacing.dp).toBe(8);
   expect(geometry.fullScreenItemSpacing.dp).toBe(16);
   expect(geometry.leadingPadding.dp).toBe(16);
@@ -548,10 +549,10 @@ test("token data: the official measurements are transcribed with their sources",
   near(CAROUSEL_DEFAULTS.minAspectRatio, 9 / 16);
 });
 
-test("token definitions: the color rows are component tokens (paths are the override keys) and the JSON lost its color columns", () => {
+test("token definitions: the hub's 25 modelled rows are component tokens (paths are the override keys) and the JSON lost its token columns", () => {
   // The definition is pure data — walkable without a mounted app. Role
-  // leaves resolve only inside a mounted app (the fixture probes above); the
-  // width/opacity literals are pinned directly.
+  // leaves resolve only inside a mounted app (the fixture probes below); the
+  // shape/elevation/opacity references and literals are pinned directly.
   const paths: string[] = [];
   const leafKinds: Record<string, string> = {};
   const kind = (value: unknown): string =>
@@ -572,35 +573,91 @@ test("token definitions: the color rows are component tokens (paths are the over
       }
     }
   };
-  walk(CAROUSEL_TOKENS as Record<string, unknown>, ["comp", "carousel"]);
-  for (const path of [
-    "comp.carousel.container",
-    "comp.carousel.content",
-    "comp.carousel.withOutline.outline",
-    "comp.carousel.withOutline.width",
-    "comp.carousel.disabled.container",
-    "comp.carousel.disabled.containerOpacity",
-  ]) {
-    expect(paths).toContain(path);
-  }
-  expect(leafKinds["comp.carousel.container"]).toBe("reference");
-  expect(leafKinds["comp.carousel.content"]).toBe("reference");
-  expect(leafKinds["comp.carousel.withOutline.outline"]).toBe("reference");
-  expect(leafKinds["comp.carousel.withOutline.width"]).toBe("literal");
-  expect(leafKinds["comp.carousel.disabled.container"]).toBe("reference");
-  expect(leafKinds["comp.carousel.disabled.containerOpacity"]).toBe("literal");
+  walk(CAROUSEL_TOKENS as Record<string, unknown>, ["comp", CAROUSEL_TOKEN_NAME]);
+
+  // The hub's `md.comp.carousel-item` rows, camelCased exactly (25 leaves:
+  // its 27 rows minus the two recorded notExposed rows — shadow-color and the
+  // deprecated surface-tint layer).
+  const expected = [
+    "comp.carouselItem.container.color",
+    "comp.carouselItem.container.elevation",
+    "comp.carouselItem.container.shape",
+    "comp.carouselItem.withOutline.outline.color",
+    "comp.carouselItem.withOutline.outline.width",
+    "comp.carouselItem.withOutline.hover.outline.color",
+    "comp.carouselItem.withOutline.focus.outline.color",
+    "comp.carouselItem.withOutline.pressed.outline.color",
+    "comp.carouselItem.withOutline.disabled.outline.color",
+    "comp.carouselItem.withOutline.disabled.outline.opacity",
+    "comp.carouselItem.hover.container.elevation",
+    "comp.carouselItem.hover.stateLayer.color",
+    "comp.carouselItem.hover.stateLayer.opacity",
+    "comp.carouselItem.focus.indicator.color",
+    "comp.carouselItem.focus.indicator.thickness",
+    "comp.carouselItem.focus.indicator.outline.offset",
+    "comp.carouselItem.focus.container.elevation",
+    "comp.carouselItem.focus.stateLayer.color",
+    "comp.carouselItem.focus.stateLayer.opacity",
+    "comp.carouselItem.pressed.container.elevation",
+    "comp.carouselItem.pressed.stateLayer.color",
+    "comp.carouselItem.pressed.stateLayer.opacity",
+    "comp.carouselItem.disabled.container.elevation",
+    "comp.carouselItem.disabled.container.opacity",
+    "comp.carouselItem.disabled.container.color",
+  ];
+  expect(paths.slice().sort()).toEqual(expected.slice().sort());
+  expect(paths).toHaveLength(25);
+  // No legacy row segment survives (the old flat container/content/withOutline
+  // width and disabled.containerOpacity paths are gone).
+  expect(paths).not.toContain("comp.carouselItem.container");
+  expect(paths).not.toContain("comp.carouselItem.content");
+  expect(paths).not.toContain("comp.carouselItem.withOutline.width");
+  expect(paths).not.toContain("comp.carouselItem.disabled.containerOpacity");
+
+  // Color groups are role REFERENCES; the sys dimensions are references too,
+  // so a theme override flows.
+  expect(leafKinds["comp.carouselItem.container.color"]).toBe("reference");
+  expect(leafKinds["comp.carouselItem.container.elevation"]).toBe("reference");
+  expect(leafKinds["comp.carouselItem.hover.stateLayer.color"]).toBe("reference");
+  expect(leafKinds["comp.carouselItem.hover.stateLayer.opacity"]).toBe("reference");
+  expect(leafKinds["comp.carouselItem.focus.indicator.color"]).toBe("reference");
+  expect(leafKinds["comp.carouselItem.focus.indicator.thickness"]).toBe("reference");
+  expect(leafKinds["comp.carouselItem.focus.indicator.outline.offset"]).toBe("reference");
+  expect(leafKinds["comp.carouselItem.focus.container.elevation"]).toBe("reference");
+  expect(leafKinds["comp.carouselItem.pressed.stateLayer.opacity"]).toBe("reference");
+  expect(leafKinds["comp.carouselItem.disabled.container.color"]).toBe("reference");
+  expect(leafKinds["comp.carouselItem.disabled.container.elevation"]).toBe("reference");
+  // The hub's literal LENGTH / SHAPE / OPACITY values.
+  expect(leafKinds["comp.carouselItem.container.shape"]).toBe("literal");
+  expect(leafKinds["comp.carouselItem.withOutline.outline.width"]).toBe("literal");
+  expect(leafKinds["comp.carouselItem.withOutline.disabled.outline.opacity"]).toBe("literal");
+  expect(leafKinds["comp.carouselItem.disabled.container.opacity"]).toBe("literal");
   const def = CAROUSEL_TOKENS as unknown as {
-    withOutline: { width: number };
-    disabled: { containerOpacity: number };
+    container: { shape: string };
+    withOutline: { outline: { width: number } };
+    disabled: { container: { opacity: number } };
+    withOutlineDisabledOpacity: number;
   };
-  expect(def.withOutline.width).toBe(1);
-  expect(def.disabled.containerOpacity).toBe(0.38);
-  // The old JSON color block is gone; the non-color elevation rows and the
-  // state-layer-opacity note stay.
+  expect(def.container.shape).toBe("extraLarge");
+  expect(def.withOutline.outline.width).toBe(1);
+  expect(def.disabled.container.opacity).toBe(0.38);
+  expect(
+    (CAROUSEL_TOKENS as unknown as {
+      withOutline: { disabled: { outline: { opacity: number } } };
+    }).withOutline.disabled.outline.opacity,
+  ).toBe(0.12);
+
+  // The JSON keeps measurements/behavior and lost every token column: no
+  // color block, no elevation block, no numeric corner duplicate.
   const raw = data as unknown as Record<string, unknown>;
   expect(raw.color).toBe(undefined);
-  expect((raw.elevation as Record<string, string>).rest).toBe("level0");
-  expect(raw.stateLayerOpacity).toContain("STATE_LAYER_OPACITY");
+  expect(raw.elevation).toBe(undefined);
+  expect((raw.geometry as Record<string, unknown>).itemCorner).toBe(undefined);
+  expect(raw.stateLayerOpacity).toBe(undefined);
+  expect(raw.stateAndElevation).toContain("./tokens.ts");
+  const notExposed = raw.notExposed as Record<string, string>;
+  expect(notExposed.shadowColor).toContain("md.sys.color.shadow");
+  expect(notExposed.surfaceTintLayer).toContain("DEPRECATED");
 });
 
 // ---------------------------------------------------------------------------
@@ -780,6 +837,7 @@ test("theme: the item surface, content, state layers and ripple resolve through 
   await app.waitFor("id:mb-scroll");
   expect(probe(app, "probe-item")).toBe(LIGHT.surface);
   expect(probe(app, "probe-content")).toBe(LIGHT.onSurface);
+  expect(probe(app, "probe-focus-content")).toBe(LIGHT.onSurface);
   expect(probe(app, "probe-hover")).toBe(
     `${blend(LIGHT.surface.slice(0, 7), LIGHT.onSurface.slice(0, 7), 0.08)}ff`,
   );
@@ -792,6 +850,7 @@ test("theme: the item surface, content, state layers and ripple resolve through 
   await app.setColorScheme("dark");
   await app.waitUntil(() => probe(app, "probe-item") === DARK.surface);
   expect(probe(app, "probe-content")).toBe(DARK.onSurface);
+  expect(probe(app, "probe-focus-content")).toBe(DARK.onSurface);
   expect(probe(app, "probe-ripple")).toBe(withAlpha(DARK.onSurface.slice(0, 7), 0.1));
   expect(probe(app, "probe-outline")).toBe(DARK.outline);
 });

@@ -24,6 +24,7 @@ import {
   type CarouselItemContext,
   type CarouselLayout,
   useCompTokens,
+  CAROUSEL_TOKEN_NAME,
   CAROUSEL_TOKENS,
   useMaterialTheme,
   type RoleName,
@@ -316,12 +317,13 @@ function Block(props: {
 
 function CarouselFixture() {
   const md = useMaterialTheme();
-  const tokens = useCompTokens<CarouselTokenContract>("carousel", CAROUSEL_TOKENS);
+  const tokens = useCompTokens<CarouselTokenContract>(CAROUSEL_TOKEN_NAME, CAROUSEL_TOKENS);
   return (
     <Scroll style={{ flex: 1, backgroundColor: md.sys.color.surface() }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 0 }}>
         <Probe id="probe-item" color={carouselColors(tokens).item} />
-        <Probe id="probe-content" color={carouselColors(tokens).content} />
+        <Probe id="probe-content" color={carouselColors(tokens).hoverContent} />
+        <Probe id="probe-focus-content" color={carouselColors(tokens).focusContent} />
         <Probe id="probe-hover" color={carouselColors(tokens).hoverLayer} />
         <Probe id="probe-focus" color={carouselColors(tokens).focusLayer} />
         <Probe id="probe-ripple" color={carouselColors(tokens).pressedRipple} />

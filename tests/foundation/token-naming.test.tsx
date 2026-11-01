@@ -17,7 +17,7 @@
  *    not a migrated dimension).
  *
  * NOT in MIGRATED yet (the backlog): button-group,
- * carousel, chip, date-picker, date-range-picker, dialog,
+ * chip, date-picker, date-range-picker,
  * docked-toolbar, fab, fab-menu, floating-toolbar, list,
  * menu, navigation-bar, navigation-drawer, navigation-rail, navigation-suite,
  * pull-to-refresh, scroll-field, scrollbar,
@@ -51,6 +51,7 @@ import {
   DIALOG_TOKENS,
   FULL_SCREEN_DIALOG_TOKENS,
 } from "../../src/components/dialog/tokens";
+import { CAROUSEL_TOKENS } from "../../src/components/carousel/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -96,6 +97,10 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     // is "sheet.side", resolved as two path segments).
     family: "side-sheet",
     namespaces: [["comp.sheet.side", SIDE_SHEET_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    family: "carousel",
+    namespaces: [["comp.carouselItem", CAROUSEL_TOKENS as unknown as Record<string, unknown>]],
   },
   {
     family: "dialog",
@@ -194,6 +199,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   "loading-indicator": /^comp\.loadingIndicator\./,
   tabs: /^comp\.(primaryNavigationTab|secondaryNavigationTab)\./,
   "side-sheet": /^comp\.sheet\.side\./,
+  carousel: /^comp\.carouselItem\./,
   dialog: /^comp\.dialog\./,
   "full-screen-dialog": /^comp\.fullScreenDialog\./,
   "segmented-button": /^comp\.outlinedSegmentedButton\.(sm|md)\.container\.|^comp\.outlinedSegmentedButton\.(sm|md)\.withIcon\.icon\.|^comp\.outlinedSegmentedButton\.(outline|labelText|hover|focus|pressed|selected|unselected|disabled)\./,
@@ -242,6 +248,8 @@ const LEGACY = [
   /^comp\.tabs\./,
   // The legacy SideSheet tree used the hyphenated namespace.
   /^comp\.side-sheet\./,
+  // The legacy Carousel tree used the flat `carousel` namespace.
+  /^comp\.carousel\./,
   // The legacy Dialog tree nested the full-screen set under comp.dialog and
   // kept flat container/icon/divider/headline/scrim rows.
   /^comp\.dialog\.fullScreen\./,

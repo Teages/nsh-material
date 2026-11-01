@@ -15,7 +15,6 @@ import data from "./tokens.json";
 // ---------------------------------------------------------------------------
 
 interface CarouselTokenGeometry {
-  itemCorner: { shape: string; dp: number };
   itemSpacing: { dp: number };
   fullScreenItemSpacing: { dp: number };
   leadingPadding: { dp: number };

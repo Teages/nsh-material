@@ -1,55 +1,105 @@
 /**
- * The Carousel's component tokens (md.comp.carousel-item.*).
+ * The Carousel item's component tokens (the hub's `md.comp.carousel-item` set,
+ * 27 rows) — namespace `comp.carouselItem.*`. The multi-word hub namespace is
+ * camelCased the same way `outlinedSegmentedButton` / `primaryNavigationTab`
+ * are; `CAROUSEL_TOKEN_NAME` is the registration key / override address.
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`(md) => md.sys.color.surface`, resolved in the scope that
- * reads the carousel). The public value contract
- * (`CarouselTokenContract`) is declared before the defaults and every leaf is
- * checked against it. The measurement tables, the elevation rows and the
- * behavior/layout notes stay in ./tokens.json; the color tables are
- * not in the JSON any more.
+ * role (`(md) => md.sys.color.surface`, resolved in the scope that reads the
+ * carousel), every elevation leaf references
+ * `md.sys.elevation.level0|level1`, the container shape is the hub's
+ * `md.sys.shape.corner.extraLarge` row (a `CornerToken`, resolved through
+ * `cornerRadius`), and every state-layer opacity references the sys
+ * `state.<state>.stateLayerOpacity` row. The remaining leaves are the hub's
+ * LENGTH / OPACITY / SHAPE values.
+ *
+ * ## Rows (the hub's table, multi-word ids camelCased)
+ *
+ *   container.{color,elevation,shape}
+ *   withOutline.outline.{color,width}
+ *   withOutline.<hover|focus|pressed>.outline.color
+ *   withOutline.disabled.outline.{color,opacity}
+ *   hover.container.elevation
+ *   hover.stateLayer.{color,opacity}
+ *   focus.indicator.{color,thickness,outline.offset}
+ *   focus.container.elevation
+ *   focus.stateLayer.{color,opacity}
+ *   pressed.container.elevation
+ *   pressed.stateLayer.{color,opacity}
+ *   disabled.container.{elevation,opacity,color}
+ *
+ * (25 of the hub's 27 rows — the two rows NOT defined here are recorded in
+ * ./tokens.json `notExposed`: `container.shadow-color` references
+ * `md.sys.color.shadow`, a role the vendored sys tree does not model (the
+ * repo-wide shadow ruling), and `container.surface-tint-layer.color` is the
+ * hub's own DEPRECATED tint-layer row — neither is invented here.)
+ *
+ * The measurement tables (leading/trailing/vertical padding, item spacing,
+ * small-item 40–56dp clamp, dynamic large/medium widths, the 9:16…16:9
+ * multi-aspect band, the Show all 4dp padding) are NOT token rows and stay in
+ * ./tokens.json. The item's 28dp corner is the `container.shape` TOKEN row
+ * (`md.sys.shape.corner.extraLarge` = 28), so the JSON no longer duplicates a
+ * numeric corner.
  *
  * ## Where the rows come from
  *
- * Transcribed from MD3 carousel component tokens (hub
- * `components/carousel/specs.md` snapshot 2026-05-18, cross-checked against
- * androidx material3 `carousel/Carousel.kt` + `tokens/CarouselItemTokens.kt`).
- * The hub wins on conflicts; the deltas recorded in the old JSON's color
- * columns are kept here:
+ * Transcribed from the hub `components/carousel/specs.md` snapshot
+ * (2026-05-18, `md.comp.carousel-item`, 27 tokens). The pinned androidx
+ * snapshot vendors `carousel/Carousel.kt` (the geometry constants) but NOT
+ * `tokens/CarouselItemTokens.kt`, so the per-row androidx cross-check is
+ * UNVERIFIED; the hub table is authoritative and the androidx geometry deltas
+ * are recorded here and in ./tokens.json:
  *
- * - **container**: `surface`; the item rests at elevation level0 (the
- *   elevation rows are non-color and stay in the JSON).
- * - **content**: `onSurface` — the hub's
- *   `(hover|focus|pressed).state-layer.color` is `on-surface`, the one
- *   constant state-layer color in the set; androidx agrees.
- * - **state-layer opacities**: read through ./theme's `STATE_LAYER_OPACITY`
- *   (`sys.state.{hover,focus,pressed}.state-layer-opacity` = 0.08 / 0.1 /
- *   0.1), never duplicated here — the JSON records the same note.
- * - **with-outline**: `outline` at 1dp. The default (no-outline) item draws
- *   no border; the outlined variant's rows are kept as the `withOutline`
- *   token group for a later `outline` option. The hub publishes the outline
- *   rows only under its optional with-outline set; androidx has no
- *   with-outline set, so the hub rows are applied where the default set is
- *   silent.
- * - **disabled**: container `surface` @0.38. The API has no disabled prop
- *   (items stay actionable, as in androidx's CarouselState); the rows are
- *   transcribed for a later disabled option, not painted.
+ * - **container**: `surface` @ `md.sys.elevation.level0` @
+ *   `md.sys.shape.corner.extraLarge` (28dp — the measurement tables' "Item
+ *   corner radius | 28dp"); androidx agrees.
+ * - **state layers**: each interaction row names `on-surface`; the hub's
+ *   pressed row cites the FOCUS opacity (`md.sys.state.focus.state-layer-opacity`,
+ *   numerically 0.1) — the PRESSED sys row is used, the same correction the
+ *   checkbox / radio rebuilds applied. Every row keeps its own leaf so a theme
+ *   can retune one state.
+ * - **elevation**: rest / focus / pressed / disabled are level0; hover is
+ *   level1 (the only moving elevation row).
+ * - **with-outline**: the optional outlined item variant — `outline` at 1dp,
+ *   `outline` on hover/pressed, `on-surface` on focus, `outline` @0.12 when
+ *   disabled. The default item set draws no outline; these rows are
+ *   transcribed for that variant and are NOT painted by the default renderer
+ *   (see "Unconsumed rows").
+ * - **disabled**: container `surface` @0.38 @ level0. The carousel API has no
+ *   disabled prop (items stay actionable, as in androidx's CarouselState), so
+ *   these rows are transcribed, not painted.
+ * - **focus indicator**: `secondary`, plus `thickness` / `outline.offset`
+ *   referencing `md.sys.state.focus-indicator.*`. The pinned snapshots publish
+ *   NO numeric thickness/offset, so those leaves resolve to the sys `null`
+ *   defaults (a theme may assign them); a null read means no ring is drawn and
+ *   the focus state layer remains the cue. No number is invented.
  *
- * ## Paths (the override keys)
+ * ## Unconsumed rows (transcribed, NOT faked)
  *
- *   md.comp.carousel.container
- *   md.comp.carousel.content
- *   md.comp.carousel.withOutline.{outline,width}
- *   md.comp.carousel.disabled.{container,containerOpacity}
+ *   withOutline.outline.{color,width}            the default item draws no outline
+ *   withOutline.<hover|focus|pressed>.outline.color   (same: optional variant)
+ *   withOutline.disabled.outline.{color,opacity}      (same: optional variant)
+ *   disabled.container.{color,elevation,opacity}  no disabled prop on the API
  *
- * Leaf contracts (declared in `CarouselTokenContract` below):
- * `withOutline.outline` is `AnimatedColor` — its resolved
- * value reaches only animatable slots (the probe Texts' `color` today; the
- * outlined item's future View `borderColor`). The rest stay `StaticColor`:
- * `container`/`content` also feed the `blend(...)` hover/focus layers, the
- * ripple ink and the Android ripple color (`withAlpha`), and
- * `disabled.container` is transcribed-not-painted (no disabled prop — the
- * dialog's on-scroll rows treatment).
+ * Everything else is read where its channel lives: `container.color` on the
+ * item's `backgroundColor`, `container.elevation` on its `boxShadow`,
+ * `container.shape` through `cornerRadius`, the hover/focus `container.elevation`
+ * on the item's `hoverStyle` / `focusStyle` `boxShadow`, the pressed elevation
+ * on its `activeStyle`, `hover|focus.stateLayer.color` composed through
+ * `blend(...)` into the matching state background, `pressed.stateLayer.color`
+ * through `withAlpha(...)` into the ripple/ink, and
+ * `focus.indicator.{color,thickness,outline.offset}` through the native
+ * `outlineWidth` / `outlineColor` / `outlineOffset` channel.
+ *
+ * ## Leaf contracts
+ *
+ * `CarouselTokenContract` below (declared BEFORE the defaults) is the per-leaf
+ * slot classification. `container.color`, the state-layer colors and the
+ * disabled fill are `StaticColor`: they feed the pre-composited `blend(...)`
+ * hover/focus layers, the `withAlpha(...)` ripple, and the transcribed
+ * disabled projection. The with-outline colors (except the composed disabled
+ * one) are `AnimatedColor`, the `borderColor` slot they would paint; the focus
+ * indicator color is `StaticColor` (the native static outline slot).
  */
 
 import type {
@@ -57,46 +107,162 @@ import type {
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
+import type {
+  BaseTheme,
+  ElevationRow,
+  TokenNode,
+} from "../../foundation/material-theme";
+import type { CornerToken, RoleName } from "../../foundation/theme";
 
-/**
- * The Carousel item's PUBLIC value contract, declared BEFORE the defaults.
- *
- * `withOutline.outline` reaches only animatable slots (`AnimatedColor`). The
- * container/content also feed `blend(...)` hover/focus layers, the ripple ink
- * and the Android ripple color (`withAlpha`), and the disabled row is
- * transcribed-not-painted, so those stay `StaticColor`; width and opacity are
- * plain numbers.
- */
-export interface CarouselTokenContract {
-  container: StaticColor;
-  content: StaticColor;
-  withOutline: {
-    outline: AnimatedColor;
-    width: number;
-  };
-  disabled: {
-    container: StaticColor;
-    containerOpacity: number;
+/** The hub's namespace `md.comp.carousel-item`, camelCased. The registration
+ * key IS the override address: `md.comp.carouselItem.*`. */
+export const CAROUSEL_TOKEN_NAME = "carouselItem";
+
+/** `container.{color,elevation,shape}` — the item frame's View slot. */
+export interface CarouselContainerTokenContract {
+  /** Static: also the base of the hover/focus `blend(...)` composites. */
+  readonly color: StaticColor;
+  readonly elevation: ElevationRow;
+  /** `md.sys.shape.corner.*` — resolved by `cornerRadius`. */
+  readonly shape: CornerToken;
+}
+
+/** One interaction row's state layer (`<state>.state-layer.*`). */
+export interface CarouselStateLayerTokenContract {
+  /** Static: the hover/focus blends and the pressed ripple input. */
+  readonly color: StaticColor;
+  /** The sys `state.<state>.state-layer-opacity` row. */
+  readonly opacity: number;
+}
+
+/** One interaction row (`hover` / `pressed`): its container elevation and
+ * state layer. */
+export interface CarouselInteractionTokenContract {
+  readonly container: { readonly elevation: ElevationRow };
+  readonly stateLayer: CarouselStateLayerTokenContract;
+}
+
+/** The hub's `focus.indicator.*` rows. `null` thickness/offset = the pinned
+ * sys rows publish no value → no ring is drawn. */
+export interface CarouselFocusIndicatorTokenContract {
+  readonly color: StaticColor;
+  readonly thickness: number | null;
+  readonly outline: { readonly offset: number | null };
+}
+
+/** The optional with-outline variant's rows (the hub nests them under
+ * `with-outline.<state>.outline.*`). */
+export interface CarouselWithOutlineTokenContract {
+  readonly outline: { readonly color: AnimatedColor; readonly width: number };
+  readonly hover: { readonly outline: { readonly color: AnimatedColor } };
+  readonly focus: { readonly outline: { readonly color: AnimatedColor } };
+  readonly pressed: { readonly outline: { readonly color: AnimatedColor } };
+  readonly disabled: {
+    /** Static: composed through `withAlpha` if the variant is ever painted. */
+    readonly outline: { readonly color: StaticColor; readonly opacity: number };
   };
 }
 
-/** `md.comp.carousel-item.*` — the Carousel item's token definitions, checked
+/** The disabled set (no disabled prop exists; transcribed, not painted). */
+export interface CarouselDisabledTokenContract {
+  /** Static: composed with `container.opacity` (transcribed projection). */
+  readonly container: {
+    readonly color: StaticColor;
+    readonly elevation: ElevationRow;
+    readonly opacity: number;
+  };
+}
+
+/** `md.comp.carouselItem.*` — the Carousel item's PUBLIC value contract, the
+ * single source for the component read, the resolver tree, the app's
+ * `md.comp.carouselItem.*` and its overrides. Never derived from
+ * `typeof CAROUSEL_TOKENS`. */
+export interface CarouselTokenContract {
+  readonly container: CarouselContainerTokenContract;
+  readonly withOutline: CarouselWithOutlineTokenContract;
+  readonly hover: CarouselInteractionTokenContract;
+  readonly focus: CarouselInteractionTokenContract & {
+    readonly indicator: CarouselFocusIndicatorTokenContract;
+  };
+  readonly pressed: CarouselInteractionTokenContract;
+  readonly disabled: CarouselDisabledTokenContract;
+}
+
+/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
+function colorRef(role: RoleName) {
+  return (md: BaseTheme) => md.sys.color[role];
+}
+
+/** A color reference in an ANIMATABLE slot (a View `borderColor`). */
+function animatedColorRef(role: RoleName) {
+  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
+}
+
+/** The hub's disabled container opacity (0.38) and the with-outline disabled
+ * opacity (0.12), kept as literals in exactly one place. */
+const DISABLED_CONTAINER_OPACITY = 0.38;
+const DISABLED_OUTLINE_OPACITY = 0.12;
+
+/** `md.comp.carouselItem.*` — the Carousel item's token definitions, CHECKED
  * against the contract above. */
 export const CAROUSEL_TOKENS: ComponentDefaults<CarouselTokenContract> = {
-  // md.comp.carousel-item.container.color = surface (elevation level0 stays
-  // in the JSON).
-  container: (md) => md.sys.color.surface,
-  // (hover|focus|pressed).state-layer.color = on-surface.
-  content: (md) => md.sys.color.onSurface,
-  // The optional outlined item: with-outline.outline.color = outline at 1dp.
-  withOutline: {
-    outline: (md) => md.sys.color.outline,
-    width: 1,
+  // md.comp.carousel-item.container.{color,elevation,shape} = surface /
+  // level0 / corner.extra-large (28dp).
+  container: {
+    color: colorRef("surface"),
+    elevation: (md) => md.sys.elevation.level0,
+    shape: "extraLarge",
   },
-  // disabled.container.color = surface @0.38 — no disabled prop exists yet;
+  // md.comp.carousel-item.with-outline.* — the optional outlined variant.
+  withOutline: {
+    outline: {
+      color: animatedColorRef("outline"),
+      width: 1,
+    },
+    hover: { outline: { color: animatedColorRef("outline") } },
+    focus: { outline: { color: animatedColorRef("onSurface") } },
+    pressed: { outline: { color: animatedColorRef("outline") } },
+    disabled: {
+      outline: { color: colorRef("outline"), opacity: DISABLED_OUTLINE_OPACITY },
+    },
+  },
+  // (hover|focus|pressed).state-layer.color = on-surface; each opacity is the
+  // matching sys row (pressed uses the PRESSED row, see the header).
+  hover: {
+    container: { elevation: (md) => md.sys.elevation.level1 },
+    stateLayer: {
+      color: colorRef("onSurface"),
+      opacity: (md) => md.sys.state.hover.stateLayerOpacity,
+    },
+  },
+  focus: {
+    container: { elevation: (md) => md.sys.elevation.level0 },
+    stateLayer: {
+      color: colorRef("onSurface"),
+      opacity: (md) => md.sys.state.focus.stateLayerOpacity,
+    },
+    indicator: {
+      color: colorRef("secondary"),
+      // The pinned snapshots publish no numeric thickness/offset: the sys rows
+      // are addressable null defaults (a theme may assign them).
+      thickness: (md) => md.sys.state.focusIndicator.thickness,
+      outline: { offset: (md) => md.sys.state.focusIndicator.outerOffset },
+    },
+  },
+  pressed: {
+    container: { elevation: (md) => md.sys.elevation.level0 },
+    stateLayer: {
+      color: colorRef("onSurface"),
+      opacity: (md) => md.sys.state.pressed.stateLayerOpacity,
+    },
+  },
+  // disabled.container = surface @0.38 @ level0 — no disabled prop exists yet;
   // transcribed, not painted.
   disabled: {
-    container: (md) => md.sys.color.surface,
-    containerOpacity: 0.38,
+    container: {
+      color: colorRef("surface"),
+      elevation: (md) => md.sys.elevation.level0,
+      opacity: DISABLED_CONTAINER_OPACITY,
+    },
   },
 };
