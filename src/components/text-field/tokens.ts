@@ -1,375 +1,573 @@
 /**
- * The TextField family's component tokens (md.comp.filled-text-field.* and
- * md.comp.outlined-text-field.*).
+ * The TextField family's component tokens — the hub prints TWO independent
+ * component sets, so the family owns TWO namespaces:
  *
- * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
+ *   md.comp.filled-text-field    → `comp.filledTextField`    (registration key "filledTextField")
+ *   md.comp.outlined-text-field  → `comp.outlinedTextField`  (registration key "outlinedTextField")
+ *
+ * The multi-word hub namespace is camelCased exactly like `nav-bar` →
+ * `navBar` / `carousel-item` → `carouselItem`; each set is its own
+ * registration/override namespace, NOT one shared `comp.textField` tree.
+ *
+ * These are the token DEFINITIONS. Every color leaf is a REFERENCE to a system
  * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
- * field) or an explicit DERIVATION
- * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → a disabled
- * row). Geometry (container 56dp minimum, 4dp corners, the 1↔3dp outline, the
- * 1↔2dp indicator, icon/spacing rows, typescale) lives in ./tokens.json; the
- * color tables are not in the JSON any more.
+ * field) or a disabled OPACITY row kept separate from its color so the
+ * renderer composes `withAlpha(color, opacity)` at the consuming site; every
+ * TYPOGRAPHY row publishes the hub's five COLUMN leaves (`font`, `size`,
+ * `lineHeight`, `tracking`, `weight`) plus the `type` aggregate DERIVED from
+ * exactly those columns; SHAPE rows are `md.sys.shape.corner.*` tokens;
+ * LENGTH rows (container height, icon sizes, outline widths, indicator
+ * heights) are plain numbers; state-layer opacity references
+ * `md.sys.state.<state>.stateLayerOpacity`. No system value is duplicated
+ * here.
  *
- * ## Where the tables come from
+ * ## Rows (the hub's tables, multi-word ids camelCased)
  *
- * Transcribed from the MD3 text-field token sets (hub
- * `components/text-fields/specs.md` snapshot 2026-05-18, cross-checked against
- * androidx material3 `tokens/FilledTextFieldTokens.kt` v0_210 +
- * `tokens/OutlinedTextFieldTokens.kt` v0_103 + `TextField.kt` /
- * `OutlinedTextField.kt` / `internal/TextFieldImpl.kt`). The hub wins on
- * conflicts; deltas are recorded here:
+ * Filled (89 rows):
+ *   container.{color,height,shape}
+ *   labelText.{color,font,lineHeight,size,weight,tracking,type}
+ *   labelText.populated.{lineHeight,size}
+ *   leadingIcon.{color,size} / trailingIcon.{color,size}
+ *   activeIndicator.{height,color}
+ *   supportingText.{type,color,font,lineHeight,size,weight,tracking}
+ *   inputText.{color,font,lineHeight,size,weight,tracking,type}
+ *   inputText.prefix.color / inputText.suffix.color / inputText.placeholder.color
+ *   caret.color
+ *   disabled.container.{color,opacity}
+ *   disabled.labelText.{color,opacity}
+ *   disabled.leadingIcon.{color,opacity} / disabled.trailingIcon.{color,opacity}
+ *   disabled.supportingText.{color,opacity}
+ *   disabled.inputText.{color,opacity}
+ *   disabled.activeIndicator.{height,color,opacity}
+ *   hover.labelText.color / hover.stateLayer.{color,opacity}
+ *   hover.leadingIcon.color / hover.trailingIcon.color / hover.inputText.color
+ *   hover.supportingText.color / hover.activeIndicator.{height,color}
+ *   focus.labelText.color / focus.leadingIcon.color / focus.trailingIcon.color
+ *   focus.inputText.color / focus.supportingText.color
+ *   focus.activeIndicator.{height,color,thickness}
+ *   error.activeIndicator.color / error.labelText.color / error.inputText.color
+ *   error.supportingText.color / error.leadingIcon.color / error.trailingIcon.color
+ *   error.focus.{activeIndicator.color,labelText.color,inputText.color,
+ *                supportingText.color,leadingIcon.color,trailingIcon.color,
+ *                caret.color}
+ *   error.hover.{activeIndicator.color,labelText.color,inputText.color,
+ *                supportingText.color,leadingIcon.color,trailingIcon.color,
+ *                stateLayer.{color,opacity}}
  *
- * - **precedence**: disabled > error(focused ? errorFocus : hovered ?
- *   errorHover : error) > focus > hover > rest — androidx's `when` order with
- *   the hub's dedicated error.focus./error.hover. groups refining error +
- *   interaction. Disabled beats error: neither source carries disabled+error
- *   rows. Focus beats hover when both are active.
- * - **outlined focus ring**: the hub's 3dp row beats androidx's 2dp
- *   (`FocusOutlineWidth` / `FocusedBorderThickness`). Error alone does NOT
- *   thicken the ring (androidx's `if (focused) focused else unfocused`);
- *   error.focus reaches the focus width, every unfocused error row stays 1dp.
- * - **filled hover state layer**: the hub's hover.state-layer rows exist;
- *   androidx's token file has none. Applied as a flat pre-blended hover layer
- *   (theme.ts stateLayerBackground), never an overlay child.
- * - **error.hover**: the group shifts label/indicator/trailing-icon (and the
- *   outlined border) to on-error-container; supporting text stays error in
- *   both sources.
- * - **disabled**: on-surface @0.38 content, @0.04 filled container, @0.12
- *   outlined border; the indicator is on-surface @0.38. No disabled+error
- *   rows exist — disabled wins.
- * - **carried rows**: placeholder / prefix / suffix / caret have exactly ONE
- *   enabled row each (on-surface-variant; primary caret — the outlined set
- *   adds error.focus.caret = error). They are repeated explicitly in every
- *   enabled group, matching the resolver's carried-row contract; no invented
- *   error/hover/disabled placeholder or prefix/suffix rows exist. Disabled
- *   prefix/suffix borrow the disabled input-text row (on-surface @0.38).
- * - **deprecated focus indicator**: the hub's
- *   focus.indicator.outline.color = secondary / error / thickness rows are
- *   flagged "Deprecating - instead use focus outline tokens"; they are
- *   transcribed-not-applied in ./tokens.json's
- *   `deprecatedBaselineSets`, superseded by focus.outline.*.
+ * Outlined (84 rows):
+ *   container.{height,shape}
+ *   outline.{width,color}
+ *   labelText.* (same row set as filled)
+ *   leadingIcon.{color,size} / trailingIcon.{color,size}
+ *   supportingText.* / inputText.* (same row set + prefix/suffix/placeholder)
+ *   caret.color
+ *   error.focus.caret.color
+ *   disabled.labelText.{color,opacity}
+ *   disabled.leadingIcon.{color,opacity} / disabled.trailingIcon.{color,opacity}
+ *   disabled.outline.{width,color,opacity}
+ *   disabled.supportingText.{color,opacity}
+ *   disabled.inputText.{color,opacity}
+ *   hover.labelText.color / hover.leadingIcon.color / hover.trailingIcon.color
+ *   hover.outline.{width,color} / hover.inputText.color / hover.supportingText.color
+ *   focus.labelText.color / focus.leadingIcon.color / focus.trailingIcon.color
+ *   focus.outline.{width,color} / focus.inputText.color / focus.supportingText.color
+ *   error.outline.color / error.labelText.color / error.inputText.color
+ *   error.supportingText.color / error.leadingIcon.color / error.trailingIcon.color
+ *   error.focus.{outline.color,labelText.color,inputText.color,
+ *                supportingText.color,leadingIcon.color,trailingIcon.color}
+ *   error.hover.{outline.color,labelText.color,inputText.color,
+ *                supportingText.color,leadingIcon.color,trailingIcon.color}
  *
- * ## Paths (the override keys)
+ * The hub's deprecated `focus.indicator.outline.*` rows (secondary/error/
+ * thickness, marked "Deprecating - instead use focus outline tokens") and the
+ * non-token measurements/behavior notes live in ./tokens.json — never invented
+ * here.
  *
- *   md.comp.text-field.<filled|outlined>.<
- *       rest|hover|focus|error|errorFocus|errorHover|disabled>.
- *       {container,outline,label,input,placeholder,prefix,suffix,
- *        leadingIcon,trailingIcon,supporting,caret,indicator,stateLayer}
+ * ## Carried / borrowed rows (recorded, not invented)
  *
- * `container` / `outline` / `indicator` / `stateLayer` accept null
- * (transparent / no border / no indicator / no layer). Each state group is
- * explicit and independently overridable; per-state outline/indicator WIDTHS
- * are geometry rows (./tokens.json geometry.outline /
- * geometry.activeIndicator), not color tokens.
+ * - The enabled `input-text.prefix/suffix/placeholder` rows are the only ones
+ *   the hub publishes. There is no disabled prefix/suffix row, so the
+ *   disabled field borrows the `disabled.input-text` color+opacity pair for
+ *   both (documented in ./tokens.json notExposed.disabledPrefixSuffix).
+ * - No disabled caret row exists; the enabled `caret.color` carries (the
+ *   caret never shows while disabled).
+ * - The filled set has no `error.container` row and the outlined set has no
+ *   container color at all — the enabled fill/transparent container carries.
+ * - The outlined set publishes NO state-layer rows; `stateLayer` is null.
+ * - `focus.activeIndicator.thickness` references
+ *   `md.sys.state.focus-indicator.thickness`, which is `null` in the pinned
+ *   sys snapshot; the explicit `focus.activeIndicator.height` row (2dp) is
+ *   what the renderer draws. Recorded in notExposed.focusIndicatorThickness.
  *
- * Leaf contracts: the PUBLIC value contract is `TextFieldTokenContract`
- * below, declared BEFORE the defaults (`TEXT_FIELD_TOKENS` is checked
- * against it as `ComponentDefaults<TextFieldTokenContract>`; the public
- * type never comes from `typeof TEXT_FIELD_TOKENS`). `indicator`, `label`,
- * `input`, `prefix`, `suffix` and `supporting` are `AnimatedColor` on
- * EVERY row — their only consumers are the indicator View's
- * `backgroundColor` and the label/Text/Input `color` fields, all of which
- * nsh animates (a `derive(...)` disabled DEFAULT does not constrain the
- * slot). The rest stay `StaticColor`: `container`/`stateLayer` feed
- * the pre-blended `stateLayerBackground(...)` hover layer, `outline` is a
- * Canvas `strokeStyle` (JS pre-composition), `placeholder`/`caret` paint
- * through the Input's `placeholderColor`/`selectionColor` (declared
- * `ColorValue` only — nsh-core style.rs) and the icon rows draw through the
- * Icon/EyeIcon static Canvas color. Null defaults (`container`, `outline`,
- * `indicator`, `stateLayer`) keep their slot overridable: `… | null`.
+ * ## Leaf contracts
+ *
+ * The PUBLIC value contracts are declared BEFORE the defaults and the defaults
+ * are checked as `ComponentDefaults<…>`; no public type ever comes from
+ * `typeof`. Colors that feed a View/Text animatable slot are `AnimatedColor`;
+ * colors that only feed a Canvas paint, `withAlpha`, or a state-layer blend
+ * are `StaticColor`; shape rows are `CornerToken`; lengths/opacities are plain
+ * numbers.
  */
 
-import { derive } from "../../foundation/component-tokens";
+import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
+  ComponentTokenNode,
   StaticColor,
+  TypeColumnNodes,
 } from "../../foundation/component-tokens";
-import { withAlpha } from "../../foundation/theme";
+import type { BaseTheme, TokenNode, TypescaleRow } from "../../foundation/material-theme";
+import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
+import { typeStyle } from "../../foundation/theme";
+import type { TextStyle } from "nsh";
 
-/** One state row's PUBLIC value contract (the override surface of
- * `md.comp.text-field.<variant>.<state>.*`). Declared BEFORE the defaults;
- * see the header's leaf-contracts note for the per-slot classification. */
-export interface TextFieldStateContract {
-  /** Static: also the `stateLayerBackground(...)` hover-blend input. `null`
-   * = the transparent outlined container. */
-  container: StaticColor | null;
-  /** Static: the notch Canvas `strokeStyle`. `null` on filled (no
-   * border). */
-  outline: StaticColor | null;
-  /** The label Text's `color`. */
-  label: AnimatedColor;
-  /** The input Text/Input `color`. */
-  input: AnimatedColor;
-  /** Static: the Input's `placeholderColor` channel (ColorValue-only). */
-  placeholder: StaticColor;
-  /** The prefix Text's `color`. */
-  prefix: AnimatedColor;
-  /** The suffix Text's `color`. */
-  suffix: AnimatedColor;
-  /** Static: the Icon Canvas color. */
-  leadingIcon: StaticColor;
-  /** Static: the Icon/EyeIcon Canvas color. */
-  trailingIcon: StaticColor;
-  /** The supporting Text's `color`. */
-  supporting: AnimatedColor;
-  /** Static: the Input's `selectionColor` channel (ColorValue-only). */
-  caret: StaticColor;
-  /** The filled indicator View's `backgroundColor`; `null` = no indicator
-   * (every outlined row). */
-  indicator: AnimatedColor | null;
-  /** Static: the `stateLayerBackground(...)` input; `null` where the set
-   * defines no state-layer rows (outlined). */
-  stateLayer: StaticColor | null;
+/** The hub's `md.comp.filled-text-field` registration key / override address
+ * (`md.comp.filledTextField.*`). */
+export const FILLED_TEXT_FIELD_TOKEN_NAME = "filledTextField";
+/** The hub's `md.comp.outlined-text-field` registration key / override
+ * address (`md.comp.outlinedTextField.*`). */
+export const OUTLINED_TEXT_FIELD_TOKEN_NAME = "outlinedTextField";
+
+/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
+function colorRef(role: RoleName) {
+  return (md: BaseTheme) => md.sys.color[role];
 }
 
-/** One variant's seven explicit state groups (rest / hover / focus / error /
- * errorFocus / errorHover / disabled — the resolver's precedence rows). */
-export interface TextFieldVariantContract {
-  rest: TextFieldStateContract;
-  hover: TextFieldStateContract;
-  focus: TextFieldStateContract;
-  error: TextFieldStateContract;
-  errorFocus: TextFieldStateContract;
-  errorHover: TextFieldStateContract;
-  disabled: TextFieldStateContract;
+/** A color reference in an ANIMATABLE slot (a View `backgroundColor`, a Text
+ * `color`). */
+function animatedColorRef(role: RoleName) {
+  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
 }
 
-/** `md.comp.text-field.*` — the TextField family's PUBLIC value contract,
- * the single source for the component read
- * (`useCompTokens<TextFieldTokenContract>`), the resolver tree
- * (`ComponentTokenTree<TextFieldTokenContract>`), the app's `md.comp.text-field.*` and its
- * overrides. Never derived from `typeof TEXT_FIELD_TOKENS`. */
-export interface TextFieldTokenContract {
-  filled: TextFieldVariantContract;
-  outlined: TextFieldVariantContract;
+/** The sys typescale row node of one role. */
+function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
+  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
 }
 
-/** `md.comp.text-field.*` — the TextField family's color definitions,
- * CHECKED against the contract above (a wrong or missing default is a
- * compile error). */
-export const TEXT_FIELD_TOKENS: ComponentDefaults<TextFieldTokenContract> = {
-  filled: {
-    rest: {
-      container: (md) => md.sys.color.surfaceContainerHighest,
-      outline: null,
-      label: (md) => md.sys.color.onSurfaceVariant,
-      input: (md) => md.sys.color.onSurface,
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      prefix: (md) => md.sys.color.onSurfaceVariant,
-      suffix: (md) => md.sys.color.onSurfaceVariant,
-      leadingIcon: (md) => md.sys.color.onSurfaceVariant,
-      trailingIcon: (md) => md.sys.color.onSurfaceVariant,
-      supporting: (md) => md.sys.color.onSurfaceVariant,
-      caret: (md) => md.sys.color.primary,
-      indicator: (md) => md.sys.color.onSurfaceVariant,
-      stateLayer: (md) => md.sys.color.onSurface,
+/** One hub TYPOGRAPHY row: the five COLUMNS over a sys typescale role plus the
+ * `type` aggregate derived from exactly those columns. */
+export interface TextFieldTypeTokenContract {
+  /** `null` = no published family (host default face). */
+  readonly font: string | null;
+  readonly size: number;
+  readonly lineHeight: number;
+  readonly tracking: number;
+  readonly weight: NonNullable<TextStyle["fontWeight"]>;
+  /** DERIVED from exactly the five columns above. */
+  readonly type: TextStyle;
+}
+
+/** The hub's `label-text.*` row: the typography columns, the color, and the
+ * `populated` size/line-height pair the floated label switches to. */
+export interface TextFieldLabelTextTokenContract extends TextFieldTypeTokenContract {
+  readonly color: AnimatedColor;
+  readonly populated: { readonly lineHeight: number; readonly size: number };
+}
+
+/** The hub's `input-text.*` row: typography + color + the prefix/suffix/
+ * placeholder sub-rows. */
+export interface TextFieldInputTextTokenContract extends TextFieldTypeTokenContract {
+  readonly color: AnimatedColor;
+  readonly prefix: { readonly color: AnimatedColor };
+  readonly suffix: { readonly color: AnimatedColor };
+  readonly placeholder: { readonly color: StaticColor };
+}
+
+/** The hub's `supporting-text.*` row. */
+export interface TextFieldSupportingTextTokenContract extends TextFieldTypeTokenContract {
+  readonly color: AnimatedColor;
+}
+
+/** One icon slot (`leading-icon.*` / `trailing-icon.*`). */
+export interface TextFieldIconTokenContract {
+  /** Static: the Icon Canvas paint. */
+  readonly color: StaticColor;
+  readonly size: number;
+}
+
+/** One disabled color + opacity pair (the renderer composes
+ * `withAlpha(color, opacity)`; both leaves stay overridable). */
+export interface TextFieldDisabledColorTokenContract {
+  readonly color: StaticColor;
+  readonly opacity: number;
+}
+
+/** The filled active indicator: the enabled row plus its focus thickness. */
+export interface FilledActiveIndicatorTokenContract {
+  readonly height: number;
+  readonly color: AnimatedColor;
+}
+
+/** `md.comp.filledTextField.*` — the Filled text field's PUBLIC value
+ * contract. */
+export interface FilledTextFieldTokenContract {
+  readonly container: {
+    readonly color: StaticColor;
+    readonly height: number;
+    readonly shape: CornerToken;
+  };
+  readonly labelText: TextFieldLabelTextTokenContract;
+  readonly leadingIcon: TextFieldIconTokenContract;
+  readonly trailingIcon: TextFieldIconTokenContract;
+  readonly activeIndicator: FilledActiveIndicatorTokenContract;
+  readonly supportingText: TextFieldSupportingTextTokenContract;
+  readonly inputText: TextFieldInputTextTokenContract;
+  readonly caret: { readonly color: StaticColor };
+  readonly disabled: {
+    readonly container: TextFieldDisabledColorTokenContract;
+    readonly labelText: TextFieldDisabledColorTokenContract;
+    readonly leadingIcon: TextFieldDisabledColorTokenContract;
+    readonly trailingIcon: TextFieldDisabledColorTokenContract;
+    readonly supportingText: TextFieldDisabledColorTokenContract;
+    readonly inputText: TextFieldDisabledColorTokenContract;
+    readonly activeIndicator: {
+      readonly height: number;
+      readonly color: StaticColor;
+      readonly opacity: number;
+    };
+  };
+  readonly hover: {
+    readonly labelText: { readonly color: AnimatedColor };
+    readonly stateLayer: { readonly color: StaticColor; readonly opacity: number };
+    readonly leadingIcon: { readonly color: StaticColor };
+    readonly trailingIcon: { readonly color: StaticColor };
+    readonly inputText: { readonly color: AnimatedColor };
+    readonly supportingText: { readonly color: AnimatedColor };
+    readonly activeIndicator: FilledActiveIndicatorTokenContract;
+  };
+  readonly focus: {
+    readonly labelText: { readonly color: AnimatedColor };
+    readonly leadingIcon: { readonly color: StaticColor };
+    readonly trailingIcon: { readonly color: StaticColor };
+    readonly inputText: { readonly color: AnimatedColor };
+    readonly supportingText: { readonly color: AnimatedColor };
+    readonly activeIndicator: FilledActiveIndicatorTokenContract & {
+      /** `md.sys.state.focus-indicator.thickness` — null in the pinned
+       * snapshot (the 2dp height row is what is drawn). */
+      readonly thickness: number | null;
+    };
+  };
+  readonly error: {
+    readonly activeIndicator: { readonly color: AnimatedColor };
+    readonly labelText: { readonly color: AnimatedColor };
+    readonly inputText: { readonly color: AnimatedColor };
+    readonly supportingText: { readonly color: AnimatedColor };
+    readonly leadingIcon: { readonly color: StaticColor };
+    readonly trailingIcon: { readonly color: StaticColor };
+    readonly focus: {
+      readonly activeIndicator: { readonly color: AnimatedColor };
+      readonly labelText: { readonly color: AnimatedColor };
+      readonly inputText: { readonly color: AnimatedColor };
+      readonly supportingText: { readonly color: AnimatedColor };
+      readonly leadingIcon: { readonly color: StaticColor };
+      readonly trailingIcon: { readonly color: StaticColor };
+      readonly caret: { readonly color: StaticColor };
+    };
+    readonly hover: {
+      readonly activeIndicator: { readonly color: AnimatedColor };
+      readonly labelText: { readonly color: AnimatedColor };
+      readonly inputText: { readonly color: AnimatedColor };
+      readonly supportingText: { readonly color: AnimatedColor };
+      readonly leadingIcon: { readonly color: StaticColor };
+      readonly trailingIcon: { readonly color: StaticColor };
+      readonly stateLayer: { readonly color: StaticColor; readonly opacity: number };
+    };
+  };
+}
+
+/** `md.comp.outlinedTextField.*` — the Outlined text field's PUBLIC value
+ * contract. */
+export interface OutlinedTextFieldTokenContract {
+  readonly container: {
+    readonly height: number;
+    readonly shape: CornerToken;
+  };
+  readonly outline: {
+    readonly width: number;
+    /** Static: the Canvas `strokeStyle` (and the disabled `withAlpha` input). */
+    readonly color: StaticColor;
+  };
+  readonly labelText: TextFieldLabelTextTokenContract;
+  readonly leadingIcon: TextFieldIconTokenContract;
+  readonly trailingIcon: TextFieldIconTokenContract;
+  readonly supportingText: TextFieldSupportingTextTokenContract;
+  readonly inputText: TextFieldInputTextTokenContract;
+  readonly caret: { readonly color: StaticColor };
+  readonly disabled: {
+    readonly labelText: TextFieldDisabledColorTokenContract;
+    readonly leadingIcon: TextFieldDisabledColorTokenContract;
+    readonly trailingIcon: TextFieldDisabledColorTokenContract;
+    readonly outline: {
+      readonly width: number;
+      readonly color: StaticColor;
+      readonly opacity: number;
+    };
+    readonly supportingText: TextFieldDisabledColorTokenContract;
+    readonly inputText: TextFieldDisabledColorTokenContract;
+  };
+  readonly hover: {
+    readonly labelText: { readonly color: AnimatedColor };
+    readonly leadingIcon: { readonly color: StaticColor };
+    readonly trailingIcon: { readonly color: StaticColor };
+    readonly outline: { readonly width: number; readonly color: StaticColor };
+    readonly inputText: { readonly color: AnimatedColor };
+    readonly supportingText: { readonly color: AnimatedColor };
+  };
+  readonly focus: {
+    readonly labelText: { readonly color: AnimatedColor };
+    readonly leadingIcon: { readonly color: StaticColor };
+    readonly trailingIcon: { readonly color: StaticColor };
+    readonly outline: { readonly width: number; readonly color: StaticColor };
+    readonly inputText: { readonly color: AnimatedColor };
+    readonly supportingText: { readonly color: AnimatedColor };
+  };
+  readonly error: {
+    readonly outline: { readonly color: StaticColor };
+    readonly labelText: { readonly color: AnimatedColor };
+    readonly inputText: { readonly color: AnimatedColor };
+    readonly supportingText: { readonly color: AnimatedColor };
+    readonly leadingIcon: { readonly color: StaticColor };
+    readonly trailingIcon: { readonly color: StaticColor };
+    readonly focus: {
+      readonly outline: { readonly color: StaticColor };
+      readonly labelText: { readonly color: AnimatedColor };
+      readonly inputText: { readonly color: AnimatedColor };
+      readonly supportingText: { readonly color: AnimatedColor };
+      readonly leadingIcon: { readonly color: StaticColor };
+      readonly trailingIcon: { readonly color: StaticColor };
+      readonly caret: { readonly color: StaticColor };
+    };
+    readonly hover: {
+      readonly outline: { readonly color: StaticColor };
+      readonly labelText: { readonly color: AnimatedColor };
+      readonly inputText: { readonly color: AnimatedColor };
+      readonly supportingText: { readonly color: AnimatedColor };
+      readonly leadingIcon: { readonly color: StaticColor };
+      readonly trailingIcon: { readonly color: StaticColor };
+    };
+  };
+}
+
+/** The sys interaction rate row (`hovered` → `hover`). */
+const STATE_KEY = { hover: "hover", focus: "focus" } as const;
+
+/** The sys state-layer opacity row for one interaction. */
+function stateOpacity(state: keyof typeof STATE_KEY) {
+  return (md: BaseTheme) => md.sys.state[STATE_KEY[state]].stateLayerOpacity;
+}
+
+/** The hub's typography columns over one sys typescale role, with the `type`
+ * aggregate derived from exactly those columns of the component's own tree. */
+function typescaleColumns(
+  role: TypeRole,
+  pick: (comp: ComponentTokenNode) => TypeColumnNodes,
+) {
+  return {
+    font: (md: BaseTheme) => typescaleRow(md, role).font,
+    size: (md: BaseTheme) => typescaleRow(md, role).size,
+    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
+    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
+    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
+    type: derive((_md, comp) => textStyleFromColumns(typeStyle(role), pick(comp))),
+  };
+}
+
+const FILLED_LABEL = (comp: ComponentTokenNode) =>
+  (comp as unknown as { labelText: TypeColumnNodes }).labelText;
+const FILLED_INPUT = (comp: ComponentTokenNode) =>
+  (comp as unknown as { inputText: TypeColumnNodes }).inputText;
+const FILLED_SUPPORTING = (comp: ComponentTokenNode) =>
+  (comp as unknown as { supportingText: TypeColumnNodes }).supportingText;
+const OUTLINED_LABEL = (comp: ComponentTokenNode) =>
+  (comp as unknown as { labelText: TypeColumnNodes }).labelText;
+const OUTLINED_INPUT = (comp: ComponentTokenNode) =>
+  (comp as unknown as { inputText: TypeColumnNodes }).inputText;
+const OUTLINED_SUPPORTING = (comp: ComponentTokenNode) =>
+  (comp as unknown as { supportingText: TypeColumnNodes }).supportingText;
+
+/** `label-text.*` — body-large columns, on-surface-variant, plus the
+ * populated body-small size/line-height. */
+function labelTextDefaults(
+  pick: (comp: ComponentTokenNode) => TypeColumnNodes,
+): ComponentDefaults<TextFieldLabelTextTokenContract> {
+  return {
+    color: animatedColorRef("onSurfaceVariant"),
+    ...typescaleColumns("bodyLarge", pick),
+    populated: {
+      lineHeight: (md) => typescaleRow(md, "bodySmall").lineHeight,
+      size: (md) => typescaleRow(md, "bodySmall").size,
     },
-    hover: {
-      container: (md) => md.sys.color.surfaceContainerHighest,
-      outline: null,
-      label: (md) => md.sys.color.onSurfaceVariant,
-      input: (md) => md.sys.color.onSurface,
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      prefix: (md) => md.sys.color.onSurfaceVariant,
-      suffix: (md) => md.sys.color.onSurfaceVariant,
-      leadingIcon: (md) => md.sys.color.onSurfaceVariant,
-      trailingIcon: (md) => md.sys.color.onSurfaceVariant,
-      supporting: (md) => md.sys.color.onSurfaceVariant,
-      caret: (md) => md.sys.color.primary,
-      indicator: (md) => md.sys.color.onSurface,
-      stateLayer: (md) => md.sys.color.onSurface,
-    },
-    focus: {
-      container: (md) => md.sys.color.surfaceContainerHighest,
-      outline: null,
-      label: (md) => md.sys.color.primary,
-      input: (md) => md.sys.color.onSurface,
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      prefix: (md) => md.sys.color.onSurfaceVariant,
-      suffix: (md) => md.sys.color.onSurfaceVariant,
-      leadingIcon: (md) => md.sys.color.onSurfaceVariant,
-      trailingIcon: (md) => md.sys.color.onSurfaceVariant,
-      supporting: (md) => md.sys.color.onSurfaceVariant,
-      caret: (md) => md.sys.color.primary,
-      indicator: (md) => md.sys.color.primary,
-      stateLayer: (md) => md.sys.color.onSurface,
-    },
-    error: {
-      // No error container row: the enabled fill shows through.
-      container: (md) => md.sys.color.surfaceContainerHighest,
-      outline: null,
-      label: (md) => md.sys.color.error,
-      input: (md) => md.sys.color.onSurface,
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      prefix: (md) => md.sys.color.onSurfaceVariant,
-      suffix: (md) => md.sys.color.onSurfaceVariant,
-      leadingIcon: (md) => md.sys.color.onSurfaceVariant,
-      trailingIcon: (md) => md.sys.color.error,
-      supporting: (md) => md.sys.color.error,
-      caret: (md) => md.sys.color.primary,
-      indicator: (md) => md.sys.color.error,
-      stateLayer: (md) => md.sys.color.onSurface,
-    },
-    errorFocus: {
-      container: (md) => md.sys.color.surfaceContainerHighest,
-      outline: null,
-      label: (md) => md.sys.color.error,
-      input: (md) => md.sys.color.onSurface,
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      prefix: (md) => md.sys.color.onSurfaceVariant,
-      suffix: (md) => md.sys.color.onSurfaceVariant,
-      leadingIcon: (md) => md.sys.color.onSurfaceVariant,
-      trailingIcon: (md) => md.sys.color.error,
-      supporting: (md) => md.sys.color.error,
-      caret: (md) => md.sys.color.error,
-      indicator: (md) => md.sys.color.error,
-      stateLayer: (md) => md.sys.color.onSurface,
-    },
-    errorHover: {
-      container: (md) => md.sys.color.surfaceContainerHighest,
-      outline: null,
-      label: (md) => md.sys.color.onErrorContainer,
-      input: (md) => md.sys.color.onSurface,
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      prefix: (md) => md.sys.color.onSurfaceVariant,
-      suffix: (md) => md.sys.color.onSurfaceVariant,
-      leadingIcon: (md) => md.sys.color.onSurfaceVariant,
-      trailingIcon: (md) => md.sys.color.onErrorContainer,
-      supporting: (md) => md.sys.color.error,
-      caret: (md) => md.sys.color.primary,
-      indicator: (md) => md.sys.color.onErrorContainer,
-      stateLayer: (md) => md.sys.color.onSurface,
-    },
-    disabled: {
-      // on-surface @0.04 — the hub/androidx disabled container.
-      container: derive((md) => withAlpha(md.sys.color.onSurface(), 0.04)),
-      outline: null,
-      label: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      input: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      // No disabled placeholder row exists — the enabled row carries.
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      // No disabled prefix/suffix rows; the disabled input row applies.
-      prefix: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      suffix: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      leadingIcon: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      trailingIcon: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      supporting: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      // No disabled caret row; the caret never shows while disabled.
-      caret: (md) => md.sys.color.primary,
-      indicator: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      // The enabled rest layer, reported for resolver completeness.
-      stateLayer: (md) => md.sys.color.onSurface,
+  };
+}
+
+/** `input-text.*` — body-large columns, on-surface, and the three
+ * on-surface-variant carried sub-rows. */
+function inputTextDefaults(
+  pick: (comp: ComponentTokenNode) => TypeColumnNodes,
+): ComponentDefaults<TextFieldInputTextTokenContract> {
+  return {
+    color: animatedColorRef("onSurface"),
+    ...typescaleColumns("bodyLarge", pick),
+    prefix: { color: animatedColorRef("onSurfaceVariant") },
+    suffix: { color: animatedColorRef("onSurfaceVariant") },
+    placeholder: { color: colorRef("onSurfaceVariant") },
+  };
+}
+
+/** `supporting-text.*` — body-small columns plus the on-surface-variant
+ * color. */
+function supportingTextDefaults(
+  pick: (comp: ComponentTokenNode) => TypeColumnNodes,
+): ComponentDefaults<TextFieldSupportingTextTokenContract> {
+  return {
+    color: animatedColorRef("onSurfaceVariant"),
+    ...typescaleColumns("bodySmall", pick),
+  };
+}
+
+/** One disabled content pair: on-surface at the hub's opacity row. */
+function disabledPair(opacity: number): ComponentDefaults<TextFieldDisabledColorTokenContract> {
+  return { color: colorRef("onSurface"), opacity };
+}
+
+/** `md.comp.filledTextField.*` — the Filled text field's token definitions,
+ * CHECKED against its public contract above. */
+export const FILLED_TEXT_FIELD_TOKENS: ComponentDefaults<FilledTextFieldTokenContract> = {
+  container: {
+    color: colorRef("surfaceContainerHighest"),
+    height: 56,
+    // md.sys.shape.corner.extra-small.top — the pinned sys tree models
+    // `extraSmall`; the renderer squares the bottom corners for filled.
+    shape: "extraSmall",
+  },
+  labelText: labelTextDefaults(FILLED_LABEL),
+  leadingIcon: { color: colorRef("onSurfaceVariant"), size: 24 },
+  trailingIcon: { color: colorRef("onSurfaceVariant"), size: 24 },
+  activeIndicator: { height: 1, color: animatedColorRef("onSurfaceVariant") },
+  supportingText: supportingTextDefaults(FILLED_SUPPORTING),
+  inputText: inputTextDefaults(FILLED_INPUT),
+  caret: { color: colorRef("primary") },
+  disabled: {
+    container: { color: colorRef("onSurface"), opacity: 0.04 },
+    labelText: disabledPair(0.38),
+    leadingIcon: disabledPair(0.38),
+    trailingIcon: disabledPair(0.38),
+    supportingText: disabledPair(0.38),
+    inputText: disabledPair(0.38),
+    activeIndicator: { height: 1, color: colorRef("onSurface"), opacity: 0.38 },
+  },
+  hover: {
+    labelText: { color: animatedColorRef("onSurfaceVariant") },
+    stateLayer: { color: colorRef("onSurface"), opacity: stateOpacity("hover") },
+    leadingIcon: { color: colorRef("onSurfaceVariant") },
+    trailingIcon: { color: colorRef("onSurfaceVariant") },
+    inputText: { color: animatedColorRef("onSurface") },
+    supportingText: { color: animatedColorRef("onSurfaceVariant") },
+    activeIndicator: { height: 1, color: animatedColorRef("onSurface") },
+  },
+  focus: {
+    labelText: { color: animatedColorRef("primary") },
+    leadingIcon: { color: colorRef("onSurfaceVariant") },
+    trailingIcon: { color: colorRef("onSurfaceVariant") },
+    inputText: { color: animatedColorRef("onSurface") },
+    supportingText: { color: animatedColorRef("onSurfaceVariant") },
+    activeIndicator: {
+      height: 2,
+      color: animatedColorRef("primary"),
+      thickness: (md) => md.sys.state.focusIndicator.thickness,
     },
   },
-  outlined: {
-    rest: {
-      // No outlined container color token — transparent.
-      container: null,
-      outline: (md) => md.sys.color.outline,
-      label: (md) => md.sys.color.onSurfaceVariant,
-      input: (md) => md.sys.color.onSurface,
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      prefix: (md) => md.sys.color.onSurfaceVariant,
-      suffix: (md) => md.sys.color.onSurfaceVariant,
-      leadingIcon: (md) => md.sys.color.onSurfaceVariant,
-      trailingIcon: (md) => md.sys.color.onSurfaceVariant,
-      supporting: (md) => md.sys.color.onSurfaceVariant,
-      caret: (md) => md.sys.color.primary,
-      indicator: null,
-      // The outlined set defines no state-layer rows.
-      stateLayer: null,
+  error: {
+    activeIndicator: { color: animatedColorRef("error") },
+    labelText: { color: animatedColorRef("error") },
+    inputText: { color: animatedColorRef("onSurface") },
+    supportingText: { color: animatedColorRef("error") },
+    leadingIcon: { color: colorRef("onSurfaceVariant") },
+    trailingIcon: { color: colorRef("error") },
+    focus: {
+      activeIndicator: { color: animatedColorRef("error") },
+      labelText: { color: animatedColorRef("error") },
+      inputText: { color: animatedColorRef("onSurface") },
+      supportingText: { color: animatedColorRef("error") },
+      leadingIcon: { color: colorRef("onSurfaceVariant") },
+      trailingIcon: { color: colorRef("error") },
+      caret: { color: colorRef("error") },
     },
     hover: {
-      container: null,
-      outline: (md) => md.sys.color.onSurface,
-      label: (md) => md.sys.color.onSurface,
-      input: (md) => md.sys.color.onSurface,
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      prefix: (md) => md.sys.color.onSurfaceVariant,
-      suffix: (md) => md.sys.color.onSurfaceVariant,
-      leadingIcon: (md) => md.sys.color.onSurfaceVariant,
-      trailingIcon: (md) => md.sys.color.onSurfaceVariant,
-      supporting: (md) => md.sys.color.onSurfaceVariant,
-      caret: (md) => md.sys.color.primary,
-      indicator: null,
-      stateLayer: null,
+      activeIndicator: { color: animatedColorRef("onErrorContainer") },
+      labelText: { color: animatedColorRef("onErrorContainer") },
+      inputText: { color: animatedColorRef("onSurface") },
+      supportingText: { color: animatedColorRef("error") },
+      leadingIcon: { color: colorRef("onSurfaceVariant") },
+      trailingIcon: { color: colorRef("onErrorContainer") },
+      stateLayer: { color: colorRef("onSurface"), opacity: stateOpacity("hover") },
     },
+  },
+};
+
+/** `md.comp.outlinedTextField.*` — the Outlined text field's token
+ * definitions, CHECKED against its public contract above. */
+export const OUTLINED_TEXT_FIELD_TOKENS: ComponentDefaults<OutlinedTextFieldTokenContract> = {
+  container: {
+    height: 56,
+    // md.sys.shape.corner.extra-small (all four corners).
+    shape: "extraSmall",
+  },
+  outline: { width: 1, color: colorRef("outline") },
+  labelText: labelTextDefaults(OUTLINED_LABEL),
+  leadingIcon: { color: colorRef("onSurfaceVariant"), size: 24 },
+  trailingIcon: { color: colorRef("onSurfaceVariant"), size: 24 },
+  supportingText: supportingTextDefaults(OUTLINED_SUPPORTING),
+  inputText: inputTextDefaults(OUTLINED_INPUT),
+  caret: { color: colorRef("primary") },
+  disabled: {
+    labelText: disabledPair(0.38),
+    leadingIcon: disabledPair(0.38),
+    trailingIcon: disabledPair(0.38),
+    outline: { width: 1, color: colorRef("onSurface"), opacity: 0.12 },
+    supportingText: disabledPair(0.38),
+    inputText: disabledPair(0.38),
+  },
+  hover: {
+    labelText: { color: animatedColorRef("onSurface") },
+    leadingIcon: { color: colorRef("onSurfaceVariant") },
+    trailingIcon: { color: colorRef("onSurfaceVariant") },
+    outline: { width: 1, color: colorRef("onSurface") },
+    inputText: { color: animatedColorRef("onSurface") },
+    supportingText: { color: animatedColorRef("onSurfaceVariant") },
+  },
+  focus: {
+    labelText: { color: animatedColorRef("primary") },
+    leadingIcon: { color: colorRef("onSurfaceVariant") },
+    trailingIcon: { color: colorRef("onSurfaceVariant") },
+    outline: { width: 3, color: colorRef("primary") },
+    inputText: { color: animatedColorRef("onSurface") },
+    supportingText: { color: animatedColorRef("onSurfaceVariant") },
+  },
+  error: {
+    outline: { color: colorRef("error") },
+    labelText: { color: animatedColorRef("error") },
+    inputText: { color: animatedColorRef("onSurface") },
+    supportingText: { color: animatedColorRef("error") },
+    leadingIcon: { color: colorRef("onSurfaceVariant") },
+    trailingIcon: { color: colorRef("error") },
     focus: {
-      container: null,
-      outline: (md) => md.sys.color.primary,
-      label: (md) => md.sys.color.primary,
-      input: (md) => md.sys.color.onSurface,
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      prefix: (md) => md.sys.color.onSurfaceVariant,
-      suffix: (md) => md.sys.color.onSurfaceVariant,
-      leadingIcon: (md) => md.sys.color.onSurfaceVariant,
-      trailingIcon: (md) => md.sys.color.onSurfaceVariant,
-      supporting: (md) => md.sys.color.onSurfaceVariant,
-      caret: (md) => md.sys.color.primary,
-      indicator: null,
-      stateLayer: null,
+      outline: { color: colorRef("error") },
+      labelText: { color: animatedColorRef("error") },
+      inputText: { color: animatedColorRef("onSurface") },
+      supportingText: { color: animatedColorRef("error") },
+      leadingIcon: { color: colorRef("onSurfaceVariant") },
+      trailingIcon: { color: colorRef("error") },
+      caret: { color: colorRef("error") },
     },
-    error: {
-      container: null,
-      outline: (md) => md.sys.color.error,
-      label: (md) => md.sys.color.error,
-      input: (md) => md.sys.color.onSurface,
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      prefix: (md) => md.sys.color.onSurfaceVariant,
-      suffix: (md) => md.sys.color.onSurfaceVariant,
-      leadingIcon: (md) => md.sys.color.onSurfaceVariant,
-      trailingIcon: (md) => md.sys.color.error,
-      supporting: (md) => md.sys.color.error,
-      caret: (md) => md.sys.color.primary,
-      indicator: null,
-      stateLayer: null,
-    },
-    errorFocus: {
-      container: null,
-      outline: (md) => md.sys.color.error,
-      label: (md) => md.sys.color.error,
-      input: (md) => md.sys.color.onSurface,
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      prefix: (md) => md.sys.color.onSurfaceVariant,
-      suffix: (md) => md.sys.color.onSurfaceVariant,
-      leadingIcon: (md) => md.sys.color.onSurfaceVariant,
-      trailingIcon: (md) => md.sys.color.error,
-      supporting: (md) => md.sys.color.error,
-      caret: (md) => md.sys.color.error,
-      indicator: null,
-      stateLayer: null,
-    },
-    errorHover: {
-      container: null,
-      outline: (md) => md.sys.color.onErrorContainer,
-      label: (md) => md.sys.color.onErrorContainer,
-      input: (md) => md.sys.color.onSurface,
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      prefix: (md) => md.sys.color.onSurfaceVariant,
-      suffix: (md) => md.sys.color.onSurfaceVariant,
-      leadingIcon: (md) => md.sys.color.onSurfaceVariant,
-      trailingIcon: (md) => md.sys.color.onErrorContainer,
-      supporting: (md) => md.sys.color.error,
-      caret: (md) => md.sys.color.primary,
-      indicator: null,
-      stateLayer: null,
-    },
-    disabled: {
-      container: null,
-      // on-surface @0.12 — the hub/androidx disabled outline.
-      outline: derive((md) => withAlpha(md.sys.color.onSurface(), 0.12)),
-      label: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      input: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      placeholder: (md) => md.sys.color.onSurfaceVariant,
-      prefix: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      suffix: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      leadingIcon: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      trailingIcon: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      supporting: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)),
-      caret: (md) => md.sys.color.primary,
-      indicator: null,
-      stateLayer: null,
+    hover: {
+      outline: { color: colorRef("onErrorContainer") },
+      labelText: { color: animatedColorRef("onErrorContainer") },
+      inputText: { color: animatedColorRef("onSurface") },
+      supportingText: { color: animatedColorRef("error") },
+      leadingIcon: { color: colorRef("onSurfaceVariant") },
+      trailingIcon: { color: colorRef("onErrorContainer") },
     },
   },
 };

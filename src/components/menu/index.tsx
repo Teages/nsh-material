@@ -5,28 +5,52 @@
  * (R9a) the overlay/motion precedent). `Menu` is the anchored dropdown
  * panel, `MenuItem` its row and `MenuDivider` the anatomy's divider entry.
  * Sources: the hub docs/components/menus/* — the BASELINE set md.comp.menu
- * applied (surface-container container @ level2, extra-small corners, 48dp
+ * applied (surface-container container @ level 2, extra-small corners, 48dp
  * full-bleed rows — verified against androidx MenuTokens v0_210, which
  * agrees on every applied core row) + the Expressive vertical-menu sets
  * (md.comp.menus standard/vibrant, 213 rows) transcribed-not-applied in
- * the JSON. The color rows' sources live in ./tokens.ts; the non-color
- * sources stay in the JSON. The notes below carry only the renderer's own
- * decisions.
+ * the JSON. EVERY row of the applied set (48 of 49 — the deprecated
+ * surface-tint-layer row is transcribed-only) is a component token in
+ * ./tokens.ts under the hub's own name (`md.comp.menu.*` → `comp.menu.*`),
+ * including the geometry, shape, elevation, shadow-color, opacity and
+ * typography rows; ./tokens.json keeps the provenance, the androidx deltas,
+ * the measurements that are NOT rows (widths, paddings, anchors, motion) and
+ * the transcribed-not-applied/deprecated rows. The notes below carry only the
+ * renderer's own decisions.
  *
  * ── Anatomy (hub baseline specs + measurements) ────────────────────────
- * A panel (surface-container, extra-small 4dp corners, level-2 elevation
- * shadow, 112dp min / 280dp max width, 8dp vertical content padding,
- * androidx-agreed) holding 48dp item rows: label-large on-surface label,
- * optional leading icon (24dp, on-surface-variant — a NAME is sized +
- * colored by the item, an ELEMENT escapes; the Button contract), the
- * trailing slots (icon + text, the baseline anatomy's trailing entries;
- * trailing text rides the Expressive rows' label-large/on-surface-variant
- * — the baseline publishes none, JSON item.trailingText), and a trailing
- * check on the selected row (filled secondary-container, content
- * on-secondary-container — the deprecated selected rows, androidx-agreed;
- * legacyDelta.selection records the old primary-tint look). A MenuDivider
- * (1dp outline-variant per the deprecated rows' md.comp.divider redirect,
- * 8dp vertical padding, 12dp inset) groups entries.
+ * A panel (`container.*` — surface-container, extra-small 4dp corners, level-2
+ * elevation shadow re-tinted from `container.shadowColor`, 112dp min / 280dp
+ * max width and 8dp vertical content padding — the widths/padding are
+ * measurements, ./tokens.json) holding 48dp item rows
+ * (`listItem.container.height`): label-large/on-surface label
+ * (`listItem.labelText.*`), optional leading icon (`withLeadingIcon.*` — a
+ * NAME is sized + colored by the row, an ELEMENT escapes; the Button
+ * contract), the trailing slots (`withTrailingIcon.*` icon + the house
+ * `listItem.trailingText.*` typography), and a trailing check on the selected
+ * row (`selected.*` — filled secondary-container, content
+ * on-secondary-container; legacyDelta.selection records the old primary-tint
+ * look). A MenuDivider (`divider.{color,height}` — 1dp outline-variant per
+ * the deprecated rows' md.comp.divider redirect; 8dp vertical padding, 12dp
+ * inset are measurements) groups entries.
+ *
+ * ── Interaction rows (the hub prints them per state) ───────────────────
+ * A row tracks hover/focus/pressed and resolves THAT state's content +
+ * state-layer rows (`listItem.<hover|focus|pressed>.labelText.color`, the
+ * `with*-Icon.<state>.icon.color` slot rows and
+ * `.stateLayer.{color,opacity}`), so an override of one state reaches the
+ * exact Text/Icon/layer it paints — the list-family precedent. The selected
+ * row publishes no per-state rows in this set, so it keeps its selected
+ * content color (./tokens.json provenance.selectedStateLayer). The disabled
+ * row dims per CHANNEL (label/leading icon/trailing icon each own a
+ * color+opacity pair), never the whole frame.
+ *
+ * ── Expressive family + field forms ────────────────────────────────────
+ * The Expressive `md.comp.menus` family is a different component shape and is
+ * transcribed-not-applied (./tokens.json §menus). The exposed-dropdown /
+ * autocomplete fields this family renders are TEXT FIELDS: they read the
+ * text-field family's own `comp.outlinedTextField.*` rows (no menu
+ * field rows exist, so none are invented).
  *
  * ── Anchoring (legacy API kept; engine limits recorded) ────────────────
  * The caller anchors the panel by wrapping its trigger in a relative view:
@@ -43,7 +67,7 @@
  * hangs BELOW the trigger, "top" ABOVE it, each at the 8dp anchorGap.
  * Androidx positions through a platform popup window (edge-aware,
  * clamps into the window); nsh has no anchor-measurement layer —
- * menu.json notExposed.repositioning records the limit honestly. The
+ * ./tokens.json notExposed.repositioning records the limit honestly. The
  * panel mounts while `open` and stays mounted through its exit motion
  * (R9a exit bookkeeping), so every close animates and a re-open
  * interrupts the exit and replays the entrance.
@@ -65,14 +89,21 @@
  *
  * ── Single press-feedback strategy (engine-verified, ./ripple header) ──
  * EACH ITEM is its own press host: Android draws the native
- * `android.ripple` (the state-layer color at the pressed alpha:
- * on-surface plain, on-secondary-container on a selected row), every
+ * `android.ripple` (the pressed state row's color at its own opacity), every
  * other platform renders the ported ./ripple ink, clipped by the row's
  * own frame and the panel's rounded overflow-hidden corners. Hover/focus
  * are flat state layers on the row itself — state-layer OVERLAY CHILDREN
  * are banned (CONVENTIONS L3); the legacy build's overlay child
  * (audit FIX-1b) is gone. The panel and the catcher draw no ripple
  * (dismiss tappers, the R10a dialog-scrim precedent).
+ *
+ * ── Focus indicator (md.comp.menu.focus.indicator.*) ───────────────────
+ * `menuFocusIndicator(...)` wires the hub's focus-indicator rows into the
+ * row's `focusStyle` through nsh's native outline channel. Both numeric rows
+ * (`thickness`, `outline.offset`) are addressable `null`s in the pinned
+ * snapshots, so the default draws NO ring (the focus state layer is the cue —
+ * the switch/segmented-button ruling); a theme that assigns them gets a real
+ * ring, which is what the override fixture proves.
  *
  * ── A11y (hub menus/accessibility.md) ──────────────────────────────────
  * The panel carries role "menu"; items role "menuitem" with
@@ -100,13 +131,16 @@
  * compiling; testIDs unchanged. Additions: MenuDivider,
  * MenuItem.trailingIcon/trailingText, icon slots widened to name|element,
  * and the menuItemColors() state resolver (the panel/divider leaves are read
- * directly at their consumers).
+ * directly at their consumers). menuItemColors() itself now takes an
+ * `interaction` and splits the icon answer into leadingIcon/trailingIcon (the
+ * hub's two icon-slot row groups) — the fixture and tests are the only
+ * callers.
  * Reactivity: component bodies run once per mount — every reactive read
  * (component token leaves, signals, props on the mounted surface) lives
  * inside a JSX expression or the accessor it calls.
  */
 
-import type { Bounds, JSX } from "nsh";
+import type { Bounds, JSX, ViewStyle } from "nsh";
 import { Input } from "nsh/base";
 import {
   cleanup,
@@ -125,20 +159,26 @@ import {
 
 import { Chip } from "../chip";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import { useMaterialTheme } from "../../foundation/material-theme";
+import type {
+  AnimatedColor,
+  ComponentTokenTree,
+  StaticColor,
+} from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
-import { MENU_TOKENS, type MenuTokenContract } from "./tokens";
+import { MENU_TOKEN_NAME, MENU_TOKENS, type MenuTokenContract } from "./tokens";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
-import { TextField } from "../text-field";
+import {
+  OUTLINED_TEXT_FIELD_TOKENS,
+  OUTLINED_TEXT_FIELD_TOKEN_NAME,
+  TextField,
+  type OutlinedTextFieldTokenContract,
+} from "../text-field";
 import { createRipple } from "../../foundation/ripple";
 import {
-  STATE_LAYER_OPACITY,
   blend,
-  type CornerToken,
-  type ElevationLevel,
-  type TypeRole,
   cornerRadius,
-  elevationStyle,
+  shadowWithColor,
   spring,
   springTransition,
   typeStyle,
@@ -234,30 +274,23 @@ export interface MenuDividerProps {
 }
 
 /** Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
+ * the cast documents the schema, which is ours and reviewed by tests). Every
+ * `md.comp.menu.*` ROW is a component token now (./tokens.ts) — the JSON
+ * carries only the measurements that are NOT rows (widths, paddings, anchors),
+ * the submenu's glyph name, the androidx height cap and the scroll flag. */
 interface MenuData {
   container: {
-    elevation: ElevationLevel;
-    shape: CornerToken;
     minWidth: number;
     maxWidth: number;
     verticalPadding: number;
     anchorGap: number;
   };
-  item: {
-    height: number;
-    horizontalPadding: number;
-    betweenSpace: number;
-    iconSize: number;
-    label: { typeRole: TypeRole };
-    trailingText: { typeRole: TypeRole };
-  };
-  divider: { height: number; verticalPadding: number; horizontalInset: number };
+  item: { horizontalPadding: number; betweenSpace: number };
+  divider: { verticalPadding: number; horizontalInset: number };
   submenu: {
-    indicator: { size: number; icon: IconName };
+    indicator: { icon: IconName };
     side: "right";
     offset: number;
-    shape: CornerToken;
   };
   containerMaxHeight: { verticalMargin: number };
   scrollable: { scrollbar: boolean };
@@ -305,73 +338,170 @@ const MenuContext = context<MenuContextValue>({
  * panel) — a nested item names its parent when it opens its own submenu. */
 const SubmenuScope = context<unknown | null>(null);
 
-/** The colors of a menu item for a selection/disabled state, read from the
- * component token tree (md.comp.menu.*). Exported because the headless
- * tests can only read TEXT spans (spanStyle) while the row's fill and its
- * state layers draw on Views — the fixture binds probe Texts to this same
- * resolver; the CDP probe is the visual cross-check. `tokens` is the tree the component bound in its
- * body (never a hidden context read): pure data, so call it inside
- * JSX/computed when it must be reactive. */
+/** The interaction state a row resolves its content rows for (`rest` when the
+ * pointer/focus is elsewhere — the state the hub calls "enabled"). */
+export type MenuItemInteraction = "rest" | "hover" | "focus" | "pressed";
+
+/** The colors of a menu item for one state, read from the component token
+ * tree (md.comp.menu.listItem.*).
+ *
+ * This is the SAME resolver the component runs and the same paths a theme's
+ * `md.comp.menu.*` override reads, so a caller cannot observe a different
+ * value than the one painted. Exported because headless tests can only read
+ * TEXT spans (spanStyle) while the row's fill, the icons and the state layers
+ * draw on Views/Canvas — the fixture binds probe Texts to this same resolver
+ * and passes the tree it bound in its body; the CDP probe is the visual
+ * cross-check. `interaction` selects the hub's per-state CONTENT + state-layer
+ * rows (omitted = `rest`, so callers that only ask about selection/disabled
+ * keep the rest rows). Pure data resolution: call it inside JSX/computed when
+ * it must be reactive. */
 export function menuItemColors(
-  state: { selected?: boolean; disabled?: boolean },
+  state: {
+    selected?: boolean;
+    disabled?: boolean;
+    /** The interaction row to resolve (`rest` when omitted). */
+    interaction?: MenuItemInteraction;
+  },
   tokens: ComponentTokenTree<MenuTokenContract>,
 ): {
-  /** STATIC: the label field also paints the selected row's check through
-   * the Icon's Canvas color. */
-  label: string;
-  /** STATIC: an Icon paint (leading/trailing icons, the disabled submenu
-   * indicator). */
-  icon: string;
+  /** ANIMATED: the label Text's `color` (its only consumer). */
+  label: AnimatedColor;
+  /** STATIC: the leading icon slot's Icon Canvas paint. */
+  leadingIcon: StaticColor;
+  /** STATIC: the trailing icon slot's Icon Canvas paint (also the selected
+   * row's trailing check). */
+  trailingIcon: StaticColor;
   /** ANIMATED: the trailing Text's `color` (its only consumer). */
   trailingText: AnimatedColor;
   /** The selection fill; null = the row is transparent (the panel shows
-   * through). STATIC: it also feeds the hover/focus `blend(...)` composite. */
+   * through). STATIC: it is also the hover/focus `blend(...)` base. */
   container: string | null;
-  /** The state-layer/ink color (the content color of the row's own
-   * container — on-surface plain, on-secondary-container selected). STATIC:
-   * the `withAlpha` composites and the ripple ink read it. */
+  /** The interaction's state-layer color (`listItem.<state>.stateLayer.color`;
+   * the selected row keeps its content color as the layer — see ./tokens.ts).
+   * STATIC: the ported ink reads it. */
   stateLayer: string;
-  hover: string;
-  focus: string;
-  pressed: string;
+  /** The native ripple / ported ink color: the PRESSED row's layer color at
+   * its own opacity. STATIC. */
+  ripple: string;
+  /** The flat hover background (the layer over the rest fill). */
+  hoverBackground: string;
+  /** The flat focus background (the layer over the rest fill). */
+  focusBackground: string;
 } {
-  const I = tokens.item;
+  const I = tokens.listItem;
+  const selected = state.selected ?? false;
+  const interaction = state.interaction ?? "rest";
+  // The rest fill: the selected row's own container row, else transparent.
+  const container = selected ? I.selected.container.color() : null;
+  // The selected row publishes no state-layer rows in this set; its layer is
+  // the filled container's content color (the documented engineering rule in
+  // ./tokens.ts / ./tokens.json provenance.selectedStateLayer). The
+  // layer-composite/ink channels are STATIC (`withAlpha`/`blend`/ripple need a
+  // colour string; the label row's default is a role reference), which is why
+  // the shared content value is read into the static slot here.
+  const selectedLayerColor = (): StaticColor =>
+    I.selected.labelText.color() as StaticColor;
+  const layerOf = (kind: "hover" | "focus" | "pressed"): {
+    color: StaticColor;
+    opacity: number;
+  } => {
+    const row = I[kind].stateLayer;
+    return { color: selected ? selectedLayerColor() : row.color(), opacity: row.opacity() };
+  };
+  const composite = (layer: { color: string; opacity: number }): string =>
+    container === null
+      ? withAlpha(layer.color, layer.opacity)
+      : blend(container, layer.color, layer.opacity);
+  const pressed = layerOf("pressed");
+  const hoverBackground = composite(layerOf("hover"));
+  const focusBackground = composite(layerOf("focus"));
+  const ripple = withAlpha(pressed.color, pressed.opacity);
+
   if (state.disabled) {
-    const dim = I.disabled.content();
+    const dim = (pair: { color: () => StaticColor; opacity: () => number }) =>
+      withAlpha(pair.color(), pair.opacity());
+    const label = dim(I.disabled.labelText);
     return {
-      label: dim,
-      icon: dim,
-      trailingText: dim,
+      label,
+      leadingIcon: dim(I.withLeadingIcon.disabled.leadingIcon),
+      trailingIcon: dim(I.withTrailingIcon.disabled.trailingIcon),
+      // The baseline publishes no trailing-text row; the disabled content
+      // projection is the same one the label carries.
+      trailingText: label,
       container: null,
-      // Unused while disabled (the engine skips hover/focus/active);
+      // Unreachable while disabled (the engine skips hover/focus/active);
       // reported for completeness.
-      stateLayer: I.stateLayer.pressed(),
-      hover: I.stateLayer.hover(),
-      focus: I.stateLayer.focus(),
-      pressed: I.stateLayer.pressed(),
+      stateLayer: pressed.color,
+      ripple,
+      hoverBackground,
+      focusBackground,
     };
   }
-  if (state.selected) {
-    return {
-      label: I.selected.content(),
-      icon: I.selected.content(),
-      trailingText: I.selected.content(),
-      container: I.selected.container(),
-      stateLayer: I.selected.content(),
-      hover: I.selected.content(),
-      focus: I.selected.content(),
-      pressed: I.selected.content(),
-    };
-  }
+
+  const row =
+    interaction === "hover"
+      ? I.hover
+      : interaction === "focus"
+        ? I.focus
+        : interaction === "pressed"
+          ? I.pressed
+          : null;
+  const iconRows =
+    interaction === "hover"
+      ? [I.withLeadingIcon.hover, I.withTrailingIcon.hover] as const
+      : interaction === "focus"
+        ? [I.withLeadingIcon.focus, I.withTrailingIcon.focus] as const
+        : interaction === "pressed"
+          ? [I.withLeadingIcon.pressed, I.withTrailingIcon.pressed] as const
+          : null;
+  const label: AnimatedColor = selected
+    ? I.selected.labelText.color()
+    : row
+      ? row.labelText.color()
+      : I.labelText.color();
+  const leadingIcon = selected
+    ? I.selected.withLeadingIcon.leadingIcon.color()
+    : iconRows
+      ? iconRows[0].icon.color()
+      : I.withLeadingIcon.leadingIcon.color();
+  const trailingIcon = selected
+    ? I.selected.withLeadingIcon.trailingIcon.color()
+    : iconRows
+      ? iconRows[1].icon.color()
+      : I.withTrailingIcon.trailingIcon.color();
   return {
-    label: I.label(),
-    icon: I.icon(),
-    trailingText: I.trailingText(),
-    container: null,
-    stateLayer: I.stateLayer.hover(),
-    hover: I.stateLayer.hover(),
-    focus: I.stateLayer.focus(),
-    pressed: I.stateLayer.pressed(),
+    label,
+    leadingIcon,
+    trailingIcon,
+    // The selected row reuses its selected content color for the trailing
+    // text (the set publishes no selected trailing-text row); the plain row
+    // reads the house-extension typography row's color.
+    trailingText: selected ? I.selected.labelText.color() : I.trailingText.color(),
+    container,
+    stateLayer: selected ? selectedLayerColor() : (row ?? I.pressed).stateLayer.color(),
+    ripple,
+    hoverBackground,
+    focusBackground,
+  };
+}
+
+/** The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel
+ * for a line outside the border). The thickness/offset VALUES are absent from
+ * both pinned snapshots (sys.json `focusIndicator` note), so the defaults read
+ * `null` and no ring is drawn — the focus state layer remains the cue. A theme
+ * that assigns `focus.indicator.thickness` / `.outline.offset` gets a real
+ * ring here: the channel is wired, not an inert null (the switch precedent). */
+export function menuFocusIndicator(
+  tokens: ComponentTokenTree<MenuTokenContract>,
+): ViewStyle {
+  const thickness = tokens.focus.indicator.thickness();
+  const offset = tokens.focus.indicator.outline.offset();
+  if (thickness === null || offset === null) return {};
+  return {
+    outlineWidth: thickness,
+    outlineColor: tokens.focus.indicator.color(),
+    outlineOffset: offset,
+    outlineStyle: "solid",
   };
 }
 
@@ -449,7 +579,7 @@ function MenuSurface(props: MenuSurfaceProps) {
   /** The Menu's own component tokens (md.comp.menu.*), bound to the nearest
    * theme. Bound in the body because a context lookup happens once; the
    * leaves are read inside JSX so theme switches re-resolve. */
-  const tokens = useCompTokens<MenuTokenContract>("menu", MENU_TOKENS);
+  const tokens = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS);
   // Scale about the edge that touches the anchor: a panel hanging BELOW
   // the trigger ("bottom") grows from its top edge; one hanging ABOVE
   // ("top") grows from its bottom edge.
@@ -516,11 +646,13 @@ function MenuSurface(props: MenuSurfaceProps) {
           zIndex: 10,
         }}
       />
-      {/* The panel: surface-container, extra-small corners, level-2 shadow,
-          112–280 wide, 8dp vertical content padding (JSON container). A
-          scrolling menu caps its height at the androidx-derived window
-          budget and puts the entries in a real Scroll (persistent native
-          indicator); submenu panels escape the clip while open. */}
+      {/* The panel: the container rows (surface-container fill, extra-small
+          corners, level-2 shadow re-tinted from container.shadowColor),
+          112–280 wide, 8dp vertical content padding (the widths are the hub's
+          measurements, ./tokens.json). A scrolling menu caps its height at
+          the androidx-derived window budget and puts the entries in a real
+          Scroll (persistent native indicator); submenu panels escape the clip
+          while open. */}
       <MenuContext.Provider value={menuContext}>
         <View
           role="menu"
@@ -536,9 +668,15 @@ function MenuSurface(props: MenuSurfaceProps) {
               maxWidth: D.container.maxWidth,
               paddingTop: D.container.verticalPadding,
               paddingBottom: D.container.verticalPadding,
-              borderRadius: cornerRadius(D.container.shape, D.container.minWidth),
-              backgroundColor: tokens.container(),
-              ...elevationStyle(D.container.elevation),
+              borderRadius: cornerRadius(tokens.container.shape(), D.container.minWidth),
+              backgroundColor: tokens.container.color(),
+              // md.comp.menu.container.elevation (level 2) re-tinted from
+              // md.comp.menu.container.shadow-color.
+              boxShadow:
+                shadowWithColor(
+                  tokens.container.elevation().boxShadow,
+                  tokens.container.shadowColor(),
+                ) ?? undefined,
               flexDirection: "column",
               alignItems: "stretch",
               overflow: submenuPath().length > 0 ? "visible" : "hidden",
@@ -576,24 +714,35 @@ export function MenuItem(props: MenuItemProps) {
   const ripple = createRipple();
   /** The Menu's component tokens, bound in this row's body (the tree is
    * shared per scope by useCompTokens, not re-built per row). */
-  const tokens = useCompTokens<MenuTokenContract>("menu", MENU_TOKENS);
+  const tokens = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS);
   const menuCtx = MenuContext();
   const parentToken = SubmenuScope();
+  // The interaction rows are per-state leaves (the hub prints hover/focus/
+  // pressed content + state-layer rows); track the row's own state so those
+  // rows reach the real Text/Icon consumers, the list-family precedent.
+  const hovered = signal(false);
+  const focused = signal(false);
+  const pressed = signal(false);
+  const interaction = (): MenuItemInteraction =>
+    props.disabled
+      ? "rest"
+      : pressed()
+        ? "pressed"
+        : focused()
+          ? "focus"
+          : hovered()
+            ? "hover"
+            : "rest";
   // This row's submenu identity on the menu-wide open path (one CHAIN of
   // open submenus — hub guidelines "Focus: focus follows the current
   // hovered or focused submenu").
   const token = {};
   const submenuOpen = () => menuCtx.path().includes(token);
   const colors = () =>
-    menuItemColors({ selected: props.selected, disabled: props.disabled }, tokens);
-
-  /** The flat state-layer composite for hover/focus: a transparent row
-   * gets the layer color at the alpha, the selected fill a pre-blended
-   * background (theme.blend). */
-  const layered = (layerColor: string, alpha: number): string => {
-    const c = colors().container;
-    return c === null ? withAlpha(layerColor, alpha) : blend(c, layerColor, alpha);
-  };
+    menuItemColors(
+      { selected: props.selected, disabled: props.disabled, interaction: interaction() },
+      tokens,
+    );
 
   /** Hover/focus moves the chain's focus: a submenu row opens its panel,
    * every other row closes whatever submenu was open (desktop/web; touch
@@ -635,27 +784,43 @@ export function MenuItem(props: MenuItemProps) {
               props.onPress?.();
             }
       }
-      onHoverIn={focusRow}
-      onFocus={focusRow}
+      onHoverIn={() => {
+        if (!props.disabled) hovered.set(true);
+        focusRow();
+      }}
+      onHoverOut={() => {
+        hovered.set(false);
+        ripple.touchProps.onHoverOut();
+      }}
+      onFocus={() => {
+        if (!props.disabled) focused.set(true);
+        focusRow();
+      }}
+      onBlur={() => focused.set(false)}
       onTouchStart={(e) => {
         if (!props.disabled) ripple.touchProps.onTouchStart(e);
       }}
       onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={ripple.touchProps.onHoverOut}
       onPressDown={() => {
-        if (!props.disabled) ripple.touchProps.onPressDown();
+        if (!props.disabled) {
+          pressed.set(true);
+          ripple.touchProps.onPressDown();
+        }
       }}
-      onPressUp={ripple.touchProps.onPressUp}
+      onPressUp={() => {
+        pressed.set(false);
+        ripple.touchProps.onPressUp();
+      }}
       onLayout={(bounds) => {
         ripple.touchProps.onLayout(bounds);
         props.onLayout?.(bounds);
       }}
       android={{
         ripple: {
-          // The state-layer color at the pressed alpha: on-surface plain,
-          // on-secondary-container on a selected row (JSON item.stateLayers
-          // + item.selected).
-          color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+          // The PRESSED row's state-layer color at its own opacity
+          // (listItem.pressed.stateLayer.*); the selected row's layer is its
+          // content color (./tokens.ts's provenance note).
+          color: colors().ripple,
           foreground: true,
         },
       }}
@@ -663,7 +828,8 @@ export function MenuItem(props: MenuItemProps) {
       style={[
         {
           position: "relative",
-          minHeight: D.item.height,
+          // md.comp.menu.list-item.container.height = 48dp.
+          minHeight: tokens.listItem.container.height(),
           flexDirection: "row",
           alignItems: "center",
           columnGap: D.item.betweenSpace,
@@ -678,23 +844,33 @@ export function MenuItem(props: MenuItemProps) {
         },
         props.style,
       ]}
+      // The hover/focus layers are the hub's per-state rows composited over
+      // the row's rest fill (withAlpha on a transparent row, blend on the
+      // selected fill).
       hoverStyle={{
-        backgroundColor: layered(colors().hover, STATE_LAYER_OPACITY.hover),
+        backgroundColor: colors().hoverBackground,
       }}
       focusStyle={{
-        backgroundColor: layered(colors().focus, STATE_LAYER_OPACITY.focus),
+        backgroundColor: colors().focusBackground,
+        // md.comp.menu.focus.indicator.* — wired, null by default.
+        ...menuFocusIndicator(tokens),
       }}
     >
       {/* The pressed ink (non-Android): clipped by this row's own frame
           (overflow:hidden above) and the panel's rounded corners; color =
           the state layer's content color. */}
       {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
-      {renderIconSlot(props.icon, D.item.iconSize, colors().icon)}
-      {/* The label: label-large, on-surface (on-secondary-container
-          selected, 38% disabled); single line, truncates. */}
+      {renderIconSlot(
+        props.icon,
+        tokens.listItem.withLeadingIcon.leadingIcon.size(),
+        colors().leadingIcon,
+      )}
+      {/* The label: `listItem.labelText.*` — label-large, on-surface
+          (on-secondary-container selected, 38% disabled); single line,
+          truncates. */}
       <Text
         numberOfLines={1}
-        style={[typeStyle(D.item.label.typeRole), { color: colors().label, flexShrink: 1 }]}
+        style={[tokens.listItem.labelText.type(), { color: colors().label, flexShrink: 1 }]}
       >
         {props.label}
       </Text>
@@ -702,7 +878,7 @@ export function MenuItem(props: MenuItemProps) {
         <Text
           numberOfLines={1}
           style={[
-            typeStyle(D.item.trailingText.typeRole),
+            tokens.listItem.trailingText.type(),
             { color: colors().trailingText, flexShrink: 0 },
           ]}
         >
@@ -712,18 +888,29 @@ export function MenuItem(props: MenuItemProps) {
       {/* The selected row's trailing check (the legacy affordance, now
           token-colored); an explicit trailingIcon renders after it. */}
       {props.selected ? (
-        <Icon name="check" size={D.item.iconSize} color={colors().label} />
+        <Icon
+          name="check"
+          size={tokens.listItem.withTrailingIcon.trailingIcon.size()}
+          color={colors().trailingIcon}
+        />
       ) : null}
-      {renderIconSlot(props.trailingIcon, D.item.iconSize, colors().icon)}
+      {renderIconSlot(
+        props.trailingIcon,
+        tokens.listItem.withTrailingIcon.trailingIcon.size(),
+        colors().trailingIcon,
+      )}
       {/* The cascading-menu indicator (md.comp.menu.cascading-menu-
-          indicator.icon.color = on-surface-variant, .size = 24dp; the
-          deprecated rows, applied here): trailing chevron on a row whose
-          `submenu` slot is set. */}
+          indicator.icon.*): trailing chevron on a row whose `submenu` slot is
+          set; a disabled row draws it in the disabled content color. */}
       {props.submenu != null ? (
         <Icon
           name={D.submenu.indicator.icon}
-          size={D.submenu.indicator.size}
-          color={props.disabled ? colors().icon : tokens.submenu.indicator()}
+          size={tokens.cascadingMenuIndicator.icon.size()}
+          color={
+            props.disabled
+              ? colors().trailingIcon
+              : tokens.cascadingMenuIndicator.icon.color()
+          }
         />
       ) : null}
       {/* The submenu surface, at the row's side (left:100% = the row's
@@ -748,9 +935,14 @@ export function MenuItem(props: MenuItemProps) {
               maxWidth: D.container.maxWidth,
               paddingTop: D.container.verticalPadding,
               paddingBottom: D.container.verticalPadding,
-              borderRadius: cornerRadius(D.submenu.shape, D.container.minWidth),
-              backgroundColor: tokens.container(),
-              ...elevationStyle(D.container.elevation),
+              // The submenu is a menu surface: the same container rows.
+              borderRadius: cornerRadius(tokens.container.shape(), D.container.minWidth),
+              backgroundColor: tokens.container.color(),
+              boxShadow:
+                shadowWithColor(
+                  tokens.container.elevation().boxShadow,
+                  tokens.container.shadowColor(),
+                ) ?? undefined,
               flexDirection: "column",
               alignItems: "stretch",
               // A nested submenu (chain) must escape this panel too; with
@@ -767,19 +959,21 @@ export function MenuItem(props: MenuItemProps) {
 }
 
 export function MenuDivider(props: MenuDividerProps) {
-  const tokens = useCompTokens<MenuTokenContract>("menu", MENU_TOKENS);
+  const tokens = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS);
   return (
     <View
       testID={props.testID}
       class={props.class}
       style={[
         {
-          height: D.divider.height,
+          // md.comp.menu.divider.height = 1dp (the deprecated row's value; the
+          // colour below is the md.comp.divider redirect — ./tokens.ts).
+          height: tokens.divider.height(),
           marginTop: D.divider.verticalPadding,
           marginBottom: D.divider.verticalPadding,
           marginLeft: D.divider.horizontalInset,
           marginRight: D.divider.horizontalInset,
-          backgroundColor: tokens.divider(),
+          backgroundColor: tokens.divider.color(),
         },
         props.style,
       ]}
@@ -844,10 +1038,22 @@ export interface ExposedDropdownProps {
 /** The exposed dropdown: a read-only field + a value menu. */
 export function ExposedDropdown(props: ExposedDropdownProps) {
   const open = signal(false);
-  /** The menu's own tokens, for the exposed-dropdown field's colors
-   * (md.comp.menu.autocomplete.*) — the same group the autocomplete field
-   * reads, because both draw the same filled-field anatomy. */
-  const tokens = useCompTokens<MenuTokenContract>("menu", MENU_TOKENS);
+  /** The trigger is a text field: its colors are the TEXT FIELD family's own
+   * token rows (`comp.outlinedTextField.*`). The menu set publishes
+   * no field rows, so none are invented here (./tokens.ts header). */
+  const field = useCompTokens<OutlinedTextFieldTokenContract>(
+    OUTLINED_TEXT_FIELD_TOKEN_NAME,
+    OUTLINED_TEXT_FIELD_TOKENS,
+  );
+  const md = useMaterialTheme();
+  /** The outlined text field's container row is TRANSPARENT (the real
+   * TextField cuts a notch through its Canvas outline for the floating label).
+   * This hand-rolled trigger paints a View border instead, so the floating
+   * label needs an opaque mask: it fills with the page surface the field sits
+   * on — the documented rendering decision (./tokens.json provenance.fields).
+   * The outlined set publishes no container color row, so the mask always
+   * uses the page surface (a themed fill would need its own slot). */
+  const fill = () => md.sys.color.surface();
   const options = () => props.options;
   return (
     <View class={`relative self-stretch ${props.class ?? ""}`} style={props.style}>
@@ -876,9 +1082,9 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
           columnGap: 12,
           paddingHorizontal: 16,
           borderWidth: 1,
-          borderColor: tokens.autocomplete.outline(),
+          borderColor: field.outline.color(),
           borderRadius: cornerRadius("extraSmall", 56),
-          backgroundColor: tokens.autocomplete.container(),
+          backgroundColor: fill(),
         }}
       >
         <Text
@@ -889,8 +1095,8 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
               top: -8,
               left: 12,
               paddingHorizontal: 4,
-              backgroundColor: tokens.autocomplete.container(),
-              color: tokens.autocomplete.label(),
+              backgroundColor: fill(),
+              color: field.labelText.color(),
             },
           ]}
         >
@@ -907,10 +1113,14 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
           }}
           style={[
             typeStyle("bodyLarge"),
-            { flex: 1, color: tokens.autocomplete.input(), selectionColor: tokens.autocomplete.selection() },
+            {
+              flex: 1,
+              color: field.inputText.color(),
+              selectionColor: field.caret.color(),
+            },
           ]}
         />
-        <Icon name="expand-more" size={24} color={tokens.autocomplete.label()} />
+        <Icon name="expand-more" size={24} color={field.trailingIcon.color()} />
       </View>
       <Menu
         open={open()}
@@ -959,9 +1169,6 @@ export interface AutocompleteFieldProps {
 /** The editable exposed dropdown: typing filters the menu (autocomplete). */
 export function AutocompleteField(props: AutocompleteFieldProps) {
   const open = signal(false);
-  /** The menu's own tokens, for the exposed-dropdown field's colors
-   * (md.comp.menu.autocomplete.*). */
-  const tokens = useCompTokens<MenuTokenContract>("menu", MENU_TOKENS);
   const filtered = () => filterMenuOptions(props.options, props.value);
   return (
     <View class={`relative self-stretch ${props.class ?? ""}`} style={props.style}>

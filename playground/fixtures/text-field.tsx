@@ -8,7 +8,8 @@
  * EVIDENCE BOUNDARY (coordinator ruling; playground/checkbox.tsx precedent): the
  * headless API reads TEXT spans only — every color assertion runs through
  * resolver probes bound to the component's own `textFieldColors` RESOLVER and
- * the component token tree (md.comp.text-field.*, bound with
+ * the two component token trees (comp.filledTextField.* /
+ * comp.outlinedTextField.*, bound with
  * useCompTokens). They verify the resolver's VALUES and REACTIVITY, not
  * that the real nodes visually render those colors. Probes are queried as `id:<probeID> >> text:<probeID>` and
  * carry every resolved value as the probe text's COLOR — the headless engine
@@ -24,13 +25,18 @@ import { Scroll, Text, View, mount, signal } from "nsh";
 import type { JSX } from "nsh";
 
 import {
-  useCompTokens,
-  TEXT_FIELD_TOKENS,
+  FILLED_TEXT_FIELD_TOKENS,
+  FILLED_TEXT_FIELD_TOKEN_NAME,
+  OUTLINED_TEXT_FIELD_TOKENS,
+  OUTLINED_TEXT_FIELD_TOKEN_NAME,
   TextField,
   textFieldColors,
+  useCompTokens,
   type AnimatedColor,
+  type FilledTextFieldTokenContract,
+  type OutlinedTextFieldTokenContract,
   type TextFieldColorState,
-  type TextFieldTokenContract,
+  type TextFieldTokenSet,
   type TextFieldVariant,
 } from "../../src";
 
@@ -115,7 +121,16 @@ function MeasuredLabel(props: { id: string; text: string }) {
 }
 
 function TextFieldDemoApp() {
-  const tokens = useCompTokens<TextFieldTokenContract>("text-field", TEXT_FIELD_TOKENS);
+  const tokens: TextFieldTokenSet = {
+    filled: useCompTokens<FilledTextFieldTokenContract>(
+      FILLED_TEXT_FIELD_TOKEN_NAME,
+      FILLED_TEXT_FIELD_TOKENS,
+    ),
+    outlined: useCompTokens<OutlinedTextFieldTokenContract>(
+      OUTLINED_TEXT_FIELD_TOKEN_NAME,
+      OUTLINED_TEXT_FIELD_TOKENS,
+    ),
+  };
   const c = (variant: TextFieldVariant, state: TextFieldColorState) =>
     textFieldColors(variant, state, tokens);
   // The error toggle: a press host flips the signal a REAL field and the
@@ -287,6 +302,10 @@ function TextFieldDemoApp() {
         {/* Filled hover: the indicator recolors to on-surface at 1dp; the
             layer rides hoverStyle (pre-blended on the container). */}
         <Probe id="probe-filled-hover-indicator" color={c("filled", { hovered: true }).indicator ?? "transparent"} />
+        <Probe
+          id="probe-filled-hover-state-layer"
+          color={c("filled", { hovered: true }).stateLayer ?? "transparent"}
+        />
         <Num id="probe-filled-hover-height" value={c("filled", { hovered: true }).indicatorHeight} />
         {/* Filled focus: primary indicator at 2dp, primary label. */}
         <Probe id="probe-filled-focus-indicator" color={c("filled", { focused: true }).indicator ?? "transparent"} />

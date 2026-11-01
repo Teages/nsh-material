@@ -1,9 +1,12 @@
 /**
- * MD3 text field for nsh, rebuilt on the token-data architecture
- * (L1 component tokens ./text-field/tokens.ts + the non-color columns of
- * ./tokens.json — the merged md.comp.filled-text-field and
- * md.comp.outlined-text-field sets → L2 ../../foundation/theme.ts → this renderer;
- * ../button/index.tsx is the reference implementation this follows).
+ * MD3 text field for nsh, rebuilt on the token-data architecture:
+ * TWO independent component-token namespaces in ./tokens.ts —
+ * `comp.filledTextField.*` (md.comp.filled-text-field, 89 rows) and
+ * `comp.outlinedTextField.*` (md.comp.outlined-text-field, 84 rows) — for
+ * colors, opacity rows, container height/shape, icon sizes, outline widths,
+ * active-indicator heights and every typography column; ./tokens.json keeps
+ * only provenance, deprecated/notExposed rows and the non-token layout
+ * measurements. ../button/index.tsx is the reference implementation.
  *
  * ── Where every value comes from (./text-field/tokens.ts + JSON) ───────
  * - Geometry: container minHeight 56 (the hub REMOVED the fixed-height
@@ -17,9 +20,9 @@
  *   horizontal paddings and a 16dp icon-text gap; 8dp vertical paddings
  *   (the 56dp arithmetic: 8 + 16 label line + 24 input line + 8); the
  *   supporting row rides a 4dp top padding with a 16dp counter gap.
- * - Colors: COMPONENT TOKENS (md.comp.text-field.*) in
- *   ./text-field/tokens.ts — the hub's per-state rows as references and
- *   derivations: the filled container is surface-container-highest with an
+ * - Colors: COMPONENT TOKENS (the two namespaces above) in
+ *   ./text-field/tokens.ts — the hub's per-state rows as references, with
+ *   disabled color+opacity pairs kept as separate leaves: the filled container is surface-container-highest with an
  *   on-surface hover state layer (an androidx-absent row the hub adds); the
  *   outlined container is transparent with the outline tinting on-surface
  *   in hover, primary at 3dp in focus; the error sets recolor
@@ -137,7 +140,7 @@
  * state and interaction switches all re-resolve the colors.
  */
 
-import type { JSX, YNode, CanvasRenderingContext2D } from "nsh";
+import type { JSX, TextStyle, YNode, CanvasRenderingContext2D } from "nsh";
 import { computed, createAnimatedValue, effect, signal } from "nsh";
 import { Canvas } from "nsh";
 import { Input } from "nsh/base";
@@ -147,19 +150,21 @@ import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import {
-  TEXT_FIELD_TOKENS,
-  type TextFieldTokenContract,
+  FILLED_TEXT_FIELD_TOKENS,
+  FILLED_TEXT_FIELD_TOKEN_NAME,
+  OUTLINED_TEXT_FIELD_TOKENS,
+  OUTLINED_TEXT_FIELD_TOKEN_NAME,
+  type FilledTextFieldTokenContract,
+  type OutlinedTextFieldTokenContract,
 } from "./tokens";
 import {
-  STATE_LAYER_OPACITY,
   type CornerToken,
-  type TypeRole,
   cornerRadius,
   hitSlopForTarget,
   spring,
   springTransition,
   stateLayerBackground,
-  typeStyle,
+  withAlpha,
 } from "../../foundation/theme";
 import { SPRING_FAST_EFFECTS } from "../../foundation/motion";
 import data from "./tokens.json";
@@ -292,42 +297,33 @@ export interface TextFieldProps {
  * ═══════════════════════════════════════════════════════════════════════ */
 
 interface FieldGeometry {
-  container: { minHeight: number; shape: { outlined: string; filled: string; cornerValue: number } };
-  outline: { restWidth: number; focusWidth: number };
-  activeIndicator: { restHeight: number; focusHeight: number };
-  icons: { size: number; hPaddingNoIcons: number; hPaddingWithIcons: number; iconTextGap: number };
+  /** Non-token measurements: the icons/padding table and the label/notch
+   * layout arithmetic (the token rows — container height/shape, icon size,
+   * outline/indicator widths, typography — live in ./tokens.ts). */
+  icons: { hPaddingNoIcons: number; hPaddingWithIcons: number; iconTextGap: number };
   vertical: {
     containerVerticalPadding: number;
-    labelSlotLineHeight: number;
     labelIdleShift: number;
     rowIdleShift: number;
   };
   supporting: { topPadding: number; counterGap: number; hPadding: number };
   outlinedPopulatedLabelHPadding: { value: number };
   labelFloatShift: { value: number };
-  typescale: {
-    labelRole: TypeRole;
-    labelPopulatedRole: TypeRole;
-    labelSizeIdle: number;
-    labelSizeFloating: number;
-    inputRole: TypeRole;
-    supportingRole: TypeRole;
-  };
 }
 
 const GEOMETRY = data.geometry as unknown as FieldGeometry;
 
-/** The corner radius of a variant's container shape (4dp; top-only for
- * filled — the renderer splits extraSmallTop since sys.json defines no
- * separate key), squared per the connected edge (joined fields round only
- * their outward corners). */
-function containerCorners(variant: TextFieldVariant, connected?: ConnectedEdge): CornerRadii {
-  const r = cornerRadius(
-    (variant === "outlined"
-      ? GEOMETRY.container.shape.outlined
-      : GEOMETRY.container.shape.filled.replace("Top", "")) as CornerToken,
-    GEOMETRY.container.minHeight,
-  );
+/** The corner radius of a variant's container shape (the hub's extra-small
+ * 4dp; the sys tree models `extraSmall`, the filled variant squares its
+ * bottom corners because the hub row is `extra-small.top`), squared per the
+ * connected edge (joined fields round only their outward corners). */
+function containerCorners(
+  variant: TextFieldVariant,
+  shape: CornerToken,
+  height: number,
+  connected?: ConnectedEdge,
+): CornerRadii {
+  const r = cornerRadius(shape, height);
   const radii = connectedCornerRadii(connected, r);
   // ENGINE per-corner keys (camelCase — vendored nsh-core style.rs
   // BorderTopLeftRadius & co, applied via the style applier; the invented
@@ -348,11 +344,33 @@ export interface TextFieldColorState {
   disabled?: boolean;
 }
 
-/** The resolved colors of one field state — every value the renderer
- * draws. Exported because the headless tests can only read TEXT spans:
- * the fixture binds probe Texts to this same resolver (the checkbox/
- * progress precedent); the CDP probe is the visual cross-check
- *. */
+/** One variant's bound token trees: the two hub sets are independent
+ * namespaces, so the component and its tests receive both. */
+export interface TextFieldTokenSet {
+  filled: ComponentTokenTree<FilledTextFieldTokenContract>;
+  outlined: ComponentTokenTree<OutlinedTextFieldTokenContract>;
+}
+
+/** Binds BOTH hub namespaces to the nearest theme. A component lookup happens
+ * once per mount, so both sets are bound in one place; an unregistered family
+ * still resolves its defaults. */
+function useTextFieldTokens(): TextFieldTokenSet {
+  return {
+    filled: useCompTokens<FilledTextFieldTokenContract>(
+      FILLED_TEXT_FIELD_TOKEN_NAME,
+      FILLED_TEXT_FIELD_TOKENS,
+    ),
+    outlined: useCompTokens<OutlinedTextFieldTokenContract>(
+      OUTLINED_TEXT_FIELD_TOKEN_NAME,
+      OUTLINED_TEXT_FIELD_TOKENS,
+    ),
+  };
+}
+
+/** The resolved colors + token geometry of one field state — every value the
+ * renderer draws. Exported because the headless tests can only read TEXT
+ * spans: the fixture binds probe Texts to this same resolver (the checkbox/
+ * progress precedent); the CDP probe is the visual cross-check. */
 export interface TextFieldColors {
   /** The container fill (null for the transparent outlined container).
    * Also the pre-blended `stateLayerBackground(...)` hover input — static. */
@@ -360,117 +378,283 @@ export interface TextFieldColors {
   /** The outlined border color (null for filled) — a Canvas `strokeStyle`
    * (JS pre-composition), static. */
   outline: string | null;
-  /** The SPEC outline width: 1dp rest/hover/error/disabled, 3dp focused
-   * (the hub row; androidx draws 2dp — delta recorded in the JSON). */
+  /** The hub's outline.width: 1dp rest/hover/error/disabled, 3dp focused. */
   outlineWidth: number;
   /** The filled bottom indicator color (null for outlined). Consumed only
-   * by the indicator View's `backgroundColor` — an `AnimatedColor` on the
-   * enabled rows (the disabled row resolves as a `withAlpha` derivation). */
+   * by the indicator View's `backgroundColor`. */
   indicator: AnimatedColor | null;
-  /** The filled indicator height: 1dp rest/hover/error(unfocused)/
-   * disabled, 2dp focused (androidx thickness rule). */
+  /** The hub's active-indicator.height: 1dp rest/hover/error(unfocused)/
+   * disabled, 2dp focused. */
   indicatorHeight: number;
   /** The filled hover state-layer color (null on outlined — the hub
    * defines no outlined state-layer rows). Feeds
    * `stateLayerBackground(...)` — static. */
   stateLayer: string | null;
-  /** The label Text's `color` (an `AnimatedColor` on the enabled rows). */
+  /** The resolved sys state-layer opacity for the active interaction. */
+  stateLayerOpacity: number;
+  /** The label Text's `color`. */
   label: AnimatedColor;
-  /** The input Text's `color` (an `AnimatedColor` on the enabled rows). */
+  /** The input Text's `color`. */
   input: AnimatedColor;
   /** The placeholder — the Input's `placeholderColor` channel (declared
    * ColorValue-only in nsh-core), static. */
   placeholder: string;
-  /** The prefix Text's `color` (an `AnimatedColor` on the enabled rows). */
+  /** The prefix Text's `color`. */
   prefix: AnimatedColor;
-  /** The suffix Text's `color` (an `AnimatedColor` on the enabled rows). */
+  /** The suffix Text's `color`. */
   suffix: AnimatedColor;
   /** The leading icon — the Icon's static Canvas color. */
   leadingIcon: string;
   /** The trailing icon — the Icon/EyeIcon static Canvas color. */
   trailingIcon: string;
-  /** The supporting text's `color` (an `AnimatedColor` on the enabled
-   * rows; the disabled rows resolve as `withAlpha` derivations). */
+  /** The supporting text's `color`. */
   supporting: AnimatedColor;
   /** The caret color — the Input's `selectionColor` channel (declared
    * ColorValue-only in nsh-core), static. */
   caret: string;
+  /** The hub's container.height (applied as the minimum — multi-line
+   * fields grow past it). */
+  containerHeight: number;
+  /** The hub's container.shape, resolved through `cornerRadius`. */
+  containerShape: CornerToken;
+  /** Both icon slots' hub size rows (24dp). */
+  leadingIconSize: number;
+  trailingIconSize: number;
+  /** The label typography row: the idle columns, the populated pair and the
+   * derived `type` aggregate (the Text stays in the populated style and the
+   * float scales between the two sizes). */
+  labelType: TextStyle;
+  labelSize: number;
+  labelPopulatedSize: number;
+  labelPopulatedLineHeight: number;
+  /** The input typography row (also the prefix/suffix row). */
+  inputType: TextStyle;
+  /** The supporting-text typography row (also the counter). */
+  supportingType: TextStyle;
 }
 
 /** The color resolver for a text field state (color.precedence: disabled >
- * error(focused ? errorFocus : hovered ? errorHover : error) > focus >
+ * error(focused ? error.focus : hovered ? error.hover : error) > focus >
  * hover > rest — androidx's `when` order with the hub's refined groups).
- * The color rows are component tokens (./text-field/tokens.ts); the widths
- * stay geometry rows (./tokens.json). Pure data: call it inside
- * JSX/computed when it must be reactive (each token read is tracked). */
+ * The rows are component tokens (./text-field/tokens.ts); the disabled
+ * color+opacity pairs are composed with `withAlpha` HERE, so both leaves stay
+ * independently overridable. Pure data: call it inside JSX/computed when it
+ * must be reactive (each token read is tracked). */
 export function textFieldColors(
   variant: TextFieldVariant,
   state: TextFieldColorState,
-  tokens: ComponentTokenTree<TextFieldTokenContract>,
+  tokens: TextFieldTokenSet,
 ): TextFieldColors {
-  const v = tokens[variant];
-  const row = state.disabled
-    ? v.disabled
-    : state.error
-      ? state.focused
-        ? v.errorFocus
-        : state.hovered
-          ? v.errorHover
-          : v.error
-      : state.focused
-        ? v.focus
-        : state.hovered
-          ? v.hover
-          : v.rest;
-  // Interaction widths: focus thickens, error alone does not (androidx's
-  // `if (focused) focused else unfocused`); disabled sits at the rest rows.
-  const focused = !state.disabled && state.focused === true;
+  if (variant === "outlined") {
+    const t = tokens.outlined;
+    const base = {
+      containerHeight: t.container.height(),
+      containerShape: t.container.shape(),
+      leadingIconSize: t.leadingIcon.size(),
+      trailingIconSize: t.trailingIcon.size(),
+      labelType: t.labelText.type(),
+      labelSize: t.labelText.size(),
+      labelPopulatedSize: t.labelText.populated.size(),
+      labelPopulatedLineHeight: t.labelText.populated.lineHeight(),
+      inputType: t.inputText.type(),
+      supportingType: t.supportingText.type(),
+    };
+    const disabled = state.disabled === true;
+    const error = state.error === true;
+    const focused = !disabled && state.focused === true;
+    const hovered = !disabled && !focused && state.hovered === true;
+    const outlineColor = disabled
+      ? withAlpha(t.disabled.outline.color(), t.disabled.outline.opacity())
+      : error
+        ? focused
+          ? t.error.focus.outline.color()
+          : hovered
+            ? t.error.hover.outline.color()
+            : t.error.outline.color()
+        : focused
+          ? t.focus.outline.color()
+          : hovered
+            ? t.hover.outline.color()
+            : t.outline.color();
+    const outlineWidth = disabled
+      ? t.disabled.outline.width()
+      : focused
+        ? t.focus.outline.width()
+        : hovered
+          ? t.hover.outline.width()
+          : t.outline.width();
+    const row = disabled
+      ? t.disabled
+      : error
+        ? focused
+          ? t.error.focus
+          : hovered
+            ? t.error.hover
+            : t.error
+        : focused
+          ? t.focus
+          : hovered
+            ? t.hover
+            : null;
+    return {
+      ...base,
+      container: null,
+      outline: outlineColor,
+      outlineWidth,
+      indicator: null,
+      indicatorHeight: 0,
+      stateLayer: null,
+      stateLayerOpacity: 0,
+      label: disabled
+        ? withAlpha(t.disabled.labelText.color(), t.disabled.labelText.opacity())
+        : (row ?? t).labelText.color(),
+      input: disabled
+        ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
+        : (row ?? t).inputText.color(),
+      // The hub publishes only the enabled placeholder row; it carries.
+      placeholder: t.inputText.placeholder.color(),
+      // No disabled prefix/suffix rows exist — the disabled input-text pair
+      // is the recorded borrow (./tokens.json notExposed.disabledPrefixSuffix).
+      prefix: disabled
+        ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
+        : t.inputText.prefix.color(),
+      suffix: disabled
+        ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
+        : t.inputText.suffix.color(),
+      leadingIcon: disabled
+        ? withAlpha(t.disabled.leadingIcon.color(), t.disabled.leadingIcon.opacity())
+        : (row ?? t).leadingIcon.color(),
+      trailingIcon: disabled
+        ? withAlpha(t.disabled.trailingIcon.color(), t.disabled.trailingIcon.opacity())
+        : (row ?? t).trailingIcon.color(),
+      supporting: disabled
+        ? withAlpha(t.disabled.supportingText.color(), t.disabled.supportingText.opacity())
+        : (row ?? t).supportingText.color(),
+      // No disabled caret row — the enabled row carries.
+      caret: error && focused ? t.error.focus.caret.color() : t.caret.color(),
+    };
+  }
+
+  const t = tokens.filled;
+  const base = {
+    containerHeight: t.container.height(),
+    containerShape: t.container.shape(),
+    leadingIconSize: t.leadingIcon.size(),
+    trailingIconSize: t.trailingIcon.size(),
+    labelType: t.labelText.type(),
+    labelSize: t.labelText.size(),
+    labelPopulatedSize: t.labelText.populated.size(),
+    labelPopulatedLineHeight: t.labelText.populated.lineHeight(),
+    inputType: t.inputText.type(),
+    supportingType: t.supportingText.type(),
+  };
+  const disabled = state.disabled === true;
+  const error = state.error === true;
+  const focused = !disabled && state.focused === true;
+  const hovered = !disabled && !focused && state.hovered === true;
+  // Filled has no disabled/error container row — the enabled fill carries.
+  const container = disabled
+    ? withAlpha(t.disabled.container.color(), t.disabled.container.opacity())
+    : t.container.color();
+  const indicator = disabled
+    ? withAlpha(t.disabled.activeIndicator.color(), t.disabled.activeIndicator.opacity())
+    : error
+      ? focused
+        ? t.error.focus.activeIndicator.color()
+        : hovered
+          ? t.error.hover.activeIndicator.color()
+          : t.error.activeIndicator.color()
+      : focused
+        ? t.focus.activeIndicator.color()
+        : hovered
+          ? t.hover.activeIndicator.color()
+          : t.activeIndicator.color();
+  const indicatorHeight = disabled
+    ? t.disabled.activeIndicator.height()
+    : focused
+      ? t.focus.activeIndicator.height()
+      : hovered
+        ? t.hover.activeIndicator.height()
+        : t.activeIndicator.height();
+  const row = disabled
+    ? t.disabled
+    : error
+      ? focused
+        ? t.error.focus
+        : hovered
+          ? t.error.hover
+          : t.error
+      : focused
+        ? t.focus
+        : hovered
+          ? t.hover
+          : null;
+  // The hub publishes state-layer rows only for hover and error.hover.
+  const layer = !disabled && error && hovered
+    ? t.error.hover.stateLayer
+    : !disabled && hovered
+      ? t.hover.stateLayer
+      : null;
   return {
-    container: row.container(),
-    outline: row.outline(),
-    outlineWidth:
-      variant === "outlined"
-        ? focused
-          ? GEOMETRY.outline.focusWidth
-          : GEOMETRY.outline.restWidth
-        : 0,
-    indicator: row.indicator(),
-    indicatorHeight:
-      variant === "filled"
-        ? focused
-          ? GEOMETRY.activeIndicator.focusHeight
-          : GEOMETRY.activeIndicator.restHeight
-        : 0,
-    stateLayer: row.stateLayer(),
-    label: row.label(),
-    input: row.input(),
-    placeholder: row.placeholder(),
-    prefix: row.prefix(),
-    suffix: row.suffix(),
-    leadingIcon: row.leadingIcon(),
-    trailingIcon: row.trailingIcon(),
-    supporting: row.supporting(),
-    caret: row.caret(),
+    ...base,
+    container,
+    outline: null,
+    outlineWidth: 0,
+    indicator,
+    indicatorHeight,
+    stateLayer: layer?.color() ?? null,
+    stateLayerOpacity: layer?.opacity() ?? 0,
+    label: disabled
+      ? withAlpha(t.disabled.labelText.color(), t.disabled.labelText.opacity())
+      : (row ?? t).labelText.color(),
+    input: disabled
+      ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
+      : (row ?? t).inputText.color(),
+    // The hub publishes only the enabled placeholder row; it carries.
+    placeholder: t.inputText.placeholder.color(),
+    // No disabled prefix/suffix rows exist — the disabled input-text pair is
+    // the recorded borrow (./tokens.json notExposed.disabledPrefixSuffix).
+    prefix: disabled
+      ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
+      : t.inputText.prefix.color(),
+    suffix: disabled
+      ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
+      : t.inputText.suffix.color(),
+    leadingIcon: disabled
+      ? withAlpha(t.disabled.leadingIcon.color(), t.disabled.leadingIcon.opacity())
+      : (row ?? t).leadingIcon.color(),
+    trailingIcon: disabled
+      ? withAlpha(t.disabled.trailingIcon.color(), t.disabled.trailingIcon.opacity())
+      : (row ?? t).trailingIcon.color(),
+    supporting: disabled
+      ? withAlpha(t.disabled.supportingText.color(), t.disabled.supportingText.opacity())
+      : (row ?? t).supportingText.color(),
+    caret: error && focused ? t.error.focus.caret.color() : t.caret.color(),
   };
 }
 
-/** Renders an icon slot per the icon contract: a NAME renders as an Icon
- * at the 24dp token in the state's icon color; an element renders as-is
- * inside the fixed 24dp slot box (escape hatch). */
-function renderIconSlot(spec: FieldIcon | undefined, color: string): JSX.Element | null {
+/** Renders an icon slot per the icon contract: a NAME renders as an Icon at
+ * the hub's `leading-icon.size` / `trailing-icon.size` token in the state's
+ * icon color; an element renders as-is inside the fixed token-sized slot box
+ * (escape hatch). */
+function renderIconSlot(
+  spec: FieldIcon | undefined,
+  color: string,
+  size: number,
+): JSX.Element | null {
   if (spec === undefined) return null;
   return (
     <View
       style={{
-        width: GEOMETRY.icons.size,
-        height: GEOMETRY.icons.size,
+        width: size,
+        height: size,
         alignItems: "center",
         justifyContent: "center",
         flexShrink: 0,
       }}
     >
       {typeof spec === "string" ? (
-        <Icon name={spec as IconName} size={GEOMETRY.icons.size} color={color} />
+        <Icon name={spec as IconName} size={size} color={color} />
       ) : (
         spec
       )}
@@ -508,10 +692,10 @@ export function notchGeometry(
  * variants, with prefix/suffix, character counter and multi-line
  * configurations. See the header for sources and deviations. */
 export function TextField(props: TextFieldProps) {
-  /** The field's own component tokens (md.comp.text-field.*), bound to the
+  /** The field's own component tokens (both hub namespaces), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED field still resolves its defaults. */
-  const tokens = useCompTokens<TextFieldTokenContract>("text-field", TEXT_FIELD_TOKENS);
+  const tokens = useTextFieldTokens();
   const focused = signal(false);
   const hovered = signal(false);
   // The measured advance width of the label text (onLayout) — sizes the
@@ -577,7 +761,7 @@ export function TextField(props: TextFieldProps) {
   const labelScale = t.interpolate({
     inputRange: [0, 1],
     outputRange: [
-      GEOMETRY.typescale.labelSizeIdle / GEOMETRY.typescale.labelSizeFloating,
+      colors().labelSize / colors().labelPopulatedSize,
       1,
     ],
   });
@@ -602,12 +786,16 @@ export function TextField(props: TextFieldProps) {
   const hPadding = () =>
     hasIcons() ? GEOMETRY.icons.hPaddingWithIcons : GEOMETRY.icons.hPaddingNoIcons;
 
-  // The label Text itself stays in the POPULATED body-small style at
-  // every rest — the idle body-large size is the scale transform's
-  // size-idle/size-floating start, which re-rasterizes the text at the
-  // real 16px at rest; swapping the style itself would snap mid-flight
-  // (the legacy derivation, kept).
-  const labelTextStyle = () => typeStyle(GEOMETRY.typescale.labelPopulatedRole);
+  // The label Text itself stays in the POPULATED body-small style at every
+  // rest — the idle body-large row is the scale transform's start, which
+  // re-rasterizes the text at the real 16px at rest; swapping the style
+  // itself would snap mid-flight. Both the column-derived `type` aggregate
+  // and the populated size/line-height rows are consumed here.
+  const labelTextStyle = () => ({
+    ...colors().labelType,
+    fontSize: colors().labelPopulatedSize,
+    lineHeight: colors().labelPopulatedLineHeight,
+  });
 
   return (
     <View testID={props.testID} class={`self-stretch ${props.class ?? ""}`} style={props.style}>
@@ -621,13 +809,18 @@ export function TextField(props: TextFieldProps) {
         style={[
           {
             position: "relative",
-            minHeight: GEOMETRY.container.minHeight,
+            minHeight: colors().containerHeight,
             paddingLeft: hPadding(),
             paddingRight: hPadding(),
             paddingTop: GEOMETRY.vertical.containerVerticalPadding,
             paddingBottom: GEOMETRY.vertical.containerVerticalPadding,
             justifyContent: "center",
-            ...containerCorners(variant(), props.connected),
+            ...containerCorners(
+              variant(),
+              colors().containerShape,
+              colors().containerHeight,
+              props.connected,
+            ),
             backgroundColor: colors().container ?? undefined,
             transitionProperty: "backgroundColor",
             ...springTransition(spring("fastEffects")),
@@ -643,7 +836,7 @@ export function TextField(props: TextFieldProps) {
                 backgroundColor: stateLayerBackground(
                   colors().container!,
                   colors().stateLayer!,
-                  STATE_LAYER_OPACITY.hover,
+                  colors().stateLayerOpacity,
                 ),
               }
             : undefined
@@ -674,7 +867,7 @@ export function TextField(props: TextFieldProps) {
               const inset = sw / 2;
               const corners = connectedCornerRadii(
                 props.connected,
-                Math.max(0, GEOMETRY.container.shape.cornerValue - inset),
+                Math.max(0, cornerRadius(colors().containerShape, colors().containerHeight) - inset),
               );
               // The full-open gap (progress 1); the sweep animates gapEnd.
               const { gapStart, gapEnd } = notchGeometry(hPadding(), labelWidth(), 1, width);
@@ -739,7 +932,7 @@ export function TextField(props: TextFieldProps) {
         {props.label != null ? (
           <View
             style={{
-              height: GEOMETRY.vertical.labelSlotLineHeight,
+              height: colors().labelPopulatedLineHeight,
               opacity: labelOpacity,
               transformOrigin: "top left",
               transform: [{ translateY: labelShift }, { scale: labelScale }],
@@ -764,11 +957,11 @@ export function TextField(props: TextFieldProps) {
             ...rowStyle(),
           }}
         >
-          {renderIconSlot(props.leadingIcon, colors().leadingIcon)}
+          {renderIconSlot(props.leadingIcon, colors().leadingIcon, colors().leadingIconSize)}
           {props.prefix != null ? (
             <Text
               style={[
-                typeStyle(GEOMETRY.typescale.inputRole),
+                colors().inputType,
                 { color: colors().prefix, flexShrink: 0 },
               ]}
             >
@@ -796,7 +989,7 @@ export function TextField(props: TextFieldProps) {
               props.onFocusChange?.(false);
             }}
             style={[
-              typeStyle(GEOMETRY.typescale.inputRole),
+              colors().inputType,
               {
                 minWidth: 0,
                 flex: 1,
@@ -812,14 +1005,14 @@ export function TextField(props: TextFieldProps) {
           {props.suffix != null ? (
             <Text
               style={[
-                typeStyle(GEOMETRY.typescale.inputRole),
+                colors().inputType,
                 { color: colors().suffix, flexShrink: 0 },
               ]}
             >
               {props.suffix}
             </Text>
           ) : null}
-          {renderIconSlot(props.trailingIcon, colors().trailingIcon)}
+          {renderIconSlot(props.trailingIcon, colors().trailingIcon, colors().trailingIconSize)}
         </View>
       </View>
       {/* The supporting row: helper text + character counter, 4dp top
@@ -841,7 +1034,7 @@ export function TextField(props: TextFieldProps) {
           {props.supportingText != null ? (
             <Text
               style={[
-                typeStyle(GEOMETRY.typescale.supportingRole),
+                colors().supportingType,
                 { color: colors().supporting, flexShrink: 1 },
               ]}
             >
@@ -853,7 +1046,7 @@ export function TextField(props: TextFieldProps) {
               testID={props.testID != null ? `${props.testID}-counter` : undefined}
               accessibilityLabel={`character count ${props.value.length} of ${props.maxChars}`}
               style={[
-                typeStyle(GEOMETRY.typescale.supportingRole),
+                colors().supportingType,
                 { color: colors().supporting, flexShrink: 0 },
               ]}
             >
@@ -942,9 +1135,9 @@ export interface SecureTextFieldProps extends Omit<TextFieldProps, "trailingIcon
  * menu gating (the engine's masked editing already withholds the text
  * from selection surfaces); recorded, not claimed. */
 export function SecureTextField(props: SecureTextFieldProps) {
-  /** The field's own component tokens (md.comp.text-field.*) for the eye's
-   * per-state trailing-icon color. */
-  const tokens = useCompTokens<TextFieldTokenContract>("text-field", TEXT_FIELD_TOKENS);
+  /** The field's own component tokens (both hub namespaces) for the eye's
+   * per-state trailing-icon color and its size row. */
+  const tokens = useTextFieldTokens();
   const internalVisible = signal(false);
   const visible = () => props.visible ?? internalVisible();
   const toggle = () => {
@@ -968,6 +1161,10 @@ export function SecureTextField(props: SecureTextFieldProps) {
       },
       tokens,
     ).trailingIcon;
+  const iconSize = () =>
+    variant() === "outlined"
+      ? tokens.outlined.trailingIcon.size()
+      : tokens.filled.trailingIcon.size();
 
   return (
     <TextField
@@ -981,19 +1178,23 @@ export function SecureTextField(props: SecureTextFieldProps) {
             visible() ? (props.hideLabel ?? "Hide password") : (props.showLabel ?? "Show password")
           }
           testID={props.testID != null ? `${props.testID}-visibility` : undefined}
-          hitSlop={hitSlopForTarget(GEOMETRY.icons.size, GEOMETRY.icons.size, 48)}
+          hitSlop={hitSlopForTarget(
+            iconSize(),
+            iconSize(),
+            48,
+          )}
           onHoverIn={() => {
             if (!props.disabled) hovered.set(true);
           }}
           onHoverOut={() => hovered.set(false)}
           style={{
-            width: GEOMETRY.icons.size,
-            height: GEOMETRY.icons.size,
+            width: iconSize(),
+            height: iconSize(),
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <EyeIcon open={visible()} size={GEOMETRY.icons.size} color={iconColor()} />
+          <EyeIcon open={visible()} size={iconSize()} color={iconColor()} />
         </View>
       }
       multiline={undefined}

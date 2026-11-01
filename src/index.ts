@@ -35,7 +35,7 @@ export * from "./components/button"; // Button, IconButton + their props/variant
 export * from "./components/segmented-button"; // SegmentedButton + option/props types, SEGMENTED_BUTTON_TOKENS
 export * from "./components/button-group"; // ConnectedButtonGroup + option/props/size types, BUTTON_GROUP_TOKENS
 export * from "./components/split-button"; // SplitButton + item/props/variant/size types, SPLIT_BUTTON_TOKENS
-export * from "./components/fab"; // Fab (alias FAB), AnimatedFab + FabProps/FabVariant/FabSize/AnimatedFabShape/ANIMATED_FAB_SHAPES, FAB_TOKENS
+export * from "./components/fab"; // Fab (alias FAB), AnimatedFab + FabProps/FabVariant/FabSize/AnimatedFabShape/ANIMATED_FAB_SHAPES, FAB_SPEC_TOKENS/EXTENDED_FAB_TOKENS
 export * from "./components/fab-menu"; // FabMenu + FabMenuItem/FabMenuProps, FAB_MENU_TOKENS
 
 // Selection
@@ -53,7 +53,7 @@ export * from "./components/badge"; // Badge, BADGE_TOKENS
 export * from "./components/divider"; // Divider, DIVIDER_TOKENS
 
 // Inputs
-export * from "./components/text-field"; // TextField, TEXT_FIELD_TOKENS
+export * from "./components/text-field"; // TextField, FILLED/OUTLINED_TEXT_FIELD_TOKENS
 export * from "./components/search-bar"; // SearchBar, SEARCH_BAR_TOKENS
 export * from "./components/search-view"; // SearchView, SEARCH_VIEW_TOKENS
 export * from "./components/date-picker"; // DatePicker, DatePickerDialog, DatePickerInputDialog + props/date-math types, DATE_PICKER_TOKENS

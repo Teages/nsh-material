@@ -27,7 +27,10 @@ import { expect, open, test } from "nsh/test";
 
 import { STATE_LAYER_OPACITY, hitSlopForTarget } from "../../../src/foundation/theme";
 import { connectedCornerRadii, notchGeometry } from "../../../src/components/text-field/index";
-import { TEXT_FIELD_TOKENS } from "../../../src/components/text-field/tokens";
+import {
+  FILLED_TEXT_FIELD_TOKENS,
+  OUTLINED_TEXT_FIELD_TOKENS,
+} from "../../../src/components/text-field/tokens";
 import data from "../../../src/components/text-field/tokens.json";
 
 /** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -270,14 +273,17 @@ test("resolver probes: the outlined ring width rides the interaction rows (andro
 
 test("resolver probes: the filled set — surface-container-highest container, on-surface-variant indicator, the hub-only hover state layer, the error groups, the 0.04/0.38 disabled rows", async () => {
   const app = await open("../../../playground/fixtures/text-field.tsx");
-  // Rest: the container fill + on-surface-variant indicator + layer.
+  // Rest: the container fill + on-surface-variant indicator; the hub only
+  // publishes state-layer rows for hover (and error.hover), so rest has none.
   expect(probe(app, "probe-filled-rest-container")).toBe(LIGHT.surfaceContainerHighest);
   expect(probe(app, "probe-filled-rest-indicator")).toBe(LIGHT.onSurfaceVariant);
   expect(probe(app, "probe-filled-rest-label")).toBe(LIGHT.onSurfaceVariant);
-  expect(probe(app, "probe-filled-rest-state-layer")).toBe(LIGHT.onSurface);
+  expect(probe(app, "probe-filled-rest-state-layer")).toBe("#00000000");
   expect(probe(app, "probe-filled-rest-caret")).toBe(LIGHT.primary);
-  // Hover: the indicator recolors to on-surface (1dp).
+  // Hover: the indicator recolors to on-surface (1dp) and the hover
+  // state-layer row becomes live.
   expect(probe(app, "probe-filled-hover-indicator")).toBe(LIGHT.onSurface);
+  expect(probe(app, "probe-filled-hover-state-layer")).toBe(LIGHT.onSurface);
   // Focus: primary indicator + primary label.
   expect(probe(app, "probe-filled-focus-indicator")).toBe(LIGHT.primary);
   expect(probe(app, "probe-filled-focus-label")).toBe(LIGHT.primary);
@@ -341,59 +347,30 @@ test("platform branches: android and web open, type and hover without error", as
  * (pure reads, no theme), per the checkbox.test.tsx discipline.
  * ═══════════════════════════════════════════════════════════════════════ */
 
-test("data pins: the geometry rows (container, shapes, outline/indicator widths, icons, vertical arithmetic, supporting row) are transcribed field-wise", () => {
+test("data pins: only the non-token layout measurements remain in the JSON (paddings, gaps, float arithmetic) — token rows live in tokens.ts", () => {
   const geometry = data.geometry as unknown as {
-    container: { minHeight: number; shape: { outlined: string; filled: string; cornerValue: number } };
-    outline: { restWidth: number; focusWidth: number; errorWidth: number };
-    activeIndicator: { restHeight: number; focusHeight: number; errorHeight: number };
-    icons: { size: number; hPaddingNoIcons: number; hPaddingWithIcons: number; iconTextGap: number };
+    icons: { hPaddingNoIcons: number; hPaddingWithIcons: number; iconTextGap: number };
     vertical: {
       containerVerticalPadding: number;
-      labelSlotLineHeight: number;
       labelIdleShift: number;
       rowIdleShift: number;
     };
     supporting: { topPadding: number; counterGap: number; hPadding: number };
     outlinedPopulatedLabelHPadding: { value: number; status: string };
     labelFloatShift: { value: number; derivation: string };
-    typescale: {
-      labelRole: string;
-      labelPopulatedRole: string;
-      labelSizeIdle: number;
-      labelSizeFloating: number;
-      inputRole: string;
-      supportingRole: string;
-    };
+    container?: unknown;
+    outline?: unknown;
+    activeIndicator?: unknown;
+    typescale?: unknown;
   };
-  // md.comp.*.container.height = 56dp (applied as a MINIMUM — the hub's
-  // dynamic-height note); corner extra-small 4dp, top-only filled.
-  expect(geometry.container.minHeight).toBe(56);
-  expect(geometry.container.shape.outlined).toBe("extraSmall");
-  expect(geometry.container.shape.filled).toBe("extraSmallTop");
-  expect(geometry.container.shape.cornerValue).toBe(4);
-  // Outline 1dp rest / 3dp focused (the hub row that beats androidx's
-  // 2dp) / error 1dp (androidx thickness rule).
-  expect(geometry.outline.restWidth).toBe(1);
-  expect(geometry.outline.focusWidth).toBe(3);
-  expect(geometry.outline.errorWidth).toBe(1);
-  // Filled indicator 1dp / 2dp focused / error follows interaction.
-  expect(geometry.activeIndicator.restHeight).toBe(1);
-  expect(geometry.activeIndicator.focusHeight).toBe(2);
-  expect(geometry.activeIndicator.errorHeight).toBe(1);
-  // Icons 24dp; 16/12 horizontal paddings; 16dp icon-text gap.
-  expect(geometry.icons.size).toBe(24);
+  // Icons: 16/12 horizontal paddings; 16dp icon-text gap (the 24dp SIZE is
+  // the leading-icon.size / trailing-icon.size token rows).
   expect(geometry.icons.hPaddingNoIcons).toBe(16);
   expect(geometry.icons.hPaddingWithIcons).toBe(12);
   expect(geometry.icons.iconTextGap).toBe(16);
-  // The floating-label arithmetic: 8 + 16 label + 24 input + 8 = 56.
+  // The floating-label arithmetic: 8 + token label line + token input line
+  // + 8; the constants below are layout derivations, not spec rows.
   expect(geometry.vertical.containerVerticalPadding).toBe(8);
-  expect(geometry.vertical.labelSlotLineHeight).toBe(16);
-  expect(
-    geometry.vertical.containerVerticalPadding +
-      geometry.vertical.labelSlotLineHeight +
-      24 +
-      geometry.vertical.containerVerticalPadding,
-  ).toBe(geometry.container.minHeight);
   expect(geometry.vertical.labelIdleShift).toBe(12);
   expect(geometry.vertical.rowIdleShift).toBe(8);
   // Supporting row: 4dp top padding, 16dp counter gap, 16dp h-padding.
@@ -401,26 +378,25 @@ test("data pins: the geometry rows (container, shapes, outline/indicator widths,
   expect(geometry.supporting.counterGap).toBe(16);
   expect(geometry.supporting.hPadding).toBe(16);
   // The notch: the hub's 4dp populated-label padding is APPLIED (the
-  // Canvas-drawn notch), and the floated label straddles the border
-  // (−16 = the in-flow slot's 8dp top padding + half the 16px line).
+  // Canvas-drawn notch), and the floated label straddles the border.
   expect(geometry.outlinedPopulatedLabelHPadding.value).toBe(4);
   expect(geometry.outlinedPopulatedLabelHPadding.status).toContain("applied");
   expect(geometry.labelFloatShift.value).toBe(-16);
-  // Typescale roles: label body-large → body-small populated (16 → 12).
-  expect(geometry.typescale.labelRole).toBe("bodyLarge");
-  expect(geometry.typescale.labelPopulatedRole).toBe("bodySmall");
-  expect(geometry.typescale.labelSizeIdle).toBe(16);
-  expect(geometry.typescale.labelSizeFloating).toBe(12);
-  expect(geometry.typescale.inputRole).toBe("bodyLarge");
-  expect(geometry.typescale.supportingRole).toBe("bodySmall");
   // The 56dp container IS the 48dp target — no hitSlop needed.
-  expect(hitSlopForTarget(geometry.container.minHeight, geometry.container.minHeight)).toBe(
-    undefined,
-  );
+  expect(hitSlopForTarget(56, 56)).toBe(undefined);
   expect(STATE_LAYER_OPACITY.hover).toBe(0.08);
+  // MIGRATED rows are NOT duplicated in the JSON.
+  expect(geometry.container).toBe(undefined);
+  expect(geometry.outline).toBe(undefined);
+  expect(geometry.activeIndicator).toBe(undefined);
+  expect(geometry.typescale).toBe(undefined);
 });
 
-const tokenPaths = (): { paths: string[]; kinds: Record<string, string> } => {
+/** Every leaf path of one definition tree, prefixed with its namespace. */
+function leafPaths(
+  defaults: Record<string, unknown>,
+  namespace: string[],
+): { paths: string[]; kinds: Record<string, string> } {
   const paths: string[] = [];
   const kinds: Record<string, string> = {};
   const kind = (value: unknown): string =>
@@ -441,101 +417,119 @@ const tokenPaths = (): { paths: string[]; kinds: Record<string, string> } => {
       }
     }
   };
-  walk(TEXT_FIELD_TOKENS as unknown as Record<string, unknown>, ["comp", "text-field"]);
+  walk(defaults, namespace);
   return { paths, kinds };
-};
+}
 
-const ROW_LEAVES = [
-  "container",
-  "outline",
-  "label",
-  "input",
-  "placeholder",
-  "prefix",
-  "suffix",
-  "leadingIcon",
-  "trailingIcon",
-  "supporting",
-  "caret",
-  "indicator",
-  "stateLayer",
-];
-const STATE_GROUPS = [
-  "rest",
-  "hover",
-  "focus",
-  "error",
-  "errorFocus",
-  "errorHover",
-  "disabled",
-];
+const FILLED = leafPaths(
+  FILLED_TEXT_FIELD_TOKENS as unknown as Record<string, unknown>,
+  ["comp", "filledTextField"],
+);
+const OUTLINED = leafPaths(
+  OUTLINED_TEXT_FIELD_TOKENS as unknown as Record<string, unknown>,
+  ["comp", "outlinedTextField"],
+);
 
-test("token definitions: the filled/outlined color rows are component tokens whose paths are the override keys (all seven state groups explicit)", () => {
-  const { paths } = tokenPaths();
-  for (const variant of ["filled", "outlined"] as const) {
-    for (const state of STATE_GROUPS) {
-      for (const leaf of ROW_LEAVES) {
-        expect(paths).toContain(`comp.text-field.${variant}.${state}.${leaf}`);
-      }
-    }
+test("token definitions: both hub sets are independent namespaces and every dimension row is an addressable leaf", () => {
+  const both = [...FILLED.paths, ...OUTLINED.paths];
+  // No legacy single `comp.text-field` namespace survives.
+  expect(both.some((p) => p.startsWith("comp.text-field."))).toBe(false);
+  // Filled: container, typography, icons, indicator, supporting/input,
+  // caret, every state group.
+  for (const path of [
+    "comp.filledTextField.container.color",
+    "comp.filledTextField.container.height",
+    "comp.filledTextField.container.shape",
+    "comp.filledTextField.labelText.color",
+    "comp.filledTextField.labelText.font",
+    "comp.filledTextField.labelText.size",
+    "comp.filledTextField.labelText.lineHeight",
+    "comp.filledTextField.labelText.tracking",
+    "comp.filledTextField.labelText.weight",
+    "comp.filledTextField.labelText.type",
+    "comp.filledTextField.labelText.populated.size",
+    "comp.filledTextField.labelText.populated.lineHeight",
+    "comp.filledTextField.leadingIcon.color",
+    "comp.filledTextField.leadingIcon.size",
+    "comp.filledTextField.trailingIcon.color",
+    "comp.filledTextField.trailingIcon.size",
+    "comp.filledTextField.activeIndicator.height",
+    "comp.filledTextField.activeIndicator.color",
+    "comp.filledTextField.supportingText.color",
+    "comp.filledTextField.supportingText.type",
+    "comp.filledTextField.inputText.color",
+    "comp.filledTextField.inputText.type",
+    "comp.filledTextField.inputText.prefix.color",
+    "comp.filledTextField.inputText.suffix.color",
+    "comp.filledTextField.inputText.placeholder.color",
+    "comp.filledTextField.caret.color",
+    "comp.filledTextField.disabled.container.color",
+    "comp.filledTextField.disabled.container.opacity",
+    "comp.filledTextField.disabled.labelText.opacity",
+    "comp.filledTextField.disabled.activeIndicator.height",
+    "comp.filledTextField.hover.stateLayer.color",
+    "comp.filledTextField.hover.stateLayer.opacity",
+    "comp.filledTextField.hover.activeIndicator.height",
+    "comp.filledTextField.focus.activeIndicator.height",
+    "comp.filledTextField.focus.activeIndicator.color",
+    "comp.filledTextField.focus.activeIndicator.thickness",
+    "comp.filledTextField.error.activeIndicator.color",
+    "comp.filledTextField.error.focus.caret.color",
+    "comp.filledTextField.error.hover.stateLayer.opacity",
+  ]) {
+    expect(FILLED.paths).toContain(path);
   }
-  // 2 variants × 7 explicit state groups × 13 color leaves — every state
-  // group independently overridable, no shared/serialized row hiding a leaf.
-  expect(paths.length).toBe(2 * STATE_GROUPS.length * ROW_LEAVES.length);
-  const def = TEXT_FIELD_TOKENS as unknown as Record<string, Record<string, Record<string, unknown>>>;
-  for (const variant of ["filled", "outlined"] as const) {
-    for (const state of STATE_GROUPS) {
-      expect(Object.keys(def[variant][state]).sort()).toEqual([...ROW_LEAVES].sort());
-    }
+  // Outlined: container/outline, typography, disabled outline opacity,
+  // focus/error outline rows, caret; NO active indicator, no state layer,
+  // no container color row.
+  for (const path of [
+    "comp.outlinedTextField.container.height",
+    "comp.outlinedTextField.container.shape",
+    "comp.outlinedTextField.outline.width",
+    "comp.outlinedTextField.outline.color",
+    "comp.outlinedTextField.labelText.type",
+    "comp.outlinedTextField.labelText.populated.size",
+    "comp.outlinedTextField.leadingIcon.size",
+    "comp.outlinedTextField.trailingIcon.size",
+    "comp.outlinedTextField.supportingText.type",
+    "comp.outlinedTextField.inputText.type",
+    "comp.outlinedTextField.inputText.prefix.color",
+    "comp.outlinedTextField.caret.color",
+    "comp.outlinedTextField.error.focus.caret.color",
+    "comp.outlinedTextField.disabled.labelText.opacity",
+    "comp.outlinedTextField.disabled.outline.width",
+    "comp.outlinedTextField.disabled.outline.opacity",
+    "comp.outlinedTextField.hover.outline.width",
+    "comp.outlinedTextField.focus.outline.width",
+    "comp.outlinedTextField.error.outline.color",
+    "comp.outlinedTextField.error.focus.outline.color",
+    "comp.outlinedTextField.error.hover.outline.color",
+  ]) {
+    expect(OUTLINED.paths).toContain(path);
   }
+  expect(OUTLINED.paths.some((p) => p.includes("activeIndicator"))).toBe(false);
+  expect(OUTLINED.paths.some((p) => p.includes("stateLayer"))).toBe(false);
+  expect(OUTLINED.paths).not.toContain("comp.outlinedTextField.container.color");
 });
 
-test("token shapes: the rows resolve as references/derivations/literals (roles are live references; disabled opacity rows are derivations; transparent/absent rows are null literals)", () => {
-  const { kinds } = tokenPaths();
-  // Enabled rows reference system roles (live, scope-resolved).
-  expect(kinds["comp.text-field.outlined.rest.outline"]).toBe("reference");
-  expect(kinds["comp.text-field.outlined.rest.label"]).toBe("reference");
-  expect(kinds["comp.text-field.filled.rest.container"]).toBe("reference");
-  expect(kinds["comp.text-field.filled.rest.indicator"]).toBe("reference");
-  expect(kinds["comp.text-field.filled.rest.stateLayer"]).toBe("reference");
-  expect(kinds["comp.text-field.filled.errorFocus.caret"]).toBe("reference");
-  expect(kinds["comp.text-field.outlined.errorHover.outline"]).toBe("reference");
-  // The carried rows: the disabled placeholder stays the enabled
-  // on-surface-variant row; the disabled caret stays primary.
-  expect(kinds["comp.text-field.filled.disabled.placeholder"]).toBe("reference");
-  expect(kinds["comp.text-field.filled.disabled.caret"]).toBe("reference");
-  // Disabled opacity rows are derivations (oneOnSurface at 0.38/0.04/0.12).
-  expect(kinds["comp.text-field.filled.disabled.container"]).toBe("derive");
-  expect(kinds["comp.text-field.filled.disabled.label"]).toBe("derive");
-  expect(kinds["comp.text-field.filled.disabled.indicator"]).toBe("derive");
-  expect(kinds["comp.text-field.outlined.disabled.outline"]).toBe("derive");
-  expect(kinds["comp.text-field.outlined.disabled.supporting"]).toBe("derive");
-  // Null rows stay literals (no outlined container/indicator/layer; no
-  // filled outline).
-  expect(kinds["comp.text-field.outlined.rest.container"]).toBe("literal");
-  expect(kinds["comp.text-field.outlined.hover.container"]).toBe("literal");
-  expect(kinds["comp.text-field.outlined.rest.indicator"]).toBe("literal");
-  expect(kinds["comp.text-field.outlined.rest.stateLayer"]).toBe("literal");
-  expect(kinds["comp.text-field.outlined.disabled.stateLayer"]).toBe("literal");
-  expect(kinds["comp.text-field.filled.rest.outline"]).toBe("literal");
-  // The literal null rows are actually null (not undefined placeholders).
-  const def = TEXT_FIELD_TOKENS as unknown as Record<string, any>;
-  expect(def.outlined.rest.container).toBe(null);
-  expect(def.outlined.rest.indicator).toBe(null);
-  expect(def.outlined.rest.stateLayer).toBe(null);
-  expect(def.filled.rest.outline).toBe(null);
-  // Sizes are NOT component color tokens: the per-state widths/heights stay
-  // the JSON geometry rows (geometry.outline / geometry.activeIndicator).
-  for (const variant of ["filled", "outlined"] as const) {
-    for (const state of STATE_GROUPS) {
-      expect(def[variant][state].outlineWidth).toBe(undefined);
-      expect(def[variant][state].indicatorHeight).toBe(undefined);
-    }
-  }
-  // The deprecated focus-indicator color set is not a token (recorded as
-  // transcribed-not-applied in the JSON).
-  expect(def.outlined.focus.indicator).toBe(undefined);
-  expect(def.outlined.errorFocus.indicator).toBe(undefined);
+test("token shapes: colors are live references, typography aggregates derive from their columns, disabled opacities are separate leaves, lengths/shapes are literals", () => {
+  expect(FILLED.kinds["comp.filledTextField.container.color"]).toBe("reference");
+  expect(FILLED.kinds["comp.filledTextField.container.height"]).toBe("literal");
+  expect(FILLED.kinds["comp.filledTextField.container.shape"]).toBe("literal");
+  expect(FILLED.kinds["comp.filledTextField.labelText.font"]).toBe("reference");
+  expect(FILLED.kinds["comp.filledTextField.labelText.type"]).toBe("derive");
+  expect(FILLED.kinds["comp.filledTextField.inputText.type"]).toBe("derive");
+  expect(FILLED.kinds["comp.filledTextField.supportingText.type"]).toBe("derive");
+  expect(FILLED.kinds["comp.filledTextField.labelText.populated.size"]).toBe("reference");
+  expect(FILLED.kinds["comp.filledTextField.disabled.container.color"]).toBe("reference");
+  expect(FILLED.kinds["comp.filledTextField.disabled.container.opacity"]).toBe("literal");
+  expect(FILLED.kinds["comp.filledTextField.disabled.activeIndicator.opacity"]).toBe("literal");
+  expect(FILLED.kinds["comp.filledTextField.hover.stateLayer.opacity"]).toBe("reference");
+  expect(FILLED.kinds["comp.filledTextField.error.focus.caret.color"]).toBe("reference");
+  expect(OUTLINED.kinds["comp.outlinedTextField.outline.color"]).toBe("reference");
+  expect(OUTLINED.kinds["comp.outlinedTextField.outline.width"]).toBe("literal");
+  expect(OUTLINED.kinds["comp.outlinedTextField.disabled.outline.opacity"]).toBe("literal");
+  expect(OUTLINED.kinds["comp.outlinedTextField.error.hover.outline.color"]).toBe("reference");
 });
 
 test("data pins: the deprecated focus-indicator set is transcribed-NOT-applied, and the not-exposed rows are recorded", () => {
@@ -554,9 +548,7 @@ test("data pins: the deprecated focus-indicator set is transcribed-NOT-applied, 
   // framework gap.
   expect(notExposed.dense.whyNotExposed).toContain("no dense data exists");
   expect(notExposed.textareaFixedHeight.whyNotExposed).toContain("no fixed-height geometry rows");
-  expect(notExposed.borderNotch.status).toContain(
-    "implemented — superseding the earlier 'no border-notch primitive' reading",
-  );
+  expect(notExposed.borderNotch.status).toContain("implemented");
   expect(notExposed.borderNotch.status).toContain("CANVAS-DRAWN segmented path");
   expect(notExposed.borderNotch.status).toContain("onLayout");
   expect(notExposed.borderNotch.residualDelta).toContain("leading-edge");

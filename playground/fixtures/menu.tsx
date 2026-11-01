@@ -23,6 +23,7 @@ import {
   MenuDivider,
   MenuItem,
   menuItemColors,
+  MENU_TOKEN_NAME,
   MENU_TOKENS,
   type MenuTokenContract,
 } from "../../src";
@@ -36,32 +37,42 @@ function Caption(props: { children: string }) {
 
 /** Probe Texts bound to the colors resolvers (the panel fill, the selection
  * fill and the state layers draw on Views — span-unreadable; the resolver values
- * ride the probe text's COLOR, per the encoded-probe precedent). */
+ * ride the probe text's COLOR, per the encoded-probe precedent). Each probe
+ * reads the SAME resolver the rows paint with, at an explicit interaction
+ * state, so the per-state token rows are observable headlessly. */
 function ProbeRow() {
-  const tokens = useCompTokens<MenuTokenContract>("menu", MENU_TOKENS);
+  const tokens = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS);
   const plain = () => menuItemColors({}, tokens);
+  const hover = () => menuItemColors({ interaction: "hover" }, tokens);
+  const focus = () => menuItemColors({ interaction: "focus" }, tokens);
+  const pressed = () => menuItemColors({ interaction: "pressed" }, tokens);
   const sel = () => menuItemColors({ selected: true }, tokens);
   const off = () => menuItemColors({ disabled: true }, tokens);
-  const probe = (id: string, color: () => AnimatedColor | null): JSX.Element => (
+  const probe = (id: string, color: () => AnimatedColor | string | null): JSX.Element => (
     <View testID={`p-${id}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() ?? "#00000000" }}>{`p-${id}`}</Text>
     </View>
   );
   return (
     <View style={{ flexDirection: "column", rowGap: 8 }}>
-      {probe("container", () => tokens.container())}
-      {probe("divider", () => tokens.divider())}
+      {probe("container", () => tokens.container.color())}
+      {probe("divider", () => tokens.divider.color())}
       {probe("label", () => plain().label)}
-      {probe("icon", () => plain().icon)}
+      {probe("icon", () => plain().leadingIcon)}
+      {probe("trailing-icon", () => plain().trailingIcon)}
       {probe("trailing-text", () => plain().trailingText)}
-      {probe("hover", () => plain().hover)}
-      {probe("focus", () => plain().focus)}
-      {probe("pressed", () => plain().pressed)}
+      {probe("hover", () => hover().stateLayer)}
+      {probe("focus", () => focus().stateLayer)}
+      {probe("pressed", () => pressed().stateLayer)}
+      {probe("hover-bg", () => plain().hoverBackground)}
+      {probe("focus-bg", () => plain().focusBackground)}
+      {probe("ripple", () => plain().ripple)}
       {probe("sel-label", () => sel().label)}
       {probe("sel-container", () => sel().container)}
       {probe("sel-state-layer", () => sel().stateLayer)}
       {probe("off-label", () => off().label)}
-      {probe("off-icon", () => off().icon)}
+      {probe("off-icon", () => off().leadingIcon)}
+      {probe("off-trailing-icon", () => off().trailingIcon)}
     </View>
   );
 }
