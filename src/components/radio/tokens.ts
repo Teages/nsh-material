@@ -1,130 +1,172 @@
 /**
- * The Radio's component tokens (md.comp.radio-button.*).
+ * The Radio's component tokens (`md.comp.radio-button.*`).
  *
- * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
- * radio) or an explicit DERIVATION
- * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
- * glyph). Geometry (20dp glyph, 40dp state layer, 2dp stroke, 12→10dp dot, the
- * group's 48dp row metrics) stays in ./tokens.json; the color table is not in
- * the JSON any more.
+ * The DEFINITIONS follow the hub's own row names. Multi-word hub ids are
+ * camelCased (`state-layer` → `stateLayer`, `radio-button` → `radioButton`):
+ *
+ *   md.comp.radio-button.icon.size
+ *   md.comp.radio-button.state-layer.size
+ *   md.comp.radio-button.selected.icon.color
+ *   md.comp.radio-button.unselected.icon.color
+ *   md.comp.radio-button.<selected|unselected>.{hover,focus,pressed}.
+ *       icon.color
+ *   md.comp.radio-button.<selected|unselected>.{hover,focus,pressed}.
+ *       state-layer.{color,opacity}
+ *   md.comp.radio-button.disabled.<selected|unselected>.
+ *       icon.{color,opacity}
+ *
+ * Two rows are EXTENSIONS (the hub prints the value as a Color-section RULE,
+ * not as a token row; recorded in ./tokens.json's `naming.extensions`):
+ *
+ *   comp.radioButton.label      — the adjacent text label color (on-surface,
+ *                                 "remains the same even if interacting …
+ *                                 even if disabled").
+ *
+ * Geometry that has NO hub row stays in ./tokens.json and is NOT exposed as
+ * a token: the 2dp ring stroke and the 12→10dp dot are androidx private
+ * implementation constants, and the 48dp target/row metrics are API values.
+ * `icon.size` / `state-layer.size` DO have hub rows, so they are published
+ * here from the JSON's single numeric source.
  *
  * ## Where the tables come from
  *
- * Transcribed from the MD3 radio button token set (hub
- * `components/radio-button/specs.md` snapshot 2026-05-21), cross-checked
+ * Hub `components/radio-button/specs.md` snapshot 2026-05-21, cross-checked
  * against androidx material3 `RadioButton.kt` + `tokens/RadioButtonTokens.kt`
- * (VERSION v0_117). The hub wins on conflicts; deltas are recorded here:
+ * (VERSION v0_117). The hub wins on conflicts; deltas are recorded:
  *
- * - **selected glyph is primary in EVERY state**; its pressed state layer is
- *   `on-surface` while hover/focus layer `primary`.
- * - **unselected glyph** is `on-surface-variant` at rest, darkening to
- *   `on-surface` under hover/focus/press (the pressed icon row equals the
- *   hover/focus one, so one `interactedContent` leaf covers all three); hover
- *   and focus layer `on-surface`, pressed layers `primary`.
- * - **the pressed layers are the set's one selection-asymmetric pair**:
- *   selected presses layer on-surface, unselected presses layer primary. The
- *   hover and focus layer rows are equal within each side, so a side has one
- *   `stateLayer` leaf (the button-tokens pattern); the asymmetry lives in
- *   `pressedLayer`.
- * - **disabled** = on-surface @0.38 for both sides (hub and androidx agree);
- *   there are no disabled state-layer or disabled label rows.
- * - **adjacent label** = on-surface in every state — it never dims, even when
- *   the radio is disabled (hub Color section).
+ * - **selected icon is primary in EVERY state** (hover/focus/pressed rows
+ *   repeat it); its pressed STATE LAYER is on-surface while hover/focus layer
+ *   primary.
+ * - **unselected icon** is on-surface-variant at rest, on-surface under
+ *   hover/focus/pressed (each row is printed separately and kept separate),
+ *   with an on-surface hover/focus state layer and a primary pressed layer.
+ * - **disabled** splits into `.color` (on-surface) + `.opacity` (0.38) as the
+ *   hub prints them. There are no disabled state-layer or label rows; the
+ *   label never dims.
  *
- * ## Paths (the override keys)
+ * ## Leaf contracts
  *
- *   md.comp.radio-button.<selected|unselected>.
- *       {content,stateLayer,pressedLayer}
- *   md.comp.radio-button.unselected.interactedContent
- *   md.comp.radio-button.disabled.<selected|unselected>.content
- *   md.comp.radio-button.label
- *
- * Leaf contracts: the PUBLIC value contract is `RadioTokenContract` below
- * (declared before the defaults; `RADIO_TOKENS` is checked against it). The
- * glyph rows (`content`, `interactedContent`) and `label` are `AnimatedColor`
- * — the glyph paints through the ring's `borderColor` + the dot's
- * `backgroundColor` and the label through a Text `color`, all animatable, so
- * a theme may override them with an `AnimatedNode`. The DISABLED content
- * rows are animated too: their only consumer is the same glyph pair (a
- * `derive(...)` default does not constrain its slot — the derivation stays the
- * resolved VALUE). The layer rows stay `StaticColor` (the state layers
- * resolve through `withAlpha`; the pressed layer feeds the ripple ink and
- * the Android ripple color).
+ * Enabled icon rows land only in the glyph's `borderColor`/`backgroundColor`,
+ * so they are `AnimatedColor`. State-layer rows compose through `withAlpha`
+ * (and the pressed row feeds the ripple ink), so they are `StaticColor`; their
+ * `.opacity` is the sys `state-layer-opacity` reference. Disabled icon rows
+ * are `StaticColor` for the same reason: the resolver composes
+ * `withAlpha(color, opacity)` before painting (a native animated field cannot
+ * pass through that composite).
  */
 
-import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
-import { withAlpha } from "../../foundation/theme";
+import data from "./tokens.json";
 
-/** `md.comp.radio-button.*` — the Radio family's PUBLIC value contract,
- * declared BEFORE its defaults. The single source for the component read
- * (`useCompTokens<RadioTokenContract>`), the resolver tree
- * (`ComponentTokenTree<RadioTokenContract>`), the app's
- * `md.comp.radio-button.*` and its overrides; the defaults below are CHECKED
- * against it, never inferred back from `typeof RADIO_TOKENS`. */
+/** The non-color data in ./tokens.json (the single numeric source). */
+interface RadioGeometryData {
+  size: { icon: number; stateLayer: number };
+}
+
+const GEOMETRY = data as unknown as RadioGeometryData;
+
+/** One interaction row: the hub prints an icon color AND a state layer with
+ * its own color and sys opacity. */
+export interface RadioInteractionTokenContract {
+  icon: { color: AnimatedColor };
+  stateLayer: { color: StaticColor; opacity: number };
+}
+
+/** The `selected` / `unselected` sets: the rest icon plus the three
+ * interaction rows. */
+export interface RadioSetTokenContract {
+  icon: { color: AnimatedColor };
+  hover: RadioInteractionTokenContract;
+  focus: RadioInteractionTokenContract;
+  pressed: RadioInteractionTokenContract;
+}
+
+/** A disabled set: the hub splits color and opacity into two rows. */
+export interface RadioDisabledTokenContract {
+  /** Static: the resolver composes it with `.opacity` via `withAlpha`. */
+  icon: { color: StaticColor; opacity: number };
+}
+
+/** `md.comp.radio-button.*` — the Radio family's PUBLIC value contract. */
 export interface RadioTokenContract {
-  selected: {
-    /** The selected glyph — the ring's `borderColor` + the dot's
-     * `backgroundColor` (its only consumers). */
-    content: AnimatedColor;
-    /** Static: the hover/focus layers compose through `withAlpha`. */
-    stateLayer: StaticColor;
-    /** Static: the asymmetric pressed row feeds the ripple ink and the
-     * `withAlpha` Android ripple color. */
-    pressedLayer: StaticColor;
-  };
-  unselected: {
-    /** The rest glyph — ring `borderColor` + dot `backgroundColor` only. */
-    content: AnimatedColor;
-    /** The interacted (hover/focus/press) glyph — the same animated pair. */
-    interactedContent: AnimatedColor;
-    /** Static: the hover/focus layers compose through `withAlpha`. */
-    stateLayer: StaticColor;
-    /** Static: the pressed row feeds the ink and the Android ripple. */
-    pressedLayer: StaticColor;
-  };
+  icon: { size: number };
+  stateLayer: { size: number };
+  selected: RadioSetTokenContract;
+  unselected: RadioSetTokenContract;
   disabled: {
-    /** The disabled selected glyph — the same ring `borderColor` + dot
-     * `backgroundColor` pair (the `derive(...)` default is the resolved value,
-     * not a slot constraint). */
-    selected: { content: AnimatedColor };
-    /** The disabled unselected glyph — the same animated pair. */
-    unselected: { content: AnimatedColor };
+    selected: RadioDisabledTokenContract;
+    unselected: RadioDisabledTokenContract;
   };
-  /** The adjacent label — a Text `color` (its only consumer). */
+  /** Extension row (no hub token): the adjacent label color rule. */
   label: AnimatedColor;
 }
 
+/** A reference to one system color role. */
+function colorRef(role: "primary" | "onSurface" | "onSurfaceVariant") {
+  return (md: import("../../foundation/material-theme").BaseTheme) => md.sys.color[role];
+}
+
+const STATE_KEY = { hover: "hover", focus: "focus", pressed: "pressed" } as const;
+
+/** One interaction row from its icon color + layer color. The layer opacity
+ * is the sys row, resolved in the reading scope. */
+function interaction(
+  icon: "primary" | "onSurface",
+  layer: "primary" | "onSurface",
+  state: keyof typeof STATE_KEY,
+): ComponentDefaults<RadioInteractionTokenContract> {
+  return {
+    icon: { color: colorRef(icon) },
+    stateLayer: {
+      color: colorRef(layer),
+      opacity: (md) => md.sys.state[STATE_KEY[state]].stateLayerOpacity,
+    },
+  };
+}
+
+/** One side (selected = primary glyph, unselected = on-surface-variant at
+ * rest). The per-state rows are kept separate exactly as the hub prints
+ * them, so a theme can override e.g. only the pressed icon. */
+function set(
+  rest: "primary" | "onSurfaceVariant",
+  interacted: "primary" | "onSurface",
+  hoverLayer: "primary" | "onSurface",
+  pressedLayer: "primary" | "onSurface",
+): ComponentDefaults<RadioSetTokenContract> {
+  return {
+    icon: { color: colorRef(rest) },
+    hover: interaction(interacted, hoverLayer, "hover"),
+    focus: interaction(interacted, hoverLayer, "focus"),
+    pressed: interaction(interacted, pressedLayer, "pressed"),
+  };
+}
+
 /** `md.comp.radio-button.*` — the Radio's token definitions, CHECKED against
- * the contract above (a wrong or missing default is a compile error; the
- * public type never comes from `typeof RADIO_TOKENS`). */
+ * the contract above. */
 export const RADIO_TOKENS: ComponentDefaults<RadioTokenContract> = {
-  selected: {
-    // Every selected icon row is primary — the glyph color never changes.
-    content: (md) => md.sys.color.primary,
-    stateLayer: (md) => md.sys.color.primary,
-    // The asymmetric pressed row: a selected press layers on-surface.
-    pressedLayer: (md) => md.sys.color.onSurface,
-  },
-  unselected: {
-    content: (md) => md.sys.color.onSurfaceVariant,
-    // The unselected glyph DARKENS under hover/focus (and pressed — the
-    // pressed icon row equals them).
-    interactedContent: (md) => md.sys.color.onSurface,
-    stateLayer: (md) => md.sys.color.onSurface,
-    // The other half of the asymmetric pair: an unselected press layers
-    // primary.
-    pressedLayer: (md) => md.sys.color.primary,
-  },
+  icon: { size: GEOMETRY.size.icon },
+  stateLayer: { size: GEOMETRY.size.stateLayer },
+  selected: set("primary", "primary", "primary", "onSurface"),
+  unselected: set("onSurfaceVariant", "onSurface", "onSurface", "primary"),
   disabled: {
-    selected: { content: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)) },
-    unselected: { content: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)) },
+    selected: {
+      icon: {
+        color: colorRef("onSurface"),
+        opacity: 0.38,
+      },
+    },
+    unselected: {
+      icon: {
+        color: colorRef("onSurface"),
+        opacity: 0.38,
+      },
+    },
   },
-  // The adjacent label is on-surface in every state (it never dims).
-  label: (md) => md.sys.color.onSurface,
+  // Extension: the adjacent label is on-surface in every state (it never
+  // dims) — the hub's Color-section rule, no token row.
+  label: colorRef("onSurface"),
 };

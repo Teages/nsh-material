@@ -174,6 +174,21 @@ test("resolver probes: the glyph/state-layer/label colors follow the hub rows (e
   );
 });
 
+test("a scoped override of a state row reaches the resolver (the scope chain, not just defaults)", async () => {
+  const app = await open("../../../playground/fixtures/radio.tsx");
+  // Base scope: the unselected pressed ripple = primary at the sys pressed
+  // opacity.
+  expect(app.spanStyle("id:probe-base-pressed >> text:probe-base-pressed").color).toBe(
+    layer(LIGHT.primary, STATE_LAYER_OPACITY.pressed),
+  );
+  // Nested provider override of
+  // `comp.radioButton.unselected.pressed.stateLayer.color` resolves through
+  // the same `useCompTokens` read the component performs.
+  expect(app.spanStyle("id:probe-ov-pressed >> text:probe-ov-pressed").color).toBe(
+    withAlpha("#00ff00", STATE_LAYER_OPACITY.pressed),
+  );
+});
+
 test("theme switching: the resolvers (and the real label spans) are reactive to the system appearance", async () => {
   const app = await open("../../../playground/fixtures/radio.tsx");
   expect(app.spanStyle("id:probe-unsel-icon >> text:probe-unsel-icon").color).toBe(
@@ -275,29 +290,36 @@ test("token definitions: the color table is component tokens whose paths are the
       }
     }
   };
-  walk(RADIO_TOKENS as Record<string, unknown>, ["comp", "radio"]);
-  // Selected/unselected sides carry content + the two layer colors; the
-  // unselected side adds the interacted (hover/focus/press) glyph row.
-  expect(paths).toContain("comp.radio.selected.content");
-  expect(paths).toContain("comp.radio.selected.stateLayer");
-  expect(paths).toContain("comp.radio.selected.pressedLayer");
-  expect(paths).toContain("comp.radio.unselected.content");
-  expect(paths).toContain("comp.radio.unselected.interactedContent");
-  expect(paths).toContain("comp.radio.unselected.stateLayer");
-  expect(paths).toContain("comp.radio.unselected.pressedLayer");
-  // Disabled glyph rows + the adjacent label.
-  expect(paths).toContain("comp.radio.disabled.selected.content");
-  expect(paths).toContain("comp.radio.disabled.unselected.content");
-  expect(paths).toContain("comp.radio.label");
-  // 2 sides × 3 leaves + 1 interacted + 2 disabled + 1 label.
-  expect(paths.length).toBe(2 * 3 + 1 + 2 + 1);
-  // The disabled rows are derivations (on-surface @0.38); the rest are live
-  // role references.
-  expect(leafKinds["comp.radio.disabled.selected.content"]).toBe("derive");
-  expect(leafKinds["comp.radio.disabled.unselected.content"]).toBe("derive");
-  expect(leafKinds["comp.radio.selected.content"]).toBe("reference");
-  expect(leafKinds["comp.radio.unselected.pressedLayer"]).toBe("reference");
-  expect(leafKinds["comp.radio.label"]).toBe("reference");
+  walk(RADIO_TOKENS as Record<string, unknown>, ["comp", "radioButton"]);
+  // The hub's geometry rows are addressable tokens now.
+  expect(paths).toContain("comp.radioButton.icon.size");
+  expect(paths).toContain("comp.radioButton.stateLayer.size");
+  // Each side carries its rest icon plus the three per-state rows, each of
+  // which prints an icon color AND a state layer (color + sys opacity).
+  for (const side of ["selected", "unselected"]) {
+    expect(paths).toContain(`comp.radioButton.${side}.icon.color`);
+    for (const state of ["hover", "focus", "pressed"]) {
+      expect(paths).toContain(`comp.radioButton.${side}.${state}.icon.color`);
+      expect(paths).toContain(`comp.radioButton.${side}.${state}.stateLayer.color`);
+      expect(paths).toContain(`comp.radioButton.${side}.${state}.stateLayer.opacity`);
+    }
+  }
+  // The disabled rows split into the hub's two columns; the label is the
+  // documented extension (hub Color rule, no token row).
+  for (const side of ["selected", "unselected"]) {
+    expect(paths).toContain(`comp.radioButton.disabled.${side}.icon.color`);
+    expect(paths).toContain(`comp.radioButton.disabled.${side}.icon.opacity`);
+  }
+  expect(paths).toContain("comp.radioButton.label");
+  // 2 geometry + 2 sides × (1 + 3 × 3) + 2 disabled × 2 + 1 label.
+  expect(paths.length).toBe(2 + 2 * (1 + 3 * 3) + 2 * 2 + 1);
+  // Disabled rows are live role references too (color) plus a literal
+  // opacity; the resolver composes them with `withAlpha` at read time.
+  expect(leafKinds["comp.radioButton.disabled.selected.icon.opacity"]).toBe("literal");
+  expect(leafKinds["comp.radioButton.disabled.unselected.icon.color"]).toBe("reference");
+  expect(leafKinds["comp.radioButton.selected.icon.color"]).toBe("reference");
+  expect(leafKinds["comp.radioButton.unselected.pressed.stateLayer.opacity"]).toBe("reference");
+  expect(leafKinds["comp.radioButton.label"]).toBe("reference");
 });
 
 test("data pins: behavior + motion (row metrics as API values, the no-deselect rule, the dot springs, the androidx deltas) are recorded field-wise", () => {

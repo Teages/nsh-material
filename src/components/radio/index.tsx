@@ -67,7 +67,6 @@ import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
 import {
-  STATE_LAYER_OPACITY,
   type CornerToken,
   type TypeRole,
   cornerRadius,
@@ -112,9 +111,10 @@ export interface RadioColorsState {
   selected?: boolean;
   /** The hub's `disabled` icon rows (on-surface @0.38). */
   disabled?: boolean;
-  /** A pointer is over it or it holds focus — the hover/focus icon rows
-   * (the pressed icon rows equal them; see the JSON's asymmetry note). */
-  interacted?: boolean;
+  /** The active interaction row whose icon color should paint the glyph
+   * (pressed wins over focus, focus over hover). Each hub row is read
+   * separately, so `pressed.icon.color` overrides are honoured. */
+  interaction?: "hover" | "focus" | "pressed";
 }
 
 export interface RadioColors {
@@ -158,21 +158,29 @@ export function radioColors(
 ): RadioColors {
   const selected = state.selected ?? false;
   const set = selected ? tokens.selected : tokens.unselected;
-  const icon = state.disabled
-    ? (selected ? tokens.disabled.selected : tokens.disabled.unselected).content()
-    : selected
-      ? tokens.selected.content()
-      : state.interacted
-        ? tokens.unselected.interactedContent()
-        : tokens.unselected.content();
-  const pressedBase = set.pressedLayer();
+  let icon: AnimatedColor;
+  if (state.disabled) {
+    const disabled = selected ? tokens.disabled.selected : tokens.disabled.unselected;
+    // The hub splits the disabled row into color + opacity; compose them
+    // into the static color the glyph paints.
+    icon = withAlpha(disabled.icon.color(), disabled.icon.opacity());
+  } else {
+    icon = state.interaction === undefined
+      ? set.icon.color()
+      : set[state.interaction].icon.color();
+  }
   return {
     icon,
     dot: icon,
-    hoverLayer: withAlpha(set.stateLayer(), STATE_LAYER_OPACITY.hover),
-    focusLayer: withAlpha(set.stateLayer(), STATE_LAYER_OPACITY.focus),
-    pressedBase,
-    pressedRipple: withAlpha(pressedBase, STATE_LAYER_OPACITY.pressed),
+    // Each interaction row carries its own layer color AND sys opacity row;
+    // `withAlpha` composes them at read time (scope-aware overrides).
+    hoverLayer: withAlpha(set.hover.stateLayer.color(), set.hover.stateLayer.opacity()),
+    focusLayer: withAlpha(set.focus.stateLayer.color(), set.focus.stateLayer.opacity()),
+    pressedBase: set.pressed.stateLayer.color(),
+    pressedRipple: withAlpha(
+      set.pressed.stateLayer.color(),
+      set.pressed.stateLayer.opacity(),
+    ),
     label: tokens.label(),
   };
 }
@@ -190,6 +198,7 @@ function RadioGlyph(props: {
   iconColor: AnimatedColor;
   layerColor: string | undefined;
   hidden: boolean;
+  tokens: ComponentTokenTree<RadioTokenContract>;
 }) {
   const dotScale = createAnimatedValue(props.selected ? 1 : 0);
   const dotOpacity = createAnimatedValue(props.selected ? 1 : 0);
@@ -206,9 +215,9 @@ function RadioGlyph(props: {
     <View
       accessibilityElementsHidden={props.hidden || undefined}
       style={{
-        width: SIZES.stateLayer,
-        height: SIZES.stateLayer,
-        borderRadius: cornerRadius("full", SIZES.stateLayer),
+        width: props.tokens.stateLayer.size(),
+        height: props.tokens.stateLayer.size(),
+        borderRadius: cornerRadius("full", props.tokens.stateLayer.size()),
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: props.layerColor,
@@ -220,9 +229,9 @@ function RadioGlyph(props: {
           animateColorAsState DefaultEffects). */}
       <View
         style={{
-          width: SIZES.icon,
-          height: SIZES.icon,
-          borderRadius: cornerRadius("full", SIZES.icon),
+          width: props.tokens.icon.size(),
+          height: props.tokens.icon.size(),
+          borderRadius: cornerRadius("full", props.tokens.icon.size()),
           borderWidth: SIZES.strokeWidth,
           borderColor: props.iconColor,
           alignItems: "center",
@@ -284,20 +293,22 @@ export function Radio(props: RadioProps) {
   /** The Radio's own component tokens (md.comp.radio-button.*), bound to
    * the nearest theme. Bound here, in the body, because a context lookup
    * happens once; an UNREGISTERED radio still renders from the defaults. */
-  const tokens = useCompTokens<RadioTokenContract>("radio", RADIO_TOKENS);
+  const tokens = useCompTokens<RadioTokenContract>("radioButton", RADIO_TOKENS);
   const hovered = signal(false);
   const focused = signal(false);
+  const pressed = signal(false);
   /** Colors for the host's own styles: selection/disabled-aware, per
    * JSX evaluation (reactive to props + theme). */
   const colors = () =>
     radioColors({ selected: props.checked, disabled: props.disabled }, tokens);
-  /** The glyph darkens while hovered/focused (unselected rows only). */
+  /** The glyph follows the active hub interaction row (pressed > focus >
+   * hover), so every per-state icon row is a live override address. */
   const glyphColors = () =>
     radioColors(
       {
         selected: props.checked,
         disabled: props.disabled,
-        interacted: hovered() || focused(),
+        interaction: pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : undefined,
       },
       tokens,
     );
@@ -312,7 +323,13 @@ export function Radio(props: RadioProps) {
     if (!props.disabled) ripple.touchProps.onTouchStart(e);
   };
   const onPressDown = () => {
-    if (!props.disabled) ripple.touchProps.onPressDown();
+    if (props.disabled) return;
+    pressed.set(true);
+    ripple.touchProps.onPressDown();
+  };
+  const onPressUp = () => {
+    pressed.set(false);
+    ripple.touchProps.onPressUp();
   };
 
   return (
@@ -322,7 +339,7 @@ export function Radio(props: RadioProps) {
       accessibilityState={{ checked: props.checked, disabled: props.disabled }}
       accessibilityLabel={props.accessibilityLabel ?? "Radio"}
       testID={props.testID}
-      hitSlop={hitSlopForTarget(SIZES.stateLayer, SIZES.stateLayer)}
+      hitSlop={hitSlopForTarget(tokens.stateLayer.size(), tokens.stateLayer.size())}
       onPress={() => {
         if (!props.disabled) props.onChange?.();
       }}
@@ -333,7 +350,7 @@ export function Radio(props: RadioProps) {
       onFocus={() => focused.set(true)}
       onBlur={() => focused.set(false)}
       onPressDown={onPressDown}
-      onPressUp={ripple.touchProps.onPressUp}
+      onPressUp={onPressUp}
       onLayout={ripple.touchProps.onLayout}
       android={{
         // androidx RadioButton.kt: ripple(bounded = false,
@@ -341,15 +358,15 @@ export function Radio(props: RadioProps) {
         ripple: {
           color: colors().pressedRipple,
           borderless: true,
-          radius: SIZES.stateLayer / 2,
+          radius: tokens.stateLayer.size() / 2,
         },
       }}
       class={props.class}
       style={[
         {
-          width: SIZES.stateLayer,
-          height: SIZES.stateLayer,
-          borderRadius: cornerRadius("full", SIZES.stateLayer),
+          width: tokens.stateLayer.size(),
+          height: tokens.stateLayer.size(),
+          borderRadius: cornerRadius("full", tokens.stateLayer.size()),
           alignItems: "center",
           justifyContent: "center",
           // Clips the (non-Android) ink at the circle.
@@ -368,6 +385,7 @@ export function Radio(props: RadioProps) {
         iconColor={glyphColors().icon}
         layerColor={undefined}
         hidden={false}
+        tokens={tokens}
       />
     </View>
   );
@@ -412,7 +430,7 @@ export interface RadioGroupProps {
 export function RadioGroup(props: RadioGroupProps) {
   /** The group's rows read the same component token tree the bare Radio
    * does — bound once for the whole group (one context lookup). */
-  const tokens = useCompTokens<RadioTokenContract>("radio", RADIO_TOKENS);
+  const tokens = useCompTokens<RadioTokenContract>("radioButton", RADIO_TOKENS);
   return (
     <View
       role="radiogroup"
@@ -429,6 +447,7 @@ export function RadioGroup(props: RadioGroupProps) {
           const ripple = createRipple();
           const hovered = signal(false);
           const focused = signal(false);
+          const pressed = signal(false);
           const selected = () => props.value === o().id;
           const disabled = () => o().disabled === true;
           const colors = () =>
@@ -436,7 +455,7 @@ export function RadioGroup(props: RadioGroupProps) {
               {
                 selected: selected(),
                 disabled: disabled(),
-                interacted: hovered() || focused(),
+                interaction: pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : undefined,
               },
               tokens,
             );
@@ -456,7 +475,13 @@ export function RadioGroup(props: RadioGroupProps) {
             if (!disabled()) ripple.touchProps.onTouchStart(e);
           };
           const onPressDown = () => {
-            if (!disabled()) ripple.touchProps.onPressDown();
+            if (disabled()) return;
+            pressed.set(true);
+            ripple.touchProps.onPressDown();
+          };
+          const onPressUp = () => {
+            pressed.set(false);
+            ripple.touchProps.onPressUp();
           };
 
           return (
@@ -480,7 +505,7 @@ export function RadioGroup(props: RadioGroupProps) {
               onFocus={() => focused.set(true)}
               onBlur={() => focused.set(false)}
               onPressDown={onPressDown}
-              onPressUp={ripple.touchProps.onPressUp}
+              onPressUp={onPressUp}
               onLayout={ripple.touchProps.onLayout}
               android={{
                 // The row is the press host (segmented-button per-row
@@ -512,6 +537,7 @@ export function RadioGroup(props: RadioGroupProps) {
                 iconColor={colors().icon}
                 layerColor={layerColor()}
                 hidden
+                tokens={tokens}
               />
               {/* The adjacent label: on-surface at body-large, never
                   dimming (the hub's adjacent-label rule). */}

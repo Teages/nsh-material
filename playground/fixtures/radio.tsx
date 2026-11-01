@@ -24,11 +24,27 @@ import {
   Radio,
   RadioGroup,
   radioColors,
+  createColorScheme,
+  defineMaterialTheme,
   type RadioGroupOption,
   type RadioTokenContract,
   useCompTokens,
   RADIO_TOKENS,
 } from "../../src";
+
+/** The app theme registering the radio under the hub's namespace, so the
+ * fixture can prove a SCOPED override of a state row reaches the resolver
+ * (the scope chain, not just the default tree). */
+const radioApp = defineMaterialTheme<{ radioButton: RadioTokenContract }>({
+  comp: { radioButton: RADIO_TOKENS },
+});
+
+/** A resolver probe bound in ITS OWN theme scope (so a provider override is
+ * visible to the `useCompTokens` read). */
+function ScopedPressedProbe(props: { id: string }) {
+  const tokens = useCompTokens<RadioTokenContract>("radioButton", RADIO_TOKENS);
+  return <Probe id={props.id} color={radioColors({ interaction: "pressed" }, tokens).pressedRipple} />;
+}
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -97,7 +113,7 @@ function BareRow(props: { id: string; disabled?: boolean; initial?: boolean }) {
 }
 
 function RadioDemoApp() {
-  const radioTokens = useCompTokens<RadioTokenContract>("radio", RADIO_TOKENS);
+  const radioTokens = useCompTokens<RadioTokenContract>("radioButton", RADIO_TOKENS);
   const rc = (state: Parameters<typeof radioColors>[0]) => radioColors(state, radioTokens);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
@@ -132,7 +148,8 @@ function RadioDemoApp() {
         <Probe id="probe-sel-pressed-base" color={rc({ selected: true }).pressedBase} />
         <Probe id="probe-sel-pressed-ripple" color={rc({ selected: true }).pressedRipple} />
         <Probe id="probe-unsel-icon" color={rc({}).icon} />
-        <Probe id="probe-unsel-interacted-icon" color={rc({ interacted: true }).icon} />
+        <Probe id="probe-unsel-interacted-icon" color={rc({ interaction: "focus" }).icon} />
+        <Probe id="probe-sel-pressed-icon" color={rc({ selected: true, interaction: "pressed" }).icon} />
         <Probe id="probe-unsel-hover-layer" color={rc({}).hoverLayer} />
         <Probe id="probe-unsel-focus-layer" color={rc({}).focusLayer} />
         <Probe id="probe-unsel-pressed-base" color={rc({}).pressedBase} />
@@ -141,6 +158,24 @@ function RadioDemoApp() {
         <Probe id="probe-disabled-unsel-icon" color={rc({ disabled: true }).icon} />
         <Probe id="probe-label" color={rc({}).label} />
         <Probe id="probe-disabled-label" color={rc({ disabled: true }).label} />
+
+        {/* Scoped override of the unselected pressed state-layer color:
+            the base scope and a nested provider each bind their own
+            `useCompTokens`, so the resolver read differs only by scope. */}
+        <ScopedPressedProbe id="probe-base-pressed" />
+        <radioApp.Provider scheme={createColorScheme("#6750a4")}>
+          <radioApp.Provider
+            overrides={{
+              comp: {
+                radioButton: {
+                  unselected: { pressed: { stateLayer: { color: "#00ff00" } } },
+                },
+              },
+            }}
+          >
+            <ScopedPressedProbe id="probe-ov-pressed" />
+          </radioApp.Provider>
+        </radioApp.Provider>
       </View>
     </Scroll>
   );

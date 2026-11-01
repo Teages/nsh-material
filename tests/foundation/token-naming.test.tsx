@@ -20,7 +20,7 @@
  * carousel, chip, date-picker, date-range-picker, dialog,
  * docked-toolbar, fab, fab-menu, floating-toolbar, list, loading-indicator,
  * menu, navigation-bar, navigation-drawer, navigation-rail, navigation-suite,
- * progress, pull-to-refresh, radio, rich-tooltip, scroll-field, scrollbar,
+ * * progress, pull-to-refresh, rich-tooltip, scroll-field, scrollbar,
  * search-bar, search-view, segmented-button, side-sheet, slider, snackbar,
  * split-button, switch, tabs, text-field, time-picker, tooltip, top-app-bar.
  */
@@ -32,6 +32,7 @@ import { CARD_TOKENS, CARD_TOKEN_NAMES } from "../../src/components/card/tokens"
 import { ICON_BUTTON_TOKENS } from "../../src/components/button/icon-button-tokens";
 import { DIVIDER_TOKENS } from "../../src/components/divider/tokens";
 import { CHECKBOX_TOKENS } from "../../src/components/checkbox/tokens";
+import { RADIO_TOKENS } from "../../src/components/radio/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -65,6 +66,10 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     namespaces: [["comp.divider", DIVIDER_TOKENS as unknown as Record<string, unknown>]],
   },
   {
+    family: "radio",
+    namespaces: [["comp.radioButton", RADIO_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
     // IconButton shares the Button pilot's folder but owns the hub's
     // `md.comp.icon-button.*` namespace (`comp.iconButton.*`); variants AND
     // sizes are children of that one namespace, unlike Card's prefixed sets.
@@ -88,6 +93,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   "icon-button": /^comp\.iconButton\.(standard|filled|tonal|outlined|tinted|xsmall|small|medium|large|xlarge)\./,
   divider: /^comp\.divider\./,
   checkbox: /^comp\.checkbox\./,
+  radio: /^comp\.radioButton\./,
 };
 
 /** Row segments the legacy shape used; a migrated family must not use them. */
@@ -105,6 +111,10 @@ const LEGACY = [
   // `content`/`stateLayer`/`pressedLayer` row.
   /^comp\.checkbox\.(errorUnselected|errorSelected)\./,
   /^comp\.checkbox\.[a-z]+\.(content|stateLayer|pressedLayer)$/,
+  // The legacy Radio tree used the comp.radio namespace with collapsed
+  // `content`/`interactedContent`/`pressedLayer` rows.
+  /^comp\.radio\./,
+  /^comp\.radioButton\..*\.(content|interactedContent|pressedLayer)$/,
 ];
 
 for (const { family, namespaces } of MIGRATED) {
@@ -168,6 +178,18 @@ test("migrated families expose the dimension rows a theme can override", () => {
   expect(checkbox).toContain("comp.checkbox.unselected.disabled.outline.color");
   expect(checkbox).toContain("comp.checkbox.selected.disabled.container.opacity");
   expect(checkbox).toContain("comp.checkbox.disabled.selected.icon.opacity");
+
+  const radio = leafPaths(RADIO_TOKENS as unknown as Record<string, unknown>, ["comp", "radioButton"]);
+  expect(radio).toContain("comp.radioButton.icon.size");
+  expect(radio).toContain("comp.radioButton.stateLayer.size");
+  expect(radio).toContain("comp.radioButton.selected.icon.color");
+  expect(radio).toContain("comp.radioButton.unselected.icon.color");
+  expect(radio).toContain("comp.radioButton.selected.hover.stateLayer.opacity");
+  expect(radio).toContain("comp.radioButton.unselected.pressed.icon.color");
+  expect(radio).toContain("comp.radioButton.unselected.focus.stateLayer.opacity");
+  expect(radio).toContain("comp.radioButton.disabled.selected.icon.opacity");
+  expect(radio).toContain("comp.radioButton.disabled.unselected.icon.color");
+  expect(radio).toContain("comp.radioButton.label");
 
   // Divider: the hub's whole two-token set is addressable.
   const divider = leafPaths(DIVIDER_TOKENS as unknown as Record<string, unknown>, ["comp", "divider"]);
