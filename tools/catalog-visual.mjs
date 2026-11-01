@@ -1515,6 +1515,10 @@ async function runPixelEvidence(url) {
     readFileSync(join(REPO, 'src', 'foundation', 'tokens', 'color.json'), 'utf8'),
   )
   const baselineLight = baseline.light
+  // The Buttons catalog entry's literal comp-token override
+  // (playground/entries/components/buttons.tsx OVERRIDDEN_FILL, 8-digit there
+  // and 6-digit here because a decoded pixel has no alpha channel).
+  const overriddenCompFill = '#00696a'
 
   // 1. Button state layers read off the filled Button's own pixels.
   await freshHome(url, 1200, 900, 'light')
@@ -1903,6 +1907,79 @@ async function runPixelEvidence(url) {
             label: 'the divider paints md.sys.color.outline',
             ok: hairlineMode.hex === baselineLight.outline,
             detail: `painted ${hairlineMode.hex} vs md.sys.color.outline ${baselineLight.outline} (sheet surface ${surfaceMode.hex})`,
+          },
+        ],
+      }
+    },
+  })
+
+  // 5. A COMPONENT-token override on screen: ONE screenshot and ONE scheme
+  //    holds the same filled Button twice — the baseline instance and a
+  //    sibling inside a registered MaterialThemeProvider that overrides
+  //    md.comp.button.filled.container.color. The fill delta is the override;
+  //    a scheme swap would repaint the whole page, not one button.
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'buttons', 1200)
+  await stateShot('1200-light-comp-token-override', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Buttons — one comp-token override repainting one filled Button beside its baseline twin',
+    assert: [
+      'detail-page',
+      'demo-comp-override-control',
+      'demo-comp-override-themed',
+    ],
+    scrollTo: 'example-buttons-comp-token-override',
+    probe: async () => {
+      await mouseAway()
+      await settle(320)
+      const control = await cropOf(await rectOf('demo-comp-override-control'))
+      const themed = await cropOf(await rectOf('demo-comp-override-themed'))
+      const controlMode = modeColor(control.img)
+      const themedMode = modeColor(themed.img)
+      return {
+        crops: [
+          {
+            name: 'baseline',
+            png: control.png,
+            crop: control.crop,
+            mode: controlMode.hex,
+          },
+          {
+            name: 'overridden',
+            png: themed.png,
+            crop: themed.crop,
+            mode: themedMode.hex,
+          },
+        ],
+        pixels: [
+          {
+            label: 'filled.baseline',
+            hex: controlMode.hex,
+            share: Number(controlMode.share.toFixed(2)),
+          },
+          {
+            label: 'filled.overridden',
+            hex: themedMode.hex,
+            share: Number(themedMode.share.toFixed(2)),
+          },
+        ],
+        checks: [
+          {
+            label: 'the baseline filled Button still paints md.sys.color.primary',
+            ok: controlMode.share > 0.5 && controlMode.hex === baselineLight.primary,
+            detail: `mode ${controlMode.hex} at ${(controlMode.share * 100).toFixed(0)}% vs md.sys.color.primary ${baselineLight.primary}`,
+          },
+          {
+            label: 'the themed sibling paints the overridden md.comp.button.filled.container.color',
+            ok: themedMode.share > 0.5 && themedMode.hex === overriddenCompFill,
+            detail: `mode ${themedMode.hex} at ${(themedMode.share * 100).toFixed(0)}% vs override ${overriddenCompFill}`,
+          },
+          {
+            label: 'the same scheme page holds both fills',
+            ok: controlMode.hex !== themedMode.hex,
+            detail: `baseline ${controlMode.hex} vs overridden ${themedMode.hex}`,
           },
         ],
       }

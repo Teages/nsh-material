@@ -11,7 +11,14 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Button, type ButtonVariant, useMaterialTheme } from "../../../src";
+import {
+  Button,
+  BUTTON_TOKENS,
+  defineMaterialTheme,
+  useMaterialTheme,
+  type ButtonTokenContract,
+  type ButtonVariant,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 function Row(props: { children?: JSX.Element }) {
@@ -240,6 +247,49 @@ function ToggleSizesDemo() {
   );
 }
 
+/** The component-token override scope. Registering ONLY the button namespace
+ * keeps this nested provider's overrides addressed at `comp.button.*` (the
+ * same tree the Button binds in its own body). The catalog's pixel gate
+ * samples this demo's two Buttons in ONE screenshot and ONE scheme, so the
+ * fill delta is the override — not a scheme change. */
+const compOverrideTheme = defineMaterialTheme<{ button: ButtonTokenContract }>({
+  comp: { button: BUTTON_TOKENS },
+});
+
+/** A literal container override (not a sys role) so the sampled fill cannot
+ * coincide with the baseline primary/dark values the gate also checks. */
+const OVERRIDDEN_FILL = "#00696aff";
+
+function CompTokenOverrideDemo() {
+  const md = useMaterialTheme();
+  return (
+    <View class="flex-col gap-3">
+      <Row>
+        <Button variant="filled" label="Baseline" testID="demo-comp-override-control" />
+        <compOverrideTheme.Provider
+          overrides={{
+            comp: {
+              button: {
+                filled: {
+                  container: { color: OVERRIDDEN_FILL },
+                  labelText: { color: "#ffffffff" },
+                },
+              },
+            },
+          }}
+        >
+          <Button variant="filled" label="Overridden" testID="demo-comp-override-themed" />
+        </compOverrideTheme.Provider>
+      </Row>
+      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+        Both filled Buttons render in the same scheme; the right one sits in a
+        registered provider overriding md.comp.button.filled.container.color
+        and label-text.color.
+      </Text>
+    </View>
+  );
+}
+
 export const entry: Entry = {
   id: "buttons",
   section: "components",
@@ -304,6 +354,14 @@ export const entry: Entry = {
       description: "Toggle buttons at XS, S, M, L and XL.",
       source: "catalog",
       Demo: ToggleSizesDemo,
+    },
+    {
+      id: "comp-token-override",
+      title: "Component-token override",
+      description:
+        "The same filled Button with and without a registered md.comp.button.filled override.",
+      source: "catalog",
+      Demo: CompTokenOverrideDemo,
     },
   ],
 };
