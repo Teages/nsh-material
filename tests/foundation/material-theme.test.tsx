@@ -20,7 +20,9 @@
 import { describe, expect, open, test } from "nsh/test";
 
 import { createColorScheme } from "../../src/foundation/color-scheme";
+import { baseThemeFor, tokenPath } from "../../src/foundation/material-theme";
 import { BASELINE_COLOR } from "../../src/foundation/theme";
+import type { ThemeOverrides, ThemeScopeNode } from "../../src/foundation/theme-scope";
 
 const OVERRIDES_FIXTURE = "../../playground/fixtures/material-theme-overrides.tsx";
 const OUTER = createColorScheme("#6750a4");
@@ -187,6 +189,67 @@ describe("MaterialTheme reactivity", () => {
     // It did NOT follow the inner scope's sibling change: that is why tokens
     // are accessors, not values — a style needs the accessor CALL to react.
     expect(app.spanStyle(`id:fx-frozen-text >> ${frozen}`).color).toBe(schemeColor(INNER, "primary"));
+  });
+});
+
+/** A scope node that only assigns `overrides` (the resolver needs nothing
+ * else for a non-color read). */
+function overrideScope(overrides: ThemeOverrides): ThemeScopeNode {
+  return {
+    scheme: () => null,
+    overrides: () => overrides,
+    reset: () => false,
+    parent: null,
+  };
+}
+
+describe("MaterialTheme sys foundations", () => {
+  test("elevation/state/motion are addressable nodes over the design data", () => {
+    const md = baseThemeFor(null);
+    expect(md.sys.elevation.level1().dp).toBe(1);
+    expect(md.sys.elevation.level1().boxShadow).toContain("0 1px 2px");
+    expect(md.sys.elevation.level0().boxShadow).toBeNull();
+    expect(md.sys.state.hover.stateLayerOpacity()).toBe(0.08);
+    expect(md.sys.state.focus.stateLayerOpacity()).toBe(0.1);
+    expect(md.sys.state.pressed.stateLayerOpacity()).toBe(0.1);
+    expect(md.sys.state.dragged.stateLayerOpacity()).toBe(0.16);
+    expect(md.sys.motion.spring.expressive.fastSpatial().stiffness).toBe(800);
+    expect(md.sys.motion.spring.expressive.fastSpatial().damping).toBe(0.6);
+    expect(md.sys.motion.spring.standard.fastSpatial().stiffness).toBe(1400);
+    expect(md.sys.motion.easing.standard()).toEqual([0.2, 0, 0, 1]);
+    expect(md.sys.motion.easing.emphasizedDecelerate()).toEqual([0.05, 0.7, 0.1, 1]);
+    expect(md.sys.motion.duration.short1()).toBe(50);
+    expect(md.sys.motion.duration.extraLong4()).toBe(1000);
+    // The paths are the override addresses, not display names.
+    expect(tokenPath(md.sys.state.pressed.stateLayerOpacity)).toBe(
+      "sys.state.pressed.stateLayerOpacity",
+    );
+    expect(tokenPath(md.sys.elevation.level3)).toBe("sys.elevation.level3");
+    expect(tokenPath(md.sys.motion.spring.expressive.fastSpatial.stiffness)).toBe(
+      "sys.motion.spring.expressive.fastSpatial.stiffness",
+    );
+  });
+
+  test("a scope overrides ONE leaf; siblings and fields keep inheriting", () => {
+    const md = baseThemeFor(
+      overrideScope({
+        sys: {
+          state: { hover: { stateLayerOpacity: 0.2 } },
+          motion: { spring: { expressive: { fastSpatial: { stiffness: 900 } } } },
+          elevation: { level1: { boxShadow: "none" } },
+        },
+      }),
+    );
+    expect(md.sys.state.hover.stateLayerOpacity()).toBe(0.2);
+    expect(md.sys.state.focus.stateLayerOpacity()).toBe(0.1);
+    expect(md.sys.motion.spring.expressive.fastSpatial()).toEqual({
+      stiffness: 900,
+      damping: 0.6,
+    });
+    expect(md.sys.motion.spring.expressive.fastEffects().stiffness).toBe(3800);
+    expect(md.sys.elevation.level1().boxShadow).toBe("none");
+    expect(md.sys.elevation.level1().dp).toBe(1);
+    expect(md.sys.elevation.level2().dp).toBe(3);
   });
 });
 

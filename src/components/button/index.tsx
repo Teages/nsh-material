@@ -53,8 +53,10 @@ import { computed } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import {
+  BUTTON_SIZE_TOKENS,
   BUTTON_TOKENS,
   BUTTON_VARIANTS,
+  type ButtonSizeTokenContract,
   type ButtonTokenContract,
   type VariantData,
 } from "./tokens";
@@ -139,29 +141,7 @@ export interface ButtonProps {
   testID?: string;
 }
 
-/** The elevation column of one variant row (the COLOR columns live in
- * ./button-tokens as md.comp.button.* definitions; this file still reads the
- * elevation/size/shape columns from ./tokens.json). */
-interface SizeData {
-  height: number;
-  outlineWidth: number;
-  typeRole: TypeRole;
-  iconSize: number;
-  shapeRound: CornerToken | "full";
-  shapeSquare: CornerToken | "full";
-  leadingSpace: number;
-  trailingSpace: number;
-  iconLabelSpace: number;
-  pressedShape: CornerToken | "full";
-  pressSpring: SpringToken;
-  /** The selected toggle's resting shape per configuration (hub
-   * md.comp.button.(size).selected.container.shape.(round|square)). */
-  selectedShapeRound: CornerToken | "full";
-  selectedShapeSquare: CornerToken | "full";
-}
-
 const VARIANTS: Record<ButtonVariant, VariantData> = BUTTON_VARIANTS;
-const SIZES = buttonData.size as unknown as Record<ButtonSize, SizeData>;
 
 /** Android gets its pressed feedback from the native ripple (see the
  * header); other platforms render the pressed state layer. */
@@ -169,23 +149,22 @@ const IS_ANDROID = platform.os === "android";
 
 /** The enabled/rest corner radius of a size + shape + toggle state: a
  * selected toggle inverts its configuration (specs.md "When selected" —
- * round rests on the per-size selected corner, square on full). */
-function restCorner(size: ButtonSize, shape: ButtonShape, selected: boolean): number {
-  const s = SIZES[size];
-  const token =
-    shape === "square"
-      ? selected
-        ? s.selectedShapeSquare
-        : s.shapeSquare
-      : selected
-        ? s.selectedShapeRound
-        : s.shapeRound;
-  return cornerRadius(token, s.height);
+ * round rests on the per-size selected corner, square on full). The values
+ * are `md.comp.button.<size>.*` tokens (already radius numbers in pt). */
+function restCorner(
+  sz: ComponentTokenTree<ButtonSizeTokenContract>,
+  shape: ButtonShape,
+  selected: boolean,
+): number {
+  if (shape === "square") {
+    return selected ? sz.selected.container.shape.square() : sz.container.shape.square();
+  }
+  return selected ? sz.selected.container.shape.round() : sz.container.shape.round();
 }
 
 /** The pressed corner radius (the Expressive shape-shift target). */
-function pressedCorner(size: ButtonSize): number {
-  return cornerRadius(SIZES[size].pressedShape, SIZES[size].height);
+function pressedCorner(sz: ComponentTokenTree<ButtonSizeTokenContract>): number {
+  return sz.pressed.container.shape();
 }
 
 /** The colors of a Button for a variant + toggle/disabled state, read from the
@@ -282,13 +261,16 @@ export function Button(props: ButtonProps) {
   const size = props.size ?? "md";
   const shape = props.shape ?? "round";
   const v = VARIANTS[variant];
-  const s = SIZES[size];
   const ripple = createRipple();
   /** The Button's own component tokens (md.comp.button.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; this is also why an UNREGISTERED button still renders: the defaults
    * live in the component's definition, not in the app's theme type. */
   const tokens = useCompTokens<ButtonTokenContract>("button", BUTTON_TOKENS);
+  /** This instance's size row (`md.comp.button.<size>.*`). The handle is
+   * bound here; every VALUE is read inside a JSX expression below, so a
+   * theme override of a size token re-resolves instead of freezing. */
+  const sz = tokens[BUTTON_SIZE_TOKENS[size]];
 
   /** The button's colors for its current variant/toggle/disabled state (null
    * container = transparent; null outline = no border). Every input is read
@@ -353,7 +335,7 @@ export function Button(props: ButtonProps) {
             }
           : undefined
       }
-      hitSlop={hitSlopForTarget(s.height, s.height)}
+      hitSlop={hitSlopForTarget(sz.container.height(), sz.container.height())}
       testID={props.testID}
       onTouchStart={(e) => {
         if (!props.disabled && !props.loading) ripple.touchProps.onTouchStart(e);
@@ -374,23 +356,23 @@ export function Button(props: ButtonProps) {
       class={props.class}
       style={[
         {
-          height: s.height,
-          paddingLeft: s.leadingSpace,
-          paddingRight: s.trailingSpace,
-          borderRadius: restCorner(size, shape, engaged() && props.selected === true),
-          borderWidth: variant === "outlined" && colors().outline ? s.outlineWidth : 0,
+          height: sz.container.height(),
+          paddingLeft: sz.leadingSpace(),
+          paddingRight: sz.trailingSpace(),
+          borderRadius: restCorner(sz, shape, engaged() && props.selected === true),
+          borderWidth: variant === "outlined" && colors().outline ? sz.outlined.outline.width() : 0,
           borderColor: colors().outline ?? undefined,
           backgroundColor: colors().container ?? undefined,
           ...elevationStyle(v.elevation.rest),
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          columnGap: s.iconLabelSpace,
+          columnGap: sz.iconLabelSpace(),
           minWidth: buttonData.behavior.minWidth,
           alignSelf: props.fullWidth ? undefined : "flex-start",
           ...(props.fullWidth ? { width: "100%" } : {}),
           transitionProperty: "backgroundColor, borderRadius, borderColor",
-          ...springTransition(spring(s.pressSpring)),
+          ...springTransition(sz.pressed.container.cornerSize.motion.spring()),
           overflow: "hidden",
         },
         props.style,
@@ -401,7 +383,7 @@ export function Button(props: ButtonProps) {
       focusStyle={{
         backgroundColor: layeredBackground(STATE_LAYER_OPACITY.focus) ?? undefined,
       }}
-      activeStyle={{ borderRadius: pressedCorner(size) }}
+      activeStyle={{ borderRadius: pressedCorner(sz) }}
       disabledStyle={{
         // The disabled container/content/outline colors come from the
         // base style via `colors()` (disabled-aware); the patch only has
@@ -425,13 +407,13 @@ export function Button(props: ButtonProps) {
           }
         />
       ) : (
-        renderIconSlot(props.icon, s.iconSize, colors().content)
+        renderIconSlot(props.icon, sz.icon.size(), colors().content)
       )}
       {props.children ??
         (props.label != null ? (
-          <Text style={[typeStyle(s.typeRole), { color: colors().content }]}>{props.label}</Text>
+          <Text style={[sz.labelText(), { color: colors().content }]}>{props.label}</Text>
         ) : null)}
-      {renderIconSlot(props.trailingIcon, s.iconSize, colors().content)}
+      {renderIconSlot(props.trailingIcon, sz.icon.size(), colors().content)}
     </View>
   );
 }

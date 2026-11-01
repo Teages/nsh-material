@@ -5,8 +5,21 @@
  * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
  * button) or an explicit DERIVATION
  * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
- * content). Sizes, shapes, elevation and springs are not tokens yet — ./button
- * reads them from ./tokens.json.
+ * content), and every non-color value is an nsh-native literal or a live
+ * reference (`md.sys.shape.corner.*`, `md.sys.type.*`, `md.sys.motion.*`).
+ *
+ * ## Two token groups
+ *
+ * - **variant rows** (`<variant>.*`) — the color columns and, still read
+ *   directly from ./tokens.json, each variant's elevation set;
+ * - **size rows** (`<size>.*`, `xsmall`…`xlarge`) — the hub's LENGTH / SHAPE /
+ *   TYPOGRAPHY columns: container height and corners, the padding/icon spaces,
+ *   the outlined stroke width, the label TextStyle and the pressed-corner
+ *   spring. Multi-word segments are camelCased (`labelText`), the repo's
+ *   established spelling for spec IDs like `label-text`.
+ *
+ * The `size` PROP keeps its short spelling (`xs`…`xl`); BUTTON_SIZE_TOKENS is
+ * the one mapping to the spec's token row names.
  *
  * ## Where the tables come from
  *
@@ -40,6 +53,11 @@
  *
  *   md.comp.button.<variant>.{container,content,stateLayer,outline}
  *   md.comp.button.<variant>.disabled.{…}
+ *   md.comp.button.<size>.container.{height,shape.round,shape.square}
+ *   md.comp.button.<size>.selected.container.shape.{round,square}
+ *   md.comp.button.<size>.pressed.container.{shape,cornerSize.motion.spring.*}
+ *   md.comp.button.<size>.{leadingSpace,trailingSpace,iconLabelSpace,labelText}
+ *   md.comp.button.<size>.icon.size / outlined.outline.width
  *   md.comp.button.<variant>.toggle.{on,unselected,unselectedDisabled,
  *                                   selected,selectedDisabled}
  *
@@ -57,15 +75,24 @@
  * spinner.
  */
 
-import type { ButtonVariant } from "./index";
+import type { TextStyle } from "nsh";
+
+import type { ButtonSize, ButtonVariant } from "./index";
 import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
+import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { withAlpha } from "../../foundation/theme";
-import type { ElevationLevel, RoleName } from "../../foundation/theme";
+import type {
+  CornerToken,
+  ElevationLevel,
+  RoleName,
+  SpringToken,
+  TypeRole,
+} from "../../foundation/theme";
 import buttonData from "./tokens.json";
 
 /** The non-color columns of one variant row in ./tokens.json — the
@@ -87,6 +114,137 @@ export const BUTTON_VARIANTS = buttonData.variant as unknown as Record<
   ButtonVariant,
   VariantData
 >;
+
+/** One size row of ./tokens.json (`md.comp.button.<size>.*`). */
+export interface ButtonSizeData {
+  height: number;
+  outlineWidth: number;
+  typeRole: TypeRole;
+  iconSize: number;
+  shapeRound: CornerToken | "full";
+  shapeSquare: CornerToken | "full";
+  leadingSpace: number;
+  trailingSpace: number;
+  iconLabelSpace: number;
+  pressedShape: CornerToken | "full";
+  pressSpring: SpringToken;
+  selectedShapeRound: CornerToken | "full";
+  selectedShapeSquare: CornerToken | "full";
+}
+
+/** The design data for the five Expressive sizes. */
+export const BUTTON_SIZES = buttonData.size as unknown as Record<ButtonSize, ButtonSizeData>;
+
+/** The spec's size row names (`md.comp.button.small`), keyed by the library's
+ * public `size` prop. The prop spelling stays (`xs`…`xl`); the TOKEN path
+ * follows the hub. */
+export type ButtonSizeToken = "xsmall" | "small" | "medium" | "large" | "xlarge";
+
+/** `size` prop → `md.comp.button.<size>` address. */
+export const BUTTON_SIZE_TOKENS: Readonly<Record<ButtonSize, ButtonSizeToken>> = {
+  xs: "xsmall",
+  sm: "small",
+  md: "medium",
+  lg: "large",
+  xl: "xlarge",
+};
+
+/** One size row's PUBLIC contract: the spec's LENGTH / SHAPE / TYPOGRAPHY
+ * tokens for a button size, as nsh-native values.
+ *
+ * - `container.height`, the spaces, `icon.size` and `outlined.outline.width`
+ *   are point lengths (`LengthValue` → a number in a style).
+ * - `container.shape.*` and `pressed.container.shape` are the resolved
+ *   `borderRadius` numbers in pt, so the nsh style channel consumes them
+ *   directly (a named `md.sys.shape.corner.*` default stays a reference, so a
+ *   theme override of the sys corner still reaches the button).
+ * - `labelText` is the full nsh `TextStyle` fragment (`md.sys.type.<role>`).
+ * - `pressed.container.cornerSize.motion.spring.*` keeps the SPEC's damping
+ *   FRACTION (androidx convention); `springTransition`/`springConfig` convert
+ *   it to the channel nsh needs.
+ */
+export interface ButtonSizeTokenContract {
+  readonly container: {
+    readonly height: number;
+    readonly shape: { readonly round: number; readonly square: number };
+  };
+  readonly selected: {
+    readonly container: {
+      readonly shape: { readonly round: number; readonly square: number };
+    };
+  };
+  readonly pressed: {
+    readonly container: {
+      readonly shape: number;
+      readonly cornerSize: {
+        readonly motion: {
+          readonly spring: { readonly stiffness: number; readonly damping: number };
+        };
+      };
+    };
+  };
+  readonly outlined: { readonly outline: { readonly width: number } };
+  readonly icon: { readonly size: number };
+  readonly iconLabelSpace: number;
+  readonly leadingSpace: number;
+  readonly trailingSpace: number;
+  readonly labelText: TextStyle;
+}
+
+/** A corner default: `full` is half the row's own container height (the
+ * renderer's clamp target), a named corner stays a live `md.sys.shape.corner`
+ * reference. */
+function cornerDefault(
+  shape: CornerToken | "full",
+  height: number,
+): number | ((md: BaseTheme) => TokenNode<number>) {
+  if (shape === "full") return height / 2;
+  return (md) => md.sys.shape.corner[shape];
+}
+
+/** The `md.comp.button.<size>.*` definition of one size row. */
+function sizeTokens(size: ButtonSize): ComponentDefaults<ButtonSizeTokenContract> {
+  const s = BUTTON_SIZES[size];
+  return {
+    container: {
+      height: s.height,
+      shape: {
+        round: cornerDefault(s.shapeRound, s.height),
+        square: cornerDefault(s.shapeSquare, s.height),
+      },
+    },
+    selected: {
+      container: {
+        shape: {
+          round: cornerDefault(s.selectedShapeRound, s.height),
+          square: cornerDefault(s.selectedShapeSquare, s.height),
+        },
+      },
+    },
+    pressed: {
+      container: {
+        shape: cornerDefault(s.pressedShape, s.height),
+        cornerSize: {
+          motion: {
+            // The hub's pressed-corner spring rows reference
+            // md.sys.motion.spring.<scheme>.fastSpatial — one live reference,
+            // never a copied number.
+            spring: {
+              stiffness: (md) => md.sys.motion.spring.expressive[s.pressSpring].stiffness,
+              damping: (md) => md.sys.motion.spring.expressive[s.pressSpring].damping,
+            },
+          },
+        },
+      },
+    },
+    outlined: { outline: { width: s.outlineWidth } },
+    icon: { size: s.iconSize },
+    iconLabelSpace: s.iconLabelSpace,
+    leadingSpace: s.leadingSpace,
+    trailingSpace: s.trailingSpace,
+    labelText: (md) => md.sys.type[s.typeRole],
+  };
+}
 
 /** One color row's PUBLIC value contract (the override surface of
  * `md.comp.button.<variant>.<row>.*`). Declared BEFORE the defaults; see the
@@ -133,6 +291,11 @@ export interface ButtonTokenContract {
   elevated: ButtonVariantContract;
   outlined: ButtonVariantContract;
   text: ButtonVariantContract;
+  xsmall: ButtonSizeTokenContract;
+  small: ButtonSizeTokenContract;
+  medium: ButtonSizeTokenContract;
+  large: ButtonSizeTokenContract;
+  xlarge: ButtonSizeTokenContract;
 }
 
 /** The disabled container/content pair every variant shares
@@ -166,6 +329,11 @@ function filledDisabledRow(stateLayer: RoleName): ComponentDefaults<ButtonRowCon
  * against the contract above (a wrong or missing default is a compile
  * error; the public type never comes from `typeof BUTTON_TOKENS`). */
 export const BUTTON_TOKENS: ComponentDefaults<ButtonTokenContract> = {
+  xsmall: sizeTokens("xs"),
+  small: sizeTokens("sm"),
+  medium: sizeTokens("md"),
+  large: sizeTokens("lg"),
+  xlarge: sizeTokens("xl"),
   filled: {
     container: (md) => md.sys.color.primary,
     content: (md) => md.sys.color.onPrimary,

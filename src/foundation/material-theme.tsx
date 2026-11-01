@@ -43,10 +43,20 @@ import {
   roleAtScope,
   typeAtScope,
 } from "./theme-resolve";
-import type { CornerToken, RoleName, TypeRole } from "./theme";
+import type {
+  CornerToken,
+  DurationToken,
+  EasingToken,
+  ElevationLevel,
+  RoleName,
+  SpringSpec,
+  SpringToken,
+  TypeRole,
+} from "./theme";
 import { themeScope } from "./theme-scope";
 import type { ThemeOverrides, ThemeScopeNode } from "./theme-scope";
-import type { TokenDefaults, TokenNamespace, TokenNode } from "./token-node";
+import { pathValue } from "./theme-scope";
+import type { TokenDefaultNode, TokenDefaults, TokenNamespace, TokenNode } from "./token-node";
 import { tokenNodeAt, tokenPath } from "./token-node";
 
 /** A token node (see ./token-node): property access extends the path, calling
@@ -75,8 +85,38 @@ export interface BaseTheme {
     readonly shape: {
       readonly corner: TokenNode<Record<CornerToken, number>>;
     };
+    /** `md.sys.elevation.level0..5` — the spec's elevation rows: the depth
+     * in dp plus the nsh `boxShadow` channel that renders it. */
+    readonly elevation: TokenNode<Record<ElevationLevel, ElevationRow>>;
+    /** `md.sys.state.<state>.stateLayerOpacity` — the four interaction-state
+     * opacity tokens (`md.sys.state.hover.state-layer-opacity` in the hub). */
+    readonly state: TokenNode<{
+      readonly hover: { readonly stateLayerOpacity: number };
+      readonly focus: { readonly stateLayerOpacity: number };
+      readonly pressed: { readonly stateLayerOpacity: number };
+      readonly dragged: { readonly stateLayerOpacity: number };
+    }>;
+    /** `md.sys.motion.*` — spring physics, easing curves and durations.
+     * The scheme is the androidx MotionScheme axis (the expressive scheme is
+     * the M3 default); `fastEffects`, `standardAccelerate`, `short1` keep the
+     * library's established camelCase segment spellings. */
+    readonly motion: TokenNode<{
+      readonly spring: Record<MotionSchemeName, Record<SpringToken, SpringSpec>>;
+      readonly easing: Record<EasingToken, readonly number[]>;
+      readonly duration: Record<DurationToken, number>;
+    }>;
   };
 }
+
+/** One `md.sys.elevation.level*` row: the token's value in dp plus the nsh
+ * style channel (`boxShadow`) that draws it. */
+export interface ElevationRow {
+  readonly dp: number;
+  readonly boxShadow: string | null;
+}
+
+/** The androidx motion-scheme axis (`expressive` is the M3 default). */
+export type MotionSchemeName = "expressive" | "standard";
 
 /** The standard theme (`md.ref` + `md.sys`). Component tokens live on the
  * app's own theme created by `defineMaterialTheme`. */
@@ -85,6 +125,9 @@ export type MaterialTheme = BaseTheme;
 const ROLE_KEYS = ROLE_NAMES as readonly RoleName[];
 const TYPE_KEYS = Object.keys(sys.type.baseline) as readonly TypeRole[];
 const CORNER_KEYS = Object.keys(sys.shape.corner) as readonly CornerToken[];
+const ELEVATION_KEYS = Object.keys(sys.elevation.levels) as readonly ElevationLevel[];
+const STATE_KEYS = ["hover", "focus", "pressed", "dragged"] as const;
+const MOTION_KEYS = ["spring", "easing", "duration"] as const;
 const REF_KEYS = REF_PALETTES.flatMap((palette) =>
   REF_TONES.map((tone) => `${palette}${tone}` as RefKey),
 );
@@ -119,6 +162,26 @@ function refDefaults(): TokenDefaults {
  * (`{ fontWeight: 700 }`) merges over the baseline fragment — the resolver owns
  * that, this layer only publishes the baseline.
  */
+/**
+ * The design-data node at `path`: a JSON object is a GROUP (its keys are
+ * addressable), an array or a scalar is ONE value. This is the generic form
+ * for data blocks whose shape already matches the token paths
+ * (`sys.motion.*`); blocks that need a rename keep an explicit branch.
+ */
+function dataAt(data: unknown, path: readonly string[]): TokenDefaultNode | undefined {
+  let value: unknown = data;
+  for (const segment of path) {
+    if (Array.isArray(value) || typeof value !== "object" || value === null) return undefined;
+    if (!(segment in (value as Record<string, unknown>))) return undefined;
+    value = (value as Record<string, unknown>)[segment];
+  }
+  if (value === undefined) return undefined;
+  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+    return { kind: "group", keys: Object.keys(value) };
+  }
+  return { kind: "value", value };
+}
+
 function sysDefaults(): TokenDefaults {
   return {
     at(path) {
@@ -142,6 +205,31 @@ function sysDefaults(): TokenDefaults {
         if (b === undefined) return { kind: "group", keys: CORNER_KEYS };
         if (path.length > 3) return undefined;
         return { kind: "value", value: sys.shape.corner[b as CornerToken] };
+      }
+      // `md.sys.elevation.level*` — the spec flattens the levels directly
+      // under the layer; the data keeps them under `levels`, so this branch is
+      // the one rename between the data file and the token path.
+      if (layer === "elevation") {
+        if (a === undefined) return { kind: "group", keys: ELEVATION_KEYS };
+        if (b !== undefined) return undefined; // fields of a level read through its value
+        const row = sys.elevation.levels[a as ElevationLevel];
+        return row === undefined ? undefined : { kind: "value", value: row };
+      }
+      // `md.sys.state.<state>.stateLayerOpacity` — the hub path; the data
+      // groups all four rows under `stateLayerOpacity`.
+      if (layer === "state") {
+        if (a === undefined) return { kind: "group", keys: STATE_KEYS };
+        if (b !== undefined) return undefined;
+        if (!(STATE_KEYS as readonly string[]).includes(a)) return undefined;
+        const opacity = sys.state.stateLayerOpacity[a as (typeof STATE_KEYS)[number]];
+        return { kind: "value", value: { stateLayerOpacity: opacity } };
+      }
+      // `md.sys.motion.{spring,easing,duration}` — the data already matches
+      // the spec's shape, so the node tree walks it directly.
+      if (layer === "motion") {
+        if (a === undefined) return { kind: "group", keys: MOTION_KEYS };
+        if (!(MOTION_KEYS as readonly string[]).includes(a)) return undefined;
+        return dataAt(sys.motion, path.slice(1));
       }
       return undefined;
     },
@@ -172,7 +260,10 @@ function themeFor(node: ThemeScopeNode | null): BaseTheme {
       if (path[0] === "shape" && path[1] === "corner" && path.length === 3) {
         return cornerAtScope(scope, path[2] as CornerToken);
       }
-      return undefined;
+      // Everything else (`sys.elevation`, `sys.state`, `sys.motion`) is a
+      // plain assignment read: nothing here has a scheme or a bulk form, so
+      // the generic override path is the correct scope answer.
+      return pathValue(scope.overrides(), ["sys", ...path]);
     },
   };
   function at<T>(ns: TokenNamespace, path: readonly string[]): TokenNode<T> {
@@ -184,6 +275,9 @@ function themeFor(node: ThemeScopeNode | null): BaseTheme {
       color: at(sysNs, ["color"]),
       type: at(sysNs, ["type"]),
       shape: { corner: at(sysNs, ["shape", "corner"]) },
+      elevation: at(sysNs, ["elevation"]),
+      state: at(sysNs, ["state"]),
+      motion: at(sysNs, ["motion"]),
     },
   };
 }

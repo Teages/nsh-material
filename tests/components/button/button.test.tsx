@@ -26,8 +26,14 @@
 import { expect, open, test } from "nsh/test";
 
 import { iconButtonColors } from "../../../src/components/button/index";
-import { BUTTON_TOKENS, type ButtonTokenContract } from "../../../src/components/button/tokens";
+import {
+  BUTTON_SIZE_TOKENS,
+  BUTTON_TOKENS,
+  type ButtonTokenContract,
+} from "../../../src/components/button/tokens";
 import { type ComponentTokenTree, componentTokenTree } from "../../../src/foundation/component-tokens";
+import { tokenPath } from "../../../src/foundation/material-theme";
+import type { ThemeOverrides, ThemeScopeNode } from "../../../src/foundation/theme-scope";
 import { ICON_BUTTON_TOKENS, type IconButtonTokenContract } from "../../../src/components/button/icon-button-tokens";
 import buttonData from "../../../src/components/button/tokens.json";
 import iconButtonData from "../../../src/components/button/icon-button.json";
@@ -522,4 +528,71 @@ test("icon button size/width: ONE instance re-resolves its frame when the props 
   await app.waitFor("text:128x96");
   await app.press("id:ib-dynamic");
   await app.waitFor("text:40x40");
+});
+
+/** A scope node that only assigns `overrides` — enough for a component token
+ * whose defaults reference `md.sys.*`. */
+function overrideScope(overrides: ThemeOverrides): ThemeScopeNode {
+  return {
+    scheme: () => null,
+    overrides: () => overrides,
+    reset: () => false,
+    parent: null,
+  };
+}
+
+test("size tokens: md.comp.button.<size>.* are spec-addressed and nsh-native", () => {
+  const tree = componentTokenTree(BUTTON_TOKENS, null, "button");
+  // The override addresses follow the hub's size rows (xsmall…xlarge), while
+  // the public `size` prop keeps its xs…xl spelling.
+  expect(BUTTON_SIZE_TOKENS.md).toBe("medium");
+  expect(tokenPath(tree.medium.container.height)).toBe("comp.button.medium.container.height");
+  expect(tokenPath(tree.large.labelText)).toBe("comp.button.large.labelText");
+  // LENGTH rows are pt numbers and match tokens.json (one value source).
+  expect(tree.medium.container.height()).toBe(buttonData.size.md.height);
+  expect(tree.medium.leadingSpace()).toBe(buttonData.size.md.leadingSpace);
+  expect(tree.medium.trailingSpace()).toBe(buttonData.size.md.trailingSpace);
+  expect(tree.medium.iconLabelSpace()).toBe(buttonData.size.md.iconLabelSpace);
+  expect(tree.medium.icon.size()).toBe(buttonData.size.md.iconSize);
+  expect(tree.medium.outlined.outline.width()).toBe(buttonData.size.md.outlineWidth);
+  expect(tree.xlarge.container.height()).toBe(buttonData.size.xl.height);
+  // SHAPE rows are resolved borderRadius numbers (nsh's channel), not names.
+  expect(tree.medium.container.shape.round()).toBe(buttonData.size.md.height / 2);
+  expect(tree.medium.container.shape.square()).toBe(16); // sys.shape.corner.large
+  expect(tree.medium.selected.container.shape.round()).toBe(16);
+  expect(tree.medium.selected.container.shape.square()).toBe(buttonData.size.md.height / 2);
+  expect(tree.medium.pressed.container.shape()).toBe(12); // sys.shape.corner.medium
+  // TYPOGRAPHY is the whole nsh TextStyle of the size's type role.
+  expect(tree.medium.labelText().fontSize).toBe(16);
+  expect(tree.medium.labelText().lineHeight).toBe(24);
+  expect(tree.medium.labelText().fontWeight).toBe(500);
+  // The pressed-corner spring keeps the token's damping FRACTION; the
+  // channel conversion stays in springTransition/springConfig.
+  expect(tree.medium.pressed.container.cornerSize.motion.spring()).toEqual({
+    stiffness: 800,
+    damping: 0.6,
+  });
+});
+
+test("size tokens: sys overrides reach the button through the references", () => {
+  const tree = componentTokenTree(
+    BUTTON_TOKENS,
+    overrideScope({
+      sys: {
+        shape: { corner: { large: 30 } },
+        motion: { spring: { expressive: { fastSpatial: { stiffness: 900 } } } },
+        type: { titleMedium: { fontSize: 18 } },
+      },
+    }),
+    "button",
+  );
+  expect(tree.medium.container.shape.square()).toBe(30);
+  expect(tree.medium.container.shape.round()).toBe(buttonData.size.md.height / 2);
+  expect(tree.medium.selected.container.shape.round()).toBe(30);
+  expect(tree.medium.pressed.container.cornerSize.motion.spring()).toEqual({
+    stiffness: 900,
+    damping: 0.6,
+  });
+  expect(tree.medium.labelText().fontSize).toBe(18);
+  expect(tree.medium.labelText().fontWeight).toBe(500);
 });

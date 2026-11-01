@@ -26,7 +26,15 @@ import type { Accessor } from "nsh";
 
 import type { ColorScheme } from "./color-scheme";
 import type { RefKey } from "../color/ref";
-import type { CornerToken, RoleName, TypeRole } from "./theme";
+import type {
+  CornerToken,
+  DurationToken,
+  EasingToken,
+  ElevationLevel,
+  RoleName,
+  SpringToken,
+  TypeRole,
+} from "./theme";
 
 /** A color that differs per appearance, for a `sys.color.*` assignment. */
 export interface ColorPair {
@@ -58,6 +66,24 @@ export interface ThemeOverrides {
     type?: Partial<Record<TypeRole, unknown>>;
     shape?: {
       corner?: Partial<Record<CornerToken, number>>;
+    };
+    /** `md.sys.elevation.level*` — the dp value or the nsh boxShadow channel
+     * (or a single field of a level). */
+    elevation?: Partial<Record<ElevationLevel, { dp?: number; boxShadow?: string | null }>>;
+    /** `md.sys.state.<state>.stateLayerOpacity`. */
+    state?: Partial<
+      Record<"hover" | "focus" | "pressed" | "dragged", { stateLayerOpacity?: number }>
+    >;
+    /** `md.sys.motion.*` — a whole spring row, one curve, or one duration. */
+    motion?: {
+      spring?: Partial<
+        Record<
+          "expressive" | "standard",
+          Partial<Record<SpringToken, { stiffness?: number; damping?: number }>>
+        >
+      >;
+      easing?: Partial<Record<EasingToken, readonly number[]>>;
+      duration?: Partial<Record<DurationToken, number>>;
     };
   };
   /** The component layer (md.comp.*) — owned by component definitions. */

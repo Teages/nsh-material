@@ -58,9 +58,12 @@ describe("component tokens: definitions", () => {
     walk(BUTTON_TOKENS as Record<string, unknown>, ["comp", "button"]);
     expect(paths).toContain("comp.button.filled.container");
     expect(paths).toContain("comp.button.outlined.toggle.selected.outline");
+    expect(paths).toContain("comp.button.medium.container.height");
     // 5 variants × (4 resting + 4 disabled + 4 toggle rows × 4 slots + the
-    // toggle switch) — the shape the resolver and the type both rely on.
-    expect(paths.length).toBe(5 * (4 + 4 + 1 + 16));
+    // toggle switch) + 5 size rows × (3 frame + 2 selected corners + 1 pressed
+    // corner + 2 spring fields + 4 spaces/icon/type + 1 outline) — the shape
+    // the resolver and the type both rely on.
+    expect(paths.length).toBe(5 * (4 + 4 + 1 + 16) + 5 * 14);
   });
 
   test("a definition is a tree of accessors, not of values", () => {

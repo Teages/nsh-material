@@ -151,6 +151,26 @@ official rows, 0..72pt on an 8dp base, named as the hub prints them
 (`space100` = `md.sys.measurement.space100`). A length is a number in a
 `style`, never a class.
 
+**Elevation / state / motion** are addressable nodes over `tokens/sys.json`
+and overridable through `MaterialThemeProvider`'s `overrides.sys.*`:
+`md.sys.elevation.level1()` (`{ dp, boxShadow }`),
+`md.sys.state.hover.stateLayerOpacity()` (0.08),
+`md.sys.motion.spring.expressive.fastSpatial()` (the token's damping
+FRACTION, 0.6 — `springConfig()` converts it to nsh's damping coefficient),
+`md.sys.motion.easing.*()`, `md.sys.motion.duration.short1()`. The helpers
+(`elevationStyle`, `spring`, `springConfig`, `bezier`, `duration`,
+`STATE_LAYER_OPACITY`) still read the same data directly; routing them
+through the scope nodes is a staged migration, and a component that needs an
+override today reads the node (Button's size rows do).
+
+**Component size rows** follow the hub's LENGTH / SHAPE / TYPOGRAPHY columns:
+`md.comp.button.<size>.container.height`, `.container.shape.round`,
+`leadingSpace`, `labelText`, `outlined.outline.width`, … . Values are
+nsh-native (a length is a pt number, `labelText` is a whole `TextStyle`,
+shape rows are resolved `borderRadius` numbers); multi-word segments are
+camelCased (`labelText` for the hub's `label-text`) and `md.sys.type` keeps
+its established name for the hub's `md.sys.typescale`.
+
 **Type roles are read as a whole row.** `typeStyle("<role>")` (from
 `foundation/theme`, rows in `tokens/sys.json`) gives size, line height, weight
 and tracking together; there is no separate weight/tracking-only table.
