@@ -1,7 +1,8 @@
 /**
  * MD3 Expressive connected button group for nsh, rebuilt on the token-data
- * architecture (L1 component tokens ./button-group/tokens.ts +
- * ./tokens.json's non-color columns + sys.json → L2
+ * architecture (L1 component tokens ./tokens.ts — colors, hub geometry,
+ * shape, state and press-width rows — plus ./tokens.json's cross-set content
+ * metrics/provenance + sys.json → L2
  * ../../foundation/theme.ts → this renderer; ../button/index.tsx is the reference implementation,
  * ../segmented-button/index.tsx / ../split-button/index.tsx the closest siblings —
  * per-segment press hosts with per-corner radii).
@@ -36,7 +37,7 @@
  *   24dp side padding) — the button-group page defers content metrics to
  *   the button specs, which is the applied evidence (the legacy
  *   label-large/18dp/16dp md row is recorded as superseded).
- * - Colors: COMPONENT TOKENS (md.comp.button-group.*) in
+ * - Colors: COMPONENT TOKENS (md.comp.buttonGroup.*) in
  *   ./button-group/tokens.ts — the hub defines none for groups ("use the
  *   default button or toggle button color styles"), so the applied rows
  *   project the replaced segmented set: selected container
@@ -137,18 +138,18 @@ import type { JSX, ViewStyle } from "nsh";
 import { computed, LayoutAnimation, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { BUTTON_GROUP_TOKENS, type ButtonGroupTokenContract } from "./tokens";
+import {
+  BUTTON_GROUP_SIZE_TOKENS,
+  BUTTON_GROUP_TOKEN_NAME,
+  BUTTON_GROUP_TOKENS,
+  type ButtonGroupTokenContract,
+} from "./tokens";
 import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import {
   STATE_LAYER_OPACITY,
-  type CornerToken,
-  type SpringToken,
-  type TypeRole,
-  cornerRadius,
   hitSlopForTarget,
-  spring,
   springTransition,
   stateLayerBackground,
   typeStyle,
@@ -211,49 +212,34 @@ export interface ConnectedButtonGroupProps {
   testID?: string;
 }
 
-/** Typed view over the JSON data (JSON values arrive widened to string; the
- * cast documents the schema, which is ours and reviewed by tests). The COLOR
- * tables are component tokens (./button-group/tokens.ts) — the JSON carries
- * only sizes, shapes, metrics, motion and behavior. */
-interface SizeData {
-  height: number;
-  betweenSpace: number;
+/** The cross-set CONTENT metrics from the button sets the button-group page
+ * defers to (`md.comp.button.small` / `md.comp.button.medium`) plus the hub
+ * Measurements' minimum width. These are not button-group token rows, so they
+ * stay in ./tokens.json as sourced cross-set data; every button-group geometry
+ * / shape / press-width row is a component token in ./tokens.ts. */
+interface ContentData {
   leadingSpace: number;
   trailingSpace: number;
   iconLabelSpace: number;
   iconSize: number;
-  typeRole: TypeRole;
-  shape: CornerToken | "full";
-  innerCorner: CornerToken | "full";
-  pressedInnerCorner: CornerToken | "full";
-  selectedInnerCorner: CornerToken | "full";
+  typeRole: import("../../foundation/theme").TypeRole;
   minSegmentWidth: number;
-  pressSpring: SpringToken;
 }
-const SIZES = data.size as unknown as Record<ButtonGroupSize, SizeData>;
+const CONTENT = data.contentMetrics as unknown as Record<ButtonGroupSize, ContentData>;
 
-/** The press-expand spring projection (the JSON's motion.pressExpand):
- * ONE LayoutAnimation config — AnimatedValue cannot bind width/flex, and
- * LayoutAnimation expresses springs as a damping fraction + duration
- * (see the JSON's appliedNote). Read from the data so the renderer and
- * the tests share one source. */
-const PRESS_SPRING_DAMPING = data.motion.pressExpand.springDamping as number;
-const PRESS_SPRING_DURATION = data.motion.pressExpand.springDurationMs as number;
-
-/** The hub's 15% width multiplier (standard sets' pressed.item.width
- * rows; androidx ExpandedRatio 0.15 agrees) as an expansion ratio. */
-const EXPAND_RATIO = (data.motion.pressExpand.widthMultiplier.percent as number) / 100;
+/** The LayoutAnimation DURATION projection (the JSON's motion.pressExpand):
+ * AnimatedValue cannot bind width/flex, and LayoutAnimation expresses springs
+ * as a damping fraction + duration. The damping FRACTION is the standard set's
+ * token row (`standard.<size>.pressed.item.width.motion.spring.damping`), read
+ * live from the tree; only the duration is the documented engineering
+ * projection. */
+const PRESS_SPRING_DURATION = data.motion.pressExpand.springProjection.durationMs as number;
 
 /** Single press feedback: Android's native ripple draws the pressed state
  * (the state-layer color at the pressed alpha); other platforms render
  * the ported ./ripple ink (see the header). */
 const IS_ANDROID = platform.os === "android";
 
-/** The one config used for both the expand and the release commit. */
-const PRESS_LAYOUT_SPRING: import("nsh").LayoutAnimationConfig = {
-  duration: PRESS_SPRING_DURATION,
-  update: { type: "spring", springDamping: PRESS_SPRING_DAMPING },
-};
 
 /** The flex weight of segment `index` of `count` while `pressedIndex` is
  * held down (expand mode) — the spec weight model: resting 1, the pressed
@@ -261,23 +247,29 @@ const PRESS_LAYOUT_SPRING: import("nsh").LayoutAnimationConfig = {
  * padding-free shell per segment (the engine floors flex item basis at
  * padding+border, so the padded segment itself would dilute the shares —
  * see the shell comment in ConnectedButtonGroup and the JSON's
- * widthMultiplier.status); over the shell's flexBasis-0 share the pressed
- * segment therefore gains exactly the 15% multiplier of its resting
- * width, funded proportionally by the neighbors. Exported because the
- * headless test API cannot read layout (see the JSON's
- * widthMultiplier.status). Pure function of the data — safe to call
- * inside JSX. */
-export function segmentGrow(count: number, pressedIndex: number | null, index: number): number {
+ * pressExpand.springProjection note); over the shell's flexBasis-0 share the
+ * pressed segment therefore gains exactly the standard set's multiplier of
+ * its resting width, funded proportionally by the neighbors. `ratio` is the
+ * `standard.<size>.pressed.item.width.multiplier` token read by the caller,
+ * so the model and its spec row cannot disagree. Exported because the
+ * headless test API cannot read layout. Pure function of the data — safe to
+ * call inside JSX. */
+export function segmentGrow(
+  count: number,
+  pressedIndex: number | null,
+  index: number,
+  ratio: number,
+): number {
   if (pressedIndex === null) return 1;
-  if (pressedIndex === index) return 1 + EXPAND_RATIO;
-  return count > 1 ? 1 - EXPAND_RATIO / (count - 1) : 1;
+  if (pressedIndex === index) return 1 + ratio;
+  return count > 1 ? 1 - ratio / (count - 1) : 1;
 }
 
 /** The colors of one segment for a selection/disabled state, read from the
- * component token tree (md.comp.button-group.*) — null = transparent.
+ * component token tree (md.comp.buttonGroup.*) — null = transparent.
  *
  * This is the SAME resolver the component runs and the same paths a theme's
- * `useTheme().comp.button-group.*` reads, so a caller cannot observe a
+ * `useTheme().comp.buttonGroup.*` reads, so a caller cannot observe a
  * different value than the one painted. `tokens` is REQUIRED (a context read
  * belongs in a component body, not a parameter default) — the component
  * passes the tree it bound in its body. Exported because the headless tests
@@ -291,12 +283,18 @@ export function buttonGroupColors(
     disabled?: boolean;
   },
   tokens: ComponentTokenTree<ButtonGroupTokenContract>,
-): { container: string | null; content: string; stateLayer: string } {
+): {
+  container: string | null;
+  labelText: string;
+  icon: string;
+  stateLayer: string;
+} {
   const enabled = state.selected ? tokens.selected : tokens.unselected;
   if (state.disabled) {
     return {
       container: enabled.disabled.container(),
-      content: enabled.disabled.content(),
+      labelText: enabled.disabled.labelText.color(),
+      icon: enabled.disabled.icon.color(),
       // Unused while disabled (the engine skips hover/focus/active);
       // reported for completeness.
       stateLayer: enabled.stateLayer(),
@@ -304,7 +302,8 @@ export function buttonGroupColors(
   }
   return {
     container: enabled.container(),
-    content: enabled.content(),
+    labelText: enabled.labelText.color(),
+    icon: enabled.icon.color(),
     stateLayer: enabled.stateLayer(),
   };
 }
@@ -381,11 +380,14 @@ function renderIconSlot(
 /** A connected group of related actions (NOT a selection control — see the
  * header for the distinction from SegmentedButton). */
 export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
-  /** The group's own component tokens (md.comp.button-group.*), bound to the
+  /** The group's own component tokens (md.comp.buttonGroup.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; this is also why an UNREGISTERED group still renders: the defaults
    * live in the component's definition, not in the app's theme. */
-  const tokens = useCompTokens<ButtonGroupTokenContract>("button-group", BUTTON_GROUP_TOKENS);
+  const tokens = useCompTokens<ButtonGroupTokenContract>(
+    BUTTON_GROUP_TOKEN_NAME,
+    BUTTON_GROUP_TOKENS,
+  );
 
   // The segment currently held down (expandOnPress mode only).
   const pressed = signal<string | null>(null);
@@ -407,16 +409,50 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
     return id === null ? -1 : props.options.findIndex((o) => o.id === id);
   });
 
+  /** The one LayoutAnimation config used for both the expand and the release
+   * commit. The damping FRACTION is the standard set's live spring token; the
+   * duration is the documented projection in ./tokens.json. */
+  const pressLayoutSpring = (): import("nsh").LayoutAnimationConfig => ({
+    duration: PRESS_SPRING_DURATION,
+    update: { type: "spring", springDamping: s().pressSpring.damping },
+  });
+
   /** Announces the frame change, then grows/compresses the segments. */
   const setPressed = (id: string | null) => {
     if (!expand()) return;
-    LayoutAnimation.configureNext(PRESS_LAYOUT_SPRING);
+    LayoutAnimation.configureNext(pressLayoutSpring());
     pressed.set(id);
   };
 
-  // Body runs once: the size data resolves through a computed so a
-  // dynamic `size` prop still re-resolves the metrics.
-  const s = computed(() => SIZES[props.size ?? "md"]);
+  // Body runs once: the size row resolves through a computed so a dynamic
+  // `size` prop still re-resolves BOTH the hub geometry tokens and the
+  // cross-set content metrics. Geometry values are already numbers (the
+  // contract resolves container-relative corners).
+  const s = computed(() => {
+    const key = BUTTON_GROUP_SIZE_TOKENS[props.size ?? "md"];
+    const connected = tokens.connected[key];
+    const standard = tokens.standard[key];
+    const content = CONTENT[props.size ?? "md"];
+    return {
+      height: connected.container.height(),
+      betweenSpace: connected.betweenSpace(),
+      outerCorner: connected.container.shape(),
+      innerCorner: connected.innerCorner.cornerSize(),
+      pressedInnerCorner: connected.pressed.innerCorner.cornerSize(),
+      selectedInnerCorner: connected.selected.innerCorner.cornerSize(),
+      widthMultiplier: standard.pressed.item.width.multiplier(),
+      pressSpring: {
+        stiffness: standard.pressed.item.width.motion.spring.stiffness(),
+        damping: standard.pressed.item.width.motion.spring.damping(),
+      },
+      leadingSpace: content.leadingSpace,
+      trailingSpace: content.trailingSpace,
+      iconLabelSpace: content.iconLabelSpace,
+      iconSize: content.iconSize,
+      typeRole: content.typeRole,
+      minSegmentWidth: content.minSegmentWidth,
+    };
+  });
 
   /** The 48dp target lift stays OFF the between-segment axis so it never
    * pushes a touch target into a neighbor: horizontally the lift is
@@ -480,9 +516,10 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
                 ? "end"
                 : "middle";
           /** The full radius (the outer silhouette + the selected inner
-           * corners — the 50-percent row). */
-          const outer = () => cornerRadius("full", s().height);
-          const morph = () => springTransition(spring(s().pressSpring));
+           * corners — the 50-percent row) — the connected container.shape row
+           * already resolved `full` to half this size row's height. */
+          const outer = () => s().outerCorner;
+          const morph = () => springTransition(s().pressSpring);
 
           // The press host (visual segment). In expand mode it is wrapped
           // in the weight shell below; the testID stays here so probes and
@@ -558,7 +595,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
                 segmentRadii(
                   position(),
                   outer(),
-                  segSelected() ? outer() : cornerRadius(s().innerCorner, s().height),
+                  segSelected() ? s().selectedInnerCorner : s().innerCorner,
                   vertical(),
                 ),
               ]}
@@ -567,7 +604,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
               activeStyle={segmentRadii(
                 position(),
                 outer(),
-                cornerRadius(s().pressedInnerCorner, s().height),
+                s().pressedInnerCorner,
                 vertical(),
               )}
             >
@@ -593,12 +630,12 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
                   {renderIconSlot(
                     o().icon,
                     s().iconSize,
-                    colors().content,
+                    colors().icon,
                     segDisabled(),
                     tokens.unselected.disabled.contentOpacity(),
                   )}
                   {o().label != null ? (
-                    <Text style={[typeStyle(s().typeRole), { color: colors().content }]}>
+                    <Text style={[typeStyle(s().typeRole), { color: colors().labelText }]}>
                       {o().label}
                     </Text>
                   ) : null}
@@ -622,7 +659,12 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
             <View
               style={{
                 flexBasis: 0,
-                flexGrow: segmentGrow(props.options.length, pressedIndex(), index()),
+                flexGrow: segmentGrow(
+                  props.options.length,
+                  pressedIndex(),
+                  index(),
+                  s().widthMultiplier,
+                ),
                 alignItems: "stretch",
               }}
             >

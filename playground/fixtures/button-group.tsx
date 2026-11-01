@@ -6,8 +6,8 @@
  *
  * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): the
  * probe Texts bind `buttonGroupColors` — the component's own resolver, over the
- * component TOKEN TREE this page binds (`useCompTokens<ButtonGroupTokenContract>("button-group", BUTTON_GROUP_TOKENS)`,
- * the same md.comp.button-group.* tree the component reads) — so they verify
+ * component TOKEN TREE this page binds (`useCompTokens<ButtonGroupTokenContract>(BUTTON_GROUP_TOKEN_NAME, BUTTON_GROUP_TOKENS)`,
+ * the same md.comp.buttonGroup.* tree the component reads) — so they verify
  * the RESOLVER's values and reactivity only, NOT the real segment containers'
  * rendered visuals. The headless engine NEVER populates span
  * backgroundColor (dead mechanism), so EVERY probed color — content AND
@@ -23,8 +23,8 @@
  * geometry have no headless observation point (the test API exposes no
  * bounds/layout reads): the expandOnPress group below is exercised END-TO-END
  * (presses report while the machinery runs), the weight model is asserted
- * through the exported `segmentGrow`, and the geometry values are pinned from
- * button-group.json by the data test.
+ * through the exported `segmentGrow`, and the hub geometry values are pinned
+ * from the component token definitions by the tokens test.
  *
  * MECHANICS: spanStyle reads TEXT spans, and a bare top-level `<Text testID>`
  * registers no span range (only NESTED texts do), so each probe is a View
@@ -38,6 +38,7 @@ import {
   ConnectedButtonGroup,
   buttonGroupColors,
   type ButtonGroupOption,
+  BUTTON_GROUP_TOKEN_NAME,
   BUTTON_GROUP_TOKENS,
   useCompTokens,
   Icon,
@@ -68,8 +69,8 @@ function Probe(props: { id: string; color: string }) {
 
 function ButtonGroupDemoApp() {
   // The component token tree the probes resolve through (the component binds
-  // the same tree in its own body — md.comp.button-group.*).
-  const tokens = useCompTokens<ButtonGroupTokenContract>("button-group", BUTTON_GROUP_TOKENS);
+  // the same tree in its own body — md.comp.buttonGroup.*).
+  const tokens = useCompTokens<ButtonGroupTokenContract>(BUTTON_GROUP_TOKEN_NAME, BUTTON_GROUP_TOKENS);
   const c = (state: { selected?: boolean; disabled?: boolean }) =>
     buttonGroupColors(state, tokens);
 
@@ -191,17 +192,17 @@ function ButtonGroupDemoApp() {
             fills, each as a probe Text COLOR. All reads are inline JSX
             expressions so the probes stay reactive across theme switches. */}
         <View style={{ flexDirection: "row", columnGap: 8 }}>
-          <Probe id="probe-sel-content" color={c({ selected: true }).content} />
+          <Probe id="probe-sel-content" color={c({ selected: true }).labelText} />
           <Probe
             id="probe-sel-container"
             color={c({ selected: true }).container ?? "#000000"}
           />
-          <Probe id="probe-unsel-content" color={c({}).content} />
+          <Probe id="probe-unsel-content" color={c({}).labelText} />
         </View>
         <View style={{ flexDirection: "row", columnGap: 8 }}>
           <Probe
             id="probe-sel-disabled-content"
-            color={c({ selected: true, disabled: true }).content}
+            color={c({ selected: true, disabled: true }).labelText}
           />
           <Probe
             id="probe-sel-disabled-container"
@@ -209,7 +210,7 @@ function ButtonGroupDemoApp() {
           />
           <Probe
             id="probe-unsel-disabled-content"
-            color={c({ disabled: true }).content}
+            color={c({ disabled: true }).labelText}
           />
         </View>
       </View>
