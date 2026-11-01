@@ -16,17 +16,21 @@
  * 3. the rows that make a dimension "done" are present (a color row alone is
  *    not a migrated dimension).
  *
- * NOT in MIGRATED yet (the backlog): button-group,
- * date-picker, date-range-picker, fab, fab-menu,
- * menu, navigation-suite,
+ * NOT in MIGRATED yet (the backlog):
+ * date-picker, date-range-picker, fab-menu,
+ * navigation-suite,
  * pull-to-refresh, scroll-field, scrollbar,
- * search-bar, search-view, slider,
- * split-button, text-field, time-picker.
+ * time-picker.
  */
 
 import { expect, test } from "nsh/test";
 
 import { BUTTON_TOKENS } from "../../src/components/button/tokens";
+import { BUTTON_GROUP_TOKENS } from "../../src/components/button-group/tokens";
+import {
+  EXTENDED_FAB_TOKENS,
+  FAB_SPEC_TOKENS,
+} from "../../src/components/fab/tokens";
 import { CARD_TOKENS, CARD_TOKEN_NAMES } from "../../src/components/card/tokens";
 import { ICON_BUTTON_TOKENS } from "../../src/components/button/icon-button-tokens";
 import { DIVIDER_TOKENS } from "../../src/components/divider/tokens";
@@ -55,6 +59,15 @@ import { NAVIGATION_BAR_TOKENS } from "../../src/components/navigation-bar/token
 import { LIST_TOKENS } from "../../src/components/list/tokens";
 import { NAVIGATION_RAIL_TOKENS } from "../../src/components/navigation-rail/tokens";
 import { TOP_APP_BAR_TOKENS } from "../../src/components/top-app-bar/tokens";
+import { MENU_TOKENS } from "../../src/components/menu/tokens";
+import { SPLIT_BUTTON_TOKENS } from "../../src/components/split-button/tokens";
+import {
+  FILLED_TEXT_FIELD_TOKENS,
+  OUTLINED_TEXT_FIELD_TOKENS,
+} from "../../src/components/text-field/tokens";
+import { SEARCH_BAR_TOKENS } from "../../src/components/search-bar/tokens";
+import { SEARCH_VIEW_TOKENS } from "../../src/components/search-view/tokens";
+import { SLIDER_TOKENS } from "../../src/components/slider/tokens";
 import { NAVIGATION_DRAWER_TOKENS } from "../../src/components/navigation-drawer/tokens";
 import { TOOLBAR_TOKENS } from "../../src/components/docked-toolbar/tokens";
 import {
@@ -86,6 +99,15 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
   {
     family: "button",
     namespaces: [["comp.button", BUTTON_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    // The hub's `md.comp.button-group` → `comp.buttonGroup.*`; connected and
+    // standard are children of one namespace, and the projected color rows sit
+    // at the set root (the hub publishes no button-group color rows).
+    family: "button-group",
+    namespaces: [
+      ["comp.buttonGroup", BUTTON_GROUP_TOKENS as unknown as Record<string, unknown>],
+    ],
   },
   {
     family: "checkbox",
@@ -125,6 +147,53 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     // children, not separate registrations.
     family: "navigation-rail",
     namespaces: [["comp.navRail", NAVIGATION_RAIL_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    // The hub's common slider set plus its five size children under ONE
+    // `comp.slider.*` namespace.
+    family: "slider",
+    namespaces: [["comp.slider", SLIDER_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    // The search family's two independent sets: `md.comp.search-bar` and
+    // `md.comp.search-view`.
+    family: "search",
+    namespaces: [
+      ["comp.searchBar", SEARCH_BAR_TOKENS as unknown as Record<string, unknown>],
+      ["comp.searchView", SEARCH_VIEW_TOKENS as unknown as Record<string, unknown>],
+    ],
+  },
+  {
+    // TWO hub namespaces: `md.comp.fab` (size + color sets) and
+    // `md.comp.extended-fab` (size + the tonal color sets). The color rows use
+    // the real set ids (`primary-container` -> `primaryContainer`).
+    family: "fab",
+    namespaces: [
+      ["comp.fab", FAB_SPEC_TOKENS as unknown as Record<string, unknown>],
+      ["comp.extendedFab", EXTENDED_FAB_TOKENS as unknown as Record<string, unknown>],
+    ],
+  },
+  {
+    // TWO independent hub sets, each its own registration / override
+    // namespace (not one shared `comp.textField` tree).
+    family: "text-field",
+    namespaces: [
+      ["comp.filledTextField", FILLED_TEXT_FIELD_TOKENS as unknown as Record<string, unknown>],
+      ["comp.outlinedTextField", OUTLINED_TEXT_FIELD_TOKENS as unknown as Record<string, unknown>],
+    ],
+  },
+  {
+    // The hub's five split-button size sets: `md.comp.split-button` →
+    // `comp.splitButton.<size>.*`; the colors belong to `comp.button.*`.
+    family: "split-button",
+    namespaces: [
+      ["comp.splitButton", SPLIT_BUTTON_TOKENS as unknown as Record<string, unknown>],
+    ],
+  },
+  {
+    // The hub's baseline menu set: `md.comp.menu` → `comp.menu.*`.
+    family: "menu",
+    namespaces: [["comp.menu", MENU_TOKENS as unknown as Record<string, unknown>]],
   },
   {
     // The hub's app-bar sets: `md.comp.app-bar` (common) + the three
@@ -247,6 +316,7 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
 /** The variant/size segment the spec puts directly under the namespace. */
 const SPEC_PREFIX: Record<string, RegExp> = {
   button: /^comp\.button\.(filled|tonal|elevated|outlined|text|xsmall|small|medium|large|xlarge)\./,
+  "button-group": /^comp\.buttonGroup\.(connected\.(small|medium)\.|standard\.(small|medium)\.pressed\.item\.width\.|(selected|unselected)\.)/,
   card: /^comp\.(filledCard|elevatedCard|outlinedCard)\./,
   "icon-button": /^comp\.iconButton\.(standard|filled|tonal|outlined|tinted|xsmall|small|medium|large|xlarge)\./,
   divider: /^comp\.divider\./,
@@ -267,6 +337,12 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   list: /^comp\.list\./,
   "top-app-bar": /^comp\.appBar\.(container|onScroll|title|subtitle|leadingIcon|trailingIcon|icon|small|mediumFlexible|largeFlexible)\.|^comp\.appBar\.(leadingSpace|trailingSpace|iconButtonSpace)$/,
   "navigation-drawer": /^comp\.navigationDrawer\.(container|standard|modal|icon|activeIndicator|labelText|active|inactive|hover|focus|pressed|focusIndicator|headline|scrim)\./,
+  menu: /^comp\.menu\.(container|divider|listItem|cascadingMenuIndicator|focus)\./,
+  "split-button": /^comp\.splitButton\.(xsmall|small|medium|large|xlarge)\./,
+  "text-field": /^comp\.(filledTextField|outlinedTextField)\./,
+  search: /^comp\.(searchBar|searchView)\./,
+  slider: /^comp\.slider\./,
+  fab: /^comp\.(fab\.(container|icon|small|large|(primaryContainer|secondaryContainer|tertiaryContainer|surface)\.)|extendedFab\.(small|large|(primaryContainer|secondaryContainer|tertiaryContainer)\.))/,
   toolbars: /^comp\.toolbar\.(standard|vibrant|docked|floating|item)\./,
   "navigation-rail": /^comp\.navRail\.(collapsed|expanded|item|scrim)\./,
   chip: /^comp\.(assistChip|filterChip|inputChip|suggestionChip)\./,
@@ -335,6 +411,18 @@ const LEGACY = [
   /^comp\.app-bar\./,
   /^comp\.navigation-drawer\./,
   /^comp\.docked-toolbar\./,
+  // The legacy split-button tree used the hyphenated namespace and local
+  // color rows instead of reading the Button sets.
+  /^comp\.split-button\./,
+  // The legacy FAB tree used the API variant names as the set id and a flat
+  // row-level content/stateLayer pair.
+  /^comp\.fab\.[a-z]+\.(container|content|stateLayer)$/,
+  /^comp\.extended-fab\./,
+  /^comp\.search-bar\./,
+  /^comp\.search-view\./,
+  // The legacy text-field tree used one shared `comp.text-field` namespace
+  // with flat rest/focus/error rows.
+  /^comp\.text-field\./,
   /^comp\.floating-toolbar\./,
   /^comp\.list\.(text|leadingIcon|trailingIcon|stateLayer|selected|disabled)\./,
   /^comp\.list\.expand\.itemContainer/,
