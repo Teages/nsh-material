@@ -1,14 +1,14 @@
 /**
- * Targeted validation for the token-stack navigation-rail rebuild: the
+ * Targeted validation for the token-stack navigation rail, migrated onto the
+ * six pinned `md.comp.nav-rail.*` sets (namespace `comp.navRail.*`): the
  * expressive color rows (active label secondary, state layer
- * on-secondary-container in BOTH states — the legacy-correcting ruling;
- * the color tables are md.comp.navigation-rail.* component tokens in
- * ./navigation-rail/tokens.ts, their shape pinned in the definition tests),
- * per-variant geometry pinned against navigation-rail.json's non-color
- * columns + the theme helpers, expanded (standard/modal) + wide + header + alignment
- * variants, typescales, presses (positive control FIRST) and the dark
- * scheme. Theme values asserted here come from src/foundation/tokens/color.json — the test
- * fails if either the data pipeline or the baseline color data drifts.
+ * on-secondary-container in BOTH states — the legacy-correcting ruling), the
+ * per-interaction color+opacity rows, per-variant geometry pinned through the
+ * DEFINITION tree (the JSON no longer carries row values), expanded
+ * (standard/modal) + wide + header + alignment variants, typescales, presses
+ * (positive control FIRST) and the dark scheme. Theme values asserted here
+ * come from src/foundation/tokens/color.json — the test fails if either the
+ * data pipeline or the baseline color data drifts.
  *
  * Wave 5 adds the four navigation-rail axes: the dismissible modal
  * (scrim/Escape → onDismiss, inside presses do not), the responsive
@@ -19,6 +19,11 @@
  * child bounds reads. Bottom alignment's exact placement is a
  * justifyContent pin plus press behavior; the child frame itself is an
  * evidence boundary (no bounds read), recorded here and in the JSON.
+ *
+ * The token wave adds: (a) token-path pins for every hub row under its own
+ * name, (b) the theme-override fixture proving a derived typography aggregate,
+ * a geometry row and an interaction-state row reach REAL consumers, and
+ * (c) the JSON provenance-only invariant.
  */
 
 import { expect, open, test } from "nsh/test";
@@ -30,36 +35,52 @@ import { componentTokenTree } from "../../../src/foundation/component-tokens";
 import type { ComponentDefaults, Derive } from "../../../src/foundation/component-tokens";
 import type { ComponentOverrides } from "../../../src/foundation/define-theme";
 import { navigationRailJustifyContent } from "../../../src/components/navigation-rail/index";
-import { NAVIGATION_RAIL_TOKENS, type NavigationRailTokenContract } from "../../../src/components/navigation-rail/tokens";
-import railData from "../../../src/components/navigation-rail/tokens.json";
 import {
-  cornerRadius,
-  elevationStyle,
-  hitSlopForTarget,
-  type CornerToken,
-} from "../../../src/foundation/theme";
+  NAVIGATION_RAIL_TOKEN_NAME,
+  NAVIGATION_RAIL_TOKENS,
+  type NavigationRailTokenContract,
+} from "../../../src/components/navigation-rail/tokens";
+import railData from "../../../src/components/navigation-rail/tokens.json";
+import { cornerRadius, hitSlopForTarget } from "../../../src/foundation/theme";
 
-/** Type-only: the REAL NavigationRail contract's app override surface. The
- * rail containers and item labels are the animated leaves (View background /
- * Text color); `item.active.indicator` is composited through
- * `withAlpha(..., 0)` while unselected and therefore stays static. */
+/** The rail's own definition tree, addressed by the hub namespace. */
+function railTokens() {
+  return componentTokenTree(NAVIGATION_RAIL_TOKENS, null, NAVIGATION_RAIL_TOKEN_NAME);
+}
+
+/** Type-only: the REAL NavigationRail contract's app override surface. The rail
+ * containers and item labels are the animated leaves (View background / Text
+ * color); `item.active.indicator.color`, the icon colors and every state-layer
+ * color are composited through `withAlpha`/the Icon paint and therefore stay
+ * static. */
 const railOverrideTypeOnly = () => {
-  type RailOverrides = ComponentOverrides<{ "navigation-rail": NavigationRailTokenContract }>;
+  type RailOverrides = ComponentOverrides<{ navRail: NavigationRailTokenContract }>;
   const node = null as unknown as AnimatedNode;
   const ok: RailOverrides = {
-    "navigation-rail": { container: { collapsed: node }, item: { active: { label: node } } },
+    navRail: {
+      collapsed: { container: { color: node } },
+      item: { active: { labelText: { color: node } } },
+    },
   };
   const bad: RailOverrides = {
-    "navigation-rail": {
+    navRail: {
       item: {
         active: {
           // @ts-expect-error the indicator is withAlpha-composited: static
-          indicator: node,
+          indicator: { color: node },
         },
       },
     },
   };
-  return { ok, bad };
+  const badLayer: RailOverrides = {
+    navRail: {
+      item: {
+        // @ts-expect-error the state-layer colors are withAlpha/ripple inputs: static
+        active: { hovered: { stateLayer: { color: node } } },
+      },
+    },
+  };
+  return { ok, bad, badLayer };
 };
 
 /** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
@@ -118,12 +139,27 @@ test("colors: the expressive rows — active label secondary, on-secondary-conta
   expect(app.spanStyle("id:p-vi-label >> text:p-vi-label").color).toBe(LIGHT.onSurfaceVariant);
   expect(app.spanStyle("id:p-vi-state >> text:p-vi-state").color).toBe(LIGHT.onSecondaryContainer);
   // Horizontal (expanded) items: the active label rides the indicator's
-  // content color (hub color-roles figure).
+  // content color (hub color-roles figure), composed from the active icon row.
   expect(app.spanStyle("id:p-hs-label >> text:p-hs-label").color).toBe(LIGHT.onSecondaryContainer);
   expect(app.spanStyle("id:p-hi-label >> text:p-hi-label").color).toBe(LIGHT.onSurfaceVariant);
   // Real spans agree with the resolver (vertical label = secondary).
   expect(app.spanStyle("id:r1-inbox >> text:Inbox").color).toBe(LIGHT.secondary);
   expect(app.spanStyle("id:r3-inbox >> text:Inbox").color).toBe(LIGHT.onSecondaryContainer);
+});
+
+test("colors: the per-interaction rows compose at their OWN token opacities", async () => {
+  const app = await open("../../../playground/fixtures/navigation-rail.tsx");
+  // The hub prints the opacity row once per interaction state; both selection
+  // states read it while each keeps its own color leaf.
+  // active: on-secondary-container #1d192b @ hover 0.08 / focus 0.10 /
+  // pressed 0.10.
+  expect(app.spanStyle("id:p-vs-hover >> text:p-vs-hover").color).toBe("#1d192b14");
+  expect(app.spanStyle("id:p-vs-focus >> text:p-vs-focus").color).toBe("#1d192b1a");
+  expect(app.spanStyle("id:p-vs-ripple >> text:p-vs-ripple").color).toBe("#1d192b1a");
+  // inactive: same color rows → the same composed values.
+  expect(app.spanStyle("id:p-vi-hover >> text:p-vi-hover").color).toBe("#1d192b14");
+  expect(app.spanStyle("id:p-vi-focus >> text:p-vi-focus").color).toBe("#1d192b1a");
+  expect(app.spanStyle("id:p-vi-ripple >> text:p-vi-ripple").color).toBe("#1d192b1a");
 });
 
 test("typescale: vertical items use label-medium, expanded items label-large", async () => {
@@ -143,6 +179,8 @@ test("appearance: dark scheme re-resolves the reactive spans", async () => {
   expect(app.spanStyle("id:r1-starred >> text:Starred").color).toBe(DARK.onSurfaceVariant);
   // The state layer follows the scheme through the resolver probes.
   expect(app.spanStyle("id:p-vi-state >> text:p-vi-state").color).toBe(DARK.onSecondaryContainer);
+  expect(app.spanStyle("id:p-vi-hover >> text:p-vi-hover").color).toBe("#e8def814");
+  expect(app.spanStyle("id:p-vi-focus >> text:p-vi-focus").color).toBe("#e8def81a");
   expect(app.spanStyle("id:p-vs-label >> text:p-vs-label").color).toBe(DARK.secondary);
 });
 
@@ -151,28 +189,27 @@ test("expanded: presses land and the modal container tokens pin", async () => {
   await app.press("id:r3-starred");
   expect(app.texts()).toContain("1");
   expect(app.spanStyle("id:r3-starred >> text:Starred").color).toBe(LIGHT.onSecondaryContainer);
-  // Modal container rows (JSON pins; the modal look itself is runtime
-  // verification: surface-container fill, level-2 shadow, 16dp corners).
-  const expanded = railData.container.expanded;
-  // The modal fill is the `container.modal` token now (surface-container).
-  expect(tokenPath(componentTokenTree(NAVIGATION_RAIL_TOKENS, null, "navigation-rail").container.modal)).toBe(
-    "comp.navigation-rail.container.modal",
+  // Modal container rows (the modal look itself is runtime verification:
+  // surface-container fill, level-2 shadow, 16dp corners).
+  const t = railTokens();
+  expect(tokenPath(t.expanded.modal.container.color)).toBe(
+    "comp.navRail.expanded.modal.container.color",
   );
-  expect(expanded.modalElevation).toBe("level2");
-  expect(expanded.modalShape).toBe("large");
-  expect(cornerRadius(expanded.modalShape as CornerToken, expanded.widthMin)).toBe(16);
-  expect(typeof elevationStyle("level2").boxShadow).toBe("string");
-  expect(expanded.widthMin).toBe(220);
-  expect(expanded.widthMax).toBe(360);
+  expect(t.expanded.modal.container.elevation().dp).toBe(3);
+  expect(t.expanded.modal.container.shape()).toBe("large");
+  expect(cornerRadius(t.expanded.modal.container.shape(), t.expanded.container.width.minimum())).toBe(16);
+  expect(typeof t.expanded.modal.container.elevation().boxShadow).toBe("string");
+  expect(t.expanded.container.width.minimum()).toBe(220);
+  expect(t.expanded.container.width.maximum()).toBe(360);
   // Modal rail renders its destinations.
   expect(app.shows("id:r4-inbox")).toBe(true);
 });
 
 test("wide rail: 96dp container pin, the header FAB works, item presses land past the header", async () => {
   const app = await open("../../../playground/fixtures/navigation-rail.tsx");
-  const collapsed = railData.container.collapsed;
-  expect(collapsed.width).toBe(96);
-  expect(collapsed.narrowWidth).toBe(80);
+  const t = railTokens();
+  expect(t.collapsed.container.width()).toBe(96);
+  expect(t.collapsed.narrow.container.width()).toBe(80);
   // Header slot (FAB) reports its own presses…
   await app.press("id:r2-fab");
   expect(app.texts()).toContain("1");
@@ -190,85 +227,138 @@ test("alwaysShowLabel=false: labels still resolve per state (the fade is runtime
   expect(app.spanStyle("id:r6-starred >> text:Starred").color).toBe(LIGHT.onSurfaceVariant);
 });
 
-test("geometry: navigation-rail.json pins the hub rows the renderer resolves through", () => {
-  const collapsed = railData.container.collapsed;
-  expect(collapsed.topSpace).toBe(44);
-  expect(collapsed.itemVerticalSpace).toBe(4);
-  expect(collapsed.elevation).toBe("level0");
-  const expanded = railData.container.expanded;
-  expect(expanded.betweenItemSpace).toBe(0);
-  expect(expanded.topSpace).toBe(44);
-  const common = railData.item.common;
-  expect(common.iconSize).toBe(24);
-  expect(common.indicatorShape).toBe("full");
-  expect(common.indicatorLeadingSpace).toBe(16);
-  expect(common.indicatorTrailingSpace).toBe(16);
-  expect(common.containerHeight).toBe(64);
-  expect(common.shortContainerHeight).toBe(56);
-  expect(common.containerVerticalSpace).toBe(6);
-  expect(common.headerSpaceMinimum).toBe(40);
-  const vertical = railData.item.vertical;
-  expect(vertical.indicatorHeight).toBe(32);
-  expect(vertical.indicatorWidth).toBe(56);
-  expect(vertical.labelTypeRole).toBe("labelMedium");
-  expect(vertical.iconLabelSpace).toBe(4);
-  const horizontal = railData.item.horizontal;
-  expect(horizontal.labelTypeRole).toBe("labelLarge");
-  expect(horizontal.indicatorHeight).toBe(56);
-  expect(horizontal.fullWidthLeadingSpace).toBe(16);
-  expect(horizontal.fullWidthTrailingSpace).toBe(16);
-  expect(horizontal.iconLabelSpace).toBe(8);
-  // Indicator shape: corner full of the 32dp pill = 16.
-  expect(cornerRadius("full", vertical.indicatorHeight)).toBe(16);
+test("geometry: every hub row is a field-exact token in the comp.navRail tree", () => {
+  // Every geometry row the hub publishes is a TOKEN under its own name; the
+  // old JSON duplicates are gone (./tokens.json keeps provenance/behavior).
+  const t = railTokens();
+  // md.comp.nav-rail.collapsed.*
+  expect(t.collapsed.container.width()).toBe(96);
+  expect(t.collapsed.narrow.container.width()).toBe(80);
+  expect(t.collapsed.container.elevation().dp).toBe(0);
+  expect(t.collapsed.container.shape()).toBe("none");
+  expect(t.collapsed.topSpace()).toBe(44);
+  expect(t.collapsed.item.verticalSpace()).toBe(4);
+  // md.comp.nav-rail.expanded.*
+  expect(t.expanded.container.width.minimum()).toBe(220);
+  expect(t.expanded.container.width.maximum()).toBe(360);
+  expect(t.expanded.container.elevation().dp).toBe(0);
+  expect(t.expanded.container.shape()).toBe("none");
+  expect(t.expanded.topSpace()).toBe(44);
+  expect(t.expanded.betweenItemSpace()).toBe(0);
+  // The hub row annotated "Token moved to nav rail item horizontal set":
+  // addressable, transcribed, not applied.
+  expect(t.expanded.vertical.trailingSpace()).toBe(20);
+  // md.comp.nav-rail.item.* (common)
+  expect(t.item.icon.size()).toBe(24);
+  expect(t.item.activeIndicator.shape()).toBe("full");
+  expect(t.item.activeIndicator.leadingSpace()).toBe(16);
+  expect(t.item.activeIndicator.iconLabelSpace()).toBe(8);
+  expect(t.item.activeIndicator.trailingSpace()).toBe(16);
+  expect(t.item.container.height()).toBe(64);
+  expect(t.item.container.shape()).toBe("none");
+  expect(t.item.container.verticalSpace()).toBe(6);
+  expect(t.item.short.container.height()).toBe(56);
+  expect(t.item.headerSpaceMinimum()).toBe(40);
+  // md.comp.nav-rail.item.vertical.*
+  expect(t.item.vertical.activeIndicator.height()).toBe(32);
+  expect(t.item.vertical.activeIndicator.width()).toBe(56);
+  expect(t.item.vertical.labelText.type().fontSize).toBe(12);
+  expect(t.item.vertical.labelText.type().lineHeight).toBe(16);
+  expect(t.item.vertical.iconLabelSpace()).toBe(4);
+  expect(t.item.vertical.leadingSpace()).toBe(16);
+  expect(t.item.vertical.trailingSpace()).toBe(16);
+  // md.comp.nav-rail.item.horizontal.*
+  expect(t.item.horizontal.labelText.type().fontSize).toBe(14);
+  expect(t.item.horizontal.labelText.type().lineHeight).toBe(20);
+  expect(t.item.horizontal.activeIndicator.height()).toBe(56);
+  expect(t.item.horizontal.fullWidth.leadingSpace()).toBe(16);
+  expect(t.item.horizontal.fullWidth.trailingSpace()).toBe(16);
+  expect(t.item.horizontal.iconLabelSpace()).toBe(8);
+  // Indicator shape: corner full of the published pill heights.
+  expect(cornerRadius(t.item.activeIndicator.shape(), t.item.vertical.activeIndicator.height())).toBe(16);
+  expect(cornerRadius(t.item.activeIndicator.shape(), t.item.horizontal.activeIndicator.height())).toBe(28);
 });
 
-test("colors: the expressive rows are component tokens now (md.comp.navigation-rail.*)", () => {
+test("tokens: the expressive rows are addressable under the hub's own row names", () => {
   // The VALUES are asserted through the fixture probes above (the evidence
   // boundary: a token has no value at module scope); the definition's paths
   // and default forms are the data pinned here.
-  const tokens = componentTokenTree(NAVIGATION_RAIL_TOKENS, null, "navigation-rail");
-  expect(tokenPath(tokens.container.collapsed)).toBe("comp.navigation-rail.container.collapsed");
-  expect(tokenPath(tokens.container.expanded)).toBe("comp.navigation-rail.container.expanded");
-  expect(tokenPath(tokens.item.active.icon)).toBe("comp.navigation-rail.item.active.icon");
-  expect(tokenPath(tokens.item.active.label)).toBe("comp.navigation-rail.item.active.label");
-  expect(tokenPath(tokens.item.active.labelHorizontal)).toBe(
-    "comp.navigation-rail.item.active.labelHorizontal",
+  const t = railTokens();
+  expect(tokenPath(t.collapsed.container.color)).toBe("comp.navRail.collapsed.container.color");
+  expect(tokenPath(t.collapsed.container.width)).toBe("comp.navRail.collapsed.container.width");
+  expect(tokenPath(t.collapsed.narrow.container.width)).toBe(
+    "comp.navRail.collapsed.narrow.container.width",
   );
-  expect(tokenPath(tokens.item.active.indicator)).toBe(
-    "comp.navigation-rail.item.active.indicator",
+  expect(tokenPath(t.expanded.container.color)).toBe("comp.navRail.expanded.container.color");
+  expect(tokenPath(t.expanded.modal.container.color)).toBe(
+    "comp.navRail.expanded.modal.container.color",
   );
-  expect(tokenPath(tokens.item.active.stateLayer)).toBe(
-    "comp.navigation-rail.item.active.stateLayer",
+  expect(tokenPath(t.expanded.container.width.minimum)).toBe(
+    "comp.navRail.expanded.container.width.minimum",
   );
-  expect(tokenPath(tokens.item.inactive.stateLayer)).toBe(
-    "comp.navigation-rail.item.inactive.stateLayer",
+  expect(tokenPath(t.item.active.icon.color)).toBe("comp.navRail.item.active.icon.color");
+  expect(tokenPath(t.item.active.labelText.color)).toBe(
+    "comp.navRail.item.active.labelText.color",
   );
-  expect(tokenPath(tokens.scrim)).toBe("comp.navigation-rail.scrim");
+  expect(tokenPath(t.item.active.indicator.color)).toBe(
+    "comp.navRail.item.active.indicator.color",
+  );
+  expect(tokenPath(t.item.inactive.labelText.color)).toBe(
+    "comp.navRail.item.inactive.labelText.color",
+  );
+  // Every interaction state of either selection state owns its own color row;
+  // the active rows additionally own the opacity row the hub prints there.
+  for (const row of [t.item.active, t.item.inactive]) {
+    for (const state of [row.hovered, row.focused, row.pressed]) {
+      expect(tokenPath(state.stateLayer.color)).toMatch(
+        /^comp\.navRail\.item\.(active|inactive)\.(hovered|focused|pressed)\.stateLayer\.color$/,
+      );
+    }
+  }
+  for (const state of [t.item.active.hovered, t.item.active.focused, t.item.active.pressed]) {
+    expect(tokenPath(state.stateLayer.opacity)).toMatch(
+      /^comp\.navRail\.item\.active\.(hovered|focused|pressed)\.stateLayer\.opacity$/,
+    );
+  }
+  // The label TYPOGRAPHY rows: the aggregate derives from the five columns.
+  expect(tokenPath(t.item.vertical.labelText.type)).toBe(
+    "comp.navRail.item.vertical.labelText.type",
+  );
+  expect(tokenPath(t.item.vertical.labelText.size)).toBe(
+    "comp.navRail.item.vertical.labelText.size",
+  );
+  expect(tokenPath(t.item.horizontal.labelText.type)).toBe(
+    "comp.navRail.item.horizontal.labelText.type",
+  );
+  // The androidx-extension scrim leaf.
+  expect(tokenPath(t.scrim.color)).toBe("comp.navRail.scrim.color");
   // Reference leaves are node-returning functions; the scrim is an explicit
   // derive(...) (scrim @ 0.32 — the recorded androidx addition).
-  // The public type is the CONTRACT, so a nested group may be a whole
-  // reference/derive; narrow to the inline defaults we wrote.
-  type ItemDefaults = ComponentDefaults<NavigationRailTokenContract["item"]>;
-  type ActiveDefaults = ComponentDefaults<NavigationRailTokenContract["item"]["active"]>;
-  type InactiveDefaults = ComponentDefaults<NavigationRailTokenContract["item"]["inactive"]>;
-  const itemTokens = NAVIGATION_RAIL_TOKENS.item as ItemDefaults;
-  const active = itemTokens.active as ActiveDefaults;
-  const inactive = itemTokens.inactive as InactiveDefaults;
-  expect(typeof active.label).toBe("function");
-  expect(typeof inactive.stateLayer).toBe("function");
-  expect(typeof (NAVIGATION_RAIL_TOKENS.scrim as Derive<string>).derive).toBe("function");
-  // The row the legacy build corrected (inactive state layer) is NOT
-  // on-surface — it lives as the inactive.stateLayer reference now.
-  expect("colors" in (railData as unknown as Record<string, unknown>)).toBe(false);
+  const collapsedDefaults = NAVIGATION_RAIL_TOKENS.collapsed as unknown as {
+    container: { color: unknown };
+  };
+  expect(typeof collapsedDefaults.container.color).toBe("function");
+  const scrimDefaults = NAVIGATION_RAIL_TOKENS.scrim as unknown as { color: unknown };
+  expect(typeof (scrimDefaults.color as Derive<string>).derive).toBe("function");
+  // The JSON keeps provenance/behavior only — no row values, no color tables.
+  const raw = railData as unknown as Record<string, unknown>;
+  expect("container" in raw).toBe(false);
+  expect("item" in raw).toBe(false);
+  expect("colors" in raw).toBe(false);
+  expect(raw.version).toBe(2);
 });
 
 test("touch targets: the 80×64 item already meets the 48dp minimum (no hitSlop)", () => {
-  expect(hitSlopForTarget(railData.container.collapsed.narrowWidth, railData.item.common.containerHeight)).toBe(
-    undefined,
-  );
-  expect(hitSlopForTarget(railData.item.horizontal.fullWidthLeadingSpace * 2 + 24, railData.item.horizontal.indicatorHeight)).toBe(
-    undefined,
-  );
+  const t = railTokens();
+  expect(
+    hitSlopForTarget(t.collapsed.narrow.container.width(), t.item.container.height()),
+  ).toBe(undefined);
+  expect(
+    hitSlopForTarget(
+      t.item.horizontal.fullWidth.leadingSpace() + t.item.icon.size() + t.item.horizontal.fullWidth.trailingSpace(),
+      t.item.horizontal.activeIndicator.height(),
+    ),
+  ).toBe(undefined);
 });
 
 test("dismissible modal: the scrim and Escape walk onDismiss; a press inside the rail does not", async () => {
@@ -328,8 +418,9 @@ test("responsive: window-size-class changes switch the presentation reactively",
   expect(app.spanStyle("id:rc-inbox >> text:Inbox").fontSize).toBe(14);
   const expandedFrame = app.texts().find((t) => t.startsWith("rail "));
   const expandedWidth = Number(expandedFrame?.slice("rail ".length).split("x")[0]);
-  expect(expandedWidth).toBeGreaterThanOrEqual(railData.container.expanded.widthMin);
-  expect(expandedWidth).toBeLessThanOrEqual(railData.container.expanded.widthMax);
+  const t = railTokens();
+  expect(expandedWidth).toBeGreaterThanOrEqual(t.expanded.container.width.minimum());
+  expect(expandedWidth).toBeLessThanOrEqual(t.expanded.container.width.maximum());
   // Back to compact: the rail hides again (the threshold reads live).
   await app.setViewport(500, 844);
   expect(app.shows("id:rc-inbox")).toBe(false);
@@ -355,12 +446,12 @@ test("orientation: horizontal items take the horizontal set and the expanded con
   const app = await open("../../../playground/fixtures/navigation-rail.tsx");
   // token rows (specs.md item.horizontal): 56dp indicator, 16/16 full-width
   // spaces, 8dp icon-label space, label-large.
-  const horizontal = railData.item.horizontal;
-  expect(horizontal.indicatorHeight).toBe(56);
-  expect(horizontal.fullWidthLeadingSpace).toBe(16);
-  expect(horizontal.fullWidthTrailingSpace).toBe(16);
-  expect(horizontal.iconLabelSpace).toBe(8);
-  expect(horizontal.labelTypeRole).toBe("labelLarge");
+  const t = railTokens();
+  expect(t.item.horizontal.activeIndicator.height()).toBe(56);
+  expect(t.item.horizontal.fullWidth.leadingSpace()).toBe(16);
+  expect(t.item.horizontal.fullWidth.trailingSpace()).toBe(16);
+  expect(t.item.horizontal.iconLabelSpace()).toBe(8);
+  expect(t.item.horizontal.labelText.type().fontSize).toBe(14);
   // The real collapsed-variant + orientation="horizontal" rail renders the
   // horizontal item set (label-large) and the expanded container width —
   // the old code derived "horizontal" from variant === "expanded" and
@@ -368,15 +459,33 @@ test("orientation: horizontal items take the horizontal set and the expanded con
   expect(app.spanStyle("id:r7-inbox >> text:Inbox").fontSize).toBe(14);
   const frame = app.texts().find((t) => t.startsWith("ori "));
   const width = Number(frame?.slice("ori ".length).split("x")[0]);
-  expect(width).toBeGreaterThanOrEqual(railData.container.expanded.widthMin);
-  expect(width).toBeLessThanOrEqual(railData.container.expanded.widthMax);
+  expect(width).toBeGreaterThanOrEqual(t.expanded.container.width.minimum());
+  expect(width).toBeLessThanOrEqual(t.expanded.container.width.maximum());
   await app.press("id:r7-starred");
   expect(app.spanStyle("id:r7-starred >> text:Starred").color).toBe(LIGHT.onSecondaryContainer);
   // The vertical collapsed rail is unchanged: label-medium at 80dp.
   expect(app.spanStyle("id:r1-inbox >> text:Inbox").fontSize).toBe(12);
 });
 
-test("the app override surface accepts a native node on rail containers/labels but not the indicator", () => {
+test("override: a derived label aggregate, a container row and a state row reach REAL consumers", async () => {
+  const app = await open("../../../playground/fixtures/navigation-rail-override.tsx");
+  // The derived aggregate sees the overridden size column …
+  expect(app.texts()).toContain("17");
+  // … and the REAL label span carries it while the untouched columns stay at
+  // their sys rows (label-medium 12/16, w500).
+  const span = app.spanStyle("id:nro >> text:Home");
+  expect(span.fontSize).toBe(17);
+  expect(span.fontWeight).toBe(500);
+  // The geometry row reaches the rail's own layout: collapsed.narrow
+  // .container.width = 120 is the rendered View width (the onLayout frame).
+  const frame = app.texts().find((t) => t.startsWith("rail "));
+  expect(Number(frame?.slice("rail ".length).split("x")[0])).toBe(120);
+  // The interaction row's opacity composes at THAT row's alpha:
+  // on-secondary-container #1d192b @0.2 = #1d192b33.
+  expect(app.texts()).toContain("#1d192b33");
+});
+
+test("the app override surface accepts a native node on rail containers/labels but not the static channels", () => {
   // Compile-time only: `nsh check` reads railOverrideTypeOnly's body, proving
   // the REAL rail table's override types agree with the per-leaf consumer audit.
   expect(typeof railOverrideTypeOnly).toBe("function");

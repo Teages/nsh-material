@@ -5,9 +5,11 @@
  * destination switcher of medium+ windows — 3–7 destinations (hub
  * guidelines), an optional header slot (menu / FAB / logo) above them.
  *
- * ── Where every value comes from (geometry in
- *    ./tokens.json, colors in ./navigation-rail/tokens.ts;
- *    sources cited there) ────────────────────────────────────────────────
+ * ── Where every value comes from (every hub ROW — colors, geometry,
+ *    shapes, elevations, typography — is a component token in
+ *    ./navigation-rail/tokens.ts under the hub's own names; the sources
+ *    and the transcribed-not-applied rows are cited there and in
+ *    ./tokens.json) ────────────────────────────────────────────────────
  * - The hub's Expressive update replaced the legacy baseline set
  *   (md.comp.navigation-rail, 71 tokens, "Not recommended") with six
  *   md.comp.nav-rail.* sets: collapsed 96dp wide (narrow 80 — the API
@@ -17,7 +19,7 @@
  * - Items: 24dp icon, 56×32 corner-full active indicator (vertical) or a
  *   content-hugging 56-high pill (horizontal), labels label-medium /
  *   label-large, 64dp (vertical) / 56dp (horizontal) full-width rows.
- * - Colors: COMPONENT TOKENS (md.comp.navigation-rail.*) in
+ * - Colors: COMPONENT TOKENS (md.comp.navRail.*) in
  *   ./navigation-rail/tokens.ts — the expressive rows correct the legacy
  *   look: the ACTIVE label is `secondary` (not on-surface), and the state
  *   layer rides `on-secondary-container` in BOTH selection states (the
@@ -25,8 +27,16 @@
  *   Content colors no longer darken under hover/focus/pressed (baseline
  *   rows, not applied). The indicator is `secondary-container` behind
  *   `on-secondary-container` content — there is no primary-indicator
- *   variant in either source. The source deltas live in the token file's
- *   header.
+ *   variant in either source. The horizontal active label composes
+ *   `item.active.icon.color` (androidx's selected-text-start rule; the hub
+ *   publishes no separate row). The source deltas live in the token
+ *   file's header.
+ * - One active-set row is addressable but NOT painted:
+ *   expanded.vertical.trailingSpace (the hub annotates it "Token moved to
+ *   nav rail item horizontal set" — the horizontal full-width 16/16 rows are
+ *   what the renderer consumes). It is documented in the token file and in
+ *   ./tokens.json notExposed; the retired BASELINE set lives in
+ *   ./tokens.json deprecated, never applied.
  * - Selection motion: the pill "expands from the center of the icon"
  *   (hub guidelines) on the androidx springs — size fastSpatial, alpha
  *   defaultEffects (JSON motion; the hub sets define no motion tokens).
@@ -97,21 +107,13 @@ import {
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
-import { NAVIGATION_RAIL_TOKENS, type NavigationRailTokenContract } from "./tokens";
-import { createRipple } from "../../foundation/ripple";
 import {
-  STATE_LAYER_OPACITY,
-  type CornerToken,
-  type ElevationLevel,
-  type TypeRole,
-  cornerRadius,
-  elevationStyle,
-  spring,
-  springTransition,
-  typeStyle,
-  withAlpha,
-} from "../../foundation/theme";
-import railData from "./tokens.json";
+  NAVIGATION_RAIL_TOKEN_NAME,
+  NAVIGATION_RAIL_TOKENS,
+  type NavigationRailTokenContract,
+} from "./tokens";
+import { createRipple } from "../../foundation/ripple";
+import { cornerRadius, spring, springTransition, withAlpha } from "../../foundation/theme";
 
 export * from "./tokens";
 
@@ -209,58 +211,6 @@ export interface NavigationRailProps {
   onLayout?: (frame: { origin: { x: number; y: number }; size: { width: number; height: number } }) => void;
 }
 
-/** Typed views over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
-interface CollapsedSet {
-  width: number;
-  narrowWidth: number;
-  elevation: ElevationLevel;
-  topSpace: number;
-  itemVerticalSpace: number;
-}
-interface ExpandedSet {
-  widthMin: number;
-  widthMax: number;
-  elevation: ElevationLevel;
-  modalElevation: ElevationLevel;
-  modalShape: CornerToken;
-  topSpace: number;
-  betweenItemSpace: number;
-}
-interface ItemCommonSet {
-  iconSize: number;
-  indicatorShape: CornerToken | "full";
-  indicatorLeadingSpace: number;
-  indicatorIconLabelSpace: number;
-  indicatorTrailingSpace: number;
-  containerHeight: number;
-  shortContainerHeight: number;
-  containerVerticalSpace: number;
-  headerSpaceMinimum: number;
-}
-interface VerticalItemSet {
-  indicatorHeight: number;
-  indicatorWidth: number;
-  labelTypeRole: TypeRole;
-  iconLabelSpace: number;
-}
-interface HorizontalItemSet {
-  labelTypeRole: TypeRole;
-  indicatorHeight: number;
-  fullWidthLeadingSpace: number;
-  fullWidthTrailingSpace: number;
-  iconLabelSpace: number;
-}
-const CONTAINER = railData.container as unknown as {
-  collapsed: CollapsedSet;
-  expanded: ExpandedSet;
-};
-const ITEM = railData.item as unknown as {
-  common: ItemCommonSet;
-  vertical: VerticalItemSet;
-  horizontal: HorizontalItemSet;
-};
-
 /** Android gets its pressed feedback from the native ripple (see the
  * header); other platforms render the ported ink. */
 const IS_ANDROID = platform.os === "android";
@@ -270,13 +220,18 @@ const IS_ANDROID = platform.os === "android";
 const RAIL_BOTTOM_PAD = 4;
 
 /** The colors of a rail item for a selection state + orientation, read from
- * the component token tree (md.comp.navigation-rail.*). Exported because the
+ * the component token tree (md.comp.navRail.*). Exported because the
  * headless tests can only read TEXT spans (spanStyle) while icons and
  * indicators draw on Canvas/Views — the fixture binds probe Texts to this
  * same resolver; the CDP probe is the visual cross-check. Pure data resolution: call it inside JSX/computed when
  * it must be reactive. `tokens` is required — the component passes the tree it
  * bound in its body, the fixture binds its own (a context read belongs in a
- * component body, not a parameter default). */
+ * component body, not a parameter default).
+ *
+ * The interaction rows are read PER SELECTION STATE for their color (the hub
+ * prints them per state) while the OPACITY row is printed once, under the
+ * active selection (`item.active.<state>.state-layer.opacity`) — it is an
+ * interaction-state row and both selections read it. */
 export function navigationRailItemColors(
   options: {
     selected: boolean;
@@ -286,30 +241,49 @@ export function navigationRailItemColors(
 ): {
   /** The item icon's color (the static `Icon` paint). */
   icon: StaticColor;
-  /** The label's Text color (animatable). */
+  /** The label's Text color (animatable). The horizontal (expanded) item's
+   * active label composes `item.active.icon.color` — androidx
+   * `selectedTextColorStartIconPosition = ItemActiveIcon`; the hub publishes
+   * no separate horizontal label row (recorded as the androidx addition). */
   label: AnimatedColor;
   /** The pill fill — STATIC: composited through `withAlpha(…, 0)` while
    * unselected. */
   indicator: StaticColor;
-  /** The state-layer/ink base (static). */
+  /** The state-layer/ink base color (static): the selection state's PRESSED
+   * row color, the same on-secondary-container in both states. */
   stateLayer: StaticColor;
+  /** The pre-composited hover background (the hovered row's color at its
+   * own opacity row). */
+  hoverBackground: string;
+  /** The pre-composited focus background (the focused row's color at its
+   * own opacity row). */
+  focusBackground: string;
+  /** The native-ripple / ported-ink color: the pressed row's color at the
+   * pressed opacity row. */
+  ripple: string;
 } {
   const horizontal = options.orientation === "horizontal";
-  if (options.selected) {
-    return {
-      icon: tokens.item.active.icon(),
-      label: horizontal ? tokens.item.active.labelHorizontal() : tokens.item.active.label(),
-      indicator: tokens.item.active.indicator(),
-      stateLayer: tokens.item.active.stateLayer(),
-    };
-  }
+  const active = tokens.item.active;
+  const inactive = tokens.item.inactive;
+  const row = options.selected ? active : inactive;
+  // The opacity rows live under the active selection; both states read them.
+  const hovered = row.hovered.stateLayer.color();
+  const focused = row.focused.stateLayer.color();
+  const pressed = row.pressed.stateLayer.color();
   return {
-    icon: tokens.item.inactive.icon(),
-    label: tokens.item.inactive.label(),
-    // The pill's own color, drawn at alpha 0 while unselected (the
-    // alpha fade carries the selection, like androidx's graphicsLayer).
-    indicator: tokens.item.active.indicator(),
-    stateLayer: tokens.item.inactive.stateLayer(),
+    icon: options.selected ? active.icon.color() : inactive.icon.color(),
+    label: options.selected
+      ? horizontal
+        ? active.icon.color()
+        : active.labelText.color()
+      : inactive.labelText.color(),
+    // The pill's own color, drawn at alpha 0 while unselected (the alpha
+    // fade carries the selection, like androidx's graphicsLayer).
+    indicator: active.indicator.color(),
+    stateLayer: pressed,
+    hoverBackground: withAlpha(hovered, active.hovered.stateLayer.opacity()),
+    focusBackground: withAlpha(focused, active.focused.stateLayer.opacity()),
+    ripple: withAlpha(pressed, active.pressed.stateLayer.opacity()),
   };
 }
 
@@ -408,11 +382,15 @@ interface SurfaceProps {
  * (horizontal items by default), standard or modal. Structural props
  * bind here, when the presenting `<If>` mounts it. */
 function NavigationRailSurface(props: SurfaceProps) {
-  /** The rail's own component tokens (md.comp.navigation-rail.*), bound to
-   * the nearest theme. Bound here, in the body, because a context lookup
-   * happens once; an UNREGISTERED rail still renders (the defaults live in
-   * the definition). */
-  const tokens = useCompTokens<NavigationRailTokenContract>("navigation-rail", NAVIGATION_RAIL_TOKENS);
+  /** The rail's own component tokens (md.comp.navRail.*), bound to the
+   * nearest theme. Bound here, in the body, because a context lookup happens
+   * once; an UNREGISTERED rail still renders (the defaults live in the
+   * definition). Every geometry/color/motion read below happens inside a JSX
+   * expression, so a theme change re-resolves it. */
+  const tokens = useCompTokens<NavigationRailTokenContract>(
+    NAVIGATION_RAIL_TOKEN_NAME,
+    NAVIGATION_RAIL_TOKENS,
+  );
   const rail = props.rail;
   const variant = props.variant;
   const orientation = props.orientation ?? (variant === "expanded" ? "horizontal" : "vertical");
@@ -427,7 +405,38 @@ function NavigationRailSurface(props: SurfaceProps) {
   const alignment = rail.alignment ?? "top";
   const alwaysShowLabel = rail.alwaysShowLabel ?? true;
   const header = rail.header;
-  const container = expandedContainer ? CONTAINER.expanded : CONTAINER.collapsed;
+  // The container rows of the selected presentation (both geometry and the
+  // modal-only fill/elevation/shape).
+  const containerColor = () =>
+    expandedContainer && modal
+      ? tokens.expanded.modal.container.color()
+      : expandedContainer
+        ? tokens.expanded.container.color()
+        : tokens.collapsed.container.color();
+  const containerElevation = () =>
+    expandedContainer && modal
+      ? tokens.expanded.modal.container.elevation().boxShadow
+      : expandedContainer
+        ? tokens.expanded.container.elevation().boxShadow
+        : tokens.collapsed.container.elevation().boxShadow;
+  const containerRadius = () => {
+    if (expandedContainer && modal) {
+      return cornerRadius(
+        tokens.expanded.modal.container.shape(),
+        tokens.expanded.container.width.minimum(),
+      );
+    }
+    if (expandedContainer) {
+      return cornerRadius(
+        tokens.expanded.container.shape(),
+        tokens.expanded.container.width.minimum(),
+      );
+    }
+    return cornerRadius(
+      tokens.collapsed.container.shape(),
+      width === "wide" ? tokens.collapsed.container.width() : tokens.collapsed.narrow.container.width(),
+    );
+  };
 
   return (
     <View
@@ -442,12 +451,15 @@ function NavigationRailSurface(props: SurfaceProps) {
       style={[
         {
           ...(expandedContainer
-            ? { minWidth: CONTAINER.expanded.widthMin, maxWidth: CONTAINER.expanded.widthMax }
+            ? {
+                minWidth: tokens.expanded.container.width.minimum(),
+                maxWidth: tokens.expanded.container.width.maximum(),
+              }
             : {
                 width:
                   width === "wide"
-                    ? CONTAINER.collapsed.width
-                    : CONTAINER.collapsed.narrowWidth,
+                    ? tokens.collapsed.container.width()
+                    : tokens.collapsed.narrow.container.width(),
               }),
           ...(props.overlay
             ? {
@@ -459,25 +471,19 @@ function NavigationRailSurface(props: SurfaceProps) {
               }
             : {}),
           alignSelf: "stretch",
-          paddingTop: container.topSpace,
+          paddingTop: expandedContainer
+            ? tokens.expanded.topSpace()
+            : tokens.collapsed.topSpace(),
           paddingBottom: RAIL_BOTTOM_PAD,
           // The expanded MODAL surface swaps the container fill to the
-          // container.modal token (surface-container).
-          backgroundColor: (expandedContainer && modal
-            ? tokens.container.modal
-            : expandedContainer
-              ? tokens.container.expanded
-              : tokens.container.collapsed)(),
+          // modal.container.color token (surface-container); the standard
+          // fills are surface.
+          backgroundColor: containerColor(),
+          // The published elevation ROW (level0 standard / level2 modal) and
+          // shape row, both consumed through their nsh channels.
+          ...(containerElevation() ? { boxShadow: containerElevation() ?? undefined } : {}),
+          borderRadius: containerRadius(),
           alignItems: "center",
-          ...(expandedContainer && modal
-            ? {
-                ...elevationStyle(CONTAINER.expanded.modalElevation),
-                borderRadius: cornerRadius(
-                  CONTAINER.expanded.modalShape,
-                  CONTAINER.expanded.widthMin,
-                ),
-              }
-            : {}),
           overflow: "hidden",
         },
         rail.style,
@@ -490,7 +496,7 @@ function NavigationRailSurface(props: SurfaceProps) {
           style={{
             alignSelf: "stretch",
             alignItems: "center",
-            marginBottom: ITEM.common.headerSpaceMinimum,
+            marginBottom: tokens.item.headerSpaceMinimum(),
           }}
         >
           {header}
@@ -502,8 +508,9 @@ function NavigationRailSurface(props: SurfaceProps) {
           flex: 1,
           alignItems: "stretch",
           justifyContent: navigationRailJustifyContent(alignment),
-          rowGap:
-            expandedContainer ? CONTAINER.expanded.betweenItemSpace : CONTAINER.collapsed.itemVerticalSpace,
+          rowGap: expandedContainer
+            ? tokens.expanded.betweenItemSpace()
+            : tokens.collapsed.item.verticalSpace(),
         }}
       >
         <Each of={rail.items} key={(item) => item.id}>
@@ -538,7 +545,8 @@ function NavigationRailSurface(props: SurfaceProps) {
                 onLayout={ripple.touchProps.onLayout}
                 android={{
                   ripple: {
-                    color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+                    // The pressed row's color at its OWN opacity row.
+                    color: colors().ripple,
                     foreground: true,
                   },
                 }}
@@ -546,30 +554,40 @@ function NavigationRailSurface(props: SurfaceProps) {
                   horizontalItems
                     ? {
                         // The full-width row (target-area rule); the
-                        // 56dp indicator pill hugs the content inside.
+                        // 56dp indicator pill hugs the content inside. The
+                        // row height is item.short.container.height (the
+                        // horizontal set publishes no separate height).
                         width: "100%",
-                        minHeight: ITEM.horizontal.indicatorHeight,
-                        paddingLeft: ITEM.horizontal.fullWidthLeadingSpace,
-                        paddingRight: ITEM.horizontal.fullWidthTrailingSpace,
+                        minHeight: tokens.item.short.container.height(),
+                        paddingLeft: tokens.item.horizontal.fullWidth.leadingSpace(),
+                        paddingRight: tokens.item.horizontal.fullWidth.trailingSpace(),
                         alignItems: "center",
+                        borderRadius: cornerRadius(
+                          tokens.item.container.shape(),
+                          tokens.item.short.container.height(),
+                        ),
                         overflow: "hidden",
                       }
                     : {
                         width: "100%",
-                        minHeight: ITEM.common.containerHeight,
-                        paddingTop: ITEM.common.containerVerticalSpace,
-                        paddingBottom: ITEM.common.containerVerticalSpace,
+                        minHeight: tokens.item.container.height(),
+                        paddingTop: tokens.item.container.verticalSpace(),
+                        paddingBottom: tokens.item.container.verticalSpace(),
                         alignItems: "center",
                         justifyContent: "center",
-                        rowGap: ITEM.vertical.iconLabelSpace,
+                        rowGap: tokens.item.vertical.iconLabelSpace(),
+                        borderRadius: cornerRadius(
+                          tokens.item.container.shape(),
+                          tokens.item.container.height(),
+                        ),
                         overflow: "hidden",
                       }
                 }
                 hoverStyle={{
-                  backgroundColor: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.hover),
+                  backgroundColor: colors().hoverBackground,
                 }}
                 focusStyle={{
-                  backgroundColor: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.focus),
+                  backgroundColor: colors().focusBackground,
                 }}
               >
                 {/* The pressed ink (non-Android): clipped by this cell's
@@ -584,16 +602,16 @@ function NavigationRailSurface(props: SurfaceProps) {
                   <View
                     style={{
                       alignSelf: "flex-start",
-                      height: ITEM.horizontal.indicatorHeight,
+                      height: tokens.item.horizontal.activeIndicator.height(),
                       maxWidth: "100%",
                       flexDirection: "row",
                       alignItems: "center",
-                      columnGap: ITEM.horizontal.iconLabelSpace,
-                      paddingLeft: ITEM.common.indicatorLeadingSpace,
-                      paddingRight: ITEM.common.indicatorTrailingSpace,
+                      columnGap: tokens.item.horizontal.iconLabelSpace(),
+                      paddingLeft: tokens.item.activeIndicator.leadingSpace(),
+                      paddingRight: tokens.item.activeIndicator.trailingSpace(),
                       borderRadius: cornerRadius(
-                        ITEM.common.indicatorShape,
-                        ITEM.horizontal.indicatorHeight,
+                        tokens.item.activeIndicator.shape(),
+                        tokens.item.horizontal.activeIndicator.height(),
                       ),
                       backgroundColor: selected()
                         ? colors().indicator
@@ -604,11 +622,14 @@ function NavigationRailSurface(props: SurfaceProps) {
                   >
                     {renderIconSlot(
                       selected() ? (item().activeIcon ?? item().icon) : item().icon,
-                      ITEM.common.iconSize,
+                      tokens.item.icon.size(),
                       colors().icon,
                     )}
                     <Text
-                      style={[typeStyle(ITEM.horizontal.labelTypeRole), { color: colors().label }]}
+                      style={[
+                        tokens.item.horizontal.labelText.type(),
+                        { color: colors().label },
+                      ]}
                     >
                       {item().label}
                     </Text>
@@ -622,8 +643,13 @@ function NavigationRailSurface(props: SurfaceProps) {
                       engine note (no native width transition). */
                   <View
                     style={{
-                      width: ITEM.vertical.indicatorWidth,
-                      height: ITEM.vertical.indicatorHeight,
+                      width: tokens.item.vertical.activeIndicator.width(),
+                      height: tokens.item.vertical.activeIndicator.height(),
+                      // md.comp.nav-rail.item.vertical.{leading,trailing}-space
+                      // = the pill's internal icon spaces (24 + 16 + 16 = the
+                      // 56dp published width).
+                      paddingLeft: tokens.item.vertical.leadingSpace(),
+                      paddingRight: tokens.item.vertical.trailingSpace(),
                       alignItems: "center",
                       justifyContent: "center",
                     }}
@@ -638,14 +664,15 @@ function NavigationRailSurface(props: SurfaceProps) {
                         right: 0,
                         bottom: 0,
                         borderRadius: cornerRadius(
-                          ITEM.common.indicatorShape,
-                          ITEM.vertical.indicatorHeight,
+                          tokens.item.activeIndicator.shape(),
+                          tokens.item.vertical.activeIndicator.height(),
                         ),
                         transform: [
                           {
                             scaleX: selected()
                               ? 1
-                              : ITEM.common.iconSize / ITEM.vertical.indicatorWidth,
+                              : tokens.item.icon.size() /
+                                tokens.item.vertical.activeIndicator.width(),
                           },
                         ],
                         transitionProperty: "transform",
@@ -660,8 +687,8 @@ function NavigationRailSurface(props: SurfaceProps) {
                           right: 0,
                           bottom: 0,
                           borderRadius: cornerRadius(
-                            ITEM.common.indicatorShape,
-                            ITEM.vertical.indicatorHeight,
+                            tokens.item.activeIndicator.shape(),
+                            tokens.item.vertical.activeIndicator.height(),
                           ),
                           backgroundColor: selected()
                             ? colors().indicator
@@ -673,7 +700,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                     </View>
                     {renderIconSlot(
                       selected() ? (item().activeIcon ?? item().icon) : item().icon,
-                      ITEM.common.iconSize,
+                      tokens.item.icon.size(),
                       colors().icon,
                     )}
                   </View>
@@ -690,7 +717,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                     }}
                   >
                     <Text
-                      style={[typeStyle(ITEM.vertical.labelTypeRole), { color: colors().label }]}
+                      style={[tokens.item.vertical.labelText.type(), { color: colors().label }]}
                     >
                       {item().label}
                     </Text>
@@ -711,9 +738,12 @@ function NavigationRailSurface(props: SurfaceProps) {
  * scrim is androidx's ScrimDefaults (scrim @ 32%, the drawer/dialog
  * precedent); the hub nav-rail sets define no scrim row. */
 function NavigationRailOverlay(props: NavigationRailProps) {
-  /** The rail's own component tokens (md.comp.navigation-rail.*) — the scrim
-   * color is a derived leaf (scrim @ 0.32). */
-  const tokens = useCompTokens<NavigationRailTokenContract>("navigation-rail", NAVIGATION_RAIL_TOKENS);
+  /** The rail's own component tokens (md.comp.navRail.*) — the scrim color is
+   * the androidx-extension leaf (scrim @ 0.32). */
+  const tokens = useCompTokens<NavigationRailTokenContract>(
+    NAVIGATION_RAIL_TOKEN_NAME,
+    NAVIGATION_RAIL_TOKENS,
+  );
   // Escape closes the modal — the same path as the scrim tap. `when:
   // "always"` keeps it alive while a field holds the keyboard focus
   // (drawer/dialog precedent). The binding is scoped to this overlay's
@@ -743,7 +773,7 @@ function NavigationRailOverlay(props: NavigationRailProps) {
           right: 0,
           bottom: 0,
           zIndex: 49,
-          backgroundColor: tokens.scrim(),
+          backgroundColor: tokens.scrim.color(),
         }}
         onPress={() => {
           Keyboard.dismiss();

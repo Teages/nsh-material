@@ -16,6 +16,7 @@ import {
   navigationRailItemColors,
   type NavigationRailItem,
   type NavigationRailOrientation,
+  NAVIGATION_RAIL_TOKEN_NAME,
   NAVIGATION_RAIL_TOKENS,
 } from "../../src";
 import type { NavigationRailTokenContract } from "../../src";
@@ -47,7 +48,10 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
  * rail spans cover the reactive theme-switch assertions). */
 function ProbeRow(props: { id: string; selected: boolean; orientation: NavigationRailOrientation }) {
   // The rail's own token tree, bound as the rail binds it.
-  const tokens = useCompTokens<NavigationRailTokenContract>("navigation-rail", NAVIGATION_RAIL_TOKENS);
+  const tokens = useCompTokens<NavigationRailTokenContract>(
+    NAVIGATION_RAIL_TOKEN_NAME,
+    NAVIGATION_RAIL_TOKENS,
+  );
   const c = () =>
     navigationRailItemColors({ selected: props.selected, orientation: props.orientation }, tokens);
   // The probe Text's `color` is an animatable slot, so an AnimatedNode
@@ -65,6 +69,10 @@ function ProbeRow(props: { id: string; selected: boolean; orientation: Navigatio
       {probe("label", () => c().label)}
       {probe("indicator", () => c().indicator)}
       {probe("state", () => c().stateLayer)}
+      {/* The per-interaction rows: each pre-composited background/ripple. */}
+      {probe("hover", () => c().hoverBackground)}
+      {probe("focus", () => c().focusBackground)}
+      {probe("ripple", () => c().ripple)}
     </View>
   );
 }
