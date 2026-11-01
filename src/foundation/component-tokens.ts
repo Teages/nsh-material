@@ -319,9 +319,11 @@ function defaultsFor(defaults: object, node: ThemeScopeNode | null, name: string
 }
 
 /** The definition's namespace segments: the REQUIRED component name is the
- * override address (`comp.<name>`), never a synthetic placeholder. */
+ * override address (`comp.<name>`), never a synthetic placeholder. A dotted
+ * name follows the hub's own nested namespaces (`"sheet.bottom"` →
+ * `comp.sheet.bottom.*`); existing names contain no dot and keep one segment. */
 function namespaceSegments(name: string): readonly string[] {
-  return ["comp", name];
+  return ["comp", ...name.split(".")];
 }
 
 function namespaceFor(

@@ -146,6 +146,15 @@ test("data pins: the geometry block (container 48×48/full, indicator 38, scale 
   // 38/48 ActiveIndicatorScale the guidelines pin across resizes
   // (≈ 0.791667; epsilon compare — nsh/test has no toBeCloseTo).
   expect(d.activeIndicator.size).toBe(38);
+  // The same rows are addressable token defaults (the draw consumes these).
+  const geometry = LOADING_INDICATOR_TOKENS as unknown as {
+    container: { width: number; height: number; shape: string };
+    activeIndicator: { size: number };
+  };
+  expect(geometry.container.width).toBe(d.container.width);
+  expect(geometry.container.height).toBe(d.container.height);
+  expect(geometry.container.shape).toBe(d.container.shape);
+  expect(geometry.activeIndicator.size).toBe(d.activeIndicator.size);
   expect(d.activeIndicator.scale).toContain("38/48");
   expect(Math.abs(38 / 48 - 0.7916666) <= 1e-6).toBe(true);
   // Guidelines responsive range, rendered as a clamp.
@@ -157,7 +166,7 @@ test("data pins: the geometry block (container 48×48/full, indicator 38, scale 
   expect(d.activeIndicator.cornerFraction).toBe(0.01);
 });
 
-test("token definitions: the color rows are component tokens (plain primary, contained primary-container/on-primary-container) — no track/plain-container leaf", () => {
+test("token definitions: all non-deprecated rows are component tokens under md.comp.loading-indicator.*", () => {
   // The definition is pure data — walkable without a mounted app; the
   // RESOLVED values are probed through the fixture above (a role reference is
   // only themed inside the app's own JSX).
@@ -181,21 +190,31 @@ test("token definitions: the color rows are component tokens (plain primary, con
       }
     }
   };
-  walk(LOADING_INDICATOR_TOKENS as Record<string, unknown>, ["comp", "loading-indicator"]);
-  // The plain active indicator + the contained pair — nothing else: the
-  // Default configuration draws NO container (no plain container leaf) and
-  // NO track row exists in the set (the legacy ring is a caller color).
-  expect(paths).toEqual([
-    "comp.loading-indicator.activeIndicator",
-    "comp.loading-indicator.contained.container",
-    "comp.loading-indicator.contained.activeIndicator",
-  ]);
-  expect(paths).not.toContain("comp.loading-indicator.track");
-  // All three are live role references (androidx ActiveIndicatorColor /
-  // ContainedContainerColor / ContainedActiveColor agree row-for-row).
-  for (const path of paths) expect(leafKinds[path]).toBe("reference");
+  walk(LOADING_INDICATOR_TOKENS as Record<string, unknown>, ["comp", "loadingIndicator"]);
+  // Every non-deprecated row of the hub's 8-token set, and nothing else:
+  // container.color is [Deprecated] and stays a JSON record.
+  const expected = [
+    "container.height", "container.width", "container.shape",
+    "activeIndicator.color", "activeIndicator.size",
+    "contained.container.color", "contained.activeIndicator.color",
+  ].map((path) => `comp.loadingIndicator.${path}`).sort();
+  expect(paths.sort()).toEqual(expected);
+  expect(paths.length).toBe(7);
+  // The three color rows are live role references; the geometry rows are
+  // literals (androidx ContainerWidth/Height/Shape + ActiveSize agree).
+  for (const path of [
+    "comp.loadingIndicator.activeIndicator.color",
+    "comp.loadingIndicator.contained.container.color",
+    "comp.loadingIndicator.contained.activeIndicator.color",
+  ]) expect(leafKinds[path]).toBe("reference");
+  for (const path of [
+    "comp.loadingIndicator.activeIndicator.size",
+    "comp.loadingIndicator.container.height",
+    "comp.loadingIndicator.container.width",
+    "comp.loadingIndicator.container.shape",
+  ]) expect(leafKinds[path]).toBe("literal");
   // The deprecated secondary-container container row stays a JSON record,
-  // NOT applied (androidx v0_7_0 already dropped it).
+  // NOT published (androidx v_7_0 already dropped it).
   const d = loadingIndicatorData as unknown as {
     notExposed: {
       deprecatedContainerColor: { source: string; status: string };

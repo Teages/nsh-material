@@ -127,16 +127,14 @@ import {
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
 } from "../../foundation/motion";
-import { BOTTOM_SHEET_TOKENS, type BottomSheetTokenContract } from "./tokens";
-import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
 import {
-  type CornerToken,
-  type ElevationLevel,
-  cornerRadius,
-  elevationStyle,
-  hitSlopForTarget,
-  withAlpha,
-} from "../../foundation/theme";
+  BOTTOM_SHEET_TOKENS,
+  sheetFocusIndicator,
+  type SheetBottomTokenContract,
+} from "./tokens";
+import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
+import type { ElevationRow } from "../../foundation/material-theme";
+import { cornerRadius, hitSlopForTarget, withAlpha } from "../../foundation/theme";
 import sheetData from "./tokens.json";
 
 export * from "./tokens";
@@ -178,9 +176,6 @@ export interface BottomSheetProps {
 /** Typed view over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). */
 interface ContainerData {
-  shapeTop: CornerToken;
-  modalElevation: ElevationLevel;
-  standardElevation: ElevationLevel;
   maxWidth: number;
   maxHeight: string;
   contentPaddingHorizontal: number;
@@ -198,20 +193,20 @@ interface Data {
 
 const SHEET = sheetData as unknown as Data;
 
-/** The container style shared by both sheets: the container color, the
- * extra-large TOP-corner rounding (per-corner radii — CONVENTIONS engine
- * ruling 4) and the variant's level-1 elevation. */
+/** The container style shared by both sheets: the container color/shape rows,
+ * the extra-large TOP-corner rounding (per-corner radii — CONVENTIONS engine
+ * ruling 4) and the variant's level-1 elevation row. */
 function containerStyle(
-  elevation: ElevationLevel,
-  tokens: ComponentTokenTree<BottomSheetTokenContract>,
+  tokens: ComponentTokenTree<SheetBottomTokenContract>,
+  elevation: ElevationRow,
 ): ViewStyle {
-  const r = cornerRadius(SHEET.container.shapeTop, SHEET.container.maxWidth);
+  const r = cornerRadius(tokens.docked.container.shape(), SHEET.container.maxWidth);
   return {
     flexDirection: "column",
-    backgroundColor: tokens.container(),
+    backgroundColor: tokens.docked.container.color(),
     borderTopLeftRadius: r,
     borderTopRightRadius: r,
-    ...elevationStyle(elevation),
+    ...(elevation.boxShadow === null ? {} : { boxShadow: elevation.boxShadow }),
   };
 }
 
@@ -235,27 +230,31 @@ function DragHandle(props: {
   testID?: string;
   onPress: () => void;
 }) {
-  const tokens = useCompTokens<BottomSheetTokenContract>("bottom-sheet", BOTTOM_SHEET_TOKENS);
+  const tokens = useCompTokens<SheetBottomTokenContract>("sheet.bottom", BOTTOM_SHEET_TOKENS);
   const h = SHEET.dragHandle;
   return (
     <View
       role="button"
       accessibilityLabel={props.label}
       testID={props.testID}
-      hitSlop={hitSlopForTarget(h.width, h.height + h.verticalPadding * 2)}
+      hitSlop={hitSlopForTarget(
+        tokens.docked.dragHandle.width(),
+        tokens.docked.dragHandle.height() + h.verticalPadding * 2,
+      )}
       onPress={props.onPress}
       style={{
         alignSelf: "center",
         paddingTop: h.verticalPadding,
         paddingBottom: h.verticalPadding,
       }}
+      focusStyle={sheetFocusIndicator(tokens)}
     >
       <View
         style={{
-          width: h.width,
-          height: h.height,
-          borderRadius: h.shapeRadius,
-          backgroundColor: tokens.dragHandle(),
+          width: tokens.docked.dragHandle.width(),
+          height: tokens.docked.dragHandle.height(),
+          borderRadius: cornerRadius("full", tokens.docked.dragHandle.height()),
+          backgroundColor: tokens.docked.dragHandle.color(),
         }}
       />
     </View>
@@ -322,7 +321,7 @@ export function BottomSheet(props: BottomSheetProps) {
  * ruling). No scrim, no Escape, no drag machinery (JSON
  * notExposed.detents); onDismiss has no path here. */
 function StandardSheet(props: BottomSheetProps) {
-  const tokens = useCompTokens<BottomSheetTokenContract>("bottom-sheet", BOTTOM_SHEET_TOKENS);
+  const tokens = useCompTokens<SheetBottomTokenContract>("sheet.bottom", BOTTOM_SHEET_TOKENS);
   const handlePress = () => {
     // No default dismissal exists for an inline dock (nothing to
     // dismiss) — only an explicit override speaks.
@@ -337,7 +336,7 @@ function StandardSheet(props: BottomSheetProps) {
           width: "100%",
           maxWidth: SHEET.container.maxWidth,
           alignSelf: "center",
-          ...containerStyle(SHEET.container.standardElevation, tokens),
+          ...containerStyle(tokens, tokens.docked.standard.container.elevation()),
           ...contentInsets(),
         },
         props.style,
@@ -370,7 +369,7 @@ type SheetSurfaceProps = BottomSheetProps & {
  * sheet itself enters by the spring on the passed-in `y` (BottomSheet's
  * open-effect). */
 function SheetSurface(props: SheetSurfaceProps) {
-  const tokens = useCompTokens<BottomSheetTokenContract>("bottom-sheet", BOTTOM_SHEET_TOKENS);
+  const tokens = useCompTokens<SheetBottomTokenContract>("sheet.bottom", BOTTOM_SHEET_TOKENS);
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity). Mounted fresh per open; fadeIn() runs from the open-effect
@@ -495,7 +494,7 @@ function SheetSurface(props: SheetSurfaceProps) {
             maxWidth: SHEET.container.maxWidth,
             alignSelf: "center",
             maxHeight: SHEET.container.maxHeight,
-            ...containerStyle(SHEET.container.modalElevation, tokens),
+            ...containerStyle(tokens, tokens.docked.modal.container.elevation()),
             ...contentInsets(),
             transform: [{ translateY: props.y }],
           },

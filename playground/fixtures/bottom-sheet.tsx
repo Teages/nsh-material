@@ -23,7 +23,7 @@ import {
   useCompTokens,
   withAlpha,
 } from "../../src";
-import type { BottomSheetTokenContract } from "../../src";
+import type { SheetBottomTokenContract } from "../../src";
 import type { JSX } from "nsh";
 import type { TextStyle } from "nsh";
 import { Scroll, Text, View, mount, signal } from "nsh";
@@ -45,7 +45,7 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
  * card/handle/scrim are Views — span-unreadable). The standard row's
  * scrim slot is null → a fully transparent probe. */
 function ProbeRow(props: { id: string; variant: BottomSheetVariant }) {
-  const tokens = useCompTokens<BottomSheetTokenContract>("bottom-sheet", BOTTOM_SHEET_TOKENS);
+  const tokens = useCompTokens<SheetBottomTokenContract>("sheet.bottom", BOTTOM_SHEET_TOKENS);
   const probe = (slot: string, color: () => TextStyle["color"] | null): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>
       <Text
@@ -55,8 +55,8 @@ function ProbeRow(props: { id: string; variant: BottomSheetVariant }) {
   );
   return (
     <View style={{ flexDirection: "column", rowGap: 8 }}>
-      {probe("container", () => tokens.container())}
-      {probe("handle", () => tokens.dragHandle())}
+      {probe("container", () => tokens.docked.container.color())}
+      {probe("handle", () => tokens.docked.dragHandle.color())}
       {probe("scrim", () => props.variant === "modal" ? withAlpha(tokens.scrim.color(), tokens.scrim.opacity()) : null)}
     </View>
   );

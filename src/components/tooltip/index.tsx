@@ -6,10 +6,12 @@
  * 8/4 padding — hub measurements table) anchored 4dp ABOVE the wrapped
  * content (hub placement §Plain tooltips: "positioned directly above the
  * parent element… If there's a visual boundary, like a button, the
- * distance is 4dp"). Data: ./tokens.json (the measurements table;
- * androidx PlainTooltipTokens.kt agrees on every applied row and supplies
- * min-width 40 / content padding 8h·4v). The COLOR rows are the component
- * tokens in ./tokens.ts (md.comp.tooltip.*).
+ * distance is 4dp"). Data: ./tokens.json (the measurements table the hub
+ * publishes as prose — 24dp height, 8dp padding — plus androidx's min-width
+ * 40 and content padding 8h·4v). Every HUB TOKEN ROW of
+ * `md.comp.plain-tooltip` (9 rows) is a component token in ./tokens.ts —
+ * `comp.plainTooltip.*`: the container color AND shape, and the supporting
+ * text's color plus its five type columns and their `type` aggregate.
  *
  * ## REVEAL (hub guidelines §Behavior)
  *
@@ -101,9 +103,9 @@ import type { Bounds, DimensionValue, JSX, ViewStyle } from "nsh";
 import { cleanup, effect, signal, Text, View } from "nsh";
 import { createSpringFade } from "../../foundation/motion";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor } from "../../foundation/component-tokens";
+import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { TOOLTIP_TOKENS } from "./tokens";
-import { cornerRadius, typeStyle } from "../../foundation/theme";
+import { cornerRadius } from "../../foundation/theme";
 import data from "./tokens.json";
 
 import type { TooltipTokenContract } from "./tokens";
@@ -390,24 +392,28 @@ type TooltipPillProps = TooltipProps & {
   onExited: () => void;
 };
 
-/** Module statics (theme-independent geometry from the JSON — the lean
- * mount precedent; only colors are reactive): the pill frame minus its
- * background and anchor gap (the gap rides the per-placement style —
- * tooltipPillPlacement). Height math: 4 + 16 (body-sm line) + 4 = the
- * hub's 24dp. */
-const PILL_RADIUS = cornerRadius(
-  data.plain.container.shape as Parameters<typeof cornerRadius>[0],
-  24,
-);
-const PILL_FRAME: ViewStyle = {
-  minHeight: data.plain.container.minHeight as number,
-  minWidth: data.plain.container.minWidth as number,
-  paddingLeft: data.plain.container.paddingH as number,
-  paddingRight: data.plain.container.paddingH as number,
-  paddingTop: data.plain.container.paddingV as number,
-  paddingBottom: data.plain.container.paddingV as number,
-  borderRadius: PILL_RADIUS,
-};
+/** The pill's frame minus its background and anchor gap (the gap rides the
+ * per-placement style — tooltipPillPlacement). Height math: 4 + 16 (body-sm
+ * line) + 4 = the hub's 24dp.
+ *
+ * SIZE rows are design data (./tokens.json: the hub's measurements table +
+ * androidx's min-width/padding) and read here; the CORNER is the spec row
+ * `md.comp.plain-tooltip.container.shape` — a component TOKEN
+ * (`comp.plainTooltip.container.shape`, ./tokens.ts), so it is read off the
+ * tree (per render, `cornerRadius` clamps against the 24dp frame) instead of
+ * being baked into a module static. */
+function pillFrame(tokens: ComponentTokenTree<TooltipTokenContract>): ViewStyle {
+  const minHeight = data.plain.container.minHeight as number;
+  return {
+    minHeight,
+    minWidth: data.plain.container.minWidth as number,
+    paddingLeft: data.plain.container.paddingH as number,
+    paddingRight: data.plain.container.paddingH as number,
+    paddingTop: data.plain.container.paddingV as number,
+    paddingBottom: data.plain.container.paddingV as number,
+    borderRadius: cornerRadius(tokens.container.shape(), minHeight),
+  };
+}
 
 /** The caret View: the rotated square whose protruding half is the
  * triangle (header §CARET). Same container color as the pill (androidx
@@ -468,10 +474,11 @@ function TooltipPill(props: TooltipPillProps) {
   // createSpringFade; their FastSpatial scale stays notApplied — the
   // JSON's notApplied row).
   const pill = createSpringFade("fastEffects");
-  /** The plain Tooltip's own component tokens (md.comp.tooltip.*), bound to
-   * the nearest theme. The pill reads the nodes where it paints them, so the
-   * definition is the one source of truth (no mirror resolver). */
-  const tokens = useCompTokens<TooltipTokenContract>("tooltip", TOOLTIP_TOKENS);
+  /** The plain Tooltip's own component tokens (`md.comp.plain-tooltip.*` —
+   * the `comp.plainTooltip` namespace), bound to the nearest theme. The pill
+   * reads the nodes where it paints them, so the definition is the one source
+   * of truth (no mirror resolver). */
+  const tokens = useCompTokens<TooltipTokenContract>("plainTooltip", TOOLTIP_TOKENS);
   // The plain pill is anchor-centered (self-center), so the caret rides
   // the edge's midpoint — androidx caretX centers on the anchor and the
   // pill's mid IS the anchor's mid; no along-edge offset is passed.
@@ -503,20 +510,29 @@ function TooltipPill(props: TooltipPillProps) {
       // single-line label on one line AND makes the pill's intrinsic
       // width resolve to the full label width — see the header note.
       // Colors ride the reactive style (the snackbar pattern — one source
-      // of truth), not classes; geometry rides PILL_FRAME (the JSON) and
-      // the per-placement frame (anchor gap + centering).
+      // of truth), not classes; geometry rides pillFrame (the shape token +
+      // the JSON's measurements) and the per-placement frame (anchor gap +
+      // centering).
       class={`${props.placement.class} whitespace-nowrap`}
-      style={[pill.style, props.placement.style, PILL_FRAME, { backgroundColor: tokens.container() }]}
+      style={[
+        pill.style,
+        props.placement.style,
+        pillFrame(tokens),
+        { backgroundColor: tokens.container.color() },
+      ]}
     >
       {props.caret != null ? (
         <TooltipCaret
           placement={props.caret}
-          color={tokens.container()}
+          color={tokens.container.color()}
           onLayout={props.caretOnLayout}
           testID={props.testID ? `${props.testID}-caret` : undefined}
         />
       ) : null}
-      <Text style={[typeStyle("bodySmall"), { color: tokens.supportingText() }]}>
+      {/* The label's TextStyle is the hub's `supporting-text.type` row — the
+       * aggregate of the five column tokens (so a column override reaches
+       * this Text); the color is `supporting-text.color`. */}
+      <Text style={[tokens.supportingText.type(), { color: tokens.supportingText.color() }]}>
         {props.label}
       </Text>
     </View>

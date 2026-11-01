@@ -16,13 +16,13 @@
  * 3. the rows that make a dimension "done" are present (a color row alone is
  *    not a migrated dimension).
  *
- * NOT in MIGRATED yet (the backlog): bottom-sheet, button-group,
+ * NOT in MIGRATED yet (the backlog): button-group,
  * carousel, chip, date-picker, date-range-picker, dialog,
- * docked-toolbar, fab, fab-menu, floating-toolbar, list, loading-indicator,
+ * docked-toolbar, fab, fab-menu, floating-toolbar, list,
  * menu, navigation-bar, navigation-drawer, navigation-rail, navigation-suite,
- * progress, pull-to-refresh, rich-tooltip, scroll-field, scrollbar,
+ * pull-to-refresh, scroll-field, scrollbar,
  * search-bar, search-view, segmented-button, side-sheet, slider,
- * split-button, tabs, text-field, time-picker, tooltip, top-app-bar.
+ * split-button, tabs, text-field, time-picker, top-app-bar.
  */
 
 import { expect, test } from "nsh/test";
@@ -36,6 +36,11 @@ import { RADIO_TOKENS } from "../../src/components/radio/tokens";
 import { SWITCH_TOKENS } from "../../src/components/switch/tokens";
 import { BADGE_TOKENS } from "../../src/components/badge/tokens";
 import { SNACKBAR_TOKENS } from "../../src/components/snackbar/tokens";
+import { BOTTOM_SHEET_TOKENS } from "../../src/components/bottom-sheet/tokens";
+import { TOOLTIP_TOKENS } from "../../src/components/tooltip/tokens";
+import { RICH_TOOLTIP_TOKENS } from "../../src/components/rich-tooltip/tokens";
+import { PROGRESS_TOKENS } from "../../src/components/progress/tokens";
+import { LOADING_INDICATOR_TOKENS } from "../../src/components/loading-indicator/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -85,6 +90,30 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     namespaces: [["comp.snackbar", SNACKBAR_TOKENS as unknown as Record<string, unknown>]],
   },
   {
+    // The hub's nested namespace: `comp.sheet.bottom.*` (the registration name
+    // is "sheet.bottom", resolved as two path segments).
+    family: "bottom-sheet",
+    namespaces: [["comp.sheet.bottom", BOTTOM_SHEET_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    family: "tooltip",
+    namespaces: [["comp.plainTooltip", TOOLTIP_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    family: "rich-tooltip",
+    namespaces: [["comp.richTooltip", RICH_TOOLTIP_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    family: "progress",
+    namespaces: [["comp.progressIndicator", PROGRESS_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    family: "loading-indicator",
+    namespaces: [
+      ["comp.loadingIndicator", LOADING_INDICATOR_TOKENS as unknown as Record<string, unknown>],
+    ],
+  },
+  {
     // IconButton shares the Button pilot's folder but owns the hub's
     // `md.comp.icon-button.*` namespace (`comp.iconButton.*`); variants AND
     // sizes are children of that one namespace, unlike Card's prefixed sets.
@@ -112,6 +141,11 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   switch: /^comp\.switch\./,
   badge: /^comp\.badge\./,
   snackbar: /^comp\.snackbar\./,
+  "bottom-sheet": /^comp\.sheet\.bottom\.(docked|focus|scrim)\./,
+  tooltip: /^comp\.plainTooltip\./,
+  "rich-tooltip": /^comp\.richTooltip\./,
+  progress: /^comp\.progressIndicator\./,
+  "loading-indicator": /^comp\.loadingIndicator\./,
 };
 
 /** Row segments the legacy shape used; a migrated family must not use them. */
@@ -139,6 +173,12 @@ const LEGACY = [
   /^comp\.switch\.[a-z]+\.(container|outline|content|stateLayer)$/,
   /^comp\.switch\.[a-z]+\.handle\.(rest|hover|focus|pressed)$/,
   /^comp\.switch\.disabled\.[a-z]+\.(container|outline|content|handle)$/,
+  // The legacy Bottom Sheet tree used the hyphenated namespace.
+  /^comp\.bottom-sheet\./,
+  // The legacy tooltip/progress/loading namespaces.
+  /^comp\.tooltip\./,
+  /^comp\.progress\./,
+  /^comp\.loading-indicator\./,
   // The legacy Badge tree collapsed the two color rows into `container`/
   // `content` and kept type/geometry in the JSON.
   /^comp\.badge\.(container|content)$/,
@@ -168,7 +208,21 @@ test("typography aggregate rows are DERIVATIONS over their column rows", () => {
     action: { labelText: Record<string, unknown> };
     supportingText: Record<string, unknown>;
   };
-  for (const row of [badge.large.labelText, snack.action.labelText, snack.supportingText]) {
+  const tooltip = TOOLTIP_TOKENS as unknown as { supportingText: Record<string, unknown> };
+  const rich = RICH_TOOLTIP_TOKENS as unknown as {
+    subhead: Record<string, unknown>;
+    supportingText: Record<string, unknown>;
+    action: { labelText: Record<string, unknown> };
+  };
+  for (const row of [
+    badge.large.labelText,
+    snack.action.labelText,
+    snack.supportingText,
+    tooltip.supportingText,
+    rich.subhead,
+    rich.supportingText,
+    rich.action.labelText,
+  ]) {
     expect(typeof row.type).toBe("object");
     expect("derive" in (row.type as object)).toBe(true);
     // The columns stay independently addressable leaves.
@@ -296,6 +350,19 @@ test("migrated families expose the dimension rows a theme can override", () => {
   expect(snack).toContain("comp.snackbar.icon.pressed.icon.color");
   expect(snack).toContain("comp.snackbar.action.focus.stateLayer.opacity");
   expect(snack.length).toBe(40);
+
+  const sheet = leafPaths(
+    BOTTOM_SHEET_TOKENS as unknown as Record<string, unknown>,
+    ["comp", "sheet", "bottom"],
+  );
+  expect(sheet).toContain("comp.sheet.bottom.docked.container.color");
+  expect(sheet).toContain("comp.sheet.bottom.docked.container.shape");
+  expect(sheet).toContain("comp.sheet.bottom.docked.modal.container.elevation");
+  expect(sheet).toContain("comp.sheet.bottom.docked.standard.container.elevation");
+  expect(sheet).toContain("comp.sheet.bottom.docked.dragHandle.width");
+  expect(sheet).toContain("comp.sheet.bottom.docked.dragHandle.height");
+  expect(sheet).toContain("comp.sheet.bottom.focus.indicator.thickness");
+  expect(sheet).toContain("comp.sheet.bottom.focus.indicator.offset");
 
   // Divider: the hub's whole two-token set is addressable.
   const divider = leafPaths(DIVIDER_TOKENS as unknown as Record<string, unknown>, ["comp", "divider"]);

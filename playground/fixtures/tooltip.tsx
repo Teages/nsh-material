@@ -32,8 +32,8 @@ import { computed, mount, signal, Scroll, Text, View } from "nsh";
 
 import {
   Button,
+  defineMaterialTheme,
   useCompTokens,
-  STATE_LAYER_OPACITY,
   stateLayerBackground,
   withAlpha,
   RICH_TOOLTIP_TOKENS,
@@ -57,6 +57,30 @@ function Probe(props: { id: string; color: TextStyle["color"] }) {
     </View>
   );
 }
+
+/** The hub's `*.type` TYPOGRAPHY row as one caption: the fields spanStyle does
+ * NOT report (line height, tracking) plus the two it does — so the aggregate a
+ * component's Text consumes is readable without a renderer (the
+ * token-columns fixture's helper). */
+function typeCaption(style: TextStyle): string {
+  return `${style.fontSize}/${style.lineHeight}/${style.fontWeight}/${style.letterSpacing}`;
+}
+
+/** The caption style of every `c-*` text (tiny, fixed, off the tokens under
+ * test). */
+const CAPTION: TextStyle = { fontSize: 9, lineHeight: 12, color: "#000000" };
+
+/** The two tooltip families' token namespaces registered on a fixture theme, so
+ * the typography COLUMN overrides below are typed and reachable
+ * (`overrides.comp.plainTooltip.…` / `overrides.comp.richTooltip.…`).
+ * Registration only adds the typed override surface: the components render with
+ * their own defaults everywhere else. */
+const app = defineMaterialTheme<{
+  plainTooltip: TooltipTokenContract;
+  richTooltip: RichTooltipTokenContract;
+}>({
+  comp: { plainTooltip: TOOLTIP_TOKENS, richTooltip: RICH_TOOLTIP_TOKENS },
+});
 
 /** A labelled trigger button (its own testID + a stable label). */
 function Trigger(props: { id: string; label: string; onPress: () => void }) {
@@ -185,9 +209,13 @@ function TooltipDemoApp() {
   // bind their own; the probes read the same paths) — and the resolver
   // accessors for the probes (bodies run once — the computeds keep the
   // reads reactive for the theme-switch test).
-  const plainTokens = useCompTokens<TooltipTokenContract>("tooltip", TOOLTIP_TOKENS);
-  const richTokens = useCompTokens<RichTooltipTokenContract>("rich-tooltip", RICH_TOOLTIP_TOKENS);
-  const richLayer = () => richTokens.action.stateLayer();
+  const plainTokens = useCompTokens<TooltipTokenContract>("plainTooltip", TOOLTIP_TOKENS);
+  const richTokens = useCompTokens<RichTooltipTokenContract>("richTooltip", RICH_TOOLTIP_TOKENS);
+  // The per-state action rows are separate leaves now — the probes carry each
+  // one so a per-state color/opacity override is observable (see the README).
+  const richHover = richTokens.action.hover.stateLayer;
+  const richFocus = richTokens.action.focus.stateLayer;
+  const richPressed = richTokens.action.pressed.stateLayer;
 
   return (
     <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
@@ -235,19 +263,66 @@ function TooltipDemoApp() {
           </View>
 
           {/* ── Resolver probes (evidence boundary — see the header): the
-              plain container/text rows, the rich container/content rows
-              and the action state-layer colors at full alpha. */}
+              plain container/supporting-text rows, the rich container/content
+              rows, and the action's per-state label + state-layer rows at full
+              alpha (every published color leaf has its probe). */}
           <View style={{ flexDirection: "column", rowGap: 4 }}>
-            <Probe id="p-plain-container" color={plainTokens.container()} />
-            <Probe id="p-plain-text" color={plainTokens.supportingText()} />
-            <Probe id="p-rich-container" color={richTokens.container()} />
-            <Probe id="p-rich-headline" color={richTokens.subhead()} />
-            <Probe id="p-rich-body" color={richTokens.supportingText()} />
-            <Probe id="p-rich-action" color={richTokens.action.labelText()} />
-            <Probe id="p-rich-layer" color={richTokens.action.stateLayer()} />
-            <Probe id="p-rich-ripple" color={withAlpha(richLayer(), STATE_LAYER_OPACITY.pressed)} />
-            <Probe id="p-rich-hover" color={stateLayerBackground(richTokens.container(), richLayer(), STATE_LAYER_OPACITY.hover)} />
-            <Probe id="p-rich-focus" color={stateLayerBackground(richTokens.container(), richLayer(), STATE_LAYER_OPACITY.focus)} />
+            <Probe id="p-plain-container" color={plainTokens.container.color()} />
+            <Probe id="p-plain-text" color={plainTokens.supportingText.color()} />
+            <Probe id="p-rich-container" color={richTokens.container.color()} />
+            <Probe id="p-rich-headline" color={richTokens.subhead.color()} />
+            <Probe id="p-rich-body" color={richTokens.supportingText.color()} />
+            <Probe id="p-rich-action" color={richTokens.action.labelText.color()} />
+            <Probe id="p-rich-label-hover" color={richTokens.action.hover.labelText.color()} />
+            <Probe id="p-rich-label-focus" color={richTokens.action.focus.labelText.color()} />
+            <Probe id="p-rich-label-pressed" color={richTokens.action.pressed.labelText.color()} />
+            <Probe id="p-rich-layer" color={richHover.color()} />
+            <Probe
+              id="p-rich-layer-focus"
+              color={richFocus.color()}
+            />
+            <Probe id="p-rich-layer-pressed" color={richPressed.color()} />
+            {/* The composites: the pressed ink alpha and the hover/focus
+                layers blended from each state's OWN color + opacity rows. */}
+            <Probe
+              id="p-rich-ripple"
+              color={withAlpha(richPressed.color(), richPressed.opacity())}
+            />
+            <Probe
+              id="p-rich-hover"
+              color={stateLayerBackground(
+                richTokens.container.color(),
+                richHover.color(),
+                richHover.opacity(),
+              )}
+            />
+            <Probe
+              id="p-rich-focus"
+              color={stateLayerBackground(
+                richTokens.container.color(),
+                richFocus.color(),
+                richFocus.opacity(),
+              )}
+            />
+          </View>
+
+          {/* ── The typography aggregate rows (hub `*.type` = its five
+              columns): the resolved aggregate as a caption, so line height /
+              tracking (which spanStyle cannot report) are observable in the
+              baseline scope. */}
+          <View style={{ flexDirection: "column", rowGap: 4 }}>
+            <Text testID="c-type-plain-base" style={CAPTION}>
+              {`plain ${typeCaption(plainTokens.supportingText.type())}`}
+            </Text>
+            <Text testID="c-type-rich-subhead-base" style={CAPTION}>
+              {`subhead ${typeCaption(richTokens.subhead.type())}`}
+            </Text>
+            <Text testID="c-type-rich-body-base" style={CAPTION}>
+              {`body ${typeCaption(richTokens.supportingText.type())}`}
+            </Text>
+            <Text testID="c-type-rich-action-base" style={CAPTION}>
+              {`action ${typeCaption(richTokens.action.labelText.type())}`}
+            </Text>
           </View>
 
           {/* ── The hover-away landing pad (root level, see below). ── */}
@@ -323,6 +398,12 @@ function TooltipDemoApp() {
         <View testID="tt-hover-away" class="h-12 w-24 items-center justify-center">
           <Text style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>away</Text>
         </View>
+
+        {/* The typography COLUMN / AGGREGATE override tiles (see
+            ColumnOverrideTiles): their pills' label spans are the
+            consumers the column-override tests read. */}
+        <ColumnOverrideTiles />
+        <AggregateOverrideTile />
       </View>
 
       {/* ── Caret + controlled rows (additive; the same root-hosting
@@ -394,6 +475,77 @@ function TooltipDemoApp() {
         <RichCaretProbe />
       </View>
     </View>
+  );
+}
+
+/** The typography COLUMN evidence (the token-columns fixture's pattern, kept
+ * inside this family's own fixture so that shared fixture stays untouched):
+ *
+ * - the "ov" tiles render one plain and one rich tooltip under a provider that
+ *   overrides the five COLUMN leaves of every type row, so the pill's own label
+ *   span has to move (spanStyle fontSize/weight) — which only holds when
+ *   `*.type` is DERIVED from the columns rather than a second, independent
+ *   value;
+ * - the "agg" tile overrides the AGGREGATE `supportingText.type` directly: an
+ *   explicit assignment replaces the derived leaf, so it wins over the columns.
+ *
+ * The tiles live in the first root row (a 48dp tile each, no extra row — the
+ * Scroll above needs its height for the trigger buttons). */
+function ColumnOverrideTiles() {
+  return (
+    <app.Provider
+      overrides={{
+        comp: {
+          plainTooltip: { supportingText: { size: 20, lineHeight: 28, weight: 700, tracking: 2 } },
+          richTooltip: {
+            subhead: { size: 22, lineHeight: 30, weight: 600, tracking: 1 },
+            supportingText: { size: 18, lineHeight: 26, weight: 700, tracking: 0.5 },
+            action: {
+              // The type COLUMNS…
+              labelText: { size: 17, lineHeight: 24, weight: 700, tracking: 1.5 },
+              // …and the per-STATE label rows: each state paints a distinct
+              // color here, so the test sees WHICH row the pointer state
+              // reached (at rest the label stays on the enabled primary row).
+              hover: { labelText: { color: "#ff0000" } },
+              focus: { labelText: { color: "#00ff00" } },
+              pressed: { labelText: { color: "#0000ff" } },
+            },
+          },
+        },
+      }}
+    >
+      <Tooltip label="Columns plain" testID="tt-cols">
+        <Tile id="tt-cols-tile" glyph="C" />
+      </Tooltip>
+      <RichTooltip
+        headline="Columns rich"
+        text="Column body"
+        action={{ label: "Cols", onPress: () => undefined }}
+        testID="rt-cols"
+      >
+        <Tile id="rt-cols-tile" glyph="C" />
+      </RichTooltip>
+    </app.Provider>
+  );
+}
+
+function AggregateOverrideTile() {
+  return (
+    <app.Provider
+      overrides={{
+        comp: {
+          plainTooltip: {
+            supportingText: {
+              type: { fontSize: 13, lineHeight: 14, fontWeight: 300, letterSpacing: 0 },
+            },
+          },
+        },
+      }}
+    >
+      <Tooltip label="Aggregate plain" testID="tt-agg">
+        <Tile id="tt-agg-tile" glyph="A" />
+      </Tooltip>
+    </app.Provider>
   );
 }
 

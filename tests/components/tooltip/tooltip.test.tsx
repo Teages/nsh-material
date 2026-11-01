@@ -55,6 +55,24 @@ const referencedRole = (def: unknown): string => {
   return tokenPath((def as (md: BaseTheme) => TokenNode<string>)(stub));
 };
 
+/** The DEFINITION tree read as its contract shape: the exported defaults are
+ * typed `ComponentDefaults<…>` (every leaf may be a literal, a reference or a
+ * derive), which cannot be indexed field by field — the tests pin the SHAPE,
+ * and the values are read in a mounted scope (the fixture probes). */
+interface PlainDefaultsRead {
+  container: { color: unknown; shape: string };
+  supportingText: {
+    color: unknown;
+    font: unknown;
+    lineHeight: unknown;
+    size: unknown;
+    tracking: unknown;
+    weight: unknown;
+    type: unknown;
+  };
+}
+const PLAIN = TOOLTIP_TOKENS as unknown as PlainDefaultsRead;
+
 /** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes). */
@@ -141,6 +159,43 @@ test("the plain tooltip auto-hides after the 1500ms transient duration (touch)",
 
 /* ─── resolver probes (evidence boundary — the bound token nodes) ─── */
 
+test("the pill's own Text renders the supporting-text type aggregate (bodySmall 12/16/400/0.4)", async () => {
+  const app = await open("../../../playground/fixtures/tooltip.tsx", { clock: {} });
+  await app.longPress("id:tt-plain");
+  await app.waitFor("id:tt-plain-tooltip");
+  // The REAL consumer: the label span of the mounted pill, not a probe — the
+  // aggregate TextStyle is what the Text was styled with (a `type` row that
+  // never reached the Text would leave the headless default).
+  const label = app.spanStyle("text:Copy settings");
+  expect(label.fontSize).toBe(12);
+  expect(label.fontWeight).toBe(400);
+  // The aggregate's line height / tracking (fields spanStyle does not report)
+  // ride the fixture's caption of the resolved token value.
+  await app.waitUntil(() => app.texts().includes("plain 12/16/400/0.4"));
+});
+
+test("a themed COLUMN override reaches the pill's Text, and the type aggregate follows", async () => {
+  const app = await open("../../../playground/fixtures/tooltip.tsx", { clock: {} });
+  // The tt-cols tile renders under a provider overriding the five COLUMN
+  // leaves (size 20 / weight 700 / lineHeight 28 / tracking 2).
+  await app.longPress("id:tt-cols");
+  await app.waitFor("id:tt-cols-tooltip");
+  const label = app.spanStyle("text:Columns plain");
+  expect(label.fontSize).toBe(20);
+  expect(label.fontWeight).toBe(700);
+});
+
+test("a themed AGGREGATE override replaces the derived type row and wins over the columns", async () => {
+  const app = await open("../../../playground/fixtures/tooltip.tsx", { clock: {} });
+  // tt-agg assigns `supportingText.type` directly (13/14/w300) with NO column
+  // override — an assignment at the aggregate path replaces the derived leaf.
+  await app.longPress("id:tt-agg");
+  await app.waitFor("id:tt-agg-tooltip");
+  const label = app.spanStyle("text:Aggregate plain");
+  expect(label.fontSize).toBe(13);
+  expect(label.fontWeight).toBe(300);
+});
+
 test("resolver probes: the plain inverse family (light)", async () => {
   const app = await open("../../../playground/fixtures/tooltip.tsx", { clock: {} });
   // NO direct resolver calls here: the retired `role()` getter is gone; the scoped tree is unthemed in test scope even
@@ -163,28 +218,73 @@ test("theme switching: the plain resolvers follow the system appearance", async 
   await app.setColorScheme("light");
 });
 
-/* ─── data pins (pure JSON, no theme read — field-wise toBe) ─── */
+/* ─── token pins (the 9 spec rows) + data pins (the measured geometry) ─── */
 
-test("data pins: the plain set (container + supporting text) is transcribed field-wise", () => {
+/** Every leaf path of a definition object, prefixed with its namespace (the
+ * token-naming guard's helper — repeated here because src/ owns no test
+ * imports). */
+const leafPaths = (defaults: Record<string, unknown>, namespace: string[]) => {
+  const paths: string[] = [];
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        paths.push(prefix.concat(key).join("."));
+      }
+    }
+  };
+  walk(defaults, namespace);
+  return paths;
+};
+
+test("the plain set publishes ALL 9 md.comp.plain-tooltip rows as comp.plainTooltip.*", () => {
+  // The hub's own row names, camelCased: the container's two rows (color AND
+  // shape) and the seven supporting-text rows (color + the five columns + the
+  // composite `type`).
+  expect(leafPaths(PLAIN as unknown as Record<string, unknown>, ["comp", "plainTooltip"])).toEqual([
+    "comp.plainTooltip.container.color",
+    "comp.plainTooltip.container.shape",
+    "comp.plainTooltip.supportingText.color",
+    "comp.plainTooltip.supportingText.font",
+    "comp.plainTooltip.supportingText.lineHeight",
+    "comp.plainTooltip.supportingText.size",
+    "comp.plainTooltip.supportingText.tracking",
+    "comp.plainTooltip.supportingText.weight",
+    "comp.plainTooltip.supportingText.type",
+  ]);
+  // The two COLOR rows are live role references (values ride the probes).
+  expect(referencedRole(PLAIN.container.color)).toBe("sys.color.inverseSurface");
+  expect(referencedRole(PLAIN.supportingText.color)).toBe(
+    "sys.color.inverseOnSurface",
+  );
+  // container.shape = md.sys.shape.corner.extra-small — the spec row, moved
+  // out of tokens.json into the definition.
+  expect(PLAIN.container.shape).toBe("extraSmall");
+  // The five type COLUMNS stay independently addressable leaves.
+  const row = PLAIN.supportingText as unknown as Record<string, unknown>;
+  for (const column of ["font", "lineHeight", "size", "tracking", "weight"]) {
+    expect(column in row).toBe(true);
+  }
+  // …and the hub's TYPOGRAPHY row is a DERIVATION over them (a plain sys
+  // reference here would leave a column override dead).
+  expect(typeof row.type).toBe("object");
+  expect("derive" in (row.type as object)).toBe(true);
+});
+
+test("data pins: the plain measurements neither source publishes as tokens stay JSON", () => {
   const container = data.plain.container as unknown as {
-    shape: string;
     minHeight: number;
     minWidth: number;
     paddingH: number;
     paddingV: number;
     maxWidth: number;
   };
-  const text = data.plain.supportingText as unknown as { typeRole: string };
-  // The COLOR rows are component tokens now (not JSON):
-  // md.comp.plain-tooltip.container.color = md.sys.color.inverse-surface and
-  // supporting-text.color = md.sys.color.inverse-on-surface, as live
-  // references (the resolved values ride the fixture probes below).
-  expect(referencedRole(TOOLTIP_TOKENS.container)).toBe("sys.color.inverseSurface");
-  expect(referencedRole(TOOLTIP_TOKENS.supportingText)).toBe(
-    "sys.color.inverseOnSurface",
-  );
-  // container.shape = md.sys.shape.corner.extra-small.
-  expect(container.shape).toBe("extraSmall");
+  // The spec rows moved into ./tokens.ts — the JSON must not keep a second
+  // copy of them (single source of truth).
+  expect("shape" in container).toBe(false);
+  expect("typeRole" in (data.plain.supportingText as object)).toBe(false);
   // Measurements: height 24dp (8 + 16 + 8), androidx min-width 40.
   expect(container.minHeight).toBe(24);
   expect(container.minWidth).toBe(40);
@@ -193,7 +293,6 @@ test("data pins: the plain set (container + supporting text) is transcribed fiel
   expect(container.paddingV).toBe(4);
   // plainTooltipMaxWidth 200 — recorded, NOT applied (notApplied).
   expect(container.maxWidth).toBe(200);
-  expect(text.typeRole).toBe("bodySm");
 });
 
 test("data pins: the transient duration is the hub/androidx 1500ms", () => {

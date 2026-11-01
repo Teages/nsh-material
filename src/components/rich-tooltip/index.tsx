@@ -4,10 +4,15 @@
  * optional, PRESSABLE action; extends `tooltip.tsx`, which stays the plain
  * variant.
  *
- * Data: ./tokens.json — the hub's CURRENT rich set's geometry +
- * androidx RichTooltipTokens.kt (v0_210), which agree on every applied row;
- * the COLOR rows are the component tokens in ./tokens.ts
- * (md.comp.rich-tooltip.*). THE PALETTE CHANGED WITH THE SETS
+ * Data: ./tokens.json — the hub's CURRENT rich set's MEASUREMENTS (the
+ * top/bottom/side padding table, the 36dp action label, the gaps) +
+ * androidx RichTooltipTokens.kt (v0_210), which agree on every applied row.
+ * Every HUB TOKEN ROW (34 of the 35 — the deprecated surface-tint row is
+ * deliberately unpublished, see ./tokens.ts and the JSON's notExposed) is a
+ * component token in ./tokens.ts under the `comp.richTooltip` namespace: the
+ * four container rows (color / elevation / shadow-color / shape), the three
+ * typography rows with their columns, and the per-state action rows. THE
+ * PALETTE CHANGED WITH THE SETS
  * (legacyDelta.richPalette — spec-forced visual change): the pill now
  * rests on `surfaceContainer` (level-2 elevation, corner-medium,
  * 16/12/8 padding per the hub measurements table) with the headline and
@@ -24,8 +29,9 @@
  * THE POINT OF THIS COMPONENT — the action is clickable while shown:
  * unlike `tooltip.tsx` (whose pill takes no touches), the rich tooltip's
  * pill is a normal hit target and the action row is a `role="button"`
- * view with the Material ink ripple + primary state layers (hub
- * action.(hover|focus|pressed) rows @ sys 8/10/10). Never set
+ * view with the Material ink ripple + the hub's per-state rows
+ * (action.(hover|focus|pressed).{label-text.color,state-layer.{color,
+ * opacity}} — sys opacities 8/10/10). Never set
  * `pointerEvents="none"` on it.
  *
  * ## REVEAL + PERSISTENCE (the full policy matrix)
@@ -136,11 +142,9 @@ import { createRipple } from "../../foundation/ripple";
 import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
 import { RICH_TOOLTIP_TOKENS, type RichTooltipTokenContract } from "./tokens";
 import {
-  STATE_LAYER_OPACITY,
   cornerRadius,
-  elevationStyle,
+  shadowWithColor,
   stateLayerBackground,
-  typeStyle,
   withAlpha,
 } from "../../foundation/theme";
 import data from "./tokens.json";
@@ -342,27 +346,33 @@ type RichTooltipPillProps = RichTooltipProps & {
   onExited: () => void;
 };
 
-/** Module statics (theme-independent geometry from the JSON — the lean
- * mount precedent; only colors are reactive). */
-const RICH_ELEVATION = elevationStyle(
-  data.rich.container.elevation as Parameters<typeof elevationStyle>[0],
-);
-const RICH_RADIUS = cornerRadius(
-  data.rich.container.shape as Parameters<typeof cornerRadius>[0],
-  48,
-);
-const RICH_FRAME: ViewStyle = {
-  // The fixed-width approximation of the 320dp cap (JSON
-  // rich.container.pillWidth / notApplied.richMaxWidth).
-  width: data.rich.container.pillWidth as number,
-  paddingLeft: data.rich.container.paddingH as number,
-  paddingRight: data.rich.container.paddingH as number,
-  paddingTop: data.rich.container.paddingTop as number,
-  paddingBottom: data.rich.container.paddingBottom as number,
-  borderRadius: RICH_RADIUS,
-  // The anchor gap rides the per-placement style (tooltipPillPlacement —
-  // the same 4dp on every facing side).
-};
+/** The pill's container frame minus its background and anchor gap (read from
+ * the token tree, the snackbar's `pillFrame` pattern): the hub's measurements
+ * (16/12/8 padding, the fixed 280 width) come from ./tokens.json, while the
+ * three CONTAINER spec rows are component tokens — `container.shape` feeds the
+ * corner, and `container.elevation` (md.sys.elevation.level2) is re-tinted by
+ * `container.shadowColor` through theme `shadowWithColor`, so a themed shadow
+ * color paints instead of being a dead node.
+ *
+ * The anchor gap rides the per-placement style (tooltipPillPlacement — the
+ * same 4dp on every facing side). */
+function pillFrame(tokens: ComponentTokenTree<RichTooltipTokenContract>): ViewStyle {
+  const elevation = tokens.container.elevation();
+  const boxShadow = shadowWithColor(elevation.boxShadow, tokens.container.shadowColor());
+  return {
+    // The fixed-width approximation of the 320dp cap (JSON
+    // rich.container.pillWidth / notApplied.richMaxWidth).
+    width: data.rich.container.pillWidth as number,
+    paddingLeft: data.rich.container.paddingH as number,
+    paddingRight: data.rich.container.paddingH as number,
+    paddingTop: data.rich.container.paddingTop as number,
+    paddingBottom: data.rich.container.paddingBottom as number,
+    // 48 = the recorded container min side for a `full` corner override (the
+    // hub's corner-medium needs no per-side math).
+    borderRadius: cornerRadius(tokens.container.shape(), 48),
+    ...(boxShadow === null ? {} : { boxShadow }),
+  };
+}
 /** The headline→body gap (JSON rich.subhead.gapBelow — the
  * paddingFromBaseline 24dp derivation). */
 const SUBHEAD_GAP = data.rich.subhead.gapBelow as number;
@@ -377,19 +387,26 @@ function RichTooltipPill(props: RichTooltipPillProps) {
   // The alpha axis of androidx's tooltip pair (their FastEffects — the
   // plain tooltip's citation applies here too; see createSpringFade).
   const pill = createSpringFade("fastEffects");
-  /** The rich Tooltip's own component tokens (md.comp.rich-tooltip.*), bound
-   * to the nearest theme — so an unregistered tooltip still resolves the
-   * defaults, and the caller reads the value the pill paints. */
-  const tokens = useCompTokens<RichTooltipTokenContract>("rich-tooltip", RICH_TOOLTIP_TOKENS);
+  /** The rich Tooltip's own component tokens (`md.comp.rich-tooltip.*` — the
+   * `comp.richTooltip` namespace), bound to the nearest theme — so an
+   * unregistered tooltip still resolves the defaults, and the caller reads the
+   * value the pill paints. */
+  const tokens = useCompTokens<RichTooltipTokenContract>("richTooltip", RICH_TOOLTIP_TOKENS);
   // Only the action's genuine state-layer composites stay computed; every
   // plain leaf is read at the View/Text that consumes it.
+  // The three per-state rows are separate leaves now
+  // (action.<hover|focus|pressed>.state-layer.{color,opacity}), so each
+  // composite reads ITS OWN row — a themed per-state color or opacity reaches
+  // the paint (no shared shorthand left).
   const actionLayers = computed(() => {
-    const layer = tokens.action.stateLayer();
-    const container = tokens.container();
+    const container = tokens.container.color();
+    const hover = tokens.action.hover.stateLayer;
+    const focus = tokens.action.focus.stateLayer;
+    const pressed = tokens.action.pressed.stateLayer;
     return {
-      ripple: withAlpha(layer, STATE_LAYER_OPACITY.pressed),
-      hover: stateLayerBackground(container, layer, STATE_LAYER_OPACITY.hover),
-      focus: stateLayerBackground(container, layer, STATE_LAYER_OPACITY.focus),
+      ripple: withAlpha(pressed.color(), pressed.opacity()),
+      hover: stateLayerBackground(container, hover.color(), hover.opacity()),
+      focus: stateLayerBackground(container, focus.color(), focus.opacity()),
     };
   });
   // The pill's own half height, for the side placements' vertical
@@ -434,17 +451,23 @@ function RichTooltipPill(props: RichTooltipPillProps) {
       // padding). Above/below the pill leads at the wrapper's left edge;
       // beside it (start/end) the placement's insets take over. No
       // `h-*`/`inset-*` that could stretch the height — the pill must hug
-      // its wrapped content. Geometry rides RICH_FRAME (the JSON: hub
-      // measurements 16/12/8 + corner-medium + the 280 width) and the
-      // per-placement frame; colors ride the reactive style (the
-      // snackbar pattern).
+      // its wrapped content. Geometry rides pillFrame (the JSON's
+      // measurements 16/12/8 + 280 width, the container.shape token and the
+      // elevation.row re-tinted from container.shadowColor) and the
+      // per-placement frame; colors ride the reactive style (the snackbar
+      // pattern).
       class={placement().class}
-      style={[pill.style, placement().style, RICH_ELEVATION, RICH_FRAME, { backgroundColor: tokens.container() }]}
+      style={[
+        pill.style,
+        placement().style,
+        pillFrame(tokens),
+        { backgroundColor: tokens.container.color() },
+      ]}
     >
       {props.caret != null ? (
         <TooltipCaret
           placement={props.caret}
-          color={tokens.container()}
+          color={tokens.container.color()}
           alongEdge={
             props.caret === "above" || props.caret === "below" ? props.anchorMid : undefined
           }
@@ -452,16 +475,20 @@ function RichTooltipPill(props: RichTooltipPillProps) {
           testID={props.testID ? `${props.testID}-caret` : undefined}
         />
       ) : null}
+      {/* The headline's TextStyle is the hub's `subhead.type` row (title-small
+       * composed from the subhead column tokens). */}
       {props.headline != null ? (
-        <Text style={[typeStyle("titleSmall"), { color: tokens.subhead() }]}>
+        <Text style={[tokens.subhead.type(), { color: tokens.subhead.color() }]}>
           {props.headline}
         </Text>
       ) : null}
+      {/* The body's TextStyle is the hub's `supporting-text.type` row
+       * (body-medium composed from the supporting-text column tokens). */}
       <Text
         style={[
-          typeStyle("bodyMedium"),
+          tokens.supportingText.type(),
           {
-            color: tokens.supportingText(),
+            color: tokens.supportingText.color(),
             ...(props.headline != null ? { marginTop: SUBHEAD_GAP } : {}),
             ...(props.action != null ? { marginBottom: TEXT_ACTION_GAP } : {}),
           },
@@ -486,10 +513,20 @@ function RichTooltipPill(props: RichTooltipPillProps) {
 }
 
 /** The action text button: ripple + own-frame state layers over the
- * surface-container pill (hub action state rows @ sys 8/10/10 — the same
+ * surface-container pill (the hub's per-state rows — action.(hover|focus|
+ * pressed).{label-text.color,state-layer.{color,opacity}} — with the same
  * machinery as snackbar.tsx's action). 36dp min height
  * (ActionLabelMinHeight), 12px horizontal padding (engineering — no hub
- * row; JSON rich.action.hostPaddingH). */
+ * row; JSON rich.action.hostPaddingH).
+ *
+ * THE LABEL'S FOUR COLOR ROWS ARE CONSUMED: `action.labelText.color` is the
+ * resting label color and `action.<state>.labelText.color` the per-state ones
+ * (all primary in the hub's values, but separate leaves a theme may
+ * differentiate). nsh's `Text` has no hover/focus style of its own, so the
+ * state is tracked here — the same onHoverIn/onHoverOut, onFocus/onBlur and
+ * onPressDown/onPressUp edges that drive the layer backgrounds — and the label
+ * reads the matching row. Precedence follows M3's: pressed > focused >
+ * hovered > rest. */
 function RichTooltipActionRow(props: {
   label: string;
   onPress: () => void;
@@ -498,6 +535,26 @@ function RichTooltipActionRow(props: {
   testID?: string;
 }) {
   const ripple = createRipple();
+  // The interaction state of this button (M3 precedence below). Plain flags,
+  // so a press inside a hover keeps the pressed color until release.
+  const interaction = signal({ hover: false, focus: false, pressed: false });
+  const setInteraction = (patch: Partial<{ hover: boolean; focus: boolean; pressed: boolean }>) =>
+    interaction.update((s) => ({ ...s, ...patch }));
+  /** The label color row for the current state — action.labelText.color at
+   * rest, the per-state rows otherwise (pressed > focus > hover). */
+  const labelColor = () => {
+    const s = interaction();
+    const row = s.pressed
+      ? props.tokens.action.pressed
+      : s.focus
+        ? props.tokens.action.focus
+        : s.hover
+          ? props.tokens.action.hover
+          : null;
+    return row === null
+      ? props.tokens.action.labelText.color()
+      : row.labelText.color();
+  };
   return (
     <View
       role="button"
@@ -505,10 +562,22 @@ function RichTooltipActionRow(props: {
       testID={props.testID}
       onPress={props.onPress}
       onTouchStart={ripple.touchProps.onTouchStart}
+      onHoverIn={() => setInteraction({ hover: true })}
       onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={ripple.touchProps.onHoverOut}
-      onPressDown={ripple.touchProps.onPressDown}
-      onPressUp={ripple.touchProps.onPressUp}
+      onHoverOut={() => {
+        ripple.touchProps.onHoverOut();
+        setInteraction({ hover: false });
+      }}
+      onFocus={() => setInteraction({ focus: true })}
+      onBlur={() => setInteraction({ focus: false })}
+      onPressDown={() => {
+        ripple.touchProps.onPressDown();
+        setInteraction({ pressed: true });
+      }}
+      onPressUp={() => {
+        ripple.touchProps.onPressUp();
+        setInteraction({ pressed: false });
+      }}
       onLayout={ripple.touchProps.onLayout}
       android={{ ripple: { color: props.layers().ripple, foreground: true } }}
       style={{
@@ -529,9 +598,12 @@ function RichTooltipActionRow(props: {
       focusStyle={{ backgroundColor: props.layers().focus }}
     >
       {/* The pressed ink (non-Android): clipped by this view's own frame
-       * (overflow:hidden above); color = the action state-layer color. */}
-      {IS_ANDROID ? null : ripple.ink(props.tokens.action.stateLayer())}
-      <Text style={[typeStyle("labelLarge"), { color: props.tokens.action.labelText() }]}>
+       * (overflow:hidden above); color = the pressed state-layer color. */}
+      {IS_ANDROID ? null : ripple.ink(props.tokens.action.pressed.stateLayer.color())}
+      {/* The label's TextStyle is the hub's `action.label-text.type` row
+       * (label-large composed from the action column tokens); its color is the
+       * per-state label row resolved above. */}
+      <Text style={[props.tokens.action.labelText.type(), { color: labelColor() }]}>
         {props.label}
       </Text>
     </View>

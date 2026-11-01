@@ -1,21 +1,28 @@
 /**
  * MD3 progress indicators for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens.json → L2 ../../foundation/theme.ts → this renderer). Linear and
+ * (L1 component tokens ./tokens.ts + the motion/engineering records in
+ * ./tokens.json → L2 ../../foundation/theme.ts → this renderer). Linear and
  * circular, flat and wavy, determinate and indeterminate — the hub's MERGED
  * md.comp.progress-indicator sets (specs.md lastmod 2026-02-27) are the
  * authoritative data; androidx ProgressIndicator.kt / WavyProgressIndicator.kt
  * supply the behavior evidence the hub tables leave silent (draw math,
  * indeterminate choreography, wavy amplitude envelope, wave speed).
  *
- * ── Where every value comes from (all in ./tokens.json) ───────
- * - Colors (the merged common set): active indicator + stop indicator
- *   md.sys.color.primary, track md.sys.color.secondary-container — the
+ * ── Where every value comes from ───────────────────────────────────────
+ * - Colors and the common shape rows: component tokens in ./tokens.ts
+ *   (md.comp.progress-indicator.*). Active indicator + stop indicator =
+ *   md.sys.color.primary, track = md.sys.color.secondary-container — the
  *   deprecated linear set's surface-container-highest track is superseded
- *   (the legacy change the merged set exists to make). The table now lives
- *   as component tokens in ./progress-tokens (md.comp.progress.*), so theme/
- *   appearance switches re-record the canvas (reactive token reads inside
- *   the draw closure). `color`/`trackColor` props override per instance.
- * - Geometry: linear height 4 / wavy 10; circular size 40 / wavy 48
+ *   (the legacy change the merged set exists to make). Theme/appearance
+ *   switches re-record the canvas (reactive token reads inside the draw
+ *   closure). `color`/`trackColor` props override per instance.
+ * - Geometry rows are component tokens too (linear/circular sizes, heights,
+ *   thicknesses, stop size/trailing space, gap, wave amplitude/wavelength):
+ *   the draw reads them from the resolved token tree and passes them through
+ *   the token-parameterized geometry helpers below, so a theme override
+ *   reaches the canvas. The standalone pure ./geometry helpers keep their
+ *   JSON defaults for the public/test surface. Defaults: linear height 4 /
+ *   wavy 10; circular size 40 / wavy 48
  *   (LEGACY CHANGE: the old 48 default was the deprecated circular set);
  *   strokes 4; stop indicator 4 (0 trailing space); the Expressive 4dp
  *   track↔active-indicator gap on both forms, with androidx's exact
@@ -115,7 +122,8 @@ export type { CircularArc, LinearSegments, WavyLinearGeometry, WavyRingGeometry 
 
 // Pure geometry (exported for the tests) and the animated primitives live in
 // sibling modules; the geometry surface stays public through the family.
-import { DATA, TWO_PI, circularArcGeometry, clamp01, linearSegments, wavyLinearGeometry, wavyRingGeometry } from "./geometry";
+import { DATA, TWO_PI, clamp01, wavyLinearGeometry, wavyRingGeometry } from "./geometry";
+import type { CircularArc, LinearSegments } from "./geometry";
 import {
   amplitudeEnvelope,
   collapseAfter,
@@ -262,7 +270,7 @@ export type CircularWavyProgressProps = {
  * the same renderers `WavyLinearProgress` drives). */
 export function LinearProgress(props: LinearProgressProps) {
   const wavy = props.shape === "wavy";
-  const height = props.height ?? (wavy ? DATA.linear.withWaveHeight : DATA.linear.height);
+  const height = props.height;
   const stop = props.stopIndicator ?? true;
   return (
     <>
@@ -315,8 +323,8 @@ export function LinearProgress(props: LinearProgressProps) {
  * renderers `CircularWavyProgress` drives). */
 export function CircularProgress(props: CircularProgressProps) {
   const wavy = props.shape === "wavy";
-  const size = props.size ?? (wavy ? DATA.circular.withWaveSize : DATA.circular.size);
-  const strokeWidth = props.strokeWidth ?? DATA.circular.thickness;
+  const size = props.size;
+  const strokeWidth = props.strokeWidth;
   return (
     <>
       {props.value === undefined ? (
@@ -376,7 +384,7 @@ export function CircularProgress(props: CircularProgressProps) {
  * geometry): indeterminate by default; pass `value` for the determinate
  * wavy bar (gap + stop dot + the 0.1/0.95 amplitude flatline). */
 export function WavyLinearProgress(props: WavyLinearProgressProps) {
-  const height = props.height ?? DATA.linear.withWaveHeight;
+  const height = props.height;
   const stop = props.stopIndicator ?? true;
   return (
     <>
@@ -476,18 +484,102 @@ function drawColors(
   tokens: ComponentTokenTree<ProgressTokenContract>,
 ): { ink: AnimatedColor; track: AnimatedColor; stop: AnimatedColor } {
   return {
-    ink: props.color ?? tokens.activeIndicator(),
-    track: props.trackColor ?? tokens.track(),
-    stop: tokens.stopIndicator(),
+    ink: props.color ?? tokens.activeIndicator.color(),
+    track: props.trackColor ?? tokens.track.color(),
+    stop: tokens.stopIndicator.color(),
   };
+}
+
+/** A shape row → the canvas cap it draws: corner-full is the round cap; the
+ * deprecated corner-none rows would be butt caps. Non-none corners still ride
+ * the round cap (nsh strokes have no per-corner radius). */
+function capForShape(shape: string): "round" | "butt" {
+  return shape === "none" ? "butt" : "round";
+}
+
+/** Token-parameterized linear draw geometry — the same androidx math as the
+ * exported pure ./geometry helper, but every row (gap / stop size / trailing
+ * space) comes from the component's resolved token tree instead of the JSON
+ * defaults, so a theme override reaches the draw. */
+function tokenLinearSegments(
+  width: number,
+  value: number,
+  stroke: number,
+  stop: boolean,
+  gap: number,
+  stopSize: number,
+  trailingSpace: number,
+): LinearSegments {
+  const cap = stroke / 2;
+  const barStart = cap;
+  const barEnd = Math.max(barStart, width - cap);
+  const span = barEnd - barStart;
+  const frac = clamp01(value);
+  const gapFraction = width > 0 ? (gap + stroke) / width : 0;
+  const activeStart = barStart;
+  const activeEnd = barStart + span * frac;
+  const stopRadius = stopSize / 2;
+  const stopCenterX = width - stopRadius - trailingSpace;
+  const trackLimit = stop
+    ? stopCenterX - stopRadius - gap
+    : barEnd;
+  const trackStart = Math.min(
+    barStart + span * (frac + Math.min(frac, gapFraction)),
+    barEnd,
+    trackLimit,
+  );
+  return { barStart, barEnd, frac, gapFraction, activeStart, activeEnd, trackStart, stopCenterX, stopRadius };
+}
+
+/** Token-parameterized circular draw geometry (the ./geometry helper's math
+ * with the gap row supplied by the resolved token tree). */
+function tokenCircularArc(
+  size: number,
+  value: number,
+  stroke: number,
+  gap: number,
+): CircularArc {
+  const radius = Math.max(0, size / 2 - stroke / 2);
+  const frac = clamp01(value);
+  const startDeg = 270;
+  const sweepDeg = frac * 360;
+  const gapDeg = size > 0 ? ((gap + stroke) / (Math.PI * size)) * 360 : 0;
+  const gapAppliedDeg = Math.min(sweepDeg, gapDeg);
+  return {
+    radius,
+    center: size / 2,
+    startDeg,
+    sweepDeg,
+    trackStartDeg: startDeg + sweepDeg + gapAppliedDeg,
+    trackSweepDeg: 360 - sweepDeg - gapAppliedDeg * 2,
+  };
+}
+
+/** The stop dot: the hub's corner-full row draws a circle; a corner-none
+ * override draws the square marker instead (no current token uses it). */
+function fillStopMarker(
+  cx: any,
+  x: number,
+  y: number,
+  radius: number,
+  shape: string,
+): void {
+  cx.beginPath();
+  if (shape === "full") {
+    cx.arc(x, y, radius, 0, TWO_PI);
+  } else {
+    cx.rect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  cx.fill();
 }
 
 /* ── linear · flat ─────────────────────────────────────────────────────── */
 
 function DeterminateLinear(
-  props: ImplProps & { value: number; height: number; stop: boolean },
+  props: ImplProps & { value: number; height?: number; stop: boolean },
 ) {
-  const tokens = useCompTokens<ProgressTokenContract>("progress", PROGRESS_TOKENS);
+  const tokens = useCompTokens<ProgressTokenContract>("progressIndicator", PROGRESS_TOKENS);
+  const height = () => props.height ?? tokens.linear.height();
   return (
     <Canvas
       testID={props.testID}
@@ -499,15 +591,25 @@ function DeterminateLinear(
         now: Math.round(clamp01(props.value) * 100),
       }}
       class={`w-full ${props.class ?? ""}`}
-      style={{ height: props.height, ...props.style }}
+      style={{ height: height(), ...props.style }}
       draw={(cx, { width }) => {
         const colors = drawColors(props, tokens);
-        const h = props.height;
+        const h = height();
         const mid = h / 2;
-        const seg = linearSegments(width, props.value, h, props.stop);
-        cx.lineCap = "round";
+        const activeStroke = props.height ?? tokens.linear.activeIndicator.thickness();
+        const trackStroke = props.height ?? tokens.linear.track.thickness();
+        const seg = tokenLinearSegments(
+          width,
+          props.value,
+          activeStroke,
+          props.stop,
+          tokens.linear.trackActiveIndicatorSpace(),
+          tokens.linear.stopIndicator.size(),
+          tokens.linear.stopIndicator.trailingSpace(),
+        );
+        cx.lineCap = capForShape(tokens.track.shape());
         if (seg.frac < 1 && seg.trackStart < seg.barEnd - 0.5) {
-          cx.lineWidth = h;
+          cx.lineWidth = trackStroke;
           cx.strokeStyle = colors.track;
           cx.beginPath();
           cx.moveTo(seg.trackStart, mid);
@@ -516,12 +618,11 @@ function DeterminateLinear(
         }
         if (props.stop && seg.frac < 1) {
           cx.fillStyle = colors.stop;
-          cx.beginPath();
-          cx.arc(seg.stopCenterX, mid, seg.stopRadius, 0, TWO_PI);
-          cx.fill();
+          fillStopMarker(cx, seg.stopCenterX, mid, seg.stopRadius, tokens.stopIndicator.shape());
         }
         if (seg.frac > 0) {
-          cx.lineWidth = h;
+          cx.lineCap = capForShape(tokens.activeIndicator.shape());
+          cx.lineWidth = activeStroke;
           cx.strokeStyle = colors.ink;
           cx.beginPath();
           cx.moveTo(seg.activeStart, mid);
@@ -537,8 +638,8 @@ function DeterminateLinear(
  * chasing each other over the 1750ms cycle, the track split around them
  * with the 4dp gap (androidx drawIndeterminateLinearIndicator; the
  * presence conditionals are the node emulations above). */
-function IndeterminateLinear(props: ImplProps & { height: number }) {
-  const tokens = useCompTokens<ProgressTokenContract>("progress", PROGRESS_TOKENS);
+function IndeterminateLinear(props: ImplProps & { height?: number }) {
+  const tokens = useCompTokens<ProgressTokenContract>("progressIndicator", PROGRESS_TOKENS);
   const motion = DATA.motion.linearIndeterminate;
   const l1 = motion.lines[0];
   const l2 = motion.lines[1];
@@ -546,33 +647,46 @@ function IndeterminateLinear(props: ImplProps & { height: number }) {
   const tail1 = linePositionNode({ delay: l1.tailDelay, duration: l1.tailDuration }, motion.cycle);
   const head2 = linePositionNode({ delay: l2.headDelay, duration: l2.headDuration }, motion.cycle);
   const tail2 = linePositionNode({ delay: l2.tailDelay, duration: l2.tailDuration }, motion.cycle);
+  const height = () => props.height ?? tokens.linear.height();
   return (
     <Canvas
       testID={props.testID}
       role="progressbar"
       accessibilityLabel={props.accessibilityLabel ?? "Loading"}
       class={`w-full ${props.class ?? ""}`}
-      style={{ height: props.height, ...props.style }}
+      style={{ height: height(), ...props.style }}
       draw={(cx, { width }) => {
         const colors = drawColors(props, tokens);
-        const h = props.height;
+        const h = height();
         const mid = h / 2;
-        const gapFraction = linearSegments(width, 0, h, false).gapFraction;
-        const span = width - h; // barEnd − barStart (round caps inset h/2)
-        const at = (f: AnimatedNode) => f.mul(span).add(h / 2);
-        cx.lineCap = "round";
+        const activeStroke = tokens.linear.activeIndicator.thickness();
+        const trackStroke = tokens.linear.track.thickness();
+        const gap = tokens.linear.trackActiveIndicatorSpace();
+        const gapFraction = tokenLinearSegments(
+          width,
+          0,
+          activeStroke,
+          false,
+          gap,
+          tokens.linear.stopIndicator.size(),
+          tokens.linear.stopIndicator.trailingSpace(),
+        ).gapFraction;
+        const span = width - activeStroke; // barEnd − barStart (round caps inset)
+        const at = (f: AnimatedNode) => f.mul(span).add(activeStroke / 2);
         // Track segment 1: from line 1's head to the end (full width at
         // the cycle start, collapsing once the head nears the end).
-        cx.lineWidth = h;
-        cx.globalAlpha = collapseAfter(head1, gapFraction, h).div(h);
+        cx.lineCap = capForShape(tokens.track.shape());
+        cx.lineWidth = trackStroke;
+        cx.globalAlpha = collapseAfter(head1, gapFraction, activeStroke).div(activeStroke);
         cx.strokeStyle = colors.track;
         cx.beginPath();
         cx.moveTo(at(segmentStartAfter(head1, gapFraction)), mid);
-        cx.lineTo(width - h / 2, mid);
+        cx.lineTo(width - activeStroke / 2, mid);
         cx.stroke();
         cx.globalAlpha = 1;
         // Line 1.
-        cx.lineWidth = h;
+        cx.lineCap = capForShape(tokens.activeIndicator.shape());
+        cx.lineWidth = activeStroke;
         cx.strokeStyle = colors.ink;
         cx.beginPath();
         cx.moveTo(at(tail1), mid);
@@ -580,8 +694,9 @@ function IndeterminateLinear(props: ImplProps & { height: number }) {
         cx.stroke();
         // Track segment 2: between the lines (right of line 2's head, left
         // of line 1's tail).
-        cx.lineWidth = h;
-        cx.globalAlpha = segmentWidth(tail1, head2, gapFraction, h).div(h);
+        cx.lineCap = capForShape(tokens.track.shape());
+        cx.lineWidth = trackStroke;
+        cx.globalAlpha = segmentWidth(tail1, head2, gapFraction, activeStroke).div(activeStroke);
         cx.strokeStyle = colors.track;
         cx.beginPath();
         cx.moveTo(at(segmentStartAfter(head2, gapFraction)), mid);
@@ -589,18 +704,20 @@ function IndeterminateLinear(props: ImplProps & { height: number }) {
         cx.stroke();
         cx.globalAlpha = 1;
         // Line 2.
-        cx.lineWidth = h;
+        cx.lineCap = capForShape(tokens.activeIndicator.shape());
+        cx.lineWidth = activeStroke;
         cx.strokeStyle = colors.ink;
         cx.beginPath();
         cx.moveTo(at(tail2), mid);
         cx.lineTo(at(head2), mid);
         cx.stroke();
         // Track segment 3: left of line 2's tail (no following head).
-        cx.lineWidth = h;
-        cx.globalAlpha = segmentWidth(tail2, null, gapFraction, h).div(h);
+        cx.lineCap = capForShape(tokens.track.shape());
+        cx.lineWidth = trackStroke;
+        cx.globalAlpha = segmentWidth(tail2, null, gapFraction, activeStroke).div(activeStroke);
         cx.strokeStyle = colors.track;
         cx.beginPath();
-        cx.moveTo(h / 2, mid);
+        cx.moveTo(activeStroke / 2, mid);
         cx.lineTo(at(segmentEndBefore(tail2, gapFraction)), mid);
         cx.stroke();
         cx.globalAlpha = 1;
@@ -612,9 +729,10 @@ function IndeterminateLinear(props: ImplProps & { height: number }) {
 /* ── circular · flat ───────────────────────────────────────────────────── */
 
 function DeterminateRing(
-  props: ImplProps & { value: number; size: number; strokeWidth: number },
+  props: ImplProps & { value: number; size?: number; strokeWidth?: number },
 ) {
-  const tokens = useCompTokens<ProgressTokenContract>("progress", PROGRESS_TOKENS);
+  const tokens = useCompTokens<ProgressTokenContract>("progressIndicator", PROGRESS_TOKENS);
+  const size = () => props.size ?? tokens.circular.size();
   return (
     <Canvas
       testID={props.testID}
@@ -626,21 +744,31 @@ function DeterminateRing(
         now: Math.round(clamp01(props.value) * 100),
       }}
       class={`shrink-0 ${props.class ?? ""}`}
-      style={{ width: props.size, height: props.size, ...props.style }}
+      style={{ width: size(), height: size(), ...props.style }}
       draw={(cx) => {
         const colors = drawColors(props, tokens);
-        const arc = circularArcGeometry(props.size, props.value, props.strokeWidth);
+        const s = size();
+        const activeStroke = props.strokeWidth ?? tokens.circular.activeIndicator.thickness();
+        const trackStroke = tokens.circular.track.thickness();
+        const arc = tokenCircularArc(
+          s,
+          props.value,
+          activeStroke,
+          tokens.circular.trackActiveIndicatorSpace(),
+        );
         const c = arc.center;
         const rad = Math.PI / 180;
-        cx.lineWidth = props.strokeWidth;
-        cx.lineCap = "round";
         if (arc.trackSweepDeg > 0.5) {
+          cx.lineWidth = trackStroke;
+          cx.lineCap = capForShape(tokens.track.shape());
           cx.strokeStyle = colors.track;
           cx.beginPath();
           cx.arc(c, c, arc.radius, arc.trackStartDeg * rad, (arc.trackStartDeg + arc.trackSweepDeg) * rad);
           cx.stroke();
         }
         if (arc.sweepDeg > 0) {
+          cx.lineWidth = activeStroke;
+          cx.lineCap = capForShape(tokens.activeIndicator.shape());
           cx.strokeStyle = colors.ink;
           cx.beginPath();
           cx.arc(c, c, arc.radius, arc.startDeg * rad, (arc.startDeg + arc.sweepDeg) * rad);
@@ -656,43 +784,49 @@ function DeterminateRing(
  * between), and the arc progress sweeping 0.1→0.87→0.1 (Standard easing
  * to the max). The whole canvas rotation composes into the start angle;
  * no track unless `trackColor` is passed (androidx default transparent). */
-function IndeterminateRing(props: ImplProps & { size: number; strokeWidth: number }) {
-  const tokens = useCompTokens<ProgressTokenContract>("progress", PROGRESS_TOKENS);
+function IndeterminateRing(props: ImplProps & { size?: number; strokeWidth?: number }) {
+  const tokens = useCompTokens<ProgressTokenContract>("progressIndicator", PROGRESS_TOKENS);
   const { rotationDeg, progress } = indeterminateCycle();
+  const size = () => props.size ?? tokens.circular.size();
   return (
     <Canvas
       testID={props.testID}
       role="progressbar"
       accessibilityLabel={props.accessibilityLabel ?? "Loading"}
       class={`shrink-0 ${props.class ?? ""}`}
-      style={{ width: props.size, height: props.size, ...props.style }}
+      style={{ width: size(), height: size(), ...props.style }}
       draw={(cx) => {
         const colors = drawColors(props, tokens);
-        const c = props.size / 2;
-        const r = Math.max(0, c - props.strokeWidth / 2);
+        const s = size();
+        const activeStroke = props.strokeWidth ?? tokens.circular.activeIndicator.thickness();
+        const trackStroke = tokens.circular.track.thickness();
+        const c = s / 2;
+        const r = Math.max(0, c - activeStroke / 2);
         // The arc starts at 12 o'clock and sweeps clockwise; androidx
         // rotates the whole canvas (global + additional) — composed here
         // into the start angle.
         const startRad = rotationDeg.add(270).mul(Math.PI / 180);
         const sweepRad = progress.mul(TWO_PI);
-        cx.lineWidth = props.strokeWidth;
-        cx.lineCap = "round";
         if (props.trackColor !== undefined) {
           // androidx draws the (normally transparent) track behind the
           // arc with the same gap sweep as the determinate form;
           // min(sweep, gap) rides a piecewise node on the progress value.
           const gapRad =
-            ((DATA.circular.trackActiveSpace + props.strokeWidth) / (Math.PI * props.size)) * TWO_PI;
+            ((tokens.circular.trackActiveIndicatorSpace() + activeStroke) / (Math.PI * s)) * TWO_PI;
           const gapApplied = progress.interpolate({
             inputRange: [0, gapRad / TWO_PI, 1],
             outputRange: [0, gapRad, gapRad],
           });
           const trackStart = startRad.add(sweepRad).add(gapApplied);
+          cx.lineWidth = trackStroke;
+          cx.lineCap = capForShape(tokens.track.shape());
           cx.strokeStyle = colors.track;
           cx.beginPath();
           cx.arc(c, c, r, trackStart, trackStart.add(TWO_PI).sub(sweepRad).sub(gapApplied.mul(2)));
           cx.stroke();
         }
+        cx.lineWidth = activeStroke;
+        cx.lineCap = capForShape(tokens.activeIndicator.shape());
         cx.strokeStyle = colors.ink;
         cx.beginPath();
         cx.arc(c, c, r, startRad, startRad.add(sweepRad));
@@ -707,17 +841,18 @@ function IndeterminateRing(props: ImplProps & { size: number; strokeWidth: numbe
 function DeterminateWavyLinear(
   props: ImplProps & {
     value: number;
-    height: number;
+    height?: number;
     stop: boolean;
     amplitude?: number;
     wavelength?: number;
   },
 ) {
-  const tokens = useCompTokens<ProgressTokenContract>("progress", PROGRESS_TOKENS);
+  const tokens = useCompTokens<ProgressTokenContract>("progressIndicator", PROGRESS_TOKENS);
   // The wave phase (2π/s) and the amplitude envelope (timed on value
   // changes) are nodes; the vertices re-record when `value` changes.
   const phase = wavePhase();
   const env = amplitudeEnvelope(() => props.value);
+  const height = () => props.height ?? tokens.linear.withWave.height();
   return (
     <Canvas
       testID={props.testID}
@@ -729,17 +864,41 @@ function DeterminateWavyLinear(
         now: Math.round(clamp01(props.value) * 100),
       }}
       class={`w-full ${props.class ?? ""}`}
-      style={{ height: props.height, ...props.style }}
+      style={{ height: height(), ...props.style }}
       draw={(cx, { width }) => {
         const colors = drawColors(props, tokens);
-        const g = wavyLinearGeometry(props.height, props.amplitude, props.wavelength, true);
+        const base = wavyLinearGeometry(
+          height(),
+          props.amplitude ?? tokens.linear.activeIndicator.wave.amplitude(),
+          props.wavelength ?? tokens.linear.activeIndicator.wave.wavelength(),
+          true,
+        );
+        const g = {
+          ...base,
+          stroke: Math.max(
+            2,
+            Math.min(tokens.linear.activeIndicator.thickness(), base.height - 2 * base.amplitude),
+          ),
+        };
+        const trackStroke = Math.max(
+          2,
+          Math.min(tokens.linear.track.thickness(), base.height - 2 * base.amplitude),
+        );
         const mid = g.height / 2;
-        const seg = linearSegments(width, props.value, g.stroke, props.stop);
+        const seg = tokenLinearSegments(
+          width,
+          props.value,
+          g.stroke,
+          props.stop,
+          tokens.linear.trackActiveIndicatorSpace(),
+          tokens.linear.stopIndicator.size(),
+          tokens.linear.stopIndicator.trailingSpace(),
+        );
         const k = TWO_PI / g.wavelength;
-        cx.lineCap = "round";
         cx.lineJoin = "round";
         if (seg.frac < 1 && seg.trackStart < seg.barEnd - 0.5) {
-          cx.lineWidth = g.stroke;
+          cx.lineCap = capForShape(tokens.track.shape());
+          cx.lineWidth = trackStroke;
           cx.strokeStyle = colors.track;
           cx.beginPath();
           cx.moveTo(seg.trackStart, mid);
@@ -748,11 +907,10 @@ function DeterminateWavyLinear(
         }
         if (props.stop && seg.frac < 1) {
           cx.fillStyle = colors.stop;
-          cx.beginPath();
-          cx.arc(seg.stopCenterX, mid, seg.stopRadius, 0, TWO_PI);
-          cx.fill();
+          fillStopMarker(cx, seg.stopCenterX, mid, seg.stopRadius, tokens.stopIndicator.shape());
         }
         if (seg.frac > 0) {
+          cx.lineCap = capForShape(tokens.activeIndicator.shape());
           cx.lineWidth = g.stroke;
           cx.strokeStyle = colors.ink;
           cx.beginPath();
@@ -780,9 +938,9 @@ function DeterminateWavyLinear(
  * shape travels through the moving segment at the official 1 λ/s).
  * Amplitude is constant (androidx) — the pre-rebuild breathing is gone. */
 function IndeterminateWavyLinear(
-  props: ImplProps & { height: number; amplitude?: number; wavelength?: number },
+  props: ImplProps & { height?: number; amplitude?: number; wavelength?: number },
 ) {
-  const tokens = useCompTokens<ProgressTokenContract>("progress", PROGRESS_TOKENS);
+  const tokens = useCompTokens<ProgressTokenContract>("progressIndicator", PROGRESS_TOKENS);
   const motion = DATA.motion.linearIndeterminate;
   const l1 = motion.lines[0];
   const l2 = motion.lines[1];
@@ -791,27 +949,52 @@ function IndeterminateWavyLinear(
   const head2 = linePositionNode({ delay: l2.headDelay, duration: l2.headDuration }, motion.cycle);
   const tail2 = linePositionNode({ delay: l2.tailDelay, duration: l2.tailDuration }, motion.cycle);
   const phase = wavePhase();
+  const height = () => props.height ?? tokens.linear.withWave.height();
   return (
     <Canvas
       testID={props.testID}
       role="progressbar"
       accessibilityLabel={props.accessibilityLabel ?? "Loading"}
       class={`w-full ${props.class ?? ""}`}
-      style={{ height: props.height, ...props.style }}
+      style={{ height: height(), ...props.style }}
       draw={(cx, { width }) => {
         const colors = drawColors(props, tokens);
-        const g = wavyLinearGeometry(props.height, props.amplitude, props.wavelength, false);
+        const base = wavyLinearGeometry(
+          height(),
+          props.amplitude ?? tokens.linear.activeIndicator.wave.amplitude(),
+          props.wavelength ?? tokens.linear.indeterminate.activeIndicator.wave.wavelength(),
+          false,
+        );
+        const g = {
+          ...base,
+          stroke: Math.max(
+            2,
+            Math.min(tokens.linear.activeIndicator.thickness(), base.height - 2 * base.amplitude),
+          ),
+        };
+        const trackStroke = Math.max(
+          2,
+          Math.min(tokens.linear.track.thickness(), base.height - 2 * base.amplitude),
+        );
         const mid = g.height / 2;
-        const gapFraction = linearSegments(width, 0, g.stroke, false).gapFraction;
+        const gapFraction = tokenLinearSegments(
+          width,
+          0,
+          g.stroke,
+          false,
+          tokens.linear.trackActiveIndicatorSpace(),
+          tokens.linear.stopIndicator.size(),
+          tokens.linear.stopIndicator.trailingSpace(),
+        ).gapFraction;
         const span = width - g.stroke; // barEnd − barStart
         const barStart = g.stroke / 2;
         const k = TWO_PI / g.wavelength;
-        cx.lineCap = "round";
         cx.lineJoin = "round";
         // The straight track segments (androidx splits the track around
         // the lines with the gap — the same node emulations as flat).
         const trackSeg = (from: AnimatedNode, to: AnimatedNode | number, gateNode: AnimatedNode) => {
-          cx.lineWidth = g.stroke;
+          cx.lineCap = capForShape(tokens.track.shape());
+          cx.lineWidth = trackStroke;
           cx.globalAlpha = gateNode.div(g.stroke);
           cx.strokeStyle = colors.track;
           cx.beginPath();
@@ -828,6 +1011,7 @@ function IndeterminateWavyLinear(
         // Line 1 as a wave: vertices at fixed fractions between the moving
         // endpoints; sin(k·x − 2π·phase) through the node tables.
         const waveLine = (tail: AnimatedNode, head: AnimatedNode) => {
+          cx.lineCap = capForShape(tokens.activeIndicator.shape());
           cx.lineWidth = g.stroke;
           cx.strokeStyle = colors.ink;
           cx.beginPath();
@@ -848,7 +1032,8 @@ function IndeterminateWavyLinear(
           cx.stroke();
         };
         waveLine(tail1, head1);
-        cx.lineWidth = g.stroke;
+        cx.lineCap = capForShape(tokens.track.shape());
+        cx.lineWidth = trackStroke;
         cx.globalAlpha = segmentWidth(tail1, head2, gapFraction, g.stroke).div(g.stroke);
         cx.strokeStyle = colors.track;
         cx.beginPath();
@@ -857,7 +1042,8 @@ function IndeterminateWavyLinear(
         cx.stroke();
         cx.globalAlpha = 1;
         waveLine(tail2, head2);
-        cx.lineWidth = g.stroke;
+        cx.lineCap = capForShape(tokens.track.shape());
+        cx.lineWidth = trackStroke;
         cx.globalAlpha = segmentWidth(tail2, null, gapFraction, g.stroke).div(g.stroke);
         cx.strokeStyle = colors.track;
         cx.beginPath();
@@ -932,11 +1118,18 @@ function IndeterminateWavyRing(
     wavelength?: number;
   },
 ) {
-  const tokens = useCompTokens<ProgressTokenContract>("progress", PROGRESS_TOKENS);
+  const tokens = useCompTokens<ProgressTokenContract>("progressIndicator", PROGRESS_TOKENS);
   const cycle = indeterminateCycle();
   const phase = wavePhase();
   const geo = () =>
-    wavyRingGeometry(props.size, props.strokeWidth, props.amplitude, props.waves, props.wavelength);
+    wavyRingGeometry(
+      props.size ?? tokens.circular.withWave.size(),
+      props.strokeWidth ?? tokens.circular.activeIndicator.thickness(),
+      props.amplitude ?? tokens.circular.activeIndicator.wave.amplitude(),
+      props.waves,
+      props.wavelength ?? tokens.circular.activeIndicator.wave.wavelength(),
+    );
+  const trackStroke = () => tokens.circular.track.thickness();
   return (
     <Canvas
       testID={props.testID}
@@ -949,7 +1142,7 @@ function IndeterminateWavyRing(
         const { strokeWidth, amplitude, waves, radius: r } = geo();
         const c = width / 2;
         const { samples, fadeTurns } = wavyArcTopology(waves);
-        cx.lineCap = "round";
+        cx.lineCap = capForShape(tokens.activeIndicator.shape());
         cx.lineJoin = "round";
         // The arc start: 12 o'clock (0.75 turns) + the composed rotation,
         // in turns; negated once so every sample resolves
@@ -962,12 +1155,14 @@ function IndeterminateWavyRing(
           const rotRad = negRotTurns.mul(-TWO_PI);
           const sweepRad = cycle.progress.mul(TWO_PI);
           const gapRad =
-            ((DATA.circular.trackActiveSpace + strokeWidth) / (Math.PI * size)) * TWO_PI;
+            ((tokens.circular.trackActiveIndicatorSpace() + strokeWidth) / (Math.PI * size)) * TWO_PI;
           const gapApplied = cycle.progress.interpolate({
             inputRange: [0, gapRad / TWO_PI, 1],
             outputRange: [0, gapRad, gapRad],
           });
           const trackStart = rotRad.add(sweepRad).add(gapApplied);
+          cx.lineWidth = trackStroke();
+          cx.lineCap = capForShape(tokens.track.shape());
           cx.strokeStyle = colors.track;
           cx.beginPath();
           cx.arc(c, c, r, trackStart, trackStart.add(TWO_PI).sub(sweepRad).sub(gapApplied.mul(2)));
@@ -1028,11 +1223,17 @@ function DeterminateWavyRing(
     wavelength?: number;
   },
 ) {
-  const tokens = useCompTokens<ProgressTokenContract>("progress", PROGRESS_TOKENS);
+  const tokens = useCompTokens<ProgressTokenContract>("progressIndicator", PROGRESS_TOKENS);
   const phase = wavePhase();
   const env = amplitudeEnvelope(() => props.value);
   const geo = () =>
-    wavyRingGeometry(props.size, props.strokeWidth, props.amplitude, props.waves, props.wavelength);
+    wavyRingGeometry(
+      props.size ?? tokens.circular.withWave.size(),
+      props.strokeWidth ?? tokens.circular.activeIndicator.thickness(),
+      props.amplitude ?? tokens.circular.activeIndicator.wave.amplitude(),
+      props.waves,
+      props.wavelength ?? tokens.circular.activeIndicator.wave.wavelength(),
+    );
   return (
     <Canvas
       testID={props.testID}
@@ -1052,11 +1253,18 @@ function DeterminateWavyRing(
         const frac = clamp01(props.value);
         const c = size / 2;
         cx.lineWidth = strokeWidth;
-        cx.lineCap = "round";
+        cx.lineCap = capForShape(tokens.activeIndicator.shape());
         cx.lineJoin = "round";
-        const arc = circularArcGeometry(size, props.value, strokeWidth);
+        const arc = tokenCircularArc(
+          size,
+          props.value,
+          strokeWidth,
+          tokens.circular.trackActiveIndicatorSpace(),
+        );
         const rad = Math.PI / 180;
         if (arc.trackSweepDeg > 0.5) {
+          cx.lineWidth = tokens.circular.track.thickness();
+          cx.lineCap = capForShape(tokens.track.shape());
           cx.strokeStyle = colors.track;
           cx.beginPath();
           cx.arc(c, c, r, arc.trackStartDeg * rad, (arc.trackStartDeg + arc.trackSweepDeg) * rad);

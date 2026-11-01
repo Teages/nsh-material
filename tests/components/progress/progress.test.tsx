@@ -183,29 +183,70 @@ test("data pins: the circular rows (size 40 / wavy 48, thicknesses 4, space 4, w
   expect(d.deprecatedBaselineSets.circularSet.size).toBe(48);
 });
 
-test("data pins: the merged color set now lives as component tokens (md.comp.progress.*); the shape rows stay in the JSON", () => {
+test("data pins: every non-deprecated hub row is addressable under md.comp.progress-indicator.*", () => {
   // The definition's shape and paths are data; the VALUES are asserted
   // through the fixture probes above (the evidence boundary: a token has no
   // value at module scope, and raw resolver calls are unthemed).
-  const tokens = componentTokenTree(PROGRESS_TOKENS, null, "progress");
-  expect(tokenPath(tokens.activeIndicator)).toBe("comp.progress.activeIndicator");
-  expect(tokenPath(tokens.track)).toBe("comp.progress.track");
-  expect(tokenPath(tokens.stopIndicator)).toBe("comp.progress.stopIndicator");
-  expect(typeof PROGRESS_TOKENS.activeIndicator).toBe("function");
-  expect(typeof PROGRESS_TOKENS.track).toBe("function");
-  expect(typeof PROGRESS_TOKENS.stopIndicator).toBe("function");
-  // The JSON keeps the non-color shape rows; the color column is gone.
-  const d = progressData as unknown as {
-    common: {
-      color?: unknown;
-      shape: { activeIndicator: string; track: string; stopIndicator: string };
-    };
+  const tokens = componentTokenTree(PROGRESS_TOKENS, null, "progressIndicator");
+  expect(tokenPath(tokens.activeIndicator.color)).toBe("comp.progressIndicator.activeIndicator.color");
+  expect(tokenPath(tokens.track.color)).toBe("comp.progressIndicator.track.color");
+  expect(tokenPath(tokens.stopIndicator.color)).toBe("comp.progressIndicator.stopIndicator.color");
+  expect(tokenPath(tokens.linear.height)).toBe("comp.progressIndicator.linear.height");
+  expect(tokenPath(tokens.linear.withWave.height)).toBe("comp.progressIndicator.linear.withWave.height");
+  expect(tokenPath(tokens.circular.withWave.size)).toBe("comp.progressIndicator.circular.withWave.size");
+
+  const paths: string[] = [];
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        paths.push(prefix.concat(key).join("."));
+      }
+    }
   };
-  expect(d.common.color).toBe(undefined);
+  walk(PROGRESS_TOKENS as unknown as Record<string, unknown>, ["comp", "progressIndicator"]);
+  const expected = [
+    "activeIndicator.color", "activeIndicator.shape",
+    "track.color", "track.shape",
+    "stopIndicator.color", "stopIndicator.shape",
+    "linear.height", "linear.withWave.height",
+    "linear.activeIndicator.thickness",
+    "linear.activeIndicator.wave.amplitude",
+    "linear.activeIndicator.wave.wavelength",
+    "linear.track.thickness",
+    "linear.stopIndicator.size", "linear.stopIndicator.trailingSpace",
+    "linear.trackActiveIndicatorSpace",
+    "linear.indeterminate.activeIndicator.wave.wavelength",
+    "circular.size", "circular.withWave.size",
+    "circular.activeIndicator.thickness",
+    "circular.activeIndicator.wave.amplitude",
+    "circular.activeIndicator.wave.wavelength",
+    "circular.track.thickness",
+    "circular.trackActiveIndicatorSpace",
+  ].map((path) => `comp.progressIndicator.${path}`).sort();
+  expect(paths.sort()).toEqual(expected);
+  expect(paths.length).toBe(23);
   // md.sys.shape.corner.full ×3 (drawn as round caps/joins, not radii).
-  expect(d.common.shape.activeIndicator).toBe("full");
-  expect(d.common.shape.track).toBe("full");
-  expect(d.common.shape.stopIndicator).toBe("full");
+  const shapes = PROGRESS_TOKENS as unknown as {
+    activeIndicator: { shape: string };
+    track: { shape: string };
+    stopIndicator: { shape: string };
+  };
+  expect(shapes.activeIndicator.shape).toBe("full");
+  expect(shapes.track.shape).toBe("full");
+  expect(shapes.stopIndicator.shape).toBe("full");
+  // The deprecated common/thick rows and the two baseline sets are recorded
+  // but not published.
+  const d = progressData as unknown as {
+    common: { deprecatedCommonRows?: unknown };
+    notExposed: { deprecatedThickVariants?: unknown };
+    deprecatedBaselineSets?: unknown;
+  };
+  expect(d.common.deprecatedCommonRows).not.toBe(undefined);
+  expect(d.notExposed.deprecatedThickVariants).not.toBe(undefined);
+  expect(d.deprecatedBaselineSets).not.toBe(undefined);
 });
 
 test("data pins: the indeterminate choreography (linear 1750 two-line, circular 6000/1080, wavy envelope) is transcribed field-wise", () => {

@@ -80,7 +80,7 @@ function LoadingIndicatorDemoApp() {
   // leaves are read inside the JSX attribute expressions below (a body-level
   // resolved color would freeze at mount — reactivity.md: bodies run once);
   // the theme-switch test rides these.
-  const tokens = useCompTokens<LoadingIndicatorTokenContract>("loading-indicator", LOADING_INDICATOR_TOKENS);
+  const tokens = useCompTokens<LoadingIndicatorTokenContract>("loadingIndicator", LOADING_INDICATOR_TOKENS);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>
@@ -139,9 +139,9 @@ function LoadingIndicatorDemoApp() {
             evidence boundary): every resolved value rides the probe
             text's COLOR. `track` resolves to null in both sets (no
             hub row exists) — pinned in the JSON data test, no probe. */}
-        <Probe id="probe-indicator" color={tokens.activeIndicator()} />
-        <Probe id="probe-contained-indicator" color={tokens.contained.activeIndicator()} />
-        <Probe id="probe-contained-container" color={tokens.contained.container()!} />
+        <Probe id="probe-indicator" color={tokens.activeIndicator.color()} />
+        <Probe id="probe-contained-indicator" color={tokens.contained.activeIndicator.color()} />
+        <Probe id="probe-contained-container" color={tokens.contained.container.color()} />
 
         {/* Determinate rows (the androidx determinate overload — the
             optional `progress` prop): the morph freezes AT the value (no

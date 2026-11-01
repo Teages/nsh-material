@@ -117,7 +117,7 @@ function ModeRow(props: {
 function ProgressDemoApp() {
   // The indicators' own token tree, bound in this fixture body exactly as the
   // components bind it (the probes then read the same resolved values).
-  const tokens = useCompTokens<ProgressTokenContract>("progress", PROGRESS_TOKENS);
+  const tokens = useCompTokens<ProgressTokenContract>("progressIndicator", PROGRESS_TOKENS);
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 18, padding: 16 }}>
@@ -161,9 +161,9 @@ function ProgressDemoApp() {
 
         {/* Resolver probes — the merged common color set (active
             indicator / track / stop indicator per the hub rows) */}
-        <Probe id="probe-active" color={tokens.activeIndicator()} />
-        <Probe id="probe-track" color={tokens.track()} />
-        <Probe id="probe-stop" color={tokens.stopIndicator()} />
+        <Probe id="probe-active" color={tokens.activeIndicator.color()} />
+        <Probe id="probe-track" color={tokens.track.color()} />
+        <Probe id="probe-stop" color={tokens.stopIndicator.color()} />
       </View>
     </Scroll>
   );

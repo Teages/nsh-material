@@ -1,8 +1,8 @@
 /**
  * MD3 Expressive loading indicator for nsh, rebuilt on the token-data
- * architecture (L1 ./tokens.json + the color rows as
- * component tokens in ./loading-indicator/tokens.ts → L2 ../../foundation/theme.ts → this
- * renderer). The hub's md.comp.loading-indicator set (8 tokens, ONE set,
+ * architecture (L1 component tokens in ./loading-indicator/tokens.ts + the
+ * motion/engineering records in ./tokens.json → L2
+ * ../../foundation/theme.ts → this renderer). The hub's md.comp.loading-indicator set (8 tokens, ONE set,
  * indeterminate-only, Default + Contained configurations) is the
  * authoritative data; the androidx implementation (LoadingIndicator.kt +
  * LoadingIndicatorTokens.kt, vendored) supplies the timing evidence the
@@ -10,7 +10,8 @@
  * spin, 90° quarter-turn per morph, the 38/48 ActiveIndicatorScale).
  * Every deviation and legacy correction is cited in
  * ./tokens.json (apiMapping, shapes, motion, behavior,
- * legacy, notExposed) and ./loading-indicator/tokens.ts (the color rows).
+ * legacy, notExposed) and ./loading-indicator/tokens.ts (the color and
+ * geometry rows).
  *
  * ── Where every value comes from ───────────────────────────────────────
  * - Footprint: the `size` prop is the COMPONENT footprint (default 48 —
@@ -267,11 +268,6 @@ export function determinateRotationDegrees(progress: number): number {
  * the wrap. */
 const KEYS = morphKeyframes(RADII);
 
-/** androidx ActiveIndicatorScale = IndicatorSize / min(ContainerWidth,
- * ContainerHeight) = 38/48 — the guidelines' resize invariant. */
-const INDICATOR_SCALE =
-  DATA.activeIndicator.size / Math.min(DATA.container.width, DATA.container.height);
-
 /** One morph lasts the androidx MorphIntervalMillis (650) → a 4550 ms
  * cycle over the official 7-shape set (7 × 650). */
 const MORPH_PERIOD = DATA.motion.morph.morphIntervalMillis * SHAPE_COUNT;
@@ -333,7 +329,7 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
   /** The indicator's own component tokens (md.comp.loading-indicator.*),
    * bound to the nearest theme (an UNREGISTERED indicator still renders —
    * the defaults live in the component definition). */
-  const tokens = useCompTokens<LoadingIndicatorTokenContract>("loading-indicator", LOADING_INDICATOR_TOKENS);
+  const tokens = useCompTokens<LoadingIndicatorTokenContract>("loadingIndicator", LOADING_INDICATOR_TOKENS);
   // Timeline 1 — the morph: 0 → SHAPE_COUNT through per-morph ramp+plateau
   // keyframes (rise+settle Béziers fitted to the official d0.6/s200 spring,
   // ruling 2) at the androidx 650 ms cadence. The timeline RESTARTS per
@@ -385,9 +381,15 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
     .add(turns)
     .add(spin.mul(TWO_PI / 360));
 
-  // Reactive: a closure so a later `size` change resizes the canvas (a
-  // captured const would keep the first size forever).
-  const size = () => clampFootprint(props.size ?? DATA.container.width);
+  // Reactive: closures so a later `size`/token change resizes the canvas
+  // (captured consts would keep the first size forever).
+  const width = () => clampFootprint(props.size ?? tokens.container.width());
+  const height = () => clampFootprint(props.size ?? tokens.container.height());
+  // androidx ActiveIndicatorScale = IndicatorSize / min(ContainerWidth,
+  // ContainerHeight) = 38/48 — the guidelines' resize invariant.
+  const indicatorScale = () =>
+    tokens.activeIndicator.size() /
+    Math.min(tokens.container.width(), tokens.container.height());
 
   return (
     <Canvas
@@ -396,18 +398,18 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
       accessibilityLabel={props.accessibilityLabel ?? "Loading"}
       accessibilityElementsHidden={props.accessibilityElementsHidden}
       class={`shrink-0 ${props.class ?? ""}`}
-      style={{ width: size(), height: size(), ...props.style }}
+      style={{ width: width(), height: height(), ...props.style }}
       draw={(cx, { width }) => {
         const center = width / 2;
         // The spec shape: 38/48 of the footprint (the margin note baked
         // in), re-derived from the measured width so resizes hold the
         // ratio (guidelines ratio invariant).
-        const shapeSize = width * INDICATOR_SCALE;
+        const shapeSize = width * indicatorScale();
         // The stroke straddles the path by half its width, so keep the
         // shape inside the canvas by the rounding radius.
         const corner = shapeSize * CORNER_FRACTION;
         const pathRadius = Math.max(0, shapeSize / 2 - corner);
-        const color = props.color ?? tokens.activeIndicator();
+        const color = props.color ?? tokens.activeIndicator.color();
         cx.fillStyle = color;
         cx.strokeStyle = color;
         cx.lineWidth = 2 * corner;
@@ -454,9 +456,13 @@ function DeterminateMorphingIndicator(
 ) {
   /** The indicator's own component tokens (md.comp.loading-indicator.*) —
    * the static form draws the same rows as the loop. */
-  const tokens = useCompTokens<LoadingIndicatorTokenContract>("loading-indicator", LOADING_INDICATOR_TOKENS);
-  // Reactive: a closure so a later `size` change resizes the canvas.
-  const size = () => clampFootprint(props.size ?? DATA.container.width);
+  const tokens = useCompTokens<LoadingIndicatorTokenContract>("loadingIndicator", LOADING_INDICATOR_TOKENS);
+  // Reactive: closures so a later `size`/token change resizes the canvas.
+  const width = () => clampFootprint(props.size ?? tokens.container.width());
+  const height = () => clampFootprint(props.size ?? tokens.container.height());
+  const indicatorScale = () =>
+    tokens.activeIndicator.size() /
+    Math.min(tokens.container.width(), tokens.container.height());
   return (
     <Canvas
       role="progressbar"
@@ -469,7 +475,7 @@ function DeterminateMorphingIndicator(
       }}
       accessibilityElementsHidden={props.accessibilityElementsHidden}
       class={`shrink-0 ${props.class ?? ""}`}
-      style={{ width: size(), height: size(), ...props.style }}
+      style={{ width: width(), height: height(), ...props.style }}
       draw={(cx, { width }) => {
         const center = width / 2;
         // The spec shape: 38/48 of the footprint, as in the indeterminate
@@ -477,10 +483,10 @@ function DeterminateMorphingIndicator(
         // — its extra calculateScaleFactor term is the bounds centering the
         // radius tables' max-radius-1 normalization already covers, tokens
         // …determinate.scale).
-        const shapeSize = width * INDICATOR_SCALE;
+        const shapeSize = width * indicatorScale();
         const corner = shapeSize * CORNER_FRACTION;
         const pathRadius = Math.max(0, shapeSize / 2 - corner);
-        const color = props.color ?? tokens.activeIndicator();
+        const color = props.color ?? tokens.activeIndicator.color();
         const p = clamp01(props.progress);
         cx.fillStyle = color;
         cx.strokeStyle = color;
@@ -577,9 +583,11 @@ export function LoadingIndicator(props: LoadingIndicatorProps) {
 export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps) {
   /** The indicator's own component tokens (md.comp.loading-indicator.*) —
    * the contained rows are `contained.container` / `contained.activeIndicator`. */
-  const tokens = useCompTokens<LoadingIndicatorTokenContract>("loading-indicator", LOADING_INDICATOR_TOKENS);
+  const tokens = useCompTokens<LoadingIndicatorTokenContract>("loadingIndicator", LOADING_INDICATOR_TOKENS);
   // Reactive: as in LoadingIndicator above.
-  const size = () => clampFootprint(props.size ?? DATA.container.width);
+  const width = () => clampFootprint(props.size ?? tokens.container.width());
+  const height = () => clampFootprint(props.size ?? tokens.container.height());
+  const footprint = () => Math.min(width(), height());
   return (
     <View
       role="progressbar"
@@ -592,21 +600,21 @@ export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps)
       }
       class={`shrink-0 items-center justify-center ${props.class ?? ""}`}
       style={{
-        width: size(),
-        height: size(),
+        width: width(),
+        height: height(),
         // corner full → half the side (an exact number keeps CSS
         // transitions interpolating if a caller ever animates the size).
-        borderRadius: cornerRadius(DATA.container.shape, size()),
+        borderRadius: cornerRadius(tokens.container.shape(), footprint()),
         borderWidth: props.trackColor === undefined ? 0 : TRACK_WIDTH,
         borderColor: props.trackColor ?? "transparent",
         backgroundColor:
-          props.containerColor ?? tokens.contained.container(),
+          props.containerColor ?? tokens.contained.container.color(),
         ...props.style,
       }}
     >
       <LoadingIndicator
-        size={size()}
-        color={props.color ?? tokens.contained.activeIndicator()}
+        size={footprint()}
+        color={props.color ?? tokens.contained.activeIndicator.color()}
         progress={props.progress}
         accessibilityElementsHidden
       />

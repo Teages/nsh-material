@@ -13,8 +13,12 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { BOTTOM_SHEET_TOKENS } from "../../../src/components/bottom-sheet/tokens";
+import {
+  BOTTOM_SHEET_TOKENS,
+  sheetFocusIndicator,
+} from "../../../src/components/bottom-sheet/tokens";
 import sheetData from "../../../src/components/bottom-sheet/tokens.json";
+import { componentTokenTree } from "../../../src/foundation/component-tokens";
 import { cornerRadius, type CornerToken } from "../../../src/foundation/theme";
 
 /** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
@@ -155,44 +159,56 @@ test("appearance: dark scheme re-resolves the reactive probes (the scrim stays b
   );
 });
 
-test("geometry: bottom-sheet.json pins the hub rows the renderer resolves through", () => {
+test("geometry: the migrated rows live as tokens; the JSON keeps only the rows the hub does not publish", () => {
   const container = sheetData.container as unknown as {
-    shapeTop: string;
-    modalElevation: string;
-    standardElevation: string;
     maxWidth: number;
     maxHeight: string;
     contentPaddingHorizontal: number;
   };
-  // The container COLOR and the scrim/opacity columns are component tokens
-  // now (geometry pinned here; the definition is shape-pinned below and the
-  // values are verified through the fixture's resolver probes).
-  expect((container as unknown as Record<string, unknown>).color).toBe(undefined);
-  expect(container.shapeTop).toBe("extraLarge");
-  // Top-corner shape: corner extra-large = 28 (the M3 sheet corner).
-  expect(cornerRadius(container.shapeTop as CornerToken, container.maxWidth)).toBe(28);
-  // BOTH variants rest at level1 (the set's modal AND standard rows).
-  expect(container.modalElevation).toBe("level1");
-  expect(container.standardElevation).toBe("level1");
+  // The container color/shape and both elevation rows are component TOKENS
+  // now (comp.sheet.bottom.docked.*); the JSON keeps only the engineering
+  // rows with no hub row.
+  const rawContainer = container as unknown as Record<string, unknown>;
+  expect(rawContainer.color).toBe(undefined);
+  expect(rawContainer.shapeTop).toBe(undefined);
+  expect(rawContainer.modalElevation).toBe(undefined);
+  expect(rawContainer.standardElevation).toBe(undefined);
   expect(container.maxWidth).toBe(640);
   expect(container.maxHeight).toBe("80%");
   expect(container.contentPaddingHorizontal).toBe(16);
+  // The 28dp top corner is the token's corner row (extra-large = 28).
+  const def = BOTTOM_SHEET_TOKENS as unknown as {
+    docked: {
+      container: { shape: string };
+      modal: { container: { elevation: (md: never) => unknown } };
+      standard: { container: { elevation: (md: never) => unknown } };
+      dragHandle: { width: number; height: number; color: unknown };
+    };
+  };
+  expect(def.docked.container.shape).toBe("extraLarge");
+  expect(cornerRadius(def.docked.container.shape as CornerToken, container.maxWidth)).toBe(28);
+  // BOTH variants rest at level1 (the set's modal AND standard rows).
+  expect(typeof def.docked.modal.container.elevation).toBe("function");
+  expect(typeof def.docked.standard.container.elevation).toBe("function");
   const handle = sheetData.dragHandle as unknown as {
-    width: number;
-    height: number;
     verticalPadding: number;
     shapeRadius: number;
   };
-  expect((handle as unknown as Record<string, unknown>).color).toBe(undefined);
-  expect(handle.width).toBe(32);
-  expect(handle.height).toBe(4);
+  const rawHandle = handle as unknown as Record<string, unknown>;
+  // width/height/color are token rows; the JSON keeps the 22dp padding and
+  // the androidx-clamped pill radius (no hub row).
+  expect(rawHandle.width).toBe(undefined);
+  expect(rawHandle.height).toBe(undefined);
+  expect(rawHandle.color).toBe(undefined);
+  expect(def.docked.dragHandle.width).toBe(32);
+  expect(def.docked.dragHandle.height).toBe(4);
+  expect(typeof def.docked.dragHandle.color).toBe("function");
   expect(handle.verticalPadding).toBe(22);
-  // The handle's clamped pill radius: half the 4dp height.
   expect(handle.shapeRadius).toBe(2);
-  expect(cornerRadius("full", handle.height)).toBe(2);
+  expect(cornerRadius("full", def.docked.dragHandle.height)).toBe(2);
 });
 
-test("token definitions: the color rows are component tokens (paths are the override keys) and the JSON lost its color columns", () => {
+test("token definitions: the hub rows are component tokens under the spec namespace and every leaf is consumed", () => {
   // The definition is pure data — walkable without a mounted app. Role leaves
   // are only resolvable inside a mounted app (fixture probes); the scrim
   // opacity is a literal and pinned directly.
@@ -216,27 +232,38 @@ test("token definitions: the color rows are component tokens (paths are the over
       }
     }
   };
-  walk(BOTTOM_SHEET_TOKENS as Record<string, unknown>, ["comp", "bottom-sheet"]);
-  expect(paths).toContain("comp.bottom-sheet.container");
-  expect(paths).toContain("comp.bottom-sheet.dragHandle");
-  expect(paths).toContain("comp.bottom-sheet.scrim.color");
-  expect(paths).toContain("comp.bottom-sheet.scrim.opacity");
-  expect(leafKinds["comp.bottom-sheet.container"]).toBe("reference");
-  expect(leafKinds["comp.bottom-sheet.dragHandle"]).toBe("reference");
-  expect(leafKinds["comp.bottom-sheet.scrim.color"]).toBe("reference");
-  expect(leafKinds["comp.bottom-sheet.scrim.opacity"]).toBe("literal");
+  walk(BOTTOM_SHEET_TOKENS as Record<string, unknown>, ["comp", "sheet", "bottom"]);
+  // The hub's non-deprecated rows (13 minus the 2 deprecated) plus the
+  // androidx-only scrim extension.
+  expect(paths).toEqual([
+    "comp.sheet.bottom.docked.container.color",
+    "comp.sheet.bottom.docked.container.shape",
+    "comp.sheet.bottom.docked.modal.container.elevation",
+    "comp.sheet.bottom.docked.standard.container.elevation",
+    "comp.sheet.bottom.docked.dragHandle.color",
+    "comp.sheet.bottom.docked.dragHandle.width",
+    "comp.sheet.bottom.docked.dragHandle.height",
+    "comp.sheet.bottom.focus.indicator.color",
+    "comp.sheet.bottom.focus.indicator.thickness",
+    "comp.sheet.bottom.focus.indicator.offset",
+    "comp.sheet.bottom.scrim.color",
+    "comp.sheet.bottom.scrim.opacity",
+  ]);
+  expect(leafKinds["comp.sheet.bottom.docked.container.color"]).toBe("reference");
+  expect(leafKinds["comp.sheet.bottom.docked.modal.container.elevation"]).toBe("reference");
+  expect(leafKinds["comp.sheet.bottom.docked.dragHandle.color"]).toBe("reference");
+  expect(leafKinds["comp.sheet.bottom.docked.container.shape"]).toBe("literal");
+  expect(leafKinds["comp.sheet.bottom.scrim.color"]).toBe("reference");
+  expect(leafKinds["comp.sheet.bottom.scrim.opacity"]).toBe("literal");
   // androidx ScrimTokens.ContainerOpacity = 0.32f — the literal kept beside
   // the scrim role so a theme can retune either independently.
   const def = BOTTOM_SHEET_TOKENS as unknown as {
     scrim: { opacity: number };
   };
   expect(def.scrim.opacity).toBe(0.32);
-  // The old JSON color columns are gone (shape/elevation/handle geometry and
-  // the notes stay).
+  // The old JSON color/geometry columns are gone.
   const raw = sheetData as unknown as Record<string, unknown>;
   expect(raw.colors).toBe(undefined);
-  expect((raw.dragHandle as Record<string, unknown>).color).toBe(undefined);
-  expect((raw.container as Record<string, unknown>).scrimOpacity).toBe(undefined);
 });
 
 test("data: the deprecated rows are transcribed-not-applied and the detents gap is recorded", () => {
@@ -256,4 +283,18 @@ test("data: the deprecated rows are transcribed-not-applied and the detents gap 
   expect(notExposed.detents.whyNotExposed).toContain("nested-scroll");
   expect(notExposed.focusIndicator.whyNotExposed).toContain("UNPUBLISHED");
   expect(notExposed.minimizedShape.whyNotExposed).toContain("AnimatedValue");
+});
+
+test("focus indicator: the unpublished sys values draw no ring; an assigned thickness/offset is consumed by the outline channel", () => {
+  const defaults = componentTokenTree(BOTTOM_SHEET_TOKENS, null, "sheet.bottom");
+  expect(sheetFocusIndicator(defaults)).toEqual({});
+  const stub = {
+    focus: { indicator: { thickness: () => 3, offset: () => 2, color: () => "#6750a4" } },
+  };
+  expect(sheetFocusIndicator(stub as Parameters<typeof sheetFocusIndicator>[0])).toEqual({
+    outlineWidth: 3,
+    outlineOffset: 2,
+    outlineColor: "#6750a4",
+    outlineStyle: "solid",
+  });
 });

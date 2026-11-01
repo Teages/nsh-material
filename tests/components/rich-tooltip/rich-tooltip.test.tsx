@@ -11,8 +11,7 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { RICH_TOOLTIP_TOKENS, type RichTooltipTokenContract } from "../../../src/components/rich-tooltip/tokens";
-import type { ComponentDefaults } from "../../../src/foundation/component-tokens";
+import { RICH_TOOLTIP_TOKENS } from "../../../src/components/rich-tooltip/tokens";
 import type { BaseTheme, TokenNode } from "../../../src/foundation/material-theme";
 import { TOKEN_META, tokenPath } from "../../../src/foundation/material-theme";
 import richData from "../../../src/components/rich-tooltip/tokens.json";
@@ -36,6 +35,36 @@ const referencedRole = (def: unknown): string => {
   const stub = { sys: { color: nodes } } as unknown as BaseTheme;
   return tokenPath((def as (md: BaseTheme) => TokenNode<string>)(stub));
 };
+
+/** The DEFINITION tree read as its contract shape (see the plain suite's
+ * helper): the exported defaults are typed `ComponentDefaults<…>`, so every
+ * leaf may be a literal, a reference or a derive — the tests pin the SHAPE and
+ * the values are read in a mounted scope (the fixture probes). */
+interface RichTextDefaultRead {
+  color: unknown;
+  font: unknown;
+  lineHeight: unknown;
+  size: unknown;
+  tracking: unknown;
+  weight: unknown;
+  type: unknown;
+}
+interface RichStateDefaultRead {
+  labelText: { color: unknown };
+  stateLayer: { color: unknown; opacity: unknown };
+}
+interface RichDefaultsRead {
+  container: { color: unknown; elevation: unknown; shadowColor: unknown; shape: string };
+  subhead: RichTextDefaultRead;
+  supportingText: RichTextDefaultRead;
+  action: {
+    labelText: RichTextDefaultRead;
+    hover: RichStateDefaultRead;
+    focus: RichStateDefaultRead;
+    pressed: RichStateDefaultRead;
+  };
+}
+const RICH = RICH_TOOLTIP_TOKENS as unknown as RichDefaultsRead;
 
 /** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
@@ -196,68 +225,239 @@ test("resolver probes: the rich action's hover/focus state-layer blends over the
   );
 });
 
-test("data pins: the rich set (palette change, geometry, action) is transcribed field-wise", () => {
+/** The path an ELEVATION reference default resolves to: the reference returns
+ * the token NODE and never calls it, so a stub whose `sys.elevation.level2`
+ * leaf carries its own path is enough. */
+const referencedElevation = (def: unknown): string => {
+  const leaf = {
+    [TOKEN_META]: { path: "sys.elevation.level2", segments: ["sys", "elevation", "level2"] },
+  };
+  const stub = { sys: { elevation: { level2: leaf } } } as unknown as BaseTheme;
+  return tokenPath((def as (md: BaseTheme) => TokenNode<string>)(stub));
+};
+
+/** The same, for a per-state `sys.state.<state>.stateLayerOpacity` leaf (the
+ * stub reports WHICH state the default asked for, so a row that referenced the
+ * wrong sys opacity would fail). */
+const referencedStateOpacity = (def: unknown): string => {
+  const state = new Proxy(
+    {},
+    {
+      get: (_target, key) => {
+        const path = `sys.state.${String(key)}.stateLayerOpacity`;
+        return { stateLayerOpacity: { [TOKEN_META]: { path, segments: path.split(".") } } };
+      },
+    },
+  );
+  const stub = { sys: { state } } as unknown as BaseTheme;
+  return tokenPath((def as (md: BaseTheme) => TokenNode<string>)(stub));
+};
+
+/** Every leaf path of a definition object, prefixed with its namespace. */
+const leafPaths = (defaults: Record<string, unknown>, namespace: string[]) => {
+  const paths: string[] = [];
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object" && !("derive" in value)) {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        paths.push(prefix.concat(key).join("."));
+      }
+    }
+  };
+  walk(defaults, namespace);
+  return paths;
+};
+
+test("the rich set publishes 34 of the 35 hub rows as comp.richTooltip.* (surface-tint stays unpublished)", () => {
+  const paths = leafPaths(RICH as unknown as Record<string, unknown>, ["comp", "richTooltip"]);
+  // The four container rows.
+  expect(paths).toContain("comp.richTooltip.container.color");
+  expect(paths).toContain("comp.richTooltip.container.elevation");
+  expect(paths).toContain("comp.richTooltip.container.shadowColor");
+  expect(paths).toContain("comp.richTooltip.container.shape");
+  // The three typography rows: five columns each + the derived aggregate.
+  for (const row of ["subhead", "supportingText", "action.labelText"]) {
+    expect(paths).toContain(`comp.richTooltip.${row}.color`);
+    for (const column of ["font", "lineHeight", "size", "tracking", "weight"]) {
+      expect(paths).toContain(`comp.richTooltip.${row}.${column}`);
+    }
+    expect(paths).toContain(`comp.richTooltip.${row}.type`);
+    // `type` is the hub's aggregate of those columns — a DERIVATION.
+    const group = row.split(".").reduce<Record<string, unknown>>(
+      (node, segment) => node[segment] as Record<string, unknown>,
+      RICH as unknown as unknown as Record<string, unknown>,
+    );
+    expect(typeof group.type).toBe("object");
+    expect("derive" in (group.type as object)).toBe(true);
+  }
+  // The nine per-state action rows (three states × label color + layer
+  // color + layer opacity).
+  for (const state of ["hover", "focus", "pressed"]) {
+    expect(paths).toContain(`comp.richTooltip.action.${state}.labelText.color`);
+    expect(paths).toContain(`comp.richTooltip.action.${state}.stateLayer.color`);
+    expect(paths).toContain(`comp.richTooltip.action.${state}.stateLayer.opacity`);
+  }
+  // 4 + 3 × 7 + 9 = 34 published rows (the 35th — the deprecated
+  // surface-tint layer — is not a leaf at all).
+  expect(paths.length).toBe(34);
+  expect(paths.some((path) => path.toLowerCase().includes("surfacetint"))).toBe(false);
+  // The deprecated row's record rides the JSON's notExposed, with the hub's
+  // own wording.
+  const notExposed = richData.notExposed as unknown as {
+    surfaceTintLayer: { hubRow: string; reason: string };
+  };
+  expect(notExposed.surfaceTintLayer.hubRow).toBe(
+    "md.comp.rich-tooltip.container.surface-tint-layer.color",
+  );
+  expect(notExposed.surfaceTintLayer.reason).toContain("Deprecated");
+  expect(notExposed.surfaceTintLayer.reason).toContain(
+    "please use the desired surface role directly as the container color",
+  );
+});
+
+test("data pins: the rich set (palette, geometry, action) is transcribed field-wise", () => {
   const container = richData.rich.container as unknown as {
-    elevation: string;
-    shape: string;
     paddingH: number;
     paddingTop: number;
     paddingBottom: number;
+    pillWidth: number;
   };
-  const subhead = richData.rich.subhead as unknown as {
-    typeRole: string;
-    gapBelow: number;
-  };
+  const subhead = richData.rich.subhead as unknown as { gapBelow: number };
   const text = richData.rich.supportingText as unknown as {
-    typeRole: string;
     gapBelowWithAction: number;
   };
   const action = richData.rich.action as unknown as {
-    typeRole: string;
     minHeight: number;
     hostPaddingH: number;
   };
   // The CURRENT hub set (md.comp.rich-tooltip): surface-container +
   // on-surface-variant content + primary action — NOT the legacy inverse
-  // palette (legacyDelta.richPalette). The COLOR rows are component tokens
-  // now (./tokens.ts), asserted as live role references here.
-  expect(referencedRole(RICH_TOOLTIP_TOKENS.container)).toBe(
+  // palette (legacyDelta.richPalette). The four container rows are component
+  // tokens now (./tokens.ts), asserted as live references here.
+  expect(referencedRole(RICH.container.color)).toBe(
     "sys.color.surfaceContainer",
   );
-  expect(container.elevation).toBe("level2");
-  expect(container.shape).toBe("medium");
-  // Hub rich measurements: top 12 / bottom 8 / sides 16.
+  expect(referencedElevation(RICH.container.elevation)).toBe(
+    "sys.elevation.level2",
+  );
+  // shadow-color = md.sys.color.shadow — absent from the baseline scheme, so
+  // the leaf publishes the documented `scrim` substitute (recorded fallback)
+  // and shadowWithColor re-tints the elevation from it.
+  expect(referencedRole(RICH.container.shadowColor)).toBe("sys.color.scrim");
+  // container.shape = md.sys.shape.corner.medium — moved into the token.
+  expect(RICH.container.shape).toBe("medium");
+  // …and the JSON keeps no second copy of the three spec rows.
+  expect("elevation" in container).toBe(false);
+  expect("shape" in container).toBe(false);
+  // Hub rich measurements: top 12 / bottom 8 / sides 16, the 280 pill width.
   expect(container.paddingH).toBe(16);
   expect(container.paddingTop).toBe(12);
   expect(container.paddingBottom).toBe(8);
+  expect(container.pillWidth).toBe(280);
   // Subhead: title-small, on-surface-variant, 4dp gap to the body.
-  expect(referencedRole(RICH_TOOLTIP_TOKENS.subhead)).toBe(
+  expect(referencedRole(RICH.subhead.color)).toBe(
     "sys.color.onSurfaceVariant",
   );
-  expect(subhead.typeRole).toBe("titleSm");
   expect(subhead.gapBelow).toBe(4);
+  expect("typeRole" in (richData.rich.subhead as object)).toBe(false);
   // Supporting text: body-MEDIUM (the legacy body-small is retired),
   // on-surface-variant, 16dp gap above an action.
-  expect(referencedRole(RICH_TOOLTIP_TOKENS.supportingText)).toBe(
+  expect(referencedRole(RICH.supportingText.color)).toBe(
     "sys.color.onSurfaceVariant",
   );
-  expect(text.typeRole).toBe("bodyMd");
   expect(text.gapBelowWithAction).toBe(16);
-  // Action: label-large primary, 36dp min height, primary layers (the four
-  // label rows and the six state-layer rows collapse into one leaf each).
-  // The public type is the CONTRACT, so a nested group may be a whole
-  // reference/derive; narrow to the inline defaults we wrote.
-  type ActionDefaults = ComponentDefaults<RichTooltipTokenContract["action"]>;
-  const actionTokens = RICH_TOOLTIP_TOKENS.action as ActionDefaults;
-  expect(referencedRole(actionTokens.labelText)).toBe(
+  // Action: label-large primary, 36dp min height, primary layers — the four
+  // label rows and the six state-layer rows are per-state leaves now.
+  expect(referencedRole(RICH.action.labelText.color)).toBe(
     "sys.color.primary",
   );
-  expect(referencedRole(actionTokens.stateLayer)).toBe(
-    "sys.color.primary",
-  );
-  expect(action.typeRole).toBe("labelLg");
+  for (const state of ["hover", "focus", "pressed"] as const) {
+    const row = RICH.action[state];
+    expect(referencedRole(row.labelText.color)).toBe("sys.color.primary");
+    expect(referencedRole(row.stateLayer.color)).toBe("sys.color.primary");
+  }
+  // The state-layer OPACITY rows are the sys rows, referenced (not baked).
+  for (const state of ["hover", "focus", "pressed"] as const) {
+    expect(referencedStateOpacity(RICH.action[state].stateLayer.opacity)).toBe(
+      `sys.state.${state}.stateLayerOpacity`,
+    );
+  }
   expect(action.minHeight).toBe(36);
   expect(action.hostPaddingH).toBe(12);
+});
+
+test("the pill's own Texts render the three type aggregates (subhead / supporting text / action label)", async () => {
+  const app = await open("../../../playground/fixtures/tooltip.tsx", { clock: {} });
+  await app.longPress("id:rt-persistent");
+  await app.waitFor("id:rt-persistent-action");
+  // The REAL consumers: the mounted pill's spans, not probes. title-small is
+  // 14/20/w500, body-medium 14/20/w400 and label-large 14/20/w500 — the sizes
+  // coincide, the WEIGHTS tell the two rows apart.
+  const subhead = app.spanStyle("text:Photo archived");
+  expect(subhead.fontSize).toBe(14);
+  expect(subhead.fontWeight).toBe(500);
+  const body = app.spanStyle("text:Moved to your archive. Changed your mind?");
+  expect(body.fontSize).toBe(14);
+  expect(body.fontWeight).toBe(400);
+  const action = app.spanStyle("id:rt-persistent-action >> text:Undo");
+  expect(action.fontSize).toBe(14);
+  expect(action.fontWeight).toBe(500);
+  // The aggregates' line height / tracking (fields spanStyle cannot report)
+  // ride the fixture's captions of the resolved token values.
+  await app.waitUntil(() => app.texts().includes("subhead 14/20/500/0.1"));
+  expect(app.texts()).toContain("body 14/20/400/0.2");
+  expect(app.texts()).toContain("action 14/20/500/0.1");
+});
+
+test("themed COLUMN overrides reach all three rich type rows, and the aggregates follow", async () => {
+  const app = await open("../../../playground/fixtures/tooltip.tsx", { clock: {} });
+  // rt-cols renders under a provider overriding every type COLUMN leaf
+  // (subhead 22/w600, body 18/w700, action label 17/w700).
+  await app.longPress("id:rt-cols");
+  await app.waitFor("id:rt-cols-action");
+  const subhead = app.spanStyle("text:Columns rich");
+  expect(subhead.fontSize).toBe(22);
+  expect(subhead.fontWeight).toBe(600);
+  const body = app.spanStyle("text:Column body");
+  expect(body.fontSize).toBe(18);
+  expect(body.fontWeight).toBe(700);
+  const action = app.spanStyle("id:rt-cols-action >> text:Cols");
+  expect(action.fontSize).toBe(17);
+  expect(action.fontWeight).toBe(700);
+});
+
+test("the action label reads the per-STATE color rows, not just the enabled one", async () => {
+  const app = await open("../../../playground/fixtures/tooltip.tsx", {
+    platform: "web",
+    clock: {},
+  });
+  // rt-cols' provider paints hover red / focus green / pressed blue (all three
+  // are `md.sys.color.primary` in the hub's values, so only an override makes
+  // the reached ROW observable).
+  await app.longPress("id:rt-cols");
+  await app.waitFor("id:rt-cols-action");
+  // At rest the label is the enabled row (primary) — the state rows did NOT
+  // leak into the resting label.
+  expect(app.spanStyle("id:rt-cols-action >> text:Cols").color).toBe(LIGHT.primary);
+  // Hovering the action switches the label to action.hover.label-text.color.
+  await app.hover("id:rt-cols-action");
+  await app.waitUntil(
+    () => app.spanStyle("id:rt-cols-action >> text:Cols").color === "#ff0000ff",
+  );
+});
+
+test("the per-state action probes read their own leaves (all primary in the hub's values)", async () => {
+  const app = await open("../../../playground/fixtures/tooltip.tsx", { clock: {} });
+  // label rows
+  expect(probe(app, "p-rich-label-hover")).toBe(LIGHT.primary);
+  expect(probe(app, "p-rich-label-focus")).toBe(LIGHT.primary);
+  expect(probe(app, "p-rich-label-pressed")).toBe(LIGHT.primary);
+  // state-layer color rows (full alpha; the composites ride the probes above)
+  expect(probe(app, "p-rich-layer")).toBe(LIGHT.primary);
+  expect(probe(app, "p-rich-layer-focus")).toBe(LIGHT.primary);
+  expect(probe(app, "p-rich-layer-pressed")).toBe(LIGHT.primary);
 });
 
 test("platform branches: android (native ripple) and web (ink + hover) open, act and dismiss without error", async () => {

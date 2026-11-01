@@ -1,90 +1,102 @@
 /**
- * The Loading indicator's component tokens (md.comp.loading-indicator.*).
+ * The Loading indicator's component tokens (`md.comp.loading-indicator.*`).
  *
- * These are the token DEFINITIONS: every leaf is a REFERENCE to a system role
- * (`(md) => md.sys.color.primary`, resolved in the scope that reads
- * the indicator). The public value contract
- * (`LoadingIndicatorTokenContract`) is declared before the defaults and every
- * leaf is checked against it. Sizes, the 38/48 scale, the shape sequence,
- * motion and the
- * behavior/legacy/notExposed records stay in ./tokens.json —
- * the color columns are not in that JSON any more.
+ * These are the token DEFINITIONS under the hub's own row names:
+ *
+ *   md.comp.loading-indicator.active-indicator.color
+ *   md.comp.loading-indicator.active-indicator.size
+ *   md.comp.loading-indicator.container.color             ([Deprecated] — not published)
+ *   md.comp.loading-indicator.container.height
+ *   md.comp.loading-indicator.container.width
+ *   md.comp.loading-indicator.container.shape
+ *   md.comp.loading-indicator.contained.container.color
+ *   md.comp.loading-indicator.contained.active-indicator.color
+ *
+ * All 7 NON-DEPRECATED rows are published. `container.color` is deprecated by
+ * the hub ("in favor of a distinct variant which uses a different color
+ * mapping with, and without container") and already dropped by androidx
+ * v_7_0; it stays recorded in ./tokens.json `notExposed.deprecatedContainerColor`.
+ * There are no TYPOGRAPHY rows in this family, so no `derive` aggregate is
+ * needed.
  *
  * ## Where the tables come from
  *
- * Transcribed from the M3 Expressive loading-indicator token set (hub
- * `components/loading-indicator/specs.md` snapshot 2026-05-21, cross-checked
- * against androidx material3 `tokens/LoadingIndicatorTokens.kt` VERSION
- * v_7_0). The hub wins on conflicts; deltas are recorded here, never silently
- * merged:
+ * Hub `components/loading-indicator/specs.md` snapshot 2026-05-21
+ * (lastmod 2026-02-05), cross-checked against androidx material3
+ * `tokens/LoadingIndicatorTokens.kt` v_7_0 + `LoadingIndicator.kt` — the hub
+ * wins on conflicts:
  *
- * - **plain form**: `md.comp.loading-indicator.active-indicator.color =
- *   md.sys.color.primary` (androidx `ActiveIndicatorColor =
- *   ColorSchemeKeyTokens.Primary`; accessibility.md: the active indicator holds
- *   ≥3:1 contrast against most container/surface colors — primary over
- *   surface). The Default configuration draws NO container (androidx passes
- *   Color.Unspecified — `background(Unspecified)` paints nothing), so there is
- *   no plain container leaf at all.
- * - **contained form**: `contained.container.color =
- *   md.sys.color.primary-container` + `contained.active-indicator.color =
- *   md.sys.color.on-primary-container` (androidx ContainedContainerColor /
- *   ContainedActiveColor agree row-for-row). Guidelines Anatomy/Container:
- *   "When the container is visible, the active indicator should change color
- *   from primary to on-primary-container" — the resolver swaps sets on
- *   `contained`.
- * - **hub caption delta**: the Contained color-section image ALT text repeats
- *   the Default caption ("the active indicator is primary and the container is
- *   secondary container") — a stale carry-over; the section's own visible
- *   caption ("On primary container; Primary container") and the token table
- *   agree with androidx, so the token table wins.
- * - **NO track token** exists in the hub set and androidx draws no track ring
- *   on either variant — the legacy 3pt ring stays an OPT-IN caller color
- *   (`trackColor`, never a resolved token); the former `color.track` null row
- *   is gone with the other color columns.
- * - **not applied**: `md.comp.loading-indicator.container.color =
- *   md.sys.color.secondary-container` — the hub marks the row "[Deprecated] in
- *   favor of a distinct variant which uses a different color mapping with, and
- *   without container" (the `contained.*` rows ARE that variant); the androidx
- *   tokens file (v_7_0) already dropped it. The full record stays in
- *   ./tokens.json `notExposed.deprecatedContainerColor`.
+ * - plain form: active indicator = `sys.color.primary`, no container;
+ * - contained form: container = `sys.color.primaryContainer`, active
+ *   indicator = `sys.color.onPrimaryContainer` (the guidelines' container
+ *   color-change rule; androidx agrees);
+ * - active indicator 38dp inside a 48×48 corner-full container (the
+ *   measurements' margin note);
+ * - NO track token exists; the legacy 3pt ring remains an opt-in caller
+ *   color.
  *
  * ## Paths (the override keys)
  *
- *   md.comp.loading-indicator.activeIndicator                  (plain form)
- *   md.comp.loading-indicator.contained.{container,activeIndicator}
- *
- * The `activeIndicator` leaves are the hub's `active-indicator.color` rows.
+ *   md.comp.loading-indicator.activeIndicator.{color,size}
+ *   md.comp.loading-indicator.container.{height,width,shape}
+ *   md.comp.loading-indicator.contained.container.color
+ *   md.comp.loading-indicator.contained.activeIndicator.color
  */
-
 import type {
   AnimatedColor,
   ComponentDefaults,
 } from "../../foundation/component-tokens";
+import type { CornerToken } from "../../foundation/theme";
+import data from "./tokens.json";
+
+/** The geometry rows in ./tokens.json (the single numeric source). */
+interface LoadingIndicatorTokenData {
+  container: { width: number; height: number; shape: CornerToken | "full" };
+  activeIndicator: { size: number };
+}
+
+const LOADING = data as unknown as LoadingIndicatorTokenData;
+
+/** A shape row: `md.sys.shape.corner.*`, including the `full` alias. */
+export type LoadingIndicatorCorner = CornerToken | "full";
 
 /**
- * The loading indicator's PUBLIC value contract, declared BEFORE the defaults.
+ * The loading indicator's PUBLIC value contract.
  *
- * Every leaf lands in a slot nsh can animate: the indicator's Canvas paints
- * (`CanvasPaint` accepts an `AnimatedNode`) and the contained form's View
- * `backgroundColor`, so all leaves are `AnimatedColor`.
+ * The colors land in slots nsh can animate (CanvasPaint + View
+ * backgroundColor), so they are `AnimatedColor`; the geometry rows are plain
+ * numbers / corner tokens.
  */
 export interface LoadingIndicatorTokenContract {
-  activeIndicator: AnimatedColor;
+  activeIndicator: {
+    color: AnimatedColor;
+    size: number;
+  };
+  container: {
+    height: number;
+    width: number;
+    shape: LoadingIndicatorCorner;
+  };
   contained: {
-    container: AnimatedColor;
-    activeIndicator: AnimatedColor;
+    container: { color: AnimatedColor };
+    activeIndicator: { color: AnimatedColor };
   };
 }
 
 /** `md.comp.loading-indicator.*` — the indicator's token definitions, checked
  * against the contract above. */
 export const LOADING_INDICATOR_TOKENS: ComponentDefaults<LoadingIndicatorTokenContract> = {
-  // md.comp.loading-indicator.active-indicator.color = md.sys.color.primary.
-  activeIndicator: (md) => md.sys.color.primary,
-  // md.comp.loading-indicator.contained.* — the container-visible color map
-  // the guidelines' color-change rule pins (androidx agrees row-for-row).
+  activeIndicator: {
+    color: (md) => md.sys.color.primary,
+    size: LOADING.activeIndicator.size,
+  },
+  container: {
+    height: LOADING.container.height,
+    width: LOADING.container.width,
+    shape: LOADING.container.shape,
+  },
   contained: {
-    container: (md) => md.sys.color.primaryContainer,
-    activeIndicator: (md) => md.sys.color.onPrimaryContainer,
+    container: { color: (md) => md.sys.color.primaryContainer },
+    activeIndicator: { color: (md) => md.sys.color.onPrimaryContainer },
   },
 };
