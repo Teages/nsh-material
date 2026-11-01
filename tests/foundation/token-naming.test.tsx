@@ -22,7 +22,7 @@
  * menu, navigation-bar, navigation-drawer, navigation-rail, navigation-suite,
  * * progress, pull-to-refresh, rich-tooltip, scroll-field, scrollbar,
  * search-bar, search-view, segmented-button, side-sheet, slider, snackbar,
- * split-button, switch, tabs, text-field, time-picker, tooltip, top-app-bar.
+ * split-button, tabs, text-field, time-picker, tooltip, top-app-bar.
  */
 
 import { expect, test } from "nsh/test";
@@ -33,6 +33,7 @@ import { ICON_BUTTON_TOKENS } from "../../src/components/button/icon-button-toke
 import { DIVIDER_TOKENS } from "../../src/components/divider/tokens";
 import { CHECKBOX_TOKENS } from "../../src/components/checkbox/tokens";
 import { RADIO_TOKENS } from "../../src/components/radio/tokens";
+import { SWITCH_TOKENS } from "../../src/components/switch/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -70,6 +71,10 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     namespaces: [["comp.radioButton", RADIO_TOKENS as unknown as Record<string, unknown>]],
   },
   {
+    family: "switch",
+    namespaces: [["comp.switch", SWITCH_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
     // IconButton shares the Button pilot's folder but owns the hub's
     // `md.comp.icon-button.*` namespace (`comp.iconButton.*`); variants AND
     // sizes are children of that one namespace, unlike Card's prefixed sets.
@@ -94,6 +99,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   divider: /^comp\.divider\./,
   checkbox: /^comp\.checkbox\./,
   radio: /^comp\.radioButton\./,
+  switch: /^comp\.switch\./,
 };
 
 /** Row segments the legacy shape used; a migrated family must not use them. */
@@ -115,6 +121,12 @@ const LEGACY = [
   // `content`/`interactedContent`/`pressedLayer` rows.
   /^comp\.radio\./,
   /^comp\.radioButton\..*\.(content|interactedContent|pressedLayer)$/,
+  // The legacy Switch tree collapsed the track into `container`/`outline`,
+  // the icon into `content`, and the handle into a bare `rest|hover|focus|
+  // pressed` group inside each side.
+  /^comp\.switch\.[a-z]+\.(container|outline|content|stateLayer)$/,
+  /^comp\.switch\.[a-z]+\.handle\.(rest|hover|focus|pressed)$/,
+  /^comp\.switch\.disabled\.[a-z]+\.(container|outline|content|handle)$/,
 ];
 
 for (const { family, namespaces } of MIGRATED) {
@@ -190,6 +202,28 @@ test("migrated families expose the dimension rows a theme can override", () => {
   expect(radio).toContain("comp.radioButton.disabled.selected.icon.opacity");
   expect(radio).toContain("comp.radioButton.disabled.unselected.icon.color");
   expect(radio).toContain("comp.radioButton.label");
+
+  const switcher = leafPaths(SWITCH_TOKENS as unknown as Record<string, unknown>, ["comp", "switch"]);
+  expect(switcher).toContain("comp.switch.track.height");
+  expect(switcher).toContain("comp.switch.track.shape");
+  expect(switcher).toContain("comp.switch.track.outline.width");
+  expect(switcher).toContain("comp.switch.stateLayer.size");
+  expect(switcher).toContain("comp.switch.handle.shape");
+  expect(switcher).toContain("comp.switch.withIcon.handle.height");
+  expect(switcher).toContain("comp.switch.pressed.handle.height");
+  expect(switcher).toContain("comp.switch.selected.icon.size");
+  expect(switcher).toContain("comp.switch.unselected.icon.color");
+  expect(switcher).toContain("comp.switch.selected.track.color");
+  expect(switcher).toContain("comp.switch.unselected.track.outline.color");
+  expect(switcher).toContain("comp.switch.selected.hover.icon.color");
+  expect(switcher).toContain("comp.switch.selected.hover.track.color");
+  expect(switcher).toContain("comp.switch.unselected.focus.track.outline.color");
+  expect(switcher).toContain("comp.switch.unselected.pressed.handle.color");
+  expect(switcher).toContain("comp.switch.unselected.hover.stateLayer.opacity");
+  expect(switcher).toContain("comp.switch.disabled.track.opacity");
+  expect(switcher).toContain("comp.switch.disabled.selected.icon.opacity");
+  expect(switcher).toContain("comp.switch.disabled.unselected.handle.opacity");
+  expect(switcher).toContain("comp.switch.focus.indicator.color");
 
   // Divider: the hub's whole two-token set is addressable.
   const divider = leafPaths(DIVIDER_TOKENS as unknown as Record<string, unknown>, ["comp", "divider"]);

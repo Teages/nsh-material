@@ -23,6 +23,8 @@ import {
   type ComponentTokenTree,
   useCompTokens,
   SWITCH_TOKENS,
+  createColorScheme,
+  defineMaterialTheme,
   type SwitchTokenContract,
   Switch,
   switchColors,
@@ -81,6 +83,19 @@ function probe(
   return <Probe id={id} color={switchColors(state, tokens)[key]!} />;
 }
 
+/** The app theme registering the switch under the hub's namespace, so the
+ * fixture can prove a SCOPED override of a state row reaches the resolver. */
+const switchApp = defineMaterialTheme<{ switch: SwitchTokenContract }>({
+  comp: { switch: SWITCH_TOKENS },
+});
+
+/** A resolver probe bound in ITS OWN theme scope (so a provider override is
+ * visible to the `useCompTokens` read). */
+function ScopedHoverProbe(props: { id: string }) {
+  const tokens = useCompTokens<SwitchTokenContract>("switch", SWITCH_TOKENS);
+  return <Probe id={props.id} color={switchColors({ checked: false, hovered: true }, tokens).handle} />;
+}
+
 function SwitchDemoApp() {
   const tokens = useCompTokens<SwitchTokenContract>("switch", SWITCH_TOKENS);
   return (
@@ -128,6 +143,24 @@ function SwitchDemoApp() {
         {probe("probe-pressed-off-handle", { checked: false, pressed: true }, "handle", tokens)}
         {probe("probe-pressed-on-state-layer", { checked: true, pressed: true }, "stateLayer", tokens)}
         {probe("probe-pressed-off-state-layer", { checked: false, pressed: true }, "stateLayer", tokens)}
+
+        {/* Scoped override of the unselected hover handle: the base scope
+            and a nested provider each bind their own `useCompTokens`, so the
+            resolver read differs only by the scope. */}
+        <ScopedHoverProbe id="probe-base-hover-handle" />
+        <switchApp.Provider scheme={createColorScheme("#6750a4")}>
+          <switchApp.Provider
+            overrides={{
+              comp: {
+                switch: {
+                  unselected: { hover: { handle: { color: "#00ff00" } } },
+                },
+              },
+            }}
+          >
+            <ScopedHoverProbe id="probe-ov-hover-handle" />
+          </switchApp.Provider>
+        </switchApp.Provider>
       </View>
     </Scroll>
   );

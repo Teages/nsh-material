@@ -139,6 +139,15 @@ test("resolver probes: hover/focus/pressed handle colors per state; pressed stat
   expect(probeStyle(app, "probe-pressed-off-state-layer")).toBe(LIGHT.onSurface);
 });
 
+test("a scoped override of a state row reaches the resolver (the scope chain, not just defaults)", async () => {
+  const app = await open("../../../playground/fixtures/switch.tsx");
+  // Base scope: the unselected hover handle = on-surface-variant.
+  expect(probeStyle(app, "probe-base-hover-handle")).toBe(LIGHT.onSurfaceVariant);
+  // Nested provider override of `comp.switch.unselected.hover.handle.color`
+  // resolves through the same `useCompTokens` read the component performs.
+  expect(probeStyle(app, "probe-ov-hover-handle")).toBe("#00ff00ff");
+});
+
 test("theme switching: the resolver is reactive to the system appearance", async () => {
   const app = await open("../../../playground/fixtures/switch.tsx");
   expect(probeStyle(app, "probe-on-track")).toBe(LIGHT.primary);
@@ -236,36 +245,75 @@ test("token definitions: the color sets are component tokens whose paths are the
     }
   };
   walk(SWITCH_TOKENS as Record<string, unknown>, ["comp", "switch"]);
-  // Enabled sides: track (container), outline, icon (content), state layer
-  // and the per-interaction handle group.
-  expect(paths).toContain("comp.switch.selected.container");
-  expect(paths).toContain("comp.switch.selected.outline");
-  expect(paths).toContain("comp.switch.selected.content");
-  expect(paths).toContain("comp.switch.selected.stateLayer");
-  expect(paths).toContain("comp.switch.unselected.outline");
-  expect(paths).toContain("comp.switch.selected.handle.rest");
-  expect(paths).toContain("comp.switch.selected.handle.pressed");
-  expect(paths).toContain("comp.switch.unselected.handle.hover");
-  // Disabled sides keep the same four slots, each one leaf (no interaction
-  // group — disabled state is flat).
-  expect(paths).toContain("comp.switch.disabled.selected.container");
-  expect(paths).toContain("comp.switch.disabled.selected.outline");
-  expect(paths).toContain("comp.switch.disabled.selected.content");
-  expect(paths).toContain("comp.switch.disabled.selected.handle");
-  expect(paths).toContain("comp.switch.disabled.unselected.outline");
-  // 2 enabled sides × (4 slots + 4 handle states) + 2 disabled sides × 4.
-  expect(paths.length).toBe(2 * (4 + 4) + 2 * 4);
-  // Null outlines stay literals; the disabled opacities are derivations;
-  // everything else is a live role reference.
-  expect(leafKinds["comp.switch.selected.outline"]).toBe("literal");
-  expect(leafKinds["comp.switch.disabled.selected.outline"]).toBe("literal");
-  expect(leafKinds["comp.switch.disabled.selected.container"]).toBe("derive");
-  expect(leafKinds["comp.switch.disabled.unselected.outline"]).toBe("derive");
-  expect(leafKinds["comp.switch.disabled.selected.handle"]).toBe("reference");
-  expect(leafKinds["comp.switch.unselected.container"]).toBe("reference");
-  expect(leafKinds["comp.switch.unselected.handle.rest"]).toBe("reference");
-  // The disabled opacities the probes assert derive from the definition's
-  // 0.12 / 0.38 rows, not from the JSON.
+  // Shared geometry and shape rows.
+  for (const path of [
+    "comp.switch.track.height",
+    "comp.switch.track.width",
+    "comp.switch.track.shape",
+    "comp.switch.track.outline.width",
+    "comp.switch.stateLayer.size",
+    "comp.switch.stateLayer.shape",
+    "comp.switch.handle.shape",
+    "comp.switch.withIcon.handle.height",
+    "comp.switch.withIcon.handle.width",
+    "comp.switch.pressed.handle.height",
+    "comp.switch.pressed.handle.width",
+  ]) expect(paths).toContain(path);
+  // Each enabled side: icon (size+color), track (color+outline), the sized
+  // handle, and the three per-state rows with all five sub-rows.
+  for (const side of ["selected", "unselected"]) {
+    for (const path of [
+      `comp.switch.${side}.icon.size`,
+      `comp.switch.${side}.icon.color`,
+      `comp.switch.${side}.track.color`,
+      `comp.switch.${side}.track.outline.color`,
+      `comp.switch.${side}.handle.height`,
+      `comp.switch.${side}.handle.width`,
+      `comp.switch.${side}.handle.color`,
+    ]) expect(paths).toContain(path);
+    for (const state of ["hover", "focus", "pressed"]) {
+      for (const leaf of [
+        "icon.color",
+        "track.color",
+        "track.outline.color",
+        "handle.color",
+        "stateLayer.color",
+        "stateLayer.opacity",
+      ]) expect(paths).toContain(`comp.switch.${side}.${state}.${leaf}`);
+    }
+  }
+  // Disabled: the shared track opacity + the per-side split rows.
+  expect(paths).toContain("comp.switch.disabled.track.opacity");
+  for (const side of ["selected", "unselected"]) {
+    for (const leaf of [
+      "icon.color",
+      "icon.opacity",
+      "track.color",
+      "track.outline.color",
+      "handle.color",
+      "handle.opacity",
+    ]) expect(paths).toContain(`comp.switch.disabled.${side}.${leaf}`);
+  }
+  // Focus-indicator rows (the sys-silent numerics resolve null).
+  expect(paths).toContain("comp.switch.focus.indicator.color");
+  expect(paths).toContain("comp.switch.focus.indicator.thickness");
+  expect(paths).toContain("comp.switch.focus.indicator.offset");
+  // 11 shared + 2 sides × 25 + 1 + 2 × 6 + 3.
+  expect(paths.length).toBe(11 + 2 * 25 + 1 + 2 * 6 + 3);
+  // Null outlines stay literals; the disabled rows split color (a live role
+  // reference) from opacity (a literal); every sys opacity row is a
+  // reference so a theme can override it.
+  expect(leafKinds["comp.switch.selected.track.outline.color"]).toBe("literal");
+  expect(leafKinds["comp.switch.disabled.selected.track.outline.color"]).toBe("literal");
+  expect(leafKinds["comp.switch.disabled.track.opacity"]).toBe("literal");
+  expect(leafKinds["comp.switch.disabled.selected.icon.color"]).toBe("reference");
+  expect(leafKinds["comp.switch.disabled.unselected.handle.opacity"]).toBe("literal");
+  expect(leafKinds["comp.switch.focus.indicator.thickness"]).toBe("literal");
+  expect(leafKinds["comp.switch.unselected.track.color"]).toBe("reference");
+  expect(leafKinds["comp.switch.unselected.handle.color"]).toBe("reference");
+  expect(leafKinds["comp.switch.selected.hover.stateLayer.opacity"]).toBe("reference");
+  // The disabled opacities the resolver composes are the spec's 0.12 / 0.38
+  // rows, not values duplicated in the JSON.
   expect(withAlpha("#1d1b20", 0.12)).toBe(DISABLED.onSurface.a12);
   expect(withAlpha("#e6e0e9", 0.38)).toBe(DISABLED.sch.a38);
 });
@@ -285,9 +333,10 @@ test("data pins: the APPLIED motion (androidx fastSpatial toggle, SnapSpec press
   expect(d.motion.toggle.sizeSpring).toBe("fastSpatial");
   expect(d.motion.press.applied).toContain("1.75");
   expect(d.motion.iconCrossfade.applied).toContain("SPRING_FAST_EFFECTS");
-  // The state-layer opacities resolve through sys.json, never duplicated;
-  // the 40dp circle renders host-frame-clipped (recorded deviation).
-  expect(d.stateLayer.opacityMapping).toContain("STATE_LAYER_OPACITY");
+  // The state-layer opacities are token references to the sys rows, never
+  // duplicated; the 40dp circle renders host-frame-clipped (recorded
+  // deviation).
+  expect(d.stateLayer.opacityMapping).toContain("state-layer-opacity");
   expect(d.stateLayer.applied).toContain("ripple");
   expect(d.stateLayer.applied).toContain("UNBOUNDED");
 });
