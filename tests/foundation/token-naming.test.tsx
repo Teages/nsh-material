@@ -17,9 +17,9 @@
  *    not a migrated dimension).
  *
  * NOT in MIGRATED yet (the backlog): button-group,
- * chip, date-picker, date-range-picker,
- * docked-toolbar, fab, fab-menu, floating-toolbar, list,
- * menu, navigation-drawer, navigation-rail, navigation-suite,
+ * date-picker, date-range-picker,
+ * docked-toolbar, fab, fab-menu, floating-toolbar,
+ * menu, navigation-drawer, navigation-suite,
  * pull-to-refresh, scroll-field, scrollbar,
  * search-bar, search-view, slider,
  * split-button, text-field, time-picker, top-app-bar.
@@ -53,6 +53,14 @@ import {
 } from "../../src/components/dialog/tokens";
 import { CAROUSEL_TOKENS } from "../../src/components/carousel/tokens";
 import { NAVIGATION_BAR_TOKENS } from "../../src/components/navigation-bar/tokens";
+import { LIST_TOKENS } from "../../src/components/list/tokens";
+import { NAVIGATION_RAIL_TOKENS } from "../../src/components/navigation-rail/tokens";
+import {
+  ASSIST_CHIP_TOKENS,
+  FILTER_CHIP_TOKENS,
+  INPUT_CHIP_TOKENS,
+  SUGGESTION_CHIP_TOKENS,
+} from "../../src/components/chip/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -108,6 +116,30 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     // (`nav-bar` camelCased, the carouselItem / outlinedSegmentedButton rule).
     family: "navigation-bar",
     namespaces: [["comp.navBar", NAVIGATION_BAR_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    // The hub's SIX rail sets compose under one `md.comp.nav-rail` namespace
+    // (`comp.navRail.*`): the collapse/expand widths and the item sets are
+    // children, not separate registrations.
+    family: "navigation-rail",
+    namespaces: [["comp.navRail", NAVIGATION_RAIL_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    // The hub's one list set: `md.comp.list` → `comp.list.*`; the list-item
+    // rows keep the hub's `list-item.*` camelCased (`listItem`).
+    family: "list",
+    namespaces: [["comp.list", LIST_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    // FOUR component sets, each its own registration / override namespace
+    // (the hub ships them as separate sets, not variants of one).
+    family: "chip",
+    namespaces: [
+      ["comp.assistChip", ASSIST_CHIP_TOKENS as unknown as Record<string, unknown>],
+      ["comp.filterChip", FILTER_CHIP_TOKENS as unknown as Record<string, unknown>],
+      ["comp.inputChip", INPUT_CHIP_TOKENS as unknown as Record<string, unknown>],
+      ["comp.suggestionChip", SUGGESTION_CHIP_TOKENS as unknown as Record<string, unknown>],
+    ],
   },
   {
     family: "dialog",
@@ -208,6 +240,9 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   "side-sheet": /^comp\.sheet\.side\./,
   carousel: /^comp\.carouselItem\./,
   "navigation-bar": /^comp\.navBar\.(container|item)\./,
+  list: /^comp\.list\./,
+  "navigation-rail": /^comp\.navRail\.(collapsed|expanded|item|scrim)\./,
+  chip: /^comp\.(assistChip|filterChip|inputChip|suggestionChip)\./,
   dialog: /^comp\.dialog\./,
   "full-screen-dialog": /^comp\.fullScreenDialog\./,
   "segmented-button": /^comp\.outlinedSegmentedButton\.(sm|md)\.container\.|^comp\.outlinedSegmentedButton\.(sm|md)\.withIcon\.icon\.|^comp\.outlinedSegmentedButton\.(outline|labelText|hover|focus|pressed|selected|unselected|disabled)\./,
@@ -261,6 +296,14 @@ const LEGACY = [
   // The legacy Navigation bar tree used the hyphenated
   // `navigation-bar` namespace with flat item rows.
   /^comp\.navigation-bar\./,
+  // The legacy chip tree used ONE flat `chip` namespace with
+  // enabled/disabled rows, and the legacy list tree collapsed the rows into
+  // `comp.list.<row>` (text/leadingIcon/stateLayer/selected/disabled).
+  /^comp\.chip\./,
+  // The legacy rail tree used the hyphenated `navigation-rail` namespace.
+  /^comp\.navigation-rail\./,
+  /^comp\.list\.(text|leadingIcon|trailingIcon|stateLayer|selected|disabled)\./,
+  /^comp\.list\.expand\.itemContainer/,
   // The legacy Dialog tree nested the full-screen set under comp.dialog and
   // kept flat container/icon/divider/headline/scrim rows.
   /^comp\.dialog\.fullScreen\./,
@@ -520,6 +563,67 @@ test("migrated families expose the dimension rows a theme can override", () => {
   expect(navBar).toContain("comp.navBar.item.horizontal.activeIndicator.iconLabelSpace");
   expect(navBar).toContain("comp.navBar.item.disabled.icon.color");
   expect(navBar).toContain("comp.navBar.item.disabled.labelText.color");
+
+  // Navigation rail: the six composed sets' container/item/geometry rows.
+  const rail = leafPaths(
+    NAVIGATION_RAIL_TOKENS as unknown as Record<string, unknown>,
+    ["comp", "navRail"],
+  );
+  expect(rail).toContain("comp.navRail.collapsed.container.width");
+  expect(rail).toContain("comp.navRail.collapsed.container.shape");
+  expect(rail).toContain("comp.navRail.collapsed.narrow.container.width");
+  expect(rail).toContain("comp.navRail.expanded.container.width.minimum");
+  expect(rail).toContain("comp.navRail.expanded.container.width.maximum");
+  expect(rail).toContain("comp.navRail.expanded.vertical.trailingSpace");
+  expect(rail).toContain("comp.navRail.item.icon.size");
+  expect(rail).toContain("comp.navRail.item.container.height");
+  expect(rail).toContain("comp.navRail.item.activeIndicator.shape");
+  expect(rail).toContain("comp.navRail.item.active.hovered.stateLayer.opacity");
+  expect(rail).toContain("comp.navRail.item.vertical.labelText.type");
+  expect(rail).toContain("comp.navRail.item.inactive.focused.stateLayer.color");
+  expect(rail).toContain("comp.navRail.item.vertical.activeIndicator.height");
+  expect(rail).toContain("comp.navRail.item.vertical.activeIndicator.width");
+  expect(rail).toContain("comp.navRail.item.horizontal.activeIndicator.height");
+  expect(rail).toContain("comp.navRail.item.horizontal.fullWidth.leadingSpace");
+  expect(rail).toContain("comp.navRail.item.horizontal.labelText.type");
+  expect(rail).toContain("comp.navRail.scrim.color");
+
+  // List: item container/type/interaction/selected/expand rows.
+  const list = leafPaths(LIST_TOKENS as unknown as Record<string, unknown>, ["comp", "list"]);
+  expect(list).toContain("comp.list.container.shape");
+  expect(list).toContain("comp.list.listItem.oneLine.container.height");
+  expect(list).toContain("comp.list.listItem.twoLine.container.height");
+  expect(list).toContain("comp.list.listItem.threeLine.container.height");
+  expect(list).toContain("comp.list.listItem.container.expressive.shape");
+  expect(list).toContain("comp.list.listItem.labelText.type");
+  expect(list).toContain("comp.list.listItem.supportingText.type");
+  expect(list).toContain("comp.list.listItem.overline.type");
+  expect(list).toContain("comp.list.listItem.leadingIcon.expressive.size");
+  expect(list).toContain("comp.list.listItem.hover.stateLayer.opacity");
+  expect(list).toContain("comp.list.listItem.focus.labelText.color");
+  expect(list).toContain("comp.list.listItem.pressed.stateLayer.opacity");
+  expect(list).toContain("comp.list.listItem.selected.container.color");
+  expect(list).toContain("comp.list.listItem.selected.disabled.container.color");
+  expect(list).toContain("comp.list.listItem.disabled.labelText.opacity");
+  expect(list).toContain("comp.list.focus.indicator.thickness");
+  expect(list).toContain("comp.list.expand.container.shape");
+
+  // Chips: each of the four namespaces owns its fill/outline/state/type rows.
+  for (const [namespace, tokens] of [
+    ["comp.assistChip", ASSIST_CHIP_TOKENS],
+    ["comp.filterChip", FILTER_CHIP_TOKENS],
+    ["comp.inputChip", INPUT_CHIP_TOKENS],
+    ["comp.suggestionChip", SUGGESTION_CHIP_TOKENS],
+  ] as const) {
+    const chipLeaves = leafPaths(tokens as unknown as Record<string, unknown>, namespace.split("."));
+    expect(chipLeaves).toContain(`${namespace}.container.shape`);
+    expect(chipLeaves).toContain(`${namespace}.labelText.type`);
+    expect(chipLeaves).toContain(`${namespace}.labelText.size`);
+    expect(chipLeaves).toContain(`${namespace}.focus.indicator.thickness`);
+    expect(
+      chipLeaves.some((path) => path.endsWith(".stateLayer.opacity")),
+    ).toBe(true);
+  }
 
   for (const name of [CARD_TOKEN_NAMES.filled, CARD_TOKEN_NAMES.elevated, CARD_TOKEN_NAMES.outlined]) {
     const card = leafPaths(
