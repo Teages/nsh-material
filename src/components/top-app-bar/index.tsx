@@ -7,29 +7,38 @@
  * top-app-bar name/API and maps it onto them (apiMapping in the JSON).
  *
  * ── Where every value comes from ───────────────────────────────────────────────────
- * - Sizes: small → md.comp.app-bar.small (64dp, title-large); medium →
- *   medium flexible (112dp, headline-medium; 136dp with a subtitle);
- *   large → large flexible (120dp, display-small; 152dp with a subtitle).
- *   The hub deprecates the baseline medium/large bars ("Not recommended —
- *   use the flexible bars"), so the API large bar's no-subtitle height is
- *   120 (was 152) with a display-small title — spec-forced legacyDelta,
- *   recorded in the JSON (the 152 survives as the with-subtitle height).
- * - Colors (token definitions, read through useCompTokens): container
- *   surface, ON SCROLL surface-container, title on-surface, subtitle
- *   on-surface-variant, leading icon on-surface, trailing icon
- *   on-surface-variant (common set; androidx v14 agrees).
- * - Elevation: level0 at rest, level2 on scroll — the M3 separation from
- *   body content is the tonal FILL; the level-2 shadow rides with it per
- *   the active set (the deprecated sets' on-scroll shadow-color row is a
- *   hub-recorded bug and is NOT applied).
- * - Layout: container leading/trailing space 4dp, icon-button space 0dp,
- *   icon 24dp; two-row bars split at the small height (64dp) with the
- *   small title styles in the top row (androidx TwoRowsTopAppBar); the
- *   expanded title sits titleBottomPadding (24/28dp) above the bottom
- *   edge, fit-clamped to the row height (androidx measures from the
- *   BASELINE — no nsh metric; projection recorded in the JSON).
+ * - Rows: COMPONENT TOKENS (md.comp.appBar.*) in ./tokens.ts under the hub's
+ *   own row names — one namespace for the common set plus the three size
+ *   sets (`small` / `mediumFlexible` / `largeFlexible`).
+ * - Sizes: small → md.comp.app-bar.small (small.container.height 64dp,
+ *   title-large); medium → medium flexible (112dp, headline-medium; 136dp
+ *   with a subtitle); large → large flexible (120dp, display-small; 152dp
+ *   with a subtitle). The hub deprecates the baseline medium/large bars
+ *   ("Not recommended — use the flexible bars"), so the API large bar's
+ *   no-subtitle height is 120 (was 152) with a display-small title —
+ *   spec-forced legacyDelta, recorded in the JSON (the 152 survives as the
+ *   with-subtitle height; the baseline sets stay in deprecated.baseline).
+ * - Colors: container surface, ON SCROLL surface-container, title
+ *   on-surface, subtitle on-surface-variant, leading icon on-surface,
+ *   trailing icon on-surface-variant (common set; androidx v14 agrees).
+ * - Elevation: the container.elevation row level0 at rest and the
+ *   onScroll.container.elevation row level2 on scroll — the M3 separation
+ *   from body content is the tonal FILL; the level-2 shadow rides with it
+ *   per the active set (the deprecated sets' on-scroll shadow-color row is
+ *   a hub-recorded bug and is NOT applied).
+ * - Layout: leadingSpace/trailingSpace 4dp, iconButtonSpace 0dp, icon.size
+ *   24dp (the chrome row reads the small set's repeated small.icon.size row,
+ *   derived from the common row); two-row bars split at the SMALL set's
+ *   container height with the small title styles in the top row (androidx
+ *   TwoRowsTopAppBar); the expanded title sits titleBottomPadding (24/28dp)
+ *   above the bottom edge, fit-clamped to the row height (androidx measures
+ *   from the BASELINE — no nsh metric; projection recorded in the JSON).
  * - Title start inset 12dp when no leading icon (androidx
  *   TopAppBarTitleInset = 16 − 4).
+ * - NOT applied (documented in ./tokens.json): the search app bar rows of
+ *   the same sets (SearchBar/SearchView own that surface), the avatar row
+ *   (no avatar slot), the baseline medium/large sets and the deprecated
+ *   md.comp.top-app-bar.* sets.
  *
  * ── Single press-feedback strategy ─────────────────────────────────────
  * The bar is a header LANDMARK, not a control: no app-bar set defines a
@@ -41,7 +50,8 @@
  *
  * ── Icon contract (Button precedent) ───────────────────────────────────
  * `leading` and each action accept an icon NAME or a JSX element. A name
- * is rendered at 24dp in the set's slot color (leading on-surface,
+ * is rendered at the chrome row's icon-size token in the set's slot color
+ * (leading on-surface,
  * actions on-surface-variant — decorative, non-interactive); an element
  * renders as-is (typically an IconButton, which owns its colors/press).
  *
@@ -121,14 +131,8 @@ import { IconButton } from "../button";
 import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { Menu, MenuItem } from "../menu";
-import {
-  bezier,
-  duration,
-  elevationStyle,
-  typeStyle,
-  type TypeRole,
-} from "../../foundation/theme";
-import { TOP_APP_BAR_TOKENS } from "./tokens";
+import { bezier, cornerRadius, duration } from "../../foundation/theme";
+import { TOP_APP_BAR_TOKEN_NAME, TOP_APP_BAR_TOKENS } from "./tokens";
 import barData from "./tokens.json";
 
 import type { TopAppBarTokenContract } from "./tokens";
@@ -240,26 +244,14 @@ export interface TopAppBarProps {
   testID?: string;
 }
 
-/** Typed views over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
-interface CommonData {
-  leadingSpace: number;
-  trailingSpace: number;
-  iconButtonSpace: number;
-  iconSize: number;
-}
-interface SizeData {
-  height: number;
-  withSubtitleHeight: number | null;
-  titleFont: string;
-  subtitleFont: string;
-  titleBottomPadding?: number;
-}
+/** Typed views over the JSON data (JSON values arrive widened to string; the
+ * cast documents the schema, which is ours and reviewed by tests). The JSON
+ * keeps the androidx-derived NON-token measurements and the projections only —
+ * every hub row is a token in ./tokens.ts. */
 interface LayoutData {
   titleHorizontalPadding: number;
   titleInset: number;
-  actionsGap: number;
-  smallRowHeight: number;
+  titleBottomPadding: { medium: number; large: number };
 }
 
 interface AdaptiveData {
@@ -271,49 +263,24 @@ interface AdaptiveData {
   actionWidthEstimate: number;
 }
 
-const COMMON = barData.common as unknown as CommonData;
-const SIZES = barData.size as unknown as Record<TopAppBarSize, SizeData>;
 const LAYOUT = barData.layout as unknown as LayoutData;
 const ADAPTIVE = barData.adaptive as unknown as AdaptiveData;
 
-/** The scrolled box-shadow (elevation level2, sys.json legacy-mirror
- * strings) — extracted once; the rest state is "none". */
-const SCROLLED_SHADOW = elevationStyle("level2").boxShadow as string;
-
-
 
 /** Renders an icon slot per the icon contract (name → sized + colored
- * Icon; element → untouched). */
+ * Icon; element → untouched). The size is the chrome row's icon token.
+ */
 function renderSlot(
   spec: TopAppBarIcon | undefined,
   color: string,
+  iconSize: number,
 ): JSX.Element | null {
   if (spec === undefined) return null;
   return typeof spec === "string" ? (
-    <Icon name={spec as IconName} size={COMMON.iconSize} color={color} />
+    <Icon name={spec as IconName} size={iconSize} color={color} />
   ) : (
     spec
   );
-}
-
-/** The expanded container height of a size, honoring the with-subtitle
- * row (null on small — the small bar stays 64 with a subtitle). */
-function expandedHeight(size: TopAppBarSize, subtitle: string | undefined): number {
-  const s = SIZES[size];
-  return subtitle !== undefined && s.withSubtitleHeight !== null ? s.withSubtitleHeight : s.height;
-}
-
-/** The fit-clamped bottom padding of an expanded title block (see
- * layout.titleBottomPaddingProjection in the JSON): the token, never
- * exceeding what the row can hold (androidx measures from the title
- * BASELINE and clamps the same way — no nsh baseline metric). */
-function titleBottomPadding(size: TopAppBarSize, subtitle: string | undefined): number {
-  const s = SIZES[size];
-  const token = s.titleBottomPadding ?? 0;
-  const row = expandedHeight(size, subtitle) - LAYOUT.smallRowHeight;
-  const subtitleLh = subtitle !== undefined ? (typeStyle(s.subtitleFont as TypeRole).lineHeight ?? 0) : 0;
-  const titleLh = typeStyle(s.titleFont as TypeRole).lineHeight ?? 0;
-  return Math.max(0, Math.min(token, row - titleLh - subtitleLh));
 }
 
 /** The top app bar of a screen: a title (and optional subtitle) with a
@@ -323,12 +290,68 @@ function titleBottomPadding(size: TopAppBarSize, subtitle: string | undefined): 
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
  * (the body runs once per mount) — every token read therefore lives directly
- * inside a JSX expression, so theme and appearance switches re-resolve the
- * colors. */
+ * inside a JSX expression (colors, geometry, elevations and the title/
+ * subtitle TYPOGRAPHY aggregates alike), so theme and appearance switches
+ * re-resolve them. */
 export function TopAppBar(props: TopAppBarProps) {
-  /** The bar's own component tokens (md.comp.top-app-bar.*), bound to the
-   * nearest theme — an unregistered bar still renders its defaults. */
-  const tokens = useCompTokens<TopAppBarTokenContract>("top-app-bar", TOP_APP_BAR_TOKENS);
+  /** The bar's own component tokens (md.comp.appBar.*), bound to the nearest
+   * theme — an unregistered bar still renders its defaults. */
+  const tokens = useCompTokens<TopAppBarTokenContract>(
+    TOP_APP_BAR_TOKEN_NAME,
+    TOP_APP_BAR_TOKENS,
+  );
+
+  // ── The size token rows ─────────────────────────────────────────────
+  // Every read below happens inside a JSX expression (or an effect running in
+  // the reading scope), so a theme/appearance override re-resolves.
+  const size = (): TopAppBarSize => props.size ?? "small";
+
+  /** The chrome (small) row's icon size — `small.icon.size`, whose default
+   * derives from the common `icon.size` row. */
+  const chromeIconSize = () => tokens.small.icon.size();
+
+  /** The small/chrome row height — the small set's container.height token. */
+  const chromeHeight = () => tokens.small.container.height();
+
+  /** The expanded height of an API size: its set's container.height, or its
+   * with-subtitle row when a subtitle is present (the small set has none). */
+  const expandedHeightOf = (s: TopAppBarSize) => {
+    if (s === "small") return tokens.small.container.height();
+    const flex = s === "medium" ? tokens.mediumFlexible : tokens.largeFlexible;
+    return props.subtitle !== undefined
+      ? flex.withSubtitle.container.height()
+      : flex.container.height();
+  };
+
+  /** One size set's title TYPOGRAPHY aggregate (derived from its columns). */
+  const titleType = (s: TopAppBarSize) =>
+    s === "small"
+      ? tokens.small.title.type()
+      : s === "medium"
+        ? tokens.mediumFlexible.title.type()
+        : tokens.largeFlexible.title.type();
+
+  /** One size set's subtitle TYPOGRAPHY aggregate. */
+  const subtitleType = (s: TopAppBarSize) =>
+    s === "small"
+      ? tokens.small.subtitle.type()
+      : s === "medium"
+        ? tokens.mediumFlexible.subtitle.type()
+        : tokens.largeFlexible.subtitle.type();
+
+  /** The fit-clamped bottom padding of an expanded title block (see
+   * layout.titleBottomPaddingProjection in the JSON): the androidx constant,
+   * never exceeding what the row can hold. The line heights are the token
+   * TYPOGRAPHY rows' own columns. */
+  const titleBottomPaddingOf = (s: TopAppBarSize) => {
+    const token = s === "small" ? 0 : LAYOUT.titleBottomPadding[s];
+    const row = expandedHeightOf(s) - chromeHeight();
+    const subtitleLh =
+      props.subtitle !== undefined ? (subtitleType(s).lineHeight ?? 0) : 0;
+    const titleLh = titleType(s).lineHeight ?? 0;
+    return Math.max(0, Math.min(token, row - titleLh - subtitleLh));
+  };
+
   // Elevated (scrolled past the threshold) — flips the box-shadow.
   const elevated = signal(false);
 
@@ -407,7 +430,7 @@ export function TopAppBar(props: TopAppBarProps) {
             : undefined;
         if (collapsingSize) {
           const next =
-            y >= expandedHeight(collapsingSize, props.subtitle) - LAYOUT.smallRowHeight;
+            y >= expandedHeightOf(collapsingSize) - chromeHeight();
           if (next !== collapsed()) {
             // CSS can't morph continuously between the two phases (the
             // height and the title styles swap in one commit), so the
@@ -458,7 +481,7 @@ export function TopAppBar(props: TopAppBarProps) {
     // second row; AppBar.kt ~2915/~2922).
     const floor =
       props.secondRow === undefined && (props.size ?? "small") !== "small"
-        ? -(expanded - LAYOUT.smallRowHeight)
+        ? -(expanded - chromeHeight())
         : -expanded;
     heightOffset.update((v) => Math.min(0, Math.max(floor, v - delta)));
   });
@@ -478,8 +501,7 @@ export function TopAppBar(props: TopAppBarProps) {
         ? props.size
         : undefined;
     if (!collapsingSize) return;
-    const next =
-      offset >= expandedHeight(collapsingSize, props.subtitle) - LAYOUT.smallRowHeight;
+    const next = offset >= expandedHeightOf(collapsingSize) - chromeHeight();
     if (next !== collapsed()) {
       LayoutAnimation.spring();
       collapsed.set(next);
@@ -494,7 +516,7 @@ export function TopAppBar(props: TopAppBarProps) {
 
   // The size's expanded height (with-subtitle honored) before any offset.
   const baseHeight = () =>
-    collapsed() ? LAYOUT.smallRowHeight : expandedHeight(chromeSize(), props.subtitle);
+    collapsed() ? chromeHeight() : expandedHeightOf(chromeSize());
 
   // The custom second row's contribution (measured unless given).
   const secondRowExtra = () =>
@@ -512,7 +534,7 @@ export function TopAppBar(props: TopAppBarProps) {
       return base;
     }
     const floor = props.secondRow === undefined && (props.size ?? "small") !== "small"
-      ? LAYOUT.smallRowHeight
+      ? chromeHeight()
       : 0;
     return Math.max(floor, base + heightOffset());
   };
@@ -539,7 +561,7 @@ export function TopAppBar(props: TopAppBarProps) {
     const list = actionList();
     if (!props.adaptiveActions || list.length === 0) return list.length;
     const available =
-      barWidth() - leadingWidth() - COMMON.leadingSpace - COMMON.trailingSpace;
+      barWidth() - leadingWidth() - tokens.leadingSpace() - tokens.trailingSpace();
     // Not measured yet (the first layout pass): render everything, then
     // converge once onLayout reports the real geometry.
     if (available <= 0) return list.length;
@@ -578,7 +600,8 @@ export function TopAppBar(props: TopAppBarProps) {
         style={{
           flexDirection: "row",
           alignItems: "center",
-          columnGap: COMMON.iconButtonSpace,
+          // md.comp.app-bar.icon-button-space.
+          columnGap: tokens.iconButtonSpace(),
         }}
       >
         {list.slice(0, count).map((action, index) => {
@@ -586,7 +609,7 @@ export function TopAppBar(props: TopAppBarProps) {
             typeof action === "string" ? (
               <Icon
                 name={action as IconName}
-                size={COMMON.iconSize}
+                size={chromeIconSize()}
                 color={tokens.trailingIcon.color()}
               />
             ) : (
@@ -655,7 +678,7 @@ export function TopAppBar(props: TopAppBarProps) {
   // subtracted from the bar's width before fitting actions); otherwise
   // rendered exactly as before (no extra node in the legacy tree).
   const measureLeading = () => {
-    const slot = renderSlot(props.leading, tokens.leadingIcon.color());
+    const slot = renderSlot(props.leading, tokens.leadingIcon.color(), chromeIconSize());
     if (!props.adaptiveActions || props.leading === undefined) return slot;
     return (
       <View
@@ -678,8 +701,9 @@ export function TopAppBar(props: TopAppBarProps) {
         flex: 1,
         flexDirection: "row",
         alignItems: "center",
-        paddingLeft: COMMON.leadingSpace,
-        paddingRight: COMMON.trailingSpace,
+        // md.comp.app-bar.leading-space / trailing-space.
+        paddingLeft: tokens.leadingSpace(),
+        paddingRight: tokens.trailingSpace(),
       }}
     >
       {measureLeading()}
@@ -698,9 +722,9 @@ export function TopAppBar(props: TopAppBarProps) {
         <Text
           numberOfLines={collapsed() || (props.size ?? "small") === "small" ? 1 : undefined}
           style={[
-            typeStyle(
-              (collapsed() ? SIZES.small : SIZES[props.size ?? "small"]).titleFont as TypeRole,
-            ),
+            // The small set's title row when collapsed, the size's own
+            // title TYPOGRAPHY row otherwise.
+            titleType(collapsed() ? "small" : size()),
             {
               color: tokens.title.color(),
               textAlign: props.centerAligned ? "center" : undefined,
@@ -713,9 +737,7 @@ export function TopAppBar(props: TopAppBarProps) {
           <Text
             numberOfLines={collapsed() || (props.size ?? "small") === "small" ? 1 : undefined}
             style={[
-              typeStyle(
-                (collapsed() ? SIZES.small : SIZES[props.size ?? "small"]).subtitleFont as TypeRole,
-              ),
+              subtitleType(collapsed() ? "small" : size()),
               {
                 color: tokens.subtitle.color(),
                 textAlign: props.centerAligned ? "center" : undefined,
@@ -735,16 +757,16 @@ export function TopAppBar(props: TopAppBarProps) {
   // — the phase flip replaces the nodes, so only the bottom row carries
   // text here), the expanded title stack bottom-arranged below with the
   // fit-clamped titleBottomPadding (JSON layout projection).
-  const size = () => props.size ?? "small";
   const twoRows = () => (
     <View style={{ flex: 1, flexDirection: "column" }}>
       <View
         style={{
-          height: LAYOUT.smallRowHeight,
+          // The chrome row IS the small set's container height.
+          height: chromeHeight(),
           flexDirection: "row",
           alignItems: "center",
-          paddingLeft: COMMON.leadingSpace,
-          paddingRight: COMMON.trailingSpace,
+          paddingLeft: tokens.leadingSpace(),
+          paddingRight: tokens.trailingSpace(),
         }}
       >
         {measureLeading()}
@@ -759,12 +781,12 @@ export function TopAppBar(props: TopAppBarProps) {
           alignItems: props.centerAligned ? "center" : "stretch",
           paddingLeft: LAYOUT.titleHorizontalPadding,
           paddingRight: LAYOUT.titleHorizontalPadding,
-          paddingBottom: titleBottomPadding(size(), props.subtitle),
+          paddingBottom: titleBottomPaddingOf(size()),
         }}
       >
         <Text
           style={[
-            typeStyle(SIZES[size()].titleFont as TypeRole),
+            titleType(size()),
             {
               color: tokens.title.color(),
               textAlign: props.centerAligned ? "center" : undefined,
@@ -776,7 +798,7 @@ export function TopAppBar(props: TopAppBarProps) {
         {props.subtitle !== undefined ? (
           <Text
             style={[
-              typeStyle(SIZES[size()].subtitleFont as TypeRole),
+              subtitleType(size()),
               {
                 color: tokens.subtitle.color(),
                 textAlign: props.centerAligned ? "center" : undefined,
@@ -813,7 +835,14 @@ export function TopAppBar(props: TopAppBarProps) {
                 transitionTimingFunction: bezier("standard"),
               }
             : {}),
-          boxShadow: elevated() ? SCROLLED_SHADOW : "none",
+          // The elevation ROWS: level0 at rest, level2 on scroll (the
+          // row's boxShadow channel; `null` = no shadow).
+          boxShadow: elevated()
+            ? (tokens.onScroll.container.elevation().boxShadow ?? "none")
+            : (tokens.container.elevation().boxShadow ?? "none"),
+          // md.comp.app-bar.container.shape = corner.none — the radius
+          // channel (0 for none, container-relative for "full").
+          borderRadius: cornerRadius(tokens.container.shape(), barHeight()),
         },
         props.style,
       ]}

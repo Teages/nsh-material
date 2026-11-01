@@ -8,10 +8,12 @@
  * phase's title-large and back, driven through the demo's AnimatedValue),
  * the center-aligned configuration, hub colors through fixture probes bound
  * to the component's own
- * useCompTokens<TopAppBarTokenContract>("top-app-bar", TOP_APP_BAR_TOKENS) binding (light + dark), the
- * md.comp.top-app-bar.* token-shape pins (the color rows left the JSON), and
- * the top-app-bar.json data pins (heights, fonts, elevation, spacing,
- * thresholds, notExposed sets).
+ * useCompTokens<TopAppBarTokenContract>(TOP_APP_BAR_TOKEN_NAME, TOP_APP_BAR_TOKENS)
+ * binding (light + dark), the complete `comp.appBar.*` token row map (every
+ * hub row of the common + three size sets), the theme-override proof that a
+ * title COLUMN reaches the real title span and a size row the real frame, and
+ * the top-app-bar.json provenance/measurement pins (thresholds, notExposed and
+ * deprecated rows).
  *
  * EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): headless color
  * probes bound to the resolver verify the RESOLVER and its reactivity,
@@ -295,79 +297,33 @@ test("custom two rows: the chrome row plus the caller's chip row (measured)", as
   expect(title.fontSize).toBe(typeStyle("titleLarge").fontSize);
 });
 
-test("data: top-app-bar.json pins the hub sets (sizes, elevation, motion, notExposed)", () => {
-  const common = barData.common as unknown as {
-    containerColor?: unknown;
-    onScrollContainerColor?: unknown;
-    containerElevation: string;
-    onScrollContainerElevation: string;
-    titleColor?: unknown;
-    subtitleColor?: unknown;
-    leadingIconColor?: unknown;
-    trailingIconColor?: unknown;
-    leadingSpace: number;
-    trailingSpace: number;
-    iconButtonSpace: number;
-    iconSize: number;
-  };
-  // The color columns moved to ./top-app-bar-tokens (md.comp.top-app-bar.*)
-  // — the JSON no longer carries them; the elevation ladder and the
-  // geometry rows stay.
-  expect(common.containerColor).toBe(undefined);
-  expect(common.onScrollContainerColor).toBe(undefined);
-  expect(common.titleColor).toBe(undefined);
-  expect(common.subtitleColor).toBe(undefined);
-  expect(common.leadingIconColor).toBe(undefined);
-  expect(common.trailingIconColor).toBe(undefined);
-  expect(common.containerElevation).toBe("level0");
-  expect(common.onScrollContainerElevation).toBe("level2");
-  expect(common.leadingSpace).toBe(4);
-  expect(common.trailingSpace).toBe(4);
-  expect(common.iconButtonSpace).toBe(0);
-  expect(common.iconSize).toBe(24);
+test("data: top-app-bar.json keeps provenance/measurements, not row values", () => {
+  const raw = barData as unknown as Record<string, unknown>;
+  // Every hub row is a token in ./tokens.ts now — no row-value groups
+  // (common/size) survive in the JSON.
+  expect("common" in raw).toBe(false);
+  expect("size" in raw).toBe(false);
+  expect("colors" in raw).toBe(false);
 
-  const sizes = barData.size as unknown as Record<
-    string,
-    {
-      height: number;
-      withSubtitleHeight: number | null;
-      titleFont: string;
-      subtitleFont: string;
-      titleBottomPadding?: number;
-    }
-  >;
-  // small: 64dp / title-large / label-medium (no with-subtitle row).
-  expect(sizes.small.height).toBe(64);
-  expect(sizes.small.withSubtitleHeight).toBeNull();
-  expect(sizes.small.titleFont).toBe("titleLarge");
-  expect(sizes.small.subtitleFont).toBe("labelMedium");
-  // medium flexible: 112 (136 with subtitle) / headline-medium /
-  // label-large / androidx title bottom padding 24.
-  expect(sizes.medium.height).toBe(112);
-  expect(sizes.medium.withSubtitleHeight).toBe(136);
-  expect(sizes.medium.titleFont).toBe("headlineMedium");
-  expect(sizes.medium.subtitleFont).toBe("labelLarge");
-  expect(sizes.medium.titleBottomPadding).toBe(24);
-  // large flexible: 120 (152 with subtitle) / display-small / title-medium
-  // / 28 — the legacy 152/headline-large baseline is superseded.
-  expect(sizes.large.height).toBe(120);
-  expect(sizes.large.withSubtitleHeight).toBe(152);
-  expect(sizes.large.titleFont).toBe("displaySmall");
-  expect(sizes.large.subtitleFont).toBe("titleMedium");
-  expect(sizes.large.titleBottomPadding).toBe(28);
+  const provenance = barData.provenance as unknown as Record<string, string>;
+  expect(provenance.container).toContain("md.comp.app-bar.container");
+  expect(provenance.typography).toContain("medium-flexible");
+  expect(provenance.searchRows).toContain("notExposed.searchAppBar");
+  expect(provenance.baseline).toContain("deprecated.baseline");
 
-  // Layout: androidx-derived row geometry (4dp title padding, 12dp inset
-  // with no leading icon, 0dp action gap, 64dp chrome row).
+  // The androidx-derived NON-token geometry stays here (every value cited);
+  // the hub spacing rows are tokens now, so their JSON duplicates are gone.
   const layout = barData.layout as unknown as {
     titleHorizontalPadding: number;
     titleInset: number;
-    actionsGap: number;
-    smallRowHeight: number;
+    titleBottomPadding: { medium: number; large: number };
   };
   expect(layout.titleHorizontalPadding).toBe(4);
   expect(layout.titleInset).toBe(12);
-  expect(layout.actionsGap).toBe(0);
-  expect(layout.smallRowHeight).toBe(64);
+  expect(layout.titleBottomPadding.medium).toBe(24);
+  expect(layout.titleBottomPadding.large).toBe(28);
+  expect("actionsGap" in layout).toBe(false);
+  expect("smallRowHeight" in layout).toBe(false);
 
   // Scroll: the 8dp elevate threshold is the recorded engineering constant.
   const scroll = barData.scroll as unknown as { elevateThreshold: number };
@@ -378,15 +334,28 @@ test("data: top-app-bar.json pins the hub sets (sizes, elevation, motion, notExp
   expect(apiMapping["size.large"]).toContain("120");
   expect(apiMapping["size.large"]).toContain("152");
 
-  // notExposed sets are transcribed, not wired: the search app bar, the
-  // avatar, the androidx scroll behaviors, the baseline medium/large sets
-  // and the 72 deprecated top-app-bar rows.
+  // notExposed rows are transcribed, not wired: the search app bar rows of
+  // the active sets, the avatar row, the androidx scroll behaviors and the
+  // title alignment escape hatch.
   const notExposed = barData.notExposed as unknown as Record<string, unknown>;
   expect("searchAppBar" in notExposed).toBe(true);
   expect("avatar" in notExposed).toBe(true);
   expect("scrollBehavior" in notExposed).toBe(true);
-  expect("baselineSets" in notExposed).toBe(true);
-  expect("deprecatedSets" in notExposed).toBe(true);
+  expect("titleHorizontalAlignment" in notExposed).toBe(true);
+
+  // The BASELINE medium/large sets stay transcribed-not-applied.
+  const deprecated = barData.deprecated as unknown as {
+    baseline: {
+      medium: Record<string, string>;
+      large: Record<string, string>;
+    };
+    deprecatedSets: unknown;
+  };
+  expect(deprecated.baseline.medium["container.height"]).toBe("112dp");
+  expect(deprecated.baseline.medium["title.font"]).toContain("headline-small");
+  expect(deprecated.baseline.large["container.height"]).toBe("152dp");
+  expect(deprecated.baseline.large["title.font"]).toContain("headline-medium");
+  expect("deprecatedSets" in deprecated).toBe(true);
 
   // Provenance pins.
   expect(barData.source.hub).toContain("app-bars/");
@@ -429,40 +398,148 @@ test("data: the adaptive/scroll/two-row projections are recorded", () => {
   expect(rows.columnNotExposed).toContain("notExposed");
 });
 
-test("token pins: the app-bar color rows are md.comp.top-app-bar.* references; the JSON keeps the non-color columns", () => {
-  const def = TOP_APP_BAR_TOKENS as unknown as Record<string, any>;
-  // Every row the resolver reads is a token, under the hub's own rows (the
-  // common set + its on-scroll fill); the size variants carry no color rows.
-  expect(tokenPaths(def, ["comp", "top-app-bar"]).sort()).toEqual([
-    "comp.top-app-bar.container.color",
-    "comp.top-app-bar.leadingIcon.color",
-    "comp.top-app-bar.onScroll.container.color",
-    "comp.top-app-bar.subtitle.color",
-    "comp.top-app-bar.title.color",
-    "comp.top-app-bar.trailingIcon.color",
+test("token pins: every app-bar hub row is addressable under comp.appBar.*", () => {
+  const def = TOP_APP_BAR_TOKENS as unknown as Record<string, unknown>;
+  // The complete row map: every hub row of the common + three size sets is a
+  // token under its own name, and no legacy/extra row exists.
+  expect(tokenPaths(def, ["comp", "appBar"]).sort()).toEqual([
+    "comp.appBar.container.color",
+    "comp.appBar.container.elevation",
+    "comp.appBar.container.shape",
+    "comp.appBar.icon.size",
+    "comp.appBar.iconButtonSpace",
+    "comp.appBar.largeFlexible.container.height",
+    "comp.appBar.largeFlexible.subtitle.font",
+    "comp.appBar.largeFlexible.subtitle.lineHeight",
+    "comp.appBar.largeFlexible.subtitle.size",
+    "comp.appBar.largeFlexible.subtitle.tracking",
+    "comp.appBar.largeFlexible.subtitle.type",
+    "comp.appBar.largeFlexible.subtitle.weight",
+    "comp.appBar.largeFlexible.title.font",
+    "comp.appBar.largeFlexible.title.lineHeight",
+    "comp.appBar.largeFlexible.title.size",
+    "comp.appBar.largeFlexible.title.tracking",
+    "comp.appBar.largeFlexible.title.type",
+    "comp.appBar.largeFlexible.title.weight",
+    "comp.appBar.largeFlexible.withSubtitle.container.height",
+    "comp.appBar.leadingIcon.color",
+    "comp.appBar.leadingSpace",
+    "comp.appBar.mediumFlexible.container.height",
+    "comp.appBar.mediumFlexible.subtitle.font",
+    "comp.appBar.mediumFlexible.subtitle.lineHeight",
+    "comp.appBar.mediumFlexible.subtitle.size",
+    "comp.appBar.mediumFlexible.subtitle.tracking",
+    "comp.appBar.mediumFlexible.subtitle.type",
+    "comp.appBar.mediumFlexible.subtitle.weight",
+    "comp.appBar.mediumFlexible.title.font",
+    "comp.appBar.mediumFlexible.title.lineHeight",
+    "comp.appBar.mediumFlexible.title.size",
+    "comp.appBar.mediumFlexible.title.tracking",
+    "comp.appBar.mediumFlexible.title.type",
+    "comp.appBar.mediumFlexible.title.weight",
+    "comp.appBar.mediumFlexible.withSubtitle.container.height",
+    "comp.appBar.onScroll.container.color",
+    "comp.appBar.onScroll.container.elevation",
+    "comp.appBar.small.container.height",
+    "comp.appBar.small.icon.size",
+    "comp.appBar.small.subtitle.font",
+    "comp.appBar.small.subtitle.lineHeight",
+    "comp.appBar.small.subtitle.size",
+    "comp.appBar.small.subtitle.tracking",
+    "comp.appBar.small.subtitle.type",
+    "comp.appBar.small.subtitle.weight",
+    "comp.appBar.small.title.font",
+    "comp.appBar.small.title.lineHeight",
+    "comp.appBar.small.title.size",
+    "comp.appBar.small.title.tracking",
+    "comp.appBar.small.title.type",
+    "comp.appBar.small.title.weight",
+    "comp.appBar.subtitle.color",
+    "comp.appBar.title.color",
+    "comp.appBar.trailingIcon.color",
+    "comp.appBar.trailingSpace",
   ]);
-  // Each leaf is a REFERENCE — a function returning the token NODE, resolved
-  // in the reading scope. androidx AppBarTokens v14 agrees on every one.
-  for (const leaf of [
-    def.container.color,
-    def.onScroll.container.color,
-    def.title.color,
-    def.subtitle.color,
-    def.leadingIcon.color,
-    def.trailingIcon.color,
-  ]) {
-    expect(typeof leaf).toBe("function");
-  }
-  // The tree exposes the same override keys the resolver reads.
-  const tree = componentTokenTree(TOP_APP_BAR_TOKENS, null, "top-app-bar");
-  expect(tokenPath(tree.container.color)).toBe("comp.top-app-bar.container.color");
-  expect(tokenPath(tree.onScroll.container.color)).toBe(
-    "comp.top-app-bar.onScroll.container.color",
+
+  const t = componentTokenTree(TOP_APP_BAR_TOKENS, null, "appBar");
+  // Representative paths (the resolver's override keys).
+  expect(tokenPath(t.container.color)).toBe("comp.appBar.container.color");
+  expect(tokenPath(t.container.elevation)).toBe("comp.appBar.container.elevation");
+  expect(tokenPath(t.onScroll.container.elevation)).toBe(
+    "comp.appBar.onScroll.container.elevation",
   );
-  // The deprecated top-app-bar sets' rows stay absent: the surface-tint layer
-  // and the hub-recorded buggy on-scroll shadow-color are not applied.
-  expect(def.container.surfaceTint).toBe(undefined);
-  expect(def.onScroll.container.shadowColor).toBe(undefined);
+  expect(tokenPath(t.small.container.height)).toBe("comp.appBar.small.container.height");
+  expect(tokenPath(t.small.icon.size)).toBe("comp.appBar.small.icon.size");
+  expect(tokenPath(t.mediumFlexible.withSubtitle.container.height)).toBe(
+    "comp.appBar.mediumFlexible.withSubtitle.container.height",
+  );
+  expect(tokenPath(t.mediumFlexible.title.type)).toBe(
+    "comp.appBar.mediumFlexible.title.type",
+  );
+  expect(tokenPath(t.largeFlexible.subtitle.size)).toBe(
+    "comp.appBar.largeFlexible.subtitle.size",
+  );
+
+  // The common geometry/elevation rows.
+  expect(t.container.elevation().dp).toBe(0);
+  expect(t.onScroll.container.elevation().dp).toBe(3);
+  expect(t.container.shape()).toBe("none");
+  expect(t.leadingSpace()).toBe(4);
+  expect(t.trailingSpace()).toBe(4);
+  expect(t.iconButtonSpace()).toBe(0);
+  expect(t.icon.size()).toBe(24);
+  // The small set's repeated icon row derives from the common 24dp row.
+  expect(t.small.icon.size()).toBe(24);
+
+  // The size rows of the three sets.
+  expect(t.small.container.height()).toBe(64);
+  expect(t.mediumFlexible.container.height()).toBe(112);
+  expect(t.mediumFlexible.withSubtitle.container.height()).toBe(136);
+  expect(t.largeFlexible.container.height()).toBe(120);
+  expect(t.largeFlexible.withSubtitle.container.height()).toBe(152);
+
+  // The TYPOGRAPHY rows resolve to the sys typescale roles: small
+  // title-large / label-medium, medium headline-medium / label-large,
+  // large display-small / title-medium.
+  expect(t.small.title.type().fontSize).toBe(22);
+  expect(t.small.title.type().lineHeight).toBe(28);
+  expect(t.small.subtitle.type().fontSize).toBe(12);
+  expect(t.mediumFlexible.title.type().fontSize).toBe(28);
+  expect(t.mediumFlexible.title.type().lineHeight).toBe(36);
+  expect(t.mediumFlexible.subtitle.type().fontSize).toBe(14);
+  expect(t.largeFlexible.title.type().fontSize).toBe(36);
+  expect(t.largeFlexible.title.type().lineHeight).toBe(44);
+  expect(t.largeFlexible.subtitle.type().fontSize).toBe(16);
+
+  // Every `type` row is a DERIVED aggregate over its five column rows, so a
+  // column override reaches the exact TextStyle the renderer consumes.
+  for (const row of [
+    (def.small as Record<string, unknown>).title,
+    (def.small as Record<string, unknown>).subtitle,
+    (def.mediumFlexible as Record<string, unknown>).title,
+    (def.mediumFlexible as Record<string, unknown>).subtitle,
+    (def.largeFlexible as Record<string, unknown>).title,
+    (def.largeFlexible as Record<string, unknown>).subtitle,
+  ]) {
+    const type = (row as { type: Record<string, unknown> }).type;
+    expect(typeof type).toBe("object");
+    expect("derive" in type).toBe(true);
+  }
+});
+
+test("theme override: a title column reaches the real title span and a size row the real frame", async () => {
+  const app = await open("../../../playground/fixtures/top-app-bar-override.tsx");
+  // The derived aggregates see the overridden rows in the provider scope …
+  expect(app.texts()).toContain("31");
+  expect(app.texts()).toContain("72");
+  // … and the REAL medium-flexible title span carries the column override
+  // while the untouched weight column stays at headline-medium's w400 (the
+  // aggregate is composed from both columns).
+  const span = app.spanStyle("id:tbo-medium >> text:Override");
+  expect(span.fontSize).toBe(31);
+  expect(span.fontWeight).toBe(typeStyle("headlineMedium").fontWeight);
+  expect(span.fontWeight).toBe(400);
+  // The overridden small container.height reaches the real bar frame.
+  await app.waitFor("text:small frame: 72");
 });
 
 test("platforms: android (native ripple inside the slot buttons) and web (ink) render and press", async () => {

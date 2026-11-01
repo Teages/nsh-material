@@ -30,6 +30,7 @@ import {
   Chip,
   useCompTokens,
   TopAppBar,
+  TOP_APP_BAR_TOKEN_NAME,
   TOP_APP_BAR_TOKENS,
 } from "../../src";
 import type { TopAppBarTokenContract } from "../../src";
@@ -63,9 +64,12 @@ function Probe(props: { id: string; color: AnimatedColor }) {
 }
 
 function TopAppBarDemoApp() {
-  // The bar's component token tree (md.comp.top-app-bar.*), bound once for
+  // The bar's component token tree (md.comp.appBar.*), bound once for
   // the token probes below (they read the bound tree).
-  const tokens = useCompTokens<TopAppBarTokenContract>("top-app-bar", TOP_APP_BAR_TOKENS);
+  const tokens = useCompTokens<TopAppBarTokenContract>(
+    TOP_APP_BAR_TOKEN_NAME,
+    TOP_APP_BAR_TOKENS,
+  );
   // The leading/actions presses echo here (the positive control).
   const presses = signal(0);
   // The caller-owned scroll value — a real Scroll's scrollValue stands in
