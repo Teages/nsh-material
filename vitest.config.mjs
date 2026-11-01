@@ -71,6 +71,9 @@ export default defineConfig({
   // transform has nothing to do (and must not read .nsh/tsconfig.json).
   oxc: false,
   test: {
+    // Same static layout guard `tools/test-par.sh` runs first: gate the Vitest
+    // path too, so `pnpm test` cannot go green on a broken layout (~30ms).
+    globalSetup: ['./tools/vitest-global-setup.mjs'],
     include: ['**/*.test.tsx', '**/*.test.ts'],
     exclude: [
       '**/node_modules/**',

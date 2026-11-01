@@ -9,8 +9,6 @@ export default antfu({
     'target/**',
     // nsh framework source, vendored as a git submodule: its own repo/lint.
     '.agents/skills/nsh-development/source-code/**',
-    // Historical probe scripts, kept for reference only (see AGENTS.md).
-    'tools/archive/**',
   ],
 }, {
   // Node CLI tooling: process/console/top-level await are the point.

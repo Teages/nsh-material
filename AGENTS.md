@@ -31,6 +31,7 @@ pnpm install        # repo tooling only; `nsh` itself needs no node_modules
 nsh check           # type check (TypeScript 7 native compiler, downloaded on first use)
 pnpm test           # same suite under Vitest's forks pool (68 files, 889 tests, ~92s)
                     # (`pnpm test:watch`); tools/nsh-junit.mjs bridges each file to nsh
+                    # and tools/vitest-global-setup.mjs runs the structure guard first
 pnpm test:nsh       # tools/test-par.sh: the Node-free parallel runner (~91s)
 nsh test <file>     # run one test file while iterating; --filter NAME narrows to named tests
 nsh dev             # run with hot reload on this system's native host
@@ -40,7 +41,7 @@ nsh run             # run in a development host (use --target for mobile/desktop
 
 Always run `nsh check` and `tools/test-par.sh` (or `pnpm test`) after changes and ensure both pass
 before committing. `tools/test-par.sh` runs `node tools/check-structure.mjs`
-first: that static guard enforces the directory layout, the barrel's one-line-
+first (and `pnpm test` runs it as Vitest's globalSetup): that static guard enforces the directory layout, the barrel's one-line-
 per-family coverage, unique export names, the no-deep-import firewall, the
 dependency direction (foundation never imports a component; `color/` stays
 leaf-level), the `tests/` mirror (`src/` holds no test file) and the absence of
@@ -64,7 +65,7 @@ opens them relative to its folder (`tests/components/<family>/` is 3 levels deep
 ## Git
 
 - Commits: short imperative subject line, no trailing period.
-- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. Historical probe scripts live in `tools/archive/` (do not cite as current acceptance); old verification records and plans survive only in git history.
+- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds only the current gates (`check-structure.mjs`, `test-par.sh`, `nsh-junit.mjs`, `catalog-visual.mjs`, `probe-buttons-a11y.mjs`); retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
 - Bump `version` / `build` in `nsh.json` only when asked.
 - Commit at each verified refactor milestone (user directive 2026-10-31):
   the coordinating agent owns architecture and designates ONE worker-fast

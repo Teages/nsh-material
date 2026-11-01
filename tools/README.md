@@ -69,14 +69,37 @@ user's regular browser.
 
 `test-par.sh` runs every `*.test.ts(x)` file in parallel workers (68 files,
 889 tests, ~90s on this machine) and fails if any file fails; logs land in
-`.nsh/test-par/`. This is the repo's required full-suite gate (see
-AGENTS.md); use `nsh test <file>` / `nsh test <file> --filter NAME` for
-single-file iteration instead of bare `nsh test`.
+`artifacts/test-par/` (never `.nsh/`: each `nsh test` refreshes that generated
+directory, so concurrent jobs would delete each other's logs). This is the
+repo's required full-suite gate (see AGENTS.md); use `nsh test <file>` /
+`nsh test <file> --filter NAME` for single-file iteration instead of bare
+`nsh test`. `pnpm test` runs the same files through Vitest instead, and its
+`globalSetup` (`vitest-global-setup.mjs`) runs `check-structure.mjs` first, so
+both paths gate the layout.
 
 ---
 
-## Archive
+## CDP driving gotchas
 
-`archive/` holds the historical CDP probes (written for the deleted
-showcase and past milestone rounds) and their one-off fixtures — see
-`archive/README.md`. Do not cite them as current acceptance.
+Both browser scripts above encode these; they are the durable lessons from
+the retired per-milestone probes (R9–R13, deleted 2026-11-01, recoverable from
+git history if a specific technique is needed):
+
+- **Headless Chrome only paints when something forces a capture.** Every poll
+  loop pumps a tiny 10×10 clip screenshot between condition checks, otherwise
+  `waitFor` can hang on a condition that would have become true.
+- **Read coordinates after scrolling, never before.** Clicks call
+  `scrollIntoView({ block: 'center' })` and then a fresh
+  `getBoundingClientRect()`, clamped into the viewport; stale rects miss.
+- **Send real input.** Keypresses go through `Input.dispatchKeyEvent` (key
+  down + up, correct VK code) so they traverse the app's own bindings, and
+  presses are real mouse down/up at the widget's coordinates.
+- **Computed styles cannot read everything.** Canvas-drawn content (icons,
+  outlined text-field borders) is off-DOM: assert the resolver/geometry, not
+  the pixels. Record such a limit as a boundary instead of a passing check.
+- **One real action, then side-effect-free polling.** Never retry a mutating
+  press until it turns green; an assert that fails after one press plus a
+  reasonable wait is a finding, reported with the observed value.
+- **Own the browser lifecycle.** Package, serve on an ephemeral 127.0.0.1
+  port, launch a throwaway profile, and tear all of it down on success,
+  failure, SIGINT and SIGTERM — never attach to or kill the user's Chrome.

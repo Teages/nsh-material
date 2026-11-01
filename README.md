@@ -393,6 +393,8 @@ From the repo root (per `AGENTS.md`):
 ```sh
 nsh check          # type check (TypeScript 7 native compiler)
 tools/test-par.sh  # full headless suite in parallel (68 files, 889 tests)
+                   # (pnpm test runs the same files via Vitest; both gate on
+                   #  tools/check-structure.mjs)
 nsh test <file>    # one test file while iterating
 nsh dev            # run with hot reload on this system's native host
 nsh build    # bundle and compile to QuickJS bytecode
