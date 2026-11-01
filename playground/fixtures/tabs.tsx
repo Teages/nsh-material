@@ -9,8 +9,9 @@
  * precedent): the headless API reads TEXT spans only, and the row's indicator,
  * divider, container and icons are Views/Canvas — every color assertion
  * therefore runs through resolver probes bound to the component's own
- * `tabColors` RESOLVER — the fixture binds the `TABS_TOKENS` tree in its body
- * and passes it in, the same required parameter Tabs passes. That verifies the
+ * `tabColors` RESOLVER — the fixture binds the two trees
+ * (`PRIMARY_NAVIGATION_TAB_TOKENS` / `SECONDARY_NAVIGATION_TAB_TOKENS`) in its
+ * body and passes them in, the same required shape Tabs passes. That verifies the
  * resolver's VALUES and REACTIVITY, not
  * that the real nodes visually render those colors. The LABEL spans of the real rows
  * ARE readable — their color/size/weight assertions run on the real components.
@@ -28,8 +29,37 @@
 
 import { mount, signal, Scroll, Text, View } from "nsh";
 
-import { Badge, useCompTokens, Tabs, tabColors, TABS_TOKENS } from "../../src";
-import type { AnimatedColor, TabsTokenContract } from "../../src";
+import {
+  Badge,
+  PRIMARY_NAVIGATION_TAB_TOKENS,
+  SECONDARY_NAVIGATION_TAB_TOKENS,
+  TABS_TOKEN_NAMES,
+  Tabs,
+  tabColors,
+  useCompTokens,
+  withAlpha,
+} from "../../src";
+import type {
+  AnimatedColor,
+  PrimaryNavigationTabTokenContract,
+  SecondaryNavigationTabTokenContract,
+} from "../../src";
+
+/** The two trees `Tabs` binds (md.comp.primaryNavigationTab.* /
+ * md.comp.secondaryNavigationTab.*) — built here in the body exactly as the
+ * component does, so the probes resolve through the same registrations. */
+function tabsTokenTrees() {
+  return {
+    primary: useCompTokens<PrimaryNavigationTabTokenContract>(
+      TABS_TOKEN_NAMES.primary,
+      PRIMARY_NAVIGATION_TAB_TOKENS,
+    ),
+    secondary: useCompTokens<SecondaryNavigationTabTokenContract>(
+      TABS_TOKEN_NAMES.secondary,
+      SECONDARY_NAVIGATION_TAB_TOKENS,
+    ),
+  };
+}
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -44,10 +74,10 @@ function Probe(props: { id: string; color: AnimatedColor }) {
 }
 
 function DemoApp() {
-  // The component token tree the probes resolve through: bound here in the
-  // body (a context read belongs in a component body) and passed to the
+  // The two component token trees the probes resolve through: bound here in
+  // the body (a context read belongs in a component body) and passed to the
   // exported resolver — exactly what Tabs itself does.
-  const tokens = useCompTokens<TabsTokenContract>("tabs", TABS_TOKENS);
+  const tokens = tabsTokenTrees();
   const colors = (
     variant: "primary" | "secondary",
     state: { selected?: boolean; disabled?: boolean; interaction?: "rest" | "hover" | "focus" | "pressed" },
@@ -103,6 +133,24 @@ function DemoApp() {
         <Probe
           id="probe-p-focus-background-active"
           color={colors("primary", { selected: true }).focusBackground}
+        />
+        {/* The state-layer OPACITY tokens (`<state>.stateLayer.opacity`):
+            spanStyle reads colors only, so the resolved opacity is encoded
+            through `withAlpha(layer, opacity)` — the same composite the
+            hover background and the ripple use. */}
+        <Probe
+          id="probe-p-hover-opacity"
+          color={withAlpha(
+            colors("primary", { selected: true }).stateLayer,
+            colors("primary", { selected: true }).stateLayerOpacity,
+          )}
+        />
+        <Probe
+          id="probe-p-pressed-opacity"
+          color={withAlpha(
+            colors("primary", { selected: true }).pressedLayer,
+            colors("primary", { selected: true }).pressedOpacity,
+          )}
         />
         {/* The interaction content rows: the inactive tab darkens to
             on-surface under ANY interaction; the active stays primary. */}

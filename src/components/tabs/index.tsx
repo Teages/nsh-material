@@ -4,32 +4,44 @@
  * ./tokens.json's non-color columns + sys.json → L2 ../../foundation/theme.ts →
  * this renderer; ../button/index.tsx is the reference implementation this
  * follows). `Tabs` is ONE component with a
- * `variant` prop: "primary" (default) renders md.comp.primary-navigation-
- * tab, "secondary" renders md.comp.secondary-navigation-tab — the same
- * split androidx drew when it deprecated the merged TabRow in favor of
- * PrimaryTabRow/SecondaryTabRow.
+ * `variant` prop: "primary" (default) renders the hub's
+ * md.comp.primaryNavigationTab set, "secondary" renders
+ * md.comp.secondaryNavigationTab — the same split androidx drew when it
+ * deprecated the merged TabRow in favor of PrimaryTabRow/SecondaryTabRow.
+ * The two sets are separate override addresses (TABS_TOKEN_NAMES); every
+ * hub token row is a leaf of ./tokens.ts, while ./tokens.json keeps only the
+ * non-token Measurements, the behavior records and the disabled projection
+ * opacity.
  *
  * ── Where every value comes from ────
- * - Container: `surface`, corner none, level0, 48dp high — 64dp when
- *   any tab carries a STACKED icon+label (hub with-icon-and-label row;
- *   the legacy build's fixed 64/48 heights are superseded). A 1dp
- *   outline-variant divider closes the row's bottom edge (a non-optional
- *   anatomy element the legacy build never drew), with the active
- *   indicator layered ON TOP of it (androidx placement).
+ * - Container: `container.color` (surface), `container.shape` (corner none),
+ *   `container.elevation` (level0) and `container.height` (48dp) from the
+ *   selected set — 64dp via the primary set's
+ *   `withIconAndLabelText.container.height` when any tab carries a STACKED
+ *   icon+label (the legacy build's fixed 64/48 heights are superseded). The
+ *   `divider.{color,height}` row (outline-variant, 1dp) closes the row's
+ *   bottom edge (a non-optional anatomy element the legacy build never drew),
+ *   with the active indicator layered ON TOP of it (androidx placement).
  * - Tabs: title-small labels on BOTH variants; 24dp icons. Primary
  *   active content = primary / inactive = on-surface-variant, darkening
  *   to on-surface under any interaction; secondary active = on-surface
  *   (the legacy primary-colored secondary row is superseded — the legacy
  *   build also dropped secondary icons; the secondary set has icon rows).
- * - Indicator: primary = 3dp bar inset 2dp on each side of the tab (min
- *   24), top corners rounded 3; secondary = 2dp bar across the whole
- *   tab. The legacy fixed-64dp rounded-full bar is superseded.
+ * - Indicator: `activeIndicator.height` / `.color` / `.shape` per set —
+ *   primary = 3dp bar inset 2dp on each side of the tab (min 24, the
+ *   non-token §Measurements rows), top corners rounded 3; secondary = 2dp
+ *   bar across the whole tab (the set publishes no shape row). The legacy
+ *   fixed-64dp rounded-full bar is superseded.
  * - State layers (sys rates 8/10/10): primary tabs layer with PRIMARY
  *   when active and ON-SURFACE when inactive — except PRESSED, which is
  *   primary in BOTH states (the hub's swapped pressed pair, the same
  *   pattern the checkbox/radio rebuilds applied). Secondary layers with
- *   on-surface in every state. Hover/focus are flat blends on the cell;
- *   the PRESSED feedback is the ink ripple (below).
+ *   on-surface in every state. The opacities are the sets' own
+ *   `<state>.stateLayer.opacity` rows (the sys state tokens). Hover/focus
+ *   are flat blends on the cell; the PRESSED feedback is the ink ripple
+ *   (below). The hub's `focus.indicator.*` rows are wired through the native
+ *   outline channel (`tabsFocusIndicator`); the sys thickness/offset are null
+ *   by default, so no ring is drawn until a theme assigns them.
  *
  * ── Single press-feedback strategy (engine-verified) ───────────────────
  * The press host is the tab CELL (androidx makes the whole Tab
@@ -86,7 +98,8 @@
  * at the anatomy position: overlapping a stacked icon's top-trailing
  * corner (6dp protrusion per edge, hub §Measurements) or 4dp after an
  * inline label. `item.disabled` rejects presses and dims the content to
- * the md.sys 0.38 projection (no hub/androidx rows — recorded).
+ * the md.sys disabled-content-opacity projection (./tokens.json's `disabled`
+ * block — no hub/androidx rows exist).
  *
  * ── Keyboard + a11y (legacy machinery, kept) ───────────────────────────
  * The tablist is the single keyboard focus stop (a no-op press host per
@@ -103,7 +116,7 @@
  * re-resolve the colors.
  */
 
-import type { Bounds, JSX } from "nsh";
+import type { Bounds, JSX, ViewStyle } from "nsh";
 import {
   cleanup,
   computed,
@@ -121,16 +134,14 @@ import { Icon, type IconName } from "../../foundation/icon";
 import type { TokenNode } from "../../foundation/material-theme";
 import { SPRING_DEFAULT_SPATIAL } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
-import { TABS_TOKENS, type TabsTokenContract } from "./tokens";
 import {
-  blend,
-  type ElevationLevel,
-  STATE_LAYER_OPACITY,
-  type TypeRole,
-  elevationStyle,
-  typeStyle,
-  withAlpha,
-} from "../../foundation/theme";
+  PRIMARY_NAVIGATION_TAB_TOKENS,
+  SECONDARY_NAVIGATION_TAB_TOKENS,
+  TABS_TOKEN_NAMES,
+  type PrimaryNavigationTabTokenContract,
+  type SecondaryNavigationTabTokenContract,
+} from "./tokens";
+import { blend, elevationStyle, withAlpha } from "../../foundation/theme";
 import data from "./tokens.json";
 
 export * from "./tokens";
@@ -230,23 +241,14 @@ export interface TabsProps {
 export type TabInteraction = "rest" | "hover" | "focus" | "pressed";
 
 /** Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). The
- * COLOR tables are component tokens now (./tokens.ts) — the JSON
- * carries only geometry and the tab metrics. */
+ * the cast documents the schema, which is ours and reviewed by tests). Every
+ * hub TOKEN row is a component token (./tokens.ts) — the JSON carries only
+ * the hub §Measurements values that are not token rows, the disabled
+ * projection's opacity, the indicator motion and behavior. */
 interface TabsData {
-  container: {
-    height: number;
-    heightWithIconAndLabel: number;
-    elevation: ElevationLevel;
-  };
-  divider: { height: number };
-  indicator: {
-    primary: { height: number; topCorner: number; inset: number; minLength: number };
-    secondary: { height: number };
-  };
-  tab: {
-    iconSize: number;
-    typeRole: TypeRole;
+  measurement: {
+    activeIndicatorInset: number;
+    activeIndicatorMinLength: number;
     horizontalTextPadding: number;
     stackedIconLabelSpace: number;
     inlineIconLabelSpace: number;
@@ -255,6 +257,7 @@ interface TabsData {
     badgeInlineGap: number;
     badgeStackedOverlap: number;
   };
+  disabled: { contentOpacity: number };
 }
 
 const D = data as unknown as TabsData;
@@ -269,35 +272,73 @@ function stackedIcon(tab: TabItem): boolean {
   return tab.icon !== undefined && (tab.iconPosition ?? "top") === "top";
 }
 
-/** The row height for a variant + items: primary grows to 64dp when any
- * tab stacks an icon over its label (hub with-icon-and-label row);
- * secondary stays 48dp — its set defines no icon-and-label height. */
-export function tabRowHeight(variant: TabsVariant, items: TabItem[]): number {
+/** The two component-token trees the renderer works over — one per hub set
+ * (`md.comp.primaryNavigationTab.*` / `md.comp.secondaryNavigationTab.*`).
+ * The `variant` prop picks which one a given row reads. */
+export interface TabsTokenTrees {
+  primary: ComponentTokenTree<PrimaryNavigationTabTokenContract>;
+  secondary: ComponentTokenTree<SecondaryNavigationTabTokenContract>;
+}
+
+/** The row height for a variant + items: primary grows to its
+ * `withIconAndLabelText.container.height` when any tab stacks an icon over its
+ * label; secondary stays at its `container.height` (its set defines no
+ * icon-and-label height row). */
+export function tabRowHeight(
+  variant: TabsVariant,
+  items: TabItem[],
+  tokens: TabsTokenTrees,
+): number {
   if (variant === "primary" && items.some(stackedIcon)) {
-    return D.container.heightWithIconAndLabel;
+    return tokens.primary.withIconAndLabelText.container.height();
   }
-  return D.container.height;
+  return variant === "secondary"
+    ? tokens.secondary.container.height()
+    : tokens.primary.container.height();
 }
 
 /** The primary indicator's length for a tab slot: the tab width minus the
  * 2dp inset on each side, at least 24dp (hub §Measurements). */
 export function primaryIndicatorLength(tabWidth: number): number {
-  return Math.max(tabWidth - 2 * D.indicator.primary.inset, D.indicator.primary.minLength);
+  return Math.max(
+    tabWidth - 2 * D.measurement.activeIndicatorInset,
+    D.measurement.activeIndicatorMinLength,
+  );
 }
 
-/** The resolved colors of one tab for a variant + state, read from the
- * component token tree (md.comp.tabs.*).
+/** The `focus.indicator.*` ring as an nsh OUTLINE (the native channel for a
+ * line outside the border — the Switch / SegmentedButton precedent). The
+ * pinned snapshots publish no numeric thickness/offset, so the sys rows read
+ * null and no ring is drawn; a theme that assigns them gets a real ring. */
+export function tabsFocusIndicator(variant: TabsVariant, tokens: TabsTokenTrees): ViewStyle {
+  const indicator = variant === "secondary"
+    ? tokens.secondary.focus.indicator
+    : tokens.primary.focus.indicator;
+  const thickness = indicator.thickness();
+  const offset = indicator.outline.offset();
+  if (thickness === null || offset === null) return {};
+  return {
+    outlineWidth: thickness,
+    outlineColor: indicator.color(),
+    outlineOffset: offset,
+    outlineStyle: "solid",
+  };
+}
+
+/** The resolved colors of one tab for a variant + state, read from the two
+ * component token trees (`md.comp.primaryNavigationTab.*` /
+ * `md.comp.secondaryNavigationTab.*`).
  *
- * This is the SAME resolver the component runs and the same paths a theme's
- * `useTheme().comp.tabs.*` reads, so a caller cannot observe a different
- * value than the one painted. Exported because the headless tests can only
- * read TEXT spans (spanStyle) — the indicator, divider, container and icons
- * are Views/Canvas — so the fixture binds probe Texts to this same resolver
- * and passes the tree it bound in its body; the CDP probe is the visual
- * cross-check. The interaction rows
- * (hover/focus/pressed content swaps) ride the `interaction` field. Pure
- * data resolution: call it inside JSX/computed when it must be reactive
- * (each token read is tracked). */
+ * This is the SAME resolver the component runs and the same paths a theme
+ * overrides, so a caller cannot observe a different value than the one
+ * painted. Exported because the headless tests can only read TEXT spans
+ * (spanStyle) — the indicator, divider, container and icons are Views/Canvas —
+ * so the fixture binds probe Texts to this same resolver and passes the trees
+ * it bound in its body; the CDP probe is the visual cross-check. The
+ * interaction rows (the hub's per-state label/icon colors) ride the
+ * `interaction` field, and the state-layer OPACITY tokens ride the layer
+ * reads. Pure data resolution: call it inside JSX/computed when it must be
+ * reactive (each token read is tracked). */
 export function tabColors(
   variant: TabsVariant,
   state: {
@@ -305,7 +346,7 @@ export function tabColors(
     disabled?: boolean;
     interaction?: TabInteraction;
   },
-  tokens: ComponentTokenTree<TabsTokenContract>,
+  tokens: TabsTokenTrees,
 ): {
   /** STATIC: the label rows ride the disabled `withAlpha` projection. */
   label: string;
@@ -316,14 +357,18 @@ export function tabColors(
   indicator: AnimatedColor;
   /** ANIMATED: the closing divider View's `backgroundColor`. */
   divider: AnimatedColor;
-  /** The hover/focus state-layer color for the state (full alpha) — what
-   * hoverStyle/focusStyle blend over the surface container. STATIC: a
-   * `blend(...)` input. */
+  /** The hover state-layer color for the state (full alpha) — what
+   * hoverStyle blends over the surface container. STATIC: a `blend(...)`
+   * input. */
   stateLayer: string;
+  /** The hover state-layer OPACITY token (`state.hover.state-layer-opacity`). */
+  stateLayerOpacity: number;
   /** The PRESSED layer color (full alpha) — the hub's swapped pressed row
    * (primary tabs: primary in BOTH states); the ported ink's base. STATIC:
    * the `withAlpha` ripple composite and the ink read it. */
   pressedLayer: string;
+  /** The pressed state-layer OPACITY token. */
+  pressedOpacity: number;
   /** pressedLayer at the pressed state-layer alpha (the android bag). */
   ripple: string;
   /** Flat hover/focus composites over the surface container (the state
@@ -332,69 +377,111 @@ export function tabColors(
   focusBackground: string;
 } {
   const selected = state.selected ?? false;
-  const interaction = state.interaction ?? "rest";
-  const container = tokens.container();
-  const p = tokens.primary;
-  const s = tokens.secondary;
+  const disabled = state.disabled === true;
+  const interaction = disabled ? "rest" : (state.interaction ?? "rest");
 
-  let label: TokenNode<string>;
-  let icon: TokenNode<string>;
-  let hoverLayer: TokenNode<string>;
-  let pressedLayer: TokenNode<string>;
-  if (variant === "secondary") {
-    // One interaction row set covering both states: on-surface.
-    const interacted = !state.disabled && interaction !== "rest";
-    label = interacted ? s.interactedLabel : selected ? s.activeLabel : s.inactiveLabel;
-    icon = interacted ? s.interactedIcon : selected ? s.activeIcon : s.inactiveIcon;
-    hoverLayer = s.stateLayer;
-    // The secondary set's pressed row is its own leaf (on-surface too).
-    pressedLayer = s.pressedLayer;
-  } else {
-    const interactedInactive = !state.disabled && interaction !== "rest" && !selected;
-    label = interactedInactive ? p.interactedInactiveLabel : selected ? p.activeLabel : p.inactiveLabel;
-    icon = interactedInactive ? p.interactedInactiveIcon : selected ? p.activeIcon : p.inactiveIcon;
-    hoverLayer = selected ? p.stateLayerActive : p.stateLayerInactive;
-    // The swapped pressed pair: primary in BOTH states.
-    pressedLayer = p.pressedLayer;
+  // Rest content rows, per set. The disabled projection paints THESE rows (the
+  // hub publishes no disabled content rows).
+  const restLabel: TokenNode<string> = variant === "secondary"
+    ? (selected ? tokens.secondary.active.labelText.color : tokens.secondary.inactive.labelText.color)
+    : (selected
+        ? tokens.primary.withLabelText.active.labelText.color
+        : tokens.primary.withLabelText.inactive.labelText.color);
+  const restIcon: TokenNode<string> = variant === "secondary"
+    ? (selected ? tokens.secondary.withIcon.active.icon.color : tokens.secondary.withIcon.inactive.icon.color)
+    : (selected
+        ? tokens.primary.withIcon.active.icon.color
+        : tokens.primary.withIcon.inactive.icon.color);
+  const interacted = () => !disabled && interaction !== "rest";
+
+  let label: TokenNode<string> = restLabel;
+  let icon: TokenNode<string> = restIcon;
+  if (interacted()) {
+    if (variant === "secondary") {
+      // ONE interaction row set covering both selection states.
+      const s = tokens.secondary;
+      if (interaction === "hover") {
+        label = s.hover.labelText.color;
+        icon = s.withIcon.hover.icon.color;
+      } else if (interaction === "focus") {
+        label = s.focus.labelText.color;
+        icon = s.withIcon.focus.icon.color;
+      } else {
+        label = s.pressed.labelText.color;
+        icon = s.withIcon.pressed.icon.color;
+      }
+    } else {
+      // The primary set splits the interaction rows by selection state.
+      const p = tokens.primary;
+      const labelRow = selected ? p.withLabelText.active : p.withLabelText.inactive;
+      const iconRow = selected ? p.withIcon.active : p.withIcon.inactive;
+      if (interaction === "hover") {
+        label = labelRow.hover.labelText.color;
+        icon = iconRow.hover.icon.color;
+      } else if (interaction === "focus") {
+        label = labelRow.focus.labelText.color;
+        icon = iconRow.focus.icon.color;
+      } else {
+        label = labelRow.pressed.labelText.color;
+        icon = iconRow.pressed.icon.color;
+      }
+    }
   }
-  if (state.disabled) {
-    // The projection: the state's REST content colors at md.sys 0.38.
-    label = selected
-      ? variant === "secondary"
-        ? s.activeLabel
-        : p.activeLabel
-      : variant === "secondary"
-        ? s.inactiveLabel
-        : p.inactiveLabel;
-    icon = selected
-      ? variant === "secondary"
-        ? s.activeIcon
-        : p.activeIcon
-      : variant === "secondary"
-        ? s.inactiveIcon
-        : p.inactiveIcon;
-  }
-  const disabledOpacity = tokens.disabled.contentOpacity();
+
+  // The state-layer rows (color + the sys opacity token) for the hover and
+  // focus backgrounds; pressed has its own row (the primary set's swapped
+  // pressed pair makes this selection-aware).
+  const hoverRow = variant === "secondary"
+    ? tokens.secondary.hover
+    : (selected ? tokens.primary.active.hover : tokens.primary.inactive.hover);
+  const focusRow = variant === "secondary"
+    ? tokens.secondary.focus
+    : (selected ? tokens.primary.active.focus : tokens.primary.inactive.focus);
+  const pressedRow = variant === "secondary"
+    ? tokens.secondary.pressed
+    : (selected ? tokens.primary.active.pressed : tokens.primary.inactive.pressed);
+
+  const container = variant === "secondary"
+    ? tokens.secondary.container.color()
+    : tokens.primary.container.color();
+  // The projection: the state's REST content colors at md.sys's disabled
+  // content opacity (./tokens.json's `disabled` block — the hub has no row).
+  const disabledOpacity = D.disabled.contentOpacity;
+  const hoverColor = hoverRow.stateLayer.color();
+  const hoverOpacity = hoverRow.stateLayer.opacity();
+  const focusColor = focusRow.stateLayer.color();
+  const focusOpacity = focusRow.stateLayer.opacity();
+  const pressedColor = pressedRow.stateLayer.color();
+  const pressedOpacity = pressedRow.stateLayer.opacity();
   return {
-    label: state.disabled ? withAlpha(label(), disabledOpacity) : label(),
-    icon: state.disabled ? withAlpha(icon(), disabledOpacity) : icon(),
-    indicator:
-      variant === "secondary" ? tokens.indicator.secondary() : tokens.indicator.primary(),
-    divider: tokens.divider(),
-    stateLayer: hoverLayer(),
-    pressedLayer: pressedLayer(),
-    ripple: withAlpha(pressedLayer(), STATE_LAYER_OPACITY.pressed),
-    hoverBackground: blend(container, hoverLayer(), STATE_LAYER_OPACITY.hover),
-    focusBackground: blend(container, hoverLayer(), STATE_LAYER_OPACITY.focus),
+    label: disabled ? withAlpha(label(), disabledOpacity) : label(),
+    icon: disabled ? withAlpha(icon(), disabledOpacity) : icon(),
+    indicator: variant === "secondary"
+      ? tokens.secondary.activeIndicator.color()
+      : tokens.primary.activeIndicator.color(),
+    divider: variant === "secondary"
+      ? tokens.secondary.divider.color()
+      : tokens.primary.divider.color(),
+    stateLayer: hoverColor,
+    stateLayerOpacity: hoverOpacity,
+    pressedLayer: pressedColor,
+    pressedOpacity,
+    ripple: withAlpha(pressedColor, pressedOpacity),
+    hoverBackground: blend(container, hoverColor, hoverOpacity),
+    focusBackground: blend(container, focusColor, focusOpacity),
   };
 }
 
-/** Renders an icon slot per the icon contract (name → sized + colored
- * Icon; element → untouched). */
-function renderIconSlot(spec: TabIcon | undefined, color: string): JSX.Element | null {
+/** Renders an icon slot per the icon contract (name → sized at the set's
+ * `withIcon.icon.size` + colored by the tab; element → untouched). */
+function renderIconSlot(
+  spec: TabIcon | undefined,
+  size: number,
+  color: string,
+): JSX.Element | null {
   if (spec === undefined) return null;
   return typeof spec === "string" ? (
-    <Icon name={spec as IconName} size={D.tab.iconSize} color={color} />
+    <Icon name={spec as IconName} size={size} color={color} />
   ) : (
     spec
   );
@@ -414,9 +501,9 @@ function TabCell(props: {
   /** A custom `indicator` is mounted: the default machinery (including
    * this cell's inline fallback) stands down — the caller owns the mark. */
   customIndicator: () => boolean;
-  /** The row's component token tree, bound once by Tabs (a context read
+  /** The row's two component token trees, bound once by Tabs (a context read
    * belongs in a component body, not in a resolver). */
-  tokens: ComponentTokenTree<TabsTokenContract>;
+  tokens: TabsTokenTrees;
   onSelect: (id: string) => void;
   reportLayout: (id: string, bounds: Bounds) => void;
   testID: string;
@@ -450,17 +537,31 @@ function TabCell(props: {
     ),
   );
 
+  /** The set's label typography: the hub's five-column `label-text` row with
+   * its derived `type` aggregate (title-small on BOTH sets). */
+  const labelType = () => variant() === "secondary"
+    ? props.tokens.secondary.labelText.type()
+    : props.tokens.primary.withLabelText.labelText.type();
+
+  /** The set's named-icon size (`with-icon.icon.size`). */
+  const iconSize = () => variant() === "secondary"
+    ? props.tokens.secondary.withIcon.icon.size()
+    : props.tokens.primary.withIcon.icon.size();
+
   /** The label: title-small on both variants; the text BOX carries the
    * 16dp horizontal padding in stacked/label-only composition (androidx
    * pads the text), leading composition pads the cell instead. */
   const labelText = (padded: boolean) => (
     <Text
       style={[
-        typeStyle(D.tab.typeRole),
+        labelType(),
         {
           color: colors().label,
           ...(padded
-            ? { paddingLeft: D.tab.horizontalTextPadding, paddingRight: D.tab.horizontalTextPadding }
+            ? {
+                paddingLeft: D.measurement.horizontalTextPadding,
+                paddingRight: D.measurement.horizontalTextPadding,
+              }
             : {}),
         },
       ]}
@@ -473,7 +574,7 @@ function TabCell(props: {
    * label gap above); stacked, it overlaps the icon's top-trailing corner
    * with the hub's 6dp protrusion per edge (§Measurements). */
   const iconSlot = () => {
-    const icon = renderIconSlot(tab().icon, colors().icon);
+    const icon = renderIconSlot(tab().icon, iconSize(), colors().icon);
     if (icon === null) return null;
     if (leading()) return icon;
     if (tab().badge === undefined) return icon;
@@ -481,8 +582,8 @@ function TabCell(props: {
       <View
         style={{
           position: "relative",
-          width: D.tab.iconSize,
-          height: D.tab.iconSize,
+          width: iconSize(),
+          height: iconSize(),
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -490,7 +591,11 @@ function TabCell(props: {
         {icon}
         <View
           pointerEvents="none"
-          style={{ position: "absolute", top: -D.tab.badgeStackedOverlap, right: -D.tab.badgeStackedOverlap }}
+          style={{
+            position: "absolute",
+            top: -D.measurement.badgeStackedOverlap,
+            right: -D.measurement.badgeStackedOverlap,
+          }}
         >
           {tab().badge}
         </View>
@@ -505,6 +610,16 @@ function TabCell(props: {
   // pass through to the cell. Suppressed while a custom indicator slot is
   // mounted; the `-indicator` testID lets headless tests pin its presence
   // (the bars are Views — no text of their own).
+  /** The set's `active-indicator.height` (3dp primary / 2dp secondary). */
+  const indicatorHeight = () => variant() === "secondary"
+    ? props.tokens.secondary.activeIndicator.height()
+    : props.tokens.primary.activeIndicator.height();
+  /** The primary set's `active-indicator.shape` (top corners 3); the secondary
+   * set publishes no shape row, so its bar stays square. */
+  const indicatorRadius = () => variant() === "primary"
+    ? props.tokens.primary.activeIndicator.shape()
+    : 0;
+
   const inlineIndicator = () =>
     props.active() && props.selectedWithoutLayout() && !props.customIndicator() ? (
       <View
@@ -513,15 +628,14 @@ function TabCell(props: {
         style={{
           position: "absolute",
           bottom: 0,
-          left: variant() === "secondary" ? 0 : D.indicator.primary.inset,
-          right: variant() === "secondary" ? 0 : D.indicator.primary.inset,
-          height:
-            variant() === "secondary" ? D.indicator.secondary.height : D.indicator.primary.height,
+          left: variant() === "secondary" ? 0 : D.measurement.activeIndicatorInset,
+          right: variant() === "secondary" ? 0 : D.measurement.activeIndicatorInset,
+          height: indicatorHeight(),
           backgroundColor: colors().indicator,
           ...(variant() === "primary"
             ? {
-                borderTopLeftRadius: D.indicator.primary.topCorner,
-                borderTopRightRadius: D.indicator.primary.topCorner,
+                borderTopLeftRadius: indicatorRadius(),
+                borderTopRightRadius: indicatorRadius(),
               }
             : {}),
         }}
@@ -579,19 +693,23 @@ function TabCell(props: {
       style={{
         // Fixed rows divide the container into equal slots (hub);
         // scrollable tabs shrink-wrap their content at the 90dp floor.
-        ...(props.scrollable() ? { flexShrink: 0, minWidth: D.tab.scrollableMinTabWidth } : { flex: 1 }),
+        ...(props.scrollable()
+          ? { flexShrink: 0, minWidth: D.measurement.scrollableMinTabWidth }
+          : { flex: 1 }),
         flexDirection: leading() ? "row" : "column",
         alignItems: "center",
         justifyContent: "center",
-        rowGap: leading() ? 0 : D.tab.stackedIconLabelSpace,
+        rowGap: leading() ? 0 : D.measurement.stackedIconLabelSpace,
         // LeadingIconTab pads the whole row; stacked tabs pad the label.
-        paddingLeft: leading() ? D.tab.horizontalTextPadding : 0,
-        paddingRight: leading() ? D.tab.horizontalTextPadding : 0,
+        paddingLeft: leading() ? D.measurement.horizontalTextPadding : 0,
+        paddingRight: leading() ? D.measurement.horizontalTextPadding : 0,
         // The cell clips its own pressed ink (the ripple contract).
         overflow: "hidden",
       }}
       hoverStyle={{ backgroundColor: colors().hoverBackground }}
-      focusStyle={{ backgroundColor: colors().focusBackground }}
+      // The hub's `focus.indicator.*` ring rides the native outline channel
+      // (no invented thickness/offset — both sys rows are null by default).
+      focusStyle={{ backgroundColor: colors().focusBackground, ...tabsFocusIndicator(variant(), props.tokens) }}
     >
       {/* The pressed ink (non-Android): clipped by this cell's frame
           (overflow:hidden above); color = the swapped pressed row. */}
@@ -602,18 +720,18 @@ function TabCell(props: {
           the padded label. */}
       {iconSlot()}
       {leading() ? (
-        <View style={{ width: D.tab.inlineIconLabelSpace, flexShrink: 0 }} />
+        <View style={{ width: D.measurement.inlineIconLabelSpace, flexShrink: 0 }} />
       ) : null}
       {leading() ? labelText(false) : labelText(true)}
       {leading() && tab().badge !== undefined ? (
-        <View pointerEvents="none" style={{ marginLeft: D.tab.badgeInlineGap }}>
+        <View pointerEvents="none" style={{ marginLeft: D.measurement.badgeInlineGap }}>
           {tab().badge}
         </View>
       ) : null}
       {/* A stacked tab WITHOUT an icon has no icon corner to anchor on —
           its badge rides inline after the label (the 4dp gap). */}
       {!leading() && tab().icon === undefined && tab().badge !== undefined ? (
-        <View pointerEvents="none" style={{ marginLeft: D.tab.badgeInlineGap }}>
+        <View pointerEvents="none" style={{ marginLeft: D.measurement.badgeInlineGap }}>
           {tab().badge}
         </View>
       ) : null}
@@ -628,11 +746,22 @@ function TabCell(props: {
  * its engine constraints, the ripple strategy and the keyboard model. */
 export function Tabs(props: TabsProps) {
   const variant = () => props.variant ?? "primary";
-  /** The Tabs' own component tokens (md.comp.tabs.*), bound to the nearest
-   * theme. Bound here, in the body, because a context lookup happens once;
-   * this is also why an UNREGISTERED tabs row still renders: the defaults
-   * live in the component's definition, not in the app's theme. */
-  const tokens = useCompTokens<TabsTokenContract>("tabs", TABS_TOKENS);
+  /** The Tabs' own component tokens — BOTH hub sets
+   * (`md.comp.primaryNavigationTab.*` / `md.comp.secondaryNavigationTab.*`),
+   * bound to the nearest theme. Bound here, in the body, because a context
+   * lookup happens once; this is also why an UNREGISTERED tabs row still
+   * renders: the defaults live in the component's definitions, not in the
+   * app's theme. */
+  const tokens: TabsTokenTrees = {
+    primary: useCompTokens<PrimaryNavigationTabTokenContract>(
+      TABS_TOKEN_NAMES.primary,
+      PRIMARY_NAVIGATION_TAB_TOKENS,
+    ),
+    secondary: useCompTokens<SecondaryNavigationTabTokenContract>(
+      TABS_TOKEN_NAMES.secondary,
+      SECONDARY_NAVIGATION_TAB_TOKENS,
+    ),
+  };
   // Scrollable is mount-time configuration (structural, not reactive).
   const scrollable = () => props.scrollable ?? false;
   // Whether the tablist holds the keyboard focus (drives the arrow
@@ -681,7 +810,7 @@ export function Tabs(props: TabsProps) {
     const target =
       variant() === "secondary"
         ? bounds.origin.x
-        : bounds.origin.x + D.indicator.primary.inset;
+        : bounds.origin.x + D.measurement.activeIndicatorInset;
     const width =
       variant() === "secondary"
         ? bounds.size.width
@@ -767,9 +896,21 @@ export function Tabs(props: TabsProps) {
       style={[
         {
           flexDirection: "row",
-          height: tabRowHeight(variant(), props.items),
-          backgroundColor: tokens.container(),
-          ...elevationStyle(D.container.elevation),
+          height: tabRowHeight(variant(), props.items, tokens),
+          backgroundColor:
+            variant() === "secondary"
+              ? tokens.secondary.container.color()
+              : tokens.primary.container.color(),
+          borderRadius:
+            variant() === "secondary"
+              ? tokens.secondary.container.shape()
+              : tokens.primary.container.shape(),
+          // level0 draws no shadow; the whole elevation ROW is the token.
+          boxShadow:
+            (variant() === "secondary"
+              ? tokens.secondary.container.elevation()
+              : tokens.primary.container.elevation()
+            ).boxShadow ?? undefined,
         },
         props.style,
       ]}
@@ -778,7 +919,7 @@ export function Tabs(props: TabsProps) {
           — a spacer INSIDE the scroll content so the per-tab origins and
           the absolute bar share one coordinate space. */}
       {scrollable() ? (
-        <View style={{ width: D.tab.scrollableEdgePadding, flexShrink: 0 }} />
+        <View style={{ width: D.measurement.scrollableEdgePadding, flexShrink: 0 }} />
       ) : null}
       <Each of={props.items} key={(tab) => tab.id}>
         {(tab) => (
@@ -806,8 +947,14 @@ export function Tabs(props: TabsProps) {
           bottom: 0,
           left: 0,
           right: 0,
-          height: D.divider.height,
-          backgroundColor: tokens.divider(),
+          height:
+            variant() === "secondary"
+              ? tokens.secondary.divider.height()
+              : tokens.primary.divider.height(),
+          backgroundColor:
+            variant() === "secondary"
+              ? tokens.secondary.divider.color()
+              : tokens.primary.divider.color(),
         }}
       />
       {/* The ONE sliding indicator (see the header for the motion and the
@@ -826,15 +973,17 @@ export function Tabs(props: TabsProps) {
             left: 0,
             width: barWidth(),
             height:
-              variant() === "secondary" ? D.indicator.secondary.height : D.indicator.primary.height,
+              variant() === "secondary"
+                ? tokens.secondary.activeIndicator.height()
+                : tokens.primary.activeIndicator.height(),
             backgroundColor:
               variant() === "secondary"
-                ? tokens.indicator.secondary()
-                : tokens.indicator.primary(),
+                ? tokens.secondary.activeIndicator.color()
+                : tokens.primary.activeIndicator.color(),
             ...(variant() === "primary"
               ? {
-                  borderTopLeftRadius: D.indicator.primary.topCorner,
-                  borderTopRightRadius: D.indicator.primary.topCorner,
+                  borderTopLeftRadius: tokens.primary.activeIndicator.shape(),
+                  borderTopRightRadius: tokens.primary.activeIndicator.shape(),
                 }
               : {}),
             transform: [{ translateX: x }],

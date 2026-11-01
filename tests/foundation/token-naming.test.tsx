@@ -22,7 +22,7 @@
  * menu, navigation-bar, navigation-drawer, navigation-rail, navigation-suite,
  * pull-to-refresh, scroll-field, scrollbar,
  * search-bar, search-view, side-sheet, slider,
- * split-button, tabs, text-field, time-picker, top-app-bar.
+ * split-button, text-field, time-picker, top-app-bar.
  */
 
 import { expect, test } from "nsh/test";
@@ -42,6 +42,10 @@ import { RICH_TOOLTIP_TOKENS } from "../../src/components/rich-tooltip/tokens";
 import { PROGRESS_TOKENS } from "../../src/components/progress/tokens";
 import { LOADING_INDICATOR_TOKENS } from "../../src/components/loading-indicator/tokens";
 import { SEGMENTED_BUTTON_TOKENS } from "../../src/components/segmented-button/tokens";
+import {
+  PRIMARY_NAVIGATION_TAB_TOKENS,
+  SECONDARY_NAVIGATION_TAB_TOKENS,
+} from "../../src/components/tabs/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -81,6 +85,19 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
   {
     family: "switch",
     namespaces: [["comp.switch", SWITCH_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    family: "tabs",
+    namespaces: [
+      [
+        "comp.primaryNavigationTab",
+        PRIMARY_NAVIGATION_TAB_TOKENS as unknown as Record<string, unknown>,
+      ],
+      [
+        "comp.secondaryNavigationTab",
+        SECONDARY_NAVIGATION_TAB_TOKENS as unknown as Record<string, unknown>,
+      ],
+    ],
   },
   {
     family: "badge",
@@ -153,6 +170,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   "rich-tooltip": /^comp\.richTooltip\./,
   progress: /^comp\.progressIndicator\./,
   "loading-indicator": /^comp\.loadingIndicator\./,
+  tabs: /^comp\.(primaryNavigationTab|secondaryNavigationTab)\./,
   "segmented-button": /^comp\.outlinedSegmentedButton\.(sm|md)\.container\.|^comp\.outlinedSegmentedButton\.(sm|md)\.withIcon\.icon\.|^comp\.outlinedSegmentedButton\.(outline|labelText|hover|focus|pressed|selected|unselected|disabled)\./,
 };
 
@@ -194,6 +212,9 @@ const LEGACY = [
   // flat selected/unselected content/stateLayer/divider shape.
   /^comp\.segmented-button\./,
   /^comp\.outlinedSegmentedButton\..*\.(content|divider|dividerWidth|outlineWidth|stateLayer)$/,
+  // The legacy Tabs tree used one hyphenated `tabs` namespace with a flat
+  // content/stateLayer/indicator shape for both sets.
+  /^comp\.tabs\./,
 ];
 
 for (const { family, namespaces } of MIGRATED) {
