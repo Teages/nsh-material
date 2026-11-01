@@ -48,16 +48,19 @@
  * - Item (vertical): equal-width slots (hub: items "equally fit the
  *   container"), 6dp top/bottom padding, 56×32 corner-full indicator
  *   around a 24dp icon, 4dp indicator→label gap, label-medium text.
- * - Colors: COMPONENT TOKENS (md.comp.navigation-bar.*) in
- *   ./navigation-bar/tokens.ts — active icon on-secondary-container /
+ * - Rows: COMPONENT TOKENS (md.comp.navBar.*) in ./navigation-bar/tokens.ts
+ *   under the hub's own row names — active icon on-secondary-container /
  *   label SECONDARY (the flexible set's row — the baseline on-surface row
  *   is deprecated); inactive icon+label on-surface-variant; indicator
- *   secondary-container; EVERY state layer (active and inactive alike) is
- *   on-secondary-container at the sys 8/10/10 rates. The source deltas
- *   live in the token file's header.
+ *   secondary-container; EVERY selection state has its own
+ *   hovered/focused/pressed state-layer color + opacity rows
+ *   (on-secondary-container at the sys 8/10/10 rates); the geometry
+ *   (container height/shape/elevation, icon size, both pills, the paddings
+ *   and both label TYPOGRAPHY rows) is addressable there too. The source
+ *   deltas live in the token file's header.
  * - Disabled: no hub rows — androidx treatment (inactive colors at
- *   0.38, indicator undimmed), recorded as an androidxDelta in
- *   ./navigation-bar/tokens.ts.
+ *   0.38, indicator undimmed), the explicit androidx-extension rows
+ *   comp.navBar.item.disabled.{icon,labelText}.color.
  *
  * ── Indicator motion (hub guidelines; replaces the legacy slide) ──────
  * "The active indicator expands from the center of the icon when
@@ -100,19 +103,13 @@ import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "../../foundation/motion";
-import { NAVIGATION_BAR_TOKENS, type NavigationBarTokenContract } from "./tokens";
-import { createRipple } from "../../foundation/ripple";
 import {
-  STATE_LAYER_OPACITY,
-  blend,
-  type CornerToken,
-  type TypeRole,
-  cornerRadius,
-  elevationStyle,
-  typeStyle,
-  withAlpha,
-} from "../../foundation/theme";
-import data from "./tokens.json";
+  NAVIGATION_BAR_TOKEN_NAME,
+  NAVIGATION_BAR_TOKENS,
+  type NavigationBarTokenContract,
+} from "./tokens";
+import { createRipple } from "../../foundation/ripple";
+import { blend, cornerRadius, withAlpha } from "../../foundation/theme";
 
 export * from "./tokens";
 
@@ -170,38 +167,12 @@ export interface NavigationBarProps {
   testID?: string;
 }
 
-/** Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). The
- * COLOR tables are component tokens now (./navigation-bar/tokens.ts) — the
- * JSON carries only geometry/type/behavior data. */
-interface NavigationBarData {
-  container: { height: number; elevation: Parameters<typeof elevationStyle>[0] };
-  item: {
-    iconSize: number;
-    verticalPadding: number;
-    iconLabelSpace: number;
-    typeRole: TypeRole;
-    indicator: { width: number; height: number; shape: CornerToken | "full" };
-    horizontal: {
-      iconSize: number;
-      indicatorHeight: number;
-      indicatorVerticalPadding: number;
-      leadingSpace: number;
-      trailingSpace: number;
-      iconLabelSpace: number;
-      typeRole: TypeRole;
-    };
-  };
-}
-
-const D = data as unknown as NavigationBarData;
-
 /** Android gets its pressed feedback from the native ripple (see the
  * header); other platforms render the ported ink. */
 const IS_ANDROID = platform.os === "android";
 
 /** The resolved colors of one item for a state, read from the component
- * token tree (md.comp.navigation-bar.*). Exported because the headless tests
+ * token tree (md.comp.navBar.*). Exported because the headless tests
  * can only read TEXT spans (spanStyle) — the pill, container and icons are
  * Views/Canvas — so the fixture binds probe Texts to this same resolver; the
  * CDP probe is the visual cross-check.
@@ -239,35 +210,43 @@ export function navigationBarItemColors(
   focusBackground: string;
 } {
   const selected = state.selected ?? false;
-  const container = tokens.container();
-  // The state layer is a per-selection row, so each item state layers its
-  // own leaf (the flexible set gives both states on-secondary-container).
-  const layer = (selected ? tokens.item.active.stateLayer : tokens.item.inactive.stateLayer)();
-  const hoverBackground = blend(container, layer, STATE_LAYER_OPACITY.hover);
-  const focusBackground = blend(container, layer, STATE_LAYER_OPACITY.focus);
+  const container = tokens.container.color();
+  // The spec prints the interaction rows PER SELECTION STATE, and each row
+  // owns its color AND its opacity leaf: read the state's own three rows so an
+  // override of one state (say `inactive.focused.stateLayer.opacity`) reaches
+  // exactly what that state paints.
+  const rows = selected ? tokens.item.active : tokens.item.inactive;
+  const hovered = rows.hovered.stateLayer();
+  const focused = rows.focused.stateLayer();
+  const pressed = rows.pressed.stateLayer();
+  // The layer backgrounds pre-blend over the bar container (theme
+  // stateLayerBackground semantics).
+  const hoverBackground = blend(container, hovered.color, hovered.opacity);
+  const focusBackground = blend(container, focused.color, focused.opacity);
+  // The native ripple / ported ink: the pressed row's color at its own alpha.
+  const ripple = withAlpha(pressed.color, pressed.opacity);
   if (state.disabled) {
     // androidx disabled pair: the UNSELECTED content colors at 0.38 for
     // selected and unselected items alike; the indicator stays undimmed.
-    const content = tokens.item.disabled.content();
     return {
-      indicator: tokens.item.indicator(),
-      icon: content,
-      label: content,
-      stateLayer: layer,
-      ripple: withAlpha(layer, STATE_LAYER_OPACITY.pressed),
+      indicator: tokens.item.active.indicator.color(),
+      icon: tokens.item.disabled.icon.color(),
+      label: tokens.item.disabled.labelText.color(),
+      stateLayer: pressed.color,
+      ripple,
       hoverBackground,
       focusBackground,
     };
   }
   const activeLabel = state.iconPositionStart
-    ? tokens.item.active.labelHorizontal()
-    : tokens.item.active.label();
+    ? tokens.item.active.icon.color()
+    : tokens.item.active.labelText.color();
   return {
-    indicator: tokens.item.indicator(),
-    icon: selected ? tokens.item.active.icon() : tokens.item.inactive.icon(),
-    label: selected ? activeLabel : tokens.item.inactive.label(),
-    stateLayer: layer,
-    ripple: withAlpha(layer, STATE_LAYER_OPACITY.pressed),
+    indicator: tokens.item.active.indicator.color(),
+    icon: selected ? tokens.item.active.icon.color() : tokens.item.inactive.icon.color(),
+    label: selected ? activeLabel : tokens.item.inactive.labelText.color(),
+    stateLayer: pressed.color,
+    ripple,
     hoverBackground,
     focusBackground,
   };
@@ -285,11 +264,14 @@ function NavigationBarItemCell(props: {
 }) {
   const item = props.item;
   const ripple = createRipple();
-  /** The bar's own component tokens (md.comp.navigation-bar.*), bound to the
+  /** The bar's own component tokens (md.comp.navBar.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED bar still renders (the defaults live in the
    * definition). */
-  const tokens = useCompTokens<NavigationBarTokenContract>("navigation-bar", NAVIGATION_BAR_TOKENS);
+  const tokens = useCompTokens<NavigationBarTokenContract>(
+    NAVIGATION_BAR_TOKEN_NAME,
+    NAVIGATION_BAR_TOKENS,
+  );
   const active = () => props.value() === item().id;
   const disabled = () => item().disabled === true;
   // The horizontal item (iconPosition "start" — see the header's short-bar
@@ -320,11 +302,23 @@ function NavigationBarItemCell(props: {
     appear.spring(on ? 1 : 0, SPRING_FAST_EFFECTS);
   });
 
-  const pill = D.item.indicator;
-  const pillRadius = cornerRadius(pill.shape, pill.height);
+  // The geometry rows (md.comp.navBar.*) are read inside the JSX expressions
+  // (via these accessors) so a theme/appearance change re-resolves them, the
+  // same rule every color read follows.
+  const iconSize = () => tokens.item.icon.size();
+  const verticalPill = () => tokens.item.vertical.activeIndicator();
+  const horizontalPill = () => tokens.item.horizontal.activeIndicator();
+  const pillShape = () => tokens.item.activeIndicator.shape();
+  // The vertical item's pill: corner-full of its own 32dp height.
+  const pillRadius = () => cornerRadius(pillShape(), verticalPill().height);
   // The horizontal item's pill: corner-full of its own 40dp height
   // (md.comp.nav-bar.item.horizontal.active-indicator.height).
-  const horizontalPillRadius = cornerRadius(pill.shape, D.item.horizontal.indicatorHeight);
+  const horizontalPillRadius = () => cornerRadius(pillShape(), horizontalPill().height);
+  // androidx StartIconIndicatorVerticalPadding = (height − icon)/2 — derived
+  // from the published height + icon rows, no separate token exists.
+  const horizontalPillPadding = () => (horizontalPill().height - iconSize()) / 2;
+  // md.comp.nav-bar.item.vertical.container.between-space = the cell padding.
+  const verticalPadding = () => tokens.item.vertical.container.betweenSpace();
 
   /** The icon pair with its badge anchor: a 24dp relative box centered in
    * the indicator slot; the badge pins to its top-trailing corner. */
@@ -332,7 +326,7 @@ function NavigationBarItemCell(props: {
     const icon = (
       <Icon
         name={active() ? (item().activeIcon ?? item().icon) : item().icon}
-        size={D.item.iconSize}
+        size={iconSize()}
         color={colors().icon}
       />
     );
@@ -341,8 +335,8 @@ function NavigationBarItemCell(props: {
       <View
         style={{
           position: "relative",
-          width: D.item.iconSize,
-          height: D.item.iconSize,
+          width: iconSize(),
+          height: iconSize(),
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -385,9 +379,11 @@ function NavigationBarItemCell(props: {
         justifyContent: "center",
         // The horizontal item carries NO cell padding (androidx
         // startIconItemPadding = 0 — its pill provides the spaces).
-        paddingTop: horizontal() ? 0 : D.item.verticalPadding,
-        paddingBottom: horizontal() ? 0 : D.item.verticalPadding,
-        rowGap: horizontal() ? 0 : D.item.iconLabelSpace,
+        paddingTop: horizontal() ? 0 : verticalPadding(),
+        paddingBottom: horizontal() ? 0 : verticalPadding(),
+        // The vertical item's own icon-label space row
+        // (md.comp.nav-bar.item.vertical.active-indicator.icon-label-space).
+        rowGap: horizontal() ? 0 : verticalPill().iconLabelSpace,
         // The cell clips its own pressed ink (the host-frame ripple bound,
         // JSON behavior.rippleBounds).
         overflow: "hidden",
@@ -414,7 +410,7 @@ function NavigationBarItemCell(props: {
               left: 0,
               right: 0,
               bottom: 0,
-              borderRadius: horizontalPillRadius,
+              borderRadius: horizontalPillRadius(),
               backgroundColor: colors().indicator,
               opacity: appear,
               transform: [{ scaleX: expand }],
@@ -424,16 +420,16 @@ function NavigationBarItemCell(props: {
             style={{
               flexDirection: "row",
               alignItems: "center",
-              columnGap: D.item.horizontal.iconLabelSpace,
-              paddingLeft: D.item.horizontal.leadingSpace,
-              paddingRight: D.item.horizontal.trailingSpace,
-              paddingTop: D.item.horizontal.indicatorVerticalPadding,
-              paddingBottom: D.item.horizontal.indicatorVerticalPadding,
+              columnGap: horizontalPill().iconLabelSpace,
+              paddingLeft: horizontalPill().leadingSpace,
+              paddingRight: horizontalPill().trailingSpace,
+              paddingTop: horizontalPillPadding(),
+              paddingBottom: horizontalPillPadding(),
             }}
           >
             {iconBox()}
             {showLabel() ? (
-              <Text style={[typeStyle(D.item.horizontal.typeRole), { color: colors().label }]}>
+              <Text style={[tokens.item.horizontal.labelText.type(), { color: colors().label }]}>
                 {item().label}
               </Text>
             ) : null}
@@ -446,8 +442,8 @@ function NavigationBarItemCell(props: {
               layer) — it animates its own transform/opacity values. */}
           <View
             style={{
-              width: pill.width,
-              height: pill.height,
+              width: verticalPill().width,
+              height: verticalPill().height,
               alignItems: "center",
               justifyContent: "center",
             }}
@@ -460,7 +456,7 @@ function NavigationBarItemCell(props: {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                borderRadius: pillRadius,
+                borderRadius: pillRadius(),
                 backgroundColor: colors().indicator,
                 opacity: appear,
                 transform: [{ scaleX: expand }],
@@ -471,7 +467,7 @@ function NavigationBarItemCell(props: {
           {/* A selected destination always shows its label (androidx
               contract); alwaysShowLabel=false hides the unselected ones. */}
           {showLabel() ? (
-            <Text style={[typeStyle(D.item.typeRole), { color: colors().label }]}>
+            <Text style={[tokens.item.vertical.labelText.type(), { color: colors().label }]}>
               {item().label}
             </Text>
           ) : null}
@@ -506,9 +502,12 @@ export function navigationBarCenteredArrangement(itemCount: number): {
  * the safe area (pad the bar's bottom via `class`/`style`, which merge
  * after the component's own styles). */
 export function NavigationBar(props: NavigationBarProps) {
-  /** The bar's own component tokens (md.comp.navigation-bar.*), bound to the
+  /** The bar's own component tokens (md.comp.navBar.*), bound to the
    * nearest theme (the container fill is a token leaf). */
-  const tokens = useCompTokens<NavigationBarTokenContract>("navigation-bar", NAVIGATION_BAR_TOKENS);
+  const tokens = useCompTokens<NavigationBarTokenContract>(
+    NAVIGATION_BAR_TOKEN_NAME,
+    NAVIGATION_BAR_TOKENS,
+  );
   const centered = () => (props.arrangement ?? "equalWeight") === "centered";
   const flex = () => navigationBarCenteredArrangement(props.items.length);
   const cells = () => (
@@ -530,12 +529,19 @@ export function NavigationBar(props: NavigationBarProps) {
       class={props.class}
       style={[
         {
-          minHeight: D.container.height,
+          minHeight: tokens.container.height(),
           flexDirection: "row",
           // alignItems keeps its "stretch" default: every cell fills the
           // bar's height, so label-less cells center their icon.
-          backgroundColor: tokens.container(),
-          ...elevationStyle(D.container.elevation),
+          backgroundColor: tokens.container.color(),
+          // `md.sys.elevation.level2` — the container elevation ROW (dp +
+          // the nsh boxShadow channel).
+          boxShadow: tokens.container.elevation().boxShadow ?? undefined,
+          // `container.shape` = corner.none (0) — the bar draws no rounding,
+          // but the row stays the radius channel.
+          borderRadius: cornerRadius(tokens.container.shape(), tokens.container.height()),
+          // md.comp.nav-bar.item.between-space: the gap between cells.
+          columnGap: tokens.item.betweenSpace(),
         },
         props.style,
       ]}

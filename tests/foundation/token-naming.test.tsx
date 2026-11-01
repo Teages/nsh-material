@@ -19,7 +19,7 @@
  * NOT in MIGRATED yet (the backlog): button-group,
  * chip, date-picker, date-range-picker,
  * docked-toolbar, fab, fab-menu, floating-toolbar, list,
- * menu, navigation-bar, navigation-drawer, navigation-rail, navigation-suite,
+ * menu, navigation-drawer, navigation-rail, navigation-suite,
  * pull-to-refresh, scroll-field, scrollbar,
  * search-bar, search-view, slider,
  * split-button, text-field, time-picker, top-app-bar.
@@ -52,6 +52,7 @@ import {
   FULL_SCREEN_DIALOG_TOKENS,
 } from "../../src/components/dialog/tokens";
 import { CAROUSEL_TOKENS } from "../../src/components/carousel/tokens";
+import { NAVIGATION_BAR_TOKENS } from "../../src/components/navigation-bar/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -101,6 +102,12 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
   {
     family: "carousel",
     namespaces: [["comp.carouselItem", CAROUSEL_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    // The hub's flexible nav bar: `md.comp.nav-bar` → `comp.navBar.*`
+    // (`nav-bar` camelCased, the carouselItem / outlinedSegmentedButton rule).
+    family: "navigation-bar",
+    namespaces: [["comp.navBar", NAVIGATION_BAR_TOKENS as unknown as Record<string, unknown>]],
   },
   {
     family: "dialog",
@@ -200,6 +207,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   tabs: /^comp\.(primaryNavigationTab|secondaryNavigationTab)\./,
   "side-sheet": /^comp\.sheet\.side\./,
   carousel: /^comp\.carouselItem\./,
+  "navigation-bar": /^comp\.navBar\.(container|item)\./,
   dialog: /^comp\.dialog\./,
   "full-screen-dialog": /^comp\.fullScreenDialog\./,
   "segmented-button": /^comp\.outlinedSegmentedButton\.(sm|md)\.container\.|^comp\.outlinedSegmentedButton\.(sm|md)\.withIcon\.icon\.|^comp\.outlinedSegmentedButton\.(outline|labelText|hover|focus|pressed|selected|unselected|disabled)\./,
@@ -250,6 +258,9 @@ const LEGACY = [
   /^comp\.side-sheet\./,
   // The legacy Carousel tree used the flat `carousel` namespace.
   /^comp\.carousel\./,
+  // The legacy Navigation bar tree used the hyphenated
+  // `navigation-bar` namespace with flat item rows.
+  /^comp\.navigation-bar\./,
   // The legacy Dialog tree nested the full-screen set under comp.dialog and
   // kept flat container/icon/divider/headline/scrim rows.
   /^comp\.dialog\.fullScreen\./,
@@ -287,6 +298,12 @@ test("typography aggregate rows are DERIVATIONS over their column rows", () => {
     supportingText: Record<string, unknown>;
     action: { labelText: Record<string, unknown> };
   };
+  const navBar = NAVIGATION_BAR_TOKENS as unknown as {
+    item: {
+      vertical: { labelText: Record<string, unknown> };
+      horizontal: { labelText: Record<string, unknown> };
+    };
+  };
   for (const row of [
     badge.large.labelText,
     snack.action.labelText,
@@ -295,6 +312,8 @@ test("typography aggregate rows are DERIVATIONS over their column rows", () => {
     rich.subhead,
     rich.supportingText,
     rich.action.labelText,
+    navBar.item.vertical.labelText,
+    navBar.item.horizontal.labelText,
   ]) {
     expect(typeof row.type).toBe("object");
     expect("derive" in (row.type as object)).toBe(true);
@@ -468,6 +487,39 @@ test("migrated families expose the dimension rows a theme can override", () => {
   expect(iconButton).toContain("comp.iconButton.medium.default.trailingSpace");
   expect(iconButton).toContain("comp.iconButton.medium.wide.leadingSpace");
   expect(iconButton).toContain("comp.iconButton.xlarge.outlined.outline.width");
+
+  // Navigation bar: the flexible set's container, item, per-state and
+  // per-layout rows are all addressable — a color row alone is not enough.
+  const navBar = leafPaths(
+    NAVIGATION_BAR_TOKENS as unknown as Record<string, unknown>,
+    ["comp", "navBar"],
+  );
+  expect(navBar).toContain("comp.navBar.container.height");
+  expect(navBar).toContain("comp.navBar.container.shape");
+  expect(navBar).toContain("comp.navBar.container.elevation");
+  expect(navBar).toContain("comp.navBar.item.icon.size");
+  expect(navBar).toContain("comp.navBar.item.betweenSpace");
+  expect(navBar).toContain("comp.navBar.item.activeIndicator.shape");
+  expect(navBar).toContain("comp.navBar.item.activeIndicator.iconLabelSpace");
+  expect(navBar).toContain("comp.navBar.item.active.indicator.color");
+  expect(navBar).toContain("comp.navBar.item.active.icon.color");
+  expect(navBar).toContain("comp.navBar.item.active.labelText.color");
+  expect(navBar).toContain("comp.navBar.item.active.hovered.stateLayer.opacity");
+  expect(navBar).toContain("comp.navBar.item.active.focused.stateLayer.color");
+  expect(navBar).toContain("comp.navBar.item.inactive.pressed.stateLayer.opacity");
+  expect(navBar).toContain("comp.navBar.item.vertical.labelText.type");
+  expect(navBar).toContain("comp.navBar.item.vertical.labelText.size");
+  expect(navBar).toContain("comp.navBar.item.vertical.activeIndicator.height");
+  expect(navBar).toContain("comp.navBar.item.vertical.activeIndicator.width");
+  expect(navBar).toContain("comp.navBar.item.vertical.activeIndicator.iconLabelSpace");
+  expect(navBar).toContain("comp.navBar.item.vertical.container.betweenSpace");
+  expect(navBar).toContain("comp.navBar.item.horizontal.labelText.type");
+  expect(navBar).toContain("comp.navBar.item.horizontal.activeIndicator.height");
+  expect(navBar).toContain("comp.navBar.item.horizontal.activeIndicator.leadingSpace");
+  expect(navBar).toContain("comp.navBar.item.horizontal.activeIndicator.trailingSpace");
+  expect(navBar).toContain("comp.navBar.item.horizontal.activeIndicator.iconLabelSpace");
+  expect(navBar).toContain("comp.navBar.item.disabled.icon.color");
+  expect(navBar).toContain("comp.navBar.item.disabled.labelText.color");
 
   for (const name of [CARD_TOKEN_NAMES.filled, CARD_TOKEN_NAMES.elevated, CARD_TOKEN_NAMES.outlined]) {
     const card = leafPaths(

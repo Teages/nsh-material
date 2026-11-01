@@ -149,112 +149,120 @@ test("alwaysShowLabel=false: the unselected label unmounts and mounts on selecti
 });
 
 test("data pins: the flexible container/item geometry is field-exact", () => {
-  const container = navData.container as unknown as {
-    height: number;
-    elevation: string;
-  };
-  expect(container.height).toBe(64);
-  expect(container.elevation).toBe("level2");
-  const item = navData.item as unknown as {
-    iconSize: number;
-    betweenSpace: number;
-    verticalPadding: number;
-    iconLabelSpace: number;
-    typeRole: string;
-    indicator: { width: number; height: number; shape: CornerToken };
-  };
-  expect(item.iconSize).toBe(24);
-  expect(item.betweenSpace).toBe(0);
-  expect(item.verticalPadding).toBe(6);
-  expect(item.iconLabelSpace).toBe(4);
-  expect(item.typeRole).toBe("labelMedium");
+  // Every geometry row the hub publishes is a TOKEN under its own name; the
+  // old JSON duplicates are gone (./tokens.json keeps provenance/behavior).
+  const t = componentTokenTree(NAVIGATION_BAR_TOKENS, null, "navBar");
+  expect(t.container.height()).toBe(64);
+  expect(t.container.shape()).toBe("none");
+  expect(t.container.elevation().dp).toBe(3);
+  expect(t.item.icon.size()).toBe(24);
+  expect(t.item.betweenSpace()).toBe(0);
   // 6 + 32 + 4 + 16 (label-medium line) + 6 = the 64dp bar height
-  expect(item.indicator.width).toBe(56);
-  expect(item.indicator.height).toBe(32);
-  expect(item.indicator.shape).toBe("full");
+  expect(t.item.vertical.container.betweenSpace()).toBe(6);
+  expect(t.item.vertical.activeIndicator.width()).toBe(56);
+  expect(t.item.vertical.activeIndicator.height()).toBe(32);
+  expect(t.item.activeIndicator.iconLabelSpace()).toBe(4);
+  // The set rows repeat the common 4dp row; both levels stay live.
+  expect(t.item.vertical.activeIndicator.iconLabelSpace()).toBe(4);
+  expect(t.item.horizontal.activeIndicator.iconLabelSpace()).toBe(4);
+  expect(t.item.activeIndicator.shape()).toBe("full");
   // corner.full of a 32dp pill = 16
-  expect(cornerRadius(item.indicator.shape, item.indicator.height)).toBe(16);
+  expect(cornerRadius(t.item.activeIndicator.shape(), 32)).toBe(16);
 });
 
-test("data pins: the label-medium typescale matches the hub row; the color tables are component tokens now", () => {
+test("data pins: the label-medium typescale matches the hub row; the rows are component tokens now", () => {
   const s = typeStyle("labelMedium");
   expect(s.fontSize).toBe(12);
   expect(s.lineHeight).toBe(16);
   expect(s.fontWeight).toBe(500);
-  // The color rows (the flexible set's on-secondary-container layering in
-  // BOTH states, active icon/label, inactive content) are component tokens
-  // (md.comp.navigation-bar.*) — the VALUES are asserted through the fixture
-  // probes above; here the definition's paths and default forms are data.
-  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, null, "navigation-bar");
-  expect(tokenPath(tokens.container)).toBe("comp.navigation-bar.container");
-  expect(tokenPath(tokens.item.indicator)).toBe("comp.navigation-bar.item.indicator");
-  expect(tokenPath(tokens.item.active.icon)).toBe("comp.navigation-bar.item.active.icon");
-  expect(tokenPath(tokens.item.active.label)).toBe("comp.navigation-bar.item.active.label");
-  expect(tokenPath(tokens.item.active.labelHorizontal)).toBe(
-    "comp.navigation-bar.item.active.labelHorizontal",
+  // The hub's rows are component tokens (md.comp.navBar.*): the VALUES are
+  // asserted through the fixture probes above; here the definition's paths
+  // and default forms are data.
+  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, null, "navBar");
+  expect(tokenPath(tokens.container.color)).toBe("comp.navBar.container.color");
+  expect(tokenPath(tokens.item.active.icon.color)).toBe("comp.navBar.item.active.icon.color");
+  expect(tokenPath(tokens.item.active.labelText.color)).toBe(
+    "comp.navBar.item.active.labelText.color",
   );
-  expect(tokenPath(tokens.item.active.stateLayer)).toBe(
-    "comp.navigation-bar.item.active.stateLayer",
+  expect(tokenPath(tokens.item.active.indicator.color)).toBe(
+    "comp.navBar.item.active.indicator.color",
   );
-  expect(tokenPath(tokens.item.inactive.stateLayer)).toBe(
-    "comp.navigation-bar.item.inactive.stateLayer",
+  expect(tokenPath(tokens.item.inactive.labelText.color)).toBe(
+    "comp.navBar.item.inactive.labelText.color",
   );
-  expect(tokenPath(tokens.item.disabled.content)).toBe("comp.navigation-bar.item.disabled.content");
+  // Every interaction state of either selection state owns its own color AND
+  // opacity leaf (the spec's nine state-layer rows per selection pair).
+  for (const row of [tokens.item.active, tokens.item.inactive]) {
+    for (const state of [row.hovered, row.focused, row.pressed]) {
+      expect(tokenPath(state.stateLayer.color)).toMatch(
+        /^comp\.navBar\.item\.(active|inactive)\.(hovered|focused|pressed)\.stateLayer\.color$/,
+      );
+      expect(tokenPath(state.stateLayer.opacity)).toMatch(
+        /^comp\.navBar\.item\.(active|inactive)\.(hovered|focused|pressed)\.stateLayer\.opacity$/,
+      );
+    }
+  }
+  // The label TYPOGRAPHY rows: the aggregate derives from the five columns.
+  expect(tokenPath(tokens.item.vertical.labelText.type)).toBe(
+    "comp.navBar.item.vertical.labelText.type",
+  );
+  expect(tokenPath(tokens.item.vertical.labelText.size)).toBe(
+    "comp.navBar.item.vertical.labelText.size",
+  );
+  expect(tokenPath(tokens.item.horizontal.labelText.type)).toBe(
+    "comp.navBar.item.horizontal.labelText.type",
+  );
   // References are node-returning functions; the androidx disabled content is
   // an explicit derive(...) (on-surface-variant @0.38).
-  expect(typeof NAVIGATION_BAR_TOKENS.container).toBe("function");
-  // The public type is the CONTRACT, so a nested group may be a whole
-  // reference/derive; narrow to the inline defaults we wrote.
-  type ItemDefaults = ComponentDefaults<NavigationBarTokenContract["item"]>;
-  type StateDefaults = ComponentDefaults<NavigationBarTokenContract["item"]["active"]>;
-  type DisabledDefaults = ComponentDefaults<NavigationBarTokenContract["item"]["disabled"]>;
-  const itemDefaults = NAVIGATION_BAR_TOKENS.item as ItemDefaults;
-  const active = itemDefaults.active as StateDefaults;
-  const disabled = itemDefaults.disabled as DisabledDefaults;
-  expect(typeof active.label).toBe("function");
-  expect(typeof active.labelHorizontal).toBe("function");
-  expect(typeof (disabled.content as Derive<string>).derive).toBe("function");
-  // The JSON keeps the non-color columns only.
+  expect(typeof (NAVIGATION_BAR_TOKENS.container as { color: unknown }).color).toBe("function");
+  const disabled = (
+    NAVIGATION_BAR_TOKENS.item as { disabled: { icon: { color: unknown } } }
+  ).disabled;
+  expect(typeof (disabled.icon.color as Derive<string>).derive).toBe("function");
+  // The JSON keeps provenance/behavior only — no row values, no color tables.
   const raw = navData as unknown as Record<string, unknown>;
-  const container = raw.container as Record<string, unknown>;
-  const item = raw.item as { indicator: Record<string, unknown>; horizontal: Record<string, unknown> };
-  expect("color" in container).toBe(false);
-  expect("color" in item.indicator).toBe(false);
-  expect("activeLabel" in item.horizontal).toBe(false);
+  expect("container" in raw).toBe(false);
+  expect("item" in raw).toBe(false);
   expect("colors" in raw).toBe(false);
-  expect("disabled" in raw).toBe(false);
+});
+
+test("a column override reaches the label Text (the aggregate is derived, not a literal)", async () => {
+  const app = await open("../../../playground/fixtures/navigation-bar-override.tsx");
+  // The derived aggregate sees the overridden size …
+  expect(app.texts()).toContain("15");
+  // … and the REAL label span carries it while the untouched columns stay at
+  // their sys rows (label-medium 12/16, w500).
+  const span = app.spanStyle("id:nbo >> text:Home");
+  expect(span.fontSize).toBe(15);
+  expect(span.fontWeight).toBe(500);
+  // One interaction row's opacity override composes at THAT row's alpha:
+  // on-secondary-container #1d192b @0.2 = #1d192b33.
+  expect(app.texts()).toContain("#1d192b33");
 });
 
 test("short bar: the horizontal item set is field-exact (md.comp.nav-bar.item.horizontal.*)", () => {
-  const item = navData.item as unknown as {
-    horizontal: {
-      iconSize: number;
-      indicatorHeight: number;
-      indicatorVerticalPadding: number;
-      leadingSpace: number;
-      trailingSpace: number;
-      iconLabelSpace: number;
-      typeRole: string;
-    };
-  };
-  const h = item.horizontal;
-  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, null, "navigation-bar");
-  expect(h.iconSize).toBe(24);
-  // md.comp.nav-bar.item.horizontal.active-indicator.height = 40dp
-  expect(h.indicatorHeight).toBe(40);
-  // androidx StartIconIndicatorVerticalPadding = (40 − 24)/2
-  expect(h.indicatorVerticalPadding).toBe(8);
-  expect(h.leadingSpace).toBe(16);
-  expect(h.trailingSpace).toBe(16);
-  expect(h.iconLabelSpace).toBe(4);
-  expect(h.typeRole).toBe("labelMedium");
-  // androidx selectedTextColorStartIconPosition = the active-icon color —
-  // now the `item.active.labelHorizontal` token (probed in the fixture).
-  expect(tokenPath(tokens.item.active.labelHorizontal)).toBe(
-    "comp.navigation-bar.item.active.labelHorizontal",
-  );
+  const tokens = componentTokenTree(NAVIGATION_BAR_TOKENS, null, "navBar");
+  const h = tokens.item.horizontal.activeIndicator;
+  // md.comp.nav-bar.item.icon.size is shared by both item layouts.
+  expect(tokens.item.icon.size()).toBe(24);
+  // md.comp.nav-bar.item.horizontal.active-indicator.*
+  expect(h.height()).toBe(40);
+  expect(h.leadingSpace()).toBe(16);
+  expect(h.trailingSpace()).toBe(16);
+  expect(h.iconLabelSpace()).toBe(4);
+  // androidx StartIconIndicatorVerticalPadding = (40 − 24)/2, computed from
+  // the published height + icon rows.
+  expect((h.height() - tokens.item.icon.size()) / 2).toBe(8);
+  // The horizontal label TYPOGRAPHY row is label-medium too.
+  const typed = tokens.item.horizontal.labelText.type();
+  expect(typed.fontSize).toBe(12);
+  expect(typed.lineHeight).toBe(16);
+  expect(typed.fontWeight).toBe(500);
+  // androidx selectedTextColorStartIconPosition = the active-icon color: the
+  // resolver composes it from item.active.icon.color (probed in the fixture).
+  expect(tokenPath(tokens.item.active.icon.color)).toBe("comp.navBar.item.active.icon.color");
   // corner.full of the 40dp pill = 20
-  expect(cornerRadius("full", h.indicatorHeight)).toBe(20);
+  expect(cornerRadius(tokens.item.activeIndicator.shape(), 40)).toBe(20);
 });
 
 test("short bar: the centered arrangement matches the androidx group widths", () => {
