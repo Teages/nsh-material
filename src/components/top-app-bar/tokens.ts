@@ -122,7 +122,7 @@ import type {
   TypescaleRow,
 } from "../../foundation/material-theme";
 import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyle } from "../../foundation/theme";
+import { typeStyleFrom } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's namespace `md.comp.app-bar`, camelCased. The registration key IS
@@ -240,7 +240,7 @@ function typescaleColumns(
     lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
     tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
     weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((_md, comp) => textStyleFromColumns(typeStyle(role), pick(comp))),
+    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
   };
 }
 
@@ -309,7 +309,7 @@ export const TOP_APP_BAR_TOKENS: ComponentDefaults<TopAppBarTokenContract> = {
     // md.comp.app-bar.small.icon.size — the hub repeats the common 24dp row
     // ("Please use icon size token in the common app bar set"); the chrome
     // row reads THIS leaf, its default derives from the common row.
-    icon: { size: derive((_md, comp) => commonIconSize(comp)) },
+    icon: { size: derive((md, comp) => commonIconSize(comp)) },
   },
   // md.comp.app-bar.medium-flexible.*
   mediumFlexible: {

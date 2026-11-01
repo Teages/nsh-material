@@ -64,6 +64,7 @@ import { Text, View, platform } from "nsh";
 import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "../../foundation/motion";
 import { RADIO_TOKENS, type RadioTokenContract } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
 import {
@@ -73,7 +74,7 @@ import {
   hitSlopForTarget,
   spring,
   springTransition,
-  typeStyle,
+  typeStyleFrom,
   withAlpha,
 } from "../../foundation/theme";
 import data from "./tokens.json";
@@ -430,6 +431,7 @@ export interface RadioGroupProps {
 export function RadioGroup(props: RadioGroupProps) {
   /** The group's rows read the same component token tree the bare Radio
    * does — bound once for the whole group (one context lookup). */
+  const md = useMaterialTheme();
   const tokens = useCompTokens<RadioTokenContract>("radioButton", RADIO_TOKENS);
   return (
     <View
@@ -541,7 +543,7 @@ export function RadioGroup(props: RadioGroupProps) {
               />
               {/* The adjacent label: on-surface at body-large, never
                   dimming (the hub's adjacent-label rule). */}
-              <Text style={[typeStyle(BEHAVIOR.labelType), { color: colors().label }]}>
+              <Text style={[typeStyleFrom(md, BEHAVIOR.labelType), { color: colors().label }]}>
                 {o().label}
               </Text>
             </View>

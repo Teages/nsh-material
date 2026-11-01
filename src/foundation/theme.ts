@@ -19,6 +19,7 @@
 
 import type { TextStyle, ViewStyle } from "nsh";
 
+import type { BaseTheme } from "./material-theme";
 import sys from "./tokens/sys.json";
 
 export type { RoleName } from "./theme-resolve";
@@ -140,7 +141,13 @@ export type TypeRole = keyof typeof sys.type.baseline;
 /** The two type-style sets of the M3 scale. */
 export type TypeSet = "baseline" | "emphasized";
 
-/** The full text style of a typescale role (size, line height, weight, tracking). */
+/** The full text style of a typescale role (size, line height, weight, tracking).
+ *
+ * This is the STATIC baseline read (the app's design data). A component that
+ * must follow the reading scope uses [[typeStyleFrom]] instead: `md.sys.type`
+ * is derived from the hub's `sys.typescale` columns in that scope, so a
+ * theme override of `sys.typescale.<role>.size` (or a direct
+ * `sys.type.<role>` assignment) reaches the rendered Text. */
 export function typeStyle(r: TypeRole, set: TypeSet = "baseline"): TextStyle {
   const row = sys.type[set][r];
   return {
@@ -149,6 +156,22 @@ export function typeStyle(r: TypeRole, set: TypeSet = "baseline"): TextStyle {
     fontWeight: row.weight,
     letterSpacing: row.tracking,
   };
+}
+
+/** The typescale row of the READING scope, as a Text style (`md.sys.type.<role>`).
+ *
+ * Take the theme from `useMaterialTheme()` in the component body and call this
+ * where the style is used (a JSX expression, a `computed()`, or a component
+ * token's `derive` callback) — never in the body as a bare const, which would
+ * freeze at mount. This is what makes a `sys.typescale`/`sys.type` override a
+ * live token for non-token consumers (the typeStyle() callers).
+ *
+ * The emphasized set has no token path yet (the hub models one typescale), so
+ * `typeStyleFrom` stays on the baseline aggregate; pass `typeStyle(r,
+ * "emphasized")` only for the static emphasized data.
+ */
+export function typeStyleFrom(md: BaseTheme, r: TypeRole): TextStyle {
+  return md.sys.type[r]();
 }
 
 /** A spring from the motion physics system (mass normalized to 1). */

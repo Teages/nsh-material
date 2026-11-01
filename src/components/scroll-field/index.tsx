@@ -47,6 +47,7 @@ import type { JSX } from "nsh";
 import { cleanup, effect, keymap, signal, Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import {
   SCROLL_FIELD_TOKEN_NAME,
@@ -57,7 +58,7 @@ import {
   type CornerToken,
   type TypeRole,
   cornerRadius,
-  typeStyle,
+  typeStyleFrom,
   withAlpha,
 } from "../../foundation/theme";
 import fieldData from "./tokens.json";
@@ -199,6 +200,7 @@ export interface ScrollFieldProps {
 export function ScrollField(props: ScrollFieldProps) {
   /** The ScrollField's own component tokens (md.comp.scroll-field.*), bound
    * to the nearest theme in the body. */
+  const md = useMaterialTheme();
   const tokens = useCompTokens<ScrollFieldTokenContract>(
     SCROLL_FIELD_TOKEN_NAME,
     SCROLL_FIELD_TOKENS,
@@ -352,7 +354,7 @@ export function ScrollField(props: ScrollFieldProps) {
             ) : (
               <Text
                 style={[
-                  typeStyle(selected() ? (props.selectedTypeRole ?? F.typography.selected) : (props.itemTypeRole ?? F.typography.item)),
+                  typeStyleFrom(md, selected() ? (props.selectedTypeRole ?? F.typography.selected) : (props.itemTypeRole ?? F.typography.item)),
                   { color: rowColor(selected()) },
                 ]}
               >

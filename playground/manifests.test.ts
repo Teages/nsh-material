@@ -48,7 +48,7 @@ describe("baseline color data", () => {
     const light = Object.keys(BASELINE_COLOR.light);
     const dark = Object.keys(BASELINE_COLOR.dark);
     expect(light.join(",")).toBe(dark.join(","));
-    expect(light.length).toBe(34);
+    expect(light.length).toBe(35);
   });
 
   test("every value is a 6- or 8-digit hex color", () => {
@@ -68,8 +68,9 @@ describe("baseline color data", () => {
       (role) => BASELINE_COLOR.light[role as keyof typeof BASELINE_COLOR.light] ===
         BASELINE_COLOR.dark[role as keyof typeof BASELINE_COLOR.dark],
     );
-    // `scrim` is the one role the spec paints the same black in both schemes;
-    // any OTHER match means one appearance was copied from the other.
-    expect(identical.join(",")).toBe("scrim");
+    // `scrim` and `shadow` are the two roles the spec paints the same black
+    // in both schemes; any OTHER match means one appearance was copied from
+    // the other.
+    expect(identical.join(",")).toBe("scrim,shadow");
   });
 });

@@ -35,7 +35,7 @@ import { BASELINE_REF } from "../color/baseline";
 import { REF_PALETTES, REF_TONES } from "../color/ref";
 import type { RefKey } from "../color/ref";
 import sys from "./tokens/sys.json";
-import { ROLE_NAMES, typeStyle } from "./theme";
+import { ROLE_NAMES } from "./theme";
 import {
   baselineRole,
   cornerAtScope,
@@ -75,7 +75,7 @@ export interface BaseTheme {
     readonly palette: TokenNode<Record<RefKey, string>>;
   };
   readonly sys: {
-    /** `md.sys.color.*` — the 34 system color roles for the current
+    /** `md.sys.color.*` — the 35 system color roles for the current
      * appearance and the nearest scope. */
     readonly color: TokenNode<Record<RoleName, string>>;
     /** `md.sys.type.*` — the baseline typescale as Text style fragments. */
@@ -211,7 +211,20 @@ function dataAt(data: unknown, path: readonly string[]): TokenDefaultNode | unde
   return { kind: "value", value };
 }
 
-function sysDefaults(): TokenDefaults {
+function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
+  /** The hub's five typescale columns as a Text style fragment — the ONE
+   * conversion both `sys.typescale` and the legacy `sys.type` aggregate use,
+   * so the two namespaces cannot disagree. */
+  const styleFromRow = (row: TypescaleRow): TextStyle => {
+    const style: TextStyle = {
+      fontSize: row.size,
+      lineHeight: row.lineHeight,
+      fontWeight: row.weight,
+      letterSpacing: row.tracking,
+    };
+    if (row.font !== null) style.fontFamily = row.font;
+    return style;
+  };
   return {
     at(path) {
       const [layer, a, b] = path;
@@ -225,10 +238,21 @@ function sysDefaults(): TokenDefaults {
         // the namespace's `scopeValue` hook, so this is not a second walk.
         return { kind: "value", value: baselineRole(a as RoleName) };
       }
+      // `md.sys.type.<role>` is the LEGACY aggregate name for one row of
+      // `md.sys.typescale.<role>.<column>`. It is DERIVED from the typescale
+      // resolution in the reading scope (never from a second copy of the
+      // numbers), so a `sys.typescale` override reaches every consumer of
+      // `md.sys.type` — and a direct `sys.type.<role>` assignment still wins,
+      // because the resolver merges it over this derived default field by
+      // field (the module's "an assignment replaces a leaf" rule).
       if (layer === "type") {
         if (a === undefined) return { kind: "group", keys: TYPE_KEYS };
         if (b !== undefined) return undefined;
-        return { kind: "value", value: typeStyle(a as TypeRole) };
+        const role = a as TypeRole;
+        return {
+          kind: "derive",
+          run: () => styleFromRow(baseThemeFor(node).sys.typescale[role]()),
+        };
       }
       // `md.sys.typescale.<role>.<field>` — the hub's typescale namespace with
       // its COLUMN names. The data's fragment spells the fields fontSize /
@@ -307,7 +331,7 @@ function themeFor(node: ThemeScopeNode | null): BaseTheme {
   const sysNs: TokenNamespace = {
     segments: ["sys"],
     scope: node,
-    defaults: sysDefaults(),
+    defaults: sysDefaults(node),
     // Same for `sys.color`: the scope's own assignment, else its scheme.
     scopeValue: (scope, path) => {
       if (path[0] === "color" && path.length === 2) return roleAtScope(scope, path[1] as RoleName);

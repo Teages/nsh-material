@@ -2,7 +2,7 @@
  * Dynamic color — real Material color scheme generation and scoping.
  *
  * Implements the official Material Color Utilities algorithm (HCT/CAM16,
- * tonal palettes, `DynamicScheme` + `MaterialDynamicColors`) for all 34
+ * tonal palettes, `DynamicScheme` + `MaterialDynamicColors`) for all 35
  * color roles the library's token stack uses. Sources: Google's
  * material-foundation/material-color-utilities at commit
  * bd811e4ca2ab94c4ce3cadc89c19b1820b9704b3 (Apache-2.0), vendored under
@@ -84,7 +84,7 @@ export interface ColorSchemeOptions {
 export { REF_TONES } from "../color/ref";
 export type { RefKey, RefPalette, RefTone } from "../color/ref";
 
-/** All 34 system roles, for both appearances, as `#rrggbb`. */
+/** All 35 system roles, for both appearances, as `#rrggbb`. */
 export interface ColorScheme {
   /** The normalized source color (`#rrggbb`). */
   readonly source: string;

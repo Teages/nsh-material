@@ -145,6 +145,7 @@ import {
   type ButtonGroupTokenContract,
 } from "./tokens";
 import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import {
@@ -152,7 +153,7 @@ import {
   hitSlopForTarget,
   springTransition,
   stateLayerBackground,
-  typeStyle,
+  typeStyleFrom,
   withAlpha,
 } from "../../foundation/theme";
 import data from "./tokens.json";
@@ -384,6 +385,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; this is also why an UNREGISTERED group still renders: the defaults
    * live in the component's definition, not in the app's theme. */
+  const md = useMaterialTheme();
   const tokens = useCompTokens<ButtonGroupTokenContract>(
     BUTTON_GROUP_TOKEN_NAME,
     BUTTON_GROUP_TOKENS,
@@ -635,7 +637,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
                     tokens.unselected.disabled.contentOpacity(),
                   )}
                   {o().label != null ? (
-                    <Text style={[typeStyle(s().typeRole), { color: colors().labelText }]}>
+                    <Text style={[typeStyleFrom(md, s().typeRole), { color: colors().labelText }]}>
                       {o().label}
                     </Text>
                   ) : null}

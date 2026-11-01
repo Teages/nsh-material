@@ -137,7 +137,7 @@ import type {
   TypescaleRow,
 } from "../../foundation/material-theme";
 import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyle } from "../../foundation/theme";
+import { typeStyleFrom } from "../../foundation/theme";
 
 /** The hub's nested namespace `md.comp.sheet.side` as the Registration key /
  * override address `comp.sheet.side` (the bottom sheet's `"sheet.bottom"`
@@ -317,9 +317,9 @@ export const SIDE_SHEET_TOKENS: ComponentDefaults<SideSheetTokenContract> = {
       ...headlineColumns(HEADLINE_ROLE),
       // docked.headline.type = the TYPOGRAPHY row composed from EXACTLY the
       // five columns above.
-      type: derive((_md, comp) => {
+      type: derive((md, comp) => {
         const cols = comp as unknown as { docked: { headline: TypeColumnNodes } };
-        return textStyleFromColumns(typeStyle(HEADLINE_ROLE), cols.docked.headline);
+        return textStyleFromColumns(typeStyleFrom(md, HEADLINE_ROLE), cols.docked.headline);
       }),
     },
     // docked.divider.color = outline. Static + unconsumed (no divider slot).

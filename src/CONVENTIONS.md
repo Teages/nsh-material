@@ -119,7 +119,7 @@ spellings or drift between an app, its fixtures and the library.
 
 | File | Holds |
 |---|---|
-| `tokens/color.json` | the 34 system color roles, light + dark (the baseline M3 scheme, purple seed `#6750a4`) — the ONLY source of color values |
+| `tokens/color.json` | the 35 system color roles, light + dark (the baseline M3 scheme, purple seed `#6750a4`) — the ONLY source of color values |
 | `tokens/sys.json` | role inventory, non-color role data, shape corners, elevation, typescale, state opacities, a11y, motion |
 | `tokens/spacing.json` | the 14-row `md.sys.measurement.space*` scale |
 | `tokens/motion.json`, `tokens/material-shapes.json` | transition patterns, shape geometry |

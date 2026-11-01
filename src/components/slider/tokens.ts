@@ -91,7 +91,7 @@ import type {
   TypeColumnNodes,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode, TypescaleRow } from "../../foundation/material-theme";
-import { typeStyle } from "../../foundation/theme";
+import { typeStyleFrom } from "../../foundation/theme";
 import type { CornerToken, TypeRole } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
@@ -122,8 +122,8 @@ function valueIndicatorTypography() {
     // The aggregate is composed from EXACTLY the columns above, so a column
     // override and the composed style can never disagree; a direct `type`
     // assignment still wins (it replaces the derived leaf).
-    type: derive((_md, comp) =>
-      textStyleFromColumns(typeStyle("labelLarge"), valueLabelColumns(comp)),
+    type: derive((md, comp) =>
+      textStyleFromColumns(typeStyleFrom(md, "labelLarge"), valueLabelColumns(comp)),
     ),
   };
 }

@@ -119,7 +119,7 @@ import type {
 } from "../../foundation/component-tokens";
 import type { BaseTheme, ElevationRow, TokenNode, TypescaleRow } from "../../foundation/material-theme";
 import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyle, withAlpha } from "../../foundation/theme";
+import { typeStyleFrom, withAlpha } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The calendar picker's registration key / override address: the hub's
@@ -307,7 +307,7 @@ function typescaleColumns(role: TypeRole, pick: (comp: ComponentTokenNode) => Ty
     weight: (md: BaseTheme) => typescaleRow(md, role).weight,
     // Composed from EXACTLY the columns above, so a column override and the
     // aggregate can never disagree; a direct `type` assignment still wins.
-    type: derive((_md, comp) => textStyleFromColumns(typeStyle(role), pick(comp))),
+    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
   };
 }
 

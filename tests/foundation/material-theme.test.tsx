@@ -269,6 +269,63 @@ describe("MaterialTheme sys foundations", () => {
     expect(baseThemeFor(null).sys.state.focusIndicator.outerOffset()).toBeNull();
   });
 
+  test("sys.type is derived from the sys.typescale columns (one source)", () => {
+    // The legacy aggregate and the hub columns cannot disagree: both read the
+    // same row, and a column override reaches the aggregate in the scope.
+    const md = baseThemeFor(null);
+    expect(md.sys.type.bodyLarge().fontSize).toBe(md.sys.typescale.bodyLarge.size());
+    expect(md.sys.type.bodyLarge().fontWeight).toBe(md.sys.typescale.bodyLarge.weight());
+    expect(md.sys.type.bodyLarge().letterSpacing).toBe(md.sys.typescale.bodyLarge.tracking());
+    expect(md.sys.type.bodyLarge().lineHeight).toBe(md.sys.typescale.bodyLarge.lineHeight());
+    // No published family: the aggregate stays partial, not fontFamily: null.
+    expect(md.sys.type.bodyLarge().fontFamily).toBe(undefined);
+    const scoped = baseThemeFor(
+      overrideScope({
+        sys: { typescale: { bodyLarge: { size: 17, font: "Inter" } } },
+      }),
+    );
+    expect(scoped.sys.type.bodyLarge().fontSize).toBe(17);
+    expect(scoped.sys.type.bodyLarge().fontFamily).toBe("Inter");
+    // Sibling columns still inherit the data.
+    expect(scoped.sys.type.bodyLarge().fontWeight).toBe(400);
+    // A DIRECT sys.type assignment beats the typescale-derived value.
+    const direct = baseThemeFor(
+      overrideScope({
+        sys: {
+          typescale: { bodyLarge: { size: 17 } },
+          type: { bodyLarge: { fontSize: 21 } },
+        },
+      }),
+    );
+    expect(direct.sys.type.bodyLarge().fontSize).toBe(21);
+    expect(direct.sys.typescale.bodyLarge.size()).toBe(17);
+  });
+
+  test("a sys.typescale override reaches the rendered Button label", async () => {
+    const app = await open("../../playground/fixtures/typescale-consumer.tsx", { clock: {} });
+    // The design-data labelLarge size, then the scoped override, then the
+    // direct sys.type assignment that outranks the derived row.
+    expect(app.spanStyle("id:ts-base >> text:base").fontSize).toBe(14);
+    expect(app.spanStyle("id:ts-ov >> text:override").fontSize).toBe(19);
+    expect(app.spanStyle("id:ts-ov >> text:override").fontWeight).toBe(700);
+    expect(app.spanStyle("id:ts-direct >> text:direct").fontSize).toBe(21);
+    expect(app.texts()).toContain("probe 19/19");
+  });
+
+  test("md.sys.color.shadow is a real role and a scope address", () => {
+    // The hub names Shadow among the color roles; the vendored MCU resolves it
+    // as neutral tone 0 (#000000, the value the elevation strings bake in).
+    expect(baseThemeFor(null).sys.color.shadow()).toBe("#000000");
+    const darkScheme = createColorScheme("#0000ff");
+    expect(darkScheme.light.shadow).toBe("#000000");
+    expect(darkScheme.dark.shadow).toBe("#000000");
+    const scoped = baseThemeFor(
+      overrideScope({ sys: { color: { shadow: "#334455" } } }),
+    );
+    expect(scoped.sys.color.shadow()).toBe("#334455");
+    expect(baseThemeFor(null).sys.color.scrim()).toBe("#000000");
+  });
+
   test("a scope overrides ONE leaf; siblings and fields keep inheriting", () => {
     const md = baseThemeFor(
       overrideScope({

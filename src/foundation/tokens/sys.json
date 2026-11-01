@@ -8,7 +8,7 @@
   },
   "color": {
     "source": "hub styles/color/roles + androidx ColorSchemeKeyTokens; values in ./tokens/color.json under the camelCase role key",
-    "inventory": "the 34 role names ARE ./tokens/color.json's key list (camelCase sys paths: `onPrimaryContainer` = md.sys.color.onPrimaryContainer) — no copy is kept here, so the two cannot drift",
+    "inventory": "the 35 role names ARE ./tokens/color.json's key list (camelCase sys paths: `onPrimaryContainer` = md.sys.color.onPrimaryContainer) — no copy is kept here, so the two cannot drift",
     "notTranscribed": "fixed roles (primary-fixed, on-primary-fixed, primary-fixed-dim, secondary/tertiary variants) — see the token provenance notes"
   },
   "shape": {
@@ -75,7 +75,7 @@
       "level4": { "dp": 8,  "boxShadow": "0 6px 10px 4px rgba(0,0,0,0.15), 0 2px 3px rgba(0,0,0,0.30)" },
       "level5": { "dp": 12, "boxShadow": "0 8px 12px 6px rgba(0,0,0,0.15), 0 4px 4px rgba(0,0,0,0.30)" }
     },
-    "shadowColorRole": "scrim (md.sys.color.shadow is not in the baseline scheme; black at 0.30/0.15 in the CSS strings)"
+    "shadowColorRole": "shadow (#000000 — the hub names Shadow among the color roles; the vendored MCU resolves it as neutral tone 0, and it is the rgb the CSS strings bake in). Components that publish shadow-color consume it through md.sys.color.shadow."
   },
   "motion": {
     "source": "springs: androidx ExpressiveMotionTokens + StandardMotionTokens (expressive scheme is the GM3 default); easing+duration: hub styles/motion/easing-and-duration/tokens-specs. Hub note: the physics (spring) system supersedes easing/duration for component motion; easing/duration remain for transitions",

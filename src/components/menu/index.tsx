@@ -181,7 +181,7 @@ import {
   shadowWithColor,
   spring,
   springTransition,
-  typeStyle,
+  typeStyleFrom,
   withAlpha,
 } from "../../foundation/theme";
 import menuData from "./tokens.json";
@@ -1089,7 +1089,7 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
       >
         <Text
           style={[
-            typeStyle("bodySmall"),
+            typeStyleFrom(md, "bodySmall"),
             {
               position: "absolute",
               top: -8,
@@ -1112,7 +1112,7 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
             if (!props.disabled) open.set(true);
           }}
           style={[
-            typeStyle("bodyLarge"),
+            typeStyleFrom(md, "bodyLarge"),
             {
               flex: 1,
               color: field.inputText.color(),

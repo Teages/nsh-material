@@ -111,7 +111,7 @@ import type {
   TypescaleRow,
 } from "../../foundation/material-theme";
 import type { CornerToken, ElevationLevel, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyle, withAlpha } from "../../foundation/theme";
+import { typeStyleFrom, withAlpha } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub namespace `md.comp.fab-menu` → `comp.fabMenu.*`; the registration
@@ -285,8 +285,8 @@ function menuLabelColumns() {
     lineHeight: (md: BaseTheme) => typescaleRow(md, MENU_LABEL_ROLE).lineHeight,
     tracking: (md: BaseTheme) => typescaleRow(md, MENU_LABEL_ROLE).tracking,
     weight: (md: BaseTheme) => typescaleRow(md, MENU_LABEL_ROLE).weight,
-    type: derive((_md, comp) =>
-      textStyleFromColumns(typeStyle(MENU_LABEL_ROLE), MENU_LABEL_COLUMNS(comp)),
+    type: derive((md, comp) =>
+      textStyleFromColumns(typeStyleFrom(md, MENU_LABEL_ROLE), MENU_LABEL_COLUMNS(comp)),
     ),
   };
 }

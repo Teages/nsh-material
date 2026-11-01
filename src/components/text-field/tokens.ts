@@ -119,7 +119,7 @@ import type {
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode, TypescaleRow } from "../../foundation/material-theme";
 import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyle } from "../../foundation/theme";
+import { typeStyleFrom } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's `md.comp.filled-text-field` registration key / override address
@@ -369,7 +369,7 @@ function typescaleColumns(
     lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
     tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
     weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((_md, comp) => textStyleFromColumns(typeStyle(role), pick(comp))),
+    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
   };
 }
 

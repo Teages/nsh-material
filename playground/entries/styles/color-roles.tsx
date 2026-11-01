@@ -86,7 +86,7 @@ const OUTLINE: Swatch[] = [
 ];
 
 /**
- * The fixed baseline assignment of one scheme: all 34 roles, from the
+ * The fixed baseline assignment of one scheme: all 35 roles, from the
  * library's pinned baseline data (src/foundation/tokens/color.json). This is
  * the DATA the fixed comparison renders; consumers below read it only through
  * `md.sys.color`, never from the JSON.

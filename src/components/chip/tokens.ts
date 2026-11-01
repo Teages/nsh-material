@@ -160,7 +160,7 @@ import type {
 } from "../../foundation/component-tokens";
 import type { BaseTheme, ElevationRow, TokenNode, TypescaleRow } from "../../foundation/material-theme";
 import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyle } from "../../foundation/theme";
+import { typeStyleFrom } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's `md.comp.assist-chip`, camelCased. The registration key IS the
@@ -545,7 +545,7 @@ function labelTextColumns() {
     lineHeight: (md: BaseTheme) => typescaleRow(md, LABEL_ROLE).lineHeight,
     tracking: (md: BaseTheme) => typescaleRow(md, LABEL_ROLE).tracking,
     weight: (md: BaseTheme) => typescaleRow(md, LABEL_ROLE).weight,
-    type: derive((_md, comp) => textStyleFromColumns(typeStyle(LABEL_ROLE), LABEL_COLUMNS(comp))),
+    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, LABEL_ROLE), LABEL_COLUMNS(comp))),
   };
 }
 

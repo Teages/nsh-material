@@ -117,7 +117,7 @@ import type {
   TypescaleRow,
 } from "../../foundation/material-theme";
 import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyle, withAlpha } from "../../foundation/theme";
+import { typeStyleFrom, withAlpha } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's namespace `md.comp.nav-bar`, camelCased. The registration key IS
@@ -269,7 +269,7 @@ function typescaleColumns(
     lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
     tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
     weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((_md, comp) => textStyleFromColumns(typeStyle(role), pick(comp))),
+    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
   };
 }
 
@@ -330,7 +330,7 @@ export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract
         // The set repeats the common 4dp row; deriving the default from it
         // keeps BOTH addressable (a set override wins at the set path).
         iconLabelSpace: derive(
-          (_md, comp) =>
+          (md, comp) =>
             (comp as unknown as { item: { activeIndicator: { iconLabelSpace: TokenNode<number> } } })
               .item.activeIndicator.iconLabelSpace(),
         ),
@@ -348,7 +348,7 @@ export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract
         leadingSpace: 16,
         trailingSpace: 16,
         iconLabelSpace: derive(
-          (_md, comp) =>
+          (md, comp) =>
             (comp as unknown as { item: { activeIndicator: { iconLabelSpace: TokenNode<number> } } })
               .item.activeIndicator.iconLabelSpace(),
         ),

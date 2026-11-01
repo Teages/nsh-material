@@ -86,13 +86,13 @@ describe("color algorithm (official pins)", () => {
     }
   });
 
-  test("tonalSpot scheme maps all 34 roles to the official tones", () => {
+  test("tonalSpot scheme maps all 35 roles to the official tones", () => {
     const scheme = createColorScheme("#0000ff");
     expect(scheme.source).toBe("#0000ff");
     expect(scheme.variant).toBe("tonalSpot");
     expect(scheme.contrast).toBe(0);
-    // All 34 roles, both appearances, defined.
-    expect(ROLE_NAMES.length).toBe(34);
+    // All 35 roles (34 baseline + shadow), both appearances, defined.
+    expect(ROLE_NAMES.length).toBe(35);
     for (const name of ROLE_NAMES) {
       expect(typeof scheme.light[name]).toBe("string");
       expect(typeof scheme.dark[name]).toBe("string");

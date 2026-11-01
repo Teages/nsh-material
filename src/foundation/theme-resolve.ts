@@ -22,7 +22,7 @@ import type { ColorPair, ThemeScopeNode } from "./theme-scope";
 import type { CornerToken, TypeRole } from "./theme";
 
 /**
- * The app's STATIC baseline scheme: the 34 system color roles, per appearance,
+ * The app's STATIC baseline scheme: the 35 system color roles, per appearance,
  * from ./tokens/color.json — the library's own design data.
  *
  * The JSON is the ONE source of role names and values: [[RoleName]] is its key
@@ -57,7 +57,7 @@ export function baselineRole(name: RoleName): string {
 /**
  * What ONE scope provides for a color role: its explicit `sys.color.<role>`
  * assignment (a literal or a light/dark pair) or, failing that, its scheme
- * (a bulk assignment of all 34 roles). `undefined` = this scope says nothing.
+ * (a bulk assignment of all 35 roles). `undefined` = this scope says nothing.
  *
  * This is the per-scope half of the color resolver, used by
  * ./material-theme's `sys` scope hook, so a nearer `scheme` and a nearer

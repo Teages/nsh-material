@@ -1,11 +1,12 @@
 {
-  "$comment": "MD3 BASELINE color scheme (the library's static color values: what `md.sys.color.*` answers when no scope assigns the role) — design data, independent of TS. One entry per system color role, 34 roles x 2 appearances; the values are the published baseline scheme seeded from the official baseline purple #6750a4. This file is the ONLY source of the library's color values: components read them through the token resolver (`md.sys.color.*`), never from a literal. Role keys are the camelCase sys paths (`onPrimaryContainer` = md.sys.color.onPrimaryContainer).",
+  "$comment": "MD3 BASELINE color scheme (the library's static color values: what `md.sys.color.*` answers when no scope assigns the role) — design data, independent of TS. One entry per system color role, 35 roles x 2 appearances; the values are the published baseline scheme seeded from the official baseline purple #6750a4. This file is the ONLY source of the library's color values: components read them through the token resolver (`md.sys.color.*`), never from a literal. Role keys are the camelCase sys paths (`onPrimaryContainer` = md.sys.color.onPrimaryContainer).",
   "version": 1,
   "source": {
     "page": "https://m3.material.io/styles/color/roles",
     "hub": ".agents/skills/material-3/references/md3-reference-hub/docs/styles/color/ — the baseline scheme's light/dark role table (snapshot 2026-05-21)",
     "androidx": ".agents/skills/material-3/references/androidx-material3/MaterialTheme.kt (lightColorScheme/darkColorScheme baseline values)",
     "seed": "#6750a4 — the official MD3 baseline purple; see src/color/baseline.ts for the reference ladders (md.ref.palette.*)",
+    "shadow": "the hub roles page names Scrim and Shadow among the 45 roles (docs/styles/color/roles.md:66); Shadow's value is the vendored Material Color Utilities color_spec_2021.shadow() — neutral palette tone 0, the same #000000 the elevation boxShadow strings bake in (src/color/dynamiccolor/color_spec_2021.ts:318-324)",
     "notTranscribed": "fixed roles (primaryFixed, onPrimaryFixed, primaryFixedDim, secondary/tertiary variants) are not part of the published baseline scheme — see src/foundation/tokens/sys.json color.notTranscribed"
   },
   "light": {
@@ -42,7 +43,8 @@
     "inversePrimary": "#d0bcff",
     "outline": "#79747e",
     "outlineVariant": "#cac4d0",
-    "scrim": "#000000"
+    "scrim": "#000000",
+    "shadow": "#000000"
   },
   "dark": {
     "primary": "#d0bcff",
@@ -78,6 +80,7 @@
     "inversePrimary": "#6750a4",
     "outline": "#938f99",
     "outlineVariant": "#49454f",
-    "scrim": "#000000"
+    "scrim": "#000000",
+    "shadow": "#000000"
   }
 }

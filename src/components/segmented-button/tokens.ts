@@ -108,7 +108,7 @@ import type {
   StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode, TypescaleRow } from "../../foundation/material-theme";
-import { typeStyle } from "../../foundation/theme";
+import { typeStyleFrom } from "../../foundation/theme";
 import type { RoleName, TypeRole } from "../../foundation/theme";
 
 /** The disabled content opacity of the hub's label-text / icon rows (0.38).
@@ -285,7 +285,7 @@ export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenCont
       const cols = comp as unknown as {
         labelText: import("../../foundation/component-tokens").TypeColumnNodes;
       };
-      return textStyleFromColumns(typeStyle("labelLarge"), {
+      return textStyleFromColumns(typeStyleFrom(md, "labelLarge"), {
         font: cols.labelText.font,
         size: cols.labelText.size,
         lineHeight: cols.labelText.lineHeight,

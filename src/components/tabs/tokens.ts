@@ -148,7 +148,7 @@ import type {
   TypescaleRow,
 } from "../../foundation/material-theme";
 import type { RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyle } from "../../foundation/theme";
+import { typeStyleFrom } from "../../foundation/theme";
 
 /** The hub's two navigation-tab namespaces, camelCased the same way
  * `iconButton` / `outlinedSegmentedButton` are. The registration key IS the
@@ -402,11 +402,11 @@ export const PRIMARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<PrimaryNavigationT
       labelText: {
         ...labelColumns(TITLE_SMALL),
         // The hub's TYPOGRAPHY row composed from EXACTLY its five columns.
-        type: derive((_md, comp) => {
+        type: derive((md, comp) => {
           const cols = comp as unknown as {
             withLabelText: { labelText: TypeColumnNodes };
           };
-          return textStyleFromColumns(typeStyle(TITLE_SMALL), cols.withLabelText.labelText);
+          return textStyleFromColumns(typeStyleFrom(md, TITLE_SMALL), cols.withLabelText.labelText);
         }),
       },
       // active.* keeps primary in every interaction state.
@@ -455,9 +455,9 @@ export const SECONDARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<SecondaryNavigat
     container: containerRow(),
     labelText: {
       ...labelColumns(TITLE_SMALL),
-      type: derive((_md, comp) => {
+      type: derive((md, comp) => {
         const cols = comp as unknown as { labelText: TypeColumnNodes };
-        return textStyleFromColumns(typeStyle(TITLE_SMALL), cols.labelText);
+        return textStyleFromColumns(typeStyleFrom(md, TITLE_SMALL), cols.labelText);
       }),
     },
     // The secondary set has NO with-label-text prefix: the selection rows sit
