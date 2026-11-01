@@ -101,18 +101,12 @@ import {
 } from "nsh";
 import type { CanvasRenderingContext2D } from "nsh";
 
-import {
-  CHECKBOX_TOKENS,
-  type CheckboxOutlineTokenContract,
-  type CheckboxTokenContract,
-} from "./tokens";
+import { CHECKBOX_TOKENS, type CheckboxTokenContract } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
-import type { TokenNode } from "../../foundation/material-theme";
 import { createRipple } from "../../foundation/ripple";
 import {
-  STATE_LAYER_OPACITY,
   hitSlopForTarget,
   spring,
   springTransition,
@@ -188,24 +182,26 @@ export interface CheckboxColors {
   /** The check/dash color — paints through the Icon's static Canvas color
    * and the rounded-stroke Canvas's JS `strokeStyle`. */
   mark: string;
-  /** The hover/focus state-layer color (the `withAlpha` host layers). */
+  /** The current interaction row's state-layer color/opacity (the
+   * `withAlpha` hover/focus host layers). */
   stateLayer: string;
-  /** The pressed/ripple color — the `withAlpha` Android ripple and the
-   * non-Android ink input (the hub's swapped pressed rows). */
+  stateLayerOpacity: number;
+  /** The pressed/ripple row — color + opacity for the `withAlpha` Android
+   * ripple and the non-Android ink input (the hub's swapped pressed rows). */
   pressedLayer: string;
+  pressedLayerOpacity: number;
 }
 
 /** Typed view over the JSON data (JSON values arrive widened to string;
  * the casts document the schema, which is ours and reviewed by tests). The
- * COLOR tables are component tokens now (./tokens.ts) — the JSON
- * carries only geometry and the mixed dash's size. */
+ * COLOR and GEOMETRY tables are component tokens now (./tokens.ts); the JSON
+ * carries the numeric geometry source and the mixed dash's size. */
 interface CheckboxGeometry {
   container: { size: number; corner: number };
   icon: { size: number };
   stateLayer: { size: number; shape: string };
 }
 
-const GEOMETRY = data.geometry as unknown as CheckboxGeometry;
 const MIXED = data.mixed as unknown as { dashWidth: number; dashHeight: number };
 
 /** The androidx Expressive rounded-strokes check treatment, cited against
@@ -248,10 +244,10 @@ const IS_ANDROID = platform.os === "android";
  *
  * This is the SAME resolver the component runs and the same paths a theme's
  * `useTheme().comp.checkbox.*` reads, so a caller cannot observe a different
- * value than the one painted. `tokens` defaults to the tree of the nearest
- * theme scope (an unregistered checkbox still resolves its defaults); the
- * component passes the tree it bound in its body. Pure data: call it inside
- * JSX/computed when it must be reactive (each token read is tracked).
+ * value than the one painted. `tokens` is REQUIRED (a context read belongs
+ * in a component body, not a parameter default); the component passes the
+ * tree it bound in its body. Pure data: call it inside JSX/computed when it
+ * must be reactive (each token read is tracked).
  *
  * Exported because the headless tests can only read TEXT spans (spanStyle)
  * and a checkbox's content is a Canvas icon + Views — the fixture binds
@@ -265,44 +261,55 @@ export function checkboxColors(
   // androidx boxColor/borderColor/checkmarkColor share the checked rows
   // for ToggleableState.Indeterminate (no mixed group exists in the tokens).
   const checked = state.checked === true || state.checked === "mixed";
+  const interaction: CheckboxInteraction = state.interaction ?? "rest";
   if (state.disabled) {
     // Disabled wins over error: no disabled+error rows exist in either
     // source (both color every disabled state from on-surface).
-    const row = checked ? tokens.disabled.checked : tokens.disabled.unchecked;
+    const row = checked ? tokens.selected.disabled : tokens.unselected.disabled;
+    const boxColor = row.container.color();
     const enabled = checked ? tokens.selected : tokens.unselected;
     return {
-      box: row.container(),
-      outline: row.outline(),
-      outlineWidth: row.outlineWidth(),
-      mark: row.content(),
+      box: boxColor === null ? null : withAlpha(boxColor, row.container.opacity()),
+      outline: row.outline.color(),
+      outlineWidth: row.outline.width(),
+      mark: row.icon.color(),
       // Unused while disabled (the engine skips hover/focus/active);
       // the enabled same-selection rows, reported for completeness.
-      stateLayer: enabled.stateLayer(),
-      pressedLayer: enabled.pressedLayer(),
+      stateLayer: enabled.hover.stateLayer.color(),
+      stateLayerOpacity: enabled.hover.stateLayer.opacity(),
+      pressedLayer: enabled.pressed.stateLayer.color(),
+      pressedLayerOpacity: enabled.pressed.stateLayer.opacity(),
     };
   }
-  const row = checked
-    ? state.error
-      ? tokens.errorSelected
-      : tokens.selected
-    : state.error
-      ? tokens.errorUnselected
-      : tokens.unselected;
-  const interaction: CheckboxInteraction = state.interaction ?? "rest";
-  // An enabled row's outline is EITHER a per-interaction group or the null
-  // token (selected/error-selected draw no border). Both are NODES now, so the
-  // VALUE tells them apart: the group reads as an object, the null leaf as
-  // `null`. The union is narrowed to the declared contract's two shapes.
-  const outline = row.outline as unknown as TokenNode<null | CheckboxOutlineTokenContract>;
-  const drawn = outline();
-  const outlineColor = typeof drawn === "string" ? drawn : drawn === null ? null : drawn[interaction];
+  if (state.error) {
+    // The error sets carry their own container/outline/icon rows; the shared
+    // `error.{hover,focus,pressed}.state-layer` rows color both sides.
+    const set = checked ? tokens.error.selected : tokens.error.unselected;
+    const row = interaction === "rest" ? set : set[interaction];
+    const layerRow = tokens.error[interaction === "rest" ? "hover" : interaction].stateLayer;
+    return {
+      box: row.container.color(),
+      outline: row.outline.color(),
+      outlineWidth: row.outline.width(),
+      mark: row.icon.color(),
+      stateLayer: layerRow.color(),
+      stateLayerOpacity: layerRow.opacity(),
+      pressedLayer: tokens.error.pressed.stateLayer.color(),
+      pressedLayerOpacity: tokens.error.pressed.stateLayer.opacity(),
+    };
+  }
+  const set = checked ? tokens.selected : tokens.unselected;
+  const row = interaction === "rest" ? set : set[interaction];
+  const layerRow = set[interaction === "rest" ? "hover" : interaction].stateLayer;
   return {
-    box: row.container(),
-    outline: outlineColor,
-    outlineWidth: row.outlineWidth(),
-    mark: row.content(),
-    stateLayer: row.stateLayer(),
-    pressedLayer: row.pressedLayer(),
+    box: row.container.color(),
+    outline: row.outline.color(),
+    outlineWidth: row.outline.width(),
+    mark: row.icon.color(),
+    stateLayer: layerRow.color(),
+    stateLayerOpacity: layerRow.opacity(),
+    pressedLayer: set.pressed.stateLayer.color(),
+    pressedLayerOpacity: set.pressed.stateLayer.opacity(),
   };
 }
 
@@ -386,7 +393,7 @@ export function Checkbox(props: CheckboxProps) {
       accessibilityLabel={props.accessibilityLabel ?? "Checkbox"}
       // The 40dp state-layer circle + hitSlop 4 = the 48dp target (hub
       // measurements "Target size: 48dp"; hitSlopForTarget precedent).
-      hitSlop={hitSlopForTarget(GEOMETRY.stateLayer.size, GEOMETRY.stateLayer.size)}
+      hitSlop={hitSlopForTarget(tokens.stateLayer.size(), tokens.stateLayer.size())}
       testID={props.testID}
       onPress={props.disabled ? undefined : toggle}
       onHoverIn={() => {
@@ -421,17 +428,17 @@ export function Checkbox(props: CheckboxProps) {
         ripple: {
           // The hub's swapped PRESSED row (unselected primary / selected
           // on-surface) at the pressed state-layer alpha.
-          color: withAlpha(colors().pressedLayer, STATE_LAYER_OPACITY.pressed),
+          color: withAlpha(colors().pressedLayer, colors().pressedLayerOpacity),
           foreground: true,
         },
       }}
       class={props.class}
       style={[
         {
-          width: GEOMETRY.stateLayer.size,
-          height: GEOMETRY.stateLayer.size,
+          width: tokens.stateLayer.size(),
+          height: tokens.stateLayer.size(),
           // md.comp.checkbox.state-layer.shape = corner-full: a circle.
-          borderRadius: GEOMETRY.stateLayer.size / 2,
+          borderRadius: tokens.stateLayer.shape(),
           alignItems: "center",
           justifyContent: "center",
           // Clips the non-Android ink to the circle (the ripple contract).
@@ -440,10 +447,10 @@ export function Checkbox(props: CheckboxProps) {
         props.style,
       ]}
       hoverStyle={{
-        backgroundColor: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.hover),
+        backgroundColor: withAlpha(colors().stateLayer, colors().stateLayerOpacity),
       }}
       focusStyle={{
-        backgroundColor: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.focus),
+        backgroundColor: withAlpha(colors().stateLayer, colors().stateLayerOpacity),
       }}
     >
       {/* The pressed ink (non-Android): clipped by this view's own
@@ -453,10 +460,10 @@ export function Checkbox(props: CheckboxProps) {
       <View
         style={[
           {
-            width: GEOMETRY.container.size,
-            height: GEOMETRY.container.size,
+            width: tokens.container.size(),
+            height: tokens.container.size(),
             // md.comp.checkbox.container.shape = rounded corners 2dp.
-            borderRadius: GEOMETRY.container.corner,
+            borderRadius: tokens.container.shape(),
             borderWidth: colors().outline ? colors().outlineWidth : 0,
             borderColor: colors().outline ?? undefined,
             backgroundColor: colors().box ?? undefined,
@@ -496,9 +503,9 @@ export function Checkbox(props: CheckboxProps) {
         {props.roundedStrokes ? (
           <Canvas
             testID={props.testID ? `${props.testID}-mark-canvas` : undefined}
-            style={{ width: GEOMETRY.icon.size, height: GEOMETRY.icon.size }}
+            style={{ width: tokens.icon.size(), height: tokens.icon.size() }}
             draw={(cx: CanvasRenderingContext2D) => {
-              const points = checkmarkPath(GEOMETRY.icon.size, props.checked === "mixed" ? 1 : 0);
+              const points = checkmarkPath(tokens.icon.size(), props.checked === "mixed" ? 1 : 0);
               cx.strokeStyle = colors().mark;
               cx.lineWidth = CHECKBOX_ROUNDED_STROKES.strokeWidth;
               cx.lineCap = CHECKBOX_ROUNDED_STROKES.cap;
@@ -513,7 +520,7 @@ export function Checkbox(props: CheckboxProps) {
         ) : (
           <Icon
             name="check"
-            size={GEOMETRY.icon.size}
+            size={tokens.icon.size()}
             color={colors().mark}
             testID={props.testID ? `${props.testID}-mark-icon` : undefined}
           />

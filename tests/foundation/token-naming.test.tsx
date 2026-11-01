@@ -17,7 +17,7 @@
  *    not a migrated dimension).
  *
  * NOT in MIGRATED yet (the backlog): badge, bottom-sheet, button-group,
- * carousel, checkbox, chip, date-picker, date-range-picker, dialog,
+ * carousel, chip, date-picker, date-range-picker, dialog,
  * docked-toolbar, fab, fab-menu, floating-toolbar, list, loading-indicator,
  * menu, navigation-bar, navigation-drawer, navigation-rail, navigation-suite,
  * progress, pull-to-refresh, radio, rich-tooltip, scroll-field, scrollbar,
@@ -31,6 +31,7 @@ import { BUTTON_TOKENS } from "../../src/components/button/tokens";
 import { CARD_TOKENS, CARD_TOKEN_NAMES } from "../../src/components/card/tokens";
 import { ICON_BUTTON_TOKENS } from "../../src/components/button/icon-button-tokens";
 import { DIVIDER_TOKENS } from "../../src/components/divider/tokens";
+import { CHECKBOX_TOKENS } from "../../src/components/checkbox/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -54,6 +55,10 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
   {
     family: "button",
     namespaces: [["comp.button", BUTTON_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    family: "checkbox",
+    namespaces: [["comp.checkbox", CHECKBOX_TOKENS as unknown as Record<string, unknown>]],
   },
   {
     family: "divider",
@@ -82,6 +87,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   card: /^comp\.(filledCard|elevatedCard|outlinedCard)\./,
   "icon-button": /^comp\.iconButton\.(standard|filled|tonal|outlined|tinted|xsmall|small|medium|large|xlarge)\./,
   divider: /^comp\.divider\./,
+  checkbox: /^comp\.checkbox\./,
 };
 
 /** Row segments the legacy shape used; a migrated family must not use them. */
@@ -95,6 +101,10 @@ const LEGACY = [
   // row-level `stateLayer`/`toggle.*` shape.
   /^comp\.icon-button\./,
   /^comp\.iconButton\.[a-z]+\.(unselected|selected)\.stateLayer$/,
+  // The legacy Checkbox tree used flat error namespaces and a bare
+  // `content`/`stateLayer`/`pressedLayer` row.
+  /^comp\.checkbox\.(errorUnselected|errorSelected)\./,
+  /^comp\.checkbox\.[a-z]+\.(content|stateLayer|pressedLayer)$/,
 ];
 
 for (const { family, namespaces } of MIGRATED) {
@@ -139,6 +149,26 @@ test("migrated families expose the dimension rows a theme can override", () => {
     ICON_BUTTON_TOKENS as unknown as Record<string, unknown>,
     ["comp", "iconButton"],
   );
+  // Checkbox: the spec's dimension and state rows are all addressable.
+  const checkbox = leafPaths(
+    CHECKBOX_TOKENS as unknown as Record<string, unknown>,
+    ["comp", "checkbox"],
+  );
+  expect(checkbox).toContain("comp.checkbox.container.size");
+  expect(checkbox).toContain("comp.checkbox.container.shape");
+  expect(checkbox).toContain("comp.checkbox.icon.size");
+  expect(checkbox).toContain("comp.checkbox.stateLayer.size");
+  expect(checkbox).toContain("comp.checkbox.stateLayer.shape");
+  expect(checkbox).toContain("comp.checkbox.unselected.outline.color");
+  expect(checkbox).toContain("comp.checkbox.unselected.hover.outline.width");
+  expect(checkbox).toContain("comp.checkbox.unselected.pressed.stateLayer.opacity");
+  expect(checkbox).toContain("comp.checkbox.selected.hover.container.color");
+  expect(checkbox).toContain("comp.checkbox.error.unselected.outline.color");
+  expect(checkbox).toContain("comp.checkbox.error.hover.stateLayer.opacity");
+  expect(checkbox).toContain("comp.checkbox.unselected.disabled.outline.color");
+  expect(checkbox).toContain("comp.checkbox.selected.disabled.container.opacity");
+  expect(checkbox).toContain("comp.checkbox.disabled.selected.icon.opacity");
+
   // Divider: the hub's whole two-token set is addressable.
   const divider = leafPaths(DIVIDER_TOKENS as unknown as Record<string, unknown>, ["comp", "divider"]);
   expect(divider).toEqual(["comp.divider.color", "comp.divider.thickness"]);

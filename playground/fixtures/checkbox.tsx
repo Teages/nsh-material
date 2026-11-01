@@ -26,7 +26,22 @@ import {
   CHECKBOX_TOKENS,
   type CheckboxTokenContract,
   type AnimatedColor,
+  createColorScheme,
+  defineMaterialTheme,
 } from "../../src";
+
+/** The app theme registering the component under the hub's namespace, so the
+ * fixture can prove a SCOPED override of a state row reaches the resolver. */
+const checkboxApp = defineMaterialTheme<{ checkbox: CheckboxTokenContract }>({
+  comp: { checkbox: CHECKBOX_TOKENS },
+});
+
+/** A resolver probe bound in ITS OWN theme scope (so a provider override is
+ * visible to the `useCompTokens` read). */
+function ScopedPressedProbe(props: { id: string }) {
+  const tokens = useCompTokens<CheckboxTokenContract>("checkbox", CHECKBOX_TOKENS);
+  return <Probe id={props.id} color={checkboxColors({ interaction: "pressed" }, tokens).pressedLayer} />;
+}
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -152,6 +167,20 @@ function CheckboxDemoApp() {
           id="probe-disabled-pressed-layer"
           color={c({ checked: true, disabled: true }).pressedLayer}
         />
+
+        {/* Scoped override of the unselected pressed layer: the base scope and
+            a nested provider each bind their own `useCompTokens`, so the
+            resolver read differs only by the scope. */}
+        <ScopedPressedProbe id="probe-base-pressed-layer" />
+        <checkboxApp.Provider scheme={createColorScheme("#6750a4")}>
+          <checkboxApp.Provider
+            overrides={{
+              comp: { checkbox: { unselected: { pressed: { stateLayer: { color: "#00ff00" } } } } },
+            }}
+          >
+            <ScopedPressedProbe id="probe-ov-pressed-layer" />
+          </checkboxApp.Provider>
+        </checkboxApp.Provider>
       </View>
     </Scroll>
   );
