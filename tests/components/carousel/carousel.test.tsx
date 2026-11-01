@@ -878,6 +878,34 @@ test("theme: the item surface, content, state layers and ripple resolve through 
   expect(probe(app, "probe-outline")).toBe(DARK.outline);
 });
 
+test("with-outline variant + per-item disabled: the rows resolve, the variant is opt-in and a disabled item ignores a press", async () => {
+  const app = await open("../../../playground/fixtures/carousel.tsx");
+  await app.waitFor("id:mb-scroll");
+  // The variant's resolved rows (light): outline on rest/hover/pressed,
+  // on-surface on focus, outline @0.12 disabled; the disabled fill is the
+  // disabled container color @0.38.
+  expect(probe(app, "probe-outline")).toBe(LIGHT.outline);
+  expect(probe(app, "probe-outline-hover")).toBe(LIGHT.outline);
+  expect(probe(app, "probe-outline-focus")).toBe(LIGHT.onSurface);
+  expect(probe(app, "probe-outline-pressed")).toBe(LIGHT.outline);
+  expect(probe(app, "probe-outline-disabled")).toBe(withAlpha(LIGHT.outline, 0.12));
+  expect(probe(app, "probe-disabled-container")).toBe(withAlpha(LIGHT.surface, 0.38));
+  // The default blocks keep the plain item set (nothing is disabled): their
+  // presses still select. The outlined block's item 3 (index 2) is disabled
+  // and ignores the press; its neighbour still selects and reports.
+  await app.waitFor("id:states-scroll");
+  expect(app.enabled("id:states-item-2")).toBe(false);
+  await expect(() => app.press("id:states-item-2")).rejects.toThrow("is disabled");
+  expect(caption(app, "states")).toContain("index 0 pressed none");
+  expect(app.enabled("id:states-item-3")).toBe(true);
+  await app.press("id:states-item-3");
+  await app.waitUntil(() => caption(app, "states").includes("index 3 pressed 3"));
+  // The theme flips the variant's focus row with the scheme.
+  await app.setColorScheme("dark");
+  await app.waitUntil(() => probe(app, "probe-outline-focus") === DARK.onSurface);
+  expect(probe(app, "probe-outline")).toBe(DARK.outline);
+});
+
 test("empty carousel: no items resolves to no geometry (nothing to scroll)", () => {
   const geometry: CarouselGeometry = resolveCarouselGeometry({
     layout: "multi-browse",

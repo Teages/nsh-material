@@ -92,7 +92,7 @@ import {
   type CarouselTokenContract,
 } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
-import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import type { ComponentTokenTree } from "../../foundation/component-tokens";
 import type { ElevationRow } from "../../foundation/material-theme";
 import { createRipple } from "../../foundation/ripple";
 import data from "./tokens.json";
@@ -568,11 +568,22 @@ export interface CarouselColors {
   pressedShadow: string;
   /** The item corner radius in points (`container.shape` = extra-large, 28dp). */
   corner: number;
-  /** The optional with-outline variant's rule (not rendered by default;
-   * consumed through probe Text `color` slots, so a theme may override it
-   * with an `AnimatedNode`). */
-  outline: AnimatedColor;
+  /** The optional with-outline variant's ENABLED rule
+   * (`withOutline.outline.{color,width}`), painted on the native outline
+   * channel for an item the `outlinedItems` prop selects. */
+  outline: string;
   outlineWidth: number;
+  /** The variant's per-state outline colors: hover/pressed = `outline`,
+   * focus = `on-surface` (`withOutline.<state>.outline.color`). */
+  outlineHover: string;
+  outlineFocus: string;
+  outlinePressed: string;
+  /** `withOutline.disabled.outline.color` @ its 0.12 opacity. */
+  outlineDisabled: string;
+  /** `disabled.container.color` @ its 0.38 opacity (the disabled fill). */
+  disabledContainer: string;
+  /** `disabled.container.elevation.boxShadow` (`undefined` at level0). */
+  disabledShadow: string | undefined;
   /** The native focus-indicator ring (`focus.indicator.*`); `{}` when the sys
    * rows publish no thickness/offset. */
   focusRing: ViewStyle;
@@ -631,6 +642,18 @@ export function carouselColors(tokens: ComponentTokenTree<CarouselTokenContract>
     corner: cornerRadius(tokens.container.shape(), 0),
     outline: tokens.withOutline.outline.color(),
     outlineWidth: tokens.withOutline.outline.width(),
+    outlineHover: tokens.withOutline.hover.outline.color(),
+    outlineFocus: tokens.withOutline.focus.outline.color(),
+    outlinePressed: tokens.withOutline.pressed.outline.color(),
+    outlineDisabled: withAlpha(
+      tokens.withOutline.disabled.outline.color(),
+      tokens.withOutline.disabled.outline.opacity(),
+    ),
+    disabledContainer: withAlpha(
+      tokens.disabled.container.color(),
+      tokens.disabled.container.opacity(),
+    ),
+    disabledShadow: tokens.disabled.container.elevation().boxShadow ?? undefined,
     focusRing: carouselFocusIndicator(tokens),
   };
 }
@@ -674,6 +697,19 @@ export interface CarouselProps<T = unknown> {
   renderItem: (item: T, ctx: CarouselItemContext) => JSX.Element;
   /** A press on an item: it is also moved to the focal keyline first. */
   onItemPress?: (item: T, index: number) => void;
+  /** Draws the hub's optional with-outline item VARIANT
+   * (`md.comp.carousel-item.with-outline.*`: a 1dp `outline`, outlined on
+   * hover/pressed, `on-surface` on focus, `outline` @0.12 when disabled).
+   * `true` outlines every item, a predicate outlines the matching items.
+   * Default `false` — the hub's default item set paints no outline, so the
+   * existing calls render exactly as before. */
+  outlinedItems?: boolean | ((item: T, index: number) => boolean);
+  /** Marks individual items DISABLED: they take the hub's per-item disabled
+   * rows (`disabled.container.color` @0.38, its level0 elevation, and the
+   * dimmed outline when `outlinedItems` is on) and ignore presses, while the
+   * rest of the carousel keeps scrolling. Default: no item is disabled
+   * (androidx's CarouselState has no disabled item either). */
+  disabledItems?: (item: T, index: number) => boolean;
   /** The item at the focal keyline changed (scroll settle or press). */
   onIndexChange?: (index: number) => void;
   showAll?: CarouselShowAll;
@@ -718,6 +754,10 @@ function CarouselItemFrame(props: {
   height: number;
   selected: () => number;
   colors: CarouselColors;
+  /** The with-outline variant is on for this item. */
+  outlined: boolean;
+  /** The disabled state is on for this item. */
+  disabled: boolean;
   parallax?: AnimatedNode;
   alpha?: AnimatedNode;
   renderItem: (item: unknown, ctx: CarouselItemContext) => JSX.Element;
@@ -732,7 +772,8 @@ function CarouselItemFrame(props: {
       testID={props.testID}
       role="button"
       accessibilityLabel={props.label}
-      accessibilityState={{ selected: isSelected() }}
+      accessibilityState={{ selected: isSelected(), disabled: props.disabled }}
+      disabled={props.disabled}
       onPress={props.onPress}
       onTouchStart={ripple.touchProps.onTouchStart}
       onHoverMove={ripple.touchProps.onHoverMove}
@@ -750,23 +791,52 @@ function CarouselItemFrame(props: {
         height: props.height,
         borderRadius: props.colors.corner,
         overflow: "hidden",
-        backgroundColor: props.colors.item,
-        boxShadow: props.colors.boxShadow,
-        // The carousel's own item surfaces draw no outline (the hub's
-        // default set has only the with-outline variant's rows).
+        backgroundColor: props.disabled
+          ? props.colors.disabledContainer
+          : props.colors.item,
+        boxShadow: props.disabled
+          ? props.colors.disabledShadow
+          : props.colors.boxShadow,
+        // The default item set draws no outline; the optional with-outline
+        // VARIANT paints its rows on the native outline channel.
+        ...(props.outlined
+          ? {
+              outlineWidth: props.colors.outlineWidth,
+              outlineColor: props.disabled
+                ? props.colors.outlineDisabled
+                : props.colors.outline,
+              outlineStyle: "solid" as const,
+            }
+          : {}),
         flexShrink: 0,
         opacity: opacity(),
       }}
       hoverStyle={{
         backgroundColor: props.colors.hoverLayer,
         boxShadow: props.colors.hoverShadow,
+        ...(props.outlined
+          ? { outlineColor: props.colors.outlineHover }
+          : {}),
       }}
       focusStyle={{
         backgroundColor: props.colors.focusLayer,
         boxShadow: props.colors.focusShadow,
+        ...(props.outlined
+          ? { outlineColor: props.colors.outlineFocus }
+          : {}),
+        // The focus INDICATOR is the accessibility ring; when the sys rows
+        // publish a thickness/offset it wins the shared outline channel.
         ...props.colors.focusRing,
       }}
-      activeStyle={{ boxShadow: props.colors.pressedShadow }}
+      activeStyle={{
+        boxShadow: props.colors.pressedShadow,
+        ...(props.outlined
+          ? { outlineColor: props.colors.outlinePressed }
+          : {}),
+      }}
+      disabledStyle={
+        props.outlined ? { outlineColor: props.colors.outlineDisabled } : undefined
+      }
     >
       {props.renderItem(props.item, {
         index: props.index,
@@ -892,6 +962,10 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
   };
 
   const pressItem = (item: T, index: number) => {
+    // A disabled item never becomes the focal one through a press (the View's
+    // own `disabled` already blocks the event; this also covers programmatic
+    // callers).
+    if (props.disabledItems?.(item, index) === true) return;
     if (index !== selectedIndex()) {
       selectedIndex.set(index);
       moveTo(index, true);
@@ -992,6 +1066,12 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                 const label = props.itemLabel
                   ? props.itemLabel(item, index)
                   : `Item ${index + 1}`;
+                const outlined =
+                  props.outlinedItems === true ||
+                  (typeof props.outlinedItems === "function" &&
+                    props.outlinedItems(item, index));
+                const disabled =
+                  props.disabledItems?.(item, index) === true;
                 return (
                   <CarouselItemFrame
                     index={index}
@@ -1002,6 +1082,8 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                     height={itemHeight()}
                     selected={() => selectedIndex()}
                     colors={colors}
+                    outlined={outlined}
+                    disabled={disabled}
                     parallax={parallaxNode(current, index)}
                     alpha={alphaNode(current, index)}
                     renderItem={

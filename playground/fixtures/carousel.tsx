@@ -207,6 +207,10 @@ function Block(props: {
   withShowAll?: boolean;
   fading?: boolean;
   width?: number;
+  /** The hub's optional with-outline item variant (default: off). */
+  outlinedItems?: boolean | ((item: DemoItem, index: number) => boolean);
+  /** The hub's per-item disabled state (default: none disabled). */
+  disabledItems?: (item: DemoItem, index: number) => boolean;
 }) {
   const md = useMaterialTheme();
   const index = signal(0);
@@ -255,6 +259,8 @@ function Block(props: {
               : undefined
           }
           fading={props.fading}
+          outlinedItems={props.outlinedItems}
+          disabledItems={props.disabledItems}
           itemHeight={props.itemHeight}
           preferredItemWidth={props.preferredItemWidth}
           itemWidth={props.itemWidth}
@@ -328,6 +334,11 @@ function CarouselFixture() {
         <Probe id="probe-focus" color={carouselColors(tokens).focusLayer} />
         <Probe id="probe-ripple" color={carouselColors(tokens).pressedRipple} />
         <Probe id="probe-outline" color={carouselColors(tokens).outline} />
+        <Probe id="probe-outline-hover" color={carouselColors(tokens).outlineHover} />
+        <Probe id="probe-outline-focus" color={carouselColors(tokens).outlineFocus} />
+        <Probe id="probe-outline-pressed" color={carouselColors(tokens).outlinePressed} />
+        <Probe id="probe-outline-disabled" color={carouselColors(tokens).outlineDisabled} />
+        <Probe id="probe-disabled-container" color={carouselColors(tokens).disabledContainer} />
         {/* The state ELEVATION rows as text (the shadow channel has no span
             field): hover is the lifting level1 row, focus/pressed are level0
             emitted as "none" so they cancel a hover lift. */}
@@ -377,6 +388,18 @@ function CarouselFixture() {
           layout="fading"
           count={6}
           itemHeight={160}
+        />
+        {/* The hub's optional with-outline VARIANT on every item, with item 2
+            disabled (the per-item disabled rows paint through the same
+            opt-in). The default blocks above keep the default look. */}
+        <Block
+          id="states"
+          title="Outlined items (item 3 disabled)"
+          layout="multi-browse"
+          count={5}
+          itemHeight={120}
+          outlinedItems
+          disabledItems={(_item, index) => index === 2}
         />
         <DynamicBlock />
         <Block

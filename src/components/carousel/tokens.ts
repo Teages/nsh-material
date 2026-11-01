@@ -63,26 +63,28 @@
  *   level1 (the only moving elevation row).
  * - **with-outline**: the optional outlined item variant — `outline` at 1dp,
  *   `outline` on hover/pressed, `on-surface` on focus, `outline` @0.12 when
- *   disabled. The default item set draws no outline; these rows are
- *   transcribed for that variant and are NOT painted by the default renderer
- *   (see "Unconsumed rows").
- * - **disabled**: container `surface` @0.38 @ level0. The carousel API has no
- *   disabled prop (items stay actionable, as in androidx's CarouselState), so
- *   these rows are transcribed, not painted.
+ *   disabled. Painted on the native outline channel for items the
+ *   `outlinedItems` prop selects; the default item set still draws no outline.
+ * - **disabled**: container `surface` @0.38 @ level0 — the ITEM-level disabled
+ *   state the hub publishes (androidx's CarouselState has none, so the
+ *   library's `disabledItems` predicate is the opt-in choice; no item is
+ *   disabled by default).
  * - **focus indicator**: `secondary`, plus `thickness` / `outline.offset`
  *   referencing `md.sys.state.focus-indicator.*`. The pinned snapshots publish
  *   NO numeric thickness/offset, so those leaves resolve to the sys `null`
  *   defaults (a theme may assign them); a null read means no ring is drawn and
  *   the focus state layer remains the cue. No number is invented.
  *
- * ## Unconsumed rows (transcribed, NOT faked)
+ * ## Opt-in rows (painted only through the variant/state props)
  *
- *   withOutline.outline.{color,width}            the default item draws no outline
- *   withOutline.<hover|focus|pressed>.outline.color   (same: optional variant)
- *   withOutline.disabled.outline.{color,opacity}      (same: optional variant)
- *   disabled.container.{color,elevation,opacity}  no disabled prop on the API
+ *   withOutline.outline.{color,width}            `outlinedItems` on an item
+ *   withOutline.<hover|focus|pressed>.outline.color   same, per interaction row
+ *   withOutline.disabled.outline.{color,opacity}      same + `disabledItems`
+ *   disabled.container.{color,elevation,opacity}  `disabledItems` on an item
  *
- * Everything else is read where its channel lives: `container.color` on the
+ * The default item (no `outlinedItems`, no `disabledItems`) paints neither:
+ * it is the hub's default set, unchanged. Everything is read where its
+ * channel lives: `container.color` on the
  * item's `backgroundColor`, `container.elevation` on its `boxShadow`,
  * `container.shape` through `cornerRadius`, the hover/focus `container.elevation`
  * on the item's `hoverStyle` / `focusStyle` `boxShadow`, the pressed elevation
@@ -98,20 +100,18 @@
  * slot classification. `container.color`, the state-layer colors and the
  * disabled fill are `StaticColor`: they feed the pre-composited `blend(...)`
  * hover/focus layers, the `withAlpha(...)` ripple, and the transcribed
- * disabled projection. The with-outline colors (except the composed disabled
- * one) are `AnimatedColor`, the `borderColor` slot they would paint; the focus
- * indicator color is `StaticColor` (the native static outline slot).
+ * disabled projection. The with-outline colors and the disabled outline are
+ * `StaticColor`: they paint the native static `outlineColor` slot (the same
+ * channel as the focus indicator, which is `StaticColor` too).
  */
 
 import type {
-  AnimatedColor,
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
 import type {
   BaseTheme,
   ElevationRow,
-  TokenNode,
 } from "../../foundation/material-theme";
 import type { CornerToken, RoleName } from "../../foundation/theme";
 
@@ -152,19 +152,23 @@ export interface CarouselFocusIndicatorTokenContract {
 }
 
 /** The optional with-outline variant's rows (the hub nests them under
- * `with-outline.<state>.outline.*`). */
+ * `with-outline.<state>.outline.*`). Every color feeds the native static
+ * `outlineColor` slot, so all of them are `StaticColor` — the outline channel
+ * cannot take an animated node (a theme override therefore takes a color
+ * string, exactly like the focus indicator's). */
 export interface CarouselWithOutlineTokenContract {
-  readonly outline: { readonly color: AnimatedColor; readonly width: number };
-  readonly hover: { readonly outline: { readonly color: AnimatedColor } };
-  readonly focus: { readonly outline: { readonly color: AnimatedColor } };
-  readonly pressed: { readonly outline: { readonly color: AnimatedColor } };
+  readonly outline: { readonly color: StaticColor; readonly width: number };
+  readonly hover: { readonly outline: { readonly color: StaticColor } };
+  readonly focus: { readonly outline: { readonly color: StaticColor } };
+  readonly pressed: { readonly outline: { readonly color: StaticColor } };
   readonly disabled: {
-    /** Static: composed through `withAlpha` if the variant is ever painted. */
+    /** Composed through `withAlpha` (`outline` @0.12) when painted. */
     readonly outline: { readonly color: StaticColor; readonly opacity: number };
   };
 }
 
-/** The disabled set (no disabled prop exists; transcribed, not painted). */
+/** The disabled set (painted per item through the optional `disabledItems`
+ * prop; the hub has no carousel-level disabled row). */
 export interface CarouselDisabledTokenContract {
   /** Static: composed with `container.opacity` (transcribed projection). */
   readonly container: {
@@ -194,11 +198,6 @@ function colorRef(role: RoleName) {
   return (md: BaseTheme) => md.sys.color[role];
 }
 
-/** A color reference in an ANIMATABLE slot (a View `borderColor`). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
 /** The hub's disabled container opacity (0.38) and the with-outline disabled
  * opacity (0.12), kept as literals in exactly one place. */
 const DISABLED_CONTAINER_OPACITY = 0.38;
@@ -217,12 +216,12 @@ export const CAROUSEL_TOKENS: ComponentDefaults<CarouselTokenContract> = {
   // md.comp.carousel-item.with-outline.* — the optional outlined variant.
   withOutline: {
     outline: {
-      color: animatedColorRef("outline"),
+      color: colorRef("outline"),
       width: 1,
     },
-    hover: { outline: { color: animatedColorRef("outline") } },
-    focus: { outline: { color: animatedColorRef("onSurface") } },
-    pressed: { outline: { color: animatedColorRef("outline") } },
+    hover: { outline: { color: colorRef("outline") } },
+    focus: { outline: { color: colorRef("onSurface") } },
+    pressed: { outline: { color: colorRef("outline") } },
     disabled: {
       outline: { color: colorRef("outline"), opacity: DISABLED_OUTLINE_OPACITY },
     },
