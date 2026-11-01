@@ -29,7 +29,8 @@ The app has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` r
 pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
 pnpm install        # repo tooling only; `nsh` itself needs no node_modules
 nsh check           # type check (TypeScript 7 native compiler, downloaded on first use)
-pnpm test           # tools/test-par.sh: the parallel headless runner (~80s, 68 files, 889 tests)
+pnpm test           # tools/test-par.sh: the parallel headless runner (~83s at 8 jobs,
+                    # ~69s at 10; 107 files, 894 tests)
 nsh test <file>     # run one test file while iterating; --filter NAME narrows to named tests
 nsh dev             # run with hot reload on this system's native host
 nsh build           # bundle and compile to QuickJS bytecode

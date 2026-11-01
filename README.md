@@ -392,7 +392,7 @@ From the repo root (per `AGENTS.md`):
 
 ```sh
 nsh check          # type check (TypeScript 7 native compiler)
-tools/test-par.sh  # full headless suite in parallel (68 files, 889 tests)
+tools/test-par.sh  # full headless suite in parallel (107 files, 894 tests)
                    # (`pnpm test` is the same runner; it gates on
                    #  tools/check-structure.mjs first)
 nsh test <file>    # one test file while iterating
