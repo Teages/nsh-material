@@ -47,6 +47,10 @@ import {
   SECONDARY_NAVIGATION_TAB_TOKENS,
 } from "../../src/components/tabs/tokens";
 import { SIDE_SHEET_TOKENS } from "../../src/components/side-sheet/tokens";
+import {
+  DIALOG_TOKENS,
+  FULL_SCREEN_DIALOG_TOKENS,
+} from "../../src/components/dialog/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -92,6 +96,17 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     // is "sheet.side", resolved as two path segments).
     family: "side-sheet",
     namespaces: [["comp.sheet.side", SIDE_SHEET_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    family: "dialog",
+    namespaces: [["comp.dialog", DIALOG_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    // The hub's second set: `md.comp.full-screen-dialog` (camelCased).
+    family: "full-screen-dialog",
+    namespaces: [
+      ["comp.fullScreenDialog", FULL_SCREEN_DIALOG_TOKENS as unknown as Record<string, unknown>],
+    ],
   },
   {
     family: "tabs",
@@ -178,7 +193,9 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   progress: /^comp\.progressIndicator\./,
   "loading-indicator": /^comp\.loadingIndicator\./,
   tabs: /^comp\.(primaryNavigationTab|secondaryNavigationTab)\./,
-  "side-sheet": /^comp\.sheet\.side\./, 
+  "side-sheet": /^comp\.sheet\.side\./,
+  dialog: /^comp\.dialog\./,
+  "full-screen-dialog": /^comp\.fullScreenDialog\./,
   "segmented-button": /^comp\.outlinedSegmentedButton\.(sm|md)\.container\.|^comp\.outlinedSegmentedButton\.(sm|md)\.withIcon\.icon\.|^comp\.outlinedSegmentedButton\.(outline|labelText|hover|focus|pressed|selected|unselected|disabled)\./,
 };
 
@@ -225,6 +242,11 @@ const LEGACY = [
   /^comp\.tabs\./,
   // The legacy SideSheet tree used the hyphenated namespace.
   /^comp\.side-sheet\./,
+  // The legacy Dialog tree nested the full-screen set under comp.dialog and
+  // kept flat container/icon/divider/headline/scrim rows.
+  /^comp\.dialog\.fullScreen\./,
+  /^comp\.dialog\.(container|icon|divider|headline|scrim)$/,
+  /^comp\.dialog\.action\.label\./,
 ];
 
 for (const { family, namespaces } of MIGRATED) {

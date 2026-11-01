@@ -231,7 +231,7 @@ import {
   withAlpha,
 } from "../../foundation/theme";
 import data from "./tokens.json";
-import dialogData from "../dialog/tokens.json";
+import { DIALOG_TOKENS, DIALOG_TOKEN_NAME, type DialogTokenContract } from "../dialog/tokens";
 import { clampStepMinutes, formatTime, format12h, from12h, normalizeTime, nowTime, parseTime, stepTime, to12h } from "../../foundation/time";
 import type { AmPm } from "../../foundation/time";
 import { TIME_PICKER_TOKENS, type TimePickerTokenContract } from "./tokens";
@@ -273,13 +273,6 @@ export type { AmPm } from "../../foundation/time";
 /** Android gets its pressed feedback from the native ripple (see
  * ../button/index.tsx's header); other platforms render the ported ink. */
 const IS_ANDROID = platform.os === "android";
-
-/** The dialog-set rows the time dialog borrows for its legacy additions
- * (the draft line renders the supporting-text style — see
- * behavior.quickPicks in the JSON). */
-const DLG = dialogData as unknown as {
-  supportingText: { typeRole: TypeRole };
-};
 
 
 
@@ -1902,6 +1895,10 @@ type TimePickerDialogOverlayProps = TimePickerDialogProps & { onExited: () => vo
  * `value` at mount — the DRAFT + CONFIRM POLICY's re-seed-on-open. */
 function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
   const tokens = useCompTokens<TimePickerTokenContract>("time-picker", TIME_PICKER_TOKENS);
+  // The dialog card's own tokens (the draft line uses the DIALOG set's
+  // supporting-text row, the cross-family borrow recorded in
+  // behavior.quickPicks) — read from the definition, never from its JSON.
+  const dialogTokens = useCompTokens<DialogTokenContract>(DIALOG_TOKEN_NAME, DIALOG_TOKENS);
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
@@ -2020,7 +2017,7 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
         </View>
         <View testID={props.testID ? `${props.testID}-draft` : undefined}>
           <Text
-            style={[typeStyle(DLG.supportingText.typeRole), { color: tokens.dialog.supportingText() }]}
+            style={[dialogTokens.supportingText.type(), { color: tokens.dialog.supportingText() }]}
           >
             {draftText()}
           </Text>

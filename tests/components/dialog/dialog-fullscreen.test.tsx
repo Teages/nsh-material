@@ -15,10 +15,6 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { DIALOG_TOKENS } from "../../../src/components/dialog/tokens";
-import dialogData from "../../../src/components/dialog/tokens.json";
-import { cornerRadius, type CornerToken } from "../../../src/foundation/theme";
-
 /** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
 const LIGHT = {
