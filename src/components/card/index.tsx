@@ -4,7 +4,7 @@
  * ../button/index.tsx is the reference implementation this follows).
  *
  * ── Where every value comes from ───────────────────────────────────────
- * The COLOR tables are component tokens in ./card-tokens (md.comp.card.*:
+ * The COLOR/dimension tables are component tokens in ./tokens.ts (md.comp.<variant>Card.*:
  * containers, state layers, the outlined per-state border and the disabled
  * rows — sources and androidx deltas cited there). This file keeps the
  * non-color data from ./tokens.json: corner medium (12dp), 16dp side
@@ -46,20 +46,16 @@ import type { GestureResponderEvent, JSX, PressEvent } from "nsh";
 import { computed } from "nsh";
 import { View, platform } from "nsh";
 
-import { CARD_TOKENS, type CardTokenContract } from "./tokens";
-import { useCompTokens } from "../../foundation/component-tokens";
-import { createRipple } from "../../foundation/ripple";
 import {
-  STATE_LAYER_OPACITY,
-  blend,
-  type CornerToken,
-  type ElevationLevel,
-  cornerRadius,
-  elevationStyle,
-  spring,
-  springTransition,
-  withAlpha,
-} from "../../foundation/theme";
+  CARD_TOKENS,
+  CARD_TOKEN_NAMES,
+  type CardTokenContract,
+  type CardVariantTokenContract,
+} from "./tokens";
+import { useCompTokens } from "../../foundation/component-tokens";
+import type { ComponentDefaults } from "../../foundation/component-tokens";
+import { createRipple } from "../../foundation/ripple";
+import { blend, spring, springTransition, withAlpha } from "../../foundation/theme";
 import data from "./tokens.json";
 
 export * from "./tokens";
@@ -83,28 +79,12 @@ export type CardProps = {
   testID?: string;
 };
 
-/** Typed views over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
-interface CardVariantData {
-  elevation: {
-    rest: ElevationLevel;
-    hover: ElevationLevel;
-    focus: ElevationLevel;
-    pressed: ElevationLevel;
-    disabled: ElevationLevel;
-  };
-  /** The non-color border column; the border COLORS live in ./card-tokens
-   * (md.comp.card.<variant>.outline/focusOutline/disabled.outline). */
-  outlineWidth: number;
-  outline?: { width: number };
-}
+/** The geometry columns ./tokens.json keeps (measurements, not tokens). */
 interface GeometryData {
-  corner: CornerToken;
   paddingH: number;
   paddingV: number;
 }
 
-const CARDS = data.variant as unknown as Record<CardVariant, CardVariantData>;
 const GEOMETRY = data.geometry as unknown as GeometryData;
 
 /** Android gets its pressed feedback from the native ripple (see the
@@ -118,33 +98,60 @@ const IS_ANDROID = platform.os === "android";
  * states. */
 export function Card(props: CardProps) {
   const variant = props.variant ?? "filled";
-  const v = CARDS[variant];
   const ripple = createRipple();
-  /** The Card's own component tokens (md.comp.card.*), bound to the nearest
-   * theme. Bound here, in the body, because a context lookup happens once;
-   * this is also why an UNREGISTERED card still renders: the defaults live in
-   * the component's definition, not in the app's theme type. */
-  const tokens = useCompTokens<CardTokenContract>("card", CARD_TOKENS);
-  /** The variant's token group — `variant` is fixed for the mount. */
+  /** The three hub sets are SEPARATE component-token namespaces (the hub
+   * spells the variant as a prefix: `md.comp.filled-card`), so each is bound
+   * under its own name. Bound here, in the body, because a context lookup
+   * happens once; this is also why an UNREGISTERED card still renders: the
+   * defaults live in the component's definitions, not in the app's theme
+   * type. */
+  const tokens = {
+    elevated: useCompTokens<CardTokenContract["elevated"]>(
+      CARD_TOKEN_NAMES.elevated,
+      CARD_TOKENS.elevated as ComponentDefaults<CardVariantTokenContract>,
+    ),
+    filled: useCompTokens<CardTokenContract["filled"]>(
+      CARD_TOKEN_NAMES.filled,
+      CARD_TOKENS.filled as ComponentDefaults<CardVariantTokenContract>,
+    ),
+    outlined: useCompTokens<CardTokenContract["outlined"]>(
+      CARD_TOKEN_NAMES.outlined,
+      CARD_TOKENS.outlined as ComponentDefaults<CardVariantTokenContract>,
+    ),
+  } satisfies { [K in CardVariant]: unknown };
+  /** The variant's token group. */
   const t = tokens[variant];
 
   // Only the values that are genuinely COMPUTED stay as accessors: the
   // disabled selection and the M3 state-layer composites (`blend`/`withAlpha`).
   // Every plain leaf below is read at its consuming JSX expression instead.
   const disabled = () => props.disabled === true;
+  const enabledContainer = () => t.container.color();
   const container = computed(() => {
-    const row = t.disabled.container();
-    return disabled() && row !== null ? row : t.container();
+    const row = t.disabled.container;
+    const color = row.color();
+    return disabled() && color !== null
+      ? withAlpha(color, row.opacity())
+      : enabledContainer();
   });
   const hoverLayer = computed(() =>
-    blend(t.container(), t.stateLayer(), STATE_LAYER_OPACITY.hover),
+    blend(enabledContainer(), t.hover.stateLayer.color(), t.hover.stateLayer.opacity()),
   );
   const focusLayer = computed(() =>
-    blend(t.container(), t.stateLayer(), STATE_LAYER_OPACITY.focus),
+    blend(enabledContainer(), t.focus.stateLayer.color(), t.focus.stateLayer.opacity()),
   );
   const pressedRipple = computed(() =>
-    withAlpha(t.stateLayer(), STATE_LAYER_OPACITY.pressed),
+    withAlpha(t.pressed.stateLayer.color(), t.pressed.stateLayer.opacity()),
   );
+  /** The disabled border, composited from its color + opacity tokens
+   * (`null` = draw no disabled border). */
+  const disabledBorder = () => {
+    const row = t.disabled.outline;
+    const color = row.color();
+    return color === null ? undefined : withAlpha(color as string, row.opacity());
+  };
+  const shadow = (row: { boxShadow: string | null }) =>
+    row.boxShadow === null ? {} : { boxShadow: row.boxShadow };
 
   /** Press handlers only run for actionable, enabled cards (the ripple
    * instance is inert otherwise). */
@@ -179,15 +186,15 @@ export function Card(props: CardProps) {
       class={props.class}
       style={[
         {
-          borderRadius: cornerRadius(GEOMETRY.corner, 0),
+          borderRadius: t.container.shape(),
           paddingLeft: GEOMETRY.paddingH,
           paddingRight: GEOMETRY.paddingH,
           paddingTop: GEOMETRY.paddingV,
           paddingBottom: GEOMETRY.paddingV,
           backgroundColor: container(),
-          borderWidth: v.outline ? v.outlineWidth : 0,
-          borderColor: t.outline() ?? undefined,
-          ...elevationStyle(v.elevation.rest),
+          borderWidth: t.outline.width(),
+          borderColor: t.outline.color() ?? undefined,
+          ...shadow(t.container.elevation()),
           // Clips the (non-Android) ink at the morphing rounded frame.
           overflow: "hidden",
           transitionProperty: "backgroundColor, borderColor, boxShadow",
@@ -199,7 +206,7 @@ export function Card(props: CardProps) {
         props.onPress
           ? {
               backgroundColor: hoverLayer(),
-              ...elevationStyle(v.elevation.hover),
+              ...shadow(t.hover.container.elevation()),
             }
           : undefined
       }
@@ -209,7 +216,7 @@ export function Card(props: CardProps) {
               backgroundColor: focusLayer(),
               // Outlined only: the focus row swaps the border to
               // on-surface (the set's one per-state outline change).
-              borderColor: t.focusOutline() ?? undefined,
+              borderColor: t.focus.outline.color() ?? undefined,
             }
           : undefined
       }
@@ -220,23 +227,23 @@ export function Card(props: CardProps) {
               // pressed (active wins over hover/focus); outlined's
               // pressed outline equals rest, so restore it against the
               // focus border.
-              boxShadow: elevationStyle(v.elevation.pressed).boxShadow ?? "none",
+              boxShadow: t.pressed.container.elevation().boxShadow ?? "none",
               // Outlined: the pressed outline equals rest — restore it
               // against the focus border (active wins over focus).
-              borderColor: t.outline() ?? undefined,
+              borderColor: t.pressed.outline.color() ?? undefined,
             }
           : undefined
       }
       disabledStyle={{
         // Elevated/filled: the hub's disabled container row; outlined: no
         // container row (keeps its surface) — both undefined-safe here.
-        backgroundColor: t.disabled.container() !== null ? container() : undefined,
-        borderColor: t.disabled.outline() !== null ? t.disabled.outline() ?? undefined : undefined,
+        backgroundColor: t.disabled.container.color() !== null ? container() : undefined,
+        borderColor: disabledBorder(),
       }}
     >
       {/* The pressed ink (non-Android): clipped by this view's own
           rounded frame (overflow:hidden above); color = on-surface. */}
-      {!IS_ANDROID && props.onPress ? ripple.ink(t.stateLayer()) : null}
+      {!IS_ANDROID && props.onPress ? ripple.ink(t.pressed.stateLayer.color()) : null}
       {props.children}
     </View>
   );

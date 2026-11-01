@@ -17,20 +17,32 @@ import {
   BUTTON_TOKENS,
   Card,
   CARD_TOKENS,
+  CARD_TOKEN_NAMES,
   createColorScheme,
   defineMaterialTheme,
   useCompTokens,
   withAlpha,
-  STATE_LAYER_OPACITY,
   type ButtonTokenContract,
-  type CardTokenContract,
+  type CardVariantTokenContract,
+  type ComponentDefaults,
 } from "../../src";
 
 /** The Card pilot registers with its EXPLICIT contract, so the app's
- * `md.comp.card.*` and `overrides.comp.card.*` keep the declared value types
+ * `md.comp.<variant>Card.*` and `overrides.comp.<variant>Card.*` keep the
+ * declared value types
  * (not the narrow types of the defaults' expressions). */
-const app = defineMaterialTheme<{ button: ButtonTokenContract; card: CardTokenContract }>({
-  comp: { button: BUTTON_TOKENS, card: CARD_TOKENS },
+const app = defineMaterialTheme<{
+  button: ButtonTokenContract;
+  filledCard: CardVariantTokenContract;
+  elevatedCard: CardVariantTokenContract;
+  outlinedCard: CardVariantTokenContract;
+}>({
+  comp: {
+    button: BUTTON_TOKENS,
+    filledCard: CARD_TOKENS.filled as ComponentDefaults<CardVariantTokenContract>,
+    elevatedCard: CARD_TOKENS.elevated as ComponentDefaults<CardVariantTokenContract>,
+    outlinedCard: CARD_TOKENS.outlined as ComponentDefaults<CardVariantTokenContract>,
+  },
 });
 
 const GREEN = "#00ff00";
@@ -43,19 +55,26 @@ const NATIVE = createAnimatedValue(0).interpolate({
 
 function CardProbe(props: { prefix: string }) {
   const md = app.useTheme();
-  const tokens = useCompTokens<CardTokenContract>("card", CARD_TOKENS);
+  const tokens = useCompTokens<CardVariantTokenContract>(
+    CARD_TOKEN_NAMES.filled,
+    CARD_TOKENS.filled as ComponentDefaults<CardVariantTokenContract>,
+  );
+  const outlined = useCompTokens<CardVariantTokenContract>(
+    CARD_TOKEN_NAMES.outlined,
+    CARD_TOKENS.outlined as ComponentDefaults<CardVariantTokenContract>,
+  );
   return (
     <View class="flex-col">
       <Card testID={`fx-${props.prefix}-card`} variant="filled">
-        <Text style={{ color: withAlpha(tokens.filled.stateLayer(), STATE_LAYER_OPACITY.pressed) }}>{`${props.prefix} card`}</Text>
+        <Text style={{ color: withAlpha(tokens.pressed.stateLayer.color(), tokens.pressed.stateLayer.opacity()) }}>{`${props.prefix} card`}</Text>
       </Card>
-      <Text testID={`fx-${props.prefix}-container`}>{`${props.prefix} container ${tokens.filled.container()}`}</Text>
+      <Text testID={`fx-${props.prefix}-container`}>{`${props.prefix} container ${tokens.container.color()}`}</Text>
       <Text testID={`fx-${props.prefix}-token`}>
-        {`${props.prefix} token ${md.comp.card.filled.container()}`}
+        {`${props.prefix} token ${md.comp.filledCard.container.color()}`}
       </Text>
       <Text testID={`fx-${props.prefix}-disabled-native`}>
-        {`${props.prefix} disabled ${tokens.filled.disabled.container() === NATIVE}/${
-          md.comp.card.outlined.disabled.outline() === NATIVE
+        {`${props.prefix} native ${outlined.outline.color() === NATIVE}/${
+          md.comp.outlinedCard.outline.color() === NATIVE
         }`}
       </Text>
     </View>
@@ -70,10 +89,10 @@ function App() {
         <app.Provider
           overrides={{
             comp: {
-              card: {
-                filled: { container: GREEN, disabled: { container: NATIVE } },
-                outlined: { disabled: { outline: NATIVE } },
-              },
+              filledCard: { container: { color: GREEN } },
+              // The ENABLED outline is the animated leaf: a native node
+              // override must come back by identity.
+              outlinedCard: { outline: { color: NATIVE } },
             },
           }}
         >

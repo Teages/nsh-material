@@ -1,20 +1,27 @@
 /**
- * The Card family's component tokens (md.comp.card.*).
+ * The Card family's component tokens (`md.comp.<variant>Card.*`).
+ *
+ * The hub spells the variant as a PREFIX (`md.comp.filled-card`,
+ * `md.comp.elevated-card`, `md.comp.outlined-card`), so each set is its own
+ * component-token namespace (CARD_TOKEN_NAMES) rather than a child of one
+ * `comp.card` tree. A theme registers/overrides them under those three names.
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`(md) => md.sys.color.surfaceContainerHighest`, resolved in the scope
- * that reads the card) or an explicit DERIVATION
- * (`derive((md) => withAlpha(md.sys.color.surfaceVariant(), 0.38))` → the
- * filled disabled container). Geometry, elevation, shapes and behavior stay in
- * ./tokens.json — this file owns the color tables only.
+ * that reads the card), and every dimension leaf is nsh-native: the container
+ * shape is a live `md.sys.shape.corner.medium` reference (a `borderRadius`
+ * number), each elevation is a whole `md.sys.elevation.level*` row (dp +
+ * `boxShadow`), and the state-layer / disabled opacities are numbers composed
+ * with `withAlpha` at read time. `./tokens.json` keeps only the elevation
+ * level rows, the border width and the (measurement, not token) paddings.
  *
- * Leaf contracts: the outlined border leaves (`outline`, `focusOutline`) are
- * `AnimatedColor` — their every consumer is a View `borderColor` slot, which
- * nsh animates, so a theme may override them with an `AnimatedNode`. Every
- * other leaf stays `StaticColor`: the containers/state layers also feed
- * `blend(...)` composites and the ripple/`withAlpha` pressed ink (md.comp.card
- * rows are shared by the flat hover/focus layers), and the disabled rows are
- * `withAlpha` derivations.
+ * Leaf contracts: `outline.color` (enabled / focus / pressed / disabled) is
+ * `AnimatedColor | null` — its every consumer is a View `borderColor` slot,
+ * which nsh animates, so a theme may override it with an `AnimatedNode`; the
+ * disabled container/outline colors are `StaticColor` because the renderer
+ * composes them with their `.opacity` token via `withAlpha`. Every other leaf
+ * stays static: the containers and state layers feed `blend(...)` composites
+ * and the ripple/`withAlpha` pressed ink.
  *
  * ## Where the tables come from
  *
@@ -57,107 +64,153 @@
  *
  * ## Paths (the override keys)
  *
- *   md.comp.card.<variant>.{container,stateLayer,outline,focusOutline}
- *   md.comp.card.<variant>.disabled.{container,outline}
+ *   md.comp.<variant>Card.container.{color,elevation,shape}
+ *   md.comp.<variant>Card.outline.{color,width}
+ *   md.comp.<variant>Card.{hover,focus,pressed}.stateLayer.{color,opacity}
+ *   md.comp.<variant>Card.{hover,focus,pressed}.container.elevation
+ *   md.comp.<variant>Card.{hover,focus,pressed}.outline.color
+ *   md.comp.<variant>Card.disabled.container.{color,elevation,opacity}
+ *   md.comp.<variant>Card.disabled.outline.{color,opacity}
  */
 
-import { derive } from "../../foundation/component-tokens";
-import type {
-  AnimatedColor,
-  ComponentDefaults,
-  StaticColor,
-} from "../../foundation/component-tokens";
-import { withAlpha } from "../../foundation/theme";
+import type { AnimatedColor, ComponentDefaults, StaticColor } from "../../foundation/component-tokens";
+import type { BaseTheme, ElevationRow } from "../../foundation/material-theme";
+import type { CornerToken, ElevationLevel, RoleName } from "../../foundation/theme";
+import data from "./tokens.json";
 
-/**
- * The Card's PUBLIC value contract, declared BEFORE its defaults.
+/** One interaction row of a card set (`hover` / `focus` / `pressed`): the
+ * state layer's color and opacity as SEPARATE tokens (the hub's shape) plus
+ * the state's container elevation and border color. */
+export interface CardStateTokenContract {
+  stateLayer: { color: StaticColor; opacity: number };
+  container: { elevation: ElevationRow };
+  outline: { color: AnimatedColor | null };
+}
+
+/** One card set's PUBLIC contract (`md.comp.<variant>Card.*`): the hub's
+ * container color/elevation/shape, the border, the three interaction rows and
+ * the disabled rows.
  *
- * Each leaf names the value nsh's consuming field accepts, not the literal a
- * default happens to use: `container`/`stateLayer` are `StaticColor` because
- * every consumer blends them (`blend(...)`, `withAlpha` ripple/ink); the two
- * border leaves are `AnimatedColor | null` because they land only in View
- * `borderColor` and `null` is the hub's "no border" row. `disabled.*` keeps
- * `null` meaningful — `disabled.container: null` = keep the enabled container,
- * `disabled.outline: null` = draw no disabled border — while still allowing an
- * override to supply a real color.
- *
- * This interface is the single source for the component read
- * (`useCompTokens<CardTokenContract>`), the resolver tree
- * (`ComponentTokenTree<CardTokenContract>`), the app's `md.comp.card.*` and
- * `overrides.comp.card.*`. The defaults below are CHECKED against it
- * (`ComponentDefaults<CardTokenContract>`), so a wrong or missing default is
- * a compile error; nothing is inferred back from `typeof CARD_TOKENS`.
- */
+ * Value channels: `container.color`/`stateLayer.color` are `StaticColor`
+ * because the card blends them for the flat hover/focus layers and the
+ * `withAlpha` ripple/ink; `outline.color` (and the disabled border) is
+ * `AnimatedColor | null` because it lands only in View `borderColor`;
+ * `container.shape` is the resolved `borderRadius` number in pt, a live
+ * reference to `md.sys.shape.corner.medium`; every elevation leaf is the
+ * whole `md.sys.elevation.level*` row (dp + the nsh `boxShadow` channel).
+ * `disabled.container.color: null` keeps the enabled container (the outlined
+ * row's hub value). */
 export interface CardVariantTokenContract {
-  /** The variant's enabled/disabled container fill. Static: the card passes
-   * it through `blend(...)` for the flat hover/focus layers too. */
-  container: StaticColor;
-  /** The state-layer color. Static: `blend(...)` plus the `withAlpha`
-   * ripple/ink colors consume it. */
-  stateLayer: StaticColor;
-  /** Rest/hover border → View `borderColor` (animatable); `null` = no
-   * border for the elevated/filled rows. */
-  outline: AnimatedColor | null;
-  /** Focus border → View `borderColor` (animatable); `null` = keep the rest
-   * border. Outlined swaps it to on-surface. */
-  focusOutline: AnimatedColor | null;
+  container: { color: StaticColor; elevation: ElevationRow; shape: number };
+  outline: { color: AnimatedColor | null; width: number };
+  hover: CardStateTokenContract;
+  focus: CardStateTokenContract;
+  pressed: CardStateTokenContract;
   disabled: {
-    /** The disabled fill → final View `backgroundColor` (the enabled
-     * container is only the fallback; `blend` never reads this leaf).
-     * `null` keeps the enabled container (the outlined row's hub value). */
-    container: AnimatedColor | null;
-    /** The disabled border → View `borderColor` (animatable). `null` draws
-     * no disabled border. */
-    outline: AnimatedColor | null;
+    container: { color: StaticColor | null; elevation: ElevationRow; opacity: number };
+    outline: { color: AnimatedColor | null; opacity: number };
   };
 }
 
-/** `md.comp.card.<variant>.*` — one contract per variant. */
+/** `md.comp.{filled,elevated,outlined}Card.*` — one contract per hub set. */
 export interface CardTokenContract {
   elevated: CardVariantTokenContract;
   filled: CardVariantTokenContract;
   outlined: CardVariantTokenContract;
 }
 
-/** `md.comp.card.*` — the Card family's color token DEFINITIONS, checked
- * against the contract above. Every leaf is still a literal, a reference
- * (resolved in the reading scope) or a `derive(...)`; the annotation fixes the
- * public value type without changing a single design value. */
+/** The non-color design data of one variant row in ./tokens.json. */
+interface VariantData {
+  elevation: {
+    rest: ElevationLevel;
+    hover: ElevationLevel;
+    focus: ElevationLevel;
+    pressed: ElevationLevel;
+    disabled: ElevationLevel;
+  };
+  outlineWidth: number;
+}
+
+const VARIANTS = data.variant as unknown as Record<keyof CardTokenContract, VariantData>;
+const CORNER = data.geometry.corner.shape as CornerToken;
+
+/** The token namespace names of the three hub sets. The hub spells the
+ * variant as a PREFIX (`md.comp.filled-card`), so each set is its own
+ * component-token namespace rather than a child of `comp.card`. */
+export const CARD_TOKEN_NAMES = {
+  elevated: "elevatedCard",
+  filled: "filledCard",
+  outlined: "outlinedCard",
+} as const;
+
+function colorRef(role: RoleName) {
+  return (md: BaseTheme) => md.sys.color[role];
+}
+
+function elevationRef(level: ElevationLevel) {
+  return (md: BaseTheme) => md.sys.elevation[level];
+}
+
+/** One card set: the container row, the outline, the three interaction rows
+ * and the disabled rows, all built from ./tokens.json + the system roles. */
+function variantTokens(
+  variant: keyof CardTokenContract,
+  containerRole: RoleName,
+  disabled: { color: RoleName | null; outline: RoleName | null },
+): ComponentDefaults<CardVariantTokenContract> {
+  const v = VARIANTS[variant];
+  const state = (
+    kind: "hover" | "focus" | "pressed",
+    outline: RoleName | null,
+  ): ComponentDefaults<CardStateTokenContract> => ({
+    stateLayer: {
+      color: colorRef("onSurface"),
+      opacity: (md) => md.sys.state[kind].stateLayerOpacity,
+    },
+    container: { elevation: elevationRef(v.elevation[kind]) },
+    outline: { color: outline === null ? null : colorRef(outline) },
+  });
+  return {
+    container: {
+      color: colorRef(containerRole),
+      elevation: elevationRef(v.elevation.rest),
+      shape: (md) => md.sys.shape.corner[CORNER],
+    },
+    outline: {
+      color: variant === "outlined" ? colorRef("outlineVariant") : null,
+      width: v.outlineWidth,
+    },
+    hover: state("hover", variant === "outlined" ? "outlineVariant" : null),
+    // The outlined set's ONE per-state border change: focus → on-surface.
+    focus: state("focus", variant === "outlined" ? "onSurface" : null),
+    pressed: state("pressed", variant === "outlined" ? "outlineVariant" : null),
+    disabled: {
+      container: {
+        color: disabled.color === null ? null : colorRef(disabled.color),
+        elevation: elevationRef(v.elevation.disabled),
+        opacity: 0.38,
+      },
+      outline: {
+        color: disabled.outline === null ? null : colorRef(disabled.outline),
+        opacity: disabled.outline === null ? 0 : 0.12,
+      },
+    },
+  };
+}
+
+/** `md.comp.<variant>Card.*` — the Card family's token definitions, CHECKED
+ * against the contract above. */
 export const CARD_TOKENS: ComponentDefaults<CardTokenContract> = {
-  elevated: {
-    container: (md) => md.sys.color.surfaceContainerLow,
-    stateLayer: (md) => md.sys.color.onSurface,
-    // Elevated cards have no border (the enabled/disabled outline rows are
-    // absent from the set).
+  elevated: variantTokens("elevated", "surfaceContainerLow", {
+    color: "surface",
     outline: null,
-    focusOutline: null,
-    disabled: {
-      container: derive((md) => withAlpha(md.sys.color.surface(), 0.38)),
-      outline: null,
-    },
-  },
-  filled: {
-    container: (md) => md.sys.color.surfaceContainerHighest,
-    stateLayer: (md) => md.sys.color.onSurface,
+  }),
+  filled: variantTokens("filled", "surfaceContainerHighest", {
+    color: "surfaceVariant",
     outline: null,
-    focusOutline: null,
-    disabled: {
-      // The exact hub row (themeGap RESOLVED 2026-10-30).
-      container: derive((md) => withAlpha(md.sys.color.surfaceVariant(), 0.38)),
-      outline: null,
-    },
-  },
-  outlined: {
-    container: (md) => md.sys.color.surface,
-    stateLayer: (md) => md.sys.color.onSurface,
-    outline: (md) => md.sys.color.outlineVariant,
-    // FOCUS swaps the border to on-surface (the one per-state change).
-    focusOutline: (md) => md.sys.color.onSurface,
-    disabled: {
-      // No outlined disabled.container row: the container keeps the enabled
-      // surface.
-      container: null,
-      outline: derive((md) => withAlpha(md.sys.color.outline(), 0.12)),
-    },
-  },
+  }),
+  outlined: variantTokens("outlined", "surface", {
+    color: null,
+    outline: "outline",
+  }),
 };

@@ -168,8 +168,17 @@ override today reads the node (Button's size rows do).
 `leadingSpace`, `labelText`, `outlined.outline.width`, … . Values are
 nsh-native (a length is a pt number, `labelText` is a whole `TextStyle`,
 shape rows are resolved `borderRadius` numbers); multi-word segments are
-camelCased (`labelText` for the hub's `label-text`) and `md.sys.type` keeps
-its established name for the hub's `md.sys.typescale`.
+camelCased (`labelText` for the hub's `label-text`, `stateLayer` for
+`state-layer`) and `md.sys.type` keeps its established name for the hub's
+`md.sys.typescale`. Card is the second migrated family: the hub prefixes its
+variant (`md.comp.filled-card`), so it owns three namespaces
+(`comp.filledCard` / `comp.elevatedCard` / `comp.outlinedCard`, see
+`CARD_TOKEN_NAMES`), and its container shape / elevation / state-layer and
+disabled opacities are the tokens the renderer reads.
+`tests/foundation/token-naming.test.tsx` is the progressive guard: a family is
+added to its MIGRATED table once its paths and dimension rows are spec-shaped,
+and the guard fails if it drifts back (the remaining families are listed there
+as the backlog).
 
 **Type roles are read as a whole row.** `typeStyle("<role>")` (from
 `foundation/theme`, rows in `tokens/sys.json`) gives size, line height, weight
@@ -259,7 +268,7 @@ tests/                mirrors src/; no test file lives under src/
   `derive(...)`; the contract type parameter publishes platform value types
   instead of the narrowed literals. The app registers the same defaults under
   the same key (`defineMaterialTheme({ comp: { card: CARD_DEFAULTS } })` —
-  registration key = name) to expose and override `md.comp.card.*`. Trees are
+  registration key = name) to expose and override `md.comp.<name>.*`. Trees are
   cached per (scope, name, defaults); different defaults under the same name
   share the override address but stay separate definitions. A color contract names
   its consuming nsh slot: `AnimatedColor` (`ViewStyle["backgroundColor"]`) where

@@ -21,7 +21,11 @@ import { describe, expect, open, test } from "nsh/test";
 import { tokenPath } from "../../src/foundation/material-theme";
 
 import { BUTTON_TOKENS, CARD_TOKENS, createColorScheme, defineMaterialTheme } from "../../src/index";
-import type { ButtonTokenContract, CardTokenContract } from "../../src/index";
+import type {
+  ButtonTokenContract,
+  CardVariantTokenContract,
+  ComponentDefaults,
+} from "../../src/index";
 import { componentTokenTree } from "../../src/foundation/component-tokens";
 import { BASELINE_COLOR, withAlpha } from "../../src/foundation/theme";
 
@@ -30,8 +34,18 @@ const CARD_FIXTURE = "../../playground/fixtures/component-tokens-card.tsx";
 
 /** The same registration the card fixture uses, for the TYPE-level assertion
  * below (defineMaterialTheme is pure configuration — no rendering involved). */
-const app = defineMaterialTheme<{ button: ButtonTokenContract; card: CardTokenContract }>({
-  comp: { button: BUTTON_TOKENS, card: CARD_TOKENS },
+const app = defineMaterialTheme<{
+  button: ButtonTokenContract;
+  filledCard: CardVariantTokenContract;
+  elevatedCard: CardVariantTokenContract;
+  outlinedCard: CardVariantTokenContract;
+}>({
+  comp: {
+    button: BUTTON_TOKENS,
+    filledCard: CARD_TOKENS.filled as ComponentDefaults<CardVariantTokenContract>,
+    elevatedCard: CARD_TOKENS.elevated as ComponentDefaults<CardVariantTokenContract>,
+    outlinedCard: CARD_TOKENS.outlined as ComponentDefaults<CardVariantTokenContract>,
+  },
 });
 const INNER = createColorScheme("#ff0000");
 const OUTER = createColorScheme("#6750a4");
@@ -76,17 +90,19 @@ describe("component tokens: definitions", () => {
 describe("component tokens: multi-component registration", () => {
   test("each registered component reads its own namespace", async () => {
     const app = await open(CARD_FIXTURE, { clock: {} });
-    // card.filled.container = sys.color.surfaceContainerHighest, read through
-    // the app's md.comp.card.* — the same resolver the card paints with.
+    // filledCard.container.color = sys.color.surfaceContainerHighest, read
+    // through the app's md.comp.filledCard.* — the same resolver the card
+    // paints with.
     expect(app.texts()).toContain(`base token ${OUTER.light.surfaceContainerHighest}`);
     expect(app.texts()).toContain(`base container ${OUTER.light.surfaceContainerHighest}`);
   });
 
-  test("a native node disabled override reaches the Card by identity", async () => {
+  test("a native node outline override reaches the Card by identity", async () => {
     const app = await open(CARD_FIXTURE, { clock: {} });
-    // The default (withAlpha) rows are NOT the node; the app override is.
-    expect(app.texts()).toContain("base disabled false/false");
-    expect(app.texts()).toContain("ov disabled true/true");
+    // The ENABLED outline is the card's animated leaf: the default is a
+    // system reference, the app override is the node itself.
+    expect(app.texts()).toContain("base native false/false");
+    expect(app.texts()).toContain("ov native true/true");
   });
 
   test("an override stays inside the component it names", async () => {
@@ -109,7 +125,7 @@ describe("component tokens: multi-component registration", () => {
     // directive — a real signal, not a silent pass.
     type Theme = ReturnType<typeof app.useTheme>;
     const typeOnly = (theme: Theme) => {
-      theme.comp.card.filled.container();
+      theme.comp.filledCard.container.color();
       // @ts-expect-error slider is not registered in this app's theme
       theme.comp.slider.item.active.icon;
     };

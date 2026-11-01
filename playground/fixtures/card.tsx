@@ -26,14 +26,18 @@ import {
   Card,
   type CardVariant,
   CARD_TOKENS,
+  CARD_TOKEN_NAMES,
   useCompTokens,
   Divider,
   DIVIDER_TOKENS,
   blend,
   withAlpha,
-  STATE_LAYER_OPACITY,
 } from "../../src";
-import type { CardTokenContract, DividerTokenContract } from "../../src";
+import type {
+  CardVariantTokenContract,
+  ComponentDefaults,
+  DividerTokenContract,
+} from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -86,10 +90,24 @@ function StaticCard(props: { id: string; variant: CardVariant }) {
 function CardDemoApp() {
   // The components' own token trees, bound in this fixture body exactly as the
   // components bind them (the probes then read the same resolved values).
-  const cardTokens = useCompTokens<CardTokenContract>("card", CARD_TOKENS);
+  const cardTokens = {
+    elevated: useCompTokens<CardVariantTokenContract>(CARD_TOKEN_NAMES.elevated, CARD_TOKENS.elevated as ComponentDefaults<CardVariantTokenContract>),
+    filled: useCompTokens<CardVariantTokenContract>(CARD_TOKEN_NAMES.filled, CARD_TOKENS.filled as ComponentDefaults<CardVariantTokenContract>),
+    outlined: useCompTokens<CardVariantTokenContract>(CARD_TOKEN_NAMES.outlined, CARD_TOKENS.outlined as ComponentDefaults<CardVariantTokenContract>),
+  };
   const dividerTokens = useCompTokens<DividerTokenContract>("divider", DIVIDER_TOKENS);
-  const layer = (variant: CardVariant, alpha: number) =>
-    blend(cardTokens[variant].container(), cardTokens[variant].stateLayer(), alpha);
+  const layer = (variant: CardVariant, kind: "hover" | "focus") => {
+    const t = cardTokens[variant][kind];
+    return blend(cardTokens[variant].container.color(), t.stateLayer.color(), t.stateLayer.opacity());
+  };
+  const disabledContainer = (t: typeof cardTokens.filled) => {
+    const row = t.disabled.container;
+    return row.color() === null ? t.container.color() : withAlpha(row.color() as string, row.opacity());
+  };
+  const disabledOutline = (t: typeof cardTokens.filled) => {
+    const row = t.disabled.outline;
+    return row.color() === null ? undefined : withAlpha(row.color() as string, row.opacity());
+  };
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 14, padding: 16 }}>
@@ -109,23 +127,23 @@ function CardDemoApp() {
         {/* Resolver probes — the containers/outlines/state layers
             (see the header's evidence boundary): every resolved value
             rides the probe text's COLOR. */}
-        <Probe id="probe-filled-container" color={cardTokens.filled.container()} />
-        <Probe id="probe-elevated-container" color={cardTokens.elevated.container()} />
-        <Probe id="probe-outlined-container" color={cardTokens.outlined.container()} />
-        <Probe id="probe-outlined-outline" color={cardTokens.outlined.outline()} />
-        <Probe id="probe-outlined-focus-outline" color={cardTokens.outlined.focusOutline()} />
-        <Probe id="probe-filled-hover-layer" color={layer("filled", STATE_LAYER_OPACITY.hover)} />
-        <Probe id="probe-filled-focus-layer" color={layer("filled", STATE_LAYER_OPACITY.focus)} />
-        <Probe id="probe-elevated-hover-layer" color={layer("elevated", STATE_LAYER_OPACITY.hover)} />
-        <Probe id="probe-pressed-base" color={cardTokens.filled.stateLayer()} />
-        <Probe id="probe-pressed-ripple" color={withAlpha(cardTokens.filled.stateLayer(), STATE_LAYER_OPACITY.pressed)} />
-        <Probe id="probe-disabled-elevated-container" color={cardTokens.elevated.disabled.container()} />
-        <Probe id="probe-disabled-outlined-outline" color={cardTokens.outlined.disabled.outline()} />
-        <Probe id="probe-disabled-outlined-container" color={cardTokens.outlined.disabled.container() ?? cardTokens.outlined.container()} />
+        <Probe id="probe-filled-container" color={cardTokens.filled.container.color()} />
+        <Probe id="probe-elevated-container" color={cardTokens.elevated.container.color()} />
+        <Probe id="probe-outlined-container" color={cardTokens.outlined.container.color()} />
+        <Probe id="probe-outlined-outline" color={cardTokens.outlined.outline.color() ?? undefined} />
+        <Probe id="probe-outlined-focus-outline" color={cardTokens.outlined.focus.outline.color() ?? undefined} />
+        <Probe id="probe-filled-hover-layer" color={layer("filled", "hover")} />
+        <Probe id="probe-filled-focus-layer" color={layer("filled", "focus")} />
+        <Probe id="probe-elevated-hover-layer" color={layer("elevated", "hover")} />
+        <Probe id="probe-pressed-base" color={cardTokens.filled.pressed.stateLayer.color()} />
+        <Probe id="probe-pressed-ripple" color={withAlpha(cardTokens.filled.pressed.stateLayer.color(), cardTokens.filled.pressed.stateLayer.opacity())} />
+        <Probe id="probe-disabled-elevated-container" color={disabledContainer(cardTokens.elevated)} />
+        <Probe id="probe-disabled-outlined-outline" color={disabledOutline(cardTokens.outlined)} />
+        <Probe id="probe-disabled-outlined-container" color={disabledContainer(cardTokens.outlined)} />
         {/* Filled's exact disabled row: surfaceVariant @0.38 (the
             themeGap RESOLVED 2026-10-30; the whole-card-opacity fallback
             is retired). */}
-        <Probe id="probe-disabled-filled-container" color={cardTokens.filled.disabled.container()} />
+        <Probe id="probe-disabled-filled-container" color={disabledContainer(cardTokens.filled)} />
         <Probe id="probe-divider-color" color={dividerTokens.color()} />
 
         {/* Dividers: full width, then the three inset modes (the
