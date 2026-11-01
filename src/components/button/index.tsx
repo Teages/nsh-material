@@ -62,7 +62,9 @@ import {
   type ButtonTokenContract,
 } from "./tokens";
 import {
+  ICON_BUTTON_SIZE_TOKENS,
   ICON_BUTTON_TOKENS,
+  type IconButtonInteractionContract,
   type IconButtonTokenContract,
 } from "./icon-button-tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
@@ -73,23 +75,17 @@ import type { ElevationRow } from "../../foundation/material-theme";
 import { CircularProgress } from "../progress";
 import { createRipple } from "../../foundation/ripple";
 import {
-  STATE_LAYER_OPACITY,
   blend,
-  type CornerToken,
   type ElevationLevel,
   type RoleName,
-  type SpringToken,
   type TypeRole,
-  cornerRadius,
   elevationStyle,
   hitSlopForTarget,
-  spring,
   springTransition,
   typeStyle,
   withAlpha,
 } from "../../foundation/theme";
 import buttonData from "./tokens.json";
-import iconButtonData from "./icon-button.json";
 
 export * from "./tokens";
 export * from "./icon-button-tokens";
@@ -514,84 +510,79 @@ export interface IconButtonProps {
   testID?: string;
 }
 
-/** Typed view over the JSON's size sets (same cast rationale as VariantData
- * above). The COLOR rows live in ./icon-button-tokens.ts as md.comp.* tokens. */
-interface IconButtonSizeData {
-  height: number;
-  iconSize: number;
-  narrowLeadingSpace: number;
-  narrowTrailingSpace: number;
-  defaultLeadingSpace: number;
-  defaultTrailingSpace: number;
-  wideLeadingSpace: number;
-  wideTrailingSpace: number;
-  shapeRound: CornerToken | "full";
-  shapeSquare: CornerToken | "full";
-  selectedShapeRound: CornerToken | "full";
-  selectedShapeSquare: CornerToken | "full";
-  pressedShape: CornerToken | "full";
-  pressSpring: SpringToken;
-  outlineWidth: number;
+/** One interaction row's state layer as the renderer consumes it. */
+export interface IconButtonStateLayerValues {
+  color: string;
+  opacity: number;
 }
 
-const ICON_BUTTON_SIZES = iconButtonData.size as unknown as Record<string, IconButtonSizeData>;
-
-/** Button-scale names → the JSON's hub token-set keys (the JSON keeps the
- * hub's md.comp.icon-button.(x)small… names; the API speaks Button). */
-const ICON_BUTTON_SIZE_KEYS: Record<IconButtonSize, string> = {
-  xs: "xsmall",
-  sm: "small",
-  md: "medium",
-  lg: "large",
-  xl: "xlarge",
-};
-
-/** The leading/trailing space pair per hub width configuration. */
-const ICON_BUTTON_WIDTH_SPACES: Record<
-  IconButtonWidth,
-  (s: IconButtonSizeData) => { leading: number; trailing: number }
-> = {
-  narrow: (s) => ({ leading: s.narrowLeadingSpace, trailing: s.narrowTrailingSpace }),
-  default: (s) => ({ leading: s.defaultLeadingSpace, trailing: s.defaultTrailingSpace }),
-  wide: (s) => ({ leading: s.wideLeadingSpace, trailing: s.wideTrailingSpace }),
-};
+/** The resolved colors of an IconButton for one variant + toggle/disabled
+ * state. `container`/`outline` null = transparent / no border; the three
+ * interaction rows carry the spec's state-layer COLOR and OPACITY. */
+export interface IconButtonColors {
+  container: string | null;
+  content: string;
+  outline: AnimatedColor | null;
+  hovered: IconButtonStateLayerValues;
+  focused: IconButtonStateLayerValues;
+  pressed: IconButtonStateLayerValues;
+}
 
 /** The colors of an IconButton for a variant + toggle/disabled state, read
- * from the component token tree (md.comp.icon-button.*) — null = transparent /
- * no border. Exported because the headless tests can only read TEXT spans
- * (spanStyle) and the button's content is a Canvas icon — the fixture binds
- * probe Texts to this same resolver; the CDP probe is the visual cross-check
- *. The token tree is a REQUIRED argument:
- * it comes from `useCompTokens` in a component body, never from a context
- * lookup in a parameter default.
+ * from the component token tree (`md.comp.icon-button.*`) — the spec's row
+ * shape: the nontoggle default row, `disabled`, `unselected` and `selected`,
+ * each with `hovered`/`focused`/`pressed` interaction rows.
+ *
+ * The TOGGLE sets engage only when the caller passed `selected`; a button
+ * without it uses the variant's default row (filled default = primary, NOT
+ * the toggle-unselected surface-container row). This is the SAME resolver the
+ * component runs and the same paths a theme's
+ * `useTheme().comp.iconButton.*` reads, so a caller cannot observe a
+ * different value than the one painted. Exported because the headless tests
+ * can only read TEXT spans (spanStyle) and the button's content is a Canvas
+ * icon — the fixture binds probe Texts to this same resolver; the CDP probe
+ * is the visual cross-check. `tokens` is REQUIRED: it comes from
+ * `useCompTokens` in a component body, never from a context lookup in a
+ * parameter default. Pure data: call it inside JSX/computed when it must be
+ * reactive (each token read is tracked).
  */
 export function iconButtonColors(
   variant: IconButtonVariant,
   state: { selected?: boolean; disabled?: boolean },
   tokens: ComponentTokenTree<IconButtonTokenContract>,
-): { container: string | null; content: string; stateLayer: string; outline: AnimatedColor | null } {
+): IconButtonColors {
   const v = tokens[variant];
-  const selected = state.selected ?? false;
-  if (state.disabled) {
-    const d = v.disabled;
-    const container = selected ? d.selectedContainer() : d.container();
-    return {
-      container,
-      content: d.content(),
-      // Unused while disabled (the engine skips hover/focus/active);
-      // reported for completeness.
-      stateLayer: (selected ? v.selected : v.unselected).stateLayer(),
-      // The border survives only where the disabled state has no fill
-      // (the outlined unselected row).
-      outline: d.outline() === null || container !== null ? null : d.outline(),
-    };
-  }
-  const st = selected ? v.selected : v.unselected;
+  const toggle =
+    state.selected === undefined ? null : state.selected ? v.selected : v.unselected;
+  const set = toggle ?? v;
+  const disabled = toggle?.disabled ?? v.disabled;
+  const off = state.disabled === true;
+  const containerColor = off ? disabled.container.color() : set.container.color();
+  const container =
+    containerColor === null
+      ? null
+      : off
+        ? withAlpha(containerColor, disabled.container.opacity())
+        : containerColor;
+  const content = off
+    ? withAlpha(disabled.icon.color(), disabled.icon.opacity())
+    : set.icon.color();
+  const layer = (
+    row: ComponentTokenTree<IconButtonInteractionContract>,
+  ): IconButtonStateLayerValues => ({
+    color: row.stateLayer.color(),
+    opacity: row.stateLayer.opacity(),
+  });
   return {
-    container: st.container(),
-    content: st.content(),
-    stateLayer: st.stateLayer(),
-    outline: st.outline(),
+    container,
+    content,
+    outline: off ? disabled.outline.color() : set.outline.color(),
+    // While disabled the engine skips hover/focus/active; the enabled rows
+    // are reported for completeness (the resolved sets still switch with
+    // `selected`).
+    hovered: layer(set.hovered),
+    focused: layer(set.focused),
+    pressed: layer(set.pressed),
   };
 }
 
@@ -623,21 +614,26 @@ export function iconButtonColors(
 export function IconButton(props: IconButtonProps) {
   const ripple = createRipple();
 
-  /** The configured size set + width spaces and the resulting container
-   * width. The props are read INSIDE the computed — component bodies run
-   * once (CONVENTIONS.md expression-level reactivity), so a post-mount
-   * `size`/`width` flip must re-resolve here or the frame would freeze
-   * at the mount-time values. */
-  const geo = computed(() => {
-    const s = ICON_BUTTON_SIZES[ICON_BUTTON_SIZE_KEYS[props.size ?? "sm"]];
-    const spaces = ICON_BUTTON_WIDTH_SPACES[props.width ?? "default"](s);
-    return { s, width: s.iconSize + spaces.leading + spaces.trailing };
-  });
+  /** The component's own tokens (`md.comp.iconButton.*`), bound in the body
+   * exactly as the app registers/overrides them. */
+  const tokens = useCompTokens<IconButtonTokenContract>("iconButton", ICON_BUTTON_TOKENS);
 
-  /** Colors for the configured variant + toggle/disabled state — the
-   * variant is read inside the computed for the same reason (the
-   * pre-extension code captured it in the body once). */
-  const tokens = useCompTokens<IconButtonTokenContract>("icon-button", ICON_BUTTON_TOKENS);
+  /** The configured size token row + the width configuration's spaces and the
+   * resulting container width. The props are read INSIDE the computed —
+   * component bodies run once (CONVENTIONS.md expression-level reactivity), so
+   * a post-mount `size`/`width` flip must re-resolve here or the frame would
+   * freeze at the mount-time values. Every value is a
+   * `md.comp.icon-button.<size>.*` token, not a JSON field. */
+  const geo = computed(() => {
+    const s = tokens[ICON_BUTTON_SIZE_TOKENS[props.size ?? "sm"]];
+    const spaces =
+      (props.width ?? "default") === "narrow"
+        ? s.narrow
+        : (props.width ?? "default") === "wide"
+          ? s.wide
+          : s.default;
+    return { s, width: s.icon.size() + spaces.leadingSpace() + spaces.trailingSpace() };
+  });
   const colors = computed(() =>
     iconButtonColors(
       props.variant ?? "standard",
@@ -649,23 +645,25 @@ export function IconButton(props: IconButtonProps) {
     ),
   );
 
-  /** The flat state-layer composite for hover/focus (theme helper: a null
-   * container gets the layer color at alpha, an opaque one a pre-blended
-   * background). Reads `colors()` → reactive to selection. */
-  const layeredBackground = (alpha: number): string | null => {
+  /** The flat state-layer composite for one interaction row (theme helper: a
+   * null container gets the layer color at its alpha, an opaque one a
+   * pre-blended background). Reads `colors()` → reactive to selection; the
+   * alpha is the spec's state-layer opacity token, not a hardcoded constant. */
+  const layeredBackground = (layer: IconButtonStateLayerValues): string | null => {
     const c = colors();
     return c.container === null
-      ? withAlpha(c.stateLayer, alpha)
-      : blend(c.container, c.stateLayer, alpha);
+      ? withAlpha(layer.color, layer.opacity)
+      : blend(c.container, layer.color, layer.opacity);
   };
 
-  /** Rest corner: the selected toggle's shape inverts (round full →
-   * selected corner); the pressed shape overrides it in activeStyle.
-   * Called from JSX style expressions, so the `props.selected` read
-   * re-runs with them. */
+  /** Rest corner: the selected toggle's per-size shape inverts; the pressed
+   * shape overrides it in activeStyle. The values are already resolved
+   * `borderRadius` numbers from `md.comp.icon-button.<size>.container.shape.*`
+   * (`full` = half the row's height). Called from JSX style expressions, so
+   * the `props.selected` read re-runs with them. */
   const restRadius = () => {
     const { s } = geo();
-    return cornerRadius(props.selected ? s.selectedShapeRound : s.shapeRound, s.height);
+    return props.selected ? s.selected.container.shape.round() : s.container.shape.round();
   };
 
   return (
@@ -682,7 +680,7 @@ export function IconButton(props: IconButtonProps) {
             }
           : undefined
       }
-      hitSlop={hitSlopForTarget(geo().width, geo().s.height)}
+      hitSlop={hitSlopForTarget(geo().width, geo().s.container.height())}
       testID={props.testID}
       onTouchStart={(e) => {
         if (!props.disabled) ripple.touchProps.onTouchStart(e);
@@ -696,7 +694,7 @@ export function IconButton(props: IconButtonProps) {
       onLayout={ripple.touchProps.onLayout}
       android={{
         ripple: {
-          color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+          color: withAlpha(colors().pressed.color, colors().pressed.opacity),
           foreground: true,
         },
       }}
@@ -704,32 +702,32 @@ export function IconButton(props: IconButtonProps) {
       style={[
         {
           width: geo().width,
-          height: geo().s.height,
+          height: geo().s.container.height(),
           borderRadius: restRadius(),
-          borderWidth: colors().outline ? geo().s.outlineWidth : 0,
+          borderWidth: colors().outline ? geo().s.outlined.outline.width() : 0,
           borderColor: colors().outline ?? undefined,
           backgroundColor: colors().container ?? undefined,
           alignItems: "center",
           justifyContent: "center",
           transitionProperty: "backgroundColor, borderRadius, borderColor",
-          ...springTransition(spring(geo().s.pressSpring)),
+          ...springTransition(geo().s.pressed.container.cornerSize.motion.spring()),
           overflow: "hidden",
         },
         props.style,
       ]}
       hoverStyle={{
-        backgroundColor: layeredBackground(STATE_LAYER_OPACITY.hover) ?? undefined,
+        backgroundColor: layeredBackground(colors().hovered) ?? undefined,
       }}
       focusStyle={{
-        backgroundColor: layeredBackground(STATE_LAYER_OPACITY.focus) ?? undefined,
+        backgroundColor: layeredBackground(colors().focused) ?? undefined,
       }}
-      activeStyle={{ borderRadius: cornerRadius(geo().s.pressedShape, geo().s.height) }}
+      activeStyle={{ borderRadius: geo().s.pressed.container.shape() }}
     >
       {/* The pressed ink (non-Android): clipped by this view's own rounded,
-       morphing frame (overflow:hidden above); color = the state layer's
-       content color, selection-aware. */}
-      {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
-      {renderIconSlot(props.icon, geo().s.iconSize, colors().content)}
+       morphing frame (overflow:hidden above); color = the pressed
+       state-layer color, selection-aware. */}
+      {IS_ANDROID ? null : ripple.ink(colors().pressed.color)}
+      {renderIconSlot(props.icon, geo().s.icon.size(), colors().content)}
     </View>
   );
 }

@@ -34,7 +34,28 @@ import {
   type IconButtonVariant,
   useCompTokens,
   ICON_BUTTON_TOKENS,
+  createColorScheme,
+  defineMaterialTheme,
 } from "../../src";
+
+/** The app theme registering the component under the hub's namespace, so the
+ * fixture can prove a SCOPED override of a state row reaches the same resolver
+ * the button consumes. */
+const iconButtonApp = defineMaterialTheme<{ iconButton: IconButtonTokenContract }>({
+  comp: { iconButton: ICON_BUTTON_TOKENS },
+});
+
+/** A resolver probe bound in ITS OWN theme scope (so a provider override is
+ * visible to the `useCompTokens` read). */
+function ScopedPressedProbe(props: { id: string; variant: IconButtonVariant; selected?: boolean }) {
+  const tokens = useCompTokens<IconButtonTokenContract>("iconButton", ICON_BUTTON_TOKENS);
+  return (
+    <Probe
+      id={props.id}
+      color={iconButtonColors(props.variant, { selected: props.selected }, tokens).pressed.color}
+    />
+  );
+}
 
 /** A text probe for one resolved color, ENCODED IN THE SPAN's `color`
  * (spanStyle reads it via `id:<id> >> text:<id>`; this engine build does not
@@ -116,7 +137,7 @@ function IconButtonDemoApp() {
   const taps = signal(0);
   const selected = signal(false);
   const bump = () => taps.update((c) => c + 1);
-  const tokens = useCompTokens<IconButtonTokenContract>("icon-button", ICON_BUTTON_TOKENS);
+  const tokens = useCompTokens<IconButtonTokenContract>("iconButton", ICON_BUTTON_TOKENS);
   const colors = (v: IconButtonVariant, state?: { selected?: boolean; disabled?: boolean }) =>
     iconButtonColors(v, state ?? {}, tokens);
 
@@ -231,10 +252,6 @@ function IconButtonDemoApp() {
             color={colors("filled", { disabled: true }).container ?? ""}
           />
           <Probe
-            id="probe-standard-disabled-container"
-            color={colors("standard", { disabled: true }).container ?? ""}
-          />
-          <Probe
             id="probe-tinted-disabled-container"
             color={colors("tinted", { disabled: true }).container ?? ""}
           />
@@ -242,6 +259,44 @@ function IconButtonDemoApp() {
             id="probe-outlined-sel-disabled-container"
             color={colors("outlined", { selected: true, disabled: true }).container ?? ""}
           />
+        </View>
+
+        {/* Interaction-row probes: the state-layer COLOR per state and toggle
+            row (the opacity rides the resolver's returned opacity — pinned as
+            pure token math in button.test.tsx). */}
+        <View style={{ flexDirection: "row", columnGap: 8 }}>
+          <Probe id="probe-filled-hover-layer" color={colors("filled").hovered.color} />
+          <Probe id="probe-filled-focus-layer" color={colors("filled").focused.color} />
+          <Probe
+            id="probe-filled-sel-hover-layer"
+            color={colors("filled", { selected: true }).hovered.color}
+          />
+          <Probe
+            id="probe-outlined-sel-pressed-layer"
+            color={colors("outlined", { selected: true }).pressed.color}
+          />
+        </View>
+
+        {/* Scoped override of one state row: the base scope and a nested
+            provider overriding `comp.iconButton.filled.selected.pressed.stateLayer
+            .color`
+            each bind their own `useCompTokens`, so the resolver read differs
+            only by the scope (the same read the IconButton performs). */}
+        <View style={{ flexDirection: "row", columnGap: 8 }}>
+          <ScopedPressedProbe id="probe-base-pressed-layer" variant="filled" selected />
+          <iconButtonApp.Provider scheme={createColorScheme("#6750a4")}>
+            <iconButtonApp.Provider
+              overrides={{
+                comp: {
+                  iconButton: {
+                    filled: { selected: { pressed: { stateLayer: { color: "#00ff00" } } } },
+                  },
+                },
+              }}
+            >
+              <ScopedPressedProbe id="probe-ov-pressed-layer" variant="filled" selected />
+            </iconButtonApp.Provider>
+          </iconButtonApp.Provider>
         </View>
       </View>
     </Scroll>

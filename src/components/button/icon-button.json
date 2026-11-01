@@ -1,10 +1,10 @@
 {
-  "$comment": "md.comp.icon-button.* — the NON-COLOR columns (the five hub size sets, the width configurations, shapes and springs) plus behavior. The COLOR tables (unselected/selected rows and the disabled container/container/content/outline rows) are component TOKENS now: they live as references and derivations in ./icon-button-tokens.ts, transcribed from the hub components/icon-buttons/specs.md snapshot (2026-05-21) and cross-checked against androidx material3 tokens v0_11_0; the hub/androidx deltas and the component-owned tinted rows are recorded in that file's header.",
+  "$comment": "md.comp.icon-button.* — the five hub SIZE sets' non-color columns (heights, icon sizes, width spaces, shapes, springs, stroke widths) plus behavior; every size leaf is published as a token by ./icon-button-tokens.ts (comp.iconButton.<size>.*). The COLOR tables live in ./icon-button-tokens.ts too, under the hub's own row names (container/icon/outline, hovered/focused/pressed.stateLayer, disabled.*, and the unselected/selected toggle sets), transcribed from the hub components/icon-buttons/specs.md snapshot (2026-05-21) and cross-checked against androidx material3 tokens v0_11_0; the hub/androidx deltas and the component-owned tinted rows are recorded in that file's header. `naming` below is the canonical TS-path ← hub-row table.",
   "version": 1,
   "source": {
     "hub": "md3-reference-hub docs/components/icon-buttons/specs.md — md.comp.icon-button.(standard|filled|tonal|outlined) color sets + md.comp.icon-button.(xsmall|small|medium|large|xlarge) size sets (the current sets, not the deprecated ones)",
     "androidx": "androidx-material3 tokens v0_11_0",
-    "tinted": "component-owned constants (see variant.tinted.sourceNote) — NEITHER the hub nor androidx ships a tinted token set"
+    "tinted": "component-owned constants (see icon-button-tokens.ts's header) — NEITHER the hub nor androidx ships a tinted token set"
   },
   "size": {
     "xsmall": {
@@ -93,15 +93,68 @@
       "outlineWidth": 3
     }
   },
-  "stateLayerOpacity": "state-layer opacities reference md.sys.state.{hover,focus,pressed}.state-layer-opacity — resolved through ./theme STATE_LAYER_OPACITY (sys.json), never duplicated here",
+  "stateLayerOpacity": "state-layer opacities are live md.sys.state.{hover,focus,pressed}.stateLayerOpacity references in ./icon-button-tokens.ts (the token values come from sys.json; no JSON copy or helper constant remains)",
   "behavior": {
     "touchTarget": 48,
     "touchTargetSource": "hub icon-buttons specs.md 'Extra small and small icon buttons must have a target size of 48x48dp or larger' + accessibility.md 'The target size of each icon button should be at least 48dp' = sys.json a11y.minTouchTarget; the 40dp small default is lifted by a 4pt hitSlop",
     "defaultWidth": "small container width = icon size + default leading + trailing space (24 + 8 + 8 = 40dp)",
-    "widthsNote": "narrow/wide leading/trailing spaces are transcribed per size (hub width configurations) and exposed via the `width` prop — 'narrow' | 'default' | 'wide' (hub Measurements caption 'Default width size; Narrow width size; Wide width size'; default 'default') — since the 2026-10-30 expressive API extension",
-    "sizesNote": "xsmall/small/medium/large/xlarge size sets are exposed via the `size` prop since the 2026-10-30 expressive API extension: 'xs' | 'sm' (default) | 'md' | 'lg' | 'xl' — Button's scale names (the token provenance notes backlog: 'add size/shape props like Button') mapped onto the JSON's hub token-set keys (xsmall…xlarge)",
+    "widthsNote": "narrow/wide leading/trailing spaces are transcribed per size (hub width configurations) and exposed via the `width` prop — 'narrow' | 'default' | 'wide' (hub Measurements caption 'Default width size; Narrow width size; Wide width size'; default 'default') — as comp.iconButton.<size>.{narrow,default,wide}.{leadingSpace,trailingSpace} tokens",
+    "sizesNote": "xsmall/small/medium/large/xlarge size sets are exposed via the `size` prop since the 2026-10-30 expressive API extension: 'xs' | 'sm' (default) | 'md' | 'lg' | 'xl' — Button's scale names mapped onto the spec's size token rows (comp.iconButton.xsmall…xlarge); every size leaf is built from this file by ./icon-button-tokens.ts",
     "pressedShapeRule": "hub specs.md shape morph: 'Both round and square icon buttons should have the same pressed shape radius' — the pressed shape applies to every configuration and both toggle states, on the fast.spatial spring",
     "selectedShapeRule": "hub specs.md 'When selected': a toggle's resting shape inverts when selected (round config rests on the per-size selected.container.shape.round — corner.medium for small — and vice versa for the square config)",
     "iconContractNote": "hub guidelines.md: toggles communicate selection through the icon (filled style when selected, else a heavier weight); with a single procedural stroke set the component conveys selection through color + shape per the token sets — flagged as an expressive-fidelity gap in the token provenance notes, not silently"
+  },
+  "naming": {
+    "$comment": "Every token path in ./icon-button-tokens.ts is md.comp.icon-button.<row...> with multi-word segments camelCased. This block records that mapping (canonical for review) and the leaves that have NO dedicated hub row but are still required for a uniform, addressable contract — each carries the row it reuses.",
+    "namespace": "md.comp.icon-button.*  →  comp.iconButton.*",
+    "segments": {
+      "state-layer": "stateLayer",
+      "corner-size": "cornerSize",
+      "leading-space": "leadingSpace",
+      "trailing-space": "trailingSpace"
+    },
+    "rows": {
+      "container.height": "md.comp.icon-button.<size>.container.height",
+      "container.shape.round": "md.comp.icon-button.<size>.container.shape.round",
+      "container.shape.square": "md.comp.icon-button.<size>.container.shape.square",
+      "selected.container.shape.round": "md.comp.icon-button.<size>.selected.container.shape.round",
+      "selected.container.shape.square": "md.comp.icon-button.<size>.selected.container.shape.square",
+      "pressed.container.shape": "md.comp.icon-button.<size>.pressed.container.shape",
+      "pressed.container.cornerSize.motion.spring.stiffness": "md.comp.icon-button.<size>.pressed.container.corner-size.motion.spring.stiffness",
+      "pressed.container.cornerSize.motion.spring.damping": "md.comp.icon-button.<size>.pressed.container.corner-size.motion.spring.damping",
+      "icon.size": "md.comp.icon-button.<size>.icon.size",
+      "narrow.leadingSpace": "md.comp.icon-button.<size>.narrow.leading-space",
+      "narrow.trailingSpace": "md.comp.icon-button.<size>.narrow.trailing-space",
+      "default.leadingSpace": "md.comp.icon-button.<size>.default.leading-space",
+      "default.trailingSpace": "md.comp.icon-button.<size>.default.trailing-space",
+      "wide.leadingSpace": "md.comp.icon-button.<size>.wide.leading-space",
+      "wide.trailingSpace": "md.comp.icon-button.<size>.wide.trailing-space",
+      "outlined.outline.width": "md.comp.icon-button.<size>.outlined.outline.width",
+      "container.color": "md.comp.icon-button.<variant>.container.color",
+      "icon.color": "md.comp.icon-button.<variant>.icon.color",
+      "outline.color": "md.comp.icon-button.<variant>.outline.color",
+      "hovered.stateLayer.color": "md.comp.icon-button.<variant>.hovered.state-layer.color",
+      "hovered.stateLayer.opacity": "md.comp.icon-button.<variant>.hovered.state-layer.opacity",
+      "hovered.icon.color": "md.comp.icon-button.<variant>.hovered.icon.color",
+      "focused.* / pressed.*": "md.comp.icon-button.<variant>.{focused,pressed}.* (same shape as hovered)",
+      "disabled.container.color": "md.comp.icon-button.<variant>.disabled.container.color",
+      "disabled.container.opacity": "md.comp.icon-button.<variant>.disabled.container.opacity",
+      "disabled.icon.color": "md.comp.icon-button.<variant>.disabled.icon.color",
+      "disabled.icon.opacity": "md.comp.icon-button.<variant>.disabled.icon.opacity",
+      "disabled.outline.color": "md.comp.icon-button.<variant>.disabled.outline.color",
+      "unselected.* / selected.*": "md.comp.icon-button.<variant>.{unselected,selected}.* (the toggle rows)"
+    },
+    "fallbacks": {
+      "$comment": "Leaves the hub does NOT print for this exact row, filled from the row named in `reuses`. No leaf invents a value: the reused row is a hub token, and `null` is the renderer's 'no container / no border' channel.",
+      "standard.container.color (all rows)": "null — the hub prints NO container row for standard (invisible container)",
+      "standard.disabled.container.color": "null — the hub prints no disabled container row for standard; androidx also renders it transparent (the old 0.10 value came from a states caption and is retired)",
+      "outlined.container.color (default and unselected)": "null — the hub prints no container row; the border is the chrome",
+      "outlined.disabled.container.color (default and unselected)": "null — the hub prints only the disabled OUTLINE row",
+      "filled|tonal|tinted.selected.disabled.container.*": "reuses disabled.container.* (the hub prints selected.disabled.container only for outlined)",
+      "standard.selected.disabled.container.*": "null — reuses the standard disabled row (no container)",
+      "unselected|selected.hovered.stateLayer.opacity": "reuses <variant>.hovered.stateLayer.opacity — the hub prints the opacity only at variant level; both are the same md.sys.state.hover.state-layer-opacity reference",
+      "unselected|selected.focused|pressed.stateLayer.opacity": "reuses <variant>.<state>.stateLayer.opacity (md.sys.state.<state>.state-layer-opacity)",
+      "hovered|focused|pressed.icon.color": "equals that set's rest icon.color in every hub row; separate leaves so the rows stay addressable"
+    }
   }
 }

@@ -285,7 +285,7 @@ test("icon buttons: content colors follow md.comp.icon-button.* (unselected + se
   const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
   const cases: Array<[id: string, color: string]> = [
     ["probe-standard-content", LIGHT.onSurfaceVariant],
-    ["probe-filled-content", LIGHT.onSurfaceVariant],
+    ["probe-filled-content", LIGHT.onPrimary],
     ["probe-tonal-content", LIGHT.onSecondaryContainer],
     ["probe-outlined-content", LIGHT.onSurfaceVariant],
     ["probe-standard-sel-content", LIGHT.primary],
@@ -304,7 +304,7 @@ test("icon buttons: container colors per variant and toggle state (resolver valu
   // (this engine build does not surface span backgroundColors — see the
   // header): same mechanism as the content probes.
   const cases: Array<[id: string, color: string]> = [
-    ["probe-filled-container", LIGHT.surfaceContainer],
+    ["probe-filled-container", LIGHT.primary],
     ["probe-tonal-container", LIGHT.secondaryContainer],
     ["probe-filled-sel-container", LIGHT.primary],
     ["probe-tonal-sel-container", LIGHT.secondary],
@@ -322,19 +322,71 @@ test("icon button resolver: transparent states carry no container or outline (pu
   const tokens: ComponentTokenTree<IconButtonTokenContract> = componentTokenTree(
     ICON_BUTTON_TOKENS,
     null,
-    "icon-button",
+    "iconButton",
   );
-  expect(tokens.standard.unselected.container()).toBeNull();
-  expect(tokens.standard.unselected.outline()).toBeNull();
+  expect(tokens.standard.unselected.container.color()).toBeNull();
+  expect(tokens.standard.unselected.outline.color()).toBeNull();
   // The outlined toggle is transparent until selected (the border is its only
   // chrome; the selected state fills inverse-surface instead).
-  expect(tokens.outlined.unselected.container()).toBeNull();
+  expect(tokens.outlined.unselected.container.color()).toBeNull();
   // The selected toggle drops the border (the fill replaces it) — a literal.
-  expect(tokens.outlined.selected.outline()).toBeNull();
-  // The disabled rows carry both containers: the unselected one stays
-  // transparent (a literal), the selected one is themed.
-  expect(tokens.outlined.disabled.container()).toBeNull();
+  expect(tokens.outlined.selected.outline.color()).toBeNull();
+  // The disabled rows keep the outlined unselected container transparent, while
+  // its selected state fills; the nontoggle default row is transparent too.
+  expect(tokens.outlined.disabled.container.color()).toBeNull();
+  expect(tokens.outlined.selected.disabled.container.color()).not.toBeNull();
   expect(iconButtonColors("standard", {}, tokens).container).toBeNull();
+});
+
+test("icon buttons: interaction rows carry the spec's per-state layer color (default + toggle)", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  const cases: Array<[id: string, color: string]> = [
+    // Nontoggle default rows: filled draws on its primary container, so its
+    // state layer is on-primary (NOT the toggle-unselected row's
+    // on-surface-variant).
+    ["probe-filled-hover-layer", LIGHT.onPrimary],
+    ["probe-filled-focus-layer", LIGHT.onPrimary],
+    // The toggle rows override the layer color: selected filled = on-primary,
+    // selected outlined = inverse-on-surface.
+    ["probe-filled-sel-hover-layer", LIGHT.onPrimary],
+    ["probe-outlined-sel-pressed-layer", LIGHT.inverseOnSurface],
+  ];
+  for (const [id, color] of cases) {
+    expect(app.spanStyle(`id:${id} >> text:${id}`).color).toBe(color);
+  }
+});
+
+test("icon buttons: a scoped override of a state row reaches the resolver the button consumes", async () => {
+  const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
+  // Base scope: filled+selected pressed layer = on-primary.
+  expect(app.spanStyle("id:probe-base-pressed-layer >> text:probe-base-pressed-layer").color).toBe(
+    LIGHT.onPrimary,
+  );
+  // The nested provider overrides `comp.iconButton.filled.pressed.stateLayer
+  // .color`; a `useCompTokens` read inside that scope (the same read the
+  // IconButton performs) resolves the override.
+  expect(app.spanStyle("id:probe-ov-pressed-layer >> text:probe-ov-pressed-layer").color).toBe(
+    "#00ff00ff",
+  );
+});
+
+test("icon button resolver: state icon rows equal their set's rest icon (all variants)", () => {
+  const tokens: ComponentTokenTree<IconButtonTokenContract> = componentTokenTree(
+    ICON_BUTTON_TOKENS,
+    null,
+    "iconButton",
+  );
+  const variants = ["standard", "filled", "tonal", "outlined", "tinted"] as const;
+  for (const variant of variants) {
+    const v = tokens[variant];
+    for (const state of ["hovered", "focused", "pressed"] as const) {
+      // The hub prints per-state icon colors; every one equals that set's
+      // rest icon, which is the value the Canvas icon is drawn with.
+      expect(v[state].icon.color()).toBe(v.icon.color());
+      expect(v.unselected[state].icon.color()).toBe(v.unselected.icon.color());
+      expect(v.selected[state].icon.color()).toBe(v.selected.icon.color());
+    }
+  }
 });
 
 test("icon button toggle: press flips selected, re-colors and reports", async () => {
@@ -361,9 +413,6 @@ test("icon button disabled: presses are rejected and the disabled tokens show", 
   // (container probes color-encode the resolved container — see the header).
   expect(app.spanStyle("id:probe-filled-disabled-content >> text:probe-filled-disabled-content").color).toBe("#1d1b2061");
   expect(app.spanStyle("id:probe-filled-disabled-container >> text:probe-filled-disabled-container").color).toBe("#1d1b201a");
-  // The standard variant's disabled container (hub states caption; see
-  // the JSON's standard.sourceNote for the androidx delta).
-  expect(app.spanStyle("id:probe-standard-disabled-container >> text:probe-standard-disabled-container").color).toBe("#1d1b201a");
   // The outlined toggle fills on-surface@0.10 when disabled selected.
   expect(app.spanStyle("id:probe-outlined-sel-disabled-container >> text:probe-outlined-sel-disabled-container").color).toBe("#1d1b201a");
 });
@@ -390,7 +439,7 @@ test("icon buttons: scoped colors are reactive to the system appearance", async 
     () => app.spanStyle("id:probe-filled-sel-content >> text:probe-filled-sel-content").color === DARK.onPrimary,
   );
   await app.waitUntil(
-    () => app.spanStyle("id:probe-filled-content >> text:probe-filled-content").color === DARK.onSurfaceVariant,
+    () => app.spanStyle("id:probe-filled-content >> text:probe-filled-content").color === DARK.onPrimary,
   );
   await app.setColorScheme("light");
   await app.waitUntil(
@@ -444,6 +493,46 @@ test("icon buttons tinted: disabled tokens match the shared contained rows", asy
   await expect(() => app.press("id:ib-tinted-disabled")).rejects.toThrow();
   // on-surface at the disabled alphas: container 0.10 → …1a, content 0.38 → …61
   expect(app.spanStyle("id:probe-tinted-disabled-container >> text:probe-tinted-disabled-container").color).toBe("#1d1b201a");
+});
+
+test("icon button size tokens: spec addressees + JSON single source", () => {
+  const tokens: ComponentTokenTree<IconButtonTokenContract> = componentTokenTree(
+    ICON_BUTTON_TOKENS,
+    null,
+    "iconButton",
+  );
+  // `comp.iconButton.<size>.*` is the hub's md.comp.icon-button.<size>.*.
+  expect(tokenPath(tokens.medium.container.height)).toBe("comp.iconButton.medium.container.height");
+  expect(tokenPath(tokens.medium.pressed.container.cornerSize.motion.spring.stiffness)).toBe(
+    "comp.iconButton.medium.pressed.container.cornerSize.motion.spring.stiffness",
+  );
+  expect(tokenPath(tokens.large.outlined.outline.width)).toBe(
+    "comp.iconButton.large.outlined.outline.width",
+  );
+  // Values come from icon-button.json (the single numeric source).
+  const sizes = iconButtonData.size as unknown as Record<
+    string,
+    { height: number; iconSize: number }
+  >;
+  expect(tokens.small.container.height()).toBe(sizes.small.height);
+  expect(tokens.small.icon.size()).toBe(sizes.small.iconSize);
+  expect(tokens.xlarge.container.height()).toBe(sizes.xlarge.height);
+  // `full` = half the row's height; named corners resolve through
+  // md.sys.shape.corner.* (medium 12, large 16, extraLarge 28).
+  expect(tokens.small.container.shape.round()).toBe(sizes.small.height / 2);
+  expect(tokens.medium.container.shape.square()).toBe(16);
+  expect(tokens.large.container.shape.square()).toBe(28);
+  expect(tokens.medium.selected.container.shape.round()).toBe(16);
+  expect(tokens.medium.pressed.container.shape()).toBe(12);
+  // The pressed spring is the spec's fast.spatial pair (live sys references).
+  expect(tokens.medium.pressed.container.cornerSize.motion.spring()).toEqual(
+    spring("fastSpatial"),
+  );
+  // Width configurations and stroke widths are per-size tokens.
+  expect(tokens.medium.narrow.leadingSpace()).toBe(12);
+  expect(tokens.medium.default.leadingSpace()).toBe(16);
+  expect(tokens.medium.wide.trailingSpace()).toBe(24);
+  expect(tokens.xlarge.outlined.outline.width()).toBe(3);
 });
 
 test("icon button sizes: the five hub size sets ride the Button scale names (pure data)", () => {

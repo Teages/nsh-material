@@ -22,15 +22,14 @@
  * menu, navigation-bar, navigation-drawer, navigation-rail, navigation-suite,
  * progress, pull-to-refresh, radio, rich-tooltip, scroll-field, scrollbar,
  * search-bar, search-view, segmented-button, side-sheet, slider, snackbar,
- * split-button, switch, tabs, text-field, time-picker, tooltip, top-app-bar,
- * icon-button (the one family inside the Button pilot's folder that still
- * uses the old shape).
+ * split-button, switch, tabs, text-field, time-picker, tooltip, top-app-bar.
  */
 
 import { expect, test } from "nsh/test";
 
 import { BUTTON_TOKENS } from "../../src/components/button/tokens";
 import { CARD_TOKENS, CARD_TOKEN_NAMES } from "../../src/components/card/tokens";
+import { ICON_BUTTON_TOKENS } from "../../src/components/button/icon-button-tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -56,6 +55,13 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     namespaces: [["comp.button", BUTTON_TOKENS as unknown as Record<string, unknown>]],
   },
   {
+    // IconButton shares the Button pilot's folder but owns the hub's
+    // `md.comp.icon-button.*` namespace (`comp.iconButton.*`); variants AND
+    // sizes are children of that one namespace, unlike Card's prefixed sets.
+    family: "icon-button",
+    namespaces: [["comp.iconButton", ICON_BUTTON_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
     family: "card",
     namespaces: [
       [`comp.${CARD_TOKEN_NAMES.filled}`, CARD_TOKENS.filled as unknown as Record<string, unknown>],
@@ -69,6 +75,7 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
 const SPEC_PREFIX: Record<string, RegExp> = {
   button: /^comp\.button\.(filled|tonal|elevated|outlined|text|xsmall|small|medium|large|xlarge)\./,
   card: /^comp\.(filledCard|elevatedCard|outlinedCard)\./,
+  "icon-button": /^comp\.iconButton\.(standard|filled|tonal|outlined|tinted|xsmall|small|medium|large|xlarge)\./,
 };
 
 /** Row segments the legacy shape used; a migrated family must not use them. */
@@ -78,6 +85,10 @@ const LEGACY = [
   /^comp\.button\.[a-z]+\.stateLayer$/,
   /^comp\.button\.[a-z]+\.toggle\.(selected|unselected)/,
   /^comp\.card\./,
+  // The legacy IconButton tree used a hyphenated namespace and a bare
+  // row-level `stateLayer`/`toggle.*` shape.
+  /^comp\.icon-button\./,
+  /^comp\.iconButton\.[a-z]+\.(unselected|selected)\.stateLayer$/,
 ];
 
 for (const { family, namespaces } of MIGRATED) {
@@ -117,6 +128,38 @@ test("migrated families expose the dimension rows a theme can override", () => {
   );
   expect(button).toContain("comp.button.medium.leadingSpace");
   expect(button).toContain("comp.button.medium.labelText");
+
+  const iconButton = leafPaths(
+    ICON_BUTTON_TOKENS as unknown as Record<string, unknown>,
+    ["comp", "iconButton"],
+  );
+  // The hub's color rows: the default/icon/outline row, the three interaction
+  // rows with the state-layer OPACITY as its own token, and the disabled pair.
+  expect(iconButton).toContain("comp.iconButton.filled.container.color");
+  expect(iconButton).toContain("comp.iconButton.filled.icon.color");
+  expect(iconButton).toContain("comp.iconButton.outlined.outline.color");
+  expect(iconButton).toContain("comp.iconButton.filled.hovered.stateLayer.opacity");
+  expect(iconButton).toContain("comp.iconButton.filled.focused.stateLayer.color");
+  expect(iconButton).toContain("comp.iconButton.filled.disabled.icon.opacity");
+  expect(iconButton).toContain("comp.iconButton.outlined.selected.disabled.container.opacity");
+  // The toggle rows are the spec's nested unselected/selected sets.
+  expect(iconButton).toContain("comp.iconButton.filled.unselected.container.color");
+  expect(iconButton).toContain("comp.iconButton.filled.selected.icon.color");
+  // Size rows: height, both resting corners, the pressed corner + spring, the
+  // three width configurations' spaces, the icon size and the stroke width.
+  expect(iconButton).toContain("comp.iconButton.medium.container.height");
+  expect(iconButton).toContain("comp.iconButton.medium.container.shape.round");
+  expect(iconButton).toContain("comp.iconButton.medium.container.shape.square");
+  expect(iconButton).toContain("comp.iconButton.medium.selected.container.shape.round");
+  expect(iconButton).toContain("comp.iconButton.medium.pressed.container.shape");
+  expect(iconButton).toContain(
+    "comp.iconButton.medium.pressed.container.cornerSize.motion.spring.stiffness",
+  );
+  expect(iconButton).toContain("comp.iconButton.medium.icon.size");
+  expect(iconButton).toContain("comp.iconButton.medium.narrow.leadingSpace");
+  expect(iconButton).toContain("comp.iconButton.medium.default.trailingSpace");
+  expect(iconButton).toContain("comp.iconButton.medium.wide.leadingSpace");
+  expect(iconButton).toContain("comp.iconButton.xlarge.outlined.outline.width");
 
   for (const name of [CARD_TOKEN_NAMES.filled, CARD_TOKEN_NAMES.elevated, CARD_TOKEN_NAMES.outlined]) {
     const card = leafPaths(
