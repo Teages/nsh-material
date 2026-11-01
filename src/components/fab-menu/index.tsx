@@ -1,8 +1,9 @@
 /**
  * MD3 Expressive FAB menu for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens.json + ./fab/tokens.json + sys.json → L2
- * ../../foundation/theme.ts; the COLOR rows are component tokens in ./tokens.ts
- * and ../fab/tokens.ts; ../fab/index.tsx is the anchor reference,
+ * (the menu's own non-color rows: ./tokens.json; the menu's color rows:
+ * ./tokens.ts; the anchor's closed state: ../fab/tokens.ts — the FAB's own
+ * md.comp.fab.* / md.comp.extended-fab.* trees, read through `fabColorSources`/
+ * `fabMetrics`; ../fab/index.tsx is the anchor reference,
  * ../segmented-button/index.tsx the per-row press-host reference).
  *
  * ── Where every value comes from (fab-menu.json cites sources) ────────
@@ -31,9 +32,10 @@
  * ── The anchor transform (hub Behavior: "The FAB should transform into
  * the close button of the FAB menu") ──────────────────────────────────
  * The anchor is ONE persistent press host rendering BOTH official
- * endpoints from data: closed = the FAB itself (./fab/tokens.json
- * medium/extended rows + the `fabVariant` colorway — the same sets Fab
- * renders); open = the close button (56×56 full-round, plain primary
+ * endpoints from data: closed = the FAB itself (../fab/tokens.ts — the
+ * regular/extended size rows + the `fabVariant` color set, the same token
+ * rows Fab renders, read through `fabMetrics`/`fabColorSources`); open =
+ * the close button (56×56 full-round, plain primary
  * container, on-primary icon at 20dp). The color/elevation/shape lerp
  * rides the fast-effects background/boxShadow/borderRadius transition
  * (theme.ts springTransition — documented approximation of the official
@@ -111,7 +113,16 @@ import {
   FAB_MENU_TOKENS,
   type FabMenuTokenContract,
 } from "./tokens";
-import { FAB_TOKENS, type FabTokenContract } from "../fab/tokens";
+import {
+  EXTENDED_FAB_TOKEN_NAME,
+  EXTENDED_FAB_TOKENS,
+  FAB_SPEC_TOKEN_NAME,
+  FAB_SPEC_TOKENS,
+  fabColorSources,
+  fabMetrics,
+  type ExtendedFabTokenContract,
+  type FabSpecTokenContract,
+} from "../fab/tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
@@ -124,6 +135,7 @@ import {
   cornerRadius,
   elevationStyle,
   hitSlopForTarget,
+  shadowWithColor,
   spring,
   springTransition,
   typeStyle,
@@ -192,27 +204,14 @@ export interface FabMenuProps {
 /** Typed views over the JSON data (JSON values arrive widened to string;
  * the casts document the schema, which is ours and reviewed by tests). */
 
-/** Mirrors of fab.tsx's private views over the same ./fab/tokens.json
- * rows — the anchor's closed state IS the FAB. */
-interface FabSizeData {
-  height: number;
-  width?: number;
-  iconSize: number;
-  shape: CornerToken | "full";
-  leadingSpace?: number;
-  iconLabelSpace?: number;
-  trailingSpace?: number;
-  typeRole?: TypeRole;
-}
 /** The ELEVATION columns shared by the FAB colorway rows and the close-button
  * rows — the anchor morphs between the two (the colors are component tokens:
- * ../fab/tokens.ts for the closed state, ./fab-menu/tokens.ts for the open one). */
+ * ../fab/tokens.ts for the closed state, ./fab-menu/tokens.ts for the open one).
+ * Only the OPEN (close-button) rows are level names; the closed anchor reads
+ * its own `ElevationRow`s from the fab token tree. */
 interface AnchorSet {
   elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel };
   hoverElevation: { level: ElevationLevel };
-}
-interface FabVariantData extends AnchorSet {
-  disabledElevation: { level: ElevationLevel };
 }
 type MenuSetData = AnchorSet;
 interface CommonData {
@@ -236,8 +235,6 @@ interface CommonData {
   };
 }
 
-const FAB_SIZES = fabData.size as unknown as Record<"medium" | "extended", FabSizeData>;
-const FAB_VARIANTS = fabData.variant as unknown as Record<FabVariant, FabVariantData>;
 const CLOSE_SETS = data.closeButtonElevation as unknown as Record<
   "primary" | "secondary" | "tertiary",
   MenuSetData
@@ -247,8 +244,9 @@ const ITEM_SETS = data.itemElevation as unknown as Record<
   MenuSetData
 >;
 const COMMON = data.common as unknown as CommonData;
-/** fab.json behavior.pressScale — the Expressive press squash (no pressed
- * shape exists in any FAB or fab-menu set, so no corner morph rides it). */
+/** ../fab/tokens.json behavior.pressScale — the Expressive press squash (no
+ * pressed shape exists in any FAB or fab-menu set, so no corner morph rides
+ * it). */
 const FAB_PRESS_SCALE = (fabData.behavior as unknown as { pressScale: number }).pressScale;
 
 /** fabVariant → menu color set (fab-menu.json apiMapping: `surface` has
@@ -273,16 +271,20 @@ const ITEM_ENTER_RISE = 12;
 
 /** Resolved colors for one element state. `stateLayer` is unused while
  * disabled (the engine skips hover/focus/active) and reported for
- * completeness. */
+ * completeness. `label` is the labeled anchor's `label-text.color` row (the
+ * extended set's own row; absent when the element draws no label). */
 export interface FabMenuColors {
   container: string;
   content: string;
   stateLayer: string;
+  label?: string;
 }
 
 /** The ANCHOR's resolved colors for one state, read from the component token
- * trees: closed = the `fabVariant` colorway (md.comp.fab.*, `fabTokens`), open
- * = the close-button set (md.comp.fab-menu.close.*, `tokens`), disabled = the
+ * trees: closed = the `fabVariant` colorway (`fabTokens` — the icon-only form
+ * reads comp.fab.<set>, a LABELED closed anchor reads the separate
+ * comp.extendedFab.<set> color rows through `fabColorSources`), open = the
+ * close-button set (md.comp.fab-menu.close.*, `tokens`), disabled = the
  * md.sys.state defaults (md.comp.fab-menu.disabled.*).
  *
  * Both trees are REQUIRED parameters: the component passes the trees it bound
@@ -296,27 +298,40 @@ export function fabMenuAnchorColors(
     open?: boolean;
     disabled?: boolean;
     variant?: FabVariant;
+    /** The closed anchor renders a label (the extended form). */
+    labeled?: boolean;
   },
   tokens: ComponentTokenTree<FabMenuTokenContract>,
-  fabTokens: ComponentTokenTree<FabTokenContract>,
+  fabTokens: ComponentTokenTree<FabSpecTokenContract>,
+  extendedFabTokens: ComponentTokenTree<ExtendedFabTokenContract>,
 ): FabMenuColors {
   const variant = state.variant ?? "primary";
-  // A CLOSED anchor is the plain FAB: the fab set for its own variant (which
-  // includes `surface`, a colorway the fab-menu close sets do not publish).
-  // An OPEN anchor is the close button: those sets only exist for the three
-  // container colorways, so `surface` falls back to the primary set.
-  const set = state.open ? tokens.close[SET_FOR_VARIANT[variant]] : fabTokens[variant];
+  const labeled = !state.open && state.labeled === true;
+  const colors = fabColorSources(fabTokens, extendedFabTokens, variant, labeled);
   if (state.disabled) {
     return {
       container: tokens.disabled.container(),
       content: tokens.disabled.content(),
-      stateLayer: set.stateLayer(),
+      stateLayer: state.open
+        ? tokens.close[SET_FOR_VARIANT[variant]].stateLayer()
+        : colors.pressed.stateLayer.color(),
+    };
+  }
+  // An OPEN anchor is the close button: those sets only exist for the three
+  // container colorways, so `surface` falls back to the primary set.
+  if (state.open) {
+    const opened = tokens.close[SET_FOR_VARIANT[variant]];
+    return {
+      container: opened.container(),
+      content: opened.content(),
+      stateLayer: opened.stateLayer(),
     };
   }
   return {
-    container: set.container(),
-    content: set.content(),
-    stateLayer: set.stateLayer(),
+    container: colors.container.color(),
+    content: colors.icon.color(),
+    stateLayer: colors.pressed.stateLayer.color(),
+    ...(labeled ? { label: colors.label.color() } : {}),
   };
 }
 
@@ -378,7 +393,11 @@ export function FabMenu(props: FabMenuProps) {
    * once; an UNREGISTERED menu still renders (the defaults live in the
    * component definitions). */
   const tokens = useCompTokens<FabMenuTokenContract>("fab-menu", FAB_MENU_TOKENS);
-  const fabTokens = useCompTokens<FabTokenContract>("fab", FAB_TOKENS);
+  const fabTokens = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS);
+  const extendedFabTokens = useCompTokens<ExtendedFabTokenContract>(
+    EXTENDED_FAB_TOKEN_NAME,
+    EXTENDED_FAB_TOKENS,
+  );
 
   // The Add→Close swap as the legacy rotation morph (fab-menu.json
   // motion.toggle): the close glyph rests at −135° while closed — which
@@ -402,27 +421,58 @@ export function FabMenu(props: FabMenuProps) {
     cleanup(unbind);
   });
 
-  // Reactive resolution (the body runs once): the closed anchor's FAB
-  // metrics flip with the label; the color/elevation sets flip with the
-  // open state.
-  const closed = computed(() => FAB_SIZES[props.label != null ? "extended" : "medium"]);
-  const anchorSet = computed<AnchorSet>(() =>
-    props.open
-      ? CLOSE_SETS[SET_FOR_VARIANT[props.fabVariant ?? "primary"]]
-      : FAB_VARIANTS[props.fabVariant ?? "primary"],
+  // Reactive resolution (the body runs once): the closed anchor's FAB metrics
+  // flip with the label (a LABELED closed anchor reads md.comp.extended-fab's
+  // size sets, a bare one the regular comp.fab row); the color/elevation sets
+  // flip with the open state.
+  const closed = computed(() =>
+    fabMetrics(fabTokens, extendedFabTokens, "medium", props.label != null),
   );
+  /** The anchor's rest/hover boxShadow channel: the closed state reads the fab
+   * token tree's `ElevationRow`s (re-tinted with `container.shadowColor`), the
+   * open state the close-button set's recorded level names. */
+  const anchorShadow = computed(() => {
+    if (props.open) {
+      const set = CLOSE_SETS[SET_FOR_VARIANT[props.fabVariant ?? "primary"]];
+      return {
+        rest: elevationStyle(set.elevation.rest).boxShadow ?? null,
+        hover: elevationStyle(set.hoverElevation.level).boxShadow ?? null,
+      };
+    }
+    const colors = fabColorSources(
+      fabTokens,
+      extendedFabTokens,
+      props.fabVariant ?? "primary",
+      props.label != null,
+    );
+    return {
+      rest: shadowWithColor(
+        colors.container.elevation().boxShadow,
+        colors.container.shadowColor(),
+      ),
+      hover: shadowWithColor(
+        colors.hovered.container.elevation().boxShadow,
+        colors.container.shadowColor(),
+      ),
+    };
+  });
+  const shadowStyle = (shadow: string | null) => (shadow === null ? {} : { boxShadow: shadow });
   const anchorColors = () =>
-    fabMenuAnchorColors({ open: props.open, variant: props.fabVariant }, tokens, fabTokens);
+    fabMenuAnchorColors(
+      { open: props.open, variant: props.fabVariant, labeled: props.label != null },
+      tokens,
+      fabTokens,
+      extendedFabTokens,
+    );
   // Disabled content color for the icon/label (disabledStyle only reaches
-  // the container; fab.tsx's contentColor precedent).
+  // the container; fab.tsx's contentColor precedent). The labeled anchor's
+  // Text reads the extended set's label-text.color row.
   const anchorContent = () =>
     props.disabled ? tokens.disabled.content() : anchorColors().content;
-  // The extended form's label typescale (icon-only forms carry no label;
-  // the ternary narrows a local, not two separate computed calls).
-  const labelTypeStyle = computed(() => {
-    const typeRole = closed().typeRole;
-    return typeRole ? typeStyle(typeRole) : undefined;
-  });
+  const anchorLabel = () =>
+    props.disabled ? tokens.disabled.content() : (anchorColors().label ?? anchorColors().content);
+  // The extended form's label typescale (icon-only forms carry no label).
+  const labelTypeStyle = computed(() => closed().type ?? undefined);
 
   return (
     <View
@@ -611,7 +661,7 @@ export function FabMenu(props: FabMenuProps) {
             STATE_LAYER_OPACITY.hover,
           ),
           // Every FAB colorway and close-button set hovers L3 → L4.
-          ...elevationStyle(anchorSet().hoverElevation.level),
+          ...shadowStyle(anchorShadow().hover),
         }}
         focusStyle={{
           backgroundColor: blend(
@@ -633,15 +683,18 @@ export function FabMenu(props: FabMenuProps) {
               ? COMMON.closeButton.width
               : props.label != null
                 ? undefined
-                : closed().width,
-            paddingLeft: !props.open && props.label != null ? closed().leadingSpace : undefined,
-            paddingRight: !props.open && props.label != null ? closed().trailingSpace : undefined,
-            columnGap: !props.open && props.label != null ? closed().iconLabelSpace : undefined,
+                : (closed().width ?? undefined),
+            paddingLeft:
+              !props.open && props.label != null ? (closed().leadingSpace ?? undefined) : undefined,
+            paddingRight:
+              !props.open && props.label != null ? (closed().trailingSpace ?? undefined) : undefined,
+            columnGap:
+              !props.open && props.label != null ? (closed().iconLabelSpace ?? undefined) : undefined,
             borderRadius: props.open
               ? cornerRadius(COMMON.closeButton.shape, COMMON.closeButton.height)
               : cornerRadius(closed().shape, closed().height),
             backgroundColor: anchorColors().container,
-            ...elevationStyle(anchorSet().elevation.rest),
+            ...shadowStyle(anchorShadow().rest),
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
@@ -669,7 +722,7 @@ export function FabMenu(props: FabMenuProps) {
           />
         </View>
         {!props.open && props.label != null ? (
-          <Text style={[labelTypeStyle(), { color: anchorContent() }]}>{props.label}</Text>
+          <Text style={[labelTypeStyle(), { color: anchorLabel() }]}>{props.label}</Text>
         ) : null}
       </View>
     </View>

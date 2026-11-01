@@ -14,9 +14,12 @@ import {
   type FabIcon,
   type FabSize,
   type FabVariant,
-  FAB_TOKENS,
+  EXTENDED_FAB_TOKEN_NAME,
+  EXTENDED_FAB_TOKENS,
+  FAB_SPEC_TOKEN_NAME,
+  FAB_SPEC_TOKENS,
 } from "../../src";
-import type { FabTokenContract } from "../../src";
+import type { ExtendedFabTokenContract, FabSpecTokenContract } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (the headless
@@ -28,6 +31,17 @@ function Probe(props: { id: string; color: string }) {
     <View testID={props.id}>
       <Text style={{ fontSize: 12, lineHeight: 16, color: props.color }}>{props.id}</Text>
     </View>
+  );
+}
+
+/** A numeric/structured token read the headless engine can assert as TEXT (the
+ * color probes above carry their value in the span COLOR; geometry, elevation
+ * and typography rows are not colors). */
+function ValueProbe(props: { id: string; value: string }) {
+  return (
+    <Text testID={props.id} style={{ fontSize: 12, lineHeight: 16, color: "#000000" }}>
+      {props.value}
+    </Text>
   );
 }
 
@@ -111,7 +125,11 @@ function FabDemoApp() {
   // The component token tree (md.comp.fab.*) the probes below read — the
   // leaves are read inside the JSX expressions, so a theme switch re-resolves
   // them (bodies run once).
-  const tokens = useCompTokens<FabTokenContract>("fab", FAB_TOKENS);
+  const tokens = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS);
+  const extended = useCompTokens<ExtendedFabTokenContract>(
+    EXTENDED_FAB_TOKEN_NAME,
+    EXTENDED_FAB_TOKENS,
+  );
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>
@@ -122,7 +140,7 @@ function FabDemoApp() {
         <Counter id="tertiary" colorway="tertiary" label="Edit" />
         <Counter id="surface" colorway="surface" label="Compose" />
 
-        {/* Sizes, icon-only (geometry/data pinned in the test via fab.json +
+        {/* Sizes, icon-only (geometry/rows pinned in the test via the token tree +
             the theme helpers the component resolves through) */}
         <Counter id="size-small" size="small" />
         <Counter id="size-medium" size="medium" />
@@ -145,17 +163,42 @@ function FabDemoApp() {
         <ExpandCollapseRow />
         <AnimatedRow />
 
-        {/* Resolver probes — the colorway CONTAINER/state-layer rows and the
-            shared disabled pair (the label spans above carry the content
-            rows). */}
-        <Probe id="probe-primary-container" color={tokens.primary.container()} />
-        <Probe id="probe-secondary-container" color={tokens.secondary.container()} />
-        <Probe id="probe-tertiary-container" color={tokens.tertiary.container()} />
-        <Probe id="probe-surface-container" color={tokens.surface.container()} />
-        <Probe id="probe-primary-state-layer" color={tokens.primary.stateLayer()} />
-        <Probe id="probe-surface-state-layer" color={tokens.surface.stateLayer()} />
-        <Probe id="probe-disabled-container" color={tokens.primary.disabledContainer()} />
-        <Probe id="probe-disabled-content" color={tokens.primary.disabledContent()} />
+        {/* Resolver probes — the color sets' container/icon/state-layer rows
+            and the shared disabled pair (the label spans above carry the
+            labeled form's comp.extendedFab content rows). */}
+        <Probe id="probe-primary-container" color={tokens.primaryContainer.container.color()} />
+        <Probe id="probe-secondary-container" color={tokens.secondaryContainer.container.color()} />
+        <Probe id="probe-tertiary-container" color={tokens.tertiaryContainer.container.color()} />
+        <Probe id="probe-surface-container" color={tokens.surface.container.color()} />
+        <Probe id="probe-primary-icon" color={tokens.primaryContainer.icon.color()} />
+        <Probe id="probe-primary-hover-icon" color={tokens.primaryContainer.hovered.icon.color()} />
+        <Probe id="probe-primary-focus-icon" color={tokens.primaryContainer.focused.icon.color()} />
+        <Probe id="probe-primary-pressed-icon" color={tokens.primaryContainer.pressed.icon.color()} />
+        <Probe id="probe-primary-state-layer" color={tokens.primaryContainer.pressed.stateLayer.color()} />
+        <Probe id="probe-surface-state-layer" color={tokens.surface.pressed.stateLayer.color()} />
+        <Probe id="probe-primary-shadow-color" color={tokens.primaryContainer.container.shadowColor()} />
+        <Probe id="probe-disabled-container" color={tokens.primaryContainer.disabledContainer()} />
+        <Probe id="probe-disabled-content" color={tokens.primaryContainer.disabledContent()} />
+
+        {/* The SEPARATE md.comp.extended-fab color sets (labeled form). */}
+        <Probe id="probe-ext-primary-container" color={extended.primaryContainer.container.color()} />
+        <Probe id="probe-ext-primary-label" color={extended.primaryContainer.labelText.color()} />
+        <Probe id="probe-ext-primary-icon" color={extended.primaryContainer.icon.color()} />
+        <Probe id="probe-ext-primary-hover-label" color={extended.primaryContainer.hovered.labelText.color()} />
+        <Probe id="probe-ext-primary-shadow-color" color={extended.primaryContainer.container.shadowColor()} />
+        <Probe id="probe-ext-tertiary-label" color={extended.tertiaryContainer.labelText.color()} />
+
+        {/* md.comp.fab.* LENGTH / ELEVATION / TYPOGRAPHY rows (numeric reads
+            ride the text; the color probes above carry colors). */}
+        <ValueProbe id="probe-primary-rest-elevation" value={`${tokens.primaryContainer.container.elevation().dp}`} />
+        <ValueProbe id="probe-primary-hover-elevation" value={`${tokens.primaryContainer.hovered.container.elevation().dp}`} />
+        <ValueProbe id="probe-primary-focus-elevation" value={`${tokens.primaryContainer.focused.container.elevation().dp}`} />
+        <ValueProbe id="probe-primary-pressed-elevation" value={`${tokens.primaryContainer.pressed.container.elevation().dp}`} />
+        <ValueProbe id="probe-primary-hover-opacity" value={`${tokens.primaryContainer.hovered.stateLayer.opacity()}`} />
+        <ValueProbe id="probe-primary-focus-opacity" value={`${tokens.primaryContainer.focused.stateLayer.opacity()}`} />
+        <ValueProbe id="probe-primary-pressed-opacity" value={`${tokens.primaryContainer.pressed.stateLayer.opacity()}`} />
+        <ValueProbe id="probe-extended-label-size" value={`${extended.small.labelText.type().fontSize}`} />
+        <ValueProbe id="probe-extended-spaces" value={`${extended.small.leadingSpace()}/${extended.small.iconLabelSpace()}/${extended.small.trailingSpace()}`} />
       </View>
     </Scroll>
   );

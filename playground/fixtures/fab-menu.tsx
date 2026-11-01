@@ -25,10 +25,13 @@ import {
   fabMenuItemColors,
   type FabMenuItem,
   type FabVariant,
+  EXTENDED_FAB_TOKEN_NAME,
+  EXTENDED_FAB_TOKENS,
   FAB_MENU_TOKENS,
-  FAB_TOKENS,
+  FAB_SPEC_TOKENS,
+  FAB_SPEC_TOKEN_NAME,
 } from "../../src";
-import type { FabMenuTokenContract, FabTokenContract } from "../../src";
+import type { ExtendedFabTokenContract, FabMenuTokenContract, FabSpecTokenContract } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
@@ -121,9 +124,17 @@ function FabMenuDemoApp() {
   // the leaves inside the JSX probe expressions below (so a theme switch
   // re-resolves them — bodies run once).
   const tokens = useCompTokens<FabMenuTokenContract>("fab-menu", FAB_MENU_TOKENS);
-  const fabTokens = useCompTokens<FabTokenContract>("fab", FAB_TOKENS);
-  const a = (state: { open?: boolean; disabled?: boolean; variant?: FabVariant }) =>
-    fabMenuAnchorColors(state, tokens, fabTokens);
+  const fabTokens = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS);
+  const extendedFabTokens = useCompTokens<ExtendedFabTokenContract>(
+    EXTENDED_FAB_TOKEN_NAME,
+    EXTENDED_FAB_TOKENS,
+  );
+  const a = (state: {
+    open?: boolean;
+    disabled?: boolean;
+    variant?: FabVariant;
+    labeled?: boolean;
+  }) => fabMenuAnchorColors(state, tokens, fabTokens, extendedFabTokens);
   const i = (state: { disabled?: boolean; variant?: FabVariant }) =>
     fabMenuItemColors(state, tokens);
 
