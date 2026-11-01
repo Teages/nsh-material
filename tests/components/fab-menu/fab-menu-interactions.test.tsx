@@ -1,63 +1,27 @@
 /**
- * Targeted validation for the token-stack FabMenu rebuild (R3a): the
- * open/close cycle (FAB toggle + Escape), every staggered item pressable
- * → onAction + close, disabled item gating, disabled-FAB gating (incl. a
- * forced open state rendering nothing), the anchor transform and item
- * colors through the real Text spans AND the exported resolvers, the
- * typescale, geometry/elevation/motion data pins (field-wise), the
- * touch-target rule and the platform press-feedback branches.
+ * INTERACTION evidence for the migrated FabMenu (`comp.fabMenu.*`): the
+ * open/close cycle (FAB toggle + Escape), every staggered item pressable →
+ * onAction + close, disabled item gating, disabled-FAB gating (incl. a forced
+ * open state rendering nothing), the icon contract and the platform
+ * press-feedback branches.
  *
- * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
- * spans only. The extended anchor's label span and each item's label span
- * ARE the real component's Texts (content colors; queried on the real
- * testIDs), but container colors are NOT carried by any span of the real
- * nodes — those assertions run through fixture probes bound to
- * `fabMenuAnchorColors`/`fabMenuItemColors` and therefore verify the
- * RESOLVER's values and reactivity, NOT the rendered visuals. Probes carry
- * every resolved value as the probe text's COLOR — the headless engine
- * does not populate span backgroundColor (coordinator-isolated). The
- * anchor's open-state colors, the rotation morph and the stagger springs
- * are Animated/transition values the headless API cannot read — pinned
- * through the token DATA (JSON assertions, field-wise) + inspection,
- * stated per test.
+ * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT spans
+ * (plus onLayout frames) only. Each item's label span and the disabled row's
+ * span ARE the real component's Texts (asserted here); container colors are
+ * NOT carried by any span of the real nodes — those run through the fixture
+ * probes bound to `fabMenuAnchorColors`/`fabMenuItemColors` in
+ * fab-menu-colors.test.tsx, and the theme-override proof on the real nodes is
+ * fab-menu.test.tsx. The rotation morph and the stagger springs are
+ * Animated/transition values the headless API cannot read — pinned through the
+ * token DATA in fab-menu-pins.test.tsx, stated per test.
  */
 
 import { expect, open, test } from "nsh/test";
 
-import { FAB_MENU_TOKENS } from "../../../src/components/fab-menu/tokens";
-import menuData from "../../../src/components/fab-menu/tokens.json";
-import {
-  type CornerToken,
-  type ElevationLevel,
-  type TypeRole,
-  cornerRadius,
-  hitSlopForTarget,
-  typeStyle,
-} from "../../../src/foundation/theme";
-
-/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes). */
-const LIGHT = {
-  primary: "#6750a4ff",
-  onPrimary: "#ffffffff",
-  secondary: "#625b71ff",
-  tertiary: "#7d5260ff",
-  primaryContainer: "#eaddffff",
-  onPrimaryContainer: "#21005dff",
-  secondaryContainer: "#e8def8ff",
-  onSecondaryContainer: "#1d192bff",
-  tertiaryContainer: "#ffd8e4ff",
-  onTertiaryContainer: "#31111dff",
-  surfaceContainerHigh: "#ece6f0ff",
-  onSurface: "#1d1b20",
-};
-const DARK = { primaryContainer: "#4f378bff", onPrimaryContainer: "#eaddffff" };
-
-/** on-surface at the disabled opacities (withAlpha rounds the alpha
- * byte): 0.12 → …1f, 0.38 → …61 (md.sys.state defaults — no disabled
- * rows exist in any hub fab-menu set). */
-const DISABLED = { container: `${LIGHT.onSurface}1f`, content: `${LIGHT.onSurface}61` };
+/** on-surface at the disabled opacities (withAlpha rounds the alpha byte):
+ * 0.12 → …1f, 0.38 → …61 (md.sys.state defaults — no disabled rows exist in
+ * any hub fab-menu set; `comp.fabMenu.disabled.*`). */
+const DISABLED = { container: "#1d1b201f", content: "#1d1b2061" };
 
 test("menu cycle: the FAB opens, each item reports + closes, the FAB toggles shut", async () => {
   const app = await open("../../../playground/fixtures/fab-menu.tsx");

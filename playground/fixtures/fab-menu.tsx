@@ -1,19 +1,22 @@
 /**
- * Test fixture for tests/components/fab-menu/fab-menu.test.tsx — mirrors
- * playground/split-button.tsx: a screen exercising the rebuilt FAB menu across
- * the color configurations, the anchor transform, the staggered items, the
- * disabled gating and the icon contract.
+ * Test fixture for the fab-menu suites (fab-menu-pins / -colors / -interactions)
+ * — mirrors playground/split-button.tsx: a screen exercising the rebuilt FAB
+ * menu across the color configurations, the anchor transform, the staggered
+ * items, the disabled gating and the icon contract.
  *
  * EVIDENCE BOUNDARY (coordinator ruling; playground/split-button.tsx precedent):
- * the headless API reads TEXT spans only. Color assertions run two ways — (a)
- * real component Text spans (an extended anchor's label and each item's label
- * carry the resolved content color), and (b) resolver probes bound to the
- * component's own `fabMenuAnchorColors`/`fabMenuItemColors` — (b) verifies the
- * RESOLVER's values and reactivity, NOT that the real nodes visually render
- * those container colors. Probes are queried as `id:<probeID> >> text:<probeID>` (a
- * bare top-level Text testID registers no span range — only nested texts do) and
+ * the headless API reads TEXT spans (plus onLayout frames) only. Color
+ * assertions run two ways — (a) real component Text spans (an extended anchor's
+ * label and each item's label carry the resolved + per-state content colors),
+ * and (b) resolver probes bound to the component's own
+ * `fabMenuAnchorColors`/`fabMenuItemColors` — (b) verifies the RESOLVER's values
+ * and reactivity, NOT that the real nodes visually render those container
+ * colors. Probes are queried as `id:<probeID> >> text:<probeID>` (a bare
+ * top-level Text testID registers no span range — only nested texts do) and
  * carry every resolved value as the probe text's COLOR — the headless engine
  * does not populate span backgroundColor (coordinator-verified dead mechanism).
+ * The theme-OVERRIDE evidence lives in playground/fixtures/fab-menu-override.tsx
+ * (real spans + the real anchor frame).
  */
 
 import { Scroll, mount, signal, Text, View } from "nsh";
@@ -27,6 +30,7 @@ import {
   type FabVariant,
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
+  FAB_MENU_TOKEN_NAME,
   FAB_MENU_TOKENS,
   FAB_SPEC_TOKENS,
   FAB_SPEC_TOKEN_NAME,
@@ -123,7 +127,9 @@ function FabMenuDemoApp() {
   // fixture binds the same trees the component binds in its body, then reads
   // the leaves inside the JSX probe expressions below (so a theme switch
   // re-resolves them — bodies run once).
-  const tokens = useCompTokens<FabMenuTokenContract>("fab-menu", FAB_MENU_TOKENS);
+  // The hub's registration key (comp.fabMenu.*) — the SAME name the component
+  // passes to `useCompTokens`, so a theme override cannot miss it.
+  const tokens = useCompTokens<FabMenuTokenContract>(FAB_MENU_TOKEN_NAME, FAB_MENU_TOKENS);
   const fabTokens = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS);
   const extendedFabTokens = useCompTokens<ExtendedFabTokenContract>(
     EXTENDED_FAB_TOKEN_NAME,
@@ -188,12 +194,17 @@ function FabMenuDemoApp() {
         {/* Resolver probes — the item rows (enabled per set + disabled) */}
         <Probe id="probe-primary-item-container" color={i({ variant: "primary" }).container} />
         <Probe id="probe-primary-item-content" color={i({ variant: "primary" }).content} />
+        <Probe
+          id="probe-primary-item-label"
+          color={i({ variant: "primary" }).label ?? i({ variant: "primary" }).content}
+        />
         <Probe id="probe-primary-item-state-layer" color={i({ variant: "primary" }).stateLayer} />
         <Probe id="probe-secondary-item-container" color={i({ variant: "secondary" }).container} />
         <Probe id="probe-tertiary-item-container" color={i({ variant: "tertiary" }).container} />
         <Probe id="probe-surface-item-container" color={i({ variant: "surface" }).container} />
         <Probe id="probe-item-disabled-container" color={i({ disabled: true }).container} />
         <Probe id="probe-item-disabled-content" color={i({ disabled: true }).content} />
+        <Probe id="probe-anchor-disabled-state-layer" color={a({ open: true, disabled: true }).stateLayer} />
       </View>
     </Scroll>
   );

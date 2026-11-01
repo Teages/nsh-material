@@ -123,21 +123,18 @@ import {
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import {
+  DATE_RANGE_PICKER_TOKEN_NAME,
   DATE_RANGE_PICKER_TOKENS,
   type DateRangePickerTokenContract,
 } from "./tokens";
 import { Icon } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import {
-  STATE_LAYER_OPACITY,
-  type CornerToken,
   hitSlopForTarget,
-  type TypeRole,
   cornerRadius,
   spring,
   springTransition,
   stateLayerBackground,
-  typeStyle,
   withAlpha,
 } from "../../foundation/theme";
 import data from "./tokens.json";
@@ -171,16 +168,9 @@ export interface DateRangePickerProps {
 /** Typed view over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). */
 interface RangeData {
-  grid: { width: number; columns: number; weeks: number };
+  grid: { columns: number; weeks: number };
   header: { gap: number; spaceBelow: number };
-  subhead: { typeRole: TypeRole };
-  label: { typeRole: TypeRole };
-  weekdays: { typeRole: TypeRole; cellSize: number };
-  day: {
-    size: number;
-    shape: CornerToken;
-  };
-  todayOutline: { width: number };
+  weekdays: { cellSize: number };
 }
 
 const D = data as unknown as RangeData;
@@ -227,58 +217,59 @@ export function dateRangePickerColors(
   const today = state.today ?? false;
   const layerFor = () =>
     selected
-      ? tokens.day.selected.stateLayer()
+      ? tokens.date.selected.hover.stateLayer.color()
       : inRange
-        ? tokens.day.inRange.stateLayer()
+        ? tokens.date.inRange.hover.stateLayer.color()
         : today
-          ? tokens.day.today.stateLayer()
-          : tokens.day.unselected.stateLayer();
+          ? tokens.date.today.hover.stateLayer.color()
+          : tokens.date.unselected.hover.stateLayer.color();
   if (state.disabled) {
     // androidx dayContentColor: selected && !enabled takes the disabled
     // SELECTED content color; every other disabled cell (in-range, today,
     // plain) takes the plain disabled color. The band container stays
-    // full-alpha (no disabled row in either source — tokens.day.disabled).
+    // full-alpha (no disabled row in either source — tokens.date.disabled).
     return {
       label: selected
-        ? tokens.day.disabled.selectedContent()
-        : tokens.day.disabled.content(),
+        ? tokens.date.disabled.selectedContent()
+        : tokens.date.disabled.labelText.color(),
       container: selected
-        ? tokens.day.disabled.selectedContainer()
+        ? tokens.date.disabled.selectedContainer()
         : inRange
-          ? tokens.day.inRange.container()
+          ? tokens.rangeSelection.activeIndicator.container.color()
           : null,
       // Unused while disabled (the engine skips hover/focus/active);
       // reported for completeness.
       layer: layerFor(),
-      outline: today && !selected ? tokens.day.today.outline() : null,
+      outline:
+        today && !selected ? tokens.date.today.container.outline.color() : null,
     };
   }
   if (selected) {
     return {
-      label: tokens.day.selected.content(),
-      container: tokens.day.selected.container(),
+      label: tokens.date.selected.labelText.color(),
+      container: tokens.date.selected.container.color(),
       layer: layerFor(),
       outline: null,
     };
   }
   if (inRange) {
     return {
-      label: tokens.day.inRange.content(),
-      container: tokens.day.inRange.container(),
+      label: tokens.date.inRange.labelText.color(),
+      container: tokens.rangeSelection.activeIndicator.container.color(),
       layer: layerFor(),
-      outline: today ? tokens.day.today.outline() : null,
+      outline: today ? tokens.date.today.container.outline.color() : null,
     };
   }
   if (today) {
     return {
-      label: tokens.day.today.content(),
+      label: tokens.date.today.labelText.color(),
       container: null,
       layer: layerFor(),
-      outline: tokens.day.today.outline(),
+      outline: tokens.date.today.container.outline.color(),
     };
   }
   return {
-    label: tokens.day.unselected.content(),
+    label: tokens.date.unselected.labelText.color(),
     container: null,
     layer: layerFor(),
     outline: null,
@@ -316,12 +307,20 @@ function DayCell(props: {
   const ripple = createRipple();
   /** This component's tokens (md.comp.date-range-picker.*), bound to the
    * nearest theme — each cell resolves the same paths an override reads. */
-  const tokens = useCompTokens<DateRangePickerTokenContract>("date-range-picker", DATE_RANGE_PICKER_TOKENS);
+  const tokens = useCompTokens<DateRangePickerTokenContract>(
+    DATE_RANGE_PICKER_TOKEN_NAME,
+    DATE_RANGE_PICKER_TOKENS,
+  );
+
+  /** The cell size/shape come from the hub's `date.container.*` rows, so an
+   * override reaches the real layout, not just a probe tree. */
+  const cellSize = () => tokens.date.container.width();
+  const cellHeight = () => tokens.date.container.height();
 
   // 48dp target, vertical only (the connected-segmented-button ruling —
   // a symmetric slop would push the target into the flush neighbors).
   const verticalSlop = (): { top: number; bottom: number } | undefined => {
-    const v = hitSlopForTarget(D.day.size, D.day.size);
+    const v = hitSlopForTarget(cellSize(), cellHeight());
     return v === undefined ? undefined : { top: v, bottom: v };
   };
 
@@ -387,23 +386,24 @@ function DayCell(props: {
       onLayout={ripple.touchProps.onLayout}
       android={{
         ripple: {
-          // The cell's content role at the pressed alpha
-          // (md.comp.date-range-picker.day.*.stateLayer).
-          color: withAlpha(colors().layer, STATE_LAYER_OPACITY.pressed),
+          // The cell's layer role at the pressed alpha
+          // (comp.dateRangePicker.date.pressed.stateLayer.opacity).
+          color: withAlpha(colors().layer, tokens.date.pressed.stateLayer.opacity()),
           foreground: true,
         },
       }}
       style={[
         {
-          width: D.day.size,
-          height: D.day.size,
+          width: cellSize(),
+          height: cellHeight(),
           alignItems: "center",
           justifyContent: "center",
           // Band cells clip SQUARE so the per-cell band tiles seamlessly
           // (JSON band.shapeNote); every other cell is the 40dp circle.
-          borderRadius: band() ? 0 : cornerRadius(D.day.shape, D.day.size),
+          borderRadius: band() ? 0 : cornerRadius(tokens.date.container.shape(), cellSize()),
           backgroundColor: colors().container ?? undefined,
-          borderWidth: outlineColor() !== null ? D.todayOutline.width : 0,
+          borderWidth:
+            outlineColor() !== null ? tokens.date.today.container.outline.width() : 0,
           borderColor: outlineColor() ?? undefined,
           transitionProperty: "backgroundColor, borderColor",
           ...springTransition(spring("defaultEffects")),
@@ -414,21 +414,21 @@ function DayCell(props: {
         backgroundColor: stateLayerBackground(
           colors().container,
           colors().layer,
-          STATE_LAYER_OPACITY.hover,
+          tokens.date.hover.stateLayer.opacity(),
         ),
       }}
       focusStyle={{
         backgroundColor: stateLayerBackground(
           colors().container,
           colors().layer,
-          STATE_LAYER_OPACITY.focus,
+          tokens.date.focus.stateLayer.opacity(),
         ),
       }}
     >
       {/* The pressed ink (non-Android): clipped by this cell's own frame
           (overflow:hidden above; square on band cells). */}
       {IS_ANDROID ? null : ripple.ink(colors().layer)}
-      <Text style={[typeStyle(D.label.typeRole), { color: colors().label }]}>
+      <Text style={[tokens.date.labelText.type(), { color: colors().label }]}>
         {props.day}
       </Text>
     </View>
@@ -439,7 +439,10 @@ function DayCell(props: {
  * see the header's RANGE STATE MACHINE for the press transitions and the
  * JSON for every token source. */
 export function DateRangePicker(props: DateRangePickerProps) {
-  const tokens = useCompTokens<DateRangePickerTokenContract>("date-range-picker", DATE_RANGE_PICKER_TOKENS);
+  const tokens = useCompTokens<DateRangePickerTokenContract>(
+    DATE_RANGE_PICKER_TOKEN_NAME,
+    DATE_RANGE_PICKER_TOKENS,
+  );
   const startWd = () => props.startWeekday ?? 0;
   const today = todayISO(); // local date when the picker mounted
   const startDate = () => normalizeISO(props.start);
@@ -532,7 +535,10 @@ export function DateRangePicker(props: DateRangePickerProps) {
     <View
       testID={props.testID}
       class={props.class}
-      style={[{ width: D.grid.width, flexDirection: "column" }, props.style]}
+      style={[
+        { width: D.grid.columns * tokens.date.container.width(), flexDirection: "column" },
+        props.style,
+      ]}
     >
       <View
         style={{
@@ -543,7 +549,10 @@ export function DateRangePicker(props: DateRangePickerProps) {
         }}
       >
         <Text
-          style={[typeStyle(D.subhead.typeRole), { color: tokens.subhead(), flex: 1 }]}
+          style={[
+            tokens.rangeSelection.month.subhead.type(),
+            { color: tokens.rangeSelection.month.subhead.color(), flex: 1 },
+          ]}
         >
           {monthLabel()}
         </Text>
@@ -580,7 +589,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
                 justifyContent: "center",
               }}
             >
-              <Text style={[typeStyle(D.weekdays.typeRole), { color: tokens.weekdays() }]}>
+              <Text style={[tokens.weekdays.labelText.type(), { color: tokens.weekdays.labelText.color() }]}>
                 {WEEKDAY_LETTERS[(i + startWd()) % 7]}
               </Text>
             </View>
@@ -598,7 +607,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
                 slot === null ? (
                   <View
                     role="none"
-                    style={{ width: D.day.size, height: D.day.size }}
+                    style={{ width: tokens.date.container.width(), height: tokens.date.container.height() }}
                   />
                 ) : (
                   <DayCell

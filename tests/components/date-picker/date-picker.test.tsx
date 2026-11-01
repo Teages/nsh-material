@@ -24,7 +24,10 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { DATE_PICKER_TOKENS } from "../../../src/components/date-picker/tokens";
+import {
+  DATE_INPUT_TOKENS,
+  DATE_PICKER_TOKENS,
+} from "../../../src/components/date-picker/tokens";
 import data from "../../../src/components/date-picker/tokens.json";
 
 /** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
@@ -111,9 +114,11 @@ test("data pins: the applied docked/modal rows the renderer resolves through", (
   expect(d.grid.weeks).toBe(6);
 });
 
-test("token definitions: the color tables are md.comp.date-picker.* tokens whose paths are the override keys", () => {
+test("token definitions: the hub row paths are the override keys (all three sets)", () => {
   // The definition is pure data — walkable without a mounted app (the
-  // component-tokens.test.tsx pattern).
+  // component-tokens.test.tsx pattern). `leafKinds` separates the COLOR rows
+  // (references / explicit derivations) from the geometry/type columns
+  // (literals) and the typography aggregates (derivations).
   const paths: string[] = [];
   const leafKinds: Record<string, string> = {};
   const kind = (value: unknown): string =>
@@ -134,38 +139,99 @@ test("token definitions: the color tables are md.comp.date-picker.* tokens whose
       }
     }
   };
-  walk(DATE_PICKER_TOKENS as Record<string, unknown>, ["comp", "date-picker"]);
-  // Surface + header rows.
-  expect(paths).toContain("comp.date-picker.container");
-  expect(paths).toContain("comp.date-picker.docked.menuButton.label");
-  expect(paths).toContain("comp.date-picker.modal.header.headline");
-  expect(paths).toContain("comp.date-picker.modal.header.supporting");
-  expect(paths).toContain("comp.date-picker.modal.divider");
-  expect(paths).toContain("comp.date-picker.weekdays");
-  expect(paths).toContain("comp.date-picker.scrim");
-  expect(paths).toContain("comp.date-picker.modalInput.container");
-  expect(paths).toContain("comp.date-picker.modalInput.header.headline");
-  expect(paths).toContain("comp.date-picker.modalInput.header.supporting");
-  // The day grid's state groups (the same groups the range grid defines).
-  for (const state of ["unselected", "today", "selected"]) {
-    expect(paths).toContain(`comp.date-picker.day.${state}.content`);
-    expect(paths).toContain(`comp.date-picker.day.${state}.stateLayer`);
+  walk(DATE_PICKER_TOKENS as Record<string, unknown>, ["comp", "datePicker"]);
+  walk(DATE_INPUT_TOKENS as Record<string, unknown>, ["comp", "dateInput"]);
+
+  /** The five hub typography columns + the derived aggregate. */
+  const typeRow = (base: string) => {
+    for (const col of ["font", "size", "lineHeight", "tracking", "weight"]) {
+      expect(paths).toContain(`${base}.${col}`);
+      expect(leafKinds[`${base}.${col}`]).toBe("reference");
+    }
+    expect(paths).toContain(`${base}.type`);
+    expect(leafKinds[`${base}.type`]).toBe("derive");
+  };
+
+  for (const set of ["docked", "modal"] as const) {
+    const base = `comp.datePicker.${set}`;
+    // Surface container: color + the whole ElevationRow + the geometry rows.
+    for (const row of ["color", "elevation", "shape", "width", "height"]) {
+      expect(paths).toContain(`${base}.container.${row}`);
+    }
+    expect(leafKinds[`${base}.container.color`]).toBe("reference");
+    expect(leafKinds[`${base}.container.elevation`]).toBe("reference");
+    expect(leafKinds[`${base}.container.width`]).toBe("literal");
+    expect(leafKinds[`${base}.container.shape`]).toBe("literal");
+    // Day grid.
+    for (const row of ["shape", "width", "height"]) {
+      expect(paths).toContain(`${base}.date.container.${row}`);
+    }
+    typeRow(`${base}.date.labelText`);
+    expect(paths).toContain(`${base}.date.today.container.outline.color`);
+    expect(paths).toContain(`${base}.date.today.container.outline.width`);
+    expect(paths).toContain(`${base}.date.selected.container.color`);
+    for (const state of ["unselected", "today", "selected"]) {
+      expect(paths).toContain(`${base}.date.${state}.labelText.color`);
+      for (const interaction of ["hover", "focus", "pressed"]) {
+        expect(paths).toContain(
+          `${base}.date.${state}.${interaction}.stateLayer.color`,
+        );
+      }
+    }
+    for (const interaction of ["hover", "focus", "pressed"]) {
+      expect(paths).toContain(`${base}.date.${interaction}.stateLayer.opacity`);
+    }
+    expect(leafKinds[`${base}.date.selected.container.color`]).toBe("reference");
+    expect(leafKinds[`${base}.date.disabled.labelText.color`]).toBe("derive");
+    // Weekday header.
+    typeRow(`${base}.weekdays.labelText`);
+    expect(paths).toContain(`${base}.weekdays.labelText.color`);
   }
-  expect(paths).toContain("comp.date-picker.day.today.outline");
-  expect(paths).toContain("comp.date-picker.day.selected.container");
-  expect(paths).toContain("comp.date-picker.day.disabled.content");
-  expect(paths).toContain("comp.date-picker.day.outsideMonth.content");
-  // Role leaves are live references; the two @0.38 rows and the scrim are
-  // derivations (they compose sys.color with an alpha); nothing is baked.
-  expect(leafKinds["comp.date-picker.container"]).toBe("reference");
-  expect(leafKinds["comp.date-picker.day.selected.container"]).toBe("reference");
-  expect(leafKinds["comp.date-picker.day.disabled.content"]).toBe("derive");
-  expect(leafKinds["comp.date-picker.day.outsideMonth.content"]).toBe("derive");
-  expect(leafKinds["comp.date-picker.scrim"]).toBe("derive");
-  // The definition carries no literal colors: every leaf is a reference or
-  // a derivation (the JSON no longer owns any color column).
+
+  // Docked-only rows.
+  expect(paths).toContain("comp.datePicker.docked.header.height");
+  typeRow("comp.datePicker.docked.menuButton.labelText");
+  expect(paths).toContain("comp.datePicker.docked.menuButton.labelText.color");
+  expect(paths).toContain("comp.datePicker.docked.date.unselected.outsideMonth.labelText.color");
+  expect(paths).toContain("comp.datePicker.docked.date.unselected.outsideMonth.labelText.opacity");
+  expect(leafKinds["comp.datePicker.docked.date.unselected.outsideMonth.labelText.color"]).toBe(
+    "derive",
+  );
+  // The modal set publishes NO outside-month row (absence is structural).
+  expect(paths.filter((path) => path.startsWith("comp.datePicker.modal.date.unselected.outsideMonth")))
+    .toEqual([]);
+
+  // Modal header + the engineering divider/scrim rows.
+  expect(paths).toContain("comp.datePicker.modal.header.container.width");
+  expect(paths).toContain("comp.datePicker.modal.header.container.height");
+  typeRow("comp.datePicker.modal.header.headline");
+  typeRow("comp.datePicker.modal.header.supportingText");
+  expect(paths).toContain("comp.datePicker.modal.header.headline.color");
+  expect(paths).toContain("comp.datePicker.modal.header.supportingText.color");
+  expect(paths).toContain("comp.datePicker.modal.divider.color");
+  expect(paths).toContain("comp.datePicker.scrim");
+  expect(leafKinds["comp.datePicker.scrim"]).toBe("derive");
+
+  // The date-input set is its OWN namespace (not a picker child).
+  const input = "comp.dateInput.modal";
+  for (const row of ["color", "elevation", "shape", "width", "height"]) {
+    expect(paths).toContain(`${input}.container.${row}`);
+  }
+  expect(paths).toContain(`${input}.header.container.width`);
+  expect(paths).toContain(`${input}.header.container.height`);
+  typeRow(`${input}.header.headline`);
+  typeRow(`${input}.header.supportingText`);
+  expect(paths.filter((path) => path.startsWith("comp.datePicker"))).not.toContain(
+    `${input}.container.color`,
+  );
+
+  // Every COLOR leaf is a sys reference or an explicit derive; nothing is a
+  // baked literal (geometry/shape/type columns are literals by design, and
+  // the `type` aggregates are derives).
   for (const path of paths) {
-    expect(["reference", "derive"]).toContain(leafKinds[path]);
+    if (/(color|scrim)$/.test(path)) {
+      expect(["reference", "derive"]).toContain(leafKinds[path]);
+    }
   }
 });
 
@@ -213,17 +279,17 @@ test("token values: the leaves resolve to baseline roles inside a mounted app (p
 
 test("data pins: the captured sets (modal input applied 2026-10-30) and the recorded deltas", () => {
   const d = data as unknown as {
-    modalInput: { applied: boolean; container: { width: number; height: number; shape: string } };
+    dateInput: { applied: boolean; container: { width: number; height: number; shape: string } };
     docked: { menu: { applied: boolean } };
     deprecated: { surfaceTint: string };
     notExposed: { rangeSelection: string; yearSelection: string; keyboardNavigation: string };
     androidxDelta: { containerHeight: string; tonalElevation: string };
   };
   // The whole third hub set: applied 2026-10-30 (DatePickerInputDialog).
-  expect(d.modalInput.applied).toBe(true);
-  expect(d.modalInput.container.width).toBe(328);
-  expect(d.modalInput.container.height).toBe(512);
-  expect(d.modalInput.container.shape).toBe("extraLarge");
+  expect(d.dateInput.applied).toBe(true);
+  expect(d.dateInput.container.width).toBe(328);
+  expect(d.dateInput.container.height).toBe(512);
+  expect(d.dateInput.container.shape).toBe("extraLarge");
   // The month/year dropdown menus: captured, no dropdown API.
   expect(d.docked.menu.applied).toBe(false);
   // Deprecated rows quoted, never applied:
@@ -340,6 +406,102 @@ test("appearance: dark scheme re-resolves today and selected", async () => {
   expect(app.spanStyle("id:fx-datepicker-day-2025-06-15 >> text:15").color).toBe(
     DARK.onPrimary,
   );
+});
+
+// ---------------------------------------------------------------------------
+// CONSUMER OVERRIDES (the real components, not a probe tree) — the
+// playground/fixtures/date-picker-override.tsx app registers `datePicker` +
+// `dateInput` and overrides rows with distinctive values; every assertion
+// below reads a REAL DatePicker / DatePickerDialog / DatePickerInputDialog
+// span (or the picker's own measured frame), never a mock.
+// ---------------------------------------------------------------------------
+
+const OVERRIDE = {
+  card: "400x500",
+  menuColor: "#102030ff",
+  menuSize: 17,
+  dayColor: "#123456ff",
+  daySize: 19,
+  outsideColor: "#654321ff",
+  todayColor: "#00aa00ff",
+  selectedFill: "#ff0000ff",
+  selectedLabel: "#ffff00ff",
+  hoverLayer: "#009999ff",
+  weekdayColor: "#0000ffff",
+  weekdaySize: 15,
+  modalHeadlineColor: "#aa0000ff",
+  modalHeadlineSize: 40,
+  modalSupportingColor: "#00aa00ff",
+  modalSupportingSize: 15,
+  inputHeadlineColor: "#aa00aaff",
+  inputHeadlineSize: 41,
+  inputSupportingColor: "#333333ff",
+  inputSupportingSize: 16,
+} as const;
+
+test("override evidence (docked set): real spans + the measured card frame", async () => {
+  const app = await open("../../../playground/fixtures/date-picker-override.tsx", {
+    clock: { time: JUNE_15_2025 },
+  });
+  // GEOMETRY: the real DatePicker's measured frame follows the overridden
+  // container.width/height rows (the wrapper shrink-wraps the mounted card).
+  await app.waitFor(`text:${OVERRIDE.card}`);
+  // The month label is the real component's Text: the label-text TYPOGRAPHY
+  // column override reaches the derived `type`, and the color row lands.
+  const month = app.spanStyle("id:dpo >> text:June 2025");
+  expect(month.fontSize).toBe(OVERRIDE.menuSize);
+  expect(month.color).toBe(OVERRIDE.menuColor);
+  // Weekday header row: both the size column and the color row.
+  const weekday = app.spanStyle("id:dpo-grid >> text:S >> nth=0");
+  expect(weekday.fontSize).toBe(OVERRIDE.weekdaySize);
+  expect(weekday.color).toBe(OVERRIDE.weekdayColor);
+  // A plain day label: date.labelText.size + unselected.labelText.color.
+  const plain = app.spanStyle("id:dpo-day-2025-06-11 >> text:11");
+  expect(plain.fontSize).toBe(OVERRIDE.daySize);
+  expect(plain.color).toBe(OVERRIDE.dayColor);
+  // Today (June 15) keeps the today color row; the selected day (June 10)
+  // takes the selected label color; July 1 is the docked-only outside-month
+  // row. All three are the REAL day spans.
+  expect(app.spanStyle("id:dpo-day-2025-06-15 >> text:15").color).toBe(
+    OVERRIDE.todayColor,
+  );
+  expect(app.spanStyle("id:dpo-day-2025-06-10 >> text:10").color).toBe(
+    OVERRIDE.selectedLabel,
+  );
+  expect(app.spanStyle("id:dpo-day-2025-07-01 >> text:1").color).toBe(
+    OVERRIDE.outsideColor,
+  );
+  // The per-state rows through the component's OWN resolver: the selected
+  // container row and the unselected HOVER state-layer color (the color the
+  // cell paints its hover background with).
+  const probe = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
+  expect(probe("dpo-probe-selected-fill")).toBe(OVERRIDE.selectedFill);
+  expect(probe("dpo-probe-hover-layer")).toBe(OVERRIDE.hoverLayer);
+});
+
+test("override evidence (modal + date-input sets): independent namespaces", async () => {
+  const app = await open("../../../playground/fixtures/date-picker-override.tsx", {
+    clock: { time: JUNE_15_2025 },
+  });
+  // The REAL DatePickerDialog: the modal header slots.
+  const supporting = app.spanStyle("id:dpd-supporting >> text:Pick");
+  expect(supporting.fontSize).toBe(OVERRIDE.modalSupportingSize);
+  expect(supporting.color).toBe(OVERRIDE.modalSupportingColor);
+  const draft = app.spanStyle("id:dpd-draft >> text:June 15, 2025");
+  expect(draft.fontSize).toBe(OVERRIDE.modalHeadlineSize);
+  expect(draft.color).toBe(OVERRIDE.modalHeadlineColor);
+  // The modal grid reads the MODAL date group (18pt), never the docked one
+  // (19pt) — the sets are separate children, not one merged row set.
+  expect(app.spanStyle("id:dpd-picker-day-2025-06-15 >> text:15").fontSize).toBe(18);
+  // The REAL DatePickerInputDialog reads its OWN namespace
+  // (comp.dateInput.modal.*): 41/16 here vs the modal calendar's 40/15 above,
+  // proving the two namespaces do not alias.
+  const inputSupporting = app.spanStyle("id:dpi-supporting >> text:Type");
+  expect(inputSupporting.fontSize).toBe(OVERRIDE.inputSupportingSize);
+  expect(inputSupporting.color).toBe(OVERRIDE.inputSupportingColor);
+  const inputDraft = app.spanStyle("id:dpi-draft >> text:June 15, 2025");
+  expect(inputDraft.fontSize).toBe(OVERRIDE.inputHeadlineSize);
+  expect(inputDraft.color).toBe(OVERRIDE.inputHeadlineColor);
 });
 
 // ---------------------------------------------------------------------------

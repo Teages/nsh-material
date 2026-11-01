@@ -55,6 +55,16 @@
  * Reactivity: `presentation()` is a computed over windowSize() and the
  * layout prop, read inside JSX, so a resize remounts the right chrome and
  * selection colors follow `value`.
+ *
+ * ── Token boundary ──────────────────────────────────────────────────────
+ * This component owns NO component-token namespace and publishes no token
+ * set: it composes the official NavigationBar / NavigationRail /
+ * NavigationDrawer, whose `comp.navBar.*`, `comp.navRail.*` and
+ * `comp.navigationDrawer.*` sets are the real override surface. Adding a
+ * `comp.navigationSuite.*` set would duplicate those rows with no consumer
+ * (fake hub/androidx rows) — the tests instead prove that a registered
+ * `comp.navBar.*` override reaches the REAL bar the suite composes
+ * (tests/components/navigation-suite: the override fixture).
  */
 
 import type { JSX } from "nsh";

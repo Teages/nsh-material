@@ -1,14 +1,16 @@
 /**
  * MD3 date pickers for nsh, rebuilt on the token-data architecture (L1
- * ./date-picker/tokens.ts (md.comp.date-picker.*) + ./tokens.json's
- * non-color columns + sys.json → L2 ../../foundation/theme.ts → this renderer; ../button/index.tsx
- * is the reference layering, ../dialog/index.tsx (R10) the
- * overlay/motion/exit-bookkeeping precedent, ../menu/index.tsx (R11) the row
- * ripple precedent). `DatePicker` applies the hub's DOCKED set
- * (md.comp.date-picker.docked), `DatePickerDialog` the MODAL set
- * (md.comp.date-picker.modal); the modal-input set is transcribed
- * not-applied in the JSON. Every value's source is cited in the JSON; the
- * notes below carry only the renderer's own decisions.
+ * ./date-picker/tokens.ts — the hub's three sets as component tokens:
+ * `comp.datePicker.docked.*`, `comp.datePicker.modal.*` and the separate
+ * `comp.dateInput.modal.*` namespace — plus ./tokens.json's ENGINEERING
+ * constants/gap ledger + sys.json → L2 ../../foundation/theme.ts → this
+ * renderer; ../button/index.tsx is the reference layering, ../dialog/index.tsx
+ * (R10) the overlay/motion/exit-bookkeeping precedent, ../menu/index.tsx (R11)
+ * the row ripple precedent). `DatePicker` applies the DOCKED set,
+ * `DatePickerDialog` the MODAL set, `DatePickerInputDialog` the date-input
+ * set; each surface reads ONLY its own token group, so the sets stay
+ * independently overridable. Sources are cited in the JSON; the notes below
+ * carry only the renderer's own decisions.
  *
  * ## DATE SEMANTICS — read before use (critical)
  *
@@ -98,7 +100,8 @@
  * the `"March 14, 2024"` long format; `startWeekday: 0` = Sunday-first
  * (default), `1` = Monday-first.
  *
- * Anatomy & interaction (all values in ./tokens.json):
+ * Anatomy & interaction (geometry/type/color rows are the component tokens
+ * above; the JSON keeps the engineering constants + provenance):
  * - DOCKED: a 360×456 surface-container-high card (corner-large, level-3
  *   shadow) holding the 64dp header — the month label riding the
  *   menu-button label rows (label-large, on-surface-variant; the dropdown
@@ -177,22 +180,24 @@ import {
 // Design-data view + pure color resolvers live in ./data.
 import { D, IS_ANDROID, datePickerDayColors } from "./data";
 import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
-import { DATE_PICKER_TOKENS, type DatePickerTokenContract } from "./tokens";
+import {
+  DATE_INPUT_TOKEN_NAME,
+  DATE_INPUT_TOKENS,
+  DATE_PICKER_TOKEN_NAME,
+  DATE_PICKER_TOKENS,
+  type DateInputTokenContract,
+  type DatePickerDateTokenContract,
+  type DatePickerTokenContract,
+} from "./tokens";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import {
   blend,
-  type CornerToken,
-  type ElevationLevel,
   hitSlopForTarget,
   spring,
   springTransition,
-  STATE_LAYER_OPACITY,
-  type TypeRole,
-  typeStyle,
   withAlpha,
   cornerRadius,
-  elevationStyle,
 } from "../../foundation/theme";
 import data from "./tokens.json";
 
@@ -278,27 +283,29 @@ function DayCell(props: {
   selected: boolean;
   today: boolean;
   enabled: boolean;
-  size: number;
+  /** The date token group of the surface's own hub set
+   * (`comp.datePicker.<docked|modal>.date.*`) — the cell reads ONLY this
+   * group, so docked and modal rows stay independently overridable. */
+  date: ComponentTokenTree<DatePickerDateTokenContract>;
   onChange?: (iso: string) => void;
   testID?: string;
 }) {
   const ripple = createRipple();
-  /** This family's component tokens (md.comp.date-picker.*), bound to the
-   * nearest theme — each cell resolves the same paths a theme override
-   * reads. */
-  const tokens = useCompTokens<DatePickerTokenContract>("date-picker", DATE_PICKER_TOKENS);
+  const date = props.date;
+  const size = () => date.container.width();
   const colors = () =>
     datePickerDayColors(
       { selected: props.selected, today: props.today, disabled: !props.enabled },
-      tokens,
+      date,
     );
 
   /** The flat state-layer composite for hover/focus: the transparent
    * unselected/today cells get the layer color at the alpha, the selected
-   * primary fill a pre-blended background (theme.blend). */
-  const layered = (alpha: number): string => {
+   * primary fill a pre-blended background (theme.blend). The color is the
+   * hub's per-state row (`date.<state>.stateLayer.color`). */
+  const layered = (alpha: number, color: string): string => {
     const c = colors();
-    return c.container === null ? withAlpha(c.stateLayer, alpha) : blend(c.container, c.stateLayer, alpha);
+    return c.container === null ? withAlpha(color, alpha) : blend(c.container, color, alpha);
   };
 
   return (
@@ -308,7 +315,7 @@ function DayCell(props: {
       onPress={props.enabled ? () => props.onChange?.(props.iso) : undefined}
       accessibilityLabel={formatLongISO(props.iso)}
       accessibilityState={{ selected: props.selected, disabled: !props.enabled }}
-      hitSlop={hitSlopForTarget(props.size, props.size)}
+      hitSlop={hitSlopForTarget(size(), size())}
       testID={props.testID}
       onTouchStart={(e) => {
         if (props.enabled) ripple.touchProps.onTouchStart(e);
@@ -324,17 +331,20 @@ function DayCell(props: {
         ripple: {
           // The cell's state-layer color at the pressed alpha: on-surface-
           // variant plain, primary on today, on-primary on the selected
-          // fill (md.comp.date-picker.day.*.state-layer).
-          color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+          // fill (date.<state>.pressed.state-layer.color) at the same state's
+          // own opacity row (date.pressed.state-layer.opacity).
+          color: withAlpha(colors().stateLayer.pressed, date.pressed.stateLayer.opacity()),
           foreground: true,
         },
       }}
       style={[
         {
-          width: props.size,
-          height: props.size,
-          borderRadius: cornerRadius("full", props.size),
-          borderWidth: colors().outline ? D.day.today.outlineWidth : 0,
+          width: size(),
+          height: size(),
+          borderRadius: cornerRadius(date.container.shape(), size()),
+          // date.today.container.outline.width (the ring draws only on the
+          // today row, whose color/token the resolver reports).
+          borderWidth: colors().outline ? date.today.container.outline.width() : 0,
           borderColor: colors().outline ?? undefined,
           backgroundColor: colors().container ?? undefined,
           alignItems: "center",
@@ -345,16 +355,17 @@ function DayCell(props: {
         },
       ]}
       hoverStyle={{
-        backgroundColor: layered(STATE_LAYER_OPACITY.hover),
+        backgroundColor: layered(date.hover.stateLayer.opacity(), colors().stateLayer.hover),
       }}
       focusStyle={{
-        backgroundColor: layered(STATE_LAYER_OPACITY.focus),
+        backgroundColor: layered(date.focus.stateLayer.opacity(), colors().stateLayer.focus),
       }}
     >
       {/* The pressed ink (non-Android): clipped by this cell's own rounded
           frame (overflow:hidden above); color = the state layer's color. */}
-      {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
-      <Text style={[typeStyle(D.day.labelType), { color: colors().content }]}>
+      {IS_ANDROID ? null : ripple.ink(colors().stateLayer.pressed)}
+      {/* date.label-text.type — the aggregate derived from the five columns. */}
+      <Text style={[date.labelText.type(), { color: colors().content }]}>
         {props.day}
       </Text>
     </View>
@@ -376,10 +387,19 @@ function PickerGrid(props: {
   startWeekday?: 0 | 1;
   testID?: string;
 }) {
-  const tokens = useCompTokens<DatePickerTokenContract>("date-picker", DATE_PICKER_TOKENS);
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS);
   const mode = props.mode;
-  const size = D.day.dateSize[mode].width;
-  const navHeight = mode === "docked" ? D.docked.header.height : D.modal.header.navRowHeight;
+  /** The `surface` selector: the grid reads ONLY the rows of its own hub set
+   * (docked vs modal), so an override of one surface's date/weekdays/
+   * container rows never leaks into the other. */
+  const surface = mode === "docked" ? tokens.docked : tokens.modal;
+  const date = surface.date;
+  const weekdays = surface.weekdays;
+  // Accessor functions: the reads happen inside the JSX expressions, so a
+  // geometry override (or a theme swap) re-resolves them.
+  const size = () => date.container.width();
+  const navHeight = () =>
+    mode === "docked" ? tokens.docked.header.height() : D.modal.header.navRowHeight;
   const today = todayISO(); // local date when the grid mounted
   const selected = () => normalizeISO(props.value);
   const start = () => props.startWeekday ?? 0;
@@ -478,7 +498,7 @@ function PickerGrid(props: {
       {/* flex-row is what lays the label + chevrons side by side. GEOMETRY
           BOUNDARY: the headless harness cannot assert layout, so the row
           composition is verified visually (CDP), not headlessly. */}
-      <View style={{ height: navHeight, flexDirection: "row", alignItems: "center" }}>
+      <View style={{ height: navHeight(), flexDirection: "row", alignItems: "center" }}>
         {/* The month label rides the docked set's menu-button label rows
             (label-large, on-surface-variant) on the 40dp pill row — it IS
             the hub's month menu button minus the dropdown
@@ -496,8 +516,9 @@ function PickerGrid(props: {
         >
           <Text
             style={[
-              typeStyle(D.docked.menuButton.labelType),
-              { color: tokens.docked.menuButton.label() },
+              // docked.menu-button.label-text.type (label-large, derived).
+              tokens.docked.menuButton.labelText.type(),
+              { color: tokens.docked.menuButton.labelText.color() },
             ]}
           >
             {monthLabel()}
@@ -526,9 +547,15 @@ function PickerGrid(props: {
             <View
               role="columnheader"
               accessibilityLabel={WEEKDAY_NAMES[(i + start()) % 7]}
-              style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
+              style={{ width: size(), height: size(), alignItems: "center", justifyContent: "center" }}
             >
-              <Text style={[typeStyle(D.weekdays.type), { color: tokens.weekdays() }]}>
+              <Text
+                style={[
+                  // <set>.weekdays.label-text.type (body-large, derived).
+                  weekdays.labelText.type(),
+                  { color: weekdays.labelText.color() },
+                ]}
+              >
                 {WEEKDAY_LETTERS[(i + start()) % 7]}
               </Text>
             </View>
@@ -541,10 +568,10 @@ function PickerGrid(props: {
             return rows;
           }, [])
           .map((week) => (
-            <View role="row" style={{ flexDirection: "row", height: size }}>
+            <View role="row" style={{ flexDirection: "row", height: size() }}>
               {week.map((slot) => {
                 if (slot === null) {
-                  return <View role="none" style={{ width: size, height: size }} />;
+                  return <View role="none" style={{ width: size(), height: size() }} />;
                 }
                 if (slot.outside) {
                   return (
@@ -552,16 +579,22 @@ function PickerGrid(props: {
                       role="none"
                       testID={props.testID ? `${props.testID}-day-${slot.iso}` : undefined}
                       style={{
-                        width: size,
-                        height: size,
+                        width: size(),
+                        height: size(),
                         alignItems: "center",
                         justifyContent: "center",
                       }}
                     >
                       <Text
                         style={[
-                          typeStyle(D.day.labelType),
-                          { color: tokens.day.outsideMonth.content() },
+                          // date.label-text.type, the docked-only
+                          // outside-month label color.
+                          date.labelText.type(),
+                          {
+                            // The DOCKED set's own row (this branch only runs
+                            // in docked mode; the modal grid pads with blanks).
+                            color: tokens.docked.date.unselected.outsideMonth.labelText.color(),
+                          },
                         ]}
                       >
                         {slot.day}
@@ -576,7 +609,7 @@ function PickerGrid(props: {
                     selected={selected() === slot.iso}
                     today={slot.iso === today}
                     enabled={isEnabled(slot.iso)}
-                    size={size}
+                    date={date}
                     onChange={props.onChange}
                     testID={props.testID ? `${props.testID}-day-${slot.iso}` : undefined}
                   />
@@ -601,22 +634,28 @@ function PickerGrid(props: {
  * `onChange` immediately; constraints gate presses, never committed
  * state. */
 export function DatePicker(props: DatePickerProps) {
-  const tokens = useCompTokens<DatePickerTokenContract>("date-picker", DATE_PICKER_TOKENS);
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS);
+  // The DOCKED hub set's container rows (comp.datePicker.docked.container.*).
+  const container = tokens.docked.container;
   return (
     <View
       testID={props.testID}
       class={props.class}
       style={[
         {
-          width: D.docked.width,
-          height: D.docked.height,
+          width: container.width(),
+          height: container.height(),
           flexDirection: "column",
           justifyContent: "center",
+          // ENGINEERING inset (JSON container.horizontalPadding) — not a row.
           paddingLeft: D.container.horizontalPadding,
           paddingRight: D.container.horizontalPadding,
-          borderRadius: cornerRadius(D.docked.shape, D.docked.height),
-          backgroundColor: tokens.container(),
-          ...elevationStyle(D.container.elevation),
+          borderRadius: cornerRadius(container.shape(), container.height()),
+          backgroundColor: container.color(),
+          // docked.container.elevation = md.sys.elevation.level3 (boxShadow).
+          ...(container.elevation().boxShadow === null
+            ? {}
+            : { boxShadow: container.elevation().boxShadow ?? undefined }),
         },
         props.style,
       ]}
@@ -670,7 +709,10 @@ type DialogSurfaceProps = DatePickerDialogProps & {
  * motions — which play when `createMotion` runs, i.e. when this body runs
  * — animate every opening. */
 function DialogSurface(props: DialogSurfaceProps) {
-  const tokens = useCompTokens<DatePickerTokenContract>("date-picker", DATE_PICKER_TOKENS);
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS);
+  // The MODAL hub set's container/header rows (comp.datePicker.modal.*).
+  const container = tokens.modal.container;
+  const header = tokens.modal.header;
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
@@ -762,13 +804,16 @@ function DialogSurface(props: DialogSurfaceProps) {
         style={[
           {
             alignSelf: "center",
-            width: D.modal.width,
-            height: D.modal.height,
+            width: container.width(),
+            height: container.height(),
             flexDirection: "column",
             justifyContent: "center",
-            borderRadius: cornerRadius(D.modal.shape, D.modal.width),
-            backgroundColor: tokens.container(),
-            ...elevationStyle(D.container.elevation),
+            borderRadius: cornerRadius(container.shape(), container.width()),
+            backgroundColor: container.color(),
+            // modal.container.elevation = md.sys.elevation.level3 (boxShadow).
+            ...(container.elevation().boxShadow === null
+              ? {}
+              : { boxShadow: container.elevation().boxShadow ?? undefined }),
           },
           card.style,
           props.style,
@@ -779,7 +824,7 @@ function DialogSurface(props: DialogSurfaceProps) {
             (headline-large) — the modal set's own slots; the insets are
             androidx DatePickerTitlePadding/HeadlinePadding (JSON
             modal.header.paddingsSource). */}
-        <View style={{ height: D.modal.header.containerHeight, flexDirection: "column" }}>
+        <View style={{ height: header.container.height(), flexDirection: "column" }}>
           <View
             style={{
               paddingLeft: D.modal.header.titlePadding.start,
@@ -790,8 +835,9 @@ function DialogSurface(props: DialogSurfaceProps) {
             <Text
               testID={props.testID ? `${props.testID}-supporting` : undefined}
               style={[
-                typeStyle(D.modal.header.supportingType),
-                { color: tokens.modal.header.supporting() },
+                // modal.header.supporting-text.type (label-large, derived).
+                header.supportingText.type(),
+                { color: header.supportingText.color() },
               ]}
             >
               {props.headline ?? "Select date"}
@@ -807,8 +853,9 @@ function DialogSurface(props: DialogSurfaceProps) {
             <Text
               testID={props.testID ? `${props.testID}-draft` : undefined}
               style={[
-                typeStyle(D.modal.header.headlineType),
-                { color: tokens.modal.header.headline() },
+                // modal.header.headline.type (headline-large, derived).
+                header.headline.type(),
+                { color: header.headline.color() },
               ]}
             >
               {draftText()}
@@ -842,7 +889,7 @@ function DialogSurface(props: DialogSurfaceProps) {
               height: D.modal.actions.dividerHeight,
               marginLeft: D.container.horizontalPadding,
               marginRight: D.container.horizontalPadding,
-              backgroundColor: tokens.modal.divider(),
+              backgroundColor: tokens.modal.divider.color(),
             }}
           />
         ) : null}
@@ -927,25 +974,6 @@ export function DatePickerDialog(props: DatePickerDialogProps) {
 // ---------------------------------------------------------------------------
 // DatePickerInputDialog (the modal date input — md.comp.date-input.modal)
 // ---------------------------------------------------------------------------
-
-/** Typed view over the transcribed md.comp.date-input.modal block (the
- * JSON's `modalInput` — applied 2026-10-30; these rows are the rendered
- * values). */
-interface ModalInputData {
-  container: {
-    elevation: ElevationLevel;
-    shape: CornerToken;
-    width: number;
-    height: number;
-  };
-  header: {
-    height: number;
-    headlineType: TypeRole;
-    supportingType: TypeRole;
-  };
-}
-
-const MI = (data as unknown as { modalInput: ModalInputData }).modalInput;
 
 export interface DatePickerInputDialogProps {
   /** Whether the dialog shows. */
@@ -1068,7 +1096,16 @@ type InputDialogSurfaceProps = DatePickerInputDialogProps & { onExited: () => vo
  * enter motions replay on every opening AND the digits seed from the
  * current `value` at mount — the re-seed-on-open rule. */
 function InputDialogSurface(props: InputDialogSurfaceProps) {
-  const tokens = useCompTokens<DatePickerTokenContract>("date-picker", DATE_PICKER_TOKENS);
+  // md.comp.date-input.modal is its OWN component namespace (comp.dateInput.*).
+  const tokens = useCompTokens<DateInputTokenContract>(DATE_INPUT_TOKEN_NAME, DATE_INPUT_TOKENS);
+  // The scrim is a PICKER-namespace engineering row (comp.datePicker.scrim) —
+  // the input set publishes none, so it reads the picker's token.
+  const pickerTokens = useCompTokens<DatePickerTokenContract>(
+    DATE_PICKER_TOKEN_NAME,
+    DATE_PICKER_TOKENS,
+  );
+  const container = tokens.modal.container;
+  const header = tokens.modal.header;
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity). The card rides the R10 Dialog's documented scale-in
@@ -1224,7 +1261,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
           bottom: 0,
           zIndex: 50,
           justifyContent: "center",
-          backgroundColor: tokens.scrim(),
+          backgroundColor: pickerTokens.scrim(),
         },
         scrim.style,
       ]}
@@ -1238,12 +1275,15 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
         style={[
           {
             alignSelf: "center",
-            width: MI.container.width,
-            height: MI.container.height,
+            width: container.width(),
+            height: container.height(),
             flexDirection: "column",
-            borderRadius: cornerRadius(MI.container.shape, MI.container.width),
-            backgroundColor: tokens.modalInput.container(),
-            ...elevationStyle(MI.container.elevation),
+            borderRadius: cornerRadius(container.shape(), container.width()),
+            backgroundColor: container.color(),
+            // date-input.modal.container.elevation = level3 (boxShadow).
+            ...(container.elevation().boxShadow === null
+              ? {}
+              : { boxShadow: container.elevation().boxShadow ?? undefined }),
           },
           card.style,
           props.style,
@@ -1251,9 +1291,9 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
       >
         {/* The 120dp header, the modal set's own slots and androidx
             paddings (the input header shares the modal anatomy — the
-            modalInput set's header rows agree with the modal set's on
+            date-input set's header rows agree with the modal set's on
             every value; the paddings ride D.modal.header). */}
-        <View style={{ height: MI.header.height, flexDirection: "column" }}>
+        <View style={{ height: header.container.height(), flexDirection: "column" }}>
           <View
             style={{
               paddingLeft: D.modal.header.titlePadding.start,
@@ -1264,8 +1304,9 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             <Text
               testID={props.testID ? `${props.testID}-supporting` : undefined}
               style={[
-                typeStyle(MI.header.supportingType),
-                { color: tokens.modalInput.header.supporting() },
+                // date-input.modal.header.supporting-text.type (derived).
+                header.supportingText.type(),
+                { color: header.supportingText.color() },
               ]}
             >
               {props.headline ?? "Select date"}
@@ -1281,8 +1322,9 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             <Text
               testID={props.testID ? `${props.testID}-draft` : undefined}
               style={[
-                typeStyle(MI.header.headlineType),
-                { color: tokens.modalInput.header.headline() },
+                // date-input.modal.header.headline.type (derived).
+                header.headline.type(),
+                { color: header.headline.color() },
               ]}
             >
               {draftText()}
@@ -1325,7 +1367,9 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
               height: D.modal.actions.dividerHeight,
               marginLeft: 24,
               marginRight: 24,
-              backgroundColor: tokens.modal.divider(),
+              // comp.datePicker.modal.divider.color — the family's
+              // engineering divider row (md.comp.divider replacement).
+              backgroundColor: pickerTokens.modal.divider.color(),
             }}
           />
         ) : null}

@@ -16,11 +16,13 @@
  * 3. the rows that make a dimension "done" are present (a color row alone is
  *    not a migrated dimension).
  *
- * NOT in MIGRATED yet (the backlog):
- * date-picker, date-range-picker, fab-menu,
- * navigation-suite,
- * pull-to-refresh, scroll-field, scrollbar,
- * time-picker.
+ * NOT in MIGRATED here:
+ * - navigation-suite: composition-only, owns NO token set (the official
+ *   nav-bar/rail/drawer sets are its override surface; see its header).
+ * - badge/snackbar/... are covered above.
+ * The androidx-only families (scroll-field, scrollbar, pull-to-refresh) are
+ * registered with their androidx row names; their hub-era legacy bans are
+ * skipped because there is no hub page for them.
  */
 
 import { expect, test } from "nsh/test";
@@ -31,6 +33,10 @@ import {
   EXTENDED_FAB_TOKENS,
   FAB_SPEC_TOKENS,
 } from "../../src/components/fab/tokens";
+import {
+  FAB_MENU_TOKENS,
+  FAB_MENU_TOKEN_NAME,
+} from "../../src/components/fab-menu/tokens";
 import { CARD_TOKENS, CARD_TOKEN_NAMES } from "../../src/components/card/tokens";
 import { ICON_BUTTON_TOKENS } from "../../src/components/button/icon-button-tokens";
 import { DIVIDER_TOKENS } from "../../src/components/divider/tokens";
@@ -69,6 +75,22 @@ import { SEARCH_BAR_TOKENS } from "../../src/components/search-bar/tokens";
 import { SEARCH_VIEW_TOKENS } from "../../src/components/search-view/tokens";
 import { SLIDER_TOKENS } from "../../src/components/slider/tokens";
 import { NAVIGATION_DRAWER_TOKENS } from "../../src/components/navigation-drawer/tokens";
+import { DATE_RANGE_PICKER_TOKENS } from "../../src/components/date-range-picker/tokens";
+import {
+  DATE_INPUT_TOKENS,
+  DATE_INPUT_TOKEN_NAME,
+  DATE_PICKER_TOKENS,
+  DATE_PICKER_TOKEN_NAME,
+} from "../../src/components/date-picker/tokens";
+import { SCROLL_FIELD_TOKENS } from "../../src/components/scroll-field/tokens";
+import { SCROLLBAR_TOKENS } from "../../src/components/scrollbar/tokens";
+import { PULL_TO_REFRESH_TOKENS } from "../../src/components/pull-to-refresh/tokens";
+import {
+  TIME_INPUT_TOKENS,
+  TIME_INPUT_TOKEN_NAME,
+  TIME_PICKER_TOKENS,
+  TIME_PICKER_TOKEN_NAME,
+} from "../../src/components/time-picker/tokens";
 import { TOOLBAR_TOKENS } from "../../src/components/docked-toolbar/tokens";
 import {
   ASSIST_CHIP_TOKENS,
@@ -304,6 +326,72 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     namespaces: [["comp.iconButton", ICON_BUTTON_TOKENS as unknown as Record<string, unknown>]],
   },
   {
+    // The hub has no `md.comp.date-range-picker` set: range rows live inside
+    // `md.comp.date-picker.modal.range-selection.*`. The family publishes the
+    // rows it renders under its own registration (`comp.dateRangePicker.*`)
+    // with the hub's row names verbatim; the modal surface chrome stays
+    // not-applied in tokens.json.
+    family: "date-range-picker",
+    namespaces: [
+      ["comp.dateRangePicker", DATE_RANGE_PICKER_TOKENS as unknown as Record<string, unknown>],
+    ],
+  },
+  {
+    // ANDROIDX-ONLY family: m3.material.io has no scroll-field page. The
+    // rows are androidx ScrollFieldDefaults/ScrollFieldColors property names
+    // under the family's own registration; the guard still forbids the
+    // legacy shape and keeps the rows addressable.
+    family: "scroll-field",
+    namespaces: [
+      ["comp.scrollField", SCROLL_FIELD_TOKENS as unknown as Record<string, unknown>],
+    ],
+  },
+  {
+    // ANDROIDX-ONLY family: no hub scrollbar page; androidx
+    // NonInteractiveScrollbarDefaults rows.
+    family: "scrollbar",
+    namespaces: [["comp.scrollbar", SCROLLBAR_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    // ANDROIDX-ONLY family: no hub page. Only the one androidx row with a
+    // channel in this native-host wrapper is published; the indicator chrome
+    // is recorded notExposed in tokens.json, not published as dead tokens.
+    family: "pull-to-refresh",
+    namespaces: [
+      ["comp.pullToRefresh", PULL_TO_REFRESH_TOKENS as unknown as Record<string, unknown>],
+    ],
+  },
+  {
+    // TWO independent hub sets: md.comp.time-picker (the dial) and
+    // md.comp.time-input (the text-entry surface), each its own registration
+    // and override namespace (the text-field precedent).
+    family: "time-picker",
+    namespaces: [
+      [`comp.${TIME_PICKER_TOKEN_NAME}`, TIME_PICKER_TOKENS as unknown as Record<string, unknown>],
+      [`comp.${TIME_INPUT_TOKEN_NAME}`, TIME_INPUT_TOKENS as unknown as Record<string, unknown>],
+    ],
+  },
+  {
+    // TWO hub sets this component owns: md.comp.date-picker (docked + modal
+    // children) and md.comp.date-input (the modal input surface). The docked
+    // and modal date rows are published separately because the hub publishes
+    // both, even where the values agree.
+    family: "date-picker",
+    namespaces: [
+      [`comp.${DATE_PICKER_TOKEN_NAME}`, DATE_PICKER_TOKENS as unknown as Record<string, unknown>],
+      [`comp.${DATE_INPUT_TOKEN_NAME}`, DATE_INPUT_TOKENS as unknown as Record<string, unknown>],
+    ],
+  },
+  {
+    // The hub's common set + three close-button sets + three list-item sets
+    // compose under ONE `comp.fabMenu.*` namespace; the disabled pair is the
+    // documented md.sys.state engineering extension.
+    family: "fab-menu",
+    namespaces: [
+      [`comp.${FAB_MENU_TOKEN_NAME}`, FAB_MENU_TOKENS as unknown as Record<string, unknown>],
+    ],
+  },
+  {
     family: "card",
     namespaces: [
       [`comp.${CARD_TOKEN_NAMES.filled}`, CARD_TOKENS.filled as unknown as Record<string, unknown>],
@@ -349,7 +437,20 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   dialog: /^comp\.dialog\./,
   "full-screen-dialog": /^comp\.fullScreenDialog\./,
   "segmented-button": /^comp\.outlinedSegmentedButton\.(sm|md)\.container\.|^comp\.outlinedSegmentedButton\.(sm|md)\.withIcon\.icon\.|^comp\.outlinedSegmentedButton\.(outline|labelText|hover|focus|pressed|selected|unselected|disabled)\./,
+  "date-range-picker": /^comp\.dateRangePicker\.(date\.|rangeSelection\.|weekdays\.)/,
+  "scroll-field": /^comp\.scrollField\./,
+  scrollbar: /^comp\.scrollbar\./,
+  "pull-to-refresh": /^comp\.pullToRefresh\./,
+  "time-picker": /^comp\.(timePicker|timeInput)\./,
+  "date-picker": /^comp\.(datePicker|dateInput)\./,
+  "fab-menu": /^comp\.fabMenu\.(closeButton|menuItem|disabled|(primary|secondary|tertiary)\.closeButton|(primaryContainer|secondaryContainer|tertiaryContainer)\.listItem)\./,
 };
+
+/** Families with NO pinned m3.material.io hub page (androidx is the only
+ * specification). Their rows use androidx property names verbatim, so the
+ * hub-era collapsed-row bans (`.content`, a bare `stateLayer`) do not apply:
+ * `ScalarField.content.color` IS the androidx `contentColor` row. */
+const ANDROIDX_ONLY = new Set(["scroll-field", "scrollbar", "pull-to-refresh"]);
 
 /** Row segments the legacy shape used; a migrated family must not use them. */
 const LEGACY = [
@@ -442,7 +543,13 @@ for (const { family, namespaces } of MIGRATED) {
       expect(paths.length).toBeGreaterThan(0);
       for (const path of paths) {
         expect(path).toMatch(prefix as RegExp);
-        for (const legacy of LEGACY) expect(path).not.toMatch(legacy);
+        // The time-picker's `scroll.*` subtree is the documented androidx
+        // ScrollField extension inside a hub family: `scroll.content.color`
+        // is the androidx `contentColor` row, not a collapsed hub legacy row.
+        const androidxExtension = family === "time-picker" && path.includes(".scroll.");
+        if (!ANDROIDX_ONLY.has(family) && !androidxExtension) {
+          for (const legacy of LEGACY) expect(path).not.toMatch(legacy);
+        }
       }
     }
   });

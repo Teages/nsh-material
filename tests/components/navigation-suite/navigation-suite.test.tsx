@@ -139,3 +139,19 @@ test("a real viewport resize swaps the presentation through all three breakpoint
   expect(app.shows("id:demo-nav-suite-bar")).toBe(true);
   expect(app.shows("id:demo-nav-suite-drawer")).toBe(false);
 });
+
+test("token boundary: the suite owns no set and consumes the registered navBar override", async () => {
+  // NavigationSuite is a composition, not a token set: its override surface
+  // is the official NavigationBar/Rail/Drawer sets. The fixture mounts two
+  // bar-forced suites, the second inside an app.Provider that registers
+  // comp.navBar and moves the active/inactive label colors. The REAL bar
+  // label spans must follow, proving the suite renders the registered set.
+  const app = await open("../../../playground/fixtures/navigation-suite-override.tsx", {
+    width: 390,
+    height: 800,
+  });
+  expect(app.spanStyle("id:nso-default >> text:Home").color).toBe(LIGHT.secondary);
+  expect(app.spanStyle("id:nso-default >> text:Search").color).toBe(LIGHT.onSurfaceVariant);
+  expect(app.spanStyle("id:nso-override >> text:Home").color).toBe("#00aa00ff");
+  expect(app.spanStyle("id:nso-override >> text:Search").color).toBe("#0000aaff");
+});

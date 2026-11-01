@@ -1,11 +1,9 @@
 /**
- * Targeted validation for the token-stack FabMenu rebuild (R3a): the
- * open/close cycle (FAB toggle + Escape), every staggered item pressable
- * → onAction + close, disabled item gating, disabled-FAB gating (incl. a
- * forced open state rendering nothing), the anchor transform and item
- * colors through the real Text spans AND the exported resolvers, the
- * typescale, geometry/elevation/motion data pins (field-wise), the
- * touch-target rule and the platform press-feedback branches.
+ * COLOR evidence for the migrated FabMenu tree (`comp.fabMenu.*`): the anchor
+ * transform and the item rows through the real Text spans AND the exported
+ * resolvers (`fabMenuAnchorColors` / `fabMenuItemColors`), the color-set
+ * pairing with `fabVariant` (incl. the surface → primary mapping), the shared
+ * disabled pair, and reactivity to the system appearance.
  *
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only. The extended anchor's label span and each item's label span
@@ -24,16 +22,7 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { FAB_MENU_TOKENS } from "../../../src/components/fab-menu/tokens";
-import menuData from "../../../src/components/fab-menu/tokens.json";
-import {
-  type CornerToken,
-  type ElevationLevel,
-  type TypeRole,
-  cornerRadius,
-  hitSlopForTarget,
-  typeStyle,
-} from "../../../src/foundation/theme";
+import { typeStyle } from "../../../src/foundation/theme";
 
 /** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
  * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
@@ -72,8 +61,9 @@ test("item colors + typescale: the label span carries the set content token at t
   const app = await open("../../../playground/fixtures/fab-menu.tsx");
   await app.press("id:fm-primary-fab");
   await app.waitFor("id:fm-primary-menu");
-  // md.comp.fab-menu.primary-container.list-item.label-text.color =
-  // on-primary-container; label-text = title-medium (16/24, w500).
+  // comp.fabMenu.primaryContainer.listItem.labelText.color =
+  // on-primary-container; comp.fabMenu.menuItem.labelText = title-medium
+  // (16/24, w500) through the DERIVED `type` aggregate.
   const label = app.spanStyle("id:fm-primary-item-post >> text:New post");
   expect(label.color).toBe(LIGHT.onPrimaryContainer);
   expect(label.fontSize).toBe(typeStyle("titleMedium").fontSize);
@@ -107,6 +97,9 @@ test("resolver probes: anchor closed/open/disabled + item containers follow the 
   // Disabled = the md.sys.state defaults (both elements).
   expect(app.spanStyle("id:probe-anchor-disabled-container >> text:probe-anchor-disabled-container").color).toBe(DISABLED.container);
   expect(app.spanStyle("id:probe-anchor-disabled-content >> text:probe-anchor-disabled-content").color).toBe(DISABLED.content);
+  // A disabled anchor that is nevertheless OPEN still reports the close set's
+  // pressed state-layer row (the ripple color the host would take).
+  expect(app.spanStyle("id:probe-anchor-disabled-state-layer >> text:probe-anchor-disabled-state-layer").color).toBe(LIGHT.onPrimary);
   // Item rows = the *-container sets; surface maps to primary-container.
   expect(app.spanStyle("id:probe-primary-item-container >> text:probe-primary-item-container").color).toBe(LIGHT.primaryContainer);
   expect(app.spanStyle("id:probe-secondary-item-container >> text:probe-secondary-item-container").color).toBe(LIGHT.secondaryContainer);
@@ -136,7 +129,13 @@ test("resolver probes: the state layer rides the content color in the item and c
   const app = await open("../../../playground/fixtures/fab-menu.tsx");
   const color = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
   // The hub state rule: icon.color = label-text.color and the state layer
-  // repeats it in every set (md.comp.fab-menu.close.* / item.*).
+  // repeats it in every set (comp.fabMenu.<set>.closeButton / <set>Container.
+  // listItem — the resolver's stateLayer is the set's PRESSED row).
   expect(color("probe-primary-anchor-open-state-layer")).toBe(LIGHT.onPrimary);
   expect(color("probe-primary-item-state-layer")).toBe(LIGHT.onPrimaryContainer);
+  // The list-item set publishes icon.color AND labelText.color as separate
+  // rows; both resolve to the set's content color (and the label Text reads
+  // the latter — the real span assertion above).
+  expect(color("probe-primary-item-content")).toBe(LIGHT.onPrimaryContainer);
+  expect(color("probe-primary-item-label")).toBe(LIGHT.onPrimaryContainer);
 });

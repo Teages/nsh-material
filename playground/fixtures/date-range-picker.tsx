@@ -2,7 +2,7 @@
  * Test fixture for tests/components/date-range-picker/date-range-picker.test.tsx (playground/fixtures/checkbox.tsx
  * precedent): resolver probes bound to the component's OWN
  * `dateRangePickerColors` resolver, so the token leaves
- * (md.comp.date-range-picker.*) are asserted where they resolve — inside a
+ * (comp.dateRangePicker.*) are asserted where they resolve — inside a
  * mounted, themed app.
  *
  * Every probe color is a JSX ATTRIBUTE expression calling the resolver: nsh
@@ -21,6 +21,7 @@ import { Scroll, mount, Text, View } from "nsh";
 import {
   useCompTokens,
   dateRangePickerColors,
+  DATE_RANGE_PICKER_TOKEN_NAME,
   DATE_RANGE_PICKER_TOKENS,
   type DateRangePickerTokenContract,
 } from "../../src";
@@ -39,14 +40,17 @@ function Probe(props: { id: string; color: AnimatedColor }) {
 }
 
 function DateRangePickerTokensApp() {
-  const tokens = useCompTokens<DateRangePickerTokenContract>("date-range-picker", DATE_RANGE_PICKER_TOKENS);
+  const tokens = useCompTokens<DateRangePickerTokenContract>(
+    DATE_RANGE_PICKER_TOKEN_NAME,
+    DATE_RANGE_PICKER_TOKENS,
+  );
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>
         {/* Weekdays + month subhead text rows. */}
-        <Probe id="probe-weekdays" color={tokens.weekdays()} />
-        <Probe id="probe-subhead" color={tokens.subhead()} />
+        <Probe id="probe-weekdays" color={tokens.weekdays.labelText.color()} />
+        <Probe id="probe-subhead" color={tokens.rangeSelection.month.subhead.color()} />
 
         {/* The day content precedence: selected > inRange > today >
             unselected; the today outline draws on band cells too. */}

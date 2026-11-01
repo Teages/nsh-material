@@ -48,7 +48,11 @@ import { cleanup, effect, keymap, signal, Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
-import { SCROLL_FIELD_TOKENS, type ScrollFieldTokenContract } from "./tokens";
+import {
+  SCROLL_FIELD_TOKEN_NAME,
+  SCROLL_FIELD_TOKENS,
+  type ScrollFieldTokenContract,
+} from "./tokens";
 import {
   type CornerToken,
   type TypeRole,
@@ -61,16 +65,21 @@ import fieldData from "./tokens.json";
 export * from "./tokens";
 
 interface ScrollFieldData {
-  height: number;
-  itemHeight: number;
-  shape: CornerToken;
   typography: { item: TypeRole; selected: TypeRole };
 }
 
 const F = fieldData as unknown as ScrollFieldData;
 
+/** The androidx ScrollFieldDefaults lengths for the PURE exported helpers
+ * (`scrollFieldRowTop` & co run outside a component scope, so they cannot
+ * read the token tree). The component itself reads
+ * `comp.scrollField.{container.height,item.height}`, whose defaults are the
+ * same 120dp / 52dp — keep them in sync with ./tokens.ts. */
+const DEFAULT_HEIGHT = 120;
+const DEFAULT_ITEM_HEIGHT = 52;
+
 /** The resolved colors of the generic scroll field, read from the component
- * token tree (md.comp.scroll-field.colors.*). `tokens` is REQUIRED — the
+ * token tree (comp.scrollField.*). `tokens` is REQUIRED — the
  * component passes the tree it bound in its body. Theme-reactive: call it
  * inside JSX/computed when appearance switches must follow. */
 export function scrollFieldColors(tokens: ComponentTokenTree<ScrollFieldTokenContract>): {
@@ -89,17 +98,16 @@ export function scrollFieldColors(tokens: ComponentTokenTree<ScrollFieldTokenCon
   /** The disabled selected row composite (same `withAlpha` chain). */
   disabledSelectedContent: string;
 } {
-  const a = tokens.colors.disabledAlpha();
+  const a = tokens.disabled.alpha();
   return {
-    container: tokens.colors.container(),
-    content: tokens.colors.content(),
-    selectedContent: tokens.colors.selectedContent(),
-    disabledContainer: withAlpha(tokens.colors.container(), a),
-    // Both disabled content rows resolve on-surface at DisabledAlpha
-    // (ScrollFieldDefaults); disabledContent is its own reference, NOT
-    // selectedContent — a theme may move one without the other.
-    disabledContent: withAlpha(tokens.colors.disabledContent(), a),
-    disabledSelectedContent: withAlpha(tokens.colors.disabledContent(), a),
+    container: tokens.container.color(),
+    content: tokens.content.color(),
+    selectedContent: tokens.selectedContent.color(),
+    disabledContainer: withAlpha(tokens.disabled.container.color(), a),
+    // The two disabled content rows are separate androidx rows (NOT aliases);
+    // each composes its own color with the shared DisabledAlpha.
+    disabledContent: withAlpha(tokens.disabled.content.color(), a),
+    disabledSelectedContent: withAlpha(tokens.disabled.selectedContent.color(), a),
   };
 }
 
@@ -121,23 +129,23 @@ export function scrollFieldIndexAfterDrag(
   itemHeight: number,
   count: number,
 ): number {
-  const h = Number.isFinite(itemHeight) && itemHeight > 0 ? itemHeight : F.itemHeight;
+  const h = Number.isFinite(itemHeight) && itemHeight > 0 ? itemHeight : DEFAULT_ITEM_HEIGHT;
   const rows = Number.isFinite(deltaY) ? Math.round(deltaY / h) : 0;
   return normalizeScrollFieldIndex(startIndex + rows, count);
 }
 
 /** The top of a row at `offset` rows from the selected (centered) row. */
 export function scrollFieldRowTop(offset: number, itemHeight: number, height: number): number {
-  const h = Number.isFinite(itemHeight) && itemHeight > 0 ? itemHeight : F.itemHeight;
-  const box = Number.isFinite(height) && height > 0 ? height : F.height;
+  const h = Number.isFinite(itemHeight) && itemHeight > 0 ? itemHeight : DEFAULT_ITEM_HEIGHT;
+  const box = Number.isFinite(height) && height > 0 ? height : DEFAULT_HEIGHT;
   return box / 2 - h / 2 + offset * h;
 }
 
 /** The offsets whose rows can be visible in a `height`-tall box, widest
  * first-to-last from the top (always includes the selected 0). */
 export function scrollFieldVisibleOffsets(height: number, itemHeight: number): number[] {
-  const h = Number.isFinite(itemHeight) && itemHeight > 0 ? itemHeight : F.itemHeight;
-  const box = Number.isFinite(height) && height > 0 ? height : F.height;
+  const h = Number.isFinite(itemHeight) && itemHeight > 0 ? itemHeight : DEFAULT_ITEM_HEIGHT;
+  const box = Number.isFinite(height) && height > 0 ? height : DEFAULT_HEIGHT;
   const half = Math.max(1, Math.ceil(box / h / 2) + 1);
   const out: number[] = [];
   for (let offset = -half; offset <= half; offset++) out.push(offset);
@@ -191,7 +199,10 @@ export interface ScrollFieldProps {
 export function ScrollField(props: ScrollFieldProps) {
   /** The ScrollField's own component tokens (md.comp.scroll-field.*), bound
    * to the nearest theme in the body. */
-  const tokens = useCompTokens<ScrollFieldTokenContract>("scroll-field", SCROLL_FIELD_TOKENS);
+  const tokens = useCompTokens<ScrollFieldTokenContract>(
+    SCROLL_FIELD_TOKEN_NAME,
+    SCROLL_FIELD_TOKENS,
+  );
   const focused = signal(false);
 
   const count = () => {
@@ -201,12 +212,14 @@ export function ScrollField(props: ScrollFieldProps) {
     return Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1;
   };
   const itemH = () => {
-    const h = props.itemHeight ?? F.itemHeight;
-    return Number.isFinite(h) && h > 0 ? h : F.itemHeight;
+    const fallback = tokens.item.height();
+    const h = props.itemHeight ?? fallback;
+    return Number.isFinite(h) && h > 0 ? h : fallback;
   };
   const boxH = () => {
-    const h = props.height ?? F.height;
-    return Number.isFinite(h) && h > 0 ? h : F.height;
+    const fallback = tokens.container.height();
+    const h = props.height ?? fallback;
+    return Number.isFinite(h) && h > 0 ? h : fallback;
   };
   const index = () => normalizeScrollFieldIndex(props.value, count());
   const enabled = () => props.disabled !== true;
@@ -305,7 +318,7 @@ export function ScrollField(props: ScrollFieldProps) {
         {
           width: props.width ?? "100%",
           height: boxH(),
-          borderRadius: cornerRadius(props.shape ?? F.shape, boxH()),
+          borderRadius: cornerRadius(props.shape ?? tokens.container.shape(), boxH()),
           backgroundColor: enabled()
             ? (props.containerColor ?? scrollFieldColors(tokens).container)
             : (props.disabledContainerColor ?? scrollFieldColors(tokens).disabledContainer),

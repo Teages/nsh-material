@@ -1,169 +1,42 @@
 /**
- * Targeted validation for the token-stack FabMenu rebuild (R3a): the
- * open/close cycle (FAB toggle + Escape), every staggered item pressable
- * → onAction + close, disabled item gating, disabled-FAB gating (incl. a
- * forced open state rendering nothing), the anchor transform and item
- * colors through the real Text spans AND the exported resolvers, the
- * typescale, geometry/elevation/motion data pins (field-wise), the
- * touch-target rule and the platform press-feedback branches.
+ * STRUCTURE pins for the fab-menu token migration (`md.comp.fab-menu.*` →
+ * `comp.fabMenu.*`, registration key `fabMenu`, hub row names verbatim).
  *
- * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
- * spans only. The extended anchor's label span and each item's label span
- * ARE the real component's Texts (content colors; queried on the real
- * testIDs), but container colors are NOT carried by any span of the real
- * nodes — those assertions run through fixture probes bound to
- * `fabMenuAnchorColors`/`fabMenuItemColors` and therefore verify the
- * RESOLVER's values and reactivity, NOT the rendered visuals. Probes carry
- * every resolved value as the probe text's COLOR — the headless engine
- * does not populate span backgroundColor (coordinator-isolated). The
- * anchor's open-state colors, the rotation morph and the stagger springs
- * are Animated/transition values the headless API cannot read — pinned
- * through the token DATA (JSON assertions, field-wise) + inspection,
- * stated per test.
+ * The tree is walked as data (no mount needed): every leaf path is checked
+ * against the hub's tables, the leaf KIND is pinned (geometry literals, whole
+ * `md.sys.elevation.level*` references, sys state-layer opacity references, the
+ * derived `label-text.type` aggregate and the two `derive(...)` disabled
+ * leaves), and ./tokens.json is checked to carry provenance/motion/behavior
+ * only — never a second copy of a tokenized value.
+ *
+ * WHAT IS NOT HERE: rendered colors/geometry (fab-menu-colors pins the spans,
+ * fab-menu.test pins the theme override on the REAL component). The motion,
+ * scrim/behavior records and the androidx-only min-width record stay JSON
+ * evidence and are pinned as such.
  */
 
-import { expect, open, test } from "nsh/test";
+import { expect, test } from "nsh/test";
 
-import { FAB_MENU_TOKENS } from "../../../src/components/fab-menu/tokens";
+import { FAB_MENU_TOKEN_NAME, FAB_MENU_TOKENS } from "../../../src/components/fab-menu/tokens";
 import menuData from "../../../src/components/fab-menu/tokens.json";
-import {
-  type CornerToken,
-  type ElevationLevel,
-  type TypeRole,
-  cornerRadius,
-  hitSlopForTarget,
-  typeStyle,
-} from "../../../src/foundation/theme";
+import { cornerRadius, hitSlopForTarget } from "../../../src/foundation/theme";
 
-/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
- * normalizes). */
-const LIGHT = {
-  primary: "#6750a4ff",
-  onPrimary: "#ffffffff",
-  secondary: "#625b71ff",
-  tertiary: "#7d5260ff",
-  primaryContainer: "#eaddffff",
-  onPrimaryContainer: "#21005dff",
-  secondaryContainer: "#e8def8ff",
-  onSecondaryContainer: "#1d192bff",
-  tertiaryContainer: "#ffd8e4ff",
-  onTertiaryContainer: "#31111dff",
-  surfaceContainerHigh: "#ece6f0ff",
-  onSurface: "#1d1b20",
-};
-const DARK = { primaryContainer: "#4f378bff", onPrimaryContainer: "#eaddffff" };
+/** One leaf's default form: a literal value, a sys REFERENCE (a function
+ * returning a token node) or a `derive(...)` wrapper. */
+const kind = (value: unknown): string =>
+  typeof value === "function"
+    ? "reference"
+    : value !== null && typeof value === "object" && "derive" in value
+      ? "derive"
+      : "literal";
 
-/** on-surface at the disabled opacities (withAlpha rounds the alpha
- * byte): 0.12 → …1f, 0.38 → …61 (md.sys.state defaults — no disabled
- * rows exist in any hub fab-menu set). */
-const DISABLED = { container: `${LIGHT.onSurface}1f`, content: `${LIGHT.onSurface}61` };
-
-test("platform branches: android (native ripple) and web (ink) open, press and hover without error", async () => {
-  const android = await open("../../../playground/fixtures/fab-menu.tsx", { platform: "android" });
-  await android.press("id:fm-icons-fab");
-  await android.waitFor("id:fm-icons-menu");
-  await android.press("id:fm-icons-item-post");
-  await android.waitFor("text:Pick: post");
-
-  const web = await open("../../../playground/fixtures/fab-menu.tsx", { platform: "web" });
-  await web.press("id:fm-icons-fab");
-  await web.waitFor("id:fm-icons-menu");
-  // The hover state-layer paths (anchor + row) must not throw.
-  await web.hover("id:fm-icons-fab");
-  await web.hover("id:fm-icons-item-post");
-});
-
-test("data pins: the hub common set (geometry, paddings, typescale, between-spaces) is transcribed field-wise", () => {
-  const common = menuData.common as unknown as {
-    closeButton: {
-      height: number;
-      width: number;
-      iconSize: number;
-      shape: CornerToken | "full";
-      betweenSpace: number;
-    };
-    menuItem: {
-      height: number;
-      minWidth: number;
-      labelText: TypeRole;
-      iconSize: number;
-      shape: CornerToken | "full";
-      leadingSpace: number;
-      iconLabelSpace: number;
-      trailingSpace: number;
-      betweenSpace: number;
-    };
-  };
-  // md.comp.fab-menu.close-button.*
-  expect(common.closeButton.height).toBe(56);
-  expect(common.closeButton.width).toBe(56);
-  expect(common.closeButton.iconSize).toBe(20);
-  expect(common.closeButton.shape).toBe("full");
-  expect(common.closeButton.betweenSpace).toBe(8);
-  // md.comp.fab-menu.menu-item.*
-  expect(common.menuItem.height).toBe(56);
-  expect(common.menuItem.minWidth).toBe(56);
-  expect(common.menuItem.labelText).toBe("titleMedium");
-  expect(common.menuItem.iconSize).toBe(24);
-  expect(common.menuItem.shape).toBe("full");
-  expect(common.menuItem.leadingSpace).toBe(24);
-  expect(common.menuItem.iconLabelSpace).toBe(8);
-  expect(common.menuItem.trailingSpace).toBe(24);
-  expect(common.menuItem.betweenSpace).toBe(4);
-  // Corner-full resolves to half the 56dp container.
-  expect(cornerRadius(common.menuItem.shape, common.menuItem.height)).toBe(28);
-  expect(cornerRadius(common.closeButton.shape, common.closeButton.height)).toBe(28);
-  // The label typescale resolves through the theme helper (title-medium).
-  const ts = typeStyle(common.menuItem.labelText);
-  expect(ts.fontSize).toBe(16);
-  expect(ts.lineHeight).toBe(24);
-  expect(ts.fontWeight).toBe(500);
-});
-
-test("data pins: the per-set ELEVATION columns (close buttons L3→L4, items L0/focus+pressed L3, hover L4) are transcribed field-wise", () => {
-  const close = menuData.closeButtonElevation as unknown as Record<
-    string,
-    {
-      elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel };
-      hoverElevation: { level: ElevationLevel };
-    }
-  >;
-  const items = menuData.itemElevation as unknown as Record<
-    string,
-    {
-      elevation: { rest: ElevationLevel; focus: ElevationLevel; pressed: ElevationLevel };
-      hoverElevation: { level: ElevationLevel };
-    }
-  >;
-  // Close buttons rest at L3 and hover at L4.
-  for (const key of ["primary", "secondary", "tertiary"]) {
-    expect(close[key].elevation.rest).toBe("level3");
-    expect(close[key].elevation.focus).toBe("level3");
-    expect(close[key].elevation.pressed).toBe("level3");
-    expect(close[key].hoverElevation.level).toBe("level4");
-  }
-  // Items rest FLAT (L0), hover L4, focus/pressed L3.
-  for (const key of ["primary", "secondary", "tertiary"]) {
-    expect(items[key].elevation.rest).toBe("level0");
-    expect(items[key].elevation.focus).toBe("level3");
-    expect(items[key].elevation.pressed).toBe("level3");
-    expect(items[key].hoverElevation.level).toBe("level4");
-  }
-});
-
-test("token definitions: the six color sets (close plain, items *-container) + the shared disabled pair are component tokens", () => {
-  // The definition is pure data — walkable without a mounted app; the
-  // RESOLVED values are probed through the fixture (a role reference is only
-  // themed inside the app's own JSX).
+/** Every leaf path of a definition, prefixed with the hub namespace. */
+function leafPaths(
+  defaults: Record<string, unknown>,
+  namespace: string[],
+): { paths: string[]; kinds: Record<string, string> } {
   const paths: string[] = [];
-  const leafKinds: Record<string, string> = {};
-  const kind = (value: unknown): string =>
-    typeof value === "function"
-      ? "reference"
-      : value !== null && typeof value === "object" && "derive" in value
-        ? "derive"
-        : "literal";
+  const kinds: Record<string, string> = {};
   const walk = (group: Record<string, unknown>, prefix: string[]) => {
     for (const key of Object.keys(group)) {
       const value = group[key];
@@ -172,27 +45,161 @@ test("token definitions: the six color sets (close plain, items *-container) + t
       } else {
         const path = prefix.concat(key).join(".");
         paths.push(path);
-        leafKinds[path] = kind(value);
+        kinds[path] = kind(value);
       }
     }
   };
-  walk(FAB_MENU_TOKENS as Record<string, unknown>, ["comp", "fab-menu"]);
+  walk(defaults, namespace);
+  return { paths, kinds };
+}
+
+const TREE = leafPaths(FAB_MENU_TOKENS as unknown as Record<string, unknown>, [
+  "comp",
+  "fabMenu",
+]);
+
+const definition = FAB_MENU_TOKENS as unknown as Record<string, any>;
+
+test("registration key + namespace: the hub's md.comp.fab-menu is comp.fabMenu.*", () => {
+  expect(FAB_MENU_TOKEN_NAME).toBe("fabMenu");
+  // Every leaf lives under the hub namespace — no legacy `comp.fab-menu`,
+  // `close.*`, `item.*` or `disabled`-style row left behind.
+  for (const path of TREE.paths) expect(path.startsWith("comp.fabMenu.")).toBe(true);
+});
+
+test("rows: the common set is the hub's closeButton/menuItem table (verbatim names)", () => {
+  // md.comp.fab-menu.close-button.*
+  for (const path of [
+    "comp.fabMenu.closeButton.container.height",
+    "comp.fabMenu.closeButton.container.width",
+    "comp.fabMenu.closeButton.container.elevation",
+    "comp.fabMenu.closeButton.container.shape",
+    "comp.fabMenu.closeButton.icon.size",
+    "comp.fabMenu.closeButton.betweenSpace",
+    // md.comp.fab-menu.menu-item.*
+    "comp.fabMenu.menuItem.container.height",
+    "comp.fabMenu.menuItem.container.elevation",
+    "comp.fabMenu.menuItem.container.shape",
+    "comp.fabMenu.menuItem.icon.size",
+    "comp.fabMenu.menuItem.leadingSpace",
+    "comp.fabMenu.menuItem.iconLabelSpace",
+    "comp.fabMenu.menuItem.trailingSpace",
+    "comp.fabMenu.menuItem.betweenSpace",
+  ])
+    expect(TREE.paths).toContain(path);
+  // The label TYPOGRAPHY row: the five hub columns plus the derived aggregate.
+  for (const column of ["font", "size", "lineHeight", "tracking", "weight", "type"])
+    expect(TREE.paths).toContain(`comp.fabMenu.menuItem.labelText.${column}`);
+  // The derived aggregate is a derive leaf over its columns; the columns
+  // themselves are sys references.
+  expect(TREE.kinds["comp.fabMenu.menuItem.labelText.type"]).toBe("derive");
+  expect(TREE.kinds["comp.fabMenu.menuItem.labelText.size"]).toBe("reference");
+  // Geometry/paddings are plain literals; the elevations are the WHOLE
+  // md.sys.elevation.level* rows (references), never level names.
+  expect(definition.closeButton.container.height).toBe(56);
+  expect(definition.closeButton.container.width).toBe(56);
+  expect(definition.closeButton.container.shape).toBe("full");
+  expect(definition.closeButton.icon.size).toBe(20);
+  expect(definition.closeButton.betweenSpace).toBe(8);
+  expect(definition.menuItem.container.height).toBe(56);
+  expect(definition.menuItem.container.shape).toBe("full");
+  expect(definition.menuItem.icon.size).toBe(24);
+  expect(definition.menuItem.leadingSpace).toBe(24);
+  expect(definition.menuItem.iconLabelSpace).toBe(8);
+  expect(definition.menuItem.trailingSpace).toBe(24);
+  expect(definition.menuItem.betweenSpace).toBe(4);
+  expect(TREE.kinds["comp.fabMenu.closeButton.container.elevation"]).toBe("reference");
+  expect(TREE.kinds["comp.fabMenu.menuItem.container.elevation"]).toBe("reference");
+  // Corner-full resolves to half the 56dp container (md.sys.shape.corner.full).
+  expect(cornerRadius("full", 56)).toBe(28);
+  expect(cornerRadius("full", 80)).toBe(40);
+});
+
+test("rows: the three close-button sets and the three list-item sets", () => {
   for (const set of ["primary", "secondary", "tertiary"]) {
-    for (const leaf of ["container", "content", "stateLayer"]) {
-      expect(paths).toContain(`comp.fab-menu.close.${set}.${leaf}`);
-      expect(paths).toContain(`comp.fab-menu.item.${set}.${leaf}`);
+    const base = `comp.fabMenu.${set}.closeButton`;
+    for (const leaf of ["container.color", "container.shadowColor", "icon.color"])
+      expect(TREE.paths).toContain(`${base}.${leaf}`);
+    for (const state of ["hovered", "focused", "pressed"]) {
+      for (const leaf of ["container.elevation", "stateLayer.color", "stateLayer.opacity", "icon.color"])
+        expect(TREE.paths).toContain(`${base}.${state}.${leaf}`);
+      // The per-state elevation is a whole level row; the opacity is its sys
+      // state row; the state layer color is the set's content reference.
+      expect(TREE.kinds[`${base}.${state}.container.elevation`]).toBe("reference");
+      expect(TREE.kinds[`${base}.${state}.stateLayer.opacity`]).toBe("reference");
+      expect(TREE.kinds[`${base}.${state}.stateLayer.color`]).toBe("reference");
     }
   }
-  // 2 groups × 3 sets × 3 leaves + the 2 disabled leaves.
-  expect(paths.length).toBe(2 * 3 * 3 + 2);
-  // Every set leaf is a live role reference…
-  expect(leafKinds["comp.fab-menu.close.primary.container"]).toBe("reference");
-  expect(leafKinds["comp.fab-menu.close.secondary.content"]).toBe("reference");
-  expect(leafKinds["comp.fab-menu.item.tertiary.container"]).toBe("reference");
-  // …and the disabled pair is the on-surface derivation (md.sys.state
-  // defaults; no disabled rows exist in any hub fab-menu set).
-  expect(leafKinds["comp.fab-menu.disabled.container"]).toBe("derive");
-  expect(leafKinds["comp.fab-menu.disabled.content"]).toBe("derive");
+  for (const set of ["primaryContainer", "secondaryContainer", "tertiaryContainer"]) {
+    const base = `comp.fabMenu.${set}.listItem`;
+    for (const leaf of [
+      "container.color",
+      "container.shadowColor",
+      "icon.color",
+      "labelText.color",
+    ])
+      expect(TREE.paths).toContain(`${base}.${leaf}`);
+    for (const state of ["hovered", "focused", "pressed"]) {
+      for (const leaf of [
+        "container.elevation",
+        "stateLayer.color",
+        "stateLayer.opacity",
+        "icon.color",
+        "labelText.color",
+      ])
+        expect(TREE.paths).toContain(`${base}.${state}.${leaf}`);
+    }
+  }
+  // 3 close sets × 15 hub rows + 3 list-item sets × 19 hub rows (the common
+  // `comp.fabMenu.closeButton.*` rows are pinned by the previous test).
+  const closeLeaves = TREE.paths.filter((p) =>
+    /\.(primary|secondary|tertiary)\.closeButton\./.test(p),
+  ).length;
+  const itemLeaves = TREE.paths.filter((p) => /\.listItem\./.test(p)).length;
+  expect(closeLeaves).toBe(3 * 15);
+  expect(itemLeaves).toBe(3 * 19);
+});
+
+test("the disabled pair is a derive leaf (no hub disabled rows exist)", () => {
+  expect(TREE.paths).toContain("comp.fabMenu.disabled.containerColor");
+  expect(TREE.paths).toContain("comp.fabMenu.disabled.contentColor");
+  // Both are `derive(...)` leaves (on-surface @0.12 / @0.38 in the reading
+  // scope) — not literals, not single role references.
+  expect(TREE.kinds["comp.fabMenu.disabled.containerColor"]).toBe("derive");
+  expect(TREE.kinds["comp.fabMenu.disabled.contentColor"]).toBe("derive");
+  // The resolved values are the md.sys.state defaults (asserted on the real
+  // disabled label span in fab-menu-colors.test.tsx).
+});
+
+test("tokens.json keeps provenance only — no duplicated value columns", () => {
+  const data = menuData as unknown as Record<string, unknown>;
+  // The former geometry/elevation tables are GONE (their values live once, in
+  // the token tree) — a divergent duplicate can never come back unnoticed.
+  expect(data.common).toBeNull();
+  expect(data.closeButtonElevation).toBeNull();
+  expect(data.itemElevation).toBeNull();
+  // …while the provenance/behavior records stay.
+  expect(typeof data.tokenTree).toBe("object");
+  expect(typeof data.apiMapping).toBe("object");
+  expect(typeof data.motion).toBe("object");
+  expect(typeof data.behavior).toBe("object");
+  expect(typeof data.legacy).toBe("object");
+  expect(typeof data.stateLayers).toBe("object");
+  const tree = data.tokenTree as {
+    namespace: string;
+    registrationKey: string;
+    retiredDuplicates: string;
+  };
+  expect(tree.namespace).toBe("comp.fabMenu");
+  expect(tree.registrationKey).toBe(FAB_MENU_TOKEN_NAME);
+  expect(tree.retiredDuplicates).toContain("GONE");
+  // androidx's min-width is deliberately NOT a token (the hub publishes none).
+  const androidx = data.androidxDelta as {
+    menuItemMinWidth: { value: number; source: string; applied: string };
+  };
+  expect(androidx.menuItemMinWidth.value).toBe(56);
+  expect(androidx.menuItemMinWidth.source).toContain("FabMenuItemMinWidth");
+  expect(androidx.menuItemMinWidth.applied).toContain("FAB_MENU_MIN_WIDTH");
 });
 
 test("data pins: the official stagger/toggle motion scheme + the scrim/behavior records are transcribed", () => {
@@ -226,15 +233,18 @@ test("data pins: the official stagger/toggle motion scheme + the scrim/behavior 
   // NO scrim (hub-silent, androidx draws none) — recorded, not guessed.
   const behavior = menuData.behavior as unknown as { scrim: string };
   expect(behavior.scrim.startsWith("NONE")).toBe(true);
-  // The state-layer opacities resolve through sys.json, never duplicated.
+  // The state-layer opacities resolve through sys.json, never duplicated (the
+  // rows are token leaves now; the JSON records the sys values as provenance).
   const sl = menuData.stateLayers as unknown as {
     hover: string;
     focus: string;
     pressed: string;
+    source: string;
   };
   expect(sl.hover).toContain("0.08");
   expect(sl.focus).toContain("0.1");
   expect(sl.pressed).toContain("0.1");
+  expect(sl.source).toContain("token leaves");
 });
 
 test("touch targets: every fab-menu element is 56dp — no hitSlop needed", () => {

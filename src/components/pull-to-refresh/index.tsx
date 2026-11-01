@@ -38,6 +38,12 @@
 import type { AnimatedValue, ScrollEvent, ScrollProps } from "nsh";
 import { Scroll, createAnimatedValue, View } from "nsh";
 
+import { useCompTokens } from "../../foundation/component-tokens";
+import {
+  PULL_TO_REFRESH_TOKEN_NAME,
+  PULL_TO_REFRESH_TOKENS,
+  type PullToRefreshTokenContract,
+} from "./tokens";
 import refreshData from "./tokens.json";
 
 interface PullToRefreshData {
@@ -46,6 +52,8 @@ interface PullToRefreshData {
 }
 
 const P = refreshData as unknown as PullToRefreshData;
+
+export * from "./tokens";
 
 /** The pull's fraction toward the refresh threshold, 0..1 (clamped). */
 export function pullRefreshProgress(pull: number, threshold: number): number {
@@ -79,9 +87,16 @@ export interface PullToRefreshProps extends ScrollProps {
 /** Pull-to-refresh over the native nsh scroll host. */
 export function PullToRefresh(props: PullToRefreshProps) {
   const pull = createAnimatedValue(0);
+  /** The wrapper's own token (comp.pullToRefresh.threshold), bound here so
+   * an app override reaches the real refresh threshold. */
+  const tokens = useCompTokens<PullToRefreshTokenContract>(
+    PULL_TO_REFRESH_TOKEN_NAME,
+    PULL_TO_REFRESH_TOKENS,
+  );
   const threshold = () => {
-    const t = props.threshold ?? P.threshold;
-    return Number.isFinite(t) && t > 0 ? t : P.threshold;
+    const fallback = tokens.threshold();
+    const t = props.threshold ?? fallback;
+    return Number.isFinite(t) && t > 0 ? t : fallback;
   };
   const custom = () => props.indicator !== undefined;
 

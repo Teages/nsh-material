@@ -44,7 +44,7 @@ import { Scroll, cleanup, createAnimatedValue, effect, signal, View } from "nsh"
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor } from "../../foundation/component-tokens";
 import { EASING_STANDARD } from "../../foundation/motion";
-import { SCROLLBAR_TOKENS } from "./tokens";
+import { SCROLLBAR_TOKEN_NAME, SCROLLBAR_TOKENS } from "./tokens";
 import { withAlpha } from "../../foundation/theme";
 import barData from "./tokens.json";
 
@@ -52,7 +52,11 @@ import type { ScrollbarTokenContract } from "./tokens";
 
 export * from "./tokens";
 
-interface ScrollbarData {
+/** The androidx defaults for the PURE exported `scrollbarThumbGeometry`
+ * (it runs outside a component scope, so it cannot read the token tree).
+ * The component passes `comp.scrollbar.thumb.*` explicitly; keep these in
+ * sync with ./tokens.ts. The JSON keeps the behavior/provenance records. */
+const B = barData as unknown as {
   thickness: number;
   thumbMinLength: number;
   thumbMaxLengthFraction: number;
@@ -60,9 +64,7 @@ interface ScrollbarData {
   crossAxisInset: number;
   fadeDurationMillis: number;
   fadeDelayMillis: number;
-}
-
-const B = barData as unknown as ScrollbarData;
+};
 
 export type ScrollbarOrientation = "vertical" | "horizontal";
 
@@ -200,7 +202,10 @@ export interface ScrollbarProps {
 export function Scrollbar(props: ScrollbarProps) {
   /** The Scrollbar's own component tokens (md.comp.scrollbar.*), bound to
    * the nearest theme in the body (a context lookup happens once). */
-  const tokens = useCompTokens<ScrollbarTokenContract>("scrollbar", SCROLLBAR_TOKENS);
+  const tokens = useCompTokens<ScrollbarTokenContract>(
+    SCROLLBAR_TOKEN_NAME,
+    SCROLLBAR_TOKENS,
+  );
   const geometry = () =>
     scrollbarThumbGeometry({
       offset: props.offset,
@@ -208,11 +213,15 @@ export function Scrollbar(props: ScrollbarProps) {
       viewportSize: props.viewportSize,
       crossAxisSize: props.crossAxisSize,
       orientation: props.orientation ?? "vertical",
-      thickness: props.thickness,
-      thumbMinLength: props.thumbMinLength,
-      thumbMaxLengthFraction: props.thumbMaxLengthFraction,
-      mainAxisInset: props.mainAxisInset,
-      crossAxisInset: props.crossAxisInset,
+      // The androidx geometry rows are component tokens now; an explicit
+      // prop still wins, and the pure resolver keeps its own fallbacks for
+      // callers outside a component scope.
+      thickness: props.thickness ?? tokens.thumb.thickness(),
+      thumbMinLength: props.thumbMinLength ?? tokens.thumb.minLength(),
+      thumbMaxLengthFraction:
+        props.thumbMaxLengthFraction ?? tokens.thumb.maxLengthFraction(),
+      mainAxisInset: props.mainAxisInset ?? tokens.thumb.mainAxisInset(),
+      crossAxisInset: props.crossAxisInset ?? tokens.thumb.crossAxisInset(),
     });
 
   const isVertical = () => (props.orientation ?? "vertical") === "vertical";
@@ -314,6 +323,13 @@ export interface ScrollAreaProps extends ScrollProps {
 /** The real-scroll wrapper: nsh's `<Scroll>` plus the tracked, fading
  * non-interactive scrollbar overlay. */
 export function ScrollArea(props: ScrollAreaProps) {
+  // The fade timings are component tokens (comp.scrollbar.fade.*): bind the
+  // same tree the visible Scrollbar binds so an override reaches the
+  // real reveal/hide schedule.
+  const tokens = useCompTokens<ScrollbarTokenContract>(
+    SCROLLBAR_TOKEN_NAME,
+    SCROLLBAR_TOKENS,
+  );
   const offset = signal(0);
   const contentSize = signal(0);
   const viewportSize = signal(0);
@@ -344,10 +360,10 @@ export function ScrollArea(props: ScrollAreaProps) {
     idleTimer = setTimeout(() => {
       active.set(false);
       void fade.timing(0, {
-        duration: props.fadeDuration ?? B.fadeDurationMillis,
+        duration: props.fadeDuration ?? tokens.fade.durationMillis(),
         easing: EASING_STANDARD,
       });
-    }, props.fadeDelay ?? B.fadeDelayMillis);
+    }, props.fadeDelay ?? tokens.fade.delayMillis());
   };
 
   const applyScroll = (e: ScrollEvent) => {

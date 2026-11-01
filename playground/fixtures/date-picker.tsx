@@ -27,6 +27,7 @@ import {
   datePickerDayColors,
   type DatePickerTokenContract,
   DATE_PICKER_TOKENS,
+  DATE_PICKER_TOKEN_NAME,
 } from "../../src";
 import type { AnimatedColor } from "../../src";
 
@@ -43,59 +44,64 @@ function Probe(props: { id: string; color: AnimatedColor }) {
 }
 
 function DatePickerTokensApp() {
-  const tokens = useCompTokens<DatePickerTokenContract>("date-picker", DATE_PICKER_TOKENS);
+  const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS);
+  // The docked set's DATE group — the same group the real docked grid binds.
+  const dockedDate = tokens.docked.date;
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>
         {/* Surface rows: card fill, scrim (already alpha-applied),
             weekday/month-label/header text and the modal divider. */}
-        <Probe id="probe-container" color={tokens.container()} />
+        <Probe id="probe-container" color={tokens.docked.container.color()} />
         <Probe id="probe-scrim" color={tokens.scrim()} />
-        <Probe id="probe-weekday" color={tokens.weekdays()} />
-        <Probe id="probe-month-label" color={tokens.docked.menuButton.label()} />
-        <Probe id="probe-headline" color={tokens.modal.header.headline()} />
-        <Probe id="probe-supporting" color={tokens.modal.header.supporting()} />
-        <Probe id="probe-divider" color={tokens.modal.divider()} />
+        <Probe id="probe-weekday" color={tokens.docked.weekdays.labelText.color()} />
+        <Probe id="probe-month-label" color={tokens.docked.menuButton.labelText.color()} />
+        <Probe id="probe-headline" color={tokens.modal.header.headline.color()} />
+        <Probe id="probe-supporting" color={tokens.modal.header.supportingText.color()} />
+        <Probe id="probe-divider" color={tokens.modal.divider.color()} />
 
         {/* Day grid rows: unselected, today (label + outline), selected
             (fill + label), disabled (@0.38) and the docked-only
             outside-month label (@0.38). */}
-        <Probe id="probe-day-unselected" color={datePickerDayColors({}, tokens).content} />
+        <Probe id="probe-day-unselected" color={datePickerDayColors({}, dockedDate).content} />
         <Probe
           id="probe-day-unselected-layer"
-          color={datePickerDayColors({}, tokens).stateLayer}
+          color={datePickerDayColors({}, dockedDate).stateLayer.hover}
         />
-        <Probe id="probe-day-today" color={datePickerDayColors({ today: true }, tokens).content} />
+        <Probe id="probe-day-today" color={datePickerDayColors({ today: true }, dockedDate).content} />
         <Probe
           id="probe-day-today-outline"
-          color={datePickerDayColors({ today: true }, tokens).outline ?? "transparent"}
+          color={datePickerDayColors({ today: true }, dockedDate).outline ?? "transparent"}
         />
         <Probe
           id="probe-day-today-layer"
-          color={datePickerDayColors({ today: true }, tokens).stateLayer}
+          color={datePickerDayColors({ today: true }, dockedDate).stateLayer.hover}
         />
         <Probe
           id="probe-day-selected-fill"
-          color={datePickerDayColors({ selected: true }, tokens).container ?? "transparent"}
+          color={datePickerDayColors({ selected: true }, dockedDate).container ?? "transparent"}
         />
         <Probe
           id="probe-day-selected"
-          color={datePickerDayColors({ selected: true }, tokens).content}
+          color={datePickerDayColors({ selected: true }, dockedDate).content}
         />
         <Probe
           id="probe-day-selected-layer"
-          color={datePickerDayColors({ selected: true }, tokens).stateLayer}
+          color={datePickerDayColors({ selected: true }, dockedDate).stateLayer.hover}
         />
         <Probe
           id="probe-day-disabled"
-          color={datePickerDayColors({ disabled: true }, tokens).content}
+          color={datePickerDayColors({ disabled: true }, dockedDate).content}
         />
         <Probe
           id="probe-day-disabled-layer"
-          color={datePickerDayColors({ disabled: true }, tokens).stateLayer}
+          color={datePickerDayColors({ disabled: true }, dockedDate).stateLayer.hover}
         />
-        <Probe id="probe-day-outside-month" color={tokens.day.outsideMonth.content()} />
+        <Probe
+          id="probe-day-outside-month"
+          color={dockedDate.unselected.outsideMonth.labelText.color() as AnimatedColor}
+        />
       </View>
     </Scroll>
   );

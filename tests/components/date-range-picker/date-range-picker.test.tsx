@@ -24,7 +24,10 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { DATE_RANGE_PICKER_TOKENS } from "../../../src/components/date-range-picker/tokens";
+import {
+  DATE_RANGE_PICKER_TOKEN_NAME,
+  DATE_RANGE_PICKER_TOKENS,
+} from "../../../src/components/date-range-picker/tokens";
 import { hitSlopForTarget, blend, withAlpha } from "../../../src/foundation/theme";
 import rangeData from "../../../src/components/date-range-picker/tokens.json";
 
@@ -113,33 +116,56 @@ test("token definitions: the color tables are md.comp.date-range-picker.* tokens
       }
     }
   };
+  expect(DATE_RANGE_PICKER_TOKEN_NAME).toBe("dateRangePicker");
   walk(DATE_RANGE_PICKER_TOKENS as Record<string, unknown>, [
     "comp",
-    "date-range-picker",
+    "dateRangePicker",
   ]);
-  // The calendar grid's cell states — the same groups ./date-picker-tokens
-  // defines, plus the range band.
+  // The calendar grid's cell states — the modal set's shared date rows, plus
+  // the range overrides; every state carries the hub's three interaction rows.
   for (const state of ["unselected", "today", "selected", "inRange"]) {
-    expect(paths).toContain(`comp.date-range-picker.day.${state}.content`);
-    expect(paths).toContain(`comp.date-range-picker.day.${state}.stateLayer`);
+    expect(paths).toContain(`comp.dateRangePicker.date.${state}.labelText.color`);
+    for (const interaction of ["hover", "focus", "pressed"]) {
+      expect(paths).toContain(
+        `comp.dateRangePicker.date.${state}.${interaction}.stateLayer.color`,
+      );
+    }
   }
-  expect(paths).toContain("comp.date-range-picker.day.today.outline");
-  expect(paths).toContain("comp.date-range-picker.day.selected.container");
-  expect(paths).toContain("comp.date-range-picker.day.inRange.container");
-  expect(paths).toContain("comp.date-range-picker.day.disabled.content");
-  expect(paths).toContain("comp.date-range-picker.day.disabled.selectedContainer");
-  expect(paths).toContain("comp.date-range-picker.day.disabled.selectedContent");
-  expect(paths).toContain("comp.date-range-picker.weekdays");
-  expect(paths).toContain("comp.date-range-picker.subhead");
+  for (const interaction of ["hover", "focus", "pressed"]) {
+    expect(paths).toContain(
+      `comp.dateRangePicker.date.${interaction}.stateLayer.opacity`,
+    );
+  }
+  expect(paths).toContain("comp.dateRangePicker.date.container.shape");
+  expect(paths).toContain("comp.dateRangePicker.date.container.width");
+  expect(paths).toContain("comp.dateRangePicker.date.labelText.type");
+  expect(paths).toContain("comp.dateRangePicker.date.today.container.outline.color");
+  expect(paths).toContain("comp.dateRangePicker.date.today.container.outline.width");
+  expect(paths).toContain("comp.dateRangePicker.date.selected.container.color");
+  expect(paths).toContain("comp.dateRangePicker.rangeSelection.activeIndicator.container.color");
+  expect(paths).toContain("comp.dateRangePicker.rangeSelection.activeIndicator.container.shape");
+  expect(paths).toContain("comp.dateRangePicker.rangeSelection.month.subhead.type");
+  expect(paths).toContain("comp.dateRangePicker.date.disabled.labelText.color");
+  expect(paths).toContain("comp.dateRangePicker.date.disabled.selectedContainer");
+  expect(paths).toContain("comp.dateRangePicker.date.disabled.selectedContent");
+  expect(paths).toContain("comp.dateRangePicker.weekdays.labelText.type");
+  expect(paths).toContain("comp.dateRangePicker.weekdays.labelText.color");
   // The disabled rows are the androidx DisabledAlpha derivations (@0.38);
   // everything else is a live role reference — no baked colors.
-  expect(leafKinds["comp.date-range-picker.day.disabled.content"]).toBe("derive");
-  expect(leafKinds["comp.date-range-picker.day.disabled.selectedContainer"]).toBe("derive");
-  expect(leafKinds["comp.date-range-picker.day.disabled.selectedContent"]).toBe("derive");
-  expect(leafKinds["comp.date-range-picker.day.inRange.container"]).toBe("reference");
-  expect(leafKinds["comp.date-range-picker.subhead"]).toBe("reference");
+  expect(leafKinds["comp.dateRangePicker.date.disabled.labelText.color"]).toBe("derive");
+  expect(leafKinds["comp.dateRangePicker.date.disabled.selectedContainer"]).toBe("derive");
+  expect(leafKinds["comp.dateRangePicker.date.disabled.selectedContent"]).toBe("derive");
+  expect(leafKinds["comp.dateRangePicker.rangeSelection.activeIndicator.container.color"]).toBe("reference");
+  expect(leafKinds["comp.dateRangePicker.rangeSelection.month.subhead.color"]).toBe("reference");
+  expect(leafKinds["comp.dateRangePicker.date.labelText.type"]).toBe("derive");
+  expect(leafKinds["comp.dateRangePicker.weekdays.labelText.type"]).toBe("derive");
+  // Color leaves are references/derivations; the migrated geometry, shape
+  // and typography columns are addressable literals (the point of the
+  // migration) and `type` aggregates are derivations.
   for (const path of paths) {
-    expect(["reference", "derive"]).toContain(leafKinds[path]);
+    if (path.endsWith(".color") || path.endsWith(".font")) {
+      expect(["reference", "derive"]).toContain(leafKinds[path]);
+    }
   }
 });
 
@@ -327,4 +353,45 @@ test("typescale + colors: the spec-forced body-large day grid, the title-small s
   expect(app.spanStyle("id:fx-range >> text:June 2025").color).toBe(DARK.onSurfaceVariant);
   expect(app.spanStyle("id:fx-range-day-2025-06-16 >> text:16").color).toBe(DARK.onSurface);
   expect(app.spanStyle("id:fx-range-day-2025-06-15 >> text:15").color).toBe(DARK.onPrimary);
+});
+
+test("theme override reaches the REAL grid: cell geometry, day label, weekday and subhead", async () => {
+  // The override fixture mounts the REAL DateRangePicker twice: under the
+  // spec defaults and inside an app.Provider that registers `dateRangePicker`
+  // and overrides the hub rows. spanStyle reads the rendered day/weekday/
+  // month Text spans; the wrapper onLayout frames read the real grid width
+  // (7 x date.container.width). The cell fill/outline still draw on Views
+  // and remain UNVERIFIED by pixels — the outline width is read back through
+  // the same tree the component binds.
+  const app = await open("../../../playground/fixtures/date-range-picker-override.tsx", {
+    clock: { time: JUNE_15_2025 },
+  });
+
+  // Defaults: body-large day number on-surface, body-large weekday
+  // on-surface, title-small subhead on-surface-variant.
+  const defaultDay = app.spanStyle("id:drp-default-day-2025-06-20 >> text:20");
+  expect(defaultDay.fontSize).toBe(16);
+  expect(defaultDay.color).toBe(LIGHT.onSurface);
+  expect(app.spanStyle("id:drp-default-grid >> text:S >> nth=0").color).toBe(LIGHT.onSurface);
+  expect(app.spanStyle("id:drp-default >> text:June 2025").color).toBe(LIGHT.onSurfaceVariant);
+
+  // The override reached the real consumers.
+  const overrideDay = app.spanStyle("id:drp-override-day-2025-06-20 >> text:20");
+  expect(overrideDay.fontSize).toBe(13);
+  expect(overrideDay.color).toBe("#004400ff");
+  expect(app.spanStyle("id:drp-override-grid >> text:S >> nth=0").color).toBe("#005500ff");
+  expect(app.spanStyle("id:drp-override >> text:June 2025").color).toBe("#006600ff");
+
+  // Geometry: the grid width is derived from date.container.width, so the
+  // 48dp override widens the real grid by 7 x 8 = 56.
+  const frameWidth = (value: string | undefined) =>
+    Number(value!.split(" ")[1].split("x")[0]);
+  const defaultWidth = frameWidth(app.texts().find((t) => t.startsWith("default ")));
+  const overrideWidth = frameWidth(app.texts().find((t) => t.startsWith("override ")));
+  expect(defaultWidth).toBe(280);
+  expect(overrideWidth).toBe(336);
+  expect(app.texts()).toContain("48x48");
+  // The outline width row is bound by the same tree the cell reads.
+  expect(app.texts()).toContain("3");
+  expect(app.texts()).toContain("13px");
 });

@@ -8,10 +8,16 @@
 
 import type { AmPm } from "../../foundation/time";
 import { from12h } from "../../foundation/time";
-import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
-import type { CornerToken, ElevationLevel, TypeRole } from "../../foundation/theme";
+import type {
+  AnimatedColor,
+  ComponentTokenTree,
+  StaticColor,
+} from "../../foundation/component-tokens";
+import type { CornerToken, TypeRole } from "../../foundation/theme";
+import type { ElevationRow } from "../../foundation/material-theme";
+import { baseThemeFor } from "../../foundation/material-theme";
 import data from "./tokens.json";
-import type { TimePickerTokenContract } from "./tokens";
+import type { TimeInputTokenContract, TimePickerTokenContract } from "./tokens";
 
 /** Clock face: 24-hour (default) or 12-hour with an AM/PM segment. */
 export type TimePickerVariant = 24 | 12;
@@ -19,7 +25,7 @@ export type TimePickerVariant = 24 | 12;
 /** Typed view over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). */
 interface TimePickerData {
-  container: { elevation: ElevationLevel; shape: CornerToken; padding: number };
+  container: { elevation: ElevationRow; shape: CornerToken; padding: number };
   headline: { typeRole: TypeRole };
   field: {
     container: { width: number; height: number; shape: CornerToken };
@@ -78,7 +84,7 @@ interface VibrantData {
 /** The dial token set as the renderer reads it (the applied block). */
 interface DialData {
   applied: boolean;
-  container: { elevation: ElevationLevel; shape: CornerToken; padding: number };
+  container: { elevation: ElevationRow; shape: CornerToken; padding: number };
   clockDial: {
     shape: CornerToken;
     size: number;
@@ -155,15 +161,12 @@ export const TS = data.timeScroll as unknown as TimeScrollData;
 /** The dial's numeric geometry, mirrored from Nonetokens.json
  * (dial.clockDial) so the pure angle helpers need no theme context. */
 export const DIAL_METRICS = {
-  size: DD.clockDial.size,
   outerRadius: DD.clockDial.outerRadius,
   innerRadius: DD.clockDial.innerRadius,
   ringSplit: DD.clockDial.ringSplit,
-  handleSize: DD.clockDial.selector.handle.size,
-  centerSize: DD.clockDial.selector.center.size,
-  trackWidth: DD.clockDial.selector.track.width,
   /** The hub's dial target size (accessibility.md: "Targets for dial
-   * selectors should be 48x48dp"); also androidx's MinimumInteractiveSize. */
+   * selectors should be 48x48dp"); also androidx's MinimumInteractiveSize.
+   * A renderer measurement, not a token row. */
   labelBox: 48,
   tickCount: DD.clockDial.minuteTick.count,
   tickSize: DD.clockDial.minuteTick.size,
@@ -365,80 +368,149 @@ export interface PickerMetrics {
   periodShape: CornerToken;
   contained: boolean;
   containerShape: CornerToken;
-  containerElevation: ElevationLevel;
+  containerElevation: ElevationRow;
   padding: number;
   displayToDial: number;
   bottomMargin: number;
   itemH: number;
 }
 
-export function timePickerMetrics(opts: {
-  kind?: "dial" | "input" | "scroll";
-  vibrant?: boolean;
-  contained?: boolean;
-  is24?: boolean;
-}): PickerMetrics {
+/** The two resolved token trees the geometry/color resolvers read (the
+ * dial/scroll rows come from `picker`, the text-field rows from `input`). */
+export interface TimePickerTokenSource {
+  readonly picker: ComponentTokenTree<TimePickerTokenContract>;
+  readonly input: ComponentTokenTree<TimeInputTokenContract>;
+  /** `false` when the caller passed the DEFAULTS (the data tests): a
+   * reference/derive default must then be evaluated against the base theme.
+   * Resolved token trees (the renderer) read their accessor directly. */
+  readonly resolved?: boolean;
+}
+
+/** A token leaf, resolved (an accessor) or a definition value (the tests
+ * pass the defaults directly). A reference/derive default is a function that
+ * takes the theme and returns a NODE, so the first call unwraps the node and
+ * the next one reads its value; a resolved accessor ignores the argument and
+ * returns its value in one step. Geometry literals pass through untouched. */
+function read<T>(node: unknown, resolved: boolean): T {
+  let current: unknown = node;
+  if (resolved) {
+    return (typeof current === "function" ? (current as () => unknown)() : current) as T;
+  }
+  for (let i = 0; i < 4 && typeof current === "function"; i++) {
+    current = (current as (md?: unknown) => unknown)(baseThemeFor(null));
+  }
+  return current as T;
+}
+
+export function timePickerMetrics(
+  tokens: TimePickerTokenSource,
+  opts: {
+    kind?: "dial" | "input" | "scroll";
+    vibrant?: boolean;
+    contained?: boolean;
+    is24?: boolean;
+  } = {},
+): PickerMetrics {
   const kind = opts.kind ?? "dial";
   const vibrant = opts.vibrant === true;
   const contained = opts.contained !== false;
   const is24 = opts.is24 === true;
-  const g = V.geometry;
-  const containerPad = contained ? DD.container.padding : U.deltas.containerPadding;
-  const shared = {
-    kind,
-    contained,
-    containerShape: DD.container.shape,
-    containerElevation: DD.container.elevation,
-    padding: containerPad,
-  } as const;
+  const picker = tokens.picker;
+  const input = tokens.input;
+  const readNode = <T>(node: unknown) => read<T>(node, tokens.resolved !== false);
+  const containerPad = contained ? D.container.padding : 0;
   if (kind === "dial") {
     return {
-      ...shared,
+      kind,
+      contained,
+      containerShape: readNode(picker.container.shape),
+      containerElevation: readNode(picker.container.elevation),
+      padding: containerPad,
       fieldW: vibrant
         ? is24
-          ? g.fieldWidthPortrait24h
-          : g.fieldWidth
+          ? readNode(picker.vibrant.fieldWidthPortrait24h)
+          : readNode(picker.vibrant.fieldWidth)
         : is24
-          ? DD.timeSelector.width24hVertical
-          : DD.timeSelector.width,
-      fieldH: vibrant ? g.fieldHeight : DD.timeSelector.height,
-      sepW: vibrant ? g.separatorWidth : DD.timeSelector.separator.width,
-      periodW: vibrant ? g.periodSelectorWidth : DD.periodSelector.verticalWidth,
-      periodH: vibrant ? g.periodSelectorHeight : DD.periodSelector.verticalHeight,
-      shape: vibrant ? g.shape : DD.timeSelector.shape,
-      periodShape: vibrant ? g.periodSelectorShape : DD.periodSelector.shape,
-      displayToDial: vibrant ? g.verticalGap : DD.vertical.displayToDial,
-      bottomMargin: vibrant ? g.dialBottomMargin : DD.vertical.bottomMargin,
-      itemH: TS.itemHeight,
+          ? readNode(picker.timeSelector["24hVertical"].container.width)
+          : readNode(picker.timeSelector.container.width),
+      fieldH: vibrant
+        ? readNode(picker.vibrant.fieldHeight)
+        : readNode(picker.timeSelector.container.height),
+      sepW: vibrant
+        ? readNode(picker.vibrant.separatorWidth)
+        : readNode(picker.timeSelector.separator.width),
+      periodW: vibrant
+        ? readNode(picker.vibrant.periodSelectorWidth)
+        : readNode(picker.periodSelector.vertical.container.width),
+      periodH: vibrant
+        ? readNode(picker.vibrant.periodSelectorHeight)
+        : readNode(picker.periodSelector.vertical.container.height),
+      shape: vibrant ? readNode(picker.vibrant.fieldShape) : readNode(picker.timeSelector.container.shape),
+      periodShape: vibrant
+        ? readNode(picker.vibrant.periodSelectorShape)
+        : readNode(picker.periodSelector.container.shape),
+      displayToDial: vibrant ? readNode(picker.vibrant.verticalGap) : DD.vertical.displayToDial,
+      bottomMargin: vibrant ? readNode(picker.vibrant.bottomMargin) : DD.vertical.bottomMargin,
+      itemH: readNode(picker.scroll.itemHeight),
     };
   }
   if (kind === "scroll") {
     return {
-      ...shared,
-      fieldW: TS.fieldWidth,
-      fieldH: contained ? TS.fieldHeight : TS.fieldHeightUncontained,
-      sepW: TS.separatorWidth,
-      periodW: vibrant ? g.periodSelectorWidth : DD.periodSelector.verticalWidth,
-      periodH: contained ? g.periodSelectorHeight : U.deltas.toggleHeight,
-      shape: g.shape,
-      periodShape: g.periodSelectorShape,
+      kind,
+      contained,
+      containerShape: readNode(picker.container.shape),
+      containerElevation: readNode(picker.container.elevation),
+      padding: containerPad,
+      fieldW: readNode(picker.scroll.fieldWidth),
+      fieldH: contained
+        ? readNode(picker.scroll.fieldHeight)
+        : readNode(picker.scroll.fieldHeightUncontained),
+      sepW: readNode(picker.scroll.separatorWidth),
+      periodW: vibrant
+        ? readNode(picker.vibrant.periodSelectorWidth)
+        : readNode(picker.periodSelector.vertical.container.width),
+      periodH: contained
+        ? readNode(picker.vibrant.periodSelectorHeight)
+        : readNode(picker.vibrant.uncontainedToggleHeight),
+      shape: readNode(picker.vibrant.fieldShape),
+      periodShape: readNode(picker.vibrant.periodSelectorShape),
       displayToDial: 0,
       bottomMargin: 0,
-      itemH: contained ? TS.itemHeight : TS.itemHeightUncontained,
+      itemH: contained
+        ? readNode(picker.scroll.itemHeight)
+        : readNode(picker.scroll.itemHeightUncontained),
     };
   }
   return {
-    ...shared,
-    fieldW: vibrant ? (is24 ? g.fieldWidthPortrait24h : g.fieldWidth) : D.field.container.width as number,
-    fieldH: vibrant ? g.fieldHeight : (D.field.container.height as number),
-    sepW: vibrant ? g.separatorWidth : D.separator.width,
-    periodW: vibrant ? g.periodSelectorWidth : D.periodSelector.container.width,
-    periodH: vibrant ? g.periodSelectorHeight : D.periodSelector.container.height,
-    shape: vibrant ? g.shape : D.field.container.shape,
-    periodShape: vibrant ? g.periodSelectorShape : D.periodSelector.container.shape,
+    kind,
+    contained,
+    containerShape: readNode(input.container.shape),
+    containerElevation: readNode(input.container.elevation),
+    padding: containerPad,
+    fieldW: vibrant
+      ? is24
+        ? readNode(input.vibrant.fieldWidthPortrait24h)
+        : readNode(input.vibrant.fieldWidth)
+      : readNode(input.timeInputField.container.width),
+    fieldH: vibrant
+      ? readNode(input.vibrant.fieldHeight)
+      : readNode(input.timeInputField.container.height),
+    sepW: vibrant ? readNode(input.vibrant.separatorWidth) : readNode(input.timeInputField.separator.width),
+    periodW: vibrant
+      ? readNode(input.vibrant.periodSelectorWidth)
+      : readNode(input.periodSelector.container.width),
+    periodH: vibrant
+      ? readNode(input.vibrant.periodSelectorHeight)
+      : readNode(input.periodSelector.container.height),
+    shape: vibrant
+      ? readNode(input.vibrant.fieldShape)
+      : readNode(input.timeInputField.container.shape),
+    periodShape: vibrant
+      ? readNode(input.vibrant.periodSelectorShape)
+      : readNode(input.periodSelector.container.shape),
     displayToDial: 0,
     bottomMargin: 0,
-    itemH: TS.itemHeight,
+    itemH: readNode(picker.scroll.itemHeight),
   };
 }
 
@@ -504,77 +576,106 @@ export interface TimePickerColorSet {
   supporting: StaticColor;
   /** The error helper text's Text color / the error field outline. */
   supportingError: AnimatedColor;
+  /** The INPUT set's headline row (a separate override address). */
+  inputHeadline: AnimatedColor;
+  /** The INPUT set's supporting-text row. */
+  inputSupporting: StaticColor;
+  /** The INPUT set's invalid range hint (androidx error color). */
+  inputSupportingError: AnimatedColor;
+  /** The INPUT set's own period-selector rows (a separate override address). */
+  inputPeriodSelectedContainer: StaticColor;
+  inputPeriodUnselectedContainer: StaticColor | null;
+  inputPeriodSelectedLabel: StaticColor;
+  inputPeriodUnselectedLabel: StaticColor;
+  inputPeriodOutline: StaticColor;
 }
 
 export function timePickerColors(
-  tokens: ComponentTokenTree<TimePickerTokenContract>,
+  tokens: TimePickerTokenSource,
   opts?: { vibrant?: boolean },
 ): TimePickerColorSet {
+  const picker = tokens.picker;
+  const input = tokens.input;
   if (opts?.vibrant === true) {
     return {
-      container: tokens.vibrant.container(),
-      dial: tokens.vibrant.clockDial.container(),
-      dialSelected: tokens.vibrant.clockDial.selected(),
-      dialUnselected: tokens.vibrant.clockDial.unselected(),
-      handle: tokens.vibrant.selector(),
-      center: tokens.vibrant.selector(),
-      track: tokens.vibrant.selector(),
-      timeSelectorSelectedContainer: tokens.vibrant.timeSelector.selectedContainer(),
-      timeSelectorUnselectedContainer: tokens.vibrant.timeSelector.unselectedContainer(),
-      timeSelectorSelectedLabel: tokens.vibrant.timeSelector.selectedLabel(),
-      timeSelectorUnselectedLabel: tokens.vibrant.timeSelector.unselectedLabel(),
-      periodSelectedContainer: tokens.vibrant.periodSelector.selectedContainer(),
-      periodUnselectedContainer: tokens.vibrant.periodSelector.unselectedContainer(),
-      periodSelectedLabel: tokens.vibrant.periodSelector.selectedLabel(),
-      periodUnselectedLabel: tokens.vibrant.periodSelector.unselectedLabel(),
-      periodOutline: tokens.vibrant.periodSelector.outline(),
-      inputFieldContainer: tokens.vibrant.input.fieldContainer(),
-      inputFieldFocusContainer: tokens.vibrant.input.fieldFocusContainer(),
-      inputFieldFocusOutline: tokens.vibrant.input.fieldFocusOutline(),
-      inputFieldLabel: tokens.vibrant.input.fieldLabel(),
-      inputFieldFocusLabel: tokens.vibrant.input.fieldFocusLabel(),
-      inputFieldErrorContainer: tokens.vibrant.input.fieldErrorContainer(),
-      inputFieldErrorOutline: tokens.vibrant.input.fieldErrorOutline(),
-      inputSeparator: tokens.vibrant.input.separator(),
-      scrollContainer: tokens.vibrant.scroll.container(),
-      scrollContent: tokens.vibrant.scroll.content(),
-      scrollSelectedContent: tokens.vibrant.scroll.selectedContent(),
-      headline: tokens.dial.headline(),
-      supporting: tokens.supportingText.color(),
-      supportingError: tokens.supportingText.error(),
+      container: picker.vibrant.container(),
+      dial: picker.vibrant.clockDial.container(),
+      dialSelected: picker.vibrant.clockDial.selected(),
+      dialUnselected: picker.vibrant.clockDial.unselected(),
+      handle: picker.vibrant.selector(),
+      center: picker.vibrant.selector(),
+      track: picker.vibrant.selector(),
+      timeSelectorSelectedContainer: picker.vibrant.timeSelector.selectedContainer(),
+      timeSelectorUnselectedContainer: picker.vibrant.timeSelector.unselectedContainer(),
+      timeSelectorSelectedLabel: picker.vibrant.timeSelector.selectedLabel(),
+      timeSelectorUnselectedLabel: picker.vibrant.timeSelector.unselectedLabel(),
+      periodSelectedContainer: picker.vibrant.periodSelector.selectedContainer(),
+      periodUnselectedContainer: picker.vibrant.periodSelector.unselectedContainer(),
+      periodSelectedLabel: picker.vibrant.periodSelector.selectedLabel(),
+      periodUnselectedLabel: picker.vibrant.periodSelector.unselectedLabel(),
+      periodOutline: picker.vibrant.periodSelector.outline(),
+      inputFieldContainer: input.vibrant.fieldContainer(),
+      inputFieldFocusContainer: input.vibrant.fieldFocusContainer(),
+      inputFieldFocusOutline: input.vibrant.fieldFocusOutline(),
+      inputFieldLabel: input.vibrant.fieldLabel(),
+      inputFieldFocusLabel: input.vibrant.fieldFocusLabel(),
+      inputFieldErrorContainer: input.vibrant.fieldErrorContainer(),
+      inputFieldErrorOutline: input.vibrant.fieldErrorOutline(),
+      inputSeparator: input.vibrant.separator(),
+      scrollContainer: picker.vibrant.scroll.container.color(),
+      scrollContent: picker.vibrant.scroll.content.color(),
+      scrollSelectedContent: picker.vibrant.scroll.selectedContent.color(),
+      headline: picker.headline.color(),
+      supporting: picker.supportingText.color(),
+      supportingError: picker.supportingText.error(),
+      inputHeadline: input.headline.color(),
+      inputSupporting: input.timeInputField.supportingText.color(),
+      inputSupportingError: input.timeInputField.supportingText.error(),
+      inputPeriodSelectedContainer: input.vibrant.periodSelector.selectedContainer(),
+      inputPeriodUnselectedContainer: input.vibrant.periodSelector.unselectedContainer(),
+      inputPeriodSelectedLabel: input.vibrant.periodSelector.selectedLabel(),
+      inputPeriodUnselectedLabel: input.vibrant.periodSelector.unselectedLabel(),
+      inputPeriodOutline: input.vibrant.periodSelector.outline(),
     };
   }
   return {
-    container: tokens.dial.container(),
-    dial: tokens.dial.clockDial.container(),
-    dialSelected: tokens.dial.clockDial.selected(),
-    dialUnselected: tokens.dial.clockDial.unselected(),
-    handle: tokens.dial.clockDial.handle(),
-    center: tokens.dial.clockDial.center(),
-    track: tokens.dial.clockDial.track(),
-    timeSelectorSelectedContainer: tokens.dial.timeSelector.selectedContainer(),
-    timeSelectorUnselectedContainer: tokens.dial.timeSelector.unselectedContainer(),
-    timeSelectorSelectedLabel: tokens.dial.timeSelector.selectedLabel(),
-    timeSelectorUnselectedLabel: tokens.dial.timeSelector.unselectedLabel(),
-    periodSelectedContainer: tokens.dial.periodSelector.selectedContainer(),
-    periodUnselectedContainer: tokens.dial.periodSelector.unselectedContainer(),
-    periodSelectedLabel: tokens.dial.periodSelector.selectedLabel(),
-    periodUnselectedLabel: tokens.dial.periodSelector.unselectedLabel(),
-    periodOutline: tokens.dial.periodSelector.outline(),
-    inputFieldContainer: tokens.field.container(),
-    inputFieldFocusContainer: tokens.field.focus.container(),
-    inputFieldFocusOutline: tokens.field.focus.outline(),
-    inputFieldLabel: tokens.field.label(),
-    inputFieldFocusLabel: tokens.field.focus.label(),
-    inputFieldErrorContainer: tokens.field.container(),
-    inputFieldErrorOutline: tokens.supportingText.error(),
-    inputSeparator: tokens.separator(),
-    scrollContainer: tokens.scroll.container(),
-    scrollContent: tokens.scroll.content(),
-    scrollSelectedContent: tokens.scroll.selectedContent(),
-    headline: tokens.dial.headline(),
-    supporting: tokens.supportingText.color(),
-    supportingError: tokens.supportingText.error(),
+    container: picker.container.color(),
+    dial: picker.clockDial.color(),
+    dialSelected: picker.clockDial.selected.labelText.color(),
+    dialUnselected: picker.clockDial.unselected.labelText.color(),
+    handle: picker.clockDial.selector.handle.container.color(),
+    center: picker.clockDial.selector.center.container.color(),
+    track: picker.clockDial.selector.track.container.color(),
+    timeSelectorSelectedContainer: picker.timeSelector.selected.container.color(),
+    timeSelectorUnselectedContainer: picker.timeSelector.unselected.container.color(),
+    timeSelectorSelectedLabel: picker.timeSelector.selected.labelText.color(),
+    timeSelectorUnselectedLabel: picker.timeSelector.unselected.labelText.color(),
+    periodSelectedContainer: picker.periodSelector.selected.container.color(),
+    periodUnselectedContainer: null,
+    periodSelectedLabel: picker.periodSelector.selected.labelText.color(),
+    periodUnselectedLabel: picker.periodSelector.unselected.labelText.color(),
+    periodOutline: picker.periodSelector.outline.color(),
+    inputFieldContainer: input.timeInputField.container.color(),
+    inputFieldFocusContainer: input.timeInputField.focus.container.color(),
+    inputFieldFocusOutline: input.timeInputField.focus.outline.color(),
+    inputFieldLabel: input.timeInputField.labelText.color(),
+    inputFieldFocusLabel: input.timeInputField.focus.labelText.color(),
+    inputFieldErrorContainer: input.timeInputField.container.color(),
+    inputFieldErrorOutline: input.timeInputField.supportingText.error(),
+    inputSeparator: input.timeInputField.separator.color(),
+    scrollContainer: picker.scroll.container.color(),
+    scrollContent: picker.scroll.content.color(),
+    scrollSelectedContent: picker.scroll.selectedContent.color(),
+    headline: picker.headline.color(),
+    supporting: picker.supportingText.color(),
+    supportingError: picker.supportingText.error(),
+    inputHeadline: input.headline.color(),
+    inputSupporting: input.timeInputField.supportingText.color(),
+    inputSupportingError: input.timeInputField.supportingText.error(),
+    inputPeriodSelectedContainer: input.periodSelector.selected.container.color(),
+    inputPeriodUnselectedContainer: null,
+    inputPeriodSelectedLabel: input.periodSelector.selected.labelText.color(),
+    inputPeriodUnselectedLabel: input.periodSelector.unselected.labelText.color(),
+    inputPeriodOutline: input.periodSelector.outline.color(),
   };
 }
-

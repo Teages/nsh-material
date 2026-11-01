@@ -23,7 +23,10 @@ import { Scroll, Text, View, mount, signal } from "nsh";
 
 import {
   useCompTokens,
+  TIME_INPUT_TOKENS,
+  TIME_INPUT_TOKEN_NAME,
   TIME_PICKER_TOKENS,
+  TIME_PICKER_TOKEN_NAME,
   SwitchableTimePicker,
   TimeInput,
   TimePicker,
@@ -31,7 +34,11 @@ import {
   TimeScroll,
   timePickerColors,
 } from "../../src";
-import type { AnimatedColor, TimePickerTokenContract } from "../../src";
+import type {
+  AnimatedColor,
+  TimeInputTokenContract,
+  TimePickerTokenContract,
+} from "../../src";
 
 
 /** The probe Text's `color` is an animatable slot, so an AnimatedNode
@@ -53,7 +60,14 @@ function Caption(props: { testID: string; children?: unknown }) {
 }
 
 function TimePickerFixture() {
-  const tokens = useCompTokens<TimePickerTokenContract>("time-picker", TIME_PICKER_TOKENS);
+  const tokens = useCompTokens<TimePickerTokenContract>(
+    TIME_PICKER_TOKEN_NAME,
+    TIME_PICKER_TOKENS,
+  );
+  const inputTokens = useCompTokens<TimeInputTokenContract>(
+    TIME_INPUT_TOKEN_NAME,
+    TIME_INPUT_TOKENS,
+  );
   // The 24-hour dial: committed value + the phase it reported.
   const dialTime = signal<string | undefined>("09:30");
   const dialPhase = signal("hour");
@@ -74,8 +88,8 @@ function TimePickerFixture() {
   const dialogOpen = signal(false);
   const dialogCommitted = signal<string | undefined>(undefined);
 
-  const std = timePickerColors(tokens);
-  const vib = timePickerColors(tokens, { vibrant: true });
+  const std = timePickerColors({ picker: tokens, input: inputTokens });
+  const vib = timePickerColors({ picker: tokens, input: inputTokens }, { vibrant: true });
 
   return (
     <Scroll class="flex-1">

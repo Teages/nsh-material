@@ -10,6 +10,10 @@
 import { expect, open, test } from "nsh/test";
 
 import { pullRefreshProgress, pullRefreshScale } from "../../../src/components/pull-to-refresh/index";
+import {
+  PULL_TO_REFRESH_TOKEN_NAME,
+  PULL_TO_REFRESH_TOKENS,
+} from "../../../src/components/pull-to-refresh/tokens";
 import refreshData from "../../../src/components/pull-to-refresh/tokens.json";
 
 test("pull to refresh: progress and the convenience scale clamp at the threshold", () => {
@@ -94,4 +98,31 @@ test("pull to refresh: disabled refuses refreshes and scrolling", async () => {
   expect(app.texts()).toContain("disabled-calls:0");
   await app.drag("id:pull-disabled-scroll", { y: 220 });
   expect(app.texts()).toContain("disabled-calls:0");
+});
+
+test("token definitions: the threshold is an addressable comp.pullToRefresh row; no fake indicator chrome", () => {
+  expect(PULL_TO_REFRESH_TOKEN_NAME).toBe("pullToRefresh");
+  const paths: string[] = [];
+  const walk = (group: Record<string, unknown>, prefix: string[]) => {
+    for (const key of Object.keys(group)) {
+      const value = group[key];
+      if (value !== null && typeof value === "object") {
+        walk(value as Record<string, unknown>, [...prefix, key]);
+      } else {
+        paths.push(prefix.concat(key).join("."));
+      }
+    }
+  };
+  walk(PULL_TO_REFRESH_TOKENS as unknown as Record<string, unknown>, ["comp", "pullToRefresh"]);
+  expect(paths).toEqual(["comp.pullToRefresh.threshold"]);
+  expect(
+    (PULL_TO_REFRESH_TOKENS as unknown as { threshold: number }).threshold,
+  ).toBe(80);
+  // The androidx indicator chrome has no consumer in this wrapper and is
+  // recorded (not published as dead tokens).
+  const d = refreshData as unknown as {
+    notExposed: { indicatorMaxDistance: string; indicatorChrome: string };
+  };
+  expect(d.notExposed.indicatorMaxDistance).toContain("IndicatorMaxDistance");
+  expect(d.notExposed.indicatorChrome).toContain("CircleShape");
 });

@@ -206,7 +206,7 @@
  * dialog.json ruling). The dial's semantics are in DIAL ANATOMY above.
  */
 
-import type { CanvasRenderingContext2D, YNode } from "nsh";
+import type { CanvasRenderingContext2D, TextStyle, YNode } from "nsh";
 import { Canvas, cleanup, createMotion, effect, Keyboard, keymap, platform, signal, Text, View } from "nsh";
 import { Input } from "nsh/base";
 
@@ -222,19 +222,21 @@ import {
   STATE_LAYER_OPACITY,
   blend,
   type CornerToken,
-  type ElevationLevel,
-  type TypeRole,
   cornerRadius,
-  elevationStyle,
   hitSlopForTarget,
-  typeStyle,
   withAlpha,
 } from "../../foundation/theme";
-import data from "./tokens.json";
 import { DIALOG_TOKENS, DIALOG_TOKEN_NAME, type DialogTokenContract } from "../dialog/tokens";
 import { clampStepMinutes, formatTime, format12h, from12h, normalizeTime, nowTime, parseTime, stepTime, to12h } from "../../foundation/time";
 import type { AmPm } from "../../foundation/time";
-import { TIME_PICKER_TOKENS, type TimePickerTokenContract } from "./tokens";
+import {
+  TIME_INPUT_TOKENS,
+  TIME_INPUT_TOKEN_NAME,
+  TIME_PICKER_TOKENS,
+  TIME_PICKER_TOKEN_NAME,
+  type TimeInputTokenContract,
+  type TimePickerTokenContract,
+} from "./tokens";
 
 export * from "./tokens";
 
@@ -250,7 +252,6 @@ import {
   DEG,
   DIAL_METRICS,
   TS,
-  V,
   dialFaceHour,
   dialHourFromSector,
   dialLabelSelected,
@@ -337,7 +338,11 @@ export interface TimeInputProps {
  * separator (96×72, corner small, display-medium digits), the 12h clock's
  * vertical AM/PM selector and the legacy +/- minute steppers. */
 export function TimeInput(props: TimeInputProps) {
-  const tokens = useCompTokens<TimePickerTokenContract>("time-picker", TIME_PICKER_TOKENS);
+  const tokens = useCompTokens<TimeInputTokenContract>(TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS);
+  const pickerTokens = useCompTokens<TimePickerTokenContract>(
+    TIME_PICKER_TOKEN_NAME,
+    TIME_PICKER_TOKENS,
+  );
   const is12 = () => (props.variant ?? 24) === 12;
   // The stepper step is a UI knob, not a trusted number: the documented
   // input policy (the clampWavy style in ./progress) takes NaN/±Infinity
@@ -501,8 +506,12 @@ export function TimeInput(props: TimeInputProps) {
   // Every geometry/color read below is an ACCESSOR: the body runs once at
   // mount, so `vibrant` (and the theme) must be read where it is used.
   const pm = () =>
-    timePickerMetrics({ kind: "input", vibrant: props.vibrant, is24: is12() });
-  const pcs = () => timePickerColors(tokens, { vibrant: props.vibrant });
+    timePickerMetrics(
+      { picker: pickerTokens, input: tokens },
+      { kind: "input", vibrant: props.vibrant, is24: is12() },
+    );
+  const pcs = () =>
+    timePickerColors({ picker: pickerTokens, input: tokens }, { vibrant: props.vibrant });
   const fieldRadius = () => cornerRadius(pm().shape, pm().fieldH);
   const periodRadius = () => cornerRadius(pm().periodShape, pm().periodH);
   const periodHalfHeight = () => pm().periodH / 2;
@@ -552,7 +561,7 @@ export function TimeInput(props: TimeInputProps) {
           width: pm().fieldW,
           height: pm().fieldH,
           borderRadius: fieldRadius(),
-          borderWidth: D.field.focus.outlineWidth,
+          borderWidth: tokens.timeInputField.focus.outline.width(),
           borderColor: fieldOutlineColor(focused()),
           backgroundColor: fieldFill(focused()),
           alignItems: "center",
@@ -564,7 +573,7 @@ export function TimeInput(props: TimeInputProps) {
             : {
                 backgroundColor: blend(
                   pcs().inputFieldContainer,
-                  tokens.field.hover.stateLayer(),
+                  tokens.timeInputField.hover.stateLayer.color(),
                   STATE_LAYER_OPACITY.hover,
                 ),
               }
@@ -588,7 +597,7 @@ export function TimeInput(props: TimeInputProps) {
             width: "100%",
             backgroundColor: "transparent",
             textAlign: "center",
-            ...typeStyle(D.field.label.typeRole),
+            ...tokens.timeInputField.labelText.type(),
             color: fieldLabelColor(focused()),
           }}
         />
@@ -613,19 +622,19 @@ export function TimeInput(props: TimeInputProps) {
     // hover/focus/pressed label row equals the rest row), and the vibrant
     // set swaps the selected container to primary-container.
     const layer = () =>
-      selected() ? pcs().periodSelectedLabel : pcs().periodUnselectedLabel;
+      selected() ? pcs().inputPeriodSelectedLabel : pcs().inputPeriodUnselectedLabel;
     const container = () =>
-      selected() ? pcs().periodSelectedContainer : pcs().periodUnselectedContainer;
+      selected() ? pcs().inputPeriodSelectedContainer : pcs().inputPeriodUnselectedContainer;
     const layerBackground = (alpha: number) =>
       container() === null
         ? withAlpha(layer(), alpha)
         : blend(container() as string, layer(), alpha);
     const labelColor = () =>
       props.disabled
-        ? withAlpha(pcs().periodUnselectedLabel, D.disabled.contentOpacity)
+        ? withAlpha(pcs().inputPeriodUnselectedLabel, D.disabled.contentOpacity)
         : selected()
-          ? pcs().periodSelectedLabel
-          : pcs().periodUnselectedLabel;
+          ? pcs().inputPeriodSelectedLabel
+          : pcs().inputPeriodUnselectedLabel;
     const ripple = ripples[half];
     return (
       <View
@@ -672,7 +681,7 @@ export function TimeInput(props: TimeInputProps) {
         {/* The pressed ink (non-Android), clipped by the selector's rounded
          * frame (overflow:hidden below); color = the state layer's color. */}
         {IS_ANDROID ? null : ripple.ink(layer())}
-        <Text style={[typeStyle(D.periodSelector.label.typeRole), { color: labelColor() }]}>
+        <Text style={[tokens.periodSelector.labelText.type(), { color: labelColor() }]}>
           {half}
         </Text>
       </View>
@@ -686,10 +695,10 @@ export function TimeInput(props: TimeInputProps) {
         width: pm().periodW,
         height: pm().periodH,
         borderRadius: periodRadius(),
-        borderWidth: D.periodSelector.outline.width,
+        borderWidth: tokens.periodSelector.outline.width(),
         borderColor: props.disabled
-          ? withAlpha(pcs().periodOutline, D.disabled.outlineOpacity)
-          : pcs().periodOutline,
+          ? withAlpha(pcs().inputPeriodOutline, D.disabled.outlineOpacity)
+          : pcs().inputPeriodOutline,
         marginLeft: D.periodSelector.startGap,
         flexDirection: "column",
         overflow: "hidden",
@@ -698,10 +707,10 @@ export function TimeInput(props: TimeInputProps) {
       {renderPeriodHalf("AM")}
       <View
         style={{
-          height: D.periodSelector.outline.width,
+          height: tokens.periodSelector.outline.width(),
           backgroundColor: props.disabled
-            ? withAlpha(pcs().periodOutline, D.disabled.outlineOpacity)
-            : pcs().periodOutline,
+            ? withAlpha(pcs().inputPeriodOutline, D.disabled.outlineOpacity)
+            : pcs().inputPeriodOutline,
         }}
       />
       {renderPeriodHalf("PM")}
@@ -719,7 +728,7 @@ export function TimeInput(props: TimeInputProps) {
     >
       {props.label != null ? (
         <Text
-          style={[typeStyle(D.headline.typeRole), { color: pcs().headline, marginBottom: 8 }]}
+          style={[tokens.headline.type(), { color: pcs().inputHeadline, marginBottom: 8 }]}
         >
           {props.label}
         </Text>
@@ -752,7 +761,7 @@ export function TimeInput(props: TimeInputProps) {
           <Text
             style={{
               textAlign: "center",
-              ...typeStyle(D.separator.typeRole),
+              ...tokens.timeInputField.separator.type(),
               color: contentOpacity(),
             }}
           >
@@ -804,8 +813,8 @@ export function TimeInput(props: TimeInputProps) {
         >
           <Text
             style={[
-              typeStyle(D.supportingText.typeRole),
-              { color: pcs().supportingError },
+              tokens.timeInputField.supportingText.type(),
+              { color: pcs().inputSupportingError },
             ]}
           >
             {`Enter a valid time: ${is12() ? "hour 1–12" : "hour 0–23"}, minute 0–59.`}
@@ -814,11 +823,11 @@ export function TimeInput(props: TimeInputProps) {
       ) : props.supportingText != null ? (
         <Text
           style={[
-            typeStyle(D.supportingText.typeRole),
+            tokens.timeInputField.supportingText.type(),
             {
               color: props.error
-                ? pcs().supportingError
-                : pcs().supporting,
+                ? pcs().inputSupportingError
+                : pcs().inputSupporting,
               marginTop: D.supportingText.topGap,
             },
           ]}
@@ -852,9 +861,9 @@ function PeriodSelector(props: {
   disabled?: boolean;
   width: number;
   height: number;
-  shape: CornerToken;
+  shape: CornerToken | "full";
   colors: PeriodSelectorColors;
-  labelTypeRole: TypeRole;
+  labelType: () => TextStyle;
   outlineWidth?: number;
   testID?: string;
   accessibilityLabel?: string;
@@ -926,7 +935,7 @@ function PeriodSelector(props: {
         }
       >
         {IS_ANDROID ? null : ripple.ink(layer())}
-        <Text style={[typeStyle(props.labelTypeRole), { color: labelColor() }]}>{half}</Text>
+        <Text style={[props.labelType(), { color: labelColor() }]}>{half}</Text>
       </View>
     );
   };
@@ -939,7 +948,7 @@ function PeriodSelector(props: {
         width: props.width,
         height: props.height,
         borderRadius: radius(),
-        borderWidth: props.outlineWidth ?? DD.periodSelector.outline.width,
+        borderWidth: props.outlineWidth ?? 1,
         borderColor: outline(),
         marginLeft: props.startGap ?? 0,
         flexDirection: "column",
@@ -947,7 +956,7 @@ function PeriodSelector(props: {
       }}
     >
       {renderHalf("AM")}
-      <View style={{ height: props.outlineWidth ?? DD.periodSelector.outline.width, backgroundColor: outline() }} />
+      <View style={{ height: props.outlineWidth ?? 1, backgroundColor: outline() }} />
       {renderHalf("PM")}
     </View>
   );
@@ -1002,7 +1011,8 @@ export interface TimePickerProps {
  * the 12h AM/PM column), the 256dp clock face with the hour and minute
  * phases, the selector handle/track and 12 pressable numbers per ring. */
 export function TimePicker(props: TimePickerProps) {
-  const tokens = useCompTokens<TimePickerTokenContract>("time-picker", TIME_PICKER_TOKENS);
+  const tokens = useCompTokens<TimePickerTokenContract>(TIME_PICKER_TOKEN_NAME, TIME_PICKER_TOKENS);
+  const inputTokens = useCompTokens<TimeInputTokenContract>(TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS);
   const variant = (): TimePickerVariant => props.variant ?? 24;
   const is24 = () => variant() === 24;
   const autoAdvance = () => props.autoSwitchToMinute !== false;
@@ -1108,13 +1118,18 @@ export function TimePicker(props: TimePickerProps) {
   // ── Renderer (L4) ──────────────────────────────────────────────────────
 
   const m = () =>
-    timePickerMetrics({
-      kind: "dial",
-      vibrant: props.vibrant,
-      contained: props.contained,
-      is24: is24(),
-    });
-  const c = () => timePickerColors(tokens, { vibrant: props.vibrant });
+    timePickerMetrics(
+      { picker: tokens, input: inputTokens },
+      {
+        kind: "dial",
+        vibrant: props.vibrant,
+        contained: props.contained,
+        is24: is24(),
+      },
+    );
+  const c = () =>
+    timePickerColors({ picker: tokens, input: inputTokens }, { vibrant: props.vibrant });
+  const dialSize = () => tokens.clockDial.container.size();
   const dim = (color: string) =>
     props.disabled ? withAlpha(color, D.disabled.contentOpacity) : color;
   const idOf = (suffix: string) => (props.testID ? `${props.testID}-${suffix}` : suffix);
@@ -1164,7 +1179,7 @@ export function TimePicker(props: TimePickerProps) {
       >
         <Text
           style={[
-            typeStyle(DD.timeSelector.labelTypeRole),
+            tokens.timeSelector.labelText.type(),
             {
               color: dim(active() ? c().timeSelectorSelectedLabel : c().timeSelectorUnselectedLabel),
             },
@@ -1194,8 +1209,8 @@ export function TimePicker(props: TimePickerProps) {
         )}
         style={{
           position: "absolute",
-          left: DIAL_METRICS.size / 2 + label.x - box / 2,
-          top: DIAL_METRICS.size / 2 + label.y - box / 2,
+          left: dialSize() / 2 + label.x - box / 2,
+          top: dialSize() / 2 + label.y - box / 2,
           width: box,
           height: box,
           alignItems: "center",
@@ -1204,7 +1219,7 @@ export function TimePicker(props: TimePickerProps) {
       >
         <Text
           style={[
-            typeStyle(DD.clockDial.labelTypeRole),
+            tokens.clockDial.labelText.type(),
             { color: dim(selected() ? c().dialSelected : c().dialUnselected) },
           ]}
         >
@@ -1222,7 +1237,7 @@ export function TimePicker(props: TimePickerProps) {
     const cy0 = size.height / 2;
     cx.fillStyle = dim(set.dial);
     cx.beginPath();
-    cx.arc(cx0, cy0, DIAL_METRICS.size / 2, 0, Math.PI * 2);
+    cx.arc(cx0, cy0, dialSize() / 2, 0, Math.PI * 2);
     cx.fill();
     // The minute rim: 60 marks, every 5th emphasized (renderer decision —
     // dial.clockDial.minuteTick in the JSON).
@@ -1244,11 +1259,11 @@ export function TimePicker(props: TimePickerProps) {
     // on the value's ring, the fixed centre dot.
     const value = phase() === "hour" ? hour() : minute();
     const at = dialPoint(phase(), value, variant());
-    const handle = DIAL_METRICS.handleSize / 2;
+    const handle = tokens.clockDial.selector.handle.container.size() / 2;
     const len = Math.hypot(at.x, at.y) || 1;
     const trackColor = dim(set.track);
     cx.strokeStyle = trackColor;
-    cx.lineWidth = DIAL_METRICS.trackWidth;
+    cx.lineWidth = tokens.clockDial.selector.track.container.width();
     cx.lineCap = "round";
     cx.beginPath();
     cx.moveTo(cx0, cy0);
@@ -1260,7 +1275,7 @@ export function TimePicker(props: TimePickerProps) {
     cx.fill();
     cx.fillStyle = dim(set.center);
     cx.beginPath();
-    cx.arc(cx0, cy0, DIAL_METRICS.centerSize / 2, 0, Math.PI * 2);
+    cx.arc(cx0, cy0, tokens.clockDial.selector.center.container.size() / 2, 0, Math.PI * 2);
     cx.fill();
   };
 
@@ -1283,14 +1298,16 @@ export function TimePicker(props: TimePickerProps) {
           padding: m().padding,
           backgroundColor: m().contained ? c().container : undefined,
           borderRadius: m().contained ? cornerRadius(m().containerShape, 0) : undefined,
-          ...(m().contained ? elevationStyle(m().containerElevation) : {}),
+          ...(m().contained && m().containerElevation.boxShadow
+            ? { boxShadow: m().containerElevation.boxShadow }
+            : {}),
         },
         props.style,
       ]}
     >
       {props.label != null ? (
         <View style={{ alignSelf: "stretch", marginBottom: 8 }}>
-          <Text style={[typeStyle(DD.headline.typeRole), { color: dim(c().headline) }]}>
+          <Text style={[tokens.headline.type(), { color: dim(c().headline) }]}>
             {props.label}
           </Text>
         </View>
@@ -1303,7 +1320,7 @@ export function TimePicker(props: TimePickerProps) {
         >
           <Text
             style={[
-              typeStyle(DD.timeSelector.separator.typeRole),
+              tokens.timeSelector.separator.type(),
               { textAlign: "center", color: dim(c().inputSeparator) },
             ]}
           >
@@ -1323,8 +1340,9 @@ export function TimePicker(props: TimePickerProps) {
             height={m().periodH}
             shape={m().periodShape}
             colors={periodColors()}
-            labelTypeRole={DD.periodSelector.labelTypeRole}
-            startGap={props.vibrant ? V.geometry.periodToggleLargePadding : DD.periodSelector.startGap}
+            labelType={() => tokens.periodSelector.labelText.type()}
+            outlineWidth={tokens.periodSelector.outline.width()}
+            startGap={props.vibrant ? tokens.vibrant.periodToggleLargePadding() : DD.periodSelector.startGap}
             testID={idOf("ampm")}
             accessibilityLabel={`${groupLabel()} — period`}
           />
@@ -1333,7 +1351,7 @@ export function TimePicker(props: TimePickerProps) {
       <View style={{ height: m().displayToDial }} />
       <View
         accessibilityLabel={faceA11y()}
-        style={{ width: DIAL_METRICS.size, height: DIAL_METRICS.size }}
+        style={{ width: dialSize(), height: dialSize() }}
       >
         {/* The face OWNS the responder (not the wrapper): the numbers are
          * siblings drawn on top, so a press on a number reaches the number
@@ -1341,7 +1359,7 @@ export function TimePicker(props: TimePickerProps) {
          * the wrapper's origin, so `locationX/Y` are dial coordinates. */}
         <Canvas
           testID={idOf("dial")}
-          style={{ width: DIAL_METRICS.size, height: DIAL_METRICS.size }}
+          style={{ width: dialSize(), height: dialSize() }}
           draw={drawFace}
           /* panActivation lets the PLATFORM claim the drag on the main
            * thread once the finger travels (10 points, any direction), so a
@@ -1357,8 +1375,8 @@ export function TimePicker(props: TimePickerProps) {
           }}
           onResponderMove={(e) => {
             if (pressOrigin === null) return;
-            const dx = e.locationX - DIAL_METRICS.size / 2;
-            const dy = e.locationY - DIAL_METRICS.size / 2;
+            const dx = e.locationX - dialSize() / 2;
+            const dy = e.locationY - dialSize() / 2;
             if (!pressMoved) {
               // A little travel is still a tap (the platform's own slop is
               // wider); past it the gesture is a drag from the first pixel.
@@ -1370,7 +1388,7 @@ export function TimePicker(props: TimePickerProps) {
             const origin = pressOrigin;
             pressOrigin = null;
             if (origin !== null && !pressMoved) {
-              tapPoint(e.locationX - DIAL_METRICS.size / 2, e.locationY - DIAL_METRICS.size / 2);
+              tapPoint(e.locationX - dialSize() / 2, e.locationY - dialSize() / 2);
               return;
             }
             if (pressMoved && pressPhase === "hour") afterHourPick();
@@ -1391,7 +1409,7 @@ export function TimePicker(props: TimePickerProps) {
       <View style={{ height: m().bottomMargin }} />
       {props.supportingText != null ? (
         <View style={{ alignSelf: "stretch", marginTop: D.supportingText.topGap }}>
-          <Text style={[typeStyle(D.supportingText.typeRole), { color: dim(c().supporting) }]}>
+          <Text style={[tokens.supportingText.type(), { color: dim(c().supporting) }]}>
             {props.supportingText}
           </Text>
         </View>
@@ -1410,7 +1428,7 @@ export function TimePicker(props: TimePickerProps) {
  * ../../foundation/icon.tsx because that module's name union is another component's file
  * and this wave stays inside its own. */
 function ToggleGlyph(props: { name: "keyboard" | "clock"; size?: number; color?: string }) {
-  const tokens = useCompTokens<TimePickerTokenContract>("time-picker", TIME_PICKER_TOKENS);
+  const tokens = useCompTokens<TimePickerTokenContract>(TIME_PICKER_TOKEN_NAME, TIME_PICKER_TOKENS);
   const size = () => props.size ?? 24;
   return (
     <Canvas
@@ -1418,7 +1436,7 @@ function ToggleGlyph(props: { name: "keyboard" | "clock"; size?: number; color?:
       draw={(cx) => {
         const scale = size() / 24;
         cx.scale(scale, scale);
-        const color = props.color ?? tokens.dial.clockDial.unselected();
+        const color = props.color ?? tokens.clockDial.unselected.labelText.color();
         cx.strokeStyle = color;
         cx.fillStyle = color;
         cx.lineWidth = 2;
@@ -1481,7 +1499,8 @@ export interface SwitchableTimePickerProps
  * keyboard/clock IconButton that swaps them. The committed VALUE and the
  * dial PHASE survive the swap (see the file header's SWITCHABLE POLICY). */
 export function SwitchableTimePicker(props: SwitchableTimePickerProps) {
-  const tokens = useCompTokens<TimePickerTokenContract>("time-picker", TIME_PICKER_TOKENS);
+  const tokens = useCompTokens<TimePickerTokenContract>(TIME_PICKER_TOKEN_NAME, TIME_PICKER_TOKENS);
+  const inputTokens = useCompTokens<TimeInputTokenContract>(TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS);
   const mode = signal<"dial" | "input">("dial");
   const committed = signal<string | undefined>(normalizeTime(props.value));
   const phase = signal<TimePickerPhase>("hour");
@@ -1510,8 +1529,17 @@ export function SwitchableTimePicker(props: SwitchableTimePickerProps) {
   };
 
   const m = () =>
-    timePickerMetrics({ kind: "dial", vibrant: props.vibrant, contained: props.contained, is24: (props.variant ?? 24) === 24 });
-  const c = () => timePickerColors(tokens, { vibrant: props.vibrant });
+    timePickerMetrics(
+      { picker: tokens, input: inputTokens },
+      {
+        kind: "dial",
+        vibrant: props.vibrant,
+        contained: props.contained,
+        is24: (props.variant ?? 24) === 24,
+      },
+    );
+  const c = () =>
+    timePickerColors({ picker: tokens, input: inputTokens }, { vibrant: props.vibrant });
 
   return (
     <View
@@ -1524,7 +1552,9 @@ export function SwitchableTimePicker(props: SwitchableTimePickerProps) {
           padding: m().padding,
           backgroundColor: m().contained ? c().container : undefined,
           borderRadius: m().contained ? cornerRadius(m().containerShape, 0) : undefined,
-          ...(m().contained ? elevationStyle(m().containerElevation) : {}),
+          ...(m().contained && m().containerElevation.boxShadow
+            ? { boxShadow: m().containerElevation.boxShadow }
+            : {}),
         },
         props.style,
       ]}
@@ -1540,7 +1570,7 @@ export function SwitchableTimePicker(props: SwitchableTimePickerProps) {
       >
         <View style={{ flex: 1 }}>
           {props.label != null ? (
-            <Text style={[typeStyle(DD.headline.typeRole), { color: c().headline }]}>{props.label}</Text>
+            <Text style={[tokens.headline.type(), { color: c().headline }]}>{props.label}</Text>
           ) : null}
         </View>
         <IconButton
@@ -1609,7 +1639,8 @@ export interface TimeScrollProps {
 /** The MD3 Expressive scroll time picker: two wheel fields, hours and
  * minutes, in the vibrant style (androidx TimeScroll / ScrollField.kt). */
 export function TimeScroll(props: TimeScrollProps) {
-  const tokens = useCompTokens<TimePickerTokenContract>("time-picker", TIME_PICKER_TOKENS);
+  const tokens = useCompTokens<TimePickerTokenContract>(TIME_PICKER_TOKEN_NAME, TIME_PICKER_TOKENS);
+  const inputTokens = useCompTokens<TimeInputTokenContract>(TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS);
   const variant = (): TimePickerVariant => props.variant ?? 24;
   const is24 = () => variant() === 24;
   const groupLabel = () => props.accessibilityLabel ?? props.label ?? "Time";
@@ -1651,8 +1682,11 @@ export function TimeScroll(props: TimeScrollProps) {
   };
 
   const m = () =>
-    timePickerMetrics({ kind: "scroll", vibrant: true, contained: props.contained, is24: is24() });
-  const c = () => timePickerColors(tokens, { vibrant: true });
+    timePickerMetrics(
+      { picker: tokens, input: inputTokens },
+      { kind: "scroll", vibrant: true, contained: props.contained, is24: is24() },
+    );
+  const c = () => timePickerColors({ picker: tokens, input: inputTokens }, { vibrant: true });
   const itemH = () => m().itemH;
 
   /** The item's text: 12h hours read 1..12 (androidx scrolls 12 items), the
@@ -1679,14 +1713,16 @@ export function TimeScroll(props: TimeScrollProps) {
           padding: props.contained === true ? m().padding : 0,
           backgroundColor: props.contained === true ? c().container : undefined,
           borderRadius: props.contained === true ? cornerRadius(m().containerShape, 0) : undefined,
-          ...(props.contained === true ? elevationStyle(m().containerElevation) : {}),
+          ...(props.contained === true && m().containerElevation.boxShadow
+            ? { boxShadow: m().containerElevation.boxShadow }
+            : {}),
         },
         props.style,
       ]}
     >
       {props.label != null ? (
         <View style={{ alignSelf: "stretch", marginBottom: 8 }}>
-          <Text style={[typeStyle(DD.headline.typeRole), { color: c().headline }]}>{props.label}</Text>
+          <Text style={[tokens.headline.type(), { color: c().headline }]}>{props.label}</Text>
         </View>
       ) : null}
       <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -1698,7 +1734,7 @@ export function TimeScroll(props: TimeScrollProps) {
           itemHeight={itemH()}
           height={m().fieldH}
           width={m().fieldW}
-          shape={V.geometry.shape}
+          shape={tokens.vibrant.fieldShape() as CornerToken}
           containerColor={c().scrollContainer}
           contentColor={c().scrollContent}
           selectedContentColor={c().scrollSelectedContent}
@@ -1714,7 +1750,7 @@ export function TimeScroll(props: TimeScrollProps) {
         <View style={{ width: m().sepW, alignItems: "center", justifyContent: "center" }}>
           <Text
             style={[
-              typeStyle(DD.timeSelector.separator.typeRole),
+              tokens.timeSelector.separator.type(),
               { textAlign: "center", color: c().inputSeparator },
             ]}
           >
@@ -1729,7 +1765,7 @@ export function TimeScroll(props: TimeScrollProps) {
           itemHeight={itemH()}
           height={m().fieldH}
           width={m().fieldW}
-          shape={V.geometry.shape}
+          shape={tokens.vibrant.fieldShape() as CornerToken}
           containerColor={c().scrollContainer}
           contentColor={c().scrollContent}
           selectedContentColor={c().scrollSelectedContent}
@@ -1760,15 +1796,16 @@ export function TimeScroll(props: TimeScrollProps) {
               unselectedLabel: c().periodUnselectedLabel,
               outline: c().periodOutline,
             }}
-            labelTypeRole={DD.periodSelector.labelTypeRole}
-            startGap={V.geometry.periodTogglePadding}
+            labelType={() => tokens.periodSelector.labelText.type()}
+            outlineWidth={tokens.periodSelector.outline.width()}
+            startGap={tokens.vibrant.periodTogglePadding()}
             testID={props.testID ? `${props.testID}-ampm` : "timepicker-ampm"}
           />
         </If>
       </View>
       {props.supportingText != null ? (
         <View style={{ alignSelf: "stretch", marginTop: D.supportingText.topGap }}>
-          <Text style={[typeStyle(D.supportingText.typeRole), { color: c().supporting }]}>
+          <Text style={[tokens.supportingText.type(), { color: c().supporting }]}>
             {props.supportingText}
           </Text>
         </View>
@@ -1894,7 +1931,7 @@ type TimePickerDialogOverlayProps = TimePickerDialogProps & { onExited: () => vo
  * motions replay on every opening AND the draft seeds from the current
  * `value` at mount — the DRAFT + CONFIRM POLICY's re-seed-on-open. */
 function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
-  const tokens = useCompTokens<TimePickerTokenContract>("time-picker", TIME_PICKER_TOKENS);
+  const tokens = useCompTokens<TimeInputTokenContract>(TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS);
   // The dialog card's own tokens (the draft line uses the DIALOG set's
   // supporting-text row, the cross-family borrow recorded in
   // behavior.quickPicks) — read from the definition, never from its JSON.
@@ -2002,16 +2039,18 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
             paddingLeft: D.container.padding,
             paddingRight: D.container.padding,
             paddingBottom: D.container.padding,
-            borderRadius: cornerRadius(D.container.shape, CARD_MIN_WIDTH),
-            backgroundColor: tokens.container(),
-            ...elevationStyle(D.container.elevation),
+            borderRadius: cornerRadius(tokens.container.shape(), CARD_MIN_WIDTH),
+            backgroundColor: tokens.container.color(),
+            ...(tokens.container.elevation().boxShadow
+              ? { boxShadow: tokens.container.elevation().boxShadow }
+              : {}),
           },
           card.style,
           props.style,
         ]}
       >
         <View testID={props.testID ? `${props.testID}-headline` : undefined}>
-          <Text style={[typeStyle(D.dialog.title.typeRole), { color: tokens.dialog.title() }]}>
+          <Text style={[dialogTokens.headline.type(), { color: tokens.dialog.title() }]}>
             {props.headline ?? "Select time"}
           </Text>
         </View>

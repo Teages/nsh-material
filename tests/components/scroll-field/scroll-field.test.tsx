@@ -12,7 +12,10 @@ import {
   scrollFieldRowTop,
   scrollFieldVisibleOffsets,
 } from "../../../src/components/scroll-field/index";
-import { SCROLL_FIELD_TOKENS } from "../../../src/components/scroll-field/tokens";
+import {
+  SCROLL_FIELD_TOKEN_NAME,
+  SCROLL_FIELD_TOKENS,
+} from "../../../src/components/scroll-field/tokens";
 import { withAlpha } from "../../../src/foundation/theme";
 import fieldData from "../../../src/components/scroll-field/tokens.json";
 import { BASELINE_COLOR } from "../../../src/foundation/theme";
@@ -90,24 +93,44 @@ test("token definitions: the color rows are component tokens (paths are the over
       }
     }
   };
-  walk(SCROLL_FIELD_TOKENS as Record<string, unknown>, ["comp", "scroll-field"]);
+  walk(SCROLL_FIELD_TOKENS as Record<string, unknown>, ["comp", "scrollField"]);
+  expect(SCROLL_FIELD_TOKEN_NAME).toBe("scrollField");
   for (const path of [
-    "comp.scroll-field.colors.container",
-    "comp.scroll-field.colors.content",
-    "comp.scroll-field.colors.selectedContent",
-    "comp.scroll-field.colors.disabledContent",
-    "comp.scroll-field.colors.disabledAlpha",
+    "comp.scrollField.container.color",
+    "comp.scrollField.container.height",
+    "comp.scrollField.container.shape",
+    "comp.scrollField.item.height",
+    "comp.scrollField.content.color",
+    "comp.scrollField.selectedContent.color",
+    "comp.scrollField.disabled.container.color",
+    "comp.scrollField.disabled.content.color",
+    "comp.scrollField.disabled.selectedContent.color",
+    "comp.scrollField.disabled.alpha",
   ]) {
     expect(paths).toContain(path);
   }
-  expect(leafKinds["comp.scroll-field.colors.container"]).toBe("reference");
-  expect(leafKinds["comp.scroll-field.colors.content"]).toBe("reference");
-  expect(leafKinds["comp.scroll-field.colors.selectedContent"]).toBe("reference");
-  expect(leafKinds["comp.scroll-field.colors.disabledContent"]).toBe("reference");
-  expect(leafKinds["comp.scroll-field.colors.disabledAlpha"]).toBe("literal");
-  // ScrollFieldDefaults.DisabledAlpha = 0.38f.
-  const def = SCROLL_FIELD_TOKENS as unknown as { colors: { disabledAlpha: number } };
-  expect(def.colors.disabledAlpha).toBe(0.38);
+  for (const path of [
+    "comp.scrollField.container.color",
+    "comp.scrollField.content.color",
+    "comp.scrollField.selectedContent.color",
+    "comp.scrollField.disabled.container.color",
+    "comp.scrollField.disabled.content.color",
+    "comp.scrollField.disabled.selectedContent.color",
+  ]) {
+    expect(leafKinds[path]).toBe("reference");
+  }
+  expect(leafKinds["comp.scrollField.disabled.alpha"]).toBe("literal");
+  // ScrollFieldDefaults.DisabledAlpha = 0.38f; ScrollFieldHeight 120,
+  // ItemHeight 52, shape ShapeDefaults.Large.
+  const def = SCROLL_FIELD_TOKENS as unknown as {
+    container: { height: number; shape: string };
+    item: { height: number };
+    disabled: { alpha: number };
+  };
+  expect(def.disabled.alpha).toBe(0.38);
+  expect(def.container.height).toBe(120);
+  expect(def.container.shape).toBe("large");
+  expect(def.item.height).toBe(52);
 });
 
 test("theme: the mounted field resolves container/content/selected and the 0.38 disabled rows", async () => {
@@ -180,4 +203,21 @@ test("scroll field keyboard: arrow stepping is implemented; the adjustable value
   const app = await open("../../../playground/fixtures/scroll-field.tsx", { platform: "macos" });
   await app.waitFor("id:sf-basic");
   expect(app.texts()).toContain("basic:3");
+});
+
+test("theme override: the app-registered scrollField rows reach the REAL field", async () => {
+  // The fixture mounts a second REAL ScrollField inside an app.Provider that
+  // registers `scrollField` and overrides the container height, the
+  // unselected content color and the disabled alpha.
+  const app = await open("../../../playground/fixtures/scroll-field.tsx");
+  await app.waitFor("id:sf-override");
+  // The override reached the rendered row Texts — not just the tree.
+  expect(app.spanStyle("id:sf-override >> text:4").color).toBe("#445566ff");
+  expect(app.spanStyle("id:sf-override >> text:3").color).toBe(
+    `${BASELINE_COLOR.light.onSurface.toLowerCase()}ff`,
+  );
+  // The box height row and the disabled alpha are read by the same tree the
+  // component binds; the height is geometry the headless API cannot measure
+  // on the wheel wrapper, so it is pinned through the probe.
+  expect(app.texts()).toContain("height:160 alpha:0.5");
 });

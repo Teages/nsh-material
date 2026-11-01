@@ -1,5 +1,11 @@
 import { expect, open, test } from "nsh/test";
-import { TIME_PICKER_TOKENS } from "../../../src/components/time-picker/tokens";
+import {
+  TIME_INPUT_TOKENS,
+  TIME_INPUT_TOKEN_NAME,
+  TIME_PICKER_TOKENS,
+  TIME_PICKER_TOKEN_NAME,
+} from "../../../src/components/time-picker/tokens";
+import type { TimePickerTokenSource } from "../../../src/components/time-picker/geometry";
 import timePickerData from "../../../src/components/time-picker/tokens.json";
 import {
   DIAL_METRICS,
@@ -255,79 +261,162 @@ test("data pins: the vibrant / uncontained / scroll rows are androidx-cited and 
   expect(ts.labelTypeRole).toBe("displayLarge");
 });
 
-test("token definitions: the color tables are component tokens whose paths are the override keys", () => {
-  // The color tables moved out of time-picker.json into
-  // ./time-picker/tokens.ts (the checkbox/menu migration pattern). The
-  // definition is pure data — walkable without a mounted app; role values
-  // are probed in the fixture (its evidence-boundary header).
-  const paths: string[] = [];
-  const leafKinds: Record<string, string> = {};
-  const kind = (value: unknown): string =>
-    typeof value === "function"
-      ? "reference"
-      : value !== null && typeof value === "object" && "derive" in value
-        ? "derive"
-        : "literal";
-  const walk = (group: Record<string, unknown>, prefix: string[]) => {
-    for (const key of Object.keys(group)) {
-      const value = group[key];
-      if (value !== null && typeof value === "object" && !("derive" in value)) {
-        walk(value as Record<string, unknown>, [...prefix, key]);
-      } else {
-        const path = prefix.concat(key).join(".");
-        paths.push(path);
-        leafKinds[path] = kind(value);
+test("token definitions: TWO independent namespaces, hub row names verbatim", () => {
+  // The dial set and the input set are separate registration/override
+  // addresses (the text-field precedent) — never one legacy `time-picker`.
+  expect(TIME_PICKER_TOKEN_NAME).toBe("timePicker");
+  expect(TIME_INPUT_TOKEN_NAME).toBe("timeInput");
+
+  const pathsOf = (defaults: Record<string, unknown>, namespace: string[]) => {
+    const paths: string[] = [];
+    const kindOf: Record<string, string> = {};
+    const kind = (value: unknown): string =>
+      typeof value === "function"
+        ? "reference"
+        : value !== null && typeof value === "object" && "derive" in value
+          ? "derive"
+          : "literal";
+    const walk = (group: Record<string, unknown>, prefix: string[]) => {
+      for (const key of Object.keys(group)) {
+        const value = group[key];
+        if (value !== null && typeof value === "object" && !("derive" in value)) {
+          walk(value as Record<string, unknown>, [...prefix, key]);
+        } else {
+          const path = prefix.concat(key).join(".");
+          paths.push(path);
+          kindOf[path] = kind(value);
+        }
       }
-    }
+    };
+    walk(defaults, namespace);
+    return { paths, kindOf };
   };
-  walk(TIME_PICKER_TOKENS as Record<string, unknown>, ["comp", "time-picker"]);
-  // The input set.
-  expect(paths).toContain("comp.time-picker.container");
-  expect(paths).toContain("comp.time-picker.field.container");
-  expect(paths).toContain("comp.time-picker.field.focus.outline");
-  expect(paths).toContain("comp.time-picker.field.hover.stateLayer");
-  expect(paths).toContain("comp.time-picker.separator");
-  expect(paths).toContain("comp.time-picker.periodSelector.outline");
-  expect(paths).toContain("comp.time-picker.periodSelector.selected.container");
-  expect(paths).toContain("comp.time-picker.periodSelector.unselected.container");
-  expect(paths).toContain("comp.time-picker.periodSelector.stateLayer.selected");
-  expect(paths).toContain("comp.time-picker.supportingText.error");
-  expect(paths).toContain("comp.time-picker.dialog.scrim");
-  expect(paths).toContain("comp.time-picker.scroll.selectedContent");
-  // The standard dial set.
-  expect(paths).toContain("comp.time-picker.dial.container");
-  expect(paths).toContain("comp.time-picker.dial.clockDial.container");
-  expect(paths).toContain("comp.time-picker.dial.clockDial.handle");
-  expect(paths).toContain("comp.time-picker.dial.timeSelector.selectedContainer");
-  expect(paths).toContain("comp.time-picker.dial.timeSelector.separator");
-  expect(paths).toContain("comp.time-picker.dial.periodSelector.selectedContainer");
-  // The androidx-only vibrant set (hub-silent).
-  expect(paths).toContain("comp.time-picker.vibrant.container");
-  expect(paths).toContain("comp.time-picker.vibrant.clockDial.container");
-  expect(paths).toContain("comp.time-picker.vibrant.timeSelector.selectedLabel");
-  expect(paths).toContain("comp.time-picker.vibrant.periodSelector.unselectedContainer");
-  expect(paths).toContain("comp.time-picker.vibrant.input.fieldErrorContainer");
-  expect(paths).toContain("comp.time-picker.vibrant.scroll.selectedContent");
-  // Every leaf is a system-role reference except the transparent
-  // unselected containers (literal null) and the scrim derivation.
-  expect(leafKinds["comp.time-picker.field.container"]).toBe("reference");
-  expect(leafKinds["comp.time-picker.supportingText.error"]).toBe("reference");
-  expect(leafKinds["comp.time-picker.vibrant.periodSelector.unselectedContainer"]).toBe("reference");
-  expect(leafKinds["comp.time-picker.periodSelector.unselected.container"]).toBe("literal");
-  expect(leafKinds["comp.time-picker.dial.periodSelector.unselectedContainer"]).toBe("literal");
-  expect(leafKinds["comp.time-picker.dialog.scrim"]).toBe("derive");
-  // The two period-selector forms keep distinct override paths (the input's
-  // 52x72 and the dial's 52x80 differ only in geometry, which stays in the
-  // JSON); the colors are the same rows.
-  const def = TIME_PICKER_TOKENS as unknown as Record<string, any>;
-  expect(def.periodSelector.unselected.container).toBe(null);
-  expect(def.dial.periodSelector.unselectedContainer).toBe(null);
+
+  const dialSet = pathsOf(TIME_PICKER_TOKENS as unknown as Record<string, unknown>, [
+    "comp",
+    TIME_PICKER_TOKEN_NAME,
+  ]);
+  const inputSet = pathsOf(TIME_INPUT_TOKENS as unknown as Record<string, unknown>, [
+    "comp",
+    TIME_INPUT_TOKEN_NAME,
+  ]);
+  const dial = dialSet.paths;
+  const input = inputSet.paths;
+
+  // The DIAL set's hub rows: container, clock dial (color/shape/size/labels/
+  // selector), time selector (geometry/labels/separator/state rows), period
+  // selector, headline and the state-layer opacities.
+  expect(dial).toContain("comp.timePicker.container.color");
+  expect(dial).toContain("comp.timePicker.container.elevation");
+  expect(dial).toContain("comp.timePicker.container.shape");
+  expect(dial).toContain("comp.timePicker.clockDial.color");
+  expect(dial).toContain("comp.timePicker.clockDial.shape");
+  expect(dial).toContain("comp.timePicker.clockDial.container.size");
+  expect(dial).toContain("comp.timePicker.clockDial.labelText.type");
+  expect(dial).toContain("comp.timePicker.clockDial.selected.labelText.color");
+  expect(dial).toContain("comp.timePicker.clockDial.unselected.labelText.color");
+  expect(dial).toContain("comp.timePicker.clockDial.selector.handle.container.color");
+  expect(dial).toContain("comp.timePicker.clockDial.selector.handle.container.size");
+  expect(dial).toContain("comp.timePicker.clockDial.selector.center.container.size");
+  expect(dial).toContain("comp.timePicker.clockDial.selector.track.container.width");
+  expect(dial).toContain("comp.timePicker.timeSelector.container.width");
+  expect(dial).toContain("comp.timePicker.timeSelector.24hVertical.container.width");
+  expect(dial).toContain("comp.timePicker.timeSelector.container.height");
+  expect(dial).toContain("comp.timePicker.timeSelector.selected.container.color");
+  expect(dial).toContain("comp.timePicker.timeSelector.unselected.container.color");
+  expect(dial).toContain("comp.timePicker.timeSelector.separator.color");
+  expect(dial).toContain("comp.timePicker.timeSelector.separator.type");
+  expect(dial).toContain("comp.timePicker.periodSelector.selected.container.color");
+  expect(dial).toContain("comp.timePicker.periodSelector.container.shape");
+  expect(dial).toContain("comp.timePicker.periodSelector.outline.color");
+  expect(dial).toContain("comp.timePicker.periodSelector.vertical.container.height");
+  expect(dial).toContain("comp.timePicker.periodSelector.horizontal.container.width");
+  expect(dial).toContain("comp.timePicker.headline.type");
+  expect(dial).toContain("comp.timePicker.timeSelector.hover.stateLayer.opacity");
+  expect(dial).toContain("comp.timePicker.timeSelector.selected.pressed.stateLayer.color");
+  expect(dial).toContain("comp.timePicker.periodSelector.unselected.focus.labelText.color");
+  expect(dial).toContain("comp.timePicker.periodSelector.pressed.stateLayer.opacity");
+  // Extensions stay explicitly outside the hub rows.
+  expect(dial).toContain("comp.timePicker.supportingText.color");
+  expect(dial).toContain("comp.timePicker.scroll.itemHeight");
+  expect(dial).toContain("comp.timePicker.vibrant.fieldHeight");
+
+  // The INPUT set's hub rows: container, time input field (geometry/labels/
+  // supporting text/separator/focus rows), period selector, headline and
+  // the focus indicator.
+  expect(input).toContain("comp.timeInput.container.color");
+  expect(input).toContain("comp.timeInput.container.elevation");
+  expect(input).toContain("comp.timeInput.container.shape");
+  expect(input).toContain("comp.timeInput.timeInputField.container.color");
+  expect(input).toContain("comp.timeInput.timeInputField.container.shape");
+  expect(input).toContain("comp.timeInput.timeInputField.container.width");
+  expect(input).toContain("comp.timeInput.timeInputField.container.height");
+  expect(input).toContain("comp.timeInput.timeInputField.labelText.type");
+  expect(input).toContain("comp.timeInput.timeInputField.supportingText.type");
+  expect(input).toContain("comp.timeInput.timeInputField.separator.color");
+  expect(input).toContain("comp.timeInput.timeInputField.hover.stateLayer.opacity");
+  expect(input).toContain("comp.timeInput.timeInputField.focus.outline.width");
+  expect(input).toContain("comp.timeInput.timeInputField.focus.labelText.color");
+  expect(input).toContain("comp.timeInput.periodSelector.container.width");
+  expect(input).toContain("comp.timeInput.periodSelector.container.height");
+  expect(input).toContain("comp.timeInput.periodSelector.outline.width");
+  expect(input).toContain("comp.timeInput.periodSelector.labelText.type");
+  expect(input).toContain("comp.timeInput.periodSelector.selected.container.color");
+  expect(input).toContain("comp.timeInput.periodSelector.selected.pressed.stateLayer.color");
+  expect(input).toContain("comp.timeInput.periodSelector.hover.stateLayer.opacity");
+  expect(input).toContain("comp.timeInput.headline.type");
+  expect(input).toContain("comp.timeInput.focus.indicator.thickness");
+  // Extensions: the dialog copies + the androidx error hint and vibrant set.
+  expect(input).toContain("comp.timeInput.dialog.title");
+  expect(input).toContain("comp.timeInput.dialog.scrim");
+  expect(input).toContain("comp.timeInput.timeInputField.supportingText.error");
+  expect(input).toContain("comp.timeInput.vibrant.fieldWidth");
+
+  // The legacy / collapsed names are GONE from both sets.
+  for (const path of [...dial, ...input]) {
+    expect(path.startsWith("comp.time-picker.")).toBe(false);
+    expect(path.startsWith("comp.timePicker.dial.")).toBe(false);
+    expect(path.startsWith("comp.timePicker.field.")).toBe(false);
+    expect(path.startsWith("comp.timePicker.dialog.")).toBe(false);
+    expect(path.startsWith("comp.timeInput.field.")).toBe(false);
+  }
+
+  // Leaf channels: sys references except the transparent rows and the
+  // scrim/opacity derivations.
+  expect(dialSet.kindOf["comp.timePicker.container.color"]).toBe("reference");
+  expect(dialSet.kindOf["comp.timePicker.timeSelector.selected.container.color"]).toBe(
+    "reference",
+  );
+  expect(inputSet.kindOf["comp.timeInput.dialog.scrim"]).toBe("derive");
+
+  // Typography aggregates are DERIVED from their own columns.
+  const contract = TIME_INPUT_TOKENS as unknown as {
+    timeInputField: { labelText: { type: Record<string, unknown> }; separator: { type: Record<string, unknown> } };
+    headline: { type: Record<string, unknown> };
+  };
+  for (const row of [contract.timeInputField.labelText, contract.timeInputField.separator, contract.headline]) {
+    expect("derive" in row.type).toBe(true);
+  }
+  const dialContract = TIME_PICKER_TOKENS as unknown as {
+    clockDial: { labelText: { type: Record<string, unknown> } };
+    timeSelector: { labelText: { type: Record<string, unknown> } };
+    periodSelector: { labelText: { type: Record<string, unknown> } };
+  };
+  for (const row of [dialContract.clockDial.labelText, dialContract.timeSelector.labelText, dialContract.periodSelector.labelText]) {
+    expect("derive" in row.type).toBe(true);
+  }
 });
 
-test("metrics: standard / vibrant / uncontained / scroll geometry resolve from the data", () => {
-  // The dial: the hub's 96x80 selectors, 114dp on the 24h face, 24dp
-  // separator, the 52x80 period column, 24dp container padding.
-  const std = timePickerMetrics({ kind: "dial", is24: true });
+/** The resolver trees the geometry/metrics helpers read (the defaults ARE
+ * the definition; geometry leaves are literals, so the runtime read works). */
+const TREES = {
+  picker: TIME_PICKER_TOKENS,
+  input: TIME_INPUT_TOKENS,
+  resolved: false,
+} as unknown as TimePickerTokenSource;
+
+test("metrics: standard / vibrant / uncontained / scroll geometry resolve from the token trees", () => {
+  const std = timePickerMetrics(TREES, { kind: "dial", is24: true });
   expect(std.fieldW).toBe(114);
   expect(std.fieldH).toBe(80);
   expect(std.sepW).toBe(24);
@@ -336,9 +425,8 @@ test("metrics: standard / vibrant / uncontained / scroll geometry resolve from t
   expect(std.padding).toBe(24);
   expect(std.contained).toBe(true);
   expect(std.displayToDial).toBe(36);
-  expect(timePickerMetrics({ kind: "dial", is24: false }).fieldW).toBe(96);
-  // Vibrant: androidx's Expressive metrics.
-  const vib = timePickerMetrics({ kind: "dial", vibrant: true, is24: true });
+  expect(timePickerMetrics(TREES, { kind: "dial", is24: false }).fieldW).toBe(96);
+  const vib = timePickerMetrics(TREES, { kind: "dial", vibrant: true, is24: true });
   expect(vib.fieldW).toBe(132);
   expect(vib.fieldH).toBe(120);
   expect(vib.sepW).toBe(16);
@@ -347,20 +435,17 @@ test("metrics: standard / vibrant / uncontained / scroll geometry resolve from t
   expect(vib.contained).toBe(true);
   expect(vib.shape).toBe("large");
   expect(vib.periodShape).toBe("full");
-  expect(timePickerMetrics({ kind: "dial", vibrant: true, is24: false }).fieldW).toBe(100);
-  // Uncontained: the container rows are GONE (not recolored).
-  const bare = timePickerMetrics({ kind: "dial", contained: false });
+  expect(timePickerMetrics(TREES, { kind: "dial", vibrant: true, is24: false }).fieldW).toBe(100);
+  const bare = timePickerMetrics(TREES, { kind: "dial", contained: false });
   expect(bare.contained).toBe(false);
   expect(bare.padding).toBe(0);
-  // The input keeps its own rows: 96x72 fields, 24dp separator, 52x72.
-  const input = timePickerMetrics({ kind: "input" });
+  const input = timePickerMetrics(TREES, { kind: "input" });
   expect(input.fieldW).toBe(96);
   expect(input.fieldH).toBe(72);
   expect(input.periodH).toBe(72);
-  expect(timePickerMetrics({ kind: "input", vibrant: true }).fieldH).toBe(120);
-  // The scroll field: 120dp tall, 52dp rows; the uncontained one 136/60.
-  expect(timePickerMetrics({ kind: "scroll", contained: true }).fieldH).toBe(120);
-  expect(timePickerMetrics({ kind: "scroll", contained: true }).itemH).toBe(52);
-  expect(timePickerMetrics({ kind: "scroll", contained: false }).fieldH).toBe(136);
-  expect(timePickerMetrics({ kind: "scroll", contained: false }).itemH).toBe(60);
+  expect(timePickerMetrics(TREES, { kind: "input", vibrant: true }).fieldH).toBe(120);
+  expect(timePickerMetrics(TREES, { kind: "scroll", contained: true }).fieldH).toBe(120);
+  expect(timePickerMetrics(TREES, { kind: "scroll", contained: true }).itemH).toBe(52);
+  expect(timePickerMetrics(TREES, { kind: "scroll", contained: false }).fieldH).toBe(136);
+  expect(timePickerMetrics(TREES, { kind: "scroll", contained: false }).itemH).toBe(60);
 });

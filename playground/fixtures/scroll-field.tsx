@@ -10,12 +10,35 @@ import { Scroll, Text, View, mount, signal } from "nsh";
 
 import {
   Button,
+  SCROLL_FIELD_TOKEN_NAME,
+  SCROLL_FIELD_TOKENS,
   ScrollField,
+  defineMaterialTheme,
   scrollFieldColors,
   useCompTokens,
-  SCROLL_FIELD_TOKENS,
 } from "../../src";
 import type { ScrollFieldTokenContract } from "../../src";
+
+const app = defineMaterialTheme<{ scrollField: ScrollFieldTokenContract }>({
+  comp: { scrollField: SCROLL_FIELD_TOKENS },
+});
+
+/** Distinctive override values (never equal to the androidx defaults). */
+const OVERRIDDEN_HEIGHT = 160;
+const OVERRIDDEN_CONTENT = "#445566";
+const OVERRIDDEN_DISABLED_ALPHA = 0.5;
+
+function OverrideProbe() {
+  const tokens = useCompTokens<ScrollFieldTokenContract>(
+    SCROLL_FIELD_TOKEN_NAME,
+    SCROLL_FIELD_TOKENS,
+  );
+  return (
+    <Caption testID="sf-override-probe">
+      height:{tokens.container.height()} alpha:{tokens.disabled.alpha()}
+    </Caption>
+  );
+}
 
 function Caption(props: { testID: string; children?: unknown }) {
   return (
@@ -26,7 +49,10 @@ function Caption(props: { testID: string; children?: unknown }) {
 }
 
 function WheelApp() {
-  const tokens = useCompTokens<ScrollFieldTokenContract>("scroll-field", SCROLL_FIELD_TOKENS);
+  const tokens = useCompTokens<ScrollFieldTokenContract>(
+    SCROLL_FIELD_TOKEN_NAME,
+    SCROLL_FIELD_TOKENS,
+  );
   const fieldColors = () => scrollFieldColors(tokens);
   const basic = signal(3);
   const wrap = signal(4);
@@ -143,6 +169,30 @@ function WheelApp() {
         {/* Color probes: the token resolver's real mounted values (the
             headless API reads text spans only). */}
         <Caption testID="sf-colors">container:{fieldColors().container} content:{fieldColors().content} selected:{fieldColors().selectedContent} disabledContainer:{fieldColors().disabledContainer} disabledContent:{fieldColors().disabledContent}</Caption>
+
+        {/* A REAL field under an app theme: the override must reach the
+            rendered row Texts (spanStyle) and the real box height. */}
+        <app.Provider
+          overrides={{
+            comp: {
+              scrollField: {
+                container: { height: OVERRIDDEN_HEIGHT },
+                content: { color: OVERRIDDEN_CONTENT },
+                disabled: { alpha: OVERRIDDEN_DISABLED_ALPHA },
+              },
+            },
+          }}
+        >
+          <ScrollField
+            testID="sf-override"
+            count={10}
+            value={3}
+            width={120}
+            accessibilityLabel="Overridden value"
+          />
+          <Caption testID="sf-override-caption">override:3</Caption>
+          <OverrideProbe />
+        </app.Provider>
       </View>
     </Scroll>
   );

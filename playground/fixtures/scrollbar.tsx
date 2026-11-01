@@ -13,6 +13,7 @@ import {
   Button,
   ScrollArea,
   useCompTokens,
+  SCROLLBAR_TOKEN_NAME,
   SCROLLBAR_TOKENS,
   useMaterialTheme,
   withAlpha,
@@ -53,7 +54,10 @@ function Rows(props: { count: number }) {
 
 function ScrollbarApp() {
   const md = useMaterialTheme();
-  const tokens = useCompTokens<ScrollbarTokenContract>("scrollbar", SCROLLBAR_TOKENS);
+  const tokens = useCompTokens<ScrollbarTokenContract>(
+    SCROLLBAR_TOKEN_NAME,
+    SCROLLBAR_TOKENS,
+  );
   const offset = signal(0);
   const content = signal(0);
   const viewport = signal(0);
@@ -175,7 +179,7 @@ function ScrollbarApp() {
       <Caption testID="sb-frame-h-track">htrack:{hTrack()}</Caption>
 
       {/* Color probe: the token resolver's real mounted values. */}
-      <Caption testID="sb-colors">thumb:{withAlpha(tokens.thumb.color(), tokens.thumb.opacity())} track:{tokens.track()}</Caption>
+      <Caption testID="sb-colors">thumb:{withAlpha(tokens.thumb.color(), tokens.thumb.opacity())} track:{tokens.track.color()}</Caption>
     </View>
   );
 }

@@ -9,7 +9,10 @@
 import { expect, open, test } from "nsh/test";
 
 import { scrollbarThumbGeometry } from "../../../src/components/scrollbar/index";
-import { SCROLLBAR_TOKENS } from "../../../src/components/scrollbar/tokens";
+import {
+  SCROLLBAR_TOKEN_NAME,
+  SCROLLBAR_TOKENS,
+} from "../../../src/components/scrollbar/tokens";
 import { withAlpha } from "../../../src/foundation/theme";
 import { BASELINE_COLOR } from "../../../src/foundation/theme";
 
@@ -123,23 +126,47 @@ test("token definitions: the thumb color/opacity and the transparent track are c
       }
     }
   };
+  expect(SCROLLBAR_TOKEN_NAME).toBe("scrollbar");
   walk(SCROLLBAR_TOKENS as Record<string, unknown>, ["comp", "scrollbar"]);
   for (const path of [
     "comp.scrollbar.thumb.color",
     "comp.scrollbar.thumb.opacity",
-    "comp.scrollbar.track",
+    "comp.scrollbar.thumb.thickness",
+    "comp.scrollbar.thumb.minLength",
+    "comp.scrollbar.thumb.maxLengthFraction",
+    "comp.scrollbar.thumb.mainAxisInset",
+    "comp.scrollbar.thumb.crossAxisInset",
+    "comp.scrollbar.track.color",
+    "comp.scrollbar.fade.durationMillis",
+    "comp.scrollbar.fade.delayMillis",
   ]) {
     expect(paths).toContain(path);
   }
   expect(leafKinds["comp.scrollbar.thumb.color"]).toBe("reference");
   expect(leafKinds["comp.scrollbar.thumb.opacity"]).toBe("literal");
-  expect(leafKinds["comp.scrollbar.track"]).toBe("literal");
+  expect(leafKinds["comp.scrollbar.track.color"]).toBe("literal");
   const def = SCROLLBAR_TOKENS as unknown as {
-    thumb: { opacity: number };
-    track: string;
+    thumb: {
+      opacity: number;
+      thickness: number;
+      minLength: number;
+      maxLengthFraction: number;
+      mainAxisInset: number;
+      crossAxisInset: number;
+    };
+    track: { color: string };
+    fade: { durationMillis: number; delayMillis: number };
   };
+  // NonInteractiveScrollbarDefaults verbatim.
   expect(def.thumb.opacity).toBe(0.7);
-  expect(def.track).toBe("transparent");
+  expect(def.thumb.thickness).toBe(4);
+  expect(def.thumb.minLength).toBe(24);
+  expect(def.thumb.maxLengthFraction).toBe(0.9);
+  expect(def.thumb.mainAxisInset).toBe(2);
+  expect(def.thumb.crossAxisInset).toBe(0);
+  expect(def.track.color).toBe("transparent");
+  expect(def.fade.durationMillis).toBe(250);
+  expect(def.fade.delayMillis).toBe(400);
 });
 
 test("theme: the mounted scrollbar resolves outline @0.7 and the transparent track", async () => {
