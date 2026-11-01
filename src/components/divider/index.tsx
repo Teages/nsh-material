@@ -87,8 +87,9 @@ export type DividerProps = {
 
 /** Typed view over the non-color JSON divider rows (the color lives in
  * ./divider-tokens). */
+/** The non-token JSON rows (the thickness is published as a token too, from
+ * the same JSON value). */
 interface DividerData {
-  thickness: number;
   inset: { start: number; middle: number };
 }
 
@@ -114,16 +115,20 @@ export function dividerInsetMargins(inset: DividerInset | undefined): {
   }
 }
 
-/** The thickness-axis layout of one orientation, straight from the
- * sources: horizontal = fixed height (the hub's 1dp thickness; the
- * stretch is the width — the hub's "Divider full-width 100%"), vertical
- * = fixed width + alignSelf "stretch" (androidx VerticalDivider:
- * `fillMaxHeight().width(thickness)` on the same DividerTokens). Pure
- * data (no theme reads) — safe to call from tests. */
-export function dividerOrientationStyle(orientation: DividerOrientation | undefined): ViewStyle {
+/** The thickness-axis layout of one orientation: horizontal = fixed height
+ * (the hub's `md.comp.divider.thickness`; the stretch is the width — the
+ * hub's "Divider full-width 100%"), vertical = fixed width + alignSelf
+ * "stretch" (androidx VerticalDivider: `fillMaxHeight().width(thickness)` on
+ * the same DividerTokens). `thickness` is the resolved token the component
+ * passes (`tokens.thickness()`), so a theme override of the thickness flows
+ * into both orientations. Pure data — safe to call from tests. */
+export function dividerOrientationStyle(
+  orientation: DividerOrientation | undefined,
+  thickness: number,
+): ViewStyle {
   return orientation === "vertical"
-    ? { width: DIVIDER.thickness, alignSelf: "stretch" }
-    : { height: DIVIDER.thickness };
+    ? { width: thickness, alignSelf: "stretch" }
+    : { height: thickness };
 }
 
 /** A thin 1dp outline-variant rule that groups content in lists and
@@ -145,7 +150,7 @@ export function Divider(props: DividerProps) {
       class={props.class}
       style={[
         {
-          ...dividerOrientationStyle(props.orientation),
+          ...dividerOrientationStyle(props.orientation, tokens.thickness()),
           flexShrink: 0,
           backgroundColor: tokens.color(),
           marginLeft: margins.marginLeft,

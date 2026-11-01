@@ -26,15 +26,22 @@ import { componentTokenTree } from "../../../src/foundation/component-tokens";
 import { DIVIDER_TOKENS, dividerInsetMargins, dividerOrientationStyle } from "../../../src/components/divider/index";
 import dividerData from "../../../src/components/divider/tokens.json";
 
-test("orientation layout (pure data): vertical = 1pt fixed width + stretch, horizontal = the 1dp row", () => {
+test("orientation layout: the component passes the thickness TOKEN into both orientations", () => {
   // androidx VerticalDivider: fillMaxHeight().width(thickness) on the
   // SAME DividerTokens (Divider.kt) — nsh maps fillMaxHeight to
   // alignSelf:"stretch" (a row parent's cross size; Compose's
   // fillMaxHeight needs bounded constraints the same way).
-  expect(dividerOrientationStyle("vertical")).toEqual({ width: 1, alignSelf: "stretch" });
+  const tokens = componentTokenTree(DIVIDER_TOKENS, null, "divider");
+  const thickness = tokens.thickness();
+  expect(thickness).toBe(1);
+  expect(dividerOrientationStyle("vertical", thickness)).toEqual({ width: 1, alignSelf: "stretch" });
   // The default and the explicit horizontal stay the legacy row.
-  expect(dividerOrientationStyle(undefined)).toEqual({ height: 1 });
-  expect(dividerOrientationStyle("horizontal")).toEqual({ height: 1 });
+  expect(dividerOrientationStyle(undefined, thickness)).toEqual({ height: 1 });
+  expect(dividerOrientationStyle("horizontal", thickness)).toEqual({ height: 1 });
+  // A theme override of the thickness token changes both orientations (the
+  // component reads `tokens.thickness()` at its JSX expression).
+  expect(dividerOrientationStyle("vertical", 3)).toEqual({ width: 3, alignSelf: "stretch" });
+  expect(dividerOrientationStyle(undefined, 3)).toEqual({ height: 3 });
 });
 
 test("the catalog's vertical demo renders (and its placeholder is gone)", async () => {
@@ -82,12 +89,14 @@ test("data pins: divider rows (2-token set, 16dp inset semantics, the vertical e
     thickness: number;
     inset: { start: number; middle: number; fullWidth: string; legacyDelta: string; mirrorEnd: string };
   };
-  // The color is the component token (md.comp.divider.color); the JSON keeps
-  // the non-color thickness/inset rows.
+  // The color AND thickness are the component tokens (md.comp.divider.*);
+  // the JSON stays the single numeric source and keeps the inset rows.
   const dividerTokens = componentTokenTree(DIVIDER_TOKENS, null, "divider");
   expect(tokenPath(dividerTokens.color)).toBe("comp.divider.color");
+  expect(tokenPath(dividerTokens.thickness)).toBe("comp.divider.thickness");
   expect(typeof DIVIDER_TOKENS.color).toBe("function");
   expect(divider.color).toBe(undefined);
+  expect(dividerTokens.thickness()).toBe(divider.thickness);
   expect(divider.thickness).toBe(1);
   expect(divider.inset.start).toBe(16);
   expect(divider.inset.middle).toBe(16);

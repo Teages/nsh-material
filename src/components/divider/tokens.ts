@@ -3,9 +3,10 @@
  *
  * md.comp.divider is exactly TWO tokens — thickness 1dp and
  * `md.sys.color.outline-variant` (androidx DividerTokens v0_117 agrees:
- * Thickness = 1.dp, Color = OutlineVariant). This file owns the COLOR token;
- * the thickness, inset geometry and orientation data stay in
- * ./tokens.json.
+ * Thickness = 1.dp, Color = OutlineVariant). Both are tokens here
+ * (`comp.divider.color`, `comp.divider.thickness`); the inset geometry and
+ * orientation data stay in ./tokens.json, which also remains the single
+ * numeric source for the 1dp value the thickness token publishes.
  *
  * ## Where the table comes from
  *
@@ -23,6 +24,7 @@ import type {
   AnimatedColor,
   ComponentDefaults,
 } from "../../foundation/component-tokens";
+import data from "./tokens.json";
 
 /**
  * The Divider's PUBLIC value contract, declared BEFORE the defaults. The rule
@@ -31,10 +33,14 @@ import type {
  */
 export interface DividerTokenContract {
   color: AnimatedColor;
+  /** The hub's `md.comp.divider.thickness` (1dp; androidx agrees), the single
+   * thickness both orientations draw. */
+  thickness: number;
 }
 
 /** `md.comp.divider.*` — the Divider's color token definition, checked against
  * the contract above. */
 export const DIVIDER_TOKENS: ComponentDefaults<DividerTokenContract> = {
   color: (md) => md.sys.color.outlineVariant,
+  thickness: (data.divider as { thickness: number }).thickness,
 };

@@ -17,7 +17,7 @@
  *    not a migrated dimension).
  *
  * NOT in MIGRATED yet (the backlog): badge, bottom-sheet, button-group,
- * carousel, checkbox, chip, date-picker, date-range-picker, dialog, divider,
+ * carousel, checkbox, chip, date-picker, date-range-picker, dialog,
  * docked-toolbar, fab, fab-menu, floating-toolbar, list, loading-indicator,
  * menu, navigation-bar, navigation-drawer, navigation-rail, navigation-suite,
  * progress, pull-to-refresh, radio, rich-tooltip, scroll-field, scrollbar,
@@ -30,6 +30,7 @@ import { expect, test } from "nsh/test";
 import { BUTTON_TOKENS } from "../../src/components/button/tokens";
 import { CARD_TOKENS, CARD_TOKEN_NAMES } from "../../src/components/card/tokens";
 import { ICON_BUTTON_TOKENS } from "../../src/components/button/icon-button-tokens";
+import { DIVIDER_TOKENS } from "../../src/components/divider/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -55,6 +56,10 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     namespaces: [["comp.button", BUTTON_TOKENS as unknown as Record<string, unknown>]],
   },
   {
+    family: "divider",
+    namespaces: [["comp.divider", DIVIDER_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
     // IconButton shares the Button pilot's folder but owns the hub's
     // `md.comp.icon-button.*` namespace (`comp.iconButton.*`); variants AND
     // sizes are children of that one namespace, unlike Card's prefixed sets.
@@ -76,6 +81,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   button: /^comp\.button\.(filled|tonal|elevated|outlined|text|xsmall|small|medium|large|xlarge)\./,
   card: /^comp\.(filledCard|elevatedCard|outlinedCard)\./,
   "icon-button": /^comp\.iconButton\.(standard|filled|tonal|outlined|tinted|xsmall|small|medium|large|xlarge)\./,
+  divider: /^comp\.divider\./,
 };
 
 /** Row segments the legacy shape used; a migrated family must not use them. */
@@ -133,6 +139,10 @@ test("migrated families expose the dimension rows a theme can override", () => {
     ICON_BUTTON_TOKENS as unknown as Record<string, unknown>,
     ["comp", "iconButton"],
   );
+  // Divider: the hub's whole two-token set is addressable.
+  const divider = leafPaths(DIVIDER_TOKENS as unknown as Record<string, unknown>, ["comp", "divider"]);
+  expect(divider).toEqual(["comp.divider.color", "comp.divider.thickness"]);
+
   // The hub's color rows: the default/icon/outline row, the three interaction
   // rows with the state-layer OPACITY as its own token, and the disabled pair.
   expect(iconButton).toContain("comp.iconButton.filled.container.color");
