@@ -129,9 +129,10 @@ import { cleanup, effect, LayoutAnimation, signal, Text, View } from "nsh";
 
 import { IconButton } from "../button";
 import { useCompTokens } from "../../foundation/component-tokens";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import { Icon, type IconName } from "../../foundation/icon";
 import { Menu, MenuItem } from "../menu";
-import { bezier, cornerRadius, duration } from "../../foundation/theme";
+import { bezierFrom, cornerRadius, durationFrom } from "../../foundation/theme";
 import { TOP_APP_BAR_TOKEN_NAME, TOP_APP_BAR_TOKENS } from "./tokens";
 import barData from "./tokens.json";
 
@@ -300,6 +301,7 @@ export function TopAppBar(props: TopAppBarProps) {
     TOP_APP_BAR_TOKEN_NAME,
     TOP_APP_BAR_TOKENS,
   );
+  const md = useMaterialTheme();
 
   // ── The size token rows ─────────────────────────────────────────────
   // Every read below happens inside a JSX expression (or an effect running in
@@ -441,7 +443,7 @@ export function TopAppBar(props: TopAppBarProps) {
           }
         }
         await new Promise<void>((resolve) => {
-          timer = setTimeout(resolve, duration("short2"));
+          timer = setTimeout(resolve, durationFrom(md, "short2"));
         });
       }
     };
@@ -831,8 +833,8 @@ export function TopAppBar(props: TopAppBarProps) {
           ...(scrollBg
             ? {
                 transitionProperty: "box-shadow",
-                transitionDuration: duration("short3"),
-                transitionTimingFunction: bezier("standard"),
+                transitionDuration: durationFrom(md, "short3"),
+                transitionTimingFunction: bezierFrom(md, "standard"),
               }
             : {}),
           // The elevation ROWS: level0 at rest, level2 on scroll (the

@@ -216,6 +216,47 @@ export function spring(name: SpringToken, scheme: "expressive" | "standard" = "e
   return sys.motion.spring[scheme][name];
 }
 
+/** Flat androidx spring name -> the hub's canonical `<speed>.<kind>` path. */
+const SPRING_PATH: Record<SpringToken, readonly [speed: "fast" | "default" | "slow", kind: "spatial" | "effects"]> = {
+  fastSpatial: ["fast", "spatial"],
+  defaultSpatial: ["default", "spatial"],
+  slowSpatial: ["slow", "spatial"],
+  fastEffects: ["fast", "effects"],
+  defaultEffects: ["default", "effects"],
+  slowEffects: ["slow", "effects"],
+};
+
+/** The spring of the READING scope (`md.sys.motion.spring.<speed>.<kind>`,
+ * expressive/GM3 default, or the `.standard` branch). Pass the theme from
+ * `useMaterialTheme()` read in the component body; call this inside an event
+ * handler / animation setup so a theme override is picked up at that moment.
+ * `spring()` stays the static baseline read. */
+export function springFrom(
+  md: BaseTheme,
+  name: SpringToken,
+  scheme: "expressive" | "standard" = "expressive",
+): SpringSpec {
+  const [speed, kind] = SPRING_PATH[name];
+  return scheme === "standard"
+    ? md.sys.motion.spring.standard[speed][kind]()
+    : md.sys.motion.spring[speed][kind]();
+}
+
+/** [[springConfig]] over the reading scope's spring row (see [[springFrom]]). */
+export function springConfigFrom(
+  md: BaseTheme,
+  name: SpringToken,
+  scheme: "expressive" | "standard" = "expressive",
+  mass = 1,
+): { stiffness: number; damping: number; mass: number } {
+  const s = springFrom(md, name, scheme);
+  return {
+    stiffness: s.stiffness,
+    damping: s.damping * 2 * Math.sqrt(s.stiffness * mass),
+    mass,
+  };
+}
+
 /** A motion token as an nsh spring config (spread it over a `toValue`):
  * converts the token's damping FRACTION ζ into the damping COEFFICIENT
  * c = ζ·2·√(k·m) that `Animated.spring` integrates (its defaults 170/26
@@ -248,12 +289,23 @@ export function bezier(name: EasingToken): TimingFunction {
   return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})` as TimingFunction;
 }
 
+/** An easing token as a CSS `cubic-bezier()` string in the reading scope. */
+export function bezierFrom(md: BaseTheme, name: EasingToken): TimingFunction {
+  const [x1, y1, x2, y2] = md.sys.motion.easing[name]();
+  return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})` as TimingFunction;
+}
+
 /** Duration token names (sys.json motion.duration keys). */
 export type DurationToken = keyof typeof sys.motion.duration;
 
 /** A duration token in milliseconds. */
 export function duration(name: DurationToken): number {
   return sys.motion.duration[name];
+}
+
+/** A duration token in the reading scope (see [[duration]] for the static read). */
+export function durationFrom(md: BaseTheme, name: DurationToken): number {
+  return md.sys.motion.duration[name]();
 }
 
 /**

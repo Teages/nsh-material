@@ -155,7 +155,7 @@ official rows, 0..72pt on an 8dp base, named as the hub prints them
 and overridable through `MaterialThemeProvider`'s `overrides.sys.*`:
 `md.sys.elevation.level1()` (`{ dp, boxShadow }`),
 `md.sys.state.hover.stateLayerOpacity()` (0.08),
-`md.sys.motion.spring.expressive.fastSpatial()` (the token's damping
+`md.sys.motion.spring.fast.spatial()` (the token's damping
 FRACTION, 0.6 — `springConfig()` converts it to nsh's damping coefficient),
 `md.sys.motion.easing.*()`, `md.sys.motion.duration.short1()`. The helpers
 (`elevationStyle`, `spring`, `springConfig`, `bezier`, `duration`,

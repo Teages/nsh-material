@@ -21,7 +21,14 @@ import { describe, expect, open, test } from "nsh/test";
 
 import { createColorScheme } from "../../src/foundation/color-scheme";
 import { baseThemeFor, tokenPath } from "../../src/foundation/material-theme";
-import { BASELINE_COLOR, shadowWithColor } from "../../src/foundation/theme";
+import {
+  BASELINE_COLOR,
+  bezierFrom,
+  durationFrom,
+  shadowWithColor,
+  springConfigFrom,
+  springFrom,
+} from "../../src/foundation/theme";
 import type { ThemeOverrides, ThemeScopeNode } from "../../src/foundation/theme-scope";
 
 const OVERRIDES_FIXTURE = "../../playground/fixtures/material-theme-overrides.tsx";
@@ -213,9 +220,9 @@ describe("MaterialTheme sys foundations", () => {
     expect(md.sys.state.focus.stateLayerOpacity()).toBe(0.1);
     expect(md.sys.state.pressed.stateLayerOpacity()).toBe(0.1);
     expect(md.sys.state.dragged.stateLayerOpacity()).toBe(0.16);
-    expect(md.sys.motion.spring.expressive.fastSpatial().stiffness).toBe(800);
-    expect(md.sys.motion.spring.expressive.fastSpatial().damping).toBe(0.6);
-    expect(md.sys.motion.spring.standard.fastSpatial().stiffness).toBe(1400);
+    expect(md.sys.motion.spring.fast.spatial().stiffness).toBe(800);
+    expect(md.sys.motion.spring.fast.spatial().damping).toBe(0.6);
+    expect(md.sys.motion.spring.standard.fast.spatial().stiffness).toBe(1400);
     expect(md.sys.motion.easing.standard()).toEqual([0.2, 0, 0, 1]);
     expect(md.sys.motion.easing.emphasizedDecelerate()).toEqual([0.05, 0.7, 0.1, 1]);
     expect(md.sys.motion.duration.short1()).toBe(50);
@@ -225,8 +232,8 @@ describe("MaterialTheme sys foundations", () => {
       "sys.state.pressed.stateLayerOpacity",
     );
     expect(tokenPath(md.sys.elevation.level3)).toBe("sys.elevation.level3");
-    expect(tokenPath(md.sys.motion.spring.expressive.fastSpatial.stiffness)).toBe(
-      "sys.motion.spring.expressive.fastSpatial.stiffness",
+    expect(tokenPath(md.sys.motion.spring.fast.spatial.stiffness)).toBe(
+      "sys.motion.spring.fast.spatial.stiffness",
     );
   });
 
@@ -349,23 +356,61 @@ describe("MaterialTheme sys foundations", () => {
     expect(baseThemeFor(null).sys.color.scrim()).toBe("#000000");
   });
 
+  test("springs use the canonical hub path and stay scope-aware", () => {
+    const md = baseThemeFor(null);
+    // The hub's path shape: the expressive/GM3-default scheme is implicit,
+    // the alternate scheme is the library's `standard` branch.
+    expect(Object.keys(md.sys.motion.spring()).sort()).toEqual([
+      "default",
+      "fast",
+      "slow",
+      "standard",
+    ]);
+    expect(springFrom(md, "fastSpatial")).toEqual({ stiffness: 800, damping: 0.6 });
+    expect(springFrom(md, "fastSpatial", "standard")).toEqual({ stiffness: 1400, damping: 0.9 });
+    // A canonical-path override reaches the helper and the config conversion.
+    const scoped = baseThemeFor(
+      overrideScope({
+        sys: {
+          motion: {
+            spring: {
+              fast: { spatial: { stiffness: 900 } },
+              standard: { fast: { spatial: { stiffness: 2000 } } },
+            },
+            easing: { standard: [0.1, 0.2, 0.3, 0.4] },
+            duration: { short2: 111 },
+          },
+        },
+      }),
+    );
+    expect(scoped.sys.motion.spring.fast.spatial()).toEqual({ stiffness: 900, damping: 0.6 });
+    expect(springFrom(scoped, "fastSpatial").stiffness).toBe(900);
+    expect(springConfigFrom(scoped, "fastSpatial").stiffness).toBe(900);
+    expect(springConfigFrom(scoped, "fastSpatial").damping).toBe(0.6 * 2 * 30);
+    expect(springFrom(scoped, "fastSpatial", "standard").stiffness).toBe(2000);
+    // The expressive row was not disturbed by the standard override.
+    expect(springFrom(scoped, "defaultSpatial", "standard").stiffness).toBe(700);
+    expect(durationFrom(scoped, "short2")).toBe(111);
+    expect(bezierFrom(scoped, "standard")).toBe("cubic-bezier(0.1, 0.2, 0.3, 0.4)");
+  });
+
   test("a scope overrides ONE leaf; siblings and fields keep inheriting", () => {
     const md = baseThemeFor(
       overrideScope({
         sys: {
           state: { hover: { stateLayerOpacity: 0.2 } },
-          motion: { spring: { expressive: { fastSpatial: { stiffness: 900 } } } },
+          motion: { spring: { fast: { spatial: { stiffness: 900 } } } },
           elevation: { level1: { boxShadow: "none" } },
         },
       }),
     );
     expect(md.sys.state.hover.stateLayerOpacity()).toBe(0.2);
     expect(md.sys.state.focus.stateLayerOpacity()).toBe(0.1);
-    expect(md.sys.motion.spring.expressive.fastSpatial()).toEqual({
+    expect(md.sys.motion.spring.fast.spatial()).toEqual({
       stiffness: 900,
       damping: 0.6,
     });
-    expect(md.sys.motion.spring.expressive.fastEffects().stiffness).toBe(3800);
+    expect(md.sys.motion.spring.fast.effects().stiffness).toBe(3800);
     expect(md.sys.elevation.level1().boxShadow).toBe("none");
     expect(md.sys.elevation.level1().dp).toBe(1);
     expect(md.sys.elevation.level2().dp).toBe(3);

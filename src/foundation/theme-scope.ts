@@ -32,7 +32,6 @@ import type {
   EasingToken,
   ElevationLevel,
   RoleName,
-  SpringToken,
   TypeRole,
 } from "./theme";
 
@@ -84,18 +83,26 @@ export interface ThemeOverrides {
     };
     /** `md.sys.motion.*` — a whole spring row, one curve, or one duration. */
     motion?: {
-      spring?: Partial<
-        Record<
-          "expressive" | "standard",
-          Partial<Record<SpringToken, { stiffness?: number; damping?: number }>>
-        >
-      >;
+      /** The canonical hub paths `sys.motion.spring.<speed>.<kind>`, plus the
+       * `.standard` scheme branch (see material-theme's BaseTheme docs). */
+      spring?: Partial<Record<SpringSpeed, SpringRowOverrides>> & {
+        standard?: Partial<Record<SpringSpeed, SpringRowOverrides>>;
+      };
       easing?: Partial<Record<EasingToken, readonly number[]>>;
       duration?: Partial<Record<DurationToken, number>>;
     };
   };
   /** The component layer (md.comp.*) — owned by component definitions. */
   comp?: Record<string, unknown>;
+}
+
+/** The canonical spring speeds (hub `md.sys.motion.spring.<speed>.<kind>`). */
+export type SpringSpeed = "fast" | "default" | "slow";
+
+/** One spring row's field overrides (the row is merged field by field). */
+export interface SpringRowOverrides {
+  spatial?: { stiffness?: number; damping?: number };
+  effects?: { stiffness?: number; damping?: number };
 }
 
 /** Nothing assigned (shared by the primitives that only carry a scheme). */

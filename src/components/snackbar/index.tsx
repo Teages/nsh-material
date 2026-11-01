@@ -111,6 +111,8 @@ import {
   View,
 } from "nsh";
 import { useCompTokens } from "../../foundation/component-tokens";
+import type { BaseTheme } from "../../foundation/material-theme";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
@@ -121,6 +123,7 @@ import {
   hitSlopForTarget,
   shadowWithColor,
   springConfig,
+  springConfigFrom,
   stateLayerBackground,
   withAlpha,
 } from "../../foundation/theme";
@@ -152,7 +155,11 @@ const SLIDE = 64;
  * opacity 1 / translateY 0 — and only ever exits. Live rows start hidden
  * below and enter() from their open-effect. Shared by ./snackbar's
  * standalone pill and ./snackbar-host's rows. */
-export function createSnackbarMotion(opts: { atRest?: boolean } = {}) {
+export function createSnackbarMotion(
+  opts: { atRest?: boolean; md?: BaseTheme } = {},
+) {
+  const spec = (name: "fastEffects" | "fastSpatial") =>
+    opts.md === undefined ? springConfig(name) : springConfigFrom(opts.md, name);
   const pill = createMotion({
     initial: { opacity: opts.atRest ? 1 : 0, translateY: opts.atRest ? 0 : SLIDE },
   });
@@ -162,15 +169,15 @@ export function createSnackbarMotion(opts: { atRest?: boolean } = {}) {
     style: pill.style,
     /** Rise + fade in. */
     enter(): void {
-      Animated.spring(pill.opacity, { toValue: 1, ...springConfig("fastEffects") }).start();
-      Animated.spring(pill.translateY, { toValue: 0, ...springConfig("fastSpatial") }).start();
+      Animated.spring(pill.opacity, { toValue: 1, ...spec("fastEffects") }).start();
+      Animated.spring(pill.translateY, { toValue: 0, ...spec("fastSpatial") }).start();
     },
     /** Drop + fade out; resolves when BOTH springs settle (await it
      * before unmounting) or `false` if something stopped them. */
     exit(): Promise<boolean> {
       return Animated.parallel([
-        Animated.spring(pill.opacity, { toValue: 0, ...springConfig("fastEffects") }),
-        Animated.spring(pill.translateY, { toValue: SLIDE, ...springConfig("fastSpatial") }),
+        Animated.spring(pill.opacity, { toValue: 0, ...spec("fastEffects") }),
+        Animated.spring(pill.translateY, { toValue: SLIDE, ...spec("fastSpatial") }),
       ]).start();
     },
   };
@@ -544,7 +551,8 @@ type SnackbarPillProps = SnackbarProps & { onExited: () => void };
  * re-creates it); the springs start hidden below and the open-effect
  * below enters, so every appearance animates. */
 function SnackbarPill(props: SnackbarPillProps) {
-  const pill = createSnackbarMotion();
+  const md = useMaterialTheme();
+  const pill = createSnackbarMotion({ md });
   /** The Snackbar's own component tokens (md.comp.snackbar.*), bound to the
    * nearest theme — an unregistered snackbar still renders its defaults. */
   const tokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);

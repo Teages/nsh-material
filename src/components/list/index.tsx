@@ -114,13 +114,14 @@ import { componentTokenTree, useCompTokens } from "../../foundation/component-to
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { LIST_TOKEN_NAME, LIST_TOKENS, type ListTokenContract } from "./tokens";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import { createRipple } from "../../foundation/ripple";
 import {
   blend,
   type SpringToken,
   cornerRadius,
   spring,
-  springConfig,
+  springConfigFrom,
   springTransition,
   withAlpha,
 } from "../../foundation/theme";
@@ -849,6 +850,7 @@ export interface SwipeToDismissProps {
 }
 
 export function SwipeToDismiss(props: SwipeToDismissProps) {
+  const md = useMaterialTheme();
   /** The row frame's rest shape + the list's side spaces (the background
    * slot inherits them). Bound in the body — a context lookup happens once. */
   const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS);
@@ -868,7 +870,7 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
     // shape-morph — a renderer approximation of androidx's
     // anchoredDraggable fling spring, whose parameters are not in the
     // pinned snapshot (Nonetokens.json §dismiss.settleSpringSource).
-    void x.spring(to, { velocity, ...springConfig("defaultSpatial") }).then((finished) => {
+    void x.spring(to, { velocity, ...springConfigFrom(md, "defaultSpatial") }).then((finished) => {
       if (settling !== target) return;
       settling = null;
       if (finished && target !== "back") props.onDismiss?.(target);

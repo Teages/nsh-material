@@ -151,6 +151,7 @@ import {
   View,
 } from "nsh";
 import { useCompTokens } from "../../foundation/component-tokens";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import {
   createSnackbarMotion,
   SnackbarPillBody,
@@ -232,7 +233,8 @@ function SnackbarHostEntry(props: {
   // LIVE rows start hidden below and enter from the effects below;
   // DEPARTING rows start at rest (they are already on screen) and only
   // ever exit. (./snackbar's createSnackbarMotion({ atRest }).)
-  const pill = createSnackbarMotion({ atRest: props.departing });
+  const md = useMaterialTheme();
+  const pill = createSnackbarMotion({ atRest: props.departing, md });
   // The pill's colors (./snackbar's resolver over this row's own token tree
   // binding) — one computed per row.
   const tokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);

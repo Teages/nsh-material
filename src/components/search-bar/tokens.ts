@@ -385,7 +385,7 @@ export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
     motion: {
       // md.comp.search-bar.contained.motion.spring =
       // md.sys.motion.spring.fast.spatial — one live reference.
-      spring: (md) => md.sys.motion.spring.expressive.fastSpatial,
+      spring: (md) => md.sys.motion.spring.fast.spatial,
     },
   },
 };

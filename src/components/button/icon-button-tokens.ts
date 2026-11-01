@@ -87,7 +87,7 @@
  * (`full` = the row's own height / 2; a named corner stays a live
  * `md.sys.shape.corner.*` reference), and the pressed-corner spring keeps the
  * spec's two rows as live references to
- * `md.sys.motion.spring.expressive.fastSpatial`.
+ * `md.sys.motion.spring.fast.spatial`.
  */
 
 import type {
@@ -397,8 +397,8 @@ function sizeTokens(size: IconButtonSizeToken): ComponentDefaults<IconButtonSize
             // The hub's pressed-corner rows both reference
             // md.sys.motion.spring.fast.spatial.* — one live reference each.
             spring: {
-              stiffness: (md) => md.sys.motion.spring.expressive[s.pressSpring].stiffness,
-              damping: (md) => md.sys.motion.spring.expressive[s.pressSpring].damping,
+              stiffness: (md) => md.sys.motion.spring.fast.spatial.stiffness,
+              damping: (md) => md.sys.motion.spring.fast.spatial.damping,
             },
           },
         },

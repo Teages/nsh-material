@@ -235,11 +235,12 @@ function sizeTokens(size: ButtonSize): ComponentDefaults<ButtonSizeTokenContract
         cornerSize: {
           motion: {
             // The hub's pressed-corner spring rows reference
-            // md.sys.motion.spring.<scheme>.fastSpatial — one live reference,
-            // never a copied number.
+            // md.sys.motion.spring.fast.spatial — the canonical hub path, one
+            // live reference, never a copied number. Every size row's
+            // pressSpring is fastSpatial (./tokens.json).
             spring: {
-              stiffness: (md) => md.sys.motion.spring.expressive[s.pressSpring].stiffness,
-              damping: (md) => md.sys.motion.spring.expressive[s.pressSpring].damping,
+              stiffness: (md) => md.sys.motion.spring.fast.spatial.stiffness,
+              damping: (md) => md.sys.motion.spring.fast.spatial.damping,
             },
           },
         },

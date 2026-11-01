@@ -112,11 +112,25 @@ export interface BaseTheme {
       };
     }>;
     /** `md.sys.motion.*` — spring physics, easing curves and durations.
-     * The scheme is the androidx MotionScheme axis (the expressive scheme is
-     * the M3 default); `fastEffects`, `standardAccelerate`, `short1` keep the
-     * library's established camelCase segment spellings. */
+     *
+     * Springs use the hub's canonical path `md.sys.motion.spring.<speed>.<kind>`
+     * (`fast.spatial`, `default.effects`, …) and resolve the EXPRESSIVE
+     * (GM3 default) scheme. The androidx MotionScheme axis is a code-level
+     * choice, not a hub token path, so the alternate standard scheme is the
+     * library extension `md.sys.motion.spring.standard.<speed>.<kind>`.
+     * Easing/duration keep their camelCase spellings (`standardAccelerate`,
+     * `short1`). */
     readonly motion: TokenNode<{
-      readonly spring: Record<MotionSchemeName, Record<SpringToken, SpringSpec>>;
+      readonly spring: {
+        readonly fast: SpringRow;
+        readonly default: SpringRow;
+        readonly slow: SpringRow;
+        readonly standard: {
+          readonly fast: SpringRow;
+          readonly default: SpringRow;
+          readonly slow: SpringRow;
+        };
+      };
       readonly easing: Record<EasingToken, readonly number[]>;
       readonly duration: Record<DurationToken, number>;
     }>;
@@ -144,6 +158,12 @@ export interface ElevationRow {
 /** The androidx motion-scheme axis (`expressive` is the M3 default). */
 export type MotionSchemeName = "expressive" | "standard";
 
+/** One canonical spring row: the spatial and effects springs of one speed. */
+export interface SpringRow {
+  readonly spatial: SpringSpec;
+  readonly effects: SpringSpec;
+}
+
 /** The standard theme (`md.ref` + `md.sys`). Component tokens live on the
  * app's own theme created by `defineMaterialTheme`. */
 export type MaterialTheme = BaseTheme;
@@ -157,6 +177,10 @@ const STATE_GROUP_KEYS = [...STATE_KEYS, "focusIndicator"] as const;
 const FOCUS_INDICATOR_KEYS = ["thickness", "outerOffset"] as const;
 const TYPESCALE_FIELDS = sys.type.typescaleFields as readonly (keyof TypescaleRow)[];
 const MOTION_KEYS = ["spring", "easing", "duration"] as const;
+const SPRING_SPEEDS = ["fast", "default", "slow"] as const;
+const SPRING_KINDS = ["spatial", "effects"] as const;
+/** `spatial` -> `Spatial` (the data's flat androidx spelling). */
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const REF_KEYS = REF_PALETTES.flatMap((palette) =>
   REF_TONES.map((tone) => `${palette}${tone}` as RefKey),
 );
@@ -315,12 +339,34 @@ function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
         const opacity = sys.state.stateLayerOpacity[a as (typeof STATE_KEYS)[number]];
         return { kind: "value", value: { stateLayerOpacity: opacity } };
       }
-      // `md.sys.motion.{spring,easing,duration}` — the data already matches
-      // the spec's shape, so the node tree walks it directly.
+      // `md.sys.motion.{spring,easing,duration}`.
       if (layer === "motion") {
         if (a === undefined) return { kind: "group", keys: MOTION_KEYS };
         if (!(MOTION_KEYS as readonly string[]).includes(a)) return undefined;
-        return dataAt(sys.motion, path.slice(1));
+        if (a !== "spring") return dataAt(sys.motion, path.slice(1));
+        // Canonical spring path: hub `md.sys.motion.spring.<speed>.<kind>`
+        // (the expressive/GM3-default scheme), plus the library's `standard`
+        // branch for the alternate androidx MotionScheme. The flat data names
+        // (`fastSpatial`) are the androidx token spellings, not token paths —
+        // this branch is the ONLY rename between data and path.
+        const [schemeOrSpeed, speedOrKind, maybeKind] = path.slice(2);
+        if (schemeOrSpeed === undefined) {
+          return { kind: "group", keys: [...SPRING_SPEEDS, "standard"] };
+        }
+        if (schemeOrSpeed === "standard") {
+          if (speedOrKind === undefined) return { kind: "group", keys: [...SPRING_SPEEDS] };
+          if (!(SPRING_SPEEDS as readonly string[]).includes(speedOrKind)) return undefined;
+          if (maybeKind === undefined) return { kind: "group", keys: SPRING_KINDS };
+          if (path.length > 5) return undefined;
+          const row = sys.motion.spring.standard[`${speedOrKind}${cap(maybeKind)}` as SpringToken];
+          return row === undefined ? undefined : { kind: "value", value: row };
+        }
+        if (!(SPRING_SPEEDS as readonly string[]).includes(schemeOrSpeed)) return undefined;
+        if (speedOrKind === undefined) return { kind: "group", keys: SPRING_KINDS };
+        if (path.length > 4) return undefined;
+        if (!(SPRING_KINDS as readonly string[]).includes(speedOrKind)) return undefined;
+        const row = sys.motion.spring.expressive[`${schemeOrSpeed}${cap(speedOrKind)}` as SpringToken];
+        return row === undefined ? undefined : { kind: "value", value: row };
       }
       return undefined;
     },

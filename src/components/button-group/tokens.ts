@@ -55,7 +55,7 @@
  * this API keeps its legacy `expandOnPress` opt-in. It is driven by the
  * STANDARD sets' `pressed.item.width.multiplier` (15 percent) and
  * `pressed.item.width.motion.spring.{stiffness,dampening}` rows, which
- * reference `md.sys.motion.spring.standard.fastSpatial.*`. The renderer reads
+ * reference `md.sys.motion.spring.standard.fast.spatial.*`. The renderer reads
  * BOTH the multiplier (its weighted-share model) and the spring (the
  * fast-spatial projection), so an override of either row is live.
  *
@@ -172,9 +172,9 @@ export interface ButtonGroupStandardSizeTokenContract {
         readonly multiplier: number;
         readonly motion: {
           readonly spring: {
-            /** `md.sys.motion.spring.standard.fastSpatial.stiffness`. */
+            /** `md.sys.motion.spring.standard.fast.spatial.stiffness`. */
             readonly stiffness: number;
-            /** `md.sys.motion.spring.standard.fastSpatial.damping` (fraction). */
+            /** `md.sys.motion.spring.standard.fast.spatial.damping` (fraction). */
             readonly damping: number;
           };
         };
@@ -258,8 +258,8 @@ function standardSize(): ComponentDefaults<ButtonGroupStandardSizeTokenContract>
           multiplier: 0.15,
           motion: {
             spring: {
-              stiffness: (md) => md.sys.motion.spring.standard.fastSpatial.stiffness,
-              damping: (md) => md.sys.motion.spring.standard.fastSpatial.damping,
+              stiffness: (md) => md.sys.motion.spring.standard.fast.spatial.stiffness,
+              damping: (md) => md.sys.motion.spring.standard.fast.spatial.damping,
             },
           },
         },

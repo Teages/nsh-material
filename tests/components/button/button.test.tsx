@@ -670,7 +670,7 @@ test("size tokens: sys overrides reach the button through the references", () =>
     overrideScope({
       sys: {
         shape: { corner: { large: 30 } },
-        motion: { spring: { expressive: { fastSpatial: { stiffness: 900 } } } },
+        motion: { spring: { fast: { spatial: { stiffness: 900 } } } },
         type: { titleMedium: { fontSize: 18 } },
       },
     }),

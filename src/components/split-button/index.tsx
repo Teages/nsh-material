@@ -114,8 +114,8 @@ import {
   type SpringToken,
   cornerRadius,
   hitSlopForTarget,
-  spring,
-  springConfig,
+  springFrom,
+  springConfigFrom,
   springTransition,
   stateLayerBackground,
   withAlpha,
@@ -312,7 +312,7 @@ export function SplitButton(props: SplitButtonProps) {
     initial: { translateX: -MEASUREMENTS.menuIconOffset[props.size ?? "md"] },
   });
   effect(() => {
-    const spec = springConfig("fastSpatial", "standard");
+    const spec = springConfigFrom(md, "fastSpatial", "standard");
     const opened = open();
     Animated.spring(chevron.rotate, { toValue: opened ? 180 : 0, ...spec }).start();
     Animated.spring(chevron.translateX, {
@@ -355,7 +355,7 @@ export function SplitButton(props: SplitButtonProps) {
   const layerBg = (alpha: number) => stateLayerBackground(colors().container, colors().stateLayer, alpha);
   /** Shared transition spec of the corner morph (androidx DefaultEffects —
    * the hub's split-button sets publish no motion row; ./tokens.json). */
-  const morph = () => springTransition(spring(MOTION.pressMorph.spring));
+  const morph = () => springTransition(springFrom(md, MOTION.pressMorph.spring));
   /** The disabled container color, or undefined for the transparent rows
    * (the outlined variant's null disabled container). */
   const disabledContainerBg = (): string | undefined =>
