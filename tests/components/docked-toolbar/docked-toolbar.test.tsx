@@ -554,6 +554,32 @@ test("token definitions: every leaf is a reference/derive/literal, no legacy row
   expect(relativeLeafPaths(raw.vibrant)).not.toContain("content");
 });
 
+test("theme override: the per-state content rows repaint the REAL expanded label on hover/focus, and the pressed row resolves", async () => {
+  const app = await open("../../../playground/fixtures/docked-toolbar-override.tsx", {
+    platform: "macos",
+  });
+  const label = () => app.spanStyle("id:fto-home >> text:Home").color;
+  // The resting/selected label is NOT the overridden state color.
+  expect(label()).not.toBe("#ff0000ff");
+  // Hover repaints the real Text through standard.selected.hovered.labelText
+  // (its hub value equals the resting role — only the override proves the row
+  // is consumed).
+  await app.hover("id:fto-home");
+  await app.waitUntil(() => label() === "#ff0000ff");
+  // Move the pointer off, then keyboard-focus the row: the focused content row
+  // repaints the same real Text (tab reaches the docked item first).
+  await app.hover("id:override-docked-height");
+  let focused = false;
+  for (let step = 0; step < 4 && !focused; step++) {
+    await app.keyboard.press("tab");
+    focused = label() === "#00ff00ff";
+  }
+  expect(focused).toBe(true);
+  // The pressed content row has no stable headless span moment (press down+up
+  // is atomic); its resolved value is probed through the same resolver.
+  expect(app.texts()).toContain("#0000ffff");
+});
+
 test("theme override: the derived label aggregate, a docked geometry row and a state row reach their consumers", async () => {
   const app = await open("../../../playground/fixtures/docked-toolbar-override.tsx");
   // The derived label aggregate sees the overridden column …

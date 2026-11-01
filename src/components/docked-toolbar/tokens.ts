@@ -565,14 +565,23 @@ export const DOCKED_TOOLBAR_DISABLED_OPACITY = TOOLBAR_DISABLED_OPACITY;
 export type DockedToolbarTokenContract = ToolbarTokenContract;
 export type FloatingToolbarTokenContract = ToolbarTokenContract;
 
+/** The interaction a toolbar item resolves its CONTENT rows for. The hub
+ * names the rows `hovered`/`focused`/`pressed`; `rest` reads the selection's
+ * resting rows. The renderers track hover/focus/press and pass the live one,
+ * so an override of e.g. `standard.hovered.labelText.color` reaches the exact
+ * Icon/Text that state paints (list/chip precedent). */
+export type ToolbarItemInteraction = "rest" | "hovered" | "focused" | "pressed";
+
 /** The resolved colors of one toolbar item row — what a renderer paints and
  * what the headless fixtures probe. */
 export interface ToolbarResolvedItemColors {
   /** The item's fill for its selection state (no disabled override). */
   readonly container: string;
-  /** The icon paint (disabled: the composed on-surface @0.38). */
+  /** The icon paint for the live interaction (disabled: the composed
+   * on-surface @0.38). */
   readonly content: string;
-  /** The label-text color (disabled: the composed on-surface @0.38). */
+  /** The label-text color for the live interaction (disabled: the composed
+   * on-surface @0.38). */
   readonly label: string;
   /** The pressed state-layer color (the ripple ink). */
   readonly stateLayer: string;
@@ -591,9 +600,15 @@ export type ToolbarColorSetTree = ComponentTokenTree<ToolbarColorSetTokenContrac
  * reads: call it inside JSX/computed when it must be reactive. */
 export function resolveToolbarItemColors(
   set: ToolbarColorSetTree,
-  state: { selected?: boolean; disabled?: boolean } = {},
+  state: {
+    selected?: boolean;
+    disabled?: boolean;
+    /** The live interaction whose content rows paint (default `rest`). */
+    interaction?: ToolbarItemInteraction;
+  } = {},
 ): ToolbarResolvedItemColors {
   const selected = state.selected ?? false;
+  const interaction = state.interaction ?? "rest";
   // The hub prints the interaction rows PER SELECTION STATE, while each
   // state's OPACITY row is shared (not `selected.`-prefixed), so the color
   // comes from the selection's own row and the alpha from the shared row.
@@ -603,6 +618,25 @@ export function resolveToolbarItemColors(
   const container = selected
     ? set.selected.button.container.color()
     : set.button.container.color();
+  // The interaction CONTENT rows: the hub prints icon/label-text color per
+  // state for BOTH selection groups (their values equal the resting row's
+  // today, so only an explicit override proves the row is live).
+  const contentRow =
+    interaction === "rest"
+      ? null
+      : selected
+        ? set.selected[interaction]
+        : set[interaction];
+  const icon = contentRow
+    ? contentRow.icon.color()
+    : selected
+      ? set.selected.icon.color()
+      : set.icon.color();
+  const label = contentRow
+    ? contentRow.labelText.color()
+    : selected
+      ? set.selected.labelText.color()
+      : set.labelText.color();
   const hoverBackground = stateLayerBackground(
     container,
     layerColor("hovered"),
@@ -630,8 +664,8 @@ export function resolveToolbarItemColors(
   }
   return {
     container,
-    content: selected ? set.selected.icon.color() : set.icon.color(),
-    label: selected ? set.selected.labelText.color() : set.labelText.color(),
+    content: icon,
+    label,
     stateLayer: pressedColor,
     hoverBackground,
     focusBackground,

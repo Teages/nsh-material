@@ -132,6 +132,7 @@ import {
   TOOLBAR_TOKEN_NAME,
   TOOLBAR_TOKENS,
   resolveToolbarItemColors,
+  type ToolbarItemInteraction,
   type ToolbarResolvedItemColors,
   type ToolbarTokenContract,
 } from "./tokens";
@@ -286,6 +287,8 @@ export function floatingToolbarColors(
   state: {
     selected?: boolean;
     disabled?: boolean;
+    /** The live interaction whose content rows paint (default `rest`). */
+    interaction?: ToolbarItemInteraction;
   },
   tokens: ComponentTokenTree<ToolbarTokenContract>,
 ): ToolbarResolvedItemColors {
@@ -329,6 +332,21 @@ function FloatingToolbarRow(props: {
   /** The row's own component tokens (md.comp.toolbar.*), bound to the nearest
    * theme — a row renders unregistered through its defaults. */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS);
+  // The live interaction drives the icon AND the real label Text's per-state
+  // content rows (hovered/focused/pressed icon|label-text.color). Their
+  // defaults equal the resting row today, so a theme override is what proves
+  // the rows are read.
+  const hovered = signal(false);
+  const focused = signal(false);
+  const pressed = signal(false);
+  const interaction = (): ToolbarItemInteraction =>
+    pressed()
+      ? "pressed"
+      : focused()
+        ? "focused"
+        : hovered()
+          ? "hovered"
+          : "rest";
   const label = () => props.item().label;
   // Accessible name in BOTH states (collapsed pill is icon-only):
   // explicit `accessibilityLabel` > `label` > icon NAME humanized
@@ -342,7 +360,11 @@ function FloatingToolbarRow(props: {
       : "action");
   const colors = () =>
     floatingToolbarColors(
-      { selected: props.selected(), disabled: props.disabled() },
+      {
+        selected: props.selected(),
+        disabled: props.disabled(),
+        interaction: interaction(),
+      },
       tokens,
     );
   /** The label reveals only while expanded (the legacy labeled form; the
@@ -364,11 +386,26 @@ function FloatingToolbarRow(props: {
         if (!props.disabled()) ripple.touchProps.onTouchStart(e);
       }}
       onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={ripple.touchProps.onHoverOut}
-      onPressDown={() => {
-        if (!props.disabled()) ripple.touchProps.onPressDown();
+      onHoverIn={() => {
+        if (!props.disabled()) hovered.set(true);
       }}
-      onPressUp={ripple.touchProps.onPressUp}
+      onHoverOut={() => {
+        hovered.set(false);
+        ripple.touchProps.onHoverOut();
+      }}
+      onFocus={() => {
+        if (!props.disabled()) focused.set(true);
+      }}
+      onBlur={() => focused.set(false)}
+      onPressDown={() => {
+        if (props.disabled()) return;
+        pressed.set(true);
+        ripple.touchProps.onPressDown();
+      }}
+      onPressUp={() => {
+        pressed.set(false);
+        ripple.touchProps.onPressUp();
+      }}
       onLayout={ripple.touchProps.onLayout}
       android={{
         ripple: {

@@ -85,6 +85,7 @@ import {
   TOOLBAR_TOKEN_NAME,
   TOOLBAR_TOKENS,
   resolveToolbarItemColors,
+  type ToolbarItemInteraction,
   type ToolbarResolvedItemColors,
   type ToolbarTokenContract,
 } from "./tokens";
@@ -212,6 +213,7 @@ export function dockedToolbarColors(
     variant?: DockedToolbarVariant;
     selected?: boolean;
     disabled?: boolean;
+    interaction?: ToolbarItemInteraction;
   },
   tokens: ComponentTokenTree<ToolbarTokenContract>,
 ): ToolbarResolvedItemColors {
@@ -237,12 +239,27 @@ function DockedItem(props: {
   /** The cell's own component tokens (md.comp.toolbar.*), bound to the nearest
    * theme — a cell renders unregistered through its defaults. */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS);
+  // The live interaction drives the icon's per-state content row (the hub
+  // prints hovered/focused/pressed icon colors; their defaults equal the
+  // resting row, so only an override proves the row is read).
+  const hovered = signal(false);
+  const focused = signal(false);
+  const pressed = signal(false);
+  const interaction = (): ToolbarItemInteraction =>
+    pressed()
+      ? "pressed"
+      : focused()
+        ? "focused"
+        : hovered()
+          ? "hovered"
+          : "rest";
   const colors = () =>
     dockedToolbarColors(
       {
         variant: props.variant(),
         selected: props.selected(),
         disabled: props.disabled(),
+        interaction: interaction(),
       },
       tokens,
     );
@@ -268,11 +285,26 @@ function DockedItem(props: {
         if (!props.disabled()) ripple.touchProps.onTouchStart(e);
       }}
       onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={ripple.touchProps.onHoverOut}
-      onPressDown={() => {
-        if (!props.disabled()) ripple.touchProps.onPressDown();
+      onHoverIn={() => {
+        if (!props.disabled()) hovered.set(true);
       }}
-      onPressUp={ripple.touchProps.onPressUp}
+      onHoverOut={() => {
+        hovered.set(false);
+        ripple.touchProps.onHoverOut();
+      }}
+      onFocus={() => {
+        if (!props.disabled()) focused.set(true);
+      }}
+      onBlur={() => focused.set(false)}
+      onPressDown={() => {
+        if (props.disabled()) return;
+        pressed.set(true);
+        ripple.touchProps.onPressDown();
+      }}
+      onPressUp={() => {
+        pressed.set(false);
+        ripple.touchProps.onPressUp();
+      }}
       onLayout={(bounds) => {
         ripple.touchProps.onLayout(bounds);
         props.onItemLayout?.(props.item().id, bounds);
