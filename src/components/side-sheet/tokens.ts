@@ -60,9 +60,9 @@
  * - **headline**: `onSurfaceVariant` +
  *   `md.sys.typescale.titleLarge` (22/28, weight 400, tracking 0) via the five
  *   columns and the derived aggregate.
- * - **divider**: `outline` (`docked.divider.color`). The renderer exposes no
- *   divider slot today (the optional anatomy element is not drawn), so the
- *   row is TRANSCRIBED-NOT-APPLIED (see "Unconsumed rows").
+ * - **divider**: `outline` (`docked.divider.color`), CONSUMED by the opt-in
+ *   `divider` prop, which draws the hub's conditional divider above the
+ *   action row.
  * - **actions**: the hub publishes only interaction rows — hover/focus/pressed
  *   each carry `label-text.color` (primary) and
  *   `state-layer.{color,opacity}` (primary + the sys state opacity). Action
@@ -98,7 +98,6 @@
  * them in this renderer; they are listed here so the gap is explicit rather
  * than papered over:
  *
- *   docked.divider.color                  no divider slot is rendered
  *   docked.action.<hover|focus|pressed>.* the Buttons own ink/label states
  *   docked.focus.indicator.*              no sheet-owned focusable element
  *   detached.container.shape              no detached configuration
@@ -200,7 +199,7 @@ export interface SideSheetTokenContract {
       readonly scrim: { readonly color: StaticColor; readonly opacity: number };
     };
     readonly headline: SideSheetHeadlineTokenContract;
-    /** Transcribed-not-applied: no divider slot is rendered. */
+    /** Consumed by the opt-in `divider` prop (the action-row separator). */
     readonly divider: { readonly color: StaticColor };
     /** Transcribed-not-applied: the hosted Buttons own the ink/label states. */
     readonly action: {

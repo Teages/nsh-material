@@ -188,6 +188,7 @@ function SideSheetDemoApp() {
               onDismiss={() => standardOpen.set(false)}
               headline="Filters"
               leadingIcon="settings"
+              divider
               actions={[
                 {
                   label: "Apply",

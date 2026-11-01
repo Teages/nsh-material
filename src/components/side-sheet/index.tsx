@@ -22,8 +22,7 @@
  *   published as the `docked.modal.scrim.{color,opacity}` extension.
  * - The deprecated docked.container.color and surface-tint rows are
  *   transcribed-not-applied (JSON deprecated).
- * - Transcribed-not-applied (no engine channel; see ./tokens.ts
- *   "Unconsumed rows"): `docked.divider.color` (no divider slot),
+ * - Transcribed-not-applied (see ./tokens.ts "Unconsumed rows"):
  *   `docked.action.<hover|focus|pressed>.*` (the Button text variant hosts
  *   the actions and owns its ink/label states),
  *   `docked.focus.indicator.*` (the sheet owns no focusable stop — the
@@ -114,6 +113,10 @@ export interface SideSheetProps {
   leadingIcon?: SideSheetIcon;
   /** Optional bottom action buttons (left-aligned, text buttons). */
   actions?: SideSheetAction[];
+  /** Draw the optional divider above the action row
+   * (`md.comp.sheet.side.docked.divider.color` = outline). Off by default:
+   * the hub guidelines make it conditional ("use a divider to separate…"). */
+  divider?: boolean;
   /** Requested width in points (default 256, capped at 400 per the hub). */
   width?: number;
   /** Sheet body; place your own Scroll inside for long content if needed
@@ -319,6 +322,12 @@ function SideSheetContent(props: SideSheetProps) {
           {props.children}
         </View>
       </Scroll>
+      {props.divider === true ? (
+        <View
+          testID={props.testID ? `${props.testID}-divider` : undefined}
+          style={{ height: D.divider.height, backgroundColor: tokens.docked.divider.color() }}
+        />
+      ) : null}
       {props.actions && props.actions.length > 0 ? (
         <View
           style={{

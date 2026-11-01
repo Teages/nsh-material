@@ -46,6 +46,8 @@ test("standard: the inline dock is gated by open and the close affordance dismis
   // Positive control FIRST: a real press on the enabled Apply action updates
   // the content echo, proving the dock is mounted and interactive.
   expect(app.shows("id:ss-std-body")).toBe(true);
+  // The opt-in divider slot above the actions consumes docked.divider.color.
+  expect(app.shows("id:ss-std-divider")).toBe(true);
   expect(app.texts()).toContain("standard-open");
   await app.press("id:ss-std-action-0");
   await app.waitFor("text:Apply pressed 1");
