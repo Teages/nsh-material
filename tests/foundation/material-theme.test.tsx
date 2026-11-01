@@ -230,6 +230,45 @@ describe("MaterialTheme sys foundations", () => {
     );
   });
 
+  test("the hub typescale columns are addressable under sys.typescale", () => {
+    const md = baseThemeFor(null);
+    // The five spec columns, not the Text-style fragment's field spellings.
+    expect(md.sys.typescale.labelLarge.size()).toBe(14);
+    expect(md.sys.typescale.labelLarge.lineHeight()).toBe(20);
+    expect(md.sys.typescale.labelLarge.tracking()).toBe(0.1);
+    expect(md.sys.typescale.labelLarge.weight()).toBe(500);
+    // No family is published by either snapshot: the row is addressable but null.
+    expect(md.sys.typescale.labelLarge.font()).toBeNull();
+    expect(md.sys.typescale.labelLarge()).toEqual({
+      font: null,
+      size: 14,
+      lineHeight: 20,
+      tracking: 0.1,
+      weight: 500,
+    });
+    expect(tokenPath(md.sys.typescale.bodyLarge.size)).toBe("sys.typescale.bodyLarge.size");
+  });
+
+  test("a typescale column and the focus-indicator rows are override addresses", () => {
+    const md = baseThemeFor(
+      overrideScope({
+        sys: {
+          typescale: { labelLarge: { size: 15, font: "Inter" } },
+          state: { focusIndicator: { thickness: 3, outerOffset: 2 } },
+        },
+      }),
+    );
+    expect(md.sys.typescale.labelLarge.size()).toBe(15);
+    expect(md.sys.typescale.labelLarge.font()).toBe("Inter");
+    // Sibling columns keep inheriting from the data.
+    expect(md.sys.typescale.labelLarge.weight()).toBe(500);
+    expect(md.sys.state.focusIndicator.thickness()).toBe(3);
+    expect(md.sys.state.focusIndicator.outerOffset()).toBe(2);
+    // The null defaults stay null outside the scope: no fabricated ring.
+    expect(baseThemeFor(null).sys.state.focusIndicator.thickness()).toBeNull();
+    expect(baseThemeFor(null).sys.state.focusIndicator.outerOffset()).toBeNull();
+  });
+
   test("a scope overrides ONE leaf; siblings and fields keep inheriting", () => {
     const md = baseThemeFor(
       overrideScope({

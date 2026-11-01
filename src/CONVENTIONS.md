@@ -163,14 +163,27 @@ FRACTION, 0.6 — `springConfig()` converts it to nsh's damping coefficient),
 through the scope nodes is a staged migration, and a component that needs an
 override today reads the node (Button's size rows do).
 
+**Typescale rows are also addressable under the hub's name.**
+`md.sys.typescale.<role>.<field>` (camelCased role, fields `font`, `size`,
+`lineHeight`, `tracking`, `weight`) is the spec-shaped view of the same data
+`md.sys.type.<role>()` returns as a `TextStyle` fragment; new component-token
+defaults reference these columns, so a typography override targets the spec
+path. `font` is `null` (neither snapshot publishes a family) but remains an
+override address. `md.sys.type` stays for existing readers.
+
+**Focus-indicator rows are addressable but null by default.**
+`md.sys.state.focusIndicator.{thickness,outerOffset}` exist as token paths
+because the pinned snapshots publish no numeric values; a theme may assign
+them, and a component reads `null` as "draw no ring" (the focus state layer
+stays the cue). No component invents a number for them.
+
 **Component size rows** follow the hub's LENGTH / SHAPE / TYPOGRAPHY columns:
 `md.comp.button.<size>.container.height`, `.container.shape.round`,
 `leadingSpace`, `labelText`, `outlined.outline.width`, … . Values are
 nsh-native (a length is a pt number, `labelText` is a whole `TextStyle`,
 shape rows are resolved `borderRadius` numbers); multi-word segments are
 camelCased (`labelText` for the hub's `label-text`, `stateLayer` for
-`state-layer`) and `md.sys.type` keeps its established name for the hub's
-`md.sys.typescale`. Card is the second migrated family: the hub prefixes its
+`state-layer`). Card is the second migrated family: the hub prefixes its
 variant (`md.comp.filled-card`), so it owns three namespaces
 (`comp.filledCard` / `comp.elevatedCard` / `comp.outlinedCard`, see
 `CARD_TOKEN_NAMES`), and its container shape / elevation / state-layer and

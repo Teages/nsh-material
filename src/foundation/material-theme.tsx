@@ -80,6 +80,15 @@ export interface BaseTheme {
     readonly color: TokenNode<Record<RoleName, string>>;
     /** `md.sys.type.*` — the baseline typescale as Text style fragments. */
     readonly type: TokenNode<Record<TypeRole, TextStyle>>;
+    /** `md.sys.typescale.*` — the SAME typescale rows under the hub's name and
+     * its five COLUMN names (`font`, `size`, `lineHeight`, `tracking`,
+     * `weight`), so a component token can reference
+     * `md.sys.typescale.label-large.size` (camelCased `labelLarge`) instead of
+     * reaching into a Text style fragment. `font` is null in the data (neither
+     * snapshot publishes a family) but the row stays addressable so a theme
+     * can assign one. `md.sys.type` is kept for existing readers; new
+     * component token defaults use this namespace. */
+    readonly typescale: TokenNode<Record<TypeRole, TypescaleRow>>;
     /** `md.sys.shape.corner.*` — fixed corner radii in pt (`full` is
      * container-relative, so it stays with `cornerRadius()`). */
     readonly shape: {
@@ -95,6 +104,12 @@ export interface BaseTheme {
       readonly focus: { readonly stateLayerOpacity: number };
       readonly pressed: { readonly stateLayerOpacity: number };
       readonly dragged: { readonly stateLayerOpacity: number };
+      /** The hub's focus-indicator rows: `null` by default (no published
+       * numeric values); a theme may assign them. */
+      readonly focusIndicator: {
+        readonly thickness: number | null;
+        readonly outerOffset: number | null;
+      };
     }>;
     /** `md.sys.motion.*` — spring physics, easing curves and durations.
      * The scheme is the androidx MotionScheme axis (the expressive scheme is
@@ -106,6 +121,17 @@ export interface BaseTheme {
       readonly duration: Record<DurationToken, number>;
     }>;
   };
+}
+
+/** One `md.sys.typescale.<role>` row: the hub's five typescale columns. */
+export interface TypescaleRow {
+  /** `null` = no published family (host default face); addressable so a
+   * theme override can set one. */
+  readonly font: string | null;
+  readonly size: number;
+  readonly lineHeight: number;
+  readonly tracking: number;
+  readonly weight: number;
 }
 
 /** One `md.sys.elevation.level*` row: the token's value in dp plus the nsh
@@ -127,6 +153,9 @@ const TYPE_KEYS = Object.keys(sys.type.baseline) as readonly TypeRole[];
 const CORNER_KEYS = Object.keys(sys.shape.corner) as readonly CornerToken[];
 const ELEVATION_KEYS = Object.keys(sys.elevation.levels) as readonly ElevationLevel[];
 const STATE_KEYS = ["hover", "focus", "pressed", "dragged"] as const;
+const STATE_GROUP_KEYS = [...STATE_KEYS, "focusIndicator"] as const;
+const FOCUS_INDICATOR_KEYS = ["thickness", "outerOffset"] as const;
+const TYPESCALE_FIELDS = sys.type.typescaleFields as readonly (keyof TypescaleRow)[];
 const MOTION_KEYS = ["spring", "easing", "duration"] as const;
 const REF_KEYS = REF_PALETTES.flatMap((palette) =>
   REF_TONES.map((tone) => `${palette}${tone}` as RefKey),
@@ -201,6 +230,23 @@ function sysDefaults(): TokenDefaults {
         if (b !== undefined) return undefined;
         return { kind: "value", value: typeStyle(a as TypeRole) };
       }
+      // `md.sys.typescale.<role>.<field>` — the hub's typescale namespace with
+      // its COLUMN names. The data's fragment spells the fields fontSize /
+      // fontWeight / letterSpacing; this branch is the rename between them and
+      // publishes `font` as a null default (no family in either snapshot).
+      if (layer === "typescale") {
+        if (a === undefined) return { kind: "group", keys: TYPE_KEYS };
+        if (!(TYPE_KEYS as readonly string[]).includes(a)) return undefined;
+        if (b === undefined) return { kind: "group", keys: TYPESCALE_FIELDS };
+        if (path.length > 3) return undefined;
+        const row = sys.type.baseline[a as TypeRole];
+        if (b === "font") return { kind: "value", value: null };
+        if (b === "size") return { kind: "value", value: row.size };
+        if (b === "lineHeight") return { kind: "value", value: row.lineHeight };
+        if (b === "tracking") return { kind: "value", value: row.tracking };
+        if (b === "weight") return { kind: "value", value: row.weight };
+        return undefined;
+      }
       if (layer === "shape" && a === "corner") {
         if (b === undefined) return { kind: "group", keys: CORNER_KEYS };
         if (path.length > 3) return undefined;
@@ -218,7 +264,16 @@ function sysDefaults(): TokenDefaults {
       // `md.sys.state.<state>.stateLayerOpacity` — the hub path; the data
       // groups all four rows under `stateLayerOpacity`.
       if (layer === "state") {
-        if (a === undefined) return { kind: "group", keys: STATE_KEYS };
+        if (a === undefined) return { kind: "group", keys: STATE_GROUP_KEYS };
+        if (a === "focusIndicator") {
+          if (b === undefined) return { kind: "group", keys: FOCUS_INDICATOR_KEYS };
+          if (path.length > 3) return undefined;
+          // The data publishes null (no numeric value in either snapshot); the
+          // row is addressable so a theme can set it. Never a fabricated value.
+          if (b === "thickness") return { kind: "value", value: sys.state.focusIndicator.thickness };
+          if (b === "outerOffset") return { kind: "value", value: sys.state.focusIndicator.outerOffset };
+          return undefined;
+        }
         if (b !== undefined) return undefined;
         if (!(STATE_KEYS as readonly string[]).includes(a)) return undefined;
         const opacity = sys.state.stateLayerOpacity[a as (typeof STATE_KEYS)[number]];
@@ -257,6 +312,9 @@ function themeFor(node: ThemeScopeNode | null): BaseTheme {
     scopeValue: (scope, path) => {
       if (path[0] === "color" && path.length === 2) return roleAtScope(scope, path[1] as RoleName);
       if (path[0] === "type" && path.length === 2) return typeAtScope(scope, path[1] as TypeRole);
+      if (path[0] === "typescale") {
+        return pathValue(scope.overrides(), ["sys", ...path]);
+      }
       if (path[0] === "shape" && path[1] === "corner" && path.length === 3) {
         return cornerAtScope(scope, path[2] as CornerToken);
       }
@@ -274,6 +332,7 @@ function themeFor(node: ThemeScopeNode | null): BaseTheme {
     sys: {
       color: at(sysNs, ["color"]),
       type: at(sysNs, ["type"]),
+      typescale: at(sysNs, ["typescale"]),
       shape: { corner: at(sysNs, ["shape", "corner"]) },
       elevation: at(sysNs, ["elevation"]),
       state: at(sysNs, ["state"]),

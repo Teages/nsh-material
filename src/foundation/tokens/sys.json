@@ -28,7 +28,8 @@
   },
   "type": {
     "source": "androidx TypeScaleTokens.kt (VERSION 31.0.11) — hub numeric tables are absent from the snapshot (TOKEN_TABLE placeholders); classic-table deltas in the token provenance notes",
-    "axis": { "size": "pt", "lineHeight": "pt", "weight": "100..900", "tracking": "pt" },
+    "axis": { "size": "pt", "lineHeight": "pt", "weight": "100..900", "tracking": "pt", "font": "font family name — absent from both snapshots (host default face); a null font row is the documented default and stays addressable so a theme can assign one" },
+    "typescaleFields": ["font", "size", "lineHeight", "tracking", "weight"],
     "baseline": {
       "displayLarge":  { "size": 57, "lineHeight": 64, "weight": 400, "tracking": -0.2 },
       "displayMedium": { "size": 45, "lineHeight": 52, "weight": 400, "tracking": 0 },
@@ -116,7 +117,7 @@
     "stateLayerOpacity": { "hover": 0.08, "focus": 0.1, "pressed": 0.1, "dragged": 0.16 },
     "stateLayerRule": "the layer uses the content (on-*) color of the container; only one state layer at a time; layer is 40dp while the interactive target is 48dp",
     "disabled": { "containerOpacity": 0.12, "contentOpacity": 0.38, "note": "generic foundation default — component token sets override (buttons: 0.10 container, see comp/button.json)" },
-    "focusIndicator": { "thicknessToken": "md.sys.state.focus-indicator.thickness", "outerOffsetToken": "md.sys.state.focus-indicator.outer-offset", "note": "values not in either snapshot; buttons render the focus state layer only" }
+    "focusIndicator": { "thicknessToken": "md.sys.state.focus-indicator.thickness", "outerOffsetToken": "md.sys.state.focus-indicator.outer-offset", "thickness": null, "outerOffset": null, "note": "the numeric thickness/offset values are published by NEITHER snapshot, so both rows are addressable null tokens: a theme can assign them, and a null read means the component renders no focus ring (the focus state layer remains the cue). Never substitute an invented number" }
   },
   "a11y": {
     "source": "hub foundations/interaction/states/state-layers (interactive target), foundations/overview/assistive-technology",

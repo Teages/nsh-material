@@ -64,16 +64,24 @@ export interface ThemeOverrides {
     /** A whole type-style fragment (the object is ONE leaf — see the module
      * note: leaves are replaced whole, never field by field). */
     type?: Partial<Record<TypeRole, unknown>>;
+    /** `md.sys.typescale.<role>.<field>` — one hub column, or a partial row
+     * (`{ size: 15 }` keeps the other columns inheriting). */
+    typescale?: Partial<
+      Record<TypeRole, { font?: string | null; size?: number; lineHeight?: number; tracking?: number; weight?: number }>
+    >;
     shape?: {
       corner?: Partial<Record<CornerToken, number>>;
     };
     /** `md.sys.elevation.level*` — the dp value or the nsh boxShadow channel
      * (or a single field of a level). */
     elevation?: Partial<Record<ElevationLevel, { dp?: number; boxShadow?: string | null }>>;
-    /** `md.sys.state.<state>.stateLayerOpacity`. */
+    /** `md.sys.state.<state>.stateLayerOpacity` and the focus-indicator
+     * thickness/offset rows (null by default). */
     state?: Partial<
       Record<"hover" | "focus" | "pressed" | "dragged", { stateLayerOpacity?: number }>
-    >;
+    > & {
+      focusIndicator?: { thickness?: number | null; outerOffset?: number | null };
+    };
     /** `md.sys.motion.*` — a whole spring row, one curve, or one duration. */
     motion?: {
       spring?: Partial<
