@@ -21,7 +21,7 @@
  * docked-toolbar, fab, fab-menu, floating-toolbar, list,
  * menu, navigation-bar, navigation-drawer, navigation-rail, navigation-suite,
  * pull-to-refresh, scroll-field, scrollbar,
- * search-bar, search-view, segmented-button, side-sheet, slider,
+ * search-bar, search-view, side-sheet, slider,
  * split-button, tabs, text-field, time-picker, top-app-bar.
  */
 
@@ -41,6 +41,7 @@ import { TOOLTIP_TOKENS } from "../../src/components/tooltip/tokens";
 import { RICH_TOOLTIP_TOKENS } from "../../src/components/rich-tooltip/tokens";
 import { PROGRESS_TOKENS } from "../../src/components/progress/tokens";
 import { LOADING_INDICATOR_TOKENS } from "../../src/components/loading-indicator/tokens";
+import { SEGMENTED_BUTTON_TOKENS } from "../../src/components/segmented-button/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -108,6 +109,12 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     namespaces: [["comp.progressIndicator", PROGRESS_TOKENS as unknown as Record<string, unknown>]],
   },
   {
+    family: "segmented-button",
+    namespaces: [
+      ["comp.outlinedSegmentedButton", SEGMENTED_BUTTON_TOKENS as unknown as Record<string, unknown>],
+    ],
+  },
+  {
     family: "loading-indicator",
     namespaces: [
       ["comp.loadingIndicator", LOADING_INDICATOR_TOKENS as unknown as Record<string, unknown>],
@@ -146,6 +153,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   "rich-tooltip": /^comp\.richTooltip\./,
   progress: /^comp\.progressIndicator\./,
   "loading-indicator": /^comp\.loadingIndicator\./,
+  "segmented-button": /^comp\.outlinedSegmentedButton\.(sm|md)\.container\.|^comp\.outlinedSegmentedButton\.(sm|md)\.withIcon\.icon\.|^comp\.outlinedSegmentedButton\.(outline|labelText|hover|focus|pressed|selected|unselected|disabled)\./,
 };
 
 /** Row segments the legacy shape used; a migrated family must not use them. */
@@ -182,6 +190,10 @@ const LEGACY = [
   // The legacy Badge tree collapsed the two color rows into `container`/
   // `content` and kept type/geometry in the JSON.
   /^comp\.badge\.(container|content)$/,
+  // The legacy segmented-button tree used the hyphenated namespace and a
+  // flat selected/unselected content/stateLayer/divider shape.
+  /^comp\.segmented-button\./,
+  /^comp\.outlinedSegmentedButton\..*\.(content|divider|dividerWidth|outlineWidth|stateLayer)$/,
 ];
 
 for (const { family, namespaces } of MIGRATED) {

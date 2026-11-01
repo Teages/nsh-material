@@ -17,14 +17,14 @@
  *   label-large text, an 18dp icon token, corner-full shape, 12dp
  *   leading/trailing space (hub minimum + androidx ContentPadding; the
  *   legacy 16px is superseded) and an 8dp icon-label space.
- * - Colors: COMPONENT TOKENS (md.comp.segmented-button.*) in
+ * - Colors: COMPONENT TOKENS (md.comp.outlinedSegmentedButton.*) in
  *   ./segmented-button/tokens.ts — the selected container is
- *   secondary-container with on-secondary-container content; UNSELECTED containers are
- *   transparent (no unselected container token; androidx draws
- *   Color.Transparent) — the legacy group's surface fill is
- *   dropped (recorded deviation). Outline outline at 1dp forms the
- *   group border; the same color reads as the 1dp dividers (androidx
- *   per-segment-border overlap derivation).
+ *   secondary-container with on-secondary-container label/icon; UNSELECTED
+ *   containers are transparent (no unselected container token; androidx draws
+ *   Color.Transparent) — the legacy group's surface fill is dropped (recorded
+ *   deviation). The outline row at 1dp forms the group border and the
+ *   per-segment border (androidx's per-segment-border overlap derivation; the
+ *   hub has no divider row).
  * - Disabled: content (labels, named icons, the check) on-surface @0.38;
  *   the SELECTED container keeps its secondary-container fill at full
  *   opacity (androidx — the hub has no disabled container row); the
@@ -34,11 +34,17 @@
  *   these token rows; element icons (caller-owned color) still fade at
  *   the disabled content opacity (the `contentOpacity` leaf) to keep the
  *   legacy look.
- * - State layers: unselected layers tint on-surface, selected layers
- *   on-secondary-container, at hover 8% / focus 10% / pressed 10%
- *   (md.sys.state; the hub's pressed token cites the FOCUS opacity —
- *   numerically equal at 0.1). The source deltas (hub wins, androidx
- *   deltas recorded) live in ./segmented-button/tokens.ts's header.
+ * - State layers: each interaction row carries its own state-layer COLOR
+ *   (unselected on-surface, selected on-secondary-container) and opacity
+ *   (md.sys.state.<state>.state-layer-opacity; the hub's pressed token cites
+ *   the FOCUS opacity — numerically equal at 0.1). The per-state label-text
+ *   and icon colors are transcribed but NOT state-reactive (they equal the
+ *   rest colors by spec, and the engine's Text/Icon color has no hover
+ *   channel) — recorded, never claimed as rendered. The focus-indicator rows
+ *   (`focus.indicator.*`) are wired through `focusRingStyle`: the pinned sys
+ *   thickness/offset are null, so no ring is drawn until a theme assigns them.
+ *   The source deltas (hub wins, androidx deltas recorded) live in
+ *   ./segmented-button/tokens.ts's header.
  *
  * ── Single press-feedback strategy (same as Button) ───────────────────
  * EACH SEGMENT is its own press host: Android draws the native
@@ -84,6 +90,7 @@
  */
 
 import type { JSX } from "nsh";
+import type { ViewStyle } from "nsh";
 import { computed, createAnimatedValue, effect } from "nsh";
 import { Text, View, platform } from "nsh";
 
@@ -97,15 +104,10 @@ import {
   type SegmentedButtonTokenContract,
 } from "./tokens";
 import {
-  STATE_LAYER_OPACITY,
-  type CornerToken,
-  type TypeRole,
-  cornerRadius,
   hitSlopForTarget,
   spring,
   springTransition,
   stateLayerBackground,
-  typeStyle,
   withAlpha,
 } from "../../foundation/theme";
 import data from "./tokens.json";
@@ -152,13 +154,9 @@ export interface SegmentedButtonProps {
  * tables are component tokens (./segmented-button/tokens.ts) — the JSON
  * carries only sizes, shapes, behavior and motion. */
 interface SizeData {
-  height: number;
   leadingSpace: number;
   trailingSpace: number;
   iconLabelSpace: number;
-  iconSize: number;
-  typeRole: TypeRole;
-  shape: CornerToken | "full";
 }
 const SIZES = data.size as unknown as Record<SegmentedButtonSize, SizeData>;
 
@@ -166,15 +164,32 @@ const SIZES = data.size as unknown as Record<SegmentedButtonSize, SizeData>;
  * header); other platforms render the ink. */
 const IS_ANDROID = platform.os === "android";
 
-/** The colors of one segment for a selection/disabled state, read from the
- * component token tree (md.comp.segmented-button.*) — null = transparent.
+/** One interaction row as the renderer consumes it: the state layer's color
+ * plus the opacity the hub keeps on the sys row. */
+export interface SegmentedButtonLayer {
+  color: string;
+  opacity: number;
+}
+
+/** The resolved colors of one segment for a selection/disabled state, read
+ * from the component token tree (`md.comp.outlinedSegmentedButton.*`) — null
+ * container = transparent.
  *
  * This is the SAME resolver the component runs and the same paths a theme's
- * `useTheme().comp.segmented-button.*` reads, so a caller cannot observe a
- * different value than the one painted. `tokens` is REQUIRED (a context read
- * belongs in a component body, not a parameter default) — the component
- * passes the tree it bound in its body. Pure data: call it inside JSX/computed
- * when it must be reactive (each token read is tracked).
+ * `useTheme().comp.outlinedSegmentedButton.*` reads, so a caller cannot
+ * observe a different value than the one painted. `tokens` is REQUIRED (a
+ * context read belongs in a component body, not a parameter default) — the
+ * component passes the tree it bound in its body. Pure data: call it inside
+ * JSX/computed when it must be reactive (each token read is tracked).
+ *
+ * `outline` is the border color for that segment (the disabled row composes
+ * its color with its own `.opacity`). `labelOpacity`/`iconOpacity` are the
+ * disabled leaves; element icons fade at `iconOpacity`, while the token
+ * colors are composed here with `withAlpha` (the hub keeps color and opacity
+ * as separate rows). The per-state label-text / icon colors are NOT exposed
+ * here on purpose: they are transcribed spec rows but the engine's Text/Icon
+ * color is not state-reactive, so they stay unconsumed (recorded in the
+ * header) instead of being used for a channel they do not own.
  *
  * Exported because the headless tests can only read TEXT spans (spanStyle):
  * the fixture binds probe Texts to this same resolver — the CDP probe is the
@@ -185,24 +200,51 @@ export function segmentedButtonColors(
     disabled?: boolean;
   },
   tokens: ComponentTokenTree<SegmentedButtonTokenContract>,
-): { container: string | null; content: string; stateLayer: string; divider: string } {
+): {
+  container: string | null;
+  labelText: string;
+  icon: string;
+  /** The per-segment `borderLeftColor` is a STATIC style channel, so the
+   * resolver reports the outline's static color; the group border reads the
+   * animated node directly (`groupOutlineColor`). */
+  outline: string;
+  labelOpacity: number;
+  iconOpacity: number;
+  hover: SegmentedButtonLayer;
+  focus: SegmentedButtonLayer;
+  pressed: SegmentedButtonLayer;
+} {
   const enabled = state.selected ? tokens.selected : tokens.unselected;
+  const layers = (row: typeof enabled) => ({
+    hover: { color: row.hover.stateLayer.color(), opacity: tokens.hover.stateLayer.opacity() },
+    focus: { color: row.focus.stateLayer.color(), opacity: tokens.focus.stateLayer.opacity() },
+    pressed: { color: row.pressed.stateLayer.color(), opacity: tokens.pressed.stateLayer.opacity() },
+  });
+  const disabledOutline = () =>
+    withAlpha(tokens.disabled.outline.color(), tokens.disabled.outline.opacity());
   if (state.disabled) {
-    const d = enabled.disabled;
     return {
-      container: d.container(),
-      content: d.content(),
-      // Unused while disabled (the engine skips hover/focus/active);
-      // reported for completeness.
-      stateLayer: enabled.stateLayer(),
-      divider: d.divider(),
+      // androidx DisabledActiveContainerColor: selected keeps its fill,
+      // unselected stays transparent (the hub has no disabled container row).
+      container: state.selected ? tokens.disabled.container.color() : null,
+      labelText: withAlpha(tokens.disabled.labelText.color(), tokens.disabled.labelText.opacity()),
+      icon: withAlpha(tokens.disabled.icon.color(), tokens.disabled.icon.opacity()),
+      outline: disabledOutline(),
+      labelOpacity: tokens.disabled.labelText.opacity(),
+      iconOpacity: tokens.disabled.icon.opacity(),
+      // Unused while disabled (the engine skips hover/focus/active); reported
+      // for completeness.
+      ...layers(enabled),
     };
   }
   return {
-    container: enabled.container(),
-    content: enabled.content(),
-    stateLayer: enabled.stateLayer(),
-    divider: tokens.divider(),
+    container: enabled.container.color(),
+    labelText: enabled.labelText.color(),
+    icon: enabled.icon.color(),
+    outline: tokens.outline.color() as string,
+    labelOpacity: 1,
+    iconOpacity: 1,
+    ...layers(enabled),
   };
 }
 
@@ -217,15 +259,34 @@ function renderIconSlot(
   return typeof spec === "string" ? <Icon name={spec as IconName} size={size} color={color} /> : spec;
 }
 
-/** The group outline: full outline while any segment is enabled; the
- * hub's disabled.outline (on-surface @0.12) when ALL are — the shared
- * border projects the per-segment token (see ./segmented-button/tokens.ts's
- * projection note). */
+/** The group outline: the outline row while any segment is enabled; the
+ * disabled row (on-surface @0.12) when ALL are — the shared border projects
+ * the per-segment token (see ./segmented-button/tokens.ts's projection note). */
 function groupOutlineColor(
   allDisabled: boolean,
   tokens: ComponentTokenTree<SegmentedButtonTokenContract>,
 ): AnimatedColor {
-  return allDisabled ? tokens.unselected.disabled.divider() : tokens.outline();
+  return allDisabled
+    ? withAlpha(tokens.disabled.outline.color(), tokens.disabled.outline.opacity())
+    : tokens.outline.color();
+}
+
+/** The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel for
+ * a line outside the border — the Switch precedent). The pinned snapshots
+ * publish no numeric thickness/offset, so the sys rows read null and no ring
+ * is drawn; a theme that assigns them gets a real ring here. */
+export function segmentedButtonFocusIndicator(
+  tokens: ComponentTokenTree<SegmentedButtonTokenContract>,
+): ViewStyle {
+  const thickness = tokens.focus.indicator.thickness();
+  const offset = tokens.focus.indicator.outline.offset();
+  if (thickness === null || offset === null) return {};
+  return {
+    outlineWidth: thickness,
+    outlineColor: tokens.focus.indicator.color(),
+    outlineOffset: offset,
+    outlineStyle: "solid",
+  };
 }
 
 /** A segment's leading slot: the selection check is resident (radio.tsx
@@ -308,16 +369,23 @@ function SegmentLead(props: {
 
 /** A connected group of selectable segments (single- or multi-select). */
 export function SegmentedButton(props: SegmentedButtonProps) {
-  /** The Segmented Button's own component tokens (md.comp.segmented-button.*),
-   * bound to the nearest theme. Bound here, in the body, because a context
-   * lookup happens once; this is also why an UNREGISTERED segmented button
-   * still renders: the defaults live in the component's definition, not in the
-   * app's theme. */
-  const tokens = useCompTokens<SegmentedButtonTokenContract>("segmented-button", SEGMENTED_BUTTON_TOKENS);
+  /** The Segmented Button's own component tokens
+   * (md.comp.outlinedSegmentedButton.*), bound to the nearest theme. Bound
+   * here, in the body, because a context lookup happens once; this is also why
+   * an UNREGISTERED segmented button still renders: the defaults live in the
+   * component's definition, not in the app's theme. */
+  const tokens = useCompTokens<SegmentedButtonTokenContract>(
+    "outlinedSegmentedButton",
+    SEGMENTED_BUTTON_TOKENS,
+  );
 
   // Body runs once: the size data resolves through a computed so a
-  // dynamic `size` prop still re-resolves the metrics.
+  // dynamic `size` prop still re-resolves the metrics. The hub's LENGTH /
+  // SHAPE rows are tokens (`sm` = the hub's 40dp row, `md` = the API-only
+  // 56dp legacy row); the JSON keeps only the Measurements-table spaces.
   const s = computed(() => SIZES[props.size ?? "md"]);
+  const sized = computed(() => (props.size === "sm" ? tokens.sm : tokens.md));
+  const metric = <T,>(read: (row: typeof tokens.sm) => T): T => read(sized());
 
   /** The symmetric hitSlop would push a segment's touch target into its
    * neighbors (the group is connected), so the 48dp target is lifted
@@ -338,8 +406,8 @@ export function SegmentedButton(props: SegmentedButtonProps) {
           alignSelf: "flex-start",
           // Clips the end segments' ink at the pill's rounded corners.
           overflow: "hidden",
-          borderRadius: cornerRadius(s().shape, s().height),
-          borderWidth: tokens.outlineWidth(),
+          borderRadius: sized().container.shape(),
+          borderWidth: tokens.outline.width(),
           borderColor: groupOutlineColor(
             props.options.every((o) => o.disabled === true),
             tokens,
@@ -360,12 +428,12 @@ export function SegmentedButton(props: SegmentedButtonProps) {
           const segSelected = () => props.value.includes(o().id);
           const colors = () =>
             segmentedButtonColors({ selected: segSelected(), disabled: segDisabled() }, tokens);
-          /** The flat state-layer composite for hover/focus (theme
-           * helper: the selected segment's opaque container gets a
+          /** The flat state-layer composite for one interaction row
+           * (theme helper: the selected segment's opaque container gets a
            * pre-blended background, the transparent unselected one a
            * semi-transparent layer color over the parent). */
-          const layered = (alpha: number): string =>
-            stateLayerBackground(colors().container, colors().stateLayer, alpha);
+          const layered = (layer: SegmentedButtonLayer): string =>
+            stateLayerBackground(colors().container, layer.color, layer.opacity);
 
           return (
             <View
@@ -373,7 +441,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
               disabled={segDisabled()}
               accessibilityState={{ selected: segSelected() }}
               testID={props.testID ? `${props.testID}-${o().id}` : o().id}
-              hitSlop={verticalSlop(s().height)}
+              hitSlop={verticalSlop(metric((row) => row.container.height()))}
               onPress={() => {
                 if (segDisabled()) return;
                 const id = o().id;
@@ -400,13 +468,13 @@ export function SegmentedButton(props: SegmentedButtonProps) {
               onLayout={ripple.touchProps.onLayout}
               android={{
                 ripple: {
-                  color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+                  color: withAlpha(colors().pressed.color, colors().pressed.opacity),
                   foreground: true,
                 },
               }}
               style={[
                 {
-                  height: s().height,
+                  height: metric((row) => row.container.height()),
                   paddingLeft: s().leadingSpace,
                   paddingRight: s().trailingSpace,
                   columnGap: s().iconLabelSpace,
@@ -414,10 +482,12 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                   flexDirection: "row",
                   alignItems: "center",
                   justifyContent: "center",
-                  // The 1dp divider between segments (the left segment's
-                  // own border piece; none on the first).
-                  borderLeftWidth: index() > 0 ? tokens.dividerWidth() : 0,
-                  borderLeftColor: colors().divider,
+                  // The 1dp inter-segment border (the left segment's own
+                  // border piece; none on the first). androidx draws each
+                  // segment's own outline border and overlaps them; the hub has
+                  // no divider row.
+                  borderLeftWidth: index() > 0 ? tokens.outline.width() : 0,
+                  borderLeftColor: colors().outline,
                   backgroundColor: colors().container ?? undefined,
                   transitionProperty: "backgroundColor",
                   ...springTransition(spring("fastEffects")),
@@ -426,23 +496,30 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                   overflow: "hidden",
                 },
               ]}
-              hoverStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.hover) }}
-              focusStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.focus) }}
+              hoverStyle={{ backgroundColor: layered(colors().hover) }}
+              focusStyle={{
+                backgroundColor: layered(colors().focus),
+                ...segmentedButtonFocusIndicator(tokens),
+              }}
             >
               {/* The pressed ink (non-Android): clipped by this segment's
                   own frame; color = the segment's state-layer color,
                   selection-aware. */}
-              {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
+              {IS_ANDROID ? null : ripple.ink(colors().pressed.color)}
               <SegmentLead
                 selected={segSelected()}
-                iconSize={s().iconSize}
-                icon={renderIconSlot(o().icon, s().iconSize, colors().content)}
-                checkColor={colors().content}
+                iconSize={metric((row) => row.withIcon.icon.size())}
+                icon={renderIconSlot(
+                  o().icon,
+                  metric((row) => row.withIcon.icon.size()),
+                  colors().icon,
+                )}
+                checkColor={colors().icon}
                 disabled={segDisabled()}
-                disabledOpacity={tokens.unselected.disabled.contentOpacity()}
+                disabledOpacity={colors().iconOpacity}
               />
               {o().label != null ? (
-                <Text style={[typeStyle(s().typeRole), { color: colors().content }]}>
+                <Text style={[tokens.labelText.type(), { color: colors().labelText }]}>
                   {o().label}
                 </Text>
               ) : null}

@@ -5,8 +5,9 @@
  *
  * COLOR PROBES — EVIDENCE BOUNDARY (coordinator ruling): the probe Texts bind
  * `segmentedButtonColors` — the component's own resolver, over the component
- * TOKEN TREE this page binds (`useCompTokens("segmented-button", SEGMENTED_BUTTON_TOKENS)`,
- * the same md.comp.segmented-button.* tree the component reads) — so they
+ * TOKEN TREE this page binds
+ * (`useCompTokens("outlinedSegmentedButton", SEGMENTED_BUTTON_TOKENS)`, the
+ * same md.comp.outlinedSegmentedButton.* tree the component reads) — so they
  * verify the RESOLVER's values and reactivity only, NOT the real segment
  * containers' rendered visuals (View containers are unreadable by spanStyle).
  * The segment
@@ -52,8 +53,11 @@ function Probe(props: { id: string; color: string }) {
 
 function SegmentedButtonDemoApp() {
   // The component token tree the probes resolve through (the component binds
-  // the same tree in its own body — md.comp.segmented-button.*).
-  const tokens = useCompTokens<SegmentedButtonTokenContract>("segmented-button", SEGMENTED_BUTTON_TOKENS);
+  // the same tree in its own body — md.comp.outlinedSegmentedButton.*).
+  const tokens = useCompTokens<SegmentedButtonTokenContract>(
+    "outlinedSegmentedButton",
+    SEGMENTED_BUTTON_TOKENS,
+  );
   const c = (state: { selected?: boolean; disabled?: boolean }) =>
     segmentedButtonColors(state, tokens);
 
@@ -161,26 +165,31 @@ function SegmentedButtonDemoApp() {
             the divider color. The transparent containers assert null in
             the test's pure-data case. */}
         <View style={{ flexDirection: "row", columnGap: 8 }}>
-          <Probe id="probe-sel-content" color={c({ selected: true }).content} />
+          <Probe id="probe-sel-label" color={c({ selected: true }).labelText} />
           <Probe
             id="probe-sel-container"
             color={c({ selected: true }).container ?? ""}
           />
-          <Probe id="probe-unsel-content" color={c({}).content} />
-          <Probe id="probe-divider" color={c({}).divider} />
+          <Probe id="probe-unsel-label" color={c({}).labelText} />
+          <Probe id="probe-outline" color={c({}).outline} />
+          <Probe id="probe-sel-icon" color={c({ selected: true }).icon} />
         </View>
         <View style={{ flexDirection: "row", columnGap: 8 }}>
           <Probe
-            id="probe-sel-disabled-content"
-            color={c({ selected: true, disabled: true }).content}
+            id="probe-sel-disabled-label"
+            color={c({ selected: true, disabled: true }).labelText}
+          />
+          <Probe
+            id="probe-disabled-outline"
+            color={c({ selected: true, disabled: true }).outline}
           />
           <Probe
             id="probe-sel-disabled-container"
             color={c({ selected: true, disabled: true }).container ?? ""}
           />
           <Probe
-            id="probe-unsel-disabled-content"
-            color={c({ disabled: true }).content}
+            id="probe-unsel-disabled-label"
+            color={c({ disabled: true }).labelText}
           />
         </View>
       </View>
