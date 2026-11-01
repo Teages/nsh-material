@@ -40,10 +40,9 @@
  *   `ContainerElevation ElevationTokens.Level2` (agree); `…container.shape` =
  *   `md.sys.shape.corner.medium` = androidx `ContainerShape CornerMedium`
  *   (agree).
- * - **container.shadow-color** = `md.sys.color.shadow`. This repo's baseline
- *   scheme has no `shadow` role (sys.json: the elevation boxShadow strings bake
- *   the shadow colors; `md.sys.color.scrim` — black — is the documented
- *   substitute), so the leaf publishes `scrim` and the component RE-TINTS the
+ * - **container.shadow-color** = `md.sys.color.shadow` — a real role of the
+ *   35-role baseline scheme (neutral tone 0, #000000, the rgb the elevation
+ *   strings bake in). The leaf references it and the component RE-TINTS the
  *   elevation's baked layers from it through theme `shadowWithColor` (exactly
  *   the md.comp.snackbar pattern). Recorded in ./tokens.json
  *   `naming.fallbacks`.
@@ -188,9 +187,9 @@ export const RICH_TOOLTIP_TOKENS: ComponentDefaults<RichTooltipTokenContract> = 
     // md.sys.elevation.level2 — the ROW (dp + boxShadow), so the component can
     // re-tint the baked shadow layers with container.shadowColor.
     elevation: (md: BaseTheme) => md.sys.elevation.level2,
-    // md.sys.color.shadow is not in the baseline scheme; `scrim` (black) is the
-    // documented substitute — shadowWithColor re-tints the elevation from it.
-    shadowColor: (md) => md.sys.color.scrim,
+    // md.sys.color.shadow (neutral tone 0, #000000) — shadowWithColor
+    // re-tints the elevation from it.
+    shadowColor: (md) => md.sys.color.shadow,
     shape: "medium",
   },
   // title-small, on-surface-variant.

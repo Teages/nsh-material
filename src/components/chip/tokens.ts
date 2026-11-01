@@ -100,8 +100,9 @@
  * ## Rows NOT defined here (recorded in ./tokens.json)
  *
  * - EVERY set's `*.container.shadow-color` / `elevated.container.shadow-color`
- *   references `md.sys.color.shadow` — a role the vendored sys tree does not
- *   model (the repo-wide shadow ruling) → `notExposed.shadowColor`.
+ *   references `md.sys.color.shadow` — now a real role (neutral tone 0); the
+ *   chip exposes no separate leaf, its shadow follows the tinted
+ *   md.sys.elevation rows → `notExposed.shadowColor`.
  * - `container.surface-tint-layer.color` (assist/suggestion/filter) is
  *   hub-DEPRECATED ("surfaces no longer use surface-tint layers") →
  *   `deprecated.surfaceTintLayer`.

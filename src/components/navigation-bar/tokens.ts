@@ -35,9 +35,9 @@
  *
  * The rows NOT defined here are recorded in ./tokens.json:
  *
- * - `container.shadow-color` references `md.sys.color.shadow`, a role the
- *   vendored sys tree does not model (the repo-wide shadow ruling) →
- *   `notExposed.shadowColor`.
+ * - `container.shadow-color` references `md.sys.color.shadow` (now a real
+ *   role, neutral tone 0), but the hub annotates the row as a bug ("Remove
+ *   any shadows on navigation bars") → `notExposed.shadowColor` stays.
  * - the baseline set's `focus.indicator.{color,thickness,outline.offset}` rows
  *   belong to the retired baseline bar → `deprecated.baseline.focusIndicator`
  *   (the pinned sys thickness/offset values are unpublished `null` rows).

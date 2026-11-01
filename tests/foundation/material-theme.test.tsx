@@ -312,6 +312,29 @@ describe("MaterialTheme sys foundations", () => {
     expect(app.texts()).toContain("probe 19/19");
   });
 
+  test("an elevation row follows the reading scope's shadow color", () => {
+    // The default black is the value the CSS strings bake in: byte-identical.
+    const base = baseThemeFor(null).sys.elevation.level3();
+    expect(base.boxShadow).toBe(
+      "0 4px 8px 3px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.30)",
+    );
+    // A themed Shadow role re-tints every layer of every level; geometry and
+    // per-layer alpha stay.
+    const scoped = baseThemeFor(
+      overrideScope({ sys: { color: { shadow: "#ff0000" } } }),
+    );
+    expect(scoped.sys.elevation.level3().boxShadow).toBe(
+      "0 4px 8px 3px rgba(255, 0, 0, 0.1500), 0 1px 3px rgba(255, 0, 0, 0.3000)",
+    );
+    expect(scoped.sys.elevation.level3().dp).toBe(6);
+    // A direct boxShadow assignment still wins over the derived row.
+    const direct = baseThemeFor(
+      overrideScope({ sys: { elevation: { level3: { boxShadow: "none" } } } }),
+    );
+    expect(direct.sys.elevation.level3().boxShadow).toBe("none");
+    expect(direct.sys.elevation.level3().dp).toBe(6);
+  });
+
   test("md.sys.color.shadow is a real role and a scope address", () => {
     // The hub names Shadow among the color roles; the vendored MCU resolves it
     // as neutral tone 0 (#000000, the value the elevation strings bake in).

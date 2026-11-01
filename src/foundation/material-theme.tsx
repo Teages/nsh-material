@@ -35,7 +35,7 @@ import { BASELINE_REF } from "../color/baseline";
 import { REF_PALETTES, REF_TONES } from "../color/ref";
 import type { RefKey } from "../color/ref";
 import sys from "./tokens/sys.json";
-import { ROLE_NAMES } from "./theme";
+import { ROLE_NAMES, elevationShadow } from "./theme";
 import {
   baselineRole,
   cornerAtScope,
@@ -283,7 +283,19 @@ function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
         if (a === undefined) return { kind: "group", keys: ELEVATION_KEYS };
         if (b !== undefined) return undefined; // fields of a level read through its value
         const row = sys.elevation.levels[a as ElevationLevel];
-        return row === undefined ? undefined : { kind: "value", value: row };
+        if (row === undefined) return undefined;
+        // The row's baked black is re-tinted with the reading scope's
+        // md.sys.color.shadow (a no-op for the default black, exact bytes
+        // preserved) — so every consumer of the elevation ROW follows a
+        // shadow-color theme override. A direct boxShadow assignment still
+        // wins: the resolver merges it over this derived row.
+        return {
+          kind: "derive",
+          run: () => ({
+            dp: row.dp,
+            boxShadow: elevationShadow(row.boxShadow, baseThemeFor(node).sys.color.shadow()),
+          }),
+        };
       }
       // `md.sys.state.<state>.stateLayerOpacity` — the hub path; the data
       // groups all four rows under `stateLayerOpacity`.

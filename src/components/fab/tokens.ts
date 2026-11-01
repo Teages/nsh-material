@@ -117,9 +117,9 @@
  *   primary/secondary/tertiary sets publish them marked [Deprecated]; the
  *   \*-container and extended sets publish none.
  * - **shadow-color**: every applied color set publishes `container.shadow-color`
- *   = `md.sys.color.shadow` in the hub. This repo models no `shadow` role, so
- *   the leaf references `md.sys.color.scrim` (the value the sys elevation
- *   `boxShadow` strings bake in, black) and is consumed by the renderer through
+ *   = `md.sys.color.shadow` in the hub. The role exists in the 35-role baseline
+ *   (neutral tone 0, #000000 — the value the elevation `boxShadow` strings bake
+ *   in) and is consumed by the renderer through
  *   `shadowWithColor(boxShadow, shadowColor)` — a themed shadow color repaints
  *   the shadow instead of being a dead node. Recorded delta in ./tokens.json.
  * - **disabled** has NO hub token rows in any FAB or extended-fab set, and hub
@@ -223,9 +223,8 @@ export interface FabSpecFocusIndicatorTokenContract {
 export interface FabSpecColorwayTokenContract {
   readonly container: {
     readonly color: StaticColor;
-    /** Hub `container.shadow-color` (md.sys.color.shadow); the repo models no
-     * shadow role, so the leaf references md.sys.color.scrim — the color the
-     * elevation strings bake in. */
+    /** Hub `container.shadow-color` (md.sys.color.shadow — neutral tone 0,
+     * #000000, the color the elevation strings bake in). */
     readonly shadowColor: StaticColor;
     readonly elevation: ElevationRow;
   };
@@ -413,7 +412,7 @@ function colorway(
       color: colorRef(container),
       // Hub container.shadow-color = md.sys.color.shadow; scrim is the
       // recorded role substitute (see the header).
-      shadowColor: colorRef("scrim"),
+      shadowColor: colorRef("shadow"),
       elevation: elevationRef("level3"),
     },
     icon: { color: colorRef(content) },
@@ -466,7 +465,7 @@ function extendedColorway(
   return {
     container: {
       color: colorRef(container),
-      shadowColor: colorRef("scrim"),
+      shadowColor: colorRef("shadow"),
       elevation: elevationRef("level3"),
     },
     labelText: { color: colorRef(content) },

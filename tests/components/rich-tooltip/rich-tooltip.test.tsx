@@ -345,7 +345,7 @@ test("data pins: the rich set (palette, geometry, action) is transcribed field-w
   // shadow-color = md.sys.color.shadow — absent from the baseline scheme, so
   // the leaf publishes the documented `scrim` substitute (recorded fallback)
   // and shadowWithColor re-tints the elevation from it.
-  expect(referencedRole(RICH.container.shadowColor)).toBe("sys.color.scrim");
+  expect(referencedRole(RICH.container.shadowColor)).toBe("sys.color.shadow");
   // container.shape = md.sys.shape.corner.medium — moved into the token.
   expect(RICH.container.shape).toBe("medium");
   // …and the JSON keeps no second copy of the three spec rows.

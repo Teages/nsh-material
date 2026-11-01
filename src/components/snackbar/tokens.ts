@@ -28,10 +28,9 @@
  *   rows are consumed: the pill measures the supporting text's laid-out lines
  *   (`onTextLayout`) and selects `withTwoLines` past one line (androidx
  *   Snackbar.kt's `isOneLine` measurement).
- * - **container.shadow-color** is `md.sys.color.shadow`, a role this repo's
- *   baseline scheme does not carry (sys.json: the shadow color is baked into
- *   the `elevation` boxShadow strings; the scheme's `scrim` is the documented
- *   substitute). CONSUMED: `shadowWithColor(elevation.boxShadow, …)` re-tints
+ * - **container.shadow-color** is `md.sys.color.shadow` — a real role of the
+ *   35-role baseline scheme (neutral tone 0, #000000, the rgb the elevation
+ *   strings bake in). CONSUMED: `shadowWithColor(elevation.boxShadow, …)` re-tints
  *   every elevation layer's rgb channels from this row while keeping its
  *   offset/blur/spread/alpha, so a themed shadow color paints.
  * - **action label / icon**: `inverse-primary` label (all states),
@@ -193,9 +192,9 @@ export const SNACKBAR_TOKENS: ComponentDefaults<SnackbarTokenContract> = {
     // STATIC: the hover/focus composites blend the state layers INTO this
     // fill (stateLayerBackground), so it cannot animate.
     color: (md) => md.sys.color.inverseSurface,
-    // md.sys.color.shadow is not in the baseline scheme; the elevation's
-    // baked shadows stand and `scrim` is the recorded substitute.
-    shadowColor: (md) => md.sys.color.scrim,
+    // md.sys.color.shadow (neutral tone 0, #000000 — the rgb the elevation
+    // strings bake in).
+    shadowColor: (md) => md.sys.color.shadow,
     elevation: (md: BaseTheme) => md.sys.elevation.level3,
     shape: DATA.container.shape,
   },

@@ -100,7 +100,11 @@ export function cornerRadius(corner: CornerToken | "full", containerMinSide: num
 /** Elevation level names (sys.json elevation.levels keys). */
 export type ElevationLevel = keyof typeof sys.elevation.levels;
 
-/** The style fragment for an elevation level (empty for level 0). */
+/** The STATIC baseline style fragment for an elevation level (empty for
+ * level 0). Components read the reading-scope row
+ * (`md.sys.elevation.<level>().boxShadow`), whose shadow already follows
+ * `md.sys.color.shadow`; this helper is the data-level reference used by
+ * tests and by code outside any theme scope. */
 export function elevationStyle(level: ElevationLevel): ViewStyle {
   const shadow = sys.elevation.levels[level].boxShadow;
   return shadow ? { boxShadow: shadow } : {};
@@ -133,6 +137,25 @@ export function shadowWithColor(boxShadow: string | null, color: string): string
     }
     return `rgba(${p[0]}, ${p[1]}, ${p[2]}, ${(p[3] * alpha).toFixed(4)})`;
   });
+}
+
+/** An elevation row's `boxShadow` with its baked shadow color replaced by the
+ * reading scope's `md.sys.color.shadow`.
+ *
+ * The sys data's CSS strings bake `rgba(0,0,0,α)` (the spec's Shadow role). The
+ * default color is that same black, and it returns the string UNCHANGED so the
+ * published elevation rows keep their exact bytes; any other theme color
+ * re-tints every layer through [[shadowWithColor]] (geometry and per-layer
+ * alpha preserved). This is the single point that makes a `sys.color.shadow`
+ * override reach every elevation draw (the `md.sys.elevation` rows are
+ * derived in the reading scope), without every component re-tinting itself.
+ */
+export function elevationShadow(boxShadow: string | null, color: string): string | null {
+  if (boxShadow === null) return null;
+  const p = parseHex(color);
+  // Black at full alpha is the value the strings already bake in.
+  if (p !== null && p[0] === 0 && p[1] === 0 && p[2] === 0 && p[3] === 1) return boxShadow;
+  return shadowWithColor(boxShadow, color);
 }
 
 /** Typescale role names (sys.json type.baseline keys). */

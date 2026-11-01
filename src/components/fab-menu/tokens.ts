@@ -65,12 +65,12 @@
  *   in every state; the state layer rides the content color. The per-state
  *   CONTENT rows are therefore published addressable but resolve to the same
  *   value the enabled row paints (./tokens.json `notExposed.stateContentRows`).
- * - **shadow-color**: the hub's `md.sys.color.shadow`. This repo models no
- *   `shadow` role, so the leaf references `md.sys.color.scrim` (the value the
- *   sys elevation strings bake in) and both the close button's and the list
- *   item's shadow are consumed through `shadowWithColor(boxShadow, color)` — a
- *   themed shadow color repaints the shadow instead of being a dead node
- *   (recorded delta, same ruling as ../fab/tokens.ts).
+ * - **shadow-color**: the hub's `md.sys.color.shadow` (neutral tone 0,
+ *   #000000 — the value the elevation strings bake in). Both the close
+ *   button's and the list item's shadow are consumed through
+ *   `shadowWithColor(boxShadow, color)` — a themed shadow color repaints the
+ *   shadow instead of being a dead node (recorded delta, same role as
+ *   ../fab/tokens.ts).
  * - **disabled** has NO rows in any hub fab-menu set and the accessibility
  *   snapshot does not cover disabled items; treatment = the md.sys.state
  *   defaults (container on-surface @0.12, content @0.38), the Button/Fab
@@ -150,9 +150,8 @@ export interface FabMenuCloseButtonColorTokenContract {
   readonly container: {
     /** Static: the View fill AND the `blend(...)` hover/focus base. */
     readonly color: StaticColor;
-    /** Hub `container.shadow-color` (md.sys.color.shadow); the repo models no
-     * shadow role, so the leaf references md.sys.color.scrim — the color the
-     * elevation strings bake in (consumed through `shadowWithColor`). */
+    /** Hub `container.shadow-color` (md.sys.color.shadow — neutral tone 0,
+     * #000000), consumed through `shadowWithColor`. */
     readonly shadowColor: StaticColor;
   };
   /** Static: the Canvas-drawn close Icon paint. */
@@ -321,7 +320,7 @@ function closeButtonColorway(
       color: colorRef(container),
       // Hub container.shadow-color = md.sys.color.shadow; scrim is the
       // recorded role substitute (see the header).
-      shadowColor: colorRef("scrim"),
+      shadowColor: colorRef("shadow"),
     },
     icon: { color: colorRef(content) },
     hovered: closeInteraction(content, "hover", "level4"),
@@ -356,7 +355,7 @@ function listItemColorway(
   return {
     container: {
       color: colorRef(container),
-      shadowColor: colorRef("scrim"),
+      shadowColor: colorRef("shadow"),
     },
     icon: { color: colorRef(content) },
     labelText: { color: colorRef(content) },

@@ -63,11 +63,10 @@
  *   `MenuTokens.ContainerColor` / `ContainerElevation` / `ContainerShape`
  *   agree on all three; its `TonalElevation = Level0` (the tonal role carries
  *   the tint) is the delta.
- * - **shadow color**: `md.sys.color.shadow` is not a role of this repo's
- *   vendored system scheme (the repo-wide shadow ruling), so the default
- *   references `md.sys.color.scrim` (black — the value the elevation rows bake
- *   in) and is CONSUMED through `shadowWithColor(...)`, which re-tints the
- *   elevation row's baked shadow layers. A theme override paints.
+ * - **shadow color**: `md.sys.color.shadow` — a real role of the 35-role
+ *   baseline scheme (neutral tone 0, #000000). The default references it and
+ *   is CONSUMED through `shadowWithColor(...)`, which re-tints the elevation
+ *   row's baked shadow layers. A theme override paints.
  * - **divider**: the hub's two nested rows are deprecated with an explicit
  *   redirect ("Please use the standalone divider component token
  *   md.comp.divider.color / .thickness as a replacement"). The redirect is
@@ -350,10 +349,9 @@ export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
     color: animatedColorRef("surfaceContainer"),
     // md.comp.menu.container.shape = md.sys.shape.corner.extra-small.
     shape: "extraSmall",
-    // md.comp.menu.container.shadow-color = md.sys.color.shadow — not a role
-    // of the vendored scheme; `scrim` (black) is the recorded substitute and
-    // is CONSUMED by shadowWithColor (see the header).
-    shadowColor: colorRef("scrim"),
+    // md.comp.menu.container.shadow-color = md.sys.color.shadow (a real role,
+    // neutral tone 0) — CONSUMED by shadowWithColor (see the header).
+    shadowColor: colorRef("shadow"),
     // md.comp.menu.container.elevation = md.sys.elevation.level2.
     elevation: (md) => md.sys.elevation.level2,
   },

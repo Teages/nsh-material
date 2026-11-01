@@ -30,9 +30,10 @@
  *
  * (25 of the hub's 27 rows — the two rows NOT defined here are recorded in
  * ./tokens.json `notExposed`: `container.shadow-color` references
- * `md.sys.color.shadow`, a role the vendored sys tree does not model (the
- * repo-wide shadow ruling), and `container.surface-tint-layer.color` is the
- * hub's own DEPRECATED tint-layer row — neither is invented here.)
+ * `md.sys.color.shadow` (now a real role, neutral tone 0; the item's shadow
+ * follows the tinted md.sys.elevation row, but no separate per-item leaf is
+ * exposed) and `container.surface-tint-layer.color` is the hub's own
+ * DEPRECATED tint-layer row — neither is invented here.)
  *
  * The measurement tables (leading/trailing/vertical padding, item spacing,
  * small-item 40–56dp clamp, dynamic large/medium widths, the 9:16…16:9

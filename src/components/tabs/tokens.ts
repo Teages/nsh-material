@@ -94,10 +94,10 @@
  *   ContainerElevation). The primary set's
  *   `with-icon-and-label-text.container.height` = 64dp is the row the renderer
  *   applies when a tab stacks its icon over the label. The secondary set's
- *   `container.shadow-color` row is ruled out library-wide (the md.sys shadow
- *   role is not modelled and level0 draws no shadow), so the secondary set
- *   transcribes 34 of the hub's 35 rows; recorded in ./tokens.json
- *   `container.shadowColorRuling`.
+ *   `container.shadow-color` row stays recorded-not-applied: the md.sys
+ *   shadow role now exists, but the tab's level0 draws no shadow, so the
+ *   secondary set transcribes 34 of the hub's 35 rows; recorded in
+ *   ./tokens.json `container.shadowColorRuling`.
  * - **active indicator shape**: the hub prints "rounded corners 3dp" and the
  *   §Measurements table "3, 3, 0, 0" — the renderer applies the per-corner
  *   value (top corners only), which is why `activeIndicator.shape` is a single
