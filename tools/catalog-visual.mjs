@@ -10,7 +10,9 @@
  *   5. asserts the expected data-testid before every screenshot.
  *
  * Output: artifacts/catalog/*.png + artifacts/catalog/manifest.json.
- * Exit 0 only when every capture asserted; exit 1 on the first missing page.
+ * Exit 0 only when every capture asserted; exit 1 on the first missing page
+ * (or on the first pixel check the state shots fail: those decode the PNG in
+ * process and compare what the engine painted with the token values).
  *
  * Requirements: Node 24+ (built-in WebSocket/fetch, zero dependencies) and
  * a system Chrome/Chromium (override with CHROME_PATH).
@@ -29,6 +31,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { inflateSync } from 'node:zlib'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT_DIR = join(REPO, '.nsh', 'out', 'nsh-md3e')
@@ -628,6 +631,187 @@ async function scrollTo(tid) {
   await settle(400)
 }
 
+// ---------------------------------------------------------------------------
+// Pixel evidence — decode a captured PNG in process (no dependencies) and
+// read the actual colors the engine painted. Text spans, resolved token nodes
+// and geometry are evidence of what the components ASKED for; only a decoded
+// pixel shows what a state layer, a shadow or a scoped scheme did on screen.
+// ---------------------------------------------------------------------------
+
+/** Decodes an 8-bit RGB/RGBA, non-interlaced PNG (what Chrome captures). */
+function decodePng(buf) {
+  if (buf.length < 8 || buf.readUInt32BE(0) !== 0x89504E47)
+    throw new Error('not a PNG')
+  let off = 8
+  let width = 0
+  let height = 0
+  let bitDepth = 0
+  let colorType = 0
+  const idat = []
+  while (off + 8 <= buf.length) {
+    const len = buf.readUInt32BE(off)
+    const type = buf.toString('ascii', off + 4, off + 8)
+    const data = buf.subarray(off + 8, off + 8 + len)
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0)
+      height = data.readUInt32BE(4)
+      bitDepth = data[8]
+      colorType = data[9]
+      if (data[12] !== 0)
+        throw new Error('interlaced PNG unsupported')
+    }
+    else if (type === 'IDAT') {
+      idat.push(data)
+    }
+    else if (type === 'IEND') {
+      break
+    }
+    off += 12 + len
+  }
+  if (bitDepth !== 8)
+    throw new Error(`PNG bit depth ${bitDepth} unsupported`)
+  const channels = colorType === 6
+    ? 4
+    : colorType === 2
+      ? 3
+      : 0
+  if (channels === 0)
+    throw new Error(`PNG color type ${colorType} unsupported`)
+  const raw = inflateSync(Buffer.concat(idat))
+  const stride = width * channels
+  const out = Buffer.alloc(height * stride)
+  let pos = 0
+  for (let y = 0; y < height; y += 1) {
+    const filter = raw[pos]
+    pos += 1
+    const line = raw.subarray(pos, pos + stride)
+    pos += stride
+    const cur = out.subarray(y * stride, (y + 1) * stride)
+    const prev = y > 0
+      ? out.subarray((y - 1) * stride, y * stride)
+      : null
+    for (let x = 0; x < stride; x += 1) {
+      const a = x >= channels
+        ? cur[x - channels]
+        : 0
+      const b = prev ? prev[x] : 0
+      const c = prev && x >= channels
+        ? prev[x - channels]
+        : 0
+      const v = line[x]
+      let value
+      if (filter === 0) {
+        value = v
+      }
+      else if (filter === 1) {
+        value = v + a
+      }
+      else if (filter === 2) {
+        value = v + b
+      }
+      else if (filter === 3) {
+        value = v + ((a + b) >> 1)
+      }
+      else if (filter === 4) {
+        const p = a + b - c
+        const pa = Math.abs(p - a)
+        const pb = Math.abs(p - b)
+        const pc = Math.abs(p - c)
+        value = v + (pa <= pb && pa <= pc
+          ? a
+          : pb <= pc
+            ? b
+            : c)
+      }
+      else {
+        throw new Error(`PNG filter ${filter} unsupported`)
+      }
+      cur[x] = value & 0xFF
+    }
+  }
+  return { width, height, channels, data: out }
+}
+
+/**
+ * The most frequent color of a crop: the fill a region is dominated by.
+ * (A single pixel can land on a glyph's antialiasing; the mode cannot.)
+ */
+function modeColor(img) {
+  const counts = new Map()
+  const { width, height, channels, data } = img
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const i = (y * width + x) * channels
+      const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2]
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+  }
+  let best = 0
+  let bestCount = -1
+  for (const [key, count] of counts) {
+    if (count > bestCount) {
+      best = key
+      bestCount = count
+    }
+  }
+  const hex = `#${best.toString(16).padStart(6, '0')}`
+  return { hex, share: bestCount / (width * height), distinct: counts.size }
+}
+
+/** Captures and decodes a region of the current viewport (CSS px). */
+async function cropOf(rect) {
+  const x = Math.max(0, Math.round(rect.x))
+  const y = Math.max(0, Math.round(rect.y))
+  const width = Math.max(1, Math.round(rect.width))
+  const height = Math.max(1, Math.round(rect.height))
+  const shot = await send('Page.captureScreenshot', {
+    format: 'png',
+    fromSurface: true,
+    clip: { x, y, width, height, scale: 1 },
+  })
+  const png = Buffer.from(shot.data, 'base64')
+  return {
+    png,
+    base64: shot.data,
+    img: decodePng(png),
+    crop: { x, y, width, height },
+  }
+}
+
+/** The live viewport rect of one test id (read AFTER any scroll). */
+async function rectOf(tid) {
+  await waitFor(tidExists(tid), 15000, `test id ${tid}`)
+  const raw = await evalJs(`(() => {
+    const el = document.querySelector('[data-testid="${tid}"]');
+    if (!el) return "null";
+    const b = el.getBoundingClientRect();
+    return JSON.stringify({ x: b.x, y: b.y, width: b.width, height: b.height });
+  })()`)
+  if (raw === 'null')
+    throw new Error(`missing test id ${tid}`)
+  return JSON.parse(raw)
+}
+
+/** Parks the pointer where nothing interactive lives (top-left chrome). */
+async function mouseAway() {
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 })
+  await pump()
+}
+
+/** One Tab press through CDP (the app's own key handling sees a real key). */
+async function pressTab() {
+  const key = {
+    key: 'Tab',
+    code: 'Tab',
+    windowsVirtualKeyCode: 9,
+    nativeVirtualKeyCode: 9,
+  }
+  await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...key })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', ...key })
+  await pump()
+  await sleep(120)
+}
+
 async function assertTids(tids) {
   for (const tid of tids) await waitFor(tidExists(tid), 12000, `assert test id ${tid}`)
 }
@@ -721,6 +905,62 @@ async function shot(name, { width, height, scheme, page, status = 'section', ass
   })
   passedCount += 1
   console.log(`PASS ${passedCount} ${name} (${width}x${height} ${scheme}, status=${status}, ${tids.join(', ')}) — ${file}`)
+}
+
+/**
+ * A capture whose page is DRIVEN first and whose evidence is the decoded
+ * pixels of a region, not a test id: hover/focus/pressed layers, a shadow
+ * under a card, a scoped scheme swap. `probe` returns the checks (each must
+ * hold) plus the crops to keep next to the screenshot.
+ */
+async function stateShot(name, { width, height, scheme, page, status = 'ready', assert: tids, scrollTo: scrollTid, probe }) {
+  if (ONLY !== null && !ONLY.test(name)) {
+    console.log(`SKIP ${name} (ONLY=${ONLY.source})`)
+    return
+  }
+  await assertTids(tids)
+  const assertions = await assertStatus(name, status)
+  if (scrollTid)
+    await scrollTo(scrollTid)
+  else await settle(300)
+  await settle(300)
+  const evidence = await probe()
+  const checks = evidence.checks ?? []
+  const failed = checks.filter(c => !c.ok)
+  if (failed.length)
+    throw new Error(`${name}: ${failed.map(c => `${c.label} — ${c.detail}`).join('; ')}`)
+  const png = await send('Page.captureScreenshot', { format: 'png', fromSurface: true })
+  const file = join(ARTIFACTS, `${name}.png`)
+  writeFileSync(file, Buffer.from(png.data, 'base64'))
+  const crops = (evidence.crops ?? []).map((crop) => {
+    const cropFile = join(ARTIFACTS, `${name}-${crop.name}.png`)
+    writeFileSync(cropFile, crop.png)
+    return {
+      name: crop.name,
+      file: `artifacts/catalog/${name}-${crop.name}.png`,
+      crop: crop.crop,
+      mode: crop.mode,
+    }
+  })
+  captures.push({
+    file: `artifacts/catalog/${name}.png`,
+    width,
+    height,
+    scheme,
+    page,
+    status,
+    testIds: tids,
+    assertions: [
+      ...assertions,
+      ...checks.map(c => `${c.label} (${c.detail})`),
+    ],
+    pixels: evidence.pixels ?? [],
+    ...(crops.length
+      ? { crops }
+      : {}),
+  })
+  passedCount += 1
+  console.log(`PASS ${passedCount} ${name} (${width}x${height} ${scheme}, ${checks.length} pixel check(s), ${tids.join(', ')}) — ${file}`)
 }
 
 async function runMatrix(url) {
@@ -1259,6 +1499,418 @@ async function runTimePickerCaptures() {
 }
 
 // ---------------------------------------------------------------------------
+// Pixel-evidence matrix: the states the test-id captures cannot show
+// ---------------------------------------------------------------------------
+
+/**
+ * Tokens -> pixels. Every check below compares what the engine PAINTED with
+ * a value the library resolved: a state layer must move the fill, a hover
+ * layer must leave it again, a shadow must darken the surface under an
+ * elevated card and not under a filled one, a scoped scheme swap must
+ * repaint the same Button, and a themed hairline must show the token's own
+ * color.
+ */
+async function runPixelEvidence(url) {
+  const baseline = JSON.parse(
+    readFileSync(join(REPO, 'src', 'foundation', 'tokens', 'color.json'), 'utf8'),
+  )
+  const baselineLight = baseline.light
+
+  // 1. Button state layers read off the filled Button's own pixels.
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'buttons', 1200)
+  await stateShot('1200-light-buttons-states', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Buttons — rest / hover / focus / pressed, sampled from pixels',
+    assert: ['detail-page', 'demo-buttons-filled'],
+    scrollTo: 'demo-buttons-filled',
+    probe: async () => {
+      const rect = await rectOf('demo-buttons-filled')
+      const centre = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+
+      await mouseAway()
+      await settle(320)
+      const rest = await cropOf(rect)
+
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: centre.x, y: centre.y })
+      await settle(320)
+      const hover = await cropOf(rect)
+
+      await send('Input.dispatchMouseEvent', {
+        type: 'mousePressed',
+        x: centre.x,
+        y: centre.y,
+        button: 'left',
+        clickCount: 1,
+      })
+      await sleep(220)
+      await pump()
+      const pressed = await cropOf(rect)
+      await send('Input.dispatchMouseEvent', {
+        type: 'mouseReleased',
+        x: centre.x,
+        y: centre.y,
+        button: 'left',
+        clickCount: 1,
+      })
+
+      await mouseAway()
+      await settle(700)
+      const released = await cropOf(rect)
+
+      const restMode = modeColor(rest.img)
+      const hoverMode = modeColor(hover.img)
+      const pressedMode = modeColor(pressed.img)
+      const releasedMode = modeColor(released.img)
+      return {
+        crops: [
+          {
+            name: 'rest',
+            png: rest.png,
+            crop: rest.crop,
+            mode: restMode.hex,
+          },
+          {
+            name: 'hover',
+            png: hover.png,
+            crop: hover.crop,
+            mode: hoverMode.hex,
+          },
+          {
+            name: 'pressed',
+            png: pressed.png,
+            crop: pressed.crop,
+            mode: pressedMode.hex,
+          },
+          {
+            name: 'released',
+            png: released.png,
+            crop: released.crop,
+            mode: releasedMode.hex,
+          },
+        ],
+        pixels: [
+          {
+            label: 'button.rest',
+            hex: restMode.hex,
+            share: Number(restMode.share.toFixed(2)),
+          },
+          {
+            label: 'button.hover',
+            hex: hoverMode.hex,
+            share: Number(hoverMode.share.toFixed(2)),
+          },
+          {
+            label: 'button.pressed',
+            hex: pressedMode.hex,
+            share: Number(pressedMode.share.toFixed(2)),
+          },
+          {
+            label: 'button.released',
+            hex: releasedMode.hex,
+            share: Number(releasedMode.share.toFixed(2)),
+          },
+        ],
+        checks: [
+          {
+            label: 'rest fill is the baseline primary',
+            ok: restMode.share > 0.5 && restMode.hex === baselineLight.primary,
+            detail: `mode ${restMode.hex} at ${(restMode.share * 100).toFixed(0)}% vs md.sys.color.primary ${baselineLight.primary}`,
+          },
+          {
+            label: 'hover paints the 8% state layer',
+            ok: hoverMode.hex !== restMode.hex,
+            detail: `rest ${restMode.hex} -> hover ${hoverMode.hex}`,
+          },
+          {
+            label: 'pressed paints its own (10%) layer',
+            ok: pressedMode.hex !== restMode.hex && pressedMode.hex !== hoverMode.hex,
+            detail: `hover ${hoverMode.hex} -> pressed ${pressedMode.hex}`,
+          },
+          {
+            label: 'the layer leaves with the pointer',
+            ok: releasedMode.hex === restMode.hex,
+            detail: `released ${releasedMode.hex} vs rest ${restMode.hex}`,
+          },
+        ],
+      }
+    },
+  })
+
+  // 1b. Keyboard focus: the first Tab stop of the page, sampled from its own
+  //     pixels — the focus layer must repaint the fill, and the fill must come
+  //     back once the focus moves on.
+  //
+  //     Sampling the FIRST Tab stop (instead of a named Button) keeps the
+  //     check independent of the runtime's tab order: the walk starts at the
+  //     first focusable the viewport shows, so a Hard-coded "press Tab twice
+  //     to reach X" would be pinned to one scroll position. Observed here:
+  //     after scrolling an example into view, the first stop is the NEXT
+  //     Button of the list (filled -> elevated, tonal -> outlined); why the
+  //     scrolled-to Button itself is skipped is UNVERIFIED and not claimed.
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'buttons', 1200)
+  await stateShot('1200-light-buttons-focus', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Buttons — keyboard focus layer on the first Tab stop (sampled pixels)',
+    assert: ['detail-page', 'demo-buttons-tonal'],
+    scrollTo: 'demo-buttons-tonal',
+    probe: async () => {
+      await mouseAway()
+      await pressTab()
+      const focusedTid = await evalJs(`(() => {
+        const el = document.activeElement;
+        const host = el && el.closest ? el.closest('[data-testid]') : null;
+        return host ? host.getAttribute('data-testid') : null;
+      })()`)
+      if (!focusedTid)
+        throw new Error('the first Tab did not land on any test-id element')
+      await settle(360)
+      await scrollTo(focusedTid)
+      await mouseAway()
+      await settle(320)
+      const focusRect = await rectOf(focusedTid)
+      const focus = await cropOf(focusRect)
+
+      // Move the focus to the next stop: the same Button is now at rest.
+      await pressTab()
+      await settle(420)
+      await scrollTo(focusedTid)
+      await mouseAway()
+      await settle(320)
+      const rest = await cropOf(await rectOf(focusedTid))
+
+      const focusMode = modeColor(focus.img)
+      const restMode = modeColor(rest.img)
+      return {
+        crops: [
+          {
+            name: 'focus',
+            png: focus.png,
+            crop: focus.crop,
+            mode: focusMode.hex,
+          },
+          {
+            name: 'rest',
+            png: rest.png,
+            crop: rest.crop,
+            mode: restMode.hex,
+          },
+        ],
+        pixels: [
+          {
+            label: 'focusStop',
+            hex: focusedTid,
+          },
+          {
+            label: 'button.keyboardFocus',
+            hex: focusMode.hex,
+          },
+          {
+            label: 'button.rest',
+            hex: restMode.hex,
+          },
+        ],
+        checks: [
+          {
+            label: 'the focus state layer repaints the fill',
+            ok: focusMode.hex !== restMode.hex,
+            detail: `${focusedTid}: rest ${restMode.hex} -> focus ${focusMode.hex}`,
+          },
+          {
+            label: 'the fill comes back once the focus moves on',
+            ok: restMode.share > 0.4,
+            detail: `rest ${restMode.hex} at ${(restMode.share * 100).toFixed(0)}% of the ${focusedTid} box`,
+          },
+        ],
+      }
+    },
+  })
+
+  // 2. A scoped scheme (dynamic color) repaints the same Button.
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('styles', 'dynamic-color', 1200)
+  await stateShot('1200-light-dynamic-color-scope', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Dynamic color — a content-derived scheme repaints a scoped Button',
+    assert: ['detail-page', 'demo-dynamic-color-button', 'demo-dynamic-color-next'],
+    scrollTo: 'demo-dynamic-color-preview',
+    probe: async () => {
+      const beforeRect = await rectOf('demo-dynamic-color-button')
+      await mouseAway()
+      await settle(320)
+      const before = await cropOf(beforeRect)
+      await pressTestId('demo-dynamic-color-next')
+      await settle(800)
+      // The press scrolls the control into view: re-read the rect before the
+      // second crop so both samples cover the SAME button, not a stale box.
+      const afterRect = await rectOf('demo-dynamic-color-button')
+      await mouseAway()
+      await settle(320)
+      const after = await cropOf(afterRect)
+      const beforeMode = modeColor(before.img)
+      const afterMode = modeColor(after.img)
+      return {
+        crops: [
+          {
+            name: 'before',
+            png: before.png,
+            crop: before.crop,
+            mode: beforeMode.hex,
+          },
+          {
+            name: 'after',
+            png: after.png,
+            crop: after.crop,
+            mode: afterMode.hex,
+          },
+        ],
+        pixels: [
+          { label: 'scopedButton.before', hex: beforeMode.hex },
+          { label: 'scopedButton.after', hex: afterMode.hex },
+        ],
+        checks: [
+          {
+            label: 'the scoped Button rests on the scheme primary (not the baseline one)',
+            ok: beforeMode.share > 0.5 && beforeMode.hex !== baselineLight.primary,
+            detail: `scoped ${beforeMode.hex} vs baseline md.sys.color.primary ${baselineLight.primary}`,
+          },
+          {
+            label: 'switching the source color repaints the Button',
+            ok: afterMode.hex !== beforeMode.hex,
+            detail: `${beforeMode.hex} -> ${afterMode.hex}`,
+          },
+        ],
+      }
+    },
+  })
+
+  // 3. Elevation: a shadow darkens the surface under an elevated card and
+  //    the filled card at level0 leaves it alone.
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'cards', 1200)
+  await stateShot('1200-light-cards-elevation', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Cards — level1 shadow pixels vs the level0 filled card',
+    assert: ['detail-page', 'demo-card-elevated-static', 'demo-card-filled-static'],
+    probe: async () => {
+      const samples = {}
+      const crops = []
+      for (const variant of ['elevated', 'filled']) {
+        await scrollTo(`demo-card-${variant}-static`)
+        const rect = await rectOf(`demo-card-${variant}-static`)
+        const shadowRect = {
+          x: rect.x + 32,
+          y: rect.y + rect.height + 1,
+          width: Math.max(24, rect.width - 64),
+          height: 3,
+        }
+        const bgRect = {
+          x: rect.x + 32,
+          y: Math.max(0, rect.y - 14),
+          width: Math.max(24, rect.width - 64),
+          height: 6,
+        }
+        const shadow = await cropOf(shadowRect)
+        const bg = await cropOf(bgRect)
+        const shadowMode = modeColor(shadow.img)
+        const bgMode = modeColor(bg.img)
+        samples[variant] = { shadow: shadowMode.hex, bg: bgMode.hex }
+        crops.push({
+          name: `${variant}-under`,
+          png: shadow.png,
+          crop: shadow.crop,
+          mode: shadowMode.hex,
+        })
+      }
+      const elevated = samples.elevated
+      const filled = samples.filled
+      return {
+        crops,
+        pixels: [
+          { label: 'elevated.under', hex: elevated.shadow },
+          { label: 'elevated.surface', hex: elevated.bg },
+          { label: 'filled.under', hex: filled.shadow },
+          { label: 'filled.surface', hex: filled.bg },
+        ],
+        checks: [
+          {
+            label: 'the elevated card casts a shadow (its underside is not the surface)',
+            ok: elevated.shadow !== elevated.bg,
+            detail: `under ${elevated.shadow} vs surface ${elevated.bg}`,
+          },
+          {
+            label: 'the level0 filled card casts none',
+            ok: filled.shadow === filled.bg,
+            detail: `under ${filled.shadow} vs surface ${filled.bg}`,
+          },
+        ],
+      }
+    },
+  })
+
+  // 4. A consumed component token on screen: the side-sheet divider hairline
+  //    must show md.sys.color.outline, not the sheet surface.
+  await freshHome(url, 1200, 900, 'light')
+  await openDetail('components', 'side-sheets', 1200)
+  await stateShot('1200-light-side-sheet-divider', {
+    width: 1200,
+    height: 900,
+    scheme: 'light',
+    page: 'Side sheets — the opt-in divider hairline (docked.divider.color)',
+    assert: ['detail-page', 'demo-side-sheet-standard-divider', 'demo-side-sheet-standard'],
+    scrollTo: 'demo-side-sheet-standard',
+    probe: async () => {
+      const rect = await rectOf('demo-side-sheet-standard-divider')
+      const hairline = await cropOf({
+        x: rect.x + 8,
+        y: rect.y + Math.max(0, Math.floor(rect.height / 2)),
+        width: Math.max(16, rect.width - 16),
+        height: 1,
+      })
+      const surfaceRect = await rectOf('demo-side-sheet-standard')
+      const surface = await cropOf({
+        x: surfaceRect.x + 8,
+        y: surfaceRect.y + 8,
+        width: 16,
+        height: 6,
+      })
+      const hairlineMode = modeColor(hairline.img)
+      const surfaceMode = modeColor(surface.img)
+      return {
+        crops: [
+          {
+            name: 'hairline',
+            png: hairline.png,
+            crop: hairline.crop,
+            mode: hairlineMode.hex,
+          },
+        ],
+        pixels: [
+          { label: 'divider', hex: hairlineMode.hex },
+          { label: 'sheet.surface', hex: surfaceMode.hex },
+        ],
+        checks: [
+          {
+            label: 'the divider paints md.sys.color.outline',
+            ok: hairlineMode.hex === baselineLight.outline,
+            detail: `painted ${hairlineMode.hex} vs md.sys.color.outline ${baselineLight.outline} (sheet surface ${surfaceMode.hex})`,
+          },
+        ],
+      }
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 
@@ -1307,6 +1959,7 @@ try {
   console.log(`CDP attached on 127.0.0.1:${port}`)
 
   await runMatrix(appUrl)
+  await runPixelEvidence(appUrl)
   console.log(`ALL CAPTURES PASSED — ${passedCount} screenshots`)
 }
 catch (err) {

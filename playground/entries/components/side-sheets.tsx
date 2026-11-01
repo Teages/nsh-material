@@ -61,6 +61,10 @@ function StandardSideSheetDemo() {
             { label: "Apply", onPress: () => applied.update((n) => n + 1) },
             { label: "Reset", onPress: () => applied.set(0) },
           ]}
+          // The hub calls the separator conditional and the catalog shows the
+          // enabled case: docked.divider.color (outline) paints the hairline
+          // above the pinned action row.
+          divider
           onDismiss={() => {
             dismissed.update((n) => n + 1);
             open.set(false);

@@ -14,6 +14,25 @@ It proves: compact/medium/expanded home layouts, light/dark system schemes,
 ready detail pages, missing/partial placeholders, both color-role columns at
 both schemes, and narrow push → back → pop.
 
+### Pixel evidence (`runPixelEvidence`)
+
+The test-id captures prove a page MOUNTED; they cannot see what it painted.
+The `1200-light-*` state shots therefore decode the screenshot in process
+(`node:zlib` inflate + PNG unfilter, no dependencies) and assert the colors
+the engine actually drew — the layer a hover/focus/press adds and removes,
+an elevated card's shadow against the filled card's missing one, a scoped
+dynamic-color scheme repainting the same Button, and the side-sheet divider
+hairline showing `md.sys.color.outline` (read from
+`src/foundation/tokens/color.json`, so token ↔ pixel cannot drift). Each
+state shot writes the full screenshot plus one crop per sampled state and
+records every observed `#rrggbb` in the manifest (`captures[].pixels`,
+`captures[].crops`), so a reviewer can read the value as well as look at it.
+
+Boundaries this evidence does NOT cover: glyph/type rendering (text is read
+through `nsh/test` spans), canvas-drawn icons, and anything below the
+sampled region. A state shot samples the MODE color of a region, not a
+single pixel: an antialiased glyph edge cannot flake the check.
+
 Prerequisites: **Node 24+** (built-in WebSocket/fetch, zero dependencies) and
 a system Google Chrome/Chromium.
 
