@@ -46,6 +46,10 @@ const app = defineMaterialTheme<{
 });
 
 const GREEN = "#00ff00";
+/** A distinctive focus elevation row: the card's state style reads
+ * `focus.container.elevation`, so an override here must resolve through the
+ * provider scope (the fixture prints the resolved boxShadow). */
+const FOCUS_ROW = { dp: 12, boxShadow: "override-focus-shadow" };
 /** A real native graph node used as a Card disabled background/border
  * override; the token layer must hand it back by identity. */
 const NATIVE = createAnimatedValue(0).interpolate({
@@ -72,6 +76,9 @@ function CardProbe(props: { prefix: string }) {
       <Text testID={`fx-${props.prefix}-token`}>
         {`${props.prefix} token ${md.comp.filledCard.container.color()}`}
       </Text>
+      <Text testID={`fx-${props.prefix}-focus-elevation`}>
+        {`${props.prefix} focus ${md.comp.filledCard.focus.container.elevation().boxShadow}`}
+      </Text>
       <Text testID={`fx-${props.prefix}-disabled-native`}>
         {`${props.prefix} native ${outlined.outline.color() === NATIVE}/${
           md.comp.outlinedCard.outline.color() === NATIVE
@@ -89,7 +96,10 @@ function App() {
         <app.Provider
           overrides={{
             comp: {
-              filledCard: { container: { color: GREEN } },
+              filledCard: {
+                container: { color: GREEN },
+                focus: { container: { elevation: FOCUS_ROW } },
+              },
               // The ENABLED outline is the animated leaf: a native node
               // override must come back by identity.
               outlinedCard: { outline: { color: NATIVE } },

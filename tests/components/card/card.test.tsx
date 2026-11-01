@@ -29,6 +29,12 @@ import type { AnimatedNode } from "nsh";
 import { tokenPath } from "../../../src/foundation/material-theme";
 
 import { CARD_TOKENS, CARD_TOKEN_NAMES } from "../../../src/components/card/tokens";
+import {
+  cardActiveStyle,
+  cardDisabledStyle,
+  cardFocusStyle,
+  cardHoverStyle,
+} from "../../../src/components/card/styles";
 import type { CardTokenContract, CardVariantTokenContract } from "../../../src/components/card/tokens";
 import { componentTokenTree } from "../../../src/foundation/component-tokens";
 import type { ComponentOverrides } from "../../../src/foundation/define-theme";
@@ -311,6 +317,98 @@ test("data pins: geometry (corner medium 12, 16dp paddings) and the elevation le
   expect(variant.outlined.outlineWidth).toBe(1);
   expect(variant.filled.outlineWidth).toBe(0);
   expect(variant.elevated.outlineWidth).toBe(0);
+});
+
+test("state styles consume each state's OWN elevation row (focus/disabled included)", () => {
+  // Distinct fake rows: if a builder wired the wrong state (or rest) to a
+  // style, the shadow below catches it. The component renders these same
+  // builders for hover/focus/active/disabled, so this pins the state → row
+  // mapping rather than only the token tree's shape.
+  const rows = {
+    hover: { dp: 9, boxShadow: "hover-row" },
+    focus: { dp: 8, boxShadow: "focus-row" },
+    pressed: { dp: 7, boxShadow: "pressed-row" },
+    disabled: { dp: 6, boxShadow: "disabled-row" },
+  };
+  expect(cardHoverStyle("#000000", rows.hover)).toEqual({
+    backgroundColor: "#000000",
+    boxShadow: "hover-row",
+  });
+  expect(cardFocusStyle("#111111", rows.focus, "#ff0000")).toEqual({
+    backgroundColor: "#111111",
+    boxShadow: "focus-row",
+    borderColor: "#ff0000",
+  });
+  expect(cardActiveStyle(rows.pressed, "#00ff00")).toEqual({
+    boxShadow: "pressed-row",
+    borderColor: "#00ff00",
+  });
+  expect(cardDisabledStyle("#ffffff", "#0000ff", rows.disabled)).toEqual({
+    backgroundColor: "#ffffff",
+    borderColor: "#0000ff",
+    boxShadow: "disabled-row",
+  });
+  // A shadowless row (level 0) must CLEAR the shadow, not leave the hover
+  // lift in place; absent container/border channels stay absent (filled and
+  // elevated cards, the outlined card's kept container).
+  expect(cardFocusStyle("#000000", { dp: 0, boxShadow: null }, undefined)).toEqual({
+    backgroundColor: "#000000",
+    boxShadow: "none",
+  });
+  expect(cardDisabledStyle(undefined, undefined, { dp: 0, boxShadow: null })).toEqual({
+    boxShadow: "none",
+  });
+});
+
+test("a scoped app override of a card state's elevation changes the value its state style is built from", async () => {
+  const app = await open("../../../playground/fixtures/component-tokens-card.tsx");
+  // Base scope: filled focus elevation = md.sys.elevation.level0 (session
+  // default `boxShadow: null`).
+  expect(app.texts()).toContain("base focus null");
+  // Nested provider override: `md.comp.filledCard.focus.container.elevation`
+  // is the node the card's focusStyle reads — the override resolves to it.
+  expect(app.texts()).toContain("ov focus override-focus-shadow");
+});
+
+test("the REAL card tables feed the state styles from the right elevation rows", () => {
+  // Resolve the definitions through the same token tree the card binds, then
+  // compare each state style's shadow with the session elevation row the hub
+  // names (elevated: rest L1, hover L2, focus/pressed/disabled L1).
+  type VariantDefaults = ComponentDefaults<CardVariantTokenContract>;
+  const elevated = componentTokenTree(
+    CARD_TOKENS.elevated as VariantDefaults,
+    null,
+    CARD_TOKEN_NAMES.elevated,
+  );
+  const filled = componentTokenTree(
+    CARD_TOKENS.filled as VariantDefaults,
+    null,
+    CARD_TOKEN_NAMES.filled,
+  );
+  expect(cardHoverStyle("#000000", elevated.hover.container.elevation()).boxShadow).toBe(
+    elevationStyle("level2").boxShadow,
+  );
+  expect(cardFocusStyle("#000000", elevated.focus.container.elevation(), undefined).boxShadow).toBe(
+    elevationStyle("level1").boxShadow,
+  );
+  expect(cardActiveStyle(elevated.pressed.container.elevation(), undefined).boxShadow).toBe(
+    elevationStyle("level1").boxShadow,
+  );
+  expect(cardDisabledStyle(undefined, undefined, elevated.disabled.container.elevation()).boxShadow).toBe(
+    elevationStyle("level1").boxShadow,
+  );
+  // Filled/outlined stay shadowless outside hover; the "none" channel is how
+  // focus/pressed/disabled cancel the lift.
+  expect(cardHoverStyle("#000000", filled.hover.container.elevation()).boxShadow).toBe(
+    elevationStyle("level1").boxShadow,
+  );
+  expect(cardFocusStyle("#000000", filled.focus.container.elevation(), undefined).boxShadow).toBe(
+    "none",
+  );
+  expect(cardActiveStyle(filled.pressed.container.elevation(), undefined).boxShadow).toBe("none");
+  expect(cardDisabledStyle(undefined, undefined, filled.disabled.container.elevation()).boxShadow).toBe(
+    "none",
+  );
 });
 
 test("data pins: the sets are spec-named component tokens (md.comp.<variant>Card.*), no JSON color columns", () => {

@@ -10,7 +10,9 @@
  * non-color data from ./tokens.json: corner medium (12dp), 16dp side
  * paddings, the per-state elevation rows (rest at L0/L1/L0, lifting ONE
  * level on HOVER; focus/pressed/disabled stay at rest) and the outlined
- * 1dp border width.
+ * 1dp border width. Every state style is built by ./styles from THAT state's
+ * elevation row, so overriding `focus.container.elevation` (or the disabled
+ * row) changes what focus/disabled draws, not only what the token tree reads.
  * - The hub ships THREE card sets (md.comp.filled/elevated/outlined-card,
  *   25/25/31 tokens); the hub defines NO Expressive card forms beyond the
  *   classic trio (guidelines name only the container-transform motion
@@ -52,6 +54,7 @@ import {
   type CardTokenContract,
   type CardVariantTokenContract,
 } from "./tokens";
+import { cardActiveStyle, cardDisabledStyle, cardFocusStyle, cardHoverStyle } from "./styles";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { ComponentDefaults } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
@@ -150,9 +153,6 @@ export function Card(props: CardProps) {
     const color = row.color();
     return color === null ? undefined : withAlpha(color as string, row.opacity());
   };
-  const shadow = (row: { boxShadow: string | null }) =>
-    row.boxShadow === null ? {} : { boxShadow: row.boxShadow };
-
   /** Press handlers only run for actionable, enabled cards (the ripple
    * instance is inert otherwise). */
   const onTouchStart = (e: GestureResponderEvent) => {
@@ -194,7 +194,7 @@ export function Card(props: CardProps) {
           backgroundColor: container(),
           borderWidth: t.outline.width(),
           borderColor: t.outline.color() ?? undefined,
-          ...shadow(t.container.elevation()),
+          boxShadow: t.container.elevation().boxShadow ?? undefined,
           // Clips the (non-Android) ink at the morphing rounded frame.
           overflow: "hidden",
           transitionProperty: "backgroundColor, borderColor, boxShadow",
@@ -204,42 +204,38 @@ export function Card(props: CardProps) {
       ]}
       hoverStyle={
         props.onPress
-          ? {
-              backgroundColor: hoverLayer(),
-              ...shadow(t.hover.container.elevation()),
-            }
+          ? cardHoverStyle(hoverLayer(), t.hover.container.elevation())
           : undefined
       }
       focusStyle={
         props.onPress
-          ? {
-              backgroundColor: focusLayer(),
-              // Outlined only: the focus row swaps the border to
-              // on-surface (the set's one per-state outline change).
-              borderColor: t.focus.outline.color() ?? undefined,
-            }
+          ? // The focus row's own elevation (rest in every set) and —
+            // outlined only — the row's border swap to on-surface.
+            cardFocusStyle(
+              focusLayer(),
+              t.focus.container.elevation(),
+              t.focus.outline.color() ?? undefined,
+            )
           : undefined
       }
       activeStyle={
         props.onPress
-          ? {
-              // Pressed elevation = rest: cancel the hover lift while
-              // pressed (active wins over hover/focus); outlined's
-              // pressed outline equals rest, so restore it against the
-              // focus border.
-              boxShadow: t.pressed.container.elevation().boxShadow ?? "none",
-              // Outlined: the pressed outline equals rest — restore it
-              // against the focus border (active wins over focus).
-              borderColor: t.pressed.outline.color() ?? undefined,
-            }
+          ? // Pressed elevation = rest: cancels the hover lift while
+            // pressed (active wins over hover/focus); the pressed outline
+            // equals rest, so it restores the border against focus.
+            cardActiveStyle(
+              t.pressed.container.elevation(),
+              t.pressed.outline.color() ?? undefined,
+            )
           : undefined
       }
-      disabledStyle={{
+      disabledStyle={cardDisabledStyle(
         // Elevated/filled: the hub's disabled container row; outlined: no
         // container row (keeps its surface) — both undefined-safe here.
-        backgroundColor: t.disabled.container.color() !== null ? container() : undefined,
-        borderColor: disabledBorder(),
-      }}
+        t.disabled.container.color() !== null ? container() : undefined,
+        disabledBorder(),
+        t.disabled.container.elevation(),
+      )}
     >
       {/* The pressed ink (non-Android): clipped by this view's own
           rounded frame (overflow:hidden above); color = on-surface. */}
