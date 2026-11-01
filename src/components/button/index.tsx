@@ -55,10 +55,11 @@ import { Text, View, platform } from "nsh";
 import {
   BUTTON_SIZE_TOKENS,
   BUTTON_TOKENS,
-  BUTTON_VARIANTS,
+  type ButtonDisabledContract,
   type ButtonSizeTokenContract,
+  type ButtonStateSetContract,
+  type ButtonToggleStateContract,
   type ButtonTokenContract,
-  type VariantData,
 } from "./tokens";
 import {
   ICON_BUTTON_TOKENS,
@@ -68,6 +69,7 @@ import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { useMaterialTheme } from "../../foundation/material-theme";
+import type { ElevationRow } from "../../foundation/material-theme";
 import { CircularProgress } from "../progress";
 import { createRipple } from "../../foundation/ripple";
 import {
@@ -141,8 +143,6 @@ export interface ButtonProps {
   testID?: string;
 }
 
-const VARIANTS: Record<ButtonVariant, VariantData> = BUTTON_VARIANTS;
-
 /** Android gets its pressed feedback from the native ripple (see the
  * header); other platforms render the pressed state layer. */
 const IS_ANDROID = platform.os === "android";
@@ -167,42 +167,85 @@ function pressedCorner(sz: ComponentTokenTree<ButtonSizeTokenContract>): number 
   return sz.pressed.container.shape();
 }
 
+/** One interaction row's state layer as the renderer consumes it. */
+export interface ButtonStateLayer {
+  color: string;
+  opacity: number;
+}
+
+/** The resolved colors of a Button for one variant + toggle/disabled state.
+ * `container`/`outline` null = transparent / no border; the interaction rows
+ * carry the spec's state-layer COLOR and OPACITY as separate values. */
+export interface ButtonColors {
+  container: string | null;
+  labelText: string;
+  icon: string;
+  outline: AnimatedColor | null;
+  elevation: ElevationRow;
+  hovered: ButtonStateLayer;
+  focused: ButtonStateLayer;
+  pressed: ButtonStateLayer;
+}
+
 /** The colors of a Button for a variant + toggle/disabled state, read from the
- * component token tree (md.comp.button.*) — null = transparent / no border.
+ * component token tree (`md.comp.button.*`) — the spec's row shape:
+ * enabled / `disabled` / `selected` / `unselected`, each with
+ * `hovered`/`focused`/`pressed` interaction rows.
  *
  * This is the SAME resolver the component runs and the same paths a theme's
  * `useTheme().comp.button.*` reads, so a caller cannot observe a different
  * value than the one painted. Pure data: call it inside JSX/computed when it
  * must be reactive (each token read is tracked).
  *
- * The toggle rows engage only when the caller passed `selected` (making the
+ * The toggle sets engage only when the caller passed `selected` (making the
  * button a toggle) AND the variant has a toggle — the hub has no toggle text
- * button, and `comp.button.text.toggle.on` carries that fact.
+ * button, and `comp.button.text.toggle.on` carries that fact. A toggle state
+ * whose `disabled` row is `null` falls back to the variant's own disabled row.
  */
 export function buttonColors(
   variant: ButtonVariant,
   state: { selected?: boolean; disabled?: boolean },
   tokens: ComponentTokenTree<ButtonTokenContract>,
-): { container: string | null; content: string; stateLayer: string; outline: AnimatedColor | null } {
+): ButtonColors {
   const v = tokens[variant];
-  const toggle = v.toggle;
-  const row =
-    state.selected !== undefined && toggle.on()
-      ? state.selected
-        ? state.disabled
-          ? toggle.selectedDisabled
-          : toggle.selected
-        : state.disabled
-          ? toggle.unselectedDisabled
-          : toggle.unselected
-      : state.disabled
-        ? v.disabled
-        : v;
+  const engaged = state.selected !== undefined && v.toggle.on();
+  const toggleSet: ComponentTokenTree<ButtonToggleStateContract> | null = engaged
+    ? state.selected === true
+      ? v.selected
+      : v.unselected
+    : null;
+  const set: ComponentTokenTree<ButtonStateSetContract> = toggleSet ?? v;
+  const disabled: ComponentTokenTree<ButtonDisabledContract> =
+    toggleSet === null ? v.disabled : toggleSet.disabled;
+  const off = state.disabled === true;
+
+  const containerColor = off ? disabled.container.color() : set.container.color();
+  const container =
+    containerColor === null
+      ? null
+      : off
+        ? withAlpha(containerColor, disabled.container.opacity())
+        : containerColor;
+  const labelText = off
+    ? withAlpha(disabled.labelText.color(), disabled.labelText.opacity())
+    : set.labelText.color();
+  const icon = off
+    ? withAlpha(disabled.icon.color(), disabled.icon.opacity())
+    : set.icon.color();
+  const outline = off ? disabled.outline.color() : set.outline.color();
+  const layer = (row: typeof set.hovered): ButtonStateLayer => ({
+    color: row.stateLayer.color(),
+    opacity: row.stateLayer.opacity(),
+  });
   return {
-    container: row.container(),
-    content: row.content(),
-    stateLayer: row.stateLayer(),
-    outline: row.outline(),
+    container,
+    labelText,
+    icon,
+    outline,
+    elevation: off ? disabled.container.elevation() : set.container.elevation(),
+    hovered: layer(set.hovered),
+    focused: layer(set.focused),
+    pressed: layer(set.pressed),
   };
 }
 
@@ -260,7 +303,6 @@ export function Button(props: ButtonProps) {
   const variant = props.variant ?? "filled";
   const size = props.size ?? "md";
   const shape = props.shape ?? "round";
-  const v = VARIANTS[variant];
   const ripple = createRipple();
   /** The Button's own component tokens (md.comp.button.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
@@ -288,11 +330,11 @@ export function Button(props: ButtonProps) {
    * toggle state's container (theme helper: a null container gets the
    * layer color at alpha, an opaque one a pre-blended background). Reads
    * `colors()` → reactive to selection. */
-  const layeredBackground = (alpha: number): string | null => {
+  const layeredBackground = (layer: ButtonStateLayer): string | null => {
     const c = colors();
     return c.container === null
-      ? withAlpha(c.stateLayer, alpha)
-      : blend(c.container, c.stateLayer, alpha);
+      ? withAlpha(layer.color, layer.opacity)
+      : blend(c.container, layer.color, layer.opacity);
   };
 
   /** Toggle engagement: the caller passed `selected` and the variant has
@@ -349,7 +391,7 @@ export function Button(props: ButtonProps) {
       onLayout={ripple.touchProps.onLayout}
       android={{
         ripple: {
-          color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+          color: withAlpha(colors().pressed.color, colors().pressed.opacity),
           foreground: true,
         },
       }}
@@ -363,7 +405,7 @@ export function Button(props: ButtonProps) {
           borderWidth: variant === "outlined" && colors().outline ? sz.outlined.outline.width() : 0,
           borderColor: colors().outline ?? undefined,
           backgroundColor: colors().container ?? undefined,
-          ...elevationStyle(v.elevation.rest),
+          ...(colors().elevation.boxShadow === null ? {} : { boxShadow: colors().elevation.boxShadow }),
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
@@ -378,23 +420,23 @@ export function Button(props: ButtonProps) {
         props.style,
       ]}
       hoverStyle={{
-        backgroundColor: layeredBackground(STATE_LAYER_OPACITY.hover) ?? undefined,
+        backgroundColor: layeredBackground(colors().hovered) ?? undefined,
       }}
       focusStyle={{
-        backgroundColor: layeredBackground(STATE_LAYER_OPACITY.focus) ?? undefined,
+        backgroundColor: layeredBackground(colors().focused) ?? undefined,
       }}
       activeStyle={{ borderRadius: pressedCorner(sz) }}
       disabledStyle={{
         // The disabled container/content/outline colors come from the
         // base style via `colors()` (disabled-aware); the patch only has
         // to strip the elevated shadow.
-        ...(v.elevation.disabled ? { boxShadow: "none" } : {}),
+        boxShadow: "none",
       }}
     >
       {/* The pressed ink (non-Android): clipped by this view's own rounded,
        morphing frame (overflow:hidden above); color = the state layer's
        content color, selection-aware. */}
-      {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
+      {IS_ANDROID ? null : ripple.ink(colors().pressed.color)}
       {props.loading ? (
         <LoadingSlot
           icon={typeof props.icon === "object" ? props.icon : undefined}
@@ -402,18 +444,18 @@ export function Button(props: ButtonProps) {
             <CircularProgress
               size={18}
               strokeWidth={2.5}
-              color={colors().stateLayer}
+              color={colors().pressed.color}
             />
           }
         />
       ) : (
-        renderIconSlot(props.icon, sz.icon.size(), colors().content)
+        renderIconSlot(props.icon, sz.icon.size(), colors().icon)
       )}
       {props.children ??
         (props.label != null ? (
-          <Text style={[sz.labelText(), { color: colors().content }]}>{props.label}</Text>
+          <Text style={[sz.labelText(), { color: colors().labelText }]}>{props.label}</Text>
         ) : null)}
-      {renderIconSlot(props.trailingIcon, sz.icon.size(), colors().content)}
+      {renderIconSlot(props.trailingIcon, sz.icon.size(), colors().icon)}
     </View>
   );
 }

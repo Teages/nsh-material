@@ -97,10 +97,10 @@ function Probe(props: { prefix: string }) {
     <View class="flex-col">
       <Button testID={`fx-${props.prefix}-button`} label={`${props.prefix} button`} />
       <Text testID={`fx-${props.prefix}-content`}>
-        {`${props.prefix} content ${md.comp.button.filled.content()}`}
+        {`${props.prefix} content ${md.comp.button.filled.labelText.color()}`}
       </Text>
       <Text testID={`fx-${props.prefix}-path`}>
-        {`${props.prefix} path ${tokenPath(md.comp.button.filled.container)}`}
+        {`${props.prefix} path ${tokenPath(md.comp.button.filled.container.color)}`}
       </Text>
     </View>
   );
@@ -118,31 +118,35 @@ function DerivedProbes() {
     <View class="flex-col">
       <Button testID="fx-disabled-button" label="disabled button" disabled />
       <Text testID="fx-disabled-content">
-        {`disabled content ${md.comp.button.filled.disabled.content()}`}
+        {`disabled content ${withAlpha(
+          md.comp.button.filled.disabled.labelText.color(),
+          md.comp.button.filled.disabled.labelText.opacity(),
+        )}`}
       </Text>
       <Button testID="fx-outlined-button" label="outlined" variant="outlined" />
       <Text testID="fx-outlined-container">
-        {`outlined container ${String(md.comp.button.outlined.container())}`}
+        {`outlined container ${String(md.comp.button.outlined.container.color())}`}
       </Text>
       <Button testID="fx-toggle-button" label="toggle" selected />
-      <Text testID="fx-toggle-container">{`toggle container ${md.comp.button.filled.toggle.selected.container()}`}</Text>
-      <Text testID="fx-toggle-rest">{`toggle rest ${md.comp.button.filled.toggle.unselected.container()}`}</Text>
+      <Text testID="fx-toggle-container">{`toggle container ${md.comp.button.filled.selected.container.color()}`}</Text>
+      <Text testID="fx-toggle-rest">{`toggle rest ${md.comp.button.filled.unselected.container.color()}`}</Text>
       <Text testID="fx-toggle-on">
         {`toggle on filled ${String(md.comp.button.filled.toggle.on())} text ${String(
           md.comp.button.text.toggle.on(),
         )}`}
       </Text>
-      <Text testID="fx-outline-token">{`outlined outline ${String(md.comp.button.outlined.outline())}`}</Text>
+      <Text testID="fx-outline-token">{`outlined outline ${String(md.comp.button.outlined.outline.color())}`}</Text>
       <Text testID="fx-variant-digest">
         {`selected ${[
-          md.comp.button.filled.toggle.selected.container(),
-          md.comp.button.tonal.toggle.selected.container(),
-          md.comp.button.elevated.toggle.selected.container(),
-          md.comp.button.outlined.toggle.selected.container(),
+          md.comp.button.filled.selected.container.color(),
+          md.comp.button.tonal.selected.container.color(),
+          md.comp.button.elevated.selected.container.color(),
+          md.comp.button.outlined.selected.container.color(),
         ].join("|")} outlinedSelectedOutline ${String(
-          md.comp.button.outlined.toggle.selected.outline(),
-        )} outlinedSelectedDisabled ${String(
-          md.comp.button.outlined.toggle.selectedDisabled.container(),
+          md.comp.button.outlined.selected.outline.color(),
+        )} outlinedSelectedDisabled ${withAlpha(
+          md.comp.button.outlined.selected.disabled.container.color() ?? "#000000",
+          md.comp.button.outlined.selected.disabled.container.opacity(),
         )}`}
       </Text>
     </View>
@@ -162,7 +166,7 @@ function App() {
         <Probe prefix="base" />
 
         {/* Overrides ONE leaf of the registered component. */}
-        <app.Provider overrides={{ comp: { button: { filled: { content: GREEN } } } }}>
+        <app.Provider overrides={{ comp: { button: { filled: { labelText: { color: GREEN } } } } }}>
           <Probe prefix="ov" />
           {/* A provider with nothing of its own inherits the assignment. */}
           <app.Provider>

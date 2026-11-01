@@ -56,14 +56,14 @@ describe("component tokens: definitions", () => {
       }
     };
     walk(BUTTON_TOKENS as Record<string, unknown>, ["comp", "button"]);
-    expect(paths).toContain("comp.button.filled.container");
-    expect(paths).toContain("comp.button.outlined.toggle.selected.outline");
+    expect(paths).toContain("comp.button.filled.container.color");
+    expect(paths).toContain("comp.button.filled.hovered.stateLayer.opacity");
+    expect(paths).toContain("comp.button.outlined.selected.outline.color");
     expect(paths).toContain("comp.button.medium.container.height");
-    // 5 variants × (4 resting + 4 disabled + 4 toggle rows × 4 slots + the
-    // toggle switch) + 5 size rows × (3 frame + 2 selected corners + 1 pressed
-    // corner + 2 spring fields + 4 spaces/icon/type + 1 outline) — the shape
-    // the resolver and the type both rely on.
-    expect(paths.length).toBe(5 * (4 + 4 + 1 + 16) + 5 * 14);
+    // 5 variants × (base 5 + 3 interactions × 5 + disabled 8 + 2 toggle sets
+    // × 28 + the toggle switch) + 5 size rows × 14 — the spec row shape the
+    // resolver and the type both rely on.
+    expect(paths.length).toBe(5 * (5 + 15 + 8 + 28 + 28 + 1) + 5 * 14);
   });
 
   test("a definition is a tree of accessors, not of values", () => {
@@ -123,7 +123,7 @@ describe("component tokens: the app's override object is checked", () => {
     // expect-error that stops erroring reports an unused directive.
     type ProviderProps = Parameters<typeof app.Provider>[0];
     const ok: ProviderProps = {
-      overrides: { comp: { button: { filled: { content: "#00ff00" } } } },
+      overrides: { comp: { button: { filled: { labelText: { color: "#00ff00" } } } } },
     };
     // @ts-expect-error slider is not registered in this app's theme
     const unregistered: ProviderProps = { overrides: { comp: { slider: {} } } };
@@ -162,7 +162,7 @@ describe("component tokens: defaults resolve to the system roles", () => {
     );
     // The app's own read of the same token.
     expect(app.texts()).toContain(`base content ${raw("onPrimary")}`);
-    expect(app.texts()).toContain("base path comp.button.filled.container");
+    expect(app.texts()).toContain("base path comp.button.filled.container.color");
   });
 
   test("a ONE-leaf override wins, and its whole subtree inherits it", async () => {
@@ -184,7 +184,32 @@ describe("component tokens: defaults resolve to the system roles", () => {
     expect(app.texts()).toContain("sys content #00ff00");
   });
 
-  test("a derive default composes its role (the disabled rows)", async () => {
+  test("disabled and interaction rows follow the spec's separate leaves", () => {
+    const tree = componentTokenTree(BUTTON_TOKENS, null, "button");
+    // filled disabled: on-surface with 0.10 / 0.38 as their OWN opacity tokens.
+    expect(tree.filled.disabled.container.color()).toBe(raw("onSurface"));
+    expect(tree.filled.disabled.container.opacity()).toBe(0.1);
+    expect(tree.filled.disabled.labelText.opacity()).toBe(0.38);
+    expect(tree.filled.disabled.icon.opacity()).toBe(0.38);
+    // The outlined disabled row keeps a transparent container and its border
+    // (the hub lists its opacity but no container COLOR); a SELECTED outlined
+    // toggle fills on-surface and drops the border instead.
+    expect(tree.outlined.disabled.container.color()).toBeNull();
+    expect(tree.outlined.disabled.outline.color()).toBe(raw("outlineVariant"));
+    expect(tree.outlined.selected.disabled.container.color()).toBe(raw("onSurface"));
+    expect(tree.outlined.selected.disabled.outline.color()).toBeNull();
+    // Interaction opacities are md.sys.state.<state>.stateLayerOpacity tokens,
+    // not a renderer constant.
+    expect(tree.filled.hovered.stateLayer.opacity()).toBe(0.08);
+    expect(tree.filled.focused.stateLayer.opacity()).toBe(0.1);
+    expect(tree.filled.pressed.stateLayer.opacity()).toBe(0.1);
+    expect(tree.filled.hovered.stateLayer.color()).toBe(raw("onPrimary"));
+    // The label and icon colors are separate leaves (the spec's split).
+    expect(tree.filled.labelText.color()).toBe(raw("onPrimary"));
+    expect(tree.filled.icon.color()).toBe(raw("onPrimary"));
+  });
+
+  test("the disabled rows compose their color + opacity tokens", async () => {
     const app = await open(FIXTURE, { clock: {} });
     const disabled = withAlpha(raw("onSurface"), 0.38);
     expect(app.spanStyle("id:fx-disabled-button >> text:disabled button").color).toBe(disabled);

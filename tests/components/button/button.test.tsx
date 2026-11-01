@@ -187,29 +187,30 @@ test("toggle data: the four container variants have a toggle; text does not", ()
   expect(variants.text?.hasToggle).toBe(false);
 });
 
-test("toggle data: every variant's toggle group has the five rows the renderer picks", () => {
+test("toggle data: every variant has the spec's selected/unselected state sets", () => {
   // The COLOR rows are component tokens now (./tokens.ts), so their role
   // table is asserted where it lives: the resolved values are covered by
   // ./component-tokens.test.tsx against the same paths a theme overrides.
   // What is asserted here is the SHAPE the renderer relies on — read through
-  // the resolver TREE (the contract-typed view the components use), not the raw
-  // defaults: every declared path has a handle there, which is exactly the
-  // shape the renderer picks rows from.
+  // the resolver TREE (the contract-typed view the components use): each
+  // toggle set carries the enabled row, the three interaction rows and its
+  // own disabled row.
   const tokens: ComponentTokenTree<ButtonTokenContract> = componentTokenTree(
     BUTTON_TOKENS,
     null,
     "button",
   );
-  const rows = ["unselected", "unselectedDisabled", "selected", "selectedDisabled"] as const;
   for (const variant of ["filled", "tonal", "elevated", "outlined", "text"] as const) {
-    const toggle = tokens[variant].toggle;
-    expect(typeof toggle.on()).toBe("boolean");
-    for (const row of rows) {
-      const slots = toggle[row];
-      for (const slot of ["container", "content", "stateLayer", "outline"] as const) {
-        // Null-defaulted leaves still expose a handle: absence is the READ.
-        expect(typeof slots[slot]).toBe("function");
+    expect(typeof tokens[variant].toggle.on()).toBe("boolean");
+    for (const set of [tokens[variant].selected, tokens[variant].unselected]) {
+      for (const slot of ["container", "labelText", "icon", "outline"] as const) {
+        expect(typeof set[slot]).toBe("function");
       }
+      for (const state of ["hovered", "focused", "pressed"] as const) {
+        expect(typeof set[state].stateLayer.color).toBe("function");
+        expect(typeof set[state].stateLayer.opacity).toBe("function");
+      }
+      expect(typeof set.disabled.container.opacity).toBe("function");
     }
   }
 });
