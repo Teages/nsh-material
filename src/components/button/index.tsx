@@ -530,6 +530,12 @@ export type IconButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
  * around the icon via the width's per-size leading/trailing spaces. */
 export type IconButtonWidth = "narrow" | "default" | "wide";
 
+/** The interaction whose CONTENT row paints (hub names
+ * `hovered`/`focused`/`pressed`). The renderer tracks hover/focus/press with
+ * signals and passes the live one to `iconButtonColors`; `rest` reads the
+ * selection's resting row. */
+export type IconButtonInteraction = "rest" | "hovered" | "focused" | "pressed";
+
 export interface IconButtonProps {
   /** Emphasis: "standard" (icon only, default), "filled", "tonal",
    * "outlined" (contained) or "tinted" (component-owned tint — see the
@@ -601,7 +607,12 @@ export interface IconButtonColors {
  */
 export function iconButtonColors(
   variant: IconButtonVariant,
-  state: { selected?: boolean; disabled?: boolean },
+  state: {
+    selected?: boolean;
+    disabled?: boolean;
+    /** The live interaction whose `icon.color` row paints (default `rest`). */
+    interaction?: IconButtonInteraction;
+  },
   tokens: ComponentTokenTree<IconButtonTokenContract>,
 ): IconButtonColors {
   const v = tokens[variant];
@@ -610,6 +621,11 @@ export function iconButtonColors(
   const set = toggle ?? v;
   const disabled = toggle?.disabled ?? v.disabled;
   const off = state.disabled === true;
+  const interaction = state.interaction ?? "rest";
+  // The hub prints `hovered|focused|pressed.icon.color`; every value equals
+  // that set's rest icon, so only a theme override proves the live row is
+  // read. The real Canvas icon takes this color below.
+  const contentRow = off || interaction === "rest" ? null : set[interaction];
   const containerColor = off ? disabled.container.color() : set.container.color();
   const container =
     containerColor === null
@@ -619,7 +635,9 @@ export function iconButtonColors(
         : containerColor;
   const content = off
     ? withAlpha(disabled.icon.color(), disabled.icon.opacity())
-    : set.icon.color();
+    : contentRow
+      ? contentRow.icon.color()
+      : set.icon.color();
   const layer = (
     row: ComponentTokenTree<IconButtonInteractionContract>,
   ): IconButtonStateLayerValues => ({
@@ -687,12 +705,29 @@ export function IconButton(props: IconButtonProps) {
           : s.default;
     return { s, width: s.icon.size() + spaces.leadingSpace() + spaces.trailingSpace() };
   });
+  /** The live interaction for the icon content row. `onPressUp` is "the
+   * press ended: released, moved away or cancelled" (nsh ops.rs), and
+   * `onHoverOut` / `onBlur` end the other two, so no signal sticks past its
+   * state. Disabled presses never set them (the resolver also reads the
+   * disabled row first). */
+  const hoveredState = signal(false);
+  const focusedState = signal(false);
+  const pressedState = signal(false);
+  const interaction = (): IconButtonInteraction =>
+    pressedState()
+      ? "pressed"
+      : focusedState()
+        ? "focused"
+        : hoveredState()
+          ? "hovered"
+          : "rest";
   const colors = computed(() =>
     iconButtonColors(
       props.variant ?? "standard",
       {
         selected: props.selected,
         disabled: props.disabled,
+        interaction: interaction(),
       },
       tokens,
     ),
@@ -739,11 +774,26 @@ export function IconButton(props: IconButtonProps) {
         if (!props.disabled) ripple.touchProps.onTouchStart(e);
       }}
       onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={ripple.touchProps.onHoverOut}
-      onPressDown={() => {
-        if (!props.disabled) ripple.touchProps.onPressDown();
+      onHoverIn={() => {
+        if (!props.disabled) hoveredState.set(true);
       }}
-      onPressUp={ripple.touchProps.onPressUp}
+      onHoverOut={() => {
+        hoveredState.set(false);
+        ripple.touchProps.onHoverOut();
+      }}
+      onFocus={() => {
+        if (!props.disabled) focusedState.set(true);
+      }}
+      onBlur={() => focusedState.set(false)}
+      onPressDown={() => {
+        if (props.disabled) return;
+        pressedState.set(true);
+        ripple.touchProps.onPressDown();
+      }}
+      onPressUp={() => {
+        pressedState.set(false);
+        ripple.touchProps.onPressUp();
+      }}
       onLayout={ripple.touchProps.onLayout}
       android={{
         ripple: {

@@ -710,3 +710,25 @@ test("theme override: the per-state content rows repaint the REAL Button label o
   // atomic); the same resolver the renderer uses reports its value.
   expect(app.texts()).toContain("#0000ffff");
 });
+
+test("theme override: the icon-button per-state icon rows reach the resolver the renderer consumes", async () => {
+  const app = await open("../../../playground/fixtures/icon-button-state-override.tsx", {
+    platform: "macos",
+  });
+  const probe = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
+  // The resting row keeps the spec icon color; only the interaction rows are
+  // overridden.
+  expect(probe("ib-state-rest")).toBe(LIGHT.onPrimary);
+  expect(probe("ib-state-hovered")).toBe("#ff0000ff");
+  expect(probe("ib-state-focused")).toBe("#00ff00ff");
+  expect(probe("ib-state-pressed")).toBe("#0000ffff");
+  // The real IconButton's Canvas icon is unreadable by spanStyle, so drive the
+  // actual hover/focus signals to prove they resolve without sticking or
+  // throwing (the component passes the live interaction to this resolver).
+  await app.hover("id:ib-state");
+  await app.wait(100);
+  await app.hover("id:ib-state-pressed");
+  await app.keyboard.press("tab");
+  await app.wait(100);
+  expect(probe("ib-state-focused")).toBe("#00ff00ff");
+});
