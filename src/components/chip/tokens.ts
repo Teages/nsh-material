@@ -1,327 +1,942 @@
 /**
- * The Chip family's component tokens (md.comp.chip.*).
+ * The Chip family's component tokens — the hub prints FOUR component sets, so
+ * the family owns FOUR namespaces:
+ *
+ *   md.comp.assist-chip      → `comp.assistChip`      (registration key "assistChip")
+ *   md.comp.filter-chip      → `comp.filterChip`      (registration key "filterChip")
+ *   md.comp.input-chip       → `comp.inputChip`       (registration key "inputChip")
+ *   md.comp.suggestion-chip  → `comp.suggestionChip`  (registration key "suggestionChip")
+ *
+ * The multi-word hub namespace is camelCased exactly like `nav-bar` →
+ * `navBar` / `carousel-item` → `carouselItem`; each set is its own
+ * registration/override namespace, NOT one shared `comp.chip` tree.
  *
  * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
  * role (`(md) => md.sys.color.primary`, resolved in the scope that reads the
- * chip) or an explicit DERIVATION
- * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
- * content/outline rows). Outline WIDTHS and the elevation ladders are not
- * colors — they stay design data in ./tokens.json (`form.*`) and are read
- * there. An ENABLED row's `.outline` is the per-interaction (rest/focus) pair,
- * both `null` when the row draws no border; a DISABLED row has a single
- * `.outline` leaf (the engine skips interaction states while disabled).
+ * chip), every elevation leaf references `md.sys.elevation.level*`, every
+ * state-layer opacity references `md.sys.state.<state>.stateLayerOpacity`, and
+ * the typography rows publish the hub's five COLUMN leaves plus the `type`
+ * aggregate DERIVED from exactly those columns. LENGTH / OPACITY / SHAPE rows
+ * are plain numbers / `CornerToken`s. Nothing is transcribed into arrays here.
  *
- * ## Where the tables come from
+ * ## Rows (the hub's tables, multi-word ids camelCased)
  *
- * Transcribed from the hub `components/chips/specs.md` snapshot (2026-05-18),
- * cross-checked against androidx material3: tokens AssistChipTokens.kt +
- * FilterChipTokens.kt + InputChipTokens.kt + SuggestionChipTokens.kt
- * (VERSION 7_0_1) and tokens/ChipsTokens.kt (VERSION 37.2.1) + Chip.kt. The hub
- * wins on conflicts; deltas are recorded here, never silently merged.
+ * Assist (51 rows) / Suggestion (51 rows) — same row set:
  *
- * - **assist**: flat outline `outline-variant` @1dp (the Aug 2024 stroke
- *   update — NOT outline), label `on-surface`, icon `primary` (hover/focus/
- *   pressed rows equal), layers `on-surface`; the flat FOCUS outline is
- *   `on-surface`. Elevated container `surface-container-low`; disabled outline
- *   `on-surface` @0.12, elevated disabled container `on-surface` @0.12, label/
- *   icons `on-surface` @0.38. androidx AssistChipTokens 7_0_1 agrees
- *   row-for-row.
- * - **suggestion**: the assist pattern with on-surface-VARIANT content — label
- *   and layers `on-surface-variant`, flat focus outline `on-surface-variant`,
- *   leading icon `primary`; identical elevated set and disabled rows. androidx
- *   SuggestionChipTokens 7_0_1 agrees row-for-row.
- * - **filter**: flat unselected outline `outline-variant` @1dp; selected fills
- *   `secondary-container` with a width-0 outline; label unselected
- *   `on-surface-variant` / selected `on-secondary-container`; leading icon
- *   unselected PRIMARY / selected `on-secondary-container` (the 2024 distinct
- *   leading/trailing icon update — the deprecated with-icon rows said
- *   on-surface-variant unselected and are superseded); trailing icon the same
- *   split; layers unselected `on-surface-variant` / selected
- *   `on-secondary-container`; PRESSED rows SWAP (unselected pressed
- *   `on-secondary-container`, selected pressed `on-surface-variant` — the
- *   checkbox pattern, transcribed as data); flat unselected focus outline
- *   `on-surface-variant`. Disabled: unselected outline `on-surface` @0.12,
- *   selected container `on-surface` @0.12, elevated disabled container
- *   `on-surface` @0.12, label/icons `on-surface` @0.38. androidx
- *   FilterChipTokens 7_0_1 agrees on every applied row.
- * - **input**: the hub update introduced selected/unselected rows —
- *   unselected outline `outline-variant` @1dp; selected fills
- *   `secondary-container` with a width-0 outline; label unselected
- *   `on-surface-variant` / selected `on-secondary-container`; leading icon
- *   unselected `on-surface-variant` / selected PRIMARY (the icon stays mounted
- *   and recolors — no check swap); trailing icon unselected `on-surface-variant`
- *   / selected `on-secondary-container`; layers unselected `on-surface-variant`
- *   / selected `on-secondary-container` (hover/focus/pressed all agree — NO
- *   swap); unselected focus outline `on-surface-variant`. There is NO elevated
- *   input set: `elevatedContainer` mirrors the filter value only so the row
- *   shape is uniform — the elevated prop is ignored for input
- *   (apiMapping.elevated in the JSON). Disabled: unselected outline
- *   `on-surface` @0.12 / selected container `on-surface` @0.12, label/icons
- *   `on-surface` @0.38. androidx InputChipTokens 7_0_1 agrees on every applied
- *   row.
+ *   container.{shape,height}
+ *   flat.container.elevation
+ *   flat.outline.{color,width}
+ *   flat.focus.outline.color
+ *   flat.disabled.outline.{color,opacity}
+ *   elevated.container.{elevation,color}      (shadow-color → JSON, see below)
+ *   elevated.{hover,focus,pressed}.container.elevation
+ *   elevated.disabled.container.{elevation,color,opacity}
+ *   labelText.{font,size,lineHeight,tracking,weight,type,color}
+ *   withIcon.icon.{size,color}                 (assist; leading)
+ *   withLeadingIcon.leadingIcon.{size,color}   (suggestion; leading)
+ *   withIcon.<hover|focus|pressed|dragged>.icon.color            (assist)
+ *   withLeadingIcon.<hover|focus|pressed|dragged>.leadingIcon.color (suggestion)
+ *   withIcon.disabled.icon.{color,opacity}
+ *   withLeadingIcon.disabled.leadingIcon.{color,opacity}
+ *   disabled.labelText.{color,opacity}
+ *   <hover|focus|pressed|dragged>.labelText.color
+ *   <hover|focus|pressed|dragged>.stateLayer.{color,opacity}
+ *   focus.indicator.{color,thickness,outline.offset}
+ *   dragged.container.elevation
+ *
+ * (COMPONENT EXTENSION) withTrailingIcon.trailingIcon.color +
+ * withTrailingIcon.disabled.trailingIcon.{color,opacity} — the API's general
+ * trailing slot; neither assist nor suggestion publishes a trailing-icon row
+ * (see the recorded borrow below).
+ *
+ * Filter (107 rows): the selection split on every channel:
+ *
+ *   container.{shape,height}
+ *   flat.container.elevation
+ *   flat.unselected.outline.{color,width}
+ *   flat.selected.container.color
+ *   flat.selected.outline.width
+ *   flat.{unselected,selected}.{hover,focus,pressed}.container.elevation
+ *   flat.disabled.unselected.outline.{color,opacity}
+ *   flat.disabled.selected.container.{color,opacity}
+ *   elevated.container.elevation
+ *   elevated.{unselected,selected}.container.color
+ *   elevated.{hover,focus,pressed}.container.elevation
+ *   elevated.disabled.container.{elevation,color,opacity}
+ *   labelText.{font,size,lineHeight,tracking,weight,type}
+ *   {unselected,selected}.labelText.color
+ *   withIcon.icon.size
+ *   withLeadingIcon.{selected,unselected}.leadingIcon.color
+ *   withTrailingIcon.{selected,unselected}.trailingIcon.color
+ *   withLeadingIcon.disabled.leadingIcon.{color,opacity}
+ *   withTrailingIcon.disabled.trailingIcon.{color,opacity}
+ *   withLeadingIcon.withTrailingIcon.<selected|unselected>.<hover|focus|pressed|dragged>…
+ *   disabled.labelText.{color,opacity}
+ *   focus.indicator.{color,thickness,outline.offset}
+ *   dragged.container.elevation
+ *
+ * Input (107 rows): its own selected/unselected rows:
+ *
+ *   withAvatar.avatar.{size,shape}
+ *   withAvatar.disabled.avatar.opacity
+ *   container.{shape,height,elevation}
+ *   unselected.outline.{color,width}
+ *   unselected.focus.outline.color
+ *   selected.container.color
+ *   selected.outline.width
+ *   {unselected,selected}.<hover|focus|pressed|dragged>.{labelText.color,stateLayer.{color,opacity}}
+ *   labelText.{font,size,lineHeight,tracking,weight,type}
+ *   withLeadingIcon.leadingIcon.size
+ *   withTrailingIcon.trailingIcon.size
+ *   with{Leading,Trailing}Icon.{selected,unselected}.{…Icon.color}
+ *   with{Leading,Trailing}Icon.<hover|focus|pressed|dragged>.{selected,unselected}.{…Icon.color}
+ *   disabled.unselected.outline.{color,opacity}
+ *   disabled.selected.container.{color,opacity}
+ *   disabled.labelText.{color,opacity}
+ *   disabled.{leadingIcon,trailingIcon}.{color,opacity}
+ *   focus.indicator.{color,thickness,outline.offset}
+ *   dragged.container.elevation
+ *
+ * ## Rows NOT defined here (recorded in ./tokens.json)
+ *
+ * - EVERY set's `*.container.shadow-color` / `elevated.container.shadow-color`
+ *   references `md.sys.color.shadow` — a role the vendored sys tree does not
+ *   model (the repo-wide shadow ruling) → `notExposed.shadowColor`.
+ * - `container.surface-tint-layer.color` (assist/suggestion/filter) is
+ *   hub-DEPRECATED ("surfaces no longer use surface-tint layers") →
+ *   `deprecated.surfaceTintLayer`.
+ * - The hub's own deprecated/superseded rows → `deprecated.*`:
+ *   filter `with-icon.{unselected,selected}.icon.color` (superseded by the
+ *   leading/trailing rows) and the two "wrongly named" rows; input
+ *   `outline.{color,width}`, `label-text.color`, the generic
+ *   `{hover,focus,pressed,dragged}.{label-text,state-layer}` rows,
+ *   `with-{leading,trailing}-icon.*.color` generics and
+ *   `disabled.outline.{color,opacity}` (superseded by the selected/unselected
+ *   rows). Listed with their values, never invented, never applied.
  *
  * ## Recorded borrows (see the JSON's apiMapping)
  *
- * - `selected` on assist/suggestion has NO rows of its own — the legacy "styles
- *   as a selected filter chip" borrow is KEPT, so the renderer reads the
- *   `filter.enabled.selected` / `filter.disabled.selected` tokens for those
- *   variants. The paths are not duplicated under assist/suggestion; overriding
- *   the filter selected leaf therefore moves the borrowed chips too, exactly as
- *   the shared row did before.
- * - assist/suggestion define no trailing-icon rows; the `onDelete` ✕ (an
- *   input-set affordance) borrows the input unselected trailing row when used
- *   with those variants (apiMapping.onDelete). Their `trailingIcon` leaf carries
- *   the transcribed legacy `on-surface-variant` row the general slot reads.
+ * - `selected` on assist/suggestion has NO rows of its own; the legacy "styles
+ *   as a selected filter chip" borrow is KEPT, so those variants read the
+ *   `filterChip` selected/unselected COLORS (container, outline width, label,
+ *   icons, layers) while keeping their OWN flat/elevated form ladder (the
+ *   borrow is color-only, as before).
+ * - assist/suggestion define no trailing-icon rows; the API's general trailing
+ *   slot (and the `onDelete` ✕ when those variants use it) reads the explicit
+ *   COMPONENT-EXTENSION rows above (`withTrailingIcon.trailingIcon.*`).
  *
- * ## Paths (the override keys)
+ * ## Unconsumed rows (transcribed, documented)
  *
- *   md.comp.chip.<set>.enabled.{container,elevatedContainer,outline.rest,
- *                                  outline.focus,label,leadingIcon,
- *                                  trailingIcon,stateLayer,pressedLayer}
- *   md.comp.chip.<set>.disabled.{container,elevatedContainer,outline,label,
- *                                 leadingIcon,trailingIcon}
- *   md.comp.chip.filter.enabled.{unselected,selected}.{…}
- *   md.comp.chip.filter.disabled.{unselected,selected}.{…}
- *   md.comp.chip.input.enabled.{unselected,selected}.{…}
- *   md.comp.chip.input.disabled.{unselected,selected}.{…}
+ * - `dragged.*` on all four sets — nsh has no drag interaction; the rows stay
+ *   addressable and are recorded under `notExposed.dragged`.
+ * - `focus.indicator.*` — the pinned snapshots publish NO numeric
+ *   thickness/offset (the sys rows are `null`), and the chip draws the focus
+ *   state layer only (the rebuilt Button/Checkbox precedent) →
+ *   `notExposed.focusIndicator`.
+ * - `withAvatar.*` (input) — the backward-compatible API has no avatar slot →
+ *   `notExposed.avatar`.
  *
  * ## Leaf contracts
  *
- * The PUBLIC value contract is `ChipTokenContract` below, declared BEFORE
- * the defaults (`CHIP_TOKENS` is checked against it as
- * `ComponentDefaults<ChipTokenContract>`; the public type never comes from
- * `typeof CHIP_TOKENS`). The rows' `outline` leaves (the enabled
- * rest/focus pair and the disabled single leaf) and `label` are the
- * family's ANIMATED slots on EVERY row: the outline's only painted
- * consumer is the View's `borderColor` (nsh animates it; the width check
- * is a presence test) and the label's only consumer is the label Text's
- * `color` — so a theme override may supply an `AnimatedNode` for either (a
- * `derive(...)` disabled DEFAULT does not constrain the slot). Everything
- * else stays `StaticColor`: containers feed the pre-composited
- * `withAlpha`/`blend(...)` state-layer backgrounds (disabled rows included
- * — `layerBackground` reads whatever row `chipColors` returns), the icon
- * slots feed the Canvas-drawn Icon (the trailing ✕ additionally rides
- * `withAlpha` ripple/ink colors), and the state layer and the swapped
- * `pressedLayer` go through `withAlpha`/the ripple ink. Null defaults keep
- * their slot overridable: `container` and the outline leaves are
- * `… | null`.
+ * The PUBLIC value contracts are declared BEFORE the defaults and the defaults
+ * are checked as `ComponentDefaults<…>`; no public type ever comes from
+ * `typeof`. Per-leaf typing: the outline leaves and every label color sit on
+ * animatable View/Text slots → `AnimatedColor`; container fills (also the
+ * `blend(...)` bases), icon paints (Canvas), and state-layer colors (fed to
+ * `blend`/`withAlpha`/the ripple ink) → `StaticColor`; elevation rows →
+ * `ElevationRow`; container shapes → `CornerToken`; lengths/opacities → plain
+ * numbers. A disabled row keeps its hub color + opacity leaves SEPARATE; the
+ * renderer composes `withAlpha(color, opacity)` at the consuming site, so both
+ * leaves stay overridable.
  */
 
-import { derive } from "../../foundation/component-tokens";
+import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
+  ComponentTokenNode,
   StaticColor,
+  TypeColumnNodes,
 } from "../../foundation/component-tokens";
-import { withAlpha } from "../../foundation/theme";
+import type { BaseTheme, ElevationRow, TokenNode, TypescaleRow } from "../../foundation/material-theme";
+import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
+import { typeStyle } from "../../foundation/theme";
+import type { TextStyle } from "nsh";
 
-/** The disabled rows every set shares: on-surface @0.12 for the container and
- * the outline, @0.38 for the content (label and both icon slots). */
-const DISABLED_CONTAINER = derive((md) => withAlpha(md.sys.color.onSurface(), 0.12));
-const DISABLED_CONTENT = derive((md) => withAlpha(md.sys.color.onSurface(), 0.38));
+/** The hub's `md.comp.assist-chip`, camelCased. The registration key IS the
+ * override address: `md.comp.assistChip.*`. */
+export const ASSIST_CHIP_TOKEN_NAME = "assistChip";
+/** `md.comp.filter-chip` → `md.comp.filterChip.*`. */
+export const FILTER_CHIP_TOKEN_NAME = "filterChip";
+/** `md.comp.input-chip` → `md.comp.inputChip.*`. */
+export const INPUT_CHIP_TOKEN_NAME = "inputChip";
+/** `md.comp.suggestion-chip` → `md.comp.suggestionChip.*`. */
+export const SUGGESTION_CHIP_TOKEN_NAME = "suggestionChip";
 
-/** One ENABLED row's PUBLIC value contract (the override surface of
- * `md.comp.chip.<set>.enabled[.unselected|.selected].*`). Declared BEFORE
- * the defaults; see the header's leaf-contracts note for the per-slot
- * classification. */
-export interface ChipEnabledRowContract {
-  /** Static: `layerBackground` passes it through `blend(...)`. `null` = the
-   * transparent flat unselected sets. */
-  container: StaticColor | null;
-  /** Static: the elevated form's container — the same `blend`/View
-   * background path. */
-  elevatedContainer: StaticColor;
-  /** The row's animated slots → View `borderColor`; `null` when the row
-   * draws no border (selected fills, elevated rows). */
-  outline: {
-    rest: AnimatedColor | null;
-    focus: AnimatedColor | null;
+/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
+function colorRef(role: RoleName) {
+  return (md: BaseTheme) => md.sys.color[role];
+}
+
+/** A color reference in an ANIMATABLE slot (a View `borderColor`, a Text
+ * `color`). */
+function animatedColorRef(role: RoleName) {
+  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
+}
+
+/** The sys typescale row node of one role. The tree is typed as a Record, so
+ * indexing with a runtime-or-contract role needs the explicit row type. */
+function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
+  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
+}
+
+/** The hub's `label-text` TYPOGRAPHY row: its five columns plus the `type`
+ * aggregate the renderer hands the Text. Every chip set prints the same
+ * `label-large` row. */
+export interface ChipLabelTextTokenContract {
+  /** `null` = no published family (host default face). */
+  readonly font: string | null;
+  readonly size: number;
+  readonly lineHeight: number;
+  readonly tracking: number;
+  readonly weight: NonNullable<TextStyle["fontWeight"]>;
+  /** DERIVED from exactly the five columns above. */
+  readonly type: TextStyle;
+}
+
+/** One interaction row's state layer (`<state>.state-layer.*`). */
+export interface ChipStateLayerTokenContract {
+  /** Static: the hover/focus blends and the pressed ripple input. */
+  readonly color: StaticColor;
+  /** The sys `state.<state>.stateLayerOpacity` row. */
+  readonly opacity: number;
+}
+
+/** `container.{shape,height}` — the 32dp corner-small frame (all four sets). */
+export interface ChipContainerTokenContract {
+  /** `md.sys.shape.corner.*` — resolved through `cornerRadius`. */
+  readonly shape: CornerToken;
+  readonly height: number;
+}
+
+/** One outline row (`*.outline.{color,width}`): the borderColor slot + the
+ * stroke width. */
+export interface ChipOutlineTokenContract {
+  /** The View `borderColor` slot (animatable). */
+  readonly color: AnimatedColor;
+  readonly width: number;
+}
+
+/** The hub's `focus.indicator.*` rows. `null` thickness/offset = the pinned
+ * sys rows publish no value → no ring is drawn. */
+export interface ChipFocusIndicatorTokenContract {
+  /** Static: the native static outline color slot. */
+  readonly color: StaticColor;
+  readonly thickness: number | null;
+  readonly outline: { readonly offset: number | null };
+}
+
+/** One disabled color + opacity pair: the renderer composes
+ * `withAlpha(color, opacity)`, so both leaves stay overridable. */
+export interface ChipDisabledColorTokenContract {
+  /** Static: composed through `withAlpha` at the consuming site. */
+  readonly color: StaticColor;
+  readonly opacity: number;
+}
+
+/** One interaction row's label color (`<state>.label-text.color`). */
+export interface ChipInteractionLabelTokenContract {
+  readonly labelText: { readonly color: AnimatedColor };
+}
+
+/** `md.comp.assistChip.*` — the Assist chip's PUBLIC value contract. */
+export interface AssistChipTokenContract {
+  readonly container: ChipContainerTokenContract;
+  readonly flat: {
+    readonly container: { readonly elevation: ElevationRow };
+    readonly outline: ChipOutlineTokenContract;
+    readonly focus: { readonly outline: { readonly color: AnimatedColor } };
+    readonly disabled: { readonly outline: ChipDisabledColorTokenContract };
   };
-  /** The label Text's `color`. */
-  label: AnimatedColor;
-  /** Static: the Icon Canvas color (also the selected check's color). */
-  leadingIcon: StaticColor;
-  /** Static: the ✕ Icon Canvas color; also its ripple/`withAlpha` layers. */
-  trailingIcon: StaticColor;
-  /** Static: `withAlpha`/`blend` in `layerBackground`. */
-  stateLayer: StaticColor;
-  /** Static: the Android ripple `withAlpha` + the ink color. */
-  pressedLayer: StaticColor;
-}
-
-/** One DISABLED row's PUBLIC value contract — no interaction split (the
- * engine skips hover/focus while disabled), so the outline is a single
- * leaf. */
-export interface ChipDisabledRowContract {
-  /** Static: the same `blend`/View background path; `null` = the flat sets
-   * (no disabled container row). */
-  container: StaticColor | null;
-  /** Static: the elevated form's disabled fill. */
-  elevatedContainer: StaticColor;
-  /** Animated: View `borderColor` only; `null` when a selected container
-   * replaces the border. */
-  outline: AnimatedColor | null;
-  /** The label Text's `color` (its `derive(...)` default does not constrain
-   * the slot). */
-  label: AnimatedColor;
-  /** Static: the Icon Canvas color. */
-  leadingIcon: StaticColor;
-  /** Static: the Icon Canvas color. */
-  trailingIcon: StaticColor;
-}
-
-/** A non-selectable set (assist/suggestion): one enabled and one disabled
- * row. */
-export interface ChipPlainSetContract {
-  enabled: ChipEnabledRowContract;
-  disabled: ChipDisabledRowContract;
-}
-
-/** A selectable set (filter/input): unselected/selected rows on both the
- * enabled and the disabled side. */
-export interface ChipSelectableSetContract {
-  enabled: {
-    unselected: ChipEnabledRowContract;
-    selected: ChipEnabledRowContract;
+  readonly elevated: {
+    readonly container: { readonly elevation: ElevationRow; readonly color: StaticColor };
+    readonly hover: { readonly container: { readonly elevation: ElevationRow } };
+    readonly focus: { readonly container: { readonly elevation: ElevationRow } };
+    readonly pressed: { readonly container: { readonly elevation: ElevationRow } };
+    readonly disabled: {
+      readonly container: {
+        readonly elevation: ElevationRow;
+        readonly color: StaticColor;
+        readonly opacity: number;
+      };
+    };
   };
-  disabled: {
-    unselected: ChipDisabledRowContract;
-    selected: ChipDisabledRowContract;
+  readonly labelText: ChipLabelTextTokenContract & { readonly color: AnimatedColor };
+  readonly withIcon: {
+    readonly icon: { readonly size: number; readonly color: StaticColor };
+    readonly hover: { readonly icon: { readonly color: StaticColor } };
+    readonly focus: { readonly icon: { readonly color: StaticColor } };
+    readonly pressed: { readonly icon: { readonly color: StaticColor } };
+    readonly dragged: { readonly icon: { readonly color: StaticColor } };
+    readonly disabled: { readonly icon: ChipDisabledColorTokenContract };
+  };
+  /** COMPONENT EXTENSION: the API's general trailing slot; the hub publishes
+   * no assist trailing-icon row. */
+  readonly withTrailingIcon: {
+    readonly trailingIcon: { readonly color: StaticColor };
+    readonly disabled: { readonly trailingIcon: ChipDisabledColorTokenContract };
+  };
+  readonly disabled: { readonly labelText: ChipDisabledColorTokenContract };
+  readonly hover: ChipInteractionLabelTokenContract & {
+    readonly stateLayer: ChipStateLayerTokenContract;
+  };
+  readonly focus: ChipInteractionLabelTokenContract & {
+    readonly indicator: ChipFocusIndicatorTokenContract;
+    readonly stateLayer: ChipStateLayerTokenContract;
+  };
+  readonly pressed: ChipInteractionLabelTokenContract & {
+    readonly stateLayer: ChipStateLayerTokenContract;
+  };
+  readonly dragged: ChipInteractionLabelTokenContract & {
+    readonly container: { readonly elevation: ElevationRow };
+    readonly stateLayer: ChipStateLayerTokenContract;
   };
 }
 
-/** `md.comp.chip.*` — the Chip family's PUBLIC value contract, the single
- * source for the component read (`useCompTokens<ChipTokenContract>`), the
- * resolver tree (`ComponentTokenTree<ChipTokenContract>`), the app's `md.comp.chip.*` and its
- * overrides. Never derived from `typeof CHIP_TOKENS`. */
-export interface ChipTokenContract {
-  assist: ChipPlainSetContract;
-  suggestion: ChipPlainSetContract;
-  filter: ChipSelectableSetContract;
-  input: ChipSelectableSetContract;
+/** `md.comp.suggestionChip.*` — the Suggestion chip's PUBLIC value contract.
+ * Same rows as assist, but the hub names its leading slot
+ * `with-leading-icon.leading-icon.*`. */
+export interface SuggestionChipTokenContract {
+  readonly container: ChipContainerTokenContract;
+  readonly flat: AssistChipTokenContract["flat"];
+  readonly elevated: AssistChipTokenContract["elevated"];
+  readonly labelText: ChipLabelTextTokenContract & { readonly color: AnimatedColor };
+  readonly withLeadingIcon: {
+    readonly leadingIcon: { readonly size: number; readonly color: StaticColor };
+    readonly hover: { readonly leadingIcon: { readonly color: StaticColor } };
+    readonly focus: { readonly leadingIcon: { readonly color: StaticColor } };
+    readonly pressed: { readonly leadingIcon: { readonly color: StaticColor } };
+    readonly dragged: { readonly leadingIcon: { readonly color: StaticColor } };
+    readonly disabled: { readonly leadingIcon: ChipDisabledColorTokenContract };
+  };
+  /** COMPONENT EXTENSION: the general trailing slot (no hub suggestion row). */
+  readonly withTrailingIcon: AssistChipTokenContract["withTrailingIcon"];
+  readonly disabled: AssistChipTokenContract["disabled"];
+  readonly hover: AssistChipTokenContract["hover"];
+  readonly focus: AssistChipTokenContract["focus"];
+  readonly pressed: AssistChipTokenContract["pressed"];
+  readonly dragged: AssistChipTokenContract["dragged"];
 }
 
-/** A disabled row. `outline` is the shared @0.12 pair unless the row draws no
- * border (a selected container replaces it); `container` is the @0.12 fill for
- * the rows that stay filled when disabled. */
-function disabledRow(
-  outline: ComponentDefaults<ChipDisabledRowContract>["outline"],
-  container: ComponentDefaults<ChipDisabledRowContract>["container"] = null,
-): ComponentDefaults<ChipDisabledRowContract> {
+/** One selection state's interaction rows (`<selection>.<state>.*`). */
+export interface ChipSelectionInteractionTokenContract {
+  readonly labelText: { readonly color: AnimatedColor };
+  readonly stateLayer: ChipStateLayerTokenContract;
+}
+
+/** One selection state's full row set (filter). */
+export interface FilterChipSelectionTokenContract {
+  readonly labelText: { readonly color: AnimatedColor };
+  readonly hover: ChipSelectionInteractionTokenContract;
+  readonly focus: ChipSelectionInteractionTokenContract;
+  readonly pressed: ChipSelectionInteractionTokenContract;
+  readonly dragged: ChipSelectionInteractionTokenContract;
+}
+
+/** One selection state's icon rows (`with-leading-icon.<selection>.*`). */
+export interface FilterChipLeadingIconRowTokenContract {
+  readonly leadingIcon: { readonly color: StaticColor };
+}
+
+/** One selection state's trailing-icon rows. */
+export interface FilterChipTrailingIconRowTokenContract {
+  readonly trailingIcon: { readonly color: StaticColor };
+}
+
+/** The four interaction states of one selection's icon row. */
+export interface FilterChipIconInteractionTokenContract {
+  readonly hover: { readonly selected: FilterChipLeadingIconRowTokenContract; readonly unselected: FilterChipLeadingIconRowTokenContract };
+  readonly focus: { readonly selected: FilterChipLeadingIconRowTokenContract; readonly unselected: FilterChipLeadingIconRowTokenContract };
+  readonly pressed: { readonly selected: FilterChipLeadingIconRowTokenContract; readonly unselected: FilterChipLeadingIconRowTokenContract };
+  readonly dragged: { readonly selected: FilterChipLeadingIconRowTokenContract; readonly unselected: FilterChipLeadingIconRowTokenContract };
+}
+
+/** `md.comp.filterChip.*` — the Filter chip's PUBLIC value contract. */
+export interface FilterChipTokenContract {
+  readonly container: ChipContainerTokenContract;
+  readonly flat: {
+    readonly container: { readonly elevation: ElevationRow };
+    readonly unselected: {
+      readonly outline: ChipOutlineTokenContract;
+      readonly hover: { readonly container: { readonly elevation: ElevationRow } };
+      readonly focus: {
+        readonly outline: { readonly color: AnimatedColor };
+        readonly container: { readonly elevation: ElevationRow };
+      };
+      readonly pressed: { readonly container: { readonly elevation: ElevationRow } };
+    };
+    readonly selected: {
+      readonly container: { readonly color: StaticColor };
+      readonly outline: { readonly width: number };
+      readonly hover: { readonly container: { readonly elevation: ElevationRow } };
+      readonly focus: { readonly container: { readonly elevation: ElevationRow } };
+      readonly pressed: { readonly container: { readonly elevation: ElevationRow } };
+    };
+    readonly disabled: {
+      readonly unselected: { readonly outline: ChipDisabledColorTokenContract };
+      readonly selected: { readonly container: ChipDisabledColorTokenContract };
+    };
+  };
+  readonly elevated: {
+    readonly container: { readonly elevation: ElevationRow };
+    readonly unselected: { readonly container: { readonly color: StaticColor } };
+    readonly selected: { readonly container: { readonly color: StaticColor } };
+    readonly hover: { readonly container: { readonly elevation: ElevationRow } };
+    readonly focus: { readonly container: { readonly elevation: ElevationRow } };
+    readonly pressed: { readonly container: { readonly elevation: ElevationRow } };
+    readonly disabled: {
+      readonly container: {
+        readonly elevation: ElevationRow;
+        readonly color: StaticColor;
+        readonly opacity: number;
+      };
+    };
+  };
+  readonly labelText: ChipLabelTextTokenContract;
+  readonly unselected: FilterChipSelectionTokenContract;
+  readonly selected: FilterChipSelectionTokenContract;
+  readonly withIcon: { readonly icon: { readonly size: number } };
+  readonly withLeadingIcon: FilterChipIconInteractionTokenContract & {
+    readonly selected: FilterChipLeadingIconRowTokenContract;
+    readonly unselected: FilterChipLeadingIconRowTokenContract;
+    readonly disabled: { readonly leadingIcon: ChipDisabledColorTokenContract };
+  };
+  readonly withTrailingIcon: {
+    readonly selected: FilterChipTrailingIconRowTokenContract;
+    readonly unselected: FilterChipTrailingIconRowTokenContract;
+    readonly hover: {
+      readonly selected: FilterChipTrailingIconRowTokenContract;
+      readonly unselected: FilterChipTrailingIconRowTokenContract;
+    };
+    readonly focus: {
+      readonly selected: FilterChipTrailingIconRowTokenContract;
+      readonly unselected: FilterChipTrailingIconRowTokenContract;
+    };
+    readonly pressed: {
+      readonly selected: FilterChipTrailingIconRowTokenContract;
+      readonly unselected: FilterChipTrailingIconRowTokenContract;
+    };
+    readonly dragged: {
+      readonly selected: FilterChipTrailingIconRowTokenContract;
+      readonly unselected: FilterChipTrailingIconRowTokenContract;
+    };
+    readonly disabled: { readonly trailingIcon: ChipDisabledColorTokenContract };
+  };
+  readonly disabled: { readonly labelText: ChipDisabledColorTokenContract };
+  readonly focus: { readonly indicator: ChipFocusIndicatorTokenContract };
+  readonly dragged: { readonly container: { readonly elevation: ElevationRow } };
+}
+
+/** One selection state's interaction rows (input). */
+export interface InputChipSelectionTokenContract {
+  readonly labelText: { readonly color: AnimatedColor };
+  readonly hover: ChipSelectionInteractionTokenContract;
+  readonly focus: ChipSelectionInteractionTokenContract;
+  readonly pressed: ChipSelectionInteractionTokenContract;
+  readonly dragged: ChipSelectionInteractionTokenContract;
+}
+
+/** One selection state's leading-icon rows. */
+export interface InputChipLeadingIconRowTokenContract {
+  readonly leadingIcon: { readonly color: StaticColor };
+}
+
+/** One selection state's trailing-icon rows. */
+export interface InputChipTrailingIconRowTokenContract {
+  readonly trailingIcon: { readonly color: StaticColor };
+}
+
+/** The four interaction states of one selection's leading-icon row. */
+export interface InputChipLeadingIconInteractionTokenContract {
+  readonly hover: { readonly selected: InputChipLeadingIconRowTokenContract; readonly unselected: InputChipLeadingIconRowTokenContract };
+  readonly focus: { readonly selected: InputChipLeadingIconRowTokenContract; readonly unselected: InputChipLeadingIconRowTokenContract };
+  readonly pressed: { readonly selected: InputChipLeadingIconRowTokenContract; readonly unselected: InputChipLeadingIconRowTokenContract };
+  readonly dragged: { readonly selected: InputChipLeadingIconRowTokenContract; readonly unselected: InputChipLeadingIconRowTokenContract };
+}
+
+/** The four interaction states of one selection's trailing-icon row. */
+export interface InputChipTrailingIconInteractionTokenContract {
+  readonly hover: { readonly selected: InputChipTrailingIconRowTokenContract; readonly unselected: InputChipTrailingIconRowTokenContract };
+  readonly focus: { readonly selected: InputChipTrailingIconRowTokenContract; readonly unselected: InputChipTrailingIconRowTokenContract };
+  readonly pressed: { readonly selected: InputChipTrailingIconRowTokenContract; readonly unselected: InputChipTrailingIconRowTokenContract };
+  readonly dragged: { readonly selected: InputChipTrailingIconRowTokenContract; readonly unselected: InputChipTrailingIconRowTokenContract };
+}
+
+/** `md.comp.inputChip.*` — the Input chip's PUBLIC value contract. */
+export interface InputChipTokenContract {
+  readonly container: ChipContainerTokenContract & { readonly elevation: ElevationRow };
+  readonly unselected: InputChipSelectionTokenContract & {
+    readonly outline: ChipOutlineTokenContract;
+    readonly focus: ChipSelectionInteractionTokenContract & {
+      readonly outline: { readonly color: AnimatedColor };
+    };
+  };
+  readonly selected: InputChipSelectionTokenContract & {
+    readonly container: { readonly color: StaticColor };
+    readonly outline: { readonly width: number };
+  };
+  readonly labelText: ChipLabelTextTokenContract;
+  readonly withLeadingIcon: InputChipLeadingIconInteractionTokenContract & {
+    readonly leadingIcon: { readonly size: number };
+    readonly selected: InputChipLeadingIconRowTokenContract;
+    readonly unselected: InputChipLeadingIconRowTokenContract;
+    readonly disabled: { readonly leadingIcon: ChipDisabledColorTokenContract };
+  };
+  readonly withTrailingIcon: InputChipTrailingIconInteractionTokenContract & {
+    readonly trailingIcon: { readonly size: number };
+    readonly selected: InputChipTrailingIconRowTokenContract;
+    readonly unselected: InputChipTrailingIconRowTokenContract;
+    readonly disabled: { readonly trailingIcon: ChipDisabledColorTokenContract };
+  };
+  readonly disabled: {
+    readonly unselected: { readonly outline: ChipDisabledColorTokenContract };
+    readonly selected: { readonly container: ChipDisabledColorTokenContract };
+    readonly labelText: ChipDisabledColorTokenContract;
+    readonly leadingIcon: ChipDisabledColorTokenContract;
+    readonly trailingIcon: ChipDisabledColorTokenContract;
+  };
+  readonly withAvatar: {
+    readonly avatar: { readonly size: number; readonly shape: CornerToken | "full" };
+    readonly disabled: { readonly avatar: { readonly opacity: number } };
+  };
+  readonly focus: { readonly indicator: ChipFocusIndicatorTokenContract };
+  readonly dragged: { readonly container: { readonly elevation: ElevationRow } };
+}
+
+/** The hub's state-row name for a sys interaction row (`hovered` → `hover`). */
+const STATE_KEY = { hover: "hover", focus: "focus", pressed: "pressed", dragged: "dragged" } as const;
+
+/** The sys state-layer opacity row for one interaction. */
+function stateOpacity(state: keyof typeof STATE_KEY) {
+  return (md: BaseTheme) => md.sys.state[STATE_KEY[state]].stateLayerOpacity;
+}
+
+/** The sys focus-indicator rows (both `null` by default — no invented
+ * numbers; a theme may assign them). */
+const FOCUS_INDICATOR: ComponentDefaults<ChipFocusIndicatorTokenContract> = {
+  color: colorRef("secondary"),
+  thickness: (md) => md.sys.state.focusIndicator.thickness,
+  outline: { offset: (md) => md.sys.state.focusIndicator.outerOffset },
+};
+
+/** The hub's `label-text.*` TYPOGRAPHY row: the five COLUMNS over the sys
+ * `label-large` typescale row plus the `type` aggregate derived from exactly
+ * those columns. Every chip set publishes the same row, so one builder serves
+ * all four (each reads `comp.<name>.labelText`, its own tree). */
+const LABEL_COLUMNS = (comp: ComponentTokenNode) =>
+  (comp as unknown as { labelText: TypeColumnNodes }).labelText;
+
+const LABEL_ROLE: TypeRole = "labelLarge";
+
+function labelTextColumns() {
   return {
-    container,
-    elevatedContainer: DISABLED_CONTAINER,
-    outline,
-    label: DISABLED_CONTENT,
-    leadingIcon: DISABLED_CONTENT,
-    trailingIcon: DISABLED_CONTENT,
+    font: (md: BaseTheme) => typescaleRow(md, LABEL_ROLE).font,
+    size: (md: BaseTheme) => typescaleRow(md, LABEL_ROLE).size,
+    lineHeight: (md: BaseTheme) => typescaleRow(md, LABEL_ROLE).lineHeight,
+    tracking: (md: BaseTheme) => typescaleRow(md, LABEL_ROLE).tracking,
+    weight: (md: BaseTheme) => typescaleRow(md, LABEL_ROLE).weight,
+    type: derive((_md, comp) => textStyleFromColumns(typeStyle(LABEL_ROLE), LABEL_COLUMNS(comp))),
   };
 }
 
-/** `md.comp.chip.*` — the Chip family's token definitions, CHECKED against
- * the contract above (a wrong or missing default is a compile error). */
-export const CHIP_TOKENS: ComponentDefaults<ChipTokenContract> = {
-  assist: {
-    enabled: {
-      container: null,
-      elevatedContainer: (md) => md.sys.color.surfaceContainerLow,
-      outline: {
-        rest: (md) => md.sys.color.outlineVariant,
-        focus: (md) => md.sys.color.onSurface,
-      },
-      label: (md) => md.sys.color.onSurface,
-      leadingIcon: (md) => md.sys.color.primary,
-      trailingIcon: (md) => md.sys.color.onSurfaceVariant,
-      stateLayer: (md) => md.sys.color.onSurface,
-      pressedLayer: (md) => md.sys.color.onSurface,
+/** The elevation reference of one sys level. */
+function elevationRef(level: "level0" | "level1" | "level2" | "level4") {
+  return (md: BaseTheme) => md.sys.elevation[level];
+}
+
+/** A plain-number literal is a token value; nothing to wrap. */
+
+/** The two non-selectable sets' shared LENGTH / ELEVATION / SHAPE rows. */
+const PLAIN_CONTAINER: ComponentDefaults<ChipContainerTokenContract> = {
+  shape: "small",
+  height: 32,
+};
+
+/** Assemble the assist/suggestion shared `flat` rows (identical shapes and
+ * VALUES — the outline/interaction colors differ only where the set's own
+ * contract says so; see the two defaults below). */
+function plainFlatTail() {
+  return {
+    disabled: {
+      // on-surface @0.12 — the hub keeps color + opacity on two rows.
+      outline: { color: colorRef("onSurface"), opacity: 0.12 },
     },
-    disabled: disabledRow(DISABLED_CONTAINER),
-  },
-  suggestion: {
-    enabled: {
-      container: null,
-      elevatedContainer: (md) => md.sys.color.surfaceContainerLow,
-      outline: {
-        rest: (md) => md.sys.color.outlineVariant,
-        focus: (md) => md.sys.color.onSurfaceVariant,
+  };
+}
+
+/** The elevated container's hover/focus/pressed elevation rows (identical in
+ * assist and suggestion). */
+function plainElevatedTail() {
+  return {
+    hover: { container: { elevation: elevationRef("level2") } },
+    focus: { container: { elevation: elevationRef("level1") } },
+    pressed: { container: { elevation: elevationRef("level1") } },
+    disabled: {
+      container: {
+        // level0 + on-surface @0.12 (the shadow row is dropped).
+        elevation: elevationRef("level0"),
+        color: colorRef("onSurface"),
+        opacity: 0.12,
       },
-      label: (md) => md.sys.color.onSurfaceVariant,
-      leadingIcon: (md) => md.sys.color.primary,
-      trailingIcon: (md) => md.sys.color.onSurfaceVariant,
-      stateLayer: (md) => md.sys.color.onSurfaceVariant,
-      pressedLayer: (md) => md.sys.color.onSurfaceVariant,
     },
-    disabled: disabledRow(DISABLED_CONTAINER),
+  };
+}
+
+/** `md.comp.assistChip.*` — the Assist chip's token definitions, checked
+ * against the contract above. */
+export const ASSIST_CHIP_TOKENS: ComponentDefaults<AssistChipTokenContract> = {
+  container: PLAIN_CONTAINER,
+  flat: {
+    // md.comp.assist-chip.flat.container.elevation = level0.
+    container: { elevation: elevationRef("level0") },
+    // md.comp.assist-chip.flat.outline.{color,width} — the Aug 2024 stroke
+    // update: OUTLINE-VARIANT, not outline.
+    outline: { color: animatedColorRef("outlineVariant"), width: 1 },
+    // md.comp.assist-chip.flat.focus.outline.color = on-surface.
+    focus: { outline: { color: animatedColorRef("onSurface") } },
+    ...plainFlatTail(),
   },
-  filter: {
-    enabled: {
-      unselected: {
-        container: null,
-        elevatedContainer: (md) => md.sys.color.surfaceContainerLow,
-        outline: {
-          rest: (md) => md.sys.color.outlineVariant,
-          focus: (md) => md.sys.color.onSurfaceVariant,
-        },
-        label: (md) => md.sys.color.onSurfaceVariant,
-        leadingIcon: (md) => md.sys.color.primary,
-        trailingIcon: (md) => md.sys.color.onSurfaceVariant,
-        stateLayer: (md) => md.sys.color.onSurfaceVariant,
-        // The set's swapped pressed row: the press ripples the color the chip
-        // is about to become.
-        pressedLayer: (md) => md.sys.color.onSecondaryContainer,
+  elevated: {
+    container: {
+      elevation: elevationRef("level1"),
+      color: colorRef("surfaceContainerLow"),
+    },
+    ...plainElevatedTail(),
+  },
+  labelText: {
+    ...labelTextColumns(),
+    // md.comp.assist-chip.label-text.color = on-surface.
+    color: animatedColorRef("onSurface"),
+  },
+  withIcon: {
+    // md.comp.assist-chip.with-icon.icon.{size,color}
+    icon: { size: 18, color: colorRef("primary") },
+    hover: { icon: { color: colorRef("primary") } },
+    focus: { icon: { color: colorRef("primary") } },
+    pressed: { icon: { color: colorRef("primary") } },
+    dragged: { icon: { color: colorRef("primary") } },
+    // md.comp.assist-chip.with-icon.disabled.icon.{color,opacity}
+    disabled: { icon: { color: colorRef("onSurface"), opacity: 0.38 } },
+  },
+  // COMPONENT EXTENSION (no hub assist trailing-icon row): the legacy
+  // on-surface-variant slot, kept for the API's general trailing icon.
+  withTrailingIcon: {
+    trailingIcon: { color: colorRef("onSurfaceVariant") },
+    disabled: { trailingIcon: { color: colorRef("onSurface"), opacity: 0.38 } },
+  },
+  // md.comp.assist-chip.disabled.label-text.{color,opacity}
+  disabled: { labelText: { color: colorRef("onSurface"), opacity: 0.38 } },
+  // md.comp.assist-chip.hover.*
+  hover: {
+    labelText: { color: animatedColorRef("onSurface") },
+    stateLayer: { color: colorRef("onSurface"), opacity: stateOpacity("hover") },
+  },
+  // md.comp.assist-chip.focus.*
+  focus: {
+    indicator: FOCUS_INDICATOR,
+    labelText: { color: animatedColorRef("onSurface") },
+    stateLayer: { color: colorRef("onSurface"), opacity: stateOpacity("focus") },
+  },
+  // md.comp.assist-chip.pressed.*
+  pressed: {
+    labelText: { color: animatedColorRef("onSurface") },
+    stateLayer: { color: colorRef("onSurface"), opacity: stateOpacity("pressed") },
+  },
+  // md.comp.assist-chip.dragged.* (no drag API — transcribed, not applied).
+  dragged: {
+    container: { elevation: elevationRef("level4") },
+    labelText: { color: animatedColorRef("onSurface") },
+    stateLayer: { color: colorRef("onSurface"), opacity: stateOpacity("dragged") },
+  },
+};
+
+/** `md.comp.suggestionChip.*` — the Suggestion chip's token definitions
+ * (assist's shape with on-surface-VARIANT content and the
+ * `with-leading-icon.leading-icon.*` slot names). */
+export const SUGGESTION_CHIP_TOKENS: ComponentDefaults<SuggestionChipTokenContract> = {
+  container: PLAIN_CONTAINER,
+  flat: {
+    container: { elevation: elevationRef("level0") },
+    outline: { color: animatedColorRef("outlineVariant"), width: 1 },
+    // md.comp.suggestion-chip.flat.focus.outline.color = on-surface-variant.
+    focus: { outline: { color: animatedColorRef("onSurfaceVariant") } },
+    ...plainFlatTail(),
+  },
+  elevated: {
+    container: {
+      elevation: elevationRef("level1"),
+      color: colorRef("surfaceContainerLow"),
+    },
+    ...plainElevatedTail(),
+  },
+  labelText: {
+    ...labelTextColumns(),
+    // md.comp.suggestion-chip.label-text.color = on-surface-variant.
+    color: animatedColorRef("onSurfaceVariant"),
+  },
+  withLeadingIcon: {
+    // md.comp.suggestion-chip.with-leading-icon.leading-icon.{size,color}
+    leadingIcon: { size: 18, color: colorRef("primary") },
+    hover: { leadingIcon: { color: colorRef("primary") } },
+    focus: { leadingIcon: { color: colorRef("primary") } },
+    pressed: { leadingIcon: { color: colorRef("primary") } },
+    dragged: { leadingIcon: { color: colorRef("primary") } },
+    disabled: { leadingIcon: { color: colorRef("onSurface"), opacity: 0.38 } },
+  },
+  // COMPONENT EXTENSION (no hub suggestion trailing row).
+  withTrailingIcon: {
+    trailingIcon: { color: colorRef("onSurfaceVariant") },
+    disabled: { trailingIcon: { color: colorRef("onSurface"), opacity: 0.38 } },
+  },
+  disabled: { labelText: { color: colorRef("onSurface"), opacity: 0.38 } },
+  hover: {
+    labelText: { color: animatedColorRef("onSurfaceVariant") },
+    stateLayer: { color: colorRef("onSurfaceVariant"), opacity: stateOpacity("hover") },
+  },
+  focus: {
+    indicator: FOCUS_INDICATOR,
+    labelText: { color: animatedColorRef("onSurfaceVariant") },
+    stateLayer: { color: colorRef("onSurfaceVariant"), opacity: stateOpacity("focus") },
+  },
+  pressed: {
+    labelText: { color: animatedColorRef("onSurfaceVariant") },
+    stateLayer: { color: colorRef("onSurfaceVariant"), opacity: stateOpacity("pressed") },
+  },
+  dragged: {
+    container: { elevation: elevationRef("level4") },
+    labelText: { color: animatedColorRef("onSurfaceVariant") },
+    stateLayer: { color: colorRef("onSurfaceVariant"), opacity: stateOpacity("dragged") },
+  },
+};
+
+/** The filter set's per-selection interaction rows: the PRESSED rows swap
+ * (unselected pressed layers on-secondary-container, selected pressed on
+ * on-surface-variant), and every interaction keeps its own label color. */
+function filterSelectionRows(selection: "unselected" | "selected") {
+  const label = selection === "unselected" ? "onSurfaceVariant" : "onSecondaryContainer";
+  const pressLayer = selection === "unselected" ? "onSecondaryContainer" : "onSurfaceVariant";
+  return {
+    labelText: { color: animatedColorRef(label) },
+    hover: {
+      labelText: { color: animatedColorRef(label) },
+      stateLayer: { color: colorRef(label), opacity: stateOpacity("hover") },
+    },
+    focus: {
+      labelText: { color: animatedColorRef(label) },
+      stateLayer: { color: colorRef(label), opacity: stateOpacity("focus") },
+    },
+    pressed: {
+      labelText: { color: animatedColorRef(label) },
+      stateLayer: { color: colorRef(pressLayer), opacity: stateOpacity("pressed") },
+    },
+    dragged: {
+      labelText: { color: animatedColorRef(label) },
+      stateLayer: { color: colorRef(label), opacity: stateOpacity("dragged") },
+    },
+  } as const;
+}
+
+/** One filter leading-icon interaction block: unselected = PRIMARY, selected =
+ * on-secondary-container. */
+function filterLeadingIconInteraction() {
+  return {
+    selected: { leadingIcon: { color: colorRef("onSecondaryContainer") } },
+    unselected: { leadingIcon: { color: colorRef("primary") } },
+  } as const;
+}
+
+/** One filter trailing-icon interaction block: unselected =
+ * on-surface-variant, selected = on-secondary-container. */
+function filterTrailingIconInteraction() {
+  return {
+    selected: { trailingIcon: { color: colorRef("onSecondaryContainer") } },
+    unselected: { trailingIcon: { color: colorRef("onSurfaceVariant") } },
+  } as const;
+}
+
+/** `md.comp.filterChip.*` — the Filter chip's token definitions. */
+export const FILTER_CHIP_TOKENS: ComponentDefaults<FilterChipTokenContract> = {
+  container: PLAIN_CONTAINER,
+  flat: {
+    // md.comp.filter-chip.flat.container.elevation = level0 (the unselected
+    // rest row; the selected rest elevation is the same level0 row).
+    container: { elevation: elevationRef("level0") },
+    unselected: {
+      outline: { color: animatedColorRef("outlineVariant"), width: 1 },
+      hover: { container: { elevation: elevationRef("level0") } },
+      focus: {
+        // md.comp.filter-chip.flat.unselected.focus.outline.color
+        outline: { color: animatedColorRef("onSurfaceVariant") },
+        container: { elevation: elevationRef("level0") },
       },
-      selected: {
-        container: (md) => md.sys.color.secondaryContainer,
-        elevatedContainer: (md) => md.sys.color.secondaryContainer,
-        // A selected chip fills its container and draws no border.
-        outline: { rest: null, focus: null },
-        label: (md) => md.sys.color.onSecondaryContainer,
-        leadingIcon: (md) => md.sys.color.onSecondaryContainer,
-        trailingIcon: (md) => md.sys.color.onSecondaryContainer,
-        stateLayer: (md) => md.sys.color.onSecondaryContainer,
-        // The other half of the swapped pressed pair.
-        pressedLayer: (md) => md.sys.color.onSurfaceVariant,
-      },
+      pressed: { container: { elevation: elevationRef("level0") } },
+    },
+    selected: {
+      // md.comp.filter-chip.flat.selected.container.color
+      container: { color: colorRef("secondaryContainer") },
+      // md.comp.filter-chip.flat.selected.outline.width = 0.
+      outline: { width: 0 },
+      // The selected flat chip's HOVER row lifts to level1.
+      hover: { container: { elevation: elevationRef("level1") } },
+      focus: { container: { elevation: elevationRef("level0") } },
+      pressed: { container: { elevation: elevationRef("level0") } },
     },
     disabled: {
-      unselected: disabledRow(DISABLED_CONTAINER),
-      // The disabled SELECTED container still fills (on-surface @0.12), unlike
-      // the unselected outline-only row.
-      selected: disabledRow(null, DISABLED_CONTAINER),
-    },
-  },
-  input: {
-    enabled: {
       unselected: {
-        container: null,
-        // NO elevated input set exists; this mirrors the filter value only so
-        // the row shape is uniform (the elevated prop is ignored for input).
-        elevatedContainer: (md) => md.sys.color.surfaceContainerLow,
-        outline: {
-          rest: (md) => md.sys.color.outlineVariant,
-          focus: (md) => md.sys.color.onSurfaceVariant,
-        },
-        label: (md) => md.sys.color.onSurfaceVariant,
-        leadingIcon: (md) => md.sys.color.onSurfaceVariant,
-        trailingIcon: (md) => md.sys.color.onSurfaceVariant,
-        stateLayer: (md) => md.sys.color.onSurfaceVariant,
-        pressedLayer: (md) => md.sys.color.onSurfaceVariant,
+        outline: { color: colorRef("onSurface"), opacity: 0.12 },
       },
       selected: {
-        container: (md) => md.sys.color.secondaryContainer,
-        elevatedContainer: (md) => md.sys.color.secondaryContainer,
-        outline: { rest: null, focus: null },
-        label: (md) => md.sys.color.onSecondaryContainer,
-        // The icon STAYS mounted when selected (no check swap), only recolored.
-        leadingIcon: (md) => md.sys.color.primary,
-        trailingIcon: (md) => md.sys.color.onSecondaryContainer,
-        stateLayer: (md) => md.sys.color.onSecondaryContainer,
-        pressedLayer: (md) => md.sys.color.onSecondaryContainer,
+        container: { color: colorRef("onSurface"), opacity: 0.12 },
       },
     },
+  },
+  elevated: {
+    container: { elevation: elevationRef("level1") },
+    unselected: { container: { color: colorRef("surfaceContainerLow") } },
+    selected: { container: { color: colorRef("secondaryContainer") } },
+    hover: { container: { elevation: elevationRef("level2") } },
+    focus: { container: { elevation: elevationRef("level1") } },
+    pressed: { container: { elevation: elevationRef("level1") } },
     disabled: {
-      unselected: disabledRow(DISABLED_CONTAINER),
-      selected: disabledRow(null, DISABLED_CONTAINER),
+      container: {
+        elevation: elevationRef("level0"),
+        color: colorRef("onSurface"),
+        opacity: 0.12,
+      },
     },
   },
+  labelText: labelTextColumns(),
+  unselected: filterSelectionRows("unselected"),
+  selected: filterSelectionRows("selected"),
+  withIcon: { icon: { size: 18 } },
+  withLeadingIcon: {
+    ...filterLeadingIconInteraction(),
+    hover: filterLeadingIconInteraction(),
+    focus: filterLeadingIconInteraction(),
+    pressed: filterLeadingIconInteraction(),
+    dragged: filterLeadingIconInteraction(),
+    disabled: { leadingIcon: { color: colorRef("onSurface"), opacity: 0.38 } },
+  },
+  withTrailingIcon: {
+    ...filterTrailingIconInteraction(),
+    hover: filterTrailingIconInteraction(),
+    focus: filterTrailingIconInteraction(),
+    pressed: filterTrailingIconInteraction(),
+    dragged: filterTrailingIconInteraction(),
+    disabled: { trailingIcon: { color: colorRef("onSurface"), opacity: 0.38 } },
+  },
+  disabled: { labelText: { color: colorRef("onSurface"), opacity: 0.38 } },
+  focus: { indicator: FOCUS_INDICATOR },
+  dragged: { container: { elevation: elevationRef("level4") } },
+};
+
+/** One input selection's interaction rows (NO pressed swap — hover/focus/
+ * pressed all agree with the selection's own row). */
+function inputSelectionRows(selection: "unselected" | "selected") {
+  const label = selection === "unselected" ? "onSurfaceVariant" : "onSecondaryContainer";
+  return {
+    labelText: { color: animatedColorRef(label) },
+    hover: {
+      labelText: { color: animatedColorRef(label) },
+      stateLayer: { color: colorRef(label), opacity: stateOpacity("hover") },
+    },
+    focus: {
+      labelText: { color: animatedColorRef(label) },
+      stateLayer: { color: colorRef(label), opacity: stateOpacity("focus") },
+    },
+    pressed: {
+      labelText: { color: animatedColorRef(label) },
+      stateLayer: { color: colorRef(label), opacity: stateOpacity("pressed") },
+    },
+    dragged: {
+      labelText: { color: animatedColorRef(label) },
+      stateLayer: { color: colorRef(label), opacity: stateOpacity("dragged") },
+    },
+  } as const;
+}
+
+/** One input leading-icon interaction block: unselected =
+ * on-surface-variant, selected = PRIMARY (the icon stays mounted and
+ * recolors — no check swap). */
+function inputLeadingIconInteraction() {
+  return {
+    selected: { leadingIcon: { color: colorRef("primary") } },
+    unselected: { leadingIcon: { color: colorRef("onSurfaceVariant") } },
+  } as const;
+}
+
+/** One input trailing-icon interaction block: unselected =
+ * on-surface-variant, selected = on-secondary-container. */
+function inputTrailingIconInteraction() {
+  return {
+    selected: { trailingIcon: { color: colorRef("onSecondaryContainer") } },
+    unselected: { trailingIcon: { color: colorRef("onSurfaceVariant") } },
+  } as const;
+}
+
+/** `md.comp.inputChip.*` — the Input chip's token definitions. */
+export const INPUT_CHIP_TOKENS: ComponentDefaults<InputChipTokenContract> = {
+  container: {
+    ...PLAIN_CONTAINER,
+    // md.comp.input-chip.container.elevation = level0 (input has NO elevated
+    // set, so this is the only elevation row).
+    elevation: elevationRef("level0"),
+  },
+  unselected: {
+    ...inputSelectionRows("unselected"),
+    outline: { color: animatedColorRef("outlineVariant"), width: 1 },
+    focus: {
+      ...inputSelectionRows("unselected").focus,
+      // md.comp.input-chip.unselected.focus.outline.color
+      outline: { color: animatedColorRef("onSurfaceVariant") },
+    },
+  },
+  selected: {
+    ...inputSelectionRows("selected"),
+    container: { color: colorRef("secondaryContainer") },
+    outline: { width: 0 },
+  },
+  labelText: labelTextColumns(),
+  withLeadingIcon: {
+    ...inputLeadingIconInteraction(),
+    leadingIcon: { size: 18 },
+    hover: inputLeadingIconInteraction(),
+    focus: inputLeadingIconInteraction(),
+    pressed: inputLeadingIconInteraction(),
+    dragged: inputLeadingIconInteraction(),
+    disabled: { leadingIcon: { color: colorRef("onSurface"), opacity: 0.38 } },
+  },
+  withTrailingIcon: {
+    ...inputTrailingIconInteraction(),
+    trailingIcon: { size: 18 },
+    hover: inputTrailingIconInteraction(),
+    focus: inputTrailingIconInteraction(),
+    pressed: inputTrailingIconInteraction(),
+    dragged: inputTrailingIconInteraction(),
+    disabled: { trailingIcon: { color: colorRef("onSurface"), opacity: 0.38 } },
+  },
+  disabled: {
+    unselected: { outline: { color: colorRef("onSurface"), opacity: 0.12 } },
+    selected: { container: { color: colorRef("onSurface"), opacity: 0.12 } },
+    labelText: { color: colorRef("onSurface"), opacity: 0.38 },
+    leadingIcon: { color: colorRef("onSurface"), opacity: 0.38 },
+    trailingIcon: { color: colorRef("onSurface"), opacity: 0.38 },
+  },
+  withAvatar: {
+    // md.comp.input-chip.with-avatar.avatar.{size,shape}
+    avatar: { size: 24, shape: "full" },
+    disabled: { avatar: { opacity: 0.38 } },
+  },
+  focus: { indicator: FOCUS_INDICATOR },
+  dragged: { container: { elevation: elevationRef("level4") } },
 };

@@ -3,17 +3,21 @@
  * filter-chip / input-chip / suggestion-chip), rebuilt on the token-data
  * architecture (L1 ./tokens.json + sys.json → L2 ../../foundation/theme.ts → this
  * renderer; ../button/index.tsx is the reference implementation this follows).
- * The color rows are component tokens (./tokens.ts, md.comp.chip.*);
- * geometry, outline widths and the elevation ladders stay in the JSON.
+ * EVERY hub row is a component token in ./tokens.ts under its own name, in
+ * FOUR registration namespaces (`comp.assistChip`, `comp.filterChip`,
+ * `comp.inputChip`, `comp.suggestionChip`); the JSON keeps provenance,
+ * behavior, the non-token measurements (paddings/targets) and the rows that
+ * are transcribed but not applied.
  *
  * ── Where every value comes from (sources cited in the JSON) ───────────
  * - Geometry: one container per set — 32dp at corner-small (8dp), 18dp
- *   icons, label-large labels. Padding is per-side per the hub
- *   measurements: 16dp at the plain edges, 8dp on a side that carries an
- *   element (icon / check / ✕), 8dp between elements (the legacy build
- *   used a uniform 16px — delta recorded in the JSON). The 32dp chip
- *   lifts to the 48dp target with hitSlop 8; the ✕ lifts its 18dp glyph
- *   to the hub's 48dp close-icon target with hitSlop 15.
+ *   icons, label-large labels, all TOKEN rows read below. Padding is
+ *   per-side per the hub measurements (non-token data): 16dp at the plain
+ *   edges, 8dp on a side that carries an element (icon / check / ✕), 8dp
+ *   between elements (the legacy build used a uniform 16px — delta
+ *   recorded in the JSON). The 32dp chip lifts to the 48dp target with
+ *   hitSlop 8; the ✕ lifts its 18dp glyph to the hub's 48dp close-icon
+ *   target with hitSlop 15.
  * - Colors: per-set rows — assist tints on-surface over an
  *   outline-variant outline with a primary icon and on-surface label;
  *   suggestion is the same shape with on-surface-variant content; filter
@@ -21,7 +25,9 @@
  *   selected label/icon row on-secondary-container and the UNSELECTED
  *   leading icon on PRIMARY (the 2024 leading/trailing token split);
  *   input gained its own selected rows in the hub update (the icon stays
- *   mounted and recolors to primary — no check swap).
+ *   mounted and recolors to primary — no check swap). Each interaction
+ *   state owns its label color, icon color and state-layer color+opacity
+ *   row, and the renderer reads them for the live interaction.
  * - PRESSED rows are transcribed data: the FILTER set genuinely swaps
  *   them vs hover/focus (unselected pressed ripples on-secondary-
  *   container, selected pressed ripples on-surface-variant — the checkbox
@@ -33,11 +39,17 @@
  *   EXCEPT the selected flat filter chip, whose hover row lifts to L1.
  * - Disabled: on-surface @0.12 containers/outlines (selected containers
  *   fill on-surface @0.12 too), content on-surface @0.38, elevated
- *   shadow dropped (level 0 row + the Button/FAB precedent).
+ *   shadow dropped (level 0 row + the Button/FAB precedent). The hub keeps
+ *   color and opacity on SEPARATE rows; the renderer composes them with
+ *   `withAlpha` at the consuming site, so both stay overridable.
  * - `selected` on assist/suggestion has no rows of its own — the legacy
- *   "styles as a selected filter chip" borrow resolves through the filter
- *   rows (recorded in the JSON's apiMapping). `selected` on input uses
- *   the input set's own rows.
+ *   "styles as a selected filter chip" borrow resolves the filterChip
+ *   selected/unselected COLORS while keeping the variant's own form ladder
+ *   (recorded in the JSON's apiMapping). `selected` on input uses the input
+ *   set's own rows.
+ * - Unconsumed rows: `dragged.*` (no drag interaction), `focus.indicator.*`
+ *   (NULL sys thickness/offset; the chip draws the focus layer only) and
+ *   `withAvatar.*` (no avatar slot) — documented in ./tokens.json.
  *
  * ── Single press-feedback strategy (Button precedent) ──────────────────
  * The chip root is the press host: Android draws the native
@@ -78,18 +90,30 @@ import {
   STATE_LAYER_OPACITY,
   blend,
   type CornerToken,
-  type ElevationLevel,
   cornerRadius,
-  elevationStyle,
   hitSlopForTarget,
   spring,
   springTransition,
-  typeStyle,
   withAlpha,
 } from "../../foundation/theme";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
-import { CHIP_TOKENS, type ChipTokenContract } from "./tokens";
+import type { ElevationRow } from "../../foundation/material-theme";
+import {
+  ASSIST_CHIP_TOKEN_NAME,
+  ASSIST_CHIP_TOKENS,
+  FILTER_CHIP_TOKEN_NAME,
+  FILTER_CHIP_TOKENS,
+  INPUT_CHIP_TOKEN_NAME,
+  INPUT_CHIP_TOKENS,
+  SUGGESTION_CHIP_TOKEN_NAME,
+  SUGGESTION_CHIP_TOKENS,
+  type AssistChipTokenContract,
+  type ChipContainerTokenContract,
+  type FilterChipTokenContract,
+  type InputChipTokenContract,
+  type SuggestionChipTokenContract,
+} from "./tokens";
 import data from "./tokens.json";
 
 export * from "./tokens";
@@ -174,6 +198,16 @@ export const CHIP_SHAPES: Required<ChipShapes> = {
  * differ from rest in every set; hover/pressed keep the rest outline). */
 export type ChipInteraction = "rest" | "hover" | "focus" | "pressed";
 
+/** The four component-token trees the renderer binds (one registration
+ * namespace per hub set). The resolver takes the bundle so a variant switch
+ * re-resolves in the set's own namespace. */
+export interface ChipTokenTrees {
+  assist: ComponentTokenTree<AssistChipTokenContract>;
+  filter: ComponentTokenTree<FilterChipTokenContract>;
+  input: ComponentTokenTree<InputChipTokenContract>;
+  suggestion: ComponentTokenTree<SuggestionChipTokenContract>;
+}
+
 export interface ChipColorState {
   variant?: ChipVariant;
   selected?: boolean;
@@ -191,58 +225,39 @@ export interface ChipColors {
    * An animated slot: its sole painted consumer is the View `borderColor`. */
   outline: AnimatedColor | null;
   outlineWidth: number;
-  /** The label-text color (an animated slot — the label Text's `color`). */
+  /** The label-text color (an animated slot — the label Text's `color`).
+   * Resolved for the live interaction (the hub prints a label row per state). */
   label: AnimatedColor;
   /** The leading-icon color (also the selected check's color). */
   leadingIcon: string;
   /** The trailing-icon color (the ✕). */
   trailingIcon: string;
-  /** The hover/focus state-layer color. */
+  /** The live interaction's state-layer color + its own opacity row. */
   stateLayer: string;
+  stateLayerOpacity: number;
   /** The pressed (ripple) color — the FILTER set's swapped row. */
   pressedLayer: string;
-  /** The rest elevation of the resolved form (flat or elevated). */
-  elevation: ElevationLevel;
+  /** The pressed row's own sys opacity (the ripple/ink alpha). */
+  pressedOpacity: number;
+  /** The live interaction's elevation row (flat or elevated). */
+  elevation: ElevationRow;
   /** The hover elevation of the resolved form (L2 elevated, L1 on a
    * selected flat filter chip, else L0). */
-  hoverElevation: ElevationLevel;
+  hoverElevation: ElevationRow;
+  /** The focus elevation of the resolved form. */
+  focusElevation: ElevationRow;
 }
 
-/** Typed views over the JSON data (JSON values arrive widened to string;
- * the casts document the schema, which is ours and reviewed by tests).
- * The color rows live in ./tokens.ts; the JSON keeps the non-color
- * columns of those rows — the outline stroke width and the elevation
- * ladder. */
-interface ElevationLadder {
-  flat: Record<"rest" | "hover" | "focus" | "pressed", ElevationLevel>;
-  elevated: Record<"rest" | "hover" | "focus" | "pressed", ElevationLevel>;
-}
-interface FormEnabledRow {
-  outlineWidth: number;
-  elevation: ElevationLadder;
-}
-interface FormDisabledRow {
-  outlineWidth: number;
-}
+/** Typed view over the JSON data (JSON values arrive widened to string; the
+ * cast documents the schema, which is ours and reviewed by tests). Every hub
+ * ROW lives in ./tokens.ts now — the JSON keeps the non-token measurements
+ * (paddings/targets), provenance and the rows that are transcribed but not
+ * applied. */
 interface ChipData {
   geometry: {
-    container: { height: number; corner: CornerToken };
-    icon: { size: number };
     spacing: { edge: number; edgeWithElement: number; between: number };
     chipTarget: { min: number };
     deleteTarget: { min: number };
-  };
-  form: {
-    assist: { enabled: FormEnabledRow; disabled: FormDisabledRow };
-    suggestion: { enabled: FormEnabledRow; disabled: FormDisabledRow };
-    filter: {
-      enabled: { unselected: FormEnabledRow; selected: FormEnabledRow };
-      disabled: { unselected: FormDisabledRow; selected: FormDisabledRow };
-    };
-    input: {
-      enabled: { unselected: FormEnabledRow; selected: FormEnabledRow };
-      disabled: { unselected: FormDisabledRow; selected: FormDisabledRow };
-    };
   };
 }
 
@@ -267,8 +282,6 @@ export interface ChipShapeState {
   selected?: boolean;
   pressed?: boolean;
   shapes?: ChipShapes;
-  /** Container height for `"full"`; defaults to the chip token's 32dp. */
-  height?: number;
 }
 
 export interface ChipShapeResolution {
@@ -282,18 +295,44 @@ export interface ChipShapeResolution {
   pressed: boolean;
 }
 
+/** The chip's container geometry rows (`container.{shape,height}`) of one
+ * variant's token set. The renderer passes its LIVE tree; tests/fixtures call
+ * this with a tree built from the definitions. */
+export function chipContainer(
+  trees: ChipTokenTrees,
+  variant: ChipVariant = "assist",
+): ChipContainerTokenContract {
+  if (variant === "filter") return trees.filter.container();
+  if (variant === "input") return trees.input.container();
+  if (variant === "suggestion") return trees.suggestion.container();
+  return trees.assist.container();
+}
+
+/** The 18dp icon-size row of one variant's set (assist/suggestion/filter print
+ * `with-icon.icon.size`; input prints `with-leading-icon.leading-icon.size`). */
+export function chipIconSize(trees: ChipTokenTrees, variant: ChipVariant = "assist"): number {
+  if (variant === "filter") return trees.filter.withIcon.icon.size();
+  if (variant === "input") return trees.input.withLeadingIcon.leadingIcon.size();
+  if (variant === "suggestion") return trees.suggestion.withLeadingIcon.leadingIcon.size();
+  return trees.assist.withIcon.icon.size();
+}
+
 /** Resolve a chip's corner from selection/press, with androidx precedence:
  * pressed > selected > rest (Chip.kt:4275-4282). Variants without a
  * `shapes` overload (assist/suggestion) ignore the prop and keep the
- * hub's 8dp static corner. Pure so tests can pin the ladder. */
-export function chipShape(state: ChipShapeState): ChipShapeResolution {
-  const height = state.height ?? GEOMETRY.container.height;
+ * hub's static corner (`container.shape`, 8dp). Pure so tests can pin the
+ * ladder; `container` is the variant's live `container.{shape,height}` row. */
+export function chipShape(
+  state: ChipShapeState,
+  container: ChipContainerTokenContract,
+): ChipShapeResolution {
+  const height = container.height;
   const variant = state.variant ?? "assist";
   const selected = state.selected ?? false;
   const pressed = state.pressed ?? false;
   const shapes = supportsChipShapes(variant) ? state.shapes : undefined;
   if (!shapes) {
-    const corner = GEOMETRY.container.corner as ChipCorner;
+    const corner = container.shape as ChipCorner;
     return {
       corner,
       radius: chipCornerRadius(corner, height),
@@ -349,104 +388,398 @@ export function chipShapeMotion(state: {
  * header); other platforms render the ink. */
 const IS_ANDROID = platform.os === "android";
 
-/** The colors of a Chip for a variant/selection/elevation/disabled/
- * interaction state, resolved through the theme roles (null = transparent
- * / no outline). Exported because the headless tests can only read TEXT
- * spans (spanStyle) and the chip's containers/layers are View-drawn — the
- * fixture binds probe Texts to this same resolver (the label IS a real
- * span, so label colors assert on the component too). The color rows come
- * from the component token tree (md.comp.chip.*), bound once by the
- * component; the token reads are tracked, so call it inside JSX/computed
- * when it must be reactive. */
-export function chipColors(
-  state: ChipColorState,
-  tokens: ComponentTokenTree<ChipTokenContract>,
-): ChipColors {
-  const variant = state.variant ?? "assist";
-  const selected = state.selected ?? false;
-  const elevated = state.elevated === true && variant !== "input";
-  if (state.disabled) {
-    const set = DISABLED_TOKENS(tokens, variant, selected);
-    const form = FORM_DISABLED(variant, selected);
+/** One resolved row: every channel the renderer consumes, for one
+ * variant/selection/interaction/elevation/disabled combination. */
+interface ChipResolvedRow extends ChipColors {}
+
+/** The elevated/flat elevation triplet of the two non-selectable sets (their
+ * interaction rows keep the same flat level and the elevated ladder). */
+function plainElevations(
+  t: ComponentTokenTree<AssistChipTokenContract> | ComponentTokenTree<SuggestionChipTokenContract>,
+  elevated: boolean,
+  interaction: ChipInteraction,
+): { elevation: ElevationRow; hoverElevation: ElevationRow; focusElevation: ElevationRow } {
+  const flat = t.flat.container.elevation();
+  if (!elevated) return { elevation: flat, hoverElevation: flat, focusElevation: flat };
+  const rest = t.elevated.container.elevation();
+  const hover = t.elevated.hover.container.elevation();
+  const focus = t.elevated.focus.container.elevation();
+  const pressed = t.elevated.pressed.container.elevation();
+  const current =
+    interaction === "hover" ? hover : interaction === "focus" ? focus : interaction === "pressed" ? pressed : rest;
+  return { elevation: current, hoverElevation: hover, focusElevation: focus };
+}
+
+/** `md.comp.assistChip.*` colors for one state (the four namespace trees share
+ * the row NAMES but not the structure — filter/input are selection-split). */
+function assistRows(
+  t: ComponentTokenTree<AssistChipTokenContract>,
+  interaction: ChipInteraction,
+  elevated: boolean,
+  disabled: boolean,
+): ChipResolvedRow {
+  const state =
+    interaction === "hover" ? t.hover : interaction === "focus" ? t.focus : interaction === "pressed" ? t.pressed : null;
+  const iconRow =
+    interaction === "hover"
+      ? t.withIcon.hover
+      : interaction === "focus"
+        ? t.withIcon.focus
+        : interaction === "pressed"
+          ? t.withIcon.pressed
+          : null;
+  const layerRow = state ?? t.hover;
+  const elevations = plainElevations(t, elevated, interaction);
+  if (disabled) {
+    // The hub keeps color + opacity on separate rows; compose them here so an
+    // override of either leaf re-resolves.
+    const disabledElevation = elevated
+      ? t.elevated.disabled.container.elevation()
+      : t.flat.container.elevation();
     return {
-      // The ELEVATED form's disabled container is its own row (on-surface
-      // @0.12); the flat sets have no disabled container row (transparent).
-      container: elevated ? set.elevatedContainer() : set.container(),
-      outline: set.outline(),
-      outlineWidth: form.outlineWidth,
-      label: set.label(),
-      leadingIcon: set.leadingIcon(),
-      trailingIcon: set.trailingIcon(),
+      // The ELEVATED form's disabled container is its own on-surface @0.12
+      // row; the flat set has no disabled container row (transparent).
+      container: elevated
+        ? withAlpha(t.elevated.disabled.container.color(), t.elevated.disabled.container.opacity())
+        : null,
+      outline: withAlpha(t.flat.disabled.outline.color(), t.flat.disabled.outline.opacity()),
+      outlineWidth: t.flat.outline.width(),
+      label: withAlpha(t.disabled.labelText.color(), t.disabled.labelText.opacity()),
+      leadingIcon: withAlpha(t.withIcon.disabled.icon.color(), t.withIcon.disabled.icon.opacity()),
+      trailingIcon: withAlpha(
+        t.withTrailingIcon.disabled.trailingIcon.color(),
+        t.withTrailingIcon.disabled.trailingIcon.opacity(),
+      ),
       // Unused while disabled (the engine skips hover/focus/active); the
       // enabled same-selection rows, reported for completeness.
-      stateLayer: ENABLED_TOKENS(tokens, variant, selected).stateLayer(),
-      pressedLayer: ENABLED_TOKENS(tokens, variant, selected).pressedLayer(),
-      elevation: "level0",
-      hoverElevation: "level0",
+      stateLayer: layerRow.stateLayer.color(),
+      stateLayerOpacity: layerRow.stateLayer.opacity(),
+      pressedLayer: t.pressed.stateLayer.color(),
+      pressedOpacity: t.pressed.stateLayer.opacity(),
+      elevation: disabledElevation,
+      hoverElevation: disabledElevation,
+      focusElevation: disabledElevation,
     };
   }
-  const row = ENABLED_TOKENS(tokens, variant, selected);
-  const form = FORM_ROW(variant, selected);
-  const interaction: ChipInteraction = state.interaction ?? "rest";
-  const outline =
-    interaction === "focus" ? row.outline.focus() : row.outline.rest();
-  const ladder = elevated ? form.elevation.elevated : form.elevation.flat;
   return {
-    // The elevated form swaps the container to its surface-container-low /
-    // secondary-container row; the flat form stays transparent-or-filled.
-    container: elevated ? row.elevatedContainer() : row.container(),
-    outline,
-    outlineWidth: form.outlineWidth,
-    label: row.label(),
-    leadingIcon: row.leadingIcon(),
-    trailingIcon: row.trailingIcon(),
-    stateLayer: row.stateLayer(),
-    pressedLayer: row.pressedLayer(),
-    elevation: ladder.rest,
-    hoverElevation: ladder.hover,
+    container: elevated ? t.elevated.container.color() : null,
+    // Only the FOCUS row swaps the outline color in the flat sets.
+    outline: interaction === "focus" ? t.flat.focus.outline.color() : t.flat.outline.color(),
+    outlineWidth: t.flat.outline.width(),
+    // Every interaction owns its label color row.
+    label: state ? state.labelText.color() : t.labelText.color(),
+    // The icon rows carry the same per-interaction split.
+    leadingIcon: iconRow ? iconRow.icon.color() : t.withIcon.icon.color(),
+    trailingIcon: t.withTrailingIcon.trailingIcon.color(),
+    stateLayer: layerRow.stateLayer.color(),
+    stateLayerOpacity: layerRow.stateLayer.opacity(),
+    // The pressed row is the ripple/ink input (its own color AND opacity).
+    pressedLayer: t.pressed.stateLayer.color(),
+    pressedOpacity: t.pressed.stateLayer.opacity(),
+    ...elevations,
   };
 }
 
-/** The enabled token row a state resolves to (filter/input carry their
- * own selected rows; assist/suggestion borrow the filter selected row —
- * the recorded legacy semantic, see the JSON's apiMapping.selected). */
-function ENABLED_TOKENS(
-  tokens: ComponentTokenTree<ChipTokenContract>,
-  variant: ChipVariant,
+/** `md.comp.suggestionChip.*` colors for one state (assist's shape with the
+ * hub's `with-leading-icon.leading-icon.*` slot names). */
+function suggestionRows(
+  t: ComponentTokenTree<SuggestionChipTokenContract>,
+  interaction: ChipInteraction,
+  elevated: boolean,
+  disabled: boolean,
+): ChipResolvedRow {
+  const state =
+    interaction === "hover" ? t.hover : interaction === "focus" ? t.focus : interaction === "pressed" ? t.pressed : null;
+  const iconRow =
+    interaction === "hover"
+      ? t.withLeadingIcon.hover
+      : interaction === "focus"
+        ? t.withLeadingIcon.focus
+        : interaction === "pressed"
+          ? t.withLeadingIcon.pressed
+          : null;
+  const layerRow = state ?? t.hover;
+  const elevations = plainElevations(t, elevated, interaction);
+  if (disabled) {
+    const disabledElevation = elevated
+      ? t.elevated.disabled.container.elevation()
+      : t.flat.container.elevation();
+    return {
+      container: elevated
+        ? withAlpha(t.elevated.disabled.container.color(), t.elevated.disabled.container.opacity())
+        : null,
+      outline: withAlpha(t.flat.disabled.outline.color(), t.flat.disabled.outline.opacity()),
+      outlineWidth: t.flat.outline.width(),
+      label: withAlpha(t.disabled.labelText.color(), t.disabled.labelText.opacity()),
+      leadingIcon: withAlpha(
+        t.withLeadingIcon.disabled.leadingIcon.color(),
+        t.withLeadingIcon.disabled.leadingIcon.opacity(),
+      ),
+      trailingIcon: withAlpha(
+        t.withTrailingIcon.disabled.trailingIcon.color(),
+        t.withTrailingIcon.disabled.trailingIcon.opacity(),
+      ),
+      stateLayer: layerRow.stateLayer.color(),
+      stateLayerOpacity: layerRow.stateLayer.opacity(),
+      pressedLayer: t.pressed.stateLayer.color(),
+      pressedOpacity: t.pressed.stateLayer.opacity(),
+      elevation: disabledElevation,
+      hoverElevation: disabledElevation,
+      focusElevation: disabledElevation,
+    };
+  }
+  return {
+    container: elevated ? t.elevated.container.color() : null,
+    outline: interaction === "focus" ? t.flat.focus.outline.color() : t.flat.outline.color(),
+    outlineWidth: t.flat.outline.width(),
+    label: state ? state.labelText.color() : t.labelText.color(),
+    leadingIcon: iconRow ? iconRow.leadingIcon.color() : t.withLeadingIcon.leadingIcon.color(),
+    trailingIcon: t.withTrailingIcon.trailingIcon.color(),
+    stateLayer: layerRow.stateLayer.color(),
+    stateLayerOpacity: layerRow.stateLayer.opacity(),
+    pressedLayer: t.pressed.stateLayer.color(),
+    pressedOpacity: t.pressed.stateLayer.opacity(),
+    ...elevations,
+  };
+}
+
+/** `md.comp.filterChip.*` colors for one state (the selection split plus the
+ * SWAPPED pressed pair). */
+function filterRows(
+  t: ComponentTokenTree<FilterChipTokenContract>,
   selected: boolean,
-) {
-  if (variant === "filter") return tokens.filter.enabled[selected ? "selected" : "unselected"];
-  if (variant === "input") return tokens.input.enabled[selected ? "selected" : "unselected"];
-  return selected ? tokens.filter.enabled.selected : tokens[variant].enabled;
+  interaction: ChipInteraction,
+  elevated: boolean,
+  disabled: boolean,
+): ChipResolvedRow {
+  const sel = selected ? t.selected : t.unselected;
+  const state =
+    interaction === "hover" ? sel.hover : interaction === "focus" ? sel.focus : interaction === "pressed" ? sel.pressed : null;
+  const leadState =
+    interaction === "hover"
+      ? t.withLeadingIcon.hover
+      : interaction === "focus"
+        ? t.withLeadingIcon.focus
+        : interaction === "pressed"
+          ? t.withLeadingIcon.pressed
+          : null;
+  const trailState =
+    interaction === "hover"
+      ? t.withTrailingIcon.hover
+      : interaction === "focus"
+        ? t.withTrailingIcon.focus
+        : interaction === "pressed"
+          ? t.withTrailingIcon.pressed
+          : null;
+  const selectionKey = selected ? "selected" : "unselected";
+  const leading = leadState
+    ? leadState[selectionKey].leadingIcon.color()
+    : (selected ? t.withLeadingIcon.selected : t.withLeadingIcon.unselected).leadingIcon.color();
+  const trailing = trailState
+    ? trailState[selectionKey].trailingIcon.color()
+    : (selected ? t.withTrailingIcon.selected : t.withTrailingIcon.unselected).trailingIcon.color();
+  const layerRow = state ?? sel.hover;
+  if (disabled) {
+    const disabledElevation = elevated
+      ? t.elevated.disabled.container.elevation()
+      : t.flat.container.elevation();
+    return {
+      container: elevated
+        ? withAlpha(t.elevated.disabled.container.color(), t.elevated.disabled.container.opacity())
+        : selected
+          ? withAlpha(t.flat.disabled.selected.container.color(), t.flat.disabled.selected.container.opacity())
+          : null,
+      // A disabled SELECTED flat chip fills (on-surface @0.12) instead of
+      // drawing its width-0 border.
+      outline: selected
+        ? null
+        : withAlpha(t.flat.disabled.unselected.outline.color(), t.flat.disabled.unselected.outline.opacity()),
+      outlineWidth: selected ? t.flat.selected.outline.width() : t.flat.unselected.outline.width(),
+      label: withAlpha(t.disabled.labelText.color(), t.disabled.labelText.opacity()),
+      leadingIcon: withAlpha(t.withLeadingIcon.disabled.leadingIcon.color(), t.withLeadingIcon.disabled.leadingIcon.opacity()),
+      trailingIcon: withAlpha(
+        t.withTrailingIcon.disabled.trailingIcon.color(),
+        t.withTrailingIcon.disabled.trailingIcon.opacity(),
+      ),
+      stateLayer: layerRow.stateLayer.color(),
+      stateLayerOpacity: layerRow.stateLayer.opacity(),
+      pressedLayer: sel.pressed.stateLayer.color(),
+      pressedOpacity: sel.pressed.stateLayer.opacity(),
+      elevation: disabledElevation,
+      hoverElevation: disabledElevation,
+      focusElevation: disabledElevation,
+    };
+  }
+  const flatElevation =
+    interaction === "hover"
+      ? selected
+        ? t.flat.selected.hover.container.elevation()
+        : t.flat.unselected.hover.container.elevation()
+      : interaction === "focus"
+        ? selected
+          ? t.flat.selected.focus.container.elevation()
+          : t.flat.unselected.focus.container.elevation()
+        : interaction === "pressed"
+          ? selected
+            ? t.flat.selected.pressed.container.elevation()
+            : t.flat.unselected.pressed.container.elevation()
+          : t.flat.container.elevation();
+  const elevatedElevation =
+    interaction === "hover"
+      ? t.elevated.hover.container.elevation()
+      : interaction === "focus"
+        ? t.elevated.focus.container.elevation()
+        : interaction === "pressed"
+          ? t.elevated.pressed.container.elevation()
+          : t.elevated.container.elevation();
+  return {
+    container: elevated
+      ? selected
+        ? t.elevated.selected.container.color()
+        : t.elevated.unselected.container.color()
+      : selected
+        ? t.flat.selected.container.color()
+        : null,
+    // Only the unselected side draws a border; the selected row's width is 0.
+    outline: selected
+      ? null
+      : interaction === "focus"
+        ? t.flat.unselected.focus.outline.color()
+        : t.flat.unselected.outline.color(),
+    outlineWidth: selected ? t.flat.selected.outline.width() : t.flat.unselected.outline.width(),
+    label: state ? state.labelText.color() : sel.labelText.color(),
+    leadingIcon: leading,
+    trailingIcon: trailing,
+    stateLayer: layerRow.stateLayer.color(),
+    stateLayerOpacity: layerRow.stateLayer.opacity(),
+    pressedLayer: sel.pressed.stateLayer.color(),
+    pressedOpacity: sel.pressed.stateLayer.opacity(),
+    elevation: elevated ? elevatedElevation : flatElevation,
+    hoverElevation: elevated
+      ? t.elevated.hover.container.elevation()
+      : selected
+        ? t.flat.selected.hover.container.elevation()
+        : t.flat.unselected.hover.container.elevation(),
+    focusElevation: elevated
+      ? t.elevated.focus.container.elevation()
+      : selected
+        ? t.flat.selected.focus.container.elevation()
+        : t.flat.unselected.focus.container.elevation(),
+  };
 }
 
-/** The disabled token row a state resolves to (assist/suggestion have one
- * row; filter/input split unselected/selected — the selected containers
- * fill on-surface @0.12 while the unselected side only dims its outline). */
-function DISABLED_TOKENS(
-  tokens: ComponentTokenTree<ChipTokenContract>,
-  variant: ChipVariant,
+/** `md.comp.inputChip.*` colors for one state (its own selected/unselected
+ * rows; NO elevated set and NO pressed swap). */
+function inputRows(
+  t: ComponentTokenTree<InputChipTokenContract>,
   selected: boolean,
-) {
-  if (variant === "filter") return tokens.filter.disabled[selected ? "selected" : "unselected"];
-  if (variant === "input") return tokens.input.disabled[selected ? "selected" : "unselected"];
-  return tokens[variant].disabled;
+  interaction: ChipInteraction,
+  disabled: boolean,
+): ChipResolvedRow {
+  const sel = selected ? t.selected : t.unselected;
+  const state =
+    interaction === "hover" ? sel.hover : interaction === "focus" ? sel.focus : interaction === "pressed" ? sel.pressed : null;
+  const leadState =
+    interaction === "hover"
+      ? t.withLeadingIcon.hover
+      : interaction === "focus"
+        ? t.withLeadingIcon.focus
+        : interaction === "pressed"
+          ? t.withLeadingIcon.pressed
+          : null;
+  const trailState =
+    interaction === "hover"
+      ? t.withTrailingIcon.hover
+      : interaction === "focus"
+        ? t.withTrailingIcon.focus
+        : interaction === "pressed"
+          ? t.withTrailingIcon.pressed
+          : null;
+  const selectionKey = selected ? "selected" : "unselected";
+  const leading = leadState
+    ? leadState[selectionKey].leadingIcon.color()
+    : (selected ? t.withLeadingIcon.selected : t.withLeadingIcon.unselected).leadingIcon.color();
+  const trailing = trailState
+    ? trailState[selectionKey].trailingIcon.color()
+    : (selected ? t.withTrailingIcon.selected : t.withTrailingIcon.unselected).trailingIcon.color();
+  const layerRow = state ?? sel.hover;
+  const elevation = t.container.elevation();
+  if (disabled) {
+    return {
+      container: selected
+        ? withAlpha(t.disabled.selected.container.color(), t.disabled.selected.container.opacity())
+        : null,
+      outline: selected
+        ? null
+        : withAlpha(t.disabled.unselected.outline.color(), t.disabled.unselected.outline.opacity()),
+      outlineWidth: selected ? t.selected.outline.width() : t.unselected.outline.width(),
+      label: withAlpha(t.disabled.labelText.color(), t.disabled.labelText.opacity()),
+      leadingIcon: withAlpha(t.disabled.leadingIcon.color(), t.disabled.leadingIcon.opacity()),
+      trailingIcon: withAlpha(t.disabled.trailingIcon.color(), t.disabled.trailingIcon.opacity()),
+      stateLayer: layerRow.stateLayer.color(),
+      stateLayerOpacity: layerRow.stateLayer.opacity(),
+      pressedLayer: sel.pressed.stateLayer.color(),
+      pressedOpacity: sel.pressed.stateLayer.opacity(),
+      elevation,
+      hoverElevation: elevation,
+      focusElevation: elevation,
+    };
+  }
+  return {
+    container: selected ? t.selected.container.color() : null,
+    outline: selected
+      ? null
+      : interaction === "focus"
+        ? t.unselected.focus.outline.color()
+        : t.unselected.outline.color(),
+    outlineWidth: selected ? t.selected.outline.width() : t.unselected.outline.width(),
+    label: state ? state.labelText.color() : sel.labelText.color(),
+    leadingIcon: leading,
+    trailingIcon: trailing,
+    stateLayer: layerRow.stateLayer.color(),
+    stateLayerOpacity: layerRow.stateLayer.opacity(),
+    pressedLayer: sel.pressed.stateLayer.color(),
+    pressedOpacity: sel.pressed.stateLayer.opacity(),
+    elevation,
+    hoverElevation: elevation,
+    focusElevation: elevation,
+  };
 }
 
-/** The JSON's non-color row a state resolves to (outline width + elevation). */
-function FORM_ROW(variant: ChipVariant, selected: boolean): FormEnabledRow {
-  const f = CHIP.form;
-  if (variant === "filter") return f.filter.enabled[selected ? "selected" : "unselected"];
-  if (variant === "input") return f.input.enabled[selected ? "selected" : "unselected"];
-  return f[variant].enabled;
-}
-
-/** The JSON's non-color disabled row (the outline stroke width). */
-function FORM_DISABLED(variant: ChipVariant, selected: boolean): FormDisabledRow {
-  const f = CHIP.form;
-  if (variant === "filter") return f.filter.disabled[selected ? "selected" : "unselected"];
-  if (variant === "input") return f.input.disabled[selected ? "selected" : "unselected"];
-  return f[variant].disabled;
+/** The colors of a Chip for a variant/selection/elevation/disabled/
+ * interaction state, resolved through the component token trees (null =
+ * transparent / no outline). Exported because the headless tests can only read
+ * TEXT spans (spanStyle) and the chip's containers/layers are View-drawn — the
+ * fixture binds probe Texts to this same resolver (the label IS a real span,
+ * so label colors assert on the component too). The rows come from the four
+ * component-token namespaces, bound once by the component; the token reads are
+ * tracked, so call it inside JSX/computed when it must be reactive. */
+export function chipColors(state: ChipColorState, trees: ChipTokenTrees): ChipColors {
+  const variant = state.variant ?? "assist";
+  const selected = state.selected ?? false;
+  const elevated = state.elevated === true && variant !== "input";
+  const disabled = state.disabled === true;
+  const interaction: ChipInteraction = state.interaction ?? "rest";
+  if (variant === "filter") {
+    return filterRows(trees.filter, selected, interaction, elevated, disabled);
+  }
+  if (variant === "input") {
+    return inputRows(trees.input, selected, interaction, disabled);
+  }
+  if (variant === "suggestion") {
+    if (selected) {
+      // The recorded borrow: the filterChip selected COLORS, the suggestion
+      // set's own form ladder.
+      const borrowed = filterRows(trees.filter, true, interaction, elevated, disabled);
+      return disabled ? borrowed : { ...borrowed, ...plainElevations(trees.suggestion, elevated, interaction) };
+    }
+    return suggestionRows(trees.suggestion, interaction, elevated, disabled);
+  }
+  if (selected) {
+    const borrowed = filterRows(trees.filter, true, interaction, elevated, disabled);
+    return disabled ? borrowed : { ...borrowed, ...plainElevations(trees.assist, elevated, interaction) };
+  }
+  return assistRows(trees.assist, interaction, elevated, disabled);
 }
 
 /** Whether a selection check replaces the leading slot: the filter set's
@@ -501,10 +834,44 @@ export function Chip(props: ChipProps) {
   const focused = signal(false);
   const pressed = signal(false);
 
-  /** The chip's own component tokens (md.comp.chip.*), bound to the nearest
-   * theme — an UNREGISTERED chip still renders because the defaults live in
-   * the definition. */
-  const tokens = useCompTokens<ChipTokenContract>("chip", CHIP_TOKENS);
+  /** The chip's four component-token namespaces (md.comp.assistChip.* /
+   * filterChip / inputChip / suggestionChip), bound to the nearest theme — an
+   * UNREGISTERED chip still renders because the defaults live in the
+   * definitions. */
+  const assistTokens = useCompTokens<AssistChipTokenContract>(
+    ASSIST_CHIP_TOKEN_NAME,
+    ASSIST_CHIP_TOKENS,
+  );
+  const filterTokens = useCompTokens<FilterChipTokenContract>(
+    FILTER_CHIP_TOKEN_NAME,
+    FILTER_CHIP_TOKENS,
+  );
+  const inputTokens = useCompTokens<InputChipTokenContract>(INPUT_CHIP_TOKEN_NAME, INPUT_CHIP_TOKENS);
+  const suggestionTokens = useCompTokens<SuggestionChipTokenContract>(
+    SUGGESTION_CHIP_TOKEN_NAME,
+    SUGGESTION_CHIP_TOKENS,
+  );
+  const trees: ChipTokenTrees = {
+    assist: assistTokens,
+    filter: filterTokens,
+    input: inputTokens,
+    suggestion: suggestionTokens,
+  };
+
+  /** The variant's own container rows (height + corner) and icon-size row —
+   * read inside JSX expressions so a theme override re-resolves them. */
+  const container = () => chipContainer(trees, variant());
+  const iconSize = () => chipIconSize(trees, variant());
+
+  /** The variant's label TYPOGRAPHY aggregate (derived from its five column
+   * rows, so a column override reaches the real Text). */
+  const labelType = () => {
+    const v = variant();
+    if (v === "filter") return filterTokens.labelText.type();
+    if (v === "input") return inputTokens.labelText.type();
+    if (v === "suggestion") return suggestionTokens.labelText.type();
+    return assistTokens.labelText.type();
+  };
 
   // Every color the renderer touches, folded into one reactive read.
   const colors = computed(() =>
@@ -516,18 +883,21 @@ export function Chip(props: ChipProps) {
         disabled: props.disabled,
         interaction: pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest",
       },
-      tokens,
+      trees,
     ),
   );
 
   /** Resolve the corner + transition from the live selection/press state. */
   const shape = () =>
-    chipShape({
-      variant: variant(),
-      selected: selected(),
-      pressed: pressed(),
-      shapes: props.shapes,
-    });
+    chipShape(
+      {
+        variant: variant(),
+        selected: selected(),
+        pressed: pressed(),
+        shapes: props.shapes,
+      },
+      container(),
+    );
   const shapeMotion = () =>
     chipShapeMotion({
       variant: variant(),
@@ -545,6 +915,10 @@ export function Chip(props: ChipProps) {
       : blend(c.container, c.stateLayer, alpha);
   };
 
+  /** The pressed ripple/ink color: the pressed row's color at ITS OWN opacity
+   * row (the hub prints both, so both stay overridable). */
+  const pressedInk = () => withAlpha(colors().pressedLayer, colors().pressedOpacity);
+
   // Leading-element presence decides the 8dp edge padding (the hub's
   // "left/right padding with icon"); a selected check counts.
   const hasLeading = () => props.icon !== undefined || (hasCheckContract(variant()) && selected());
@@ -560,7 +934,7 @@ export function Chip(props: ChipProps) {
     typeof props.trailingIcon === "string" ? (
       <Icon
         name={props.trailingIcon as IconName}
-        size={GEOMETRY.icon.size}
+        size={iconSize()}
         color={colors().trailingIcon}
       />
     ) : (
@@ -571,14 +945,14 @@ export function Chip(props: ChipProps) {
    * colored Icon per the variant rows; element → untouched). */
   const leadElement = () =>
     typeof props.icon === "string" ? (
-      <Icon name={props.icon as IconName} size={GEOMETRY.icon.size} color={colors().leadingIcon} />
+      <Icon name={props.icon as IconName} size={iconSize()} color={colors().leadingIcon} />
     ) : (
       props.icon
     );
 
   const deleteTargetHitSlop = hitSlopForTarget(
-    GEOMETRY.icon.size,
-    GEOMETRY.icon.size,
+    iconSize(),
+    iconSize(),
     GEOMETRY.deleteTarget.min,
   );
 
@@ -593,7 +967,7 @@ export function Chip(props: ChipProps) {
           : undefined
       }
       onPress={props.disabled ? undefined : props.onPress}
-      hitSlop={hitSlopForTarget(GEOMETRY.container.height, GEOMETRY.container.height)}
+      hitSlop={hitSlopForTarget(container().height, container().height)}
       onTouchStart={(e) => {
         if (!props.disabled && props.onPress) ripple.touchProps.onTouchStart(e);
       }}
@@ -626,9 +1000,9 @@ export function Chip(props: ChipProps) {
         props.onPress
           ? {
               ripple: {
-                // The set's PRESSED row at the pressed state-layer alpha
-                // (the filter set's row is the swapped one).
-                color: withAlpha(colors().pressedLayer, STATE_LAYER_OPACITY.pressed),
+                // The set's PRESSED row at its own pressed alpha (the filter
+                // set's row is the swapped one).
+                color: pressedInk(),
                 foreground: true,
               },
             }
@@ -637,14 +1011,15 @@ export function Chip(props: ChipProps) {
       class={props.class}
       style={[
         {
-          height: GEOMETRY.container.height,
+          height: container().height,
           paddingLeft: hasLeading() ? GEOMETRY.spacing.edgeWithElement : GEOMETRY.spacing.edge,
           paddingRight: hasTrailing() ? GEOMETRY.spacing.edgeWithElement : GEOMETRY.spacing.edge,
           borderRadius: shape().radius,
           borderWidth: colors().outline ? colors().outlineWidth : 0,
           borderColor: colors().outline ?? undefined,
           backgroundColor: colors().container ?? undefined,
-          ...elevationStyle(colors().elevation),
+          // The live interaction's elevation ROW (dp + nsh boxShadow).
+          boxShadow: colors().elevation.boxShadow ?? undefined,
           flexDirection: "row",
           alignItems: "center",
           columnGap: GEOMETRY.spacing.between,
@@ -656,17 +1031,22 @@ export function Chip(props: ChipProps) {
         props.style,
       ]}
       hoverStyle={{
-        backgroundColor: layerBackground(STATE_LAYER_OPACITY.hover),
-        ...elevationStyle(colors().hoverElevation),
+        // `colors()` resolves the HOVER interaction here, so this is the hover
+        // row's own opacity (and the elevated hover elevation row).
+        backgroundColor: layerBackground(colors().stateLayerOpacity),
+        boxShadow: colors().hoverElevation.boxShadow ?? undefined,
       }}
       focusStyle={{
-        backgroundColor: layerBackground(STATE_LAYER_OPACITY.focus),
+        // `colors()` resolves the FOCUS interaction here (focus wins over
+        // hover), so this is the focus row's own opacity + elevation.
+        backgroundColor: layerBackground(colors().stateLayerOpacity),
+        boxShadow: colors().focusElevation.boxShadow ?? undefined,
       }}
       disabledStyle={elevated() ? { boxShadow: "none" } : {}}
     >
       {/* The pressed ink (non-Android): clipped by this view's own rounded
           frame (overflow:hidden above); color = the set's pressed row. */}
-      {IS_ANDROID || !props.onPress ? null : ripple.ink(colors().pressedLayer)}
+      {IS_ANDROID || !props.onPress ? null : ripple.ink(pressedInk())}
       {/* Leading slot: with an `icon` the icon and the check share one
           18dp slot (the icon hard-swaps off while a check-contract variant
           is selected; the resident check layer springs in over it). The
@@ -678,8 +1058,8 @@ export function Chip(props: ChipProps) {
         <View
           style={{
             position: "relative",
-            minWidth: GEOMETRY.icon.size,
-            minHeight: GEOMETRY.icon.size,
+            minWidth: iconSize(),
+            minHeight: iconSize(),
             flexShrink: 0,
             alignItems: "center",
             justifyContent: "center",
@@ -700,18 +1080,18 @@ export function Chip(props: ChipProps) {
                 transform: [{ scale: checkScale }],
               }}
             >
-              <Icon name="check" size={GEOMETRY.icon.size} color={colors().leadingIcon} />
+              <Icon name="check" size={iconSize()} color={colors().leadingIcon} />
             </View>
           </If>
         </View>
       ) : (
         <If when={hasCheckContract(variant()) && selected()}>
           <View style={{ opacity: checkOpacity, transform: [{ scale: checkScale }] }}>
-            <Icon name="check" size={GEOMETRY.icon.size} color={colors().leadingIcon} />
+            <Icon name="check" size={iconSize()} color={colors().leadingIcon} />
           </View>
         </If>
       )}
-      <Text style={[typeStyle("labelLarge"), { color: colors().label }]}>{props.label}</Text>
+      <Text style={[labelType(), { color: colors().label }]}>{props.label}</Text>
       {props.onDelete ? (
         <View
           role="button"
@@ -738,9 +1118,9 @@ export function Chip(props: ChipProps) {
           }}
           style={[
             {
-              width: GEOMETRY.icon.size,
-              height: GEOMETRY.icon.size,
-              borderRadius: GEOMETRY.icon.size / 2,
+              width: iconSize(),
+              height: iconSize(),
+              borderRadius: iconSize() / 2,
               alignItems: "center",
               justifyContent: "center",
               overflow: "hidden",
@@ -756,7 +1136,7 @@ export function Chip(props: ChipProps) {
           {/* The pressed ink (non-Android): clipped by this view's own
               circular frame; color = the trailing-icon row. */}
           {IS_ANDROID ? null : deleteRipple.ink(colors().trailingIcon)}
-          <Icon name="close" size={GEOMETRY.icon.size} color={colors().trailingIcon} />
+          <Icon name="close" size={iconSize()} color={colors().trailingIcon} />
         </View>
       ) : props.trailingIcon !== undefined ? (
         // The general trailing slot: static at the 18dp token — the
@@ -766,8 +1146,8 @@ export function Chip(props: ChipProps) {
         <View
           testID={props.testID ? `${props.testID}-trailing` : undefined}
           style={{
-            width: GEOMETRY.icon.size,
-            height: GEOMETRY.icon.size,
+            width: iconSize(),
+            height: iconSize(),
             alignItems: "center",
             justifyContent: "center",
             flexShrink: 0,

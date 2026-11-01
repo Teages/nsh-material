@@ -16,7 +16,24 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { CHIP_SHAPES, Chip, chipShape, useMaterialTheme } from "../../../src";
+import {
+  ASSIST_CHIP_TOKEN_NAME,
+  ASSIST_CHIP_TOKENS,
+  CHIP_SHAPES,
+  Chip,
+  FILTER_CHIP_TOKEN_NAME,
+  FILTER_CHIP_TOKENS,
+  INPUT_CHIP_TOKEN_NAME,
+  INPUT_CHIP_TOKENS,
+  chipContainer,
+  chipShape,
+  SUGGESTION_CHIP_TOKEN_NAME,
+  SUGGESTION_CHIP_TOKENS,
+  useCompTokens,
+  useMaterialTheme,
+  type FilterChipTokenContract,
+  type InputChipTokenContract,
+} from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
@@ -106,8 +123,21 @@ function CornerMorphingChipDemo() {
   const filter = signal(false);
   const elevated = signal(false);
   const input = signal(false);
+  const trees = {
+    assist: useCompTokens(ASSIST_CHIP_TOKEN_NAME, ASSIST_CHIP_TOKENS),
+    filter: useCompTokens<FilterChipTokenContract>(FILTER_CHIP_TOKEN_NAME, FILTER_CHIP_TOKENS),
+    input: useCompTokens<InputChipTokenContract>(INPUT_CHIP_TOKEN_NAME, INPUT_CHIP_TOKENS),
+    suggestion: useCompTokens(SUGGESTION_CHIP_TOKEN_NAME, SUGGESTION_CHIP_TOKENS),
+  };
+  // The variant's own container.{shape,height} token rows (md.comp.filterChip.*
+  // / md.comp.inputChip.*) — the morph ladder resolves "full" against them.
+  const filterContainer = chipContainer(trees, "filter");
+  const inputContainer = chipContainer(trees, "input");
   const radius = (variant: "filter" | "input", selected: boolean) =>
-    chipShape({ variant, selected, shapes: CHIP_SHAPES }).radius;
+    chipShape(
+      { variant, selected, shapes: CHIP_SHAPES },
+      variant === "filter" ? filterContainer : inputContainer,
+    ).radius;
   return (
     <View class="flex-col gap-3">
       <Row>

@@ -23,17 +23,30 @@ import type { TextStyle } from "nsh";
 
 import {
   Badge,
+  ASSIST_CHIP_TOKEN_NAME,
+  ASSIST_CHIP_TOKENS,
+  BADGE_TOKENS,
   CHIP_SHAPES,
   Chip,
+  FILTER_CHIP_TOKEN_NAME,
+  FILTER_CHIP_TOKENS,
+  INPUT_CHIP_TOKEN_NAME,
+  INPUT_CHIP_TOKENS,
+  STATE_LAYER_OPACITY,
+  SUGGESTION_CHIP_TOKEN_NAME,
+  SUGGESTION_CHIP_TOKENS,
+  blend,
   chipColors,
+  chipContainer,
+  chipIconSize,
   chipShape,
   useCompTokens,
-  CHIP_TOKENS,
-  type ChipTokenContract,
+  type AssistChipTokenContract,
   type BadgeTokenContract,
-  BADGE_TOKENS,
-  STATE_LAYER_OPACITY,
-  blend,
+  type ChipTokenTrees,
+  type FilterChipTokenContract,
+  type InputChipTokenContract,
+  type SuggestionChipTokenContract,
 } from "../../src";
 
 /** A text probe for one resolved color (spanStyle reads it via
@@ -59,11 +72,24 @@ function Caption(props: { id: string; text: string }) {
 }
 
 function ChipDemoApp() {
-  // The probes read the same component token trees the components do (the
-  // resolvers take the bound tree; defaults live in the definitions).
-  const chipTokens = useCompTokens<ChipTokenContract>("chip", CHIP_TOKENS);
+  // The probes read the same FOUR component-token trees the component does
+  // (one registration namespace per hub set; defaults live in the definitions).
+  const trees: ChipTokenTrees = {
+    assist: useCompTokens<AssistChipTokenContract>(ASSIST_CHIP_TOKEN_NAME, ASSIST_CHIP_TOKENS),
+    filter: useCompTokens<FilterChipTokenContract>(FILTER_CHIP_TOKEN_NAME, FILTER_CHIP_TOKENS),
+    input: useCompTokens<InputChipTokenContract>(INPUT_CHIP_TOKEN_NAME, INPUT_CHIP_TOKENS),
+    suggestion: useCompTokens<SuggestionChipTokenContract>(
+      SUGGESTION_CHIP_TOKEN_NAME,
+      SUGGESTION_CHIP_TOKENS,
+    ),
+  };
   const badgeTokens = useCompTokens<BadgeTokenContract>("badge", BADGE_TOKENS);
-  const c = (state: Parameters<typeof chipColors>[0]) => chipColors(state, chipTokens);
+  const c = (state: Parameters<typeof chipColors>[0]) => chipColors(state, trees);
+  const filterContainer = chipContainer(trees, "filter");
+  const inputContainer = chipContainer(trees, "input");
+  // The 18dp icon rows the captions/geometry read (assist + input families).
+  const assistIcon = chipIconSize(trees, "assist");
+  const inputIcon = chipIconSize(trees, "input");
   // Behavior signals (REAL components drive these).
   const assistTaps = signal(0);
   const suggestionTaps = signal(0);
@@ -129,7 +155,7 @@ function ChipDemoApp() {
         />
         <Caption
           id="morph-filter"
-          text={`${morphFilterSel() ? "selected" : "unselected"} radius ${chipShape({ variant: "filter", selected: morphFilterSel(), shapes: CHIP_SHAPES }).radius}`}
+          text={`${morphFilterSel() ? "selected" : "unselected"} radius ${chipShape({ variant: "filter", selected: morphFilterSel(), shapes: CHIP_SHAPES }, filterContainer).radius}`}
         />
         <Chip
           variant="input"
@@ -141,7 +167,7 @@ function ChipDemoApp() {
         />
         <Caption
           id="morph-input"
-          text={`${morphInputSel() ? "selected" : "unselected"} radius ${chipShape({ variant: "input", selected: morphInputSel(), shapes: CHIP_SHAPES }).radius}`}
+          text={`${morphInputSel() ? "selected" : "unselected"} radius ${chipShape({ variant: "input", selected: morphInputSel(), shapes: CHIP_SHAPES }, inputContainer).radius}`}
         />
 
         {/* Input chip with both handlers: the ✕ removes without pressing
@@ -298,6 +324,10 @@ function ChipDemoApp() {
         />
 
         {/* ── Badge probes + rows ────────────────────────────────────── */}
+        {/* Token geometry read through the same trees the component binds:
+            the 32dp container, the 18dp icon rows. */}
+        <Caption id="geometry" text={`h ${chipContainer(trees, "assist").height} · assist icon ${assistIcon} · input icon ${inputIcon}`} />
+
         <Probe id="probe-badge-container" color={badgeTokens.color()} />
         <Probe id="probe-badge-pill-container" color={badgeTokens.large.color()} />
         <Probe id="probe-badge-content" color={badgeTokens.large.labelText.color()} />
