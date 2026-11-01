@@ -15,7 +15,7 @@ function Pill(props: { label: string }) {
   const md = useMaterialTheme();
   return (
     <View
-      class="rounded-md-full border px-2 py-1"
+      class="rounded-full border px-2 py-1"
       style={{ borderColor: md.sys.color.outlineVariant() }}
     >
       <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>

@@ -193,7 +193,6 @@ const INTERNAL_FOUNDATION = new Set([
   'theme-scope',
   'time',
   'token-node',
-  'typography',
 ])
 const barrelFoundation = new Map()
 for (const m of barrel.matchAll(/^export\s+\*\s+from\s+"\.\/foundation\/([^"]+)"/gm)) {

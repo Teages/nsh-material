@@ -14,6 +14,7 @@ import {
   ScrollArea,
   useCompTokens,
   SCROLLBAR_TOKENS,
+  useMaterialTheme,
   withAlpha,
 } from "../../src";
 import type { ScrollbarTokenContract } from "../../src";
@@ -32,10 +33,17 @@ function Caption(props: { testID: string; children?: unknown }) {
 }
 
 function Rows(props: { count: number }) {
+  const md = useMaterialTheme();
   return (
     <View class="flex-col gap-1 p-2">
       {Array.from({ length: props.count }, (_, i) => (
-        <View class="rounded-md-sm border border-md-outline-variant p-2">
+        <View
+          class="border p-2"
+          style={{
+            borderRadius: md.sys.shape.corner.small(),
+            borderColor: md.sys.color.outlineVariant(),
+          }}
+        >
           <Text>{`Scroll row ${i + 1}`}</Text>
         </View>
       ))}
@@ -44,6 +52,7 @@ function Rows(props: { count: number }) {
 }
 
 function ScrollbarApp() {
+  const md = useMaterialTheme();
   const tokens = useCompTokens<ScrollbarTokenContract>("scrollbar", SCROLLBAR_TOKENS);
   const offset = signal(0);
   const content = signal(0);
@@ -105,7 +114,13 @@ function ScrollbarApp() {
         >
           <View class="flex-row gap-2 p-2">
             {Array.from({ length: 16 }, (_, i) => (
-              <View class="h-20 w-24 items-center justify-center rounded-md-md border border-md-outline-variant">
+              <View
+                class="h-20 w-24 items-center justify-center border"
+                style={{
+                  borderRadius: md.sys.shape.corner.medium(),
+                  borderColor: md.sys.color.outlineVariant(),
+                }}
+              >
                 <Text>{`Card ${i + 1}`}</Text>
               </View>
             ))}
@@ -143,7 +158,13 @@ function ScrollbarApp() {
         >
           <View class="flex-row gap-2 p-2">
             {Array.from({ length: 16 }, (_, i) => (
-              <View class="h-20 w-24 items-center justify-center rounded-md-md border border-md-outline-variant">
+              <View
+                class="h-20 w-24 items-center justify-center border"
+                style={{
+                  borderRadius: md.sys.shape.corner.medium(),
+                  borderColor: md.sys.color.outlineVariant(),
+                }}
+              >
                 <Text>{`Card ${i + 1}`}</Text>
               </View>
             ))}

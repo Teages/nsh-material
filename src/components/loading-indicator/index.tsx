@@ -122,7 +122,7 @@ export type LoadingIndicatorProps = {
    * default; clamped to the guidelines' 24–240 range). The morphing shape
    * draws at 38/48 of it, which is where the spec's margin lands. */
   size?: number;
-  /** Fill color; defaults to the theme-reactive `md-primary` token
+  /** Fill color; defaults to the theme-reactive `primary` token
    * (md.comp.loading-indicator.active-indicator.color). Consumed as a
    * Canvas paint (`fillStyle`/`strokeStyle` — `CanvasPaint` accepts an
    * `AnimatedNode`), so an animated color binds unchanged. */
@@ -160,12 +160,12 @@ export type ContainedLoadingIndicatorProps = {
    * The morph draws at 38/48 of it inside. */
   size?: number;
   /** Morphing shape color; defaults to the theme-reactive
-   * `md-on-primary-container` token (the official
+   * `onPrimaryContainer` token (the official
    * contained.active-indicator.color — the container-visible color rule).
    * Consumed as the inner indicator's Canvas paint (animated-capable —
    * see LoadingIndicatorProps.color). */
   color?: AnimatedColor;
-  /** Container fill; defaults to the theme-reactive `md-primary-container`
+  /** Container fill; defaults to the theme-reactive `primaryContainer`
    * token (the official contained.container.color). */
   containerColor?: string;
   /** LEGACY opt-in ring around the container (3pt, the pre-rebuild

@@ -1,6 +1,6 @@
 /**
  * Spacing tokens: the official `md.sys.measurement.space*` scale, its data
- * file, its theme tokens and the `spacing()` helper.
+ * file and the `spacing()` helper.
  *
  * What is proven here:
  * 1. DATA — the scale in src/foundation/tokens/spacing.json is the official one, value
@@ -8,20 +8,19 @@
  *    (m3.material.io/styles/spacing/tokens, pinned mirror quoted in the
  *    JSON header: the 0x base + the 1x..9x multiples of 8dp + the nested
  *    0.25x/0.5x/0.75x/1.25x units).
- * 2. THEME PIPELINE, CLASS FORM — a view carrying `w-(--md-space-400)`
- *    really lays out 32 points wide, and `p-(--md-space-100)` really adds
- *    2 x 8 points around identical content. Both are measured through
- *    `onLayout` into a caption: the headless engine exposes no view-frame
- *    read (src/CONVENTIONS.md engine ruling 3), so the caption IS the
- *    geometry assertion. A second token measures differently, so the
+ * 2. REAL LAYOUT — `spacing()` drives styles the engine actually lays out:
+ *    a token-sized view really measures that many points wide, and a padded
+ *    view really adds 2 x the token around identical content. Both are
+ *    measured through `onLayout` into a caption: the headless engine exposes
+ *    no view-frame read (src/CONVENTIONS.md engine ruling 3), so the caption
+ *    IS the geometry assertion. A second token measures differently, so the
  *    assertion discriminates.
- * 3. THEME PIPELINE, HELPER FORM — `spacing()` resolves every official
- *    token to its dp value in a mounted app, follows a token switch AFTER
- *    mount (a body-level, frozen read would leave the frame at the first
- *    token), and drives a real laid-out width through a style object.
- * 4. BOTH APPEARANCES — light and dark resolve identical lengths: the
- *    values live in `cssVars.theme`, the section nsh applies to both
- *    appearances, and switching the appearance at runtime keeps them.
+ * 3. THE WHOLE SCALE — `spacing()` answers every official token with its dp
+ *    value in a mounted app, and a token name switched AFTER mount re-lays
+ *    the same view out at the other length.
+ * 4. A CONSTANT — the values are design data, not a theme read, so light and
+ *    dark resolve identical lengths and switching the appearance at runtime
+ *    changes none of them.
  *
  * The fixture is playground/fixtures/spacing.tsx (a real library mount).
  */
@@ -40,20 +39,20 @@ import data from "../../src/foundation/tokens/spacing.json";
  * extension and are deliberately absent.
  */
 const OFFICIAL = [
-  ["md-space-0", 0],
-  ["md-space-25", 2],
-  ["md-space-50", 4],
-  ["md-space-75", 6],
-  ["md-space-100", 8],
-  ["md-space-125", 10],
-  ["md-space-200", 16],
-  ["md-space-300", 24],
-  ["md-space-400", 32],
-  ["md-space-500", 40],
-  ["md-space-600", 48],
-  ["md-space-700", 56],
-  ["md-space-800", 64],
-  ["md-space-900", 72],
+  ["space0", 0],
+  ["space25", 2],
+  ["space50", 4],
+  ["space75", 6],
+  ["space100", 8],
+  ["space125", 10],
+  ["space200", 16],
+  ["space300", 24],
+  ["space400", 32],
+  ["space500", 40],
+  ["space600", 48],
+  ["space700", 56],
+  ["space800", 64],
+  ["space900", 72],
 ] as const satisfies readonly (readonly [SpacingToken, number])[];
 
 /** The union and the pinned table agree in BOTH directions: a name added to
@@ -72,16 +71,17 @@ describe("spacing token data", () => {
     expect(rows).toEqual(OFFICIAL.map(([name, dp]) => [name, dp]));
 
     for (const row of data.tokens) {
-      const suffix = row.name.replace("md-space-", "");
-      // The id the hub prints for the row (md.sys.measurement.space<steps>).
+      // The short name is the system token id minus its prefix: `space100`
+      // is `md.sys.measurement.space100`, spelled as the hub prints it.
+      const suffix = row.name.replace("space", "");
       expect(row.systemToken).toBe(`md.sys.measurement.space${suffix}`);
       // The scale is linear from the 8dp base; space100 is 1x.
       expect(row.dp).toBe(8 * row.multiplier);
       if (suffix !== "0") expect(row.multiplier).toBe(Number(suffix) / 100);
     }
     // `space100` is the base the hub names explicitly.
-    expect(data.base).toContain("md-space-100");
-    expect(data.tokens.find((row) => row.name === "md-space-100")?.dp).toBe(8);
+    expect(data.base).toContain("space100");
+    expect(data.tokens.find((row) => row.name === "space100")?.dp).toBe(8);
   });
 
   test("SPACING_TOKENS mirrors the JSON, in the hub's order, with distinct steps", () => {
@@ -101,7 +101,7 @@ describe("spacing token data", () => {
 });
 
 describe("spacing token pipeline (real layout)", () => {
-  test("the class form lays a token out: w-(--md-space-400) measures 32 pt", async () => {
+  test("a token width really lays out: space400 measures 32 pt", async () => {
     const app = await open(FIXTURE, { clock: {} });
     // onLayout → caption: the real frame of the token-sized view.
     await app.waitFor("text:sp-bar-400 32");
@@ -111,16 +111,16 @@ describe("spacing token pipeline (real layout)", () => {
     expect(app.shows("text:sp-bar-200 32")).toBe(false);
   });
 
-  test("the class form as padding adds exactly 2 x space100 around the same content", async () => {
+  test("a token padding adds exactly 2 x space100 around the same content", async () => {
     const app = await open(FIXTURE, { clock: {} });
-    // p-(--md-space-100) = 8 pt on both sides, measured against an
-    // unpadded view holding the same text.
+    // padding: space100 = 8 pt on both sides, measured against an unpadded
+    // view holding the same text.
     await app.waitFor("text:sp-pad-diff 16");
     expect(app.shows("text:sp-pad-diff 8")).toBe(false);
     expect(app.shows("text:sp-pad-diff 32")).toBe(false);
   });
 
-  test("the helper form resolves every official token and drives a laid-out width", async () => {
+  test("spacing() resolves every official token and drives a laid-out width", async () => {
     const app = await open(FIXTURE, { clock: {} });
     // spacing(name) in a mounted app: one caption per official token.
     for (const [name, dp] of OFFICIAL) {
@@ -131,7 +131,7 @@ describe("spacing token pipeline (real layout)", () => {
     expect(app.shows("text:sp-style-600 56")).toBe(false);
   });
 
-  test("the helper form follows a token switch after mount (no frozen read)", async () => {
+  test("a token name switched after mount re-lays the same view out", async () => {
     const app = await open(FIXTURE, { clock: {} });
     // space200 = 16 pt: the first frame.
     await app.waitFor("text:sp-toggle 16");
@@ -162,8 +162,8 @@ describe("spacing tokens in both appearances", () => {
         `${name} dark: true`,
       );
     }
-    // The lengths do not drift with the appearance: `cssVars.theme` holds
-    // them for both, and no light/dark key overrides them.
+    // The lengths do not drift with the appearance: they are constant
+    // design data with no light/dark pair to choose between.
     expect(dark.shows("text:sp-helper 32")).toBe(false);
     expect(dark.shows("text:sp-style-600 64")).toBe(false);
 

@@ -22,8 +22,8 @@
  * component spans, so the typography assertions read the rendered
  * component; container pixels, the bar frames and the shadow/tint
  * interpolation remain pending the CDP runtime verification wave
- *. Theme values asserted here come from /theme.json —
- * the test fails if either the data pipeline or theme.json drifts.
+ *. Theme values asserted here come from src/foundation/tokens/color.json —
+ * the test fails if either the data pipeline or the baseline color data drifts.
  */
 
 import { expect, open, test } from "nsh/test";
@@ -35,8 +35,8 @@ import { TOP_APP_BAR_TOKENS } from "../../../src/components/top-app-bar/tokens";
 import { typeStyle } from "../../../src/foundation/theme";
 import barData from "../../../src/components/top-app-bar/tokens.json";
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes). */
 const LIGHT = {
   surface: "#fef7ffff",

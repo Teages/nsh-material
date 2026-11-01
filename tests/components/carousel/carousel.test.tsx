@@ -48,7 +48,7 @@ import {
 import { blend, withAlpha } from "../../../src/foundation/theme";
 import data from "../../../src/components/carousel/tokens.json";
 
-/** The light/dark role values the theme probes pin to (theme.json). */
+/** The light/dark role values the theme probes pin to (the baseline color data). */
 const LIGHT = { surface: "#fef7ffff", onSurface: "#1d1b20ff", outline: "#79747eff" };
 const DARK = { surface: "#141218ff", onSurface: "#e6e0e9ff", outline: "#938f99ff" };
 

@@ -5,7 +5,7 @@
  * disabled/loading gating, the icon contract, touch-target math,
  * keyboard activation and the platform-specific press-feedback branches
  * (android ripple vs state layer). Theme values asserted here come from
- * /theme.json — the test fails if either the data pipeline or theme.json
+ * src/foundation/tokens/color.json — the test fails if either the data pipeline or the baseline color data
  * drifts.
  *
  * The icon-button cases open ../playground/icon-button.tsx. EVIDENCE
@@ -37,7 +37,7 @@ import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAl
  * (tools/probe-button-style.mjs): hover rgb(115,94,171), pressed
  * rgb(118,98,173) — keep these three in sync. */
 
-/** theme.json light/dark values the assertions below pin to. */
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to. */
 const LIGHT = {
   onPrimary: "#ffffffff",
   onSecondary: "#ffffffff",
@@ -310,7 +310,7 @@ test("icon buttons: container colors per variant and toggle state (resolver valu
 
 test("icon button resolver: transparent states carry no container or outline (pure data)", () => {
   // Only LITERAL leaves are read here: resolving a role reference or a derive()
-  // needs a mounted app (`token()` has no value outside one), so the themed
+  // needs a mounted app (no scope answers outside one), so the themed
   // rows are probed above/below.
   const tokens: ComponentTokenTree<IconButtonTokenContract> = componentTokenTree(
     ICON_BUTTON_TOKENS,
@@ -409,7 +409,7 @@ test("icon buttons: android (ripple) and web platforms render and press", async 
 
 test("icon buttons tinted: content colors follow the component-owned role set", async () => {
   const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
-  // md-primary-container / md-on-primary-container at rest; selected
+  // primaryContainer / onPrimaryContainer at rest; selected
   // promotes to primary/on-primary (the sets' container-promotion
   // pattern; see the JSON's variant.tinted.sourceNote).
   const cases: Array<[id: string, color: string]> = [

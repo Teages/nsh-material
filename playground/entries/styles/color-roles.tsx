@@ -4,16 +4,17 @@
  * §6 requires the roles in the light AND dark scheme side by side, so the
  * demo does not read the live appearance: each column is an explicit
  * `MaterialThemeProvider` whose `sys.color` assignments are the baseline
- * scheme's literal light / dark values. `theme.json` remains ONLY the source
- * of those fixed baseline values; every swatch, label and the selection
- * readout is read through `md.sys.color` from the column's own scope, so the
- * two columns cannot drift from the token system or from each other.
+ * scheme's literal light / dark values. The library's own baseline data
+ * (`BASELINE_COLOR`, from src/foundation/tokens/color.json) is the source of
+ * those fixed values; every swatch, label and the selection readout is read
+ * through `md.sys.color` from the column's own scope, so the two columns
+ * cannot drift from the token system or from each other.
  */
 
 import { signal, Text, View } from "nsh";
 
-import theme from "../../../theme.json";
 import {
+  BASELINE_COLOR,
   MaterialThemeProvider,
   ROLE_NAMES,
   useMaterialTheme,
@@ -21,11 +22,14 @@ import {
 } from "../../../src";
 import type { Entry } from "../../model";
 
-/** The scheme keys of `theme.json`'s `cssVars`. */
+/** The two appearances the baseline data carries. */
 type Scheme = "light" | "dark";
 
-/** One rendered role: the `md.sys.color` name and its display token label. */
+/** One rendered role: the `md.sys.color` name and its display token path. */
 type Swatch = { role: RoleName; token: string };
+
+/** A swatch row for one role (`onPrimaryContainer` → `md.sys.color.onPrimaryContainer`). */
+const swatch = (role: RoleName): Swatch => ({ role, token: `md.sys.color.${role}` });
 
 /** The two schemes, always rendered together. */
 const SCHEMES: { id: Scheme; label: string }[] = [
@@ -34,67 +38,62 @@ const SCHEMES: { id: Scheme; label: string }[] = [
 ];
 
 const PRIMARY: Swatch[] = [
-  { role: "primary", token: "md-primary" },
-  { role: "onPrimary", token: "md-on-primary" },
-  { role: "primaryContainer", token: "md-primary-container" },
-  { role: "onPrimaryContainer", token: "md-on-primary-container" },
+  swatch("primary"),
+  swatch("onPrimary"),
+  swatch("primaryContainer"),
+  swatch("onPrimaryContainer"),
 ];
 
 const SECONDARY: Swatch[] = [
-  { role: "secondary", token: "md-secondary" },
-  { role: "onSecondary", token: "md-on-secondary" },
-  { role: "secondaryContainer", token: "md-secondary-container" },
-  { role: "onSecondaryContainer", token: "md-on-secondary-container" },
+  swatch("secondary"),
+  swatch("onSecondary"),
+  swatch("secondaryContainer"),
+  swatch("onSecondaryContainer"),
 ];
 
 const TERTIARY: Swatch[] = [
-  { role: "tertiary", token: "md-tertiary" },
-  { role: "onTertiary", token: "md-on-tertiary" },
-  { role: "tertiaryContainer", token: "md-tertiary-container" },
-  { role: "onTertiaryContainer", token: "md-on-tertiary-container" },
+  swatch("tertiary"),
+  swatch("onTertiary"),
+  swatch("tertiaryContainer"),
+  swatch("onTertiaryContainer"),
 ];
 
 const ERROR: Swatch[] = [
-  { role: "error", token: "md-error" },
-  { role: "onError", token: "md-on-error" },
-  { role: "errorContainer", token: "md-error-container" },
-  { role: "onErrorContainer", token: "md-on-error-container" },
+  swatch("error"),
+  swatch("onError"),
+  swatch("errorContainer"),
+  swatch("onErrorContainer"),
 ];
 
 const SURFACE_CONTAINERS: Swatch[] = [
-  { role: "surface", token: "md-surface" },
-  { role: "surfaceContainerLowest", token: "md-surface-container-lowest" },
-  { role: "surfaceContainerLow", token: "md-surface-container-low" },
-  { role: "surfaceContainer", token: "md-surface-container" },
-  { role: "surfaceContainerHigh", token: "md-surface-container-high" },
-  { role: "surfaceContainerHighest", token: "md-surface-container-highest" },
+  swatch("surface"),
+  swatch("surfaceContainerLowest"),
+  swatch("surfaceContainerLow"),
+  swatch("surfaceContainer"),
+  swatch("surfaceContainerHigh"),
+  swatch("surfaceContainerHighest"),
 ];
 
 const INVERSE: Swatch[] = [
-  { role: "inverseSurface", token: "md-inverse-surface" },
-  { role: "inverseOnSurface", token: "md-inverse-on-surface" },
-  { role: "inversePrimary", token: "md-inverse-primary" },
+  swatch("inverseSurface"),
+  swatch("inverseOnSurface"),
+  swatch("inversePrimary"),
 ];
 
 const OUTLINE: Swatch[] = [
-  { role: "outline", token: "md-outline" },
-  { role: "outlineVariant", token: "md-outline-variant" },
+  swatch("outline"),
+  swatch("outlineVariant"),
 ];
 
-/** `onPrimaryContainer` -> `on-primary-container` (theme.json's key form). */
-function kebab(role: string): string {
-  return role.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-}
-
 /**
- * The fixed baseline assignment of one scheme: all 34 roles, from the pinned
- * `theme.json` baseline data. This is the DATA the fixed comparison renders;
- * consumers below read it only through `md.sys.color`, never from the JSON.
+ * The fixed baseline assignment of one scheme: all 34 roles, from the
+ * library's pinned baseline data (src/foundation/tokens/color.json). This is
+ * the DATA the fixed comparison renders; consumers below read it only through
+ * `md.sys.color`, never from the JSON.
  */
 function baselineOverrides(scheme: Scheme) {
-  const vars = theme.cssVars[scheme] as Record<string, string>;
   const color: Record<string, string> = {};
-  for (const role of ROLE_NAMES) color[role] = vars[`md-${kebab(role)}`];
+  for (const role of ROLE_NAMES) color[role] = BASELINE_COLOR[scheme][role];
   return { sys: { color } };
 }
 
@@ -139,7 +138,7 @@ function SchemeColumnBody(props: {
           return (
             <View
               role="button"
-              testID={`${props.testID}-${props.scheme.id}-${swatch().token}`}
+              testID={`${props.testID}-${props.scheme.id}-${swatch().role}`}
               onPress={() =>
                 props.onSelect({
                   scheme: props.scheme.id,
@@ -221,7 +220,7 @@ function RoleSwatches(props: { tokens: Swatch[]; testID: string }) {
       </View>
       <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
         {selected() === null
-          ? "Press a swatch to report its baseline scheme value. Both columns are explicit light/dark theme scopes fed by theme.json's fixed baseline data, so they stay fixed when the system appearance flips."
+          ? "Press a swatch to report its baseline scheme value. Both columns are explicit light/dark theme scopes fed by the library's fixed baseline data, so they stay fixed when the system appearance flips."
           : `Selected: ${selected()!.swatch.token} · ${selected()!.scheme} ${selected()!.value}`}
       </Text>
     </View>

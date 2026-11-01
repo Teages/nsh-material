@@ -57,7 +57,7 @@ describe("spacing catalog entry", () => {
   test("every official spacing token has a row in the scale", async () => {
     const app = await openSpacing();
     for (const token of SPACING_TOKENS) {
-      expect(`${token.name}: ${app.shows(`id:demo-spacing-token-${token.name.replace("md-space-", "space")}`)}`).toBe(
+      expect(`${token.name}: ${app.shows(`id:demo-spacing-token-${token.name}`)}`).toBe(
         `${token.name}: true`,
       );
     }

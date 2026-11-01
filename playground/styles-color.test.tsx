@@ -14,7 +14,7 @@
 
 import { describe, expect, open, test } from "nsh/test";
 
-import theme from "../theme.json";
+import { BASELINE_COLOR } from "../src";
 import { entry as baselineScheme } from "./entries/styles/baseline-scheme";
 import { entry as colorRoles } from "./entries/styles/color-roles";
 import { entry as cornerRadiusScale } from "./entries/styles/corner-radius-scale";
@@ -59,17 +59,17 @@ async function openEntry(id: string) {
   return app;
 }
 
-test("color roles: light and dark columns render distinct theme.json values", async () => {
+test("color roles: light and dark columns render distinct baseline values", async () => {
   const app = await openEntry("color-roles");
 
-  // The values the demo must render, taken from theme.json's two schemes.
-  const light = theme.cssVars.light["md-primary"];
-  const dark = theme.cssVars.dark["md-primary"];
+  // The values the demo must render, taken from the baseline data.
+  const light = BASELINE_COLOR.light.primary;
+  const dark = BASELINE_COLOR.dark.primary;
   expect(light).not.toBe(dark);
 
   // Both scheme rows exist — a current-appearance-only demo has neither.
-  expect(app.shows("id:demo-color-primary-light-md-primary")).toBe(true);
-  expect(app.shows("id:demo-color-primary-dark-md-primary")).toBe(true);
+  expect(app.shows("id:demo-color-primary-light-primary")).toBe(true);
+  expect(app.shows("id:demo-color-primary-dark-primary")).toBe(true);
 
   // Both literal values are on screen at the same time.
   const texts = app.texts();
@@ -77,16 +77,16 @@ test("color roles: light and dark columns render distinct theme.json values", as
   expect(texts).toContain(dark);
 
   // Each column reports its own scheme's literal value.
-  await app.press("id:demo-color-primary-light-md-primary");
-  await app.waitFor(`text:Selected: md-primary · light ${light}`);
-  await app.press("id:demo-color-primary-dark-md-primary");
-  await app.waitFor(`text:Selected: md-primary · dark ${dark}`);
+  await app.press("id:demo-color-primary-light-primary");
+  await app.waitFor(`text:Selected: md.sys.color.primary · light ${light}`);
+  await app.press("id:demo-color-primary-dark-primary");
+  await app.waitFor(`text:Selected: md.sys.color.primary · dark ${dark}`);
 });
 
-test("baseline scheme: pressing a palette chip reports the token", async () => {
+test("baseline scheme: pressing a palette chip reports its token path", async () => {
   const app = await openEntry("baseline-scheme");
-  await app.press("id:demo-palette-md-primary");
-  await app.waitFor("text:Selected: md-primary");
+  await app.press("id:demo-palette-primary");
+  await app.waitFor("text:Selected: md.sys.color.primary");
 });
 
 test("elevation levels: selecting a level updates the readout", async () => {

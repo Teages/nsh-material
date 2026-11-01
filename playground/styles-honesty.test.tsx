@@ -14,7 +14,6 @@
 
 import { describe, expect, open, test } from "nsh/test";
 
-import theme from "../theme.json";
 import { entry as baselineScheme } from "./entries/styles/baseline-scheme";
 import { entry as colorRoles } from "./entries/styles/color-roles";
 import { entry as cornerRadiusScale } from "./entries/styles/corner-radius-scale";

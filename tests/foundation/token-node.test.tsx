@@ -5,7 +5,7 @@
  * - pure: `componentTokenTree(DEF, null, "name")` builds paths, metadata and literal
  *   defaults without an app (the default tree IS data);
  * - mounted: every VALUE assertion reads through the fixture, because a
- *   reference/derive resolves `token()` in a live scope only.
+ *   reference/derive resolves in a live scope only.
  *
  * Both shapes of a "missing token" are pinned: a tuple/array INDEX reads as a
  * node, and an undeclared COMPONENT path (a compile-time concern) reads

@@ -12,71 +12,46 @@
  * [[baselineRole]] for the no-scope fallback.
  */
 
-import { colorScheme, token } from "nsh";
+import { colorScheme } from "nsh";
 import type { TextStyle } from "nsh";
 
 import type { RefKey } from "../color/ref";
+import color from "./tokens/color.json";
 import { pathValue } from "./theme-scope";
 import type { ColorPair, ThemeScopeNode } from "./theme-scope";
 import type { CornerToken, TypeRole } from "./theme";
 
-/** A theme token name accepted by [[token]] (from the generated Tokens map). */
-type ThemeToken = Parameters<typeof token>[0];
-
 /**
- * Color role names (camelCase, as the JSON data spells them) → the cssVars
- * token in /theme.json. Values live ONLY in theme.json (light + dark); this
- * map is the typed bridge for the `md.sys.color` node tree and the static
- * baseline fallback.
+ * The app's STATIC baseline scheme: the 34 system color roles, per appearance,
+ * from ./tokens/color.json — the library's own design data.
+ *
+ * The JSON is the ONE source of role names and values: [[RoleName]] is its key
+ * type and [[ROLE_NAMES]] its key list, so the node tree, the scheme generator
+ * and the data cannot drift. `manifests.test.ts` guards that both appearances
+ * carry the same keys.
  */
-export const ROLE_TOKEN = {
-  primary: "md-primary",
-  onPrimary: "md-on-primary",
-  primaryContainer: "md-primary-container",
-  onPrimaryContainer: "md-on-primary-container",
-  secondary: "md-secondary",
-  onSecondary: "md-on-secondary",
-  secondaryContainer: "md-secondary-container",
-  onSecondaryContainer: "md-on-secondary-container",
-  tertiary: "md-tertiary",
-  onTertiary: "md-on-tertiary",
-  tertiaryContainer: "md-tertiary-container",
-  onTertiaryContainer: "md-on-tertiary-container",
-  error: "md-error",
-  onError: "md-on-error",
-  errorContainer: "md-error-container",
-  onErrorContainer: "md-on-error-container",
-  surface: "md-surface",
-  onSurface: "md-on-surface",
-  onSurfaceVariant: "md-on-surface-variant",
-  surfaceVariant: "md-surface-variant",
-  surfaceContainerLowest: "md-surface-container-lowest",
-  surfaceContainerLow: "md-surface-container-low",
-  surfaceContainer: "md-surface-container",
-  surfaceContainerHigh: "md-surface-container-high",
-  surfaceContainerHighest: "md-surface-container-highest",
-  surfaceDim: "md-surface-dim",
-  surfaceBright: "md-surface-bright",
-  surfaceTint: "md-surface-tint",
-  inverseSurface: "md-inverse-surface",
-  inverseOnSurface: "md-inverse-on-surface",
-  inversePrimary: "md-inverse-primary",
-  outline: "md-outline",
-  outlineVariant: "md-outline-variant",
-  scrim: "md-scrim",
-} as const satisfies Record<string, ThemeToken>;
+export type RoleName = keyof typeof color.light;
 
-/** A system color role (`"primary"`, `"onSecondaryContainer"`, …). */
-export type RoleName = keyof typeof ROLE_TOKEN;
+/** Every system color role, in the baseline data's order (`md.sys.color.*`). */
+export const ROLE_NAMES = Object.keys(color.light) as readonly RoleName[];
+
+/** The static baseline values, per appearance. */
+export const BASELINE_COLOR = color as unknown as {
+  readonly light: Readonly<Record<RoleName, string>>;
+  readonly dark: Readonly<Record<RoleName, string>>;
+};
 
 /**
  * The app's STATIC baseline for a color role (no scope walk): the value the
  * node resolver falls back to when no scope assigns the token. This is the
  * only baseline read a consumer needs; per-scope values come from
  * [[roleAtScope]].
+ *
+ * Reactive through `colorScheme()` (the environment's appearance), so a read
+ * inside a JSX expression or a `computed()` follows a light/dark flip.
  */
 export function baselineRole(name: RoleName): string {
-  return token(ROLE_TOKEN[name]);
+  return colorScheme() === "dark" ? BASELINE_COLOR.dark[name] : BASELINE_COLOR.light[name];
 }
 
 /**

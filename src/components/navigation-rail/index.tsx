@@ -13,7 +13,7 @@
  *   md.comp.nav-rail.* sets: collapsed 96dp wide (narrow 80 — the API
  *   default, the pre-rebuild geometry), expanded 220–360dp with
  *   side-by-side items, top space 44dp, items 4dp apart, containers
- *   `md-surface` at level 0, corner none.
+ *   `surface` at level 0, corner none.
  * - Items: 24dp icon, 56×32 corner-full active indicator (vertical) or a
  *   content-hugging 56-high pill (horizontal), labels label-medium /
  *   label-large, 64dp (vertical) / 56dp (horizontal) full-width rows.

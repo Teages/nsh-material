@@ -30,7 +30,7 @@
  * ── Selection / disabled colors ────────────────────────────────────────
  * `selected` fills the container secondary-container and recolors ALL
  * content on-secondary-container (the hub's selected rows — the pre-rebuild
- * headline-only md-primary tint is retired). `disabled` dims content to
+ * headline-only primary tint is retired). `disabled` dims content to
  * on-surface @0.38 (no whole-row opacity); a SELECTED disabled row paints
  * the translucent on-surface @0.38 container (hub row; androidx's default
  * keeps the plain surface — delta recorded in the JSON).

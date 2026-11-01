@@ -28,14 +28,13 @@
 
 import { describe, expect, open, test } from "nsh/test";
 
-import theme from "../../theme.json";
 import { Hct, QuantizerCelebi, TonalPalette } from "../../src/color";
 import {
   createColorScheme,
   schemeRole,
   sourceColorFromPixels,
 } from "../../src/foundation/color-scheme";
-import { ROLE_NAMES } from "../../src/foundation/theme";
+import { BASELINE_COLOR, ROLE_NAMES } from "../../src/foundation/theme";
 
 /** Absolute tolerance check (nsh/test has no toBeCloseTo). */
 function close(actual: number, expected: number, tolerance: number) {
@@ -217,7 +216,7 @@ describe("ColorSchemeScope provider", () => {
   /** The label color a filled Button resolves from the scheme. */
   const scoped = createColorScheme("#6750a4");
   const inner = createColorScheme("#ff0000");
-  const baseOnPrimary = (theme.cssVars.light["md-on-primary"] + "ff").toLowerCase();
+  const baseOnPrimary = (BASELINE_COLOR.light.onPrimary + "ff").toLowerCase();
 
   test("scoped components follow the scheme; outside is the baseline token", async () => {
     const app = await open("../../playground/fixtures/color-scheme.tsx", { clock: {} });
@@ -227,17 +226,17 @@ describe("ColorSchemeScope provider", () => {
     expect(app.spanStyle("id:fx-inner-button >> text:inner").color).toBe(
       inner.light.onPrimary + "ff",
     );
-    // Outside: the untouched theme.json value (byte-identical baseline).
+    // Outside: the untouched library baseline (byte-identical data value).
     expect(app.spanStyle("id:fx-baseline-button >> text:baseline").color).toBe(baseOnPrimary);
     expect(app.spanStyle("id:fx-baseline-after-button >> text:baseline after").color).toBe(
       baseOnPrimary,
     );
-    // The scoped md.sys.color.primary node follows the nearest scheme, not
-    // token("md-primary").
+    // The scoped md.sys.color.primary node follows the nearest scheme, not the
+    // unscoped baseline.
     expect(app.spanStyle("id:fx-scoped-text >> text:scoped").color).toBe(scoped.light.primary + "ff");
     expect(app.spanStyle("id:fx-inner-text >> text:inner").color).toBe(inner.light.primary + "ff");
     expect(app.spanStyle("id:fx-outside >> text:outside").color).toBe(
-      (theme.cssVars.light["md-primary"] + "ff").toLowerCase(),
+      (BASELINE_COLOR.light.primary + "ff").toLowerCase(),
     );
   });
 
@@ -284,7 +283,7 @@ describe("ColorSchemeScope provider", () => {
     );
     expect(app.spanStyle("id:fx-scoped-text >> text:scoped").color).toBe(scoped.dark.primary + "ff");
     expect(app.spanStyle("id:fx-baseline-button >> text:baseline").color).toBe(
-      (theme.cssVars.dark["md-on-primary"] + "ff").toLowerCase(),
+      (BASELINE_COLOR.dark.onPrimary + "ff").toLowerCase(),
     );
     await app.setColorScheme("light");
     await app.waitUntil(

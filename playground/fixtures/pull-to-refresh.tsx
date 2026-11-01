@@ -10,7 +10,12 @@
 import type { AnimatedValue } from "nsh";
 import { Scroll, Text, View, cleanup, mount, signal } from "nsh";
 
-import { Button, ContainedLoadingIndicator, PullToRefresh } from "../../src";
+import {
+  Button,
+  ContainedLoadingIndicator,
+  PullToRefresh,
+  useMaterialTheme,
+} from "../../src";
 
 function Caption(props: { testID: string; children?: unknown }) {
   return (
@@ -21,10 +26,17 @@ function Caption(props: { testID: string; children?: unknown }) {
 }
 
 function List(props: { id: string }) {
+  const md = useMaterialTheme();
   return (
     <View testID={props.id} class="flex-col gap-2 p-4">
       {Array.from({ length: 12 }, (_, i) => (
-        <View class="rounded-md-md border border-md-outline-variant p-3">
+        <View
+          class="border p-3"
+          style={{
+            borderRadius: md.sys.shape.corner.medium(),
+            borderColor: md.sys.color.outlineVariant(),
+          }}
+        >
           <Text>{`Row ${i + 1}`}</Text>
         </View>
       ))}

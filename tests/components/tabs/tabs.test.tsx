@@ -10,7 +10,7 @@
  * those), light/dark re-resolution, the swapped pressed pair, the
  * disabled projection, the component-token definition (./tokens.ts)
  * and the JSON geometry pins. Theme values asserted here come from
- * /theme.json — the test fails if either the data pipeline or theme.json
+ * src/foundation/tokens/color.json — the test fails if either the data pipeline or the baseline color data
  * drifts.
  */
 
@@ -21,8 +21,8 @@ import { typeStyle } from "../../../src/foundation/theme";
 import tabData from "../../../src/components/tabs/tokens.json";
 import { primaryIndicatorLength, tabRowHeight } from "../../../src/components/tabs/index";
 
-/** theme.json values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
+/** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
 const LIGHT = {
   primary: "#6750a4ff",
   onSurface: "#1d1b20ff",
@@ -79,7 +79,7 @@ test("selection swaps the real label colors with the selection", async () => {
 test("secondary labels: on-surface active / on-surface-variant inactive (the spec-forced change)", async () => {
   const app = await open("../../../playground/fixtures/tabs.tsx");
   // md.comp.secondary-navigation-tab.active.label-text.color =
-  // md.sys.color.on-surface — the legacy build rendered md-primary here
+  // md.sys.color.on-surface — the legacy build rendered primary here
   expect(app.spanStyle("id:ts >> text:Overview").color).toBe(LIGHT.onSurface);
   expect(app.spanStyle("id:ts >> text:Specs").color).toBe(LIGHT.onSurfaceVariant);
   // both variants share the title-small row (the legacy secondary

@@ -11,9 +11,9 @@
  * asserted through the token API's own reads — the same resolver the renderer
  * runs — and the pixel check stays with the visual matrix.
  *
- * NOTE: the token values are only resolvable inside a mounted app (`token()`
- * has no value at module scope), so every value assertion goes through the
- * fixture, and the expected values come from /theme.json.
+ * NOTE: the token values are only resolvable inside a mounted app (no scope
+ * answers at module scope), so every value assertion goes through the fixture,
+ * and the expected values come from src/foundation/tokens/color.json.
  */
 
 import { describe, expect, open, test } from "nsh/test";
@@ -23,8 +23,7 @@ import { tokenPath } from "../../src/foundation/material-theme";
 import { BUTTON_TOKENS, CARD_TOKENS, createColorScheme, defineMaterialTheme } from "../../src/index";
 import type { ButtonTokenContract, CardTokenContract } from "../../src/index";
 import { componentTokenTree } from "../../src/foundation/component-tokens";
-import { withAlpha } from "../../src/foundation/theme";
-import theme from "../../theme.json";
+import { BASELINE_COLOR, withAlpha } from "../../src/foundation/theme";
 
 const FIXTURE = "../../playground/fixtures/component-tokens.tsx";
 const CARD_FIXTURE = "../../playground/fixtures/component-tokens-card.tsx";
@@ -37,10 +36,10 @@ const app = defineMaterialTheme<{ button: ButtonTokenContract; card: CardTokenCo
 const INNER = createColorScheme("#ff0000");
 const OUTER = createColorScheme("#6750a4");
 
-/** A /theme.json role as spanStyle reports it. */
-const raw = (name: keyof typeof theme.cssVars.light): string =>
-  theme.cssVars.light[name].toLowerCase();
-const base = (name: keyof typeof theme.cssVars.light): string => raw(name) + "ff";
+/** A baseline-scheme role as spanStyle reports it. */
+const raw = (name: keyof typeof BASELINE_COLOR.light): string =>
+  BASELINE_COLOR.light[name].toLowerCase();
+const base = (name: keyof typeof BASELINE_COLOR.light): string => raw(name) + "ff";
 
 describe("component tokens: definitions", () => {
   test("every leaf carries its final long path (it is the override key)", () => {
@@ -135,8 +134,10 @@ describe("component tokens: an explicit contract", () => {
   test("keeps the platform value types while the defaults use all three forms", async () => {
     const app = await open(FIXTURE, { clock: {} });
     // literal `paddingX`/`title`, a reference `accent`, a derivation `muted`.
+    // The reference hands through the role's own value (6-digit hex, as the
+    // design data spells it); the derivation is the 8-digit alpha form.
     expect(app.texts()).toContain(
-      `status ${base("md-primary")} ${withAlpha(raw("md-on-surface"), 0.38)} 500 8`,
+      `status ${raw("primary")} ${withAlpha(raw("onSurface"), 0.38)} 500 8`,
     );
   });
 });
@@ -154,10 +155,10 @@ describe("component tokens: defaults resolve to the system roles", () => {
   test("the app reads exactly what the component paints", async () => {
     const app = await open(FIXTURE, { clock: {} });
     expect(app.spanStyle("id:fx-base-button >> text:base button").color).toBe(
-      base("md-on-primary"),
+      base("onPrimary"),
     );
     // The app's own read of the same token.
-    expect(app.texts()).toContain(`base content ${raw("md-on-primary")}`);
+    expect(app.texts()).toContain(`base content ${raw("onPrimary")}`);
     expect(app.texts()).toContain("base path comp.button.filled.container");
   });
 
@@ -182,7 +183,7 @@ describe("component tokens: defaults resolve to the system roles", () => {
 
   test("a derive default composes its role (the disabled rows)", async () => {
     const app = await open(FIXTURE, { clock: {} });
-    const disabled = withAlpha(raw("md-on-surface"), 0.38);
+    const disabled = withAlpha(raw("onSurface"), 0.38);
     expect(app.spanStyle("id:fx-disabled-button >> text:disabled button").color).toBe(disabled);
     expect(app.texts()).toContain(`disabled content ${disabled}`);
   });
@@ -191,7 +192,7 @@ describe("component tokens: defaults resolve to the system roles", () => {
     const app = await open(FIXTURE, { clock: {} });
     expect(app.texts()).toContain("outlined container null");
     // (These probes sit inside the #6750a4 provider, so the system role is the
-    // generated scheme's value, not the transcribed theme.json one.)
+    // generated scheme's value, not the transcribed the baseline data one.)
     expect(app.texts()).toContain(`outlined outline ${OUTER.light.outlineVariant}`);
     // The outlined button's content (its label) is still a reference.
     expect(app.spanStyle("id:fx-outlined-button >> text:outlined").color).toBe(

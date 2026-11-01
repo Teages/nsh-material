@@ -2,14 +2,14 @@
 
 Coordinator plan + shared contract for all worker agents. Read this file fully before doing anything.
 
-> **2026-10 rebuild architecture (supersedes the class-first rules below where
-> they conflict).** The library has been rebuilt on a token-data stack (R1–R12
-> closed); `Button` (button.tsx) is the reference implementation:
+> **Architecture: a token-data stack.** `Button` (button.tsx) is the reference
+> implementation:
 >
 > 1. **L1 — design data**: `src/foundation/tokens/*.json` (sys foundations)
 >    + per-family `src/components/<family>/tokens.json` (component
->    comp sets), values transcribed with sources; color VALUES stay
->    in `theme.json` (light+dark cssVars, consumed reactively by `token()`).
+>    comp sets), values transcribed with sources; color VALUES live in
+>    `src/foundation/tokens/color.json` (the light+dark baseline scheme,
+>    read reactively through `colorScheme()`).
 >    JSON so the data migrates to Rust without TS semantics.
 > 2. **L2 — resolution**: `src/foundation/theme.ts` turns data into structured
 >    ViewStyle/TextStyle fragments (`withAlpha`, `blend`,
@@ -90,35 +90,82 @@ Validation commands: `nsh check` (type check), `tools/test-par.sh` / `pnpm test`
 
 ## Authoritative references (read before writing code)
 
-- nsh docs (vendored): `.agents/skills/nsh-development/source-code/website/docs/` — read `jsx-and-components.md`, `styling.md`, `tailwind.md` (§Theme tokens), `reactivity.md`, and the doc matching your task (`animation.md`, `canvas.md`, `touch-and-gestures.md`, `forms-and-keyboard.md`, `lists.md`, `testing-and-trace.md`).
+- nsh docs (vendored): `.agents/skills/nsh-development/source-code/website/docs/` — read `jsx-and-components.md`, `styling.md`, `tailwind.md`, `reactivity.md`, and the doc matching your task (`animation.md`, `canvas.md`, `touch-and-gestures.md`, `forms-and-keyboard.md`, `lists.md`, `testing-and-trace.md`).
 - Exact TypeScript surface of nsh exports: `.nsh/types/nsh/*.d.ts` (index.d.ts, base.d.ts, types.d.ts).
 - MD3 specs: `.agents/skills/material-3/SKILL.md` + `references/md3-reference-hub/docs/` (components, styles, foundations) and `references/androidx-material3/` for implementation evidence. These are written for Compose/web — map tokens to the nsh classes defined below.
 
-## Theme contract (implemented in `theme.json`, wired in `nsh.json`)
+## Token contract (implemented in `src/foundation/tokens/`)
 
-`nsh.json` gets `"theme": "theme.json"` plus a `"tailwind"` object extending the Tailwind theme. Theme file format is shadcn cssVars: `{ "cssVars": { "light": {...}, "dark": {...} } }`. Light values are the baseline M3 scheme (purple seed); dark values are its dark counterpart.
+**The library owns every token.** A design value exists in exactly one place —
+the JSON data under `src/foundation/tokens/` (or a family's `tokens.json`) —
+and reaches a component only through the `md.*` token tree or a `spacing()`
+number, both of which land in a `style`. Nothing in the visual layer is a
+class name, a CSS variable or a hex literal, so a value cannot exist in two
+spellings or drift between an app, its fixtures and the library.
 
-**Color tokens** (used as `bg-md-primary`, `text-md-on-primary/70`, `border-md-outline`, …; they switch light/dark automatically — never write `dark:` for them):
+- **Appearance** is `colorScheme()` (the environment accessor): the static
+  baseline stays reactive through a flip, and a scope's scheme overrides it
+  for a subtree.
+- **`nsh.json` carries identity only** (`name`, `id`, `version`, `build`):
+  a manifest describes an app, not its tokens. `playground/manifests.test.ts`
+  holds that shape.
+- **`nsh/base`** is used for exactly ONE thing: the host `Input` element
+  (`text-field`, `search-bar`, `search-view`, `menu`, `time-picker`). It is a
+  chromeless native control (unbezeled, `drawsBackground(false)`, no focus
+  ring) — every color, type row and radius it shows is passed in its `style`,
+  so it introduces no visual decision of its own.
 
-`md-primary, md-on-primary, md-primary-container, md-on-primary-container, md-secondary, md-on-secondary, md-secondary-container, md-on-secondary-container, md-tertiary, md-on-tertiary, md-tertiary-container, md-on-tertiary-container, md-error, md-on-error, md-error-container, md-on-error-container, md-surface, md-on-surface, md-on-surface-variant, md-surface-variant, md-surface-container-lowest, md-surface-container-low, md-surface-container, md-surface-container-high, md-surface-container-highest, md-surface-dim, md-surface-bright, md-surface-tint, md-inverse-surface, md-inverse-on-surface, md-inverse-primary, md-outline, md-outline-variant, md-scrim`
+**Data files** (JSON, so the data migrates to Rust without TS semantics):
 
-**Shape tokens** (`nsh.json` → `"tailwind": { "radius": { ... } }` → class `rounded-md-*`):
-`md-xs` 4, `md-sm` 8, `md-md` 12, `md-lg` 16, `md-lg-inc` 20, `md-xl` 28, `md-xl-inc` 32, `md-xxl` 48, `md-full` 9999.
+| File | Holds |
+|---|---|
+| `tokens/color.json` | the 34 system color roles, light + dark (the baseline M3 scheme, purple seed `#6750a4`) — the ONLY source of color values |
+| `tokens/sys.json` | role inventory, non-color role data, shape corners, elevation, typescale, state opacities, a11y, motion |
+| `tokens/spacing.json` | the 14-row `md.sys.measurement.space*` scale |
+| `tokens/motion.json`, `tokens/material-shapes.json` | transition patterns, shape geometry |
 
-**Typescale** (`nsh.json` → `"tailwind": { "fontSize": { ... } }` → class `text-md-*`, values `[size, multiple]`; MD3 spec px sizes/line-heights listed below):
-`md-display-lg` [57,64], `md-display-md` [45,52], `md-display-sm` [36,44], `md-headline-lg` [32,40], `md-headline-md` [28,36], `md-headline-sm` [24,32], `md-title-lg` [22,28], `md-title-md` [16,24], `md-title-sm` [14,20], `md-body-lg` [16,24], `md-body-md` [14,20], `md-body-sm` [12,16], `md-label-lg` [14,20], `md-label-md` [12,16], `md-label-sm` [11,16]. Weight/tracking are NOT Tailwind classes — apply the role's row from `src/foundation/typography.ts` (`TYPESCALE`, transcribed in `src/foundation/tokens/sys.json`) through `typeStyle` next to the class: `style={typeStyle(TYPESCALE.labelLg)}` (spec keys weight/tracking ≠ engine keys fontWeight/letterSpacing — never spread a raw row). Rows equal to the engine defaults (weight 400 / tracking 0: display-md/sm, headline-*, title-lg) map to `undefined` — no style.
+**Color roles** (`md.sys.color.<role>`, camelCase — `ROLE_NAMES` is the data's
+key list): `primary, onPrimary, primaryContainer, onPrimaryContainer,
+secondary, onSecondary, secondaryContainer, onSecondaryContainer, tertiary,
+onTertiary, tertiaryContainer, onTertiaryContainer, error, onError,
+errorContainer, onErrorContainer, surface, onSurface, onSurfaceVariant,
+surfaceVariant, surfaceContainerLowest, surfaceContainerLow, surfaceContainer,
+surfaceContainerHigh, surfaceContainerHighest, surfaceDim, surfaceBright,
+surfaceTint, inverseSurface, inverseOnSurface, inversePrimary, outline,
+outlineVariant, scrim`.
 
-Entries use the `[size, multiple]` form (multiplier = lineHeight ÷ size, 4 decimals) — the `[size, px]` tuple form triggers a web-backend layout bug (rendered height = size × lineHeight); keep this form when adding styles.
+**Shape corners** (`md.sys.shape.corner.*`): `none` 0, `extraSmall` 4, `small`
+8, `medium` 12, `large` 16, `largeIncreased` 20, `extraLarge` 28,
+`extraLargeIncreased` 32, `extraExtraLarge` 48; the pill is
+`cornerRadius("full", minSide)` or the stock `rounded-full` class.
 
-Default shadcn tokens (`primary`, `surface`, `radius`, …) stay untouched — `nsh/base` components use them.
+**Typescale** (`md.sys.type.<role>()`, one complete `TextStyle` per role):
+`displayLarge/Medium/Small` 57/45/36, `headlineLarge/Medium/Small` 32/28/24,
+`titleLarge/Medium/Small` 22/16/14, `bodyLarge/Medium/Small` 16/14/12,
+`labelLarge/Medium/Small` 14/12/11 (sizes; `tokens/sys.json` carries the
+line-height, weight and tracking with its sources). Spread the role:
+`style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}`.
+
+**Spacing** (`spacing("space200")`, a CONSTANT number of points): the 14
+official rows, 0..72pt on an 8dp base, named as the hub prints them
+(`space100` = `md.sys.measurement.space100`). A length is a number in a
+`style`, never a class.
+
+**Type roles are read as a whole row.** `typeStyle("<role>")` (from
+`foundation/theme`, rows in `tokens/sys.json`) gives size, line height, weight
+and tracking together; there is no separate weight/tracking-only table.
+
+**Rule of thumb:** if a value is missing, it goes into the JSON data file with
+its source citation — never inline, never duplicated, never in a second
+spelling.
 
 ## Code conventions (mandatory for every component)
 
 - One folder per component family under `src/components/<family>/` (`index.tsx` is the family entry; it re-exports `./tokens` and any split-out modules). Named exports: component + its props type (`Button`, `ButtonProps`).
 - Components are plain functions taking a single `props` object. **Never destructure props in the parameter list** (breaks reactivity — see jsx-and-components.md). Read `props.x` where used; defaults as `props.variant ?? "filled"` evaluated in JSX.
 - Standard prop names: `variant`, `size`, `disabled`, `selected`, `checked`, `value`, `onPress`, `onChange`, `icon?: JSX.Element` (any element; typically `<Icon name="…"/>`), `testID?: string`, plus `class?: string` and `style?: any` passthrough that the component merges AFTER its own classes (`class={\`own classes ${props.class ?? ""}\`}`) so callers can override.
-- Interactive roots: `role="button"` on the pressable `View`; `disabled` gates `onPress` and applies `disabled:` variant classes; pressed feedback via `active:` classes (state-layer approximation: tint the same token, e.g. `active:bg-md-primary/90`, or `active:opacity-90` on containers) — follow each component's states in `references/md3-reference-hub/docs/components/`.
-- All color/shape/text classes come from the md3 tokens above. Never hardcode hex except inside `theme.json` and Icon geometry. Text only inside `<Text>`; MD3 text styles via `text-md-*` classes.
+- Interactive roots: `role="button"` on the pressable `View`; `disabled` gates `onPress`; pressed/hover/focus feedback is the ink ripple or an element-level state style (`hoverStyle`/`focusStyle` + `stateLayerBackground`), never a separate overlay child — follow each component's states in `references/md3-reference-hub/docs/components/`.
+- Visual values come from `md.*` tokens and the `theme.ts` helpers only. Never hardcode hex outside `src/foundation/tokens/color.json` and Icon geometry. Text only inside `<Text>`; text styles via `md.sys.type.*()`.
 - Springs/motion via `createMotion` / `Animated` from `nsh`; shared presets live in `src/foundation/motion.ts` — import from there, never redefine spring constants.
 - Icons: only via `src/foundation/icon.tsx` (`<Icon name="…" size={24}/>`), which draws procedural stroke icons on `Canvas` (see its header docs). Never bundle fonts, never fetch network assets.
 - Tests use `import { expect, open, test } from "nsh/test"` and drive UI with `app.press("text:…")` / `app.texts()` / `app.waitFor(...)` (see testing-and-trace.md).
@@ -147,9 +194,9 @@ tests/                mirrors src/; no test file lives under src/
   (L2 resolution), `theme-resolve.ts`, `theme-scope.ts`, `token-node.ts`,
   `component-tokens.ts`, `material-theme.tsx`, `define-theme.tsx`,
   `color-scheme.tsx`, `motion.ts`,
-  `transition.tsx`, `shape.ts`, `typography.ts`, `spacing.ts`, `calendar.ts`,
+  `transition.tsx`, `shape.ts`, `spacing.ts`, `calendar.ts`,
   `time.ts`, `icon.tsx`, `ripple.tsx`, plus their own colocated suites.
-  `calendar`, `ripple`, `theme-scope`, `time` and `typography` are
+  `calendar`, `ripple`, `theme-scope`, `time` and `token-node` are
   **internal** (mechanism, not API) and deliberately not in the barrel —
   `tools/check-structure.mjs` holds that list.
 - `LOADING_INDICATOR_SHAPES` is the reverse case: the 7-shape cycle is
@@ -232,34 +279,6 @@ exported name is claimed by two families, nothing outside `src/` deep-imports
 the library, `foundation/` never imports a component or the barrel, the
 vendored `color/` stays leaf-level, and component families may depend on each
 other one way only (no cycles).
-
-## Component API sketches
-
-- **Button** `variant: "filled"|"tonal"|"outlined"|"text"|"elevated"`, `size: "xs"|"sm"|"md"|"lg"|"xl"` (heights/shapes per catalog §Button Sizes Expressive: xs 32, sm 40, md 56, lg 96, xl 136; lg/xl use `rounded-md-lg`, md/xs/sm `rounded-md-full`), `label?: string`, `children?`, `icon?`, `disabled?`, `onPress?`.
-- **FAB** `variant: "primary"|"secondary"|"tertiary"|"surface"`, `size: "small"|"medium"|"large"|"extended"` (extended shows label+icon, rounded-md-lg; others rounded per size), `icon`, `label?`.
-- **IconButton** `variant: "standard"|"filled"|"tonal"|"outlined"`, `selected?: boolean`, `icon`, toggleable.
-- **SegmentedButton** `options: { id: string; label?: string; icon? }[]`, `value: string[]` (selected ids), `multiple?: boolean`, `onChange?(next: string[])`, `size?: "sm"|"md"`; connected look: 1px `md-outline` border, joined segments with dividers, selected segment `md-secondary-container`.
-- **Checkbox** `checked: boolean`, `onChange?(next: boolean)`, `disabled?`; 18×18 box `rounded-md-xs` 2px `md-outline` border; checked = `md-primary` fill + white check icon + springy pop; touch target 40×40.
-- **Radio** `checked: boolean`, `onChange?()`, `disabled?`; 20×20 circle, inner dot when checked. **RadioGroup** `options: {id,label}[]`, `value`, `onChange?`.
-- **Switch** `checked`, `onChange?`, `disabled?`; track 52×32 (`md-surface-container-highest`/`md-outline` off, `md-primary` on), thumb 16 (off) → 24 (on) → 28 pressed, spring-animated translateX (motion.ts presets), on-state thumb `md-on-primary`, optional check icon in on-thumb.
-- **Slider** `value: number`, `min?=0`, `max?=100`, `step?=1`, `onChange?`, `disabled?`; expressive thick track (height 16, `rounded-md-full`, `md-primary` active / `md-secondary-container` inactive) + vertical handle bar (4×44 `md-primary`, `rounded-md-full`) dragged via PanResponder.
-- **Card** `variant: "elevated"|"filled"|"outlined"` (catalog: elevated = `md-surface-container-low` + shadow, filled = `md-surface-container-highest`, outlined = `md-surface` + `md-outline` border), `rounded-md-md`, `padding 16`, `onPress?` optional, `children`.
-- **Chip** `variant: "assist"|"filter"|"input"|"suggestion"`, `label`, `selected?` (filter: `md-secondary-container` + check), `icon?`, `onDelete?` (input: trailing ✕), `disabled?`, `onPress?`; height 32, `rounded-md-sm` (8), border `md-outline` unless selected.
-- **LinearProgress** `value?: number` (undefined = indeterminate loop), height 4 `rounded-md-full`, `md-primary` on `md-surface-container-highest`. **CircularProgress** `value?`, `size?=48`, stroke 4, Canvas arc; indeterminate = rotating arc loop.
-- **Badge** `count?: number` (dot when undefined), `showZero?`; 6px dot / 16px pill `md-error` bg `md-on-error` text `md-label-sm`, wrapped around optional child.
-- **Divider** `inset?: boolean` — 1px `md-outline-variant`.
-- **TextField** `variant: "filled"|"outlined"`, `label?`, `value: string`, `onChange?(next: string)`, `placeholder?`, `leadingIcon?`, `trailingIcon?`, `error?: boolean`, `disabled?`, `supportingText?`; 56px min height; outlined = 4px `md-outline` border → 2px `md-primary` when focused (use `focus-within:` variant); floating label: small label sits on the top border when focused or when value non-empty (track focus with `onFocus`/`onBlur` from nsh/base `Input` — check base.d.ts for exact event names); filled = `md-surface-container-highest` with top-rounded corners.
-- **SearchBar** `value`, `onChange?`, `placeholder?`, trailing clear icon when non-empty; height 56, `rounded-md-full`, `md-surface-container-high`.
-- **TopAppBar** `title`, `leading?: JSX`, `actions?: JSX[]`, `size?: "small"|"medium"|"large"` (medium/large 2-line expressive headers, `text-md-headline-*`), `md-surface` bg.
-- **NavigationBar** (bottom) `items: { id: string; label: string; icon: string }[]`, `value: string`, `onChange?(id)`; item: 64×32 pill indicator `md-secondary-container` when active + `md-on-surface-variant` icon/label → active `md-on-secondary-container`/`md-on-surface`; `md-surface-container` bg.
-- **NavigationRail** same items vertically, 80 wide, `md-surface` bg, for `md:` windows.
-- **Tabs** `items: { id: string; label: string; icon? }[]`, `value`, `onChange?`; primary tabs, 64 high, active `md-primary` + 3px rounded indicator, inactive `md-on-surface-variant`.
-- **ListItem** `headline`, `supporting?`, `leading?: JSX`, `trailing?: JSX`, `onPress?`, 72px (56 with no supporting); **List** groups them.
-- **Dialog** `open: boolean`, `onDismiss?()`, `icon?`, `headline`, `children` (body), `confirm?: { label; onPress }`, `dismiss?: { label; onPress }`; scrim `md-scrim/50` absolute inset-0, card `md-surface-container-high` `rounded-md-xl` max-w 360 centered, 24 padding.
-- **BottomSheet** `open`, `onDismiss?`, children; scrim + bottom sheet `md-surface-container-low` top corners `rounded-md-xl`, drag-handle bar 32×4.
-- **Snackbar** `message`, `actionLabel?`, `onAction?`, `open`, `onDismiss?` (auto after 4s); `md-inverse-surface` bg, `md-inverse-on-surface` text, `rounded-md-xs`, bottom-anchored.
-- **Menu** `open`, `onDismiss?`, `children` (MenuItems), `align?: "top"|"bottom"`; parent wraps trigger in `View` with `class="relative"`; menu absolutely positioned `md-surface-container` `rounded-md-xs` shadow, MenuItems: 48px rows `md-on-surface` with optional leading icon.
-- **Tooltip** `label`, children; long-press reveals `md-inverse-surface` `rounded-md-xs` `md-inverse-on-surface` `md-body-sm` pill above the child.
 
 ## Report format for every worker
 

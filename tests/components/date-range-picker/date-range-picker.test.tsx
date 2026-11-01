@@ -14,7 +14,7 @@
  * the dedicated token-probe fixture's resolver probes
  * (playground/fixtures/date-range-picker.tsx — band fill, state layers,
  * disabled @0.38 rows), which is the only place role/derive leaves resolve.
- * The pure composite formulas additionally pin withAlpha/blend on theme.json's
+ * The pure composite formulas additionally pin withAlpha/blend on the baseline color data's
  * literal hex values (the button.test precedent). The RANGE STATE MACHINE
  * and the constraint gating are pinned by the root components.test boundary
  * suite and NOT duplicated. The enabled day press path is proven
@@ -32,8 +32,8 @@ import rangeData from "../../../src/components/date-range-picker/tokens.json";
  * then reads 2025-06-15 in any timezone). */
 const JUNE_15_2025 = new Date(2025, 5, 15, 12);
 
-/** theme.json values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
+/** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
 const LIGHT = {
   primary: "#6750a4ff",
   onSurface: "#1d1b20ff",
@@ -143,7 +143,7 @@ test("token definitions: the color tables are md.comp.date-range-picker.* tokens
   }
 });
 
-test("token values: the leaves resolve to theme.json roles inside a mounted app (probe fixture)", async () => {
+test("token values: the leaves resolve to baseline roles inside a mounted app (probe fixture)", async () => {
   // The real cell fills/band/outline draw on Views (unreadable headlessly),
   // so the fixture binds probes to the SAME resolver the component runs —
   // role and derive leaves only resolve inside a mounted, themed app.
@@ -252,7 +252,7 @@ test("data pins: the deprecated rows, the hub-internal conflicts and the API rul
   expect(d.band.shapeNote).toContain("square");
 });
 
-test("pure math: the state-layer composites pin withAlpha/blend on theme.json values", () => {
+test("pure math: the state-layer composites pin withAlpha/blend on baseline data (src/foundation/tokens/color.json) values", () => {
   // Band cell hover/focus: on-primary-container @8/10% over the opaque
   // secondary-container band (light scheme).
   expect(blend("#e8def8", "#1d192b", 0.08)).toBe("#d8cee8");

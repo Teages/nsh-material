@@ -34,8 +34,8 @@ import { SEARCH_VIEW_TOKENS } from "../../../src/components/search-view/tokens";
 import { cornerRadius, withAlpha, typeStyle } from "../../../src/foundation/theme";
 import data from "../../../src/components/search-view/tokens.json";
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes). */
 const LIGHT = {
   surfaceContainerHigh: "#ece6f0ff",

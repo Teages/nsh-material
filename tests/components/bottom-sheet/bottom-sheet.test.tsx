@@ -7,8 +7,8 @@
  * the dismissal paths (scrim, Escape, drag-to-dismiss, default handle
  * press), the drag settle-back, the dragHandle={false} anatomy, the
  * probe Texts bound to the sheet's token nodes and the dark scheme. Theme
- * values asserted here come from /theme.json — the test fails if either
- * the data pipeline or theme.json drifts.
+ * values asserted here come from src/foundation/tokens/color.json — the test fails if either
+ * the data pipeline or the baseline color data drifts.
  */
 
 import { expect, open, test } from "nsh/test";
@@ -17,8 +17,8 @@ import { BOTTOM_SHEET_TOKENS } from "../../../src/components/bottom-sheet/tokens
 import sheetData from "../../../src/components/bottom-sheet/tokens.json";
 import { cornerRadius, type CornerToken } from "../../../src/foundation/theme";
 
-/** theme.json values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes; the
+/** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes; the
  * scrim @ 0.32 alpha byte = round(0.32 × 255) = 82 = 0x52). */
 const LIGHT = {
   surfaceContainerLow: "#f7f2faff",

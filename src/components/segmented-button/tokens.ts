@@ -29,7 +29,7 @@
  *   the content color, and the per-state content rows equal the rest colors —
  *   only the layer changes, so no per-state content group exists.
  * - **unselected**: content `on-surface` with NO container token (transparent).
- *   The legacy build painted the GROUP `md-surface`; that fill has no token row
+ *   The legacy build painted the GROUP `surface`; that fill has no token row
  *   and is dropped (hub + androidx agree on transparency).
  * - **disabled**: content on-surface @0.38 (hub + androidx agree), the outline
  *   /divider on-surface @0.12. The hub has NO disabled container row; androidx

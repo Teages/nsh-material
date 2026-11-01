@@ -20,8 +20,8 @@
  * assertions below DO read the rendered component; container pixels and
  * the LAYOUT frames (64dp container, 48dp items, 4dp between-space, the
  * animated morph) remain pending the CDP runtime verification wave
- *. Theme values asserted here come from /theme.json —
- * the test fails if either the data pipeline or theme.json drifts.
+ *. Theme values asserted here come from src/foundation/tokens/color.json —
+ * the test fails if either the data pipeline or the baseline color data drifts.
  */
 
 import { expect, open, test } from "nsh/test";
@@ -34,8 +34,8 @@ import {
   FLOATING_TOOLBAR_TOKENS,
 } from "../../../src/components/floating-toolbar/tokens";
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes). */
 const LIGHT = {
   surfaceContainer: "#f3edf7ff",

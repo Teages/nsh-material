@@ -20,7 +20,7 @@
  * wins on conflicts; deltas are recorded here, never silently merged.
  *
  * - **assist**: flat outline `outline-variant` @1dp (the Aug 2024 stroke
- *   update — NOT md-outline), label `on-surface`, icon `primary` (hover/focus/
+ *   update — NOT outline), label `on-surface`, icon `primary` (hover/focus/
  *   pressed rows equal), layers `on-surface`; the flat FOCUS outline is
  *   `on-surface`. Elevated container `surface-container-low`; disabled outline
  *   `on-surface` @0.12, elevated disabled container `on-surface` @0.12, label/

@@ -22,11 +22,11 @@
  * - **container**: `surface-container` — the container color row lives in the
  *   STANDARD set, not the floating set (the floating set's own color rows are
  *   deprecated: "moving to the color token set"). legacyDelta: the pre-rebuild
- *   `md-surface-container-high` is replaced by `surface-container`.
+ *   `surfaceContainerHigh` is replaced by `surface-container`.
  * - **unselected**: container `surface-container` (the same role as the toolbar
  *   fill, so the pill merges with the bar), content and state layer
  *   `on-surface-variant`. legacyDelta: the pre-rebuild state layers tinted
- *   `md-on-surface`; the standard set pins `on-surface-variant` — applied.
+ *   `onSurface`; the standard set pins `on-surface-variant` — applied.
  * - **selected**: container `secondary-container`, content and state layer
  *   `on-secondary-container` (the standard set's selected hovered/focused/
  *   pressed state-layer rows all read the content color).

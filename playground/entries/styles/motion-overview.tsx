@@ -66,7 +66,7 @@ function SpringRow(props: { label: string; detail: string; preset: SpringPreset;
         role="button"
         testID={props.testID}
         onPress={run}
-        class="h-14 flex-1 flex-row items-center rounded-md-full p-1"
+        class="h-14 flex-1 flex-row items-center rounded-full p-1"
         style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
         activeStyle={{ backgroundColor: withAlpha(md.sys.color.surfaceContainerHighest(), 0.8) }}
       >
@@ -121,7 +121,7 @@ function EffectRow(props: { label: string; detail: string; preset: SpringPreset;
         role="button"
         testID={props.testID}
         onPress={run}
-        class="h-14 flex-1 flex-row items-center justify-center rounded-md-full"
+        class="h-14 flex-1 flex-row items-center justify-center rounded-full"
         style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
         activeStyle={{ backgroundColor: withAlpha(md.sys.color.surfaceContainerHighest(), 0.8) }}
       >
@@ -226,11 +226,11 @@ function SchemeComparisonDemo() {
           </Text>
         </View>
         <View
-          class="h-12 flex-1 flex-row items-center rounded-md-full p-1"
+          class="h-12 flex-1 flex-row items-center rounded-full p-1"
           style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
         >
           <View
-            class="h-10 w-10 rounded-md-full"
+            class="h-10 w-10 rounded-full"
             style={{
               backgroundColor: md.sys.color.primary(),
               transform: [{ translateX: expressive }],
@@ -251,11 +251,11 @@ function SchemeComparisonDemo() {
           </Text>
         </View>
         <View
-          class="h-12 flex-1 flex-row items-center rounded-md-full p-1"
+          class="h-12 flex-1 flex-row items-center rounded-full p-1"
           style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
         >
           <View
-            class="h-10 w-10 rounded-md-full"
+            class="h-10 w-10 rounded-full"
             style={{
               backgroundColor: md.sys.color.secondary(),
               transform: [{ translateX: standard }],
@@ -268,7 +268,7 @@ function SchemeComparisonDemo() {
           role="button"
           testID="demo-motion-scheme"
           onPress={run}
-          class="rounded-md-full px-5 py-2 active:opacity-90"
+          class="rounded-full px-5 py-2 active:opacity-90"
           style={{ backgroundColor: md.sys.color.primary() }}
         >
           <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onPrimary() }}>

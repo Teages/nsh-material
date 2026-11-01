@@ -21,8 +21,8 @@
  *   ./segmented-button/tokens.ts — the selected container is
  *   secondary-container with on-secondary-container content; UNSELECTED containers are
  *   transparent (no unselected container token; androidx draws
- *   Color.Transparent) — the legacy group's bg-md-surface fill is
- *   dropped (recorded deviation). Outline md-outline at 1dp forms the
+ *   Color.Transparent) — the legacy group's surface fill is
+ *   dropped (recorded deviation). Outline outline at 1dp forms the
  *   group border; the same color reads as the 1dp dividers (androidx
  *   per-segment-border overlap derivation).
  * - Disabled: content (labels, named icons, the check) on-surface @0.38;
@@ -217,7 +217,7 @@ function renderIconSlot(
   return typeof spec === "string" ? <Icon name={spec as IconName} size={size} color={color} /> : spec;
 }
 
-/** The group outline: full md-outline while any segment is enabled; the
+/** The group outline: full outline while any segment is enabled; the
  * hub's disabled.outline (on-surface @0.12) when ALL are — the shared
  * border projects the per-segment token (see ./segmented-button/tokens.ts's
  * projection note). */

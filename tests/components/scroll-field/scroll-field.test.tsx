@@ -15,7 +15,7 @@ import {
 import { SCROLL_FIELD_TOKENS } from "../../../src/components/scroll-field/tokens";
 import { withAlpha } from "../../../src/foundation/theme";
 import fieldData from "../../../src/components/scroll-field/tokens.json";
-import theme from "../../../theme.json";
+import { BASELINE_COLOR } from "../../../src/foundation/theme";
 
 const round3 = (n: number): number => Math.round(n * 1000) / 1000;
 
@@ -113,11 +113,12 @@ test("token definitions: the color rows are component tokens (paths are the over
 test("theme: the mounted field resolves container/content/selected and the 0.38 disabled rows", async () => {
   const app = await open("../../../playground/fixtures/scroll-field.tsx");
   await app.waitFor("id:sf-colors");
-  const light = theme.cssVars.light as Record<string, string>;
-  const tokenHex = (name: string): string => light[name].toLowerCase() + "ff";
-  const container = tokenHex("md-surface-container-lowest");
-  const content = tokenHex("md-outline");
-  const selected = tokenHex("md-on-surface");
+  const light: Record<string, string> = BASELINE_COLOR.light;
+  /** The role's value as the component paints it (the data's own hex form). */
+  const tokenHex = (name: string): string => light[name].toLowerCase();
+  const container = tokenHex("surfaceContainerLowest");
+  const content = tokenHex("outline");
+  const selected = tokenHex("onSurface");
   const text = app.texts().find((entry) => entry.startsWith("container:")) ?? "";
   expect(text).toContain(`container:${container}`);
   expect(text).toContain(`content:${content}`);

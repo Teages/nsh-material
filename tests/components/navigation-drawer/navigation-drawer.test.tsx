@@ -10,8 +10,8 @@
  * variants (modal / standard / dismissible), the anatomy entries
  * (headline, section label, divider, icon name|element, badge), typescale,
  * presses (positive control FIRST), dismissal paths (scrim, escape, drag)
- * and the dark scheme. Theme values asserted here come from /theme.json —
- * the test fails if either the data pipeline or theme.json drifts.
+ * and the dark scheme. Theme values asserted here come from src/foundation/tokens/color.json —
+ * the test fails if either the data pipeline or the baseline color data drifts.
  */
 
 import { expect, open, test } from "nsh/test";
@@ -24,8 +24,8 @@ import { NAVIGATION_DRAWER_TOKENS, type NavigationDrawerTokenContract } from "..
 import drawerData from "../../../src/components/navigation-drawer/tokens.json";
 import { cornerRadius, type CornerToken } from "../../../src/foundation/theme";
 
-/** theme.json values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
+/** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
 const LIGHT = {
   onSecondaryContainer: "#1d192bff",
   onSurfaceVariant: "#49454fff",

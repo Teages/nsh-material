@@ -44,8 +44,8 @@ import {
 } from "../../../src/foundation/theme";
 import data from "../../../src/components/chip/tokens.json";
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes). */
 const LIGHT = {
   primary: "#6750a4ff",
@@ -198,7 +198,7 @@ test("labels are real spans: per-variant/selection/disabled colors + label-large
 test("resolver probes: the assist/suggestion sets — outline-variant rest outline swapping to the focus row, the layers, the elevated container and the recorded selected borrow", async () => {
   const app = await open("../../../playground/fixtures/chip.tsx");
   // Flat assist: transparent container + outline-VARIANT outline (the Aug
-  // 2024 stroke update — NOT md-outline)…
+  // 2024 stroke update — NOT outline)…
   expect(probe(app, "probe-assist-container")).toBe("#00000000");
   expect(probe(app, "probe-assist-outline-rest")).toBe(LIGHT.outlineVariant);
   // …swapping to on-surface in the FOCUS row (per-state outline data)…

@@ -8,8 +8,8 @@
  * paths with counters, the anatomy dialog (icon NAME slot, divider, form
  * slot, a DISABLED confirming action), the color token definitions
  * (./tokens.ts) and the dark scheme. Theme values asserted here come
- * from /theme.json — the test fails if either the data pipeline or
- * theme.json drifts. The enabled paths are exercised BEFORE
+ * from src/foundation/tokens/color.json — the test fails if either the data pipeline or
+ * the baseline color data drifts. The enabled paths are exercised BEFORE
  * the disabled ones (checkbox false-pass precedent).
  */
 
@@ -19,8 +19,8 @@ import { DIALOG_TOKENS } from "../../../src/components/dialog/tokens";
 import dialogData from "../../../src/components/dialog/tokens.json";
 import { cornerRadius, type CornerToken } from "../../../src/foundation/theme";
 
-/** theme.json values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
+/** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
 const LIGHT = {
   container: "#ece6f0ff",
   scrim: "#00000052",

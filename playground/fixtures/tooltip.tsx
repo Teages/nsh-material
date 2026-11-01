@@ -41,6 +41,7 @@ import {
   Tooltip,
   type TooltipCaretPlacement,
   TOOLTIP_TOKENS,
+  useMaterialTheme,
 } from "../../src";
 import type { TooltipTokenContract, RichTooltipTokenContract } from "../../src";
 
@@ -67,10 +68,15 @@ function Trigger(props: { id: string; label: string; onPress: () => void }) {
 /** A 48×48 wrapper tile the tooltips anchor to (sizable, scroll-free
  * long-press + hover target — the library.tsx fx-richtooltip pattern). */
 function Tile(props: { id: string; glyph: string; class?: string; children?: JSX.Element }) {
+  const md = useMaterialTheme();
   return (
     <View
       testID={props.id}
-      class={`h-12 w-12 items-center justify-center rounded-md-md bg-md-surface-container-high ${props.class ?? ""}`}
+      class={`h-12 w-12 items-center justify-center ${props.class ?? ""}`}
+      style={{
+        borderRadius: md.sys.shape.corner.medium(),
+        backgroundColor: md.sys.color.surfaceContainerHigh(),
+      }}
     >
       {props.children ?? (
         <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>{props.glyph}</Text>
@@ -88,6 +94,7 @@ function Tile(props: { id: string; glyph: string; class?: string; children?: JSX
  * wrapper onLayout, so a capture regression freezes the caret at the
  * pill-midpoint fallback). */
 function RichCaretProbe() {
+  const md = useMaterialTheme();
   const wide = signal(false);
   const placements: TooltipCaretPlacement[] = ["above", "below", "start", "end"];
   const placement = signal<TooltipCaretPlacement>("above");
@@ -114,7 +121,11 @@ function RichCaretProbe() {
       >
         <View
           testID="rt-probe-tile"
-          class={`h-12 items-center justify-center rounded-md-md bg-md-surface-container-high ${wide() ? "w-24" : "w-12"}`}
+          class={`h-12 items-center justify-center ${wide() ? "w-24" : "w-12"}`}
+          style={{
+            borderRadius: md.sys.shape.corner.medium(),
+            backgroundColor: md.sys.color.surfaceContainerHigh(),
+          }}
         />
       </RichTooltip>
       <Text testID="c-rt-caret-frame">{frame()}</Text>

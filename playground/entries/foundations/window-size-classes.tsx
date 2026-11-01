@@ -52,7 +52,7 @@ function WindowSizeClassesDemo() {
       <View class="flex-row flex-wrap gap-2">
         {BREAKPOINTS.map((breakpoint) => (
           <View
-            class="rounded-md-full px-3 py-1"
+            class="rounded-full px-3 py-1"
             style={{
               backgroundColor:
                 classOf(width()) === breakpoint.label

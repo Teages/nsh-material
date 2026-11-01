@@ -9,10 +9,10 @@
  * the COLOR rows are the component tokens in ./tokens.ts
  * (md.comp.rich-tooltip.*). THE PALETTE CHANGED WITH THE SETS
  * (legacyDelta.richPalette — spec-forced visual change): the pill now
- * rests on `md-surface-container` (level-2 elevation, corner-medium,
+ * rests on `surfaceContainer` (level-2 elevation, corner-medium,
  * 16/12/8 padding per the hub measurements table) with the headline and
- * body in `md-on-surface-variant` (title-small / body-medium) and the
- * action label in `md-primary` (label-large) — the pre-rebuild
+ * body in `onSurfaceVariant` (title-small / body-medium) and the
+ * action label in `primary` (label-large) — the pre-rebuild
  * inverse-surface/inverse-primary palette predates both sources' current
  * sets. Official layout (androidx RichTooltip): column — title → text →
  * action (min height 36dp, 8dp bottom padding) — with the text box
@@ -156,7 +156,7 @@ const TRANSIENT_MS = tooltipData.behavior.transient.durationMs as number;
 
 /** The rich tooltip's optional action: pressed while the tooltip shows. */
 export interface RichTooltipAction {
-  /** The action button's label (text-button style, `md-primary`). */
+  /** The action button's label (text-button style, `primary`). */
   label: string;
   /** Called when the action is pressed; the tooltip hides afterwards. */
   onPress: () => void;

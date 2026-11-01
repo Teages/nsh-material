@@ -1,26 +1,17 @@
 /**
  * MD3 system spacing tokens (TS side): the `md.sys.measurement.space*`
- * scale, 0dp to 72dp on an 8dp base (`space100` = 8dp = 1x), as real theme
- * tokens plus the typed lookup components and app code use.
+ * scale, 0dp to 72dp on an 8dp base (`space100` = 8dp = 1x), as library design
+ * data plus the typed lookup components and app code use.
  *
  * ── Data flow (L1 → L2 → callers) ──
  * 1. src/foundation/tokens/spacing.json carries the scale itself (name, official system
- *    token id, dp value, multiplier) with its source citation.
- * 2. /theme.json `cssVars.theme` carries the VALUES as numbers under
- *    `md-space-<suffix>` — nsh reads a bare number there as a length in
- *    points, so the tokens are first-class: `token("md-space-100")` → 8,
- *    the class form `p-(--md-space-100)` → 8pt of padding, and `spacing()`
- *    below is a typed read of the same value. `cssVars.theme` is the
- *    section both appearances share: a spacing length does not change with
- *    light/dark (which is why the numbers are NOT duplicated into
- *    `light`/`dark`).
- * 3. This module types the names and exposes the ordered table.
- *
- * No `tailwind.spacing` entry exists in nsh.json (and must not be added):
- * nsh's `spacing` theme key is POINTS PER SPACING STEP for `p-*`/`m-*`/
- * `gap-*` (`tailwind.md` §Theme), not a named scale — writing the scale
- * there would silently rescale every utility class in the app. Named
- * lengths are spelled `(--name)`, the Tailwind 4 variable shorthand.
+ *    token id, dp value, multiplier) with its source citation. It is the ONE
+ *    source of the values.
+ * 2. This module types the names, exposes the ordered table and answers
+ *    [[spacing]] from that table — the only way a length reaches a renderer.
+ * 3. Callers pass `spacing("space200")` into a `style` (`padding`, `gap`,
+ *    `width`, …). The values are constants, so there is no reactivity to
+ *    respect and no second spelling to keep in sync.
  *
  * SOURCE (verified, pinned): m3.material.io/styles/spacing/tokens, mirrored
  * at .agents/skills/material-3/references/md3-reference-hub/docs/styles/
@@ -35,53 +26,49 @@
  * ```tsx
  * import { spacing, SPACING_TOKENS } from "./src";
  *
- * // Typed length for a style too dynamic for a class:
- * <View style={{ padding: spacing("md-space-200"), gap: spacing("md-space-100") }} />
+ * // A typed length for a structured style:
+ * <View style={{ padding: spacing("space200"), gap: spacing("space100") }} />
  *
- * // Or the class form, resolved by the engine with no JS:
- * <View class="p-(--md-space-200) gap-(--md-space-100)" />
- *
- * // Reactive read: keep it in a JSX expression or a computed(), never a
- * // component-body const (bodies run once).
- * <Text>{`${spacing("md-space-400")} pt`}</Text>
+ * // Constant data: readable anywhere, no reactivity to respect.
+ * <Text>{`${spacing("space400")} pt`}</Text>
  * ```
  */
-
-import { token } from "nsh";
 
 import data from "./tokens/spacing.json";
 
 /**
  * The official system spacing token names, in the hub's order: the 0x base
  * and the 1x..9x multiples of 8dp, with the nested 0.25x/0.5x/0.75x/1.25x
- * units between them. Each is a theme token of /theme.json (`cssVars.theme`)
- * and a `(--md-space-<suffix>)` class value.
+ * units between them. Each is a row of ./tokens/spacing.json.
+ *
+ * The name is the system token id minus its `md.sys.measurement.` prefix
+ * (`space100` = `md.sys.measurement.space100`), spelled exactly as the hub
+ * prints it.
  */
 export type SpacingToken =
-  | "md-space-0"
-  | "md-space-25"
-  | "md-space-50"
-  | "md-space-75"
-  | "md-space-100"
-  | "md-space-125"
-  | "md-space-200"
-  | "md-space-300"
-  | "md-space-400"
-  | "md-space-500"
-  | "md-space-600"
-  | "md-space-700"
-  | "md-space-800"
-  | "md-space-900";
+  | "space0"
+  | "space25"
+  | "space50"
+  | "space75"
+  | "space100"
+  | "space125"
+  | "space200"
+  | "space300"
+  | "space400"
+  | "space500"
+  | "space600"
+  | "space700"
+  | "space800"
+  | "space900";
 
 /** One row of the official scale. */
 export interface SpacingTokenEntry {
-  /** The theme token name (`md-space-100`) — also the suffix of the
-   * `(--md-space-100)` class form. */
+  /** The short token name (`space100`) — the key [[spacing]] takes. */
   readonly name: SpacingToken;
   /** The Material system token id (`md.sys.measurement.space100`). */
   readonly systemToken: string;
-  /** The value in dp — the same number the theme token resolves to, in
-   * points (nsh draws a length token's number as points). */
+  /** The value in dp — the same number [[spacing]] returns, in points (MD3
+   * density is 1:1 here). */
   readonly dp: number;
   /** The value as a multiple of `space100` (8dp): 0.25, 0.5, … 9. */
   readonly multiplier: number;
@@ -102,13 +89,17 @@ export const SPACING_TOKENS: readonly SpacingTokenEntry[] = data.tokens.map((row
   multiplier: row.multiplier,
 }));
 
+/** One lookup row per token, so `spacing()` is a table read, not a scan. */
+const SPACING_BY_NAME = new Map<string, number>(SPACING_TOKENS.map((t) => [t.name, t.dp]));
+
 /**
- * The current value of a system spacing token, in points — the theme
- * token's number, i.e. its dp value (MD3 density is 1:1 here).
+ * The value of a system spacing token, in points — the row's dp value (MD3
+ * density is 1:1 here).
  *
- * Reactive: reads the theme through `token()`, so call it in a JSX
- * expression or a `computed()`, never into a component-body const.
+ * It is CONSTANT design data (./tokens/spacing.json): no appearance, scope or
+ * configuration changes a spacing length, so there is no reactivity to track
+ * and the call is safe anywhere (style, JSX, a body const).
  */
 export function spacing(name: SpacingToken): number {
-  return token(name);
+  return SPACING_BY_NAME.get(name) ?? 0;
 }

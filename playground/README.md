@@ -31,13 +31,21 @@ regression (opened by `src/components/button/button.test.tsx`).
 
 ## Why fixtures/ has its own nsh.json
 
-The bundler reads the manifest **next to the opened entry** (`theme`,
-`tailwind`, `capabilities`), not the app root found by walking up. The
-root's `nsh.json`, `playground/nsh.json` and `playground/fixtures/nsh.json`
-all carry the same theme so every opened entry (the fixtures and the app)
-bundles with the app tokens: their `"theme"` points at
-`theme.json` (`../../theme.json` from `fixtures/`) and their `"tailwind"`
-blocks are identical copies. **If you change the root manifest's `theme`
-or `tailwind`, mirror the change in the other two**, or fixtures will
-silently bundle with default tokens (symptom: `parseHex` of `undefined`
-at runtime).
+The bundler reads the manifest **next to the opened entry** (`capabilities`,
+`appearance`, …), not the app root found by walking up, so each entry point
+needs a manifest beside it: the three files are the root's `nsh.json`,
+`playground/nsh.json` and `playground/fixtures/nsh.json`.
+
+They carry **identity only** — `name`, `id`, `version`, `build`. A manifest
+describes an app, not its tokens: the library's values are its own design data
+(`src/foundation/tokens/*.json`) resolved through the `md.*` token tree, so an
+entry cannot bundle with anything but the library's tokens and there is nothing
+to keep in sync between the three files. `playground/manifests.test.ts` holds
+that shape.
+
+Style demos read tokens into a `style`:
+`style={{ backgroundColor: md.sys.color.surface() }}`,
+`style={{ ...md.sys.type.bodyLarge() }}`, `spacing("space200")`. Layout and
+letter-spacing chrome still uses the stock Tailwind utilities (`flex-row`,
+`p-4`, `gap-2`, `rounded-full`, …), which are utility values with no design
+decision of their own.

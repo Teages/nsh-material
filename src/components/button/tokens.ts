@@ -20,7 +20,7 @@
  * - **filled/tonal/elevated**: disabled container `on-surface` @0.10, disabled
  *   content `on-surface` @0.38. androidx v0_11_0 uses `OnSurfaceVariant` @0.38
  *   for the disabled content — the hub says on-surface, hub applied.
- * - **outlined**: the border is `outline-variant` (baseline M3 used `md-outline`;
+ * - **outlined**: the border is `outline-variant` (baseline M3 used `outline`;
  *   the hub token supersedes it). A SELECTED outlined toggle fills
  *   `inverse-surface` and drops the border (androidx
  *   `OutlinedToggleButtonDefaults.border` returns null when checked); its

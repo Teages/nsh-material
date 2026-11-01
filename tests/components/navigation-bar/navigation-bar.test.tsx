@@ -9,8 +9,8 @@
  * capabilities (badge slot, alwaysShowLabel, disabled).
  * The short-bar wave (2026-10-30) adds the horizontal-item set
  * (iconPosition "start") + centered arrangement pins and its label-color
- * resolver rows. Theme values asserted here come from /theme.json — the
- * test fails if either the data pipeline or theme.json drifts.
+ * resolver rows. Theme values asserted here come from src/foundation/tokens/color.json — the
+ * test fails if either the data pipeline or the baseline color data drifts.
  */
 
 import { expect, open, test } from "nsh/test";
@@ -24,8 +24,8 @@ import { navigationBarCenteredArrangement } from "../../../src/components/naviga
 import { NAVIGATION_BAR_TOKENS, type NavigationBarTokenContract } from "../../../src/components/navigation-bar/tokens";
 import navData from "../../../src/components/navigation-bar/tokens.json";
 
-/** theme.json values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
+/** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
 const LIGHT = {
   secondary: "#625b71ff",
   secondaryContainer: "#e8def8ff",

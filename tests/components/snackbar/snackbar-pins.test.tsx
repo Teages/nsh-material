@@ -36,8 +36,8 @@ import { snackbarDurationMs } from "../../../src/components/snackbar/index";
 import { SNACKBAR_TOKENS } from "../../../src/components/snackbar/tokens";
 import data from "../../../src/components/snackbar/tokens.json";
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes): the snackbar renders the INVERSE family exclusively. */
 const LIGHT = {
   inverseSurface: "#322f35ff",

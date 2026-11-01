@@ -1,5 +1,5 @@
 {
-  "$comment": "MD3 system spacing tokens (md.sys.measurement.space*) — design data, independent of TS. This file carries the scale (name, system token id, dp value); the VALUES reach nsh as real theme tokens in /theme.json cssVars.theme as `md-space-<suffix>` (a number, a length in points), so `token(\"md-space-100\")`, the `p-(--md-space-100)` class form and `spacing()` all resolve the same data. nsh.json gets NO `tailwind.spacing` map: nsh's spacing key means points-per-step for p-*/m-*/gap-*, not a named scale (tailwind.md §Theme).",
+  "$comment": "MD3 system spacing tokens (md.sys.measurement.space*) — design data, independent of TS, and the ONE source of the scale's values. This file carries the scale (name, system token id, dp value); `spacing(\"space100\")` in src/foundation/spacing.ts answers from it and callers put that number into a `style` (padding/gap/width). The names and the numbers are the scale; a renderer reads them through `spacing()` and nothing else.",
   "version": 1,
   "source": {
     "page": "https://m3.material.io/styles/spacing/tokens",
@@ -13,21 +13,21 @@
     "customization": "Custom units follow the same multiplier pattern (applying-spacing.md: \"space225 = 18dp (8dp x 2.25)\"); they are a product's own extension, not part of the system scale, so this table does not invent them."
   },
   "unit": "dp",
-  "base": "md-space-100 (8dp = 1x)",
+  "base": "space100 (md.sys.measurement.space100, 8dp = 1x)",
   "tokens": [
-    { "name": "md-space-0", "systemToken": "md.sys.measurement.space0", "dp": 0, "multiplier": 0 },
-    { "name": "md-space-25", "systemToken": "md.sys.measurement.space25", "dp": 2, "multiplier": 0.25 },
-    { "name": "md-space-50", "systemToken": "md.sys.measurement.space50", "dp": 4, "multiplier": 0.5 },
-    { "name": "md-space-75", "systemToken": "md.sys.measurement.space75", "dp": 6, "multiplier": 0.75 },
-    { "name": "md-space-100", "systemToken": "md.sys.measurement.space100", "dp": 8, "multiplier": 1 },
-    { "name": "md-space-125", "systemToken": "md.sys.measurement.space125", "dp": 10, "multiplier": 1.25 },
-    { "name": "md-space-200", "systemToken": "md.sys.measurement.space200", "dp": 16, "multiplier": 2 },
-    { "name": "md-space-300", "systemToken": "md.sys.measurement.space300", "dp": 24, "multiplier": 3 },
-    { "name": "md-space-400", "systemToken": "md.sys.measurement.space400", "dp": 32, "multiplier": 4 },
-    { "name": "md-space-500", "systemToken": "md.sys.measurement.space500", "dp": 40, "multiplier": 5 },
-    { "name": "md-space-600", "systemToken": "md.sys.measurement.space600", "dp": 48, "multiplier": 6 },
-    { "name": "md-space-700", "systemToken": "md.sys.measurement.space700", "dp": 56, "multiplier": 7 },
-    { "name": "md-space-800", "systemToken": "md.sys.measurement.space800", "dp": 64, "multiplier": 8 },
-    { "name": "md-space-900", "systemToken": "md.sys.measurement.space900", "dp": 72, "multiplier": 9 }
+    { "name": "space0", "systemToken": "md.sys.measurement.space0", "dp": 0, "multiplier": 0 },
+    { "name": "space25", "systemToken": "md.sys.measurement.space25", "dp": 2, "multiplier": 0.25 },
+    { "name": "space50", "systemToken": "md.sys.measurement.space50", "dp": 4, "multiplier": 0.5 },
+    { "name": "space75", "systemToken": "md.sys.measurement.space75", "dp": 6, "multiplier": 0.75 },
+    { "name": "space100", "systemToken": "md.sys.measurement.space100", "dp": 8, "multiplier": 1 },
+    { "name": "space125", "systemToken": "md.sys.measurement.space125", "dp": 10, "multiplier": 1.25 },
+    { "name": "space200", "systemToken": "md.sys.measurement.space200", "dp": 16, "multiplier": 2 },
+    { "name": "space300", "systemToken": "md.sys.measurement.space300", "dp": 24, "multiplier": 3 },
+    { "name": "space400", "systemToken": "md.sys.measurement.space400", "dp": 32, "multiplier": 4 },
+    { "name": "space500", "systemToken": "md.sys.measurement.space500", "dp": 40, "multiplier": 5 },
+    { "name": "space600", "systemToken": "md.sys.measurement.space600", "dp": 48, "multiplier": 6 },
+    { "name": "space700", "systemToken": "md.sys.measurement.space700", "dp": 56, "multiplier": 7 },
+    { "name": "space800", "systemToken": "md.sys.measurement.space800", "dp": 64, "multiplier": 8 },
+    { "name": "space900", "systemToken": "md.sys.measurement.space900", "dp": 72, "multiplier": 9 }
   ]
 }

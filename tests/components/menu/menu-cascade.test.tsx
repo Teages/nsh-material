@@ -28,8 +28,8 @@ import menuData from "../../../src/components/menu/tokens.json";
 import { filterMenuOptions, menuMaxHeight } from "../../../src/components/menu/index";
 import { MENU_TOKENS } from "../../../src/components/menu/tokens";
 
-/** theme.json values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes; the
+/** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes; the
  * disabled alpha byte = round(0.38 × 255) = 97 = 0x61). */
 const LIGHT = {
   surfaceContainer: "#f3edf7ff",

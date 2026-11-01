@@ -9,7 +9,7 @@
  * show from the same source.
  *
  * The baseline scheme stays the app default outside the scope — this demo
- * scopes the brand instead of mutating global theme.json.
+ * scopes the brand instead of editing the shared baseline color data.
  */
 
 import { computed, signal, Text, View } from "nsh";
@@ -125,8 +125,8 @@ function CustomBrandDemo() {
       </MaterialThemeProvider>
 
       <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
-        Outside the scope the app keeps its baseline theme tokens — the brand never mutates
-        global theme.json.
+        Outside the scope the app keeps its baseline color roles — the brand never mutates
+        the shared baseline color data.
       </Text>
     </View>
   );

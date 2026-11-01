@@ -29,8 +29,8 @@ import { SEARCH_BAR_TOKENS } from "../../../src/components/search-bar/tokens";
 import { cornerRadius, hitSlopForTarget, spring, springTransition, typeStyle } from "../../../src/foundation/theme";
 import data from "../../../src/components/search-bar/tokens.json";
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes). */
 const LIGHT = {
   surfaceContainerHigh: "#ece6f0ff",
@@ -47,7 +47,7 @@ const DARK = {
 
 /** The hovered container: the 8% on-surface hover layer pre-composited
  * into the surface-container-high fill (flat blend). Hand-derived from
- * the theme.json values (onSurface 8% over containerHigh). */
+ * the baseline data (src/foundation/tokens/color.json) values (onSurface 8% over containerHigh). */
 const LIGHT_HOVER = "#dbd6dfff";
 const DARK_HOVER = "#3a383fff";
 

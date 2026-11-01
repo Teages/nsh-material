@@ -24,7 +24,7 @@
  *   rows are ./fab-menu/tokens.ts references (close = plain colors,
  *   items = *-container; disabled = on-surface @12%/@38% derivations).
  * - Color DELTA vs the legacy build: items were neutral
- *   md-surface-container pills; the official sets (primary-container by
+ *   surfaceContainer pills; the official sets (primary-container by
  *   default) now apply — recorded in fab-menu.json (legacy + the ruling
  *   that spec values are applied even when they change the look).
  *

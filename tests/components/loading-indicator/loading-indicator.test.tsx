@@ -39,8 +39,8 @@ import loadingIndicatorData from "../../../src/components/loading-indicator/toke
 import materialShapesData from "../../../src/foundation/tokens/material-shapes.json";
 import { cornerRadius } from "../../../src/foundation/theme";
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes). */
 const LIGHT = {
   primary: "#6750a4ff",
@@ -408,7 +408,7 @@ test("data pins: behavior/a11y records (progressbar role, purpose label, contras
   expect(d.legacy.size).toContain("default 40");
   expect(d.legacy.containedSize).toContain("default 56");
   expect(d.legacy.containedRatio).toContain("38/48");
-  expect(d.legacy.containedIndicatorColor).toContain("md-on-primary-container");
+  expect(d.legacy.containedIndicatorColor).toContain("onPrimaryContainer");
   expect(d.legacy.trackRing).toContain("OPT-IN");
   expect(d.legacy.pace).toContain("4666 ms");
   expect(d.legacy.a11y).toContain("progressSemantics()");

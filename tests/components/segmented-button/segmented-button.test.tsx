@@ -22,8 +22,8 @@
  * Canvas content), so the label-color assertions below DO read the
  * rendered component; container/divider pixels remain pending the CDP
  * runtime verification wave. Theme values asserted
- * here come from /theme.json — the test fails if either the data
- * pipeline or theme.json drifts.
+ * here come from src/foundation/tokens/color.json — the test fails if either the data
+ * pipeline or the baseline color data drifts.
  */
 
 import { expect, open, test } from "nsh/test";
@@ -43,8 +43,8 @@ import {
 import { cornerRadius, hitSlopForTarget, typeStyle, type CornerToken } from "../../../src/foundation/theme";
 import segData from "../../../src/components/segmented-button/tokens.json";
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes). */
 const LIGHT = {
   onSurface: "#1d1b20ff",
@@ -112,7 +112,7 @@ test("resolver probes: selected/unselected/disabled colors per md.comp.segmented
   expect(app.spanStyle("id:probe-unsel-content >> text:probe-unsel-content").color).toBe(
     LIGHT.onSurface,
   );
-  // The enabled divider rides md-outline.
+  // The enabled divider rides outline.
   expect(app.spanStyle("id:probe-divider >> text:probe-divider").color).toBe(LIGHT.outline);
   // Disabled content is on-surface @0.38 in BOTH selection states, and
   // the SELECTED container keeps its fill (androidx; see
@@ -141,7 +141,7 @@ test("segmented button tokens: the unselected container resolves null (pure data
   expect(unselected.container).toBeNull();
   expect(disabled.container).toBeNull();
   // …and the leaves over a theme-less tree. Only the LITERAL leaves are read
-  // here: any role reference or derive() needs a mounted app (`token()` has no
+  // here: any role reference or derive() needs a mounted app (no scope has a
   // value outside one), so the themed rows are probed in the app tests above
   // and below (including the opaque fills via the -container probes).
   const tokens: ComponentTokenTree<SegmentedButtonTokenContract> = componentTokenTree(

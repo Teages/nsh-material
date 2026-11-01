@@ -34,7 +34,7 @@
  *   the md.sys state rates (hover 0.08 / focus 0.10 / pressed 0.10) on every
  *   row.
  * - **secondary content**: active label/icon on-surface (the legacy build
- *   rendered the secondary active tab in md-primary — a spec-forced change;
+ *   rendered the secondary active tab in primary — a spec-forced change;
  *   androidx `ActiveLabelTextColor` agrees with the hub). One interaction row
  *   set covers both states (`(hover|focus|pressed).label-text.color` =
  *   on-surface — the secondary set does not split active/inactive), and

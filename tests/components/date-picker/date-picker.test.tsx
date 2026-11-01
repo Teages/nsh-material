@@ -27,8 +27,8 @@ import { expect, open, test } from "nsh/test";
 import { DATE_PICKER_TOKENS } from "../../../src/components/date-picker/tokens";
 import data from "../../../src/components/date-picker/tokens.json";
 
-/** theme.json values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes; the
+/** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes; the
  * 0.38 alpha byte = round(0.38 × 255) = 97 = 0x61). */
 const LIGHT = {
   primary: "#6750a4ff",
@@ -169,7 +169,7 @@ test("token definitions: the color tables are md.comp.date-picker.* tokens whose
   }
 });
 
-test("token values: the leaves resolve to theme.json roles inside a mounted app (probe fixture)", async () => {
+test("token values: the leaves resolve to baseline roles inside a mounted app (probe fixture)", async () => {
   // The real card/day fills draw on Views (unreadable headlessly), so the
   // fixture binds probes to the SAME resolvers the component runs — role
   // and derive leaves only resolve inside a mounted, themed app.
@@ -349,7 +349,7 @@ test("appearance: dark scheme re-resolves today and selected", async () => {
 // 2026 disabled so every validator branch is reachable).
 // ---------------------------------------------------------------------------
 
-const ERROR = "#b3261eff"; // theme.json error (light) — the supporting text in the error state
+const ERROR = "#b3261eff"; // baseline error (light) — the supporting text in the error state
 
 async function openDateInput() {
   const app = await open("../../../playground/App.tsx", { clock: { time: JUNE_15_2025 } });

@@ -29,7 +29,7 @@
  *   pressed 10% of the content color (md.sys.state.*). Disabled: container
  *   on-surface @10%, content on-surface @38%, outlined border stays
  *   outline-variant (hub; the pre-rebuild build used the generic 12%/38%
- *   and md-outline — corrected). The source deltas (hub wins, androidx
+ *   and outline — corrected). The source deltas (hub wins, androidx
  *   deltas recorded) live in the token file's header.
  * - Chevron: icon size 22/22/26/38/50 per size; it sits menuIconOffset
  *   (-1/-1/-2/-3/-6dp, hub Measurements) left of center while collapsed
@@ -50,7 +50,7 @@
  *   betweenSpace is transcribed but not rendered.
  * - The divider color has NO official token: the previous approximation is
  *   now a token row (./split-button/tokens.ts: filled/tonal/elevated =
- *   content color @20%, outlined = md-outline; disabled = on-surface @12%).
+ *   content color @20%, outlined = outline; disabled = on-surface @12%).
  * - Per-corner radius transitions ride transitionProperty's "borderRadius"
  *   group; if an engine maps that to the uniform radius only, the morph
  *   snaps instead of springing (visual-only degradation, JSON motion note

@@ -22,7 +22,7 @@
  */
 
 import { cleanup, computed, effect, mount, signal } from "nsh";
-import { Scroll, Text, View, token } from "nsh";
+import { Scroll, Text, View } from "nsh";
 
 import {
   BottomSheet,
@@ -59,9 +59,11 @@ import {
   type SnackbarEntry,
   type TimePickerVariant,
   Icon,
+  useMaterialTheme,
 } from "../../src";
 
 export function FixtureApp() {
+  const md = useMaterialTheme();
   const taps = signal(0);
   const starred = signal(false);
   const checked = signal(false);
@@ -279,7 +281,7 @@ export function FixtureApp() {
   const disabledTimeTaps = signal(0);
 
   return (
-    <View class="flex-1 flex-col bg-md-surface">
+    <View class="flex-1 flex-col" style={{ backgroundColor: md.sys.color.surface() }}>
       <Scroll class="flex-1">
         <View class="flex-col gap-4 p-4">
           {/* Slider: a tap seeks to where it landed; the caption echoes. */}
@@ -419,7 +421,9 @@ export function FixtureApp() {
               accessibilityLabel="Star"
               selected={starred()}
               onPress={() => starred.update((s) => !s)}
-              icon={<Icon name="star" size={24} color={starred() ? token("md-primary") : token("md-on-surface-variant")} />}
+              icon={<Icon name="star" size={24} color={
+                starred() ? md.sys.color.primary() : md.sys.color.onSurfaceVariant()
+              } />}
             />
             <Text testID="fx-iconbutton-caption">Star: {starred() ? "on" : "off"}</Text>
           </View>
@@ -861,7 +865,7 @@ export function FixtureApp() {
           testID="fx-richtooltip"
           class="h-12 w-12 items-center justify-center"
         >
-          <Icon name="image" size={24} color={token("md-on-surface-variant")} />
+          <Icon name="image" size={24} color={md.sys.color.onSurfaceVariant()} />
         </RichTooltip>
         {/* The plain variant: no action, explicit 600 ms autoHideMs — timed
             even though it has no action (the timer machinery of long-press
@@ -872,7 +876,7 @@ export function FixtureApp() {
           testID="fx-richtooltip-plain"
           class="h-12 w-12 items-center justify-center"
         >
-          <Icon name="star" size={24} color={token("md-on-surface-variant")} />
+          <Icon name="star" size={24} color={md.sys.color.onSurfaceVariant()} />
         </RichTooltip>
         {/* The dynamic variant: BOTH `action` and `autoHideMs` read fixture
             signals, so the persistence policy flips mid-show — giving the
@@ -887,7 +891,7 @@ export function FixtureApp() {
           testID="fx-rt-dynamic"
           class="h-12 w-12 items-center justify-center"
         >
-          <Icon name="favorite" size={24} color={token("md-on-surface-variant")} />
+          <Icon name="favorite" size={24} color={md.sys.color.onSurfaceVariant()} />
         </RichTooltip>
         {/* Knobs for fx-rt-dynamic. "Give action" toggles the action
             on/off; the autoHide knob pins 600 ms (one-way — the tests only
@@ -1062,7 +1066,12 @@ export function FixtureApp() {
 
       {/* Bottom sheet: an item press records the pick and closes. */}
       <BottomSheet open={sheetOpen()} onDismiss={() => sheetOpen.set(false)} testID="fx-sheet">
-        <Text class="pb-2 text-md-title-md text-md-on-surface">Actions</Text>
+        <Text
+          class="pb-2"
+          style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}
+        >
+          Actions
+        </Text>
         <Button
           variant="text"
           label="Share it"
@@ -1214,9 +1223,14 @@ export function FixtureApp() {
           focusable={false}
           testID="fx-timedialog-variant"
           onPress={() => tdialogVariant.update((v) => (v === 12 ? 24 : 12))}
-          class="rounded-md-md border border-md-outline bg-md-surface px-3 py-2"
+          class="border px-3 py-2"
+          style={{
+            borderRadius: md.sys.shape.corner.medium(),
+            borderColor: md.sys.color.outline(),
+            backgroundColor: md.sys.color.surface(),
+          }}
         >
-          <Text class="text-md-label-md text-md-on-surface">
+          <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurface() }}>
             {tdialogVariant() === 12 ? "Dialog 24h" : "Dialog 12h"}
           </Text>
         </View>
@@ -1225,9 +1239,16 @@ export function FixtureApp() {
           focusable={false}
           testID="fx-timedialog-seed"
           onPress={() => committedT.set("09:05")}
-          class="rounded-md-md border border-md-outline bg-md-surface px-3 py-2"
+          class="border px-3 py-2"
+          style={{
+            borderRadius: md.sys.shape.corner.medium(),
+            borderColor: md.sys.color.outline(),
+            backgroundColor: md.sys.color.surface(),
+          }}
         >
-          <Text class="text-md-label-md text-md-on-surface">Seed 09:05</Text>
+          <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurface() }}>
+            Seed 09:05
+          </Text>
         </View>
       </View>
 

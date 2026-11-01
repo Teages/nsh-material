@@ -1,5 +1,5 @@
 {
-  "$comment": "MD3 system tokens (md.sys.*) — design data, independent of TS. Sources are named per section; every divergence between sources is recorded in the token provenance notes. Color VALUES live in /theme.json (light+dark cssVars); this file carries the role inventory and non-color foundations.",
+  "$comment": "MD3 system tokens (md.sys.*) — design data, independent of TS. Sources are named per section; every divergence between sources is recorded in the token provenance notes. Color VALUES and their role inventory live in ./tokens/color.json; this file carries the non-color foundations.",
   "version": 1,
   "sources": {
     "hub": ".agents/skills/material-3/references/md3-reference-hub (m3.material.io snapshot 2026-05-21) — the requirement source",
@@ -7,20 +7,8 @@
     "legacyMirror": "removed official mirror's CSS shadow values (§255) — values preserved here and in the component token headers"
   },
   "color": {
-    "source": "hub styles/color/roles + androidx ColorSchemeKeyTokens; values in /theme.json under md-<role>",
-    "roles": [
-      "primary", "on-primary", "primary-container", "on-primary-container",
-      "secondary", "on-secondary", "secondary-container", "on-secondary-container",
-      "tertiary", "on-tertiary", "tertiary-container", "on-tertiary-container",
-      "error", "on-error", "error-container", "on-error-container",
-      "surface", "on-surface", "on-surface-variant",
-      "surface-container-lowest", "surface-container-low", "surface-container",
-      "surface-container-high", "surface-container-highest",
-      "surface-dim", "surface-bright", "surface-tint",
-      "inverse-surface", "inverse-on-surface", "inverse-primary",
-      "outline", "outline-variant", "scrim"
-    ],
-    "surfaceTintValue": "primary (baseline scheme: surface-tint aliases the primary role)",
+    "source": "hub styles/color/roles + androidx ColorSchemeKeyTokens; values in ./tokens/color.json under the camelCase role key",
+    "inventory": "the 34 role names ARE ./tokens/color.json's key list (camelCase sys paths: `onPrimaryContainer` = md.sys.color.onPrimaryContainer) — no copy is kept here, so the two cannot drift",
     "notTranscribed": "fixed roles (primary-fixed, on-primary-fixed, primary-fixed-dim, secondary/tertiary variants) — see the token provenance notes"
   },
   "shape": {

@@ -31,7 +31,7 @@ function CornerRadiusScaleDemo() {
   const md = useMaterialTheme();
   const selected = signal(SHAPES[2]);
   /** The fixed radius of a corner, or `undefined` for the container-relative
-   * `full` corner (which keeps the documented `rounded-md-full` class). */
+   * `full` corner (drawn with the stock `rounded-full` utility). */
   const cornerValue = (corner: CornerToken | "full") =>
     corner === "full" ? undefined : md.sys.shape.corner[corner]();
   return (
@@ -51,7 +51,7 @@ function CornerRadiusScaleDemo() {
               >
                 <View
                   class={`h-14 w-14 border-2 ${
-                    row.corner === "full" ? "rounded-md-full" : ""
+                    row.corner === "full" ? "rounded-full" : ""
                   }`}
                   style={{
                     backgroundColor: md.sys.color.primaryContainer(),
@@ -75,7 +75,7 @@ function CornerRadiusScaleDemo() {
       <View class="flex-row items-center gap-4">
         <View
           class={`h-24 w-24 items-center justify-center transition-all duration-300 ${
-            selected().corner === "full" ? "rounded-md-full" : ""
+            selected().corner === "full" ? "rounded-full" : ""
           }`}
           style={{
             backgroundColor: md.sys.color.primaryContainer(),
@@ -99,7 +99,7 @@ function CornerRadiusScaleDemo() {
           <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
             {selected().corner === "full"
               ? "The full token clamps to half the container's smaller side, so the square becomes a pill."
-              : `The rounded-md-${selected().label} token from nsh.json.`}
+              : `md.sys.shape.corner.${selected().corner} from the library's shape data.`}
           </Text>
         </View>
       </View>

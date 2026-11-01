@@ -8,8 +8,8 @@
  * toggle closes), disabled gating, theme-switch reactivity, the
  * leading-icon contract, the icon-only leading action (label omitted) and
  * the platform press-feedback branches. Theme values asserted here come
- * from /theme.json — the test fails if either the data pipeline or
- * theme.json drifts.
+ * from src/foundation/tokens/color.json — the test fails if either the data pipeline or
+ * the baseline color data drifts.
  *
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only. The action-label span IS the real component's Text (content
@@ -37,8 +37,8 @@ import { SPLIT_BUTTON_TOKENS } from "../../../src/components/split-button/tokens
 import { cornerRadius, hitSlopForTarget, spring, springTransition, type CornerToken } from "../../../src/foundation/theme";
 import splitButtonData from "../../../src/components/split-button/tokens.json";
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes). */
 const LIGHT = {
   primary: "#6750a4ff",
@@ -95,13 +95,13 @@ test("resolver probes: container/content/divider/outline follow md.comp.button.*
   expect(app.spanStyle("id:probe-outlined-content >> text:probe-outlined-content").color).toBe(LIGHT.onSurfaceVariant);
   // The divider approximation rows (no official token — see
   // ./split-button/tokens.ts's divider note): content color @20%,
-  // outlined md-outline @100%.
+  // outlined outline @100%.
   expect(app.spanStyle("id:probe-filled-divider >> text:probe-filled-divider").color).toBe("#ffffff33");
   expect(app.spanStyle("id:probe-tonal-divider >> text:probe-tonal-divider").color).toBe("#1d192b33");
   expect(app.spanStyle("id:probe-elevated-divider >> text:probe-elevated-divider").color).toBe("#6750a433");
   expect(app.spanStyle("id:probe-outlined-divider >> text:probe-outlined-divider").color).toBe(LIGHT.outline);
   // The outlined border resolves to outline-variant (the hub token; the
-  // pre-rebuild build used md-outline — the rebuild corrects).
+  // pre-rebuild build used outline — the rebuild corrects).
   expect(app.spanStyle("id:probe-outlined-outline >> text:probe-outlined-outline").color).toBe(LIGHT.outlineVariant);
 });
 

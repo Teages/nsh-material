@@ -13,7 +13,7 @@
  *   the hub's per-state rows as references/derivations: unselected outline
  *   on-surface-variant at rest SWAPPING to on-surface in
  *   hover/focus/pressed; selected container primary with the on-primary
- *   check; the error set on md-error; disabled = on-surface @38%
+ *   check; the error set on error; disabled = on-surface @38%
  *   (outline unchecked, box checked) with a SURFACE mark (hub + androidx
  *   agree). The source deltas live in the token file's header.
  * - State layers: selection-aware — unselected layers tint on-surface,

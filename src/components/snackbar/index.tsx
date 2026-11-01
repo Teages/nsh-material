@@ -47,7 +47,7 @@
  * container row — inverse-surface, corner extra-small, elevation
  * level3, the 16/16/14/14 padding, the rise/fall motion and the
  * timer/Escape dismissal — while the content owns its own affordances:
- * style it with the inverse family (md-inverse-* tokens) and call
+ * style it with the inverse family (inverse-* tokens) and call
  * onDismiss from your own handlers. `message` stays the pill's
  * accessibility label when given; children-only pills carry
  * role="alert" unlabeled and read through the content's own Texts.
@@ -113,6 +113,7 @@ import {
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
+import { typeStyle } from "../../foundation/theme";
 import { createRipple } from "../../foundation/ripple";
 import { SNACKBAR_TOKENS } from "./tokens";
 import type { SnackbarTokenContract } from "./tokens";
@@ -125,7 +126,6 @@ import {
   stateLayerBackground,
   withAlpha,
 } from "../../foundation/theme";
-import { TYPESCALE, typeStyle } from "../../foundation/typography";
 import data from "./tokens.json";
 
 export * from "./tokens";
@@ -350,7 +350,9 @@ export function SnackbarAction(props: {
       {/* The pressed ink (non-Android): clipped by this view's own frame
        * (overflow:hidden above); color = the action state-layer color. */}
       {IS_ANDROID ? null : ripple.ink(props.colors().actionLayer)}
-      <Text style={[typeStyle(TYPESCALE.labelLg), { color: props.colors().action }]}>
+      {/* Action label: md.comp.snackbar.action.label-text.type = label-large
+       * (tokens/snackbar/tokens.json, androidx SnackbarTokens.ActionLabelTextFont). */}
+      <Text style={[typeStyle("labelLarge"), { color: props.colors().action }]}>
         {props.label}
       </Text>
     </View>
@@ -412,8 +414,13 @@ export function SnackbarPillBody(props: {
 }) {
   return (
     <>
+      {/* Supporting text: md.comp.snackbar.supporting-text.type = body-medium
+       * (tokens/snackbar/tokens.json, androidx SnackbarTokens.SupportingTextFont). */}
       <Text
-        style={[typeStyle(TYPESCALE.bodyMd), { color: props.colors().message, flexGrow: 1, flexBasis: 0 }]}
+        style={[
+          typeStyle("bodyMedium"),
+          { color: props.colors().message, flexGrow: 1, flexBasis: 0 },
+        ]}
       >
         {props.message}
       </Text>

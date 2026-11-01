@@ -37,8 +37,8 @@ const referencedRole = (def: unknown): string => {
   return tokenPath((def as (md: BaseTheme) => TokenNode<string>)(stub));
 };
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
 const LIGHT = {
   surfaceContainer: "#f3edf7ff",
   onSurfaceVariant: "#49454fff",

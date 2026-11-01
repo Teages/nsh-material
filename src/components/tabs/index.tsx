@@ -10,7 +10,7 @@
  * PrimaryTabRow/SecondaryTabRow.
  *
  * ── Where every value comes from ────
- * - Container: `md-surface`, corner none, level0, 48dp high — 64dp when
+ * - Container: `surface`, corner none, level0, 48dp high — 64dp when
  *   any tab carries a STACKED icon+label (hub with-icon-and-label row;
  *   the legacy build's fixed 64/48 heights are superseded). A 1dp
  *   outline-variant divider closes the row's bottom edge (a non-optional

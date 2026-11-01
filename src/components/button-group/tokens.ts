@@ -29,7 +29,7 @@
  *   (transparent). The segment composites over the app surface, so a flat state
  *   layer renders as the semi-transparent layer color over whatever sits behind
  *   (theme stateLayerBackground's null-container branch). The pre-rebuild
- *   `md-surface` group fill — a joined-pill leftover — has no token row and is
+ *   `surface` group fill — a joined-pill leftover — has no token row and is
  *   gone.
  * - **disabled**: content on-surface @0.38 (hub + androidx agree). The hub has
  *   NO disabled container row; androidx keeps the selected container when a
@@ -40,8 +40,8 @@
  *   `content` node (the escape hatches, caller owns the color) still fades at
  *   the content opacity, which is why `contentOpacity` exists as a leaf beside
  *   the derived content color.
- * - **removed with the joined pill (recorded legacyDelta)**: the 1pt md-outline
- *   group border, the 1pt hairline dividers and the md-surface group fill. The
+ * - **removed with the joined pill (recorded legacyDelta)**: the 1pt outline
+ *   group border, the 1pt hairline dividers and the surface group fill. The
  *   connected sets carry NO outline, divider or group-fill tokens — the
  *   official layout is separate rounded segments over a 2dp gap, and a
  *   background behind them would paint the gaps. The former disabled divider

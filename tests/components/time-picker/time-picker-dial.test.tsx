@@ -56,8 +56,8 @@ const A = timePickerData as unknown as AppliedData;
 
 const round3 = (n: number): number => Math.round(n * 1000) / 1000;
 
-/** theme.json values the dial assertions pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
+/** baseline data (src/foundation/tokens/color.json) values the dial assertions pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
 const DIAL_LIGHT = {
   primary: "#6750a4ff",
   onPrimary: "#ffffffff",

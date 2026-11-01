@@ -8,7 +8,7 @@
  * with and without an icon), disabled gating/colors, the icon-name
  * contract and presses, the controlled expand/collapse and the
  * AnimatedFab's morph geometry. Theme values asserted here come from
- * /theme.json — the test fails if either the data pipeline or theme.json
+ * src/foundation/tokens/color.json — the test fails if either the data pipeline or the baseline color data
  * drifts.
  *
  * EVIDENCE BOUNDARY: container colors are not carried by any span of the
@@ -32,8 +32,8 @@ import {
 } from "../../../src/foundation/theme";
 import fabData from "../../../src/components/fab/tokens.json";
 
-/** theme.json light values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
+/** baseline data (src/foundation/tokens/color.json) light values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
 const LIGHT = {
   onPrimaryContainer: "#21005dff",
   onSecondaryContainer: "#1d192bff",

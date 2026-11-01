@@ -31,8 +31,8 @@ import { RADIO_TOKENS } from "../../../src/components/radio/tokens";
 import { STATE_LAYER_OPACITY, cornerRadius, hitSlopForTarget, spring, springTransition, typeStyle, withAlpha } from "../../../src/foundation/theme";
 import data from "../../../src/components/radio/tokens.json";
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes). */
 const LIGHT = {
   primary: "#6750a4ff",

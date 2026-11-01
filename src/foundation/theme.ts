@@ -1,6 +1,6 @@
 /**
  * MD3 theme resolution layer (L2): turns the design-token DATA in
- * ./tokens/*.json (plus the color values in /theme.json) into reactive,
+ * ./tokens/*.json (colors included, ./tokens/color.json) into reactive,
  * structured nsh styles. Components never read tokens or hex values
  * directly — they call these helpers, so the data stays migratable (JSON)
  * and every component visuals decision flows through one place.
@@ -20,13 +20,9 @@
 import type { TextStyle, ViewStyle } from "nsh";
 
 import sys from "./tokens/sys.json";
-import { ROLE_TOKEN } from "./theme-resolve";
-import type { RoleName } from "./theme-resolve";
 
 export type { RoleName } from "./theme-resolve";
-
-/** Every system color role, in ROLE_TOKEN order. */
-export const ROLE_NAMES = Object.keys(ROLE_TOKEN) as RoleName[];
+export { BASELINE_COLOR, ROLE_NAMES } from "./theme-resolve";
 
 /** Parses `#rgb`, `#rrggbb` or `#rrggbbaa` to [r, g, b, a]; null if not hex. */
 function parseHex(color: string): [number, number, number, number] | null {

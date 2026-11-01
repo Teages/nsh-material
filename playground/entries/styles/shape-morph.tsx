@@ -90,7 +90,7 @@ function ShapeMorphDemo() {
               role="button"
               testID={`demo-morph-target-${index()}`}
               onPress={() => target.set(index())}
-              class="rounded-md-full px-3 py-1"
+              class="rounded-full px-3 py-1"
               style={{
                 backgroundColor:
                   target() === index()

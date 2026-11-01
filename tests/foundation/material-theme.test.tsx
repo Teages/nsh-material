@@ -3,7 +3,7 @@
  *
  * Pins three things:
  * 1. The accessor tree resolves to the SAME values as the pre-existing
- *    resolver — the uncscoped baseline is byte-identical to /theme.json, and
+ *    resolver — the uncscoped baseline is byte-identical to src/foundation/tokens/color.json, and
  *    a scoped one is the scheme's role for the CURRENT appearance.
  * 2. Scopes inherit/override like any nsh context (nested independent,
  *    `null` restores the static tokens, a changed scheme prop reaches the
@@ -20,7 +20,7 @@
 import { describe, expect, open, test } from "nsh/test";
 
 import { createColorScheme } from "../../src/foundation/color-scheme";
-import theme from "../../theme.json";
+import { BASELINE_COLOR } from "../../src/foundation/theme";
 
 const OVERRIDES_FIXTURE = "../../playground/fixtures/material-theme-overrides.tsx";
 const OUTER = createColorScheme("#6750a4");
@@ -31,17 +31,18 @@ const INNER = createColorScheme("#ff0000");
 const schemeColor = (scheme: typeof OUTER, name: keyof typeof OUTER.light, dark = false): string =>
   scheme[dark ? "dark" : "light"][name] + "ff";
 
-/** The static /theme.json value of a role, as spanStyle reports it. */
-const base = (name: keyof typeof theme.cssVars.light, dark = false): string =>
-  (dark ? theme.cssVars.dark : theme.cssVars.light)[name].toLowerCase() + "ff";
+/** The static baseline value of a role (the library's own color data), as
+ * spanStyle reports it. */
+const base = (name: keyof typeof BASELINE_COLOR.light, dark = false): string =>
+  (dark ? BASELINE_COLOR.dark : BASELINE_COLOR.light)[name].toLowerCase() + "ff";
 
 describe("MaterialTheme values", () => {
-  test("outside any scope the tree is the static theme.json tokens", async () => {
+  test("outside any scope the tree is the static baseline scheme", async () => {
     const app = await open("../../playground/fixtures/material-theme.tsx", { clock: {} });
-    expect(app.spanStyle("id:fx-base-text >> text:base primary").color).toBe(base("md-primary"));
+    expect(app.spanStyle("id:fx-base-text >> text:base primary").color).toBe(base("primary"));
     // A Button under no provider keeps its pre-refactor colors.
     expect(app.spanStyle("id:fx-base-button >> text:base button").color).toBe(
-      base("md-on-primary"),
+      base("onPrimary"),
     );
   });
 
@@ -61,7 +62,7 @@ describe("MaterialTheme values", () => {
     expect(app.spanStyle("id:fx-inner-text >> text:inner primary").color).toBe(
       schemeColor(INNER, "primary"),
     );
-    expect(app.spanStyle("id:fx-null-text >> text:null primary").color).toBe(base("md-primary"));
+    expect(app.spanStyle("id:fx-null-text >> text:null primary").color).toBe(base("primary"));
   });
 
   test("the seed form resolves the same scheme as createColorScheme", async () => {
@@ -155,7 +156,7 @@ describe("MaterialTheme reactivity", () => {
       schemeColor(INNER, "primary"),
     );
     // Sibling scopes outside the tree are untouched.
-    expect(app.spanStyle("id:fx-base-text >> text:base primary").color).toBe(base("md-primary"));
+    expect(app.spanStyle("id:fx-base-text >> text:base primary").color).toBe(base("primary"));
   });
 
   test("dark appearance reads the scheme's dark map", async () => {
@@ -167,7 +168,7 @@ describe("MaterialTheme reactivity", () => {
       schemeColor(OUTER, "primary", true),
     );
     expect(app.spanStyle("id:fx-base-text >> text:base primary").color).toBe(
-      base("md-primary", true),
+      base("primary", true),
     );
     await app.setColorScheme("light");
     await app.waitUntil(

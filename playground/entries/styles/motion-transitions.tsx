@@ -179,7 +179,7 @@ function ContainerTransformDemo() {
             }}
           >
             <View
-              class="h-12 w-12 rounded-md-full"
+              class="h-12 w-12 rounded-full"
               style={{ backgroundColor: md.sys.color.primary() }}
             />
             <View class="flex-col">

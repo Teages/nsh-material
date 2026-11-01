@@ -1062,8 +1062,8 @@ async function runMatrix(url) {
       assert: [
         'detail-page',
         'example-color-roles-primary',
-        'demo-color-primary-light-md-primary',
-        'demo-color-primary-dark-md-primary',
+        'demo-color-primary-light-primary',
+        'demo-color-primary-dark-primary',
       ],
       scrollTo: 'example-color-roles-primary',
     })

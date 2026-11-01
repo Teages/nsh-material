@@ -1,8 +1,8 @@
 /**
  * MD3 plain tooltip for nsh — token-stack rebuild (R11b, md.comp.plain-tooltip).
  *
- * A short single-line label on an `md-inverse-surface` pill (corner
- * extra-small, `md-body-sm` in `md-inverse-on-surface`, 24dp min height,
+ * A short single-line label on an `inverseSurface` pill (corner
+ * extra-small, `bodySmall` in `inverseOnSurface`, 24dp min height,
  * 8/4 padding — hub measurements table) anchored 4dp ABOVE the wrapped
  * content (hub placement §Plain tooltips: "positioned directly above the
  * parent element… If there's a visual boundary, like a button, the

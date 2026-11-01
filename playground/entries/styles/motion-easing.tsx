@@ -73,7 +73,7 @@ function EasingRow(props: {
           role="button"
           testID={props.testID}
           onPress={run}
-          class="h-14 flex-1 flex-row items-center rounded-md-full p-1"
+          class="h-14 flex-1 flex-row items-center rounded-full p-1"
           style={{ backgroundColor: md.sys.color.surfaceContainerHighest() }}
           activeStyle={{
             backgroundColor: withAlpha(md.sys.color.surfaceContainerHighest(), 0.8),

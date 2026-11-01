@@ -31,8 +31,8 @@
  * read the rendered component; container pixels and the LAYOUT frames
  * (between-space, corner radii, the animated 15% expansion) remain
  * pending the CDP runtime verification wave. Theme
- * values asserted here come from /theme.json — the test fails if either
- * the data pipeline or theme.json drifts.
+ * values asserted here come from src/foundation/tokens/color.json — the test fails if either
+ * the data pipeline or the baseline color data drifts.
  *
  * EXPANSION BOUNDARY: the press-expand machinery animates LAYOUT frames
  * (LayoutAnimation over flex weights) and the headless test API exposes
@@ -58,8 +58,8 @@ import { cornerRadius, hitSlopForTarget, typeStyle, type CornerToken } from "../
 import { buttonGroupColors, segmentGrow } from "../../../src/components/button-group/index";
 import bgData from "../../../src/components/button-group/tokens.json";
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes). */
 const LIGHT = {
   onSurface: "#1d1b20ff",
@@ -337,7 +337,7 @@ test("data: button-group.json pins the non-color hub columns (geometry, metrics,
 
   // The COLOR tables are component tokens now (./button-group/tokens.ts) —
   // the JSON carries sizes, shapes, metrics, motion and behavior only. The
-  // pre-spec joined-pill tokens (group outline, hairline dividers, md-surface
+  // pre-spec joined-pill tokens (group outline, hairline dividers, surface
   // group fill) have no home in either place anymore.
   expect("color" in bgData).toBe(false);
 

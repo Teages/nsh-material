@@ -1,57 +1,29 @@
 /**
  * Baseline scheme — catalog entry.
  *
- * The baseline palette is the app's static `theme.json` role set rendered in
- * the active appearance. Every swatch and readout is read through
- * `useMaterialTheme().sys.color` (the nearest scope: the app theme, or a
- * surrounding provider), so the page never reaches around the token system
- * for a raw hex value.
+ * The baseline palette is the library's static baseline scheme (its own design
+ * data, src/foundation/tokens/color.json) rendered in the active appearance.
+ * Every swatch and readout is read through `useMaterialTheme().sys.color` (the
+ * nearest scope: the app theme, or a surrounding provider), so the page never
+ * reaches around the token system for a raw hex value.
  */
 
 import { signal, Text, View } from "nsh";
 
-import { useMaterialTheme, type RoleName } from "../../../src";
+import { ROLE_NAMES, useMaterialTheme, type RoleName } from "../../../src";
 import type { Entry } from "../../model";
 
 type Swatch = { role: RoleName; token: string };
 
-/** The baseline palette: every color role `theme.json` defines. */
-const PALETTE: Swatch[] = [
-  { role: "primary", token: "md-primary" },
-  { role: "onPrimary", token: "md-on-primary" },
-  { role: "primaryContainer", token: "md-primary-container" },
-  { role: "onPrimaryContainer", token: "md-on-primary-container" },
-  { role: "secondary", token: "md-secondary" },
-  { role: "onSecondary", token: "md-on-secondary" },
-  { role: "secondaryContainer", token: "md-secondary-container" },
-  { role: "onSecondaryContainer", token: "md-on-secondary-container" },
-  { role: "tertiary", token: "md-tertiary" },
-  { role: "onTertiary", token: "md-on-tertiary" },
-  { role: "tertiaryContainer", token: "md-tertiary-container" },
-  { role: "onTertiaryContainer", token: "md-on-tertiary-container" },
-  { role: "error", token: "md-error" },
-  { role: "onError", token: "md-on-error" },
-  { role: "errorContainer", token: "md-error-container" },
-  { role: "onErrorContainer", token: "md-on-error-container" },
-  { role: "surface", token: "md-surface" },
-  { role: "onSurface", token: "md-on-surface" },
-  { role: "onSurfaceVariant", token: "md-on-surface-variant" },
-  { role: "surfaceVariant", token: "md-surface-variant" },
-  { role: "surfaceContainerLowest", token: "md-surface-container-lowest" },
-  { role: "surfaceContainerLow", token: "md-surface-container-low" },
-  { role: "surfaceContainer", token: "md-surface-container" },
-  { role: "surfaceContainerHigh", token: "md-surface-container-high" },
-  { role: "surfaceContainerHighest", token: "md-surface-container-highest" },
-  { role: "surfaceDim", token: "md-surface-dim" },
-  { role: "surfaceBright", token: "md-surface-bright" },
-  { role: "surfaceTint", token: "md-surface-tint" },
-  { role: "inverseSurface", token: "md-inverse-surface" },
-  { role: "inverseOnSurface", token: "md-inverse-on-surface" },
-  { role: "inversePrimary", token: "md-inverse-primary" },
-  { role: "outline", token: "md-outline" },
-  { role: "outlineVariant", token: "md-outline-variant" },
-  { role: "scrim", token: "md-scrim" },
-];
+/** A swatch row for one role (`onPrimaryContainer` → `md.sys.color.onPrimaryContainer`). */
+const swatch = (role: RoleName): Swatch => ({ role, token: `md.sys.color.${role}` });
+
+/**
+ * The baseline palette: every color role the baseline scheme defines, in the
+ * data's own order — a role added to src/foundation/tokens/color.json shows up
+ * here without touching this file.
+ */
+const PALETTE: Swatch[] = ROLE_NAMES.map((role) => swatch(role));
 
 function PaletteDemo() {
   const md = useMaterialTheme();
@@ -59,12 +31,12 @@ function PaletteDemo() {
   return (
     <View class="w-full flex-col gap-4">
       <View class="flex-row flex-wrap gap-2">
-        <Each of={PALETTE} key={(swatch) => swatch.token}>
-          {(swatch) => (
+        <Each of={PALETTE} key={(entry) => entry.role}>
+          {(entry) => (
             <View
               role="button"
-              testID={`demo-palette-${swatch().token}`}
-              onPress={() => selected.set(swatch())}
+              testID={`demo-palette-${entry().role}`}
+              onPress={() => selected.set(entry())}
               class="w-16 flex-col gap-1"
             >
               <View
@@ -73,14 +45,14 @@ function PaletteDemo() {
                   borderRadius: md.sys.shape.corner.small(),
                   borderWidth: 1,
                   borderColor: md.sys.color.outlineVariant(),
-                  backgroundColor: md.sys.color[swatch().role](),
+                  backgroundColor: md.sys.color[entry().role](),
                 }}
               />
               <Text
                 style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
                 numberOfLines={1}
               >
-                {swatch().token.replace("md-", "")}
+                {entry().role}
               </Text>
             </View>
           )}

@@ -11,7 +11,7 @@ import { expect, open, test } from "nsh/test";
 import { scrollbarThumbGeometry } from "../../../src/components/scrollbar/index";
 import { SCROLLBAR_TOKENS } from "../../../src/components/scrollbar/tokens";
 import { withAlpha } from "../../../src/foundation/theme";
-import theme from "../../../theme.json";
+import { BASELINE_COLOR } from "../../../src/foundation/theme";
 
 /** A "x,y wxh" frame caption (a real onLayout frame, not a resolver value). */
 function parseFrame(text: string | undefined, prefix: string) {
@@ -145,8 +145,8 @@ test("token definitions: the thumb color/opacity and the transparent track are c
 test("theme: the mounted scrollbar resolves outline @0.7 and the transparent track", async () => {
   const app = await open("../../../playground/fixtures/scrollbar.tsx", { clock: {}, height: 2000 });
   await app.waitFor("id:sb-colors");
-  const light = theme.cssVars.light as Record<string, string>;
-  const outline = light["md-outline"].toLowerCase() + "ff";
+  const light: Record<string, string> = BASELINE_COLOR.light;
+  const outline = light["outline"].toLowerCase() + "ff";
   const text = app.texts().find((entry) => entry.startsWith("thumb:")) ?? "";
   expect(text).toBe(`thumb:${withAlpha(outline, 0.7)} track:transparent`);
 });

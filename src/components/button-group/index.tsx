@@ -26,7 +26,7 @@
  *   and the full radius on the group's outer silhouette (first segment's
  *   start corners, last segment's end corners — the androidx
  *   connected{Leading,Middle,Trailing}Button shapes). The pre-rebuild
- *   joined pill (1pt md-outline border, hairline dividers, md-surface
+ *   joined pill (1pt outline border, hairline dividers, surface
  *   group fill) was a pre-spec approximation and is REMOVED (the removed
  *   rows are recorded in ./button-group/tokens.ts's header; none of those
  *   tokens exist in the connected sets).

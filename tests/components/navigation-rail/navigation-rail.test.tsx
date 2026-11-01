@@ -7,8 +7,8 @@
  * per-variant geometry pinned against navigation-rail.json's non-color
  * columns + the theme helpers, expanded (standard/modal) + wide + header + alignment
  * variants, typescales, presses (positive control FIRST) and the dark
- * scheme. Theme values asserted here come from /theme.json — the test
- * fails if either the data pipeline or theme.json drifts.
+ * scheme. Theme values asserted here come from src/foundation/tokens/color.json — the test
+ * fails if either the data pipeline or the baseline color data drifts.
  *
  * Wave 5 adds the four navigation-rail axes: the dismissible modal
  * (scrim/Escape → onDismiss, inside presses do not), the responsive
@@ -62,8 +62,8 @@ const railOverrideTypeOnly = () => {
   return { ok, bad };
 };
 
-/** theme.json values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
+/** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
 const LIGHT = {
   secondary: "#625b71ff",
   onSurfaceVariant: "#49454fff",

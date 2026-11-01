@@ -112,8 +112,8 @@ const cardDefaultsTypeOnly = () => {
   return { ok, badType, missing };
 };
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes). */
 const LIGHT = {
   surface: "#fef7ffff",
@@ -208,7 +208,7 @@ test("disabled probes: elevated swaps its container, outlined its border, filled
   expect(probe(app, "probe-disabled-outlined-outline")).toBe(withAlpha(LIGHT.outline.slice(0, 7), 0.12));
   expect(probe(app, "probe-disabled-outlined-container")).toBe(LIGHT.surface);
   // Filled: disabled.container.color = surface-variant @0.38 — the
-  // exact hub row, resolvable since surfaceVariant joined theme.json +
+  // exact hub row, resolvable since surfaceVariant joined the baseline data +
   // ROLE_TOKEN (coordinator ruling 2026-10-30; the interim whole-card-
   // opacity fallback is retired).
   expect(probe(app, "probe-disabled-filled-container")).toBe(withAlpha(LIGHT.surfaceVariant.slice(0, 7), 0.38));

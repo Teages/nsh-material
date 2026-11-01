@@ -26,14 +26,14 @@
  *   `OnSurfaceVariant` @0.38 for the disabled content — the hub says
  *   on-surface, hub applied (the same ruling as ../button/tokens.ts).
  * - **outlined**: the border is `outline-variant` (baseline M3 used
- *   `md-outline`; the hub token supersedes it — the pre-rebuild build used
- *   md-outline and the rebuild corrected it). Unlike the button set, the split
+ *   `outline`; the hub token supersedes it — the pre-rebuild build used
+ *   outline and the rebuild corrected it). Unlike the button set, the split
  *   button's disabled outlined border stays `outline-variant` at FULL alpha per
  *   the hub token; androidx dims it — recorded delta, hub applied.
  * - **divider (recorded approximation, NOT an official token)**: no snapshot
  *   defines a divider color. The pre-rebuild approximation is transcribed as
  *   tokens: filled/tonal/elevated use the variant's content color @20%,
- *   outlined uses `md-outline` at full alpha, and every variant's disabled
+ *   outlined uses `outline` at full alpha, and every variant's disabled
  *   divider is `on-surface` @0.12 (the md.sys disabled container opacity). It
  *   is rendered as the 1pt hairline of the joined-pill treatment.
  * - **joined-pill deviation (kept, visual only)**: the hub lays the two buttons
@@ -184,7 +184,7 @@ export const SPLIT_BUTTON_TOKENS: ComponentDefaults<SplitButtonTokenContract> = 
     content: (md) => md.sys.color.onSurfaceVariant,
     stateLayer: (md) => md.sys.color.onSurfaceVariant,
     outline: (md) => md.sys.color.outlineVariant,
-    // md-outline at full alpha (the no-token approximation).
+    // outline at full alpha (the no-token approximation).
     divider: (md) => md.sys.color.outline,
     disabled: {
       container: null,

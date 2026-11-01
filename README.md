@@ -3,10 +3,10 @@
 A Material Design 3 **Expressive** component library and theme for [nsh](https://github.com/nsh) TSX apps — native, no React, no npm. It ships:
 
 - **`src/`** — 43 component families (buttons, selection, containers, inputs, navigation, lists, overlays), one folder each under `src/components/` with its token tree and tests, plus the shared `src/foundation/` layer (procedural stroke icons, runtime color-scheme generation, MD3 Expressive motion presets). Import everything from the barrel `src/index.ts`.
-- **`theme.json`** — the baseline M3 color scheme (purple seed) in light and dark values.
+- **`src/foundation/tokens/`** — the library's own design data: the baseline M3 color scheme (purple seed, 34 roles × light/dark), the system shape/type/elevation/motion tables and the spacing scale.
 - **A catalog app** (`App.tsx` + `playground/`) that mirrors the m3.material.io information architecture: three destinations (Foundations / Styles / Components), an adaptive shell, and an entry for every item in the fixed 58-entry catalog inventory — with missing examples marked honestly.
 
-All colors come from theme tokens that switch light/dark automatically — there is nothing to toggle in your code.
+The library owns its tokens: every color, corner, text style and spacing length is design data inside `src/` and is read through the reactive `md.*` token tree, which follows the system appearance and the nearest theme scope — there is nothing to toggle in your code, and no value can drift between an app, its fixtures and the library.
 
 ---
 
@@ -15,8 +15,7 @@ All colors come from theme tokens that switch light/dark automatically — there
 nsh has no package manager. To use the library in your own nsh app:
 
 1. Copy the **`src/`** folder into your app.
-2. Copy **`theme.json`** into your app root.
-3. Merge the `"theme"` and `"tailwind"` keys from [`nsh.json`](nsh.json) into your app's `nsh.json`.
+2. That is the whole install: the folder brings its own design data (`src/foundation/tokens/`), so there is nothing to configure in `nsh.json`.
 
 Then import everything from the barrel:
 
@@ -30,14 +29,18 @@ A complete, runnable app: a card with a text field, a switch, and a button that 
 
 ```tsx
 import { mount, signal, Text, View } from "nsh";
-import { Button, Card, Switch, TextField } from "./src";
+import { Button, Card, Switch, TextField, useMaterialTheme } from "./src";
 
 function App() {
+  const md = useMaterialTheme();
   const name = signal("");
   const subscribed = signal(false);
 
   return (
-    <View class="flex-1 justify-center gap-4 bg-md-surface p-6 pt-[env(safe-area-inset-top)]">
+    <View
+      class="flex-1 justify-center gap-4 p-6 pt-[env(safe-area-inset-top)]"
+      style={{ backgroundColor: md.sys.color.surface() }}
+    >
       <Card variant="outlined" class="flex-col gap-4">
         <TextField
           label="Name"
@@ -46,7 +49,9 @@ function App() {
           supportingText={name() === "" ? "Your display name" : `Hello, ${name()}!`}
         />
         <View class="flex-row items-center justify-between">
-          <Text class="text-md-body-lg text-md-on-surface">Notifications</Text>
+          <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>
+            Notifications
+          </Text>
           <Switch checked={subscribed()} onChange={(next) => subscribed.set(next)} />
         </View>
         <Button
@@ -70,23 +75,41 @@ Run it with `nsh dev` (see [Commands](#commands)).
 
 ---
 
-## Theme integration
+## Theming
 
-`nsh.json` wires the theme with `"theme": "theme.json"` and extends the Tailwind theme with M3 shape radii and the type scale. The theme file uses the shadcn `cssVars` format with `light` and `dark` sets, so every token switches appearance automatically — **never write `dark:` variants for `md-*` tokens**.
+The library is self-contained: values live in `src/foundation/tokens/` as JSON design data and reach your app through the `md.*` token tree, which is reactive to the system appearance and to the nearest provider.
 
-### Color tokens (34)
+| Data | File | Reached as |
+|---|---|---|
+| Color roles (34 × light/dark) | `tokens/color.json` | `md.sys.color.*` |
+| Typescale (size/line-height/weight/tracking) | `tokens/sys.json` | `md.sys.type.*` |
+| Shape corners | `tokens/sys.json` | `md.sys.shape.corner.*` |
+| Elevation, motion, state, a11y | `tokens/sys.json`, `tokens/motion.json` | `elevationStyle()`, `spring()`/`duration()`, `STATE_LAYER_OPACITY`, `hitSlopForTarget()` |
+| Spacing scale (14 lengths) | `tokens/spacing.json` | `spacing("space200")` |
+| Component tokens | `src/components/<family>/tokens.json` | `useCompTokens("button", BUTTON_TOKENS)` / `md.comp.button.*` |
 
-Use them as classes: `bg-md-primary`, `text-md-on-surface-variant`, `border-md-outline`, `bg-md-scrim/50`. Container/background colors support the Tailwind `/N` alpha modifier; **text colors do not** — express text alpha with `opacity-*` classes instead (e.g. `text-md-on-surface opacity-38`).
+Style with `style` objects built from those nodes — a token is a value, not a class name:
 
-| Group | Tokens |
+```tsx
+const md = useMaterialTheme();
+<View style={{ backgroundColor: md.sys.color.surface(), borderRadius: md.sys.shape.corner.large() }}>
+  <Text style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}>Hello</Text>
+</View>
+```
+
+### Color roles (34)
+
+`md.sys.color.<role>` — the camelCase role name, in the data's order:
+
+| Group | Roles |
 |---|---|
-| Primary | `md-primary`, `md-on-primary`, `md-primary-container`, `md-on-primary-container` |
-| Secondary | `md-secondary`, `md-on-secondary`, `md-secondary-container`, `md-on-secondary-container` |
-| Tertiary | `md-tertiary`, `md-on-tertiary`, `md-tertiary-container`, `md-on-tertiary-container` |
-| Error | `md-error`, `md-on-error`, `md-error-container`, `md-on-error-container` |
-| Surface | `md-surface`, `md-on-surface`, `md-on-surface-variant`, `md-surface-variant`, `md-surface-container-lowest`, `md-surface-container-low`, `md-surface-container`, `md-surface-container-high`, `md-surface-container-highest`, `md-surface-dim`, `md-surface-bright` |
-| Inverse | `md-inverse-surface`, `md-inverse-on-surface`, `md-inverse-primary` |
-| Outline, scrim & tint | `md-outline`, `md-outline-variant`, `md-scrim`, `md-surface-tint` |
+| Primary | `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer` |
+| Secondary | `secondary`, `onSecondary`, `secondaryContainer`, `onSecondaryContainer` |
+| Tertiary | `tertiary`, `onTertiary`, `tertiaryContainer`, `onTertiaryContainer` |
+| Error | `error`, `onError`, `errorContainer`, `onErrorContainer` |
+| Surface | `surface`, `onSurface`, `onSurfaceVariant`, `surfaceVariant`, `surfaceContainerLowest`, `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`, `surfaceContainerHighest`, `surfaceDim`, `surfaceBright` |
+| Inverse | `inverseSurface`, `inverseOnSurface`, `inversePrimary` |
+| Outline, scrim & tint | `outline`, `outlineVariant`, `scrim`, `surfaceTint` |
 
 The shipped values are the **baseline M3 scheme seeded from purple** (`#6750a4`); an app that does nothing renders those static tokens. A runtime scheme is also available: `createColorScheme(source, { variant, contrast })` generates the full 34-role light/dark map with the official HCT/CAM16 + tonal-palette algorithm (material-color-utilities, pinned), `sourceColorFromPixels(pixels, { format })` extracts a content color through Celebi quantize + Score ranking, and `MaterialThemeProvider` (`scheme`/`seed`/`overrides`) applies a scheme or per-token assignments to a subtree — `useMaterialTheme().sys.color` reads the nearest scope, nested scopes stay independent, and a `null` scheme restores the static tokens. System-wallpaper ingestion is deferred (nsh exposes no wallpaper API), so the user-generated path is a user-chosen source color; see [Limitations](#limitations).
 
@@ -100,7 +123,7 @@ const md = useMaterialTheme();
 <Text style={{ ...md.sys.type.bodyLarge(), color: md.ref.palette.primary40() }}>…</Text>
 ```
 
-`md.sys.color.*` follows the nearest scope and the system appearance; outside a provider it is byte-identical to the static `/theme.json` tokens. `md.ref.palette.*` is the reference layer (the scope's scheme ladder, else the published baseline ladder). `md.sys.type.*` / `md.sys.shape.corner.*` come from `src/foundation/tokens/sys.json`. Every node is callable, groups included: `md.sys.color()` and `md.ref.palette()` return the whole group as one object (the second line above already spreads a group read, `md.sys.type.bodyLarge()`).
+`md.sys.color.*` follows the nearest scope and the system appearance; outside a provider it is byte-identical to the static baseline data in `src/foundation/tokens/color.json`. `md.ref.palette.*` is the reference layer (the scope's scheme ladder, else the published baseline ladder). `md.sys.type.*` / `md.sys.shape.corner.*` come from `src/foundation/tokens/sys.json`. Every node is callable, groups included: `md.sys.color()` and `md.ref.palette()` return the whole group as one object (the second line above already spreads a group read, `md.sys.type.bodyLarge()`).
 
 **Overrides are per token path.** A scope assigns tokens by their final long path and inherits everything it leaves out, so a theme restyles one leaf without restating its siblings:
 
@@ -135,29 +158,23 @@ A component renders unregistered: an unregistered name still resolves its defaul
 
 A token default is a literal (`56`), a **reference** (`(md: BaseTheme) => md.sys.color.primary` — type-locked: returning the value instead of the token node does not compile), or an explicit `derive((md) => …)` for a value composed from several tokens (the disabled rows are `onSurface` at 38%). A component token may only reference `ref`/`sys`, which keeps the graph acyclic; `scheme={null}` remains the explicit reset that severs inheritance.
 
-### Shape radii (`nsh.json` → `tailwind.radius` → `rounded-md-*`)
+### Shape corners (`md.sys.shape.corner.*`)
 
-| Class | pt | Class | pt |
-|---|---|---|---|
-| `rounded-md-xs` | 4 | `rounded-md-xl` | 28 |
-| `rounded-md-sm` | 8 | `rounded-md-xl-inc` | 32 |
-| `rounded-md-md` | 12 | `rounded-md-xxl` | 48 |
-| `rounded-md-lg` | 16 | `rounded-md-full` | pill |
-| `rounded-md-lg-inc` | 20 | | |
+`none` 0, `extraSmall` 4, `small` 8, `medium` 12, `large` 16, `largeIncreased` 20, `extraLarge` 28, `extraLargeIncreased` 32, `extraExtraLarge` 48; the container-relative pill is `cornerRadius("full", minSide)` (or the stock `rounded-full` class). Components read these nodes, so editing `tokens/sys.json` re-shapes every component.
 
-### Type scale (`nsh.json` → `tailwind.fontSize` → `text-md-*`)
+### Typescale (`md.sys.type.*`)
 
-`md-display-lg/md/sm` (57/45/36), `md-headline-lg/md/sm` (32/28/24), `md-title-lg/md/sm` (22/16/14), `md-body-lg/md/sm` (16/14/12), `md-label-lg/md/sm` (14/12/11) — each a `[fontSize, lineHeight]` pair. Pair with standard `tracking-*` / `font-*` classes per the MD3 type scale.
+Fifteen roles — `displayLarge/Medium/Small`, `headlineLarge/Medium/Small`, `titleLarge/Medium/Small`, `bodyLarge/Medium/Small`, `labelLarge/Medium/Small` — each returning a complete `TextStyle` (size, line height, weight, tracking). Spread it: `style={{ ...md.sys.type.bodyLarge(), color: md.sys.color.onSurface() }}`.
 
-### Spacing scale (`theme.json` → `cssVars.theme` → `md-space-*`)
+### Spacing scale (`spacing()`)
 
-The official `md.sys.measurement.space*` scale (8dp base) ships as 14 shared theme lengths — `md-space-0/25/50/75/100/125/200/300/400/500/600/700/800/900` = 0/2/4/6/8/10/16/24/32/40/48/56/64/72 pt. They live in the shared `cssVars.theme` section, so light and dark are identical. Use the class form `p-(--md-space-200)` / `gap-(--md-space-100)`, the typed helper `spacing("md-space-200")`, or the ordered `SPACING_TOKENS` table. Do **not** put the scale under `tailwind.spacing`: that key means points-per-step for `p-*`/`m-*`, not named tokens.
+The official `md.sys.measurement.space*` scale (8dp base) ships as 14 lengths — `space0/25/50/75/100/125/200/300/400/500/600/700/800/900` = 0/2/4/6/8/10/16/24/32/40/48/56/64/72 pt. The name is the system token id minus its prefix (`space100` = `md.sys.measurement.space100`). They are **constants**: `spacing("space200")` returns 16 for a `style` (`padding`, `gap`, `width`, …), and the ordered `SPACING_TOKENS` table carries the same rows with the full system token id.
 
 ### Re-seeding the scheme
 
-- **Static tokens:** replace the hex values in `theme.json` (update **both the `light` and `dark` sets** so dark mode stays consistent), or leave the baseline and generate a scheme at runtime with `createColorScheme` + `ColorSchemeScope` — all 34 roles are produced together, so the appearances stay in step.
-- **Shape and type:** edit `radius` / `fontSize` in `nsh.json`. Components read these classes, so a radius change re-shapes every component.
-- **Spacing:** the `md-space-*` lengths live in `theme.json` `cssVars.theme` and are shared by both appearances.
+- **Static tokens:** edit `src/foundation/tokens/color.json` (update **both the `light` and `dark` sets** so dark mode stays consistent), or leave the baseline and generate a scheme at runtime with `createColorScheme` + `MaterialThemeProvider` — all 34 roles are produced together, so the appearances stay in step.
+- **Shape, type, spacing:** edit `src/foundation/tokens/sys.json` / `spacing.json`. Components read these tokens, so one edit re-shapes or re-types every component.
+- **One value, one place.** A value belongs in the JSON data with its source citation; nothing is restated in a component, a class or a second spelling.
 
 ## Components
 
@@ -205,10 +222,10 @@ Grouped as in the barrel (`src/index.ts`). Defaults in parentheses.
 | `Chip` | Compact 32-pt tag: assist / filter (selectable) / input (removable) / suggestion; general leading and trailing slots; filter and input take the opt-in `shapes` corner ladder. | `variant?: "assist"(default) \| "filter" \| "input" \| "suggestion"`, `label: string`, `icon?: IconName \| JSX.Element`, `trailingIcon?: IconName \| JSX.Element`, `selected?`, `shapes?: ChipShapes` (filter/input only — `CHIP_SHAPES` is the AndroidX 12dp→full→pressed 8dp ladder; omit for the static 8dp corner), `onDelete?`, `deleteLabel?` (default `"Remove"`), `onPress?`, `disabled?`, `class?`, `style?`, `testID?` |
 | `LinearProgress` | Linear indicator, determinate or indeterminate. | `value?: number` (0..1; omit for the loop), `height?` (4) |
 | `CircularProgress` | Ring indicator, determinate or indeterminate. | `value?: number`, `size?` (48), `strokeWidth?` (4) |
-| `WavyLinearProgress` | M3 Expressive indeterminate indicator: a wave travels along the track while its amplitude breathes (flattens/swells) with an eased pulse. Documented approximation — the official `LinearWavyProgressIndicator` page was never fetched (presence only). | `height?` (8 — taller than the straight bar's 4 so the wave fits), `amplitude?` (2.5), `wavelength?` (16), `color?` (reactive `md-primary`), `trackColor?` (`md-surface-container-highest`), `accessibilityLabel?` (default `"Loading"`), `class?`, `style?`, `testID?` |
-| `CircularWavyProgress` | M3 Expressive indeterminate ring: a sine wave travels around the track while the amplitude breathes, on the same seamless cycle as the bar. Indeterminate by default (progressbar role + label, no value); `indeterminate={false}` draws a determinate arc with the wave frozen and reports a value (documented approximation — the official page was never fetched). | `size?` (48 — outer diameter), `amplitude?` (2.5), `waves?` (7), `strokeWidth?` (4), `value?` (0..1, determinate only), `color?` (reactive `md-primary`), `trackColor?` (`md-surface-container-highest`), `accessibilityLabel?` (default `"Loading"`), `class?`, `style?`, `testID?` |
-| `LoadingIndicator` | Shape-morphing loading indicator drawn on a `Canvas`: the indeterminate morph loop by default, or the determinate `progress` overload (progressbar role, value 0..100). | `size?` (48), `color?` (reactive `md-primary`), `progress?` (0..1; omit for the loop), `accessibilityLabel?` (default `"Loading"`), `class?`, `style?`, `testID?` |
-| `ContainedLoadingIndicator` | The morphing shape inside a 48-pt primary-container circle; indeterminate by default or determinate through `progress`; the optional legacy ring is opt-in. | `size?` (48), `color?` (`md-on-primary-container`), `containerColor?` (`md-primary-container`), `trackColor?` (3-pt legacy ring; omitted = no ring), `progress?` (0..1; omit for the loop), `accessibilityLabel?` (default `"Loading"`), `class?`, `style?`, `testID?` |
+| `WavyLinearProgress` | M3 Expressive indeterminate indicator: a wave travels along the track while its amplitude breathes (flattens/swells) with an eased pulse. Documented approximation — the official `LinearWavyProgressIndicator` page was never fetched (presence only). | `height?` (8 — taller than the straight bar's 4 so the wave fits), `amplitude?` (2.5), `wavelength?` (16), `color?` (reactive `md.sys.color.primary`), `trackColor?` (`md.sys.color.surfaceContainerHighest`), `accessibilityLabel?` (default `"Loading"`), `class?`, `style?`, `testID?` |
+| `CircularWavyProgress` | M3 Expressive indeterminate ring: a sine wave travels around the track while the amplitude breathes, on the same seamless cycle as the bar. Indeterminate by default (progressbar role + label, no value); `indeterminate={false}` draws a determinate arc with the wave frozen and reports a value (documented approximation — the official page was never fetched). | `size?` (48 — outer diameter), `amplitude?` (2.5), `waves?` (7), `strokeWidth?` (4), `value?` (0..1, determinate only), `color?` (reactive `md.sys.color.primary`), `trackColor?` (`md.sys.color.surfaceContainerHighest`), `accessibilityLabel?` (default `"Loading"`), `class?`, `style?`, `testID?` |
+| `LoadingIndicator` | Shape-morphing loading indicator drawn on a `Canvas`: the indeterminate morph loop by default, or the determinate `progress` overload (progressbar role, value 0..100). | `size?` (48), `color?` (reactive `md.sys.color.primary`), `progress?` (0..1; omit for the loop), `accessibilityLabel?` (default `"Loading"`), `class?`, `style?`, `testID?` |
+| `ContainedLoadingIndicator` | The morphing shape inside a 48-pt primary-container circle; indeterminate by default or determinate through `progress`; the optional legacy ring is opt-in. | `size?` (48), `color?` (`md.sys.color.onPrimaryContainer`), `containerColor?` (`md.sys.color.primaryContainer`), `trackColor?` (3-pt legacy ring; omitted = no ring), `progress?` (0..1; omit for the loop), `accessibilityLabel?` (default `"Loading"`), `class?`, `style?`, `testID?` |
 | `Badge` | 6-pt dot or count pill (caps at "99+") pinned to a child's top-right corner. | `count?`, `dot?`, `showZero?`, `children?` |
 | `Divider` | 1-point `md-outline-variant` rule, horizontal (default) or vertical. | `orientation?: "horizontal"(default) \| "vertical"`, `inset?: "none"(default) \| "start"(16/0) \| "end"(0/16) \| "both"(16/16)` (horizontal only), `class?`, `style?`, `testID?` |
 | `PullToRefresh` | Pull-to-refresh over the native nsh scroll host: the platform spinner or a caller-drawn indicator, the androidx 80dp threshold, controlled `refreshing`, gated repeats and an optional disabled state. | `refreshing: boolean`, `onRefresh?`, `indicator?(pull)`, `threshold?` (80), `disabled?`, plus `Scroll` props (`horizontal`, `scrollable`, `bounces`, `scrollbar`, `contentInset`, `class`, `style`, `testID`) |
@@ -224,7 +241,7 @@ Grouped as in the barrel (`src/index.ts`). Defaults in parentheses.
 | `SearchView` | Expanded search surface behind a `SearchBar`: when `open`, a full-width bar (back-arrow button closes, transparent query input, clear button or a caller `trailing` element) above a caller-rendered results area in a `Scroll`; Escape and the back arrow close (keyboard dismissed first). Submitting reports `onSubmit(query)` and stays open — the caller decides. | `open: boolean` (controlled), `onOpenChange?(open)`, `query: string`, `onChange?(next: string)`, `placeholder?`, `results?: JSX.Element`, `trailing?: JSX.Element`, `onSubmit?(query)`, `class?`, `style?`, `testID?` |
 | `DateRangePicker` | Docked month grid for a start→end range (same strict local-ISO date rules as `DatePicker`): start press → end press completes, earlier restarts, same day clears, complete → fresh start. | `start?`/`end?: string` (ISO), `onChange?(range: { start?, end? })`, `min?`, `max?`, `disabledDates?` (endpoints blocked; ranges may span), `startWeekday?: 0 \| 1`, `class?`, `style?`, `testID?` |
 | `DatePicker` | Docked single-date month grid: month label + prev/next header (disabled at the `min`/`max` boundary months), weekday header, fixed 6-week grid (blank non-interactive slots outside the month); out-of-range and `disabledDates` days are inert, and navigating months never touches the selection. Strict local-ISO date rules shared with `DateRangePicker`. | `value?: string` (local ISO `"YYYY-MM-DD"`, `undefined` = none), `onChange?(iso: string \| undefined)` (day presses always produce a date), `min?`/`max?` (clamp navigation too), `disabledDates?`, `startWeekday?: 0 \| 1` (0 = Sunday default, 1 = Monday), `class?`, `style?`, `testID?` |
-| `DatePickerDialog` | Modal date picker on the `Dialog` surface (scrim + `md-surface-container-high` card) around a local draft: day presses update the draft only — `value`/`onChange` see nothing until `confirm` commits it (an empty draft commits a clear); the draft re-seeds from `value` on reopen and is re-validated against the current constraints at confirm time; every close path dismisses the keyboard. | `open`, `onDismiss?` (scrim tap), `value?`/`onChange?` (ISO, committed only), `min?`/`max?`, `disabledDates?`, `startWeekday?: 0 \| 1`, `headline?` ("Select date"), `confirm?: { label, onPress }` (runs after the commit — close there), `class?`, `style?`, `testID?` |
+| `DatePickerDialog` | Modal date picker on the `Dialog` surface (scrim + `md.sys.color.surfaceContainerHigh` card) around a local draft: day presses update the draft only — `value`/`onChange` see nothing until `confirm` commits it (an empty draft commits a clear); the draft re-seeds from `value` on reopen and is re-validated against the current constraints at confirm time; every close path dismisses the keyboard. | `open`, `onDismiss?` (scrim tap), `value?`/`onChange?` (ISO, committed only), `min?`/`max?`, `disabledDates?`, `startWeekday?: 0 \| 1`, `headline?` ("Select date"), `confirm?: { label, onPress }` (runs after the commit — close there), `class?`, `style?`, `testID?` |
 | `TimeInput` | Text-input time field (the official input mode; the clock face is `TimePicker`): two outlined hh/mm boxes — digits only, out-of-range input shows the error state, blur clamps + zero-pads; strict local 24h `HH:MM` values; 24h clock or 12h with an AM/PM segment; optional ±`minuteStep` steppers (wrap midnight). | `value?: string` (24h `"HH:MM"`, `undefined` = none), `onChange?(next: string \| undefined)` (valid or clear, never garbage), `variant?: 24(default) \| 12`, `minuteStep?` (1), `steppers?` (true), `disabled?`, `label?`, `accessibilityLabel?`, `error?`, `supportingText?`, `class?`, `style?`, `testID?` |
 | `TimePickerDialog` | Modal draft + confirm picker around a `TimeInput` (DatePickerDialog semantics: draft seeded on open, confirm commits, `undefined` draft = clear) with quick-pick chips (Now / 09:00 / 12:00 / 18:00); scrim tap and Escape close, keyboard dismissed on every close path. `mode="dial"` hosts the clock face instead of the input (the default stays the input, so existing call sites are unchanged). | `open`, `onDismiss?`, `value?`, `onChange?`, `variant?: 24 \| 12`, `mode?: "input"(default) \| "dial"`, `minuteStep?`, `headline?` ("Select time"), `confirm?: { label, onPress }`, `class?`, `style?`, `testID?` |
 | `TimePicker` | Clock-dial picker (the official dial mode): a 256-pt face carrying the hour numbers on the outer 12-hour ring and the 12–23 inner ring (24h) or one ring plus an AM/PM column (12h), a selection handle and track; numbers are real 48×48 targets — tap selects (hours, or 5-minute marks) and drag selects the nearest hour/minute, with androidx's automatic hour→minute advance. The display row with the hour/minute selectors sits above the face. | `value?: string` (24h `"HH:MM"`), `onChange?(next)`, `variant?: 24(default) \| 12`, `phase?: "hour" \| "minute"` (controlled) + `onPhaseChange?`, `autoSwitchToMinute?` (true), `disabled?`, `vibrant?`, `contained?` (true; `false` = uncontained), `label?`, `supportingText?`, `accessibilityLabel?`, `class?`, `style?`, `testID?` |
@@ -262,7 +279,7 @@ All overlays are **in-tree** (`absolute` positioned). `Dialog`, `BottomSheet`, `
 | `AutocompleteField` | Editable autocomplete field: typing narrows the option menu and choosing reports the value. | `label: string`, `value: string`, `onChange(next)`, `options: readonly string[]`, `onSelect?(option)`, `placeholder?`, `disabled?`, `testID?`, `menuTestID?`, `class?`, `style?` |
 | `MultiAutocompleteField` | Multi-select autocomplete: selected values render as removable input chips, and the menu toggles entries and stays open. | `label: string`, `values: readonly string[]`, `onChange(next: string[])`, `options: readonly string[]`, `disabled?`, `testID?`, `menuTestID?`, `class?`, `style?` |
 | `Tooltip` | Plain tooltip above wrapped content: long-press (and desktop hover) reveals; auto-hides after 1.5 s while not hovered, or `trigger: "controlled"` + `open`. | `label: string`, `children?`, `trigger?: "longpress"(default) \| "controlled"`, `open?`, `caret?`, `caretOnLayout?`, `class?`, `style?`, `testID?` |
-| `RichTooltip` | Multi-line tooltip (`md-surface-container`, `rounded-md-md`) with an optional headline and a pressable action — the pill takes touches, unlike `Tooltip`. Long-press reveal; transient default 1.5 s, actionable persistent unless `autoHideMs` is set, or `trigger: "controlled"`. | `text: string`, `headline?`, `action?: { label, onPress }` (pressable while shown, hides after), `trigger?: "longpress"(default) \| "controlled"`, `open?`, `onDismiss?`, `autoHideMs?` (1500 without an action; action + omitted = persistent), `caret?`, `caretOnLayout?`, `children?`, `class?`, `style?`, `testID?` (pill `<testID>-tooltip`, action `<testID>-action`) |
+| `RichTooltip` | Multi-line tooltip (`md.sys.color.surfaceContainer`, corner `medium`) with an optional headline and a pressable action — the pill takes touches, unlike `Tooltip`. Long-press reveal; transient default 1.5 s, actionable persistent unless `autoHideMs` is set, or `trigger: "controlled"`. | `text: string`, `headline?`, `action?: { label, onPress }` (pressable while shown, hides after), `trigger?: "longpress"(default) \| "controlled"`, `open?`, `onDismiss?`, `autoHideMs?` (1500 without an action; action + omitted = persistent), `caret?`, `caretOnLayout?`, `children?`, `class?`, `style?`, `testID?` (pill `<testID>-tooltip`, action `<testID>-action`) |
 
 The anchoring pattern for `Menu` (from `src/components/menu/index.tsx`):
 
@@ -295,12 +312,13 @@ import { Animated, createMotion, View } from "nsh";
 import { SPRING_FAST_SPATIAL } from "./src";
 
 function Pressable() {
+  const md = useMaterialTheme();
   const press = createMotion(); // exposes .scale and a ready-made .style
 
   return (
     <View
-      class="h-14 w-14 items-center justify-center rounded-md-full bg-md-primary-container"
-      style={press.style}
+      class="h-14 w-14 items-center justify-center rounded-full"
+      style={[press.style, { backgroundColor: md.sys.color.primaryContainer() }]}
       onPressDown={() =>
         Animated.spring(press.scale, { toValue: 0.97, ...SPRING_FAST_SPATIAL }).start()
       }
@@ -338,7 +356,7 @@ For a bare value: `const x = createAnimatedValue(0); x.spring(1, SPRING_FAST_SPA
 
 Keep 2–3 grid units of padding from the edges, reuse the 4/8/12/16/20 coordinate lattice, and prefer the shared `dot()` helper for filled accents.
 
-`color` defaults to the reactive `md-on-surface` token; pass `token("md-on-surface-variant")` etc. to match a component's state.
+`color` defaults to the reactive `md.sys.color.onSurface` role; pass `md.sys.color.onSurfaceVariant()` etc. to match a component's state.
 
 ## Accessibility
 
@@ -373,7 +391,7 @@ Keyboard: overlay close paths (`Dialog`, `BottomSheet`, `Menu`, `FabMenu`, `Sear
 
 Honest list — things the library does not do:
 
-- **Text color alpha:** the `/N` color modifier is not supported for text color. Express text alpha with `opacity-*` classes (`text-md-on-surface opacity-38`), the way the library's own disabled states do. Background/container colors (`bg-md-scrim/50`, `active:bg-md-primary/10`) do support `/N`.
+- **Text color alpha:** there is no text-color alpha modifier (the role tokens are plain style values). Express text alpha with `opacity` (`{ opacity: 0.38 }`) or `withAlpha(color, 0.38)`, the way the library's own disabled states do. Background/container colors take an alpha directly (`withAlpha(md.sys.color.scrim(), 0.5)`) or a Tailwind `/N` class on a stock color (`bg-black/50`).
 - **Dynamic color is app-driven, not wallpaper-driven:** `createColorScheme` / `sourceColorFromPixels` / `ColorSchemeScope` generate and apply a scheme from a content or user-chosen source at runtime, but nsh exposes no system-wallpaper API, so platform wallpaper ingestion is deferred. The default app still renders the static baseline purple tokens until a scope wraps it.
 - **Carousel geometry, not per-frame morphing:** rest arrangements are the official AndroidX keylines and snap offsets, but nsh cannot animate width or clip per item, so item growth happens on the snap instead of continuously. Parallax/fade are real native bindings but visual-only headlessly.
 - **Side sheets assume LTR:** nsh exposes no direction signal; the modal docks right with 16dp leading corners. The navigation suite's expanded presentation is a permanent drawer by house contract (androidx uses a rail there).

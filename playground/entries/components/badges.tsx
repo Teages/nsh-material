@@ -88,7 +88,7 @@ function OnNavigationItemDemo() {
         <View class="w-20 flex-col items-center gap-1">
           <Badge count={inbox()} testID="demo-badge-nav">
             <View
-            class="h-8 w-16 items-center justify-center rounded-md-full"
+            class="h-8 w-16 items-center justify-center rounded-full"
             style={{ backgroundColor: md.sys.color.secondaryContainer() }}
           >
               <Icon name="mail" size={24} color={md.sys.color.onSecondaryContainer()} />
@@ -97,7 +97,7 @@ function OnNavigationItemDemo() {
           <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurface() }}>Inbox</Text>
         </View>
         <View class="w-20 flex-col items-center gap-1">
-          <View class="h-8 w-16 items-center justify-center rounded-md-full">
+          <View class="h-8 w-16 items-center justify-center rounded-full">
             <Icon name="person" size={24} color={md.sys.color.onSurfaceVariant()} />
           </View>
           <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>Profile</Text>

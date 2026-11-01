@@ -1,24 +1,26 @@
 /**
- * Manifest sync guard — pure data, no app mount.
+ * Manifest shape + baseline-color guard — pure data, no app mount.
  *
- * The bundler reads the manifest NEXT TO the opened entry, so the app
- * (playground/nsh.json), the fixtures (playground/fixtures/nsh.json) and
- * the root app (nsh.json) must carry identical theme/tailwind settings —
- * see playground/README.md "Why fixtures/ has its own nsh.json". When they
- * drift, fixtures silently bundle with DEFAULT tokens and fail at runtime
- * with `parseHex` of `undefined`. This test turns that silent drift into
- * a red suite:
+ * The library owns every design token itself (src/foundation/tokens/*.json),
+ * so a manifest describes an APP, not a palette, and the token data is the one
+ * place a color can live.
  *
- * 1. all three manifests' `tailwind` blocks are byte-identical;
- * 2. every manifest's `theme` is the documented relative path to the ONE
- *    shared root theme.json;
- * 3. that shared theme.json declares both schemes with matching keys.
+ * What this pins:
+ * 1. every manifest carries identity only (`name`, `id`, `version`, `build`)
+ *    and nothing else. There are three manifests because the bundler reads the
+ *    one NEXT TO the opened entry, so a key added to one of them would apply
+ *    to some entries and not others — a drift the test turns into a red suite;
+ * 2. the baseline scheme data (src/foundation/tokens/color.json) carries the
+ *    same roles in both appearances, in the same order, all as hex — the
+ *    invariant `RoleName`/`ROLE_NAMES` and the resolver both rely on;
+ * 3. that data and `ROLE_NAMES` agree, so the node tree's role inventory is
+ *    the data's inventory.
  */
 
 import { describe, expect, test } from "nsh/test";
 
+import { BASELINE_COLOR, ROLE_NAMES } from "../src";
 import rootManifest from "../nsh.json";
-import theme from "../theme.json";
 import fixturesManifest from "./fixtures/nsh.json";
 import playgroundManifest from "./nsh.json";
 
@@ -28,37 +30,46 @@ const MANIFESTS: [label: string, manifest: typeof rootManifest][] = [
   ["playground/fixtures/nsh.json", fixturesManifest],
 ];
 
-describe("manifest sync", () => {
-  test("all three manifests share one identical tailwind block", () => {
-    const blocks = MANIFESTS.map(([, m]) => JSON.stringify(m.tailwind));
-    for (const block of blocks.slice(1)) expect(block).toBe(blocks[0]);
-  });
+/** The manifest's own keys, whatever its type says. */
+const keysOf = (manifest: object): string[] => Object.keys(manifest).sort();
 
-  test("every manifest's theme points at the shared root theme.json", () => {
-    const expected = ["theme.json", "../theme.json", "../../theme.json"];
-    MANIFESTS.forEach(([label, m], i) => {
-      expect(`${label} theme -> ${m.theme}`).toBe(`${label} theme -> ${expected[i]}`);
-    });
-  });
-
-  test("the shared theme.json declares light/dark cssVars with matching keys", () => {
-    const cssVars = (theme as { cssVars: Record<string, Record<string, string | number>> })
-      .cssVars;
-    expect(cssVars).toBeTruthy();
-    // `cssVars.theme` is shadcn's SHARED section (the values both appearances
-    // get: the `md-space-*` length scale lives there); the two appearances
-    // themselves are the sections that must not drift apart.
-    const schemes = ["light", "dark"].filter((name) => cssVars[name] !== undefined);
-    expect(schemes).toEqual(["light", "dark"]);
-    const [a, ...others] = schemes.map((s) => JSON.stringify(Object.keys(cssVars[s]).sort()));
-    for (const s of others) expect(s).toBe(a);
-    // A shared token is never also overridden per appearance: that keeps
-    // "one scale, both appearances" unambiguous (no `dark:` fallback path).
-    for (const name of Object.keys(cssVars.theme ?? {})) {
-      const overridden = cssVars.light[name] !== undefined || cssVars.dark[name] !== undefined;
-      expect(`${name} overridden per appearance: ${overridden}`).toBe(
-        `${name} overridden per appearance: false`,
+describe("manifests", () => {
+  test("carry identity only", () => {
+    for (const [label, manifest] of MANIFESTS) {
+      expect(`${label}: ${keysOf(manifest).join(",")}`).toBe(
+        `${label}: build,id,name,version`,
       );
     }
+  });
+});
+
+describe("baseline color data", () => {
+  test("declares the same roles in both appearances, in one order", () => {
+    const light = Object.keys(BASELINE_COLOR.light);
+    const dark = Object.keys(BASELINE_COLOR.dark);
+    expect(light.join(",")).toBe(dark.join(","));
+    expect(light.length).toBe(34);
+  });
+
+  test("every value is a 6- or 8-digit hex color", () => {
+    for (const scheme of [BASELINE_COLOR.light, BASELINE_COLOR.dark]) {
+      for (const [role, value] of Object.entries(scheme)) {
+        expect(`${role}: ${/^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)}`).toBe(`${role}: true`);
+      }
+    }
+  });
+
+  test("ROLE_NAMES is the data's own key list", () => {
+    expect(ROLE_NAMES.join(",")).toBe(Object.keys(BASELINE_COLOR.light).join(","));
+  });
+
+  test("the two appearances are distinct (a copied scheme would hide dark-mode bugs)", () => {
+    const identical = Object.keys(BASELINE_COLOR.light).filter(
+      (role) => BASELINE_COLOR.light[role as keyof typeof BASELINE_COLOR.light] ===
+        BASELINE_COLOR.dark[role as keyof typeof BASELINE_COLOR.dark],
+    );
+    // `scrim` is the one role the spec paints the same black in both schemes;
+    // any OTHER match means one appearance was copied from the other.
+    expect(identical.join(",")).toBe("scrim");
   });
 });

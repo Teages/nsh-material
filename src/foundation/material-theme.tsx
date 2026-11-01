@@ -21,8 +21,9 @@
  *
  * Resolution walks the scope chain once per read (./theme-scope): the nearest
  * assignment wins (a scope's color SCHEME is a bulk assignment at that scope),
- * an absent one keeps walking, and the bottom of the chain is the app's static
- * `/theme.json` tokens (or the baseline ladder for `ref`).
+ * an absent one keeps walking, and the bottom of the chain is the library's
+ * static baseline data (`./tokens/color.json`, or the published ladder for
+ * `ref`).
  */
 
 import { effect, signal } from "nsh";

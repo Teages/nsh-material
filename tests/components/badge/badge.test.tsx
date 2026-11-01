@@ -17,8 +17,8 @@ import { BADGE_TOKENS } from "../../../src/components/badge/tokens";
 import { cornerRadius, typeStyle } from "../../../src/foundation/theme";
 import badgeData from "../../../src/components/badge/tokens.json";
 
-/** theme.json values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
+/** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
 const LIGHT = {
   error: "#b3261eff",
   onError: "#ffffffff",

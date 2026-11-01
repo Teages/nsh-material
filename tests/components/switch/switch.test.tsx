@@ -25,8 +25,8 @@ import { travel } from "../../../src/components/switch/index";
 import { SWITCH_TOKENS } from "../../../src/components/switch/tokens";
 import { cornerRadius, hitSlopForTarget, withAlpha } from "../../../src/foundation/theme";
 
-/** theme.json light/dark values the assertions below pin to (spanStyle
- * reports `#rrggbbaa`; theme.json stores 6-digit hex the engine
+/** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
+ * reports `#rrggbbaa`; the baseline data stores 6-digit hex the engine
  * normalizes). */
 const LIGHT = {
   primary: "#6750a4ff",

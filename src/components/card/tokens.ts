@@ -38,7 +38,7 @@
  *   self-composite; compositing a color over itself is that color, so
  *   `withAlpha(surface, 0.38)` is pixel-equal). No conflict.
  * - **filled disabled**: container `surface-variant` @0.38 (the exact hub row;
- *   `md-surface-variant` joined theme.json + ROLE_TOKEN on the coordinator's
+ *   `surfaceVariant` joined the baseline data + ROLE_TOKEN on the coordinator's
  *   2026-10-30 ruling, so the interim whole-card-opacity fallback is retired).
  *   androidx's `defaultCardColors` composites surfaceVariant@0.38 OVER the
  *   enabled container (surface-container-highest); the hub row itself is the

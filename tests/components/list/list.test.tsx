@@ -10,8 +10,8 @@
  * additive capabilities (overline, trailing text, icon-name slots, segmented
  * variant, the md.comp.list.expand group, the long-press selection mode,
  * swipe-to-dismiss with its disabled contract). Theme values asserted here
- * come from /theme.json — the test fails if either the data pipeline or
- * theme.json drifts.
+ * come from src/foundation/tokens/color.json — the test fails if either the data pipeline or
+ * the baseline color data drifts.
  */
 
 import { expect, open, test } from "nsh/test";
@@ -21,8 +21,8 @@ import { STATE_LAYER_OPACITY, cornerRadius, typeStyle } from "../../../src/found
 import listData from "../../../src/components/list/tokens.json";
 import { listItemHeight, listItemLines } from "../../../src/components/list/index";
 
-/** theme.json values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
+/** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
 const LIGHT = {
   surface: "#fef7ffff",
   onSurface: "#1d1b20ff",
@@ -279,7 +279,7 @@ test("additive slots: overline, trailing text and icon names render; segmented r
   expect(app.texts()).toContain("ALT");
 });
 
-const LIGHT_SURFACE_CONTAINER = "#f3edf7ff"; // theme.json md-surface-container (light)
+const LIGHT_SURFACE_CONTAINER = "#f3edf7ff"; // baseline surfaceContainer (light)
 
 test("expand: the group toggles the folder and the chip resolves through md.comp.list.expand", async () => {
   const app = await open("../../../playground/fixtures/list.tsx");

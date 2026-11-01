@@ -7,9 +7,9 @@
  *   render, with disabled actions inert and enabled actions echoing state;
  * - the token pins (container colors/elevation/shape/width cap/paddings)
  *   and the standard vs modal variant differences.
- * Theme values asserted here come from /theme.json through the component
+ * Theme values asserted here come from src/foundation/tokens/color.json through the component
  * token tree (src/side-sheet/tokens.ts) — the test fails if either the data
- * pipeline or theme.json drifts.
+ * pipeline or the baseline color data drifts.
  */
 
 import { expect, open, test } from "nsh/test";
@@ -19,8 +19,8 @@ import { SIDE_SHEET_TOKENS } from "../../../src/components/side-sheet/tokens";
 import sheetData from "../../../src/components/side-sheet/tokens.json";
 import { cornerRadius } from "../../../src/foundation/theme";
 
-/** theme.json values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; theme.json stores 6-digit hex the engine normalizes). */
+/** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
+ * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
 const LIGHT = {
   surface: "#fef7ffff",
   surfaceContainerLow: "#f7f2faff",
