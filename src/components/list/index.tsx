@@ -1,57 +1,72 @@
 /**
  * MD3 lists for nsh — `List` (the grouping surface) and `ListItem`, rebuilt
- * on the token-data architecture (L1 component tokens ./tokens.ts +
- * ./tokens.json's non-color columns + sys.json → L2 ../../foundation/theme.ts → this
- * renderer; ../button/index.tsx is the reference implementation this follows).
- * Sources: hub docs/components/lists (md.comp.list — the common set mixes
- * baseline and EXPRESSIVE rows; the expressive variant is applied per the R8
- * precedent) + androidx ListItem.kt / ListItemDefaults.kt / ListTokens.kt.
- * Colors are cited in ./tokens.ts, geometry in the JSON; the notes
- * below only carry the renderer's own decisions.
+ * on the token-data architecture (L1 component tokens ./tokens.ts + sys.json →
+ * L2 ../../foundation/theme.ts → this renderer; ../button/index.tsx is the
+ * reference implementation this follows). Sources: hub
+ * docs/components/lists (md.comp.list — the common set mixes baseline and
+ * EXPRESSIVE rows; the expressive variant is applied per the R8 precedent —
+ * see ./tokens.ts's expressive-variant ruling) + androidx ListItem.kt /
+ * ListItemDefaults.kt / ListTokens.kt. Every hub ROW (colors, spacing,
+ * heights, shapes, both icon sizes and all four text TYPOGRAPHY rows) is a
+ * component token in ./tokens.ts under the hub's own name (`md.comp.list.*` →
+ * `comp.list.*`); ./tokens.json keeps the provenance, the androidx deltas,
+ * the non-token renderer decisions and the transcribed-not-applied rows.
  *
- * ── Anatomy (hub measurements) ─────────────────────────────────────────
+ * ── Anatomy (hub token rows) ───────────────────────────────────────────
  * A row is [leading slot?] [content column] [trailing text? icon/element?]
- * with 16dp side paddings, 12dp between-slot gaps and 10dp top/bottom
- * spaces, MIN-height 56/72/88 by line count (one-line / two-line /
- * three-line — androidx's ListItemType: overline+supporting → 3 lines,
- * either alone → 2). Slots are INTRINSIC width (androidx has no fixed slot
- * box; the pre-rebuild 40px leading wrapper is retired); the content column
- * flexes so it stays the largest slot. At the three-line height every slot
- * TOP-aligns (hub: "when height is 88dp or taller: Top"), otherwise rows
- * center their content.
+ * with the `list-item.{leading,trailing}-space` 16dp side paddings, the
+ * `list-item.between-space` 12dp slot gap and the 10dp top/bottom spaces,
+ * MIN-height 56/72/88 from `list-item.<one|two|three>-line.container.height`
+ * (androidx's ListItemType: overline+supporting → 3 lines, either alone → 2).
+ * Slots are INTRINSIC width (androidx has no fixed slot box; the pre-rebuild
+ * 40px leading wrapper is retired); the content column flexes so it stays the
+ * largest slot. At the three-line height every slot TOP-aligns (hub: "when
+ * height is 88dp or taller: Top"), otherwise rows center their content.
  *
  * ── Expressive shape ladder ────────────────────────────────────────────
- * Rows morph their corner per state — rest extra-small (4), hover medium
- * (12), focus/pressed large (16), selected large (16) — on the fast-spatial
- * spring (androidx animates exactly these shapes on FastSpatial; the CSS
- * projection is the Button corner-morph approximation). Disabled rows keep
- * the rest shape.
+ * Rows morph their corner per the `container.expressive.shape` rows — rest
+ * extra-small (4), hover medium (12), focus/pressed large (16), selected
+ * large (16) — on the fast-spatial spring (androidx animates exactly these
+ * shapes on FastSpatial; the CSS projection is the Button corner-morph
+ * approximation). Disabled rows keep the disabled row's rest shape.
  *
  * ── Selection / disabled colors ────────────────────────────────────────
  * `selected` fills the container secondary-container and recolors ALL
  * content on-secondary-container (the hub's selected rows — the pre-rebuild
  * headline-only primary tint is retired). `disabled` dims content to
- * on-surface @0.38 (no whole-row opacity); a SELECTED disabled row paints
- * the translucent on-surface @0.38 container (hub row; androidx's default
- * keeps the plain surface — delta recorded in the JSON).
+ * on-surface @0.38 per CHANNEL (the `labelText|supportingText|overline|
+ * leadingIcon|trailingIcon.{color,opacity}` pairs; no whole-row opacity); a
+ * SELECTED disabled row paints the translucent on-surface @0.38 container
+ * (hub row; androidx's default keeps the plain surface — delta recorded in
+ * ./tokens.json).
+ *
+ * ── Interaction rows ──────────────────────────────────────────────────
+ * A pressable row tracks hover/focus/pressed and resolves that state's own
+ * CONTENT + state-layer rows (the hub prints them per selection state), so an
+ * override of e.g. `listItem.selected.hover.leadingIcon.color` reaches the
+ * exact Icon that state paints. The interaction content follows the hub
+ * verbatim — including the selected hover/focus/pressed icons reading
+ * on-surface (recorded as an androidxDelta in ./tokens.json).
  *
  * ── Press feedback (single ripple strategy, ./ripple header) ───────────
  * Only rows with `onPress` are press hosts (androidx's standard ListItem has
  * no interaction either). Hover/focus are flat state-layer blends on the
  * row itself; pressed is the Material ink — Android's native ripple
- * (on-surface @0.10, the hub pressed state-layer rows) or the ported ink
+ * (the pressed row's own color at its own opacity) or the ported ink
  * elsewhere, clipped by the row's own morphing frame. No overlay children.
  *
- * ── Expand group (md.comp.list.expand, ./tokens.json §expand) ────
+ * ── Expand group (md.comp.list.expand) ────────────────────────────────
  * `ListExpandGroup` is the hub's folder-like expand interaction ("list
  * items containing other list items can expand and collapse in a
  * folder-like manner"): the header is a plain pressable ListItem whose
- * trailing slot holds the corner-full expand chip — surface collapsed,
- * surface-container expanded, icon on-surface in both (the token set's
- * exact rows); children reveal/collapse under one LayoutAnimation spring
- * (the fab expandMorph projection — Animated cannot bind height). The
- * header reports accessibilityState.expanded via ListItem's additive
- * `expanded` prop.
+ * trailing slot holds the corner-full expand chip — the set's
+ * `collapsed|expanded.list-item.trailing-icon.{container,icon}.color` rows,
+ * the `expand.{container,trailing-icon}.shape` rows and the
+ * `expanded.list-item.container.color` group fill (all in ./tokens.ts);
+ * children reveal/collapse under one LayoutAnimation spring (the fab
+ * expandMorph projection — Animated cannot bind height; the spring itself is
+ * a renderer decision in ./tokens.json). The header reports
+ * accessibilityState.expanded via ListItem's additive `expanded` prop.
  *
  * ── Long press (foundation gestures, no component token set) ──────────
  * ListItem passes `onLongPress` through (the View primitive — the
@@ -95,22 +110,18 @@ import type { JSX, LayoutAnimationConfig, PressEvent } from "nsh";
 import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { useCompTokens } from "../../foundation/component-tokens";
+import { componentTokenTree, useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
-import { LIST_TOKENS, type ListTokenContract } from "./tokens";
+import { LIST_TOKEN_NAME, LIST_TOKENS, type ListTokenContract } from "./tokens";
 import { createRipple } from "../../foundation/ripple";
 import {
-  STATE_LAYER_OPACITY,
   blend,
-  type CornerToken,
   type SpringToken,
-  type TypeRole,
   cornerRadius,
   spring,
   springConfig,
   springTransition,
-  typeStyle,
   withAlpha,
 } from "../../foundation/theme";
 import data from "./tokens.json";
@@ -181,31 +192,16 @@ export interface ListItemProps {
 }
 
 /** Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). The
- * COLOR tables are component tokens now (./tokens.ts) — the JSON
- * carries only geometry, type roles and the expand chip's size. */
+ * the cast documents the schema, which is ours and reviewed by tests). Every
+ * `md.comp.list.*` ROW (colors, geometry, shapes and typography) is a
+ * component token now (./tokens.ts) — the JSON carries only motion, the
+ * renderer decisions the set is silent on and the androidx dismiss values. */
 interface ListData {
-  container: { shape: CornerToken; segmentedGap: number };
-  item: {
-    heights: { oneLine: number; twoLine: number; threeLine: number };
-    spacing: { leading: number; trailing: number; top: number; bottom: number; between: number };
-    type: { headline: TypeRole; supporting: TypeRole; overline: TypeRole; trailingText: TypeRole };
-    iconSize: { value: number };
+  motion: { pressSpring: SpringToken };
+  expand: { chipSize: number };
+  measurements: {
+    dismiss: { positionalThreshold: number; velocityThreshold: number };
   };
-  shapes: {
-    rest: CornerToken;
-    hover: CornerToken;
-    focus: CornerToken;
-    pressed: CornerToken;
-    selected: CornerToken;
-    pressSpring: SpringToken;
-  };
-  expand: {
-    containerShape: CornerToken;
-    trailingIconShape: CornerToken;
-    chipSize: number;
-  };
-  dismiss: { positionalThreshold: number; velocityThreshold: number };
 }
 
 const D = data as unknown as ListData;
@@ -217,18 +213,9 @@ const IS_ANDROID = platform.os === "android";
 // Module-level constants — the static (theme-independent) fragments are
 // computed once, keeping the per-row render lean (rows mount inside Each
 // loops; the R8-verify engine findings note per-frame mount cost).
-const HEADLINE_TYPE = typeStyle(D.item.type.headline);
-const SUPPORTING_TYPE = typeStyle(D.item.type.supporting);
-const OVERLINE_TYPE = typeStyle(D.item.type.overline);
-const TRAILING_TEXT_TYPE = typeStyle(D.item.type.trailingText);
-const R_REST = cornerRadius(D.shapes.rest, 0);
-const R_HOVER = cornerRadius(D.shapes.hover, 0);
-const R_FOCUS = cornerRadius(D.shapes.focus, 0);
-const R_PRESSED = cornerRadius(D.shapes.pressed, 0);
-const R_SELECTED = cornerRadius(D.shapes.selected, 0);
 const SHAPE_TRANSITION = {
   transitionProperty: "backgroundColor, borderRadius",
-  ...springTransition(spring(D.shapes.pressSpring)),
+  ...springTransition(spring(D.motion.pressSpring)),
 };
 /** The expand/reveal layout spring — the fab/floating-toolbar
  * EXPAND_LAYOUT_SPRING (fastSpatial projected over medium2: damping 0.9 /
@@ -239,8 +226,9 @@ const EXPAND_LAYOUT_SPRING: LayoutAnimationConfig = {
   create: { type: "spring", springDamping: 0.9, property: "opacity" },
   delete: { type: "spring", springDamping: 0.9, property: "opacity" },
 };
-const EXPAND_RADIUS = cornerRadius(D.expand.containerShape, 0);
-const EXPAND_CHIP_RADIUS = cornerRadius(D.expand.trailingIconShape, 0);
+/** The default definition's tree, for the exported pure helpers that are
+ * also called outside a component body (tests, callers computing a height). */
+const DEFAULT_TOKENS = componentTokenTree(LIST_TOKENS, null, LIST_TOKEN_NAME);
 
 /** The resolved colors of a row for a state, read from the component token
  * tree (md.comp.list.*).
@@ -261,6 +249,9 @@ export function listItemColors(
   state: {
     selected?: boolean;
     disabled?: boolean;
+    /** The interaction row to resolve (`rest` when omitted, so callers that
+     * only ask about selection/disabled keep their rest rows). */
+    interaction?: "rest" | "hover" | "focus" | "pressed";
   },
   tokens: ComponentTokenTree<ListTokenContract>,
 ): {
@@ -279,45 +270,106 @@ export function listItemColors(
   hoverBackground: string;
   focusBackground: string;
 } {
-  const layer = tokens.stateLayer();
-  const ripple = withAlpha(layer, STATE_LAYER_OPACITY.pressed);
+  const selected = state.selected ?? false;
+  const item = tokens.listItem;
   if (state.disabled) {
-    // The disabled rows are already the on-surface @0.38 derivations.
-    const content = tokens.disabled.content();
-    const container = state.selected
-      ? tokens.disabled.selectedContainer()
-      : tokens.container();
+    const selectedDisabled = item.selected.disabled;
+    const content = (pair: { color: () => string; opacity: () => number }) =>
+      withAlpha(pair.color(), pair.opacity());
+    const container = selected
+      ? content(selectedDisabled.container)
+      : item.container.color();
+    // The unselected disabled set has no trailing-supporting row; its content
+    // channel is the same disabled pair the other text rows use.
+    const trailingText = selected
+      ? content(selectedDisabled.trailingSupportingText)
+      : content(item.disabled.supportingText);
+    const disabledRow = selected ? selectedDisabled : item.disabled;
+    const disabledLayer = disabledRow.stateLayer.color();
+    const disabledRipple = withAlpha(disabledLayer, disabledRow.stateLayer.opacity());
+    // Interaction styles are unreachable while disabled (the engine skips
+    // hover/focus/active), so these composites are reported for completeness
+    // only; they use the enabled rows' sys rates.
     return {
       container,
-      headline: content,
-      supporting: content,
-      overline: content,
-      leadingIcon: content,
-      trailingIcon: content,
-      trailingText: content,
-      stateLayer: layer,
-      ripple,
-      hoverBackground: blend(container, layer, STATE_LAYER_OPACITY.hover),
-      focusBackground: blend(container, layer, STATE_LAYER_OPACITY.focus),
+      headline: content(disabledRow.labelText),
+      supporting: content(disabledRow.supportingText),
+      overline: content(disabledRow.overline),
+      leadingIcon: content(disabledRow.leadingIcon),
+      trailingIcon: content(disabledRow.trailingIcon),
+      trailingText,
+      stateLayer: disabledLayer,
+      ripple: disabledRipple,
+      hoverBackground: blend(container, item.hover.stateLayer.color(), item.hover.stateLayer.opacity()),
+      focusBackground: blend(container, item.focus.stateLayer.color(), item.focus.stateLayer.opacity()),
     };
   }
-  const selected = state.selected ?? false;
-  const row = selected ? tokens.selected : tokens;
-  const container = row.container();
-  const content = row.text.headline();
-  const muted = row.text.supporting();
+  const interaction = state.interaction ?? "rest";
+  // Rest rows: the two selection states are the hub's two content groups.
+  const selectedRow = item.selected;
+  const container = selected ? selectedRow.container.color() : item.container.color();
+  const supporting = selected ? selectedRow.supportingText.color() : item.supportingText.color();
+  const overline = selected ? selectedRow.overline.color() : item.overline.color();
+  const trailingText = selected
+    ? selectedRow.trailingSupportingText.color()
+    : item.trailingSupportingText.color();
+  // The interaction CONTENT rows: the hub's selected groups spell
+  // `leading-icon.color` while the unselected groups spell
+  // `leading-icon.icon.color`.
+  let headline: AnimatedColor;
+  let leadingIcon: string;
+  let trailingIcon: string;
+  if (selected) {
+    const row = interaction === "hover"
+      ? selectedRow.hover
+      : interaction === "focus"
+        ? selectedRow.focus
+        : interaction === "pressed"
+          ? selectedRow.pressed
+          : null;
+    headline = row ? row.labelText.color() : selectedRow.labelText.color();
+    leadingIcon = row ? row.leadingIcon.color() : selectedRow.leadingIcon.color();
+    trailingIcon = row ? row.trailingIcon.color() : selectedRow.trailingIcon.color();
+  } else {
+    const row = interaction === "hover"
+      ? item.hover
+      : interaction === "focus"
+        ? item.focus
+        : interaction === "pressed"
+          ? item.pressed
+          : null;
+    headline = row ? row.labelText.color() : item.labelText.color();
+    leadingIcon = row ? row.leadingIcon.icon.color() : item.leadingIcon.color();
+    trailingIcon = row ? row.trailingIcon.icon.color() : item.trailingIcon.color();
+  }
+  // The state-layer rows: each interaction state owns its color + opacity.
+  const layerRow = selected
+    ? interaction === "hover"
+      ? selectedRow.hover.stateLayer
+      : interaction === "focus"
+        ? selectedRow.focus.stateLayer
+        : selectedRow.pressed.stateLayer
+    : interaction === "hover"
+      ? item.hover.stateLayer
+      : interaction === "focus"
+        ? item.focus.stateLayer
+        : item.pressed.stateLayer;
+  const hoverRow = selected ? selectedRow.hover.stateLayer : item.hover.stateLayer;
+  const focusRow = selected ? selectedRow.focus.stateLayer : item.focus.stateLayer;
+  const pressedRow = selected ? selectedRow.pressed.stateLayer : item.pressed.stateLayer;
+  const layer = layerRow.color();
   return {
     container,
-    headline: content,
-    supporting: muted,
-    overline: row.text.overline(),
-    leadingIcon: row.leadingIcon(),
-    trailingIcon: row.trailingIcon(),
-    trailingText: row.text.trailing(),
+    headline,
+    supporting,
+    overline,
+    leadingIcon,
+    trailingIcon,
+    trailingText,
     stateLayer: layer,
-    ripple,
-    hoverBackground: blend(container, layer, STATE_LAYER_OPACITY.hover),
-    focusBackground: blend(container, layer, STATE_LAYER_OPACITY.focus),
+    ripple: withAlpha(pressedRow.color(), pressedRow.opacity()),
+    hoverBackground: blend(container, hoverRow.color(), hoverRow.opacity()),
+    focusBackground: blend(container, focusRow.color(), focusRow.opacity()),
   };
 }
 
@@ -336,10 +388,16 @@ export function listExpandColors(
   itemContainer: AnimatedColor;
 } {
   const expanded = state.expanded ?? false;
+  const collapsed = tokens.expand.collapsed.listItem.trailingIcon;
+  const expandedRow = tokens.expand.expanded.listItem;
   return {
-    chipContainer: expanded ? tokens.expand.chip.expanded() : tokens.expand.chip.collapsed(),
-    chipIcon: tokens.expand.chipIcon(),
-    itemContainer: tokens.expand.itemContainer(),
+    chipContainer: expanded
+      ? expandedRow.trailingIcon.container.color()
+      : collapsed.container.color(),
+    chipIcon: expanded ? expandedRow.trailingIcon.icon.color() : collapsed.icon.color(),
+    // The set publishes only the EXPANDED item container row; a collapsed
+    // group paints the standard list-item container (the same surface value).
+    itemContainer: expandedRow.container.color(),
   };
 }
 
@@ -352,13 +410,19 @@ export function listItemLines(props: { supporting?: string; overline?: string })
   return 1;
 }
 
-/** The min container height for a line count (56/72/88). */
-export function listItemHeight(lines: 1 | 2 | 3): number {
+/** The min container height for a line count (56/72/88), read from the
+ * `list-item.<one|two|three>-line.container.height` rows. The optional tree
+ * lets the renderer read it in the bound theme scope; the default tree keeps
+ * the exported helper pure for callers/tests. */
+export function listItemHeight(
+  lines: 1 | 2 | 3,
+  tokens: ComponentTokenTree<ListTokenContract> = DEFAULT_TOKENS,
+): number {
   return lines === 3
-    ? D.item.heights.threeLine
+    ? tokens.listItem.threeLine.container.height()
     : lines === 2
-      ? D.item.heights.twoLine
-      : D.item.heights.oneLine;
+      ? tokens.listItem.twoLine.container.height()
+      : tokens.listItem.oneLine.container.height();
 }
 
 /** Renders a slot per the icon contract (name → sized + colored Icon;
@@ -366,10 +430,11 @@ export function listItemHeight(lines: 1 | 2 | 3): number {
 function renderSlot(
   spec: ListItemSlot | undefined,
   color: string,
+  size: number,
 ): JSX.Element | null {
   if (spec === undefined) return null;
   return typeof spec === "string" ? (
-    <Icon name={spec as IconName} size={D.item.iconSize.value} color={color} />
+    <Icon name={spec as IconName} size={size} color={color} />
   ) : (
     spec
   );
@@ -383,7 +448,7 @@ function renderSlot(
 export function List(props: ListProps) {
   /** The List's own component tokens (md.comp.list.*), bound to the nearest
    * theme (bound in the body — a context lookup happens once). */
-  const tokens = useCompTokens<ListTokenContract>("list", LIST_TOKENS);
+  const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS);
   return (
     <View
       role="list"
@@ -393,9 +458,13 @@ export function List(props: ListProps) {
         {
           width: "100%",
           flexDirection: "column",
-          backgroundColor: tokens.container(),
-          borderRadius: cornerRadius(D.container.shape, 0),
-          rowGap: props.variant === "segmented" ? D.container.segmentedGap : undefined,
+          // md.comp.list.list-item.container.color (the grouping surface uses
+          // the item container row — the set publishes no separate List fill).
+          backgroundColor: tokens.listItem.container.color(),
+          // md.comp.list.container.shape = corner.large.
+          borderRadius: cornerRadius(tokens.container.shape(), 0),
+          // md.comp.list.segmented.gap — the segmented variant's row gap.
+          rowGap: props.variant === "segmented" ? tokens.segmented.gap() : undefined,
         },
         props.style,
       ]}
@@ -420,13 +489,60 @@ export function ListItem(props: ListItemProps) {
    * theme. Bound here, in the body, because a context lookup happens once;
    * this is also why an UNREGISTERED row still renders: the defaults live in
    * the component's definition, not in the app's theme. */
-  const tokens = useCompTokens<ListTokenContract>("list", LIST_TOKENS);
+  const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS);
+  // The interaction rows are per-state leaves (the hub prints hover/focus/
+  // pressed content + state-layer rows); track the row's own state so those
+  // rows reach the real Text/Icon consumers, the tabs precedent.
+  const hovered = signal(false);
+  const focused = signal(false);
+  const pressed = signal(false);
+  const interaction = () =>
+    props.disabled
+      ? "rest"
+      : pressed()
+        ? "pressed"
+        : focused()
+          ? "focus"
+          : hovered()
+            ? "hover"
+            : "rest";
+  const interactive = () => props.onPress != null && !props.disabled;
   const colors = computed(() =>
-    listItemColors({ selected: props.selected, disabled: props.disabled }, tokens),
+    listItemColors(
+      { selected: props.selected, disabled: props.disabled, interaction: interaction() },
+      tokens,
+    ),
   );
   // Reactive accessor (the body runs once per mount; the reads must stay
   // inside JSX expressions so toggling supporting/overline re-derives).
   const lines = () => listItemLines(props);
+  // The expressive per-state corner rows (`container.expressive.shape`).
+  const radiusRest = () =>
+    props.selected
+      ? cornerRadius(
+          props.disabled
+            ? tokens.listItem.selected.disabled.container.expressive.shape()
+            : tokens.listItem.selected.container.expressive.shape(),
+          0,
+        )
+      : cornerRadius(
+          props.disabled
+            ? tokens.listItem.disabled.container.expressive.shape()
+            : tokens.listItem.container.expressive.shape(),
+          0,
+        );
+  const radiusHover = () =>
+    props.selected
+      ? cornerRadius(tokens.listItem.selected.hovered.container.expressive.shape(), 0)
+      : cornerRadius(tokens.listItem.hovered.container.expressive.shape(), 0);
+  const radiusFocus = () =>
+    props.selected
+      ? cornerRadius(tokens.listItem.selected.focused.container.expressive.shape(), 0)
+      : cornerRadius(tokens.listItem.focused.container.expressive.shape(), 0);
+  const radiusPressed = () =>
+    props.selected
+      ? cornerRadius(tokens.listItem.selected.pressed.container.expressive.shape(), 0)
+      : cornerRadius(tokens.listItem.pressed.container.expressive.shape(), 0);
 
   return (
     <View
@@ -444,12 +560,30 @@ export function ListItem(props: ListItemProps) {
       onTouchStart={(e) => {
         if (!props.disabled) ripple.touchProps.onTouchStart(e);
       }}
-      onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={ripple.touchProps.onHoverOut}
-      onPressDown={() => {
-        if (!props.disabled) ripple.touchProps.onPressDown();
+      onHoverIn={() => {
+        if (interactive()) hovered.set(true);
       }}
-      onPressUp={ripple.touchProps.onPressUp}
+      onHoverMove={ripple.touchProps.onHoverMove}
+      onHoverOut={() => {
+        hovered.set(false);
+        ripple.touchProps.onHoverOut();
+      }}
+      onFocus={() => {
+        if (interactive()) focused.set(true);
+      }}
+      onBlur={() => {
+        focused.set(false);
+      }}
+      onPressDown={() => {
+        if (!props.disabled) {
+          pressed.set(true);
+          ripple.touchProps.onPressDown();
+        }
+      }}
+      onPressUp={() => {
+        pressed.set(false);
+        ripple.touchProps.onPressUp();
+      }}
       onLayout={ripple.touchProps.onLayout}
       android={
         props.onPress
@@ -463,14 +597,17 @@ export function ListItem(props: ListItemProps) {
           // The hub measurements: everything centers vertically except at
           // the three-line height, where slots top-align.
           alignItems: lines() === 3 ? "flex-start" : "center",
-          minHeight: listItemHeight(lines()),
-          paddingLeft: D.item.spacing.leading,
-          paddingRight: D.item.spacing.trailing,
-          paddingTop: D.item.spacing.top,
-          paddingBottom: D.item.spacing.bottom,
-          columnGap: D.item.spacing.between,
-          borderRadius: props.selected ? R_SELECTED : R_REST,
+          minHeight: listItemHeight(lines(), tokens),
+          // md.comp.list.list-item.{leading,trailing,top,bottom,between}-space
+          paddingLeft: tokens.listItem.leadingSpace(),
+          paddingRight: tokens.listItem.trailingSpace(),
+          paddingTop: tokens.listItem.topSpace(),
+          paddingBottom: tokens.listItem.bottomSpace(),
+          columnGap: tokens.listItem.betweenSpace(),
+          borderRadius: radiusRest(),
           backgroundColor: colors().container,
+          // md.comp.list.list-item.container.elevation = level0 (no shadow).
+          boxShadow: tokens.listItem.container.elevation().boxShadow ?? undefined,
           ...SHAPE_TRANSITION,
           // The row's own frame clips its pressed ink (the morphing
           // borderRadius above moves the clip with the state).
@@ -486,7 +623,7 @@ export function ListItem(props: ListItemProps) {
         props.onPress
           ? {
               backgroundColor: colors().hoverBackground,
-              borderRadius: props.selected ? R_SELECTED : R_HOVER,
+              borderRadius: radiusHover(),
             }
           : undefined
       }
@@ -494,27 +631,33 @@ export function ListItem(props: ListItemProps) {
         props.onPress
           ? {
               backgroundColor: colors().focusBackground,
-              borderRadius: props.selected ? R_SELECTED : R_FOCUS,
+              borderRadius: radiusFocus(),
             }
           : undefined
       }
-      activeStyle={
-        props.onPress ? { borderRadius: props.selected ? R_SELECTED : R_PRESSED } : undefined
-      }
+      activeStyle={props.onPress ? { borderRadius: radiusPressed() } : undefined}
     >
       {/* The pressed ink (non-Android): clipped by this row's own rounded,
           morphing frame; color = the hub state-layer color (on-surface for
           selected and unselected rows alike). */}
       {!IS_ANDROID && props.onPress ? ripple.ink(colors().stateLayer) : null}
-      {renderSlot(props.leading, colors().leadingIcon)}
+      {renderSlot(
+        props.leading,
+        colors().leadingIcon,
+        tokens.listItem.leadingIcon.expressive.size(),
+      )}
       <View style={{ flex: 1 }}>
         <If when={props.overline != null}>
-          <Text style={[OVERLINE_TYPE, { color: colors().overline }]}>{props.overline}</Text>
+          <Text style={[tokens.listItem.overline.type(), { color: colors().overline }]}>
+            {props.overline}
+          </Text>
         </If>
-        <Text style={[HEADLINE_TYPE, { color: colors().headline }]}>{props.headline}</Text>
+        <Text style={[tokens.listItem.labelText.type(), { color: colors().headline }]}>
+          {props.headline}
+        </Text>
         <If when={props.supporting != null}>
           <Text
-            style={[SUPPORTING_TYPE, { color: colors().supporting }]}
+            style={[tokens.listItem.supportingText.type(), { color: colors().supporting }]}
             numberOfLines={1}
           >
             {props.supporting}
@@ -522,13 +665,22 @@ export function ListItem(props: ListItemProps) {
         </If>
       </View>
       <If when={props.trailingText != null}>
-        <Text style={[TRAILING_TEXT_TYPE, { color: colors().trailingText }]}>
+        <Text
+          style={[
+            tokens.listItem.trailingSupportingText.type(),
+            { color: colors().trailingText },
+          ]}
+        >
           {props.trailingText}
         </Text>
       </If>
       <If when={props.trailing != null}>
         <View style={{ alignItems: "center", justifyContent: "center" }}>
-          {renderSlot(props.trailing, colors().trailingIcon)}
+          {renderSlot(
+            props.trailing,
+            colors().trailingIcon,
+            tokens.listItem.trailingIcon.expressive.size(),
+          )}
         </View>
       </If>
     </View>
@@ -568,7 +720,7 @@ export interface ListExpandGroupProps {
 export function ListExpandGroup(props: ListExpandGroupProps) {
   /** The expand set's component tokens (md.comp.list.expand.*), bound to the
    * nearest theme (bound in the body — a context lookup happens once). */
-  const tokens = useCompTokens<ListTokenContract>("list", LIST_TOKENS);
+  const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS);
   const internal = signal(props.expanded ?? false);
   const expanded = () => {
     // internal() is read in BOTH modes on purpose: an unread signal node
@@ -604,7 +756,8 @@ export function ListExpandGroup(props: ListExpandGroupProps) {
           width: "100%",
           flexDirection: "column",
           backgroundColor: colors().itemContainer,
-          borderRadius: EXPAND_RADIUS,
+          // md.comp.list.expand.container.shape = corner.large.
+          borderRadius: cornerRadius(tokens.expand.container.shape(), 0),
           overflow: "hidden",
         },
         props.style,
@@ -623,7 +776,9 @@ export function ListExpandGroup(props: ListExpandGroupProps) {
             style={{
               width: D.expand.chipSize,
               height: D.expand.chipSize,
-              borderRadius: EXPAND_CHIP_RADIUS,
+              // md.comp.list.expand.trailing-icon.shape = corner.full (the
+              // chip circle of its own 40dp side).
+              borderRadius: cornerRadius(tokens.expand.trailingIcon.shape(), D.expand.chipSize),
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: colors().chipContainer,
@@ -631,7 +786,7 @@ export function ListExpandGroup(props: ListExpandGroupProps) {
           >
             <Icon
               name={expanded() ? "expand-less" : "expand-more"}
-              size={D.item.iconSize.value}
+              size={tokens.listItem.trailingIcon.expressive.size()}
               color={colors().chipIcon}
             />
           </View>
@@ -694,6 +849,9 @@ export interface SwipeToDismissProps {
 }
 
 export function SwipeToDismiss(props: SwipeToDismissProps) {
+  /** The row frame's rest shape + the list's side spaces (the background
+   * slot inherits them). Bound in the body — a context lookup happens once. */
+  const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS);
   const x = createAnimatedValue(0);
   props.offsetRef?.(() => x.getValue());
   const width = signal(0);
@@ -764,8 +922,9 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
       const allowed =
         projectedDirection != null &&
         (direction === "either" || direction === projectedDirection);
-      if (allowed && Math.abs(projected) >= D.dismiss.positionalThreshold) {
-        const span = width() > 0 ? width() + D.dismiss.positionalThreshold : 1200;
+      if (allowed && Math.abs(projected) >= D.measurements.dismiss.positionalThreshold) {
+        const span =
+          width() > 0 ? width() + D.measurements.dismiss.positionalThreshold : 1200;
         settle(projectedDirection === "startToEnd" ? span : -span, velocity);
       } else if (g.dx !== 0) {
         settle(0, velocity);
@@ -785,7 +944,12 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
       {...responder.panHandlers}
       // The background shares the row's rest frame (the row's own shape
       // still morphs on press inside it).
-      style={{ width: "100%", borderRadius: R_REST, overflow: "hidden" }}
+      style={{
+        width: "100%",
+        // md.comp.list.list-item.container.expressive.shape (the rest row).
+        borderRadius: cornerRadius(tokens.listItem.container.expressive.shape(), 0),
+        overflow: "hidden",
+      }}
       onLayout={(b) => width.set(b.size.width)}
     >
       <If when={props.background != null}>
@@ -803,8 +967,8 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
             // Read reactively — the body runs once per mount.
             justifyContent:
               (props.direction ?? "either") === "startToEnd" ? "flex-start" : "flex-end",
-            paddingLeft: D.item.spacing.leading,
-            paddingRight: D.item.spacing.trailing,
+            paddingLeft: tokens.listItem.leadingSpace(),
+            paddingRight: tokens.listItem.trailingSpace(),
           }}
         >
           {props.background}

@@ -16,7 +16,9 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { LIST_TOKENS } from "../../../src/components/list/tokens";
+import { tokenPath } from "../../../src/foundation/material-theme";
+import { componentTokenTree } from "../../../src/foundation/component-tokens";
+import { LIST_TOKEN_NAME, LIST_TOKENS } from "../../../src/components/list/tokens";
 import { STATE_LAYER_OPACITY, cornerRadius, typeStyle } from "../../../src/foundation/theme";
 import listData from "../../../src/components/list/tokens.json";
 import { listItemHeight, listItemLines } from "../../../src/components/list/index";
@@ -184,77 +186,80 @@ test("lines: the one/two/three-line derivation and heights are the androidx List
   expect(listItemHeight(3)).toBe(88);
 });
 
-test("data pins: the container/item geometry and spacing are field-exact", () => {
-  const data = listData as unknown as {
-    container: { color: string; shape: string; segmentedGap: number };
-    item: {
-      heights: { oneLine: number; twoLine: number; threeLine: number };
-      spacing: {
-        leading: number;
-        trailing: number;
-        top: number;
-        bottom: number;
-        between: number;
-      };
-      type: { headline: string; supporting: string; overline: string; trailingText: string };
-      iconSize: { value: number };
-    };
-  };
-  // The color column moved to the component tokens (./tokens.ts).
-  expect((data.container as unknown as { color?: string }).color).toBe(undefined);
-  expect(data.container.shape).toBe("large");
-  expect(data.container.segmentedGap).toBe(2);
-  expect(data.item.heights.oneLine).toBe(56);
-  expect(data.item.heights.twoLine).toBe(72);
-  expect(data.item.heights.threeLine).toBe(88);
+test("data pins: the hub row tree is field-exact (md.comp.list.*)", () => {
+  // Every geometry/type/shape row the hub publishes is a TOKEN under its own
+  // name now; the old JSON duplicates are gone (./tokens.json keeps provenance).
+  const t = componentTokenTree(LIST_TOKENS, null, LIST_TOKEN_NAME);
+  expect(t.container.shape()).toBe("large");
+  expect(t.segmented.gap()).toBe(2);
+  expect(t.listItem.container.elevation().dp).toBe(0);
+  expect(t.listItem.container.expressive.shape()).toBe("extraSmall");
+  // heights: 56/72/88 (list-item.<one|two|three>-line.container.height)
+  expect(t.listItem.oneLine.container.height()).toBe(56);
+  expect(t.listItem.twoLine.container.height()).toBe(72);
+  expect(t.listItem.threeLine.container.height()).toBe(88);
   // 16 + 10 + content + 10 + 16; slots gap 12 (between-space)
-  expect(data.item.spacing.leading).toBe(16);
-  expect(data.item.spacing.trailing).toBe(16);
-  expect(data.item.spacing.top).toBe(10);
-  expect(data.item.spacing.bottom).toBe(10);
-  expect(data.item.spacing.between).toBe(12);
-  expect(data.item.type.headline).toBe("bodyLarge");
-  expect(data.item.type.supporting).toBe("bodyMedium");
-  expect(data.item.type.overline).toBe("labelSmall");
-  expect(data.item.type.trailingText).toBe("labelSmall");
-  expect(data.item.iconSize.value).toBe(20);
-  // the corner tokens resolve through the theme shape scale
-  expect(cornerRadius("extraSmall", 0)).toBe(4);
-  expect(cornerRadius("medium", 0)).toBe(12);
-  expect(cornerRadius("large", 0)).toBe(16);
+  expect(t.listItem.leadingSpace()).toBe(16);
+  expect(t.listItem.trailingSpace()).toBe(16);
+  expect(t.listItem.topSpace()).toBe(10);
+  expect(t.listItem.bottomSpace()).toBe(10);
+  expect(t.listItem.betweenSpace()).toBe(12);
+  // expressive icon sizes (the baseline 24dp rows are transcribed-not-applied)
+  expect(t.listItem.leadingIcon.expressive.size()).toBe(20);
+  expect(t.listItem.trailingIcon.expressive.size()).toBe(20);
+  // the four TYPOGRAPHY rows: body-large / body-medium / label-small
+  expect(t.listItem.labelText.type().fontSize).toBe(16);
+  expect(t.listItem.labelText.type().lineHeight).toBe(24);
+  expect(t.listItem.labelText.type().fontWeight).toBe(400);
+  expect(t.listItem.supportingText.type().fontSize).toBe(14);
+  expect(t.listItem.overline.type().fontSize).toBe(11);
+  expect(t.listItem.trailingSupportingText.type().fontSize).toBe(11);
+  expect(t.listItem.trailingSupportingText.type().fontWeight).toBe(500);
+  // the sys state-layer rates, read through each interaction row
+  expect(t.listItem.hover.stateLayer.opacity()).toBe(STATE_LAYER_OPACITY.hover);
+  expect(t.listItem.focus.stateLayer.opacity()).toBe(STATE_LAYER_OPACITY.focus);
+  expect(t.listItem.pressed.stateLayer.opacity()).toBe(STATE_LAYER_OPACITY.pressed);
+  expect(t.listItem.selected.hover.stateLayer.opacity()).toBe(STATE_LAYER_OPACITY.hover);
+  // the disabled pairs (on-surface @0.38 / state layer @0.1)
+  expect(t.listItem.disabled.labelText.opacity()).toBe(0.38);
+  expect(t.listItem.disabled.leadingIcon.opacity()).toBe(0.38);
+  expect(t.listItem.selected.disabled.container.opacity()).toBe(0.38);
+  expect(t.listItem.disabled.stateLayer.opacity()).toBe(0.1);
+  // corner tokens resolve through the theme shape scale
+  expect(cornerRadius(t.listItem.container.expressive.shape(), 0)).toBe(4);
+  expect(cornerRadius(t.listItem.hovered.container.expressive.shape(), 0)).toBe(12);
+  expect(cornerRadius(t.listItem.focused.container.expressive.shape(), 0)).toBe(16);
 });
 
 test("data pins: the expressive shape ladder names the hub tokens", () => {
+  const t = componentTokenTree(LIST_TOKENS, null, LIST_TOKEN_NAME);
+  // rest extra-small → hover medium → focus/pressed/selected large
+  expect(t.listItem.container.expressive.shape()).toBe("extraSmall");
+  expect(t.listItem.hovered.container.expressive.shape()).toBe("medium");
+  expect(t.listItem.focused.container.expressive.shape()).toBe("large");
+  expect(t.listItem.pressed.container.expressive.shape()).toBe("large");
+  expect(t.listItem.selected.container.expressive.shape()).toBe("large");
+  expect(t.listItem.selected.hovered.container.expressive.shape()).toBe("large");
+  expect(t.listItem.selected.focused.container.expressive.shape()).toBe("large");
+  expect(t.listItem.selected.pressed.container.expressive.shape()).toBe("large");
+  expect(t.listItem.disabled.container.expressive.shape()).toBe("extraSmall");
+  expect(t.listItem.selected.disabled.container.expressive.shape()).toBe("large");
+  // androidx animates the shapes on FastSpatial (ListItem.kt:1504)
   const data = listData as unknown as {
-    shapes: {
-      rest: string;
-      hover: string;
-      focus: string;
-      pressed: string;
-      selected: string;
-      pressSpring: string;
-    };
+    motion: { pressSpring: string };
+    shapes?: unknown;
     colors?: unknown;
     stateLayer?: unknown;
     disabled?: unknown;
   };
-  // rest extra-small → hover medium → focus/pressed/selected large
-  expect(data.shapes.rest).toBe("extraSmall");
-  expect(data.shapes.hover).toBe("medium");
-  expect(data.shapes.focus).toBe("large");
-  expect(data.shapes.pressed).toBe("large");
-  expect(data.shapes.selected).toBe("large");
-  // androidx animates the shapes on FastSpatial (ListItem.kt:1504)
-  expect(data.shapes.pressSpring).toBe("fastSpatial");
-  // The color columns moved to the component tokens (./tokens.ts);
-  // the state-layer opacities are the sys rates, not a JSON duplicate.
+  expect(data.motion.pressSpring).toBe("fastSpatial");
+  // The row values moved to the component tokens (./tokens.ts); the JSON keeps
+  // no shape/color/state-layer duplicates.
+  expect(data.shapes).toBe(undefined);
   expect(data.colors).toBe(undefined);
   expect(data.stateLayer).toBe(undefined);
   expect(data.disabled).toBe(undefined);
-  expect(STATE_LAYER_OPACITY.hover).toBe(0.08);
-  expect(STATE_LAYER_OPACITY.focus).toBe(0.1);
-  expect(STATE_LAYER_OPACITY.pressed).toBe(0.1);
-  // the typescale roles resolve to the M3 rows the JSON names
+  // the typescale roles still resolve to the M3 rows the columns reference
   const headline = typeStyle("bodyLarge");
   expect(headline.fontSize).toBe(16);
   expect(headline.lineHeight).toBe(24);
@@ -409,96 +414,203 @@ test("swipe disabled contract: a frozen row never claims a FULL swipe — the ro
   expect(app.shows("id:sw-row-alpha")).toBe(false);
 }, 30000);
 
-test("token definitions: every color row is a component token whose path is the override key", () => {
-  // The definition is pure data — walkable without a mounted app (the
-  // component-tokens.test.tsx pattern). Values are probed in the fixture
-  // (a role reference is only themed inside the app's own JSX).
-  const paths: string[] = [];
-  const leafKinds: Record<string, string> = {};
-  const kind = (value: unknown): string =>
-    typeof value === "function"
-      ? "reference"
-      : value !== null && typeof value === "object" && "derive" in value
-        ? "derive"
-        : "literal";
-  const walk = (group: Record<string, unknown>, prefix: string[]) => {
-    for (const key of Object.keys(group)) {
-      const value = group[key];
-      if (value !== null && typeof value === "object" && !("derive" in value)) {
-        walk(value as Record<string, unknown>, [...prefix, key]);
-      } else {
-        const path = prefix.concat(key).join(".");
-        paths.push(path);
-        leafKinds[path] = kind(value);
-      }
+test("token path pins: every hub row is addressable under comp.list.*", () => {
+  // The accessor tree is the SAME tree the resolver and a theme override read
+  // (component-tokens caches per (scope, name, defaults)), so these pins are
+  // the actual override addresses, not a parallel spelling.
+  const t = componentTokenTree(LIST_TOKENS, null, LIST_TOKEN_NAME);
+  expect(tokenPath(t.container.shape)).toBe("comp.list.container.shape");
+  expect(tokenPath(t.segmented.gap)).toBe("comp.list.segmented.gap");
+  expect(tokenPath(t.focus.indicator.color)).toBe("comp.list.focus.indicator.color");
+  expect(tokenPath(t.focus.indicator.thickness)).toBe(
+    "comp.list.focus.indicator.thickness",
+  );
+  expect(tokenPath(t.focus.indicator.outline.offset)).toBe(
+    "comp.list.focus.indicator.outline.offset",
+  );
+  // container + enabled content/type/geometry rows
+  expect(tokenPath(t.listItem.container.color)).toBe("comp.list.listItem.container.color");
+  expect(tokenPath(t.listItem.container.elevation)).toBe(
+    "comp.list.listItem.container.elevation",
+  );
+  expect(tokenPath(t.listItem.container.expressive.shape)).toBe(
+    "comp.list.listItem.container.expressive.shape",
+  );
+  expect(tokenPath(t.listItem.oneLine.container.height)).toBe(
+    "comp.list.listItem.oneLine.container.height",
+  );
+  expect(tokenPath(t.listItem.twoLine.container.height)).toBe(
+    "comp.list.listItem.twoLine.container.height",
+  );
+  expect(tokenPath(t.listItem.threeLine.container.height)).toBe(
+    "comp.list.listItem.threeLine.container.height",
+  );
+  expect(tokenPath(t.listItem.labelText.color)).toBe("comp.list.listItem.labelText.color");
+  expect(tokenPath(t.listItem.labelText.size)).toBe("comp.list.listItem.labelText.size");
+  expect(tokenPath(t.listItem.labelText.lineHeight)).toBe(
+    "comp.list.listItem.labelText.lineHeight",
+  );
+  expect(tokenPath(t.listItem.labelText.type)).toBe("comp.list.listItem.labelText.type");
+  expect(tokenPath(t.listItem.supportingText.color)).toBe(
+    "comp.list.listItem.supportingText.color",
+  );
+  expect(tokenPath(t.listItem.supportingText.type)).toBe(
+    "comp.list.listItem.supportingText.type",
+  );
+  expect(tokenPath(t.listItem.overline.type)).toBe("comp.list.listItem.overline.type");
+  expect(tokenPath(t.listItem.trailingSupportingText.type)).toBe(
+    "comp.list.listItem.trailingSupportingText.type",
+  );
+  expect(tokenPath(t.listItem.leadingIcon.color)).toBe(
+    "comp.list.listItem.leadingIcon.color",
+  );
+  expect(tokenPath(t.listItem.leadingIcon.expressive.size)).toBe(
+    "comp.list.listItem.leadingIcon.expressive.size",
+  );
+  expect(tokenPath(t.listItem.trailingIcon.expressive.size)).toBe(
+    "comp.list.listItem.trailingIcon.expressive.size",
+  );
+  expect(tokenPath(t.listItem.leadingSpace)).toBe("comp.list.listItem.leadingSpace");
+  expect(tokenPath(t.listItem.trailingSpace)).toBe("comp.list.listItem.trailingSpace");
+  expect(tokenPath(t.listItem.topSpace)).toBe("comp.list.listItem.topSpace");
+  expect(tokenPath(t.listItem.bottomSpace)).toBe("comp.list.listItem.bottomSpace");
+  expect(tokenPath(t.listItem.betweenSpace)).toBe("comp.list.listItem.betweenSpace");
+  // every interaction row of either selection state owns color AND opacity
+  for (const row of [t.listItem, t.listItem.selected]) {
+    for (const state of [row.hover, row.focus, row.pressed]) {
+      expect(tokenPath(state.stateLayer.color)).toMatch(
+        /^comp\.list\.listItem\.(selected\.)?(hover|focus|pressed)\.stateLayer\.color$/,
+      );
+      expect(tokenPath(state.stateLayer.opacity)).toMatch(
+        /^comp\.list\.listItem\.(selected\.)?(hover|focus|pressed)\.stateLayer\.opacity$/,
+      );
     }
-  };
-  walk(LIST_TOKENS as Record<string, unknown>, ["comp", "list"]);
-  // container + the unselected text/icon rows
-  expect(paths).toContain("comp.list.container");
-  expect(paths).toContain("comp.list.text.headline");
-  expect(paths).toContain("comp.list.text.supporting");
-  expect(paths).toContain("comp.list.text.overline");
-  expect(paths).toContain("comp.list.text.trailing");
-  expect(paths).toContain("comp.list.leadingIcon");
-  expect(paths).toContain("comp.list.trailingIcon");
-  expect(paths).toContain("comp.list.stateLayer");
-  // the per-state SELECTED group mirrors the same rows
-  expect(paths).toContain("comp.list.selected.container");
-  expect(paths).toContain("comp.list.selected.text.headline");
-  expect(paths).toContain("comp.list.selected.leadingIcon");
-  expect(paths).toContain("comp.list.selected.trailingIcon");
-  // the disabled rows are on-surface @0.38 derivations
-  expect(paths).toContain("comp.list.disabled.content");
-  expect(paths).toContain("comp.list.disabled.selectedContainer");
-  expect(leafKinds["comp.list.disabled.content"]).toBe("derive");
-  expect(leafKinds["comp.list.disabled.selectedContainer"]).toBe("derive");
-  // the expand set's chip rows
-  expect(paths).toContain("comp.list.expand.itemContainer");
-  expect(paths).toContain("comp.list.expand.chipIcon");
-  expect(paths).toContain("comp.list.expand.chip.collapsed");
-  expect(paths).toContain("comp.list.expand.chip.expanded");
-  expect(leafKinds["comp.list.expand.chip.expanded"]).toBe("reference");
-  // both item states are structurally complete, so each row is independently
-  // overridable (the shape the resolver and the type rely on).
+  }
+  expect(tokenPath(t.listItem.hovered.container.expressive.shape)).toBe(
+    "comp.list.listItem.hovered.container.expressive.shape",
+  );
+  expect(tokenPath(t.listItem.focused.container.expressive.shape)).toBe(
+    "comp.list.listItem.focused.container.expressive.shape",
+  );
+  expect(tokenPath(t.listItem.pressed.container.expressive.shape)).toBe(
+    "comp.list.listItem.pressed.container.expressive.shape",
+  );
+  // the selected content + interaction rows
+  expect(tokenPath(t.listItem.selected.container.color)).toBe(
+    "comp.list.listItem.selected.container.color",
+  );
+  expect(tokenPath(t.listItem.selected.container.expressive.shape)).toBe(
+    "comp.list.listItem.selected.container.expressive.shape",
+  );
+  expect(tokenPath(t.listItem.selected.labelText.color)).toBe(
+    "comp.list.listItem.selected.labelText.color",
+  );
+  expect(tokenPath(t.listItem.selected.leadingIcon.color)).toBe(
+    "comp.list.listItem.selected.leadingIcon.color",
+  );
+  expect(tokenPath(t.listItem.selected.hover.leadingIcon.color)).toBe(
+    "comp.list.listItem.selected.hover.leadingIcon.color",
+  );
+  expect(tokenPath(t.listItem.selected.hover.stateLayer.opacity)).toBe(
+    "comp.list.listItem.selected.hover.stateLayer.opacity",
+  );
+  // the disabled pairs + the selected disabled container
+  expect(tokenPath(t.listItem.disabled.labelText.color)).toBe(
+    "comp.list.listItem.disabled.labelText.color",
+  );
+  expect(tokenPath(t.listItem.disabled.labelText.opacity)).toBe(
+    "comp.list.listItem.disabled.labelText.opacity",
+  );
+  expect(tokenPath(t.listItem.disabled.stateLayer.opacity)).toBe(
+    "comp.list.listItem.disabled.stateLayer.opacity",
+  );
+  expect(tokenPath(t.listItem.selected.disabled.container.color)).toBe(
+    "comp.list.listItem.selected.disabled.container.color",
+  );
+  expect(tokenPath(t.listItem.selected.disabled.container.opacity)).toBe(
+    "comp.list.listItem.selected.disabled.container.opacity",
+  );
+  // the expand set's rows
+  expect(tokenPath(t.expand.container.shape)).toBe("comp.list.expand.container.shape");
+  expect(tokenPath(t.expand.trailingIcon.shape)).toBe(
+    "comp.list.expand.trailingIcon.shape",
+  );
+  expect(tokenPath(t.expand.collapsed.listItem.trailingIcon.container.color)).toBe(
+    "comp.list.expand.collapsed.listItem.trailingIcon.container.color",
+  );
+  expect(tokenPath(t.expand.expanded.listItem.container.color)).toBe(
+    "comp.list.expand.expanded.listItem.container.color",
+  );
+  // the typography aggregates are DERIVATIONS over their column rows
   const def = LIST_TOKENS as unknown as {
-    text: Record<string, unknown>;
-    selected: { text: Record<string, unknown> };
-    expand: { chip: Record<string, unknown> };
+    listItem: {
+      labelText: Record<string, unknown>;
+      supportingText: Record<string, unknown>;
+      overline: Record<string, unknown>;
+      trailingSupportingText: Record<string, unknown>;
+    };
   };
-  expect(Object.keys(def.text)).toEqual(["headline", "supporting", "overline", "trailing"]);
-  expect(Object.keys(def.selected.text)).toEqual([
-    "headline",
-    "supporting",
-    "overline",
-    "trailing",
-  ]);
-  expect(Object.keys(def.expand.chip)).toEqual(["collapsed", "expanded"]);
+  for (const row of [
+    def.listItem.labelText,
+    def.listItem.supportingText,
+    def.listItem.overline,
+    def.listItem.trailingSupportingText,
+  ]) {
+    expect("derive" in (row.type as object)).toBe(true);
+    for (const column of ["font", "lineHeight", "size", "tracking", "weight"]) {
+      expect(column in row).toBe(true);
+    }
+  }
+  // ./tokens.json keeps provenance/behavior only — no row values, no colors.
+  const raw = listData as unknown as Record<string, unknown>;
+  expect("container" in raw).toBe(false);
+  expect("item" in raw).toBe(false);
+  expect("shapes" in raw).toBe(false);
+  expect("colors" in raw).toBe(false);
+  expect("disabled" in raw).toBe(false);
+});
+
+test("a column override reaches the label Text; geometry, state and interaction rows reach their consumers", async () => {
+  const app = await open("../../../playground/fixtures/list-override.tsx");
+  // the derived aggregate sees the overridden size …
+  expect(app.texts()).toContain("15");
+  // … and the REAL label span carries it while the untouched columns stay at
+  // their body-large rows (24 line, w400).
+  const span = app.spanStyle("id:lo-row >> text:Override row");
+  expect(span.fontSize).toBe(15);
+  expect(span.fontWeight).toBe(400);
+  // the geometry row through the same helper the renderer reads
+  expect(app.texts()).toContain("64");
+  // the state-layer opacity override composes at THAT row's alpha:
+  // on-surface #1d1b20 @0.2 = #1d1b2033 (not the default #1d1b2014)
+  expect(app.texts()).toContain("#1d1b2033");
+  // the selected interaction CONTENT row reaches the component resolver
+  expect(app.texts()).toContain("#00ff00ff");
 });
 
 test("data pins: the expand geometry and the dismiss thresholds name their sources", () => {
   const data = listData as unknown as {
     expand: {
-      containerShape: string;
-      trailingIconShape: string;
       chipSize: number;
+      containerShape?: string;
+      trailingIconShape?: string;
       itemContainerColor?: string;
       collapsedChipContainerColor?: string;
       expandedChipContainerColor?: string;
       chipIconColor?: string;
     };
-    dismiss: { positionalThreshold: number; velocityThreshold: number };
+    measurements: { dismiss: { positionalThreshold: number; velocityThreshold: number } };
   };
-  // md.comp.list.expand (hub specs.md List - Expand) — shapes stay in the
-  // JSON, colors moved to ./tokens.ts.
-  expect(data.expand.containerShape).toBe("large");
-  expect(data.expand.trailingIconShape).toBe("full");
+  // md.comp.list.expand (hub specs.md List - Expand) — the shapes are tokens
+  // now (./tokens.ts); this JSON keeps only the renderer-only chip size.
   expect(data.expand.chipSize).toBe(40); // renderer decision, cited in the JSON
+  expect(data.expand.containerShape).toBe(undefined);
+  expect(data.expand.trailingIconShape).toBe(undefined);
   expect(data.expand.itemContainerColor).toBe(undefined);
   expect(data.expand.collapsedChipContainerColor).toBe(undefined);
   expect(data.expand.expandedChipContainerColor).toBe(undefined);
   expect(data.expand.chipIconColor).toBe(undefined);
   // androidx SwipeToDismissBox (no md.comp.list set)
-  expect(data.dismiss.positionalThreshold).toBe(56);
-  expect(data.dismiss.velocityThreshold).toBe(125);
+  expect(data.measurements.dismiss.positionalThreshold).toBe(56);
+  expect(data.measurements.dismiss.velocityThreshold).toBe(125);
 });
