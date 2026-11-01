@@ -383,3 +383,27 @@ test("data pins: the resolution math agrees with the theme helpers (radius, type
 /** The sys spring row the bar's `contained.motion.spring` token references
  * (`md.sys.motion.spring.fast.spatial`). */
 const SEARCH_BAR_SPRING = "fastSpatial" as const;
+
+test("override: a container-height override reaches the REAL bar's layout under the exported namespace", async () => {
+  const app = await open("../../../playground/fixtures/search-bar-override.tsx", { clock: {} });
+  await app.clock.runFor(300);
+  // The wrapper's onLayout frame around each REAL bar: the container row is
+  // the bar View's height (56 default / 72 overridden).
+  const frame = (prefix: string) =>
+    app
+      .texts()
+      .find((t) => t.startsWith(prefix))!
+      .split(" ")[1]
+      .split("x")
+      .map(Number);
+  const [, defaultHeight] = frame("default ");
+  const [overrideWidth, overrideHeight] = frame("override ");
+  expect(defaultHeight).toBe(56);
+  expect(overrideHeight).toBe(72);
+  // The width is unchanged (only the height row was overridden).
+  expect(overrideWidth).toBe(320);
+  // The probe reads the same tree in the overriding scope, documenting that
+  // `comp.searchBar` (SEARCH_BAR_TOKEN_NAME) is the registration key — a
+  // legacy `"search-bar"` string would leave this at 56.
+  expect(app.texts()).toContain("72");
+});

@@ -384,3 +384,30 @@ test("token definitions: the five size sets are component tokens whose paths are
   expect(def.medium.innerCorner.cornerSize).toBe("extraSmall");
   expect(def.large.innerCorner.hovered.cornerSize).toBe("largeIncreased");
 });
+
+test("override: splitButton geometry and the reused button label row reach REAL consumers", async () => {
+  const app = await open("../../../playground/fixtures/split-button-override.tsx", { clock: {} });
+  await app.clock.runFor(300);
+  // The wrapper's onLayout frame: medium.container.height 56 → 72 on the
+  // REAL action/chevron row.
+  const frame = (prefix: string) =>
+    app
+      .texts()
+      .find((t) => t.startsWith(prefix))!
+      .split(" ")[1]
+      .split("x")
+      .map(Number);
+  const [, defaultHeight] = frame("default ");
+  const [, overrideHeight] = frame("override ");
+  expect(defaultHeight).toBe(56);
+  expect(overrideHeight).toBe(72);
+  // The action label span is the REAL component's Text: the reused
+  // `button.filled.labelText.color` row (the split-button's one-way second
+  // binding) reaches it (on-primary default → the distinctive override).
+  expect(app.spanStyle("id:sbo-default-action >> text:Save").color).toBe(LIGHT.onPrimary);
+  expect(app.spanStyle("id:sbo-override-action >> text:Save").color).toBe("#00ff00ff");
+  // Both probes read the trees in the overriding scope under the same keys
+  // (`comp.splitButton` / `comp.button`).
+  expect(app.texts()).toContain("72");
+  expect(app.texts()).toContain("#00ff00ff");
+});

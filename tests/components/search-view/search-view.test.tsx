@@ -519,3 +519,20 @@ function motionRise(): number {
   const motion = data.motion as unknown as { enter: { rise: number } };
   return motion.enter.rise;
 }
+
+test("override: a header-height override reaches the REAL divided view's results viewport", async () => {
+  const app = await open("../../../playground/fixtures/search-view-override.tsx", { clock: {} });
+  await app.clock.runFor(1000);
+  // The 100%-height results child reports the viewport left below the REAL
+  // header + divider at the same fixed 600pt surface height: the header row
+  // 72 → 120 shrinks it by exactly 48 (527 → 479).
+  const height = (testID: string) => {
+    const caption = app.texts().find((t) => t.startsWith(`${testID} `))!;
+    return Number(caption.split(" ")[1].split("x")[1]);
+  };
+  const defaultViewport = height("sv-default");
+  const overrideViewport = height("sv-override");
+  expect(defaultViewport).toBe(527);
+  expect(overrideViewport).toBe(479);
+  expect(defaultViewport - overrideViewport).toBe(48);
+});

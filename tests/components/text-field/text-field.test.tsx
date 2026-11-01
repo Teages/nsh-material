@@ -562,3 +562,26 @@ test("data pins: the deprecated focus-indicator set is transcribed-NOT-applied, 
   const motion = data.motion as unknown as Record<string, string>;
   expect(motion.pressedFeedback).toContain("no role=");
 });
+
+test("override: label and supporting typography/color rows reach the REAL Text spans of both namespaces", async () => {
+  const app = await open("../../../playground/fixtures/text-field-override.tsx", { clock: {} });
+  await app.clock.runFor(300);
+  // The filled label Text: the floated label renderer consumes the POPULATED
+  // size row (over `labelText.type().fontSize`) plus the label color.
+  const filledLabel = app.spanStyle("id:tfo-filled >> text:Filled label");
+  expect(filledLabel.fontSize).toBe(19);
+  expect(filledLabel.color).toBe("#00ff00ff");
+  expect(filledLabel.fontWeight).toBe(400);
+  // The filled supporting Text consumes its own type aggregate and color.
+  const filledSupport = app.spanStyle("id:tfo-filled >> text:Filled support");
+  expect(filledSupport.fontSize).toBe(13);
+  expect(filledSupport.color).toBe("#0000ffff");
+  // The outlined label Text reads its OWN namespace, proving the two sets are
+  // independent override addresses (not one shared `textField` tree).
+  const outlinedLabel = app.spanStyle("id:tfo-outlined >> text:Outlined label");
+  expect(outlinedLabel.fontSize).toBe(21);
+  expect(outlinedLabel.color).toBe("#ff00ffff");
+  // The probes read both trees in the overriding scope.
+  expect(app.texts()).toContain("19");
+  expect(app.texts()).toContain("21");
+});
