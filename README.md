@@ -393,8 +393,8 @@ From the repo root (per `AGENTS.md`):
 ```sh
 nsh check          # type check (TypeScript 7 native compiler)
 tools/test-par.sh  # full headless suite in parallel (68 files, 889 tests)
-                   # (pnpm test runs the same files via Vitest; both gate on
-                   #  tools/check-structure.mjs)
+                   # (`pnpm test` is the same runner; it gates on
+                   #  tools/check-structure.mjs first)
 nsh test <file>    # one test file while iterating
 nsh dev            # run with hot reload on this system's native host
 nsh build    # bundle and compile to QuickJS bytecode
@@ -476,6 +476,6 @@ direction, no family cycles, tests reading only their own token data);
   — per-section smoke tests that open every entry of the section and check
   its demos and placeholders.
 
-Run all of them with `tools/test-par.sh` (parallel; bare `nsh test` runs
-every file serially) or `pnpm test` (the same files scheduled by Vitest's pool),
-or one file at a time with `nsh test playground/App.test.tsx`.
+Run all of them with `tools/test-par.sh` (alias `pnpm test`; parallel — bare
+`nsh test` runs every file serially), or one file at a time with
+`nsh test playground/App.test.tsx`.

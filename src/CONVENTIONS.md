@@ -86,7 +86,7 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 2. **Playground app** — `playground/App.tsx` (entry; the root `App.tsx` is a stub) with `playground/shell.tsx` + `playground/entries/` renders every component, adaptive (navigation rail on wide windows / bottom navigation bar on phones), follows system light/dark.
 3. **Tests** — `App.test.tsx` + component tests driven headlessly via `nsh/test`; they live under `tests/` (mirroring `src/`), never beside the source.
 
-Validation commands: `nsh check` (type check), `nsh test` / `tools/test-par.sh` (headless tests), `pnpm test` (the same suite under Vitest's pool; both test paths run `tools/check-structure.mjs` first). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).
+Validation commands: `nsh check` (type check), `tools/test-par.sh` / `pnpm test` (headless tests, parallel; the script runs `tools/check-structure.mjs` first). **Only the coordinator and explicitly authorized workers run nsh CLI commands** (parallel `nsh` runs corrupt the `.nsh/` build dir).
 
 ## Authoritative references (read before writing code)
 
@@ -222,7 +222,7 @@ under `tests/`, which pin internals by relative path. Inside `src/`, modules
 still import each other by relative path — that is what makes the internal
 layout movable.
 
-`node tools/check-structure.mjs` (run by `tools/test-par.sh` and by `pnpm test`'s globalSetup before any test)
+`node tools/check-structure.mjs` (run by `tools/test-par.sh` before any test)
 guards the layout: family folders have an `index.tsx`, family-named suites live
 in the `tests/` mirror (one or several is the family's call) and read only their
 own `tokens.json`, `src/` holds no test file,

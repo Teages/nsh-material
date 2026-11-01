@@ -73,9 +73,8 @@ user's regular browser.
 directory, so concurrent jobs would delete each other's logs). This is the
 repo's required full-suite gate (see AGENTS.md); use `nsh test <file>` /
 `nsh test <file> --filter NAME` for single-file iteration instead of bare
-`nsh test`. `pnpm test` runs the same files through Vitest instead, and its
-`globalSetup` (`vitest-global-setup.mjs`) runs `check-structure.mjs` first, so
-both paths gate the layout.
+`nsh test`. `pnpm test` is the same runner; both paths gate on the layout
+check.
 
 ---
 

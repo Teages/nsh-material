@@ -21,7 +21,7 @@ This is an **nsh** app: a native application written in TypeScript/TSX, built an
   `tokens/*.json` design data and the vendored `color/`.
 - **`.nsh/`** — generated editor types and build artifacts. Gitignored; never edit or commit.
 
-The app has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself (generated `.nsh/types`), never from `node_modules`. A root `package.json` exists only for repo tooling — pnpm-managed `devDependencies` (ESLint, later test tooling) — so don't add app code that imports from `node_modules`.
+The app has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself (generated `.nsh/types`), never from `node_modules`. A root `package.json` exists only for repo tooling — pnpm-managed `devDependencies` (ESLint) — so don't add app code that imports from `node_modules`.
 
 ## Commands
 
@@ -29,19 +29,16 @@ The app has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` r
 pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
 pnpm install        # repo tooling only; `nsh` itself needs no node_modules
 nsh check           # type check (TypeScript 7 native compiler, downloaded on first use)
-pnpm test           # same suite under Vitest's forks pool (68 files, 889 tests, ~92s)
-                    # (`pnpm test:watch`); tools/nsh-junit.mjs bridges each file to nsh
-                    # and tools/vitest-global-setup.mjs runs the structure guard first
-pnpm test:nsh       # tools/test-par.sh: the Node-free parallel runner (~91s)
+pnpm test           # tools/test-par.sh: the parallel headless runner (~80s, 68 files, 889 tests)
 nsh test <file>     # run one test file while iterating; --filter NAME narrows to named tests
 nsh dev             # run with hot reload on this system's native host
 nsh build           # bundle and compile to QuickJS bytecode
 nsh run             # run in a development host (use --target for mobile/desktop/browser)
 ```
 
-Always run `nsh check` and `tools/test-par.sh` (or `pnpm test`) after changes and ensure both pass
+Always run `nsh check` and `tools/test-par.sh` after changes and ensure both pass
 before committing. `tools/test-par.sh` runs `node tools/check-structure.mjs`
-first (and `pnpm test` runs it as Vitest's globalSetup): that static guard enforces the directory layout, the barrel's one-line-
+first: that static guard enforces the directory layout, the barrel's one-line-
 per-family coverage, unique export names, the no-deep-import firewall, the
 dependency direction (foundation never imports a component; `color/` stays
 leaf-level), the `tests/` mirror (`src/` holds no test file) and the absence of
@@ -65,7 +62,7 @@ opens them relative to its folder (`tests/components/<family>/` is 3 levels deep
 ## Git
 
 - Commits: short imperative subject line, no trailing period.
-- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds only the current gates (`check-structure.mjs`, `test-par.sh`, `nsh-junit.mjs`, `catalog-visual.mjs`, `probe-buttons-a11y.mjs`); retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
+- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds only the current gates (`check-structure.mjs`, `test-par.sh`, `catalog-visual.mjs`, `probe-buttons-a11y.mjs`); retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
 - Bump `version` / `build` in `nsh.json` only when asked.
 - Commit at each verified refactor milestone (user directive 2026-10-31):
   the coordinating agent owns architecture and designates ONE worker-fast
