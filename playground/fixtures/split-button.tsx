@@ -10,9 +10,9 @@
  * resolved content color (queried on the real segment testIDs, e.g.
  * `id:sb-filled-action >> text:Save`), and (b) resolver probes bound to the
  * component's own `splitButtonColors` over the component TOKEN TREE this page
- * binds (`useCompTokens<SplitButtonTokenContract>("split-button", SPLIT_BUTTON_TOKENS)`,
- * the same
- * md.comp.split-button.* tree the component reads) — (b) verifies the
+ * binds (`useCompTokens<ButtonTokenContract>("button", BUTTON_TOKENS)`, the
+ * same
+ * md.comp.button.* tree the component's color resolver reads one-way) — (b) verifies the
  * RESOLVER's values and reactivity, NOT that the real segment nodes visually
  * render those container/divider/outline colors. Probes are queried as `id:<probeID> >>
  * text:<probeID>` (a bare top-level Text testID registers no span range — only
@@ -27,13 +27,14 @@ import { Scroll, mount, signal, Text, View } from "nsh";
 
 import type { AnimatedColor } from "../../src";
 import {
+  BUTTON_TOKENS,
   useCompTokens,
+  useMaterialTheme,
   SplitButton,
   splitButtonColors,
+  type ButtonTokenContract,
   type SplitButtonSize,
   type SplitButtonVariant,
-  type SplitButtonTokenContract,
-  SPLIT_BUTTON_TOKENS,
 } from "../../src";
 
 /** The attached menu's entries (IconNames used by the legacy fixture). */
@@ -93,9 +94,12 @@ function SplitButtonDemoApp() {
   const taps = signal(0);
   // The component token tree the probes resolve through (the component binds
   // the same tree in its own body — md.comp.split-button.*).
-  const tokens = useCompTokens<SplitButtonTokenContract>("split-button", SPLIT_BUTTON_TOKENS);
+  // The hub's split-button Color section reuses md.comp.button.<variant>.* —
+  // the resolver reads that tree one-way (no split-button color table).
+  const tokens = useCompTokens<ButtonTokenContract>("button", BUTTON_TOKENS);
+  const md = useMaterialTheme();
   const c = (variant: SplitButtonVariant, state: { disabled?: boolean } = {}) =>
-    splitButtonColors(variant, state, tokens);
+    splitButtonColors(variant, state, tokens, md);
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>

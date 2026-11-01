@@ -17,8 +17,8 @@
  * container/divider/outline colors are NOT carried by any span of the
  * real nodes — those assertions run through fixture probes bound to
  * `splitButtonColors` over the tree the fixture binds
- * (`useCompTokens<SplitButtonTokenContract>("split-button", SPLIT_BUTTON_TOKENS)` —
- * md.comp.split-button.*), and
+ * (`useCompTokens<ButtonTokenContract>("button", BUTTON_TOKENS)` —
+ * md.comp.button.*, read one-way because the hub reuses the Button sets), and
  * therefore verify the RESOLVER's values and
  * reactivity, NOT the rendered visuals. Probes carry every resolved
  * value as the probe text's COLOR — the headless engine does not populate
@@ -34,6 +34,7 @@
 import { expect, open, test } from "nsh/test";
 
 import { SPLIT_BUTTON_TOKENS } from "../../../src/components/split-button/tokens";
+import { BUTTON_TOKENS } from "../../../src/components/button/tokens";
 import { cornerRadius, hitSlopForTarget, spring, springTransition, type CornerToken } from "../../../src/foundation/theme";
 import splitButtonData from "../../../src/components/split-button/tokens.json";
 
@@ -93,9 +94,8 @@ test("resolver probes: container/content/divider/outline follow md.comp.button.*
   // Content colors (redundant with the label spans, kept for the matrix).
   expect(app.spanStyle("id:probe-filled-content >> text:probe-filled-content").color).toBe(LIGHT.onPrimary);
   expect(app.spanStyle("id:probe-outlined-content >> text:probe-outlined-content").color).toBe(LIGHT.onSurfaceVariant);
-  // The divider approximation rows (no official token — see
-  // ./split-button/tokens.ts's divider note): content color @20%,
-  // outlined outline @100%.
+  // The divider approximation rows (no official token — see the
+  // splitButtonColors note): content color @20%, outlined outline @100%.
   expect(app.spanStyle("id:probe-filled-divider >> text:probe-filled-divider").color).toBe("#ffffff33");
   expect(app.spanStyle("id:probe-tonal-divider >> text:probe-tonal-divider").color).toBe("#1d192b33");
   expect(app.spanStyle("id:probe-elevated-divider >> text:probe-elevated-divider").color).toBe("#6750a433");
@@ -123,59 +123,71 @@ test("sizes: label typescale follows the cross-referenced button type tokens", a
   }
 });
 
-test("geometry: the JSON pins the hub size sets (heights, trailing toggle, corners, offsets)", () => {
-  const size = splitButtonData.size as unknown as Record<
+test("geometry: the token definitions pin the hub size sets (heights, trailing toggle, corners)", () => {
+  const sets = SPLIT_BUTTON_TOKENS as unknown as Record<
     string,
     {
-      height: number;
+      container: { height: number; shape: CornerToken | "full" };
       betweenSpace: number;
-      innerCornerRest: CornerToken;
-      innerCornerHovered: CornerToken;
-      innerCornerPressed: CornerToken;
-      innerCornerSelected: CornerToken;
-      trailingIconSize: number;
-      trailingLeadingSpace: number;
-      trailingTrailingSpace: number;
-      menuIconOffset: number;
-      outerCorner: CornerToken;
+      innerCorner: {
+        cornerSize: CornerToken;
+        hovered: { cornerSize: CornerToken };
+        pressed: { cornerSize: CornerToken };
+      };
+      outerCorner?: { cornerSize: number };
+      leadingButton: { leadingSpace: number; trailingSpace: number };
+      trailingButton: {
+        icon: { size: number };
+        leadingSpace: number;
+        trailingSpace: number;
+        innerCorner: { selected: { cornerSize: number } };
+      };
     }
   >;
   // Heights 32/40/56/96/136; the 2dp between-space of the hub layout
   // (not rendered in the joined-pill treatment — see apiMapping.layout).
-  expect(size.xs.height).toBe(32);
-  expect(size.sm.height).toBe(40);
-  expect(size.md.height).toBe(56);
-  expect(size.lg.height).toBe(96);
-  expect(size.xl.height).toBe(136);
-  for (const key of Object.keys(size)) expect(size[key].betweenSpace).toBe(2);
+  expect(sets.xsmall.container.height).toBe(32);
+  expect(sets.small.container.height).toBe(40);
+  expect(sets.medium.container.height).toBe(56);
+  expect(sets.large.container.height).toBe(96);
+  expect(sets.xlarge.container.height).toBe(136);
+  for (const key of Object.keys(sets)) expect(sets[key].betweenSpace).toBe(2);
   // Trailing toggle width = leading space + icon + trailing space:
   // 48/48/56/96/136 (equals the height for md and above).
-  expect(size.xs.trailingIconSize + size.xs.trailingLeadingSpace + size.xs.trailingTrailingSpace).toBe(48);
-  expect(size.sm.trailingIconSize + size.sm.trailingLeadingSpace + size.sm.trailingTrailingSpace).toBe(48);
-  expect(size.md.trailingIconSize + size.md.trailingLeadingSpace + size.md.trailingTrailingSpace).toBe(56);
-  expect(size.lg.trailingIconSize + size.lg.trailingLeadingSpace + size.lg.trailingTrailingSpace).toBe(96);
-  expect(size.xl.trailingIconSize + size.xl.trailingLeadingSpace + size.xl.trailingTrailingSpace).toBe(136);
+  const trailingWidth = (key: string) =>
+    sets[key].trailingButton.leadingSpace +
+    sets[key].trailingButton.icon.size +
+    sets[key].trailingButton.trailingSpace;
+  expect(trailingWidth("xsmall")).toBe(48);
+  expect(trailingWidth("small")).toBe(48);
+  expect(trailingWidth("medium")).toBe(56);
+  expect(trailingWidth("large")).toBe(96);
+  expect(trailingWidth("xlarge")).toBe(136);
   // Inner-corner tokens (hub Measurements: 4dp rest at XS/S/M, 8dp L,
   // 12dp XL) resolve through the shape scale; the selected trailing
   // corner goes full (half the height) on every size.
-  expect(cornerRadius(size.md.innerCornerRest, size.md.height)).toBe(4);
-  expect(cornerRadius(size.md.innerCornerPressed, size.md.height)).toBe(12);
-  expect(cornerRadius(size.sm.innerCornerHovered, size.sm.height)).toBe(12);
-  expect(cornerRadius(size.lg.innerCornerRest, size.lg.height)).toBe(8);
-  expect(cornerRadius(size.xl.innerCornerRest, size.xl.height)).toBe(12);
-  expect(cornerRadius(size.lg.innerCornerPressed, size.lg.height)).toBe(20);
-  for (const key of Object.keys(size)) {
-    expect(size[key].innerCornerSelected).toBe("full");
-    expect(cornerRadius(size[key].innerCornerSelected, size[key].height)).toBe(size[key].height / 2);
+  expect(cornerRadius(sets.medium.innerCorner.cornerSize, 56)).toBe(4);
+  expect(cornerRadius(sets.medium.innerCorner.pressed.cornerSize, 56)).toBe(12);
+  expect(cornerRadius(sets.small.innerCorner.hovered.cornerSize, 40)).toBe(12);
+  expect(cornerRadius(sets.large.innerCorner.cornerSize, 96)).toBe(8);
+  expect(cornerRadius(sets.xlarge.innerCorner.cornerSize, 136)).toBe(12);
+  expect(cornerRadius(sets.large.innerCorner.pressed.cornerSize, 96)).toBe(20);
+  for (const key of Object.keys(sets)) {
+    expect(sets[key].trailingButton.innerCorner.selected.cornerSize).toBe(
+      sets[key].container.height / 2,
+    );
   }
-  // Outer corners stay the full pill in every state (50 percent).
-  for (const key of Object.keys(size)) expect(cornerRadius(size[key].outerCorner, size[key].height)).toBe(size[key].height / 2);
-  // The menu icon's optical offset while collapsed (0 when open —
-  // applied through the chevron motion's translateX; the Animated value
-  // itself is not headlessly readable — inspection + this data pin).
-  expect(size.xs.menuIconOffset).toBe(1);
-  expect(size.md.menuIconOffset).toBe(2);
-  expect(size.xl.menuIconOffset).toBe(6);
+  // Outer corners stay the full pill in every state (50 percent): the four
+  // sets without an explicit outer-corner row use container.shape
+  // (md.sys.shape.corner.full), xsmall consumes its own 50-percent row.
+  for (const key of Object.keys(sets)) {
+    const shape = sets[key].outerCorner?.cornerSize ?? cornerRadius(sets[key].container.shape, sets[key].container.height);
+    expect(shape).toBe(sets[key].container.height / 2);
+  }
+  expect(sets.xsmall.outerCorner?.cornerSize).toBe(16);
+  for (const key of ["small", "medium", "large", "xlarge"]) {
+    expect("outerCorner" in sets[key]).toBe(false);
+  }
 });
 
 test("touch targets: hitSlop lifts the sub-48dp segments to the 48dp minimum", () => {
@@ -281,7 +293,7 @@ test("platform branches: android (native ripple) and web (ink) render, press and
   await web.hover("id:sb-filled-action"); // hover state layer path must not throw
 });
 
-test("motion + divider data: the morph spring, rotation scheme and divider opacities are transcribed", () => {
+test("motion + measurement provenance: the androidx morph spring, the rotation scheme and the menu-icon offsets", () => {
   const motion = splitButtonData.motion as unknown as {
     pressMorph: { spring: string };
     chevronRotation: { scheme: string; token: string };
@@ -296,35 +308,36 @@ test("motion + divider data: the morph spring, rotation scheme and divider opaci
   // The chevron rotation is pinned to the hub's STANDARD scheme.
   expect(motion.chevronRotation.scheme).toBe("standard");
   expect(motion.chevronRotation.token).toBe("fastSpatial");
-  // State-layer opacities resolve through sys.json, never duplicated. The
-  // divider rows (content @20%, outline @100%, disabled on-surface @0.12)
-  // are token DERIVATIONS now — their resolved alpha is pinned by the
-  // resolver probes above (…#33 / …#1f) and their shape by the token-
-  // definition test below; the variant rows here carry elevation only.
-  const variants = splitButtonData.variant as unknown as Record<
-    string,
-    { elevation: { rest: string; disabled?: string } }
-  >;
-  expect("divider" in variants.filled).toBe(false);
-  expect("disabledDivider" in variants.filled).toBe(false);
-  expect("container" in variants.filled).toBe(false);
-  // Only elevated carries a rest shadow; it drops when disabled.
-  expect(variants.filled.elevation.rest).toBe("level0");
-  expect(variants.elevated.elevation.rest).toBe("level1");
-  expect(variants.elevated.elevation.disabled).toBe("level0");
+  // The menu icon's optical offset while collapsed (0 when open —
+  // applied through the chevron motion's translateX; the Animated value
+  // itself is not headlessly readable — inspection + this data pin). It is
+  // a hub Measurement, not a token row.
+  const measurements = splitButtonData.measurements as unknown as {
+    menuIconOffset: Record<string, number>;
+  };
+  expect(measurements.menuIconOffset.xs).toBe(1);
+  expect(measurements.menuIconOffset.md).toBe(2);
+  expect(measurements.menuIconOffset.xl).toBe(6);
+  // The color, state-layer AND elevation rows are the Button family's: the
+  // hub's split-button Color section reuses md.comp.button.* verbatim.
+  const buttonDefaults = BUTTON_TOKENS as unknown as Record<string, any>;
+  expect(typeof buttonDefaults.elevated.container.elevation).toBe("function");
+  expect(buttonDefaults.outlined.container.color).toBeNull();
+  expect("size" in (splitButtonData as unknown as Record<string, unknown>)).toBe(false);
+  expect("variant" in (splitButtonData as unknown as Record<string, unknown>)).toBe(false);
 });
 
-test("token definitions: the four variant rows are component tokens whose paths are the override keys", () => {
+test("token definitions: the five size sets are component tokens whose paths are the override keys", () => {
   // The definition is pure data — walkable without a mounted app (the
   // component-tokens.test.tsx pattern).
   const paths: string[] = [];
-  const leafKinds: Record<string, string> = {};
   const kind = (value: unknown): string =>
     typeof value === "function"
       ? "reference"
       : value !== null && typeof value === "object" && "derive" in value
         ? "derive"
         : "literal";
+  const leafKinds: Record<string, string> = {};
   const walk = (group: Record<string, unknown>, prefix: string[]) => {
     for (const key of Object.keys(group)) {
       const value = group[key];
@@ -337,43 +350,37 @@ test("token definitions: the four variant rows are component tokens whose paths 
       }
     }
   };
-  walk(SPLIT_BUTTON_TOKENS as Record<string, unknown>, ["comp", "split-button"]);
-  for (const variant of ["filled", "tonal", "elevated", "outlined"]) {
+  walk(SPLIT_BUTTON_TOKENS as unknown as Record<string, unknown>, ["comp", "splitButton"]);
+  for (const size of ["xsmall", "small", "medium", "large", "xlarge"]) {
     for (const leaf of [
-      "container",
-      "content",
-      "stateLayer",
-      "outline",
-      "divider",
-      "disabled.container",
-      "disabled.content",
-      "disabled.outline",
-      "disabled.divider",
+      "container.height",
+      "container.shape",
+      "betweenSpace",
+      "innerCorner.cornerSize",
+      "innerCorner.hovered.cornerSize",
+      "innerCorner.pressed.cornerSize",
+      "leadingButton.leadingSpace",
+      "leadingButton.trailingSpace",
+      "trailingButton.icon.size",
+      "trailingButton.leadingSpace",
+      "trailingButton.trailingSpace",
+      "trailingButton.innerCorner.selected.cornerSize",
     ]) {
-      expect(paths).toContain(`comp.split-button.${variant}.${leaf}`);
+      expect(paths).toContain(`comp.splitButton.${size}.${leaf}`);
     }
   }
-  // 5 enabled leaves + 4 disabled ones per variant; the disabled rows color
-  // no state layer (the engine skips hover/focus/active while disabled).
-  expect(paths.length).toBe(4 * (5 + 4));
-  // Leaf kinds: variant 2/3/4 rest on role references, outlined's container
-  // and every non-outlined border are null literals, the disabled rows and
-  // the divider approximations are derivations.
-  expect(leafKinds["comp.split-button.filled.container"]).toBe("reference");
-  expect(leafKinds["comp.split-button.elevated.container"]).toBe("reference");
-  expect(leafKinds["comp.split-button.outlined.container"]).toBe("literal");
-  expect(leafKinds["comp.split-button.filled.outline"]).toBe("literal");
-  expect(leafKinds["comp.split-button.outlined.outline"]).toBe("reference");
-  expect(leafKinds["comp.split-button.filled.divider"]).toBe("derive");
-  expect(leafKinds["comp.split-button.outlined.divider"]).toBe("reference");
-  expect(leafKinds["comp.split-button.filled.disabled.container"]).toBe("derive");
-  expect(leafKinds["comp.split-button.filled.disabled.content"]).toBe("derive");
-  expect(leafKinds["comp.split-button.filled.disabled.divider"]).toBe("derive");
-  expect(leafKinds["comp.split-button.outlined.disabled.outline"]).toBe("reference");
-  expect(leafKinds["comp.split-button.filled.disabled.stateLayer"]).toBe(undefined);
-  // Values (field-wise): the disabled pair and the outlined rows.
+  // xsmall's extra hub row only (no invented row for the other four).
+  expect(paths).toContain("comp.splitButton.xsmall.outerCorner.cornerSize");
+  for (const size of ["small", "medium", "large", "xlarge"]) {
+    expect(paths.some((path) => path.startsWith(`comp.splitButton.${size}.outerCorner`))).toBe(false);
+  }
+  // 12 leaves per set + the xsmall-only outer corner.
+  expect(paths.length).toBe(5 * 12 + 1);
+  // Every hub geometry leaf is a literal value, never a reference/derive.
+  for (const path of paths) expect(leafKinds[path]).toBe("literal");
   const def = SPLIT_BUTTON_TOKENS as unknown as Record<string, any>;
-  expect(def.outlined.container).toBeNull();
-  expect(def.filled.disabled.outline).toBeNull();
-  expect(def.outlined.disabled.container).toBeNull();
+  expect(def.xsmall.container).toEqual({ height: 32, shape: "full" });
+  expect(def.xlarge.trailingButton.icon.size).toBe(50);
+  expect(def.medium.innerCorner.cornerSize).toBe("extraSmall");
+  expect(def.large.innerCorner.hovered.cornerSize).toBe("largeIncreased");
 });
