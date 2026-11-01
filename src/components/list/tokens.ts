@@ -88,10 +88,11 @@
  * - `notExposed.segmentedContainer` — `list-item.segmented.container.color`
  *   (surface, identical to the standard row); ListItem has no segmented
  *   channel (the List variant only adds the 2dp gap).
- * - `notExposed.focusIndicator` — the color row IS published (see below); the
- *   two sys thickness/offset rows are unpublished `null` rows and no focus
- *   ring is drawn (the focus state layer is the cue, per the search-bar
- *   precedent).
+ * - `focus.indicator.*` — WIRED through the native outline channel
+ *   (`listFocusIndicator` → `outlineWidth/outlineColor/outlineOffset`): the
+ *   color row is published and the two sys thickness/offset rows are the
+ *   pinned `null`s, so the default draws no ring (the focus state layer is
+ *   the cue) and a theme that assigns both rows renders a real one.
  *
  * ## Where the tables come from
  *

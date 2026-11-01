@@ -130,10 +130,12 @@
  *
  * - `dragged.*` on all four sets — nsh has no drag interaction; the rows stay
  *   addressable and are recorded under `notExposed.dragged`.
- * - `focus.indicator.*` — the pinned snapshots publish NO numeric
- *   thickness/offset (the sys rows are `null`), and the chip draws the focus
- *   state layer only (the rebuilt Button/Checkbox precedent) →
- *   `notExposed.focusIndicator`.
+ * - `focus.indicator.*` — WIRED through the native outline channel
+ *   (`chipFocusIndicator` → `outlineWidth/outlineColor/outlineOffset`): the
+ *   pinned snapshots publish NO numeric thickness/offset (the sys rows are
+ *   `null`), so the default draws no ring and the focus state layer stays the
+ *   cue. A theme that assigns the two rows gets a real ring; nothing is
+ *   invented (the Switch/Carousel precedent).
  * - `withAvatar.*` (input) — the backward-compatible API has no avatar slot →
  *   `notExposed.avatar`.
  *

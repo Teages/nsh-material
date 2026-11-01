@@ -18,10 +18,11 @@ import { expect, open, test } from "nsh/test";
 
 import { tokenPath } from "../../../src/foundation/material-theme";
 import { componentTokenTree } from "../../../src/foundation/component-tokens";
-import { LIST_TOKEN_NAME, LIST_TOKENS } from "../../../src/components/list/tokens";
+import type { ComponentTokenTree } from "../../../src/foundation/component-tokens";
+import { LIST_TOKEN_NAME, LIST_TOKENS, type ListTokenContract } from "../../../src/components/list/tokens";
 import { STATE_LAYER_OPACITY, cornerRadius, typeStyle } from "../../../src/foundation/theme";
 import listData from "../../../src/components/list/tokens.json";
-import { listItemHeight, listItemLines } from "../../../src/components/list/index";
+import { listFocusIndicator, listItemHeight, listItemLines } from "../../../src/components/list/index";
 
 /** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
@@ -613,4 +614,30 @@ test("data pins: the expand geometry and the dismiss thresholds name their sourc
   // androidx SwipeToDismissBox (no md.comp.list set)
   expect(data.measurements.dismiss.positionalThreshold).toBe(56);
   expect(data.measurements.dismiss.velocityThreshold).toBe(125);
+});
+
+test("focus indicator: the unpublished sys values draw no ring; assigned thickness/offset wire the nsh outline channel", () => {
+  // Defaults are the hub's sys references, whose numeric values are absent
+  // from both pinned snapshots (sys.json focusIndicator note): the resolver
+  // produces no outline and the focus state layer stays the cue.
+  expect(listFocusIndicator(componentTokenTree(LIST_TOKENS, null, LIST_TOKEN_NAME))).toEqual({});
+
+  // A theme assignment at the published rows is CONSUMED: nsh's outline is the
+  // native channel for a line OUTSIDE the row frame (a borderWidth would
+  // replace it), so the ring never eats the row's own container.
+  const stub = {
+    focus: {
+      indicator: {
+        thickness: () => 3,
+        outline: { offset: () => 2 },
+        color: () => "#625b71",
+      },
+    },
+  } as unknown as ComponentTokenTree<ListTokenContract>;
+  expect(listFocusIndicator(stub)).toEqual({
+    outlineWidth: 3,
+    outlineOffset: 2,
+    outlineColor: "#625b71",
+    outlineStyle: "solid",
+  });
 });

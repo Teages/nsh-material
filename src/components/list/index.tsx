@@ -106,7 +106,7 @@
  * selection changes re-resolve.
  */
 
-import type { JSX, LayoutAnimationConfig, PressEvent } from "nsh";
+import type { JSX, LayoutAnimationConfig, PressEvent, ViewStyle } from "nsh";
 import { computed, createAnimatedValue, effect, LayoutAnimation, PanResponder, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
@@ -426,6 +426,25 @@ export function listItemHeight(
       : tokens.listItem.oneLine.container.height();
 }
 
+/** `md.comp.list.focus.indicator.*` as an nsh OUTLINE — the native channel for
+ * a line OUTSIDE the row's frame (the Switch/Carousel/Tabs precedent; a
+ * `borderWidth` would replace the row's own frame). The pinned snapshots
+ * publish no numeric thickness/offset, so the sys rows read `null` and no ring
+ * is drawn — the focus state layer stays the cue. A theme that assigns the two
+ * rows gets a real ring here. Call inside a JSX style expression so a scope
+ * change re-resolves the rows. */
+export function listFocusIndicator(tokens: ComponentTokenTree<ListTokenContract>): ViewStyle {
+  const thickness = tokens.focus.indicator.thickness();
+  const offset = tokens.focus.indicator.outline.offset();
+  if (thickness === null || offset === null) return {};
+  return {
+    outlineWidth: thickness,
+    outlineColor: tokens.focus.indicator.color(),
+    outlineOffset: offset,
+    outlineStyle: "solid",
+  };
+}
+
 /** Renders a slot per the icon contract (name → sized + colored Icon;
  * element → untouched). */
 function renderSlot(
@@ -633,6 +652,9 @@ export function ListItem(props: ListItemProps) {
           ? {
               backgroundColor: colors().focusBackground,
               borderRadius: radiusFocus(),
+              // md.comp.list.focus.indicator.* on the native outline channel
+              // ({} while the sys thickness/offset rows are the pinned nulls).
+              ...listFocusIndicator(tokens),
             }
           : undefined
       }

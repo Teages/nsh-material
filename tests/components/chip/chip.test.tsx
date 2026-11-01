@@ -34,9 +34,11 @@ import {
   CHIP_SHAPES,
   chipContainer,
   chipCornerRadius,
+  chipFocusIndicator,
   chipIconSize,
   chipShape,
   chipShapeMotion,
+  type ChipTokenTrees,
 } from "../../../src/components/chip/index";
 import {
   ASSIST_CHIP_TOKEN_NAME,
@@ -721,4 +723,42 @@ test("data pins: behavior + motion (press routing, a11y delta, the check springs
   expect(motion.shapeMorph.shape).toBe("medium");
   expect(motion.shapeMorph.selectedShape).toBe("full");
   expect(motion.shapeMorph.pressedShape).toBe("small");
+});
+
+test("focus indicator: the unpublished sys values draw no ring; assigned thickness/offset wire the nsh outline channel", () => {
+  // Defaults are the hub's sys references, whose numeric values are absent
+  // from both pinned snapshots (sys.json focusIndicator note): every set
+  // resolves to no outline and the focus state layer stays the cue.
+  expect(chipFocusIndicator(TREE, "assist")).toEqual({});
+  expect(chipFocusIndicator(TREE, "filter")).toEqual({});
+  expect(chipFocusIndicator(TREE, "input")).toEqual({});
+  expect(chipFocusIndicator(TREE, "suggestion")).toEqual({});
+
+  // A theme assignment at the published rows is CONSUMED: nsh's outline is
+  // the native channel for a line OUTSIDE the chip's own outline row (a
+  // borderWidth would replace it), so the ring never eats the container.
+  const ring = (thickness: number, offset: number, color: string) => ({
+    thickness: () => thickness,
+    outline: { offset: () => offset },
+    color: () => color,
+  });
+  const stub = (assist: unknown, filter: unknown) =>
+    ({
+      assist: { focus: { indicator: assist } },
+      filter: { focus: { indicator: filter } },
+    }) as unknown as ChipTokenTrees;
+  expect(chipFocusIndicator(stub(ring(3, 2, "#6750a4"), ring(4, 1, "#ff0000")), "assist")).toEqual({
+    outlineWidth: 3,
+    outlineOffset: 2,
+    outlineColor: "#6750a4",
+    outlineStyle: "solid",
+  });
+  // Each set reads its OWN focus.indicator rows (a filter override must not
+  // leak into the assist chip).
+  expect(chipFocusIndicator(stub(ring(3, 2, "#6750a4"), ring(4, 1, "#ff0000")), "filter")).toEqual({
+    outlineWidth: 4,
+    outlineOffset: 1,
+    outlineColor: "#ff0000",
+    outlineStyle: "solid",
+  });
 });

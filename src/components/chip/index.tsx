@@ -47,9 +47,11 @@
  *   selected/unselected COLORS while keeping the variant's own form ladder
  *   (recorded in the JSON's apiMapping). `selected` on input uses the input
  *   set's own rows.
- * - Unconsumed rows: `dragged.*` (no drag interaction), `focus.indicator.*`
- *   (NULL sys thickness/offset; the chip draws the focus layer only) and
- *   `withAvatar.*` (no avatar slot) — documented in ./tokens.json.
+ * - Unconsumed rows: `dragged.*` (no drag interaction) and `withAvatar.*`
+ *   (no avatar slot) — documented in ./tokens.json. `focus.indicator.*` is
+ *   WIRED through the native outline channel (`chipFocusIndicator`): the sys
+ *   thickness/offset rows are the pinned nulls, so the default draws no ring
+ *   and a theme assignment does.
  *
  * ── Single press-feedback strategy (Button precedent) ──────────────────
  * The chip root is the press host: Android draws the native
@@ -307,6 +309,33 @@ export function chipContainer(
   if (variant === "input") return trees.input.container();
   if (variant === "suggestion") return trees.suggestion.container();
   return trees.assist.container();
+}
+
+/** The hub's `focus.indicator.*` ring of one variant's set as an nsh OUTLINE —
+ * the native channel for a line OUTSIDE the border (the Switch/Carousel/Tabs
+ * precedent; never a `borderWidth`, which would eat into the chip's own
+ * outline row). The pinned snapshots publish no numeric thickness/offset, so
+ * the sys rows read `null` and no ring is drawn — the focus state layer stays
+ * the cue. A theme that assigns the two rows gets a real ring here: the
+ * channel is wired, not an inert null. Call it inside a JSX style expression
+ * so a scope change re-resolves the rows. */
+export function chipFocusIndicator(trees: ChipTokenTrees, variant: ChipVariant = "assist"): ViewStyle {
+  const indicator = variant === "filter"
+    ? trees.filter.focus.indicator
+    : variant === "input"
+      ? trees.input.focus.indicator
+      : variant === "suggestion"
+        ? trees.suggestion.focus.indicator
+        : trees.assist.focus.indicator;
+  const thickness = indicator.thickness();
+  const offset = indicator.outline.offset();
+  if (thickness === null || offset === null) return {};
+  return {
+    outlineWidth: thickness,
+    outlineColor: indicator.color(),
+    outlineOffset: offset,
+    outlineStyle: "solid",
+  };
 }
 
 /** The 18dp icon-size row of one variant's set (assist/suggestion/filter print
@@ -1043,6 +1072,9 @@ export function Chip(props: ChipProps) {
         // hover), so this is the focus row's own opacity + elevation.
         backgroundColor: layerBackground(colors().stateLayerOpacity),
         boxShadow: colors().focusElevation.boxShadow ?? undefined,
+        // The hub's focus.indicator.* ring on the native outline channel
+        // ({} while the sys thickness/offset rows are the pinned nulls).
+        ...chipFocusIndicator(trees, variant()),
       }}
       disabledStyle={elevated() ? { boxShadow: "none" } : {}}
     >
