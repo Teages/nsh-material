@@ -7,10 +7,10 @@
  * by the fixture's real layout; no prose or prop pins.
  *
  * Platform note: Compose ships no docked toolbar (androidx FloatingToolbar
- * is the only toolbar there), so the geometry rows are pinned from
- * floating-toolbar.json's `docked` block and the applied color tables from
- * the md.comp.docked-toolbar.* token DEFINITIONS in
- * ./docked-toolbar/tokens.ts (hub specs.md/guidelines.md); the renderer
+ * is the only toolbar there), so the hub rows are pinned from the SHARED
+ * md.comp.toolbar.* token DEFINITIONS in ./docked-toolbar/tokens.ts (hub
+ * specs.md/guidelines.md); the non-token measurements (item cell, arrangement
+ * mapping, exit motion) stay in ./docked-toolbar/tokens.json. The renderer
  * behavior is verified headlessly. Container pixels and the exit transform
  * itself remain visual/CDP evidence (headless exposes no bounds reads and
  * never paints View backgrounds).
@@ -18,15 +18,19 @@
 
 import { expect, open, test } from "nsh/test";
 
-import ftData from "../../../src/components/docked-toolbar/tokens.json";
+import { componentTokenTree } from "../../../src/foundation/component-tokens";
+import { tokenPath } from "../../../src/foundation/material-theme";
+import { cornerRadius } from "../../../src/foundation/theme";
+import dkData from "../../../src/components/docked-toolbar/tokens.json";
 import {
   dockedToolbarColors,
   dockedToolbarJustifyContent,
   dockedToolbarOverflowCapacity,
 } from "../../../src/components/docked-toolbar/index";
 import {
-  DOCKED_TOOLBAR_DISABLED_OPACITY,
-  DOCKED_TOOLBAR_TOKENS,
+  TOOLBAR_DISABLED_OPACITY,
+  TOOLBAR_TOKEN_NAME,
+  TOOLBAR_TOKENS,
 } from "../../../src/components/docked-toolbar/tokens";
 
 const LIGHT = {
@@ -63,21 +67,13 @@ function parseRuntime(app: any, hidden: number, ids: string[]) {
 }
 
 interface DockedJson {
-  container: {
-    height: number;
-    leadingSpace: number;
-    trailingSpace: number;
-    maxSpacing: number;
-    minSpacing: number;
-    shape: string;
-  };
-  item: { iconSize: number; cell: number; shape: string };
+  item: { iconSize: number; cell: number; shape: string; labelRole: string };
   arrangement: Record<string, string>;
-  fab: { gap: number; size: number };
+  fabFallback: { width: number };
   exit: { hideDistance: number; durationMs: number };
 }
 
-const DOCKED = (ftData as unknown as { docked: DockedJson }).docked;
+const DOCKED_MEASUREMENTS = (dkData as unknown as { measurements: DockedJson }).measurements;
 
 test("arrangement resolver: start/center/end map to the flexbox main axis", () => {
   expect(dockedToolbarJustifyContent("start")).toBe("flex-start");
@@ -348,96 +344,228 @@ test("docked FAB slot measurement: a wider FAB recomputes the budget at the same
   expect(app.shows("id:dk-runtime-overflow")).toBe(true);
 });
 
-test("data: the docked rows pin the hub geometry (colors are component tokens)", () => {
-  // md.comp.toolbar.docked: 64dp high, 16/16 leading/trailing, 32 max /
-  // 4 min spacing, corner-none, surface-container.
-  expect(DOCKED.container.height).toBe(64);
-  expect(DOCKED.container.leadingSpace).toBe(16);
-  expect(DOCKED.container.trailingSpace).toBe(16);
-  expect(DOCKED.container.maxSpacing).toBe(32);
-  expect(DOCKED.container.minSpacing).toBe(4);
-  expect(DOCKED.container.shape).toBe("none");
-  expect("color" in DOCKED.container).toBe(false);
-  // Shared standard button treatment: 24dp icon in a 48dp touch target.
-  expect(DOCKED.item.iconSize).toBe(24);
-  expect(DOCKED.item.cell).toBe(48);
-  // Arrangements are the flexbox ends; the FAB gap and exit motion are
-  // the JSON's recorded house projections (hub/androidx-silent).
-  expect(DOCKED.arrangement.start).toBe("flex-start");
-  expect(DOCKED.arrangement.center).toBe("center");
-  expect(DOCKED.arrangement.end).toBe("flex-end");
-  expect(DOCKED.fab.gap).toBe(8);
-  expect(DOCKED.fab.size).toBe(56);
-  expect(DOCKED.exit.hideDistance).toBe(64);
-  expect(DOCKED.exit.durationMs).toBe(200);
-  // The applied color tables are component tokens now (pinned by the
-  // token-definition test below) — the JSON carries no color column.
-  expect("color" in DOCKED).toBe(false);
-
-  // The overflow rule itself is the floating-toolbar set's row; its pins
-  // live in ../floating-toolbar/floating-toolbar.test.tsx.
-  expect((ftData as unknown as { docked: { $comment: string } }).docked.$comment).toContain(
-    "Compose ships NO docked/plain Toolbar",
-  );
+test("data: the docked/non-token measurements stay in the JSON (no hub row duplicates)", () => {
+  // Every hub ROW is a component token in ./tokens.ts now; the JSON keeps the
+  // androidx/house measurements only.
+  expect(DOCKED_MEASUREMENTS.item.iconSize).toBe(24);
+  expect(DOCKED_MEASUREMENTS.item.cell).toBe(48);
+  expect(DOCKED_MEASUREMENTS.item.shape).toBe("full");
+  expect(DOCKED_MEASUREMENTS.item.labelRole).toBe("labelMedium");
+  // Arrangements are the flexbox ends; the FAB gap/fallback and the exit
+  // motion are house projections (hub/androidx-silent).
+  expect(DOCKED_MEASUREMENTS.arrangement.start).toBe("flex-start");
+  expect(DOCKED_MEASUREMENTS.arrangement.center).toBe("center");
+  expect(DOCKED_MEASUREMENTS.arrangement.end).toBe("flex-end");
+  expect(DOCKED_MEASUREMENTS.fabFallback.width).toBe(56);
+  expect(DOCKED_MEASUREMENTS.exit.hideDistance).toBe(64);
+  expect(DOCKED_MEASUREMENTS.exit.durationMs).toBe(200);
+  const raw = dkData as unknown as Record<string, unknown>;
+  // The hub geometry lives in the token tree; the JSON carries provenance,
+  // measurements, behaviors and retired rows only.
+  expect("docked" in raw).toBe(false);
+  expect("container" in raw).toBe(false);
+  expect("item" in raw).toBe(false);
+  expect("deprecated" in raw).toBe(true);
+  expect("notExposed" in raw).toBe(true);
 });
 
-test("token definitions: the standard/vibrant color tables are md.comp.docked-toolbar.* tokens", () => {
-  // The definition is pure data — walkable without a mounted app (the
-  // component-tokens.test.tsx pattern). Role and alpha values resolve only
-  // inside a mounted app, so they are probed through the fixture above
-  // (probe-dk-*); here the definition is pinned shape-wise.
+/** The 33 rows each color configuration publishes (hub table order). */
+const COLOR_ROWS = [
+  "container.color",
+  "container.shape",
+  "button.container.color",
+  "selected.button.container.color",
+  "icon.color",
+  "selected.icon.color",
+  "labelText.color",
+  "selected.labelText.color",
+  "disabled.icon.color",
+  "disabled.icon.opacity",
+  "disabled.labelText.color",
+  "disabled.labelText.opacity",
+  ...["hovered", "focused", "pressed"].flatMap((state) => [
+    `${state}.stateLayer.color`,
+    `selected.${state}.stateLayer.color`,
+    `${state}.stateLayer.opacity`,
+    `${state}.icon.color`,
+    `selected.${state}.icon.color`,
+    `${state}.labelText.color`,
+    `selected.${state}.labelText.color`,
+  ]),
+];
+
+const DOCKED_ROWS = [
+  "container.color",
+  "container.height",
+  "container.leadingSpace",
+  "container.trailingSpace",
+  "container.maxSpacing",
+  "container.minSpacing",
+  "container.shape",
+];
+
+const FLOATING_ROWS = [
+  "standard.container.color",
+  "vibrant.container.color",
+  "vibrant.button.unselected.icon.color",
+  "vibrant.button.unselected.text.color",
+  "vibrant.button.selected.icon.color",
+  "vibrant.button.selected.text.color",
+  "vibrant.button.selected.container.color",
+  "container.height",
+  "horizontal.container.height",
+  "vertical.container.width",
+  "container.leadingSpace",
+  "container.trailingSpace",
+  "container.externalPadding",
+  "horizontal.container.externalSpace",
+  "vertical.container.externalSpace",
+  "container.betweenSpace",
+  "container.shape",
+  "container.elevation",
+];
+
+const FAB_ROWS = [
+  "betweenSpace",
+  "standard.container.color",
+  "standard.icon.color",
+  "vibrant.container.color",
+  "vibrant.icon.color",
+  "container.height",
+  "container.width",
+  "icon.size",
+  "container.shape",
+  "container.elevation",
+  "medium.container.height",
+  "medium.container.width",
+  "medium.icon.size",
+  "medium.container.shape",
+  "medium.container.elevation",
+];
+
+const ITEM_ROWS = [
+  "labelText.font",
+  "labelText.size",
+  "labelText.lineHeight",
+  "labelText.tracking",
+  "labelText.weight",
+  "labelText.type",
+];
+
+/** Every leaf path of a definition object, without the namespace prefix. */
+function relativeLeafPaths(defaults: Record<string, unknown>): string[] {
   const paths: string[] = [];
-  const leafKinds: Record<string, string> = {};
-  const kind = (value: unknown): string =>
-    typeof value === "function"
-      ? "reference"
-      : value !== null && typeof value === "object" && "derive" in value
-        ? "derive"
-        : "literal";
   const walk = (group: Record<string, unknown>, prefix: string[]) => {
     for (const key of Object.keys(group)) {
       const value = group[key];
       if (value !== null && typeof value === "object" && !("derive" in value)) {
         walk(value as Record<string, unknown>, [...prefix, key]);
       } else {
-        const path = prefix.concat(key).join(".");
-        paths.push(path);
-        leafKinds[path] = kind(value);
+        paths.push(prefix.concat(key).join("."));
       }
     }
   };
-  walk(DOCKED_TOOLBAR_TOKENS as Record<string, unknown>, ["comp", "docked-toolbar"]);
-  // Two color configurations, each with the bar/item fill + content + state
-  // layer, the selected pill row and the disabled content/opacity pair.
-  const rows = ["container", "content", "stateLayer", "selected.container",
-    "selected.content", "selected.stateLayer", "disabled.content", "disabled.opacity"];
-  expect(paths.sort()).toEqual(
-    ["standard", "vibrant"]
-      .flatMap((variant) =>
-        rows.map((row) => `comp.docked-toolbar.${variant}.${row}`),
-      )
-      .sort(),
+  walk(defaults, []);
+  return paths;
+}
+
+test("data pins: every hub row of the five md.comp.toolbar sets is an addressable token", () => {
+  // The DEFINITION is pure data — walkable without a mounted app. The values
+  // resolve inside a mounted app (probed through the fixture above).
+  const raw = TOOLBAR_TOKENS as unknown as Record<string, Record<string, unknown>>;
+  expect(relativeLeafPaths(raw.standard).sort()).toEqual([...COLOR_ROWS].sort());
+  expect(relativeLeafPaths(raw.vibrant).sort()).toEqual([...COLOR_ROWS].sort());
+  expect(relativeLeafPaths(raw.docked).sort()).toEqual([...DOCKED_ROWS].sort());
+  const floatingRaw = raw.floating as Record<string, unknown>;
+  const { fab: fabRaw, ...floatingWithoutFab } = floatingRaw;
+  expect(relativeLeafPaths(floatingWithoutFab).sort()).toEqual([...FLOATING_ROWS].sort());
+  expect(relativeLeafPaths(fabRaw as Record<string, unknown>).sort()).toEqual([...FAB_ROWS].sort());
+  expect(relativeLeafPaths(raw.item).sort()).toEqual([...ITEM_ROWS].sort());
+
+  // The paths are the override keys and all sit under the hub namespace.
+  const t = componentTokenTree(TOOLBAR_TOKENS, null, TOOLBAR_TOKEN_NAME);
+  expect(tokenPath(t.standard.container.color)).toBe("comp.toolbar.standard.container.color");
+  expect(tokenPath(t.standard.selected.button.container.color)).toBe(
+    "comp.toolbar.standard.selected.button.container.color",
   );
-  for (const variant of ["standard", "vibrant"]) {
-    for (const row of ["container", "content", "stateLayer", "selected.container",
-      "selected.content", "selected.stateLayer"]) {
-      expect(leafKinds[`comp.docked-toolbar.${variant}.${row}`]).toBe("reference");
-    }
-    // disabled.icon/label-text.color = on-surface @0.38 in BOTH sets; the
-    // element-icon fade keeps the plain literal.
-    expect(leafKinds[`comp.docked-toolbar.${variant}.disabled.content`]).toBe("derive");
-    expect(leafKinds[`comp.docked-toolbar.${variant}.disabled.opacity`]).toBe("literal");
-  }
-  const def = DOCKED_TOOLBAR_TOKENS as unknown as Record<
-    "standard" | "vibrant",
-    { disabled: { content: unknown; opacity: number } }
-  >;
-  expect(def.standard.disabled.opacity).toBe(0.38);
-  expect(def.vibrant.disabled.opacity).toBe(0.38);
-  expect(def.standard.disabled.opacity).toBe(DOCKED_TOOLBAR_DISABLED_OPACITY);
-  // No disabled container row exists in either set (the item keeps its
-  // per-state fill) — the resolver reports the enabled row's fill.
-  for (const variant of ["standard", "vibrant"] as const) {
-    expect("container" in (def[variant].disabled as unknown as Record<string, unknown>)).toBe(false);
-  }
+  expect(tokenPath(t.standard.hovered.stateLayer.opacity)).toBe(
+    "comp.toolbar.standard.hovered.stateLayer.opacity",
+  );
+  expect(tokenPath(t.standard.selected.pressed.stateLayer.color)).toBe(
+    "comp.toolbar.standard.selected.pressed.stateLayer.color",
+  );
+  expect(tokenPath(t.vibrant.selected.icon.color)).toBe(
+    "comp.toolbar.vibrant.selected.icon.color",
+  );
+  expect(tokenPath(t.docked.container.height)).toBe("comp.toolbar.docked.container.height");
+  expect(tokenPath(t.docked.container.maxSpacing)).toBe(
+    "comp.toolbar.docked.container.maxSpacing",
+  );
+  expect(tokenPath(t.floating.horizontal.container.height)).toBe(
+    "comp.toolbar.floating.horizontal.container.height",
+  );
+  expect(tokenPath(t.floating.vertical.container.width)).toBe(
+    "comp.toolbar.floating.vertical.container.width",
+  );
+  expect(tokenPath(t.floating.fab.betweenSpace)).toBe("comp.toolbar.floating.fab.betweenSpace");
+  expect(tokenPath(t.item.labelText.type)).toBe("comp.toolbar.item.labelText.type");
+
+  // The docked rows the renderer reads are field-exact.
+  expect(t.docked.container.height()).toBe(64);
+  expect(t.docked.container.leadingSpace()).toBe(16);
+  expect(t.docked.container.trailingSpace()).toBe(16);
+  expect(t.docked.container.maxSpacing()).toBe(32);
+  expect(t.docked.container.minSpacing()).toBe(4);
+  expect(t.docked.container.shape()).toBe("none");
+  // The floating FAB gap + fallback width the docked capacity reserves.
+  expect(t.floating.fab.betweenSpace()).toBe(8);
+  expect(t.floating.fab.container.width()).toBe(56);
+  // corner.full is container-relative: half the 64dp bar height.
+  expect(cornerRadius(t.standard.container.shape(), t.docked.container.height())).toBe(32);
+  expect(cornerRadius(t.vibrant.container.shape(), t.docked.container.height())).toBe(32);
+
+  // The disabled rows split color + opacity (the resolver composes them).
+  expect(t.standard.disabled.icon.opacity()).toBe(TOOLBAR_DISABLED_OPACITY);
+  expect(t.vibrant.disabled.labelText.opacity()).toBe(TOOLBAR_DISABLED_OPACITY);
+});
+
+test("token definitions: every leaf is a reference/derive/literal, no legacy row names", () => {
+  const kind = (value: unknown): string =>
+    typeof value === "function"
+      ? "reference"
+      : value !== null && typeof value === "object" && "derive" in value
+        ? "derive"
+        : "literal";
+  const raw = TOOLBAR_TOKENS as unknown as Record<string, Record<string, unknown>>;
+  // Color rows are role references; the typography aggregate is a derive;
+  // geometry/shape/elevation rows are references or literals.
+  expect(kind((raw.standard.container as any).color)).toBe("reference");
+  expect(kind((raw.standard.selected as any).icon.color)).toBe("reference");
+  expect(kind((raw.standard.hovered as any).stateLayer.opacity)).toBe("reference");
+  expect(kind((raw.standard.disabled as any).icon.opacity)).toBe("literal");
+  expect(kind((raw.item.labelText as any).type)).toBe("derive");
+  expect(kind((raw.item.labelText as any).size)).toBe("reference");
+  expect(kind((raw.floating.container as any).elevation)).toBe("reference");
+  expect(
+    kind(((raw.floating as Record<string, any>).fab.medium.container as any).elevation),
+  ).toBe("reference");
+  // The namespace never uses the retired row segments (`content`).
+  expect(relativeLeafPaths(raw.standard)).not.toContain("content");
+  expect(relativeLeafPaths(raw.vibrant)).not.toContain("content");
+});
+
+test("theme override: the derived label aggregate, a docked geometry row and a state row reach their consumers", async () => {
+  const app = await open("../../../playground/fixtures/docked-toolbar-override.tsx");
+  // The derived label aggregate sees the overridden column …
+  expect(app.texts()).toContain("15");
+  // … the real expanded label span carries it while the untouched columns stay
+  // at their sys rows (label-medium 12/16, w500).
+  const span = app.spanStyle("id:fto >> text:Home");
+  expect(span.fontSize).toBe(15);
+  expect(span.fontWeight).toBe(500);
+  // The overridden docked height row reaches the REAL measured frame.
+  await app.waitUntil(() => app.texts().some((text) => text === "320x72"));
+  // The overridden hover opacity composes at THAT row's alpha:
+  // on-surface-variant #49454f @0.2 = #49454f33.
+  expect(app.texts()).toContain("#49454f33");
 });

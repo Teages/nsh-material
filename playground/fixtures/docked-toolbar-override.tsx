@@ -1,0 +1,101 @@
+/**
+ * Theme-override fixture for the toolbar family suites
+ * (tests/components/docked-toolbar/docked-toolbar.test.tsx): the shared
+ * `comp.toolbar` tree under an app theme that overrides ONE column of the
+ * (house-extension) label TYPOGRAPHY row (`item.labelText.size`), one geometry
+ * row (`docked.container.height`) and one interaction row
+ * (`standard.hovered.stateLayer.opacity`).
+ *
+ * The point is that the derived aggregate and the geometry are live:
+ * `item.labelText.type` is DERIVED from the five column rows, so the column
+ * override must reach the exact TextStyle the real expanded label receives; the
+ * docked height override must reach the real measured frame; and the state row
+ * opacity must compose at that row's alpha. A dead aggregate / a JSON literal
+ * would keep 12 / 64 / 0.08 here.
+ */
+
+import { mount, Text, View, signal } from "nsh";
+
+import {
+  DockedToolbar,
+  FloatingToolbar,
+  TOOLBAR_TOKENS,
+  defineMaterialTheme,
+  useCompTokens,
+  withAlpha,
+  type ToolbarTokenContract,
+} from "../../src";
+
+const app = defineMaterialTheme<{ toolbar: ToolbarTokenContract }>({
+  comp: { toolbar: TOOLBAR_TOKENS },
+});
+
+/** Distinctive values so no assertion can coincide with the defaults
+ * (12pt / 64dp / 0.08). */
+const OVERRIDDEN_LABEL_SIZE = 15;
+const OVERRIDDEN_DOCKED_HEIGHT = 72;
+const OVERRIDDEN_HOVER_OPACITY = 0.2;
+
+/** The probes read the tree in the OVERRIDING scope (a child of Provider). */
+function Probes() {
+  const tokens = useCompTokens<ToolbarTokenContract>("toolbar", TOOLBAR_TOKENS);
+  return (
+    <View>
+      {/* The derived aggregate. */}
+      <Text testID="override-label-size">{`${tokens.item.labelText.type().fontSize}`}</Text>
+      {/* The state-layer opacity has no span channel of its own: print the
+          composed layer color at that alpha, which is exactly the row's
+          channel composition. */}
+      <Text testID="override-hover">
+        {withAlpha(
+          tokens.standard.hovered.stateLayer.color(),
+          tokens.standard.hovered.stateLayer.opacity(),
+        )}
+      </Text>
+      {/* The geometry row the docked bar reads. */}
+      <Text testID="override-docked-height">{`${tokens.docked.container.height()}`}</Text>
+    </View>
+  );
+}
+
+function Demo() {
+  const frame = signal("");
+  return (
+    <app.Provider
+      overrides={{
+        comp: {
+          toolbar: {
+            item: { labelText: { size: OVERRIDDEN_LABEL_SIZE } },
+            docked: { container: { height: OVERRIDDEN_DOCKED_HEIGHT } },
+            standard: {
+              hovered: { stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY } },
+            },
+          },
+        },
+      }}
+    >
+      <View>
+        <Probes />
+        <View style={{ width: 320 }} testID="dto-host">
+          <DockedToolbar
+            testID="dto"
+            items={[{ id: "home", label: "Home", icon: "home" }]}
+            value="home"
+            onLayout={(bounds) => frame.set(`${bounds.size.width}x${bounds.size.height}`)}
+          />
+        </View>
+        <Text testID="dto-frame">{frame()}</Text>
+        {/* Expanded so the label span is real (the floating family consumes the
+            label typography row the docked family does not render). */}
+        <FloatingToolbar
+          testID="fto"
+          expanded
+          items={[{ id: "home", label: "Home", icon: "home" }]}
+          value="home"
+        />
+      </View>
+    </app.Provider>
+  );
+}
+
+mount(Demo);

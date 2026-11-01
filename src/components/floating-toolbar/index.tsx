@@ -1,9 +1,40 @@
 /**
  * MD3 Expressive floating toolbar for nsh, rebuilt on the token-data
- * architecture (L1 ./floating-toolbar/tokens.ts + ./tokens.json
- * + sys.json → L2 ../../foundation/theme.ts → this renderer; ../button-group/index.tsx is the closest
- * anchor — the same one-LayoutAnimation machinery and per-item press hosts,
- * ../button/index.tsx the reference implementation).
+ * architecture (L1 the SHARED toolbar token tree
+ * ../docked-toolbar/tokens.ts, re-exported by ./floating-toolbar/tokens.ts,
+ * plus the non-token ./tokens.json + sys.json → L2
+ * ../../foundation/theme.ts → this renderer; ../button-group/index.tsx is the
+ * closest anchor — the same one-LayoutAnimation machinery and per-item press
+ * hosts, ../button/index.tsx the reference implementation).
+ *
+ * The hub ships docked and floating toolbars as ONE component
+ * (`md.comp.toolbar`), so the definition lives once (namespace
+ * `comp.toolbar.*`, registration key "toolbar"); this renderer consumes the
+ * `floating.*`, `floating.fab.*` and `standard.*` rows.
+ *
+ * ── Rows this renderer consumes ──────────────────────────────────────────
+ * - `floating.horizontal.container.height` / `floating.vertical.container.width`:
+ *   the 64dp cross size; `floating.container.{leadingSpace,trailingSpace,
+ *   betweenSpace,shape,elevation}`: the content paddings, gap, corner-full
+ *   radius and level3 elevation.
+ * - `standard.container.color`: the bar fill (the floating family always
+ *   renders the standard color configuration).
+ * - `standard.button.container.color` (unselected pill) and
+ *   `standard.selected.button.container.color` (selected pill).
+ * - `standard.{icon,labelText}.color` + `standard.selected.*`: icon and
+ *   expanded-label colors.
+ * - `standard.<hovered|focused|pressed>.stateLayer.{color,opacity}` (+ the
+ *   `selected.*` color rows): the flat hover/focus blends and the pressed
+ *   ripple/ink.
+ * - `standard.disabled.{icon,labelText}.{color,opacity}`: the composed @0.38
+ *   content.
+ * - `item.labelText.*` (HOUSE EXTENSION): the expanded labels' five typography
+ *   columns + the derived `type` aggregate.
+ *
+ * Rows NOT read here are documented in the owner's JSON (deprecated duplicates,
+ * external positioning spaces, the caller-Fab rows); the deprecated
+ * `floating.{standard,vibrant}.*` duplicates and `floating.container.height`
+ * stay addressable but unread.
  *
  * ── What this component IS (public contract unchanged) ────────────────
  * A contextual action pill that floats above content: `direction`
@@ -25,27 +56,29 @@
  * elevation level3 (hub floating set; the androidx defaults read Level0
  * with "TODO read from token" comments — the hub wins).
  *
- * ── Where every value comes from (floating-toolbar.json cites) ────────
- * - Container: 64dp cross-size, 8dp content padding (androidx
- *   ContentPadding = 8 all around), 4dp between-space, corner-full,
- *   level3 elevation, surface-container fill (md.comp.toolbar.floating +
- *   standard.container.color).
+ * ── Where every value comes from ──────────────────────────────────────
+ * - Container: `floating.horizontal.container.height` /
+ *   `floating.vertical.container.width` (64dp), `floating.container.
+ *   leadingSpace`/`trailingSpace` (8/8), `betweenSpace` (4), `shape`
+ *   (corner.full) and `elevation` (level3). androidx's symmetric
+ *   ContentPadding 8dp (top/bottom) and the 48dp item cell are the JSON
+ *   measurements.
  * - Items: 24dp icons in 48dp pills (androidx ContentPadding kdoc: 24dp
  *   icons in IconButtons meeting the 48dp minimum touch target; hub
  *   accessibility: "All elements need a minimum 48x48dp target area";
  *   guidelines: no square icon buttons in floating toolbars → corner-
  *   full pills). Expanded labeled metrics (8dp icon-label gap and side
- *   padding, vertical stack gap 4, label-md) are hub-silent house
- *   projections recorded in the JSON.
- * - Colors: COMPONENT TOKENS (md.comp.floating-toolbar.*) in
- *   ./floating-toolbar/tokens.ts — the standard set: unselected content
- *   on-surface-variant over the surface-container fill, selected content
- *   on-secondary-container over secondary-container, disabled content
- *   on-surface @0.38 (the container keeps its per-state fill; the
+ *   padding, vertical stack gap 4) are hub-silent house projections
+ *   recorded in the JSON.
+ * - Colors: the standard set's rows in the shared token tree — unselected
+ *   content on-surface-variant over the surface-container fill, selected
+ *   content on-secondary-container over secondary-container, disabled
+ *   content on-surface @0.38 (the container keeps its per-state fill; the
  *   pre-rebuild whole-cell 38% fade is replaced by the token rows). State
- *   layers: on-surface-variant / on-secondary-container at the md.sys.state
- *   opacities (the pre-rebuild on-surface layer color is corrected to the
- *   token rows). The source deltas live in the token file's header.
+ *   layers: on-surface-variant / on-secondary-container at each state's own
+ *   md.sys.state opacity row. Labels use the house-extension
+ *   `item.labelText` (label-medium) row. The source deltas live in the
+ *   token file's header.
  * - Motion: the collapsed↔expanded morph is ONE LayoutAnimation spring —
  *   the fastSpatial projection (0.9 damping / 250ms, the button-group
  *   mapping; androidx's animationSpec() = FastSpatial) whose create/
@@ -89,45 +122,32 @@ import { Icon, type IconName } from "../../foundation/icon";
 import { Menu, MenuItem } from "../menu";
 import { createRipple } from "../../foundation/ripple";
 import {
-  STATE_LAYER_OPACITY,
-  type ElevationLevel,
   type SpringToken,
-  type TypeRole,
   cornerRadius,
-  elevationStyle,
   spring,
   springTransition,
-  stateLayerBackground,
-  typeStyle,
-  withAlpha,
 } from "../../foundation/theme";
 import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
 import {
-  FLOATING_TOOLBAR_TOKENS,
-  type FloatingToolbarTokenContract,
+  TOOLBAR_TOKEN_NAME,
+  TOOLBAR_TOKENS,
+  resolveToolbarItemColors,
+  type ToolbarResolvedItemColors,
+  type ToolbarTokenContract,
 } from "./tokens";
+import type {
+  FloatingToolbarIcon,
+  FloatingToolbarItem,
+  FloatingToolbarOverflowState,
+} from "../docked-toolbar/shared";
 import data from "./tokens.json";
 
 export * from "./tokens";
-
-/** An icon slot: a name from ./icon (sized + colored by the component)
- * or a caller-built element (caller owns size and color). */
-export type FloatingToolbarIcon = IconName | JSX.Element;
-
-export interface FloatingToolbarItem {
-  id: string;
-  /** Shown beside the icon while expanded (icons only while collapsed).
-   * Falls back into the item's accessible name. */
-  label?: string;
-  /** The action's icon: a name (recommended — colored per the selection
-   * and disabled states) or an element (caller owns its color). */
-  icon: FloatingToolbarIcon;
-  /** What screen readers read for the item (the collapsed pill is
-   * icon-only, so an accessible name is required). Falls back to
-   * `label`, then the icon name humanized ("arrow-back" → "arrow back").
-   */
-  accessibilityLabel?: string;
-}
+export type {
+  FloatingToolbarIcon,
+  FloatingToolbarItem,
+  FloatingToolbarOverflowState,
+} from "../docked-toolbar/shared";
 
 export interface FloatingToolbarProps {
   /** The actions, in order. */
@@ -176,14 +196,6 @@ export interface FloatingToolbarProps {
   onOverflowChange?: (state: FloatingToolbarOverflowState) => void;
 }
 
-/** What `onOverflowChange` reports: the trailing actions that do not fit
- * in the measured toolbar run. */
-export interface FloatingToolbarOverflowState {
-  visible: number;
-  hidden: number;
-  overflow: boolean;
-}
-
 /** The pure capacity resolver behind `overflow: "menu"`: how many leading
  * actions fit before the trailing overflow trigger. All lengths are in
  * points; `available` is the measured (or explicitly capped) main-axis
@@ -217,24 +229,21 @@ export function floatingToolbarOverflowCapacity(input: {
 
 /** Typed views over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests). */
+/** Non-token measurements (androidx/house projections; see ./tokens.json).
+ * The hub's own geometry rows are component tokens in ./tokens.ts. */
 interface ContainerData {
-  crossSize: number;
   contentPadding: number;
-  betweenSpace: number;
-  shape: "full";
-  elevation: ElevationLevel;
 }
 interface ItemsData {
   iconSize: number;
   cell: number;
   shape: "full";
-  typeRole: TypeRole;
   expandedIconLabelSpace: number;
   expandedPadding: number;
   expandedStackSpace: number;
 }
-const CONTAINER = data.container as unknown as ContainerData;
-const ITEMS = data.items as unknown as ItemsData;
+const CONTAINER = data.measurements as unknown as ContainerData;
+const ITEMS = (data.measurements as unknown as { items: ItemsData }).items;
 
 /** The expand-morph spring projection (the JSON's motion.expandMorph):
  * ONE LayoutAnimation config — AnimatedValue cannot bind width/height,
@@ -260,45 +269,27 @@ const EXPAND_LAYOUT_SPRING: import("nsh").LayoutAnimationConfig = {
  * render the ported ./ripple ink (see the header). */
 const IS_ANDROID = platform.os === "android";
 
-/** The colors of one item for a selection/disabled state, read from the
- * component token tree (md.comp.floating-toolbar.*) — null = no container
- * override (the disabled row has none, so the item keeps its per-state fill).
+/** The colors of one item for a selection/disabled state, read from the shared
+ * `md.comp.toolbar.standard` color set (the floating family has no colorway
+ * prop, so it always renders the standard configuration).
  *
  * `tokens` is the tree the caller bound in its body (./component-tokens'
- * `useCompTokens("floating-toolbar", FLOATING_TOOLBAR_TOKENS)`); it is REQUIRED, so the
- * resolver never binds a tree itself and a caller cannot observe a different
- * value than the one painted.
+ * `useCompTokens("toolbar", TOOLBAR_TOKENS)`); it is REQUIRED, so the resolver
+ * never binds a tree itself and a caller cannot observe a different value than
+ * the one painted.
  *
  * Exported because the headless tests can only read TEXT spans (spanStyle):
  * the fixture binds probe Texts to this same resolver — the CDP probe is the
- * visual cross-check. Pure token reads: call it inside
- * JSX/computed when it must be reactive. */
+ * visual cross-check. Pure token reads: call it inside JSX/computed when it
+ * must be reactive. */
 export function floatingToolbarColors(
   state: {
     selected?: boolean;
     disabled?: boolean;
   },
-  tokens: ComponentTokenTree<FloatingToolbarTokenContract>,
-): { container: string | null; content: string; stateLayer: string } {
-  const selected = state.selected ?? false;
-  // The per-state rows (the disabled branch keeps the same container and
-  // reports the layer for completeness — the engine skips hover/focus/active
-  // while disabled).
-  const row = selected ? tokens.selected : tokens.unselected;
-  if (state.disabled) {
-    return {
-      // No disabled container row: the item keeps its per-state fill.
-      container: row.container(),
-      content: tokens.disabled.content(),
-      // Unused while disabled; reported for completeness.
-      stateLayer: row.stateLayer(),
-    };
-  }
-  return {
-    container: row.container(),
-    content: row.content(),
-    stateLayer: row.stateLayer(),
-  };
+  tokens: ComponentTokenTree<ToolbarTokenContract>,
+): ToolbarResolvedItemColors {
+  return resolveToolbarItemColors(tokens.standard, state);
 }
 
 /** Renders an icon slot per the icon contract (name → sized + colored
@@ -335,9 +326,9 @@ function FloatingToolbarRow(props: {
   onPress: (id: string) => void;
 }) {
   const ripple = createRipple();
-  /** The row's own component tokens (md.comp.floating-toolbar.*), bound to
-   * the nearest theme — a row renders unregistered through its defaults. */
-  const tokens = useCompTokens<FloatingToolbarTokenContract>("floating-toolbar", FLOATING_TOOLBAR_TOKENS);
+  /** The row's own component tokens (md.comp.toolbar.*), bound to the nearest
+   * theme — a row renders unregistered through its defaults. */
+  const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS);
   const label = () => props.item().label;
   // Accessible name in BOTH states (collapsed pill is icon-only):
   // explicit `accessibilityLabel` > `label` > icon NAME humanized
@@ -354,10 +345,6 @@ function FloatingToolbarRow(props: {
       { selected: props.selected(), disabled: props.disabled() },
       tokens,
     );
-  /** The flat state-layer for hover/focus: pre-blended into the opaque
-   * per-state fill (theme stateLayerBackground). */
-  const layered = (alpha: number): string =>
-    stateLayerBackground(colors().container, colors().stateLayer, alpha);
   /** The label reveals only while expanded (the legacy labeled form; the
    * hub's expanded state reveals content). */
   const showLabel = () => props.expanded() && label() != null;
@@ -385,7 +372,7 @@ function FloatingToolbarRow(props: {
       onLayout={ripple.touchProps.onLayout}
       android={{
         ripple: {
-          color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+          color: colors().ripple,
           foreground: true,
         },
       }}
@@ -408,7 +395,7 @@ function FloatingToolbarRow(props: {
           flexDirection: props.horiz() ? "row" : "column",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: colors().container ?? undefined,
+          backgroundColor: colors().container,
           borderRadius: ITEMS.shape === "full" ? ITEMS.cell / 2 : 0,
           transitionProperty: "backgroundColor",
           ...springTransition(spring(MORPH_SPRING_TOKEN)),
@@ -416,8 +403,8 @@ function FloatingToolbarRow(props: {
           overflow: "hidden",
         },
       ]}
-      hoverStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.hover) }}
-      focusStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.focus) }}
+      hoverStyle={{ backgroundColor: colors().hoverBackground }}
+      focusStyle={{ backgroundColor: colors().focusBackground }}
     >
       {/* The pressed ink (non-Android): clipped by this item's own rounded
           frame; color = the item's state-layer color, selection-aware. */}
@@ -427,13 +414,15 @@ function FloatingToolbarRow(props: {
         ITEMS.iconSize,
         colors().content,
         props.disabled(),
-        tokens.disabled.opacity(),
+        tokens.standard.disabled.icon.opacity(),
       )}
       {showLabel() ? (
         <Text
           style={[
-            typeStyle(ITEMS.typeRole),
-            { color: colors().content, textAlign: props.horiz() ? undefined : "center" },
+            // (HOUSE EXTENSION) comp.toolbar.item.labelText.type — derived from
+            // the five label-medium column rows.
+            tokens.item.labelText.type(),
+            { color: colors().label, textAlign: props.horiz() ? undefined : "center" },
           ]}
         >
           {label() as string}
@@ -458,11 +447,9 @@ function FloatingToolbarOverflowTrigger(props: {
 }) {
   const open = signal(false);
   const ripple = createRipple();
-  /** The trigger's own component tokens (md.comp.floating-toolbar.*). */
-  const tokens = useCompTokens<FloatingToolbarTokenContract>("floating-toolbar", FLOATING_TOOLBAR_TOKENS);
+  /** The trigger's own component tokens (md.comp.toolbar.*). */
+  const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS);
   const colors = () => floatingToolbarColors({}, tokens);
-  const layered = (alpha: number): string =>
-    stateLayerBackground(colors().container, colors().stateLayer, alpha);
 
   return (
     <View
@@ -482,7 +469,7 @@ function FloatingToolbarOverflowTrigger(props: {
         onLayout={ripple.touchProps.onLayout}
         android={{
           ripple: {
-            color: withAlpha(colors().stateLayer, STATE_LAYER_OPACITY.pressed),
+            color: colors().ripple,
             foreground: true,
           },
         }}
@@ -491,12 +478,12 @@ function FloatingToolbarOverflowTrigger(props: {
           height: ITEMS.cell,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: colors().container ?? undefined,
+          backgroundColor: colors().container,
           borderRadius: ITEMS.cell / 2,
           overflow: "hidden",
         }}
-        hoverStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.hover) }}
-        focusStyle={{ backgroundColor: layered(STATE_LAYER_OPACITY.focus) }}
+        hoverStyle={{ backgroundColor: colors().hoverBackground }}
+        focusStyle={{ backgroundColor: colors().focusBackground }}
       >
         {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
         <Icon name="more-vert" size={ITEMS.iconSize} color={colors().content} />
@@ -535,10 +522,9 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   // const read once would keep the first direction forever).
   const horiz = () => props.direction !== "vertical";
   const mode = () => props.overflow ?? "none";
-  /** The toolbar's own component tokens (md.comp.floating-toolbar.*), bound
-   * to the nearest theme — an unregistered toolbar still renders its
-   * defaults. */
-  const tokens = useCompTokens<FloatingToolbarTokenContract>("floating-toolbar", FLOATING_TOOLBAR_TOKENS);
+  /** The toolbar's own component tokens (md.comp.toolbar.*), bound to the
+   * nearest theme — an unregistered toolbar still renders its defaults. */
+  const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS);
   // The measured main-axis run is the overflow input when the host does
   // not already pin `maxSize` (onLayout reports the real frame; the
   // demos' narrow/short boxes pass maxSize so hiding rows cannot feed
@@ -565,7 +551,10 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       available: availableMain(),
       itemMain: ITEMS.cell,
       overflowMain: ITEMS.cell,
-      betweenSpace: CONTAINER.betweenSpace,
+      // md.comp.toolbar.floating.container.between-space.
+      betweenSpace: tokens.floating.container.betweenSpace(),
+      // androidx's symmetric ContentPadding measurement (the hub publishes
+      // only the leading/trailing rows; see ./tokens.json measurements).
       padding: CONTAINER.contentPadding,
     });
   const visibleCount = () => (mode() === "menu" ? capacity() : props.items.length);
@@ -585,10 +574,13 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
     props.onOverflowChange?.({ visible, hidden, overflow: mode() === "menu" && hidden > 0 });
   });
 
-  // Body runs once: static data resolves at the module level; the radii
-  // derive from the pinned cross sizes (corner "full" = half the min
-  // side — exact numbers keep any radius transition step-free).
-  const containerRadius = cornerRadius(CONTAINER.shape, CONTAINER.crossSize);
+  // md.comp.toolbar.floating: 64dp horizontal height / vertical width and
+  // the container shape row (corner.full of the cross size).
+  const crossSize = () =>
+    horiz()
+      ? tokens.floating.horizontal.container.height()
+      : tokens.floating.vertical.container.width();
+  const containerRadius = () => cornerRadius(tokens.floating.container.shape(), crossSize());
   // The selection re-fill springs like every sibling's color morph.
   const colorMorph = springTransition(spring(MORPH_SPRING_TOKEN));
 
@@ -624,10 +616,10 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       }}
       style={[
         {
-          // The 64dp cross-axis token: height for rows, width for
-          // columns; the main axis hugs the items.
-          height: horiz() ? CONTAINER.crossSize : undefined,
-          width: horiz() ? undefined : CONTAINER.crossSize,
+          // The 64dp cross-axis token: height for rows, width for columns;
+          // the main axis hugs the items.
+          height: horiz() ? crossSize() : undefined,
+          width: horiz() ? undefined : crossSize(),
           // Overflow/scroll modes cap the main axis at the host's run.
           // An explicit maxSize is the stable input; without one the
           // measured frame is capped at 100% of the parent.
@@ -641,19 +633,26 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
               ? undefined
               : props.maxSize ?? "100%"
             : undefined,
-          // md.comp.toolbar.floating container.leading/trailing-space +
-          // the androidx top/bottom ContentPadding rows.
-          padding: CONTAINER.contentPadding,
+          // md.comp.toolbar.floating container.leading/trailing-space + the
+          // androidx top/bottom ContentPadding measurement.
+          paddingTop: CONTAINER.contentPadding,
+          paddingBottom: CONTAINER.contentPadding,
+          paddingLeft: tokens.floating.container.leadingSpace(),
+          paddingRight: tokens.floating.container.trailingSpace(),
           // md.comp.toolbar.floating container.between-space.
-          gap: CONTAINER.betweenSpace,
+          gap: tokens.floating.container.betweenSpace(),
           flexDirection: horiz() ? "row" : "column",
           // Hug the items: the container is only as big as needed
           // (guidelines Resizing/Floating) — never stretch to the parent.
           alignSelf: "flex-start",
           alignItems: "flex-start",
-          backgroundColor: tokens.container(),
-          borderRadius: containerRadius,
-          ...elevationStyle(CONTAINER.elevation),
+          // md.comp.toolbar.standard.container.color (the floating family's
+          // only color configuration) and floating.container.elevation.
+          backgroundColor: tokens.standard.container.color(),
+          borderRadius: containerRadius(),
+          // md.comp.toolbar.floating.container.elevation — the row's dp +
+          // nsh boxShadow channel (the hub's level3; androidx rests at 0).
+          boxShadow: tokens.floating.container.elevation().boxShadow ?? undefined,
           ...colorMorph,
         },
         props.style,
@@ -675,7 +674,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
           <View
             style={{
               flexDirection: horiz() ? "row" : "column",
-              gap: CONTAINER.betweenSpace,
+              gap: tokens.floating.container.betweenSpace(),
               alignItems: "flex-start",
             }}
           >

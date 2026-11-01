@@ -3,9 +3,9 @@
  * controlled expand/collapse cycle (labels enter/leave the tree), item
  * presses reported through onChange AND onItemPress, the selected pill's
  * real label colors, disabled gating, the vertical direction branch, the
- * icon contract (named + element), hub geometry/motion pinned from
- * floating-toolbar.json, the md.comp.floating-toolbar.* token DEFINITIONS
- * pinned shape-wise in ./floating-toolbar/tokens.ts, colors through the
+ * icon contract (named + element), hub geometry/motion pinned from the
+ * SHARED md.comp.toolbar.* token DEFINITIONS (re-exported by
+ * ./floating-toolbar/tokens.ts), colors through the
  * component's own `floatingToolbarColors` resolver (probe fixtures, tree
  * passed in), and theme-switch reactivity.
  *
@@ -26,12 +26,16 @@
 
 import { expect, open, test } from "nsh/test";
 
-import ftData from "../../../src/components/floating-toolbar/tokens.json";
+import { componentTokenTree } from "../../../src/foundation/component-tokens";
+import { tokenPath } from "../../../src/foundation/material-theme";
 import { cornerRadius, typeStyle } from "../../../src/foundation/theme";
+import ftData from "../../../src/components/floating-toolbar/tokens.json";
 import { floatingToolbarColors, floatingToolbarOverflowCapacity } from "../../../src/components/floating-toolbar/index";
 import {
   FLOATING_TOOLBAR_DISABLED_OPACITY,
-  FLOATING_TOOLBAR_TOKENS,
+  TOOLBAR_DISABLED_OPACITY,
+  TOOLBAR_TOKEN_NAME,
+  TOOLBAR_TOKENS,
 } from "../../../src/components/floating-toolbar/tokens";
 
 /** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -180,8 +184,17 @@ test("resolver probes: selected/unselected/disabled colors per floating-toolbar.
       .color,
   ).toBe(LIGHT.surfaceContainer);
   // The state layer rides the content color (on-surface-variant
-  // unselected — the corrected layer color, see the JSON's sourceNote).
+  // unselected — the standard set's row).
   expect(app.spanStyle("id:probe-unsel-state-layer >> text:probe-unsel-state-layer").color).toBe(
+    LIGHT.onSurfaceVariant,
+  );
+  // The label-text rows are published separately from the icon rows (the
+  // floating family consumes both): selected on-secondary-container,
+  // unselected on-surface-variant.
+  expect(app.spanStyle("id:probe-sel-label >> text:probe-sel-label").color).toBe(
+    LIGHT.onSecondaryContainer,
+  );
+  expect(app.spanStyle("id:probe-unsel-label >> text:probe-unsel-label").color).toBe(
     LIGHT.onSurfaceVariant,
   );
 });
@@ -236,53 +249,39 @@ test("label typescale: expanded labels render label-md (12/500)", async () => {
   expect(s.fontWeight).toBe(500);
 });
 
-test("data: floating-toolbar.json pins the non-color hub tokens (geometry, motion, notExposed)", () => {
-  const container = ftData.container as unknown as {
-    crossSize: number;
+test("data: floating-toolbar.json keeps only the non-token measurements/motion", () => {
+  const m = ftData.measurements as unknown as {
     contentPadding: number;
-    betweenSpace: number;
-    shape: string;
-    elevation: string;
-    externalSpace: { horizontal: number; vertical: number };
+    items: {
+      iconSize: number;
+      cell: number;
+      shape: string;
+      expandedIconLabelSpace: number;
+      expandedPadding: number;
+      expandedStackSpace: number;
+    };
   };
-  // md.comp.toolbar.floating: 64dp cross-size, 8dp content padding
-  // (androidx ContentPadding), 4dp between-space, corner-full, level3.
-  expect(container.crossSize).toBe(64);
-  expect(container.contentPadding).toBe(8);
-  expect(container.betweenSpace).toBe(4);
-  expect(container.shape).toBe("full");
-  expect(container.elevation).toBe("level3");
-  // Positioning guidance (16dp horizontal / 24dp vertical margins).
-  expect(container.externalSpace.horizontal).toBe(16);
-  expect(container.externalSpace.vertical).toBe(24);
-  // Radii math: corner-full = half the min side.
-  expect(cornerRadius(container.shape as Parameters<typeof cornerRadius>[0], container.crossSize)).toBe(32);
-
-  const items = ftData.items as unknown as {
-    iconSize: number;
-    cell: number;
-    shape: string;
-    typeRole: string;
-    expandedIconLabelSpace: number;
-    expandedPadding: number;
-    expandedStackSpace: number;
-  };
-  // 24dp icons in 48dp corner-full pills (androidx ContentPadding kdoc
-  // + hub accessibility min target + no-square-buttons guidance).
-  expect(items.iconSize).toBe(24);
-  expect(items.cell).toBe(48);
-  expect(items.shape).toBe("full");
-  expect(cornerRadius(items.shape as Parameters<typeof cornerRadius>[0], items.cell)).toBe(24);
+  // androidx FloatingToolbarDefaults.ContentPadding = 8 on all four sides; the
+  // hub's leading/trailing rows are tokens now.
+  expect(m.contentPadding).toBe(8);
+  // 24dp icons in 48dp corner-full pills (androidx ContentPadding kdoc +
+  // hub accessibility min target + no-square-buttons guidance).
+  expect(m.items.iconSize).toBe(24);
+  expect(m.items.cell).toBe(48);
+  expect(m.items.shape).toBe("full");
+  expect(cornerRadius(m.items.shape as Parameters<typeof cornerRadius>[0], m.items.cell)).toBe(24);
   // Expanded labeled metrics (hub-silent house projections, recorded).
-  expect(items.typeRole).toBe("labelMedium");
-  expect(items.expandedIconLabelSpace).toBe(8);
-  expect(items.expandedPadding).toBe(8);
-  expect(items.expandedStackSpace).toBe(4);
+  expect(m.items.expandedIconLabelSpace).toBe(8);
+  expect(m.items.expandedPadding).toBe(8);
+  expect(m.items.expandedStackSpace).toBe(4);
 
-  // The applied color tables are component tokens now (see the token
-  // definition test below) — the JSON carries no color column any more.
-  expect("color" in ftData).toBe(false);
-  expect("containerColor" in container).toBe(false);
+  // No hub geometry/color column is left in the JSON — the whole
+  // md.comp.toolbar.floating set lives in the shared token tree.
+  const raw = ftData as unknown as Record<string, unknown>;
+  expect("container" in raw).toBe(false);
+  expect("items" in raw).toBe(false);
+  expect("color" in raw).toBe(false);
+  expect("notExposed" in raw).toBe(false);
 
   // Motion: the fastSpatial projection of the expand morph (androidx
   // animationSpec() = FastSpatial; the button-group mapping numbers).
@@ -303,85 +302,56 @@ test("data: floating-toolbar.json pins the non-color hub tokens (geometry, motio
   // scrollBehavior/exit directions stay caller-driven (notExposed).
   expect(motion.scrollBehavior.status).toContain("notExposed");
 
-  // The notExposed sets are transcribed, not wired: vibrant colorway +
-  // the FAB set (API unchanged).
-  const notExposed = ftData.notExposed as unknown as Record<string, unknown>;
-  expect("vibrantColorway" in notExposed).toBe(true);
-  expect("fabSet" in notExposed).toBe(true);
-
   // Behavior + provenance pins.
   expect(ftData.source.hub).toContain("toolbars/");
+  expect((ftData as unknown as { measurements: { legacyDelta: string } }).measurements.legacyDelta).toContain(
+    "64dp",
+  );
 });
 
-test("token definitions: the color tables are component tokens whose paths are the override keys", () => {
-  // The definition is pure data — walkable without a mounted app (the
-  // component-tokens.test.tsx pattern). Every leaf's VALUE (a role or an
-  // alpha layer) resolves only inside a mounted app, so the values are
-  // probed through the fixture above; here the definition is pinned
-  // shape-wise.
-  const paths: string[] = [];
-  const leafKinds: Record<string, string> = {};
-  const kind = (value: unknown): string =>
-    typeof value === "function"
-      ? "reference"
-      : value !== null && typeof value === "object" && "derive" in value
-        ? "derive"
-        : "literal";
-  const walk = (group: Record<string, unknown>, prefix: string[]) => {
-    for (const key of Object.keys(group)) {
-      const value = group[key];
-      if (value !== null && typeof value === "object" && !("derive" in value)) {
-        walk(value as Record<string, unknown>, [...prefix, key]);
-      } else {
-        const path = prefix.concat(key).join(".");
-        paths.push(path);
-        leafKinds[path] = kind(value);
-      }
-    }
-  };
-  walk(FLOATING_TOOLBAR_TOKENS as Record<string, unknown>, [
-    "comp",
-    "floating-toolbar",
-  ]);
-  // The standard set's applied rows: toolbar fill, both item states (each
-  // with container/content/stateLayer) and the disabled content.
-  expect(paths.sort()).toEqual([
-    "comp.floating-toolbar.container",
-    "comp.floating-toolbar.disabled.content",
-    "comp.floating-toolbar.disabled.opacity",
-    "comp.floating-toolbar.selected.container",
-    "comp.floating-toolbar.selected.content",
-    "comp.floating-toolbar.selected.stateLayer",
-    "comp.floating-toolbar.unselected.container",
-    "comp.floating-toolbar.unselected.content",
-    "comp.floating-toolbar.unselected.stateLayer",
-  ]);
-  // Role rows stay references (live, themed at read time); the disabled
-  // content is the on-surface @0.38 derivation; the element-icon fade is
-  // the plain 0.38 literal.
-  for (const path of [
-    "comp.floating-toolbar.container",
-    "comp.floating-toolbar.unselected.container",
-    "comp.floating-toolbar.selected.container",
-    "comp.floating-toolbar.unselected.content",
-    "comp.floating-toolbar.selected.content",
-    "comp.floating-toolbar.unselected.stateLayer",
-    "comp.floating-toolbar.selected.stateLayer",
-  ]) {
-    expect(leafKinds[path]).toBe("reference");
-  }
-  expect(leafKinds["comp.floating-toolbar.disabled.content"]).toBe("derive");
-  expect(leafKinds["comp.floating-toolbar.disabled.opacity"]).toBe("literal");
-  const def = FLOATING_TOOLBAR_TOKENS as unknown as {
-    disabled: { content: unknown; opacity: number };
-  };
-  expect(def.disabled.opacity).toBe(0.38);
-  expect(def.disabled.opacity).toBe(FLOATING_TOOLBAR_DISABLED_OPACITY);
-  // No disabled container row exists (the item keeps its per-state fill) —
-  // the resolver returns the enabled row's fill, pinned by the probes.
-  expect("container" in (def.disabled as unknown as Record<string, unknown>)).toBe(false);
-});
+test("token definitions: the floating family consumes the shared comp.toolbar rows", () => {
+  const t = componentTokenTree(TOOLBAR_TOKENS, null, TOOLBAR_TOKEN_NAME);
+  // The hub namespace is shared with the docked family — one definition, no
+  // competing comp.floating-toolbar tree.
+  expect(tokenPath(t.standard.container.color)).toBe("comp.toolbar.standard.container.color");
+  expect(tokenPath(t.floating.container.shape)).toBe("comp.toolbar.floating.container.shape");
+  expect(tokenPath(t.floating.horizontal.container.height)).toBe(
+    "comp.toolbar.floating.horizontal.container.height",
+  );
+  expect(tokenPath(t.floating.vertical.container.width)).toBe(
+    "comp.toolbar.floating.vertical.container.width",
+  );
+  expect(tokenPath(t.item.labelText.type)).toBe("comp.toolbar.item.labelText.type");
 
+  // The rows the floating renderer paints/reads.
+  expect(t.floating.horizontal.container.height()).toBe(64);
+  expect(t.floating.vertical.container.width()).toBe(64);
+  expect(t.floating.container.leadingSpace()).toBe(8);
+  expect(t.floating.container.trailingSpace()).toBe(8);
+  expect(t.floating.container.betweenSpace()).toBe(4);
+  expect(t.floating.container.shape()).toBe("full");
+  // corner.full of the 64dp cross size = 32.
+  expect(cornerRadius(t.floating.container.shape(), 64)).toBe(32);
+  // md.sys.elevation.level3.
+  expect(t.floating.container.elevation().dp).toBe(6);
+  // The standard color set is the floating family's only configuration.
+  expect(tokenPath(t.standard.button.container.color)).toBe(
+    "comp.toolbar.standard.button.container.color",
+  );
+  // The house label row is label-medium (12/16, w500) and DERIVED.
+  const typed = t.item.labelText.type();
+  expect(typed.fontSize).toBe(12);
+  expect(typed.lineHeight).toBe(16);
+  expect(typed.fontWeight).toBe(500);
+  expect(tokenPath(t.item.labelText.size)).toBe("comp.toolbar.item.labelText.size");
+  // Disabled rows: color + opacity split, composed by the resolver.
+  expect(t.standard.disabled.icon.opacity()).toBe(TOOLBAR_DISABLED_OPACITY);
+  expect(t.standard.disabled.labelText.opacity()).toBe(0.38);
+  expect(FLOATING_TOOLBAR_DISABLED_OPACITY).toBe(TOOLBAR_DISABLED_OPACITY);
+  // The deprecated aliases point at the ONE shared tree.
+  expect((ftData as unknown as Record<string, unknown>).version).toBe(2);
+  expect(typeStyle("labelMedium").fontSize).toBe(typed.fontSize);
+});
 test("data pins: the overflow rule (menu in the trailing slot) is transcribed field-wise", () => {
   const overflow = (ftData as unknown as { overflow: { menu: string; source: string } }).overflow;
   // guidelines.md:173 "If more actions are needed, use an overflow menu",
