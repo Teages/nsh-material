@@ -17,6 +17,7 @@
  */
 
 import { describe, expect, open, test } from "nsh/test";
+import type { TextStyle } from "nsh";
 
 import { tokenPath } from "../../src/foundation/material-theme";
 
@@ -26,7 +27,7 @@ import type {
   CardVariantTokenContract,
   ComponentDefaults,
 } from "../../src/index";
-import { componentTokenTree } from "../../src/foundation/component-tokens";
+import { componentTokenTree, textStyleFromColumns } from "../../src/foundation/component-tokens";
 import { BASELINE_COLOR, withAlpha } from "../../src/foundation/theme";
 
 const FIXTURE = "../../playground/fixtures/component-tokens.tsx";
@@ -271,4 +272,29 @@ describe("component tokens: defaults resolve to the system roles", () => {
     // has no toggle text button — the data's own switch carries that.
     expect(app.texts()).toContain("toggle on filled true text false");
   });
+});
+
+test("typography aggregate: textStyleFromColumns composes the five hub columns over the base style", () => {
+  // The hub's `type` TYPOGRAPHY row is defined AS its columns; the helper is
+  // what the Badge/Snackbar definitions use, so this pins the composition
+  // (including the null-font fallback) independently of a mounted component.
+  const base: TextStyle = { fontSize: 11, lineHeight: 16, fontWeight: 500, letterSpacing: 0.5 };
+  const columns = {
+    font: () => null,
+    lineHeight: () => 24,
+    size: () => 19,
+    tracking: () => 1.5,
+    weight: () => 700 as const,
+  };
+  expect(textStyleFromColumns(base, columns)).toEqual({
+    fontSize: 19,
+    lineHeight: 24,
+    fontWeight: 700,
+    letterSpacing: 1.5,
+  });
+  // A font-family column (absent from this repo's sys.type) is applied when a
+  // theme supplies it.
+  expect(
+    textStyleFromColumns(base, { ...columns, font: () => "Fixture Sans" }).fontFamily,
+  ).toBe("Fixture Sans");
 });

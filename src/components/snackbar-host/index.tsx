@@ -237,6 +237,9 @@ function SnackbarHostEntry(props: {
   // binding) — one computed per row.
   const tokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);
   const colors = computed(() => snackbarColors(tokens));
+  // The message's measured line count: >1 grows the pill to the hub's
+  // `with-two-lines.container.height` row (androidx Snackbar.kt measures it).
+  const twoLines = signal(false);
 
   // LIVE rows enter on mount (the pill starts hidden below; the springs
   // play from the effect — the fab-menu stagger precedent). DEPARTING
@@ -393,7 +396,7 @@ function SnackbarHostEntry(props: {
       // resting spot (no motion style at all — it slides via `x`).
       style={[
         props.swiped ? { opacity: 0 } : pill.style,
-        snackbarContainerStyle(tokens, colors),
+        snackbarContainerStyle(tokens, colors, twoLines()),
       ]}
     >
       <SnackbarPillBody
@@ -404,6 +407,7 @@ function SnackbarHostEntry(props: {
         onDismissPress={pressDismiss}
         colors={colors}
         tokens={tokens}
+        onLines={(lines) => twoLines.set(lines > 1)}
         testID={props.testID}
       />
     </View>

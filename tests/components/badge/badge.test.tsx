@@ -132,3 +132,25 @@ test("data pins: badge rows (6dp dot / 16dp pill / 4dp padding / offsets / cap) 
   expect(badge.geometry.offset.dot).toEqual({ top: 0, right: 0 });
   expect(badge.geometry.offset.large).toEqual({ top: -2, right: -4 });
 });
+
+test("typography columns: a column override reaches the rendered count span AND the type aggregate; an aggregate override wins", async () => {
+  const app = await open("../../../playground/fixtures/token-columns.tsx", { clock: {} });
+  // Baseline: label-small 11/16/w500/tracking 0.5 — the real Text span.
+  const base = app.spanStyle("id:tc-badge-base >> text:7");
+  expect(base.fontSize).toBe(11);
+  expect(base.fontWeight).toBe(500);
+  expect(app.texts()).toContain("badge 11/16/500/0.5");
+  // The five COLUMN leaves overridden on the provider: the span carries the
+  // size/weight, and the aggregate the Text receives carries line-height and
+  // tracking too (spanStyle cannot report those two channels).
+  const ov = app.spanStyle("id:tc-badge-ov >> text:7");
+  expect(ov.fontSize).toBe(19);
+  expect(ov.fontWeight).toBe(700);
+  expect(app.texts()).toContain("badge 19/24/700/1.5");
+  // An explicit assignment at `large.labelText.type` replaces the derived
+  // aggregate leaf and wins over the (default) columns.
+  const agg = app.spanStyle("id:tc-badge-agg >> text:7");
+  expect(agg.fontSize).toBe(13);
+  expect(agg.fontWeight).toBe(300);
+  expect(app.texts()).toContain("badge 13/14/300/0");
+});

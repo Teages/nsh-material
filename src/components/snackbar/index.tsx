@@ -119,6 +119,7 @@ import type { SnackbarTokenContract } from "./tokens";
 import {
   cornerRadius,
   hitSlopForTarget,
+  shadowWithColor,
   springConfig,
   stateLayerBackground,
   withAlpha,
@@ -277,10 +278,18 @@ export function snackbarColors(tokens: ComponentTokenTree<SnackbarTokenContract>
 }
 
 /** The pill's container frame minus its background, read from the token
- * tree (shape / single-line height / elevation are spec rows now). */
-function pillFrame(tokens: ComponentTokenTree<SnackbarTokenContract>): ViewStyle {
-  const minHeight = tokens.withSingleLine.container.height();
+ * tree (shape / both height rows / elevation / shadow color are spec rows).
+ * `twoLines` selects `withTwoLines.container.height`; the caller measures the
+ * laid-out message (androidx Snackbar.kt's `isOneLine` rule). */
+function pillFrame(
+  tokens: ComponentTokenTree<SnackbarTokenContract>,
+  twoLines: boolean,
+): ViewStyle {
+  const minHeight = twoLines
+    ? tokens.withTwoLines.container.height()
+    : tokens.withSingleLine.container.height();
   const elevation = tokens.container.elevation();
+  const boxShadow = shadowWithColor(elevation.boxShadow, tokens.container.shadowColor());
   return {
     minHeight,
     paddingLeft: data.container.padding.horizontal,
@@ -288,7 +297,7 @@ function pillFrame(tokens: ComponentTokenTree<SnackbarTokenContract>): ViewStyle
     paddingTop: data.container.padding.vertical,
     paddingBottom: data.container.padding.vertical,
     borderRadius: cornerRadius(tokens.container.shape(), minHeight),
-    ...(elevation.boxShadow === null ? {} : { boxShadow: elevation.boxShadow }),
+    ...(boxShadow === null ? {} : { boxShadow }),
     flexDirection: "row",
     alignItems: "center",
     columnGap: data.container.contentGap,
@@ -301,8 +310,9 @@ function pillFrame(tokens: ComponentTokenTree<SnackbarTokenContract>): ViewStyle
 export function snackbarContainerStyle(
   tokens: ComponentTokenTree<SnackbarTokenContract>,
   colors: () => SnackbarColors,
+  twoLines = false,
 ): ViewStyle {
-  return { ...pillFrame(tokens), backgroundColor: colors().container };
+  return { ...pillFrame(tokens, twoLines), backgroundColor: colors().container };
 }
 
 /* ═══════════════ Shared pill content (./snackbar-host reuses it) ═══════════════ */
@@ -410,6 +420,9 @@ export function SnackbarPillBody(props: {
   onDismissPress?: () => void;
   colors: () => SnackbarColors;
   tokens: ComponentTokenTree<SnackbarTokenContract>;
+  /** Reports the laid-out line count so the pill can swap to
+   * `withTwoLines.container.height` (androidx measures the same way). */
+  onLines?: (lines: number) => void;
   testID?: string;
 }) {
   return (
@@ -417,6 +430,7 @@ export function SnackbarPillBody(props: {
       {/* Supporting text: md.comp.snackbar.supporting-text.type = body-medium
        * (tokens/snackbar/tokens.json, androidx SnackbarTokens.SupportingTextFont). */}
       <Text
+        onTextLayout={(e) => props.onLines?.(e.lines.length)}
         style={[
           props.tokens.supportingText.type(),
           { color: props.colors().message, flexGrow: 1, flexBasis: 0 },
@@ -535,6 +549,10 @@ function SnackbarPill(props: SnackbarPillProps) {
    * nearest theme — an unregistered snackbar still renders its defaults. */
   const tokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);
   const colors = computed(() => snackbarColors(tokens));
+  // The measured message line count: >1 selects `withTwoLines.container.height`
+  // (androidx Snackbar.kt measures the same way; custom `children` keep the
+  // single-line frame — the caller owns its content).
+  const twoLines = signal(false);
 
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits —
   // only the LATEST exit may report the unmount. A re-open mid-exit
@@ -568,7 +586,7 @@ function SnackbarPill(props: SnackbarPillProps) {
           left: 16,
           right: 16,
           zIndex: 50,
-          ...snackbarContainerStyle(tokens, colors),
+          ...snackbarContainerStyle(tokens, colors, twoLines()),
         },
         props.style,
       ]}
@@ -586,6 +604,7 @@ function SnackbarPill(props: SnackbarPillProps) {
           onDismissPress={() => props.onDismiss?.()}
           colors={colors}
           tokens={tokens}
+          onLines={(lines) => twoLines.set(lines > 1)}
           testID={props.testID}
         />
       )}

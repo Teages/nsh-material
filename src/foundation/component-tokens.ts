@@ -100,7 +100,7 @@ import type { ThemeScopeNode } from "./theme-scope";
 import type { TokenDefaults, TokenNamespace } from "./token-node";
 import { tokenNodeAt } from "./token-node";
 import { AnimatedNode } from "nsh";
-import type { ViewStyle } from "nsh";
+import type { TextStyle, ViewStyle } from "nsh";
 
 /**
  * A color slot nsh can animate: the VALUE type of `ViewStyle`'s animatable
@@ -119,17 +119,27 @@ export type AnimatedColor = NonNullable<ViewStyle["backgroundColor"]>;
  */
 export type StaticColor = NonNullable<ViewStyle["borderStartColor"]>;
 
+/** The component's own token tree, as handed to a `derive(...)` default. */
+export type ComponentTokenNode = TokenNode<Record<string, unknown>>;
+
 /** A value derived from the theme at READ time (the explicit "compute" form). */
 export interface Derive<T> {
-  readonly derive: (md: BaseTheme) => T;
+  readonly derive: (md: BaseTheme, comp: ComponentTokenNode) => T;
 }
 
 /**
  * A computed default. Use it whenever the value is not a plain literal and not
  * a single reference — several tokens combined, or a transformation such as an
  * alpha-applied color. It runs in the reading scope, so it stays reactive.
+ *
+ * The second argument is the component's OWN resolved tree (`comp.<name>.*`,
+ * read in the same scope): it is what lets an aggregate row be DEFINED by its
+ * column rows — the hub's typography `type` row is exactly such an aggregate
+ * ("font name: …font, font weight: …weight, …"). Reading a column here means an
+ * override of that column reaches the aggregate, while a direct override of the
+ * aggregate path still wins (an assignment replaces the derived leaf).
  */
-export function derive<T>(fn: (md: BaseTheme) => T): Derive<T> {
+export function derive<T>(fn: (md: BaseTheme, comp: ComponentTokenNode) => T): Derive<T> {
   return { derive: fn };
 }
 
@@ -139,6 +149,32 @@ export function derive<T>(fn: (md: BaseTheme) => T): Derive<T> {
  * `T`: returning the resolved value is a type error.
  */
 export type TokenDefault<T> = T | Derive<T> | ((md: BaseTheme) => TokenNode<T>);
+
+/** The column nodes of one hub typography row: `*.label-text.*` /
+ * `*.supporting-text.*`. The row's `type` aggregate is composed from exactly
+ * these reads, so a column override and the aggregate can never disagree. */
+export interface TypeColumnNodes {
+  font: TokenNode<string | null>;
+  lineHeight: TokenNode<number>;
+  size: TokenNode<number>;
+  tracking: TokenNode<number>;
+  weight: TokenNode<NonNullable<TextStyle["fontWeight"]>>;
+}
+
+/** Composes the hub's `type` TYPOGRAPHY row from its five column rows. The
+ * base style supplies any field the columns do not carry (this repo's
+ * `sys.type` has no font family), so the aggregate is never partial. */
+export function textStyleFromColumns(base: TextStyle, columns: TypeColumnNodes): TextStyle {
+  const font = columns.font();
+  return {
+    ...base,
+    ...(font === null ? {} : { fontFamily: font }),
+    fontSize: columns.size(),
+    lineHeight: columns.lineHeight(),
+    fontWeight: columns.weight(),
+    letterSpacing: columns.tracking(),
+  };
+}
 
 /** The diagnostic a wrong default produces. A reference must return the NODE;
  * returning the value means the token was CALLED at definition time, which
@@ -253,13 +289,22 @@ function defAt(def: unknown, path: readonly string[]): unknown {
 }
 
 /** A definition's defaults, published to the resolver (./token-node). */
-function defaultsFor(defaults: object, node: ThemeScopeNode | null): TokenDefaults {
+function defaultsFor(defaults: object, node: ThemeScopeNode | null, name: string): TokenDefaults {
   return {
     at(path) {
       const def = defAt(defaults, path);
       if (def === undefined) return undefined;
       if (isDerive(def)) {
-        return { kind: "derive", run: () => def.derive(baseThemeFor(node)) };
+        return {
+          kind: "derive",
+          // The second argument is this component's own tree, so an aggregate
+          // default can read its column siblings (see derive's doc).
+          run: () =>
+            def.derive(
+              baseThemeFor(node),
+              treeFor(defaults, node, name) as unknown as ComponentTokenNode,
+            ),
+        };
       }
       if (typeof def === "function") {
         if (path.length === 0) return undefined;
@@ -287,7 +332,7 @@ function namespaceFor(
   return {
     segments: namespaceSegments(name),
     scope: node,
-    defaults: defaultsFor(defaults, node),
+    defaults: defaultsFor(defaults, node, name),
     // A component definition is an open, contract-first namespace: an omitted
     // optional token is ABSENT, not an illegal path (see ./token-node).
     unknownIsAbsent: true,

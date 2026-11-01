@@ -159,6 +159,31 @@ for (const { family, namespaces } of MIGRATED) {
   });
 }
 
+test("typography aggregate rows are DERIVATIONS over their column rows", () => {
+  // The hub defines a TYPOGRAPHY row (`*.label-text.type`) as its five columns
+  // (font/weight/size/tracking/line-height). A migrated family must keep that
+  // relation: a plain sys reference here would make a column override dead.
+  const badge = BADGE_TOKENS as unknown as { large: { labelText: Record<string, unknown> } };
+  const snack = SNACKBAR_TOKENS as unknown as {
+    action: { labelText: Record<string, unknown> };
+    supportingText: Record<string, unknown>;
+  };
+  for (const row of [badge.large.labelText, snack.action.labelText, snack.supportingText]) {
+    expect(typeof row.type).toBe("object");
+    expect("derive" in (row.type as object)).toBe(true);
+    // The columns stay independently addressable leaves.
+    for (const column of ["font", "lineHeight", "size", "tracking", "weight"]) {
+      const value = row[column];
+      expect(column in row).toBe(true);
+      // A column is a literal (the recorded null font), a derivation, or a
+      // scope-read reference — never an absent key.
+      expect(
+        value === null || typeof value === "function" || "derive" in (value as object),
+      ).toBe(true);
+    }
+  }
+});
+
 test("migrated families expose the dimension rows a theme can override", () => {
   const button = leafPaths(
     BUTTON_TOKENS as unknown as Record<string, unknown>,

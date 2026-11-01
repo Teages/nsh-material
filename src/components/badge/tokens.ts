@@ -18,10 +18,13 @@
  *   md.comp.badge.large.label-text.weight
  *   md.comp.badge.large.label-text.type        (the composite TextStyle)
  *
- * All 13 hub rows are published. The label-text leaf rows reference the same
- * `md.sys.type.labelSmall` set scope-aware; they are `derive` reads of the
- * aggregate style, so a themed `md.sys.type` override changes every field and
- * the composite alike.
+ * All 13 hub rows are published. The label-text COLUMN rows reference the
+ * `md.sys.type.labelSmall` row scope-aware; the `type` TYPOGRAPHY row is the
+ * hub's own aggregate of those columns (`font name: …font, font weight:
+ * …weight, …`), so it is COMPOSED from them at read time: a themed override of
+ * `labelText.size`/`weight`/`lineHeight`/`tracking`/`font` reaches the exact
+ * TextStyle the renderer hands the Text, and a direct override of
+ * `labelText.type` still wins (the assignment replaces the derived leaf).
  *
  * ## Where the tables come from
  *
@@ -54,8 +57,9 @@
 import type {
   AnimatedColor,
   ComponentDefaults,
+  TypeColumnNodes,
 } from "../../foundation/component-tokens";
-import { derive } from "../../foundation/component-tokens";
+import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type { CornerToken, TypeRole } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 import data from "./tokens.json";
@@ -109,6 +113,11 @@ const labelTracking = () =>
 const labelWeight = () =>
   derive((md) => md.sys.type.labelSmall().fontWeight as NonNullable<TextStyle["fontWeight"]>);
 
+/** The five hub columns, read from THIS badge's own resolved tree so the
+ * `type` aggregate follows a column override in the same scope. */
+const labelColumns = (comp: unknown) =>
+  (comp as { large: { labelText: TypeColumnNodes } }).large.labelText;
+
 /** `md.comp.badge.*` — the Badge's token definitions, CHECKED against the
  * contract above. */
 export const BADGE_TOKENS: ComponentDefaults<BadgeTokenContract> = {
@@ -127,7 +136,9 @@ export const BADGE_TOKENS: ComponentDefaults<BadgeTokenContract> = {
       size: labelSize(),
       tracking: labelTracking(),
       weight: labelWeight(),
-      type: (md) => md.sys.type.labelSmall,
+      type: derive((md, comp) =>
+        textStyleFromColumns(md.sys.type.labelSmall(), labelColumns(comp)),
+      ),
     },
   },
 };

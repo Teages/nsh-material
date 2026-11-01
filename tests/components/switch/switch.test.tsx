@@ -21,8 +21,10 @@
 import { expect, open, test } from "nsh/test";
 
 import switchData from "../../../src/components/switch/tokens.json";
-import { travel } from "../../../src/components/switch/index";
-import { SWITCH_TOKENS } from "../../../src/components/switch/tokens";
+import { switchFocusIndicator, travel } from "../../../src/components/switch/index";
+import { SWITCH_TOKENS, type SwitchTokenContract } from "../../../src/components/switch/tokens";
+import { componentTokenTree } from "../../../src/foundation/component-tokens";
+import type { ComponentTokenTree } from "../../../src/foundation/component-tokens";
 import { cornerRadius, hitSlopForTarget, withAlpha } from "../../../src/foundation/theme";
 
 /** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -339,4 +341,29 @@ test("data pins: the APPLIED motion (androidx fastSpatial toggle, SnapSpec press
   expect(d.stateLayer.opacityMapping).toContain("state-layer-opacity");
   expect(d.stateLayer.applied).toContain("ripple");
   expect(d.stateLayer.applied).toContain("UNBOUNDED");
+});
+
+test("focus indicator: the unpublished sys values draw no ring; assigned thickness/offset wire the nsh outline channel", () => {
+  // Defaults are the hub's sys references, whose numeric values are absent
+  // from both pinned snapshots (sys.json focusIndicator note): the resolver
+  // returns no outline and the focus state layer stays the cue.
+  const defaults = componentTokenTree(SWITCH_TOKENS, null, "switch");
+  expect(switchFocusIndicator(defaults)).toEqual({});
+  // A theme assignment at the published rows is CONSUMED (nsh's outline is
+  // the native channel for a line outside the border).
+  const stub = {
+    focus: {
+      indicator: {
+        thickness: () => 3,
+        offset: () => 2,
+        color: () => "#6750a4",
+      },
+    },
+  } as unknown as ComponentTokenTree<SwitchTokenContract>;
+  expect(switchFocusIndicator(stub)).toEqual({
+    outlineWidth: 3,
+    outlineOffset: 2,
+    outlineColor: "#6750a4",
+    outlineStyle: "solid",
+  });
 });

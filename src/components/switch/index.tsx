@@ -85,6 +85,7 @@ import { computed, createAnimatedValue, effect, signal, View, platform } from "n
 
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import type { ViewStyle } from "nsh";
 import { Icon } from "../../foundation/icon";
 import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
@@ -301,6 +302,26 @@ function travelWith(tokens: ComponentTokenTree<SwitchTokenContract>, icons: bool
  * androidx-derived offsets; its press growth is a center-origin scale that
  * reproduces the official pressed geometry exactly.
  */
+/** The hub's `focus.indicator.*` ring as an nsh OUTLINE (the native channel for
+ * a line outside the border). The thickness/offset VALUES are absent from both
+ * pinned snapshots (sys.json `focusIndicator` note), so the defaults read
+ * `null` and no ring is drawn — the focus state layer remains the cue. A theme
+ * that assigns `comp.switch.focus.indicator.thickness` / `.offset` gets a real
+ * ring here: the channel is wired, not an inert null. */
+export function switchFocusIndicator(
+  tokens: ComponentTokenTree<SwitchTokenContract>,
+): ViewStyle {
+  const thickness = tokens.focus.indicator.thickness();
+  const offset = tokens.focus.indicator.offset();
+  if (thickness === null || offset === null) return {};
+  return {
+    outlineWidth: thickness,
+    outlineColor: tokens.focus.indicator.color(),
+    outlineOffset: offset,
+    outlineStyle: "solid",
+  };
+}
+
 export function Switch(props: SwitchProps) {
   const ripple = createRipple();
   /** The Switch's own component tokens (md.comp.switch.*), bound to the
@@ -430,7 +451,10 @@ export function Switch(props: SwitchProps) {
         props.style,
       ]}
       hoverStyle={{ backgroundColor: trackLayerBackground(colors().hoverLayer, colors().hoverLayerOpacity) }}
-      focusStyle={{ backgroundColor: trackLayerBackground(colors().focusLayer, colors().focusLayerOpacity) }}
+      focusStyle={{
+        backgroundColor: trackLayerBackground(colors().focusLayer, colors().focusLayerOpacity),
+        ...switchFocusIndicator(tokens),
+      }}
     >
       {/* The pressed ink (non-Android): clipped by this view's own rounded
           frame (overflow:hidden above); color = the pressed state-layer

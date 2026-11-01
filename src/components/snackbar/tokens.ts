@@ -24,21 +24,29 @@
  * `tokens/SnackbarTokens.kt` (v0_103). The hub wins; deltas recorded:
  *
  * - **container**: `inverse-surface`, opaque; elevation level 3; shape
- *   corner-extra-small; 48dp single-line / 68dp two-line heights.
+ *   corner-extra-small; 48dp single-line / 68dp two-line heights. Both height
+ *   rows are consumed: the pill measures the supporting text's laid-out lines
+ *   (`onTextLayout`) and selects `withTwoLines` past one line (androidx
+ *   Snackbar.kt's `isOneLine` measurement).
  * - **container.shadow-color** is `md.sys.color.shadow`, a role this repo's
- *   baseline scheme does not carry (sys.json: shadow is baked into the
- *   `elevation` boxShadow strings; the scheme's `scrim` is the documented
- *   substitute). Published as a `scrim` reference and recorded — the renderer
- *   draws the elevation's baked shadows.
+ *   baseline scheme does not carry (sys.json: the shadow color is baked into
+ *   the `elevation` boxShadow strings; the scheme's `scrim` is the documented
+ *   substitute). CONSUMED: `shadowWithColor(elevation.boxShadow, …)` re-tints
+ *   every elevation layer's rgb channels from this row while keeping its
+ *   offset/blur/spread/alpha, so a themed shadow color paints.
  * - **action label / icon**: `inverse-primary` label (all states),
  *   `inverse-on-surface` close icon (all states) with the hub's per-state
  *   state-layer color AND sys opacity rows. legacyDelta: the pre-rebuild
  *   action layered inverse-on-surface; the rebuilt action layers
  *   inverse-primary.
  * - **type rows**: action = label-large, supporting text = body-medium; each
- *   field (font/line-height/size/tracking/weight) plus the `type` composite is
- *   addressable. `font` is `null` — this repo's sys.type rows carry no font
- *   family (recorded fallback).
+ *   column (font/line-height/size/tracking/weight) is addressable, and the
+ *   hub's `type` TYPOGRAPHY row is COMPOSED from those columns at read time
+ *   (the hub defines it as their aggregate), so a column override reaches the
+ *   exact TextStyle the Text consumes while a direct `type` override still
+ *   wins. `font` is `null` — this repo's sys.type rows carry no font family
+ *   (recorded fallback); the aggregate keeps the base style's remaining
+ *   fields.
  *
  * ## Leaf contracts
  *
@@ -54,8 +62,9 @@ import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
+  TypeColumnNodes,
 } from "../../foundation/component-tokens";
-import { derive } from "../../foundation/component-tokens";
+import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type { BaseTheme, ElevationRow } from "../../foundation/material-theme";
 import type { CornerToken, TypeRole } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
@@ -124,8 +133,14 @@ export interface SnackbarTokenContract {
 }
 
 /** The seven `*.label-text.*` / `*.supporting-text.*` rows for one type
- * role. */
-function textRow(role: TypeRole, color: "inversePrimary" | "inverseOnSurface"): ComponentDefaults<SnackbarTextTokenContract> {
+ * role. `columns` selects this row from the component's own resolved tree, so
+ * the `type` aggregate is built from the SAME nodes the renderer can override
+ * one at a time. */
+function textRow(
+  role: TypeRole,
+  color: "inversePrimary" | "inverseOnSurface",
+  columns: (comp: unknown) => TypeColumnNodes,
+): ComponentDefaults<SnackbarTextTokenContract> {
   return {
     color: (md) => md.sys.color[color],
     font: null,
@@ -135,9 +150,16 @@ function textRow(role: TypeRole, color: "inversePrimary" | "inverseOnSurface"): 
     weight: derive(
       (md) => md.sys.type[role]().fontWeight as NonNullable<TextStyle["fontWeight"]>,
     ),
-    type: (md) => md.sys.type[role],
+    type: derive((md, comp) => textStyleFromColumns(md.sys.type[role](), columns(comp))),
   };
 }
+
+/** The action row's columns inside `comp.snackbar.*`. */
+const actionColumns = (comp: unknown) =>
+  (comp as { action: { labelText: TypeColumnNodes } }).action.labelText;
+/** The supporting-text row's columns inside `comp.snackbar.*`. */
+const supportingColumns = (comp: unknown) =>
+  (comp as { supportingText: TypeColumnNodes }).supportingText;
 
 const STATE_KEY = { hover: "hover", focus: "focus", pressed: "pressed" } as const;
 
@@ -180,7 +202,7 @@ export const SNACKBAR_TOKENS: ComponentDefaults<SnackbarTokenContract> = {
   withSingleLine: { container: { height: DATA.container.height.singleLine } },
   withTwoLines: { container: { height: DATA.container.height.twoLines } },
   action: {
-    labelText: textRow("labelLarge", "inversePrimary"),
+    labelText: textRow("labelLarge", "inversePrimary", actionColumns),
     hover: actionState("hover"),
     focus: actionState("focus"),
     pressed: actionState("pressed"),
@@ -192,5 +214,5 @@ export const SNACKBAR_TOKENS: ComponentDefaults<SnackbarTokenContract> = {
     focus: iconState("focus"),
     pressed: iconState("pressed"),
   },
-  supportingText: textRow("bodyMedium", "inverseOnSurface"),
+  supportingText: textRow("bodyMedium", "inverseOnSurface", supportingColumns),
 };

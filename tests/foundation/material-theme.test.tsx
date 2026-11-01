@@ -21,7 +21,7 @@ import { describe, expect, open, test } from "nsh/test";
 
 import { createColorScheme } from "../../src/foundation/color-scheme";
 import { baseThemeFor, tokenPath } from "../../src/foundation/material-theme";
-import { BASELINE_COLOR } from "../../src/foundation/theme";
+import { BASELINE_COLOR, shadowWithColor } from "../../src/foundation/theme";
 import type { ThemeOverrides, ThemeScopeNode } from "../../src/foundation/theme-scope";
 
 const OVERRIDES_FIXTURE = "../../playground/fixtures/material-theme-overrides.tsx";
@@ -276,4 +276,25 @@ describe("createColorScheme", () => {
     // The ladders are appearance-independent: both maps resolve from them.
     expect(scheme.ref.primary40).not.toBe("");
   });
+});
+
+test("shadowWithColor: the elevation shadow is re-tinted while every layer's geometry and alpha stay", () => {
+  // md.comp.*.container.shadow-color consumes the color channel of an
+  // elevation row; the pinned sys CSS bars bake black (md.sys.color.shadow),
+  // so substitution is what makes the component token live.
+  expect(
+    shadowWithColor(
+      "0 4px 8px 3px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.30)",
+      "#ff0000",
+    ),
+  ).toBe("0 4px 8px 3px rgba(255, 0, 0, 0.1500), 0 1px 3px rgba(255, 0, 0, 0.3000)");
+  // An 8-digit shadow color's own alpha multiplies the layer's alpha.
+  expect(shadowWithColor("0 1px 2px rgba(0,0,0,0.5)", "#00ff0080")).toBe(
+    "0 1px 2px rgba(0, 255, 0, 0.2510)",
+  );
+  // level0 has no shadow; a non-hex token color passes the string through.
+  expect(shadowWithColor(null, "#000000")).toBe(null);
+  expect(shadowWithColor("0 1px 2px rgba(0,0,0,0.5)", "currentColor")).toBe(
+    "0 1px 2px rgba(0,0,0,0.5)",
+  );
 });

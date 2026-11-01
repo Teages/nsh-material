@@ -105,6 +105,35 @@ export function elevationStyle(level: ElevationLevel): ViewStyle {
   return shadow ? { boxShadow: shadow } : {};
 }
 
+/**
+ * Re-tints an elevation row's baked shadow with the component's
+ * `container.shadow-color` row.
+ *
+ * The `sys.elevation` CSS strings carry the spec's shadow COLOR baked in
+ * (`rgba(0, 0, 0, α)` — md.sys.color.shadow is black, and this repo's baseline
+ * scheme has no `shadow` role, so the strings are the recorded substitute).
+ * A component that publishes `shadow-color` (md.comp.snackbar, …) must still
+ * CONSUME it: this keeps every layer's offset/blur/spread and alpha and only
+ * substitutes the rgb channels (times the token color's own alpha), so a themed
+ * shadow color changes the painted shadow instead of being a dead node.
+ *
+ * Non-hex token colors pass through unchanged (the CSS string is returned).
+ */
+export function shadowWithColor(boxShadow: string | null, color: string): string | null {
+  if (boxShadow === null) return null;
+  const p = parseHex(color);
+  if (!p) return boxShadow;
+  return boxShadow.replace(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/gi, (token) => {
+    const hex = parseHex(token);
+    let alpha = hex ? hex[3] : 1;
+    if (!hex) {
+      const m = /^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\s*\)$/i.exec(token);
+      if (m) alpha = Number(m[1]);
+    }
+    return `rgba(${p[0]}, ${p[1]}, ${p[2]}, ${(p[3] * alpha).toFixed(4)})`;
+  });
+}
+
 /** Typescale role names (sys.json type.baseline keys). */
 export type TypeRole = keyof typeof sys.type.baseline;
 
