@@ -40,8 +40,6 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { sliderHandleWidth, sliderValueTextStyle } from "../../../src/components/slider/index";
-import { SLIDER_TOKENS } from "../../../src/components/slider/tokens";
 import {
   cornerRadius,
   hitSlopForTarget,
@@ -202,7 +200,7 @@ test("resolver probes: enabled rows (primary / secondary-container / on-primary 
   );
 });
 
-test("resolver probes: disabled rows (on-surface @0.38 tracks + handle, @0.12 inactive track, @0.38 stops)", async () => {
+test("resolver probes: disabled rows (on-surface @0.38 tracks + handle, @0.12 inactive track; the current stop rows publish a color only)", async () => {
   const app = await open("../../../playground/fixtures/slider.tsx");
   expect(app.spanStyle("id:probe-off-activeTrack >> text:probe-off-activeTrack").color).toBe(
     off(LIGHT.onSurface, 0.38),
@@ -213,11 +211,16 @@ test("resolver probes: disabled rows (on-surface @0.38 tracks + handle, @0.12 in
   expect(app.spanStyle("id:probe-off-handle >> text:probe-off-handle").color).toBe(
     off(LIGHT.onSurface, 0.38),
   );
+  // The current disabled stop rows are
+  // disabled.{active,inactive}.stop-indicator.container.color — a COLOR
+  // with no opacity row (the deprecated single-container 0.38 row is
+  // transcribed in tokens.json, not applied). androidx's swapped tick
+  // wiring loses to these hub rows.
   expect(app.spanStyle("id:probe-off-stopActive >> text:probe-off-stopActive").color).toBe(
-    off(LIGHT.inverseOnSurface, 0.38),
+    LIGHT.inverseOnSurface,
   );
   expect(app.spanStyle("id:probe-off-stopInactive >> text:probe-off-stopInactive").color).toBe(
-    off(LIGHT.onSurface, 0.38),
+    LIGHT.onSurface,
   );
 });
 

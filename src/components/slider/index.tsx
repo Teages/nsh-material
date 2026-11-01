@@ -1,16 +1,18 @@
 /**
  * MD3 Expressive slider for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens.ts for the COLOR rows + ./tokens.json for the
- * geometry/type rows → L2 ../../foundation/theme.ts → this renderer; ../button/index.tsx is the
- * reference implementation this follows).
+ * (L1 ./tokens.ts for EVERY md.comp.slider row — the common set plus the
+ * five size sets → L2 ../../foundation/theme.ts → this renderer;
+ * ../button/index.tsx is the reference implementation this follows).
+ * ./tokens.json keeps only provenance, the transcribed deprecated rows,
+ * the notExposed/unconsumed notes and the interaction/motion records.
  *
- * ── Where every value comes from (both token files cite sources) ──────
+ * ── Where every value comes from (tokens.ts cites the hub rows) ──────
  * - Five Expressive size sets (md.comp.slider.{xsmall..xlarge}.*): the
  *   default `xs` is the pre-rebuild look (16dp track, 44dp handle,
  *   8dp corners — the hub's "XS (existing default)"); S 24/8, M 40/12,
  *   L 56/16, XL 96/28 with handle heights 44/44/44/68/108 (the M token
  *   set's 44 wins over the Measurements table's 52 — hubInternalDelta
- *   recorded in the JSON). Handle width is 4dp at every size.
+ *   recorded in ./tokens.json provenance). Handle width is 4dp at every size.
  * - The track is SEGMENTED per androidx drawTrack + the hub gap token:
  *   the active track ends (and the inactive track resumes) half a
  *   handle + 6dp away from the handle center (active.handle.*-space 6dp;
@@ -158,29 +160,29 @@ import { Text, View } from "nsh";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import { ENTER_TRANSIENT, EXIT_OVERLAY } from "../../foundation/motion";
 import { SLIDER_TOKENS, type SliderTokenContract } from "./tokens";
-import {
-  type TypeRole,
-  cornerRadius,
-  hitSlopForTarget,
-  typeStyle,
-} from "../../foundation/theme";
-import data from "./tokens.json";
+import { cornerRadius, hitSlopForTarget } from "../../foundation/theme";
+import type { CornerToken } from "../../foundation/theme";
 
 export * from "./tokens";
 
 // Public surface of the split-out module (data views stay internal).
-export { sliderColors, sliderHandleWidth, sliderValueTextStyle } from "./data";
-export type { SliderColors, SliderColorsState, SliderInteraction, SliderSize } from "./data";
+export { sliderColors, sliderHandleWidth, sliderSize, sliderValueTextStyle } from "./data";
+export type {
+  SliderColors,
+  SliderColorsState,
+  SliderInteraction,
+  SliderSize,
+  SliderSizeGeometry,
+} from "./data";
 
-// Design-data rows and the pure colour/metric resolvers live in ./data.
+// Size-set geometry and the pure colour/metric resolvers live in ./data.
 import {
-  COMMON,
-  SIZES,
-  VALUE_INDICATOR,
   sliderColors,
   sliderHandleWidth,
+  sliderSize,
   sliderValueTextStyle,
 } from "./data";
 import type { SliderInteraction, SliderSize } from "./data";
@@ -307,8 +309,6 @@ export interface SliderProps {
 /** Which end a gesture or the keyboard drives: 0 = `value`, 1 = `value2`. */
 type End = 0 | 1;
 
-/** Typed views over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). */
 /**
  * The MD3 Expressive slider: a thick rounded track (active `primary`,
  * inactive `secondary-container`) with a vertical handle bar that
@@ -323,6 +323,11 @@ export function Slider(props: SliderProps) {
    * nearest theme once per body — an unregistered slider still resolves the
    * defaults in ./tokens.ts. */
   const tokens = useCompTokens<SliderTokenContract>("slider", SLIDER_TOKENS);
+  // The inset icon has NO hub color row: it sits on the active (primary)
+  // track, so the color section's on-primary role is applied — the recorded
+  // interpretation (./tokens.json notExposed.insetIconColor). Reading sys
+  // directly keeps the invented row out of the token namespace.
+  const md = useMaterialTheme();
   let track: YNode | undefined;
   // Gesture state, kept in plain closures: measured once per drag on grant,
   // then reused for every move — per axis (a slider renders on ONE axis;
@@ -372,11 +377,19 @@ export function Slider(props: SliderProps) {
 
   // Range mode is "value2 is present" — evaluated per render (reactive).
   const isRange = () => props.value2 !== undefined;
-  const sizeRow = () => SIZES[props.size ?? "xs"];
+  // One size set's geometry (md.comp.slider.<xsmall..xlarge>.*) — a fresh
+  // token read per evaluation, so a theme override follows.
+  const sizeRow = () => sliderSize(props.size ?? "xs", tokens);
+  // Common geometry rows (the hub's set-root leaves).
+  const stopSize = () => tokens.stopIndicator.size();
+  const stopShape = () => tokens.stopIndicator.shape();
+  const innerCorner = () => tokens.active.track.innerCorner.cornerSize();
+  const gapToken = () => tokens.active.handle.leadingSpace();
+  const restHandleWidth = () => tokens.handle.width();
+  const activeHandleWidth = () => tokens.active.handle.width();
   // The per-state color row group to read: press (= drag) outranks focus,
-  // focus outranks hover. Every group defaults to the same roles, so the
-  // rendered values are unchanged; a disabled slider reads the enabled
-  // group (the pre-migration behavior — see the note below).
+  // focus outranks hover. A disabled slider paints the disabled rows (the
+  // hub's own disabled colors/opacities — composed by the resolver).
   const interaction = (): SliderInteraction | undefined =>
     props.disabled
       ? undefined
@@ -387,12 +400,8 @@ export function Slider(props: SliderProps) {
           : hovered()
             ? "hover"
             : undefined;
-  // NOTE: the renderer reads the interaction rows only — it has never
-  // painted the disabled rows (sliderColors({ disabled: true }) is the
-  // resolver's projection, verified by the fixture probes). Keeping that
-  // read byte-identical is deliberate; the disabled rows stay independently
-  // overridable for callers of the resolver.
-  const colors = () => sliderColors({ interaction: interaction() }, tokens);
+  const colors = () =>
+    sliderColors({ disabled: props.disabled === true, interaction: interaction() }, tokens);
   // The layout axes of the gap wave — both reactive prop reads. VERTICAL
   // applies to STANDARD sliders only (guidelines "Avoid using range
   // sliders vertically"; androidx ships no vertical range): a range slider
@@ -481,7 +490,7 @@ export function Slider(props: SliderProps) {
   const inHandleGap = (g: number) => {
     const w = axisLength();
     if (w <= 0) return false;
-    const gap = COMMON.handleWidthRest / 2 + COMMON.gap;
+    const gap = activeHandleWidth() / 2 + gapToken();
     const px = g * w;
     const near = (f: number) => Math.abs(px - f * w) < gap;
     return isRange() ? near(frac0()) || near(frac1()) : near(frac0());
@@ -491,7 +500,7 @@ export function Slider(props: SliderProps) {
    * zone at the center axis (androidx tickCenterGap: the fill's opposite
    * edge retreats by the token, leaving no room for a dot). */
   const inCenterSeam = (g: number) =>
-    centered() && axisLength() > 0 && Math.abs(g - 0.5) * axisLength() < COMMON.gap;
+    centered() && axisLength() > 0 && Math.abs(g - 0.5) * axisLength() < gapToken();
 
   /** The stops layer's hard cap (guidelines: "Avoid having too many stop
    * indicators on a slider, because it can become visually crowded") —
@@ -652,18 +661,19 @@ export function Slider(props: SliderProps) {
   // ── Geometry (all resolved inside JSX accessors — reactive) ──────────
   // The track sits vertically centered in the handle-height root.
   const trackTop = () => (sizeRow().handle - sizeRow().track) / 2;
-  // The gap each side of a handle center: half the REST width + 6dp
-  // (androidx keeps the gap on the rest width — the drawn bar narrows
+  // The gap each side of a handle center: half the ACTIVE handle width
+  // (active.handle.width) + the leading-space token (androidx
+  // ThumbTrackGapSize = ActiveHandleLeadingSpace; the drawn bar narrows
   // inside an unchanged footprint).
-  const gapPx = COMMON.handleWidthRest / 2 + COMMON.gap;
+  const gapPx = activeHandleWidth() / 2 + gapToken();
   // ── Centered-seam gaps (androidx drawTrack(isCentered)) ──────────────
   // A segment's inner edge carries the THUMB gap (half handle + 6dp) when
   // the handle abuts it — at exactly 0.5 BOTH do (androidx's
   // !isThumbAfter/BeforeCenter both hold) — else the 6dp gap-token seam:
   // the active span's opposite edge sits ON the center axis and the
   // segment beyond it retreats by the token.
-  const leadingGap = () => (!centered() || frac0() <= 0.5 ? gapPx : COMMON.gap);
-  const trailingGap = () => (!centered() || frac0() >= 0.5 ? gapPx : COMMON.gap);
+  const leadingGap = () => (!centered() || frac0() <= 0.5 ? gapPx : gapToken());
+  const trailingGap = () => (!centered() || frac0() >= 0.5 ? gapPx : gapToken());
   const activeLeftGap = () => (isRange() || (centered() && frac0() < 0.5) ? gapPx : 0);
   const activeRightGap = () => (centered() && frac0() <= 0.5 ? 0 : gapPx);
   // The inset icon renders only on standard sliders at sizes with icon
@@ -680,10 +690,10 @@ export function Slider(props: SliderProps) {
     if (spec === undefined) return null;
     const size = sizeRow().insetIconSize ?? 24;
     return typeof spec === "string" ? (
-      // No token row colors the inset icon; it sits on the active track,
-      // so the hub color section's on-primary role is applied (an
-      // interpretation recorded in slider.json size.iconColorNote).
-      <Icon name={spec as IconName} size={size} color={colors().insetIcon} />
+      // No hub row colors the inset icon; it sits on the active track, so
+      // the hub color section's on-primary role is applied (the recorded
+      // interpretation — ./tokens.json notExposed.insetIconColor).
+      <Icon name={spec as IconName} size={size} color={md.sys.color.onPrimary()} />
     ) : (
       spec
     );
@@ -703,8 +713,8 @@ export function Slider(props: SliderProps) {
         style={{
           position: "absolute",
           top: `${yFracOf(end) * 100}%`,
-          marginTop: -COMMON.handleWidthRest / 2,
-          height: COMMON.handleWidthRest,
+          marginTop: -restHandleWidth() / 2,
+          height: restHandleWidth(),
           left: 0,
           right: 0,
           alignItems: "center",
@@ -719,8 +729,8 @@ export function Slider(props: SliderProps) {
         style={{
           position: "absolute",
           left: `${frac * 100}%`,
-          marginLeft: -COMMON.handleWidthRest / 2,
-          width: COMMON.handleWidthRest,
+          marginLeft: -restHandleWidth() / 2,
+          width: restHandleWidth(),
           top: 0,
           height: sizeRow().handle,
           alignItems: "center",
@@ -748,8 +758,8 @@ export function Slider(props: SliderProps) {
   // handle side carries the thumb gap and the opposite side retreats by
   // the token (at exactly 0.5 both carry the thumb gap — androidx's
   // !isThumbBefore/AfterCenter both hold there).
-  const vAboveGap = () => (centered() && vScreen().ys > 0.5 ? COMMON.gap : gapPx);
-  const vBelowGap = () => (centered() && vScreen().ys < 0.5 ? COMMON.gap : gapPx);
+  const vAboveGap = () => (centered() && vScreen().ys > 0.5 ? gapToken() : gapPx);
+  const vBelowGap = () => (centered() && vScreen().ys < 0.5 ? gapToken() : gapPx);
   const vActiveTopGap = () =>
     centered() ? (vScreen().ys < 0.5 ? gapPx : 0) : minAtTop() ? 0 : gapPx;
   const vActiveBottomGap = () =>
@@ -829,7 +839,7 @@ export function Slider(props: SliderProps) {
             left: 0,
             right: `${(1 - drawnLo()) * 100}%`,
             top: trackTop(),
-            height: sizeRow().track,
+            height: sizeRow().inactiveTrack,
           }}
         >
           <View
@@ -837,20 +847,20 @@ export function Slider(props: SliderProps) {
               flex: 1,
               marginRight: leadingGap(),
               backgroundColor: colors().inactiveTrack,
-              borderTopLeftRadius: sizeRow().trackCorner,
-              borderBottomLeftRadius: sizeRow().trackCorner,
+              borderTopLeftRadius: sizeRow().trackCornerLeading,
+              borderBottomLeftRadius: sizeRow().trackCornerLeading,
             }}
           >
             <View
               pointerEvents="none"
               style={{
                 position: "absolute",
-                left: sizeRow().trackCorner - COMMON.stopIndicator.size / 2,
-                top: (sizeRow().track - COMMON.stopIndicator.size) / 2,
-                width: COMMON.stopIndicator.size,
-                height: COMMON.stopIndicator.size,
-                borderRadius: cornerRadius(COMMON.stopIndicator.shape, COMMON.stopIndicator.size),
-                backgroundColor: colors().stopInactive,
+                left: sizeRow().trackCornerLeading - stopSize() / 2,
+                top: (sizeRow().inactiveTrack - stopSize()) / 2,
+                width: stopSize(),
+                height: stopSize(),
+                borderRadius: cornerRadius(stopShape(), stopSize()),
+                backgroundColor: colors().endStop,
               }}
             />
           </View>
@@ -881,11 +891,11 @@ export function Slider(props: SliderProps) {
               marginRight: activeRightGap(),
               backgroundColor: colors().activeTrack,
               borderTopLeftRadius:
-                isRange() || centered() ? COMMON.trackInnerCorner : sizeRow().trackCorner,
+                isRange() || centered() ? innerCorner() : sizeRow().trackCornerLeading,
               borderBottomLeftRadius:
-                isRange() || centered() ? COMMON.trackInnerCorner : sizeRow().trackCorner,
-              borderTopRightRadius: COMMON.trackInnerCorner,
-              borderBottomRightRadius: COMMON.trackInnerCorner,
+                isRange() || centered() ? innerCorner() : sizeRow().trackCornerLeading,
+              borderTopRightRadius: innerCorner(),
+              borderBottomRightRadius: innerCorner(),
             }}
           />
         </View>
@@ -904,7 +914,7 @@ export function Slider(props: SliderProps) {
             left: `${drawnHi() * 100}%`,
             right: 0,
             top: trackTop(),
-            height: sizeRow().track,
+            height: sizeRow().inactiveTrack,
           }}
         >
           <View
@@ -912,20 +922,20 @@ export function Slider(props: SliderProps) {
               flex: 1,
               marginLeft: trailingGap(),
               backgroundColor: colors().inactiveTrack,
-              borderTopRightRadius: sizeRow().trackCorner,
-              borderBottomRightRadius: sizeRow().trackCorner,
+              borderTopRightRadius: sizeRow().trackCornerTrailing,
+              borderBottomRightRadius: sizeRow().trackCornerTrailing,
             }}
           >
             <View
               pointerEvents="none"
               style={{
                 position: "absolute",
-                right: sizeRow().trackCorner - COMMON.stopIndicator.size / 2,
-                top: (sizeRow().track - COMMON.stopIndicator.size) / 2,
-                width: COMMON.stopIndicator.size,
-                height: COMMON.stopIndicator.size,
-                borderRadius: cornerRadius(COMMON.stopIndicator.shape, COMMON.stopIndicator.size),
-                backgroundColor: colors().stopInactive,
+                right: sizeRow().trackCornerTrailing - stopSize() / 2,
+                top: (sizeRow().inactiveTrack - stopSize()) / 2,
+                width: stopSize(),
+                height: stopSize(),
+                borderRadius: cornerRadius(stopShape(), stopSize()),
+                backgroundColor: colors().endStop,
               }}
             />
           </View>
@@ -951,24 +961,24 @@ export function Slider(props: SliderProps) {
         >
           <View
             style={{
-              width: sizeRow().track,
+              width: sizeRow().inactiveTrack,
               flex: 1,
               marginBottom: vAboveGap(),
               backgroundColor: colors().inactiveTrack,
-              borderTopLeftRadius: sizeRow().trackCorner,
-              borderTopRightRadius: sizeRow().trackCorner,
+              borderTopLeftRadius: sizeRow().trackCornerLeading,
+              borderTopRightRadius: sizeRow().trackCornerLeading,
             }}
           >
             <View
               pointerEvents="none"
               style={{
                 position: "absolute",
-                top: sizeRow().trackCorner - COMMON.stopIndicator.size / 2,
-                left: (sizeRow().track - COMMON.stopIndicator.size) / 2,
-                width: COMMON.stopIndicator.size,
-                height: COMMON.stopIndicator.size,
-                borderRadius: cornerRadius(COMMON.stopIndicator.shape, COMMON.stopIndicator.size),
-                backgroundColor: colors().stopInactive,
+                top: sizeRow().trackCornerLeading - stopSize() / 2,
+                left: (sizeRow().inactiveTrack - stopSize()) / 2,
+                width: stopSize(),
+                height: stopSize(),
+                borderRadius: cornerRadius(stopShape(), stopSize()),
+                backgroundColor: colors().endStop,
               }}
             />
           </View>
@@ -993,14 +1003,14 @@ export function Slider(props: SliderProps) {
               marginTop: vActiveTopGap(),
               marginBottom: vActiveBottomGap(),
               backgroundColor: colors().activeTrack,
-              borderTopLeftRadius: vTopOuter() ? sizeRow().trackCorner : COMMON.trackInnerCorner,
-              borderTopRightRadius: vTopOuter() ? sizeRow().trackCorner : COMMON.trackInnerCorner,
+              borderTopLeftRadius: vTopOuter() ? sizeRow().trackCornerLeading : innerCorner(),
+              borderTopRightRadius: vTopOuter() ? sizeRow().trackCornerLeading : innerCorner(),
               borderBottomLeftRadius: vBottomOuter()
-                ? sizeRow().trackCorner
-                : COMMON.trackInnerCorner,
+                ? sizeRow().trackCornerTrailing
+                : innerCorner(),
               borderBottomRightRadius: vBottomOuter()
-                ? sizeRow().trackCorner
-                : COMMON.trackInnerCorner,
+                ? sizeRow().trackCornerTrailing
+                : innerCorner(),
             }}
           />
         </View>
@@ -1019,24 +1029,24 @@ export function Slider(props: SliderProps) {
         >
           <View
             style={{
-              width: sizeRow().track,
+              width: sizeRow().inactiveTrack,
               flex: 1,
               marginTop: vBelowGap(),
               backgroundColor: colors().inactiveTrack,
-              borderBottomLeftRadius: sizeRow().trackCorner,
-              borderBottomRightRadius: sizeRow().trackCorner,
+              borderBottomLeftRadius: sizeRow().trackCornerTrailing,
+              borderBottomRightRadius: sizeRow().trackCornerTrailing,
             }}
           >
             <View
               pointerEvents="none"
               style={{
                 position: "absolute",
-                bottom: sizeRow().trackCorner - COMMON.stopIndicator.size / 2,
-                left: (sizeRow().track - COMMON.stopIndicator.size) / 2,
-                width: COMMON.stopIndicator.size,
-                height: COMMON.stopIndicator.size,
-                borderRadius: cornerRadius(COMMON.stopIndicator.shape, COMMON.stopIndicator.size),
-                backgroundColor: colors().stopInactive,
+                bottom: sizeRow().trackCornerTrailing - stopSize() / 2,
+                left: (sizeRow().inactiveTrack - stopSize()) / 2,
+                width: stopSize(),
+                height: stopSize(),
+                borderRadius: cornerRadius(stopShape(), stopSize()),
+                backgroundColor: colors().endStop,
               }}
             />
           </View>
@@ -1062,12 +1072,12 @@ export function Slider(props: SliderProps) {
                   left: vertical() ? "50%" : `${g * 100}%`,
                   top: vertical()
                     ? `${(minAtTop() ? g : 1 - g) * 100}%`
-                    : (sizeRow().handle - COMMON.stopIndicator.size) / 2,
-                  marginLeft: -COMMON.stopIndicator.size / 2,
-                  marginTop: vertical() ? -COMMON.stopIndicator.size / 2 : 0,
-                  width: COMMON.stopIndicator.size,
-                  height: COMMON.stopIndicator.size,
-                  borderRadius: cornerRadius(COMMON.stopIndicator.shape, COMMON.stopIndicator.size),
+                    : (sizeRow().handle - stopSize()) / 2,
+                  marginLeft: -stopSize() / 2,
+                  marginTop: vertical() ? -stopSize() / 2 : 0,
+                  width: stopSize(),
+                  height: stopSize(),
+                  borderRadius: cornerRadius(stopShape(), stopSize()),
                   backgroundColor:
                     g >= drawnLo() && g <= drawnHi()
                       ? colors().stopActive
@@ -1128,7 +1138,19 @@ export function Slider(props: SliderProps) {
           yFrac={yFracOf(0)}
           vertical={vertical()}
           height={sizeRow().handle}
-          width={sizeRow().handleWidth}
+          width={
+            props.disabled
+              ? tokens.disabled.handle.width()
+              : interaction() === "hover"
+                ? tokens.hover.handle.width()
+                : tokens.handle.width()
+          }
+          interactedWidth={
+            interaction() === "focus"
+              ? tokens.focus.handle.width()
+              : tokens.pressed.handle.width()
+          }
+          shape={tokens.active.handle.shape()}
         />
         <If when={isRange()}>
           <Handle
@@ -1137,7 +1159,19 @@ export function Slider(props: SliderProps) {
             color={colors().handle}
             frac={frac1()}
             height={sizeRow().handle}
-            width={sizeRow().handleWidth}
+            width={
+              props.disabled
+                ? tokens.disabled.handle.width()
+                : interaction() === "hover"
+                  ? tokens.hover.handle.width()
+                  : tokens.handle.width()
+            }
+            interactedWidth={
+              interaction() === "focus"
+                ? tokens.focus.handle.width()
+                : tokens.pressed.handle.width()
+            }
+            shape={tokens.active.handle.shape()}
           />
         </If>
       </If>
@@ -1179,8 +1213,15 @@ function Handle(props: {
   yFrac?: number;
   vertical?: boolean;
   height: number;
+  /** The resting bar/anchor width (`handle.width`). */
   width: number;
+  /** The narrowed width while interacted (`focus`/`pressed.handle.width`). */
+  interactedWidth: number;
+  /** `active.handle.shape` (`corner.full`). */
+  shape: CornerToken | "full";
 }) {
+  const barWidth = () =>
+    props.disabled === true ? props.width : props.interacted ? props.interactedWidth : props.width;
   return (
     <View
       disabled={props.disabled}
@@ -1213,14 +1254,14 @@ function Handle(props: {
           props.vertical === true
             ? {
                 width: props.height,
-                height: sliderHandleWidth(props.disabled === true ? false : props.interacted),
-                borderRadius: cornerRadius("full", props.width),
+                height: barWidth(),
+                borderRadius: cornerRadius(props.shape, props.width),
                 backgroundColor: props.color,
               }
             : {
-                width: sliderHandleWidth(props.disabled === true ? false : props.interacted),
+                width: barWidth(),
                 height: "100%",
-                borderRadius: cornerRadius("full", props.width),
+                borderRadius: cornerRadius(props.shape, props.width),
                 backgroundColor: props.color,
               }
         }
@@ -1247,24 +1288,17 @@ export function SliderThumb(props: {
   onLayout?: (bounds: Bounds) => void;
 }) {
   const tokens = useCompTokens<SliderTokenContract>("slider", SLIDER_TOKENS);
-  const row = () => SIZES[props.size ?? "xs"];
+  const row = () => sliderSize(props.size ?? "xs", tokens);
+  const interaction = (): SliderInteraction | undefined =>
+    props.state.dragged ? "pressed" : props.state.focused ? "focus" : undefined;
   const colors = () =>
-    sliderColors(
-      {
-        // The exported default bar keeps the pre-migration read (the
-        // enabled handle color; the disabled projection is resolver-only).
-        interaction: props.state.dragged
-          ? "pressed"
-          : props.state.focused
-            ? "focus"
-            : undefined,
-      },
-      tokens,
-    );
-  const narrow = () =>
-    sliderHandleWidth(
-      props.state.disabled === true ? false : props.state.dragged || props.state.focused,
-    );
+    sliderColors({ disabled: props.state.disabled === true, interaction: interaction() }, tokens);
+  const restWidth = () =>
+    props.state.disabled === true ? tokens.disabled.handle.width() : tokens.handle.width();
+  const narrow = () => {
+    if (props.state.disabled === true) return restWidth();
+    return sliderHandleWidth(props.state.dragged || props.state.focused, tokens, interaction());
+  };
   // ONE tree — the orientation lives inside the style expression (a
   // body-level branch would freeze a mounted thumb on its mount-time
   // axis; components run once, styles re-evaluate).
@@ -1277,13 +1311,13 @@ export function SliderThumb(props: {
           ? {
               width: row().handle,
               height: narrow(),
-              borderRadius: cornerRadius("full", COMMON.handleWidthRest),
+              borderRadius: cornerRadius(tokens.handle.shape(), restWidth()),
               backgroundColor: colors().handle,
             }
           : {
               width: narrow(),
               height: "100%",
-              borderRadius: cornerRadius("full", COMMON.handleWidthRest),
+              borderRadius: cornerRadius(tokens.handle.shape(), restWidth()),
               backgroundColor: colors().handle,
             }
       }
@@ -1322,7 +1356,7 @@ type ValueIndicatorProps = {
  * transform while it plays). The pill rides `bottomSpace` (12dp) above
  * the handle top (`value-indicator.active.bottom-space`); its paddings
  * and extra-small corner are the pre-rebuild values (no active token row
- * sizes the container — slider.json valueIndicator.containerGeometry).
+ * sizes the container — ./tokens.json notExposed.valueIndicatorContainerGeometry).
  */
 function ValueIndicator(props: ValueIndicatorProps) {
   const tokens = useCompTokens<SliderTokenContract>("slider", SLIDER_TOKENS);
@@ -1378,7 +1412,7 @@ function ValueIndicator(props: ValueIndicatorProps) {
         width: 0,
         height: 0,
         alignItems: "flex-start",
-        marginBottom: VALUE_INDICATOR.bottomSpace,
+        marginBottom: tokens.valueIndicator.active.bottomSpace(),
       }}
     >
       {/* The pill centers ON the handle via a -50% translate — the one
@@ -1398,7 +1432,7 @@ function ValueIndicator(props: ValueIndicatorProps) {
           }}
         >
           <Text
-            style={[sliderValueTextStyle(), { color: colors().valueIndicatorText }]}
+            style={[sliderValueTextStyle(tokens), { color: colors().valueIndicatorText }]}
           >
             {props.text}
           </Text>

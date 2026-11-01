@@ -40,8 +40,15 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { sliderHandleWidth, sliderValueTextStyle } from "../../../src/components/slider/index";
-import { SLIDER_TOKENS } from "../../../src/components/slider/tokens";
+import {
+  sliderHandleWidth,
+  sliderSize,
+  sliderValueTextStyle,
+  type SliderSize,
+} from "../../../src/components/slider/index";
+import { SLIDER_TOKENS, type SliderTokenContract } from "../../../src/components/slider/tokens";
+import { componentTokenTree } from "../../../src/foundation/component-tokens";
+import type { ComponentTokenTree } from "../../../src/foundation/component-tokens";
 import {
   cornerRadius,
   hitSlopForTarget,
@@ -150,88 +157,85 @@ test("runtime orientation flip on ONE mounted instance: the thumb bar's laid-out
   await app.waitFor("text:flip value: 0");
 });
 
-test("data pins: the five Expressive size sets + common geometry are transcribed field-wise", () => {
-  const size = data.size as unknown as Record<
-    "xs" | "s" | "m" | "l" | "xl",
-    {
-      track: number;
-      trackCorner: number;
-      handle: number;
-      handleWidth: number;
-      insetIconSize?: number;
-      insetIconPadding?: number;
-      hubInternalDelta?: string;
-    }
-  >;
+test("data pins: the five Expressive size sets + common geometry are token leaves", () => {
+  const tokens = componentTokenTree(SLIDER_TOKENS, null, "slider") as unknown as ComponentTokenTree<SliderTokenContract>;
+  const size = (s: SliderSize) => sliderSize(s, tokens);
   // md.comp.slider.{xsmall,small,medium,large,xlarge}.* (hub = androidx
   // track rows; the M set's 44dp handle wins over the Measurements
-  // table's 52dp — recorded, not merged).
-  expect(size.xs.track).toBe(16);
-  expect(size.xs.trackCorner).toBe(8);
-  expect(size.xs.handle).toBe(44);
-  expect(size.xs.handleWidth).toBe(4);
-  expect(size.s.track).toBe(24);
-  expect(size.s.trackCorner).toBe(8);
-  expect(size.s.handle).toBe(44);
-  expect(size.m.track).toBe(40);
-  expect(size.m.trackCorner).toBe(12);
-  expect(size.m.handle).toBe(44);
-  expect(size.m.hubInternalDelta).toContain("52");
-  expect(size.l.track).toBe(56);
-  expect(size.l.trackCorner).toBe(16);
-  expect(size.l.handle).toBe(68);
-  expect(size.xl.track).toBe(96);
-  expect(size.xl.trackCorner).toBe(28);
-  expect(size.xl.handle).toBe(108);
+  // table's 52dp — recorded in tokens.json provenance, not merged).
+  expect(size("xs").track).toBe(16);
+  expect(size("xs").trackCornerLeading).toBe(8);
+  expect(size("xs").trackCornerTrailing).toBe(8);
+  expect(size("xs").handle).toBe(44);
+  expect(size("xs").handleWidth).toBe(4);
+  expect(size("s").track).toBe(24);
+  expect(size("s").trackCornerLeading).toBe(8);
+  expect(size("m").track).toBe(40);
+  expect(size("m").trackCornerLeading).toBe(12);
+  expect(size("m").handle).toBe(44);
+  expect(size("l").track).toBe(56);
+  expect(size("l").trackCornerTrailing).toBe(16);
+  expect(size("l").handle).toBe(68);
+  expect(size("xl").track).toBe(96);
+  expect(size("xl").trackCornerLeading).toBe(28);
+  expect(size("xl").handle).toBe(108);
   // Inset icon rows: m/l 24dp + 6 padding, xl 32dp + 8; xs/s have none.
-  expect(size.m.insetIconSize).toBe(24);
-  expect(size.m.insetIconPadding).toBe(6);
-  expect(size.l.insetIconSize).toBe(24);
-  expect(size.xl.insetIconSize).toBe(32);
-  expect(size.xl.insetIconPadding).toBe(8);
-  expect(size.xs.insetIconSize).toBe(undefined);
-  expect(size.s.insetIconSize).toBe(undefined);
+  expect(size("m").insetIconSize).toBe(24);
+  expect(size("m").insetIconPadding).toBe(6);
+  expect(size("l").insetIconSize).toBe(24);
+  expect(size("xl").insetIconSize).toBe(32);
+  expect(size("xl").insetIconPadding).toBe(8);
+  expect(size("xs").insetIconSize).toBe(undefined);
+  expect(size("s").insetIconSize).toBe(undefined);
 
-  const common = data.common as unknown as {
-    gap: number;
-    handleWidthRest: number;
-    handleWidthInteracted: number;
-    trackInnerCorner: number;
-    stopIndicator: { size: number; shape: string; trailingSpace: number };
-  };
-  // The 6dp gap (active.handle.*-space; androidx ThumbTrackGapSize agrees)
-  // and the handle-width ladder (4 resting → 2 interacted, SNAPPED).
-  expect(common.gap).toBe(6);
-  expect(common.handleWidthRest).toBe(4);
-  expect(common.handleWidthInteracted).toBe(2);
-  expect(common.trackInnerCorner).toBe(0);
-  expect(common.stopIndicator.size).toBe(4);
-  expect(common.stopIndicator.shape).toBe("full");
-  expect(common.stopIndicator.trailingSpace).toBe(4);
-  // The stop COLORS are component tokens now (md.comp.slider.enabled.
-  // stopActive/stopInactive; pinned shape-wise below and value-wise by the
-  // fixture's resolver probes).
-  expect((common.stopIndicator as unknown as Record<string, unknown>).color).toBe(undefined);
+  // The common set-root rows: the 6dp handle spaces (androidx
+  // ThumbTrackGapSize agrees), the handle-width ladder (4 resting → 2
+  // interacted, SNAPPED), the square inner corner, the 4dp stop dot.
+  expect(tokens.active.handle.leadingSpace()).toBe(6);
+  expect(tokens.active.handle.trailingSpace()).toBe(6);
+  expect(tokens.active.handle.padding()).toBe(6);
+  expect(tokens.handle.width()).toBe(4);
+  expect(tokens.handle.height()).toBe(44);
+  expect(tokens.active.handle.width()).toBe(4);
+  expect(tokens.active.handle.height()).toBe(44);
+  expect(tokens.disabled.handle.width()).toBe(4);
+  expect(tokens.hover.handle.width()).toBe(4);
+  expect(tokens.focus.handle.width()).toBe(2);
+  expect(tokens.pressed.handle.width()).toBe(2);
+  expect(tokens.active.track.innerCorner.cornerSize()).toBe(0);
+  expect(tokens.active.track.outerCorner.cornerSize()).toBe("full");
+  expect(tokens.handle.shape()).toBe("full");
+  expect(tokens.active.handle.shape()).toBe("full");
+  expect(tokens.stopIndicator.size()).toBe(4);
+  expect(tokens.stopIndicator.shape()).toBe("full");
+  expect(tokens.stopIndicator.trailingSpace()).toBe(4);
+  expect(tokens.disabled.active.track.opacity()).toBe(0.38);
+  expect(tokens.disabled.inactive.track.opacity()).toBe(0.12);
+  expect(tokens.disabled.handle.opacity()).toBe(0.38);
+  expect(tokens.valueIndicator.active.bottomSpace()).toBe(12);
 
   // Geometry resolutions: the gap each side of a handle center is half
-  // the rest width + 6; the 4dp bar rounds at 2 ("full" of its width);
-  // the xs track corner (8) IS the full pill of the 16dp track; the 44dp
-  // root lifts +2 to the 48dp touch minimum.
-  expect(4 / 2 + common.gap).toBe(8);
-  expect(cornerRadius("full", size.xs.handleWidth)).toBe(2);
-  expect(cornerRadius("full", size.xs.track)).toBe(size.xs.trackCorner);
-  expect(hitSlopForTarget(size.xs.handle, size.xs.handle)).toBe(2);
-  // The pure width helper (no theme reads — callable anywhere).
-  expect(sliderHandleWidth(false)).toBe(4);
-  expect(sliderHandleWidth(true)).toBe(2);
+  // the active handle width + 6; the 4dp bar rounds at 2 ("full" of its
+  // width); the xs track corner (8) IS the full pill of the 16dp track;
+  // the 44dp root lifts +2 to the 48dp touch minimum.
+  expect(tokens.active.handle.width() / 2 + tokens.active.handle.leadingSpace()).toBe(8);
+  expect(cornerRadius("full", size("xs").handleWidth)).toBe(2);
+  expect(cornerRadius("full", size("xs").track)).toBe(size("xs").trackCornerLeading);
+  expect(hitSlopForTarget(size("xs").handle, size("xs").handle)).toBe(2);
+  // The pure width helper reads the current width rows (no theme reads —
+  // callable anywhere a token tree exists).
+  expect(sliderHandleWidth(false, tokens)).toBe(4);
+  expect(sliderHandleWidth(true, tokens)).toBe(2);
+  expect(sliderHandleWidth(false, tokens, "hover")).toBe(4);
+  expect(sliderHandleWidth(true, tokens, "focus")).toBe(2);
 });
 
-test("token definitions: the color tables are component tokens whose paths are the override keys", () => {
+test("token definitions: every current md.comp.slider row is a component token leaf", () => {
   // The definition is pure data — walkable without a mounted app (the
   // checkbox/component-tokens.test.tsx pattern). Role/DERIVE leaves can only
   // be resolved inside a mounted app; their VALUES are verified through the
   // fixture's resolver probes. Here the SHAPE and the override paths are
-  // pinned, and the JSON is confirmed to have lost its color columns.
+  // pinned, and the JSON is confirmed to keep only non-token records.
   const paths: string[] = [];
   const leafKinds: Record<string, string> = {};
   const kind = (value: unknown): string =>
@@ -252,37 +256,99 @@ test("token definitions: the color tables are component tokens whose paths are t
       }
     }
   };
-  walk(SLIDER_TOKENS as Record<string, unknown>, ["comp", "slider"]);
-  // Handle/track/stop rows exist in EVERY interaction group — one state can
-  // be retuned without disturbing its siblings.
-  for (const state of ["enabled", "hover", "focus", "pressed", "disabled"]) {
-    for (const leaf of ["activeTrack", "inactiveTrack", "handle", "stopActive", "stopInactive"]) {
-      expect(paths).toContain(`comp.slider.${state}.${leaf}`);
-    }
+  walk(SLIDER_TOKENS as unknown as Record<string, unknown>, ["comp", "slider"]);
+  // The current common rows (hub names verbatim, multi-word camelCased).
+  for (const path of [
+    "comp.slider.stopIndicator.size",
+    "comp.slider.stopIndicator.shape",
+    "comp.slider.stopIndicator.trailingSpace",
+    "comp.slider.stopIndicator.color",
+    "comp.slider.stopIndicator.colorSelected",
+    "comp.slider.active.track.height",
+    "comp.slider.active.track.shape",
+    "comp.slider.active.track.outerCorner.cornerSize",
+    "comp.slider.active.track.innerCorner.cornerSize",
+    "comp.slider.active.track.color",
+    "comp.slider.inactive.track.height",
+    "comp.slider.inactive.track.shape",
+    "comp.slider.inactive.track.color",
+    "comp.slider.active.stopIndicator.container.color",
+    "comp.slider.active.stopIndicator.container.opacity",
+    "comp.slider.inactive.stopIndicator.container.color",
+    "comp.slider.inactive.stopIndicator.container.opacity",
+    "comp.slider.handle.height",
+    "comp.slider.handle.width",
+    "comp.slider.handle.shape",
+    "comp.slider.handle.color",
+    "comp.slider.active.handle.height",
+    "comp.slider.active.handle.width",
+    "comp.slider.active.handle.shape",
+    "comp.slider.active.handle.leadingSpace",
+    "comp.slider.active.handle.trailingSpace",
+    "comp.slider.active.handle.padding",
+    "comp.slider.disabled.active.track.color",
+    "comp.slider.disabled.active.track.opacity",
+    "comp.slider.disabled.inactive.track.color",
+    "comp.slider.disabled.inactive.track.opacity",
+    "comp.slider.disabled.handle.color",
+    "comp.slider.disabled.handle.opacity",
+    "comp.slider.disabled.handle.width",
+    "comp.slider.disabled.active.stopIndicator.container.color",
+    "comp.slider.disabled.inactive.stopIndicator.container.color",
+    "comp.slider.hover.handle.width",
+    "comp.slider.focus.active.track.color",
+    "comp.slider.focus.inactive.track.color",
+    "comp.slider.focus.handle.width",
+    "comp.slider.pressed.handle.color",
+    "comp.slider.pressed.handle.width",
+    "comp.slider.pressed.active.track.color",
+    "comp.slider.pressed.inactive.track.color",
+    "comp.slider.valueIndicator.container.color",
+    "comp.slider.valueIndicator.label.labelText.font",
+    "comp.slider.valueIndicator.label.labelText.size",
+    "comp.slider.valueIndicator.label.labelText.lineHeight",
+    "comp.slider.valueIndicator.label.labelText.tracking",
+    "comp.slider.valueIndicator.label.labelText.weight",
+    "comp.slider.valueIndicator.label.labelText.type",
+    "comp.slider.valueIndicator.label.labelText.color",
+    "comp.slider.valueIndicator.active.bottomSpace",
+  ]) {
+    expect(paths).toContain(path);
   }
-  expect(paths).toContain("comp.slider.valueIndicator.container");
-  expect(paths).toContain("comp.slider.valueIndicator.text");
-  expect(paths).toContain("comp.slider.insetIcon");
-  // The enabled/interaction rows are role references; disabled rows are
-  // derived (role @ opacity); the inset icon + indicator colors reference.
-  expect(leafKinds["comp.slider.enabled.activeTrack"]).toBe("reference");
-  expect(leafKinds["comp.slider.hover.stopInactive"]).toBe("reference");
-  expect(leafKinds["comp.slider.focus.handle"]).toBe("reference");
-  expect(leafKinds["comp.slider.pressed.stopActive"]).toBe("reference");
-  expect(leafKinds["comp.slider.disabled.activeTrack"]).toBe("derive");
-  expect(leafKinds["comp.slider.disabled.inactiveTrack"]).toBe("derive");
-  expect(leafKinds["comp.slider.disabled.handle"]).toBe("derive");
-  expect(leafKinds["comp.slider.disabled.stopActive"]).toBe("derive");
-  expect(leafKinds["comp.slider.disabled.stopInactive"]).toBe("derive");
-  expect(leafKinds["comp.slider.valueIndicator.container"]).toBe("reference");
-  expect(leafKinds["comp.slider.insetIcon"]).toBe("reference");
-  // The old JSON color columns are gone (sizes/shapes/type/behavior stay).
-  const raw = data as unknown as Record<string, Record<string, unknown>>;
+  // The five size sets are CHILDREN of the one namespace (the hub's ids
+  // camelCased to xsmall/small/medium/large/xlarge — never
+  // comp.sliderMedium).
+  for (const set of ["xsmall", "small", "medium", "large", "xlarge"]) {
+    expect(paths).toContain(`comp.slider.${set}.active.track.height`);
+    expect(paths).toContain(`comp.slider.${set}.active.track.shape.leading`);
+    expect(paths).toContain(`comp.slider.${set}.inactive.track.height`);
+    expect(paths).toContain(`comp.slider.${set}.inactive.track.shape.trailing`);
+    expect(paths).toContain(`comp.slider.${set}.active.handle.height`);
+  }
+  for (const set of ["medium", "large", "xlarge"]) {
+    expect(paths).toContain(`comp.slider.${set}.icon.size`);
+    expect(paths).toContain(`comp.slider.${set}.icon.padding`);
+  }
+  expect(paths.some((p) => p.startsWith("comp.slider.xsmall.icon."))).toBe(false);
+  expect(paths.some((p) => p.startsWith("comp.slider.small.icon."))).toBe(false);
+  // Color rows are role references; only the value-indicator `type`
+  // aggregate is a derivation (over its five column rows).
+  expect(leafKinds["comp.slider.active.track.color"]).toBe("reference");
+  expect(leafKinds["comp.slider.active.stopIndicator.container.color"]).toBe("reference");
+  expect(leafKinds["comp.slider.disabled.active.track.color"]).toBe("reference");
+  expect(leafKinds["comp.slider.pressed.handle.color"]).toBe("reference");
+  expect(leafKinds["comp.slider.valueIndicator.container.color"]).toBe("reference");
+  expect(leafKinds["comp.slider.valueIndicator.label.labelText.type"]).toBe("derive");
+  expect(leafKinds["comp.slider.valueIndicator.label.labelText.size"]).toBe("reference");
+  // The JSON keeps only provenance/deprecated/notExposed/unconsumed/
+  // behavior/motion/apiMapping/legacy — no token tables at all.
+  const raw = data as unknown as Record<string, unknown>;
+  expect(raw.size).toBe(undefined);
+  expect(raw.common).toBe(undefined);
+  expect(raw.valueIndicator).toBe(undefined);
   expect(raw.color).toBe(undefined);
-  expect((raw.common.stopIndicator as Record<string, unknown>).color).toBe(undefined);
-  expect((raw.common.stopIndicator as Record<string, unknown>).colorSelected).toBe(undefined);
-  expect((raw.valueIndicator as Record<string, unknown>).container).toBe(undefined);
-  expect((raw.valueIndicator as Record<string, unknown>).text).toBe(undefined);
+  expect(raw.deprecated).not.toBe(undefined);
+  expect(raw.unconsumed).not.toBe(undefined);
 });
 
 test("centered variant: the fill grows from the middle — clamp-drags reach both ends of a ±range and the center tap lands on the axis value", async () => {
@@ -373,10 +439,7 @@ test("thumb+track slots compose the exported default bar (SliderThumb): both slo
 });
 
 test("data pins: the value indicator (mixed type row verbatim, 12dp bottom space), behavior and motion are recorded field-wise", () => {
-  const vi = data.valueIndicator as unknown as {
-    bottomSpace: number;
-    typeMix: { sizeAndLineHeight: string; weightAndTracking: string };
-  };
+  const tokens = componentTokenTree(SLIDER_TOKENS, null, "slider") as unknown as ComponentTokenTree<SliderTokenContract>;
   const behavior = data.behavior as unknown as {
     keyboard: string;
     endStopContrast: string;
@@ -388,15 +451,17 @@ test("data pins: the value indicator (mixed type row verbatim, 12dp bottom space
     valueIndicatorEnter: string;
     valueIndicatorExit: string;
   };
-  // The value-indicator geometry/type rows: 12dp above the handle and the
-  // hub's VERBATIM mixed type row (the container/text COLORS are component
-  // tokens — pinned shape-wise above, value-wise by the fixture probes).
-  expect(vi.bottomSpace).toBe(12);
-  expect(vi.typeMix.sizeAndLineHeight).toBe("labelLarge");
-  expect(vi.typeMix.weightAndTracking).toBe("bodyLarge");
+  // The value-indicator rows: 12dp above the handle and the hub's VERBATIM
+  // mixed type row (size/line-height/font from label-large, weight/tracking
+  // from body-large), read through the five column tokens.
+  expect(tokens.valueIndicator.active.bottomSpace()).toBe(12);
+  expect(tokens.valueIndicator.label.labelText.size()).toBe(typeStyle("labelLarge").fontSize);
+  expect(tokens.valueIndicator.label.labelText.lineHeight()).toBe(typeStyle("labelLarge").lineHeight);
+  expect(tokens.valueIndicator.label.labelText.weight()).toBe(typeStyle("bodyLarge").fontWeight);
+  expect(tokens.valueIndicator.label.labelText.tracking()).toBe(typeStyle("bodyLarge").letterSpacing);
   // The composed style: label-large size/line-height (14/20) with
   // body-large weight/tracking (400/0.5) — the mixed row, applied.
-  const ts = sliderValueTextStyle();
+  const ts = sliderValueTextStyle(tokens);
   expect(ts.fontSize).toBe(typeStyle("labelLarge").fontSize);
   expect(ts.fontSize).toBe(14);
   expect(ts.lineHeight).toBe(20);
