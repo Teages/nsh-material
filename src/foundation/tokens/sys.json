@@ -30,6 +30,7 @@
     "source": "androidx TypeScaleTokens.kt (VERSION 31.0.11) — hub numeric tables are absent from the snapshot (TOKEN_TABLE placeholders); classic-table deltas in the token provenance notes",
     "axis": { "size": "pt", "lineHeight": "pt", "weight": "100..900", "tracking": "pt", "font": "font family name — absent from both snapshots (host default face); a null font row is the documented default and stays addressable so a theme can assign one" },
     "typescaleFields": ["font", "size", "lineHeight", "tracking", "weight"],
+    "typescalePath": "md.sys.typescale.<role>.<column> for the baseline set and md.sys.typescale.emphasized.<role>.<column> for the emphasized set (hub styles/typography/type-scale-tokens.md:77-78,105-108); md.sys.type.<role> remains the legacy baseline aggregate, derived from these columns in the reading scope",
     "baseline": {
       "displayLarge":  { "size": 57, "lineHeight": 64, "weight": 400, "tracking": -0.2 },
       "displayMedium": { "size": 45, "lineHeight": 52, "weight": 400, "tracking": 0 },

@@ -29,6 +29,7 @@ import {
   springConfigFrom,
   springFrom,
   stateLayerOpacityFrom,
+  typeStyleFrom,
 } from "../../src/foundation/theme";
 import type { ThemeOverrides, ThemeScopeNode } from "../../src/foundation/theme-scope";
 
@@ -341,6 +342,36 @@ describe("MaterialTheme sys foundations", () => {
     );
     expect(direct.sys.elevation.level3().boxShadow).toBe("none");
     expect(direct.sys.elevation.level3().dp).toBe(6);
+  });
+
+  test("the emphasized typescale set is a real, scoped token branch", () => {
+    const md = baseThemeFor(null);
+    // md.sys.typescale.emphasized.<role>.<column> — the hub's path.
+    expect(md.sys.typescale.emphasized.labelLarge().weight).toBe(700);
+    expect(md.sys.typescale.emphasized.labelLarge().size).toBe(14);
+    expect(md.sys.typescale.emphasized.labelLarge().font).toBeNull();
+    expect(tokenPath(md.sys.typescale.emphasized.labelLarge.size)).toBe(
+      "sys.typescale.emphasized.labelLarge.size",
+    );
+    // The legacy baseline aggregate is unchanged, and typeStyleFrom reads
+    // whichever set the caller asks for.
+    expect(md.sys.type.labelLarge().fontWeight).toBe(500);
+    expect(typeStyleFrom(md, "labelLarge").fontWeight).toBe(500);
+    expect(typeStyleFrom(md, "labelLarge", "emphasized").fontWeight).toBe(700);
+    const scoped = baseThemeFor(
+      overrideScope({
+        sys: {
+          typescale: {
+            emphasized: { labelLarge: { size: 17, font: "Inter" } },
+          },
+        },
+      }),
+    );
+    const emphasized = typeStyleFrom(scoped, "labelLarge", "emphasized");
+    expect(emphasized.fontSize).toBe(17);
+    expect(emphasized.fontFamily).toBe("Inter");
+    // The baseline row keeps inheriting the data.
+    expect(typeStyleFrom(scoped, "labelLarge").fontSize).toBe(14);
   });
 
   test("md.sys.color.shadow is a real role and a scope address", () => {

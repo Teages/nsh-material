@@ -35,7 +35,7 @@ import { BASELINE_REF } from "../color/baseline";
 import { REF_PALETTES, REF_TONES } from "../color/ref";
 import type { RefKey } from "../color/ref";
 import sys from "./tokens/sys.json";
-import { ROLE_NAMES, elevationShadow } from "./theme";
+import { ROLE_NAMES, elevationShadow, typescaleToTextStyle } from "./theme";
 import {
   baselineRole,
   cornerAtScope,
@@ -80,15 +80,17 @@ export interface BaseTheme {
     readonly color: TokenNode<Record<RoleName, string>>;
     /** `md.sys.type.*` — the baseline typescale as Text style fragments. */
     readonly type: TokenNode<Record<TypeRole, TextStyle>>;
-    /** `md.sys.typescale.*` — the SAME typescale rows under the hub's name and
-     * its five COLUMN names (`font`, `size`, `lineHeight`, `tracking`,
-     * `weight`), so a component token can reference
-     * `md.sys.typescale.label-large.size` (camelCased `labelLarge`) instead of
-     * reaching into a Text style fragment. `font` is null in the data (neither
-     * snapshot publishes a family) but the row stays addressable so a theme
-     * can assign one. `md.sys.type` is kept for existing readers; new
-     * component token defaults use this namespace. */
-    readonly typescale: TokenNode<Record<TypeRole, TypescaleRow>>;
+    /** `md.sys.typescale.*` — the hub's typescale rows with its five COLUMN
+     * names (`font`, `size`, `lineHeight`, `tracking`, `weight`), so a
+     * component token can reference `md.sys.typescale.label-large.size`
+     * (camelCased `labelLarge`). The emphasized set is the hub's
+     * `md.sys.typescale.emphasized.<role>` branch (same five columns).
+     * `font` is null in the data (neither snapshot publishes a family) but
+     * the row stays addressable so a theme can assign one. `md.sys.type` is
+     * the legacy baseline aggregate derived from these columns. */
+    readonly typescale: TokenNode<
+      Record<TypeRole, TypescaleRow> & { readonly emphasized: Record<TypeRole, TypescaleRow> }
+    >;
     /** `md.sys.shape.corner.*` — fixed corner radii in pt (`full` is
      * container-relative, so it stays with `cornerRadius()`). */
     readonly shape: {
@@ -239,19 +241,10 @@ function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
   /** The hub's five typescale columns as a Text style fragment — the ONE
    * conversion both `sys.typescale` and the legacy `sys.type` aggregate use,
    * so the two namespaces cannot disagree. */
-  const styleFromRow = (row: TypescaleRow): TextStyle => {
-    const style: TextStyle = {
-      fontSize: row.size,
-      lineHeight: row.lineHeight,
-      fontWeight: row.weight,
-      letterSpacing: row.tracking,
-    };
-    if (row.font !== null) style.fontFamily = row.font;
-    return style;
-  };
+  const styleFromRow = (row: TypescaleRow): TextStyle => typescaleToTextStyle(row);
   return {
     at(path) {
-      const [layer, a, b] = path;
+      const [layer, a, b, c] = path;
       // A path BELOW a leaf is not a default of its own: the resolver reaches
       // it by reading through the parent object (a type style's fields, say),
       // so returning the whole parent here would descend forever.
@@ -283,16 +276,25 @@ function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
       // fontWeight / letterSpacing; this branch is the rename between them and
       // publishes `font` as a null default (no family in either snapshot).
       if (layer === "typescale") {
-        if (a === undefined) return { kind: "group", keys: TYPE_KEYS };
-        if (!(TYPE_KEYS as readonly string[]).includes(a)) return undefined;
-        if (b === undefined) return { kind: "group", keys: TYPESCALE_FIELDS };
-        if (path.length > 3) return undefined;
-        const row = sys.type.baseline[a as TypeRole];
-        if (b === "font") return { kind: "value", value: null };
-        if (b === "size") return { kind: "value", value: row.size };
-        if (b === "lineHeight") return { kind: "value", value: row.lineHeight };
-        if (b === "tracking") return { kind: "value", value: row.tracking };
-        if (b === "weight") return { kind: "value", value: row.weight };
+        if (a === undefined) {
+          return { kind: "group", keys: [...TYPE_KEYS, "emphasized"] };
+        }
+        // The hub's emphasized branch: md.sys.typescale.emphasized.<role>.<col>.
+        const set = a === "emphasized" ? "emphasized" : "baseline";
+        const roleKey = set === "emphasized" ? b : a;
+        const fieldKey = set === "emphasized" ? c : b;
+        if (roleKey === undefined) return { kind: "group", keys: TYPE_KEYS };
+        if (!(TYPE_KEYS as readonly string[]).includes(roleKey)) return undefined;
+        if (fieldKey === undefined) return { kind: "group", keys: TYPESCALE_FIELDS };
+        // The row is a leaf read through its value; deeper paths are not
+        // defaults of their own.
+        if (set === "baseline" ? path.length > 3 : path.length > 4) return undefined;
+        const row = sys.type[set][roleKey as TypeRole];
+        if (fieldKey === "font") return { kind: "value", value: null };
+        if (fieldKey === "size") return { kind: "value", value: row.size };
+        if (fieldKey === "lineHeight") return { kind: "value", value: row.lineHeight };
+        if (fieldKey === "tracking") return { kind: "value", value: row.tracking };
+        if (fieldKey === "weight") return { kind: "value", value: row.weight };
         return undefined;
       }
       if (layer === "shape" && a === "corner") {

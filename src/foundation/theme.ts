@@ -189,12 +189,39 @@ export function typeStyle(r: TypeRole, set: TypeSet = "baseline"): TextStyle {
  * freeze at mount. This is what makes a `sys.typescale`/`sys.type` override a
  * live token for non-token consumers (the typeStyle() callers).
  *
- * The emphasized set has no token path yet (the hub models one typescale), so
- * `typeStyleFrom` stays on the baseline aggregate; pass `typeStyle(r,
- * "emphasized")` only for the static emphasized data.
  */
-export function typeStyleFrom(md: BaseTheme, r: TypeRole): TextStyle {
-  return md.sys.type[r]();
+/** A typescale row (the hub's five columns) as a Text style fragment. One
+ * conversion for the baseline and emphasized sets, so the two cannot drift. */
+export function typescaleToTextStyle(row: {
+  font: string | null;
+  size: number;
+  lineHeight: number;
+  tracking: number;
+  weight: number;
+}): TextStyle {
+  const style: TextStyle = {
+    fontSize: row.size,
+    lineHeight: row.lineHeight,
+    fontWeight: row.weight,
+    letterSpacing: row.tracking,
+  };
+  if (row.font !== null) style.fontFamily = row.font;
+  return style;
+}
+
+/** The typescale row of the READING scope, as a Text style. `baseline` reads
+ * `md.sys.type.<role>` (the derived aggregate); `emphasized` reads
+ * `md.sys.typescale.emphasized.<role>.<column>` (the hub's emphasized set).
+ * The emphasized set has no legacy `md.sys.type` aggregate, so this helper is
+ * its scope-aware accessor. */
+export function typeStyleFrom(
+  md: BaseTheme,
+  r: TypeRole,
+  set: TypeSet = "baseline",
+): TextStyle {
+  return set === "emphasized"
+    ? typescaleToTextStyle(md.sys.typescale.emphasized[r]())
+    : md.sys.type[r]();
 }
 
 /** A spring from the motion physics system (mass normalized to 1). */

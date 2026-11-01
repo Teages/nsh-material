@@ -67,7 +67,12 @@ export interface ThemeOverrides {
      * (`{ size: 15 }` keeps the other columns inheriting). */
     typescale?: Partial<
       Record<TypeRole, { font?: string | null; size?: number; lineHeight?: number; tracking?: number; weight?: number }>
-    >;
+    > & {
+      /** The hub's emphasized branch (`md.sys.typescale.emphasized.<role>`). */
+      emphasized?: Partial<
+        Record<TypeRole, { font?: string | null; size?: number; lineHeight?: number; tracking?: number; weight?: number }>
+      >;
+    };
     shape?: {
       corner?: Partial<Record<CornerToken, number>>;
     };
