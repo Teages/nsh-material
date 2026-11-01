@@ -43,6 +43,7 @@ import {
   heroKeylineList,
   multiBrowseKeylineList,
   resolveCarouselGeometry,
+  carouselStateShadow,
   uncontainedKeylineList,
   type CarouselArrangement,
   type CarouselGeometry,
@@ -830,6 +831,28 @@ test("reduced motion: the rendered items are all the focal size (fixture, reduce
   // The interaction still works.
   await app.press("id:mb-item-1");
   await app.waitUntil(() => caption(app, "mb").includes("index 1 pressed 1"));
+});
+
+test("state elevation rows cancel the hover lift (level0 emits none, not undefined)", async () => {
+  // The Card styles.ts rule: a state row OWNS its elevation channel, so a
+  // null boxShadow (level0) must be emitted as "none" — `undefined` would be
+  // a no-op and let a hovered item keep its level1 lift while focused or
+  // pressed. The pure wiring first:
+  expect(carouselStateShadow({ dp: 0, boxShadow: null })).toBe("none");
+  const lifted = carouselStateShadow({ dp: 1, boxShadow: "0 1px 2px rgba(0,0,0,0.30)" });
+  expect(lifted).toBe("0 1px 2px rgba(0,0,0,0.30)");
+  // …then the fixture's resolved rows: hover is the lifting level1 row,
+  // focus and pressed are level0 and MUST read "none".
+  const app = await open("../../../playground/fixtures/carousel.tsx");
+  const shadows = app
+    .texts()
+    .find((entry) => entry.split("|").length === 3 && entry.endsWith("|none|none"));
+  expect(shadows === undefined).toBe(false);
+  const [hover, focus, pressed] = (shadows ?? "").split("|");
+  expect(hover).not.toBe("none");
+  expect(hover.length > 0).toBe(true);
+  expect(focus).toBe("none");
+  expect(pressed).toBe("none");
 });
 
 test("theme: the item surface, content, state layers and ripple resolve through the roles (light and dark)", async () => {

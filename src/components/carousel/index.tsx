@@ -93,6 +93,7 @@ import {
 } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
+import type { ElevationRow } from "../../foundation/material-theme";
 import { createRipple } from "../../foundation/ripple";
 import data from "./tokens.json";
 import { blend, cornerRadius, withAlpha } from "../../foundation/theme";
@@ -555,14 +556,16 @@ export interface CarouselColors {
   pressedBase: string;
   /** The Android native ripple color (pressed color @ the pressed opacity). */
   pressedRipple: string;
-  /** `container.elevation.boxShadow` (level0 today). */
+  /** `container.elevation.boxShadow` (level0 today, i.e. no shadow). */
   boxShadow: string | undefined;
-  /** `hover.container.elevation.boxShadow` (level1). */
-  hoverShadow: string | undefined;
-  /** `focus.container.elevation.boxShadow` (level0 today). */
-  focusShadow: string | undefined;
-  /** `pressed.container.elevation.boxShadow` (level0 today). */
-  pressedShadow: string | undefined;
+  /** `hover.container.elevation.boxShadow` (level1 — the one lifting row). */
+  hoverShadow: string;
+  /** `focus.container.elevation.boxShadow` (level0 → "none": the focus row
+   * must CANCEL the hover lift, the Card `focusShadow` rule). */
+  focusShadow: string;
+  /** `pressed.container.elevation.boxShadow` (level0 → "none": a pressed
+   * item must not keep the hover lift either). */
+  pressedShadow: string;
   /** The item corner radius in points (`container.shape` = extra-large, 28dp). */
   corner: number;
   /** The optional with-outline variant's rule (not rendered by default;
@@ -593,6 +596,16 @@ export function carouselFocusIndicator(
   };
 }
 
+/** The nsh shadow channel of one STATE elevation row. Level 0 (`boxShadow`
+ * null) is emitted as `"none"` — not `undefined` — so a state style CLEARS a
+ * shadow another (higher-priority) state left behind: a focused or pressed
+ * item must not keep the hover lift. This is the Card `styles.ts` `shadow()`
+ * rule (a state row owns its elevation; `undefined` only means "inherit").
+ * Exported so the state → row wiring is directly assertable. */
+export function carouselStateShadow(row: ElevationRow): string {
+  return row.boxShadow ?? "none";
+}
+
 /** Resolves the carousel item's colors/geometry from the component token tree
  * (md.comp.carouselItem.*). `tokens` is REQUIRED — the component passes the
  * tree it bound in its body, so a caller can never observe a different value
@@ -612,9 +625,9 @@ export function carouselColors(tokens: ComponentTokenTree<CarouselTokenContract>
     pressedBase: pressedContent,
     pressedRipple: withAlpha(pressedContent, tokens.pressed.stateLayer.opacity()),
     boxShadow: tokens.container.elevation().boxShadow ?? undefined,
-    hoverShadow: tokens.hover.container.elevation().boxShadow ?? undefined,
-    focusShadow: tokens.focus.container.elevation().boxShadow ?? undefined,
-    pressedShadow: tokens.pressed.container.elevation().boxShadow ?? undefined,
+    hoverShadow: carouselStateShadow(tokens.hover.container.elevation()),
+    focusShadow: carouselStateShadow(tokens.focus.container.elevation()),
+    pressedShadow: carouselStateShadow(tokens.pressed.container.elevation()),
     corner: cornerRadius(tokens.container.shape(), 0),
     outline: tokens.withOutline.outline.color(),
     outlineWidth: tokens.withOutline.outline.width(),

@@ -328,6 +328,12 @@ function CarouselFixture() {
         <Probe id="probe-focus" color={carouselColors(tokens).focusLayer} />
         <Probe id="probe-ripple" color={carouselColors(tokens).pressedRipple} />
         <Probe id="probe-outline" color={carouselColors(tokens).outline} />
+        {/* The state ELEVATION rows as text (the shadow channel has no span
+            field): hover is the lifting level1 row, focus/pressed are level0
+            emitted as "none" so they cancel a hover lift. */}
+        <Text testID="probe-shadows">
+          {`${carouselColors(tokens).hoverShadow}|${carouselColors(tokens).focusShadow}|${carouselColors(tokens).pressedShadow}`}
+        </Text>
         <Block
           id="mb"
           title="Multi-browse"
