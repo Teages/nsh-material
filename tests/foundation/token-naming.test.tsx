@@ -17,12 +17,11 @@
  *    not a migrated dimension).
  *
  * NOT in MIGRATED yet (the backlog): button-group,
- * date-picker, date-range-picker,
- * docked-toolbar, fab, fab-menu, floating-toolbar,
- * menu, navigation-drawer, navigation-suite,
+ * date-picker, date-range-picker, fab, fab-menu,
+ * menu, navigation-suite,
  * pull-to-refresh, scroll-field, scrollbar,
  * search-bar, search-view, slider,
- * split-button, text-field, time-picker, top-app-bar.
+ * split-button, text-field, time-picker.
  */
 
 import { expect, test } from "nsh/test";
@@ -55,6 +54,9 @@ import { CAROUSEL_TOKENS } from "../../src/components/carousel/tokens";
 import { NAVIGATION_BAR_TOKENS } from "../../src/components/navigation-bar/tokens";
 import { LIST_TOKENS } from "../../src/components/list/tokens";
 import { NAVIGATION_RAIL_TOKENS } from "../../src/components/navigation-rail/tokens";
+import { TOP_APP_BAR_TOKENS } from "../../src/components/top-app-bar/tokens";
+import { NAVIGATION_DRAWER_TOKENS } from "../../src/components/navigation-drawer/tokens";
+import { TOOLBAR_TOKENS } from "../../src/components/docked-toolbar/tokens";
 import {
   ASSIST_CHIP_TOKENS,
   FILTER_CHIP_TOKENS,
@@ -123,6 +125,28 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     // children, not separate registrations.
     family: "navigation-rail",
     namespaces: [["comp.navRail", NAVIGATION_RAIL_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    // The hub's app-bar sets: `md.comp.app-bar` (common) + the three
+    // expressive sizes are children of ONE `comp.appBar.*` namespace.
+    family: "top-app-bar",
+    namespaces: [["comp.appBar", TOP_APP_BAR_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    // The baseline drawer's one set: `md.comp.navigation-drawer` →
+    // `comp.navigationDrawer.*` (the hub's expressive replacement is the
+    // expanded nav rail, not a set of this family).
+    family: "navigation-drawer",
+    namespaces: [
+      ["comp.navigationDrawer", NAVIGATION_DRAWER_TOKENS as unknown as Record<string, unknown>],
+    ],
+  },
+  {
+    // ONE hub namespace (`md.comp.toolbar.*`) shared by two renderers; the
+    // definition has a single owner (docked-toolbar) and the floating family
+    // imports it one-way. `item.labelText` is the documented house extension.
+    family: "toolbars",
+    namespaces: [["comp.toolbar", TOOLBAR_TOKENS as unknown as Record<string, unknown>]],
   },
   {
     // The hub's one list set: `md.comp.list` → `comp.list.*`; the list-item
@@ -241,6 +265,9 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   carousel: /^comp\.carouselItem\./,
   "navigation-bar": /^comp\.navBar\.(container|item)\./,
   list: /^comp\.list\./,
+  "top-app-bar": /^comp\.appBar\.(container|onScroll|title|subtitle|leadingIcon|trailingIcon|icon|small|mediumFlexible|largeFlexible)\.|^comp\.appBar\.(leadingSpace|trailingSpace|iconButtonSpace)$/,
+  "navigation-drawer": /^comp\.navigationDrawer\.(container|standard|modal|icon|activeIndicator|labelText|active|inactive|hover|focus|pressed|focusIndicator|headline|scrim)\./,
+  toolbars: /^comp\.toolbar\.(standard|vibrant|docked|floating|item)\./,
   "navigation-rail": /^comp\.navRail\.(collapsed|expanded|item|scrim)\./,
   chip: /^comp\.(assistChip|filterChip|inputChip|suggestionChip)\./,
   dialog: /^comp\.dialog\./,
@@ -302,6 +329,13 @@ const LEGACY = [
   /^comp\.chip\./,
   // The legacy rail tree used the hyphenated `navigation-rail` namespace.
   /^comp\.navigation-rail\./,
+  // The legacy app-bar/drawer/toolbar trees used their hyphenated namespaces
+  // (and the old top-app-bar also spelled its rows `comp.app-bar.*`).
+  /^comp\.top-app-bar\./,
+  /^comp\.app-bar\./,
+  /^comp\.navigation-drawer\./,
+  /^comp\.docked-toolbar\./,
+  /^comp\.floating-toolbar\./,
   /^comp\.list\.(text|leadingIcon|trailingIcon|stateLayer|selected|disabled)\./,
   /^comp\.list\.expand\.itemContainer/,
   // The legacy Dialog tree nested the full-screen set under comp.dialog and
@@ -624,6 +658,57 @@ test("migrated families expose the dimension rows a theme can override", () => {
       chipLeaves.some((path) => path.endsWith(".stateLayer.opacity")),
     ).toBe(true);
   }
+
+  // Top app bar: common chrome + the three expressive size sets.
+  const appBar = leafPaths(
+    TOP_APP_BAR_TOKENS as unknown as Record<string, unknown>,
+    ["comp", "appBar"],
+  );
+  expect(appBar).toContain("comp.appBar.container.color");
+  expect(appBar).toContain("comp.appBar.container.elevation");
+  expect(appBar).toContain("comp.appBar.container.shape");
+  expect(appBar).toContain("comp.appBar.onScroll.container.elevation");
+  expect(appBar).toContain("comp.appBar.icon.size");
+  expect(appBar).toContain("comp.appBar.small.container.height");
+  expect(appBar).toContain("comp.appBar.mediumFlexible.container.height");
+  expect(appBar).toContain("comp.appBar.mediumFlexible.withSubtitle.container.height");
+  expect(appBar).toContain("comp.appBar.largeFlexible.container.height");
+  expect(appBar).toContain("comp.appBar.largeFlexible.title.type");
+  expect(appBar).toContain("comp.appBar.largeFlexible.title.size");
+  expect(appBar).toContain("comp.appBar.small.subtitle.type");
+
+  // Navigation drawer: the baseline set's container/item/state/type rows.
+  const drawer = leafPaths(
+    NAVIGATION_DRAWER_TOKENS as unknown as Record<string, unknown>,
+    ["comp", "navigationDrawer"],
+  );
+  expect(drawer).toContain("comp.navigationDrawer.container.width");
+  expect(drawer).toContain("comp.navigationDrawer.container.shape");
+  expect(drawer).toContain("comp.navigationDrawer.standard.container.color");
+  expect(drawer).toContain("comp.navigationDrawer.modal.container.elevation");
+  expect(drawer).toContain("comp.navigationDrawer.activeIndicator.shape");
+  expect(drawer).toContain("comp.navigationDrawer.activeIndicator.width");
+  expect(drawer).toContain("comp.navigationDrawer.labelText.type");
+  expect(drawer).toContain("comp.navigationDrawer.labelText.size");
+  expect(drawer).toContain("comp.navigationDrawer.active.hover.stateLayer.color");
+  expect(drawer).toContain("comp.navigationDrawer.hover.stateLayer.opacity");
+  expect(drawer).toContain("comp.navigationDrawer.focus.indicator.thickness");
+  expect(drawer).toContain("comp.navigationDrawer.headline.type");
+  expect(drawer).toContain("comp.navigationDrawer.scrim.opacity");
+
+  // Toolbar: the five composed sets of the single shared namespace.
+  const toolbar = leafPaths(TOOLBAR_TOKENS as unknown as Record<string, unknown>, ["comp", "toolbar"]);
+  expect(toolbar).toContain("comp.toolbar.standard.container.color");
+  expect(toolbar).toContain("comp.toolbar.standard.hovered.stateLayer.opacity");
+  expect(toolbar).toContain("comp.toolbar.vibrant.selected.pressed.stateLayer.color");
+  expect(toolbar).toContain("comp.toolbar.docked.container.height");
+  expect(toolbar).toContain("comp.toolbar.docked.container.shape");
+  expect(toolbar).toContain("comp.toolbar.floating.container.elevation");
+  expect(toolbar).toContain("comp.toolbar.floating.horizontal.container.height");
+  expect(toolbar).toContain("comp.toolbar.floating.vertical.container.width");
+  expect(toolbar).toContain("comp.toolbar.floating.fab.container.shape");
+  expect(toolbar).toContain("comp.toolbar.floating.fab.medium.icon.size");
+  expect(toolbar).toContain("comp.toolbar.item.labelText.type");
 
   for (const name of [CARD_TOKEN_NAMES.filled, CARD_TOKEN_NAMES.elevated, CARD_TOKEN_NAMES.outlined]) {
     const card = leafPaths(
