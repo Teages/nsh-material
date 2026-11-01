@@ -16,11 +16,11 @@
  * 3. the rows that make a dimension "done" are present (a color row alone is
  *    not a migrated dimension).
  *
- * NOT in MIGRATED yet (the backlog): badge, bottom-sheet, button-group,
+ * NOT in MIGRATED yet (the backlog): bottom-sheet, button-group,
  * carousel, chip, date-picker, date-range-picker, dialog,
  * docked-toolbar, fab, fab-menu, floating-toolbar, list, loading-indicator,
  * menu, navigation-bar, navigation-drawer, navigation-rail, navigation-suite,
- * * progress, pull-to-refresh, rich-tooltip, scroll-field, scrollbar,
+ * progress, pull-to-refresh, rich-tooltip, scroll-field, scrollbar,
  * search-bar, search-view, segmented-button, side-sheet, slider, snackbar,
  * split-button, tabs, text-field, time-picker, tooltip, top-app-bar.
  */
@@ -34,6 +34,7 @@ import { DIVIDER_TOKENS } from "../../src/components/divider/tokens";
 import { CHECKBOX_TOKENS } from "../../src/components/checkbox/tokens";
 import { RADIO_TOKENS } from "../../src/components/radio/tokens";
 import { SWITCH_TOKENS } from "../../src/components/switch/tokens";
+import { BADGE_TOKENS } from "../../src/components/badge/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -75,6 +76,10 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     namespaces: [["comp.switch", SWITCH_TOKENS as unknown as Record<string, unknown>]],
   },
   {
+    family: "badge",
+    namespaces: [["comp.badge", BADGE_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
     // IconButton shares the Button pilot's folder but owns the hub's
     // `md.comp.icon-button.*` namespace (`comp.iconButton.*`); variants AND
     // sizes are children of that one namespace, unlike Card's prefixed sets.
@@ -100,6 +105,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   checkbox: /^comp\.checkbox\./,
   radio: /^comp\.radioButton\./,
   switch: /^comp\.switch\./,
+  badge: /^comp\.badge\./,
 };
 
 /** Row segments the legacy shape used; a migrated family must not use them. */
@@ -127,6 +133,9 @@ const LEGACY = [
   /^comp\.switch\.[a-z]+\.(container|outline|content|stateLayer)$/,
   /^comp\.switch\.[a-z]+\.handle\.(rest|hover|focus|pressed)$/,
   /^comp\.switch\.disabled\.[a-z]+\.(container|outline|content|handle)$/,
+  // The legacy Badge tree collapsed the two color rows into `container`/
+  // `content` and kept type/geometry in the JSON.
+  /^comp\.badge\.(container|content)$/,
 ];
 
 for (const { family, namespaces } of MIGRATED) {
@@ -224,6 +233,23 @@ test("migrated families expose the dimension rows a theme can override", () => {
   expect(switcher).toContain("comp.switch.disabled.selected.icon.opacity");
   expect(switcher).toContain("comp.switch.disabled.unselected.handle.opacity");
   expect(switcher).toContain("comp.switch.focus.indicator.color");
+
+  const badge = leafPaths(BADGE_TOKENS as unknown as Record<string, unknown>, ["comp", "badge"]);
+  expect(badge).toEqual([
+    "comp.badge.color",
+    "comp.badge.shape",
+    "comp.badge.size",
+    "comp.badge.large.color",
+    "comp.badge.large.shape",
+    "comp.badge.large.size",
+    "comp.badge.large.labelText.color",
+    "comp.badge.large.labelText.font",
+    "comp.badge.large.labelText.lineHeight",
+    "comp.badge.large.labelText.size",
+    "comp.badge.large.labelText.tracking",
+    "comp.badge.large.labelText.weight",
+    "comp.badge.large.labelText.type",
+  ]);
 
   // Divider: the hub's whole two-token set is addressable.
   const divider = leafPaths(DIVIDER_TOKENS as unknown as Record<string, unknown>, ["comp", "divider"]);

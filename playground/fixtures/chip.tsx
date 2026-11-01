@@ -298,8 +298,10 @@ function ChipDemoApp() {
         />
 
         {/* ── Badge probes + rows ────────────────────────────────────── */}
-        <Probe id="probe-badge-container" color={badgeTokens.container()} />
-        <Probe id="probe-badge-content" color={badgeTokens.content()} />
+        <Probe id="probe-badge-container" color={badgeTokens.color()} />
+        <Probe id="probe-badge-pill-container" color={badgeTokens.large.color()} />
+        <Probe id="probe-badge-content" color={badgeTokens.large.labelText.color()} />
+        <Probe id="probe-badge-label-color" color={badgeTokens.large.labelText.color()} />
 
         <View style={{ flexDirection: "row", columnGap: 16, alignItems: "center" }}>
           {/* Standalone: dot (no count), pill, 0 hidden, showZero, cap. */}

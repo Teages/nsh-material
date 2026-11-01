@@ -1,52 +1,133 @@
 /**
- * The Badge's component tokens (md.comp.badge.*).
+ * The Badge's component tokens (`md.comp.badge.*`).
  *
- * These are the token DEFINITIONS: both color leaves are REFERENCES to system
- * roles (`(md) => md.sys.color.error`, resolved in the scope that reads
- * the badge). The public value contract (`BadgeTokenContract`) is declared
- * before the defaults and every leaf is checked against it. Badges are
- * non-interactive — neither the hub nor androidx defines
- * state/disabled color rows — so there are no interaction groups here. Type
- * (label-small), geometry (6dp dot / 16dp pill, padding, offsets) and the
- * legacy count cap stay design data in ./tokens.json (`badge.*`).
+ * The DEFINITIONS follow the hub's own row names (multi-word ids camelCased,
+ * `label-text` → `labelText`):
+ *
+ *   md.comp.badge.color
+ *   md.comp.badge.shape
+ *   md.comp.badge.size
+ *   md.comp.badge.large.color
+ *   md.comp.badge.large.shape
+ *   md.comp.badge.large.size
+ *   md.comp.badge.large.label-text.color
+ *   md.comp.badge.large.label-text.font
+ *   md.comp.badge.large.label-text.line-height
+ *   md.comp.badge.large.label-text.size
+ *   md.comp.badge.large.label-text.tracking
+ *   md.comp.badge.large.label-text.weight
+ *   md.comp.badge.large.label-text.type        (the composite TextStyle)
+ *
+ * All 13 hub rows are published. The label-text leaf rows reference the same
+ * `md.sys.type.labelSmall` set scope-aware; they are `derive` reads of the
+ * aggregate style, so a themed `md.sys.type` override changes every field and
+ * the composite alike.
  *
  * ## Where the tables come from
  *
- * Transcribed from the hub `components/badges/specs.md` snapshot (2026-02-05),
- * cross-checked against androidx material3 `tokens/BadgeTokens.kt` (VERSION
- * 0_103) + `Badge.kt`. The hub wins on conflicts; no color delta exists here.
+ * Hub `components/badges/specs.md` snapshot 2026-02-05, cross-checked against
+ * androidx material3 `tokens/BadgeTokens.kt` (VERSION 0_103) + `Badge.kt`
+ * (the hub wins; no delta exists here):
  *
- * - `md.comp.badge.color` + `md.comp.badge.large.color` = `md.sys.color.error`
- *   (androidx BadgeTokens.Color / LargeColor = Error).
- * - `md.comp.badge.large.label-text.color` = `md.sys.color.on-error`
- *   (androidx LargeLabelTextColor = OnError).
+ * - `md.comp.badge.color` / `md.comp.badge.large.color` = `sys.color.error`;
+ * - `md.comp.badge.large.label-text.color` = `sys.color.on-error`;
+ * - `md.comp.badge.size` = 6dp, `md.comp.badge.large.size` = 16dp, both
+ *   corner-full (the measurements' 3dp / 8dp radii);
+ * - the label-text type rows = `md.sys.typescale.label-small`.
  *
- * ## Paths (the override keys)
+ * `md.comp.badge.large.label-text.font` has no value in this repo's sys
+ * snapshot: `md.sys.type` rows carry size / line-height / weight / tracking
+ * only (no font family; the host platform's default font is used), so the
+ * leaf is `null` and recorded in ./tokens.json's `naming.fallbacks`.
  *
- *   md.comp.badge.container
- *   md.comp.badge.content
+ * Badges are non-interactive — neither the hub nor androidx defines
+ * state/disabled rows — so there are no interaction groups here.
+ *
+ * ## Leaf contracts
+ *
+ * The two color consumers (the dot/pill View `backgroundColor` and the label
+ * Text `color`) are animatable, so `color` leaves are `AnimatedColor`. The
+ * label-text type leaves are plain values; `type` is the composite aggregate
+ * the renderer passes to the Text style.
  */
 
 import type {
   AnimatedColor,
   ComponentDefaults,
 } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
+import type { CornerToken, TypeRole } from "../../foundation/theme";
+import type { TextStyle } from "nsh";
+import data from "./tokens.json";
 
-/**
- * The Badge's PUBLIC value contract, declared BEFORE the defaults.
- *
- * Both consumed slots are animatable (container → the dot/pill View's
- * `backgroundColor`, content → the label Text's `color`), so both leaves are
- * `AnimatedColor`.
- */
-export interface BadgeTokenContract {
-  container: AnimatedColor;
-  content: AnimatedColor;
+/** The badge rows of the shared JSON (geometry + the legacy notes). */
+interface BadgeData {
+  type: { role: TypeRole };
+  geometry: {
+    dot: { size: number; shape: CornerToken };
+    large: { size: number; shape: CornerToken };
+  };
 }
 
-/** `md.comp.badge.*` — the Badge's token definitions, checked against the
+const BADGE = (data as unknown as { badge: BadgeData }).badge;
+
+/** The hub's `large.label-text.*` rows, each addressable on its own plus the
+ * composite `type` the renderer consumes. */
+export interface BadgeLabelTextTokenContract {
+  color: AnimatedColor;
+  /** null: this repo's sys.type rows carry no font-family value. */
+  font: string | null;
+  lineHeight: number;
+  size: number;
+  tracking: number;
+  weight: NonNullable<TextStyle["fontWeight"]>;
+  type: TextStyle;
+}
+
+/** `md.comp.badge.*` — the Badge's PUBLIC value contract. */
+export interface BadgeTokenContract {
+  color: AnimatedColor;
+  shape: CornerToken;
+  size: number;
+  large: {
+    color: AnimatedColor;
+    shape: CornerToken;
+    size: number;
+    labelText: BadgeLabelTextTokenContract;
+  };
+}
+
+/** One field of `md.sys.type.labelSmall`, read in the scope that consumes the
+ * badge (so a themed typescale override reaches the leaf). Each is written
+ * separately so the derivation's value type stays the leaf's declared type. */
+const labelLineHeight = () =>
+  derive((md) => md.sys.type.labelSmall().lineHeight as number);
+const labelSize = () =>
+  derive((md) => md.sys.type.labelSmall().fontSize as number);
+const labelTracking = () =>
+  derive((md) => md.sys.type.labelSmall().letterSpacing as number);
+const labelWeight = () =>
+  derive((md) => md.sys.type.labelSmall().fontWeight as NonNullable<TextStyle["fontWeight"]>);
+
+/** `md.comp.badge.*` — the Badge's token definitions, CHECKED against the
  * contract above. */
 export const BADGE_TOKENS: ComponentDefaults<BadgeTokenContract> = {
-  container: (md) => md.sys.color.error,
-  content: (md) => md.sys.color.onError,
+  color: (md) => md.sys.color.error,
+  shape: BADGE.geometry.dot.shape,
+  size: BADGE.geometry.dot.size,
+  large: {
+    color: (md) => md.sys.color.error,
+    shape: BADGE.geometry.large.shape,
+    size: BADGE.geometry.large.size,
+    labelText: {
+      color: (md) => md.sys.color.onError,
+      // No font family in sys.type (recorded fallback).
+      font: null,
+      lineHeight: labelLineHeight(),
+      size: labelSize(),
+      tracking: labelTracking(),
+      weight: labelWeight(),
+      type: (md) => md.sys.type.labelSmall,
+    },
+  },
 };

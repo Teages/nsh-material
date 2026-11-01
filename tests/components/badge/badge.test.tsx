@@ -95,11 +95,21 @@ test("data pins: badge rows (6dp dot / 16dp pill / 4dp padding / offsets / cap) 
   // md.comp.badge: the color rows are token references (their resolved
   // values are asserted through the fixture probes above).
   const badgeTokens = BADGE_TOKENS as unknown as Record<string, unknown>;
-  expect(typeof badgeTokens.container).toBe("function");
-  expect(typeof badgeTokens.content).toBe("function");
+  // All 13 hub rows are addressable, named exactly as the spec spells them.
   expect(tokenPaths(badgeTokens, ["comp", "badge"])).toEqual([
-    "comp.badge.container",
-    "comp.badge.content",
+    "comp.badge.color",
+    "comp.badge.shape",
+    "comp.badge.size",
+    "comp.badge.large.color",
+    "comp.badge.large.shape",
+    "comp.badge.large.size",
+    "comp.badge.large.labelText.color",
+    "comp.badge.large.labelText.font",
+    "comp.badge.large.labelText.lineHeight",
+    "comp.badge.large.labelText.size",
+    "comp.badge.large.labelText.tracking",
+    "comp.badge.large.labelText.weight",
+    "comp.badge.large.labelText.type",
   ]);
   expect(badge.type.role).toBe("labelSmall");
   // Small badge: 6dp corner-full (= the measurements' 3dp radius).

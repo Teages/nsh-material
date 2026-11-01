@@ -30,7 +30,7 @@
 import { Text, View } from "nsh";
 import type { JSX } from "nsh";
 
-import { type CornerToken, cornerRadius, typeStyle } from "../../foundation/theme";
+import { type CornerToken, cornerRadius } from "../../foundation/theme";
 import { useCompTokens } from "../../foundation/component-tokens";
 import { BADGE_TOKENS } from "./tokens";
 import data from "./tokens.json";
@@ -108,10 +108,10 @@ export function Badge(props: BadgeProps) {
             pointerEvents="none"
             style={[
               {
-                width: BADGE.geometry.dot.size,
-                height: BADGE.geometry.dot.size,
-                borderRadius: cornerRadius(BADGE.geometry.dot.shape, BADGE.geometry.dot.size),
-                backgroundColor: tokens.container(),
+                width: tokens.size(),
+                height: tokens.size(),
+                borderRadius: cornerRadius(tokens.shape(), tokens.size()),
+                backgroundColor: tokens.color(),
               },
               // The 6x6 measurement pins the dot's box exactly at the
               // anchor's top-trailing corner (top 6-6=0, right 6-6=0).
@@ -123,10 +123,10 @@ export function Badge(props: BadgeProps) {
             pointerEvents="none"
             style={[
               {
-                height: BADGE.geometry.large.size,
+                height: tokens.large.size(),
                 minWidth: BADGE.geometry.large.oneDigitMinWidth,
-                borderRadius: cornerRadius(BADGE.geometry.large.shape, BADGE.geometry.large.size),
-                backgroundColor: tokens.container(),
+                borderRadius: cornerRadius(tokens.large.shape(), tokens.large.size()),
+                backgroundColor: tokens.large.color(),
                 alignItems: "center",
                 justifyContent: "center",
                 paddingHorizontal: BADGE.geometry.large.horizontalPadding,
@@ -138,7 +138,7 @@ export function Badge(props: BadgeProps) {
               wrapped ? { position: "absolute", ...BADGE.geometry.offset.large } : {},
             ]}
           >
-            <Text style={[typeStyle(BADGE.type.role), { color: tokens.content() }]}>
+            <Text style={[tokens.large.labelText.type(), { color: tokens.large.labelText.color() }]}>
               {count() > 99 ? "99+" : String(count())}
             </Text>
           </View>
