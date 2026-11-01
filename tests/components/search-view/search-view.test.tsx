@@ -298,35 +298,10 @@ test("platform branches: android and web open, type and close without error (the
   await web.waitFor("id:fs", { state: "gone" });
 });
 
-test("data pins: the md.comp.search-view rows are transcribed field-wise (geometry is data — the headless engine exposes no bounds reads)", () => {
-  // Container: the view's NON-COLOR rows. The container/background colors
-  // are component tokens now (./search-view/tokens.ts); the deprecated tint
-  // row is gone with them (recorded in the definition's header).
-  const container = data.container as unknown as { elevation: string };
-  expect(container.elevation).toBe("level3");
-  expect((container as { color?: string }).color).toBe(undefined);
-  expect((data.container as { surfaceTintLayer?: unknown }).surfaceTintLayer).toBe(undefined);
-
-  // The contained background block keeps its behavior note, not a color row.
-  expect((data.background as { color?: string }).color).toBe(undefined);
-
-  // Header rows (the view set's own anatomy rows) — typescale/spacing stay.
-  const header = data.header as unknown as {
-    inputText: { typeRole: string };
-    supportingText: { typeRole: string };
-    leadingSpace: number;
-    trailingSpace: number;
-    iconLabelGap: { contained: number; divided: number };
-  };
-  expect(header.inputText.typeRole).toBe("bodyLarge");
-  expect(header.supportingText.typeRole).toBe("bodyLarge");
-  expect(header.leadingSpace).toBe(16);
-  expect(header.trailingSpace).toBe(16);
-  expect(header.iconLabelGap.contained).toBe(4);
-  expect(header.iconLabelGap.divided).toBe(16);
-
-  // The color rows are component tokens: reference leaves for the roles and
-  // the docked scrim's literal 0.32 opacity.
+test("data pins: every hub row is an addressable token leaf; the JSON keeps only non-token rows", () => {
+  // The md.comp.search-view set (36 rows) is published contract-first (the
+  // multi-word hub ids camelCased). Walk the DEFINITION tree so a dropped
+  // row fails here.
   const paths: string[] = [];
   const kinds: Record<string, string> = {};
   const kind = (value: unknown): string =>
@@ -347,98 +322,132 @@ test("data pins: the md.comp.search-view rows are transcribed field-wise (geomet
       }
     }
   };
-  walk(SEARCH_VIEW_TOKENS as unknown as Record<string, unknown>, ["comp", "search-view"]);
+  walk(SEARCH_VIEW_TOKENS as unknown as Record<string, unknown>, ["comp", "searchView"]);
   for (const path of [
-    "comp.search-view.container",
-    "comp.search-view.background",
-    "comp.search-view.divider",
-    "comp.search-view.scrim.color",
-    "comp.search-view.scrim.opacity",
-    "comp.search-view.header.inputText",
-    "comp.search-view.header.supportingText",
-    "comp.search-view.header.leadingIcon",
-    "comp.search-view.header.trailingIcon",
+    "comp.searchView.container.color",
+    "comp.searchView.container.elevation",
+    "comp.searchView.divider.color",
+    "comp.searchView.header.inputText.color",
+    "comp.searchView.header.supportingText.color",
+    "comp.searchView.header.leadingIcon.color",
+    "comp.searchView.header.trailingIcon.color",
+    "comp.searchView.leadingSpace",
+    "comp.searchView.trailingSpace",
+    "comp.searchView.leadingIcon.leadingIconLabelSpace",
+    "comp.searchView.trailingIcon.labelTrailingIconSpace",
+    "comp.searchView.fullScreen.container.shape",
+    "comp.searchView.fullScreen.header.container.height",
+    "comp.searchView.docked.container.shape",
+    "comp.searchView.docked.header.container.height",
+    "comp.searchView.contained.background.color",
+    "comp.searchView.contained.leadingMargin",
+    "comp.searchView.contained.trailingMargin",
+    "comp.searchView.contained.iconLabel.gap",
+    "comp.searchView.contained.docked.barResults.gap",
+    "comp.searchView.contained.docked.results.shape",
+    "comp.searchView.contained.docked.bar.shape",
+    "comp.searchView.contained.fullScreen.bar.container.height",
+    "comp.searchView.scrim.color",
+    "comp.searchView.scrim.opacity",
   ]) {
     expect(paths).toContain(path);
   }
-  expect(paths.length).toBe(9);
-  expect(kinds["comp.search-view.container"]).toBe("reference");
-  expect(kinds["comp.search-view.background"]).toBe("reference");
-  expect(kinds["comp.search-view.divider"]).toBe("reference");
-  expect(kinds["comp.search-view.scrim.color"]).toBe("reference");
-  expect(kinds["comp.search-view.scrim.opacity"]).toBe("literal");
-  expect(kinds["comp.search-view.header.inputText"]).toBe("reference");
-  const def = SEARCH_VIEW_TOKENS as unknown as { scrim: { opacity: number } };
+  // The two header TYPOGRAPHY rows: five columns + the derived aggregate.
+  for (const row of ["inputText", "supportingText"]) {
+    for (const column of ["font", "size", "lineHeight", "tracking", "weight", "type"]) {
+      expect(paths).toContain(`comp.searchView.header.${row}.${column}`);
+    }
+  }
+  // Leaf kinds: sys references for colors/elevation, literal corner NAMES
+  // and lengths, derived type aggregates, the androidx scrim's literal 0.32.
+  expect(kinds["comp.searchView.container.color"]).toBe("reference");
+  expect(kinds["comp.searchView.container.elevation"]).toBe("reference");
+  expect(kinds["comp.searchView.contained.background.color"]).toBe("reference");
+  expect(kinds["comp.searchView.divider.color"]).toBe("reference");
+  expect(kinds["comp.searchView.fullScreen.container.shape"]).toBe("literal");
+  expect(kinds["comp.searchView.docked.container.shape"]).toBe("literal");
+  expect(kinds["comp.searchView.contained.docked.results.shape"]).toBe("literal");
+  expect(kinds["comp.searchView.contained.docked.bar.shape"]).toBe("literal");
+  expect(kinds["comp.searchView.header.inputText.type"]).toBe("derive");
+  expect(kinds["comp.searchView.header.supportingText.type"]).toBe("derive");
+  expect(kinds["comp.searchView.scrim.color"]).toBe("reference");
+  expect(kinds["comp.searchView.scrim.opacity"]).toBe("literal");
+
+  const def = SEARCH_VIEW_TOKENS as unknown as {
+    fullScreen: {
+      container: { shape: string };
+      header: { container: { height: number } };
+    };
+    docked: {
+      container: { shape: string };
+      header: { container: { height: number } };
+    };
+    contained: {
+      leadingMargin: number;
+      trailingMargin: number;
+      iconLabel: { gap: number };
+      docked: {
+        barResults: { gap: number };
+        results: { shape: string };
+        bar: { shape: string };
+      };
+      fullScreen: { bar: { container: { height: number } } };
+    };
+    leadingSpace: number;
+    trailingSpace: number;
+    leadingIcon: { leadingIconLabelSpace: number };
+    trailingIcon: { labelTrailingIconSpace: number };
+    scrim: { opacity: number };
+  };
+  expect(def.fullScreen.container.shape).toBe("none");
+  expect(def.fullScreen.header.container.height).toBe(72);
+  expect(def.docked.container.shape).toBe("extraLarge");
+  expect(def.docked.header.container.height).toBe(56);
+  expect(def.contained.leadingMargin).toBe(12);
+  expect(def.contained.trailingMargin).toBe(12);
+  expect(def.contained.iconLabel.gap).toBe(4);
+  expect(def.contained.docked.barResults.gap).toBe(2);
+  expect(def.contained.docked.results.shape).toBe("medium");
+  expect(def.contained.docked.bar.shape).toBe("full");
+  expect(def.contained.fullScreen.bar.container.height).toBe(56);
+  expect(def.leadingSpace).toBe(16);
+  expect(def.trailingSpace).toBe(16);
+  expect(def.leadingIcon.leadingIconLabelSpace).toBe(16);
+  expect(def.trailingIcon.labelTrailingIconSpace).toBe(16);
   expect(def.scrim.opacity).toBe(0.32);
 
-  // Header heights across styles × layouts.
-  const heights = data.heights as unknown as {
-    fullScreenBaselineHeader: { value: number };
-    dockedBaselineHeader: { value: number };
-    containedFullScreenBar: { value: number };
+  // The deprecated surface-tint row is transcribed with its reason, never a
+  // token, and the migrated rows are gone from the JSON.
+  const deprecated = data.deprecated as unknown as {
+    containerSurfaceTint: { row: string; status: string };
   };
-  expect(heights.fullScreenBaselineHeader.value).toBe(72);
-  expect(heights.dockedBaselineHeader.value).toBe(56);
-  expect(heights.containedFullScreenBar.value).toBe(56);
+  expect(deprecated.containerSurfaceTint.row).toContain("surface-tint-layer");
+  expect(deprecated.containerSurfaceTint.status).toContain("DEPRECATED");
+  expect((data as { container?: unknown }).container).toBe(undefined);
+  expect((data as { background?: unknown }).background).toBe(undefined);
+  expect((data as { header?: unknown }).header).toBe(undefined);
+  expect((data as { heights?: unknown }).heights).toBe(undefined);
+  expect((data as { fullScreen?: unknown }).fullScreen).toBe(undefined);
+  expect((data.docked as unknown as { widthMin: number }).widthMin).toBe(360);
 
-  // Full-screen: corner none.
-  const fullScreen = data.fullScreen as unknown as { shape: string; window: string };
-  expect(fullScreen.shape).toBe("none");
-  expect(fullScreen.window).toContain("compact");
-
-  // Docked: extra-large baseline panel, hub-measured size budget.
+  // The JSON keeps the NON-token rows: the docked size budget, the borrowed
+  // divider thickness, the overlay motion projection and the a11y target.
   const docked = data.docked as unknown as {
-    shape: { value: string };
     widthMin: number;
     widthMax: number;
     heightMin: number;
     heightMaxFraction: number;
   };
-  expect(docked.shape.value).toBe("extraLarge");
   expect(docked.widthMin).toBe(360);
   expect(docked.widthMax).toBe(720);
   expect(docked.heightMin).toBe(240);
   expect(docked.heightMaxFraction).toBe(0.6667);
-
-  // Contained (expressive): the focused 12dp stage-margin family + the
-  // docked popup geometry.
-  const contained = data.contained as unknown as {
-    leadingMargin: number;
-    trailingMargin: number;
-    marginStatus: string;
-    dockedBarResultsGap: number;
-    dockedBarShape: string;
-    dockedResultsShape: string;
-    fullScreenBarHeight: number;
-  };
-  expect(contained.leadingMargin).toBe(12);
-  expect(contained.trailingMargin).toBe(12);
-  expect(contained.marginStatus).toContain("PINNED");
-  expect(contained.dockedBarResultsGap).toBe(2);
-  expect(contained.dockedBarShape).toBe("full");
-  expect(contained.dockedResultsShape).toBe("medium");
-  expect(contained.fullScreenBarHeight).toBe(56);
-
-  // Divider + scrim (the docked scrim is the androidx delta). The colors and
-  // the scrim opacity are tokens; the divider thickness stays geometry.
-  const divider = data.divider as unknown as { thickness: number };
-  const scrim = data.scrim as unknown as { status: string };
-  expect((divider as { color?: string }).color).toBe(undefined);
-  expect(divider.thickness).toBe(1);
-  expect((scrim as { color?: string }).color).toBe(undefined);
-  expect((scrim as { opacity?: number }).opacity).toBe(undefined);
-  expect(scrim.status).toContain("docked");
-
-  // Motion: the applied projection is the overlay pairing (the R7-g
-  // routed fix: the press-open mount plays keyframes, not springs); the
-  // spring pair stays RECORDED, not applied, and the settle is the
-  // recorded rise.
-  const motion = data.motion as unknown as {
-    enter: { projection: string; springs: string; rise: number };
-  };
-  expect(motion.enter.projection).toContain("medium4");
-  expect(motion.enter.springs).toContain("RECORDED, not applied");
-  expect(motion.enter.rise).toBe(-8);
+  expect((data.divider as unknown as { thickness: number }).thickness).toBe(1);
+  expect((data.divider as { color?: string }).color).toBe(undefined);
+  // The scrim rows are tokens now; the JSON records only the requirement.
+  expect((data.scrim as { color?: string }).color).toBe(undefined);
+  expect((data.scrim as { opacity?: number }).opacity).toBe(undefined);
+  expect((data.scrim as unknown as { status: string }).status).toContain("docked");
 
   // Behavior pins: the submit/blur ruling and the kept contract.
   const apiMapping = data.apiMapping as unknown as Record<string, string>;
@@ -451,21 +460,31 @@ test("data pins: the md.comp.search-view rows are transcribed field-wise (geomet
   expect(consumed.iconSize).toContain("icon.size");
   expect(consumed.actionTarget).toContain("48");
   expect(consumed.focusMarginMorph).toContain("12");
+
+  // Published-but-unconsumed rows are recorded, not silently dropped.
+  const notExposed = data.notExposed as unknown as Record<string, { status: string }>;
+  expect(notExposed.headerSupportingTextType.status).toContain("unconsumed");
 });
 
 test("data pins: the resolution math agrees with the theme helpers and the consumed bar rows", () => {
+  const def = SEARCH_VIEW_TOKENS as unknown as {
+    fullScreen: { container: { shape: "none" } };
+    docked: { container: { shape: "extraLarge" } };
+    contained: { docked: { results: { shape: "medium" } } };
+    header: { inputText: { type: "bodyLarge" } };
+  };
   // Shapes through the theme's corner resolver (sys.json corner rows):
   // none → 0 (the full-screen surface), extraLarge → 28 (the baseline
   // docked panel), medium → 12 (the contained docked dropdown), and the
   // consumed bar pill: corner full at 56dp = 28.
-  expect(cornerRadius("none", 1)).toBe(0);
-  expect(cornerRadius("extraLarge", 1)).toBe(28);
-  expect(cornerRadius("medium", 1)).toBe(12);
+  expect(cornerRadius(def.fullScreen.container.shape, 1)).toBe(0);
+  expect(cornerRadius(def.docked.container.shape, 1)).toBe(28);
+  expect(cornerRadius(def.contained.docked.results.shape, 1)).toBe(12);
   expect(cornerRadius("full", 56)).toBe(28);
 
-  // Header text: body-large (16/24, weight 400, tracking 0.5).
-  const header = data.header as unknown as { inputText: { typeRole: "bodyLarge" } };
-  expect(typeStyle(header.inputText.typeRole)).toEqual({
+  // Header text: body-large (16/24, weight 400, tracking 0.5) through the
+  // header.inputText type columns' sys typescale source.
+  expect(typeStyle("bodyLarge")).toEqual({
     fontSize: 16,
     lineHeight: 24,
     fontWeight: 400,
@@ -488,8 +507,8 @@ test("data pins: the resolution math agrees with the theme helpers and the consu
   expect(motionRise()).toBe(-8);
 
   // The bar rows this component reads by reference (icon size 24, the
-  // 48dp action target) are pinned in the owner's suite:
-  // ../search-bar/search-bar.test.tsx.
+  // 48dp action target, the bar's container height) are pinned in the
+  // owner's suite: ../search-bar/search-bar.test.tsx.
   // The scrim's applied alpha: 0.32 × 255 = 81.6 → rounds to 0x52.
   expect(withAlpha("#000000", 0.32)).toBe("#00000052");
 });

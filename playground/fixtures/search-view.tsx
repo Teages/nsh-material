@@ -350,14 +350,14 @@ function SearchViewDemoApp() {
           {/* Resolver probes — md.comp.search-view's color rows (see the
               header's evidence boundary): every resolved value rides the
               probe text's COLOR. */}
-          <Probe id="probe-container" color={tokens.container()} />
-          <Probe id="probe-background" color={tokens.background()} />
-          <Probe id="probe-divider" color={tokens.divider()} />
+          <Probe id="probe-container" color={tokens.container.color()} />
+          <Probe id="probe-background" color={tokens.contained.background.color()} />
+          <Probe id="probe-divider" color={tokens.divider.color()} />
           <Probe id="probe-scrim" color={withAlpha(tokens.scrim.color(), tokens.scrim.opacity())} />
-          <Probe id="probe-header-input" color={tokens.header.inputText()} />
-          <Probe id="probe-header-supporting" color={tokens.header.supportingText()} />
-          <Probe id="probe-header-leading" color={tokens.header.leadingIcon()} />
-          <Probe id="probe-header-trailing" color={tokens.header.trailingIcon()} />
+          <Probe id="probe-header-input" color={tokens.header.inputText.color()} />
+          <Probe id="probe-header-supporting" color={tokens.header.supportingText.color()} />
+          <Probe id="probe-header-leading" color={tokens.header.leadingIcon.color()} />
+          <Probe id="probe-header-trailing" color={tokens.header.trailingIcon.color()} />
         </View>
       </Scroll>
 

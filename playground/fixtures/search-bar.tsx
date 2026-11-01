@@ -182,13 +182,20 @@ function SearchBarDemoApp() {
         {/* Resolver probes — md.comp.search-bar's color rows (the hover
             state layer pre-composited into the fill; the focus-indicator
             color is the transcribed token, not applied — see the JSON). */}
-        <Probe id="probe-container" color={tokens.container()} />
-        <Probe id="probe-container-hover" color={blend(tokens.container(), tokens.hover.stateLayer(), tokens.hover.opacity())} />
-        <Probe id="probe-leading" color={tokens.leadingIcon()} />
-        <Probe id="probe-trailing" color={tokens.trailingIcon()} />
-        <Probe id="probe-input" color={tokens.inputText()} />
-        <Probe id="probe-placeholder" color={tokens.supportingText()} />
-        <Probe id="probe-focus-indicator" color={tokens.focusIndicator()} />
+        <Probe id="probe-container" color={tokens.container.color()} />
+        <Probe
+          id="probe-container-hover"
+          color={blend(
+            tokens.container.color(),
+            tokens.hover.stateLayer.color(),
+            tokens.hover.stateLayer.opacity(),
+          )}
+        />
+        <Probe id="probe-leading" color={tokens.leadingIcon.color()} />
+        <Probe id="probe-trailing" color={tokens.trailingIcon.color()} />
+        <Probe id="probe-input" color={tokens.inputText.color()} />
+        <Probe id="probe-placeholder" color={tokens.supportingText.color()} />
+        <Probe id="probe-focus-indicator" color={tokens.focus.indicator.color()} />
       </View>
     </Scroll>
   );

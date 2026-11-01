@@ -199,23 +199,10 @@ test("platform branches: android and web type, clear and press without error (th
   await web.waitFor("text:query:");
 });
 
-test("data pins: the container/state-layer/focus/slot rows are transcribed field-wise (geometry is data — the headless engine exposes no bounds reads)", () => {
-  // Container: the Common-token NON-COLOR rows shared by both styles. The
-  // color is a component token now (./search-bar/tokens.ts); the JSON keeps
-  // only geometry.
-  const container = data.container as unknown as {
-    elevation: string;
-    shape: "full";
-    height: number;
-  };
-  expect(container.elevation).toBe("level3");
-  expect(container.shape).toBe("full");
-  expect(container.height).toBe(56);
-  expect((container as { color?: string }).color).toBe(undefined);
-  expect((data.container as { surfaceTintLayer?: unknown }).surfaceTintLayer).toBe(undefined);
-
-  // The color rows are component tokens: reference leaves for the roles and
-  // literal state-layer opacities (sys hover 0.08 / pressed 0.1).
+test("data pins: every hub row is an addressable token leaf; the JSON keeps only non-token rows", () => {
+  // The md.comp.search-bar set (49 rows) is published contract-first: the
+  // multi-word hub ids camelCased, one leaf per spec row. Walk the
+  // DEFINITION tree so a dropped row fails here.
   const paths: string[] = [];
   const kinds: Record<string, string> = {};
   const kind = (value: unknown): string =>
@@ -236,144 +223,163 @@ test("data pins: the container/state-layer/focus/slot rows are transcribed field
       }
     }
   };
-  walk(SEARCH_BAR_TOKENS as unknown as Record<string, unknown>, ["comp", "search-bar"]);
+  walk(SEARCH_BAR_TOKENS as unknown as Record<string, unknown>, ["comp", "searchBar"]);
   for (const path of [
-    "comp.search-bar.container",
-    "comp.search-bar.hover.stateLayer",
-    "comp.search-bar.hover.opacity",
-    "comp.search-bar.pressed.stateLayer",
-    "comp.search-bar.pressed.opacity",
-    "comp.search-bar.leadingIcon",
-    "comp.search-bar.trailingIcon",
-    "comp.search-bar.inputText",
-    "comp.search-bar.supportingText",
-    "comp.search-bar.focusIndicator",
+    "comp.searchBar.container.color",
+    "comp.searchBar.container.elevation",
+    "comp.searchBar.container.height",
+    "comp.searchBar.container.shape",
+    "comp.searchBar.hover.stateLayer.color",
+    "comp.searchBar.hover.stateLayer.opacity",
+    "comp.searchBar.hover.supportingText.color",
+    "comp.searchBar.pressed.stateLayer.color",
+    "comp.searchBar.pressed.stateLayer.opacity",
+    "comp.searchBar.pressed.supportingText.color",
+    "comp.searchBar.focus.indicator.color",
+    "comp.searchBar.focus.indicator.thickness",
+    "comp.searchBar.focus.indicator.outline.offset",
+    "comp.searchBar.leadingIcon.color",
+    "comp.searchBar.leadingIcon.leadingIconLabelSpace",
+    "comp.searchBar.trailingIcon.color",
+    "comp.searchBar.trailingIcon.labelTrailingIconSpace",
+    "comp.searchBar.icon.size",
+    "comp.searchBar.avatar.size",
+    "comp.searchBar.avatar.shape",
+    "comp.searchBar.supportingText.color",
+    "comp.searchBar.inputText.color",
+    "comp.searchBar.leadingSpace",
+    "comp.searchBar.trailingSpace",
+    "comp.searchBar.contained.leadingMargin",
+    "comp.searchBar.contained.trailingMargin",
+    "comp.searchBar.contained.leadingSpace",
+    "comp.searchBar.contained.trailingSpace",
+    "comp.searchBar.contained.noActions.leadingSpace",
+    "comp.searchBar.contained.noActions.trailingSpace",
+    "comp.searchBar.contained.iconLabel.gap",
+    "comp.searchBar.contained.avatar.targetSize",
+    "comp.searchBar.contained.trailingActions.gap",
+    "comp.searchBar.contained.trailingActions.leadingSpace",
+    "comp.searchBar.contained.trailingActions.trailingSpace",
+    "comp.searchBar.contained.motion.spring",
   ]) {
     expect(paths).toContain(path);
   }
-  expect(paths.length).toBe(10);
-  expect(kinds["comp.search-bar.container"]).toBe("reference");
-  expect(kinds["comp.search-bar.hover.stateLayer"]).toBe("reference");
-  expect(kinds["comp.search-bar.hover.opacity"]).toBe("literal");
-  expect(kinds["comp.search-bar.pressed.opacity"]).toBe("literal");
-  expect(kinds["comp.search-bar.focusIndicator"]).toBe("reference");
-  const def = SEARCH_BAR_TOKENS as unknown as {
-    hover: { opacity: number };
-    pressed: { opacity: number };
-  };
-  expect(def.hover.opacity).toBe(0.08);
-  expect(def.pressed.opacity).toBe(0.1);
+  // The two TYPOGRAPHY rows: five columns + the derived aggregate.
+  for (const row of ["supportingText", "inputText"]) {
+    for (const column of ["font", "size", "lineHeight", "tracking", "weight", "type"]) {
+      expect(paths).toContain(`comp.searchBar.${row}.${column}`);
+    }
+  }
+  // Leaf kinds: sys references for colors/elevation/spring, literal rates
+  // and lengths, a literal corner NAME, derived type aggregates.
+  expect(kinds["comp.searchBar.container.color"]).toBe("reference");
+  expect(kinds["comp.searchBar.container.elevation"]).toBe("reference");
+  expect(kinds["comp.searchBar.container.shape"]).toBe("literal");
+  expect(kinds["comp.searchBar.container.height"]).toBe("literal");
+  expect(kinds["comp.searchBar.hover.stateLayer.color"]).toBe("reference");
+  expect(kinds["comp.searchBar.hover.stateLayer.opacity"]).toBe("reference");
+  expect(kinds["comp.searchBar.pressed.stateLayer.opacity"]).toBe("reference");
+  expect(kinds["comp.searchBar.focus.indicator.color"]).toBe("reference");
+  expect(kinds["comp.searchBar.focus.indicator.thickness"]).toBe("reference");
+  expect(kinds["comp.searchBar.inputText.color"]).toBe("reference");
+  expect(kinds["comp.searchBar.inputText.type"]).toBe("derive");
+  expect(kinds["comp.searchBar.supportingText.type"]).toBe("derive");
+  expect(kinds["comp.searchBar.contained.motion.spring"]).toBe("reference");
 
-  // Focus: the secondary indicator is a token (transcribed, not applied) and
-  // the Expressive margin morph stays geometry 24 → 12.
+  const def = SEARCH_BAR_TOKENS as unknown as {
+    container: { shape: string; height: number };
+    avatar: { size: number; shape: string };
+    icon: { size: number };
+    leadingSpace: number;
+    trailingSpace: number;
+    leadingIcon: { leadingIconLabelSpace: number };
+    trailingIcon: { labelTrailingIconSpace: number };
+    contained: {
+      leadingMargin: number;
+      trailingMargin: number;
+      leadingSpace: number;
+      trailingSpace: number;
+      noActions: { leadingSpace: number; trailingSpace: number };
+      iconLabel: { gap: number };
+      avatar: { targetSize: number };
+      trailingActions: { gap: number; leadingSpace: number; trailingSpace: number };
+    };
+  };
+  expect(def.container.shape).toBe("full");
+  expect(def.container.height).toBe(56);
+  expect(def.icon.size).toBe(24);
+  expect(def.avatar.size).toBe(30);
+  expect(def.avatar.shape).toBe("full");
+  expect(def.leadingSpace).toBe(16);
+  expect(def.trailingSpace).toBe(16);
+  expect(def.leadingIcon.leadingIconLabelSpace).toBe(16);
+  expect(def.trailingIcon.labelTrailingIconSpace).toBe(16);
+  expect(def.contained.leadingMargin).toBe(24);
+  expect(def.contained.trailingMargin).toBe(24);
+  expect(def.contained.leadingSpace).toBe(4);
+  expect(def.contained.trailingSpace).toBe(4);
+  expect(def.contained.noActions.leadingSpace).toBe(16);
+  expect(def.contained.noActions.trailingSpace).toBe(16);
+  expect(def.contained.iconLabel.gap).toBe(4);
+  expect(def.contained.avatar.targetSize).toBe(48);
+  expect(def.contained.trailingActions.gap).toBe(0);
+  expect(def.contained.trailingActions.leadingSpace).toBe(4);
+  expect(def.contained.trailingActions.trailingSpace).toBe(4);
+
+  // The deprecated surface-tint row is transcribed with its reason, never a
+  // token, and the migrated rows are gone from the JSON.
+  const deprecated = data.deprecated as unknown as {
+    containerSurfaceTint: { row: string; status: string };
+  };
+  expect(deprecated.containerSurfaceTint.row).toContain("surface-tint-layer");
+  expect(deprecated.containerSurfaceTint.status).toContain("DEPRECATED");
+  expect((data as { container?: unknown }).container).toBe(undefined);
+  expect((data as { leadingIcon?: unknown }).leadingIcon).toBe(undefined);
+  expect((data as { avatar?: unknown }).avatar).toBe(undefined);
+  expect((data as { contained?: unknown }).contained).toBe(undefined);
+
+  // The JSON keeps the NON-token rows: the guidelines' margin pair (the
+  // focused number is owned by the search-view set) and the a11y target.
   const focus = data.focus as unknown as {
-    indicatorStatus: string;
     marginMorph: { unfocused: number; focused: number };
   };
-  expect(focus.indicatorStatus).toContain("not applied");
   expect(focus.marginMorph.unfocused).toBe(24);
   expect(focus.marginMorph.focused).toBe(12);
+  expect(
+    (data.baseline as unknown as { actionTarget: { size: number } }).actionTarget.size,
+  ).toBe(48);
 
-  // Slots.
-  const leadingIcon = data.leadingIcon as unknown as { size: number };
-  const trailingIcon = data.trailingIcon as unknown as { size: number };
-  const avatar = data.avatar as unknown as { size: number; shape: string; targetSize: number };
-  expect((leadingIcon as { color?: string }).color).toBe(undefined);
-  expect(leadingIcon.size).toBe(24);
-  expect((trailingIcon as { color?: string }).color).toBe(undefined);
-  expect(trailingIcon.size).toBe(24);
-  expect(avatar.size).toBe(30);
-  expect(avatar.shape).toBe("full");
-  expect(avatar.targetSize).toBe(48);
-
-  // Text rows: input on-surface + placeholder on-surface-variant, both
-  // body-large.
-  const inputText = data.inputText as unknown as { typeRole: "bodyLarge" };
-  const supportingText = data.supportingText as unknown as { typeRole: "bodyLarge" };
-  expect((inputText as { color?: string }).color).toBe(undefined);
-  expect((supportingText as { color?: string }).color).toBe(undefined);
-  expect(inputText.typeRole).toBe("bodyLarge");
-  expect(supportingText.typeRole).toBe("bodyLarge");
-
-  // Baseline (divided) spacing: the flat 16dp rows.
-  const baseline = data.baseline as unknown as {
-    leadingSpace: number;
-    trailingSpace: number;
-    leadingIconLabelSpace: number;
-    labelTrailingIconSpace: number;
-  };
-  expect(baseline.leadingSpace).toBe(16);
-  expect(baseline.trailingSpace).toBe(16);
-  expect(baseline.leadingIconLabelSpace).toBe(16);
-  // The 48dp action target (the divided style's back affordance / the
-  // default clear) — the sys a11y floor, consumed by embedded SearchViews.
-  expect((data.baseline as unknown as { actionTarget: { size: number } }).actionTarget.size).toBe(48);
-  expect(baseline.labelTrailingIconSpace).toBe(16);
-
-  // Contained (expressive) geometry.
-  const contained = data.contained as unknown as {
-    leadingMargin: number;
-    trailingMargin: number;
-    leadingSpace: number;
-    trailingSpace: number;
-    noActionsLeadingSpace: number;
-    noActionsTrailingSpace: number;
-    iconLabelGap: number;
-    avatarTargetSize: number;
-    trailingActionsGap: number;
-    trailingActionsLeadingSpace: number;
-    trailingActionsTrailingSpace: number;
-  };
-  expect(contained.leadingMargin).toBe(24);
-  expect(contained.trailingMargin).toBe(24);
-  expect(contained.leadingSpace).toBe(4);
-  expect(contained.trailingSpace).toBe(4);
-  expect(contained.noActionsLeadingSpace).toBe(16);
-  expect(contained.noActionsTrailingSpace).toBe(16);
-  expect(contained.iconLabelGap).toBe(4);
-  expect(contained.avatarTargetSize).toBe(48);
-  expect(contained.trailingActionsGap).toBe(0);
-  expect(contained.trailingActionsLeadingSpace).toBe(4);
-  expect(contained.trailingActionsTrailingSpace).toBe(4);
-
-  // Motion: fast spatial, projected onto ONE LayoutAnimation config.
-  const motion = data.motion as unknown as {
-    spring: "fastSpatial";
-    springDamping: number;
-    springDurationMs: number;
-  };
-  expect(motion.spring).toBe("fastSpatial");
-  expect(motion.springDamping).toBe(0.6);
+  // Published-but-unconsumed rows are recorded, not silently dropped.
+  const notExposed = data.notExposed as unknown as Record<string, { status: string }>;
+  expect(notExposed.stateSupportingText.status).toContain("unconsumed");
+  expect(notExposed.supportingTextType.status).toContain("unconsumed");
 });
 
 test("data pins: the resolution math agrees with the theme helpers (radius, typescale, spring projection, a11y target)", () => {
-  const container = data.container as unknown as { shape: "full"; height: number };
+  const def = SEARCH_BAR_TOKENS as unknown as {
+    container: { shape: "full"; height: number };
+  };
   // corner full at 56dp = the pinned 28pt pill radius.
-  expect(cornerRadius(container.shape, container.height)).toBe(28);
-  // body-large: 16/24, weight 400, tracking 0.5 (input + placeholder).
-  const inputText = data.inputText as unknown as { typeRole: "bodyLarge" };
-  expect(typeStyle(inputText.typeRole)).toEqual({
+  expect(cornerRadius(def.container.shape, def.container.height)).toBe(28);
+  // body-large: 16/24, weight 400, tracking 0.5 (input + placeholder)
+  // through the token columns' sys typescale source.
+  expect(typeStyle("bodyLarge")).toEqual({
     fontSize: 16,
     lineHeight: 24,
     fontWeight: 400,
     letterSpacing: 0.5,
   });
-  // The LayoutAnimation projection (springDamping + settle duration)
-  // matches the fast-spatial spring's envelope: |projected − transition|
-  // stays within one rounding step (no toBeCloseTo on this surface —
-  // the epsilon is spelled out).
-  const motion = data.motion as unknown as {
-    spring: "fastSpatial";
-    springDamping: number;
-    springDurationMs: number;
-  };
-  const t = springTransition(spring(motion.spring));
-  // The projection's field is the ViewStyle union (number | "240ms" |
-  // "240s"); springTransition returns the NUMBER form at runtime — coerce
-  // explicitly before the arithmetic (TS2362).
-  expect(Math.abs(Number(t.transitionDuration) - motion.springDurationMs) <= 10).toBe(true);
-  expect(motion.springDamping).toBeLessThanOrEqual(1);
+  // The motion row is the sys fast-spatial spring; its LayoutAnimation
+  // projection (damping fraction + ±2% settle) matches the recorded 240 ms.
+  const springRow = spring(SEARCH_BAR_SPRING);
+  const t = springTransition(springRow);
+  expect(Math.abs(Number(t.transitionDuration) - 240) <= 10).toBe(true);
+  expect(springRow.damping).toBeLessThanOrEqual(1);
   // The 48dp action target meets the a11y minimum: no hitSlop needed.
-  const avatar = data.avatar as unknown as { targetSize: number };
-  expect(hitSlopForTarget(avatar.targetSize, avatar.targetSize)).toBe(undefined);
+  const actionTarget = (data.baseline as unknown as { actionTarget: { size: number } }).actionTarget;
+  expect(hitSlopForTarget(actionTarget.size, actionTarget.size)).toBe(undefined);
 });
+
+/** The sys spring row the bar's `contained.motion.spring` token references
+ * (`md.sys.motion.spring.fast.spatial`). */
+const SEARCH_BAR_SPRING = "fastSpatial" as const;

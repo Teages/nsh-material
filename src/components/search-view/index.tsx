@@ -1,13 +1,15 @@
 /**
  * MD3 search view for nsh, rebuilt on the token-data architecture (L1
- * component tokens ./search-view/tokens.ts + the non-color columns of
+ * component tokens ./search-view/tokens.ts + the NON-token measurements of
  * ./tokens.json → L2 ../../foundation/theme.ts → this renderer; Button and
  * the R7b SearchBar are the reference implementations): the FOCUSED-SEARCH
  * surface of the search family — md.comp.search-view, "For baseline search
- * view and expressive search when activated". The unfocused entry pill is
- * SearchBar (../search-bar/index.tsx); this file owns the docked / full-screen
- * expanded layouts that search-bar.json's focusedSurface block recorded
- * as transcribed-not-applied (the R7b → R7c ownership handoff).
+ * view and expressive search when activated". Every hub ROW (shapes, heights,
+ * spacing, the header type columns, colors) is a token leaf the renderer
+ * reads; ./tokens.json keeps only measurements/provenance. The unfocused
+ * entry pill is SearchBar (../search-bar/index.tsx); this file owns the
+ * docked / full-screen expanded layouts that search-bar.json's focusedSurface
+ * block records as an ownership handoff (the R7b → R7c handoff).
  *
  * ── The hub's focused-search flow, wired ───────────────────────────────
  * "When a search entry point is selected, it opens focused search"
@@ -38,8 +40,9 @@
  * Measurements §Focused search "Leading padding 16dp"). The bar's own
  * container rows (surface-container-high pill, level3, 56dp) and slot
  * machinery (leading + trailing icons, the default clear affordance,
- * placeholder-as-label, 48dp ink-ripple targets) are CONSUMED from
- * search-bar.json by reference — see the JSON's `consumed` block.
+ * placeholder-as-label, 48dp ink-ripple targets) are CONSUMED from the
+ * `comp.searchBar` token tree by reference (read one way through
+ * useCompTokens) — see the JSON's `consumed` block for the citations.
  * The DIVIDED (baseline) style's header is NOT a pill — it is a flat
  * region of the surface (56dp docked / 72dp full-screen header container
  * heights, md.comp.search-view.*.header.container.height) with the
@@ -112,18 +115,19 @@ import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
 import { ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
-import { SearchBar, type SearchBarVariant } from "../search-bar";
-import { SEARCH_VIEW_TOKENS, type SearchViewTokenContract } from "./tokens";
 import {
-  cornerRadius,
-  elevationStyle,
-  STATE_LAYER_OPACITY,
-  typeStyle,
-  withAlpha,
-  type CornerToken,
-  type ElevationLevel,
-  type TypeRole,
-} from "../../foundation/theme";
+  SearchBar,
+  SEARCH_BAR_TOKEN_NAME,
+  SEARCH_BAR_TOKENS,
+  type SearchBarTokenContract,
+  type SearchBarVariant,
+} from "../search-bar";
+import {
+  SEARCH_VIEW_TOKEN_NAME,
+  SEARCH_VIEW_TOKENS,
+  type SearchViewTokenContract,
+} from "./tokens";
+import { cornerRadius, STATE_LAYER_OPACITY, withAlpha } from "../../foundation/theme";
 import searchData from "./tokens.json";
 import searchBarData from "../search-bar/tokens.json";
 
@@ -188,38 +192,17 @@ export interface SearchViewProps {
   style?: any;
 }
 
-/** Typed views over the JSON data (JSON values arrive widened to string;
- * the casts document the schema, which is ours and reviewed by tests). */
+/** Typed views over the remaining JSON data (JSON values arrive widened to
+ * string; the casts document the schema, which is ours and reviewed by
+ * tests). Everything here is a NON-token row: the docked size budget, the
+ * borrowed divider thickness, the a11y action target and the overlay motion
+ * projection. All component rows live in ./tokens.ts. */
 interface SearchViewTokenData {
-  container: {
-    elevation: ElevationLevel;
-  };
-  header: {
-    inputText: { typeRole: TypeRole };
-    supportingText: { typeRole: TypeRole };
-    leadingSpace: number;
-    trailingSpace: number;
-    iconLabelGap: { contained: number; divided: number };
-  };
-  heights: {
-    fullScreenBaselineHeader: { value: number };
-    dockedBaselineHeader: { value: number };
-    containedFullScreenBar: { value: number };
-  };
-  fullScreen: { shape: CornerToken };
   docked: {
-    shape: { value: CornerToken };
     widthMin: number;
     widthMax: number;
     heightMin: number;
     heightMaxFraction: number;
-  };
-  contained: {
-    leadingMargin: number;
-    trailingMargin: number;
-    dockedBarResultsGap: number;
-    dockedResultsShape: CornerToken;
-    fullScreenBarHeight: number;
   };
   divider: { thickness: number };
   motion: { enter: { rise: number } };
@@ -227,23 +210,15 @@ interface SearchViewTokenData {
 
 const DATA = searchData as unknown as SearchViewTokenData;
 
-/** Rows CONSUMED from search-bar.json by reference (the JSON's `consumed`
- * block — single source of data, cited not duplicated). */
-const BAR = searchBarData as unknown as {
-  leadingIcon: { size: number };
-  trailingIcon: { size: number };
-  baseline: { actionTarget: { size: number } };
-};
+/** The 48dp header action target — the sys a11y floor, read from the
+ * SEARCH-BAR owner (search-bar.json `baseline.actionTarget`, cited not
+ * duplicated). */
+const BAR = searchBarData as unknown as { baseline: { actionTarget: { size: number } } };
+const TARGET = BAR.baseline.actionTarget.size;
 
 /** Android gets its pressed feedback from the native ripple (see the
  * search-bar header); other platforms render the ported ink. */
 const IS_ANDROID = platform.os === "android";
-
-/** The header icon size — md.comp.search-bar.icon.size (consumed; the
- * view set carries no icon-size row). */
-const ICON_SIZE = BAR.leadingIcon.size;
-/** The header action targets — the 48dp floor (consumed). */
-const TARGET = BAR.baseline.actionTarget.size;
 
 /** The entrance settle: an 8pt rise (the JSON's motion.enter.rise — the
  * overlay fade+slide approximation, see the header). */
@@ -279,6 +254,8 @@ const SURFACE_EXIT: import("nsh").MotionSpec = {
  * the content color (the bar's action machinery, consumed). */
 function ActionTarget(props: {
   icon: IconName;
+  /** md.comp.search-bar.icon.size (consumed; the view set has none). */
+  iconSize: number;
   color: string;
   accessibilityLabel: string;
   onPress?: () => void;
@@ -318,7 +295,7 @@ function ActionTarget(props: {
       focusStyle={{ backgroundColor: focusBg() }}
     >
       {IS_ANDROID ? null : ripple.ink(props.color)}
-      <Icon name={props.icon} size={ICON_SIZE} color={props.color} />
+      <Icon name={props.icon} size={props.iconSize} color={props.color} />
     </View>
   );
 }
@@ -326,10 +303,16 @@ function ActionTarget(props: {
 /** The back affordance: the focused-search close ("The back icon releases
  * focus, dismisses any suggestions or results, and returns the search bar
  * to its original state"), in the header leading-icon color. */
-function BackAffordance(props: { onClose: () => void; color: string; testID?: string }) {
+function BackAffordance(props: {
+  onClose: () => void;
+  color: string;
+  iconSize: number;
+  testID?: string;
+}) {
   return (
     <ActionTarget
       icon="arrow-back"
+      iconSize={props.iconSize}
       color={props.color}
       accessibilityLabel="Back"
       onPress={props.onClose}
@@ -423,7 +406,18 @@ function SearchSurface(props: SearchSurfaceProps) {
    * nearest theme. Bound here, in the mounted surface body, because a
    * context lookup happens once; an UNREGISTERED view still resolves its
    * defaults. */
-  const tokens = useCompTokens<SearchViewTokenContract>("search-view", SEARCH_VIEW_TOKENS);
+  const tokens = useCompTokens<SearchViewTokenContract>(
+    SEARCH_VIEW_TOKEN_NAME,
+    SEARCH_VIEW_TOKENS,
+  );
+  // The EMBEDDED bar's own rows, read one way (single source: the view set
+  // carries no icon-size row and no bar height; `consumed.*` in
+  // ./tokens.json cites them). It still resolves when the app never
+  // registered the namespace.
+  const barTokens = useCompTokens<SearchBarTokenContract>(
+    SEARCH_BAR_TOKEN_NAME,
+    SEARCH_BAR_TOKENS,
+  );
 
   // Exit bookkeeping (dialog.tsx): `exiting` marks an exit in flight (a
   // re-open then replays the entrance, interrupting it); `seq` invalidates
@@ -452,8 +446,12 @@ function SearchSurface(props: SearchSurfaceProps) {
   // closures so the JSX expressions re-read them).
   const contained = () => (props.variant ?? "contained") === "contained";
   const docked = () => (props.layout ?? "fullScreen") === "docked";
+  // The DIVIDED header container heights (md.comp.search-view.<layout>
+  // .header.container.height); the contained header is the embedded bar.
   const headerHeight = () =>
-    docked() ? DATA.heights.dockedBaselineHeader.value : DATA.heights.fullScreenBaselineHeader.value;
+    docked()
+      ? tokens.docked.header.container.height()
+      : tokens.fullScreen.header.container.height();
   const baseID = () => props.testID;
 
   // ── The header stage ─────────────────────────────────────────────────
@@ -471,7 +469,8 @@ function SearchSurface(props: SearchSurfaceProps) {
       leadingIcon={
         <BackAffordance
           onClose={props.onClose}
-          color={tokens.header.leadingIcon()}
+          color={tokens.header.leadingIcon.color()}
+          iconSize={barTokens.icon.size()}
           testID={baseID() != null ? `${baseID()}-back` : undefined}
         />
       }
@@ -484,14 +483,19 @@ function SearchSurface(props: SearchSurfaceProps) {
           ? {
               marginLeft: 0,
               marginRight: 0,
-              paddingLeft: DATA.header.leadingSpace,
-              paddingRight: DATA.header.trailingSpace,
+              paddingLeft: tokens.leadingSpace(),
+              paddingRight: tokens.trailingSpace(),
+              // md.comp.search-view.contained.docked.bar.shape = corner full;
+              // the height is the bar's own container row (consumed).
+              borderRadius: cornerRadius(tokens.contained.docked.bar.shape(), barTokens.container.height()),
             }
           : {
-              marginLeft: DATA.contained.leadingMargin,
-              marginRight: DATA.contained.trailingMargin,
-              paddingLeft: DATA.header.leadingSpace,
-              paddingRight: DATA.header.trailingSpace,
+              marginLeft: tokens.contained.leadingMargin(),
+              marginRight: tokens.contained.trailingMargin(),
+              paddingLeft: tokens.leadingSpace(),
+              paddingRight: tokens.trailingSpace(),
+              // contained.full-screen.bar.container.height = 56dp.
+              height: tokens.contained.fullScreen.bar.container.height(),
             }
       }
     />
@@ -512,8 +516,10 @@ function SearchSurface(props: SearchSurfaceProps) {
   const divider = () => (
     <View
       style={{
+        // thickness is the borrowed divider row (the search-view set
+        // publishes only divider.color).
         height: DATA.divider.thickness,
-        backgroundColor: tokens.divider(),
+        backgroundColor: tokens.divider.color(),
         flexShrink: 0,
       }}
     />
@@ -531,18 +537,19 @@ function SearchSurface(props: SearchSurfaceProps) {
         height: headerHeight(),
         flexDirection: "row",
         alignItems: "center",
-        paddingLeft: DATA.header.leadingSpace,
-        paddingRight: DATA.header.trailingSpace,
+        paddingLeft: tokens.leadingSpace(),
+        paddingRight: tokens.trailingSpace(),
       }}
     >
       <BackAffordance
         onClose={props.onClose}
-        color={tokens.header.leadingIcon()}
+        color={tokens.header.leadingIcon.color()}
+        iconSize={barTokens.icon.size()}
         testID={baseID() != null ? `${baseID()}-back` : undefined}
       />
       {/* icon↔label gap: the divided baseline's 16dp rows (the view set's
           leading-icon.leading-icon-label-space / label-trailing-icon-space). */}
-      <View style={{ width: DATA.header.iconLabelGap.divided }} />
+      <View style={{ width: tokens.leadingIcon.leadingIconLabelSpace() }} />
       <Input
         value={props.query}
         onChange={props.onChange}
@@ -554,16 +561,18 @@ function SearchSurface(props: SearchSurfaceProps) {
         onSubmit={(e) => props.onSubmit?.(e.text)}
         testID={baseID() != null ? `${baseID()}-input` : undefined}
         style={[
-          typeStyle(DATA.header.inputText.typeRole),
+          // header.input-text.{font,size,line-height,tracking,weight} composed
+          // into the `type` aggregate.
+          tokens.header.inputText.type(),
           {
             flex: 1,
             minWidth: 0,
-            color: tokens.header.inputText(),
-            placeholderColor: tokens.header.supportingText(),
+            color: tokens.header.inputText.color(),
+            placeholderColor: tokens.header.supportingText.color(),
           },
         ]}
       />
-      <View style={{ width: DATA.header.iconLabelGap.divided }} />
+      <View style={{ width: tokens.trailingIcon.labelTrailingIconSpace() }} />
       {props.trailing != null ? (
         <View
           testID={baseID() != null ? `${baseID()}-trailing` : undefined}
@@ -580,7 +589,8 @@ function SearchSurface(props: SearchSurfaceProps) {
         <If when={props.query !== ""}>
           <ActionTarget
             icon="close"
-            color={tokens.header.trailingIcon()}
+            iconSize={barTokens.icon.size()}
+            color={tokens.header.trailingIcon.color()}
             accessibilityLabel="Clear search"
             onPress={() => props.onChange?.("")}
             testID={baseID() != null ? `${baseID()}-clear` : undefined}
@@ -601,9 +611,9 @@ function SearchSurface(props: SearchSurfaceProps) {
         surface.style,
         {
           backgroundColor: contained()
-            ? tokens.background()
-            : tokens.container(),
-          borderRadius: cornerRadius(DATA.fullScreen.shape, 1),
+            ? tokens.contained.background.color()
+            : tokens.container.color(),
+          borderRadius: cornerRadius(tokens.fullScreen.container.shape(), 1),
         },
         props.style,
       ]}
@@ -622,6 +632,12 @@ function SearchSurface(props: SearchSurfaceProps) {
     minHeight: DATA.docked.heightMin,
     maxHeight: `${Math.round(DATA.docked.heightMaxFraction * 10000) / 100}%` as `${number}%`,
   });
+  /** md.comp.search-view.container.elevation's nsh shadow channel (level3 on
+   * both docked panels; the full-screen surface casts none). */
+  const panelShadow = (): import("nsh").ViewStyle => {
+    const shadow = tokens.container.elevation().boxShadow;
+    return shadow === null ? {} : { boxShadow: shadow };
+  };
   const dockedSurface = () => (
     <View
       testID={baseID() != null ? `${baseID()}-surface` : undefined}
@@ -671,12 +687,15 @@ function SearchSurface(props: SearchSurfaceProps) {
           {contained() ? (
             <View style={{ flexDirection: "column" }}>
               {barHeader()}
-              <View style={{ height: DATA.contained.dockedBarResultsGap }} />
+              {/* contained.docked.bar-results.gap = 2dp. */}
+              <View style={{ height: tokens.contained.docked.barResults.gap() }} />
               <View
                 style={{
-                  borderRadius: cornerRadius(DATA.contained.dockedResultsShape, 1),
-                  backgroundColor: tokens.container(),
-                  ...elevationStyle(DATA.container.elevation),
+                  // contained.docked.results.shape = corner medium;
+                  // container.elevation = level3 on the floating panel.
+                  borderRadius: cornerRadius(tokens.contained.docked.results.shape(), 1),
+                  backgroundColor: tokens.container.color(),
+                  ...panelShadow(),
                   ...popupHeight(),
                   flexDirection: "column",
                 }}
@@ -687,9 +706,11 @@ function SearchSurface(props: SearchSurfaceProps) {
           ) : (
             <View
               style={{
-                borderRadius: cornerRadius(DATA.docked.shape.value, 1),
-                backgroundColor: tokens.container(),
-                ...elevationStyle(DATA.container.elevation),
+                // docked.container.shape = corner extra-large (baseline panel);
+                // the docked panel carries container.elevation (level3).
+                borderRadius: cornerRadius(tokens.docked.container.shape(), 1),
+                backgroundColor: tokens.container.color(),
+                ...panelShadow(),
                 ...popupHeight(),
                 flexDirection: "column",
               }}
