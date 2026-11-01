@@ -686,3 +686,27 @@ test("size tokens: sys overrides reach the button through the references", () =>
   expect(tree.medium.labelText().fontSize).toBe(18);
   expect(tree.medium.labelText().fontWeight).toBe(500);
 });
+
+test("theme override: the per-state content rows repaint the REAL Button label on hover/focus, and the pressed row resolves", async () => {
+  const app = await open("../../../playground/fixtures/button-state-override.tsx", {
+    platform: "macos",
+  });
+  const label = () => app.spanStyle("id:b-state >> text:State").color;
+  // The resting label is not the overridden hover color.
+  expect(label()).not.toBe("#ff0000ff");
+  // Hover takes filled.hovered.labelText.color on the real Text.
+  await app.hover("id:b-state");
+  // The hover binding settles on the next frame; `waitUntil` only re-checks on
+  // a change event, and the headless pointer dispatch is already resolved.
+  await app.wait(100);
+  expect(label()).toBe("#ff0000ff");
+  // Move the pointer away, then Tab into the only control: the focused row
+  // paints the same real Text.
+  await app.hover("id:b-state-pressed");
+  await app.keyboard.press("tab");
+  await app.wait(100);
+  expect(label()).toBe("#00ff00ff");
+  // The pressed content row has no stable headless span moment (down+up is
+  // atomic); the same resolver the renderer uses reports its value.
+  expect(app.texts()).toContain("#0000ffff");
+});

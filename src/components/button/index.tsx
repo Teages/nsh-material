@@ -49,7 +49,7 @@
  */
 
 import type { Accessor, JSX } from "nsh";
-import { computed } from "nsh";
+import { computed, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import {
@@ -163,6 +163,11 @@ function pressedCorner(sz: ComponentTokenTree<ButtonSizeTokenContract>): number 
   return sz.pressed.container.shape();
 }
 
+/** The interaction whose CONTENT rows paint (hub names: `hovered`/`focused`/
+ * `pressed`). The renderer tracks hover/focus/press with signals and passes
+ * the live one to `buttonColors`; `rest` reads the selection's resting rows. */
+export type ButtonInteraction = "rest" | "hovered" | "focused" | "pressed";
+
 /** One interaction row's state layer as the renderer consumes it. */
 export interface ButtonStateLayer {
   color: string;
@@ -200,7 +205,12 @@ export interface ButtonColors {
  */
 export function buttonColors(
   variant: ButtonVariant,
-  state: { selected?: boolean; disabled?: boolean },
+  state: {
+    selected?: boolean;
+    disabled?: boolean;
+    /** The live interaction whose label/icon rows paint (default `rest`). */
+    interaction?: ButtonInteraction;
+  },
   tokens: ComponentTokenTree<ButtonTokenContract>,
 ): ButtonColors {
   const v = tokens[variant];
@@ -214,6 +224,11 @@ export function buttonColors(
   const disabled: ComponentTokenTree<ButtonDisabledContract> =
     toggleSet === null ? v.disabled : toggleSet.disabled;
   const off = state.disabled === true;
+  const interaction = state.interaction ?? "rest";
+  // The hub prints label-text/icon color per interaction row. Their values
+  // equal the resting row in the table, so only a theme override proves the
+  // live row is read; the real Text/Icon take it below.
+  const contentRow = off || interaction === "rest" ? null : set[interaction];
 
   const containerColor = off ? disabled.container.color() : set.container.color();
   const container =
@@ -224,10 +239,14 @@ export function buttonColors(
         : containerColor;
   const labelText = off
     ? withAlpha(disabled.labelText.color(), disabled.labelText.opacity())
-    : set.labelText.color();
+    : contentRow
+      ? contentRow.labelText.color()
+      : set.labelText.color();
   const icon = off
     ? withAlpha(disabled.icon.color(), disabled.icon.opacity())
-    : set.icon.color();
+    : contentRow
+      ? contentRow.icon.color()
+      : set.icon.color();
   const outline = off ? disabled.outline.color() : set.outline.color();
   const layer = (row: typeof set.hovered): ButtonStateLayer => ({
     color: row.stateLayer.color(),
@@ -309,6 +328,21 @@ export function Button(props: ButtonProps) {
    * bound here; every VALUE is read inside a JSX expression below, so a
    * theme override of a size token re-resolves instead of freezing. */
   const sz = tokens[BUTTON_SIZE_TOKENS[size]];
+  /** The live interaction for the label/icon content rows. nsh gives no
+   * press-cancel callback, but `onPressUp` IS "the press ended: released,
+   * moved away or cancelled" (ops.rs), and `onHoverOut` / `onBlur` end the
+   * other two, so no signal can stick past its state. */
+  const hoveredState = signal(false);
+  const focusedState = signal(false);
+  const pressedState = signal(false);
+  const interaction = (): ButtonInteraction =>
+    pressedState()
+      ? "pressed"
+      : focusedState()
+        ? "focused"
+        : hoveredState()
+          ? "hovered"
+          : "rest";
 
   /** The button's colors for its current variant/toggle/disabled state (null
    * container = transparent; null outline = no border). Every input is read
@@ -317,7 +351,11 @@ export function Button(props: ButtonProps) {
   const colors = computed(() =>
     buttonColors(
       props.variant ?? "filled",
-      { selected: props.selected, disabled: props.disabled },
+      {
+        selected: props.selected,
+        disabled: props.disabled,
+        interaction: interaction(),
+      },
       tokens,
     ),
   );
@@ -379,11 +417,26 @@ export function Button(props: ButtonProps) {
         if (!props.disabled && !props.loading) ripple.touchProps.onTouchStart(e);
       }}
       onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={ripple.touchProps.onHoverOut}
-      onPressDown={() => {
-        if (!props.disabled && !props.loading) ripple.touchProps.onPressDown();
+      onHoverIn={() => {
+        if (!props.disabled && !props.loading) hoveredState.set(true);
       }}
-      onPressUp={ripple.touchProps.onPressUp}
+      onHoverOut={() => {
+        hoveredState.set(false);
+        ripple.touchProps.onHoverOut();
+      }}
+      onFocus={() => {
+        if (!props.disabled && !props.loading) focusedState.set(true);
+      }}
+      onBlur={() => focusedState.set(false)}
+      onPressDown={() => {
+        if (props.disabled || props.loading) return;
+        pressedState.set(true);
+        ripple.touchProps.onPressDown();
+      }}
+      onPressUp={() => {
+        pressedState.set(false);
+        ripple.touchProps.onPressUp();
+      }}
       onLayout={ripple.touchProps.onLayout}
       android={{
         ripple: {
