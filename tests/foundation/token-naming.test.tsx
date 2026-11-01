@@ -21,7 +21,7 @@
  * docked-toolbar, fab, fab-menu, floating-toolbar, list,
  * menu, navigation-bar, navigation-drawer, navigation-rail, navigation-suite,
  * pull-to-refresh, scroll-field, scrollbar,
- * search-bar, search-view, side-sheet, slider,
+ * search-bar, search-view, slider,
  * split-button, text-field, time-picker, top-app-bar.
  */
 
@@ -46,6 +46,7 @@ import {
   PRIMARY_NAVIGATION_TAB_TOKENS,
   SECONDARY_NAVIGATION_TAB_TOKENS,
 } from "../../src/components/tabs/tokens";
+import { SIDE_SHEET_TOKENS } from "../../src/components/side-sheet/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -85,6 +86,12 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
   {
     family: "switch",
     namespaces: [["comp.switch", SWITCH_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
+    // The hub's nested namespace: `comp.sheet.side.*` (the registration name
+    // is "sheet.side", resolved as two path segments).
+    family: "side-sheet",
+    namespaces: [["comp.sheet.side", SIDE_SHEET_TOKENS as unknown as Record<string, unknown>]],
   },
   {
     family: "tabs",
@@ -171,6 +178,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   progress: /^comp\.progressIndicator\./,
   "loading-indicator": /^comp\.loadingIndicator\./,
   tabs: /^comp\.(primaryNavigationTab|secondaryNavigationTab)\./,
+  "side-sheet": /^comp\.sheet\.side\./, 
   "segmented-button": /^comp\.outlinedSegmentedButton\.(sm|md)\.container\.|^comp\.outlinedSegmentedButton\.(sm|md)\.withIcon\.icon\.|^comp\.outlinedSegmentedButton\.(outline|labelText|hover|focus|pressed|selected|unselected|disabled)\./,
 };
 
@@ -215,6 +223,8 @@ const LEGACY = [
   // The legacy Tabs tree used one hyphenated `tabs` namespace with a flat
   // content/stateLayer/indicator shape for both sets.
   /^comp\.tabs\./,
+  // The legacy SideSheet tree used the hyphenated namespace.
+  /^comp\.side-sheet\./,
 ];
 
 for (const { family, namespaces } of MIGRATED) {

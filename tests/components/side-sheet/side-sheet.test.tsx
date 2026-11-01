@@ -5,27 +5,39 @@
  *   scrim, Escape and the always-present close affordance;
  * - the header anatomy (headline, leading icon, close) and bottom actions
  *   render, with disabled actions inert and enabled actions echoing state;
- * - the token pins (container colors/elevation/shape/width cap/paddings)
- *   and the standard vs modal variant differences.
- * Theme values asserted here come from src/foundation/tokens/color.json through the component
- * token tree (src/side-sheet/tokens.ts) — the test fails if either the data
- * pipeline or the baseline color data drifts.
+ * - the REAL headline spans carry the derived `docked.headline.type`
+ *   aggregate (title-large over md.sys.typescale.titleLarge) and the
+ *   `docked.headline.color` row;
+ * - the md.comp.sheet.side tree (namespace `comp.sheet.side`, registration
+ *   name "sheet.side") exposes every hub row — dimensions included — and the
+ *   JSON keeps only the non-token measurements.
+ *
+ * Theme values asserted here come from src/foundation/tokens/color.json through
+ * the component token tree (src/components/side-sheet/tokens.ts) — the test
+ * fails if either the data pipeline or the baseline color data drifts.
  */
 
 import { expect, open, test } from "nsh/test";
 
+import {
+  SIDE_SHEET_DEFAULT_WIDTH,
+  SIDE_SHEET_TOKENS,
+  SIDE_SHEET_TOKEN_NAME,
+} from "../../../src/components/side-sheet/tokens";
 import { sideSheetWidth } from "../../../src/components/side-sheet/index";
-import { SIDE_SHEET_TOKENS } from "../../../src/components/side-sheet/tokens";
 import sheetData from "../../../src/components/side-sheet/tokens.json";
-import { cornerRadius } from "../../../src/foundation/theme";
+import { cornerRadius, typeStyle } from "../../../src/foundation/theme";
 
-/** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
- * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes). */
+/** baseline data (src/foundation/tokens/color.json) values the assertions below
+ * pin to (spanStyle reports `#rrggbbaa`; the baseline data stores 6-digit hex
+ * the engine normalizes). */
 const LIGHT = {
   surface: "#fef7ffff",
   surfaceContainerLow: "#f7f2faff",
   onSurfaceVariant: "#49454fff",
   primary: "#6750a4ff",
+  secondary: "#625b71ff",
+  outline: "#79747eff",
   scrim32: "#00000052",
 };
 
@@ -110,6 +122,37 @@ test("anatomy: headline, leading icon, close and bottom actions render; disabled
   expect(app.shows("id:ss-modal-body")).toBe(true);
 });
 
+test("headline typography: the REAL spans carry docked.headline.type (title-large) and its color", async () => {
+  const app = await open("../../../playground/fixtures/side-sheet.tsx", { width: 900, height: 1400 });
+  const title = typeStyle("titleLarge");
+  // The standard dock reads the token tree (docked.headline.color and the
+  // derived docked.headline.type aggregate) on its real Text span.
+  const std = app.spanStyle("id:ss-std-headline >> text:Filters");
+  expect(std.color).toBe(LIGHT.onSurfaceVariant);
+  expect(std.fontSize).toBe(title.fontSize);
+  expect(std.fontSize).toBe(22);
+  expect(std.fontWeight).toBe(title.fontWeight);
+  expect(std.fontWeight).toBe(400);
+
+  // Same rows on the modal dock's headline.
+  await app.press("id:ss-modal-open");
+  await app.waitFor("id:ss-modal-headline");
+  const modal = app.spanStyle("id:ss-modal-headline >> text:Photo details");
+  expect(modal.color).toBe(LIGHT.onSurfaceVariant);
+  expect(modal.fontSize).toBe(22);
+  expect(modal.fontWeight).toBe(400);
+
+  // The five COLUMN rows behind the aggregate are addressable and resolve to
+  // md.sys.typescale.titleLarge (font null = no published family).
+  expect(app.texts()).toContain(
+    `null/${title.fontSize}/${title.lineHeight}/${title.letterSpacing}/${title.fontWeight}`,
+  );
+  // The derived aggregate composes exactly those columns.
+  expect(app.texts()).toContain(
+    `${title.fontSize}/${title.lineHeight}/${title.fontWeight}/${title.letterSpacing}`,
+  );
+});
+
 test("reactive leadingIcon: one mounted sheet gains/loses the icon and re-resolves the 16/24 header start", async () => {
   const app = await open("../../../playground/fixtures/side-sheet.tsx", { width: 900, height: 1400 });
   // Same mounted instance throughout: the runtime sheet is always open and
@@ -138,66 +181,81 @@ test("reactive leadingIcon: one mounted sheet gains/loses the icon and re-resolv
   expect(app.shows("id:ss-rt-body")).toBe(true);
 });
 
-test("tokens: both variant probes, the 400dp cap and the 16dp leading shape", async () => {
-  // The resolver draws the actual docks/scrim (Views, span-unreadable), so
-  // the fixture binds probe Texts to the same resolver. Standard container
-  // = surface, modal = surface-container-low, shared headline/icon/action
-  // roles, and only the modal carries the 32% scrim.
+test("tokens: every md.comp.sheet.side row resolves (consumed and unconsumed), the 400dp cap and the 16dp leading shape", async () => {
+  // The resolver draws the actual docks/scrim (Views, span-unreadable), so the
+  // fixture binds probe Texts to the SAME resolver tree. The standard container
+  // = surface, modal = surface-container-low; the headline (also the header
+  // icon color) = on-surface-variant; the action rows and the divider keep
+  // their override addresses even without a render channel; the modal scrim is
+  // the androidx extension (scrim @ 32%).
   const app = await open("../../../playground/fixtures/side-sheet.tsx", { width: 900, height: 1400 });
-  expect(app.spanStyle("id:p-std-container >> text:p-std-container").color).toBe(LIGHT.surface);
-  expect(app.spanStyle("id:p-modal-container >> text:p-modal-container").color).toBe(
-    LIGHT.surfaceContainerLow,
-  );
-  expect(app.spanStyle("id:p-std-headline >> text:p-std-headline").color).toBe(
-    LIGHT.onSurfaceVariant,
-  );
-  expect(app.spanStyle("id:p-std-icon >> text:p-std-icon").color).toBe(LIGHT.onSurfaceVariant);
-  expect(app.spanStyle("id:p-std-action >> text:p-std-action").color).toBe(LIGHT.primary);
-  expect(app.spanStyle("id:p-std-scrim >> text:p-std-scrim").color).toBe("#00000000");
-  expect(app.spanStyle("id:p-modal-scrim >> text:p-modal-scrim").color).toBe(LIGHT.scrim32);
+  const at = (id: string) => app.spanStyle(`id:p-${id} >> text:p-${id}`).color;
+  expect(at("std-container")).toBe(LIGHT.surface);
+  expect(at("modal-container")).toBe(LIGHT.surfaceContainerLow);
+  expect(at("headline")).toBe(LIGHT.onSurfaceVariant);
+  expect(at("divider")).toBe(LIGHT.outline);
+  // docked.action.<state>.{label-text,state-layer}.color = primary
+  for (const state of ["hover", "focus", "pressed"]) {
+    expect(at(`action-${state}-label`)).toBe(LIGHT.primary);
+    expect(at(`action-${state}-layer`)).toBe(LIGHT.primary);
+  }
+  expect(at("focus-color")).toBe(LIGHT.secondary);
+  expect(at("scrim")).toBe(LIGHT.scrim32);
 
-  // Width: 256 default, caller override, capped at 400.
+  // Non-color rows through the same tree: docked.container.{width,height},
+  // the shared/modal/detached shape rows, both container elevation rows,
+  // the action state-layer opacities and the focus indicator's sys nulls.
+  const texts = app.texts();
+  expect(texts).toContain("256x100%");
+  expect(texts).toContain("none/large/large");
+  expect(texts).toContain("0/1");
+  expect(texts).toContain("0.08/0.1/0.1");
+  expect(texts).toContain("0.32");
+  expect(texts).toContain("null:null");
+
+  // Width: the docked.container.width token (256) default, caller override,
+  // capped at the non-token 400dp max.
+  expect(SIDE_SHEET_DEFAULT_WIDTH).toBe(256);
   expect(sideSheetWidth()).toBe(256);
   expect(sideSheetWidth(320)).toBe(320);
   expect(sideSheetWidth(1000)).toBe(400);
+  // An overridden token default reaches the helper through the dock's read.
+  expect(sideSheetWidth(undefined, 300)).toBe(300);
 
-  // Data pins: the standard vs modal rows differ exactly as the hub says.
-  // The container colors/scrim are component tokens now (md.comp.side-sheet.*).
+  // Data pins: only the NON-token measurements stay in the JSON.
   const data = sheetData as unknown as {
-    container: {
-      standardElevation: string;
-      modalElevation: string;
-      standardShape: string;
-      modalShape: string;
-      width: number;
-      maxWidth: number;
-    };
-    headline: { typeRole: string };
+    container: { maxWidth: number };
+    headline: { spaceBelow: number };
     padding: {
       horizontal: number;
       horizontalWithIconStart: number;
       actionsTop: number;
       actionsBottom: number;
     };
+    icon: { size: number };
+    divider: { height: number };
   };
-  expect(data.container.standardElevation).toBe("level0");
-  expect(data.container.modalElevation).toBe("level1");
-  expect(data.container.standardShape).toBe("none");
-  expect(data.container.modalShape).toBe("large");
-  expect(data.container.width).toBe(256);
   expect(data.container.maxWidth).toBe(400);
-  expect(data.headline.typeRole).toBe("titleLarge");
+  expect(data.headline.spaceBelow).toBe(12);
   expect(data.padding.horizontal).toBe(24);
   expect(data.padding.horizontalWithIconStart).toBe(16);
   expect(data.padding.actionsTop).toBe(16);
   expect(data.padding.actionsBottom).toBe(24);
-  expect(cornerRadius("large", data.container.width)).toBe(16);
+  expect(data.icon.size).toBe(24);
+  expect(data.divider.height).toBe(1);
+  // No duplicated token values remain in the JSON.
+  for (const key of ["width", "standardElevation", "modalElevation", "standardShape", "modalShape"]) {
+    expect(key in data.container).toBe(false);
+  }
+  expect("typeRole" in data.headline).toBe(false);
+  expect(cornerRadius("large", 256)).toBe(16);
 });
 
-test("token definitions: the color tables are component tokens whose paths are the override keys", () => {
+test("token definitions: the hub namespace comp.sheet.side with every published row", () => {
   // Pure definition data — walkable without a mounted app. Role references
   // only resolve inside a mounted scope, so their VALUES are probed through
-  // the fixture; here the tree and default kinds are pinned.
+  // the fixture; here the tree, the row names and the default kinds are pinned.
+  expect(SIDE_SHEET_TOKEN_NAME).toBe("sheet.side");
   const paths: string[] = [];
   const leafKinds: Record<string, string> = {};
   const kind = (value: unknown): string =>
@@ -218,19 +276,59 @@ test("token definitions: the color tables are component tokens whose paths are t
       }
     }
   };
-  walk(SIDE_SHEET_TOKENS as Record<string, unknown>, ["comp", "side-sheet"]);
-  expect(paths).toContain("comp.side-sheet.container.standard");
-  expect(paths).toContain("comp.side-sheet.container.modal");
-  expect(paths).toContain("comp.side-sheet.container.scrim");
-  expect(paths).toContain("comp.side-sheet.headline");
-  expect(paths).toContain("comp.side-sheet.icon");
-  expect(paths).toContain("comp.side-sheet.action");
-  expect(paths).toContain("comp.side-sheet.divider");
-  expect(paths.length).toBe(7);
-  // The scrim is the only derivation (scrim @0.32); the rest are role
-  // references, and the JSON keeps no color literals.
-  expect(leafKinds["comp.side-sheet.container.scrim"]).toBe("derive");
-  expect(leafKinds["comp.side-sheet.container.standard"]).toBe("reference");
-  expect(leafKinds["comp.side-sheet.headline"]).toBe("reference");
-  expect(Object.values(leafKinds).filter((value) => value === "literal")).toEqual([]);
+  walk(SIDE_SHEET_TOKENS as Record<string, unknown>, ["comp", ...SIDE_SHEET_TOKEN_NAME.split(".")]);
+
+  // 29 hub rows in the tree (31 published − the 2 deprecated container rows,
+  // recorded in tokens.json) + the 2-leaf androidx scrim extension.
+  expect(paths.sort()).toEqual(
+    [
+      "comp.sheet.side.docked.standard.container.color",
+      "comp.sheet.side.docked.standard.container.elevation",
+      "comp.sheet.side.docked.modal.container.color",
+      "comp.sheet.side.docked.modal.container.elevation",
+      "comp.sheet.side.docked.modal.container.shape",
+      "comp.sheet.side.docked.modal.scrim.color",
+      "comp.sheet.side.docked.modal.scrim.opacity",
+      "comp.sheet.side.docked.container.shape",
+      "comp.sheet.side.docked.container.width",
+      "comp.sheet.side.docked.container.height",
+      "comp.sheet.side.docked.headline.color",
+      "comp.sheet.side.docked.headline.font",
+      "comp.sheet.side.docked.headline.size",
+      "comp.sheet.side.docked.headline.lineHeight",
+      "comp.sheet.side.docked.headline.tracking",
+      "comp.sheet.side.docked.headline.weight",
+      "comp.sheet.side.docked.headline.type",
+      "comp.sheet.side.docked.divider.color",
+      "comp.sheet.side.docked.action.hover.labelText.color",
+      "comp.sheet.side.docked.action.hover.stateLayer.color",
+      "comp.sheet.side.docked.action.hover.stateLayer.opacity",
+      "comp.sheet.side.docked.action.focus.labelText.color",
+      "comp.sheet.side.docked.action.focus.stateLayer.color",
+      "comp.sheet.side.docked.action.focus.stateLayer.opacity",
+      "comp.sheet.side.docked.action.pressed.labelText.color",
+      "comp.sheet.side.docked.action.pressed.stateLayer.color",
+      "comp.sheet.side.docked.action.pressed.stateLayer.opacity",
+      "comp.sheet.side.docked.focus.indicator.color",
+      "comp.sheet.side.docked.focus.indicator.thickness",
+      "comp.sheet.side.docked.focus.indicator.outline.offset",
+      "comp.sheet.side.detached.container.shape",
+    ].sort(),
+  );
+  // No legacy flat namespace or row segments survive.
+  for (const path of paths) {
+    expect(path).not.toContain("comp.side-sheet");
+    expect(path).not.toContain(".container.scrim");
+  }
+
+  // The scrim is the recorded androidx extension (a literal opacity); the
+  // headline aggregate is a derivation over its five columns; everything else
+  // is a literal (the LENGTH/SHAPE/OPACITY rows) or a sys reference.
+  expect(leafKinds["comp.sheet.side.docked.modal.scrim.opacity"]).toBe("literal");
+  expect(leafKinds["comp.sheet.side.docked.headline.type"]).toBe("derive");
+  expect(leafKinds["comp.sheet.side.docked.headline.color"]).toBe("reference");
+  expect(leafKinds["comp.sheet.side.docked.standard.container.color"]).toBe("reference");
+  expect(leafKinds["comp.sheet.side.docked.modal.container.elevation"]).toBe("reference");
+  expect(leafKinds["comp.sheet.side.docked.container.width"]).toBe("literal");
+  expect(leafKinds["comp.sheet.side.docked.focus.indicator.thickness"]).toBe("reference");
 });

@@ -7,18 +7,28 @@
  *
  * ── Where every value comes from (colors in ./side-sheet/tokens.ts,
  *    non-color data in ./tokens.json; sources cited there) ───
- * - One hub set covers both variants (md.comp.sheet.side, 31 rows):
- *   standard dock = surface @ level0, corner none; modal = surface-container-low
- *   @ level1 with 16dp on the sheet's leading/start edge; both are 256dp
- *   wide, capped at 400dp, full height, with a title-large
- *   on-surface-variant headline, 24dp start/end padding (16dp start when
- *   a leading icon is present), 16dp above / 24dp below the bottom action
- *   row, and primary action state rows hosted by the Button component.
+ * - One hub set covers both variants (md.comp.sheet.side / comp.sheet.side,
+ *   31 rows): standard dock = `docked.standard.container.{color,elevation}`
+ *   (surface @ level0) with `docked.container.shape` (corner none); modal =
+ *   `docked.modal.container.{color,elevation,shape}` (surface-container-low
+ *   @ level1, the 16dp `large.start` corner on the leading edge); both read
+ *   `docked.container.{width,height}` (256dp, 100 percent, capped at the
+ *   non-token 400dp max) and `docked.headline.type` (the five typescale
+ *   columns + derived aggregate over title-large) with
+ *   `docked.headline.color` (on-surface-variant).
  * - The hub set defines NO scrim rows. The modal scrim therefore applies
  *   the repository's androidx ScrimDefaults convention already used by
- *   dialog/bottom-sheet/navigation-drawer: md.sys.color.scrim @ 32%.
+ *   dialog/bottom-sheet/navigation-drawer: md.sys.color.scrim @ 32%,
+ *   published as the `docked.modal.scrim.{color,opacity}` extension.
  * - The deprecated docked.container.color and surface-tint rows are
  *   transcribed-not-applied (JSON deprecated).
+ * - Transcribed-not-applied (no engine channel; see ./tokens.ts
+ *   "Unconsumed rows"): `docked.divider.color` (no divider slot),
+ *   `docked.action.<hover|focus|pressed>.*` (the Button text variant hosts
+ *   the actions and owns its ink/label states),
+ *   `docked.focus.indicator.*` (the sheet owns no focusable stop — the
+ *   close IconButton and the action Buttons draw their own focus styles),
+ *   and `detached.container.shape` (no detached configuration in the API).
  *
  * ── Variants ─────────────────────────────────────────────────────────────
  * - "standard" (inline dock): gated by `open` (default true), permanently
@@ -68,15 +78,8 @@ import { Button, IconButton } from "../button";
 import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
-import { SIDE_SHEET_TOKENS } from "./tokens";
-import {
-  type CornerToken,
-  type ElevationLevel,
-  type TypeRole,
-  cornerRadius,
-  elevationStyle,
-  typeStyle,
-} from "../../foundation/theme";
+import { SIDE_SHEET_DEFAULT_WIDTH, SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS } from "./tokens";
+import { type CornerToken, type TypeRole, cornerRadius, withAlpha } from "../../foundation/theme";
 import data from "./tokens.json";
 
 import type { SideSheetTokenContract } from "./tokens";
@@ -139,14 +142,9 @@ export interface SideSheetProps {
  * the cast documents the schema, which is ours and reviewed by tests). */
 interface SideSheetData {
   container: {
-    width: number;
     maxWidth: number;
-    standardElevation: ElevationLevel;
-    modalElevation: ElevationLevel;
-    standardShape: CornerToken;
-    modalShape: CornerToken;
   };
-  headline: { typeRole: TypeRole; spaceBelow: number };
+  headline: { spaceBelow: number };
   icon: { size: number };
   padding: {
     horizontal: number;
@@ -161,10 +159,14 @@ interface SideSheetData {
 
 const D = data as unknown as SideSheetData;
 
-/** The applied width: the requested/default 256, capped at the hub's
- * 400dp max. Pure data, safe inside JSX. */
-export function sideSheetWidth(requested?: number): number {
-  return Math.min(requested ?? D.container.width, D.container.maxWidth);
+/** The applied width: the requested width (default: the docked.container.width
+ * token) capped at the hub's non-token 400dp max. Pure data, safe inside JSX;
+ * the caller passes the token read so an override reaches the dock. */
+export function sideSheetWidth(
+  requested?: number,
+  fallback = SIDE_SHEET_DEFAULT_WIDTH,
+): number {
+  return Math.min(requested ?? fallback, D.container.maxWidth);
 }
 
 /** Renders an icon slot per the icon contract (name → sized + colored
@@ -174,17 +176,21 @@ function renderIconSlot(spec: SideSheetIcon, size: number, color: string): JSX.E
 }
 
 /** The physical leading-corner rounding of the trailing-edge modal dock
- * (hub: corner.large.start = 16dp on the sheet's start edge). Per-corner
- * radii per CONVENTIONS engine ruling 4; LTR assumed (JSON behavior.rtl). */
-function leadingShape(): { borderTopLeftRadius: number; borderBottomLeftRadius: number } {
-  const r = cornerRadius(D.container.modalShape, D.container.width);
+ * (hub: `docked.modal.container.shape` = corner.large.start = 16dp on the
+ * sheet's start edge). Per-corner radii per CONVENTIONS engine ruling 4; LTR
+ * assumed (JSON behavior.rtl). */
+function leadingShape(
+  shape: CornerToken,
+  minSide: number,
+): { borderTopLeftRadius: number; borderBottomLeftRadius: number } {
+  const r = cornerRadius(shape, minSide);
   return { borderTopLeftRadius: r, borderBottomLeftRadius: r };
 }
 
 /** The width-stable dock shell shared by both variants. `modal` selects
  * the modal container rows + leading-corner shape. */
 function SideSheetDock(props: SideSheetProps & { modal: boolean; children?: JSX.Element }) {
-  const tokens = useCompTokens<SideSheetTokenContract>("side-sheet", SIDE_SHEET_TOKENS);
+  const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS);
   return (
     <View
       role={props.modal ? "alert" : "none"}
@@ -193,19 +199,34 @@ function SideSheetDock(props: SideSheetProps & { modal: boolean; children?: JSX.
       class={props.class}
       style={[
         {
-          width: sideSheetWidth(props.width),
-          height: "100%",
+          // docked.container.{width,height}; the token width is the default
+          // the caller's `width` prop overrides (both capped at 400dp).
+          width: sideSheetWidth(props.width, tokens.docked.container.width()),
+          height: tokens.docked.container.height(),
           alignSelf: "stretch",
           flexDirection: "column",
           backgroundColor: props.modal
-            ? tokens.container.modal()
-            : tokens.container.standard(),
-          ...elevationStyle(
-            props.modal ? D.container.modalElevation : D.container.standardElevation,
-          ),
+            ? tokens.docked.modal.container.color()
+            : tokens.docked.standard.container.color(),
+          // docked.(modal|standard).container.elevation — the whole row.
+          boxShadow:
+            (props.modal
+              ? tokens.docked.modal.container.elevation()
+              : tokens.docked.standard.container.elevation()
+            ).boxShadow ?? undefined,
+          // docked.modal.container.shape (leading corners) vs the shared
+          // docked.container.shape on the standard dock.
           ...(props.modal
-            ? leadingShape()
-            : { borderRadius: cornerRadius(D.container.standardShape, D.container.width) }),
+            ? leadingShape(
+                tokens.docked.modal.container.shape(),
+                tokens.docked.container.width(),
+              )
+            : {
+                borderRadius: cornerRadius(
+                  tokens.docked.container.shape(),
+                  tokens.docked.container.width(),
+                ),
+              }),
           overflow: "hidden",
         },
         props.style,
@@ -218,7 +239,7 @@ function SideSheetDock(props: SideSheetProps & { modal: boolean; children?: JSX.
 
 /** The header + scrollable body + bottom actions shared by both variants. */
 function SideSheetContent(props: SideSheetProps) {
-  const tokens = useCompTokens<SideSheetTokenContract>("side-sheet", SIDE_SHEET_TOKENS);
+  const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS);
   return (
     <>
       {/* The header must read props.leadingIcon INSIDE JSX: a body-level
@@ -249,7 +270,12 @@ function SideSheetContent(props: SideSheetProps) {
               testID={props.testID ? `${props.testID}-icon` : undefined}
               style={{ width: D.icon.size, height: D.icon.size, alignItems: "center", justifyContent: "center" }}
             >
-              {renderIconSlot(props.leadingIcon, D.icon.size, tokens.icon())}
+              {/* The hub publishes NO icon row: this is the recorded
+                  engineering default (on-surface-variant), still read from
+                  the theme scope so a caller override applies. */}
+              {/* The leaf is AnimatedColor for the Text/background channels; the Icon
+                  paints through its Canvas (a static color slot), hence the cast. */}
+              {renderIconSlot(props.leadingIcon, D.icon.size, tokens.docked.headline.color() as string)}
             </View>
           ) : null}
           {props.headline != null ? (
@@ -259,7 +285,7 @@ function SideSheetContent(props: SideSheetProps) {
             >
               <Text
                 numberOfLines={1}
-                style={[typeStyle(D.headline.typeRole), { color: tokens.headline() }]}
+                style={[tokens.docked.headline.type(), { color: tokens.docked.headline.color() }]}
               >
                 {props.headline}
               </Text>
@@ -271,7 +297,7 @@ function SideSheetContent(props: SideSheetProps) {
           <IconButton
             variant="standard"
             size="sm"
-            icon={<Icon name="close" size={24} color={tokens.icon()} />}
+            icon={<Icon name="close" size={24} color={tokens.docked.headline.color() as string} />}
             accessibilityLabel="Close side sheet"
             onPress={() => {
               Keyboard.dismiss();
@@ -325,13 +351,13 @@ function SideSheetContent(props: SideSheetProps) {
  * mounted fresh per open so the entrance replays. Mirrors the drawer's
  * exit bookkeeping (seq-guarded unmount; a re-open mid-exit replays). */
 function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
-  const tokens = useCompTokens<SideSheetTokenContract>("side-sheet", SIDE_SHEET_TOKENS);
+  const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS);
   const open = () => props.open ?? true;
   // Accessor, not a frozen value: the exit and re-open read the current
   // requested width. The INITIAL entrance distance is necessarily the width
   // mounted with (panelEnter below); a width change mid-open re-lays the
   // dock through SideSheetDock's JSX read and future exits use the new width.
-  const w = () => sideSheetWidth(props.width);
+  const w = () => sideSheetWidth(props.width, tokens.docked.container.width());
   const scrim = createSpringFade("defaultEffects");
   const panel = createMotion({ enter: panelEnter(w()) });
 
@@ -387,7 +413,12 @@ function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
             right: 0,
             bottom: 0,
             zIndex: 50,
-            backgroundColor: tokens.container.scrim(),
+            // docked.modal.scrim.{color,opacity} — the androidx ScrimDefaults
+            // extension composed at read time (no hub scrim row exists).
+            backgroundColor: withAlpha(
+              tokens.docked.modal.scrim.color(),
+              tokens.docked.modal.scrim.opacity(),
+            ),
           },
           scrim.style,
         ]}

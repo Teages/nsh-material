@@ -2,10 +2,11 @@
  * Test fixture for tests/components/side-sheet/side-sheet.test.tsx — standard (inline, open-gated)
  * and modal (scrim overlay) side sheets, their always-present close
  * affordance, leading icon, bottom actions (enabled + disabled), a width
- * override, and probe Texts bound to the side-sheet token nodes with the
- * component token
- * tree (the docks and scrim are Views, unreadable by spanStyle). Lives in
- * playground/.
+ * override, and probe Texts bound to the md.comp.sheet.side token tree
+ * (registration name "sheet.side"; the docks and scrim are Views, unreadable
+ * by spanStyle). The probes also cover the rows the renderer cannot consume
+ * (divider/action/focus/detached) so their override addresses resolve. Lives
+ * in playground/.
  *
  * ROOT-HOSTED MODAL (playground/fixtures/bottom-sheet.tsx precedent): the
  * modal sheet mounts as a SIBLING of the Scroll under the app root; the
@@ -21,8 +22,9 @@ import {
   SideSheet,
   type AnimatedColor,
   type SideSheetIcon,
-  type SideSheetVariant,
+  SIDE_SHEET_TOKEN_NAME,
   SIDE_SHEET_TOKENS,
+  withAlpha,
 } from "../../src";
 import type { SideSheetTokenContract } from "../../src";
 
@@ -30,25 +32,103 @@ function Caption(props: { children: string }) {
   return <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>{props.children}</Text>;
 }
 
-/** Probe Texts bound to the color resolver (light-scheme pins; the real
- * docks/scrim are Views). The standard row's scrim slot is null → a fully
- * transparent probe. */
-function ProbeRow(props: { id: string; variant: SideSheetVariant }) {
-  const tokens = useCompTokens<SideSheetTokenContract>("side-sheet", SIDE_SHEET_TOKENS);
-  const probe = (slot: string, color: () => AnimatedColor | null): JSX.Element => (
-    <View testID={`p-${props.id}-${slot}`}>
-      <Text style={{ fontSize: 14, lineHeight: 20, color: color() ?? "#00000000" }}>
-        {`p-${props.id}-${slot}`}
-      </Text>
+/** A color probe: a Text painted with the token's resolved color (the real
+ * docks/scrim are Views, unreadable by spanStyle). */
+function ColorProbe(props: { id: string; color: () => AnimatedColor | string }) {
+  return (
+    <View testID={`p-${props.id}`}>
+      <Text style={{ fontSize: 14, lineHeight: 20, color: props.color() }}>{`p-${props.id}`}</Text>
     </View>
   );
+}
+
+/** A value probe: a Text rendering a non-color token read (lengths, shape
+ * names, elevation rows, typescale columns, null sys rows) — the resolver
+ * evidence for channels spanStyle cannot read. */
+function ValueProbe(props: { id: string; text: () => string }) {
+  return (
+    <View testID={`p-${props.id}`}>
+      <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>{props.text()}</Text>
+    </View>
+  );
+}
+
+/** Probe rows over the WHOLE md.comp.sheet.side tree, including the rows the
+ * renderer cannot consume (divider/action/focus) — their override addresses
+ * must still resolve. */
+function TokenProbes() {
+  const t = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS);
   return (
     <View style={{ flexDirection: "column", rowGap: 4 }}>
-      {probe("container", () => props.variant === "modal" ? tokens.container.modal() : tokens.container.standard())}
-      {probe("headline", () => tokens.headline())}
-      {probe("icon", () => tokens.icon())}
-      {probe("action", () => tokens.action())}
-      {probe("scrim", () => props.variant === "modal" ? tokens.container.scrim() : null)}
+      <ColorProbe id="std-container" color={() => t.docked.standard.container.color()} />
+      <ColorProbe id="modal-container" color={() => t.docked.modal.container.color()} />
+      <ColorProbe id="headline" color={() => t.docked.headline.color()} />
+      <ColorProbe id="divider" color={() => t.docked.divider.color()} />
+      <ColorProbe
+        id="action-hover-label"
+        color={() => t.docked.action.hover.labelText.color()}
+      />
+      <ColorProbe
+        id="action-hover-layer"
+        color={() => t.docked.action.hover.stateLayer.color()}
+      />
+      <ColorProbe
+        id="action-focus-label"
+        color={() => t.docked.action.focus.labelText.color()}
+      />
+      <ColorProbe
+        id="action-focus-layer"
+        color={() => t.docked.action.focus.stateLayer.color()}
+      />
+      <ColorProbe
+        id="action-pressed-label"
+        color={() => t.docked.action.pressed.labelText.color()}
+      />
+      <ColorProbe
+        id="action-pressed-layer"
+        color={() => t.docked.action.pressed.stateLayer.color()}
+      />
+      {/* The modal scrim: color + opacity composed exactly like the renderer
+          (the extension has no hub row). */}
+      <ColorProbe
+        id="scrim"
+        color={() => withAlpha(t.docked.modal.scrim.color(), t.docked.modal.scrim.opacity())}
+      />
+      <ColorProbe id="focus-color" color={() => t.docked.focus.indicator.color()} />
+      <ValueProbe id="container-metrics" text={() => `${t.docked.container.width()}x${t.docked.container.height()}`} />
+      <ValueProbe
+        id="container-shape"
+        text={() => `${t.docked.container.shape()}/${t.docked.modal.container.shape()}/${t.detached.container.shape()}`}
+      />
+      <ValueProbe
+        id="elevation"
+        text={() => `${t.docked.standard.container.elevation().dp}/${t.docked.modal.container.elevation().dp}`}
+      />
+      <ValueProbe
+        id="headline-columns"
+        text={() => {
+          const h = t.docked.headline;
+          return [h.font() ?? "null", h.size(), h.lineHeight(), h.tracking(), h.weight()].join("/");
+        }}
+      />
+      <ValueProbe
+        id="headline-type"
+        text={() => {
+          const type = t.docked.headline.type();
+          return [type.fontSize, type.lineHeight, type.fontWeight, type.letterSpacing].join("/");
+        }}
+      />
+      <ValueProbe
+        id="state-opacity"
+        text={() =>
+          `${t.docked.action.hover.stateLayer.opacity()}/${t.docked.action.focus.stateLayer.opacity()}/${t.docked.action.pressed.stateLayer.opacity()}`
+        }
+      />
+      <ValueProbe id="scrim-opacity" text={() => `${t.docked.modal.scrim.opacity()}`} />
+      <ValueProbe
+        id="focus-null"
+        text={() => `${t.docked.focus.indicator.thickness()}:${t.docked.focus.indicator.outline.offset()}`}
+      />
     </View>
   );
 }
@@ -200,10 +280,7 @@ function SideSheetDemoApp() {
           </View>
 
           <Caption>Resolver probes</Caption>
-          <View style={{ flexDirection: "row", columnGap: 24 }}>
-            <ProbeRow id="std" variant="standard" />
-            <ProbeRow id="modal" variant="modal" />
-          </View>
+          <TokenProbes />
         </View>
       </Scroll>
 
