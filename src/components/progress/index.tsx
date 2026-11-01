@@ -112,7 +112,6 @@ import {
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { PROGRESS_TOKENS, type ProgressTokenContract } from "./tokens";
-import progressData from "./tokens.json";
 
 export * from "./tokens";
 

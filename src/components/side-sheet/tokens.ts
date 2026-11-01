@@ -321,7 +321,8 @@ export const SIDE_SHEET_TOKENS: ComponentDefaults<SideSheetTokenContract> = {
         return textStyleFromColumns(typeStyleFrom(md, HEADLINE_ROLE), cols.docked.headline);
       }),
     },
-    // docked.divider.color = outline. Static + unconsumed (no divider slot).
+    // docked.divider.color = outline. Static; consumed by the opt-in
+    // `divider` prop (the hub's conditional separator above the actions).
     divider: { color: colorRef("outline") },
     // docked.action.<state>.{label-text.color,state-layer.color,state-layer.opacity}
     // = primary + the sys state opacities. Unconsumed: the Button text variant
