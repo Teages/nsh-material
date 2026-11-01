@@ -21,7 +21,7 @@
  * docked-toolbar, fab, fab-menu, floating-toolbar, list, loading-indicator,
  * menu, navigation-bar, navigation-drawer, navigation-rail, navigation-suite,
  * progress, pull-to-refresh, rich-tooltip, scroll-field, scrollbar,
- * search-bar, search-view, segmented-button, side-sheet, slider, snackbar,
+ * search-bar, search-view, segmented-button, side-sheet, slider,
  * split-button, tabs, text-field, time-picker, tooltip, top-app-bar.
  */
 
@@ -35,6 +35,7 @@ import { CHECKBOX_TOKENS } from "../../src/components/checkbox/tokens";
 import { RADIO_TOKENS } from "../../src/components/radio/tokens";
 import { SWITCH_TOKENS } from "../../src/components/switch/tokens";
 import { BADGE_TOKENS } from "../../src/components/badge/tokens";
+import { SNACKBAR_TOKENS } from "../../src/components/snackbar/tokens";
 
 /** Every leaf path of a definition object, prefixed with its namespace. */
 function leafPaths(defaults: Record<string, unknown>, namespace: string[]): string[] {
@@ -80,6 +81,10 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     namespaces: [["comp.badge", BADGE_TOKENS as unknown as Record<string, unknown>]],
   },
   {
+    family: "snackbar",
+    namespaces: [["comp.snackbar", SNACKBAR_TOKENS as unknown as Record<string, unknown>]],
+  },
+  {
     // IconButton shares the Button pilot's folder but owns the hub's
     // `md.comp.icon-button.*` namespace (`comp.iconButton.*`); variants AND
     // sizes are children of that one namespace, unlike Card's prefixed sets.
@@ -106,6 +111,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   radio: /^comp\.radioButton\./,
   switch: /^comp\.switch\./,
   badge: /^comp\.badge\./,
+  snackbar: /^comp\.snackbar\./,
 };
 
 /** Row segments the legacy shape used; a migrated family must not use them. */
@@ -250,6 +256,21 @@ test("migrated families expose the dimension rows a theme can override", () => {
     "comp.badge.large.labelText.weight",
     "comp.badge.large.labelText.type",
   ]);
+
+  const snack = leafPaths(SNACKBAR_TOKENS as unknown as Record<string, unknown>, ["comp", "snackbar"]);
+  expect(snack).toContain("comp.snackbar.container.color");
+  expect(snack).toContain("comp.snackbar.container.shadowColor");
+  expect(snack).toContain("comp.snackbar.container.elevation");
+  expect(snack).toContain("comp.snackbar.container.shape");
+  expect(snack).toContain("comp.snackbar.withSingleLine.container.height");
+  expect(snack).toContain("comp.snackbar.withTwoLines.container.height");
+  expect(snack).toContain("comp.snackbar.action.labelText.type");
+  expect(snack).toContain("comp.snackbar.action.labelText.size");
+  expect(snack).toContain("comp.snackbar.supportingText.weight");
+  expect(snack).toContain("comp.snackbar.icon.size");
+  expect(snack).toContain("comp.snackbar.icon.pressed.icon.color");
+  expect(snack).toContain("comp.snackbar.action.focus.stateLayer.opacity");
+  expect(snack.length).toBe(40);
 
   // Divider: the hub's whole two-token set is addressable.
   const divider = leafPaths(DIVIDER_TOKENS as unknown as Record<string, unknown>, ["comp", "divider"]);

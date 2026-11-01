@@ -393,7 +393,7 @@ function SnackbarHostEntry(props: {
       // resting spot (no motion style at all — it slides via `x`).
       style={[
         props.swiped ? { opacity: 0 } : pill.style,
-        snackbarContainerStyle(colors),
+        snackbarContainerStyle(tokens, colors),
       ]}
     >
       <SnackbarPillBody
@@ -403,6 +403,7 @@ function SnackbarHostEntry(props: {
         withDismissAction={props.entry.withDismissAction}
         onDismissPress={pressDismiss}
         colors={colors}
+        tokens={tokens}
         testID={props.testID}
       />
     </View>

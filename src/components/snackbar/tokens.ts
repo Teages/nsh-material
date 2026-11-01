@@ -1,73 +1,53 @@
 /**
- * The Snackbar's component tokens (md.comp.snackbar.*).
+ * The Snackbar's component tokens (`md.comp.snackbar.*`).
  *
- * These are the token DEFINITIONS: every color leaf is a REFERENCE to a system
- * role (`(md) => md.sys.color.inverseSurface`, resolved in
- * the scope that reads the snackbar). Nothing here is literal or derived — all
- * 40 hub rows that this family applies are single-role references, and the
- * state-layer ALPHAS stay where they always were (the `sys.state` opacities,
- * applied by ./snackbar's resolver and by the hover/focus styles), so no
- * derivation is needed. Leaf contracts: `SnackbarTokenContract` below
- * (declared BEFORE the defaults) is the per-leaf slot classification —
- * only the two pure Text slots are animatable (`supportingText.color`, the
- * message, and `action.labelText.color`, the action) because their every
- * consumer is a Text `color`; everything else feeds a static consumer (the
- * pill fill is the `blend` input of the action/icon hover-focus composites,
- * `stateLayerBackground`; the state-layer leaves run through
- * `withAlpha`/`ripple.ink`/the Android ripple; the close affordance is the
- * static `Icon` paint). Geometry (48/68 heights, the 14 padding derivation,
- * the 8 gap), the elevation/shape rows, the typescale rows, the durations and
- * the behavior/API mapping stay in ./tokens.json; the color columns
- * are not in the JSON any more.
+ * All 40 hub rows are DEFINITIONS here, named as the spec spells them
+ * (multi-word ids camelCased):
+ *
+ *   md.comp.snackbar.container.{color,shadow-color,elevation,shape}
+ *   md.comp.snackbar.with-single-line.container.height
+ *   md.comp.snackbar.with-two-lines.container.height
+ *   md.comp.snackbar.action.label-text.{type,color,font,line-height,size,
+ *                                      tracking,weight}
+ *   md.comp.snackbar.icon.{color,size}
+ *   md.comp.snackbar.supporting-text.{type,color,font,line-height,size,
+ *                                     tracking,weight}
+ *   md.comp.snackbar.action.<hover|focus|pressed>.
+ *       {label-text.color,state-layer.{color,opacity}}
+ *   md.comp.snackbar.icon.<hover|focus|pressed>.
+ *       {state-layer.{color,opacity},icon.color}
  *
  * ## Where the tables come from
  *
- * Transcribed from the MD3 snackbar token set (hub
- * `components/snackbar/specs.md` snapshot 2026-05-18 — 'Token sets |
- * Snackbars | md.comp.snackbar | COMPONENT | 40' rows), cross-checked against
- * androidx material3 `Snackbar.kt` + `SnackbarHost.kt` +
- * `tokens/SnackbarTokens.kt` (v0_103, snapshot
- * fee45fa42fcd938da8c54fc9252e6a5af6709746). The hub wins on conflicts;
- * deltas are recorded here (and in the JSON's androidxDelta/deprecated
- * blocks), never silently merged:
+ * Hub `components/snackbar/specs.md` snapshot 2026-05-18 (exactly 40 rows),
+ * cross-checked against androidx material3 `Snackbar.kt` + `SnackbarHost.kt` +
+ * `tokens/SnackbarTokens.kt` (v0_103). The hub wins; deltas recorded:
  *
- * - **container**: `inverse-surface`, opaque (hub guidelines §Container
- *   "completely opaque, so that text labels remain legible" — no alpha).
- *   androidx `SnackbarTokens.ContainerColor` agrees.
- * - **supporting text**: `inverse-on-surface` (= androidx
- *   `SupportingTextColor`, agree).
- * - **action label**: `inverse-primary`, and the per-state rows
- *   (`action.hover|focus|pressed.state-layer.color`) are ALL
- *   `inverse-primary` too (= androidx `ActionLabelTextColor`,
- *   `ActionHoverLabelTextColor`, `ActionFocusLabelTextColor`,
- *   `ActionPressedLabelTextColor`, agree — the label never changes color
- *   across states). legacyDelta: the pre-rebuild action drew an OVERLAY CHILD
- *   tinted `inverse-on-surface` at 8/12/12 — both the color and the mechanism
- *   were wrong; the rebuilt action layers inverse-PRIMARY on its own frame.
- * - **icon (the close affordance)**: `icon.color` is `inverse-on-surface` and
- *   the six `icon.(hover|focus|pressed).state-layer.color` rows are all
- *   `inverse-on-surface` as well (= androidx `IconColor`, agree). The hub
- *   ships icon rows ONLY for this optional close affordance — there is no
- *   leading decorative icon slot (recorded under notExposed.leadingIcon in
- *   the JSON).
- * - **androidxDelta**: androidx renders only the pressed ripple (its
- *   `SnackbarTokens.kt` publishes no hover/focus state-layer rows); the hub's
- *   hover/focus rows are applied per the hub-wins rule. The pressed ink uses
- *   the repo's single ripple strategy (native Android ripple / ported
- *   ./ripple ink elsewhere), which androidx agrees with.
+ * - **container**: `inverse-surface`, opaque; elevation level 3; shape
+ *   corner-extra-small; 48dp single-line / 68dp two-line heights.
+ * - **container.shadow-color** is `md.sys.color.shadow`, a role this repo's
+ *   baseline scheme does not carry (sys.json: shadow is baked into the
+ *   `elevation` boxShadow strings; the scheme's `scrim` is the documented
+ *   substitute). Published as a `scrim` reference and recorded — the renderer
+ *   draws the elevation's baked shadows.
+ * - **action label / icon**: `inverse-primary` label (all states),
+ *   `inverse-on-surface` close icon (all states) with the hub's per-state
+ *   state-layer color AND sys opacity rows. legacyDelta: the pre-rebuild
+ *   action layered inverse-on-surface; the rebuilt action layers
+ *   inverse-primary.
+ * - **type rows**: action = label-large, supporting text = body-medium; each
+ *   field (font/line-height/size/tracking/weight) plus the `type` composite is
+ *   addressable. `font` is `null` — this repo's sys.type rows carry no font
+ *   family (recorded fallback).
  *
- * ## Paths (the override keys)
+ * ## Leaf contracts
  *
- *   md.comp.snackbar.container.color
- *   md.comp.snackbar.supportingText.color
- *   md.comp.snackbar.action.labelText.color
- *   md.comp.snackbar.action.<hover|focus|pressed>.stateLayer.color
- *   md.comp.snackbar.icon.color
- *   md.comp.snackbar.icon.<hover|focus|pressed>.stateLayer.color
- *
- * The per-state groups are kept explicit even though all three rows agree
- * today: each stays independently overridable (a theme may give the pressed
- * layer its own role without touching hover/focus).
+ * The two Text color slots (`supportingText.color`, `action.labelText.color`)
+ * and the per-state `label-text.color` rows are `AnimatedColor`. The pill
+ * fill, state layers and icon paint feed static composites
+ * (`stateLayerBackground`, `withAlpha`, the icon Canvas), so they stay
+ * `StaticColor`. `container.elevation`'s value is the nsh `ElevationRow`
+ * (dp + boxShadow) so `elevationStyle` reads the themed level.
  */
 
 import type {
@@ -75,104 +55,142 @@ import type {
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
+import { derive } from "../../foundation/component-tokens";
+import type { BaseTheme, ElevationRow } from "../../foundation/material-theme";
+import type { CornerToken, TypeRole } from "../../foundation/theme";
+import type { TextStyle } from "nsh";
+import data from "./tokens.json";
 
-/** `md.comp.snackbar.*` — the Snackbar's public value contract, declared
- * BEFORE its defaults (the Card pilot's pattern). Each leaf names the nsh
- * slot that consumes it, not the literal a default happens to use. */
-
-/** One interaction row's state layer (`action`/`icon` × hover/focus/pressed)
- * — static: `stateLayerBackground(...)` composites, `withAlpha` ripple and
- * the ported ink. */
-export interface SnackbarStateLayerTokenContract {
-  stateLayer: { color: StaticColor };
+/** The non-color data in ./tokens.json (the single numeric source). */
+interface SnackbarData {
+  container: {
+    shape: CornerToken;
+    height: { singleLine: number; twoLines: number };
+  };
+  icon: { size: number };
 }
 
-/** `md.comp.snackbar.*` — the Snackbar's token contract. */
+const DATA = data as unknown as SnackbarData;
+
+/** One interaction row of the action (label color + state layer). */
+export interface SnackbarActionStateTokenContract {
+  labelText: { color: AnimatedColor };
+  stateLayer: { color: StaticColor; opacity: number };
+}
+
+/** One interaction row of the close icon. */
+export interface SnackbarIconStateTokenContract {
+  /** The icon's own per-state color (all rows inverse-on-surface today). */
+  icon: { color: StaticColor };
+  stateLayer: { color: StaticColor; opacity: number };
+}
+
+/** The hub's `label-text.*` / `supporting-text.*` type rows. */
+export interface SnackbarTextTokenContract {
+  color: AnimatedColor;
+  /** null: this repo's sys.type rows carry no font-family value. */
+  font: string | null;
+  lineHeight: number;
+  size: number;
+  tracking: number;
+  weight: NonNullable<TextStyle["fontWeight"]>;
+  type: TextStyle;
+}
+
+/** `md.comp.snackbar.*` — the Snackbar's PUBLIC value contract. */
 export interface SnackbarTokenContract {
   container: {
-    /** Static: the hover/focus composites blend the state layers INTO this
-     * fill (`stateLayerBackground`), so it cannot animate. */
     color: StaticColor;
+    shadowColor: StaticColor;
+    elevation: ElevationRow;
+    shape: CornerToken;
   };
-  supportingText: {
-    /** The message Text's `color` (animated). */
-    color: AnimatedColor;
-  };
+  withSingleLine: { container: { height: number } };
+  withTwoLines: { container: { height: number } };
   action: {
-    labelText: {
-      /** The action Text's `color` (animated). */
-      color: AnimatedColor;
-    };
-    hover: SnackbarStateLayerTokenContract;
-    focus: SnackbarStateLayerTokenContract;
-    pressed: SnackbarStateLayerTokenContract;
+    labelText: SnackbarTextTokenContract;
+    hover: SnackbarActionStateTokenContract;
+    focus: SnackbarActionStateTokenContract;
+    pressed: SnackbarActionStateTokenContract;
   };
   icon: {
-    /** Static: the close affordance paints through the `Icon`'s Canvas
-     * color. */
     color: StaticColor;
-    hover: SnackbarStateLayerTokenContract;
-    focus: SnackbarStateLayerTokenContract;
-    pressed: SnackbarStateLayerTokenContract;
+    size: number;
+    hover: SnackbarIconStateTokenContract;
+    focus: SnackbarIconStateTokenContract;
+    pressed: SnackbarIconStateTokenContract;
+  };
+  supportingText: SnackbarTextTokenContract;
+}
+
+/** The seven `*.label-text.*` / `*.supporting-text.*` rows for one type
+ * role. */
+function textRow(role: TypeRole, color: "inversePrimary" | "inverseOnSurface"): ComponentDefaults<SnackbarTextTokenContract> {
+  return {
+    color: (md) => md.sys.color[color],
+    font: null,
+    lineHeight: derive((md) => md.sys.type[role]().lineHeight as number),
+    size: derive((md) => md.sys.type[role]().fontSize as number),
+    tracking: derive((md) => md.sys.type[role]().letterSpacing as number),
+    weight: derive(
+      (md) => md.sys.type[role]().fontWeight as NonNullable<TextStyle["fontWeight"]>,
+    ),
+    type: (md) => md.sys.type[role],
+  };
+}
+
+const STATE_KEY = { hover: "hover", focus: "focus", pressed: "pressed" } as const;
+
+/** One action interaction row (the label stays inverse-primary; the layer
+ * carries the sys opacity row). */
+function actionState(state: keyof typeof STATE_KEY): ComponentDefaults<SnackbarActionStateTokenContract> {
+  return {
+    labelText: { color: (md) => md.sys.color.inversePrimary },
+    stateLayer: {
+      color: (md) => md.sys.color.inversePrimary,
+      opacity: (md) => md.sys.state[STATE_KEY[state]].stateLayerOpacity,
+    },
+  };
+}
+
+/** One icon interaction row. */
+function iconState(state: keyof typeof STATE_KEY): ComponentDefaults<SnackbarIconStateTokenContract> {
+  return {
+    icon: { color: (md) => md.sys.color.inverseOnSurface },
+    stateLayer: {
+      color: (md) => md.sys.color.inverseOnSurface,
+      opacity: (md) => md.sys.state[STATE_KEY[state]].stateLayerOpacity,
+    },
   };
 }
 
 /** `md.comp.snackbar.*` — the Snackbar's token definitions, CHECKED against
- * the contract above (the annotation fixes the public value type without
- * changing a single design value). */
+ * the contract above. */
 export const SNACKBAR_TOKENS: ComponentDefaults<SnackbarTokenContract> = {
   container: {
     // STATIC: the hover/focus composites blend the state layers INTO this
     // fill (stateLayerBackground), so it cannot animate.
     color: (md) => md.sys.color.inverseSurface,
+    // md.sys.color.shadow is not in the baseline scheme; the elevation's
+    // baked shadows stand and `scrim` is the recorded substitute.
+    shadowColor: (md) => md.sys.color.scrim,
+    elevation: (md: BaseTheme) => md.sys.elevation.level3,
+    shape: DATA.container.shape,
   },
-  supportingText: {
-    // The message Text's color (animatable).
-    color: (md) => md.sys.color.inverseOnSurface,
-  },
+  withSingleLine: { container: { height: DATA.container.height.singleLine } },
+  withTwoLines: { container: { height: DATA.container.height.twoLines } },
   action: {
-    labelText: {
-      // The action Text's color (animatable).
-      color: (md) => md.sys.color.inversePrimary,
-    },
-    // md.comp.snackbar.action.hover.state-layer.color — STATIC: withAlpha /
-    // blend / the ink.
-    hover: {
-      stateLayer: {
-        color: (md) => md.sys.color.inversePrimary,
-      },
-    },
-    focus: {
-      stateLayer: {
-        color: (md) => md.sys.color.inversePrimary,
-      },
-    },
-    pressed: {
-      stateLayer: {
-        color: (md) => md.sys.color.inversePrimary,
-      },
-    },
+    labelText: textRow("labelLarge", "inversePrimary"),
+    hover: actionState("hover"),
+    focus: actionState("focus"),
+    pressed: actionState("pressed"),
   },
   icon: {
-    // STATIC: the Icon paint takes a ColorValue.
     color: (md) => md.sys.color.inverseOnSurface,
-    // md.comp.snackbar.icon.hover.state-layer.color — the close affordance's
-    // own layers (all six rows are inverse-on-surface) — STATIC:
-    // withAlpha/blend/ink.
-    hover: {
-      stateLayer: {
-        color: (md) => md.sys.color.inverseOnSurface,
-      },
-    },
-    focus: {
-      stateLayer: {
-        color: (md) => md.sys.color.inverseOnSurface,
-      },
-    },
-    pressed: {
-      stateLayer: {
-        color: (md) => md.sys.color.inverseOnSurface,
-      },
-    },
+    size: DATA.icon.size,
+    hover: iconState("hover"),
+    focus: iconState("focus"),
+    pressed: iconState("pressed"),
   },
+  supportingText: textRow("bodyMedium", "inverseOnSurface"),
 };

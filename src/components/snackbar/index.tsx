@@ -113,14 +113,11 @@ import {
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import { Icon } from "../../foundation/icon";
-import { typeStyle } from "../../foundation/theme";
 import { createRipple } from "../../foundation/ripple";
 import { SNACKBAR_TOKENS } from "./tokens";
 import type { SnackbarTokenContract } from "./tokens";
 import {
-  STATE_LAYER_OPACITY,
   cornerRadius,
-  elevationStyle,
   hitSlopForTarget,
   springConfig,
   stateLayerBackground,
@@ -130,10 +127,6 @@ import data from "./tokens.json";
 
 export * from "./tokens";
 
-/* JSON strings arrive widened to `string` (navigation-bar.tsx typed-view
- * precedent); the schema is ours and reviewed by tests. */
-const SHAPE = data.container.shape as Parameters<typeof cornerRadius>[0];
-const ELEVATION = data.container.elevation as Parameters<typeof elevationStyle>[0];
 
 const IS_ANDROID = platform.os === "android";
 
@@ -254,64 +247,66 @@ export function snackbarColors(tokens: ComponentTokenTree<SnackbarTokenContract>
     message: tokens.supportingText.color(),
     action: tokens.action.labelText.color(),
     actionLayer,
-    actionRipple: withAlpha(actionLayer, STATE_LAYER_OPACITY.pressed),
+    // The per-state opacity rows are token leaves referencing the sys
+    // opacities, so a themed override reaches the composite.
+    actionRipple: withAlpha(actionLayer, tokens.action.pressed.stateLayer.opacity()),
     actionHover: stateLayerBackground(
       container,
       tokens.action.hover.stateLayer.color(),
-      STATE_LAYER_OPACITY.hover,
+      tokens.action.hover.stateLayer.opacity(),
     ),
     actionFocus: stateLayerBackground(
       container,
       tokens.action.focus.stateLayer.color(),
-      STATE_LAYER_OPACITY.focus,
+      tokens.action.focus.stateLayer.opacity(),
     ),
     icon: tokens.icon.color(),
     iconLayer,
-    iconRipple: withAlpha(iconLayer, STATE_LAYER_OPACITY.pressed),
+    iconRipple: withAlpha(iconLayer, tokens.icon.pressed.stateLayer.opacity()),
     iconHover: stateLayerBackground(
       container,
       tokens.icon.hover.stateLayer.color(),
-      STATE_LAYER_OPACITY.hover,
+      tokens.icon.hover.stateLayer.opacity(),
     ),
     iconFocus: stateLayerBackground(
       container,
       tokens.icon.focus.stateLayer.color(),
-      STATE_LAYER_OPACITY.focus,
+      tokens.icon.focus.stateLayer.opacity(),
     ),
   };
 }
 
-/* Module statics (theme-independent geometry from the JSON — the lean
- * mount precedent; only colors are reactive): the pill's container frame
- * minus its background. */
-const PILL_MIN_HEIGHT = data.container.height.singleLine;
-const PILL_RADIUS = cornerRadius(SHAPE, PILL_MIN_HEIGHT);
-const PILL_FRAME: ViewStyle = {
-  minHeight: PILL_MIN_HEIGHT,
-  paddingLeft: data.container.padding.horizontal,
-  paddingRight: data.container.padding.horizontal,
-  paddingTop: data.container.padding.vertical,
-  paddingBottom: data.container.padding.vertical,
-  borderRadius: PILL_RADIUS,
-  ...elevationStyle(ELEVATION),
-  flexDirection: "row",
-  alignItems: "center",
-  columnGap: data.container.contentGap,
-};
+/** The pill's container frame minus its background, read from the token
+ * tree (shape / single-line height / elevation are spec rows now). */
+function pillFrame(tokens: ComponentTokenTree<SnackbarTokenContract>): ViewStyle {
+  const minHeight = tokens.withSingleLine.container.height();
+  const elevation = tokens.container.elevation();
+  return {
+    minHeight,
+    paddingLeft: data.container.padding.horizontal,
+    paddingRight: data.container.padding.horizontal,
+    paddingTop: data.container.padding.vertical,
+    paddingBottom: data.container.padding.vertical,
+    borderRadius: cornerRadius(tokens.container.shape(), minHeight),
+    ...(elevation.boxShadow === null ? {} : { boxShadow: elevation.boxShadow }),
+    flexDirection: "row",
+    alignItems: "center",
+    columnGap: data.container.contentGap,
+  };
+}
 
 /** The full pill container style: the static frame + the reactive
  * background. Call inside JSX with a live colors accessor. Shared with
  * ./snackbar-host's rows (which drop the anchor keys). */
-export function snackbarContainerStyle(colors: () => SnackbarColors): ViewStyle {
-  return { ...PILL_FRAME, backgroundColor: colors().container };
+export function snackbarContainerStyle(
+  tokens: ComponentTokenTree<SnackbarTokenContract>,
+  colors: () => SnackbarColors,
+): ViewStyle {
+  return { ...pillFrame(tokens), backgroundColor: colors().container };
 }
 
 /* ═══════════════ Shared pill content (./snackbar-host reuses it) ═══════════════ */
 
-/** The engineering ink-clip radius of the action's label-sized press
- * host (corner extra-small, the family shape — the hub publishes no
- * action shape row; JSON action.inkClip). */
-const ACTION_RADIUS = cornerRadius(SHAPE, 20);
 /** The action's symmetric hitSlop (pre-rebuild contract; the label-sized
  * host is below the 48dp target — legacy carried, JSON action note). */
 const ACTION_HIT_SLOP = 8;
@@ -323,6 +318,7 @@ export function SnackbarAction(props: {
   label: string;
   onPress: () => void;
   colors: () => SnackbarColors;
+  tokens: ComponentTokenTree<SnackbarTokenContract>;
   testID?: string;
 }) {
   const ripple = createRipple();
@@ -342,7 +338,9 @@ export function SnackbarAction(props: {
       android={{ ripple: { color: props.colors().actionRipple, foreground: true } }}
       style={{
         overflow: "hidden",
-        borderRadius: ACTION_RADIUS,
+        // The engineering ink-clip radius: the family shape over the
+        // label's 20dp line box (the hub publishes no action shape row).
+        borderRadius: cornerRadius(props.tokens.container.shape(), 20),
       }}
       hoverStyle={{ backgroundColor: props.colors().actionHover }}
       focusStyle={{ backgroundColor: props.colors().actionFocus }}
@@ -352,7 +350,7 @@ export function SnackbarAction(props: {
       {IS_ANDROID ? null : ripple.ink(props.colors().actionLayer)}
       {/* Action label: md.comp.snackbar.action.label-text.type = label-large
        * (tokens/snackbar/tokens.json, androidx SnackbarTokens.ActionLabelTextFont). */}
-      <Text style={[typeStyle("labelLarge"), { color: props.colors().action }]}>
+      <Text style={[props.tokens.action.labelText.type(), { color: props.colors().action }]}>
         {props.label}
       </Text>
     </View>
@@ -365,10 +363,11 @@ export function SnackbarAction(props: {
 export function SnackbarDismissAction(props: {
   onPress: () => void;
   colors: () => SnackbarColors;
+  tokens: ComponentTokenTree<SnackbarTokenContract>;
   testID?: string;
 }) {
   const ripple = createRipple();
-  const size = data.icon.size;
+  const size = props.tokens.icon.size();
   return (
     <View
       role="button"
@@ -410,6 +409,7 @@ export function SnackbarPillBody(props: {
   withDismissAction?: boolean;
   onDismissPress?: () => void;
   colors: () => SnackbarColors;
+  tokens: ComponentTokenTree<SnackbarTokenContract>;
   testID?: string;
 }) {
   return (
@@ -418,7 +418,7 @@ export function SnackbarPillBody(props: {
        * (tokens/snackbar/tokens.json, androidx SnackbarTokens.SupportingTextFont). */}
       <Text
         style={[
-          typeStyle("bodyMedium"),
+          props.tokens.supportingText.type(),
           { color: props.colors().message, flexGrow: 1, flexBasis: 0 },
         ]}
       >
@@ -429,6 +429,7 @@ export function SnackbarPillBody(props: {
           label={props.actionLabel}
           onPress={() => props.onActionPress?.()}
           colors={props.colors}
+          tokens={props.tokens}
           testID={props.testID ? `${props.testID}-action` : undefined}
         />
       ) : null}
@@ -436,6 +437,7 @@ export function SnackbarPillBody(props: {
         <SnackbarDismissAction
           onPress={() => props.onDismissPress?.()}
           colors={props.colors}
+          tokens={props.tokens}
           testID={props.testID ? `${props.testID}-dismiss` : undefined}
         />
       ) : null}
@@ -566,7 +568,7 @@ function SnackbarPill(props: SnackbarPillProps) {
           left: 16,
           right: 16,
           zIndex: 50,
-          ...snackbarContainerStyle(colors),
+          ...snackbarContainerStyle(tokens, colors),
         },
         props.style,
       ]}
@@ -583,6 +585,7 @@ function SnackbarPill(props: SnackbarPillProps) {
           withDismissAction={props.withDismissAction}
           onDismissPress={() => props.onDismiss?.()}
           colors={colors}
+          tokens={tokens}
           testID={props.testID}
         />
       )}
