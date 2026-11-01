@@ -445,6 +445,25 @@ test("geometry helpers: the linear gap/stop math is androidx-exact (round caps, 
   expect(noStop.trackStart).toBeLessThanOrEqual(noStop.barEnd);
 });
 
+test("geometry helpers: the token rows are parameters, so an override reaches the draw math", () => {
+  // The renderer passes the resolved md.comp.progress-indicator.* rows; the
+  // pure helper must consume them instead of re-reading the JSON defaults.
+  const themed = linearSegments(240, 0.25, 4, true, {
+    gap: 12,
+    stopSize: 8,
+    trailingSpace: 6,
+  });
+  expect(closeTo(themed.gapFraction, (12 + 4) / 240)).toBe(true);
+  expect(themed.stopRadius).toBe(4);
+  expect(themed.stopCenterX).toBe(240 - 4 - 6);
+  expect(themed.trackStart).toBeLessThanOrEqual(themed.stopCenterX - themed.stopRadius - 12);
+  // A wider circular gap retreats both track ends further.
+  const base = circularArcGeometry(40, 0.25, 4);
+  const wider = circularArcGeometry(40, 0.25, 4, 12);
+  expect(wider.trackStartDeg).toBeGreaterThan(base.trackStartDeg);
+  expect(wider.trackSweepDeg).toBeLessThan(base.trackSweepDeg);
+});
+
 test("geometry helpers: the circular gap sweep is androidx-exact (270° start, gap+stroke sweep, both track ends retreat)", () => {
   const a = circularArcGeometry(40, 0.25, 4);
   expect(a.radius).toBe(18);

@@ -121,7 +121,7 @@ export type { CircularArc, LinearSegments, WavyLinearGeometry, WavyRingGeometry 
 
 // Pure geometry (exported for the tests) and the animated primitives live in
 // sibling modules; the geometry surface stays public through the family.
-import { DATA, TWO_PI, clamp01, wavyLinearGeometry, wavyRingGeometry } from "./geometry";
+import { DATA, TWO_PI, circularArcGeometry, clamp01, linearSegments, wavyLinearGeometry, wavyRingGeometry } from "./geometry";
 import type { CircularArc, LinearSegments } from "./geometry";
 import {
   amplitudeEnvelope,
@@ -496,64 +496,6 @@ function capForShape(shape: string): "round" | "butt" {
   return shape === "none" ? "butt" : "round";
 }
 
-/** Token-parameterized linear draw geometry — the same androidx math as the
- * exported pure ./geometry helper, but every row (gap / stop size / trailing
- * space) comes from the component's resolved token tree instead of the JSON
- * defaults, so a theme override reaches the draw. */
-function tokenLinearSegments(
-  width: number,
-  value: number,
-  stroke: number,
-  stop: boolean,
-  gap: number,
-  stopSize: number,
-  trailingSpace: number,
-): LinearSegments {
-  const cap = stroke / 2;
-  const barStart = cap;
-  const barEnd = Math.max(barStart, width - cap);
-  const span = barEnd - barStart;
-  const frac = clamp01(value);
-  const gapFraction = width > 0 ? (gap + stroke) / width : 0;
-  const activeStart = barStart;
-  const activeEnd = barStart + span * frac;
-  const stopRadius = stopSize / 2;
-  const stopCenterX = width - stopRadius - trailingSpace;
-  const trackLimit = stop
-    ? stopCenterX - stopRadius - gap
-    : barEnd;
-  const trackStart = Math.min(
-    barStart + span * (frac + Math.min(frac, gapFraction)),
-    barEnd,
-    trackLimit,
-  );
-  return { barStart, barEnd, frac, gapFraction, activeStart, activeEnd, trackStart, stopCenterX, stopRadius };
-}
-
-/** Token-parameterized circular draw geometry (the ./geometry helper's math
- * with the gap row supplied by the resolved token tree). */
-function tokenCircularArc(
-  size: number,
-  value: number,
-  stroke: number,
-  gap: number,
-): CircularArc {
-  const radius = Math.max(0, size / 2 - stroke / 2);
-  const frac = clamp01(value);
-  const startDeg = 270;
-  const sweepDeg = frac * 360;
-  const gapDeg = size > 0 ? ((gap + stroke) / (Math.PI * size)) * 360 : 0;
-  const gapAppliedDeg = Math.min(sweepDeg, gapDeg);
-  return {
-    radius,
-    center: size / 2,
-    startDeg,
-    sweepDeg,
-    trackStartDeg: startDeg + sweepDeg + gapAppliedDeg,
-    trackSweepDeg: 360 - sweepDeg - gapAppliedDeg * 2,
-  };
-}
-
 /** The stop dot: the hub's corner-full row draws a circle; a corner-none
  * override draws the square marker instead (no current token uses it). */
 function fillStopMarker(
@@ -597,14 +539,16 @@ function DeterminateLinear(
         const mid = h / 2;
         const activeStroke = props.height ?? tokens.linear.activeIndicator.thickness();
         const trackStroke = props.height ?? tokens.linear.track.thickness();
-        const seg = tokenLinearSegments(
+        const seg = linearSegments(
           width,
           props.value,
           activeStroke,
           props.stop,
-          tokens.linear.trackActiveIndicatorSpace(),
-          tokens.linear.stopIndicator.size(),
-          tokens.linear.stopIndicator.trailingSpace(),
+          {
+            gap: tokens.linear.trackActiveIndicatorSpace(),
+            stopSize: tokens.linear.stopIndicator.size(),
+            trailingSpace: tokens.linear.stopIndicator.trailingSpace(),
+          },
         );
         cx.lineCap = capForShape(tokens.track.shape());
         if (seg.frac < 1 && seg.trackStart < seg.barEnd - 0.5) {
@@ -661,14 +605,16 @@ function IndeterminateLinear(props: ImplProps & { height?: number }) {
         const activeStroke = tokens.linear.activeIndicator.thickness();
         const trackStroke = tokens.linear.track.thickness();
         const gap = tokens.linear.trackActiveIndicatorSpace();
-        const gapFraction = tokenLinearSegments(
+        const gapFraction = linearSegments(
           width,
           0,
           activeStroke,
           false,
-          gap,
-          tokens.linear.stopIndicator.size(),
-          tokens.linear.stopIndicator.trailingSpace(),
+          {
+            gap,
+            stopSize: tokens.linear.stopIndicator.size(),
+            trailingSpace: tokens.linear.stopIndicator.trailingSpace(),
+          },
         ).gapFraction;
         const span = width - activeStroke; // barEnd − barStart (round caps inset)
         const at = (f: AnimatedNode) => f.mul(span).add(activeStroke / 2);
@@ -749,7 +695,7 @@ function DeterminateRing(
         const s = size();
         const activeStroke = props.strokeWidth ?? tokens.circular.activeIndicator.thickness();
         const trackStroke = tokens.circular.track.thickness();
-        const arc = tokenCircularArc(
+        const arc = circularArcGeometry(
           s,
           props.value,
           activeStroke,
@@ -884,14 +830,16 @@ function DeterminateWavyLinear(
           Math.min(tokens.linear.track.thickness(), base.height - 2 * base.amplitude),
         );
         const mid = g.height / 2;
-        const seg = tokenLinearSegments(
+        const seg = linearSegments(
           width,
           props.value,
           g.stroke,
           props.stop,
-          tokens.linear.trackActiveIndicatorSpace(),
-          tokens.linear.stopIndicator.size(),
-          tokens.linear.stopIndicator.trailingSpace(),
+          {
+            gap: tokens.linear.trackActiveIndicatorSpace(),
+            stopSize: tokens.linear.stopIndicator.size(),
+            trailingSpace: tokens.linear.stopIndicator.trailingSpace(),
+          },
         );
         const k = TWO_PI / g.wavelength;
         cx.lineJoin = "round";
@@ -976,14 +924,16 @@ function IndeterminateWavyLinear(
           Math.min(tokens.linear.track.thickness(), base.height - 2 * base.amplitude),
         );
         const mid = g.height / 2;
-        const gapFraction = tokenLinearSegments(
+        const gapFraction = linearSegments(
           width,
           0,
           g.stroke,
           false,
-          tokens.linear.trackActiveIndicatorSpace(),
-          tokens.linear.stopIndicator.size(),
-          tokens.linear.stopIndicator.trailingSpace(),
+          {
+            gap: tokens.linear.trackActiveIndicatorSpace(),
+            stopSize: tokens.linear.stopIndicator.size(),
+            trailingSpace: tokens.linear.stopIndicator.trailingSpace(),
+          },
         ).gapFraction;
         const span = width - g.stroke; // barEnd − barStart
         const barStart = g.stroke / 2;
@@ -1254,7 +1204,7 @@ function DeterminateWavyRing(
         cx.lineWidth = strokeWidth;
         cx.lineCap = capForShape(tokens.activeIndicator.shape());
         cx.lineJoin = "round";
-        const arc = tokenCircularArc(
+        const arc = circularArcGeometry(
           size,
           props.value,
           strokeWidth,

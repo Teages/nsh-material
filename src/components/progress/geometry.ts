@@ -100,19 +100,24 @@ export function linearSegments(
   value: number,
   stroke: number,
   stop: boolean,
+  /** The resolved rows that can be themed; omitted = the JSON defaults. */
+  rows: { gap?: number; stopSize?: number; trailingSpace?: number } = {},
 ): LinearSegments {
+  const gap = rows.gap ?? DATA.linear.trackActiveSpace;
+  const stopSize = rows.stopSize ?? DATA.linear.stopSize;
+  const trailingSpace = rows.trailingSpace ?? DATA.linear.stopTrailingSpace;
   const cap = stroke / 2;
   const barStart = cap;
   const barEnd = Math.max(barStart, width - cap);
   const span = barEnd - barStart;
   const frac = clamp01(value);
-  const gapFraction = width > 0 ? (DATA.linear.trackActiveSpace + stroke) / width : 0;
+  const gapFraction = width > 0 ? (gap + stroke) / width : 0;
   const activeStart = barStart;
   const activeEnd = barStart + span * frac;
-  const stopRadius = DATA.linear.stopSize / 2;
-  const stopCenterX = width - stopRadius - DATA.linear.stopTrailingSpace;
+  const stopRadius = stopSize / 2;
+  const stopCenterX = width - stopRadius - trailingSpace;
   const trackLimit = stop
-    ? stopCenterX - stopRadius - DATA.linear.trackActiveSpace
+    ? stopCenterX - stopRadius - gap
     : barEnd;
   const trackStart = Math.min(
     barStart + span * (frac + Math.min(frac, gapFraction)),
@@ -136,12 +141,18 @@ export interface CircularArc {
 
 /** Determinate circular draw geometry — androidx-exact. Pure: no md.sys.color
  * reads, callable anywhere. */
-export function circularArcGeometry(size: number, value: number, stroke: number): CircularArc {
+export function circularArcGeometry(
+  size: number,
+  value: number,
+  stroke: number,
+  /** The resolved gap row; omitted = the JSON default. */
+  gap: number = DATA.circular.trackActiveSpace,
+): CircularArc {
   const radius = Math.max(0, size / 2 - stroke / 2);
   const frac = clamp01(value);
   const startDeg = 270;
   const sweepDeg = frac * 360;
-  const gapDeg = size > 0 ? ((DATA.circular.trackActiveSpace + stroke) / (Math.PI * size)) * 360 : 0;
+  const gapDeg = size > 0 ? ((gap + stroke) / (Math.PI * size)) * 360 : 0;
   const gapAppliedDeg = Math.min(sweepDeg, gapDeg);
   return {
     radius,
