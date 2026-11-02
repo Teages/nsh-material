@@ -53,7 +53,7 @@
  *   (font/line-height/size/tracking/weight) is addressable and the hub's `type`
  *   TYPOGRAPHY row is COMPOSED from those columns at read time, so a column
  *   override reaches the exact TextStyle the Text consumes while a direct
- *   `type` override still wins. `font` is `null` — this repo's sys.type rows
+ *   `type` override still wins. `font` is `null` — this repo's sys.typescale rows
  *   carry no font family (recorded fallback).
  * - **action interaction rows**: the four label-color rows are ALL primary
  *   (androidx `ActionLabelTextColor` / `ActionHoverLabelTextColor` /
@@ -88,13 +88,14 @@ import type {
 } from "../../foundation/component-tokens";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type { BaseTheme, ElevationRow } from "../../foundation/material-theme";
+import { typeStyleFrom } from "../../foundation/theme";
 import type { CornerToken, TypeRole } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's `label-text.*` / `subhead.*` / `supporting-text.*` type rows. */
 export interface RichTooltipTextTokenContract {
   color: AnimatedColor;
-  /** null: this repo's sys.type rows carry no font-family value. */
+  /** null: no published family column (the base carries the ref slot). */
   font: string | null;
   lineHeight: number;
   size: number;
@@ -139,17 +140,17 @@ function textRow(
   return {
     // STATIC role reference, resolved in the scope that reads the row.
     color: (md) => md.sys.color[color],
-    // No font family in sys.type (recorded fallback).
+    // No published family column; the aggregate's base carries the ref slot.
     font: null,
-    lineHeight: derive((md) => md.sys.type[role]().lineHeight as number),
-    size: derive((md) => md.sys.type[role]().fontSize as number),
-    tracking: derive((md) => md.sys.type[role]().letterSpacing as number),
-    weight: derive(
-      (md) => md.sys.type[role]().fontWeight as NonNullable<TextStyle["fontWeight"]>,
-    ),
+    lineHeight: derive((md) => md.sys.typescale[role].lineHeight()),
+    size: derive((md) => md.sys.typescale[role].size()),
+    tracking: derive((md) => md.sys.typescale[role].tracking()),
+    weight: derive((md) => md.sys.typescale[role].weight()),
     // The hub's TYPOGRAPHY row: its own five columns, read back from this
     // component's tree.
-    type: derive((md, comp) => textStyleFromColumns(md.sys.type[role](), columns(comp))),
+    type: derive((md, comp) =>
+      textStyleFromColumns(typeStyleFrom(md, role), columns(comp)),
+    ),
   };
 }
 

@@ -8,7 +8,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, FabMenu, type FabMenuItem, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, Button, FabMenu, type FabMenuItem, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 const FAB_MENU_ITEMS: FabMenuItem[] = [
@@ -30,7 +30,7 @@ function BasicDemo() {
           testID="demo-fabmenu-toggle"
           onPress={() => open.update((v) => !v)}
         />
-        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
           Last action: {pick()}
         </Text>
       </View>

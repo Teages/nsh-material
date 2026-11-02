@@ -8,7 +8,7 @@
 
 import { Text, View } from "nsh";
 
-import { useMaterialTheme } from "../../src";
+import { typeStyleFrom, useMaterialTheme } from "../../src";
 import { statusLabel, type Status } from "../model";
 
 function Pill(props: { label: string }) {
@@ -18,7 +18,7 @@ function Pill(props: { label: string }) {
       class="rounded-full border px-2 py-1"
       style={{ borderColor: md.sys.color.outlineVariant() }}
     >
-      <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
         {props.label}
       </Text>
     </View>

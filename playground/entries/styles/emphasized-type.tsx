@@ -9,7 +9,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { typeStyle, useMaterialTheme, type TypeRole } from "../../../src";
+import { typeStyleFrom, typeStyle, useMaterialTheme, type TypeRole } from "../../../src";
 import type { Entry } from "../../model";
 
 const ROWS: { label: string; role: TypeRole }[] = [
@@ -50,7 +50,7 @@ function EmphasizedTypeDemo() {
         >
           <Text
             style={{
-              ...md.sys.type.labelLarge(),
+              ...typeStyleFrom(md, "labelLarge"),
               color: emphasized() ? md.sys.color.onPrimary() : md.sys.color.onSurface(),
             }}
           >
@@ -59,7 +59,7 @@ function EmphasizedTypeDemo() {
         </View>
         <Text
           class="flex-1"
-          style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
         >
           Press to compare the same specimens with the baseline scale.
         </Text>
@@ -67,7 +67,7 @@ function EmphasizedTypeDemo() {
       <Each of={ROWS} key={(row) => row.role}>
         {(row) => (
           <View class="flex-col">
-            <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+            <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
               {row().label}
             </Text>
             <Text

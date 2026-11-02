@@ -5,7 +5,7 @@
  * - `md.ref.typeface.{brand,plain}` are per-row slots, not one shared family:
  *   androidx TypeScaleTokens maps Display*, Headline* and TitleLarge to Brand,
  *   every other role to Plain;
- * - the baseline (`md.sys.type.*`) and emphasized (`md.sys.typescale.emphasized`)
+ * - the baseline (`md.sys.typescale.*`) and emphasized (`md.sys.typescale.emphasized`)
  *   sets agree, and a Text spreading the style gets the family;
  * - a nearer provider isolates its own slots, and a null slot restores the
  *   host face;
@@ -31,13 +31,13 @@ function Probe(props: { prefix: string }) {
   return (
     <View class="flex-col">
       <Text testID={`fx-tf-${props.prefix}-display`}>
-        {`${props.prefix} display ${family(md.sys.type.displayLarge().fontFamily)}`}
+        {`${props.prefix} display ${family(typeStyleFrom(md, "displayLarge").fontFamily)}`}
       </Text>
       <Text testID={`fx-tf-${props.prefix}-title`}>
-        {`${props.prefix} title ${family(md.sys.type.titleLarge().fontFamily)}/${family(md.sys.type.titleMedium().fontFamily)}`}
+        {`${props.prefix} title ${family(typeStyleFrom(md, "titleLarge").fontFamily)}/${family(typeStyleFrom(md, "titleMedium").fontFamily)}`}
       </Text>
       <Text testID={`fx-tf-${props.prefix}-body`}>
-        {`${props.prefix} body ${family(md.sys.type.bodyLarge().fontFamily)}`}
+        {`${props.prefix} body ${family(typeStyleFrom(md, "bodyLarge").fontFamily)}`}
       </Text>
       <Text testID={`fx-tf-${props.prefix}-emph`}>
         {`${props.prefix} emph ${family(typeStyleFrom(md, "displayLarge", "emphasized").fontFamily)}/${family(typeStyleFrom(md, "bodyLarge", "emphasized").fontFamily)}`}

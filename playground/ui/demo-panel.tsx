@@ -12,7 +12,7 @@
 import type { Component, JSX } from "nsh";
 import { Text, View } from "nsh";
 
-import { useMaterialTheme } from "../../src";
+import { typeStyleFrom, useMaterialTheme } from "../../src";
 import { ExamplePlaceholder } from "./placeholder";
 
 /** Calls the example's demo. A component is a plain function, so one demo
@@ -46,11 +46,11 @@ export function DemoPanel(props: {
   const md = useMaterialTheme();
   return (
     <View class="flex-col gap-3" testID={props.testID}>
-      <Text style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>
+      <Text style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface() }}>
         {props.title}
       </Text>
       <If when={props.description}>
-        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
           {props.description}
         </Text>
       </If>

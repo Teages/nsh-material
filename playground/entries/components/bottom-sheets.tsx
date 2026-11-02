@@ -5,7 +5,7 @@
 
 import { Scroll, signal, Text, View } from "nsh";
 
-import { BottomSheet, Button, List, ListItem, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, BottomSheet, Button, List, ListItem, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function ModalSheetDemo() {
@@ -22,7 +22,7 @@ function ModalSheetDemo() {
       }}
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>{pick()}</Text>
+        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>{pick()}</Text>
         <Button
           variant="tonal"
           label="Open sheet"
@@ -35,7 +35,7 @@ function ModalSheetDemo() {
         onDismiss={() => open.set(false)}
         testID="demo-sheet-modal"
       >
-        <Text class="pb-2" style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>Actions</Text>
+        <Text class="pb-2" style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface() }}>Actions</Text>
         <List style={{ borderRadius: md.sys.shape.corner.medium() }}>
           <ListItem
             headline="Share"
@@ -83,7 +83,7 @@ function StandardSheetDemo() {
       }}
     >
       <View class="items-center gap-1 px-4 py-3">
-        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}
           testID="demo-sheet-standard-status">
           {pick()}
         </Text>
@@ -140,7 +140,7 @@ function NestedScrollSheetDemo() {
       }}
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>{pick()}</Text>
+        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>{pick()}</Text>
         <Button
           variant="tonal"
           label="Open scrolling sheet"
@@ -153,7 +153,7 @@ function NestedScrollSheetDemo() {
         onDismiss={() => open.set(false)}
         testID="demo-sheet-nested"
       >
-        <Text class="pb-2" style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>Mailboxes</Text>
+        <Text class="pb-2" style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface() }}>Mailboxes</Text>
         <Scroll class="h-56" contentClass="gap-0">
           <List style={{ borderRadius: md.sys.shape.corner.medium() }}>
             {NESTED_ROWS.map((row) => (

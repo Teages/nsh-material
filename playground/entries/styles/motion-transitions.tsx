@@ -20,6 +20,7 @@ import { cleanup, createMotion, effect, signal, Text, View } from "nsh";
 import type { Bounds } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   ContainerTransform,
   createPageTransition,
@@ -89,7 +90,7 @@ function TopLevelDemo() {
     <View class="w-full flex-col gap-4">
       <View class="flex-row flex-wrap items-center gap-3">
         <Button variant="filled" label="Switch page" testID="demo-fade-through-trigger" onPress={cycle} />
-        <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}>
           Showing: {showing()} · Requested: {requested()}
         </Text>
       </View>
@@ -109,16 +110,16 @@ function TopLevelDemo() {
           style={{ backgroundColor: md.sys.color.primaryContainer() }}
         >
           <Text
-            style={{ ...md.sys.type.headlineSmall(), color: md.sys.color.onPrimaryContainer() }}
+            style={{ ...typeStyleFrom(md, "headlineSmall"), color: md.sys.color.onPrimaryContainer() }}
           >
             {page().title}
           </Text>
-          <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onPrimaryContainer() }}>
+          <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onPrimaryContainer() }}>
             {page().supporting}
           </Text>
           <Text
             class="opacity-70"
-            style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onPrimaryContainer() }}
+            style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onPrimaryContainer() }}
           >
             Fade through — exit, swap, enter.
           </Text>
@@ -157,7 +158,7 @@ function ContainerTransformDemo() {
           testID="demo-container-transform-trigger"
           onPress={() => expanded.update((open) => !open)}
         />
-        <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}>
           Phase: {phase()}
         </Text>
       </View>
@@ -184,13 +185,13 @@ function ContainerTransformDemo() {
             />
             <View class="flex-col">
               <Text
-                style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onPrimaryContainer() }}
+                style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onPrimaryContainer() }}
               >
                 Weekend notes
               </Text>
               <Text
                 class="opacity-70"
-                style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onPrimaryContainer() }}
+                style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onPrimaryContainer() }}
               >
                 Tap to expand
               </Text>
@@ -202,10 +203,10 @@ function ContainerTransformDemo() {
             class="h-full w-full flex-col gap-3 p-5"
             style={{ backgroundColor: md.sys.color.surfaceContainerHigh() }}
           >
-            <Text style={{ ...md.sys.type.headlineSmall(), color: md.sys.color.onSurface() }}>
+            <Text style={{ ...typeStyleFrom(md, "headlineSmall"), color: md.sys.color.onSurface() }}>
               Weekend notes
             </Text>
-            <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+            <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
               The container grows out of the card's measured frame; the content
               fades in only after it arrives.
             </Text>
@@ -216,7 +217,7 @@ function ContainerTransformDemo() {
                 backgroundColor: md.sys.color.secondaryContainer(),
               }}
             />
-            <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>
+            <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}>
               Close with the button above.
             </Text>
           </View>
@@ -224,7 +225,7 @@ function ContainerTransformDemo() {
       />
       <Text
         testID="demo-container-transform-caption"
-        style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
       >
         {frames()
           ? `Frames: source ${frames()!.source.size.width}x${frames()!.source.size.height} → target ${frames()!.target.size.width}x${frames()!.target.size.height} · phase: ${phase()}`
@@ -232,7 +233,7 @@ function ContainerTransformDemo() {
       </Text>
       <Text
         testID="demo-container-transform-sequence"
-        style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
       >
         Container sequence: {history().join(" → ") || "collapsed"}
       </Text>
@@ -308,7 +309,7 @@ function ForwardBackwardDemo() {
         />
         <Text
           testID="demo-forward-caption"
-          style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}
         >
           Page: {page()} · direction: {transition.direction()} · phase: {transition.phase()}
         </Text>
@@ -340,7 +341,7 @@ function ForwardBackwardDemo() {
       </View>
       <Text
         testID="demo-forward-mechanics"
-        style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
       >
         Forward outcome: {outcome()} · swaps: {swaps()} · attempts: {attempts()} · page:{" "}
         {page()} · phase: {transition.phase()}
@@ -363,10 +364,10 @@ function ForwardBackwardDemo() {
             class="w-full flex-col gap-2 p-5"
             style={{ backgroundColor: md.sys.color.surfaceContainer() }}
           >
-            <Text style={{ ...md.sys.type.titleLarge(), color: md.sys.color.onSurface() }}>
+            <Text style={{ ...typeStyleFrom(md, "titleLarge"), color: md.sys.color.onSurface() }}>
               Inbox
             </Text>
-            <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+            <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
               A list at one hierarchy level.
             </Text>
             <View
@@ -390,12 +391,12 @@ function ForwardBackwardDemo() {
             style={{ backgroundColor: md.sys.color.primaryContainer() }}
           >
             <Text
-              style={{ ...md.sys.type.titleLarge(), color: md.sys.color.onPrimaryContainer() }}
+              style={{ ...typeStyleFrom(md, "titleLarge"), color: md.sys.color.onPrimaryContainer() }}
             >
               Message thread
             </Text>
             <Text
-              style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onPrimaryContainer() }}
+              style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onPrimaryContainer() }}
             >
               The detail page — forward enters from the right, back mirrors it.
             </Text>
@@ -418,7 +419,7 @@ function ForwardBackwardDemo() {
       </View>
       <Text
         testID="demo-forward-sequence"
-        style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
       >
         Forward sequence: {history().join(" → ")}
       </Text>
@@ -455,7 +456,7 @@ function LateralDemo() {
         <Button variant="filled" label="Next" testID="demo-lateral-next" onPress={() => move(1)} />
         <Text
           testID="demo-lateral-caption"
-          style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}
         >
           Page: {LATERAL_PAGES[index()]} · direction: {transition.direction()} · phase:{" "}
           {transition.phase()}
@@ -478,12 +479,12 @@ function LateralDemo() {
           style={{ backgroundColor: md.sys.color.secondaryContainer() }}
         >
           <Text
-            style={{ ...md.sys.type.titleLarge(), color: md.sys.color.onSecondaryContainer() }}
+            style={{ ...typeStyleFrom(md, "titleLarge"), color: md.sys.color.onSecondaryContainer() }}
           >
             {LATERAL_PAGES[index()]}
           </Text>
           <Text
-            style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSecondaryContainer() }}
+            style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSecondaryContainer() }}
           >
             Peer content at the same level — the whole group slides, with no
             fade (unlike forward/backward).
@@ -506,7 +507,7 @@ function LateralDemo() {
       </View>
       <Text
         testID="demo-lateral-sequence"
-        style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
       >
         Lateral sequence: {history().join(" → ")}
       </Text>
@@ -533,7 +534,7 @@ function EnterExitDemo() {
         />
         <Text
           testID="demo-enter-exit-caption"
-          style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}
         >
           Phase: {presence.phase()} · present: {presence.present() ? "yes" : "no"}
         </Text>
@@ -555,21 +556,21 @@ function EnterExitDemo() {
               }}
             >
               <Text
-                style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onTertiaryContainer() }}
+                style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onTertiaryContainer() }}
               >
                 Entered element
               </Text>
             </View>
           </View>
         ) : (
-          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
             Empty slot
           </Text>
         )}
       </View>
       <Text
         testID="demo-enter-exit-sequence"
-        style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
       >
         Enter/exit sequence: {history().join(" → ")}
       </Text>
@@ -603,7 +604,7 @@ function SkeletonDemo() {
       <View class="flex-row flex-wrap items-center gap-3">
         <Button variant="outlined" label="Start loading" testID="demo-skeleton-start" onPress={start} />
         <Button variant="filled" label="Finish loading" testID="demo-skeleton-finish" onPress={finish} />
-        <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}>
           State: {loading() ? "skeleton" : "content"}
         </Text>
       </View>
@@ -624,14 +625,14 @@ function SkeletonDemo() {
         ) : (
           <View style={content.style} testID="demo-skeleton-content">
             <View class="w-full flex-col gap-2">
-              <Text style={{ ...md.sys.type.titleLarge(), color: md.sys.color.onSurface() }}>
+              <Text style={{ ...typeStyleFrom(md, "titleLarge"), color: md.sys.color.onSurface() }}>
                 Loaded article
               </Text>
-              <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+              <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
                 The placeholder rows occupied the same space, so the content
                 replaces them without shifting the layout.
               </Text>
-              <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+              <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
                 A short fade brings it in.
               </Text>
             </View>
@@ -640,7 +641,7 @@ function SkeletonDemo() {
       </View>
       <Text
         testID="demo-skeleton-sequence"
-        style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
       >
         Skeleton sequence: {history().join(" → ") || "content"}
       </Text>

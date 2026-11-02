@@ -43,7 +43,7 @@
  *   hub's `type` TYPOGRAPHY row is COMPOSED from those columns at read time
  *   (the hub defines it as their aggregate), so a column override reaches the
  *   exact TextStyle the Text consumes while a direct `type` override still
- *   wins. `font` is `null` — this repo's sys.type rows carry no font family
+ *   wins. `font` is `null` — this repo's sys.typescale rows carry no family
  *   (recorded fallback); the aggregate keeps the base style's remaining
  *   fields.
  *
@@ -65,6 +65,7 @@ import type {
 } from "../../foundation/component-tokens";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type { BaseTheme, ElevationRow } from "../../foundation/material-theme";
+import { typeStyleFrom } from "../../foundation/theme";
 import type { CornerToken, TypeRole } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 import data from "./tokens.json";
@@ -96,7 +97,7 @@ export interface SnackbarIconStateTokenContract {
 /** The hub's `label-text.*` / `supporting-text.*` type rows. */
 export interface SnackbarTextTokenContract {
   color: AnimatedColor;
-  /** null: this repo's sys.type rows carry no font-family value. */
+  /** null: no published family column (the base carries the ref slot). */
   font: string | null;
   lineHeight: number;
   size: number;
@@ -143,13 +144,13 @@ function textRow(
   return {
     color: (md) => md.sys.color[color],
     font: null,
-    lineHeight: derive((md) => md.sys.type[role]().lineHeight as number),
-    size: derive((md) => md.sys.type[role]().fontSize as number),
-    tracking: derive((md) => md.sys.type[role]().letterSpacing as number),
-    weight: derive(
-      (md) => md.sys.type[role]().fontWeight as NonNullable<TextStyle["fontWeight"]>,
+    lineHeight: derive((md) => md.sys.typescale[role].lineHeight()),
+    size: derive((md) => md.sys.typescale[role].size()),
+    tracking: derive((md) => md.sys.typescale[role].tracking()),
+    weight: derive((md) => md.sys.typescale[role].weight()),
+    type: derive((md, comp) =>
+      textStyleFromColumns(typeStyleFrom(md, role), columns(comp)),
     ),
-    type: derive((md, comp) => textStyleFromColumns(md.sys.type[role](), columns(comp))),
   };
 }
 

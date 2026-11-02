@@ -19,6 +19,7 @@
 import { mount, Scroll, signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   MaterialThemeProvider,
   spacing,
@@ -99,10 +100,10 @@ function SpacingFixtureApp() {
           style={{ padding: spacing("space100") }}
           onLayout={(bounds) => padded.set(Math.round(bounds.size.width))}
         >
-          <Text style={md.sys.type.labelMedium()}>x</Text>
+          <Text style={typeStyleFrom(md, "labelMedium")}>x</Text>
         </View>
         <View testID="sp-pad-0" onLayout={(bounds) => plain.set(Math.round(bounds.size.width))}>
-          <Text style={md.sys.type.labelMedium()}>x</Text>
+          <Text style={typeStyleFrom(md, "labelMedium")}>x</Text>
         </View>
       </View>
       <Text testID="sp-pad-diff-caption">{`sp-pad-diff ${padded() - plain()}`}</Text>

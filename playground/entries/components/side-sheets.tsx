@@ -6,7 +6,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, SideSheet, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, Button, SideSheet, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function StandardSideSheetDemo() {
@@ -23,18 +23,18 @@ function StandardSideSheetDemo() {
     // consume the whole collapsed host and the body is clipped away.
     <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="h-96 w-full flex-row items-stretch overflow-hidden border">
       <View style={{backgroundColor: md.sys.color.surfaceContainerLowest()}} class="flex-1 flex-col gap-2 p-4">
-        <Text style={{...md.sys.type.titleMedium(), color: md.sys.color.onSurface()}}>Primary content</Text>
-        <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
+        <Text style={{...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface()}}>Primary content</Text>
+        <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>
           The standard side sheet stays visible beside this pane while people work with the
           content it complements.
         </Text>
-        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} testID="demo-side-sheet-standard-echo">
+        <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}} testID="demo-side-sheet-standard-echo">
           {`Applied ${applied()} times · dismissed ${dismissed()} times`}
         </Text>
-        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} testID="demo-side-sheet-standard-body-frame">
+        <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}} testID="demo-side-sheet-standard-body-frame">
           {bodyFrame()}
         </Text>
-        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} testID="demo-side-sheet-standard-host-frame">
+        <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}} testID="demo-side-sheet-standard-host-frame">
           {`Host ${hostHeight()}`}
         </Text>
         {!open() ? (
@@ -78,12 +78,12 @@ function StandardSideSheetDemo() {
             }
             class="flex-col gap-2"
           >
-            <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}
+            <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}
               testID="demo-side-sheet-standard-body-text"
             >
               Choose the photos and albums this view should include.
             </Text>
-            <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+            <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
               The close affordance stays in the header, as the accessibility guidance requires.
             </Text>
           </View>
@@ -103,7 +103,7 @@ function ModalSideSheetDemo() {
       testID="demo-side-sheet-modal" class="relative h-96 w-full flex-col overflow-hidden border"
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}} testID="demo-side-sheet-modal-echo">
+        <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}} testID="demo-side-sheet-modal-echo">
           {choice()}
         </Text>
         <Button
@@ -140,7 +140,7 @@ function ModalSideSheetDemo() {
         testID="demo-side-sheet"
       >
         <View class="flex-col gap-2">
-          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>
+          <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>
             This modal sheet is anchored to the side of the screen above a scrim. Dismiss it with
             the close button, the scrim, or Escape before using the content behind it.
           </Text>

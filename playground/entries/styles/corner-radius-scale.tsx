@@ -10,7 +10,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { useMaterialTheme, type CornerToken } from "../../../src";
+import { typeStyleFrom, useMaterialTheme, type CornerToken } from "../../../src";
 import type { Entry } from "../../model";
 
 /** The corner-radius scale: the fixed `md.sys.shape.corner.*` tokens plus the
@@ -61,7 +61,7 @@ function CornerRadiusScaleDemo() {
                 />
                 <Text
                   style={{
-                    ...md.sys.type.labelSmall(),
+                    ...typeStyleFrom(md, "labelSmall"),
                     color: active ? md.sys.color.onSurface() : md.sys.color.onSurfaceVariant(),
                   }}
                 >
@@ -85,18 +85,18 @@ function CornerRadiusScaleDemo() {
           }}
         >
           <Text
-            style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onPrimaryContainer() }}
+            style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onPrimaryContainer() }}
           >
             {selected().corner === "full" ? "full" : `${cornerValue(selected().corner)}pt`}
           </Text>
         </View>
         <View class="flex-1 flex-col gap-1">
-          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
             {selected().corner === "full"
               ? "Fully rounded"
               : `Corner radius ${cornerValue(selected().corner)} pt (${selected().label})`}
           </Text>
-          <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
             {selected().corner === "full"
               ? "The full token clamps to half the container's smaller side, so the square becomes a pill."
               : `md.sys.shape.corner.${selected().corner} from the library's shape data.`}

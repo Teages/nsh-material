@@ -139,12 +139,16 @@ outlineVariant, scrim`.
 `extraLargeIncreased` 32, `extraExtraLarge` 48; the pill is
 `cornerRadius("full", minSide)` or the stock `rounded-full` class.
 
-**Typescale** (`md.sys.type.<role>()`, one complete `TextStyle` per role):
-`displayLarge/Medium/Small` 57/45/36, `headlineLarge/Medium/Small` 32/28/24,
-`titleLarge/Medium/Small` 22/16/14, `bodyLarge/Medium/Small` 16/14/12,
-`labelLarge/Medium/Small` 14/12/11 (sizes; `tokens/sys.json` carries the
-line-height, weight and tracking with its sources). Spread the role:
-`style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}`.
+**Typescale** (`md.sys.typescale.<role>.<column>`, the canonical node; and
+`typeStyleFrom(md, role)` for the aggregate): the five columns are `font`,
+`size`, `lineHeight`, `tracking`, `weight`, from `tokens/sys.json` with its
+sources. `displayLarge/Medium/Small` 57/45/36,
+`headlineLarge/Medium/Small` 32/28/24, `titleLarge/Medium/Small` 22/16/14,
+`bodyLarge/Medium/Small` 16/14/12, `labelLarge/Medium/Small` 14/12/11.
+`typeStyleFrom(md, role)` is the nsh-native `TextStyle` aggregate over those
+columns (one source, no second copy); `typeStyle(role, set)` is the STATIC
+design-data read for code outside a scope. Spread the scoped aggregate:
+`style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}`.
 
 **Spacing** (`spacing("space200")` / `spacingFrom(md, "space200")`): the 14
 official rows, 0..72pt on an 8dp base, named as the hub prints them
@@ -198,31 +202,30 @@ manual clock is the test. A JSX style that spreads
 expression — never hoist it to a body const. The static `SPRING_*` presets
 remain the documented baseline for code outside any scope.
 
-**Helper migration status (audited, not a blanket grep count).** The static
-`elevationStyle` / `typeStyle` / `STATE_LAYER_OPACITY` / `bezier` /
-`duration` / `spring` / `springConfig` exports are kept as compatibility
-baselines, but no component consumes them on a run path today: components read
-the `*From(md, …)` node helpers (`typeStyleFrom`, `springFrom`,
-`springConfigFrom`, `springPresetFrom`, `bezierFrom`,
-`durationFrom`, `stateLayerOpacityFrom`). The remaining direct reads are the
-`springTransition` CSS projection's fallback inside its own module and a
-handful of family JSON notes; `springTransition` input comes from
-`springFrom(md, …)` in the renderers. A future helper must take `md` (or read
-a node inside a JSX/computed expression); a new component-level static-data
-read is a regression.
+**Static design-value reads vs scope-aware helpers (audited, not a blanket
+grep count).** `elevationStyle` / `typeStyle` / `STATE_LAYER_OPACITY` /
+`bezier` / `duration` / `spring` / `springConfig` are STATIC reads of the
+design data; they remain the baseline for code outside any scope (the
+`emphasized-type` static demo, the animation-preset constants,
+`springTransition`'s documented fallback) — they are not compatibility shims.
+Anything that must follow a theme override reads the `*From(md, …)` node
+helpers at the point of use: `typeStyleFrom`, `springFrom`, `springConfigFrom`,
+`springPresetFrom`, `bezierFrom`, `easingFrom`, `durationFrom`,
+`stateLayerOpacityFrom`. A new component-level static-data read is a
+regression.
 
-**Typescale rows are also addressable under the hub's name.**
+**Typescale rows are the canonical typography contract.**
 `md.sys.typescale.<role>.<field>` (camelCased role, fields `font`, `size`,
-`lineHeight`, `tracking`, `weight`) is the spec-shaped view of the same data
-`md.sys.type.<role>()` returns as a `TextStyle` fragment; new component-token
+`lineHeight`, `tracking`, `weight`) is the spec-shaped node; component-token
 defaults reference these columns, so a typography override targets the spec
 path. `font` defaults through the reference chain: each row names a ref slot
 (`sys.json` `type.<set>.<role>.fontRole`) and reads
 `md.ref.typeface.<fontRole>` (see below), so a typeface override reaches every
-`md.sys.type.*()` style a Text spreads; a direct
+`typeStyleFrom(md, role)` style a Text spreads; a direct
 `sys.typescale.<role>.font` assignment stays more specific and wins.
-`md.sys.type` is the baseline `TextStyle` aggregate over the same columns —
-the convenience view for Text styles, not a second copy.
+`typeStyleFrom` is the ONE `TextStyle` aggregate over those columns — there is
+no separate `md.sys.type` namespace (removed with the unreleased-package
+migration): the columns are the source, the aggregate reads them.
 
 **Reference typeface chain.** `md.ref.typeface.{brand,plain}` are addressable
 font-family slots, both `null` by default: neither pinned snapshot publishes a
@@ -236,7 +239,7 @@ that per-row `fontRole`, so a `brand` override changes only the brand rows
 while `plain` changes only the plain rows. Weights stay per-row (`sys.typescale.*.weight`,
 androidx's `TypefaceTokens.Weight*`) instead of a second ref weight layer.
 This repo's headless `spanStyle` exposes no font family, so the resolving
-style (`md.sys.type.*().fontFamily`) is pinned by the headless suite and the
+style (`typeStyleFrom(md, role).fontFamily`) is pinned by the headless suite and the
 rendered face by `tools/typeface-motion-probe.mjs`: a real web host mounts two
 Texts on the brand/plain rows, reads the DOM's computed `font-family` and text
 width, and compares that width with a canvas measurement of the same computed
@@ -274,9 +277,11 @@ added to its MIGRATED table once its paths and dimension rows are spec-shaped,
 and the guard fails if it drifts back (the remaining families are listed there
 as the backlog).
 
-**Type roles are read as a whole row.** `typeStyle("<role>")` (from
-`foundation/theme`, rows in `tokens/sys.json`) gives size, line height, weight
-and tracking together; there is no separate weight/tracking-only table.
+**Type roles are read as a whole row.** `typeStyleFrom(md, "<role>")` (the
+scope-aware aggregate over `md.sys.typescale.<role>`) or the static
+`typeStyle("<role>")` (the design data, outside a scope) gives size, line
+height, weight and tracking together; there is no separate
+weight/tracking-only table.
 
 **Rule of thumb:** if a value is missing, it goes into the JSON data file with
 its source citation — never inline, never duplicated, never in a second
@@ -288,7 +293,7 @@ spelling.
 - Components are plain functions taking a single `props` object. **Never destructure props in the parameter list** (breaks reactivity — see jsx-and-components.md). Read `props.x` where used; defaults as `props.variant ?? "filled"` evaluated in JSX.
 - Standard prop names: `variant`, `size`, `disabled`, `selected`, `checked`, `value`, `onPress`, `onChange`, `icon?: JSX.Element` (any element; typically `<Icon name="…"/>`), `testID?: string`, plus `class?: string` and `style?: any` passthrough that the component merges AFTER its own classes (`class={\`own classes ${props.class ?? ""}\`}`) so callers can override.
 - Interactive roots: `role="button"` on the pressable `View`; `disabled` gates `onPress`; pressed/hover/focus feedback is the ink ripple or an element-level state style (`hoverStyle`/`focusStyle` + `stateLayerBackground`), never a separate overlay child — follow each component's states in `references/md3-reference-hub/docs/components/`.
-- Visual values come from `md.*` tokens and the `theme.ts` helpers only. Never hardcode hex outside `src/foundation/tokens/color.json` and Icon geometry. Text only inside `<Text>`; text styles via `md.sys.type.*()`.
+- Visual values come from `md.*` tokens and the `theme.ts` helpers only. Never hardcode hex outside `src/foundation/tokens/color.json` and Icon geometry. Text only inside `<Text>`; text styles via `typeStyleFrom(md, role)` (or the static `typeStyle(role)` outside a scope).
 - Springs/motion via `createMotion` / `Animated` from `nsh`; shared presets live in `src/foundation/motion.ts` — import from there, never redefine spring constants.
 - Icons: only via `src/foundation/icon.tsx` (`<Icon name="…" size={24}/>`), which draws procedural stroke icons on `Canvas` (see its header docs). Never bundle fonts, never fetch network assets.
 - Tests use `import { expect, open, test } from "nsh/test"` and drive UI with `app.press("text:…")` / `app.texts()` / `app.waitFor(...)` (see testing-and-trace.md).
@@ -385,7 +390,7 @@ tests/                mirrors src/; no test file lives under src/
   for the catalog contract.
 
 The barrel file (`src/index.ts`) re-exports every public module — components,
-their token trees, and the L2 resolution helpers (`blend`, `typeStyle`, …). Color and type values are read through `useMaterialTheme().sys.color` / `.sys.type` / `.sys.typescale` / `.sys.shape` nodes.
+their token trees, and the L2 resolution helpers (`blend`, `typeStyle`, …). Color and type values are read through `useMaterialTheme().sys.color` / `.sys.typescale` / `.sys.shape` nodes (the `TextStyle` aggregate is `typeStyleFrom`).
 **Everything outside `src/` imports from the barrel only** (the playground catalog
 and its fixtures were decoupled in the 2026-10 layout pass) — except the suites
 under `tests/`, which pin internals by relative path. Inside `src/`, modules

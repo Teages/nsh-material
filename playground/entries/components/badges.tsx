@@ -7,7 +7,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Badge, Button, Icon, IconButton, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, Badge, Button, Icon, IconButton, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function SmallDotDemo() {
@@ -22,11 +22,11 @@ function SmallDotDemo() {
             testID="demo-badge-dot-icon"
           />
         </Badge>
-        <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>On an icon</Text>
+        <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}>On an icon</Text>
       </View>
       <View class="items-center gap-2">
         <Badge dot testID="demo-badge-dot-standalone" />
-        <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>Standalone</Text>
+        <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}>Standalone</Text>
       </View>
     </View>
   );
@@ -44,7 +44,7 @@ function LargeWithCountDemo() {
             icon={<Icon name="bell" size={24} color={md.sys.color.onSurfaceVariant()} />}
           />
         </Badge>
-        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
           {count() > 0 ? `${count()} unread` : "No unread items"}
         </Text>
       </View>
@@ -68,7 +68,7 @@ function MaxCountOverflowDemo() {
           icon={<Icon name="person" size={24} color={md.sys.color.onSurfaceVariant()} />}
         />
       </Badge>
-      <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>120 notifications render as 99+</Text>
+      <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>120 notifications render as 99+</Text>
     </View>
   );
 }
@@ -94,13 +94,13 @@ function OnNavigationItemDemo() {
               <Icon name="mail" size={24} color={md.sys.color.onSecondaryContainer()} />
             </View>
           </Badge>
-          <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurface() }}>Inbox</Text>
+          <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurface() }}>Inbox</Text>
         </View>
         <View class="w-20 flex-col items-center gap-1">
           <View class="h-8 w-16 items-center justify-center rounded-full">
             <Icon name="person" size={24} color={md.sys.color.onSurfaceVariant()} />
           </View>
-          <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>Profile</Text>
+          <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}>Profile</Text>
         </View>
       </View>
       <Button

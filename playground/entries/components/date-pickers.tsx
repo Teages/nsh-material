@@ -12,6 +12,7 @@ import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   DatePicker,
   DatePickerDialog,
@@ -25,7 +26,7 @@ function Caption(props: { testID?: string; children?: JSX.Element }) {
   const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         {props.children}
       </Text>
     </View>
@@ -70,7 +71,7 @@ function ModalDatePickerDemo() {
       }}
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
           Committed: {date() ?? "none"}
         </Text>
         <Button
@@ -164,7 +165,7 @@ function DateInputDialogDemo() {
       }}
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
-        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
           Committed: {date() ?? "none"}
         </Text>
         <Button

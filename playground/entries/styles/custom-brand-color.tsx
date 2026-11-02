@@ -15,6 +15,7 @@
 import { computed, signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   MaterialThemeProvider,
   createColorScheme,
@@ -74,7 +75,7 @@ function BrandPreview() {
               />
               <Text
                 testID={`demo-custom-brand-value-${name()}`}
-                style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+                style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
               >
                 {`${name()} ${md.sys.color[name()]()}`}
               </Text>
@@ -94,7 +95,7 @@ function CustomBrandDemo() {
 
   return (
     <View class="w-full flex-col gap-4">
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         Pick a brand. Its source color generates the full light and dark scheme; the preview
         below renders real components and role swatches from that scheme.
       </Text>
@@ -115,7 +116,7 @@ function CustomBrandDemo() {
 
       <Text
         testID="demo-custom-brand-source"
-        style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}
+        style={{ ...typeStyleFrom(md, "titleSmall"), color: md.sys.color.onSurface() }}
       >
         {`Brand ${brand().name} · source ${brand().source}`}
       </Text>
@@ -124,7 +125,7 @@ function CustomBrandDemo() {
         <BrandPreview />
       </MaterialThemeProvider>
 
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         Outside the scope the app keeps its baseline color roles — the brand never mutates
         the shared baseline color data.
       </Text>

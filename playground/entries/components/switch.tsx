@@ -8,14 +8,14 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Switch, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, Switch, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
   const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>{props.children}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>{props.children}</Text>
     </View>
   );
 }
@@ -27,7 +27,7 @@ function BasicSwitchDemo() {
   return (
     <View class="flex-col gap-3">
       <View class="flex-row items-center justify-between gap-3">
-        <Text style={{...md.sys.type.bodyLarge(), color: md.sys.color.onSurface()}}>Airplane mode</Text>
+        <Text style={{...typeStyleFrom(md, "bodyLarge"), color: md.sys.color.onSurface()}}>Airplane mode</Text>
         <Switch
           checked={airplane()}
           onChange={(next) => airplane.set(next)}
@@ -36,7 +36,7 @@ function BasicSwitchDemo() {
         />
       </View>
       <View class="flex-row items-center justify-between gap-3">
-        <Text style={{...md.sys.type.bodyLarge(), color: md.sys.color.onSurface()}}>Notifications</Text>
+        <Text style={{...typeStyleFrom(md, "bodyLarge"), color: md.sys.color.onSurface()}}>Notifications</Text>
         <Switch
           checked={notifications()}
           onChange={(next) => notifications.set(next)}
@@ -59,7 +59,7 @@ function IconSwitchDemo() {
   return (
     <View class="flex-col gap-3">
       <View class="flex-row items-center justify-between gap-3">
-        <Text style={{...md.sys.type.bodyLarge(), color: md.sys.color.onSurface()}}>Dark theme</Text>
+        <Text style={{...typeStyleFrom(md, "bodyLarge"), color: md.sys.color.onSurface()}}>Dark theme</Text>
         <Switch
           checked={darkTheme()}
           icons
@@ -69,7 +69,7 @@ function IconSwitchDemo() {
         />
       </View>
       <View class="flex-row items-center justify-between gap-3">
-        <Text style={{...md.sys.type.bodyLarge(), color: md.sys.color.onSurface()}}>Guest mode</Text>
+        <Text style={{...typeStyleFrom(md, "bodyLarge"), color: md.sys.color.onSurface()}}>Guest mode</Text>
         <Switch
           checked={guest()}
           icons

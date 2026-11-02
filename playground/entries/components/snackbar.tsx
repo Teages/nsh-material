@@ -14,6 +14,7 @@ import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   Icon,
   Snackbar,
@@ -39,7 +40,7 @@ function SimpleDemo() {
   const open = signal(false);
   return (
     <Stage>
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>A brief confirmation</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>A brief confirmation</Text>
       <Button
         variant="tonal"
         label="Show snackbar"
@@ -63,7 +64,7 @@ function WithActionDemo() {
   const undos = signal(0);
   return (
     <Stage>
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>{`Undone ${undos()} times`}</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>{`Undone ${undos()} times`}</Text>
       <Button
         variant="tonal"
         label="Show snackbar"
@@ -91,7 +92,7 @@ function IndefiniteDemo() {
   const open = signal(false);
   return (
     <Stage>
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>
         Stays until it is dismissed — no timer runs
       </Text>
       <View class="flex-row flex-wrap items-center justify-center gap-3">
@@ -124,7 +125,7 @@ function MultiLineDemo() {
   const open = signal(false);
   return (
     <Stage>
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>A message that wraps</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>A message that wraps</Text>
       <Button
         variant="tonal"
         label="Show snackbar"
@@ -147,7 +148,7 @@ function WithDismissActionDemo() {
   const open = signal(false);
   return (
     <Stage>
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>A trailing close affordance</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>A trailing close affordance</Text>
       <Button
         variant="tonal"
         label="Show snackbar"
@@ -174,7 +175,7 @@ function CustomDemo() {
   const snackbarTokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);
   return (
     <Stage>
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>
         Caller content inside the spec surface
       </Text>
       <Button
@@ -191,13 +192,13 @@ function CustomDemo() {
       >
         <View class="flex-row items-center gap-3">
           <Icon name="check-circle" size={20} color={snackbarColors(snackbarTokens).icon} />
-          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.inverseOnSurface()}} class="flex-1">Upload complete</Text>
+          <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.inverseOnSurface()}} class="flex-1">Upload complete</Text>
           <View style={{borderRadius: md.sys.shape.corner.medium()}}
             role="button" class="px-2 py-1"
             onPress={() => open.set(false)}
             testID="demo-snackbar-custom-undo"
           >
-            <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.inversePrimary()}}>Undo</Text>
+            <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.inversePrimary()}}>Undo</Text>
           </View>
         </View>
       </Snackbar>

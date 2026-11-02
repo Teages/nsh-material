@@ -5,7 +5,7 @@
  * Covers:
  * - a `MaterialThemeProvider` scheme + explicit `sys.color` override feeding
  *   the public catalog helpers (`DemoPanel`, `StatusChip`) and real Buttons;
- * - `sys.type` override on a public-UI Text (bodySmall weight/size) and the
+ * - `sys.typescale` override on a public-UI Text (bodySmall weight/size) and the
  *   `sys.shape.corner` node value;
  * - a NEAR provider whose `overrides` prop is added and removed at runtime;
  * - appearance switching (the test calls `app.setColorScheme`) so scoped
@@ -19,6 +19,7 @@
 import { mount, signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   createColorScheme,
   MaterialThemeProvider,
@@ -60,7 +61,7 @@ function PublicProbeBody() {
       </Text>
       <Text
         testID="fx-public-type"
-        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurface() }}
+        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurface() }}
       >
         public type
       </Text>
@@ -85,7 +86,7 @@ function PublicUi() {
 const STATIC_OVERRIDES = {
   sys: {
     color: { primary: OVERRIDE_PRIMARY },
-    type: { bodySmall: { fontSize: 17, fontWeight: 700 } },
+    typescale: { bodySmall: { size: 17, weight: 700 } },
     shape: { corner: { medium: 3 } },
   },
 } as const;

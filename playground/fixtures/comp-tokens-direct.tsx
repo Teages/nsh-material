@@ -27,6 +27,7 @@ import { mount, signal, Text, View } from "nsh";
 import type { ColorValue, LengthValue, TextStyle } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   createColorScheme,
   defineMaterialTheme,
@@ -149,7 +150,7 @@ function GroupProbe() {
   const md = app.useTheme();
   const colors = md.sys.color();
   const palette = md.ref.palette();
-  const type = md.sys.type.bodyLarge();
+  const type = typeStyleFrom(md, "bodyLarge");
   return (
     <Text testID="fx-direct-group">
       {`group ${colors.primary}/${palette.primary40}/${type.fontWeight} ${

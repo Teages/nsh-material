@@ -19,7 +19,7 @@
 
 import { createAnimatedValue, Scroll, signal, Text, View } from "nsh";
 
-import { Button, Chip, IconButton, TopAppBar, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, Button, Chip, IconButton, TopAppBar, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function SmallDemo() {
@@ -56,7 +56,7 @@ function SmallDemo() {
           testID="demo-appbar-small"
         />
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Menu pressed: {presses()}</Text>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Menu pressed: {presses()}</Text>
     </View>
   );
 }
@@ -128,7 +128,7 @@ function collapsingDemo(size: "medium" | "large", title: string, testID: string)
             testID={`${testID}-up`}
           />
         </View>
-        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
           Scrolling past the threshold collapses the bar to the small phase.
         </Text>
       </View>
@@ -169,7 +169,7 @@ function AdaptiveActionsDemo() {
           testID="demo-appbar-adaptive"
         />
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         Overflow choice: {chosen()}
       </Text>
     </View>
@@ -197,10 +197,10 @@ function PinnedOnScrollDemo() {
         onScroll={(e) => offset.set(Math.round(e.offset.y))}
       >
         {Array.from({ length: 20 }).map((_, i) => (
-          <Text class="px-4 py-2" style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurface() }}>{`Row ${i + 1}`}</Text>
+          <Text class="px-4 py-2" style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface() }}>{`Row ${i + 1}`}</Text>
         ))}
       </Scroll>
-      <Text class="px-4 py-2" style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text class="px-4 py-2" style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         Scrolled {offset()} pt — the bar stays put and fills.
       </Text>
     </View>
@@ -228,10 +228,10 @@ function EnterAlwaysDemo() {
         onScroll={(e) => offset.set(Math.round(e.offset.y))}
       >
         {Array.from({ length: 20 }).map((_, i) => (
-          <Text class="px-4 py-2" style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurface() }}>{`Row ${i + 1}`}</Text>
+          <Text class="px-4 py-2" style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface() }}>{`Row ${i + 1}`}</Text>
         ))}
       </Scroll>
-      <Text class="px-4 py-2" style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text class="px-4 py-2" style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         Scrolled {offset()} pt — scroll up to bring the bar back.
       </Text>
     </View>
@@ -291,7 +291,7 @@ function CustomTwoRowsDemo() {
         }
         testID="demo-appbar-two-rows"
       />
-      <Text class="px-4 py-2" style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text class="px-4 py-2" style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         Showing {selected()}
       </Text>
     </View>

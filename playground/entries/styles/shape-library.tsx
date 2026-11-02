@@ -15,6 +15,7 @@ import { Canvas, signal, Text, View } from "nsh";
 import type { CanvasRenderingContext2D } from "nsh";
 
 import {
+  typeStyleFrom,
   MATERIAL_SHAPES,
   MATERIAL_SHAPE_NAMES,
   buildShape,
@@ -142,7 +143,7 @@ function ShapeLibraryDemo() {
                 }}
               />
               <Text
-                style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+                style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
                 numberOfLines={2}
               >
                 {shape().label}
@@ -151,12 +152,12 @@ function ShapeLibraryDemo() {
           )}
         </Each>
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         {selected() === null
           ? `${shapes.length} of the 35 Material shapes render here — the seven loading-indicator shapes first. Press one to inspect it.`
           : `Selected: ${shapes[selected()!].label}`}
       </Text>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         {`All 35 render. Slanted, Fan, Arrow, Diamond, Gem, Ghostish and Soft boom use non-zero corner smoothing, expanded with the official androidx RoundedPolygon.kt cubic parametrization; outlines are sampled on the shared 72-ray grid.`}
       </Text>
     </View>

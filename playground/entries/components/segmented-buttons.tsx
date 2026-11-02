@@ -8,7 +8,7 @@
 
 import { computed, signal, Text, View } from "nsh";
 
-import { SegmentedButton, type SegmentedButtonOption, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, SegmentedButton, type SegmentedButtonOption, useMaterialTheme } from "../../../src";
 
 import type { Entry } from "../../model";
 
@@ -35,7 +35,7 @@ function SingleSelectDemo() {
         onChange={(next) => day.set(next)}
         testID="demo-segmented-single"
       />
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected day: {selected()}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Selected day: {selected()}</Text>
     </View>
   );
 }
@@ -53,7 +53,7 @@ function MultiSelectDemo() {
         onChange={(next) => extras.set(next)}
         testID="demo-segmented-multi"
       />
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Extras: {selected()}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Extras: {selected()}</Text>
     </View>
   );
 }

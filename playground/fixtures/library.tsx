@@ -25,6 +25,7 @@ import { cleanup, computed, effect, mount, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   BottomSheet,
   Button,
   Checkbox,
@@ -1068,7 +1069,7 @@ export function FixtureApp() {
       <BottomSheet open={sheetOpen()} onDismiss={() => sheetOpen.set(false)} testID="fx-sheet">
         <Text
           class="pb-2"
-          style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}
+          style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface() }}
         >
           Actions
         </Text>
@@ -1230,7 +1231,7 @@ export function FixtureApp() {
             backgroundColor: md.sys.color.surface(),
           }}
         >
-          <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurface() }}>
+          <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurface() }}>
             {tdialogVariant() === 12 ? "Dialog 24h" : "Dialog 12h"}
           </Text>
         </View>
@@ -1246,7 +1247,7 @@ export function FixtureApp() {
             backgroundColor: md.sys.color.surface(),
           }}
         >
-          <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurface() }}>
+          <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurface() }}>
             Seed 09:05
           </Text>
         </View>

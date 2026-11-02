@@ -65,9 +65,6 @@ export interface ThemeOverrides {
     /** One role at a time; a string is appearance-agnostic (a literal), a
      * pair follows light/dark. */
     color?: Partial<Record<RoleName, string | ColorPair>>;
-    /** A whole type-style fragment (the object is ONE leaf — see the module
-     * note: leaves are replaced whole, never field by field). */
-    type?: Partial<Record<TypeRole, unknown>>;
     /** `md.sys.typescale.<role>.<field>` — one hub column, or a partial row
      * (`{ size: 15 }` keeps the other columns inheriting). */
     typescale?: Partial<

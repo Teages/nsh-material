@@ -13,7 +13,7 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { ConnectedTextFields, Icon, SecureTextField, TextField, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, ConnectedTextFields, Icon, SecureTextField, TextField, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function FieldColumn(props: { children?: JSX.Element }) {
@@ -34,7 +34,7 @@ function FilledDemo() {
         supportingText="A filled field with a floating label"
         testID="demo-textfield-filled"
       />
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         {`Typed: ${name() || "—"}`}
       </Text>
     </FieldColumn>
@@ -55,7 +55,7 @@ function OutlinedDemo() {
         supportingText="An outlined field with a floating label"
         testID="demo-textfield-outlined"
       />
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         {`Typed: ${name() || "—"}`}
       </Text>
     </FieldColumn>
@@ -200,7 +200,7 @@ function ErrorDemo() {
         supportingText={invalid() ? "Enter a valid email address" : "We only use this for receipts"}
         testID="demo-textfield-error-filled"
       />
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} testID="demo-textfield-error-caption">
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}} testID="demo-textfield-error-caption">
         {invalid() ? "Error state active" : "No error"}
       </Text>
     </FieldColumn>
@@ -224,7 +224,7 @@ function PasswordDemo() {
         supportingText="The entry stays masked until the toggle reveals it"
         testID="demo-textfield-password"
       />
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}
         testID="demo-textfield-password-caption"
       >
         {revealed() ? "Visible" : "Masked"} · {password().length} characters
@@ -315,7 +315,7 @@ function ConnectedFieldsDemo() {
           },
         ]}
       />
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}
         testID="demo-textfield-connected-caption"
       >
         {`One outline · ${amount() || "0"} ${code() || "USD"}`}

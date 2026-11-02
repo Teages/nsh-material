@@ -23,6 +23,7 @@ import type { Bounds } from "nsh";
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   spacing,
   SPACING_TOKENS,
   useMaterialTheme,
@@ -48,10 +49,10 @@ function Row(props: { avatar: RoleName; title: string; supporting: string }) {
         }}
       />
       <View class="flex-col" style={{ gap: spacing("space50") }}>
-        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurface() }}>
+        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface() }}>
           {props.title}
         </Text>
-        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
           {props.supporting}
         </Text>
       </View>
@@ -85,7 +86,7 @@ function SpacingDemo() {
               <Text
                 style={{
                   width: spacing("space800"),
-                  ...md.sys.type.labelMedium(),
+                  ...typeStyleFrom(md, "labelMedium"),
                   color: md.sys.color.onSurfaceVariant(),
                 }}
               >
@@ -100,7 +101,7 @@ function SpacingDemo() {
                 }}
                 onLayout={measure(row().name)}
               />
-              <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+              <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
                 {`${spacing(row().name)} pt`}
               </Text>
             </View>
@@ -118,7 +119,7 @@ function SpacingDemo() {
           {(name) => (
             <Text
               testID={`demo-spacing-measured-${name()}`}
-              style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+              style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
             >
               {`${name()} ${widths()[name()] ?? 0} pt`}
             </Text>
@@ -138,10 +139,10 @@ function SpacingDemo() {
         }}
       >
         <View class="flex-col" style={{ gap: spacing("space50") }}>
-          <Text style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>
+          <Text style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface() }}>
             Today
           </Text>
-          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
             space200 padding · space100 gap
           </Text>
         </View>
@@ -170,7 +171,7 @@ function SpacingDemo() {
           </View>
         </View>
 
-        <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
           space600 between the groups
         </Text>
       </View>

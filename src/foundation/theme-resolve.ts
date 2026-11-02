@@ -13,13 +13,12 @@
  */
 
 import { colorScheme } from "nsh";
-import type { TextStyle } from "nsh";
 
 import type { RefKey } from "../color/ref";
 import color from "./tokens/color.json";
 import { pathValue } from "./theme-scope";
 import type { ColorPair, ThemeScopeNode } from "./theme-scope";
-import type { CornerToken, TypeRole } from "./theme";
+import type { CornerToken } from "./theme";
 
 /**
  * The app's STATIC baseline scheme: the 35 system color roles, per appearance,
@@ -93,9 +92,3 @@ export function cornerAtScope(scope: ThemeScopeNode, corner: CornerToken): numbe
   return pathValue(scope.overrides(), ["sys", "shape", "corner", corner]) as number | undefined;
 }
 
-/** What ONE scope assigns to a typescale role (`undefined` = nothing). A type
- * style is ONE token, but its fields may be overridden individually — the
- * token resolver merges the fragment field by field. */
-export function typeAtScope(scope: ThemeScopeNode, r: TypeRole): TextStyle | undefined {
-  return pathValue(scope.overrides(), ["sys", "type", r]) as TextStyle | undefined;
-}

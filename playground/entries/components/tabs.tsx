@@ -10,7 +10,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { type TabItem, Tabs, type TabsVariant, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, type TabItem, Tabs, type TabsVariant, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 const TEXT_ITEMS: TabItem[] = [
@@ -65,10 +65,10 @@ function tabsDemo(options: {
             testID={options.testID}
           />
           <View style={{backgroundColor: md.sys.color.surface()}} class="items-center px-4 py-6">
-            <Text style={{...md.sys.type.bodyLarge(), color: md.sys.color.onSurface()}}>{selected()} content</Text>
+            <Text style={{...typeStyleFrom(md, "bodyLarge"), color: md.sys.color.onSurface()}}>{selected()} content</Text>
           </View>
         </View>
-        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {selected()}</Text>
+        <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Selected: {selected()}</Text>
       </View>
     );
   };
@@ -167,10 +167,10 @@ function CustomIndicatorTabsDemo() {
           }}
         />
         <View style={{backgroundColor: md.sys.color.surface()}} class="items-center px-4 py-6">
-          <Text style={{...md.sys.type.bodyLarge(), color: md.sys.color.onSurface()}}>{selected()} content</Text>
+          <Text style={{...typeStyleFrom(md, "bodyLarge"), color: md.sys.color.onSurface()}}>{selected()} content</Text>
         </View>
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {selected()}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Selected: {selected()}</Text>
     </View>
   );
 }

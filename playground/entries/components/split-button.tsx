@@ -11,6 +11,7 @@ import type { JSX } from "nsh";
 import { computed, signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   type IconName,
   SplitButton,
   type SplitButtonItem,
@@ -47,7 +48,7 @@ function variantDemo(variant: SplitButtonVariant, testID: string, icon?: IconNam
             testID={testID}
           />
         </Row>
-        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Action pressed: {actions()}</Text>
+        <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Action pressed: {actions()}</Text>
       </View>
     );
   };
@@ -71,7 +72,7 @@ function UncheckableTrailingDemo() {
           testID="demo-splitbutton-uncheckable"
         />
       </Row>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         The trailing toggle only opens the menu; it stays unchecked. Action pressed: {actions()}
       </Text>
     </View>
@@ -92,7 +93,7 @@ function DropdownMenuDemo() {
           testID="demo-splitbutton-dropdown"
         />
       </Row>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         Press the chevron to open the attached menu. Last pick: {last()}
       </Text>
     </View>
@@ -112,7 +113,7 @@ function TextOnlyDemo() {
           testID="demo-splitbutton-text-only"
         />
       </Row>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Action pressed: {actions()}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Action pressed: {actions()}</Text>
     </View>
   );
 }
@@ -131,10 +132,10 @@ function IconOnlyDemo() {
           testID="demo-splitbutton-icon"
         />
       </Row>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         The leading action is icon-only; the trailing chevron still opens the menu.
       </Text>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Action pressed: {actions()}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Action pressed: {actions()}</Text>
     </View>
   );
 }
@@ -160,7 +161,7 @@ function SizesDemo() {
         {button("lg")}
       </Row>
       <Row>{button("xl")}</Row>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Last size action: {last()}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Last size action: {last()}</Text>
     </View>
   );
 }

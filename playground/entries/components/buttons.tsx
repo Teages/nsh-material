@@ -12,6 +12,7 @@ import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   BUTTON_TOKENS,
   defineMaterialTheme,
@@ -40,7 +41,7 @@ function variantDemo(variant: ButtonVariant, label: string, testID: string) {
             onPress={() => pressed.update((n) => n + 1)}
           />
         </Row>
-        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
+        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
       </View>
     );
   };
@@ -61,7 +62,7 @@ function SquareShapeDemo() {
         <Button variant="tonal" shape="square" label="Square tonal" testID="demo-buttons-square-tonal" />
         <Button variant="outlined" shape="square" label="Square outlined" testID="demo-buttons-square-outlined" />
       </Row>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         Square uses each size's per-size corner token instead of the resting pill.
       </Text>
     </View>
@@ -82,7 +83,7 @@ function AnimatedShapeDemo() {
           onPress={() => pressed.update((n) => n + 1)}
         />
       </Row>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         Pressed: {pressed()} — holding the button morphed its corners to the pressed shape.
       </Text>
     </View>
@@ -104,7 +105,7 @@ function SizesDemo() {
         <Button size="lg" variant="filled" label="L" testID="demo-buttons-size-lg" onPress={pick("L")} />
         <Button size="xl" variant="filled" label="XL" testID="demo-buttons-size-xl" onPress={pick("XL")} />
       </Row>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Last size pressed: {last()}</Text>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Last size pressed: {last()}</Text>
     </View>
   );
 }
@@ -131,7 +132,7 @@ function WithIconDemo() {
         />
         <Button variant="outlined" label="Disabled" icon="check" disabled />
       </Row>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Icon buttons pressed: {pressed()}</Text>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Icon buttons pressed: {pressed()}</Text>
     </View>
   );
 }
@@ -160,10 +161,10 @@ function toggleDemo(variant: Exclude<ButtonVariant, "text">, label: string, test
             testID={`${testID}-selected`}
           />
         </Row>
-        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
           The resting selected twin shows the other toggle state.
         </Text>
-        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
           {label} toggle: {selected() ? "selected" : "unselected"} — selecting swaps the toggle colors and squares the resting corners.
         </Text>
       </View>
@@ -208,7 +209,7 @@ function ToggleWithIconDemo() {
           testID="demo-buttons-toggle-icon-outlined"
         />
       </Row>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         One shared state across the styles: {selected() ? "selected" : "unselected"}.
       </Text>
     </View>
@@ -240,7 +241,7 @@ function ToggleSizesDemo() {
           />
         ))}
       </Row>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         All five sizes share one state: {selected() ? "selected" : "unselected"} — each morphs to its own selected corner.
       </Text>
     </View>
@@ -281,7 +282,7 @@ function CompTokenOverrideDemo() {
           <Button variant="filled" label="Overridden" testID="demo-comp-override-themed" />
         </compOverrideTheme.Provider>
       </Row>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         Both filled Buttons render in the same scheme; the right one sits in a
         registered provider overriding md.comp.button.filled.container.color
         and label-text.color.

@@ -13,6 +13,7 @@
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Icon,
   IconButton,
   NavigationRail,
@@ -65,10 +66,10 @@ function railDemo(props: {
             testID={props.testID}
           />
           <View style={{backgroundColor: md.sys.color.surfaceContainerLow()}} class="flex-1 items-center justify-center">
-            <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>{labelOf(value())} panel</Text>
+            <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>{labelOf(value())} panel</Text>
           </View>
         </View>
-        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
+        <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
       </View>
     );
   };
@@ -109,7 +110,7 @@ function DismissibleModalDemo() {
             testID="demo-rail-dismissible-menu"
             onPress={() => open.set(true)}
           />
-          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>{labelOf(value())} panel</Text>
+          <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>{labelOf(value())} panel</Text>
         </View>
         <NavigationRail
           items={RAIL_ITEMS}
@@ -121,7 +122,7 @@ function DismissibleModalDemo() {
           testID="demo-rail-dismissible"
         />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
     </View>
   );
 }
@@ -153,10 +154,10 @@ function ResponsiveDemo() {
             testID="demo-rail-responsive-menu"
             onPress={() => open.set(true)}
           />
-          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>{labelOf(value())} panel</Text>
+          <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>{labelOf(value())} panel</Text>
         </View>
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
     </View>
   );
 }

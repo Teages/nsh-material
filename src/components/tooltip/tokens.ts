@@ -16,7 +16,7 @@
  *   md.comp.plain-tooltip.supporting-text.type        (the composite TextStyle)
  *
  * All 9 hub rows are published. The five supporting-text COLUMN rows reference
- * the `md.sys.type.bodySmall` row scope-aware; the `type` TYPOGRAPHY row is the
+ * the `md.sys.typescale.bodySmall` row scope-aware; the `type` TYPOGRAPHY row is the
  * hub's own aggregate of those columns (`font name: …font, font weight:
  * …weight, …`), so it is COMPOSED from them at read time: a themed override of
  * `supportingText.size`/`weight`/`lineHeight`/`tracking`/`font` reaches the
@@ -54,7 +54,7 @@
  * current set on both sides, so it is not a legacy delta here.
  *
  * `md.comp.plain-tooltip.supporting-text.font` has no value in this repo's sys
- * snapshot: `md.sys.type` rows carry size / line-height / weight / tracking
+ * snapshot: `md.sys.typescale` rows carry size / line-height / weight / tracking
  * only (no font family; the host platform's default font is used), so the leaf
  * is `null` and recorded in ./tokens.json's `naming.fallbacks`.
  *
@@ -72,6 +72,7 @@ import type {
   TypeColumnNodes,
 } from "../../foundation/component-tokens";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
+import { typeStyleFrom } from "../../foundation/theme";
 import type { CornerToken } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
@@ -79,7 +80,7 @@ import type { TextStyle } from "nsh";
  * composite `type` the renderer consumes. */
 export interface TooltipSupportingTextTokenContract {
   color: AnimatedColor;
-  /** null: this repo's sys.type rows carry no font-family value. */
+  /** null: no published family column. */
   font: string | null;
   lineHeight: number;
   size: number;
@@ -102,14 +103,14 @@ export interface TooltipTokenContract {
 const supportingColumns = (comp: unknown) =>
   (comp as { supportingText: TypeColumnNodes }).supportingText;
 
-/** One field of `md.sys.type.bodySmall`, read in the scope that consumes the
- * tooltip (so a themed typescale override reaches the leaf). Each is written
- * separately so the derivation's value type stays the leaf's declared type. */
-const lineHeight = () => derive((md) => md.sys.type.bodySmall().lineHeight as number);
-const size = () => derive((md) => md.sys.type.bodySmall().fontSize as number);
-const tracking = () => derive((md) => md.sys.type.bodySmall().letterSpacing as number);
-const weight = () =>
-  derive((md) => md.sys.type.bodySmall().fontWeight as NonNullable<TextStyle["fontWeight"]>);
+/** One field of the canonical `md.sys.typescale.bodySmall` row, read in the
+ * scope that consumes the tooltip (so a themed typescale override reaches the
+ * leaf). Each is written separately so the derivation's value type stays the
+ * leaf's declared type. */
+const lineHeight = () => derive((md) => md.sys.typescale.bodySmall.lineHeight());
+const size = () => derive((md) => md.sys.typescale.bodySmall.size());
+const tracking = () => derive((md) => md.sys.typescale.bodySmall.tracking());
+const weight = () => derive((md) => md.sys.typescale.bodySmall.weight());
 
 /** `md.comp.plain-tooltip.*` — the plain Tooltip's token definitions, CHECKED
  * against the contract above. */
@@ -123,7 +124,7 @@ export const TOOLTIP_TOKENS: ComponentDefaults<TooltipTokenContract> = {
   supportingText: {
     // md.comp.plain-tooltip.supporting-text.color.
     color: (md) => md.sys.color.inverseOnSurface,
-    // No font family in sys.type (recorded fallback).
+    // No published family column; the aggregate's base carries the ref slot.
     font: null,
     lineHeight: lineHeight(),
     size: size(),
@@ -132,7 +133,7 @@ export const TOOLTIP_TOKENS: ComponentDefaults<TooltipTokenContract> = {
     // md.comp.plain-tooltip.supporting-text.type — the hub's aggregate of the
     // five columns above.
     type: derive((md, comp) =>
-      textStyleFromColumns(md.sys.type.bodySmall(), supportingColumns(comp)),
+      textStyleFromColumns(typeStyleFrom(md, "bodySmall"), supportingColumns(comp)),
     ),
   },
 };

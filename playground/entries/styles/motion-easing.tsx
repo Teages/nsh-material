@@ -13,6 +13,7 @@ import { Animated, cleanup, createAnimatedValue, signal, Text, View } from "nsh"
 import type { CompositeAnimation, Easing } from "nsh";
 
 import {
+  typeStyleFrom,
   DURATION,
   EASING_EMPHASIZED,
   EASING_EMPHASIZED_ACCELERATE,
@@ -59,12 +60,12 @@ function EasingRow(props: {
     <View class="w-full flex-col gap-1">
       <View class="w-full flex-row items-center gap-3">
         <View class="w-32 flex-col">
-          <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>
+          <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}>
             {props.label}
           </Text>
           <Text
             class="opacity-60"
-            style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+            style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
           >
             {props.detail}
           </Text>
@@ -89,7 +90,7 @@ function EasingRow(props: {
           />
         </View>
         <View class="w-24">
-          <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
             {`${props.label} runs: ${runs()}`}
           </Text>
         </View>
@@ -204,7 +205,7 @@ function DurationTokensDemo() {
           />
         )}
       </Each>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         {`Last run: ${last()} · ${DURATION[last()]} ms`}
       </Text>
     </View>

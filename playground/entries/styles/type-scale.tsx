@@ -2,13 +2,13 @@
  * Type scale — catalog entry.
  *
  * Every one of the 15 baseline roles renders its specimen with the live
- * `md.sys.type.*` style (size, line height, weight and tracking) — the same
+ * `typeStyleFrom(md, role)` style (size, line height, weight and tracking) — the same
  * token tree the components read, so the page cannot drift from the token data.
  */
 
 import { Text, View } from "nsh";
 
-import { useMaterialTheme, type TypeRole } from "../../../src";
+import { typeStyleFrom, useMaterialTheme, type TypeRole } from "../../../src";
 import type { Entry } from "../../model";
 
 const ROWS: { label: string; role: TypeRole }[] = [
@@ -36,11 +36,11 @@ function TypeScaleDemo() {
       <Each of={ROWS} key={(row) => row.role}>
         {(row) => (
           <View class="flex-col">
-            <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+            <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
               {row().label}
             </Text>
             <Text
-              style={{ ...md.sys.type[row().role](), color: md.sys.color.onSurface() }}
+              style={{ ...typeStyleFrom(md, row().role), color: md.sys.color.onSurface() }}
               numberOfLines={1}
             >
               Material you

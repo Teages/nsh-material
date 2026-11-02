@@ -19,7 +19,7 @@
  *   md.comp.badge.large.label-text.type        (the composite TextStyle)
  *
  * All 13 hub rows are published. The label-text COLUMN rows reference the
- * `md.sys.type.labelSmall` row scope-aware; the `type` TYPOGRAPHY row is the
+ * `md.sys.typescale.labelSmall` row scope-aware; the `type` TYPOGRAPHY row is the
  * hub's own aggregate of those columns (`font name: …font, font weight:
  * …weight, …`), so it is COMPOSED from them at read time: a themed override of
  * `labelText.size`/`weight`/`lineHeight`/`tracking`/`font` reaches the exact
@@ -39,7 +39,7 @@
  * - the label-text type rows = `md.sys.typescale.label-small`.
  *
  * `md.comp.badge.large.label-text.font` has no value in this repo's sys
- * snapshot: `md.sys.type` rows carry size / line-height / weight / tracking
+ * snapshot: `md.sys.typescale` rows carry size / line-height / weight / tracking
  * only (no font family; the host platform's default font is used), so the
  * leaf is `null` and recorded in ./tokens.json's `naming.fallbacks`.
  *
@@ -60,6 +60,7 @@ import type {
   TypeColumnNodes,
 } from "../../foundation/component-tokens";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
+import { typeStyleFrom } from "../../foundation/theme";
 import type { CornerToken, TypeRole } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 import data from "./tokens.json";
@@ -79,7 +80,7 @@ const BADGE = (data as unknown as { badge: BadgeData }).badge;
  * composite `type` the renderer consumes. */
 export interface BadgeLabelTextTokenContract {
   color: AnimatedColor;
-  /** null: this repo's sys.type rows carry no font-family value. */
+  /** null: no published family column. */
   font: string | null;
   lineHeight: number;
   size: number;
@@ -101,17 +102,14 @@ export interface BadgeTokenContract {
   };
 }
 
-/** One field of `md.sys.type.labelSmall`, read in the scope that consumes the
- * badge (so a themed typescale override reaches the leaf). Each is written
- * separately so the derivation's value type stays the leaf's declared type. */
-const labelLineHeight = () =>
-  derive((md) => md.sys.type.labelSmall().lineHeight as number);
-const labelSize = () =>
-  derive((md) => md.sys.type.labelSmall().fontSize as number);
-const labelTracking = () =>
-  derive((md) => md.sys.type.labelSmall().letterSpacing as number);
-const labelWeight = () =>
-  derive((md) => md.sys.type.labelSmall().fontWeight as NonNullable<TextStyle["fontWeight"]>);
+/** One field of the canonical `md.sys.typescale.labelSmall` row, read in the
+ * scope that consumes the badge (so a themed typescale override reaches the
+ * leaf). Each is written separately so the derivation's value type stays the
+ * leaf's declared type. */
+const labelLineHeight = () => derive((md) => md.sys.typescale.labelSmall.lineHeight());
+const labelSize = () => derive((md) => md.sys.typescale.labelSmall.size());
+const labelTracking = () => derive((md) => md.sys.typescale.labelSmall.tracking());
+const labelWeight = () => derive((md) => md.sys.typescale.labelSmall.weight());
 
 /** The five hub columns, read from THIS badge's own resolved tree so the
  * `type` aggregate follows a column override in the same scope. */
@@ -130,14 +128,14 @@ export const BADGE_TOKENS: ComponentDefaults<BadgeTokenContract> = {
     size: BADGE.geometry.large.size,
     labelText: {
       color: (md) => md.sys.color.onError,
-      // No font family in sys.type (recorded fallback).
+      // No published family column; the aggregate's base carries the ref slot.
       font: null,
       lineHeight: labelLineHeight(),
       size: labelSize(),
       tracking: labelTracking(),
       weight: labelWeight(),
       type: derive((md, comp) =>
-        textStyleFromColumns(md.sys.type.labelSmall(), labelColumns(comp)),
+        textStyleFromColumns(typeStyleFrom(md, "labelSmall"), labelColumns(comp)),
       ),
     },
   },

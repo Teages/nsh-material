@@ -14,6 +14,7 @@
 import { computed, mount, signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   type ColorScheme,
   Button,
   createColorScheme,
@@ -71,7 +72,7 @@ function Tail() {
 
 function TypeAndShape() {
   const md = useMaterialTheme();
-  const body = md.sys.type.bodyLarge();
+  const body = typeStyleFrom(md, "bodyLarge");
   return (
     <View class="flex-col">
       <Text testID="fx-type-text" style={body}>{`type ${body.fontSize}`}</Text>
@@ -80,9 +81,9 @@ function TypeAndShape() {
   );
 }
 
-/** A `{ light, dark }` color assignment and a per-FIELD `sys.type` override,
- * in one provider: an appearance switch tracks the pair, and the type
- * fragment merges over the baseline instead of replacing it. */
+/** A `{ light, dark }` color assignment and a per-COLUMN `sys.typescale`
+ * override in one provider: an appearance switch tracks the pair, and the
+ * column reaches the `typeStyleFrom` aggregate instead of replacing the row. */
 function PairAndType() {
   const md = useMaterialTheme();
   return (
@@ -90,7 +91,7 @@ function PairAndType() {
       <Text testID="fx-pair-text" style={{ color: md.sys.color.primary() }}>
         {`pair ${md.sys.color.primary()}`}
       </Text>
-      <Text testID="fx-type-field">{`type field ${md.sys.type.bodyLarge().fontWeight}/${md.sys.type.bodyLarge().fontSize}`}</Text>
+      <Text testID="fx-type-field">{`type field ${typeStyleFrom(md, "bodyLarge").fontWeight}/${typeStyleFrom(md, "bodyLarge").fontSize}`}</Text>
     </View>
   );
 }
@@ -124,7 +125,7 @@ function App() {
           overrides={{
             sys: {
               color: { primary: { light: "#112233", dark: "#445566" } },
-              type: { bodyLarge: { fontWeight: 700 } },
+              typescale: { bodyLarge: { weight: 700 } },
             },
           }}
         >

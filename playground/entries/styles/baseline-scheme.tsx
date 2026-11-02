@@ -10,7 +10,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { ROLE_NAMES, useMaterialTheme, type RoleName } from "../../../src";
+import { typeStyleFrom, ROLE_NAMES, useMaterialTheme, type RoleName } from "../../../src";
 import type { Entry } from "../../model";
 
 type Swatch = { role: RoleName; token: string };
@@ -49,7 +49,7 @@ function PaletteDemo() {
                 }}
               />
               <Text
-                style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+                style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
                 numberOfLines={1}
               >
                 {entry().role}
@@ -58,13 +58,13 @@ function PaletteDemo() {
           )}
         </Each>
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         {selected() === null
           ? `${PALETTE.length} baseline color roles. Press one to read its live hex value.`
           : `Selected: ${selected()!.token}`}
       </Text>
       <If when={selected() !== null}>
-        <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
           {`Live value: ${md.sys.color[selected()!.role]()}`}
         </Text>
       </If>

@@ -7,7 +7,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Card, type CardVariant, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, Card, type CardVariant, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function CardVariantDemo(props: { variant: CardVariant; label: string }) {
@@ -18,8 +18,8 @@ function CardVariantDemo(props: { variant: CardVariant; label: string }) {
     <View class="w-full flex-col gap-3">
       <Card variant={props.variant} testID={`demo-card-${props.variant}-static`}>
         <View class="gap-1">
-          <Text style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>Static {props.label} card</Text>
-          <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface() }}>Static {props.label} card</Text>
+          <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
             A non-actionable surface for grouped content.
           </Text>
         </View>
@@ -30,14 +30,14 @@ function CardVariantDemo(props: { variant: CardVariant; label: string }) {
         testID={`demo-card-${props.variant}-clickable`}
       >
         <View class="gap-1">
-          <Text style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>Clickable {props.label} card</Text>
-          <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface() }}>Clickable {props.label} card</Text>
+          <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
             Pressable — with a real state layer on press.
           </Text>
         </View>
       </Card>
       <Text
-        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
         testID={`demo-card-${props.variant}-presses`}
       >
         Pressed {presses()} {presses() === 1 ? "time" : "times"}

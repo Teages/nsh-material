@@ -12,6 +12,7 @@
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   IconButton,
   List,
   ListExpandGroup,
@@ -121,7 +122,7 @@ function ClickableListDemo() {
         </Each>
       </List>
       <Text
-        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
         testID="demo-list-clickable-status">
         Last pressed: {pressed()}
       </Text>
@@ -157,12 +158,12 @@ function ChildActionListDemo() {
         />
       </List>
       <Text
-        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
         testID="demo-list-child-row-presses">
         Row pressed {rowPresses()} times
       </Text>
       <Text
-        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
         testID="demo-list-child-action-presses">
         Action pressed {actionPresses()} times
       </Text>
@@ -193,7 +194,7 @@ function SingleSelectionListDemo() {
         </Each>
       </List>
       <Text
-        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
         testID="demo-list-single-status">
         Selected: {selected()}
       </Text>
@@ -230,7 +231,7 @@ function MultiSelectionListDemo() {
         </Each>
       </List>
       <Text
-        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
         testID="demo-list-multi-status">
         {chosen().length} selected: {chosen().join(", ")}
       </Text>
@@ -292,7 +293,7 @@ function SegmentedExpansionListDemo() {
         </ListExpandGroup>
       </List>
       <Text
-        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
         testID="demo-list-expand-status">
         Folder {open() ? "open" : "closed"}
         {open() ? ` · last: ${picked()}` : ""}
@@ -333,7 +334,7 @@ function LongPressModeListDemo() {
     <View class="w-full flex-col gap-3">
       <If when={mode()}>
         <View class="flex-row items-center justify-between" testID="demo-list-mode-bar">
-          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
             {chosen().length} selected
           </Text>
           <IconButton
@@ -366,7 +367,7 @@ function LongPressModeListDemo() {
         </Each>
       </List>
       <Text
-        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
         testID="demo-list-mode-status">
         Mode {mode() ? "on" : "off"} · picked: {chosen().join(", ") || "none"} · last tapped:{" "}
         {tapped()}
@@ -397,7 +398,7 @@ function SwipeDismissListDemo() {
               background={
                 <View class="flex-row items-center" style={{ gap: 8 }}>
                   <Icon name="delete" size={20} color={md.sys.color.onSurfaceVariant()} />
-                  <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Dismiss</Text>
+                  <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Dismiss</Text>
                 </View>
               }
               onDismiss={(direction) => {
@@ -416,7 +417,7 @@ function SwipeDismissListDemo() {
         </Each>
       </List>
       <Text
-        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
         testID="demo-list-swipe-status">
         {rows().length} left · last dismissed: {dismissed()}
       </Text>

@@ -14,6 +14,7 @@
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   BASELINE_COLOR,
   MaterialThemeProvider,
   ROLE_NAMES,
@@ -117,12 +118,12 @@ function SchemeColumnBody(props: {
   return (
     <View class="flex-1 flex-col gap-2">
       <View class="flex-col">
-        <Text style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}>
+        <Text style={{ ...typeStyleFrom(md, "titleSmall"), color: md.sys.color.onSurface() }}>
           {props.scheme.label}
         </Text>
         <Text
           style={{
-            ...md.sys.type.labelSmall(),
+            ...typeStyleFrom(md, "labelSmall"),
             color: md.sys.color.onSurfaceVariant(),
             opacity: 0.6,
           }}
@@ -163,14 +164,14 @@ function SchemeColumnBody(props: {
               />
               <View class="flex-1 flex-col">
                 <Text
-                  style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurface() }}
+                  style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurface() }}
                   numberOfLines={1}
                 >
                   {swatch().token}
                 </Text>
                 <Text
                   style={{
-                    ...md.sys.type.labelSmall(),
+                    ...typeStyleFrom(md, "labelSmall"),
                     color: md.sys.color.onSurfaceVariant(),
                     opacity: 0.6,
                   }}
@@ -180,7 +181,7 @@ function SchemeColumnBody(props: {
                 </Text>
                 <Text
                   style={{
-                    ...md.sys.type.labelSmall(),
+                    ...typeStyleFrom(md, "labelSmall"),
                     color: md.sys.color.onSurfaceVariant(),
                     opacity: 0.6,
                   }}
@@ -218,7 +219,7 @@ function RoleSwatches(props: { tokens: Swatch[]; testID: string }) {
           )}
         </Each>
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         {selected() === null
           ? "Press a swatch to report its baseline scheme value. Both columns are explicit light/dark theme scopes fed by the library's fixed baseline data, so they stay fixed when the system appearance flips."
           : `Selected: ${selected()!.swatch.token} · ${selected()!.scheme} ${selected()!.value}`}

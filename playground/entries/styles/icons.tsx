@@ -10,7 +10,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Icon, useMaterialTheme, type IconName } from "../../../src";
+import { typeStyleFrom, Icon, useMaterialTheme, type IconName } from "../../../src";
 import type { Entry } from "../../model";
 
 /** Every name the `IconName` union accepts, in the union's order. */
@@ -77,7 +77,7 @@ function IconSetDemo() {
             >
               <Icon name={name()} size={28} color={md.sys.color.onSurfaceVariant()} />
               <Text
-                style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+                style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
                 numberOfLines={1}
               >
                 {name()}
@@ -86,7 +86,7 @@ function IconSetDemo() {
           )}
         </Each>
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         {selected() === null
           ? `${ICON_NAMES.length} procedural Canvas icons. Press one to inspect its name.`
           : `Selected icon: ${selected()}`}
@@ -106,12 +106,12 @@ function IconSizesDemo() {
           <View class="flex-row items-center gap-4">
             <View class="w-12">
               <Text
-                style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}
+                style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}
               >{`${size()} dp`}</Text>
             </View>
             <Icon name="star" size={size()} color={md.sys.color.primary()} />
             <Icon name="favorite" size={size()} color={md.sys.color.tertiary()} />
-            <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+            <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
               Drawn on the 24-unit grid and scaled
             </Text>
           </View>

@@ -12,6 +12,7 @@
 import { Scroll, signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   DockedToolbar,
   Fab,
@@ -70,10 +71,10 @@ function expandableDemo(direction: "horizontal" | "vertical") {
             testID={`${testID}-toggle`}
           />
         </View>
-        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+        <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
           Expanded: {expanded() ? "yes" : "no"}
         </Text>
-        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+        <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
           Selected: {labelOf(value())}
         </Text>
       </View>
@@ -106,7 +107,7 @@ function WithFabDemo() {
           testID="demo-toolbar-with-fab-fab"
         />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(value())} · FAB pressed: {presses()}
       </Text>
     </View>
@@ -128,7 +129,7 @@ function CenteredWithFabDemo() {
         />
         <Fab size="small" icon="add" accessibilityLabel="Create" testID="demo-toolbar-centered-fab" />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
     </View>
   );
 }
@@ -178,7 +179,7 @@ function overflowingDemo(direction: "horizontal" | "vertical") {
             testID={testID}
           />
         </View>
-        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+        <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
           Hidden behind overflow: {hidden()} · Selected: {labelOf(value())}
         </Text>
       </View>
@@ -220,7 +221,7 @@ function scrollableDemo(direction: "horizontal" | "vertical") {
             testID={testID}
           />
         </View>
-        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+        <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
           Selected: {labelOf(value())} — drag the toolbar to reveal more
         </Text>
       </View>
@@ -246,7 +247,7 @@ function DockedSimpleDemo() {
           testID="demo-docked-simple"
         />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(value())}
       </Text>
     </View>
@@ -280,7 +281,7 @@ function DockedWithFabDemo() {
           testID="demo-docked-fab"
         />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(value())} · FAB pressed: {presses()}
       </Text>
     </View>
@@ -302,7 +303,7 @@ function DockedOverflowDemo() {
           testID="demo-docked-overflow"
         />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         Hidden behind overflow: {hidden()} · Selected: {labelOf(value())}
       </Text>
     </View>
@@ -322,7 +323,7 @@ function DockedExitAlwaysDemo() {
           testID="demo-docked-exit-scroll"
         >
           <View style={{height: 600, backgroundColor: md.sys.color.surfaceContainerLow()}} class="p-4">
-            <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+            <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
               Scroll down to hide the docked bar, scroll back up to re-enter it.
             </Text>
           </View>
@@ -335,7 +336,7 @@ function DockedExitAlwaysDemo() {
           testID="demo-docked-exit"
         />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         Docked bar: {visible() ? "visible" : "hidden"}
       </Text>
     </View>
@@ -374,7 +375,7 @@ function DockedArrangementsDemo() {
           testID="demo-docked-arrange-end"
         />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(value())} — start, center, end
       </Text>
     </View>
@@ -395,7 +396,7 @@ function DockedVibrantDemo() {
           testID="demo-docked-vibrant"
         />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(value())}
       </Text>
     </View>

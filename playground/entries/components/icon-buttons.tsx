@@ -13,6 +13,7 @@
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   IconButton,
   type IconButtonSize,
   type IconButtonVariant,
@@ -38,7 +39,7 @@ function variantDemo(variant: IconButtonVariant, label: string, testID: string) 
           />
           <IconButton variant={variant} disabled icon="favorite" accessibilityLabel={`${label} disabled`} />
         </View>
-        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
           {label}: unselected, selected, disabled.
         </Text>
       </View>
@@ -64,7 +65,7 @@ function widthDemo(width: IconButtonWidth, caption: string, testID: string) {
           <IconButton variant="filled" size="md" width={width} icon="favorite" accessibilityLabel={`${caption} medium`} />
           <IconButton variant="filled" size="lg" width={width} icon="favorite" accessibilityLabel={`${caption} large`} />
         </View>
-        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>{caption}</Text>
+        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>{caption}</Text>
       </View>
     );
   };
@@ -97,7 +98,7 @@ function sizeDemo(size: IconButtonSize, caption: string, testID: string) {
           <IconButton variant="filled" size={size} icon="favorite" accessibilityLabel={`${caption} unselected`} testID={testID} />
           <IconButton variant="filled" size={size} selected icon="favorite" accessibilityLabel={`${caption} selected`} testID={`${testID}-selected`} />
         </View>
-        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>{caption}</Text>
+        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>{caption}</Text>
       </View>
     );
   };
@@ -148,7 +149,7 @@ function ToggleVersionsDemo() {
           testID="demo-iconbutton-toggle-outlined"
         />
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         Shared state: {selected() ? "selected" : "not selected"} — one toggle per style.
       </Text>
     </View>
@@ -162,7 +163,7 @@ function SizeSDemo() {
       <View class="flex-row flex-wrap items-center gap-3">
         <IconButton variant="filled" icon="add" accessibilityLabel="Add" testID="demo-iconbutton-size-s" />
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         The 40dp small container (S) — the default size.
       </Text>
     </View>
@@ -184,7 +185,7 @@ function AnimatedShapeDemo() {
           testID="demo-iconbutton-animated-shape"
         />
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         Select to morph the rest shape; pressing morphs it too.
       </Text>
     </View>

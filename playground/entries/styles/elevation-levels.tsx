@@ -9,7 +9,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { elevationStyle, useMaterialTheme, type ElevationLevel, type RoleName } from "../../../src";
+import { typeStyleFrom, elevationStyle, useMaterialTheme, type ElevationLevel, type RoleName } from "../../../src";
 import type { Entry } from "../../model";
 
 const LEVELS: { level: ElevationLevel; n: number; dp: number }[] = [
@@ -56,21 +56,21 @@ function LevelsDemo() {
                       : md.sys.color.surfaceContainer(),
                 }}
               >
-                <Text style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}>
+                <Text style={{ ...typeStyleFrom(md, "titleSmall"), color: md.sys.color.onSurface() }}>
                   L{row().n}
                 </Text>
               </View>
-              <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+              <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
                 {row().dp} dp
               </Text>
             </View>
           )}
         </Each>
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         {`Selected: level ${selected().n}`}
       </Text>
-      <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
         {selected().n === 0
           ? "0 dp · no shadow at rest"
           : `${selected().dp} dp · the box-shadow token from sys.elevation.levels`}
@@ -101,12 +101,12 @@ function SurfaceTonalDemo() {
                   backgroundColor: md.sys.color[row().role](),
                 }}
               >
-                <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>
+                <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}>
                   L{row().level}
                 </Text>
               </View>
               <Text
-                style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+                style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
                 numberOfLines={2}
               >
                 {row().label}
@@ -115,10 +115,10 @@ function SurfaceTonalDemo() {
           )}
         </Each>
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         {`Selected tonal level ${selected().level}`}
       </Text>
-      <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
         {selected().label}
       </Text>
     </View>

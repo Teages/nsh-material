@@ -11,6 +11,7 @@
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   Icon,
   IconButton,
@@ -34,7 +35,7 @@ function PlainDemo() {
           testID="demo-tooltip-like"
         />
       </Tooltip>
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}} testID="demo-tooltip-count">
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}} testID="demo-tooltip-count">
         {`${likes()} loves`}
       </Text>
     </View>
@@ -59,7 +60,7 @@ function PlainManualInvocationDemo() {
           testID="demo-tooltip-manual-toggle"
         />
       </View>
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>
         {open() ? "Tooltip is open" : "Tooltip is closed"}
       </Text>
     </View>
@@ -114,7 +115,7 @@ function RichDemo() {
           <Icon name="image" size={24} color={md.sys.color.onSurfaceVariant()} />
         </View>
       </RichTooltip>
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}} testID="demo-richtooltip-count">
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}} testID="demo-richtooltip-count">
         {`Undone ${undos()} times`}
       </Text>
     </View>
@@ -147,7 +148,7 @@ function RichManualInvocationDemo() {
           testID="demo-richtooltip-manual-toggle"
         />
       </View>
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>
         {open() ? "Tooltip is open" : "Tooltip is closed"}
       </Text>
     </View>
@@ -170,7 +171,7 @@ function RichWithCaretDemo() {
           <Icon name="image" size={24} color={md.sys.color.onSurfaceVariant()} />
         </View>
       </RichTooltip>
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}} testID="demo-richtooltip-caret-count">
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}} testID="demo-richtooltip-caret-count">
         {`Restored ${restores()} times`}
       </Text>
     </View>

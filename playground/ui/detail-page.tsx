@@ -14,7 +14,7 @@
 
 import { Scroll, Text, View } from "nsh";
 
-import { useMaterialTheme } from "../../src";
+import { typeStyleFrom, useMaterialTheme } from "../../src";
 import { computeStatus, coverageLabel, type Entry } from "../model";
 import { DemoPanel } from "./demo-panel";
 import { PagePlaceholder } from "./placeholder";
@@ -27,12 +27,12 @@ export function DetailPage(props: { entry: Entry }) {
     <Scroll class="flex-1" contentClass="p-4 gap-6" testID="detail-page">
       <View class="flex-col gap-2">
         <View class="flex-row flex-wrap items-center gap-2">
-          <Text style={{ ...md.sys.type.headlineMedium(), color: md.sys.color.onSurface() }}>
+          <Text style={{ ...typeStyleFrom(md, "headlineMedium"), color: md.sys.color.onSurface() }}>
             {props.entry.title}
           </Text>
           <StatusChip status={computeStatus(props.entry)} catalogOnly={props.entry.catalogOnly} />
         </View>
-        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
           {props.entry.description}
         </Text>
         <If when={props.entry.note}>
@@ -43,14 +43,14 @@ export function DetailPage(props: { entry: Entry }) {
               backgroundColor: md.sys.color.surfaceContainerHigh(),
             }}
           >
-            <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurface() }}>
+            <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurface() }}>
               {props.entry.note}
             </Text>
           </View>
         </If>
         <SpecRef spec={props.entry.spec} />
         <Text
-          style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
           testID="entry-coverage"
         >
           {coverageLabel(props.entry)}

@@ -134,10 +134,10 @@ describe("MaterialTheme values", () => {
     expect(app.spanStyle("id:fx-pair-text >> text:pair #112233").color).toBe("#112233ff");
   });
 
-  test("a sys.type assignment merges field by field", async () => {
+  test("a sys.typescale column reaches the aggregate row", async () => {
     const app = await open("../../playground/fixtures/material-theme.tsx", { clock: {} });
-    // bodyLarge.fontWeight is overridden; size still comes from the baseline
-    // fragment (that is the object rule: absent fields keep inheriting).
+    // bodyLarge.weight is overridden; size still comes from the canonical row
+    // (that is the object rule: absent columns keep inheriting).
     expect(app.texts()).toContain("type field 700/16");
   });
 
@@ -290,46 +290,40 @@ describe("MaterialTheme sys foundations", () => {
     expect(baseThemeFor(null).sys.state.focusIndicator.outerOffset()).toBeNull();
   });
 
-  test("sys.type is derived from the sys.typescale columns (one source)", () => {
-    // The legacy aggregate and the hub columns cannot disagree: both read the
-    // same row, and a column override reaches the aggregate in the scope.
+  test("typeStyleFrom aggregates the canonical sys.typescale columns (one source)", () => {
+    // The aggregate reads the SAME row the nodes expose: no second copy of the
+    // numbers, so a column override reaches both in the reading scope.
     const md = baseThemeFor(null);
-    expect(md.sys.type.bodyLarge().fontSize).toBe(md.sys.typescale.bodyLarge.size());
-    expect(md.sys.type.bodyLarge().fontWeight).toBe(md.sys.typescale.bodyLarge.weight());
-    expect(md.sys.type.bodyLarge().letterSpacing).toBe(md.sys.typescale.bodyLarge.tracking());
-    expect(md.sys.type.bodyLarge().lineHeight).toBe(md.sys.typescale.bodyLarge.lineHeight());
+    expect(typeStyleFrom(md, "bodyLarge").fontSize).toBe(md.sys.typescale.bodyLarge.size());
+    expect(typeStyleFrom(md, "bodyLarge").fontWeight).toBe(md.sys.typescale.bodyLarge.weight());
+    expect(typeStyleFrom(md, "bodyLarge").letterSpacing).toBe(
+      md.sys.typescale.bodyLarge.tracking(),
+    );
+    expect(typeStyleFrom(md, "bodyLarge").lineHeight).toBe(
+      md.sys.typescale.bodyLarge.lineHeight(),
+    );
     // No published family: the aggregate stays partial, not fontFamily: null.
-    expect(md.sys.type.bodyLarge().fontFamily).toBe(undefined);
+    expect(typeStyleFrom(md, "bodyLarge").fontFamily).toBe(undefined);
     const scoped = baseThemeFor(
       overrideScope({
         sys: { typescale: { bodyLarge: { size: 17, font: "Inter" } } },
       }),
     );
-    expect(scoped.sys.type.bodyLarge().fontSize).toBe(17);
-    expect(scoped.sys.type.bodyLarge().fontFamily).toBe("Inter");
+    expect(typeStyleFrom(scoped, "bodyLarge").fontSize).toBe(17);
+    expect(typeStyleFrom(scoped, "bodyLarge").fontFamily).toBe("Inter");
     // Sibling columns still inherit the data.
-    expect(scoped.sys.type.bodyLarge().fontWeight).toBe(400);
-    // A DIRECT sys.type assignment beats the typescale-derived value.
-    const direct = baseThemeFor(
-      overrideScope({
-        sys: {
-          typescale: { bodyLarge: { size: 17 } },
-          type: { bodyLarge: { fontSize: 21 } },
-        },
-      }),
-    );
-    expect(direct.sys.type.bodyLarge().fontSize).toBe(21);
-    expect(direct.sys.typescale.bodyLarge.size()).toBe(17);
+    expect(typeStyleFrom(scoped, "bodyLarge").fontWeight).toBe(400);
+    expect(scoped.sys.typescale.bodyLarge.size()).toBe(17);
+    expect(scoped.sys.typescale.bodyLarge.weight()).toBe(400);
   });
 
   test("a sys.typescale override reaches the rendered Button label", async () => {
     const app = await open("../../playground/fixtures/typescale-consumer.tsx", { clock: {} });
-    // The design-data labelLarge size, then the scoped override, then the
-    // direct sys.type assignment that outranks the derived row.
+    // The design-data labelLarge row, then the scoped override read by
+    // typeStyleFrom (the component-token aggregate) and by the probe.
     expect(app.spanStyle("id:ts-base >> text:base").fontSize).toBe(14);
     expect(app.spanStyle("id:ts-ov >> text:override").fontSize).toBe(19);
     expect(app.spanStyle("id:ts-ov >> text:override").fontWeight).toBe(700);
-    expect(app.spanStyle("id:ts-direct >> text:direct").fontSize).toBe(21);
     expect(app.texts()).toContain("probe 19/19");
   });
 
@@ -365,9 +359,7 @@ describe("MaterialTheme sys foundations", () => {
     expect(tokenPath(md.sys.typescale.emphasized.labelLarge.size)).toBe(
       "sys.typescale.emphasized.labelLarge.size",
     );
-    // The legacy baseline aggregate is unchanged, and typeStyleFrom reads
-    // whichever set the caller asks for.
-    expect(md.sys.type.labelLarge().fontWeight).toBe(500);
+    // typeStyleFrom reads whichever canonical set the caller asks for.
     expect(typeStyleFrom(md, "labelLarge").fontWeight).toBe(500);
     expect(typeStyleFrom(md, "labelLarge", "emphasized").fontWeight).toBe(700);
     const scoped = baseThemeFor(
@@ -603,7 +595,7 @@ describe("measurement and typeface chains", () => {
     expect(md.ref.typeface.plain()).toBe(null);
     expect(md.sys.typescale.bodyLarge.font()).toBe(null);
     expect(md.sys.typescale.displayLarge.font()).toBe(null);
-    expect(md.sys.type.bodyLarge().fontFamily).toBe(undefined);
+    expect(typeStyleFrom(md, "bodyLarge").fontFamily).toBe(undefined);
 
     // androidx TypeScaleTokens.kt: Display*, Headline* and TitleLarge are
     // TypefaceTokens.Brand; every other role (TitleMedium/Small, Body*, Label*)
@@ -635,12 +627,12 @@ describe("measurement and typeface chains", () => {
     for (const role of BRAND_ROLES) {
       expect(scoped.sys.typescale[role].font()).toBe("Brand Sans");
       expect(scoped.sys.typescale.emphasized[role].font()).toBe("Brand Sans");
-      expect(scoped.sys.type[role]().fontFamily).toBe("Brand Sans");
+      expect(typeStyleFrom(scoped, role).fontFamily).toBe("Brand Sans");
     }
     for (const role of PLAIN_ROLES) {
       expect(scoped.sys.typescale[role].font()).toBe("Plain Sans");
       expect(scoped.sys.typescale.emphasized[role].font()).toBe("Plain Sans");
-      expect(scoped.sys.type[role]().fontFamily).toBe("Plain Sans");
+      expect(typeStyleFrom(scoped, role).fontFamily).toBe("Plain Sans");
     }
 
     // A component token that aggregates a sys style follows the same slot:
@@ -651,13 +643,13 @@ describe("measurement and typeface chains", () => {
     const brandOnly = baseThemeFor(
       overrideScope({ ref: { typeface: { brand: "Only Brand" } } }),
     );
-    expect(brandOnly.sys.type.displayLarge().fontFamily).toBe("Only Brand");
-    expect(brandOnly.sys.type.bodyLarge().fontFamily).toBe(undefined);
+    expect(typeStyleFrom(brandOnly, "displayLarge").fontFamily).toBe("Only Brand");
+    expect(typeStyleFrom(brandOnly, "bodyLarge").fontFamily).toBe(undefined);
     const plainOnly = baseThemeFor(
       overrideScope({ ref: { typeface: { plain: "Only Plain" } } }),
     );
-    expect(plainOnly.sys.type.bodyLarge().fontFamily).toBe("Only Plain");
-    expect(plainOnly.sys.type.headlineSmall().fontFamily).toBe(undefined);
+    expect(typeStyleFrom(plainOnly, "bodyLarge").fontFamily).toBe("Only Plain");
+    expect(typeStyleFrom(plainOnly, "headlineSmall").fontFamily).toBe(undefined);
 
     // A direct sys.typescale.<role>.font assignment is more specific than the
     // reference chain and still wins — on a brand row and a plain row, in both
@@ -674,8 +666,8 @@ describe("measurement and typeface chains", () => {
         },
       }),
     );
-    expect(direct.sys.type.bodyLarge().fontFamily).toBe("Direct Plain");
-    expect(direct.sys.type.displayLarge().fontFamily).toBe("Direct Brand");
+    expect(typeStyleFrom(direct, "bodyLarge").fontFamily).toBe("Direct Plain");
+    expect(typeStyleFrom(direct, "displayLarge").fontFamily).toBe("Direct Brand");
     expect(direct.sys.typescale.labelLarge.font()).toBe("Ref Plain");
     expect(direct.sys.typescale.emphasized.headlineLarge.font()).toBe("Direct Emph");
     expect(direct.sys.typescale.emphasized.bodyLarge.font()).toBe("Ref Plain");

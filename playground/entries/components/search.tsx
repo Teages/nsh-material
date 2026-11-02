@@ -9,7 +9,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, Icon, List, ListItem, SearchBar, SearchView, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, Button, Icon, List, ListItem, SearchBar, SearchView, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 const PLANETS = [
@@ -52,7 +52,7 @@ function SearchBarDemo() {
           )}
         </Each>
       </List>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} testID="demo-search-bar-status">
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}} testID="demo-search-bar-status">
         {`${matches().length} of ${PLANETS.length} planets · ${picked()}`}
       </Text>
     </View>
@@ -71,7 +71,7 @@ function SearchViewDemo(props: { layout: "fullScreen" | "docked"; testID: string
   return (
     <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant()}} class="relative h-96 w-full overflow-hidden border">
       <View class="flex-1 flex-col items-center justify-center gap-3 px-4">
-        <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}} testID={`${props.testID}-status`}>
+        <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}} testID={`${props.testID}-status`}>
           {`${open() ? "Search view open" : "Search view closed"} · ${picked()}`}
         </Text>
         <Button
@@ -91,7 +91,7 @@ function SearchViewDemo(props: { layout: "fullScreen" | "docked"; testID: string
         results={
           <View class="flex-col">
             <If when={matches().length === 0}>
-              <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}} class="p-4">
+              <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}} class="p-4">
                 No planets match “{query()}”
               </Text>
             </If>

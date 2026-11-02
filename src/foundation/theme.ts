@@ -166,11 +166,10 @@ export type TypeSet = "baseline" | "emphasized";
 
 /** The full text style of a typescale role (size, line height, weight, tracking).
  *
- * This is the STATIC baseline read (the app's design data). A component that
- * must follow the reading scope uses [[typeStyleFrom]] instead: `md.sys.type`
- * is derived from the hub's `sys.typescale` columns in that scope, so a
- * theme override of `sys.typescale.<role>.size` (or a direct
- * `sys.type.<role>` assignment) reaches the rendered Text. */
+ * This is the STATIC baseline read (the app's design data), for code outside
+ * any scope. A component that must follow the reading scope uses
+ * [[typeStyleFrom]] instead, which aggregates the hub's `md.sys.typescale`
+ * columns in that scope. */
 export function typeStyle(r: TypeRole, set: TypeSet = "baseline"): TextStyle {
   const row = sys.type[set][r];
   return {
@@ -181,14 +180,20 @@ export function typeStyle(r: TypeRole, set: TypeSet = "baseline"): TextStyle {
   };
 }
 
-/** The typescale row of the READING scope, as a Text style (`md.sys.type.<role>`).
+/** The typescale row of the READING scope, as a Text style.
+ *
+ * This is the nsh-native aggregate over the canonical
+ * `md.sys.typescale.<role>.<column>` nodes: it reads the five columns from the
+ * scoped node (never a second copy of the numbers), then converts them to the
+ * `TextStyle` a `Text` spreads. `baseline` reads
+ * `md.sys.typescale.<role>`; `emphasized` reads
+ * `md.sys.typescale.emphasized.<role>`.
  *
  * Take the theme from `useMaterialTheme()` in the component body and call this
  * where the style is used (a JSX expression, a `computed()`, or a component
  * token's `derive` callback) — never in the body as a bare const, which would
- * freeze at mount. This is what makes a `sys.typescale`/`sys.type` override a
- * live token for non-token consumers (the typeStyle() callers).
- *
+ * freeze at mount. This is what makes a `sys.typescale` override a live token
+ * for every non-token consumer.
  */
 /** A typescale row (the hub's five columns) as a Text style fragment. One
  * conversion for the baseline and emphasized sets, so the two cannot drift. */
@@ -210,10 +215,9 @@ export function typescaleToTextStyle(row: {
 }
 
 /** The typescale row of the READING scope, as a Text style. `baseline` reads
- * `md.sys.type.<role>` (the derived aggregate); `emphasized` reads
- * `md.sys.typescale.emphasized.<role>.<column>` (the hub's emphasized set).
- * The emphasized set has no `md.sys.type` aggregate, so this helper is
- * its scope-aware accessor. */
+ * the canonical `md.sys.typescale.<role>` row; `emphasized` reads the hub's
+ * `md.sys.typescale.emphasized.<role>` branch. Both go through the SAME
+ * `typescaleToTextStyle` conversion, so the two sets cannot drift. */
 export function typeStyleFrom(
   md: BaseTheme,
   r: TypeRole,
@@ -221,7 +225,7 @@ export function typeStyleFrom(
 ): TextStyle {
   return set === "emphasized"
     ? typescaleToTextStyle(md.sys.typescale.emphasized[r]())
-    : md.sys.type[r]();
+    : typescaleToTextStyle(md.sys.typescale[r]());
 }
 
 /** A spring from the motion physics system (mass normalized to 1). */

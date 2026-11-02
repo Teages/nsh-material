@@ -6,7 +6,7 @@
  * button) or an explicit DERIVATION
  * (`derive((md) => withAlpha(md.sys.color.onSurface(), 0.38))` → the disabled
  * content), and every non-color value is an nsh-native literal or a live
- * reference (`md.sys.shape.corner.*`, `md.sys.type.*`, `md.sys.motion.*`).
+ * reference (`md.sys.shape.corner.*`, `md.sys.typescale.*`, `md.sys.motion.*`).
  *
  * ## Two token groups
  *
@@ -88,12 +88,14 @@
 import type { TextStyle } from "nsh";
 
 import type { ButtonSize, ButtonVariant } from "./index";
+import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
 import type { BaseTheme, ElevationRow, TokenNode } from "../../foundation/material-theme";
+import { typeStyleFrom } from "../../foundation/theme";
 import type {
   CornerToken,
   ElevationLevel,
@@ -166,7 +168,7 @@ export const BUTTON_SIZE_TOKENS: Readonly<Record<ButtonSize, ButtonSizeToken>> =
  *   `borderRadius` numbers in pt, so the nsh style channel consumes them
  *   directly (a named `md.sys.shape.corner.*` default stays a reference, so a
  *   theme override of the sys corner still reaches the button).
- * - `labelText` is the full nsh `TextStyle` fragment (`md.sys.type.<role>`).
+ * - `labelText` is the full nsh `TextStyle` aggregate (`typeStyleFrom(md, role)`).
  * - `pressed.container.cornerSize.motion.spring.*` keeps the SPEC's damping
  *   FRACTION (androidx convention); `springTransition`/`springConfig` convert
  *   it to the channel nsh needs.
@@ -251,7 +253,7 @@ function sizeTokens(size: ButtonSize): ComponentDefaults<ButtonSizeTokenContract
     iconLabelSpace: s.iconLabelSpace,
     leadingSpace: s.leadingSpace,
     trailingSpace: s.trailingSpace,
-    labelText: (md) => md.sys.type[s.typeRole],
+    labelText: derive((md) => typeStyleFrom(md, s.typeRole)),
   };
 }
 

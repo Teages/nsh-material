@@ -12,6 +12,7 @@ import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   AutocompleteField,
   Button,
   ExposedDropdown,
@@ -27,7 +28,7 @@ function Caption(props: { testID?: string; children?: JSX.Element }) {
   const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         {props.children}
       </Text>
     </View>
@@ -47,7 +48,7 @@ function BasicMenuDemo() {
       }}
     >
       <View class="flex-col items-start gap-3 p-4">
-        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>Sort by: {pick()}</Text>
+        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>Sort by: {pick()}</Text>
         <View class="relative">
           <Button
             variant="outlined"
@@ -104,7 +105,7 @@ function GroupedMenuDemo() {
       }}
     >
       <View class="flex-col items-start gap-3 p-4">
-        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>Last action: {pick()}</Text>
+        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>Last action: {pick()}</Text>
         <View class="relative">
           <Button
             variant="tonal"
@@ -180,7 +181,7 @@ function CascadingMenuDemo() {
       }}
     >
       <View class="flex-col items-start gap-3 p-4">
-        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>Line spacing: {pick()}</Text>
+        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>Line spacing: {pick()}</Text>
         <View class="relative">
           <Button
             variant="outlined"
@@ -251,7 +252,7 @@ function ScrollableMenuDemo() {
       }}
     >
       <View class="flex-col items-start gap-3 p-4">
-        <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>Font: {pick()}</Text>
+        <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>Font: {pick()}</Text>
         <View class="relative">
           <Button
             variant="tonal"

@@ -13,6 +13,7 @@ import { Canvas, signal, Text, View } from "nsh";
 import type { CanvasRenderingContext2D } from "nsh";
 
 import {
+  typeStyleFrom,
   LOADING_INDICATOR_SHAPES,
   morphPolygonPoints,
   useMaterialTheme,
@@ -76,7 +77,7 @@ function ShapeMorphDemo() {
                   fillPoints(cx, points, md.sys.color.primary());
                 }}
               />
-              <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+              <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
                 {`t = ${t()}`}
               </Text>
             </View>
@@ -98,17 +99,17 @@ function ShapeMorphDemo() {
                     : md.sys.color.surfaceContainerHigh(),
               }}
             >
-              <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurface() }}>
+              <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurface() }}>
                 {SHAPES[index()].name}
               </Text>
             </View>
           )}
         </Each>
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         {`Morphing Soft burst → ${SHAPES[target()].name}`}
       </Text>
-      <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
         Sampled at five progress steps on the shared-vertex grid.
       </Text>
     </View>

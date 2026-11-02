@@ -18,14 +18,14 @@
 import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
-import { Icon, Slider, SliderThumb, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, Icon, Slider, SliderThumb, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: JSX.Element }) {
   const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>{props.children}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>{props.children}</Text>
     </View>
   );
 }
@@ -35,7 +35,7 @@ function ContinuousSliderDemo() {
   const value = signal(50);
   return (
     <View class="w-full flex-col gap-3">
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Volume</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>Volume</Text>
       <Slider
         value={value()}
         min={0}
@@ -55,7 +55,7 @@ function DiscreteSliderDemo() {
   const value = signal(30);
   return (
     <View class="w-full flex-col gap-3">
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Brightness</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>Brightness</Text>
       <Slider
         value={value()}
         min={0}
@@ -79,7 +79,7 @@ function TrackIconInsetSliderDemo() {
   const value = signal(40);
   return (
     <View class="w-full flex-col gap-3">
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Inset icon</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>Inset icon</Text>
       <Slider
         value={value()}
         min={0}
@@ -102,7 +102,7 @@ function CustomThumbDemo() {
   const value = signal(40);
   return (
     <View class="w-full flex-col gap-3">
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Custom thumb</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>Custom thumb</Text>
       <Slider
         value={value()}
         min={0}
@@ -126,7 +126,7 @@ function CustomTrackAndThumbDemo() {
   const value = signal(60);
   return (
     <View class="w-full flex-col gap-3">
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Custom track and thumb</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>Custom track and thumb</Text>
       <Slider
         value={value()}
         min={0}
@@ -158,7 +158,7 @@ function TrackIconsBothEndsDemo() {
   const value = signal(40);
   return (
     <View class="w-full flex-col gap-3">
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Track icons at both ends</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>Track icons at both ends</Text>
       {/* The guidelines' own composition: plus/minus icons OUTSIDE the
           slider's ends ("icons or text can be added to the left and right
           of the slider"; accessibility: they may replace the end stops'
@@ -189,7 +189,7 @@ function TrackIconAtThumbDemo() {
   const value = signal(60);
   return (
     <View class="w-full flex-col gap-3">
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Track icon at the thumb</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>Track icon at the thumb</Text>
       <Slider
         value={value()}
         min={0}
@@ -221,7 +221,7 @@ function CenteredSliderDemo() {
   const value = signal(-20);
   return (
     <View class="w-full flex-col gap-3">
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Centered</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>Centered</Text>
       <Slider
         value={value()}
         min={-50}
@@ -244,7 +244,7 @@ function VerticalSliderDemo() {
   const value = signal(30);
   return (
     <View class="w-full flex-col gap-3">
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Vertical</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>Vertical</Text>
       <View class="flex-row items-center gap-4" style={{ height: 240 }}>
         <Slider
           value={value()}
@@ -257,7 +257,7 @@ function VerticalSliderDemo() {
           accessibilityLabel="Brightness"
           testID="demo-slider-vertical"
         />
-        <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>{value()}</Text>
+        <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>{value()}</Text>
       </View>
       <Caption testID="demo-slider-vertical-caption">
         Value: {value()} — zero at the bottom (the hub's vertical default); drag
@@ -272,7 +272,7 @@ function VerticalCenteredSliderDemo() {
   const value = signal(-25);
   return (
     <View class="w-full flex-col gap-3">
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Vertical centered</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>Vertical centered</Text>
       <View class="flex-row items-center gap-4" style={{ height: 240 }}>
         <Slider
           value={value()}
@@ -285,7 +285,7 @@ function VerticalCenteredSliderDemo() {
           accessibilityLabel="Vertical centered slider"
           testID="demo-slider-vertical-centered"
         />
-        <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>{value()}</Text>
+        <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>{value()}</Text>
       </View>
       <Caption testID="demo-slider-vertical-centered-caption">
         Value: {value()} — the vertical fill also grows from the middle.
@@ -299,7 +299,7 @@ function RangeSliderDemo() {
   const range = signal<[number, number]>([25, 75]);
   return (
     <View class="w-full flex-col gap-3">
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Price range</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>Price range</Text>
       <Slider
         value={range()[0]}
         value2={range()[1]}
@@ -321,7 +321,7 @@ function RangeStepsSliderDemo() {
   const range = signal<[number, number]>([20, 80]);
   return (
     <View class="w-full flex-col gap-3">
-      <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurface()}}>Budget range</Text>
+      <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurface()}}>Budget range</Text>
       <Slider
         value={range()[0]}
         value2={range()[1]}
@@ -350,7 +350,7 @@ function SizesSliderDemo() {
   return (
     <View class="w-full flex-col gap-4">
       <View class="flex-col gap-1">
-        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>XS</Text>
+        <Text style={{...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant()}}>XS</Text>
         <Slider
           value={xs()}
           size="xs"
@@ -360,7 +360,7 @@ function SizesSliderDemo() {
         />
       </View>
       <View class="flex-col gap-1">
-        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>S</Text>
+        <Text style={{...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant()}}>S</Text>
         <Slider
           value={s()}
           size="s"
@@ -370,7 +370,7 @@ function SizesSliderDemo() {
         />
       </View>
       <View class="flex-col gap-1">
-        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>M</Text>
+        <Text style={{...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant()}}>M</Text>
         <Slider
           value={m()}
           size="m"
@@ -380,7 +380,7 @@ function SizesSliderDemo() {
         />
       </View>
       <View class="flex-col gap-1">
-        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>L</Text>
+        <Text style={{...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant()}}>L</Text>
         <Slider
           value={l()}
           size="l"
@@ -390,7 +390,7 @@ function SizesSliderDemo() {
         />
       </View>
       <View class="flex-col gap-1">
-        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>XL</Text>
+        <Text style={{...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant()}}>XL</Text>
         <Slider
           value={xl()}
           size="xl"

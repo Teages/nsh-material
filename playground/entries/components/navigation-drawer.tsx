@@ -9,7 +9,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Button, NavigationDrawer, type NavigationDrawerItem, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, Button, NavigationDrawer, type NavigationDrawerItem, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 const DRAWER_ITEMS: NavigationDrawerItem[] = [
@@ -25,13 +25,13 @@ function labelOf(id: string) {
 
 function DrawerHeader() {
   const md = useMaterialTheme();
-  return <Text style={{...md.sys.type.titleLarge(), color: md.sys.color.onSurface()}}>Mail</Text>;
+  return <Text style={{...typeStyleFrom(md, "titleLarge"), color: md.sys.color.onSurface()}}>Mail</Text>;
 }
 
 function DrawerFooter() {
   const md = useMaterialTheme();
   return (
-    <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+    <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
       alex@mail.example · 12 unread
     </Text>
   );
@@ -63,10 +63,10 @@ function ModalDemo() {
           testID="demo-drawer-modal"
         />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} testID="demo-drawer-modal-selected">
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}} testID="demo-drawer-modal-selected">
         Selected: {labelOf(value())}
       </Text>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         The modal drawer stays open on select — tap the scrim to dismiss.
       </Text>
     </View>
@@ -89,12 +89,12 @@ function StandardDemo() {
           testID="demo-drawer-standard"
         />
         <View style={{backgroundColor: md.sys.color.surfaceContainerLow()}} class="flex-1 items-center justify-center">
-          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
+          <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>
             {labelOf(value())} panel
           </Text>
         </View>
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
     </View>
   );
 }
@@ -111,7 +111,7 @@ function DismissibleDemo() {
           onPress={() => open.update((v) => !v)}
           testID="demo-drawer-dismissible-toggle"
         />
-        <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}} class="flex-1">
+        <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}} class="flex-1">
           Dismissible: the dock gates on open — toggle it.
         </Text>
       </View>
@@ -126,7 +126,7 @@ function DismissibleDemo() {
           testID="demo-drawer-dismissible"
         />
         <View style={{backgroundColor: md.sys.color.surfaceContainerLow()}} class="flex-1 items-center justify-center">
-          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>
+          <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>
             {labelOf(value())} panel
           </Text>
         </View>

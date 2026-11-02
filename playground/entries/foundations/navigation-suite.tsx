@@ -9,6 +9,7 @@
 import { computed, signal, Text, View, windowSize } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   NavigationSuite,
   navigationSuitePresentation,
@@ -54,13 +55,13 @@ function ResponsiveDestinationsDemo() {
           style={{ backgroundColor: md.sys.color.surfaceContainerLowest() }}
         >
           <Text
-            style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}
+            style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface() }}
             testID="demo-nav-suite-mode"
           >
             {`Presentation: ${mode()}${pinned() ? " (pinned)" : ""}`}
           </Text>
           <Text
-            style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+            style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}
             testID="demo-nav-suite-selected"
           >
             {`Selected destination: ${selectedLabel()}`}
@@ -83,7 +84,7 @@ function ResponsiveDestinationsDemo() {
             onPress={() => pinned.update((value) => !value)}
             testID="demo-nav-suite-pin"
           />
-          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
             Compact windows present the destinations as a bottom navigation bar, medium windows as
             a navigation rail, and expanded windows as a permanent navigation drawer. Resize the
             window to watch the same four destinations swap presentation.

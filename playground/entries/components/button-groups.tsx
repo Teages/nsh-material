@@ -13,6 +13,7 @@
 import { computed, signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   ConnectedButtonGroup,
   type ButtonGroupOption,
@@ -52,7 +53,7 @@ function StandardGroupDemo() {
           onPress={() => pressed.update((n) => n + 1)}
         />
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
     </View>
   );
 }
@@ -69,7 +70,7 @@ function SingleSelectDemo() {
         onChange={(next) => value.set(next)}
         testID="demo-buttongroup-single"
       />
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Selected: {selected()}</Text>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Selected: {selected()}</Text>
     </View>
   );
 }
@@ -87,7 +88,7 @@ function MultiSelectDemo() {
         onChange={(next) => value.set(next)}
         testID="demo-buttongroup-multi"
       />
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Toggled: {selected()}</Text>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Toggled: {selected()}</Text>
     </View>
   );
 }
@@ -111,7 +112,7 @@ function CustomItemDemo() {
             content: (
               <View class="flex-row items-center gap-1">
                 <Icon name="share" size={20} />
-                <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>3</Text>
+                <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}>3</Text>
               </View>
             ),
           },
@@ -120,7 +121,7 @@ function CustomItemDemo() {
         onChange={(next) => value.set(next)}
         testID="demo-buttongroup-custom"
       />
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Selected: {selected()}</Text>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Selected: {selected()}</Text>
     </View>
   );
 }
@@ -154,7 +155,7 @@ function VerticalGroupDemo() {
           testID="demo-buttongroup-vertical-expand"
         />
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Selected: {selected()}</Text>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Selected: {selected()}</Text>
     </View>
   );
 }

@@ -28,7 +28,7 @@ import {
   type SectionId,
 } from "../model";
 import { entriesOf, groupsOf, sectionById } from "../registry";
-import { List, ListItem, useMaterialTheme } from "../../src";
+import { typeStyleFrom, List, ListItem, useMaterialTheme } from "../../src";
 import { StatusChip } from "./status-chip";
 
 /** The groups of a section that hold entries (P1: only Actions does). */
@@ -49,7 +49,7 @@ function EntryRow(props: {
       trailing={
         <View class="items-end gap-0.5">
           <Text
-            style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+            style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
             numberOfLines={1}
           >
             {coverageLabel(props.entry)}
@@ -74,11 +74,11 @@ export function IndexPage(props: {
   return (
     <Scroll class="flex-1" contentClass="p-4 gap-5" testID="index-page">
       <View class="flex-col gap-1">
-        <Text style={{ ...md.sys.type.headlineSmall(), color: md.sys.color.onSurface() }}>
+        <Text style={{ ...typeStyleFrom(md, "headlineSmall"), color: md.sys.color.onSurface() }}>
           {sectionById(props.section).title}
         </Text>
         <Text
-          style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
           testID="section-coverage"
         >
           {sectionCoverageLabel(entriesOf(props.section))}
@@ -86,7 +86,7 @@ export function IndexPage(props: {
       </View>
       {filledGroups(props.section).map((group) => (
         <View class="flex-col gap-1" testID={`group-${group.id}`}>
-          <Text style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}>
+          <Text style={{ ...typeStyleFrom(md, "titleSmall"), color: md.sys.color.onSurface() }}>
             {group.title}
           </Text>
           <List>
@@ -113,17 +113,17 @@ export function SectionOverview(props: { section: SectionId; onSelect: (id: stri
   return (
     <Scroll class="flex-1" contentClass="p-6 gap-4" testID="section-overview">
       <View class="flex-col gap-1">
-        <Text style={{ ...md.sys.type.headlineMedium(), color: md.sys.color.onSurface() }}>
+        <Text style={{ ...typeStyleFrom(md, "headlineMedium"), color: md.sys.color.onSurface() }}>
           {sectionById(props.section).title}
         </Text>
         <Text
-          style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}
           testID="overview-coverage"
         >
           {sectionCoverageLabel(entries)}
         </Text>
       </View>
-      <Text style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}>
+      <Text style={{ ...typeStyleFrom(md, "titleSmall"), color: md.sys.color.onSurface() }}>
         Incomplete entries
       </Text>
       <If when={missing.length > 0}>

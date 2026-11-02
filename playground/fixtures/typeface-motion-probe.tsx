@@ -2,8 +2,8 @@
  * Browser probe fixture for `tools/typeface-motion-probe.mjs`.
  *
  * Not part of the catalog. It mounts three REAL consumers next to one toggle:
- * - two Texts whose styles are `md.sys.type.displayLarge()` (brand slot) and
- *   `md.sys.type.bodyLarge()` (plain slot), forced to the same size so the
+ * - two Texts whose styles are `typeStyleFrom(md, "displayLarge")` (brand slot) and
+ *   `typeStyleFrom(md, "bodyLarge")` (plain slot), forced to the same size so the
  *   only difference is the family the token chain resolved;
  * - a FloatingToolbar, whose container style spreads
  *   `springTransition(springFrom(md, "fastSpatial"))` in its JSX.
@@ -17,7 +17,7 @@
 
 import { mount, signal, Text, View } from "nsh";
 
-import { FloatingToolbar, MaterialThemeProvider, useMaterialTheme } from "../../src";
+import { typeStyleFrom, FloatingToolbar, MaterialThemeProvider, useMaterialTheme } from "../../src";
 
 /** Installed on macOS/Windows and resolved by Chrome on Linux. */
 const BRAND_FAMILY = "Times New Roman";
@@ -29,13 +29,13 @@ function TypeProbe() {
     <View class="flex-col gap-3">
       <Text
         testID="probe-display"
-        style={{ ...md.sys.type.displayLarge(), fontSize: 20, lineHeight: 24, letterSpacing: 0 }}
+        style={{ ...typeStyleFrom(md, "displayLarge"), fontSize: 20, lineHeight: 24, letterSpacing: 0 }}
       >
         Typeface evidence
       </Text>
       <Text
         testID="probe-body"
-        style={{ ...md.sys.type.bodyLarge(), fontSize: 20, lineHeight: 24, letterSpacing: 0 }}
+        style={{ ...typeStyleFrom(md, "bodyLarge"), fontSize: 20, lineHeight: 24, letterSpacing: 0 }}
       >
         Typeface evidence
       </Text>

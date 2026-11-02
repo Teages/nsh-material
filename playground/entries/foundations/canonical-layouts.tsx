@@ -10,7 +10,7 @@
 
 import { computed, signal, Text, View, windowSize } from "nsh";
 
-import { Button, Card, type CardVariant, List, ListItem, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, Button, Card, type CardVariant, List, ListItem, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 type InboxItem = { id: string; title: string; supporting: string; body: string };
@@ -62,7 +62,7 @@ function ListDetailDemo() {
       >
         <Text
           class="px-2 pt-1"
-          style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurfaceVariant() }}
         >
           Mailboxes
         </Text>
@@ -81,13 +81,13 @@ function ListDetailDemo() {
       <Card variant="outlined" class="flex-1" testID="demo-canonical-detail-pane">
         <View class="flex-col gap-2">
           <Text
-            style={{ ...md.sys.type.titleLarge(), color: md.sys.color.onSurface() }}
+            style={{ ...typeStyleFrom(md, "titleLarge"), color: md.sys.color.onSurface() }}
             testID="demo-canonical-detail-title"
           >
             {current().title}
           </Text>
           <Text
-            style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+            style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}
             testID="demo-canonical-detail-body"
           >
             {current().body}
@@ -110,10 +110,10 @@ function SupportingPaneDemo() {
     <View class="w-full flex-row flex-wrap items-stretch gap-3">
       <Card variant="filled" class="flex-1" testID="demo-canonical-main-pane">
         <View class="flex-col gap-2">
-          <Text style={{ ...md.sys.type.titleLarge(), color: md.sys.color.onSurface() }}>
+          <Text style={{ ...typeStyleFrom(md, "titleLarge"), color: md.sys.color.onSurface() }}>
             Design tokens
           </Text>
-          <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
             The main pane carries the content people came for. The supporting pane keeps related
             actions and context beside it instead of hiding them behind a menu.
           </Text>
@@ -125,7 +125,7 @@ function SupportingPaneDemo() {
         testID="demo-canonical-supporting-pane"
       >
         <View class="flex-col gap-2">
-          <Text style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}>
+          <Text style={{ ...typeStyleFrom(md, "titleSmall"), color: md.sys.color.onSurface() }}>
             Related actions
           </Text>
           <Button
@@ -136,7 +136,7 @@ function SupportingPaneDemo() {
             onPress={() => additions.update((n) => n + 1)}
           />
           <Text
-            style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+            style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
             testID="demo-canonical-supporting-count"
           >
             {`Added ${additions()} ${additions() === 1 ? "time" : "times"}`}
@@ -190,7 +190,7 @@ function FeedDemo() {
   return (
     <View class="w-full flex-col gap-3">
       <Text
-        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
         testID="demo-canonical-feed-columns"
       >
         {`Columns: ${columns()}`}
@@ -201,11 +201,11 @@ function FeedDemo() {
             {column.map((item) => (
               <Card variant={item.variant} testID={`demo-canonical-feed-${item.id}`}>
                 <View class="flex-col gap-1">
-                  <Text style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>
+                  <Text style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface() }}>
                     {item.title}
                   </Text>
                   <Text
-                    style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+                    style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
                   >
                     {item.body}
                   </Text>

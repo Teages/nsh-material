@@ -6,7 +6,7 @@
 
 import { computed, Text, View, windowSize } from "nsh";
 
-import { Card, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, Card, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 type WindowClass = "Compact" | "Medium" | "Expanded";
@@ -32,17 +32,17 @@ function WindowSizeClassesDemo() {
     <View class="w-full flex-col gap-3">
       <Card variant="filled" testID="demo-wsc-readout">
         <View class="flex-col gap-1">
-          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
             Live window width
           </Text>
           <Text
-            style={{ ...md.sys.type.headlineLarge(), color: md.sys.color.onSurface() }}
+            style={{ ...typeStyleFrom(md, "headlineLarge"), color: md.sys.color.onSurface() }}
             testID="demo-wsc-width"
           >
             {`${width()}pt`}
           </Text>
           <Text
-            style={{ ...md.sys.type.titleMedium(), color: md.sys.color.primary() }}
+            style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.primary() }}
             testID="demo-wsc-class"
           >
             {`Class: ${classOf(width())}`}
@@ -63,7 +63,7 @@ function WindowSizeClassesDemo() {
           >
             <Text
               style={{
-                ...md.sys.type.labelLarge(),
+                ...typeStyleFrom(md, "labelLarge"),
                 color:
                   classOf(width()) === breakpoint.label
                     ? md.sys.color.onPrimaryContainer()
@@ -75,7 +75,7 @@ function WindowSizeClassesDemo() {
           </View>
         ))}
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         Compact is under 600pt, medium is 600–839pt, expanded is 840pt and above.
       </Text>
     </View>

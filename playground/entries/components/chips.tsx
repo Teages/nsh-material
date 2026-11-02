@@ -17,6 +17,7 @@ import type { JSX } from "nsh";
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
   CHIP_SHAPES,
@@ -40,7 +41,7 @@ function Caption(props: { testID?: string; children?: JSX.Element }) {
   const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         {props.children}
       </Text>
     </View>
@@ -289,7 +290,7 @@ function InputAvatarChipDemo() {
             <View class="h-[18px] w-[18px] items-center justify-center rounded-full"
               style={{ backgroundColor: md.sys.color.primary() }}
             >
-              <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onPrimary() }}>{people[index()].charAt(0)}</Text>
+              <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onPrimary() }}>{people[index()].charAt(0)}</Text>
             </View>
           }
           onDelete={() => index.update((i) => (i + 1) % people.length)}
@@ -347,7 +348,7 @@ function ChipGroupDemo() {
   return (
     <View class="flex-col gap-4">
       <View>
-        <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>Single line</Text>
+        <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}>Single line</Text>
         <View class="mt-2 flex-row items-center gap-2">
           <Chip
             variant="filter"
@@ -373,7 +374,7 @@ function ChipGroupDemo() {
         </View>
       </View>
       <View>
-        <Text style={{ ...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant() }}>Reflow</Text>
+        <Text style={{ ...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant() }}>Reflow</Text>
         <View class="mt-2 flex-row flex-wrap items-center gap-2">
           {many.map((label) => (
             <Chip variant="suggestion" label={label} testID={`demo-chip-group-${label}`} />

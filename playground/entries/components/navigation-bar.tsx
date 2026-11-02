@@ -11,7 +11,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Badge, NavigationBar, type NavigationBarItem, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, Badge, NavigationBar, type NavigationBarItem, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 const NAV_ITEMS: NavigationBarItem[] = [
@@ -58,7 +58,7 @@ function StandardDemo() {
     <View class="w-full flex-col gap-3">
       <View style={{borderRadius: md.sys.shape.corner.medium(), borderColor: md.sys.color.outlineVariant(), backgroundColor: md.sys.color.surfaceContainerLowest()}} class="relative h-40 w-full overflow-hidden border">
         <View class="flex-1 items-center justify-center pb-20">
-          <Text style={{...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant()}}>{labelOf(NAV_ITEMS, value())} content area</Text>
+          <Text style={{...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant()}}>{labelOf(NAV_ITEMS, value())} content area</Text>
         </View>
         <NavigationBar
           items={NAV_ITEMS}
@@ -68,7 +68,7 @@ function StandardDemo() {
           class="absolute bottom-0 left-0 right-0"
         />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(NAV_ITEMS, value())}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(NAV_ITEMS, value())}</Text>
     </View>
   );
 }
@@ -86,7 +86,7 @@ function ShortDemo() {
           testID="demo-navbar-short"
         />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(SHORT_ITEMS, value())} · every label stays visible
       </Text>
     </View>
@@ -107,7 +107,7 @@ function ShortWithHorizontalItemsDemo() {
           testID="demo-navbar-short-horizontal"
         />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(SHORT_HORIZONTAL_ITEMS, value())} · the group is centered, the ends take
         the extra space
       </Text>
@@ -128,7 +128,7 @@ function WithBadgesDemo() {
           testID="demo-navbar-badges"
         />
       </View>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>
         Selected: {labelOf(BADGE_ITEMS, value())} · the pill counts cap at 99+
       </Text>
     </View>

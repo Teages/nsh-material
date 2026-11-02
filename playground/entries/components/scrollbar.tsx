@@ -9,14 +9,14 @@
 
 import { Text, View, signal } from "nsh";
 
-import { ScrollArea, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, ScrollArea, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function Caption(props: { testID?: string; children?: unknown }) {
   const md = useMaterialTheme();
   return (
     <View testID={props.testID}>
-      <Text style={{...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant()}}>{props.children as never}</Text>
+      <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>{props.children as never}</Text>
     </View>
   );
 }

@@ -3,7 +3,7 @@
  *
  * Three namespaces, all addressed by their FINAL token path:
  * - `md.ref.palette.primary40()` — the reference layer (tonal ladders);
- * - `md.sys.color.primary()` / `md.sys.type.bodyLarge()` /
+ * - `md.sys.color.primary()` / `md.sys.typescale.bodyLarge()` /
  *   `md.sys.shape.corner.large()` — the semantic layer;
  * - `md.comp.*` — the component layer (component definitions, next slice).
  *
@@ -36,13 +36,12 @@ import { REF_PALETTES, REF_TONES } from "../color/ref";
 import type { RefKey } from "../color/ref";
 import sys from "./tokens/sys.json";
 import spacing from "./tokens/spacing.json";
-import { ROLE_NAMES, elevationShadow, typescaleToTextStyle } from "./theme";
+import { ROLE_NAMES, elevationShadow } from "./theme";
 import {
   baselineRole,
   cornerAtScope,
   refAtScope,
   roleAtScope,
-  typeAtScope,
 } from "./theme-resolve";
 import type {
   CornerToken,
@@ -81,15 +80,13 @@ export interface BaseTheme {
      * name; androidx TypefaceTokens.kt maps both to the system sans-serif,
      * which the host's default face already is). The slots stay addressable
      * so a theme override reaches `md.sys.typescale.*.font` — and therefore
-     * every `md.sys.type.*()` consumer's `fontFamily`. */
+     * every `typeStyleFrom` consumer's `fontFamily`. */
     readonly typeface: TokenNode<{ readonly brand: string | null; readonly plain: string | null }>;
   };
   readonly sys: {
     /** `md.sys.color.*` — the 35 system color roles for the current
      * appearance and the nearest scope. */
     readonly color: TokenNode<Record<RoleName, string>>;
-    /** `md.sys.type.*` — the baseline typescale as Text style fragments. */
-    readonly type: TokenNode<Record<TypeRole, TextStyle>>;
     /** `md.sys.typescale.*` — the hub's typescale rows with its five COLUMN
      * names (`font`, `size`, `lineHeight`, `tracking`, `weight`), so a
      * component token can reference `md.sys.typescale.label-large.size`
@@ -99,8 +96,8 @@ export interface BaseTheme {
      * Display/Headline/TitleLarge, plain otherwise), so it is null until a
      * theme assigns that slot (neither snapshot publishes a family). A
      * direct `sys.typescale.<role>.font` assignment still wins.
-     * `md.sys.type` is the baseline TextStyle aggregate derived from these
-     * columns. */
+     * `typeStyleFrom(md, role)` is the nsh-native TextStyle aggregate over
+     * these columns (see ./theme). */
     readonly typescale: TokenNode<
       Record<TypeRole, TypescaleRow> & { readonly emphasized: Record<TypeRole, TypescaleRow> }
     >;
@@ -253,9 +250,9 @@ function refDefaults(): TokenDefaults {
  * (`md.sys.color`, `md.sys.shape.corner`) are enumerable, so calling one
  * aggregates it.
  *
- * `sys.type` is a leaf whose VALUE is an object, so an override of one field
- * (`{ fontWeight: 700 }`) merges over the baseline fragment — the resolver owns
- * that, this layer only publishes the baseline.
+ * `sys.typescale.<role>` is a row of columns, so an override of one column
+ * (`{ weight: 700 }`) merges over the baseline row — the resolver owns that,
+ * this layer only publishes the baseline.
  */
 /**
  * The design-data node at `path`: a JSON object is a GROUP (its keys are
@@ -278,10 +275,6 @@ function dataAt(data: unknown, path: readonly string[]): TokenDefaultNode | unde
 }
 
 function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
-  /** The hub's five typescale columns as a Text style fragment — the ONE
-   * conversion both `sys.typescale` and the `sys.type` TextStyle aggregate use,
-   * so the two namespaces cannot disagree. */
-  const styleFromRow = (row: TypescaleRow): TextStyle => typescaleToTextStyle(row);
   return {
     at(path) {
       const [layer, a, b, c] = path;
@@ -294,22 +287,6 @@ function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
         // `null` scope = the app's static baseline: the per-scope answer was
         // the namespace's `scopeValue` hook, so this is not a second walk.
         return { kind: "value", value: baselineRole(a as RoleName) };
-      }
-      // `md.sys.type.<role>` is the TextStyle aggregate for one row of
-      // `md.sys.typescale.<role>.<column>`. It is DERIVED from the typescale
-      // resolution in the reading scope (never from a second copy of the
-      // numbers), so a `sys.typescale` override reaches every consumer of
-      // `md.sys.type` — and a direct `sys.type.<role>` assignment still wins,
-      // because the resolver merges it over this derived default field by
-      // field (the module's "an assignment replaces a leaf" rule).
-      if (layer === "type") {
-        if (a === undefined) return { kind: "group", keys: TYPE_KEYS };
-        if (b !== undefined) return undefined;
-        const role = a as TypeRole;
-        return {
-          kind: "derive",
-          run: () => styleFromRow(baseThemeFor(node).sys.typescale[role]()),
-        };
       }
       // `md.sys.typescale.<role>.<field>` — the hub's typescale namespace with
       // its COLUMN names. The data's fragment spells the fields fontSize /
@@ -474,7 +451,6 @@ function themeFor(node: ThemeScopeNode | null): BaseTheme {
     // Same for `sys.color`: the scope's own assignment, else its scheme.
     scopeValue: (scope, path) => {
       if (path[0] === "color" && path.length === 2) return roleAtScope(scope, path[1] as RoleName);
-      if (path[0] === "type" && path.length === 2) return typeAtScope(scope, path[1] as TypeRole);
       if (path[0] === "typescale") {
         return pathValue(scope.overrides(), ["sys", ...path]);
       }
@@ -497,7 +473,6 @@ function themeFor(node: ThemeScopeNode | null): BaseTheme {
     },
     sys: {
       color: at(sysNs, ["color"]),
-      type: at(sysNs, ["type"]),
       typescale: at(sysNs, ["typescale"]),
       measurement: at(sysNs, ["measurement"]),
       shape: { corner: at(sysNs, ["shape", "corner"]) },

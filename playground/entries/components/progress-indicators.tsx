@@ -9,6 +9,7 @@
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   CircularProgress,
   CircularWavyProgress,
@@ -25,13 +26,13 @@ function LinearDemo() {
     <View class="flex-col items-start gap-4">
       <View class="w-full flex-col gap-4">
         <View class="w-full flex-col gap-2">
-          <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>
+          <Text style={{...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant()}}>
             {`Determinate · ${Math.round(value() * 100)}%`}
           </Text>
           <LinearProgress value={value()} testID="demo-progress-linear-determinate" />
         </View>
         <View class="w-full flex-col gap-2">
-          <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>Indeterminate</Text>
+          <Text style={{...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant()}}>Indeterminate</Text>
           <LinearProgress testID="demo-progress-linear-indeterminate" />
         </View>
       </View>
@@ -50,11 +51,11 @@ function LinearWavyDemo() {
   return (
     <View class="w-full flex-col gap-4">
       <View class="w-full flex-col gap-2">
-        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>Determinate · 60%</Text>
+        <Text style={{...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant()}}>Determinate · 60%</Text>
         <WavyLinearProgress value={0.6} testID="demo-wavy-linear-determinate" />
       </View>
       <View class="w-full flex-col gap-2">
-        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>Indeterminate</Text>
+        <Text style={{...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant()}}>Indeterminate</Text>
         <WavyLinearProgress testID="demo-wavy-linear-indeterminate" />
       </View>
     </View>
@@ -67,11 +68,11 @@ function CircularDemo() {
     <View class="flex-row flex-wrap items-end gap-8">
       <View class="items-center gap-2">
         <CircularProgress value={0.7} size={48} testID="demo-progress-circular-determinate" />
-        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>Determinate · 70%</Text>
+        <Text style={{...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant()}}>Determinate · 70%</Text>
       </View>
       <View class="items-center gap-2">
         <CircularProgress size={48} testID="demo-progress-circular-indeterminate" />
-        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>Indeterminate</Text>
+        <Text style={{...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant()}}>Indeterminate</Text>
       </View>
     </View>
   );
@@ -87,11 +88,11 @@ function CircularWavyDemo() {
           value={0.6}
           testID="demo-wavy-circular-determinate"
         />
-        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>Determinate · 60%</Text>
+        <Text style={{...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant()}}>Determinate · 60%</Text>
       </View>
       <View class="items-center gap-2">
         <CircularWavyProgress testID="demo-wavy-circular-indeterminate" />
-        <Text style={{...md.sys.type.labelMedium(), color: md.sys.color.onSurfaceVariant()}}>Indeterminate</Text>
+        <Text style={{...typeStyleFrom(md, "labelMedium"), color: md.sys.color.onSurfaceVariant()}}>Indeterminate</Text>
       </View>
     </View>
   );

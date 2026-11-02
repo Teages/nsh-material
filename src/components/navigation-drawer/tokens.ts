@@ -312,7 +312,7 @@ const HEADLINE_ROLE: TypeRole = "titleSmall";
 /**
  * `md.comp.navigation-drawer.active.label-text.weight` =
  * `md.sys.typescale.label-large.weight.prominent`. The "prominent" emphasis
- * lives in the sys EMPHASIZED set (`sys.type.emphasized.labelLarge.weight` =
+ * lives in the sys EMPHASIZED set (`sys.typescale.emphasized.labelLarge.weight` =
  * 700); the vendored `md.sys.typescale` namespace publishes the BASELINE
  * columns only (500), so the published emphasis value is transcribed here and
  * recorded in ./tokens.json provenance.

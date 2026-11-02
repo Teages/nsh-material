@@ -1,6 +1,6 @@
 /**
  * Playground catalog theme-scope evidence: a local MaterialThemeProvider
- * scheme + sys.color/type/shape overrides feeding REAL catalog UI, near-scope
+ * scheme + sys.color/typescale/shape overrides feeding REAL catalog UI, near-scope
  * override add/remove, and appearance switching.
  *
  * EVIDENCE BOUNDARY: `nsh/test` reports text spans only. Container fills,
@@ -19,7 +19,7 @@ const OUTER = createColorScheme("#6750a4");
 const span = (hex: string): string => `${hex.toLowerCase()}ff`;
 
 describe("catalog UI under local theme scopes", () => {
-  test("scheme + sys.color/type/shape overrides reach public UI and Buttons", async () => {
+  test("scheme + sys.color/typescale/shape overrides reach public UI and Buttons", async () => {
     const app = await open(FIXTURE, { clock: {} });
 
     // DemoPanel's title reads the provider's onSurface + titleMedium.
@@ -27,7 +27,7 @@ describe("catalog UI under local theme scopes", () => {
       app.spanStyle("id:fx-public-panel >> text:Theme scope probe").color,
     ).toBe(span(OUTER.light.onSurface));
 
-    // DemoPanel's description uses bodySmall, overridden field-by-field.
+    // DemoPanel's description uses bodySmall, overridden column-by-column.
     const description = app.spanStyle(
       "id:fx-public-panel >> text:Public body small under a scoped override",
     );

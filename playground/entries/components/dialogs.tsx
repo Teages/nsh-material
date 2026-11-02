@@ -9,6 +9,7 @@
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   Dialog,
   FullScreenDialog,
@@ -29,7 +30,7 @@ function BasicDialogDemo() {
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
         <Text
-          style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}
           testID="demo-dialog-basic-result">
           {result()}
         </Text>
@@ -79,7 +80,7 @@ function IconDialogDemo() {
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
         <Text
-          style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}
           testID="demo-dialog-icon-result">
           {result()}
         </Text>
@@ -124,7 +125,7 @@ function CustomContentDialogDemo() {
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
         <Text
-          style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}
           testID="demo-dialog-custom-result">
           {saved()}
         </Text>
@@ -177,7 +178,7 @@ function FullScreenDialogDemo() {
     >
       <View class="flex-1 items-center justify-center gap-3 px-4">
         <Text
-          style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}
           testID="demo-dialog-fullscreen-result">
           {saved()}
         </Text>
@@ -210,7 +211,7 @@ function FullScreenDialogDemo() {
             onChange={(next) => name.set(next)}
             testID="demo-dialog-fullscreen-field"
           />
-          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
             Full-screen dialogs host multi-step tasks — the close icon and Save live in the header.
           </Text>
         </View>

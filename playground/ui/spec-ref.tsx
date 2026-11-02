@@ -9,14 +9,14 @@
 
 import { Text } from "nsh";
 
-import { useMaterialTheme } from "../../src";
+import { typeStyleFrom, useMaterialTheme } from "../../src";
 
 export function SpecRef(props: { spec: string }) {
   const md = useMaterialTheme();
   return (
     <If when={props.spec.length > 0}>
       <Text
-        style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}
+        style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}
         testID="spec-ref"
       >
         m3.material.io/{props.spec}

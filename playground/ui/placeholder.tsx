@@ -17,7 +17,7 @@
 
 import { Text, View } from "nsh";
 
-import { Icon, useMaterialTheme } from "../../src";
+import { typeStyleFrom, Icon, useMaterialTheme } from "../../src";
 
 export function PagePlaceholder() {
   const md = useMaterialTheme();
@@ -32,11 +32,11 @@ export function PagePlaceholder() {
     >
       <View class="flex-row items-center gap-2">
         <Icon name="info" size={20} color={md.sys.color.onSurfaceVariant()} />
-        <Text style={{ ...md.sys.type.titleMedium(), color: md.sys.color.onSurface() }}>
+        <Text style={{ ...typeStyleFrom(md, "titleMedium"), color: md.sys.color.onSurface() }}>
           Not implemented
         </Text>
       </View>
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         This component is part of Material 3 but not yet in this library.
       </Text>
     </View>
@@ -56,7 +56,7 @@ export function ExamplePlaceholder(props: { testID: string }) {
       }}
       testID={props.testID}
     >
-      <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
         Not implemented
       </Text>
     </View>

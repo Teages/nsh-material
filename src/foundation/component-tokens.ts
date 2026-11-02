@@ -163,7 +163,7 @@ export interface TypeColumnNodes {
 
 /** Composes the hub's `type` TYPOGRAPHY row from its five column rows. The
  * base style supplies any field the columns do not carry (this repo's
- * `sys.type` has no font family), so the aggregate is never partial. */
+ * `sys.typescale` rows publish no family column), so the aggregate is never partial. */
 export function textStyleFromColumns(base: TextStyle, columns: TypeColumnNodes): TextStyle {
   const font = columns.font();
   return {

@@ -8,7 +8,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { Fab, type FabSize, useMaterialTheme } from "../../../src";
+import { typeStyleFrom, Fab, type FabSize, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 /** One labeled form with a press counter. */
@@ -25,7 +25,7 @@ function sizeDemo(size: FabSize, label: string, testID: string) {
           testID={testID}
           onPress={() => pressed.update((n) => n + 1)}
         />
-        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
+        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
       </View>
     );
   };
@@ -48,7 +48,7 @@ function TextOnlyDemo() {
         testID="demo-extended-fab-text-only"
         onPress={() => pressed.update((n) => n + 1)}
       />
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
     </View>
   );
 }
@@ -68,7 +68,7 @@ function AnimatedExpandCollapseDemo() {
         testID="demo-extended-fab-expand-collapse"
         onPress={() => expanded.update((v) => !v)}
       />
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         {expanded() ? "Expanded — icon and label" : "Collapsed — icon only"}
       </Text>
     </View>

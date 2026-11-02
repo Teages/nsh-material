@@ -24,6 +24,7 @@
 import { computed, signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   MaterialThemeProvider,
   createColorScheme,
@@ -151,7 +152,7 @@ function SchemeSwatches(props: { valueTestID: string; height: number }) {
             />
             <Text
               testID={`${props.valueTestID}-${name()}`}
-              style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+              style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
             >
               {`${name()} ${md.sys.color[name()]()}`}
             </Text>
@@ -198,7 +199,7 @@ function ContentBasedDemo() {
 
   return (
     <View class="w-full flex-col gap-4">
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         The cover below is the content: its own RGBA pixels are quantized (Celebi) and
         ranked (Score) into a source color, which builds a content scheme.
       </Text>
@@ -226,11 +227,11 @@ function ContentBasedDemo() {
         <View class="flex-col gap-1">
           <Text
             testID="demo-dynamic-color-source"
-            style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}
+            style={{ ...typeStyleFrom(md, "titleSmall"), color: md.sys.color.onSurface() }}
           >
             {`Cover ${cover().name} · source ${source()}`}
           </Text>
-          <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+          <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
             Quantized from {cover().rows.length * cover().rows[0].length} opaque pixels
           </Text>
           <Button
@@ -258,7 +259,7 @@ function UserGeneratedDemo() {
 
   return (
     <View class="w-full flex-col gap-4">
-      <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
         Choose a source color; the light and dark role maps regenerate at runtime. (System
         wallpaper sources are deferred on nsh — no platform wallpaper API exists today.)
       </Text>
@@ -284,7 +285,7 @@ function UserGeneratedDemo() {
                 }}
               />
               <Text
-                style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+                style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
               >
                 {option().name}
               </Text>
@@ -295,7 +296,7 @@ function UserGeneratedDemo() {
 
       <Text
         testID="demo-dynamic-color-user-source"
-        style={{ ...md.sys.type.titleSmall(), color: md.sys.color.onSurface() }}
+        style={{ ...typeStyleFrom(md, "titleSmall"), color: md.sys.color.onSurface() }}
       >
         {`Source ${source()}`}
       </Text>

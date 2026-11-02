@@ -19,6 +19,7 @@
 import { signal, Text, View } from "nsh";
 
 import {
+  typeStyleFrom,
   Button,
   ContainedLoadingIndicator,
   LoadingIndicator,
@@ -46,7 +47,7 @@ function IndeterminateDemo() {
           </View>
         </If>
         <If when={!shown()}>
-          <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>Indicator hidden</Text>
+          <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>Indicator hidden</Text>
         </If>
       </View>
       <Button
@@ -91,7 +92,7 @@ function DeterminateDemo() {
         <LoadingIndicator progress={value()} testID="demo-loading-determinate" />
         <LoadingIndicator size={32} progress={value()} testID="demo-loading-determinate-small" />
       </View>
-      <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
         {`Determinate · ${Math.round(value() * 100)}%`}
       </Text>
       <Button
@@ -117,7 +118,7 @@ function DeterminateContainedDemo() {
           testID="demo-loading-determinate-contained-small"
         />
       </View>
-      <Text style={{ ...md.sys.type.bodyMedium(), color: md.sys.color.onSurfaceVariant() }}>
+      <Text style={{ ...typeStyleFrom(md, "bodyMedium"), color: md.sys.color.onSurfaceVariant() }}>
         {`Determinate · ${Math.round(value() * 100)}%`}
       </Text>
       <Button

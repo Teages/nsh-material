@@ -21,6 +21,7 @@ import {
 import type { CompositeAnimation } from "nsh";
 
 import {
+  typeStyleFrom,
   createMotionScheme,
   Icon,
   SPRING_DEFAULT_EFFECTS,
@@ -52,12 +53,12 @@ function SpringRow(props: { label: string; detail: string; preset: SpringPreset;
   return (
     <View class="w-full flex-row items-center gap-3">
       <View class="w-32 flex-col">
-        <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>
+        <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}>
           {props.label}
         </Text>
         <Text
           class="opacity-60"
-          style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
         >
           {props.detail}
         </Text>
@@ -80,7 +81,7 @@ function SpringRow(props: { label: string; detail: string; preset: SpringPreset;
         />
       </View>
       <View class="w-24">
-        <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
           {`${props.label}: ${runs()} runs`}
         </Text>
       </View>
@@ -107,12 +108,12 @@ function EffectRow(props: { label: string; detail: string; preset: SpringPreset;
   return (
     <View class="w-full flex-row items-center gap-3">
       <View class="w-32 flex-col">
-        <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>
+        <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}>
           {props.label}
         </Text>
         <Text
           class="opacity-60"
-          style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+          style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
         >
           {props.detail}
         </Text>
@@ -137,7 +138,7 @@ function EffectRow(props: { label: string; detail: string; preset: SpringPreset;
         </View>
       </View>
       <View class="w-24">
-        <Text style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}>
           {`${props.label}: ${runs()} runs`}
         </Text>
       </View>
@@ -215,12 +216,12 @@ function SchemeComparisonDemo() {
     <View class="w-full flex-col gap-4">
       <View class="w-full flex-row items-center gap-3">
         <View class="w-32">
-          <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>
+          <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}>
             Expressive
           </Text>
           <Text
             class="opacity-60"
-            style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+            style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
           >
             overshoots
           </Text>
@@ -240,12 +241,12 @@ function SchemeComparisonDemo() {
       </View>
       <View class="w-full flex-row items-center gap-3">
         <View class="w-32">
-          <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}>
+          <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onSurface() }}>
             Standard
           </Text>
           <Text
             class="opacity-60"
-            style={{ ...md.sys.type.labelSmall(), color: md.sys.color.onSurfaceVariant() }}
+            style={{ ...typeStyleFrom(md, "labelSmall"), color: md.sys.color.onSurfaceVariant() }}
           >
             utilitarian
           </Text>
@@ -271,11 +272,11 @@ function SchemeComparisonDemo() {
           class="rounded-full px-5 py-2 active:opacity-90"
           style={{ backgroundColor: md.sys.color.primary() }}
         >
-          <Text style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onPrimary() }}>
+          <Text style={{ ...typeStyleFrom(md, "labelLarge"), color: md.sys.color.onPrimary() }}>
             Play both
           </Text>
         </View>
-        <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>
+        <Text style={{ ...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant() }}>
           {`Scheme runs: ${runs()}`}
         </Text>
       </View>

@@ -671,7 +671,7 @@ test("size tokens: sys overrides reach the button through the references", () =>
       sys: {
         shape: { corner: { large: 30 } },
         motion: { spring: { fast: { spatial: { stiffness: 900 } } } },
-        type: { titleMedium: { fontSize: 18 } },
+        typescale: { titleMedium: { size: 18 } },
       },
     }),
     "button",

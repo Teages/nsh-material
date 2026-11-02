@@ -312,7 +312,7 @@ test("typography aggregate: textStyleFromColumns composes the five hub columns o
     fontWeight: 700,
     letterSpacing: 1.5,
   });
-  // A font-family column (absent from this repo's sys.type) is applied when a
+  // A font-family column (absent from this repo's typescale rows) is applied when a
   // theme supplies it.
   expect(
     textStyleFromColumns(base, { ...columns, font: () => "Fixture Sans" }).fontFamily,
