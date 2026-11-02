@@ -38,9 +38,9 @@
  *   (unselected on-surface, selected on-secondary-container) and opacity
  *   (md.sys.state.<state>.state-layer-opacity; the hub's pressed token cites
  *   the FOCUS opacity — numerically equal at 0.1). The per-state label-text
- *   and icon colors are transcribed but NOT state-reactive (they equal the
- *   rest colors by spec, and the engine's Text/Icon color has no hover
- *   channel) — recorded, never claimed as rendered. The focus-indicator rows
+ *   and icon colors are selected by the live interaction signals (their
+ *   defaults equal the rest colors by spec; a theme override proves the row
+ *   is read). The focus-indicator rows
  *   (`focus.indicator.*`) are wired through `focusRingStyle`: the pinned sys
  *   thickness/offset are null, so no ring is drawn until a theme assigns them.
  *   The source deltas (hub wins, androidx deltas recorded) live in
@@ -91,7 +91,7 @@
 
 import type { JSX } from "nsh";
 import type { ViewStyle } from "nsh";
-import { computed, createAnimatedValue, effect } from "nsh";
+import { computed, createAnimatedValue, effect, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
@@ -186,18 +186,23 @@ export interface SegmentedButtonLayer {
  * its color with its own `.opacity`). `labelOpacity`/`iconOpacity` are the
  * disabled leaves; element icons fade at `iconOpacity`, while the token
  * colors are composed here with `withAlpha` (the hub keeps color and opacity
- * as separate rows). The per-state label-text / icon colors are NOT exposed
- * here on purpose: they are transcribed spec rows but the engine's Text/Icon
- * color is not state-reactive, so they stay unconsumed (recorded in the
- * header) instead of being used for a channel they do not own.
+ * as separate rows). The per-state label-text / icon colors are selected by
+ * `interaction` (the renderer tracks hover/focus/press with signals); their
+ * defaults equal the resting row, so only a theme override proves the live
+ * row is read.
  *
  * Exported because the headless tests can only read TEXT spans (spanStyle):
  * the fixture binds probe Texts to this same resolver — the CDP probe is the
  * visual cross-check. */
+/** The live interaction whose label/icon rows paint (hub names
+ * `hovered`/`focused`/`pressed`). */
+export type SegmentedButtonInteraction = "rest" | "hover" | "focus" | "pressed";
+
 export function segmentedButtonColors(
   state: {
     selected?: boolean;
     disabled?: boolean;
+    interaction?: SegmentedButtonInteraction;
   },
   tokens: ComponentTokenTree<SegmentedButtonTokenContract>,
 ): {
@@ -237,10 +242,12 @@ export function segmentedButtonColors(
       ...layers(enabled),
     };
   }
+  const interaction = state.interaction ?? "rest";
+  const contentRow = interaction === "rest" ? enabled : enabled[interaction];
   return {
     container: enabled.container.color(),
-    labelText: enabled.labelText.color(),
-    icon: enabled.icon.color(),
+    labelText: contentRow.labelText.color(),
+    icon: contentRow.icon.color(),
     outline: tokens.outline.color() as string,
     labelOpacity: 1,
     iconOpacity: 1,
@@ -426,8 +433,25 @@ export function SegmentedButton(props: SegmentedButtonProps) {
           const ripple = createRipple();
           const segDisabled = () => o().disabled === true;
           const segSelected = () => props.value.includes(o().id);
+          /** The live interaction for the per-state label/icon rows. */
+          const hovered = signal(false);
+          const focused = signal(false);
+          const pressed = signal(false);
+          const interaction = (): SegmentedButtonInteraction =>
+            segDisabled()
+              ? "rest"
+              : pressed()
+                ? "pressed"
+                : focused()
+                  ? "focus"
+                  : hovered()
+                    ? "hover"
+                    : "rest";
           const colors = () =>
-            segmentedButtonColors({ selected: segSelected(), disabled: segDisabled() }, tokens);
+            segmentedButtonColors(
+              { selected: segSelected(), disabled: segDisabled(), interaction: interaction() },
+              tokens,
+            );
           /** The flat state-layer composite for one interaction row
            * (theme helper: the selected segment's opaque container gets a
            * pre-blended background, the transparent unselected one a
@@ -460,11 +484,26 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                 if (!segDisabled()) ripple.touchProps.onTouchStart(e);
               }}
               onHoverMove={ripple.touchProps.onHoverMove}
-              onHoverOut={ripple.touchProps.onHoverOut}
-              onPressDown={() => {
-                if (!segDisabled()) ripple.touchProps.onPressDown();
+              onHoverIn={() => {
+                if (!segDisabled()) hovered.set(true);
               }}
-              onPressUp={ripple.touchProps.onPressUp}
+              onHoverOut={() => {
+                hovered.set(false);
+                ripple.touchProps.onHoverOut();
+              }}
+              onFocus={() => {
+                if (!segDisabled()) focused.set(true);
+              }}
+              onBlur={() => focused.set(false)}
+              onPressDown={() => {
+                if (segDisabled()) return;
+                pressed.set(true);
+                ripple.touchProps.onPressDown();
+              }}
+              onPressUp={() => {
+                pressed.set(false);
+                ripple.touchProps.onPressUp();
+              }}
               onLayout={ripple.touchProps.onLayout}
               android={{
                 ripple: {

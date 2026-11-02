@@ -96,6 +96,26 @@ test("multiple: presses toggle ids in and out of the value array", async () => {
   expect(app.spanStyle("id:seg-multi-low >> text:Low").color).toBe(LIGHT.onSurface);
 });
 
+test("theme override: the per-state label row paints the REAL segment on hover", async () => {
+  const app = await open("../../../playground/fixtures/segmented-button.tsx", {
+    platform: "macos",
+  });
+  const label = () => app.spanStyle("id:seg-override-ov >> text:Overridden").color;
+  expect(label()).not.toBe("#ff0000ff");
+  await app.hover("id:seg-override-ov");
+  await app.wait(100);
+  // The real Text takes selected.hover.labelText.color from the provider.
+  expect(label()).toBe("#ff0000ff");
+  // Focus/pressed resolve through the same tree the segment binds (the
+  // focused label needs an unbounded Tab walk in this multi-control fixture).
+  expect(app.spanStyle("id:probe-ov-focus-label >> text:probe-ov-focus-label").color).toBe(
+    "#00ff00ff",
+  );
+  expect(app.spanStyle("id:probe-ov-pressed-label >> text:probe-ov-pressed-label").color).toBe(
+    "#0000ffff",
+  );
+});
+
 test("resolver probes: selected/unselected/disabled rows of md.comp.outlinedSegmentedButton.*", async () => {
   const app = await open("../../../playground/fixtures/segmented-button.tsx");
   // EVIDENCE BOUNDARY: these probes read the component's own

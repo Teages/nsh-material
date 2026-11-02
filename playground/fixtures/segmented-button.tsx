@@ -30,13 +30,47 @@
 import { Scroll, Text, View, mount, signal } from "nsh";
 
 import {
+  defineMaterialTheme,
   useCompTokens,
   SegmentedButton,
   segmentedButtonColors,
+  type SegmentedButtonInteraction,
   type SegmentedButtonOption,
   SEGMENTED_BUTTON_TOKENS,
   type SegmentedButtonTokenContract,
 } from "../../src";
+
+const segApp = defineMaterialTheme<{ outlinedSegmentedButton: SegmentedButtonTokenContract }>({
+  comp: { outlinedSegmentedButton: SEGMENTED_BUTTON_TOKENS },
+});
+
+const HOVER_LABEL = "#ff0000ff";
+const FOCUS_LABEL = "#00ff00ff";
+const PRESSED_LABEL = "#0000ffff";
+
+/** Resolver probes bound INSIDE the overriding provider. */
+function OverrideProbes() {
+  const tokens = useCompTokens<SegmentedButtonTokenContract>(
+    "outlinedSegmentedButton",
+    SEGMENTED_BUTTON_TOKENS,
+  );
+  return (
+    <View style={{ flexDirection: "row", columnGap: 8 }}>
+      <Probe
+        id="probe-ov-hover-label"
+        color={segmentedButtonColors({ selected: true, interaction: "hover" }, tokens).labelText}
+      />
+      <Probe
+        id="probe-ov-focus-label"
+        color={segmentedButtonColors({ selected: true, interaction: "focus" }, tokens).labelText}
+      />
+      <Probe
+        id="probe-ov-pressed-label"
+        color={segmentedButtonColors({ selected: true, interaction: "pressed" }, tokens).labelText}
+      />
+    </View>
+  );
+}
 
 /** A text probe carrying one resolved color as its Text color
  * (spanStyle reads it via `id:<id> >> text:<id>`; color-encoding — see the
@@ -58,7 +92,7 @@ function SegmentedButtonDemoApp() {
     "outlinedSegmentedButton",
     SEGMENTED_BUTTON_TOKENS,
   );
-  const c = (state: { selected?: boolean; disabled?: boolean }) =>
+  const c = (state: { selected?: boolean; disabled?: boolean; interaction?: SegmentedButtonInteraction }) =>
     segmentedButtonColors(state, tokens);
 
   // Single-select (md, the default): exactly one id at a time.
@@ -72,6 +106,7 @@ function SegmentedButtonDemoApp() {
   // Disabled gating: the first segment is selected AND disabled.
   const pick = signal("days");
   const taps = signal(0);
+  const overrideValue = signal<string[]>(["ov"]);
 
   const planOptions: SegmentedButtonOption[] = [
     { id: "days", label: "Days" },
@@ -164,6 +199,28 @@ function SegmentedButtonDemoApp() {
             `-container` probes the (opaque) container color, `-divider`
             the divider color. The transparent containers assert null in
             the test's pure-data case. */}
+        <segApp.Provider
+          overrides={{
+            comp: {
+              outlinedSegmentedButton: {
+                selected: {
+                  hover: { labelText: { color: HOVER_LABEL } },
+                  focus: { labelText: { color: FOCUS_LABEL } },
+                  pressed: { labelText: { color: PRESSED_LABEL } },
+                },
+              },
+            },
+          }}
+        >
+          <SegmentedButton
+            options={[{ id: "ov", label: "Overridden" }]}
+            value={overrideValue()}
+            onChange={(next) => overrideValue.set(next)}
+            testID="seg-override"
+          />
+          <OverrideProbes />
+        </segApp.Provider>
+
         <View style={{ flexDirection: "row", columnGap: 8 }}>
           <Probe id="probe-sel-label" color={c({ selected: true }).labelText} />
           <Probe
