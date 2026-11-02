@@ -8,7 +8,7 @@
  * fx-range mount — the a11y label contract and the spec-forced
  * typescale/color changes on the real spans.
  *
- * EVIDENCE BOUNDARY (coordinator rulings): the headless API reads TEXT spans
+ * EVIDENCE BOUNDARY: the headless API reads TEXT spans
  * only, so the component's resolved COLOR VALUES are asserted twice: on the
  * REAL spans of the root fixture (on-surface / on-primary / subhead) and on
  * the dedicated token-probe fixture's resolver probes

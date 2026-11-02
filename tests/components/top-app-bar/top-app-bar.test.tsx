@@ -15,7 +15,7 @@
  * the top-app-bar.json provenance/measurement pins (thresholds, notExposed and
  * deprecated rows).
  *
- * EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): headless color
+ * EVIDENCE BOUNDARY + DEAD MECHANISM: headless color
  * probes bound to the resolver verify the RESOLVER and its reactivity,
  * not the real bar containers' rendered visuals — spanStyle reads TEXT
  * spans only and never populates span backgroundColor, so every probed

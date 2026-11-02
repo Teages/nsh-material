@@ -10,7 +10,7 @@
  * scheme, the non-color JSON token data and the component-token
  * definitions (paths and default kinds, field-wise).
  *
- * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
+ * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only. The item label spans ARE the real component's Texts (content
  * colors, queried on the real testIDs), but the panel fill, the selection
  * fill and the state layers are NOT carried by any span of the real nodes

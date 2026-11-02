@@ -6,7 +6,7 @@
  * `scrollValue` through the same path a real Scroll would), and the resolver
  * probes. Lives in playground/.
  *
- * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): the
+ * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM: the
  * probe Texts bind the component's own token nodes — so they
  * verify the RESOLVER's values and reactivity only, NOT the real bar containers'
  * rendered visuals. The headless engine NEVER populates span backgroundColor

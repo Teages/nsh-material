@@ -3,7 +3,7 @@
  * a screen exercising the rebuilt checkbox across the tri-state selection, the
  * error set, the disabled rows and the interaction-dependent outline swap.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/fab-menu.tsx precedent): the
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/fab-menu.tsx): the
  * headless API reads TEXT spans only, and a Checkbox renders NO text at all
  * (Canvas icon + Views) — every color assertion therefore runs through resolver
  * probes bound to the component's own `checkboxColors` RESOLVER. That verifies
@@ -11,7 +11,7 @@
  * those colors. Probes are queried as `id:<probeID> >> text:<probeID>` (a
  * bare top-level Text testID registers no span range — only nested texts do) and
  * carry every resolved value as the probe text's COLOR — the headless engine
- * does not populate span backgroundColor (coordinator-verified dead mechanism).
+ * does not populate span backgroundColor (verified dead mechanism).
  * Structure/null-ness is pinned on the JSON data instead (no theme read).
  * Behavior (toggle cycles, gating) runs on the REAL components below.
  */

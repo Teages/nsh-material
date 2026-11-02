@@ -5,7 +5,7 @@
  * groups, disabled), the new prefix/suffix/counter/multiline/icon-name
  * capabilities and the exported `textFieldColors` resolver.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/checkbox.tsx precedent): the
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/checkbox.tsx): the
  * headless API reads TEXT spans only — every color assertion runs through
  * resolver probes bound to the component's own `textFieldColors` RESOLVER and
  * the two component token trees (comp.filledTextField.* /
@@ -13,7 +13,7 @@
  * useCompTokens). They verify the resolver's VALUES and REACTIVITY, not
  * that the real nodes visually render those colors. Probes are queried as `id:<probeID> >> text:<probeID>` and
  * carry every resolved value as the probe text's COLOR — the headless engine
- * does not populate span backgroundColor (coordinator-verified dead mechanism).
+ * does not populate span backgroundColor (verified dead mechanism).
  * Numeric resolver outputs (ring width, indicator height) ride VALUE probes
  * whose text is `<id>: <number>`. Structure/null-ness is pinned field-wise on
  * the JSON data in the tests (no theme read). Behavior (typing, gating, the

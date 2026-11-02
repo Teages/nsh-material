@@ -7,14 +7,14 @@
  * androidx-exact pure geometry helpers, and the geometry / color / motion
  * / behavior / not-exposed data pins (field-wise).
  *
- * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
+ * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only and the indicators render none (they draw on Canvas), so
  * every color assertion runs through fixture probes bound to the
  * component's own token nodes (playground/fixtures/progress.tsx) — they verify the
  * bound leaves' values and reactivity, NOT that the real nodes
  * visually update. Probes carry every resolved value as the probe text's
  * COLOR — the headless engine does not populate span backgroundColor
- * (coordinator-isolated). Probes are queried as
+ *. Probes are queried as
  * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID
  * registers no span range — only nested texts do). The pure geometry
  * helpers carry no token reads, so test-code calls are safe (values ride
@@ -361,7 +361,7 @@ test("data pins: the behavior rules + not-exposed records are transcribed", () =
   expect(d.behavior.rtl).toContain("no RTL direction signal");
   expect(d.behavior.a11yRole).toContain("progressbar");
   expect(d.behavior.inButton).toContain("remove the track");
-  // Official rows/params with no API slot (coordinator decisions).
+  // Official rows/params with no API slot (scope decisions).
   expect(d.notExposed.gapSizeProps.whyNotExposed).toContain("fork the data");
   expect(d.notExposed.strokeCap.whyNotExposed).toContain("Round");
   expect(d.notExposed.amplitudeLambda.whyNotExposed).toContain("envelope");

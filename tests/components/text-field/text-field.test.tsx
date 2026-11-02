@@ -8,7 +8,7 @@
  * 0.04/0.38 disabled rows) — theme-switch reactivity, geometry data pins
  * and the platform branches.
  *
- * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
+ * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only — color assertions run through fixture probes bound to the
  * component's own `textFieldColors` RESOLVER and its component token tree
  * (./text-field/tokens.ts, bound with useCompTokens in the fixture;

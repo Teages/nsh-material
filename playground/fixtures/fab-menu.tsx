@@ -4,7 +4,7 @@
  * menu across the color configurations, the anchor transform, the staggered
  * items, the disabled gating and the icon contract.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/split-button.tsx precedent):
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/split-button.tsx):
  * the headless API reads TEXT spans (plus onLayout frames) only. Color
  * assertions run two ways — (a) real component Text spans (an extended anchor's
  * label and each item's label carry the resolved + per-state content colors),
@@ -14,7 +14,7 @@
  * colors. Probes are queried as `id:<probeID> >> text:<probeID>` (a bare
  * top-level Text testID registers no span range — only nested texts do) and
  * carry every resolved value as the probe text's COLOR — the headless engine
- * does not populate span backgroundColor (coordinator-verified dead mechanism).
+ * does not populate span backgroundColor (verified dead mechanism).
  * The theme-OVERRIDE evidence lives in playground/fixtures/fab-menu-override.tsx
  * (real spans + the real anchor frame).
  */

@@ -8,7 +8,7 @@
  * that auto-completes, a close-affordance entry), plus probe Texts bound to
  * snackbarColors.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/checkbox.tsx precedent): the
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/checkbox.tsx): the
  * headless API reads TEXT spans only — the pill (View), the message (a themed
  * span) and the close icon (Canvas) expose no container colors — so every color
  * assertion runs through resolver probes bound to snackbarColors() over the

@@ -15,7 +15,7 @@
  * render slots (the fixture's caller TEXT reads the live slot state —
  * the one headless-readable surface a slot adds).
  *
- * EVIDENCE BOUNDARY (coordinator ruling; radio.test.tsx precedent): the
+ * EVIDENCE BOUNDARY (same approach as radio.test.tsx): the
  * headless API reads TEXT spans only. A slider renders NO text of its
  * own — track segments, handle bars, stops and gaps are View-drawn; the
  * value indicator mounts only while a drag is in flight — so every

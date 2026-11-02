@@ -87,7 +87,7 @@
  * ── Known gaps (JSON notExposed.keyboardFocusOnOpen) ───────────────────
  * androidx focuses the input "on the first expansion" (FocusRequester) —
  * the embedded SearchBar exposes no autoFocus/input-ref escape (its file
- * is coordinator-owned), so opening does not focus the header input; the
+ * owns the input component), so opening does not focus the header input; the
  * user's first tap does. Escalated for a SearchBar API follow-up.
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies

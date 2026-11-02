@@ -2,7 +2,7 @@
  * Test fixture for the icon-button cases in tests/components/button/button.test.tsx — mirrors
  * playground/fixtures/button.tsx.
  *
- * COLOR PROBES — EVIDENCE BOUNDARY (coordinator ruling): the probes call the
+ * COLOR PROBES — EVIDENCE BOUNDARY: the probes call the
  * component's own `iconButtonColors` resolver, so they verify the RESOLVER's
  * values and reactivity only — NOT that the real IconButton nodes visually
  * update (selected/disabled/theme). Component visuals are covered by the
@@ -17,7 +17,7 @@
  * queried as `id:<id> >> text:<id>` (the button tests' proven `id:b-filled >>
  * text:filled` mechanism).
  *
- * CONTAINER PROBES ARE COLOR-ENCODED (coordinator ruling): this engine build
+ * CONTAINER PROBES ARE COLOR-ENCODED: this engine build
  * does not populate spanStyle().backgroundColor from a nested Text's
  * backgroundColor style, so EVERY probe encodes its value in the span's `color`:
  * content probes carry the resolved content/icon color, container probes carry

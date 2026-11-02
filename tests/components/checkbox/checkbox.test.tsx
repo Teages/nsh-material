@@ -6,7 +6,7 @@
  * the hub's swapped pressed rows, theme-switch reactivity, geometry data
  * pins and the platform press-feedback branches (android ripple vs ink).
  *
- * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
+ * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only and a Checkbox renders NO text of its own (the mark is a
  * Canvas icon; the box and host are Views) — so ALL color assertions run
  * through fixture probes bound to the component's own `checkboxColors`
@@ -14,7 +14,7 @@
  * the real nodes visually render those colors. Probes are queried as
  * `id:<probeID> >> text:<probeID>` and carry every resolved value as the
  * probe text's COLOR — this engine build does not surface
- * spanStyle().backgroundColor (coordinator-verified dead mechanism).
+ * spanStyle().backgroundColor (verified dead mechanism).
  * Structure and null-ness are pinned FIELD-WISE on the JSON data (pure,
  * no theme read); behavior runs on the real components.
  */

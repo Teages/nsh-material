@@ -3,7 +3,7 @@
  * rebuilt SegmentedButton across selection semantics (single + multiple),
  * the disabled state, the icon contract and presses. Lives in playground/.
  *
- * COLOR PROBES — EVIDENCE BOUNDARY (coordinator ruling): the probe Texts bind
+ * COLOR PROBES — EVIDENCE BOUNDARY: the probe Texts bind
  * `segmentedButtonColors` — the component's own resolver, over the component
  * TOKEN TREE this page binds
  * (`useCompTokens("outlinedSegmentedButton", SEGMENTED_BUTTON_TOKENS)`, the
@@ -21,7 +21,7 @@
  * carrying the testID around a Text whose literal content is the probe id —
  * queried as `id:<id> >> text:<id>` (the button tests' proven mechanism).
  * COLOR-ENCODED (the headless engine does not populate span backgroundColor,
- * coordinator-isolated): every resolved value — content AND container/divider
+ * engine limitation): every resolved value — content AND container/divider
  * colors — rides the probe Text's `color`; the probe id says which resolver
  * field it carries. The resolver's null containers are asserted in the test's
  * pure-data case (no fixture needed).

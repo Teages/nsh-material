@@ -51,7 +51,7 @@
  * the native android.ripple on Android, hover/focus state layers on the
  * element itself (state-layer rule: the layer uses the content color —
  * the trailing icon's on-surface-variant), per Button's wiring. CLEAR
- * KEEPS INPUT FOCUS (coordinator ruling, 2026-10-31): hub + androidx are
+ * KEEPS INPUT FOCUS: hub + androidx are
  * silent (the guidelines define the affordance as a focused-state
  * element; androidx ships no built-in clear — a caller slot), ruled by
  * affordance placement + text-field clear precedents; the handler

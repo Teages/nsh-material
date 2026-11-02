@@ -223,7 +223,7 @@ export interface ShapeTransform {
 }
 
 /** A full library entry: construction + optional transform + the
- * engineering grid phase (coordinator ruling 7; default 0 = verbatim).
+ * engineering grid phase (default 0 = verbatim).
  * `publicName` / `status` / `blocker` are library metadata: the androidx
  * public val name (e.g. "Cookie9Sided"), whether the construction resolves
  * (`status` is `"blocked"` only for a construction that cannot be expanded)

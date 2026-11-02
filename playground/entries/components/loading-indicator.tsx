@@ -7,7 +7,7 @@
  * −progress·180° counterclockwise rotation, no looping) and the value is
  * announced through the progressbar semantics. The hub variant table
  * itself stays indeterminate-only; the determinate rows are the androidx
- * evidence applied per coordinator direction (tokens
+ * evidence applied per the token data (tokens
  * loading-indicator.json `determinate`; guidelines: 'Don't transition a
  * loading indicator into a progress indicator' — recorded as the usage
  * rule it is).

@@ -6,14 +6,14 @@
  * press-feedback branches (android ripple vs ink), and the geometry /
  * color / motion / behavior data pins (field-wise).
  *
- * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
+ * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only and the switch renders none (its glyphs are Canvas icons),
  * so every color assertion runs through fixture probes bound to the
  * component's own `switchColors` RESOLVER (playground/fixtures/switch.tsx) — they
  * verify the resolver's values and reactivity, NOT that the real nodes
  * visually update. Probes carry every resolved value as the probe text's
  * COLOR — the headless engine does not populate span
- * backgroundColor (coordinator-isolated). Probes are queried as
+ * backgroundColor. Probes are queried as
  * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID
  * registers no span range — only nested texts do).
  */

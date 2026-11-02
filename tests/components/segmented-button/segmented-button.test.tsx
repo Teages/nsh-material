@@ -9,12 +9,12 @@
  * segmented-button.json + the theme helpers the component resolves
  * through.
  *
- * EVIDENCE BOUNDARY (coordinator ruling): headless color probes bound to
+ * EVIDENCE BOUNDARY: headless color probes bound to
  * the resolver (over the component token tree bound in the fixture —
  * md.comp.segmented-button.*) verify the RESOLVER and its reactivity, not
  * the real segment containers' rendered visuals — spanStyle reads TEXT spans
  * only, and carries a span's COLOR (not its backgroundColor — the
- * engine does not populate it, coordinator-isolated), so EVERY resolved
+ * engine does not populate it), so EVERY resolved
  * value is COLOR-ENCODED on the probe Text; the enabled unselected
  * container's null row is asserted in a pure-data case against the token
  * definition and a theme-less tree (the themed rows are probed themed).

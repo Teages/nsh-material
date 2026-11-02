@@ -8,7 +8,7 @@
  * reactivity, the platform branches, and the field-wise token data pins
  * (container / state layers / focus morph / slots / motion / typescale).
  *
- * EVIDENCE BOUNDARY (coordinator ruling; slider/progress precedent): the
+ * EVIDENCE BOUNDARY (same approach as slider/progress): the
  * bar hosts a REAL text input, so text-bearing behavior is driven
  * directly (type/submit/press) and pinned via captions and app.value —
  * but the headless engine exposes NO bounds reads (CONVENTIONS engine
@@ -88,7 +88,7 @@ test("the return key submits and releases focus; CLEAR keeps input focus (the ru
   await app.waitFor("text:focused:no");
   expect(app.value("id:bar-input")).toBe("hello");
   // Clear keeps input focus (Nonetokens.json behavior.
-  // clearKeepsFocus, coordinator ruling 2026-10-31): from the BLURRED
+  // clearKeepsFocus): from the BLURRED
   // state the affordance empties the query AND re-takes the focus, so
   // the user continues typing. The blurred start makes the assertion
   // discriminate (a focused clear could not distinguish keep from no-op).

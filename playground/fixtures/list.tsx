@@ -5,8 +5,8 @@
  * disabled treatments, the segmented variant, the interaction machinery and
  * the expand group / long-press selection mode / swipe-to-dismiss rows.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/navigation-bar.tsx
- * precedent): the headless API reads TEXT spans only, and the rows' containers,
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/navigation-bar.tsx
+ *): the headless API reads TEXT spans only, and the rows' containers,
  * state layers and icons are Views/Canvas — every color assertion therefore runs
  * through resolver probes bound to the component's own `listItemColors`
  * RESOLVER — the fixture binds the `LIST_TOKENS` tree in its body and passes it
@@ -18,7 +18,7 @@
  * text:<probeID>` (a bare top-level Text testID registers no span range — only
  * nested texts do) and carry every resolved value as the probe text's COLOR —
  * the headless engine does not populate span backgroundColor
- * (coordinator-verified dead mechanism). Behavior (presses, selection, gating)
+ * (verified dead mechanism). Behavior (presses, selection, gating)
  * runs on the REAL components below. The sections sit in ONE outer vertical
  * Scroll (the navigation-drawer/search-view fixture precedent): the headless
  * 390×844 viewport resolves selectors only on screen or inside scrollable

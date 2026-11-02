@@ -4,7 +4,7 @@
  * states, the icons configuration, the toggle gating and the exported
  * switchColors resolver.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/fab-menu.tsx precedent): the
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/fab-menu.tsx): the
  * headless API reads TEXT spans only and the switch renders none (its glyphs are
  * Canvas icons) — color assertions run through resolver probes bound to the
  * component's own `switchColors`, which verify the RESOLVER's values and
@@ -12,7 +12,7 @@
  * as `id:<probeID> >> text:<probeID>` (a bare top-level Text testID registers no
  * span range — only nested texts do) and carry every resolved value as the probe
  * text's COLOR — the headless engine does not populate span backgroundColor
- * (coordinator-verified dead mechanism). No upward-opening overlays exist here,
+ * (verified dead mechanism). No upward-opening overlays exist here,
  * so the R3a scroll-clip ruling needs no spacer (plain rows in flow).
  */
 

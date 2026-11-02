@@ -20,7 +20,7 @@
  * headlessly is that both modes render, take presses, report and
  * re-color through the same selection model as the horizontal group.
  *
- * EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): headless color
+ * EVIDENCE BOUNDARY + DEAD MECHANISM: headless color
  * probes bound to the resolver verify the RESOLVER and its reactivity,
  * not the real segment containers' rendered visuals — spanStyle reads
  * TEXT spans only, and the headless engine NEVER populates span

@@ -4,7 +4,7 @@
  * (onChange + onItemPress), selection pills, the disabled gate, the vertical
  * direction, the icon contract and presses. Lives in playground/.
  *
- * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): the
+ * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM: the
  * probe Texts bind `floatingToolbarColors` / `dockedToolbarColors` — the
  * components' own resolvers, fed the component token trees bound here — so
  * they verify the RESOLVER's values and reactivity only, NOT the real item

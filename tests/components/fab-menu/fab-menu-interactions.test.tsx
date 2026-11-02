@@ -5,7 +5,7 @@
  * open state rendering nothing), the icon contract and the platform
  * press-feedback branches.
  *
- * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT spans
+ * EVIDENCE BOUNDARY: the headless API reads TEXT spans
  * (plus onLayout frames) only. Each item's label span and the disabled row's
  * span ARE the real component's Texts (asserted here); container colors are
  * NOT carried by any span of the real nodes — those run through the fixture

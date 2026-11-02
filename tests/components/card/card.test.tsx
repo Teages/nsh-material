@@ -10,7 +10,7 @@
  * the same catalog screen, but its rows, resolver and inset helpers are pinned
  * there. This file only reads `./tokens.json`.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; radio.test.tsx precedent): the
+ * EVIDENCE BOUNDARY (same approach as radio.test.tsx): the
  * headless API reads TEXT spans only. Card containers, outlines, state
  * layers are View-drawn — no span carries them — so those assertions run
  * through fixture probes bound to the card token nodes and verify those
@@ -231,7 +231,7 @@ test("disabled probes: elevated swaps its container, outlined its border, filled
   expect(probe(app, "probe-disabled-outlined-container")).toBe(LIGHT.surface);
   // Filled: disabled.container.color = surface-variant @0.38 — the
   // exact hub row, resolvable since surfaceVariant joined the baseline data +
-  // ROLE_TOKEN (coordinator ruling 2026-10-30; the interim whole-card-
+  // ROLE_TOKEN (the interim whole-card-
   // opacity fallback is retired).
   expect(probe(app, "probe-disabled-filled-container")).toBe(withAlpha(LIGHT.surfaceVariant.slice(0, 7), 0.38));
 });

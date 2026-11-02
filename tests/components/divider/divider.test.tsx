@@ -1,7 +1,7 @@
 /**
  * Validation for the Divider's vertical orientation — the one gap the
  * card rebuild left closed (card.json filed the orientation under
- * notExposed.dividerVertical pending a coordinator decision; this
+ * notExposed.dividerVertical pending an API decision; this
  * exposure is that decision): the orientation layout (pure data helper,
  * the androidx VerticalDivider mapping), the catalog's vertical demo
  * rendering through the honesty panel, and a horizontal regression
@@ -104,7 +104,7 @@ test("data pins: divider rows (2-token set, 16dp inset semantics, the vertical e
   // The 72pt legacy indent is superseded by the hub's 16dp.
   expect(divider.inset.mirrorEnd).toContain("no hub row names a right-only inset");
   // The orientation row records the 2026-10-30 exposure — the
-  // coordinator decision the divider prop implements.
+  // scope decision the divider prop implements.
   const dividerApi = (dividerData as unknown as { apiMapping: Record<string, string> }).apiMapping;
   expect(dividerApi["divider.orientation"]).toContain("EXPOSED 2026-10-30");
   expect(dividerApi["divider.orientation"]).toContain("`orientation` prop");

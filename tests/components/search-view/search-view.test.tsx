@@ -11,7 +11,7 @@
  * the platform branches, and the field-wise token data pins (including
  * the rows consumed from search-bar.json by reference).
  *
- * EVIDENCE BOUNDARY (coordinator ruling; search-bar precedent): the view
+ * EVIDENCE BOUNDARY (same approach as search-bar): the view
  * hosts a REAL text input, so text-bearing behavior is driven directly
  * (type/submit/press) and pinned via captions and app.value — but the
  * headless engine exposes NO bounds reads (CONVENTIONS engine ruling 3),

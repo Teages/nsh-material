@@ -4,7 +4,7 @@
  * hub's four color configurations, five sizes, the menu behavior, the
  * leading-icon contract and the disabled state.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/icon-button.tsx precedent):
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/icon-button.tsx):
  * the headless API reads TEXT spans only. Color assertions run two ways — (a)
  * the action label span, which IS the real component's Text carrying the
  * resolved content color (queried on the real segment testIDs, e.g.
@@ -18,7 +18,7 @@
  * text:<probeID>` (a bare top-level Text testID registers no span range — only
  * nested texts do) and carry every resolved value as the probe text's COLOR —
  * the headless engine does not populate span backgroundColor
- * (coordinator-verified dead mechanism). A null resolver row (outlined
+ * (verified dead mechanism). A null resolver row (outlined
  * container) is not observable as a color either, so it is asserted through a
  * marker caption bound to the same resolver call.
  */

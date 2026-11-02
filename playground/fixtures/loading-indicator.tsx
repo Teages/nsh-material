@@ -7,7 +7,7 @@
  * the optional `progress` prop's static Circle → SoftBurst impl plus the
  * mode flip on one shared slot.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; switch/slider demo precedent): the
+ * EVIDENCE BOUNDARY (same approach as switch/slider demo): the
  * headless API reads TEXT spans only and the indicator renders none (the morph
  * is Canvas) — color assertions run through resolver probes bound to the
  * component's own token nodes, which verify those leaves' values
@@ -15,7 +15,7 @@
  * text:<probeID>` (a bare top-level Text testID registers no span range — only
  * nested texts do) and carry every resolved value as the probe text's COLOR —
  * the headless engine does not populate span backgroundColor
- * (coordinator-verified dead mechanism). The ANIMATION (morph interval, spin)
+ * (verified dead mechanism). The ANIMATION (morph interval, spin)
  * and the geometry (canvas sizes, clamp) are engine-side values no span carries
  * — pinned through the token DATA (JSON assertions, field-wise) + inspection,
  * stated per test (fab-menu precedent). Plain rows in flow — no upward-opening

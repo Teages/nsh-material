@@ -9,7 +9,7 @@
  * drifts.
  *
  * The icon-button cases open ../playground/fixtures/icon-button.tsx. EVIDENCE
- * BOUNDARY (coordinator ruling): the headless API reads TEXT spans only
+ * BOUNDARY: the headless API reads TEXT spans only
  * and an IconButton's content is a Canvas icon, so the color assertions
  * run through fixture probes bound to the component's own
  * `iconButtonColors` RESOLVER — they verify the resolver's values and

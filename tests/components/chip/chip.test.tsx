@@ -14,7 +14,7 @@
  * share the chip catalog screen (`playground/fixtures/chip.tsx`) but not a
  * token set, so each suite pins only its own data.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; checkbox.test.tsx precedent):
+ * EVIDENCE BOUNDARY (same approach as checkbox.test.tsx):
  * the headless API reads TEXT spans only and does not surface container
  * colors — chip containers, state layers and the Canvas icons are
  * View/Canvas-drawn. Color assertions therefore run through fixture

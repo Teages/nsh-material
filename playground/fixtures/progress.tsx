@@ -9,7 +9,7 @@
  * indicators read — that also proves the flip paths remount the internals (value
  * defined ↔ undefined) without error.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/switch.tsx precedent): the
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/switch.tsx): the
  * headless API reads TEXT spans only and the indicators render none (they draw
  * on Canvas) — color assertions run through resolver probes bound to the
  * component's own token nodes, which verify those leaves' values and
@@ -17,7 +17,7 @@
  * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID registers no
  * span range — only nested texts do) and carry every resolved value as the probe
  * text's COLOR — the headless engine does not populate span backgroundColor
- * (coordinator-verified dead mechanism). Plain rows in flow — no upward
+ * (verified dead mechanism). Plain rows in flow — no upward
  * overlays, so the R3a scroll-clip ruling needs no spacer.
  */
 

@@ -10,7 +10,7 @@
  * Scroll would otherwise win (slider.tsx header note) — horizontal rows stay
  * inside it.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/radio.tsx precedent): the
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/radio.tsx): the
  * headless API reads TEXT spans only, and the slider's track, handle, stops and
  * gap segments are View-drawn — no span carries them — so color assertions run
  * through fixture probes bound to the component's own `sliderColors` RESOLVER
@@ -19,7 +19,7 @@
  * are queried as `id:<probeID> >> text:<probeID>` (a bare top-level Text testID
  * registers no span range — only nested texts do) and carry every resolved value
  * as the probe text's COLOR — the headless engine does not populate
- * spanStyle().backgroundColor (coordinator-verified dead mechanism). The one
+ * spanStyle().backgroundColor (verified dead mechanism). The one
  * headless-readable surface the new slots add: caller content inside a slot may
  * render TEXT, so the slot state itself (fraction, and through it the value)
  * is pinned directly.

@@ -4,7 +4,7 @@
  * no-deselect re-press rule), per-option disabled gating, bare-radio presses,
  * the icon/state-layer/label color rules and the real label spans.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/fab-menu.tsx precedent): the
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/fab-menu.tsx): the
  * headless API reads TEXT spans only. The group rows' LABELS are the real
  * component's Texts (the adjacent-label color, queried on the real testIDs), but
  * the glyph (ring/dot/state layer) is drawn by Views no span carries — color
@@ -14,7 +14,7 @@
  * text:<probeID>` (a bare top-level Text testID registers no span range — only
  * nested texts do) and carry every resolved value as the probe text's COLOR —
  * the headless engine does not populate span backgroundColor
- * (coordinator-verified dead mechanism).
+ * (verified dead mechanism).
  */
 
 import type { TextStyle } from "nsh";

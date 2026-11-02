@@ -4,7 +4,7 @@
  * elevation, disabled and delete states, plus the badge rows (dot / pill / cap /
  * visibility).
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/checkbox.tsx precedent): the
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/checkbox.tsx): the
  * headless API reads TEXT spans only and does not surface container colors —
  * chip CONTAINERS, state layers and the Canvas icons are View/Canvas-drawn.
  * Color assertions therefore run through fixture probes bound to the component's

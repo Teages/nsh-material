@@ -7,7 +7,7 @@
  * probes for the View/Canvas channels (card, scrim, divider, icon, full-screen
  * header), the JSON §Measurements data pins and the dark scheme.
  *
- * EVIDENCE BOUNDARY (coordinator ruling): `spanStyle` reads TEXT spans only
+ * EVIDENCE BOUNDARY: `spanStyle` reads TEXT spans only
  * (and carries their `color`, not their `backgroundColor`), so every View or
  * Canvas channel — the card, scrim, divider bar, header bar, Icon paint — is
  * verified through COLOR-ENCODED probe Texts bound to the component token

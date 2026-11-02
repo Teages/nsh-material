@@ -11,7 +11,7 @@
  * inverse-primary action state layers, theme-switch reactivity, data pins
  * and the platform press-feedback branches (android ripple vs ink).
  *
- * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
+ * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only — the pill is a View, the close icon a Canvas — so ALL color
  * assertions run through fixture probes bound to the component's own
  * `snackbarColors` RESOLVER (checkbox.test.tsx precedent). They verify the

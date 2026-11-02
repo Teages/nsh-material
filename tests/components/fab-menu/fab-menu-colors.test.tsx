@@ -5,7 +5,7 @@
  * pairing with `fabVariant` (incl. the surface → primary mapping), the shared
  * disabled pair, and reactivity to the system appearance.
  *
- * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
+ * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only. The extended anchor's label span and each item's label span
  * ARE the real component's Texts (content colors; queried on the real
  * testIDs), but container colors are NOT carried by any span of the real
@@ -13,7 +13,7 @@
  * `fabMenuAnchorColors`/`fabMenuItemColors` and therefore verify the
  * RESOLVER's values and reactivity, NOT the rendered visuals. Probes carry
  * every resolved value as the probe text's COLOR — the headless engine
- * does not populate span backgroundColor (coordinator-isolated). The
+ * does not populate span backgroundColor. The
  * anchor's open-state colors, the rotation morph and the stagger springs
  * are Animated/transition values the headless API cannot read — pinned
  * through the token DATA (JSON assertions, field-wise) + inspection,

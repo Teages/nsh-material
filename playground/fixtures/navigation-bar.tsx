@@ -6,7 +6,7 @@
  * (iconPosition "start") bar on the centered arrangement and its resolver
  * probes.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/checkbox.tsx precedent): the
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/checkbox.tsx): the
  * headless API reads TEXT spans only, and the bar's pill, container and icons
  * are Views/Canvas — every color assertion therefore runs through resolver
  * probes bound to the component's own `navigationBarItemColors` RESOLVER. That
@@ -16,7 +16,7 @@
  * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID registers no
  * span range — only nested texts do) and carry every resolved value as the probe
  * text's COLOR — the headless engine does not populate span backgroundColor
- * (coordinator-verified dead mechanism). Behavior (selection, gating, label
+ * (verified dead mechanism). Behavior (selection, gating, label
  * visibility) runs on the REAL components below. No Scroll anywhere — nothing
  * opens upward, so the scroll-clip fixture rule does not apply.
  */

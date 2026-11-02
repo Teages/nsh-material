@@ -11,7 +11,7 @@
  * from src/foundation/tokens/color.json — the test fails if either the data pipeline or
  * the baseline color data drifts.
  *
- * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
+ * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only. The action-label span IS the real component's Text (content
  * color; queried on the real `<testID>-action` segment), but
  * container/outline colors are NOT carried by any span of the
@@ -22,7 +22,7 @@
  * therefore verify the RESOLVER's values and
  * reactivity, NOT the rendered visuals. Probes carry every resolved
  * value as the probe text's COLOR — the headless engine does not populate
- * span backgroundColor (coordinator-verified dead mechanism), and a null
+ * span backgroundColor (verified dead mechanism), and a null
  * resolver row (outlined container) is asserted via the fixture's marker
  * caption. Geometry and behavior (menu, presses, gating) run against the
  * real component. The chevron's rotation and the per-corner morphs are

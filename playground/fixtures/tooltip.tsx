@@ -7,7 +7,7 @@
  * action-press / Escape dismissals, and the mid-show persistence flips), plus
  * probe Texts bound to the plain/rich tooltip token nodes.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/snackbar.tsx precedent): the
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/snackbar.tsx): the
  * headless API reads TEXT spans only — the pills are Views — so every color
  * assertion runs through probes bound to the tooltip token nodes. Probes are
  * queried as `id:<probeID> >> text:<probeID>`

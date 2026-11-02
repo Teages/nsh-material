@@ -6,7 +6,7 @@
  * card token nodes (card colours + state-layer composites) and the divider
  * token node.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/radio.tsx precedent): the
+ * EVIDENCE BOUNDARY (same approach as playground/fixtures/radio.tsx): the
  * headless API reads TEXT spans only. The cards' containers, the divider rule
  * and all state layers are View-drawn — no span carries them — so color
  * assertions run through fixture probes bound to the component's own RESOLVERS
@@ -15,7 +15,7 @@
  * are queried as `id:<probeID> >> text:<probeID>` (a bare top-level Text testID
  * registers no span range — only nested texts do) and carry every resolved value
  * as the probe text's COLOR — the headless engine does not populate span
- * backgroundColor (coordinator-verified dead mechanism). All sections are
+ * backgroundColor (verified dead mechanism). All sections are
  * in-flow (no upward-opening overlays — no scroll-clip risk).
  */
 

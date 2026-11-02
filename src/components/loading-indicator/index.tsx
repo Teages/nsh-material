@@ -76,7 +76,7 @@
  * role-only. The guidelines' 'Don't transition a loading indicator into
  * a progress indicator' is recorded verbatim as the usage rule it is
  * (tokens …determinate.source), not a ban on the overload — the
- * coordinator directed the catalog's determinate examples.
+ * catalog's determinate examples exercise it.
  *
  * ── Accessibility ──────────────────────────────────────────────────────
  * The hub accessibility page requires the PROGRESS BAR role ("It should

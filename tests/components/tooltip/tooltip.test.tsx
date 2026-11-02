@@ -11,7 +11,7 @@
  * with separate token sets — this file only touches `tt-*` / `p-plain-*` ids
  * and `./tokens.json`.
  *
- * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT spans
+ * EVIDENCE BOUNDARY: the headless API reads TEXT spans
  * only — the pills are Views — so ALL color assertions run through fixture
  * probes bound to the component's own tooltip/rich-tooltip token nodes (the
  * snackbar.test.tsx precedent). They verify the bound leaves' values and

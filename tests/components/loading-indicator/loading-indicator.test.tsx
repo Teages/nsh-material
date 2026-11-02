@@ -12,14 +12,14 @@
  * (determinateShape/determinateRotationDegrees — the progress-driven
  * Circle → SoftBurst lerp and the −180°·progress rotation).
  *
- * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
+ * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only and the loading indicator renders none (its morph is a
  * Canvas) — every color assertion runs through fixture probes bound to
  * the component's own token nodes (playground/fixtures/loading-indicator.tsx); they
  * verify the bound leaves' values and
  * reactivity, NOT that the real nodes visually update. Probes
  * carry every resolved value as the probe text's COLOR — the headless
- * engine does not populate span backgroundColor (coordinator-isolated).
+ * engine does not populate span backgroundColor.
  * Probes are queried as `id:<probeID> >> text:<probeID>` (a bare
  * top-level Text testID registers no span range — only nested texts do).
  * The ANIMATION (morph interval, global spin) and the geometry (canvas
@@ -430,7 +430,7 @@ test("data pins: the determinate record — the androidx overload APPLIED (progr
     motion: { rotation: { counterclockwiseNote: string } };
   };
   // The determinate overloads are APPLIED as the optional `progress`
-  // prop (coordinator decision — the catalog's determinate examples);
+  // prop (a scope decision — the catalog's determinate examples);
   // the guidelines' usage rule rides the apiMapping verbatim.
   expect(d.apiMapping.progress).toContain("progress` prop");
   expect(d.apiMapping.progress).toContain("Don't transition a loading indicator into a");

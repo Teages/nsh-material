@@ -4,7 +4,7 @@
  * multiple), the expandOnPress press-expand mode, sizes, the disabled state, the
  * icon contract (named + element) and presses. Lives in playground/.
  *
- * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): the
+ * COLOR PROBES — EVIDENCE BOUNDARY + DEAD MECHANISM: the
  * probe Texts bind `buttonGroupColors` — the component's own resolver, over the
  * component TOKEN TREE this page binds (`useCompTokens<ButtonGroupTokenContract>(BUTTON_GROUP_TOKEN_NAME, BUTTON_GROUP_TOKENS)`,
  * the same md.comp.buttonGroup.* tree the component reads) — so they verify

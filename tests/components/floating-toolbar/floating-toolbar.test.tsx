@@ -9,7 +9,7 @@
  * component's own `floatingToolbarColors` resolver (probe fixtures, tree
  * passed in), and theme-switch reactivity.
  *
- * EVIDENCE BOUNDARY + DEAD MECHANISM (coordinator ruling): headless
+ * EVIDENCE BOUNDARY + DEAD MECHANISM: headless
  * color probes bound to the resolver verify the RESOLVER and its
  * reactivity, not the real item containers' rendered visuals — spanStyle
  * reads TEXT spans only, and the headless engine NEVER populates span

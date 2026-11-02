@@ -9,7 +9,7 @@
  * reactivity, the platform press-feedback branches (android native
  * ripple vs the ported ink) and field-wise token-data pins.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; fab-menu.test.tsx precedent):
+ * EVIDENCE BOUNDARY (same approach as fab-menu.test.tsx):
  * the headless API reads TEXT spans only. A group row's LABEL is the
  * real component's Text (the adjacent-label color; queried on the real
  * row testIDs), but the glyph (ring/dot) and the state layers are
