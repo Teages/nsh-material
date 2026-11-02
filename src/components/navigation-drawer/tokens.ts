@@ -116,16 +116,14 @@ import type { TextStyle, ViewStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenNode,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type {
   BaseTheme,
   ElevationRow,
 } from '../../foundation/material-theme'
 import type { CornerToken, TypeRole } from '../../foundation/theme'
-import { colorRef, typescaleColumns } from '../../foundation/component-refs'
+import { colorRef, columnsAt, typescaleColumns } from '../../foundation/component-refs'
 
 /**
  * The hub's namespace `md.comp.navigation-drawer`, camelCased. The
@@ -298,12 +296,8 @@ function stateOpacity(state: keyof typeof STATE_KEY) {
   }
 }
 
-function LABEL_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { labelText: TypeColumnNodes }).labelText
-}
-function HEADLINE_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { headline: TypeColumnNodes }).headline
-}
+const LABEL_COLUMNS = columnsAt('labelText')
+const HEADLINE_COLUMNS = columnsAt('headline')
 
 /** `md.comp.navigation-drawer.label-text.font = label-large`. */
 const LABEL_ROLE: TypeRole = 'labelLarge'

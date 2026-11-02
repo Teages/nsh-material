@@ -57,6 +57,34 @@ export function typescaleRowFrom(md: BaseTheme, role: TypeRole): TokenNode<Types
 }
 
 /**
+ * The `derive(...)` default's own tree, addressed by PATH. A `derive(...)`
+ * receives that tree OPEN (`ComponentTokenNode`): the contract's shape is not
+ * visible from inside the definition, while the resolver hands it the real
+ * `comp.<name>.*` nodes. Property access only EXTENDS the path (nothing is
+ * read), so the address is exact and the resulting node is live.
+ *
+ * `T` is the node's TYPE, stated at the call site:
+ * `componentNode<TokenNode<number>>(comp, 'container', 'height')()` reads a
+ * sibling row's value inside an aggregate default.
+ */
+export function componentNode<T>(comp: ComponentTokenNode, ...path: readonly string[]): T {
+  return path.reduce<unknown>(
+    (node, segment) => (node as Record<string, unknown>)[segment],
+    comp,
+  ) as T
+}
+
+/**
+ * One TYPOGRAPHY row's five COLUMN nodes, addressed by PATH inside the
+ * component's own token tree — `columnsAt('labelText')` for
+ * `comp.<name>.labelText`, `columnsAt('modal', 'header', 'headline')` for a
+ * nested one. Families pass a path instead of writing their own node cast.
+ */
+export function columnsAt(...path: readonly string[]): (comp: ComponentTokenNode) => TypeColumnNodes {
+  return comp => componentNode<TypeColumnNodes>(comp, ...path)
+}
+
+/**
  * One TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row of
  * `role`, plus the `type` aggregate derived from exactly those columns. `pick`
  * addresses the row inside the component's own token tree, so a column

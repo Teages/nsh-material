@@ -106,15 +106,13 @@ import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenNode,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type {
   ElevationRow,
 } from '../../foundation/material-theme'
 import type { CornerToken, TypeRole } from '../../foundation/theme'
-import { colorRef, typescaleColumns } from '../../foundation/component-refs'
+import { colorRef, columnsAt, typescaleColumns } from '../../foundation/component-refs'
 
 /** The hub's registration key / override address (`md.comp.searchView.*`). */
 export const SEARCH_VIEW_TOKEN_NAME = 'searchView'
@@ -201,12 +199,8 @@ export interface SearchViewTokenContract {
   }
 }
 
-function INPUT_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { inputText: TypeColumnNodes }).inputText
-}
-function SUPPORTING_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { supportingText: TypeColumnNodes }).supportingText
-}
+const INPUT_COLUMNS = columnsAt('inputText')
+const SUPPORTING_COLUMNS = columnsAt('supportingText')
 
 /** `md.comp.search-view.header.input-text.font = body-large`. */
 const INPUT_ROLE: TypeRole = 'bodyLarge'

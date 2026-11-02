@@ -115,7 +115,7 @@ import type {
 } from '../../foundation/component-tokens'
 import type { ElevationRow } from '../../foundation/material-theme'
 import type { CornerToken, RoleName } from '../../foundation/theme'
-import { colorRef, typescaleColumns } from '../../foundation/component-refs'
+import { colorRef, columnsAt, typescaleColumns } from '../../foundation/component-refs'
 import { derive } from '../../foundation/component-tokens'
 import { withAlpha } from '../../foundation/theme'
 
@@ -299,36 +299,18 @@ export interface DateInputTokenContract {
 const FULL: CornerToken | 'full' = 'full'
 
 /**
- * The specific column-node addresses (the tree is a Record, so each row
- * needs the explicit path cast).
+ * The specific column-node addresses: each names one TYPOGRAPHY row of this
+ * family's own tree (`comp.datePicker.<path>`).
  */
-function dockedDateColumns(comp: ComponentTokenNode) {
-  return (comp as unknown as { docked: { date: { labelText: TypeColumnNodes } } }).docked.date.labelText
-}
-function dockedWeekdayColumns(comp: ComponentTokenNode) {
-  return (comp as unknown as { docked: { weekdays: { labelText: TypeColumnNodes } } }).docked.weekdays.labelText
-}
-function dockedMenuColumns(comp: ComponentTokenNode) {
-  return (comp as unknown as { docked: { menuButton: { labelText: TypeColumnNodes } } }).docked.menuButton.labelText
-}
-function modalDateColumns(comp: ComponentTokenNode) {
-  return (comp as unknown as { modal: { date: { labelText: TypeColumnNodes } } }).modal.date.labelText
-}
-function modalWeekdayColumns(comp: ComponentTokenNode) {
-  return (comp as unknown as { modal: { weekdays: { labelText: TypeColumnNodes } } }).modal.weekdays.labelText
-}
-function modalHeadlineColumns(comp: ComponentTokenNode) {
-  return (comp as unknown as { modal: { header: { headline: TypeColumnNodes } } }).modal.header.headline
-}
-function modalSupportingColumns(comp: ComponentTokenNode) {
-  return (comp as unknown as { modal: { header: { supportingText: TypeColumnNodes } } }).modal.header.supportingText
-}
-function inputHeadlineColumns(comp: ComponentTokenNode) {
-  return (comp as unknown as { modal: { header: { headline: TypeColumnNodes } } }).modal.header.headline
-}
-function inputSupportingColumns(comp: ComponentTokenNode) {
-  return (comp as unknown as { modal: { header: { supportingText: TypeColumnNodes } } }).modal.header.supportingText
-}
+const dockedDateColumns = columnsAt('docked', 'date', 'labelText')
+const dockedWeekdayColumns = columnsAt('docked', 'weekdays', 'labelText')
+const dockedMenuColumns = columnsAt('docked', 'menuButton', 'labelText')
+const modalDateColumns = columnsAt('modal', 'date', 'labelText')
+const modalWeekdayColumns = columnsAt('modal', 'weekdays', 'labelText')
+const modalHeadlineColumns = columnsAt('modal', 'header', 'headline')
+const modalSupportingColumns = columnsAt('modal', 'header', 'supportingText')
+const inputHeadlineColumns = columnsAt('modal', 'header', 'headline')
+const inputSupportingColumns = columnsAt('modal', 'header', 'supportingText')
 
 /**
  * The hub's three state-layer COLOR rows for one date state (each state row

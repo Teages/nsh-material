@@ -102,13 +102,11 @@ import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenNode,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type { BaseTheme } from '../../foundation/material-theme'
 import type { CornerToken, TypeRole } from '../../foundation/theme'
-import { typescaleColumns } from '../../foundation/component-refs'
+import { columnsAt, typescaleColumns } from '../../foundation/component-refs'
 import { derive } from '../../foundation/component-tokens'
 import { withAlpha } from '../../foundation/theme'
 
@@ -256,18 +254,9 @@ export interface DateRangePickerTokenContract {
   }
 }
 
-function DATE_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { date: { labelText: TypeColumnNodes } }).date.labelText
-}
-function SUBHEAD_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { rangeSelection: { month: { subhead: TypeColumnNodes } } })
-    .rangeSelection
-    .month
-    .subhead
-}
-function WEEKDAY_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { weekdays: { labelText: TypeColumnNodes } }).weekdays.labelText
-}
+const DATE_COLUMNS = columnsAt('date', 'labelText')
+const SUBHEAD_COLUMNS = columnsAt('rangeSelection', 'month', 'subhead')
+const WEEKDAY_COLUMNS = columnsAt('weekdays', 'labelText')
 
 /** The sys typescale roles the hub rows use. */
 const DATE_ROLE: TypeRole = 'bodyLarge'

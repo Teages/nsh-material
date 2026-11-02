@@ -106,9 +106,7 @@ import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenNode,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type {
   BaseTheme,
@@ -116,7 +114,7 @@ import type {
   TokenNode,
 } from '../../foundation/material-theme'
 import type { CornerToken, RoleName, TypeRole } from '../../foundation/theme'
-import { colorRef, typescaleColumns } from '../../foundation/component-refs'
+import { colorRef, columnsAt, componentNode, typescaleColumns } from '../../foundation/component-refs'
 import { derive } from '../../foundation/component-tokens'
 import { withAlpha } from '../../foundation/theme'
 
@@ -256,12 +254,8 @@ function contentRows(icon: ColorReference, label: RoleName) {
   } as const
 }
 
-function VERTICAL_LABEL_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { item: { vertical: { labelText: TypeColumnNodes } } }).item.vertical.labelText
-}
-function HORIZONTAL_LABEL_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { item: { horizontal: { labelText: TypeColumnNodes } } }).item.horizontal.labelText
-}
+const VERTICAL_LABEL_COLUMNS = columnsAt('item', 'vertical', 'labelText')
+const HORIZONTAL_LABEL_COLUMNS = columnsAt('item', 'horizontal', 'labelText')
 
 /**
  * Both item sets print the same label-medium row (`md.sys.typescale
@@ -319,11 +313,7 @@ export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract
         // The set repeats the common 4dp row; deriving the default from it
         // keeps BOTH addressable (a set override wins at the set path).
         iconLabelSpace: derive(
-          (md, comp) =>
-            (comp as unknown as { item: { activeIndicator: { iconLabelSpace: TokenNode<number> } } })
-              .item
-              .activeIndicator
-              .iconLabelSpace(),
+          (md, comp) => componentNode<TokenNode<number>>(comp, 'item', 'activeIndicator', 'iconLabelSpace')(),
         ),
       },
       // md.comp.nav-bar.item.vertical.container.between-space = 6dp (the
@@ -339,11 +329,7 @@ export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract
         leadingSpace: 16,
         trailingSpace: 16,
         iconLabelSpace: derive(
-          (md, comp) =>
-            (comp as unknown as { item: { activeIndicator: { iconLabelSpace: TokenNode<number> } } })
-              .item
-              .activeIndicator
-              .iconLabelSpace(),
+          (md, comp) => componentNode<TokenNode<number>>(comp, 'item', 'activeIndicator', 'iconLabelSpace')(),
         ),
       },
     },

@@ -113,14 +113,13 @@ import type {
   ComponentDefaults,
   ComponentTokenNode,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type {
   ElevationRow,
   TokenNode,
 } from '../../foundation/material-theme'
 import type { CornerToken } from '../../foundation/theme'
-import { colorRef, typescaleColumns } from '../../foundation/component-refs'
+import { colorRef, columnsAt, componentNode, typescaleColumns } from '../../foundation/component-refs'
 import { derive } from '../../foundation/component-tokens'
 
 /**
@@ -222,31 +221,19 @@ export interface TopAppBarTokenContract {
  * The column-node picks: each addresses the row in the component's own
  * resolved tree, so a column override reaches the aggregate.
  */
-function SMALL_TITLE_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { small: { title: TypeColumnNodes } }).small.title
-}
-function SMALL_SUBTITLE_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { small: { subtitle: TypeColumnNodes } }).small.subtitle
-}
-function MEDIUM_TITLE_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { mediumFlexible: { title: TypeColumnNodes } }).mediumFlexible.title
-}
-function MEDIUM_SUBTITLE_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { mediumFlexible: { subtitle: TypeColumnNodes } }).mediumFlexible.subtitle
-}
-function LARGE_TITLE_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { largeFlexible: { title: TypeColumnNodes } }).largeFlexible.title
-}
-function LARGE_SUBTITLE_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { largeFlexible: { subtitle: TypeColumnNodes } }).largeFlexible.subtitle
-}
+const SMALL_TITLE_COLUMNS = columnsAt('small', 'title')
+const SMALL_SUBTITLE_COLUMNS = columnsAt('small', 'subtitle')
+const MEDIUM_TITLE_COLUMNS = columnsAt('mediumFlexible', 'title')
+const MEDIUM_SUBTITLE_COLUMNS = columnsAt('mediumFlexible', 'subtitle')
+const LARGE_TITLE_COLUMNS = columnsAt('largeFlexible', 'title')
+const LARGE_SUBTITLE_COLUMNS = columnsAt('largeFlexible', 'subtitle')
 
 /**
  * The common `icon.size` row, read from the component's own tree so the
  * small set's repeated row stays a live derivation over it.
  */
 function commonIconSize(comp: ComponentTokenNode) {
-  return (comp as unknown as { icon: { size: TokenNode<number> } }).icon.size()
+  return componentNode<TokenNode<number>>(comp, 'icon', 'size')()
 }
 
 /**

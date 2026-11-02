@@ -107,7 +107,7 @@ import type {
 } from '../../foundation/component-tokens'
 import type { BaseTheme, TokenNode } from '../../foundation/material-theme'
 import type { RoleName, TypeRole } from '../../foundation/theme'
-import { colorRef, typescaleRowFrom } from '../../foundation/component-refs'
+import { colorRef, columnsAt, componentNode, typescaleRowFrom } from '../../foundation/component-refs'
 import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
 import { typeStyleFrom } from '../../foundation/theme'
 
@@ -268,30 +268,21 @@ export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenCont
     // full = half the container's smaller side; deriving from the container's
     // own height keeps a height override flowing into the radius.
     shape: derive((md, comp) =>
-      (comp as unknown as { container: { height: () => number } }).container.height() / 2),
+      componentNode<TokenNode<number>>(comp, 'container', 'height')() / 2),
   },
   withIcon: {
     icon: { size: 18 },
   },
   outline: {
-    color: colorRef('outline') as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>,
+    color: colorRef('outline'),
     width: 1,
   },
   labelText: {
     ...labelColumns('labelLarge'),
     type: derive((md, comp) => {
-      // The derive argument is the component's OWN tree, typed open
-      // (`TokenNode<Record<string, unknown>>`); narrow it to this row.
-      const cols = comp as unknown as {
-        labelText: import('../../foundation/component-tokens').TypeColumnNodes
-      }
-      return textStyleFromColumns(typeStyleFrom(md, 'labelLarge'), {
-        font: cols.labelText.font,
-        size: cols.labelText.size,
-        lineHeight: cols.labelText.lineHeight,
-        tracking: cols.labelText.tracking,
-        weight: cols.labelText.weight,
-      })
+      // The derive argument is the component's OWN tree; address this row.
+      const cols = columnsAt('labelText')(comp)
+      return textStyleFromColumns(typeStyleFrom(md, 'labelLarge'), cols)
     }),
   },
   hover: {

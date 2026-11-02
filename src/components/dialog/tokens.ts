@@ -168,7 +168,7 @@ import type {
   ElevationRow,
 } from '../../foundation/material-theme'
 import type { CornerToken } from '../../foundation/theme'
-import { colorRef, typescaleColumns } from '../../foundation/component-refs'
+import { colorRef, columnsAt, typescaleColumns } from '../../foundation/component-refs'
 
 /**
  * The basic set's registration name / override address: `comp.dialog.*`
@@ -299,21 +299,11 @@ export interface FullScreenDialogTokenContract {
  * The column pickers: one per hub typography row, addressing the row inside
  * the component tree the aggregate is derived in.
  */
-function HEADLINE_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { headline: TypeColumnNodes }).headline
-}
-function SUPPORTING_TEXT_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { supportingText: TypeColumnNodes }).supportingText
-}
-function ACTION_LABEL_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { action: { labelText: TypeColumnNodes } }).action.labelText
-}
-function FULL_SCREEN_HEADLINE_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { header: { headline: TypeColumnNodes } }).header.headline
-}
-function FULL_SCREEN_ACTION_LABEL_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { header: { action: { labelText: TypeColumnNodes } } }).header.action.labelText
-}
+const HEADLINE_COLUMNS = columnsAt('headline')
+const SUPPORTING_TEXT_COLUMNS = columnsAt('supportingText')
+const ACTION_LABEL_COLUMNS = columnsAt('action', 'labelText')
+const FULL_SCREEN_HEADLINE_COLUMNS = columnsAt('header', 'headline')
+const FULL_SCREEN_ACTION_LABEL_COLUMNS = columnsAt('header', 'action', 'labelText')
 
 /**
  * One action interaction row (`action.<state>.*`): primary label + primary

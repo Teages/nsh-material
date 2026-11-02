@@ -144,7 +144,7 @@ import type {
   ElevationRow,
 } from '../../foundation/material-theme'
 import type { RoleName, TypeRole } from '../../foundation/theme'
-import { colorRef, typescaleRowFrom } from '../../foundation/component-refs'
+import { colorRef, componentNode, typescaleRowFrom } from '../../foundation/component-refs'
 import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
 import { typeStyleFrom } from '../../foundation/theme'
 
@@ -438,12 +438,8 @@ export const PRIMARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<PrimaryNavigationT
       labelText: {
         ...labelColumns(TITLE_SMALL),
         // The hub's TYPOGRAPHY row composed from EXACTLY its five columns.
-        type: derive((md, comp) => {
-          const cols = comp as unknown as {
-            withLabelText: { labelText: TypeColumnNodes }
-          }
-          return textStyleFromColumns(typeStyleFrom(md, TITLE_SMALL), cols.withLabelText.labelText)
-        }),
+        type: derive((md, comp) =>
+          textStyleFromColumns(typeStyleFrom(md, TITLE_SMALL), componentNode<TypeColumnNodes>(comp, 'withLabelText', 'labelText'))),
       },
       // active.* keeps primary in every interaction state.
       active: labelStates('primary', 'primary'),
@@ -486,10 +482,8 @@ export const SECONDARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<SecondaryNavigat
     container: containerRow(),
     labelText: {
       ...labelColumns(TITLE_SMALL),
-      type: derive((md, comp) => {
-        const cols = comp as unknown as { labelText: TypeColumnNodes }
-        return textStyleFromColumns(typeStyleFrom(md, TITLE_SMALL), cols.labelText)
-      }),
+      type: derive((md, comp) =>
+        textStyleFromColumns(typeStyleFrom(md, TITLE_SMALL), componentNode<TypeColumnNodes>(comp, 'labelText'))),
     },
     // The secondary set has NO with-label-text prefix: the selection rows sit
     // directly under the namespace.

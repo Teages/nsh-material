@@ -100,16 +100,14 @@
 import type { TextStyle } from 'nsh'
 import type {
   ComponentDefaults,
-  ComponentTokenNode,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type {
   BaseTheme,
   ElevationRow,
 } from '../../foundation/material-theme'
 import type { CornerToken, ElevationLevel, RoleName, TypeRole } from '../../foundation/theme'
-import { colorRef, elevationRef, typescaleRowFrom } from '../../foundation/component-refs'
+import { colorRef, columnsAt, elevationRef, typescaleRowFrom } from '../../foundation/component-refs'
 import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
 import { typeStyleFrom, withAlpha } from '../../foundation/theme'
 
@@ -271,9 +269,7 @@ export interface FabMenuTokenContract {
   }
 }
 
-function MENU_LABEL_COLUMNS(comp: ComponentTokenNode): TypeColumnNodes {
-  return (comp as unknown as { menuItem: { labelText: TypeColumnNodes } }).menuItem.labelText
-}
+const MENU_LABEL_COLUMNS = columnsAt('menuItem', 'labelText')
 
 /**
  * `md.comp.fab-menu.menu-item.label-text = md.sys.typescale.title-medium`

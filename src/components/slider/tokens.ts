@@ -86,13 +86,11 @@ import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenNode,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type { BaseTheme } from '../../foundation/material-theme'
 import type { CornerToken } from '../../foundation/theme'
-import { typescaleRowFrom } from '../../foundation/component-refs'
+import { columnsAt, typescaleRowFrom } from '../../foundation/component-refs'
 import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
 import { typeStyleFrom } from '../../foundation/theme'
 
@@ -102,12 +100,7 @@ import { typeStyleFrom } from '../../foundation/theme'
  */
 export const SLIDER_TOKEN_NAME = 'slider'
 
-function valueLabelColumns(comp: ComponentTokenNode): TypeColumnNodes {
-  return (comp as unknown as { valueIndicator: { label: { labelText: TypeColumnNodes } } })
-    .valueIndicator
-    .label
-    .labelText
-}
+const valueLabelColumns = columnsAt('valueIndicator', 'label', 'labelText')
 
 /**
  * One hub typography row (the five columns plus the derived `type`). The

@@ -123,17 +123,15 @@ import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenNode,
   ComponentTokenTree,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type {
   BaseTheme,
   ElevationRow,
 } from '../../foundation/material-theme'
 import type { CornerToken, RoleName, TypeRole } from '../../foundation/theme'
-import { colorRef, typescaleColumns } from '../../foundation/component-refs'
+import { colorRef, columnsAt, typescaleColumns } from '../../foundation/component-refs'
 import {
 
   stateLayerBackground,
@@ -311,9 +309,7 @@ const STATE_KEY = { hovered: 'hover', focused: 'focus', pressed: 'pressed' } as 
 /** The house label row is label-medium (the pre-rebuild continuity default). */
 const LABEL_ROLE: TypeRole = 'labelMedium'
 
-function ITEM_LABEL_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { item: { labelText: TypeColumnNodes } }).item.labelText
-}
+const ITEM_LABEL_COLUMNS = columnsAt('item', 'labelText')
 
 /** One color configuration's 33 rows (`md.comp.toolbar.<standard|vibrant>`). */
 function colorSet(set: {

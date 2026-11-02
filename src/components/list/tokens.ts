@@ -143,16 +143,14 @@ import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenNode,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type {
   BaseTheme,
   ElevationRow,
 } from '../../foundation/material-theme'
 import type { CornerToken, RoleName, TypeRole } from '../../foundation/theme'
-import { colorRef, typescaleColumns } from '../../foundation/component-refs'
+import { colorRef, columnsAt, typescaleColumns } from '../../foundation/component-refs'
 
 /** The hub's registration key / override address (`md.comp.list.*`). */
 export const LIST_TOKEN_NAME = 'list'
@@ -398,13 +396,10 @@ function disabledContent() {
   }
 }
 
-function LIST_ITEM(comp: ComponentTokenNode) {
-  return (comp as unknown as { listItem: Record<string, TypeColumnNodes> }).listItem
-}
-const LABEL_COLUMNS = (comp: ComponentTokenNode) => LIST_ITEM(comp).labelText
-const SUPPORTING_COLUMNS = (comp: ComponentTokenNode) => LIST_ITEM(comp).supportingText
-const OVERLINE_COLUMNS = (comp: ComponentTokenNode) => LIST_ITEM(comp).overline
-const TRAILING_COLUMNS = (comp: ComponentTokenNode) => LIST_ITEM(comp).trailingSupportingText
+const LABEL_COLUMNS = columnsAt('listItem', 'labelText')
+const SUPPORTING_COLUMNS = columnsAt('listItem', 'supportingText')
+const OVERLINE_COLUMNS = columnsAt('listItem', 'overline')
+const TRAILING_COLUMNS = columnsAt('listItem', 'trailingSupportingText')
 
 /** The four hub text rows reference four sys roles. */
 const LABEL_ROLE: TypeRole = 'bodyLarge'

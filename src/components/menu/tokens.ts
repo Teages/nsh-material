@@ -54,15 +54,13 @@ import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenNode,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type {
   ElevationRow,
 } from '../../foundation/material-theme'
 import type { CornerToken, TypeRole } from '../../foundation/theme'
-import { colorRef, typescaleColumns } from '../../foundation/component-refs'
+import { colorRef, columnsAt, typescaleColumns } from '../../foundation/component-refs'
 
 /** The hub's registration key / override address (`md.comp.menu.*`). */
 export const MENU_TOKEN_NAME = 'menu'
@@ -117,9 +115,7 @@ export interface MenuTokenContract {
   }
 }
 
-function TRAILING_TEXT_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { trailingText: TypeColumnNodes }).trailingText
-}
+const TRAILING_TEXT_COLUMNS = columnsAt('trailingText')
 
 /**
  * md.comp.menus.menu-item.trailing-supporting-text.type = label-large (the

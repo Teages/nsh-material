@@ -125,7 +125,7 @@ import type {
 } from '../../foundation/component-tokens'
 import type { BaseTheme } from '../../foundation/material-theme'
 import type { CornerToken } from '../../foundation/theme'
-import { colorRef, typescaleColumns, typescaleRowFrom } from '../../foundation/component-refs'
+import { colorRef, columnsAt, typescaleColumns, typescaleRowFrom } from '../../foundation/component-refs'
 
 /**
  * The hub's `md.comp.filled-text-field` registration key / override address
@@ -364,24 +364,12 @@ function stateOpacity(state: keyof typeof STATE_KEY) {
   return (md: BaseTheme) => md.sys.state[STATE_KEY[state]].stateLayerOpacity
 }
 
-function FILLED_LABEL(comp: ComponentTokenNode) {
-  return (comp as unknown as { labelText: TypeColumnNodes }).labelText
-}
-function FILLED_INPUT(comp: ComponentTokenNode) {
-  return (comp as unknown as { inputText: TypeColumnNodes }).inputText
-}
-function FILLED_SUPPORTING(comp: ComponentTokenNode) {
-  return (comp as unknown as { supportingText: TypeColumnNodes }).supportingText
-}
-function OUTLINED_LABEL(comp: ComponentTokenNode) {
-  return (comp as unknown as { labelText: TypeColumnNodes }).labelText
-}
-function OUTLINED_INPUT(comp: ComponentTokenNode) {
-  return (comp as unknown as { inputText: TypeColumnNodes }).inputText
-}
-function OUTLINED_SUPPORTING(comp: ComponentTokenNode) {
-  return (comp as unknown as { supportingText: TypeColumnNodes }).supportingText
-}
+const FILLED_LABEL = columnsAt('labelText')
+const FILLED_INPUT = columnsAt('inputText')
+const FILLED_SUPPORTING = columnsAt('supportingText')
+const OUTLINED_LABEL = columnsAt('labelText')
+const OUTLINED_INPUT = columnsAt('inputText')
+const OUTLINED_SUPPORTING = columnsAt('supportingText')
 
 /**
  * `label-text.*` — body-large columns, on-surface-variant, plus the

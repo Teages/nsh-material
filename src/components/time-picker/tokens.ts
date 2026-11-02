@@ -115,16 +115,14 @@ import type { TextStyle, ViewStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenNode,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type {
   BaseTheme,
   ElevationRow,
 } from '../../foundation/material-theme'
 import type { CornerToken } from '../../foundation/theme'
-import { colorRef, typescaleColumns } from '../../foundation/component-refs'
+import { colorRef, columnsAt, typescaleColumns } from '../../foundation/component-refs'
 import { derive } from '../../foundation/component-tokens'
 import { withAlpha } from '../../foundation/theme'
 
@@ -457,39 +455,17 @@ function stateOpacities(): ComponentDefaults<TimeStateOpacityContract> {
 }
 
 // Column pickers (the `type` aggregate reads its own row through these).
-function pickClockDialLabel(c: ComponentTokenNode) {
-  return (c as unknown as { clockDial: { labelText: TypeColumnNodes } }).clockDial.labelText
-}
-function pickTimeSelectorLabel(c: ComponentTokenNode) {
-  return (c as unknown as { timeSelector: { labelText: TypeColumnNodes } }).timeSelector.labelText
-}
-function pickTimeSelectorSeparator(c: ComponentTokenNode) {
-  return (c as unknown as { timeSelector: { separator: TypeColumnNodes } }).timeSelector.separator
-}
-function pickDialPeriodLabel(c: ComponentTokenNode) {
-  return (c as unknown as { periodSelector: { labelText: TypeColumnNodes } }).periodSelector.labelText
-}
-function pickDialHeadline(c: ComponentTokenNode) {
-  return (c as unknown as { headline: TypeColumnNodes }).headline
-}
-function pickDialSupporting(c: ComponentTokenNode) {
-  return (c as unknown as { supportingText: TypeColumnNodes }).supportingText
-}
-function pickFieldLabel(c: ComponentTokenNode) {
-  return (c as unknown as { timeInputField: { labelText: TypeColumnNodes } }).timeInputField.labelText
-}
-function pickFieldSupporting(c: ComponentTokenNode) {
-  return (c as unknown as { timeInputField: { supportingText: TypeColumnNodes } }).timeInputField.supportingText
-}
-function pickFieldSeparator(c: ComponentTokenNode) {
-  return (c as unknown as { timeInputField: { separator: TypeColumnNodes } }).timeInputField.separator
-}
-function pickInputPeriodLabel(c: ComponentTokenNode) {
-  return (c as unknown as { periodSelector: { labelText: TypeColumnNodes } }).periodSelector.labelText
-}
-function pickInputHeadline(c: ComponentTokenNode) {
-  return (c as unknown as { headline: TypeColumnNodes }).headline
-}
+const pickClockDialLabel = columnsAt('clockDial', 'labelText')
+const pickTimeSelectorLabel = columnsAt('timeSelector', 'labelText')
+const pickTimeSelectorSeparator = columnsAt('timeSelector', 'separator')
+const pickDialPeriodLabel = columnsAt('periodSelector', 'labelText')
+const pickDialHeadline = columnsAt('headline')
+const pickDialSupporting = columnsAt('supportingText')
+const pickFieldLabel = columnsAt('timeInputField', 'labelText')
+const pickFieldSupporting = columnsAt('timeInputField', 'supportingText')
+const pickFieldSeparator = columnsAt('timeInputField', 'separator')
+const pickInputPeriodLabel = columnsAt('periodSelector', 'labelText')
+const pickInputHeadline = columnsAt('headline')
 
 // ---------------------------------------------------------------------------
 // md.comp.time-picker — the DIAL set
@@ -865,6 +841,13 @@ const TIME_INPUT_TOKENS_DEF = {
  * `md.comp.time-picker.*` — the DIAL set's token definitions (the helper
  * builders above are typed group-wise; the whole tree is re-asserted here
  * against the public contract).
+ *
+ * The re-assertion is a CAST, not a `satisfies`: the definition publishes
+ * transcript rows the contract deliberately does not declare (the hub's
+ * `periodSelector.<side>.<state>.*` copies that `stateColors()` spreads into
+ * each side, on top of the contract's `periodSelector.<state>.<side>.*`
+ * ordering), so a structural check would fail on the extras rather than catch
+ * a missing row. `tests/components/time-picker/*` pin the published leaves.
  */
 export const TIME_PICKER_TOKENS = TIME_PICKER_TOKENS_DEF as unknown as ComponentDefaults<TimePickerTokenContract>
 

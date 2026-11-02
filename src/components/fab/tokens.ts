@@ -155,17 +155,15 @@
 import type { TextStyle, ViewStyle } from 'nsh'
 import type {
   ComponentDefaults,
-  ComponentTokenNode,
   ComponentTokenTree,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type {
   BaseTheme,
   ElevationRow,
 } from '../../foundation/material-theme'
 import type { CornerToken, ElevationLevel, RoleName, TypeRole } from '../../foundation/theme'
-import { colorRef, elevationRef, typescaleColumns } from '../../foundation/component-refs'
+import { colorRef, columnsAt, elevationRef, typescaleColumns } from '../../foundation/component-refs'
 import { derive } from '../../foundation/component-tokens'
 import { withAlpha } from '../../foundation/theme'
 
@@ -361,12 +359,8 @@ export interface ExtendedFabTokenContract {
 const DISABLED_CONTAINER = derive(md => withAlpha(md.sys.color.onSurface(), 0.12))
 const DISABLED_CONTENT = derive(md => withAlpha(md.sys.color.onSurface(), 0.38))
 
-function SMALL_LABEL_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { small: { labelText: TypeColumnNodes } }).small.labelText
-}
-function LARGE_LABEL_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { large: { labelText: TypeColumnNodes } }).large.labelText
-}
+const SMALL_LABEL_COLUMNS = columnsAt('small', 'labelText')
+const LARGE_LABEL_COLUMNS = columnsAt('large', 'labelText')
 
 /**
  * `md.comp.extended-fab.small.label-text = md.sys.typescale.title-medium`,

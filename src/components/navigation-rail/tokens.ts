@@ -139,9 +139,7 @@ import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenNode,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type {
   BaseTheme,
@@ -149,7 +147,7 @@ import type {
   TokenNode,
 } from '../../foundation/material-theme'
 import type { CornerToken, TypeRole } from '../../foundation/theme'
-import { colorRef, typescaleColumns } from '../../foundation/component-refs'
+import { colorRef, columnsAt, componentNode, typescaleColumns } from '../../foundation/component-refs'
 import { derive } from '../../foundation/component-tokens'
 import { withAlpha } from '../../foundation/theme'
 
@@ -320,12 +318,8 @@ function inactiveStateLayer() {
   }
 }
 
-function VERTICAL_LABEL_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { item: { vertical: { labelText: TypeColumnNodes } } }).item.vertical.labelText
-}
-function HORIZONTAL_LABEL_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { item: { horizontal: { labelText: TypeColumnNodes } } }).item.horizontal.labelText
-}
+const VERTICAL_LABEL_COLUMNS = columnsAt('item', 'vertical', 'labelText')
+const HORIZONTAL_LABEL_COLUMNS = columnsAt('item', 'horizontal', 'labelText')
 
 /** `md.comp.nav-rail.item.vertical.label-text.font = label-medium`. */
 const VERTICAL_LABEL_ROLE: TypeRole = 'labelMedium'
@@ -484,10 +478,7 @@ export const NAVIGATION_RAIL_TOKENS: ComponentDefaults<NavigationRailTokenContra
       // the common row; deriving the default from it keeps BOTH addressable
       // (a set override still wins at the set path).
       iconLabelSpace: derive(
-        (md, comp) =>
-          (comp as unknown as {
-            item: { activeIndicator: { iconLabelSpace: TokenNode<number> } }
-          }).item.activeIndicator.iconLabelSpace(),
+        (md, comp) => componentNode<TokenNode<number>>(comp, 'item', 'activeIndicator', 'iconLabelSpace')(),
       ),
     },
   },

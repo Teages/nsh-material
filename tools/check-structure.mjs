@@ -387,6 +387,70 @@ const crossFamily = families.reduce((n, fam) => n + [
   ...(edges.get(fam) ?? []),
 ].filter(t => t.startsWith('components/')).length, 0)
 
+// -------------------------------------------------------- type escapes
+
+/**
+ * `as unknown as` is the one assertion that erases BOTH sides of a type, so a
+ * wrong cast compiles silently. It belongs at a real INTEROP boundary only:
+ * the token Proxy (`token-node`), the vendored dynamic-color class, and the
+ * widened JSON design data (`theme-resolve`, `shape`, `component-tokens`' own
+ * tree erase). Those files are listed here; everything else must use the
+ * token layer's checked path helpers (`componentNode` / `columnsAt`).
+ *
+ * Two narrower shapes are banned EVERYWHERE, because they were the token
+ * narrowing copies this guard replaced:
+ *   - `comp as unknown as …` / `c as unknown as …` (a `derive` reading its own
+ *     tree: use `componentNode(comp, …)` or `columnsAt(…)(comp)`);
+ *   - `as unknown as TokenNode<…>` outside `token-node` (a node address is a
+ *     path, not a cast).
+ *
+ * STILL OPEN (budget, see AGENTS.md follow-ups): the component families cast
+ * their own `tokens.json` payload to a hand-written interface. Those are data
+ * boundaries too, but they are not enumerated yet, so only the foundation
+ * boundary is checked.
+ */
+const TYPE_ESCAPE_FILES = new Set([
+  'foundation/component-refs.ts',
+  'foundation/component-tokens.ts',
+  'foundation/color-scheme.tsx',
+  'foundation/shape.ts',
+  'foundation/theme-resolve.ts',
+  'foundation/token-node.ts',
+])
+const ESCAPES = /\bas\s+unknown\s+as\b/g
+/** Shapes that are banned even inside an allowed file. */
+const NARROWING_ESCAPES = [
+  {
+    re: /\b(?:comp|c)\s+as\s+unknown\s+as\b/g,
+    hint: 'address the node with componentNode()/columnsAt() instead of casting the derive tree',
+    allow: new Set(),
+  },
+  {
+    re: /\bas\s+unknown\s+as\s+TokenNode</g,
+    hint: 'a node address is a path — use componentNode()/columnsAt()',
+    // The Proxy target is the ONE place a raw node is manufactured.
+    allow: new Set(['foundation/token-node.ts']),
+  },
+  {
+    re: /\bas\s+unknown\s+as\s+unknown\s+as\b/g,
+    hint: 'one `as unknown as` is one too many',
+    allow: new Set(),
+  },
+]
+for (const path of walk(SRC)) {
+  const source = relative(SRC, path).split(sep).join('/')
+  const text = read(path)
+  const escapes = text.match(ESCAPES) ?? []
+  if (source.startsWith('foundation/') && escapes.length > 0 && !TYPE_ESCAPE_FILES.has(source)) {
+    fail(path, '`as unknown as` is an interop-boundary assertion only — add the file to TYPE_ESCAPE_FILES with a reason, or use the token layer\'s path helpers')
+  }
+  for (const { re, hint, allow } of NARROWING_ESCAPES) {
+    if (!allow.has(source) && re.test(text))
+      fail(path, `token-tree narrowing cast (${re.source}) — ${hint}`)
+    re.lastIndex = 0
+  }
+}
+
 // ----------------------------------------------------------------- the report
 
 if (problems.length) {

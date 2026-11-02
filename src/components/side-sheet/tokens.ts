@@ -140,7 +140,7 @@ import type {
   ElevationRow,
 } from '../../foundation/material-theme'
 import type { CornerToken, TypeRole } from '../../foundation/theme'
-import { colorRef, typescaleRowFrom } from '../../foundation/component-refs'
+import { colorRef, componentNode, typescaleRowFrom } from '../../foundation/component-refs'
 import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
 import { typeStyleFrom } from '../../foundation/theme'
 
@@ -327,10 +327,8 @@ export const SIDE_SHEET_TOKENS: ComponentDefaults<SideSheetTokenContract> = {
       ...headlineColumns(HEADLINE_ROLE),
       // docked.headline.type = the TYPOGRAPHY row composed from EXACTLY the
       // five columns above.
-      type: derive((md, comp) => {
-        const cols = comp as unknown as { docked: { headline: TypeColumnNodes } }
-        return textStyleFromColumns(typeStyleFrom(md, HEADLINE_ROLE), cols.docked.headline)
-      }),
+      type: derive((md, comp) =>
+        textStyleFromColumns(typeStyleFrom(md, HEADLINE_ROLE), componentNode<TypeColumnNodes>(comp, 'docked', 'headline'))),
     },
     // docked.divider.color = outline. Static; consumed by the opt-in
     // `divider` prop (the hub's conditional separator above the actions).

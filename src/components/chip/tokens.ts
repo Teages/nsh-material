@@ -157,13 +157,11 @@ import type { TextStyle } from 'nsh'
 import type {
   AnimatedColor,
   ComponentDefaults,
-  ComponentTokenNode,
   StaticColor,
-  TypeColumnNodes,
 } from '../../foundation/component-tokens'
 import type { BaseTheme, ElevationRow } from '../../foundation/material-theme'
 import type { CornerToken, TypeRole } from '../../foundation/theme'
-import { colorRef, elevationRef as sharedElevationRef, typescaleRowFrom } from '../../foundation/component-refs'
+import { colorRef, columnsAt, elevationRef as sharedElevationRef, typescaleRowFrom } from '../../foundation/component-refs'
 import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
 import { typeStyleFrom } from '../../foundation/theme'
 
@@ -545,9 +543,7 @@ const FOCUS_INDICATOR: ComponentDefaults<ChipFocusIndicatorTokenContract> = {
  * those columns. Every chip set publishes the same row, so one builder serves
  * all four (each reads `comp.<name>.labelText`, its own tree).
  */
-function LABEL_COLUMNS(comp: ComponentTokenNode) {
-  return (comp as unknown as { labelText: TypeColumnNodes }).labelText
-}
+const LABEL_COLUMNS = columnsAt('labelText')
 
 const LABEL_ROLE: TypeRole = 'labelLarge'
 
