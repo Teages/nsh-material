@@ -49,8 +49,8 @@ import {
 
   sliderValueTextStyle,
 } from '../../../src/components/slider/index'
+import { SLIDER_TOKEN_DATA as data } from '../../../src/components/slider/token-data'
 import { SLIDER_TOKENS } from '../../../src/components/slider/tokens'
-import data from '../../../src/components/slider/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import {
   cornerRadius,
@@ -149,7 +149,7 @@ test('data pins: the five Expressive size sets + common geometry are token leave
   const size = (s: SliderSize) => sliderSize(s, tokens)
   // md.comp.slider.{xsmall,small,medium,large,xlarge}.* (hub = androidx
   // track rows; the M set's 44dp handle wins over the Measurements
-  // table's 52dp — recorded in tokens.json provenance, not merged).
+  // table's 52dp — recorded in token-data.ts provenance, not merged).
   expect(size('xs').track).toBe(16)
   expect(size('xs').trackCornerLeading).toBe(8)
   expect(size('xs').trackCornerTrailing).toBe(8)
@@ -433,17 +433,8 @@ test('thumb+track slots compose the exported default bar (SliderThumb): both slo
 
 test('data pins: the value indicator (mixed type row verbatim, 12dp bottom space), behavior and motion are recorded field-wise', () => {
   const tokens = componentTokenTree(SLIDER_TOKENS, null, 'slider') as ComponentTokenTree<SliderTokenContract>
-  const behavior = data.behavior as {
-    keyboard: string
-    endStopContrast: string
-    stopSnap: string
-    minTouchTarget: number
-  }
-  const motion = data.motion as {
-    handleWidth: string
-    valueIndicatorEnter: string
-    valueIndicatorExit: string
-  }
+  const behavior = data.behavior
+  const motion = data.motion
   // The value-indicator rows: 12dp above the handle and the hub's VERBATIM
   // mixed type row (size/line-height/font from label-large, weight/tracking
   // from body-large), read through the five column tokens.

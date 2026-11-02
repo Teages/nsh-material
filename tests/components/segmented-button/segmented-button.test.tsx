@@ -31,11 +31,11 @@ import type { SegmentedButtonTokenContract } from '../../../src/components/segme
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
 import { segmentedButtonColors } from '../../../src/components/segmented-button/index'
+import { SEGMENTED_BUTTON_TOKEN_DATA as segData } from '../../../src/components/segmented-button/token-data'
 import {
   SEGMENTED_BUTTON_TOKENS,
 
 } from '../../../src/components/segmented-button/tokens'
-import segData from '../../../src/components/segmented-button/tokens.json'
 import {
 
   componentTokenTree,
@@ -259,11 +259,7 @@ test('label typescale: segments render label-large (14/500) on the real spans', 
 })
 
 test('data: segmented-button.json keeps only the Measurements-table spaces; the hub length rows are tokens', () => {
-  const spacing = segData.container as {
-    leadingSpace: number
-    trailingSpace: number
-    iconLabelSpace: number
-  }
+  const spacing = segData.container
   // Hub Measurements + androidx ContentPadding: 12dp sides, 8dp between
   // elements. The height/shape/icon-size/typescale rows moved to the
   // component tokens (sm = the hub's only 40dp row).

@@ -19,8 +19,8 @@ import type { ListTokenContract } from '../../../src/components/list/tokens'
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
 import { listFocusIndicator, listItemHeight, listItemLines } from '../../../src/components/list/index'
+import { LIST_TOKEN_DATA as listData } from '../../../src/components/list/token-data'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from '../../../src/components/list/tokens'
-import listData from '../../../src/components/list/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { cornerRadius, STATE_LAYER_OPACITY, typeStyle } from '../../../src/foundation/theme'
@@ -192,7 +192,7 @@ test('lines: the one/two/three-line derivation and heights are the androidx List
 
 test('data pins: the hub row tree is field-exact (md.comp.list.*)', () => {
   // Every geometry/type/shape row the hub publishes is a TOKEN under its own
-  // name now; the old JSON duplicates are gone (./tokens.json keeps provenance).
+  // name now; the old JSON duplicates are gone (./token-data.ts keeps provenance).
   const t = componentTokenTree(LIST_TOKENS, null, LIST_TOKEN_NAME)
   expect(t.container.shape()).toBe('large')
   expect(t.segmented.gap()).toBe(2)
@@ -249,20 +249,14 @@ test('data pins: the expressive shape ladder names the hub tokens', () => {
   expect(t.listItem.disabled.container.expressive.shape()).toBe('extraSmall')
   expect(t.listItem.selected.disabled.container.expressive.shape()).toBe('large')
   // androidx animates the shapes on FastSpatial (ListItem.kt:1504)
-  const data = listData as {
-    motion: { pressSpring: string }
-    shapes?: unknown
-    colors?: unknown
-    stateLayer?: unknown
-    disabled?: unknown
-  }
+  const data = listData
   expect(data.motion.pressSpring).toBe('fastSpatial')
   // The row values moved to the component tokens (./tokens.ts); the JSON keeps
   // no shape/color/state-layer duplicates.
-  expect(data.shapes).toBe(undefined)
-  expect(data.colors).toBe(undefined)
-  expect(data.stateLayer).toBe(undefined)
-  expect(data.disabled).toBe(undefined)
+  expect('shapes' in data).toBe(false)
+  expect('colors' in data).toBe(false)
+  expect('stateLayer' in data).toBe(false)
+  expect('disabled' in data).toBe(false)
   // the typescale roles still resolve to the M3 rows the columns reference
   const headline = typeStyle('bodyLarge')
   expect(headline.fontSize).toBe(16)
@@ -571,7 +565,7 @@ test('token path pins: every hub row is addressable under comp.list.*', () => {
       expect(column in row).toBe(true)
     }
   }
-  // ./tokens.json keeps provenance/behavior only — no row values, no colors.
+  // ./token-data.ts keeps provenance/behavior only — no row values, no colors.
   const raw = listData as Record<string, unknown>
   expect('container' in raw).toBe(false)
   expect('item' in raw).toBe(false)
@@ -599,27 +593,16 @@ test('a column override reaches the label Text; geometry, state and interaction 
 })
 
 test('data pins: the expand geometry and the dismiss thresholds name their sources', () => {
-  const data = listData as {
-    expand: {
-      chipSize: number
-      containerShape?: string
-      trailingIconShape?: string
-      itemContainerColor?: string
-      collapsedChipContainerColor?: string
-      expandedChipContainerColor?: string
-      chipIconColor?: string
-    }
-    measurements: { dismiss: { positionalThreshold: number, velocityThreshold: number } }
-  }
+  const data = listData
   // md.comp.list.expand (hub specs.md List - Expand) — the shapes are tokens
   // now (./tokens.ts); this JSON keeps only the renderer-only chip size.
   expect(data.expand.chipSize).toBe(40) // renderer decision, cited in the JSON
-  expect(data.expand.containerShape).toBe(undefined)
-  expect(data.expand.trailingIconShape).toBe(undefined)
-  expect(data.expand.itemContainerColor).toBe(undefined)
-  expect(data.expand.collapsedChipContainerColor).toBe(undefined)
-  expect(data.expand.expandedChipContainerColor).toBe(undefined)
-  expect(data.expand.chipIconColor).toBe(undefined)
+  expect('containerShape' in data.expand).toBe(false)
+  expect('trailingIconShape' in data.expand).toBe(false)
+  expect('itemContainerColor' in data.expand).toBe(false)
+  expect('collapsedChipContainerColor' in data.expand).toBe(false)
+  expect('expandedChipContainerColor' in data.expand).toBe(false)
+  expect('chipIconColor' in data.expand).toBe(false)
   // androidx SwipeToDismissBox (no md.comp.list set)
   expect(data.measurements.dismiss.positionalThreshold).toBe(56)
   expect(data.measurements.dismiss.velocityThreshold).toBe(125)

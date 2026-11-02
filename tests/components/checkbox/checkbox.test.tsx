@@ -26,8 +26,8 @@ import {
   checkboxColors,
   checkmarkPath,
 } from '../../../src/components/checkbox/index'
+import { CHECKBOX_TOKEN_DATA as data } from '../../../src/components/checkbox/token-data'
 import { CHECKBOX_TOKENS } from '../../../src/components/checkbox/tokens'
-import data from '../../../src/components/checkbox/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { hitSlopForTarget, STATE_LAYER_OPACITY } from '../../../src/foundation/theme'
@@ -184,16 +184,8 @@ test('platform branches: android (native ripple) and web (ink) press and hover w
 })
 
 test('data pins: the geometry rows are transcribed field-wise AND published as tokens', () => {
-  const geometry = data.geometry as {
-    container: { size: number, corner: number }
-    icon: { size: number }
-    stateLayer: { size: number, shape: string }
-  }
-  const mixed = data.mixed as {
-    dashWidth: number
-    dashHeight: number
-    dashCap: string
-  }
+  const geometry = data.geometry
+  const mixed = data.mixed
   // md.comp.checkbox.container.* — 18dp at corner 2dp (androidx ContainerSize/Shape).
   expect(geometry.container.size).toBe(18)
   expect(geometry.container.corner).toBe(2)
@@ -208,7 +200,7 @@ test('data pins: the geometry rows are transcribed field-wise AND published as t
   expect(mixed.dashCap).toBe('square')
   // The 40dp host lifts to the 48dp target with a symmetric 4pt hitSlop.
   expect(hitSlopForTarget(geometry.stateLayer.size, geometry.stateLayer.size)).toBe(4)
-  expect((data.behavior as { minTouchTarget: number }).minTouchTarget).toBe(48)
+  expect((data.behavior).minTouchTarget).toBe(48)
 
   // The same values are ADDRESSABLE tokens (the renderer reads these nodes,
   // the JSON stays the single numeric source).
@@ -405,7 +397,7 @@ test('rounded strokes: the Expressive treatment constants are pinned field-wise 
   expect(CHECKBOX_ROUNDED_STROKES.path.rightY).toBe(0.3)
   // The DEFAULT dash keeps its square JSON row (the View bar); only the
   // rounded branch draws the dash through the round-cap stroke.
-  const mixed = data.mixed as { dashCap: string }
+  const mixed = data.mixed
   expect(mixed.dashCap).toBe('square')
 })
 

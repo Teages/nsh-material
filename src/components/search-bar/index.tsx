@@ -1,11 +1,11 @@
 /**
  * MD3 search bar for nsh, rebuilt on the token-data architecture (L1
  * component tokens ./search-bar/tokens.ts + the NON-token measurements of
- * ./tokens.json → L2 ../../foundation/theme.ts → this renderer) — the
+ * ./token-data.ts → L2 ../../foundation/theme.ts → this renderer) — the
  * unfocused bar of the M3 "search" family (md.comp.search-bar, "For
  * baseline search bar and expressive search"); the focused docked /
  * full-screen surfaces belong to SearchView (../search-view/index.tsx) and the
- * related md.comp.search-view rows are owned there (the JSON's
+ * related md.comp.search-view rows are owned there (the data's
  * focusedSurface keeps the recorded configuration axes).
  *
  * ── Where every value comes from ─────────────────────────
@@ -21,7 +21,7 @@
  *   COMPONENT TOKEN (md.comp.searchBar.* in ./tokens.ts): the renderer reads
  *   `tokens.container.{height,shape,elevation}`, the spacing rows, the icon
  *   size, the avatar geometry, the body-large type rows and the fast-spatial
- *   spring. ./tokens.json keeps only provenance, the guidelines margin pair,
+ *   spring. ./token-data.ts keeps only provenance, the guidelines margin pair,
  *   the a11y action target and the behavior/legacy notes.
  * - The Expressive focus morph: the contained bar's margins shrink
  *   24dp → 12dp when the input takes focus ("The search bar grows wider
@@ -56,7 +56,7 @@
  * element; androidx ships no built-in clear — a caller slot), ruled by
  * affordance placement + text-field clear precedents; the handler
  * re-focuses the input imperatively after reporting onChange("") (the
- * JSON's behavior.clearKeepsFocus).
+ * data's behavior.clearKeepsFocus).
  *
  * ── Slots ──────────────────────────────────────────────────────────────
  * Leading: default the non-functional `search` icon (guidelines: "either
@@ -93,6 +93,7 @@ import {
   stateLayerOpacityFrom,
   withAlpha,
 } from '../../foundation/theme'
+import { SEARCH_BAR_TOKEN_DATA as searchBarData } from './token-data'
 import {
   SEARCH_BAR_TOKEN_NAME,
   SEARCH_BAR_TOKENS,
@@ -100,7 +101,6 @@ import {
   searchBarPlaceholderColor,
 
 } from './tokens'
-import searchBarData from './tokens.json'
 
 export * from './tokens'
 
@@ -173,22 +173,11 @@ export interface SearchBarProps {
 }
 
 /**
- * Typed view over the remaining JSON data (JSON values arrive widened to
- * string; the cast documents the schema, which is ours and reviewed by
- * tests). Everything here is a NON-token row: the guidelines' focused
+ * The family's data rows, typed by ./token-data.ts's schema. Everything here is a NON-token row: the guidelines' focused
  * margin (owned numerically by the search-view set) and the a11y action
  * target. All component rows live in ./tokens.ts.
  */
-interface SearchBarTokenData {
-  focus: {
-    marginMorph: { unfocused: number, focused: number, source: string, status: string }
-  }
-  baseline: {
-    actionTarget: { size: number, source: string }
-  }
-}
-
-const DATA = searchBarData as SearchBarTokenData
+const DATA = searchBarData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -202,7 +191,7 @@ const IS_ANDROID = platform.os === 'android'
  * token's fast-spatial spring row is projected onto ONE config (damping
  * fraction + the ±2% settle duration from `springTransition`) that serves
  * both directions. Built per focus flip inside the effect, because the spring
- * row resolves in the reading theme; the JSON's motion note records the
+ * row resolves in the reading theme; the data's motion note records the
  * projection itself.
  */
 function morphLayoutSpring(spec: import('../../foundation/theme').SpringSpec): import('nsh').LayoutAnimationConfig {
@@ -235,7 +224,7 @@ function renderIconSlot(
  * Android, hover/focus state layers on the element itself — the pressed
  * state-layer rows apply to the bar's interactive children (see the
  * header). The layer color follows the content-color rule (the trailing
- * icon's on-surface-variant; the JSON's pressed.applied).
+ * icon's on-surface-variant; the data's pressed.applied).
  */
 function TrailingAction(props: {
   icon: Exclude<SearchBarIcon, null>
@@ -371,7 +360,7 @@ export function SearchBar(props: SearchBarProps) {
       ? tokens.contained.noActions.leadingSpace()
       : tokens.leadingSpace()
   // The container's own trailing edge padding; the trailing-actions group's
-  // trailing-space row duplicates this edge (recorded in ./tokens.json).
+  // trailing-space row duplicates this edge (recorded in ./token-data.ts).
   const slotTrailingSpace = () =>
     contained
       ? tokens.contained.trailingSpace()
@@ -402,7 +391,7 @@ export function SearchBar(props: SearchBarProps) {
     : 0)
 
   // Margins: the contained morph (24 unfocused ↔ 12 focused); divided 0. The
-  // focused value is the search-view set's row — see ./tokens.json.
+  // focused value is the search-view set's row — see ./token-data.ts.
   const margin = () =>
     contained
       ? focused()
@@ -532,7 +521,7 @@ export function SearchBar(props: SearchBarProps) {
           accessibilityLabel="Clear search"
           onPress={() => {
             props.onChange?.('')
-            // Clear keeps input focus (the JSON's behavior.clearKeepsFocus
+            // Clear keeps input focus (the data's behavior.clearKeepsFocus
             // ruling): the user continues typing after the affordance.
             input?.focus()
           }}

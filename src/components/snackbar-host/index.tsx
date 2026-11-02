@@ -15,7 +15,7 @@
  * documented divergence from androidx's SnackbarHostState (a mutex-
  * serialized suspend `showSnackbar()` returning a SnackbarResult): our
  * surface is controlled callbacks, kept for API compatibility with the
- * pre-rebuild host (JSON behavior.hostDivergence). The hub's "only one
+ * pre-rebuild host (data behavior.hostDivergence). The hub's "only one
  * snackbar at a time" guidance is the maxVisible=1 default; >1 stacking
  * is a pre-rebuild extension kept for compatibility.
  *
@@ -28,7 +28,7 @@
  * snackbarDurationMs (./snackbar). UNDEFINED defaults per the androidx
  * `showSnackbar` rule: actionless → short, ACTIONED → indefinite (the
  * pre-rebuild defaulted every entry to 4000ms — spec-forced change,
- * JSON apiMapping.specForced.defaultDuration; entries that pass an
+ * data apiMapping.specForced.defaultDuration; entries that pass an
  * explicit number are unaffected). The timer starts when the entry first
  * becomes visible (its `<Each>` row mounts), is cleared via effect
  * cleanup when the entry leaves the visible window or the host unmounts,
@@ -137,7 +137,7 @@
  * the app stays interactive. Each entry carries `role="alert"` with the
  * message as its label (same role choice as ./snackbar; the polite
  * live-region primitive is the same framework gap — ./snackbar's
- * header + the JSON notExposed).
+ * header + the data notExposed).
  */
 
 import type { SnackbarDurationName } from '../snackbar'

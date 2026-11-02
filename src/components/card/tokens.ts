@@ -12,7 +12,7 @@
  * shape is a live `md.sys.shape.corner.medium` reference (a `borderRadius`
  * number), each elevation is a whole `md.sys.elevation.level*` row (dp +
  * `boxShadow`), and the state-layer / disabled opacities are numbers composed
- * with `withAlpha` at read time. `./tokens.json` keeps only the elevation
+ * with `withAlpha` at read time. `./token-data.ts` keeps only the elevation
  * level rows, the border width and the (measurement, not token) paddings.
  *
  * Leaf contracts: `outline.color` (enabled / focus / pressed / disabled) is
@@ -75,9 +75,9 @@
 
 import type { AnimatedColor, ComponentDefaults, StaticColor } from '../../foundation/component-tokens'
 import type { ElevationRow } from '../../foundation/material-theme'
-import type { CornerToken, ElevationLevel, RoleName } from '../../foundation/theme'
+import type { RoleName } from '../../foundation/theme'
 import { colorRef, elevationRef } from '../../foundation/component-refs'
-import data from './tokens.json'
+import { CARD_TOKEN_DATA as data } from './token-data'
 
 /**
  * One interaction row of a card set (`hover` / `focus` / `pressed`): the
@@ -124,20 +124,8 @@ export interface CardTokenContract {
   outlined: CardVariantTokenContract
 }
 
-/** The non-color design data of one variant row in ./tokens.json. */
-interface VariantData {
-  elevation: {
-    rest: ElevationLevel
-    hover: ElevationLevel
-    focus: ElevationLevel
-    pressed: ElevationLevel
-    disabled: ElevationLevel
-  }
-  outlineWidth: number
-}
-
-const VARIANTS = data.variant as Record<keyof CardTokenContract, VariantData>
-const CORNER = data.geometry.corner.shape as CornerToken
+const VARIANTS = data.variant
+const CORNER = data.geometry.corner.shape
 
 /**
  * The token namespace names of the three hub sets. The hub spells the
@@ -152,7 +140,7 @@ export const CARD_TOKEN_NAMES = {
 
 /**
  * One card set: the container row, the outline, the three interaction rows
- * and the disabled rows, all built from ./tokens.json + the system roles.
+ * and the disabled rows, all built from ./token-data.ts + the system roles.
  */
 function variantTokens(
   variant: keyof CardTokenContract,

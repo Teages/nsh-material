@@ -33,8 +33,8 @@ import type { Shape } from '../../../src/foundation/shape'
 import { expect, open, test } from 'nsh/test'
 import { determinateRotationDegrees, determinateShape } from '../../../src/components/loading-indicator/index'
 import { LOADING_INDICATOR_SHAPES } from '../../../src/components/loading-indicator/shapes'
+import { LOADING_INDICATOR_TOKEN_DATA as loadingIndicatorData } from '../../../src/components/loading-indicator/token-data'
 import { LOADING_INDICATOR_TOKENS } from '../../../src/components/loading-indicator/tokens'
-import loadingIndicatorData from '../../../src/components/loading-indicator/tokens.json'
 import { buildShape, MATERIAL_SHAPES, sampleMorph, toVertices, VERTEX_COUNT } from '../../../src/foundation/shape'
 import { cornerRadius } from '../../../src/foundation/theme'
 import materialShapesData from '../../../src/foundation/tokens/material-shapes.json'
@@ -129,11 +129,7 @@ test('platform branches: android and web mount the looping canvases without erro
 })
 
 test('data pins: the geometry block (container 48×48/full, indicator 38, scale 38/48, range 24–240) is transcribed field-wise', () => {
-  const d = loadingIndicatorData as {
-    container: { width: number, height: number, shape: 'full' }
-    activeIndicator: { size: number, scale: string, cornerFraction: number }
-    behavior: { sizeRange: { min: number, max: number } }
-  }
+  const d = loadingIndicatorData
   // md.comp.loading-indicator.container.{width,height,shape} (androidx
   // ContainerWidth/Height/Shape agree).
   expect(d.container.width).toBe(48)
@@ -222,21 +218,8 @@ test('token definitions: all non-deprecated rows are component tokens under md.c
 })
 
 test('data pins: the shape record — the official sequence APPLIED via material-shapes.json (7 shapes, order-pinned), the approximation retired, the pointer + count + grid pinned', () => {
-  const d = loadingIndicatorData as {
-    shapes: {
-      official: string
-      library: string
-      officialSequence: string[]
-      applied: string
-      appliedRetired: string
-      whyApproximate: string
-      cornerRounding: string
-      morphSource: string
-    }
-  }
-  const lib = materialShapesData as {
-    shapes: Record<string, unknown>
-  }
+  const d = loadingIndicatorData
+  const lib = materialShapesData
   // The official sequence (guidelines anatomy + androidx
   // IndeterminateIndicatorPolygons), named in order.
   expect(d.shapes.official).toContain('seven unique Material 3 shapes')
@@ -288,13 +271,11 @@ test('data pins: the shape record — the official sequence APPLIED via material
 })
 
 test('geometry: the official expansion is deterministic, the grid catches every Sunny tip, and sampleMorph wraps + interpolates', () => {
-  const d = loadingIndicatorData as { shapes: { officialSequence: string[] } }
-  const lib = materialShapesData as {
-    shapes: Record<string, Parameters<typeof buildShape>[0]>
-  }
-  // Rebuilding the sequence from the library data is byte-identical to the
-  // module-level tables (pure function, no hidden state).
-  const rebuilt = d.shapes.officialSequence.map(n => buildShape(lib.shapes[n]))
+  const d = loadingIndicatorData
+  // Rebuilding the sequence from the library's resolved shape table is
+  // byte-identical to the module-level tables (pure function, no hidden
+  // state). `materialShapesData` (the JSON) is pinned separately above.
+  const rebuilt = d.shapes.officialSequence.map(n => buildShape(MATERIAL_SHAPES[n]))
   for (let s = 0; s < 7; s++) {
     expect(rebuilt[s].length).toBe(72)
     for (let v = 0; v < 72; v++) expect(rebuilt[s][v]).toBe(LOADING_INDICATOR_SHAPES[s][v])
@@ -322,32 +303,7 @@ test('geometry: the official expansion is deterministic, the grid catches every 
 })
 
 test('data pins: the androidx motion evidence (650ms morph interval, d0.6/s200 spring, 4666ms linear spin, 90° per morph) + the applied engine mapping (fitted ramp+plateau, accumulator rotation)', () => {
-  const d = loadingIndicatorData as {
-    motion: {
-      morph: {
-        morphIntervalMillis: number
-        spring: { dampingRatio: number, stiffness: number, visibilityThreshold: number }
-        springRamp: {
-          source: string
-          riseMillis: number
-          riseBezier: number[]
-          settleMillis: number
-          settleBezier: number[]
-          overshoot: number
-          applied: string
-          approximation: string
-        }
-        applied: string
-      }
-      rotation: {
-        globalRotationMillis: number
-        quarterTurnDegrees: number
-        source: string
-        applied: string
-        counterclockwiseNote: string
-      }
-    }
-  }
+  const d = loadingIndicatorData
   // androidx evidence (hub-silent): 650ms interval, spring(0.6, 200,
   // threshold 0.1); 4666ms linear global spin; 90° quarter-turn per morph.
   expect(d.motion.morph.morphIntervalMillis).toBe(650)
@@ -390,20 +346,7 @@ test('data pins: the androidx motion evidence (650ms morph interval, d0.6/s200 s
 })
 
 test('data pins: behavior/a11y records (progressbar role, purpose label, contrast, pull-to-refresh) + notExposed rows', () => {
-  const d = loadingIndicatorData as {
-    behavior: {
-      sizeRange: { source: string, applied: string }
-      ratioInvariant: string
-      a11yRole: string
-      contrast: string
-      pullToRefresh: string
-    }
-    notExposed: {
-      polygons: { status: string }
-      containerShape: { status: string }
-      infiniteAnimationPolicy: { status: string }
-    }
-  }
+  const d = loadingIndicatorData
   // The progressbar role is REQUIRED by the hub accessibility page
   // (androidx progressSemantics agrees) — the legacy no-role claim is
   // corrected, not kept.
@@ -424,19 +367,7 @@ test('data pins: behavior/a11y records (progressbar role, purpose label, contras
 })
 
 test('data pins: the determinate record — the androidx overload APPLIED (progress prop, Circle → SoftBurst one-morph identity, counterclockwise rotation, no spin, announced value)', () => {
-  const d = loadingIndicatorData as {
-    apiMapping: { progress: string }
-    determinate: {
-      source: string
-      status: string
-      shapes: { official: string }
-      geometry: string
-      rotation: string
-      scale: string
-      a11y: string
-    }
-    motion: { rotation: { counterclockwiseNote: string } }
-  }
+  const d = loadingIndicatorData
   // The determinate overloads are APPLIED as the optional `progress`
   // prop (a scope decision — the catalog's determinate examples);
   // the guidelines' usage rule rides the apiMapping verbatim.

@@ -5,7 +5,7 @@
  * `md.sys.color.outline-variant` (androidx DividerTokens v0_117 agrees:
  * Thickness = 1.dp, Color = OutlineVariant). Both are tokens here
  * (`comp.divider.color`, `comp.divider.thickness`); the inset geometry and
- * orientation data stay in ./tokens.json, which also remains the single
+ * orientation data stay in ./token-data.ts, which also remains the single
  * numeric source for the 1dp value the thickness token publishes.
  *
  * ## Where the table comes from
@@ -18,13 +18,13 @@
  *
  * androidx draws the rule as a Canvas stroke and supports Dp.Hairline (1
  * physical pixel); nsh has no hairline unit, so the 1dp renders as 1 logical
- * point (the recorded deviation in ./tokens.json geometry.dividerThickness).
+ * point (the recorded deviation in ./token-data.ts geometry.dividerThickness).
  */
 import type {
   AnimatedColor,
   ComponentDefaults,
 } from '../../foundation/component-tokens'
-import data from './tokens.json'
+import { DIVIDER_TOKEN_DATA as data } from './token-data'
 
 /**
  * The Divider's PUBLIC value contract, declared BEFORE the defaults. The rule
@@ -46,5 +46,5 @@ export interface DividerTokenContract {
  */
 export const DIVIDER_TOKENS: ComponentDefaults<DividerTokenContract> = {
   color: md => md.sys.color.outlineVariant,
-  thickness: (data.divider as { thickness: number }).thickness,
+  thickness: data.divider.thickness,
 }

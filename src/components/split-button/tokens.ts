@@ -51,7 +51,7 @@
  *   renderer's `columnGap`, so a theme override changes the real frame.
  * - **`menuIconOffset` (-1/-1/-2/-3/-6dp), motion, cross-references**
  *   (`leading icon size`, `label text`, `icon-label space`, `outlined stroke
- *   width`) — no split-button spec row; they live in ./tokens.json as the
+ *   width`) — no split-button spec row; they live in ./token-data.ts as the
  *   hub Measurement / androidx motion / button-size cross-references and are
  *   consumed by the renderer.
  *
@@ -61,7 +61,7 @@
  * 2026-05-21 (the five size sets above), cross-checked against androidx
  * material3 `SplitButton.kt` + `SplitButton{XSmall,Small,Medium,Large,XLarge}
  * Tokens.kt`. The hub wins on conflicts; deltas are recorded in this header and
- * in ./tokens.json's `source`.
+ * in ./token-data.ts's `source`.
  *
  * ## Leaf contracts
  *

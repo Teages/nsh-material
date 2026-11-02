@@ -68,18 +68,7 @@ import type { BaseTheme, ElevationRow } from '../../foundation/material-theme'
 import type { CornerToken, TypeRole } from '../../foundation/theme'
 import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
 import { typeStyleFrom } from '../../foundation/theme'
-import data from './tokens.json'
-
-/** The non-color data in ./tokens.json (the single numeric source). */
-interface SnackbarData {
-  container: {
-    shape: CornerToken
-    height: { singleLine: number, twoLine: number }
-  }
-  icon: { size: number }
-}
-
-const DATA = data as SnackbarData
+import { SNACKBAR_TOKEN_DATA as DATA } from './token-data'
 
 /** One interaction row of the action (label color + state layer). */
 export interface SnackbarActionStateTokenContract {

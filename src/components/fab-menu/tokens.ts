@@ -44,7 +44,7 @@
  * Hub `components/fab-menu/specs.md` snapshot 2026-05-18 (TOKEN_TABLE: the
  * common set + the six color sets), cross-checked against androidx material3
  * `FloatingActionButtonMenu.kt` (v_11_0). The hub wins on conflicts; deltas are
- * recorded in ./tokens.json, never silently merged:
+ * recorded in ./token-data.ts, never silently merged:
  *
  * - **plain close button vs *-container items**: "Contrasting close button and
  *   item colors" (hub overview) — the close button is the PLAIN
@@ -64,7 +64,7 @@
  *   enabled content color in every set), and `icon.color` = `labelText.color`
  *   in every state; the state layer rides the content color. The per-state
  *   CONTENT rows are therefore published addressable but resolve to the same
- *   value the enabled row paints (./tokens.json `notExposed.stateContentRows`).
+ *   value the enabled row paints (./token-data.ts `notExposed.stateContentRows`).
  * - **shadow-color**: the hub's `md.sys.color.shadow` (neutral tone 0,
  *   #000000 — the value the elevation strings bake in). Both the close
  *   button's and the list item's shadow are consumed through
@@ -79,11 +79,11 @@
  *   `itemDisabled` gating is a legacy API affordance kept for callers. The
  *   anchor additionally drops its shadow (Fab disabledElevation precedent) —
  *   an elevation rule, not a color: the item rows rest at L0 anyway, so only
- *   the anchor's shadow needs dropping (./tokens.json `behavior`).
+ *   the anchor's shadow needs dropping (./token-data.ts `behavior`).
  * - **menu-item minWidth**: androidx pins `FabMenuItemMinWidth =
  *   ListItemContainerHeight` (56dp); the hub publishes no `min-width` row, so
  *   it is NOT a token leaf — it stays an androidx-only record in
- *   ./tokens.json `androidxDelta.menuItemMinWidth` and the renderer applies it
+ *   ./token-data.ts `androidxDelta.menuItemMinWidth` and the renderer applies it
  *   as the row floor.
  *
  * ## Animated slots (AnimatedNode-capable leaves)

@@ -1,6 +1,6 @@
 /**
  * MD3 Expressive navigation rail for nsh, rebuilt on the token-data
- * architecture (L1 ./navigation-rail/tokens.ts + ./tokens.json
+ * architecture (L1 ./navigation-rail/tokens.ts + ./token-data.ts
  * → L2 ../../foundation/theme.ts → this renderer); button.tsx is the reference layering. The rail is the side
  * destination switcher of medium+ windows — 3–7 destinations (hub
  * guidelines), an optional header slot (menu / FAB / logo) above them.
@@ -9,7 +9,7 @@
  *    shapes, elevations, typography — is a component token in
  *    ./navigation-rail/tokens.ts under the hub's own names; the sources
  *    and the transcribed-not-applied rows are cited there and in
- *    ./tokens.json) ────────────────────────────────────────────────────
+ *    ./token-data.ts) ────────────────────────────────────────────────────
  * - The hub's Expressive update replaced the legacy baseline set
  *   (md.comp.navigation-rail, 71 tokens, "Not recommended") with six
  *   md.comp.nav-rail.* sets: collapsed 96dp wide (narrow 80 — the API
@@ -35,11 +35,11 @@
  *   expanded.vertical.trailingSpace (the hub annotates it "Token moved to
  *   nav rail item horizontal set" — the horizontal full-width 16/16 rows are
  *   what the renderer consumes). It is documented in the token file and in
- *   ./tokens.json notExposed; the retired BASELINE set lives in
- *   ./tokens.json deprecated, never applied.
+ *   ./token-data.ts notExposed; the retired BASELINE set lives in
+ *   ./token-data.ts deprecated, never applied.
  * - Selection motion: the pill "expands from the center of the icon"
  *   (hub guidelines) on the androidx springs — size fastSpatial, alpha
- *   defaultEffects (JSON motion; the hub sets define no motion tokens).
+ *   defaultEffects (data motion; the hub sets define no motion tokens).
  *
  * ── Single press-feedback strategy (engine-verified, ./ripple header) ──
  * Hover/focus are flat state layers on the full-width item cell (the hub:
@@ -48,20 +48,20 @@
  * native `android.ripple` at the pressed state-layer alpha, the ported
  * ./ripple ink elsewhere (clipped by the cell's own frame). androidx
  * clips its ripple to the indicator pill — recorded as a projection in
- * the JSON (androidxDelta.rippleClipping), not applied.
+ * the data (androidxDelta.rippleClipping), not applied.
  *
  * ── Deviations from the token data (framework limits, not choices) ─────
  * - Engine: the native transition groups (style.rs transition_properties)
  *   have no `width`, so the pill's expansion renders as a center-origin
  *   scaleX between the icon width and the full 56dp (end states exact;
- *   the JSON motion.shape records the approximation). NOTE: switch.tsx's
+ *   the data motion.shape records the approximation). NOTE: switch.tsx's
  *   `transitionProperty: "width, …"` is silently dropped by the same
  *   whitelist — pre-existing, not touched by this wave.
  * - The alwaysShowLabel=false label fades via `transitionProperty:
  *   "opacity"` (supported group) on the official alpha spring
  *   approximation; androidx additionally re-centers the icon while the
  *   label hides — positions stay put here (labels keep their layout
- *   space), recorded in the JSON motion block.
+ *   space), recorded in the data motion block.
  *
  * ── Presentation axes ────────────────────────────────────────────────
  * - `orientation` is the ITEM layout (vertical = icon over label,

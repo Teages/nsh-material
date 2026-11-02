@@ -48,7 +48,7 @@
  *   dateInput.modal.header.headline.* / supportingText.*
  *
  * ## Not hub rows (documented engineering rows, kept here because they are
- * consumed through this tree — the JSON keeps the matching provenance)
+ * consumed through this tree — the data keeps the matching provenance)
  *
  * - `comp.datePicker.docked.date.disabled.labelText.color` — NEITHER date set
  *   publishes disabled day rows. androidx `DatePicker.kt` draws disabled days
@@ -77,7 +77,7 @@
  * TOKEN_TABLE sets above), cross-checked against androidx material3
  * `DatePicker.kt` + `DatePickerDialog.kt` + `tokens/DatePickerModalTokens.kt`
  * + `tokens/DateInputModalTokens.kt` (v0_210). The hub wins on conflicts; the
- * deltas stay recorded in ./tokens.json (`androidxDelta`, `prior-build delta`,
+ * deltas stay recorded in ./token-data.ts (`androidxDelta`, `prior-build delta`,
  * `deprecated`, `notExposed` — the gap ledger is never deleted). Notable
  * rulings: the docked/modal day rows agree row-for-row; outside-month is a
  * DOCKED-only row (the modal set is blank there); the modal container height
@@ -249,7 +249,7 @@ export interface DatePickerDockedTokenContract {
   readonly menuButton: {
     /**
      * The month label IS the hub's menu-button label (only the LABEL is
-     * rendered — the dropdown/menu rows stay recorded in ./tokens.json).
+     * rendered — the dropdown/menu rows stay recorded in ./token-data.ts).
      */
     readonly labelText: DatePickerTypeTokenContract & { readonly color: AnimatedColor }
   }
@@ -401,7 +401,7 @@ function dateGrid(
       },
     },
     // ENGINEERING (not a hub row): neither set publishes disabled day rows —
-    // androidx DP `DisabledAlpha` 0.38 (documented in ./tokens.json).
+    // androidx DP `DisabledAlpha` 0.38 (documented in ./token-data.ts).
     disabled: {
       labelText: {
         color: derive(md => withAlpha(md.sys.color.onSurface(), 0.38)),

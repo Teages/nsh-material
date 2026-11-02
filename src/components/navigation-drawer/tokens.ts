@@ -44,11 +44,11 @@
  * scrim is androidx `ScrimDefaults` (`md.sys.color.scrim` @ 0.32), published
  * here as the explicit extension so a theme can retune it.
  *
- * The rows NOT defined here are recorded in ./tokens.json:
+ * The rows NOT defined here are recorded in ./token-data.ts:
  *
  * - `container.color`, `container.surface-tint-layer.color`, `divider.color`
  *   and the two `scrim.*` rows are marked DEPRECATED by the hub (each has a
- *   live replacement) → recorded in this header / ./tokens.json provenance
+ *   live replacement) → recorded in this header / ./token-data.ts provenance
  *   (never applied).
  * - `large-badge-label.*` (7 rows) and `bottom.container.shape` have no slot
  *   in this API. The 12 `active|inactive.<state>.{label-text,icon}.color`
@@ -64,11 +64,11 @@
  * `PermanentDrawerSheet`, `NavigationDrawerItem`) plus
  * `tokens/NavigationDrawerTokens.kt` / `tokens/ScrimTokens.kt` (v0_11_0). The
  * hub wins on conflicts; the androidx deltas are recorded in this header and in
- * ./tokens.json.
+ * ./token-data.ts.
  *
  * - **containers**: the standard sheet is `surface` at `level0`, the modal
  *   sheet `surfaceContainerLow` at `level1` (androidx's `ModalDrawerElevation`
- *   is Level0 — hub applied, delta in ./tokens.json). Width 360dp, height
+ *   is Level0 — hub applied, delta in ./token-data.ts). Width 360dp, height
  *   "100 percent", both sheets rounding their END corners at `large` (16; the
  *   hub's `corner.large.end` is not a separate sys corner role, so the
  *   published `large` radius is applied to the end corners as per-corner
@@ -81,7 +81,7 @@
  *   `corner.full` (28 at the 56dp height).
  * - **state layers**: active rows `onSecondaryContainer`; inactive
  *   hover/focus `onSurface` (the drawer's own rows). The inactive PRESSED
- *   row is the rule recorded in ./tokens.json
+ *   row is the rule recorded in ./token-data.ts
  *   (`drawerRulings.inactivePressedLayer`): the hub table says
  *   `onSecondaryContainer` while its hover/focus siblings say `onSurface`
  *   and androidx is silent — applied as written. The three opacities are
@@ -310,7 +310,7 @@ const HEADLINE_ROLE: TypeRole = 'titleSmall'
  * lives in the sys EMPHASIZED set (`sys.typescale.emphasized.labelLarge.weight` =
  * 700); the vendored `md.sys.typescale` namespace publishes the BASELINE
  * columns only (500), so the published emphasis value is transcribed here and
- * recorded in ./tokens.json provenance.
+ * recorded in ./token-data.ts provenance.
  */
 const ACTIVE_LABEL_WEIGHT = 700 as NonNullable<TextStyle['fontWeight']>
 
@@ -341,7 +341,7 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
       // md.sys.color.surface-container-low (androidx ModalContainerColor).
       color: colorRef('surfaceContainerLow'),
       // md.sys.elevation.level1 (androidx's ModalDrawerElevation is Level0 —
-      // hub applied, delta in ./tokens.json).
+      // hub applied, delta in ./token-data.ts).
       elevation: md => md.sys.elevation.level1,
     },
   },
@@ -446,7 +446,7 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
       },
     },
     // …while the ruled PRESSED state layer is on-secondary-container (the
-    // hub table as written — ./tokens.json drawerRulings.inactivePressedLayer);
+    // hub table as written — ./token-data.ts drawerRulings.inactivePressedLayer);
     // its CONTENT rows stay on-surface (the same table's pressed content rows).
     pressed: {
       stateLayer: {

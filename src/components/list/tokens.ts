@@ -69,12 +69,12 @@
  *   expand.expanded.listItem.trailingIcon.{container.color,icon.color}
  *
  * The retired baseline/typo/divider rows live in git history; the live gap
- * records are in ./tokens.json `notExposed`:
+ * records are in ./token-data.ts `notExposed`:
  *
  * - `notExposed.leadingAvatar` / `leadingImage` / `leadingVideo` — media/avatar
  *   sub-components compose through the caller's leading slot (no primitive).
  * - `notExposed.unselectedTrailingIcon` — the hub row contradicts the applied
- *   trailing-icon row and androidx never reads it (see the JSON).
+ *   trailing-icon row and androidx never reads it (see the data).
  * - `notExposed.dragged` — drag/reorder interaction is out of scope.
  * - `notExposed.segmentedContainer` — `list-item.segmented.container.color`
  *   (surface, identical to the standard row); ListItem has no segmented
@@ -91,7 +91,7 @@
  * + "List - Expand" 8 rows), cross-checked against androidx material3
  * `ListItem.kt` / `ListItemDefaults.kt` / `tokens/ListTokens.kt` (v29.0.0).
  * The hub wins on conflicts; the androidx deltas are recorded here and in
- * ./tokens.json.
+ * ./token-data.ts.
  *
  * - **enabled**: container surface, elevation level0; label on-surface;
  *   supporting/overline/trailing-supporting and both icon slots
@@ -105,7 +105,7 @@
  *   applied verbatim: selected hover/focus/pressed icons read on-surface (an
  *   apparent hub inconsistency against the selected rest
  *   on-secondary-container pair, kept because the hub is authoritative and
- *   recorded as an androidxDelta in ./tokens.json).
+ *   recorded as an androidxDelta in ./token-data.ts).
  * - **disabled**: content on-surface @0.38; a SELECTED disabled container also
  *   goes on-surface @0.38 (androidx `ItemDisabled*` agrees on the content
  *   pairs, but its `defaultListItemColors` keeps the container surface — the
@@ -465,7 +465,7 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
   // md.comp.list.segmented.gap = 2dp (androidx SegmentedGap agrees).
   segmented: { gap: 2 },
   // md.comp.list.focus.indicator.* — the color row; the two sys rows are
-  // addressable nulls (no published numbers — see ./tokens.json).
+  // addressable nulls (no published numbers — see ./token-data.ts).
   focus: {
     indicator: {
       color: colorRef('secondary'),

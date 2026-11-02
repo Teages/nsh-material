@@ -34,12 +34,12 @@ import type { Derive } from '../../../src/foundation/component-tokens'
 import type { ComponentOverrides } from '../../../src/foundation/define-theme'
 import { expect, open, test } from 'nsh/test'
 import { navigationRailJustifyContent } from '../../../src/components/navigation-rail/index'
+import { NAVIGATION_RAIL_TOKEN_DATA as railData } from '../../../src/components/navigation-rail/token-data'
 import {
   NAVIGATION_RAIL_TOKEN_NAME,
   NAVIGATION_RAIL_TOKENS,
 
 } from '../../../src/components/navigation-rail/tokens'
-import railData from '../../../src/components/navigation-rail/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { cornerRadius, hitSlopForTarget } from '../../../src/foundation/theme'
@@ -244,7 +244,7 @@ test('alwaysShowLabel=false: labels still resolve per state (the fade is runtime
 
 test('geometry: every hub row is a field-exact token in the comp.navRail tree', () => {
   // Every geometry row the hub publishes is a TOKEN under its own name; the
-  // old JSON duplicates are gone (./tokens.json keeps provenance/behavior).
+  // old JSON duplicates are gone (./token-data.ts keeps provenance/behavior).
   const t = railTokens()
   // md.comp.nav-rail.collapsed.*
   expect(t.collapsed.container.width()).toBe(96)

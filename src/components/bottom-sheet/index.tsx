@@ -1,6 +1,6 @@
 /**
  * MD3 bottom sheets for nsh, rebuilt on the token-data architecture
- * (L1 ./bottom-sheet/tokens.ts for the COLOR rows + ./tokens.json
+ * (L1 ./bottom-sheet/tokens.ts for the COLOR rows + ./token-data.ts
  * for the geometry/elevation rows → L2 ../../foundation/theme.ts → this renderer);
  * button.tsx is the reference layering and navigation-drawer.tsx
  * the overlay-machinery precedent this file follows — scrim + exit
@@ -17,7 +17,7 @@
  *   md.sys.color.scrim @ 0.32 (ScrimTokens.ContainerOpacity), modal only.
  * - The drag-handle opacity row (0.4) is DEPRECATED (b/278783477): the
  *   handle renders on-surface-variant at FULL alpha (androidx agrees) —
- *   the legacy build's 40% tint is gone (JSON the prior-build change).
+ *   the legacy build's 40% tint is gone (data the prior-build change).
  *
  * ── Variants ─────────────────────────────────────────────────────────────
  * - "modal" (default — the pre-rebuild component exactly): a scrim over
@@ -29,11 +29,11 @@
  * - "standard": permanently visible INLINE dock (hub standard bottom
  *   sheet — co-exists with the main UI). No scrim, no Escape binding, no
  *   drag machinery (its collapse/expand anchors are the detents gap —
- *   JSON notExposed.detents); `open` is ignored, the caller gates it by
+ *   data notExposed.detents); `open` is ignored, the caller gates it by
  *   rendering (the navigation-drawer standard ruling). Same container
  *   rows; also rests at level1 (the set's standard elevation row).
  *
- * ── What is deliberately NOT here (JSON notExposed) ──────────────────────
+ * ── What is deliberately NOT here (data notExposed) ──────────────────────
  * Detents/preset heights: androidx anchors Hidden/PartiallyExpanded/
  * Expanded with nested-scroll physics. nsh exposes no window-height
  * signal (no 50%-of-screen anchor), no nested-scroll hand-off between an
@@ -41,7 +41,7 @@
  * sheet has ONE content-driven height (cap 80%, the legacy house cap)
  * and the caller's own `<Scroll>` inside. Drag = dismiss or settle-back.
  * The minimized (square) drag shape, the >640dp floating margins and the
- * predictive-back treatment are recorded in the JSON with the same
+ * predictive-back treatment are recorded in the data with the same
  * honesty; the focus-indicator rows ride the framework focus state.
  *
  * ── Motion ───────────────────────────────────────────────────────────────
@@ -49,7 +49,7 @@
  * default spatial spring (androidx showMotion = defaultSpatialSpec; 400
  * is the legacy park — androidx springs from the Hidden anchor). Exit:
  * a timing back to the park plus the scrim fade, both at the motion.ts
- * overlay exit pairing (androidx hideMotion = fastEffectsSpec — JSON
+ * overlay exit pairing (androidx hideMotion = fastEffectsSpec — data
  * androidxDelta.hideMotion); the unmount waits for both (seq-guarded: a
  * stale exit never unmounts a newer surface, a re-open mid-exit replays
  * the entrances). Motions follow the system reduced-motion setting
@@ -80,7 +80,7 @@
  * Default press: modal → the dismissal path (one content height = no
  * presets to cycle); standard → no-op. `onHandlePress` overrides both.
  * No pressed visuals: the set defines no state-layer rows, and androidx's
- * handle is non-interactive semantics only (JSON
+ * handle is non-interactive semantics only (data
  * androidxDelta.handleInteractivity).
  *
  * ── No ripple ────────────────────────────────────────────────────────────
@@ -133,12 +133,12 @@ import {
   SWIPE_DISMISS_VELOCITY,
 } from '../../foundation/motion'
 import { cornerRadius, hitSlopForTarget, withAlpha } from '../../foundation/theme'
+import { BOTTOM_SHEET_TOKEN_DATA as sheetData } from './token-data'
 import {
   BOTTOM_SHEET_TOKENS,
 
   sheetFocusIndicator,
 } from './tokens'
-import sheetData from './tokens.json'
 
 export * from './tokens'
 
@@ -189,29 +189,14 @@ export interface BottomSheetProps {
 }
 
 /**
- * Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests).
+ * The family's data rows, typed by ./token-data.ts's schema.
  */
-interface ContainerData {
-  maxWidth: number
-  maxHeight: string
-  contentPaddingHorizontal: number
-}
 /**
  * The handle's non-token rows: the 22dp vertical padding and the clamp radius
  * (its width/height/color are `md.comp.sheet.bottom.docked.drag-handle.*`
- * tokens — the JSON records only the sources for those).
+ * tokens — the data records only the sources for those).
  */
-interface DragHandleData {
-  verticalPadding: number
-  shapeRadius: number
-}
-interface Data {
-  container: ContainerData
-  dragHandle: DragHandleData
-}
-
-const SHEET = sheetData as Data
+const SHEET = sheetData
 
 /**
  * The container style shared by both sheets: the container color/shape rows,
@@ -235,7 +220,7 @@ function containerStyle(
 }
 
 /**
- * The content insets (JSON the prior-build change: the horizontal
+ * The content insets (data the prior-build change: the horizontal
  * house continuity only — androidx pads nothing, the caller's content
  * reaches the bottom edge).
  */
@@ -351,7 +336,7 @@ export function BottomSheet(props: BottomSheetProps) {
  * bottom sheet — co-exists with the main UI). Full width up to 640dp,
  * horizontally centered; the caller positions it in their layout and
  * gates it by rendering (`open` is ignored — the drawer's standard
- * ruling). No scrim, no Escape, no drag machinery (JSON
+ * ruling). No scrim, no Escape, no drag machinery (data
  * notExposed.detents); onDismiss has no path here.
  */
 function StandardSheet(props: BottomSheetProps) {

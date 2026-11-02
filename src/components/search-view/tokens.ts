@@ -36,7 +36,7 @@
  * (ScrimTokens.kt v0_117). Published like the navigation drawer's scrim so a
  * theme can retune it.
  *
- * ## Not token rows (kept in ./tokens.json)
+ * ## Not token rows (kept in ./token-data.ts)
  *
  * - `divider.thickness` — borrowed from the divider module's shared 1dp row
  *   (`md.comp.divider.thickness`, androidx `DividerTokens.Thickness`); nsh has
@@ -98,7 +98,7 @@
  * header placeholder's typography. nsh's Input exposes `placeholderColor`
  * only; the placeholder inherits the input's text style, so these columns are
  * addressable but have no independent render channel (the header.inputText row
- * is the placeholder's effective type). Recorded in ./tokens.json
+ * is the placeholder's effective type). Recorded in ./token-data.ts
  * `notExposed.headerSupportingTextType`.
  */
 

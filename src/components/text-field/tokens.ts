@@ -81,7 +81,7 @@
  * The hub's deprecated `focus.indicator.outline.*` rows (secondary/error/
  * thickness, marked "Deprecating - instead use focus outline tokens") are NOT
  * published: the applied redirect is the outlined set's `focus.outline.*`
- * rows. The non-token measurements/behavior notes live in ./tokens.json —
+ * rows. The non-token measurements/behavior notes live in ./token-data.ts —
  * never invented here.
  *
  * ## Carried / borrowed rows (recorded, not invented)
@@ -89,7 +89,7 @@
  * - The enabled `input-text.prefix/suffix/placeholder` rows are the only ones
  *   the hub publishes. There is no disabled prefix/suffix row, so the
  *   disabled field borrows the `disabled.input-text` color+opacity pair for
- *   both (documented in ./tokens.json notExposed.disabledPrefixSuffix).
+ *   both (documented in ./token-data.ts notExposed.disabledPrefixSuffix).
  * - No disabled caret row exists; the enabled `caret.color` carries (the
  *   caret never shows while disabled).
  * - The filled set has no `error.container` row and the outlined set has no

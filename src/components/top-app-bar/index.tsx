@@ -1,10 +1,10 @@
 /**
  * MD3 Expressive app bars for nsh: the `TopAppBar` family, rebuilt on the
- * token-data architecture (L1 ./tokens.json → L2 ../../foundation/theme.ts →
+ * token-data architecture (L1 ./token-data.ts → L2 ../../foundation/theme.ts →
  * this renderer). The hub renamed the component to APP BAR —
  * the active sets are md.comp.app-bar (common) + .small +
  * .medium-flexible + .large-flexible; this file keeps the legacy
- * top-app-bar name/API and maps it onto them (apiMapping in the JSON).
+ * top-app-bar name/API and maps it onto them (apiMapping in the data).
  *
  * ── Where every value comes from ───────────────────────────────────────────────────
  * - Rows: COMPONENT TOKENS (md.comp.appBar.*) in ./tokens.ts under the hub's
@@ -32,10 +32,10 @@
  *   container height with the small title styles in the top row (androidx
  *   TwoRowsTopAppBar); the expanded title sits titleBottomPadding (24/28dp)
  *   above the bottom edge, fit-clamped to the row height (androidx measures
- *   from the BASELINE — no nsh metric; projection recorded in the JSON).
+ *   from the BASELINE — no nsh metric; projection recorded in the data).
  * - Title start inset 12dp when no leading icon (androidx
  *   TopAppBarTitleInset = 16 − 4).
- * - NOT applied (documented in ./tokens.json): the search app bar rows of
+ * - NOT applied (documented in ./token-data.ts): the search app bar rows of
  *   the same sets (SearchBar/SearchView own that surface), the avatar row
  *   (no avatar slot), the baseline medium/large sets and the deprecated
  *   md.comp.top-app-bar.* sets.
@@ -78,10 +78,10 @@
  *   is 0 for a small (single-row) bar and the 64dp chrome row for a
  *   flexible/two-row bar (androidx TwoRowsTopAppBar's heightOffsetLimit =
  *   expandedHeight − collapsedHeight); no snap/fling settle (no velocity
- *   channel — JSON scrollBehaviors.snapNotExposed).
+ *   channel — data scrollBehaviors.snapNotExposed).
  * A scalar offset has no direction, so enterAlways derives it from
  * consecutive offsets. All thresholds and projections are recorded in the
- * JSON.
+ * data.
  *
  * ── Adaptive actions (androidx AppBarRow) ─────────────────────────────
  * With `adaptiveActions` the trailing actions row measures the bar's width
@@ -95,7 +95,7 @@
  * collapse into an overflow menu at smaller window sizes. These actions
  * become visible again at larger sizes." Because a caller's JSX action
  * cannot be introspected for its menu label/handler, the overflow path
- * needs `actionLabels` and `onActionPress(index)` (JSON
+ * needs `actionLabels` and `onActionPress(index)` (data
  * adaptive.menuActionContract); inline presses still use the caller's own
  * element handlers.
  *
@@ -105,7 +105,7 @@
  * TwoRowsTopAppBar composition). The bar measures that row (onLayout) and
  * adds its height; the chrome row renders the small set's title styles.
  * AppBarColumn's vertical item overflow stays with the caller (the row is
- * caller-composed — JSON customRows.columnNotExposed).
+ * caller-composed — data customRows.columnNotExposed).
  *
  * ── Deviations (framework limits, not choices) ─────────────────────────
  * - The centered title centers within the leading↔actions span (no side
@@ -135,9 +135,9 @@ import { useMaterialTheme } from '../../foundation/material-theme'
 import { bezierFrom, cornerRadius, durationFrom } from '../../foundation/theme'
 import { IconButton } from '../button'
 import { Menu, MenuItem } from '../menu'
-import { TOP_APP_BAR_TOKEN_NAME, TOP_APP_BAR_TOKENS } from './tokens'
+import { TOP_APP_BAR_TOKEN_DATA as barData } from './token-data'
 
-import barData from './tokens.json'
+import { TOP_APP_BAR_TOKEN_NAME, TOP_APP_BAR_TOKENS } from './tokens'
 
 export * from './tokens'
 
@@ -207,7 +207,7 @@ export interface TopAppBarProps {
    * cannot invoke it (androidx items carry both a slot and a menu
    * content — a JSX element cannot be introspected), so overflowed
    * actions report through this callback (the adaptation recorded in
-   * Nonetokens.json adaptive.menuActionContract).
+   * Nonetoken-data.ts adaptive.menuActionContract).
    */
   onActionPress?: (index: number) => void
   /**
@@ -234,7 +234,7 @@ export interface TopAppBarProps {
    * TwoRowsTopAppBar composition. The bar measures the row (onLayout) and
    * adds its height; the chrome row uses the small set's title styles.
    * The row is caller-composed, so AppBarColumn's vertical item overflow
-   * stays with the caller (JSON customRows.columnNotExposed).
+   * stays with the caller (data customRows.columnNotExposed).
    */
   secondRow?: JSX.Element
   /**
@@ -281,32 +281,12 @@ export interface TopAppBarProps {
 }
 
 /**
- * Typed views over the JSON data (JSON values arrive widened to string; the
- * cast documents the schema, which is ours and reviewed by tests). The JSON
+ * The family's data rows, typed by ./token-data.ts's schema. The data
  * keeps the androidx-derived NON-token measurements and the projections only —
  * every hub row is a token in ./tokens.ts.
  */
-interface LayoutData {
-  titleHorizontalPadding: number
-  titleInset: number
-  titleBottomPadding: { medium: number, large: number }
-}
-
-interface AdaptiveData {
-  /**
-   * The space reserved for the overflow indicator (androidx
-   * OverflowMeasurePolicy reserves it before measuring content).
-   */
-  overflowIndicatorWidth: number
-  /**
-   * The width assumed for an action whose real width is not measured
-   * yet (first layout pass).
-   */
-  actionWidthEstimate: number
-}
-
-const LAYOUT = barData.layout as LayoutData
-const ADAPTIVE = barData.adaptive as AdaptiveData
+const LAYOUT = barData.layout
+const ADAPTIVE = barData.adaptive
 
 /**
  * Renders an icon slot per the icon contract (name → sized + colored
@@ -398,7 +378,7 @@ export function TopAppBar(props: TopAppBarProps) {
 
   /**
    * The fit-clamped bottom padding of an expanded title block (see
-   * layout.titleBottomPaddingProjection in the JSON): the androidx constant,
+   * layout.titleBottomPaddingProjection in the data): the androidx constant,
    * never exceeding what the row can hold. The line heights are the token
    * TYPOGRAPHY rows' own columns.
    */
@@ -423,7 +403,7 @@ export function TopAppBar(props: TopAppBarProps) {
   // action's real width are captured through onLayout (the only geometry
   // channel nsh exposes to a component); the visible count then follows
   // the androidx OverflowMeasurePolicy loop. Unmeasured values fall back
-  // to the JSON's projected estimate.
+  // to the data's projected estimate.
   const barWidth = signal(0)
   const leadingWidth = signal(0)
   const actionWidths = signal<number[]>([])
@@ -455,7 +435,7 @@ export function TopAppBar(props: TopAppBarProps) {
 
   // Scroll-linked background, built once per instance: 0..threshold dp of
   // scroll maps surface → surface-container (the on-scroll rows), clamped
-  // and evaluated on the UI thread. DEVIATION (JSON motion.tintInterpolation):
+  // and evaluated on the UI thread. DEVIATION (data motion.tintInterpolation):
   // the color pair is sampled at MOUNT — an appearance switch mid-scroll
   // keeps the mounted pair until remount.
   const scrollBg = props.scrollValue
@@ -473,7 +453,7 @@ export function TopAppBar(props: TopAppBarProps) {
   // The shadow can't be bound (boxShadow is outside the bindable set) and
   // AnimatedValue has no change event, so poll `getValue()` every
   // duration short2 (100ms); the flip itself eases over short3 with the
-  // standard easing (JSON motion.shadowFlip). The same read drives the
+  // standard easing (data motion.shadowFlip). The same read drives the
   // collapse phase below — one poll, two threshold flips, no extra timer.
   effect(() => {
     const scrollValue = props.scrollValue
@@ -863,7 +843,7 @@ export function TopAppBar(props: TopAppBarProps) {
   // small height (androidx row 1 = collapsedHeight with the small styles
   // — the phase flip replaces the nodes, so only the bottom row carries
   // text here), the expanded title stack bottom-arranged below with the
-  // fit-clamped titleBottomPadding (JSON layout projection).
+  // fit-clamped titleBottomPadding (data layout projection).
   const twoRows = () => (
     <View style={{ flex: 1, flexDirection: 'column' }}>
       <View

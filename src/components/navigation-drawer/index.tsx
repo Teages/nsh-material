@@ -1,14 +1,14 @@
 /**
  * MD3 Expressive navigation drawer for nsh, rebuilt on the token-data
  * architecture (L1 ./navigation-drawer/tokens.ts +
- * ./tokens.json → L2 ../../foundation/theme.ts → this renderer);
+ * ./token-data.ts → L2 ../../foundation/theme.ts → this renderer);
  * button.tsx is the reference layering, navigation-rail.tsx is
  * the family pattern — the drawer item IS the rail's expanded
  * item pattern: a full-content-width pill row whose content rides the
  * indicator's colors.
  *
  * ── Where every value comes from (rows in ./navigation-drawer/tokens.ts,
- *    the non-token measurements/behaviors in ./tokens.json; sources cited
+ *    the non-token measurements/behaviors in ./token-data.ts; sources cited
  *    there) ─────────────────────────────────────────────────────────────
  * - The hub's ONLY drawer set is the baseline md.comp.navigation-drawer
  *   (67 rows; the hub's Expressive note points to the expanded nav rail
@@ -25,19 +25,19 @@
  *   inside the JSX expressions, so theme overrides re-resolve.
  * - The set's DEPRECATED rows (plain container.color, surface-tint,
  *   divider.color, the NV20@40 scrim pair) are transcribed, never applied
- *   (recorded in the JSON provenance) — the scrim is the androidx extension row
+ *   (recorded in the data provenance) — the scrim is the androidx extension row
  *   comp.navigationDrawer.scrim.* (scrim @ 32%), the divider entry renders
  *   the standalone ../divider component (md.comp.divider.color/thickness,
  *   per the replacement annotation). The rows with no slot
  *   (the large-badge-label set, the bottom-drawer shape) are recorded in
- *   ./tokens.json notExposed.
+ *   ./token-data.ts notExposed.
  * - FOCUS INDICATOR: the hub's focus.indicator rows are tokens too — the
  *   `secondary` color is live and the two length rows (thickness /
  *   outline.offset) reference md.sys.state.focus-indicator.*, whose values
  *   neither snapshot publishes: they stay addressable `null`s (no ring by
  *   default) and a theme assignment is consumed through
  *   `drawerFocusIndicator` on the item's focus style.
- * - R9A RULING (JSON drawerRulings.inactivePressedLayer): the hub's
+ * - R9A RULING (data drawerRulings.inactivePressedLayer): the hub's
  *   inactive.pressed.state-layer row says on-secondary-container while
  *   its hover/focus siblings say on-surface (and androidx is silent).
  *   The hub table is authoritative token data — applied as written, so
@@ -71,7 +71,7 @@
  *   Keyboard.dismiss(). Item presses do NOT close a modal drawer — the
  *   caller owns `open` (androidx parity; the hub lists item selection as
  *   a dismissal path but its sample closes the state in the handler —
- *   JSON behavior.dismissal).
+ *   data behavior.dismissal).
  * - "standard": permanently visible inline dock; `open` ignored
  *   (androidx PermanentNavigationDrawer styling — surface, level0).
  * - "dismissible": the same dock, shown while `open` (the hub's
@@ -80,7 +80,7 @@
  *   notExposed). LEGACY MAPPING SHIFT: the pre-rebuild build named the
  *   always-open dock "dismissible" and ignored `open` there — that dock
  *   is now "standard"; `open` became optional (default true) so legacy
- *   callers keep a visible dock (JSON the prior-build change).
+ *   callers keep a visible dock (data the prior-build change).
  *
  * ── Content (all variants) ──────────────────────────────────────────────
  * Optional `header` (free element slot, legacy) and `headline` (the hub
@@ -117,13 +117,13 @@ import {
 import { createRipple } from '../../foundation/ripple'
 import { blend, cornerRadius, springFrom, springTransition, withAlpha } from '../../foundation/theme'
 import { Divider } from '../divider'
+import { NAVIGATION_DRAWER_TOKEN_DATA as drawerData } from './token-data'
 import {
   drawerFocusIndicator,
   NAVIGATION_DRAWER_TOKEN_NAME,
   NAVIGATION_DRAWER_TOKENS,
 
 } from './tokens'
-import drawerData from './tokens.json'
 
 export * from './tokens'
 
@@ -219,29 +219,12 @@ export interface NavigationDrawerProps {
 }
 
 /**
- * Typed view over the JSON measurements (JSON values arrive widened to
- * string; the cast documents the schema, which is ours and reviewed by
- * tests). Every hub ROW (colors, state layers, elevations, typography,
+ * The family's data rows, typed by ./token-data.ts's schema. Every hub ROW (colors, state layers, elevations, typography,
  * indicator geometry, container width/height/shape) is a component token in
- * ./navigation-drawer/tokens.ts now — the JSON carries only the non-token
+ * ./navigation-drawer/tokens.ts now — the data carries only the non-token
  * measurements and behavior notes.
  */
-interface ContainerSet {
-  elementSpace: number
-  headlineBottomSpace: number
-}
-interface ItemSet {
-  contentLeadingSpace: number
-  contentTrailingSpace: number
-  iconLabelSpace: number
-  badgeGap: number
-}
-interface Data {
-  container: ContainerSet
-  item: ItemSet
-}
-
-const DATA = drawerData as Data
+const DATA = drawerData
 const CONTAINER = DATA.container
 const ITEM = DATA.item
 

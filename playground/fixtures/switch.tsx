@@ -79,7 +79,7 @@ function Row(props: {
  * Probe color shorthand: the resolver's read of one state (the JSX
  * expression re-evaluates on theme switches — the reactivity test rides
  * these). `trackOutline` is non-null only on unselected tracks (the
- * selected no-outline null is pinned in the JSON data test) — every
+ * selected no-outline null is pinned in the design data test) — every
  * trackOutline probe below reads an unselected state.
  */
 function probe(
@@ -128,7 +128,7 @@ function SwitchDemoApp() {
         {probe('probe-on-state-layer', { checked: true }, 'stateLayer', tokens)}
         {probe('probe-off-track', { checked: false }, 'track', tokens)}
         {/* The unselected outline is a real color (the selected one is null
-            — no probe carries it; pinned in the JSON data test). */}
+            — no probe carries it; pinned in the design data test). */}
         <Probe
           id="probe-off-outline"
           color={switchColors({ checked: false }, tokens).trackOutline ?? ''}

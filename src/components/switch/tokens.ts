@@ -47,7 +47,7 @@
  * Deprecated prior-design rows (`handle.shadow-color`, `handle.elevation`,
  * bare `handle.height/width`, `disabled.handle.opacity/elevation`) are NOT
  * published: the hub marks the whole block superseded and the new design has
- * no consumer for them. They stay recorded in ./tokens.json's notExposed.
+ * no consumer for them. They stay recorded in ./token-data.ts's notExposed.
  *
  * ## Leaf contracts
  *
@@ -67,23 +67,10 @@ import type {
 } from '../../foundation/component-tokens'
 import type { CornerToken } from '../../foundation/theme'
 import { colorRef as sharedColorRef } from '../../foundation/component-refs'
-import data from './tokens.json'
+import { SWITCH_TOKEN_DATA as data } from './token-data'
 
-/** The non-color geometry in ./tokens.json (the single numeric source). */
-interface SwitchGeometryData {
-  track: { width: number, height: number, outlineWidth: number, shape: CornerToken }
-  handle: {
-    unselected: number
-    selected: number
-    withIcon: number
-    pressed: number
-    shape: CornerToken
-  }
-  stateLayer: { size: number, shape: CornerToken }
-  icon: { size: number }
-}
-
-const GEOMETRY = data as SwitchGeometryData
+/** The non-color geometry in ./token-data.ts (the single numeric source). */
+const GEOMETRY = data
 
 /** One interaction row (hover/focus/pressed). */
 export interface SwitchInteractionTokenContract {
@@ -118,11 +105,17 @@ export interface SwitchDisabledTokenContract {
   handle: { color: StaticColor, opacity: number }
 }
 
+/**
+ * A corner row that may also be the pill alias (`corner.full`): the track,
+ * state layer and handle are all corner-full in the hub set.
+ */
+type SwitchCorner = CornerToken | 'full'
+
 /** `md.comp.switch.*` — the Switch's token contract. */
 export interface SwitchTokenContract {
-  track: { height: number, width: number, shape: CornerToken, outline: { width: number } }
-  stateLayer: { size: number, shape: CornerToken }
-  handle: { shape: CornerToken }
+  track: { height: number, width: number, shape: SwitchCorner, outline: { width: number } }
+  stateLayer: { size: number, shape: SwitchCorner }
+  handle: { shape: SwitchCorner }
   withIcon: { handle: { height: number, width: number } }
   pressed: { handle: { height: number, width: number } }
   selected: SwitchEnabledTokenContract

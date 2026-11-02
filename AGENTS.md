@@ -18,8 +18,9 @@ This is an **nsh** app: a native application written in TypeScript/TSX, built an
   exception: they pin internals by relative path). Inside `src/`:
   `foundation/` (theme resolution, theming, motion, shape, icon) and
   `components/<family>/` (one folder per component: `index.tsx` = family entry
-  re-exporting `./tokens`, optional `data.ts`/`geometry.ts` modules), plus
-  `tokens/*.json` design data and the vendored `color/`.
+  re-exporting `./tokens`, optional `data.ts`/`geometry.ts` modules), plus the
+  family's typed `token-data.ts` design data, the foundation `tokens/*.json`
+  and the vendored `color/`.
 - **`.nsh/`** — generated editor types and build artifacts. Gitignored; never edit or commit.
 
 The app has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` resolve through the nsh toolchain itself (generated `.nsh/types`), never from `node_modules`. A root `package.json` exists only for repo tooling — pnpm-managed `devDependencies` (ESLint) — so don't add app code that imports from `node_modules`.
@@ -61,7 +62,7 @@ engine's 2s settle-per-step; follow that pattern in new tests.
 - **Safe areas:** respect insets with `pt-[env(safe-area-inset-top)]` etc. at the root view.
 - **Tests:** use `open("./App.tsx")` from `nsh/test`, then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/fixtures/<name>.tsx` (no `.demo` suffix); a family test
 opens them relative to its folder (`tests/components/<family>/` is 3 levels deep, so
-`../../../playground/…`; `tests/foundation/` is 2 levels deep, so `../../playground/…`). The library-wide integration fixture is `playground/fixtures/library.tsx`, opened by the `tests/library-*.test.tsx` suites and the time-picker suite. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` and `playground/fixtures/nsh.json` exist beside it; all three manifests carry **identity only** (`name/id/version/build`, held by `playground/manifests.test.ts`), while the design tokens live in `src/foundation/tokens/*.json`. Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests mirror it under `tests/`.
+`../../../playground/…`; `tests/foundation/` is 2 levels deep, so `../../playground/…`). The library-wide integration fixture is `playground/fixtures/library.tsx`, opened by the `tests/library-*.test.tsx` suites and the time-picker suite. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` and `playground/fixtures/nsh.json` exist beside it; all three manifests carry **identity only** (`name/id/version/build`, held by `playground/manifests.test.ts`), while the system design tokens live in `src/foundation/tokens/*.json` and each family's component rows live in its `token-data.ts`. Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests mirror it under `tests/`.
 
 ## Git
 

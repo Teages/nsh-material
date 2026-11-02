@@ -21,7 +21,7 @@
  *   md.comp.sheet.bottom.focus.indicator.thickness         → focus.indicator.thickness
  *   md.comp.sheet.bottom.focus.indicator.outline.offset    → focus.indicator.offset
  *
- * Three rows are NOT published (recorded in ./tokens.json `notExposed` and
+ * Three rows are NOT published (recorded in ./token-data.ts `notExposed` and
  * the source notes): `docked.container.surface-tint-layer.color` (deprecated —
  * tonal surfaces replaced the tint layer), `docked.drag-handle.opacity`
  * (deprecated, b/278783477 — the handle paints at full alpha), and
@@ -40,7 +40,7 @@
  * Hub `components/bottom-sheets/specs.md` snapshot 2026-05-18, cross-checked
  * against androidx material3 `ModalBottomSheet.kt` / `BottomSheet.kt` /
  * `SheetDefaults.kt` + `tokens/SheetBottomTokens.kt` + `tokens/ScrimTokens.kt`
- * (hub wins; deltas recorded in ./tokens.json).
+ * (hub wins; deltas recorded in ./token-data.ts).
  *
  * - **container**: `surface-container-low`; top corners extra-large (28dp,
  *   bottom 0); the modal and standard docks both rest at level1.
@@ -52,7 +52,7 @@
  *   namespace and marked as the extension, so a theme can retune it.
  *
  * Geometry with no hub row (640dp max width, 22dp handle padding, content
- * insets, behavior/motion) stays design data in ./tokens.json.
+ * insets, behavior/motion) stays design data in ./token-data.ts.
  *
  * ## Paths (the override keys)
  *
@@ -105,7 +105,7 @@ export interface SheetBottomTokenContract {
       offset: number | null
     }
   }
-  /** ANDROIDX EXTENSION: no hub scrim rows exist (see ./tokens.json). */
+  /** ANDROIDX EXTENSION: no hub scrim rows exist (see ./token-data.ts). */
   scrim: {
     color: StaticColor
     opacity: number

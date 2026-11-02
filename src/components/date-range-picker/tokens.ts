@@ -8,7 +8,7 @@
  * grid rows `md.comp.date-picker.modal.date.*` / `.weekdays.*`). This
  * component is the embedded bare range grid, so the hub's modal SURFACE
  * chrome (container/header/headline/divider) belongs to the caller and is
- * recorded as not-applied in ./tokens.json `modalSurface`, while the rows
+ * recorded as not-applied in ./token-data.ts `modalSurface`, while the rows
  * this grid actually renders are published here under the family's own
  * namespace with the hub's row names verbatim:
  *
@@ -46,7 +46,7 @@
  * snapshot (2026-05-18) and cross-checked against androidx material3
  * `DatePicker.kt` (defaultDatePickerColors / dayContentColor precedence) +
  * `DateRangePicker.kt` + `tokens/DatePickerModalTokens.kt` (v0_210). The hub
- * wins on conflicts; the deltas recorded in the old JSON are kept here:
+ * wins on conflicts; the deltas recorded in the old data are kept here:
  *
  * - **endpoints**: container primary, label on-primary, layer on-primary
  *   (androidx DateSelectedContainerColor / DateSelectedLabelTextColor /
@@ -57,9 +57,9 @@
  *   agree). The in-range STATE LAYER is on-primary-container — the hub's
  *   range-selection.date.in-range.(hover|focus|pressed).state-layer rows
  *   (with the hub's ".opcaity" duplicate rows corrected); androidx
- *   tokenizes no per-state in-range layer (JSON
+ *   tokenizes no per-state in-range layer (data
  *   `androidxDelta.inRangeStateLayers`). The label/layer pair deliberately
- *   differs, exactly as the old JSON recorded.
+ *   differs, exactly as the old data recorded.
  * - **today**: label primary + 1dp primary outline (androidx
  *   DateTodayLabelTextColor / DateTodayContainerOutlineColor agree).
  * - **unselected**: label on-surface, layer on-surface-variant (androidx
@@ -71,14 +71,14 @@
  * - **disabled**: neither hub set publishes disabled date rows; androidx
  *   derives them with DisabledAlpha (0.38) and the in-source "no token
  *   values for the disabled states" TODO — applied as the concrete evidence
- *   (JSON `androidxDelta.disabledDateRows`): plain labels on-surface @0.38,
+ *   (data `androidxDelta.disabledDateRows`): plain labels on-surface @0.38,
  *   a disabled endpoint's circle primary @0.38 with an on-primary @0.38
  *   label. The band stays full-alpha (no disabled row exists in either
  *   source — recorded, not merged).
  * - **surface chrome**: the modal container/header rows are
- *   transcribed-not-applied (JSON `modalSurface`); this component is the
+ *   transcribed-not-applied (data `modalSurface`); this component is the
  *   embedded bare grid, so they have no tokens here.
- * - **non-color deltas** (recorded in the JSON, unchanged here): modal
+ * - **non-color deltas** (recorded in the data, unchanged here): modal
  *   container height 524dp (hub) vs androidx 568dp
  *   (`androidxDelta.containerHeight`); androidx animates day content colors
  *   on DefaultEffects (`androidxDelta.colorAnimation`); androidx

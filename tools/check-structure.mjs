@@ -118,6 +118,27 @@ function exportedNames(file, { seen = new Set(), within = null } = {}) {
 
 // ---------------------------------------------------------------- components
 
+/** `import ... from '<module>'` → its bindings and module specifier. */
+function importSpecifier(line) {
+  const text = line.trim()
+  if (!text.startsWith('import '))
+    return null
+  for (const quote of ['\'', '"']) {
+    const sep = ` from ${quote}`
+    const at = text.lastIndexOf(sep)
+    if (at < 0)
+      continue
+    const end = text.indexOf(quote, at + sep.length)
+    if (end < 0)
+      continue
+    return {
+      bindings: text.slice('import '.length, at),
+      module: text.slice(at + sep.length, end),
+    }
+  }
+  return null
+}
+
 const COMPONENTS = join(SRC, 'components')
 const famEntry = fam => join(COMPONENTS, fam, 'index.tsx')
 
@@ -145,12 +166,38 @@ for (const fam of list(COMPONENTS)) {
   // family's rows one way (they are the values it renders); the tests must pin
   // them in the owner's suite instead, or the dependency hides in the wrong
   // place. (e.g. badge rows were pinned from chip.test.tsx until 2026-10.)
+  // The data module is `token-data.ts`; the rule also matches the retired
+  // `tokens.json` spelling so a partial revert cannot slip past it.
   for (const t of tests) {
-    for (const m of read(join(testDir, t)).matchAll(/from\s+["'][^"']*src\/components\/([a-z0-9-]+)\/tokens\.json["']/g)) {
+    for (const m of read(join(testDir, t)).matchAll(/from\s+["'][^"']*src\/components\/([a-z0-9-]+)\/(?:tokens\.json|token-data(?:\.ts)?)["']/g)) {
       if (m[1] !== fam) {
-        fail(join(testDir, t), `reads ${m[1]}'s tokens.json — pin those rows in ${m[1]}'s own suite`)
+        fail(join(testDir, t), `reads ${m[1]}'s design data — pin those rows in ${m[1]}'s own suite`)
       }
     }
+  }
+  // L1 component data is a TS data module now: plain values with a schema,
+  // not JSON. The family keeps ONE definition module (./token-data.ts).
+  if (isFile(join(dir, 'tokens.json')))
+    fail(join(dir, 'tokens.json'), 'component design data lives in ./token-data.ts — JSON is retired for src/components')
+  const dataModule = join(dir, 'token-data.ts')
+  if (isFile(dataModule)) {
+    const text = read(dataModule)
+    // Data modules are pure: no runtime imports, no theme reads. A type-only
+    // import is erased, so the module stays data (and JSON-exportable).
+    for (const line of text.split('\n')) {
+      const spec = importSpecifier(line)
+      if (!spec)
+        continue
+      if (!spec.bindings.trim().startsWith('type '))
+        fail(dataModule, `runtime import from "${spec.module}" — token data may only use type-only imports`)
+      if (/\/(?:tokens|index)(?:\.tsx?)?$/.test(spec.module))
+        fail(dataModule, `imports "${spec.module}" — the data module must not depend on the component/token layer (cycle)`)
+    }
+    // The data module is internal: the family entry exposes tokens, never the
+    // raw data module (no new public barrel surface). Any re-export counts —
+    // `export *`, a named list or a type-only list.
+    if (/^[ \t]*export\s[^\n]*\bfrom\s+["']\.\/token-data(?:\.ts)?["']/m.test(read(famEntry(fam))))
+      fail(famEntry(fam), 're-exports ./token-data — the data module stays family-internal')
   }
 }
 
@@ -330,7 +377,10 @@ for (const path of walk(SRC)) {
     continue
   const from = areaOf(path)
   for (const line of read(path).split('\n')) {
-    const m = /^\s*import\s[^;]*from\s+"(\.[^"]+)"/.exec(line)
+    // Both quote styles: this repo writes single quotes, and a double-quote-only
+    // pattern silently turned the direction/cycle graph into a no-op (fixed when
+    // the component data moved to TS, 2026-11).
+    const m = /^\s*import\s[^;]*from\s+["'](\.[^"']+)["']/.exec(line)
     if (!m)
       continue
     const target = resolveModule(path, m[1])

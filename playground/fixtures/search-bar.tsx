@@ -169,7 +169,7 @@ function SearchBarDemoApp() {
 
         {/* Resolver probes — md.comp.search-bar's color rows (the hover
             state layer pre-composited into the fill; the focus-indicator
-            color is the transcribed token, not applied — see the JSON). */}
+            color is the transcribed token, not applied — see the data). */}
         <Probe id="probe-container" color={tokens.container.color()} />
         <Probe
           id="probe-container-hover"

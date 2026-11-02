@@ -1,7 +1,7 @@
 /**
  * MD3 date range picker for nsh, rebuilt on the token-data architecture
  * (L1 ./date-range-picker/tokens.ts (md.comp.date-range-picker.*) +
- * ./tokens.json's non-color columns + sys.json → L2 ../../foundation/theme.ts → this
+ * ./token-data.ts's non-color columns + sys.json → L2 ../../foundation/theme.ts → this
  * renderer; ../button/index.tsx is the reference layering, ../menu/index.tsx the
  * per-row press-host precedent). The strict date layer of ./calendar
  * (see that module's DATE SEMANTICS header — it applies verbatim) is
@@ -13,13 +13,13 @@
  * The hub ships range-selection rows ONLY inside the modal set
  * (md.comp.date-picker.modal.range-selection.*); the docked set has none.
  * Those rows (plus the modal set's shared day-grid rows) are APPLIED to
- * the embedded bare grid this component renders — JSON blocks `day`,
+ * the embedded bare grid this component renders — data blocks `day`,
  * `label`, `band`, `todayOutline`, `stateLayers`, `weekdays`, `subhead`,
  * `disabled`. The modal SURFACE chrome (container, 128dp range header,
  * headline, text buttons) and the docked/year/menu rows are transcribed-
- * NOT-applied (JSON modalSurface/dockedSet/yearSelection/menuRows): the
+ * NOT-applied (data modalSurface/dockedSet/yearSelection/menuRows): the
  * callers own the surface the grid embeds into. Every value's source is
- * cited in the JSON; the notes below carry only the renderer's decisions.
+ * cited in the data; the notes below carry only the renderer's decisions.
  *
  * ## RANGE STATE MACHINE (day presses) — the legacy contract, pinned by
  * the root components.test boundary suite
@@ -36,7 +36,7 @@
  * - complete (`start` + `end`)  → press = fresh `start`
  *
  * (androidx DateRangePickerState.setSelection agrees at the state level:
- * start ≤ end enforced, an end without a start clears both — JSON
+ * start ≤ end enforced, an end without a start clears both — data
  * behavior.rangeMachine.)
  *
  * ## CONSTRAINTS & DECISIONS (unchanged contracts)
@@ -52,7 +52,7 @@
  * - The grid is the fixed 6-week layout (height never jumps); slots
  *   outside the shown month are blank, non-interactive views.
  *
- * ## Visuals (spec-forced changes vs the legacy build — JSON prior-build delta)
+ * ## Visuals (spec-forced changes vs the legacy build — data prior-build delta)
  *
  * Endpoints are `primary` 40dp circles with `on-primary` labels; in-range
  * days carry the `secondary-container` active-indicator band (full-bleed
@@ -134,12 +134,12 @@ import {
   withAlpha,
 } from '../../foundation/theme'
 import { IconButton } from '../button'
+import { DATE_RANGE_PICKER_TOKEN_DATA as data } from './token-data'
 import {
   DATE_RANGE_PICKER_TOKEN_NAME,
   DATE_RANGE_PICKER_TOKENS,
 
 } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
@@ -172,16 +172,9 @@ export interface DateRangePickerProps {
 }
 
 /**
- * Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests).
+ * The family's data rows, typed by ./token-data.ts's schema.
  */
-interface RangeData {
-  grid: { columns: number, weeks: number }
-  header: { gap: number, spaceBelow: number }
-  weekdays: { cellSize: number }
-}
-
-const D = data as RangeData
+const D = data
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -398,7 +391,7 @@ function DayCell(props: {
   }
 
   // The today ring draws on band and disabled cells too (androidx Day:
-  // border when today && !selected — JSON todayOutline.appliesWhen).
+  // border when today && !selected — data todayOutline.appliesWhen).
   const outlineColor = () => colors().outline
 
   return (
@@ -439,7 +432,7 @@ function DayCell(props: {
           alignItems: 'center',
           justifyContent: 'center',
           // Band cells clip SQUARE so the per-cell band tiles seamlessly
-          // (JSON band.shapeNote); every other cell is the 40dp circle.
+          // (data band.shapeNote); every other cell is the 40dp circle.
           borderRadius: band()
             ? 0
             : cornerRadius(tokens.date.container.shape(), cellSize()),
@@ -488,7 +481,7 @@ function DayCell(props: {
 /**
  * Docked month grid for a start→end range. The selection is controlled;
  * see the header's RANGE STATE MACHINE for the press transitions and the
- * JSON for every token source.
+ * data for every token source.
  */
 export function DateRangePicker(props: DateRangePickerProps) {
   const tokens = useCompTokens<DateRangePickerTokenContract>(

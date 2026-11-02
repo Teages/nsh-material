@@ -20,7 +20,7 @@
  * `state.<state>.stateLayerOpacity` row. The remaining rows are the hub's
  * LENGTH / SHAPE values. Measurements that are NOT token rows (the 280/560dp
  * width bounds, the 24dp padding, the alignment rows, the action gaps, the
- * row gap, the full-screen header inset/content padding) stay in ./tokens.json
+ * row gap, the full-screen header inset/content padding) stay in ./token-data.ts
  * with their citations.
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
@@ -43,7 +43,7 @@
  *   header.action.labelText.{color,font,size,lineHeight,tracking,weight,type}
  *   header.action.<hover|focus|pressed>.{labelText.color,stateLayer.color,stateLayer.opacity}
  *
- * The rows NOT defined here are recorded in ./tokens.json `notExposed`,
+ * The rows NOT defined here are recorded in ./token-data.ts `notExposed`,
  * `fullScreen.actionBarBugRows` / `fullScreen.dividerDeprecated`, and the
  * source notes (transcribed, never applied):
  *
@@ -64,7 +64,7 @@
  * tables) and cross-checked against androidx material3 `AlertDialog.kt` +
  * `tokens/DialogTokens.kt` (v0_210) + `Scrim.kt` / `tokens/ScrimTokens.kt`.
  * The hub wins on conflicts; the deltas are recorded here and in
- * ./tokens.json:
+ * ./token-data.ts:
  *
  * - **container**: `surfaceContainerHigh` @ `md.sys.elevation.level3` @
  *   `md.sys.shape.corner.extraLarge` — androidx `DialogTokens.ContainerColor`
@@ -97,7 +97,7 @@
  *   md.comp.divider.color" annotation. No nested leaf is published here or in
  *   the renderer: both dialogs render the standalone ../divider component, so
  *   the actual rule consumes comp.divider.color + comp.divider.thickness
- *   (androidx DividerTokens agrees). The deprecated rows stay in the JSON
+ *   (androidx DividerTokens agrees). The deprecated rows stay in the data
  *   record only.
  * - **scrim**: NEITHER hub set publishes a scrim row (the `md.comp.dialog`
  *   set's 45 rows cover container/action/icon/headline/supporting-text/
@@ -120,7 +120,7 @@
  *   children are the hosted Buttons (`./button`), which draw their own focus
  *   styles. No component row is invented here; the sys
  *   `md.sys.state.focusIndicator.{thickness,outerOffset}` addresses stay
- *   available to a theme (./tokens.json `notExposed.focusIndicator`).
+ *   available to a theme (./token-data.ts `notExposed.focusIndicator`).
  *
  * ## Unconsumed rows (transcribed, NOT faked)
  *

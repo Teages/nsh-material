@@ -1,6 +1,6 @@
 /**
  * MD3 menu for nsh, rebuilt on the token-data architecture (L1 component
- * tokens ./tokens.ts + ./tokens.json → L2 ../../foundation/theme.ts → this
+ * tokens ./tokens.ts + ./token-data.ts → L2 ../../foundation/theme.ts → this
  * renderer; ../button/index.tsx is the reference layering, ../navigation-drawer/index.tsx
  * is the overlay/motion reference). `Menu` is the anchored dropdown
  * panel, `MenuItem` its row and `MenuDivider` the anatomy's divider entry.
@@ -9,13 +9,13 @@
  * full-bleed rows — verified against androidx MenuTokens v0_210, which
  * agrees on every current applied core row) + the Expressive vertical-menu
  * sets (md.comp.menus standard/vibrant, 213 rows) transcribed-not-applied in
- * the JSON. The baseline set's nested list-item.*, divider.* and
+ * the data. The baseline set's nested list-item.*, divider.* and
  * cascading-menu-indicator.* rows are deprecated by the pinned hub and are
  * DELETED here: the row content/state/icon colors come from the standalone
  * List family (`comp.list.listItem.*`), and MenuDivider renders the standalone
  * Divider component (`comp.divider.*`). ./tokens.ts still owns the current
  * baseline container/focus rows and the house trailing-text projection;
- * ./tokens.json keeps the provenance, androidx deltas, the Menu-owned
+ * ./token-data.ts keeps the provenance, androidx deltas, the Menu-owned
  * measurements (48dp row height, 24dp icons, widths, paddings, anchors,
  * motion) and the transcribed-not-applied rows.
  *
@@ -23,7 +23,7 @@
  * A panel (`container.*` — surface-container, extra-small 4dp corners, level-2
  * elevation shadow re-tinted from `container.shadowColor`, 112dp min / 280dp
  * max width and 8dp vertical content padding — the widths/padding are
- * measurements, ./tokens.json) holding 48dp item rows (the baseline
+ * measurements, ./token-data.ts) holding 48dp item rows (the baseline
  * measurement): the label and both icon slots read the standalone list's
  * `comp.list.listItem.*` rows (body-large label after the redirect), the
  * optional leading icon is sized at the Menu's 24dp measurement, the trailing
@@ -43,7 +43,7 @@
  *
  * ── Expressive family + field forms ────────────────────────────────────
  * The Expressive `md.comp.menus` family is a different component shape and is
- * transcribed-not-applied (./tokens.json §menus). The exposed-dropdown /
+ * transcribed-not-applied (./token-data.ts §menus). The exposed-dropdown /
  * autocomplete fields this family renders are TEXT FIELDS: they read the
  * text-field family's own `comp.outlinedTextField.*` rows (no menu
  * field rows exist, so none are invented).
@@ -63,7 +63,7 @@
  * hangs BELOW the trigger, "top" ABOVE it, each at the 8dp anchorGap.
  * Androidx positions through a platform popup window (edge-aware,
  * clamps into the window); nsh has no anchor-measurement layer —
- * ./tokens.json notExposed.repositioning records the limit honestly. The
+ * ./token-data.ts notExposed.repositioning records the limit honestly. The
  * panel mounts while `open` and stays mounted through its exit motion
  * (the same exit bookkeeping as navigation-drawer.tsx), so every close animates and a re-open
  * interrupts the exit and replays the entrance.
@@ -108,7 +108,7 @@
  * Disabled rows keep focusable but take no presses ("Disabled menu items
  * can receive focus but aren't selectable"). Icons are decorative (the
  * Icon draws; no label). Initial focus / arrow-key navigation are the
- * framework's focus machinery (dialog precedent, JSON notExposed).
+ * framework's focus machinery (dialog precedent, data notExposed).
  *
  * ── Motion ─────────────────────────────────────────────────────────────
  * Neither source tokenizes the baseline menu's transition: the enter
@@ -118,7 +118,7 @@
  * reverse on EXIT_OVERLAY (emphasized accelerate, 200ms) and only then
  * unmounts. The surface lives in MenuSurface, mounted fresh per open, so
  * the entrance replays every time (createMotion plays `enter` at
- * creation). Documented approximations, JSON motion.
+ * creation). Documented approximations, data motion.
  *
  * Compatibility: the public API is a backward-compatible superset of the
  * pre-rebuild one (Menu open/onDismiss/align/children/testID/class/style;
@@ -185,8 +185,8 @@ import {
 
   TextField,
 } from '../text-field'
+import { MENU_TOKEN_DATA as menuData } from './token-data'
 import { MENU_TOKEN_NAME, MENU_TOKENS } from './tokens'
-import menuData from './tokens.json'
 
 export * from './tokens'
 
@@ -298,36 +298,12 @@ export interface MenuDividerProps {
 }
 
 /**
- * Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). Every
- * `md.comp.menu.*` ROW is a component token now (./tokens.ts) — the JSON
+ * The family's data rows, typed by ./token-data.ts's schema. Every
+ * `md.comp.menu.*` ROW is a component token now (./tokens.ts) — the data
  * carries only the measurements that are NOT rows (widths, paddings, anchors),
  * the submenu's glyph name, the androidx height cap and the scroll flag.
  */
-interface MenuData {
-  container: {
-    minWidth: number
-    maxWidth: number
-    verticalPadding: number
-    anchorGap: number
-  }
-  item: {
-    height: number
-    horizontalPadding: number
-    betweenSpace: number
-    iconSize: number
-  }
-  divider: { verticalPadding: number, horizontalInset: number }
-  submenu: {
-    indicator: { icon: IconName }
-    side: 'right'
-    offset: number
-  }
-  containerMaxHeight: { verticalMargin: number }
-  scrollable: { scrollbar: boolean }
-}
-
-const D = menuData as MenuData
+const D = menuData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -343,7 +319,7 @@ const IS_ANDROID = platform.os === 'android'
  * the whole window minus the two margins is the safe upper bound. The hub
  * publishes no menu max-height row (only the 112–280dp WIDTH row), so
  * this is recorded as an androidx-sourced engineering constant in
- * Nonetokens.json container.maxHeight.
+ * Nonetoken-data.ts container.maxHeight.
  */
 export function menuMaxHeight(windowHeight: number): number {
   return Math.max(0, windowHeight - 2 * D.containerMaxHeight.verticalMargin)
@@ -583,7 +559,7 @@ function renderIconSlot(spec: MenuIcon | undefined, size: number, color: string)
  * The panel's enter: fades in while growing from 90%, from the anchor-
  * touching edge (see MenuSurface's transform origin). A documented
  * approximation — no menu transition tokens exist in either source
- * (JSON motion).
+ * (data motion).
  */
 const PANEL_ENTER: import('nsh').MotionSpec = {
   duration: ENTER_OVERLAY.duration,
@@ -744,7 +720,7 @@ function MenuSurface(props: MenuSurfaceProps) {
       {/* The panel: the container rows (surface-container fill, extra-small
           corners, level-2 shadow re-tinted from container.shadowColor),
           112–280 wide, 8dp vertical content padding (the widths are the hub's
-          measurements, ./tokens.json). A scrolling menu caps its height at
+          measurements, ./token-data.ts). A scrolling menu caps its height at
           the androidx-derived window budget and puts the entries in a real
           Scroll (persistent native indicator); submenu panels escape the clip
           while open. */}
@@ -1150,7 +1126,7 @@ export function MenuDivider(props: MenuDividerProps) {
  * The editor reports the keyboard boundary: TextField does not forward
  * arrow/Enter keys, so the field's filtering is driven by Input.onChange
  * only; Up/Down/Enter inside the option list remain the framework's focus
- * machinery (Nonetokens.json notExposed.keyboardNavigation) — the tests
+ * machinery (Nonetoken-data.ts notExposed.keyboardNavigation) — the tests
  * record that boundary instead of faking a key path.
  */
 
@@ -1200,7 +1176,7 @@ export function ExposedDropdown(props: ExposedDropdownProps) {
    * TextField cuts a notch through its Canvas outline for the floating label).
    * This hand-rolled trigger paints a View border instead, so the floating
    * label needs an opaque mask: it fills with the page surface the field sits
-   * on — the documented rendering decision (./tokens.json provenance.fields).
+   * on — the documented rendering decision (./token-data.ts provenance.fields).
    * The outlined set publishes no container color row, so the mask always
    * uses the page surface (a themed fill would need its own slot).
    */

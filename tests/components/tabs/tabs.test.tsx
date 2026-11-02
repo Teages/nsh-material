@@ -25,12 +25,12 @@ import {
   tabsFocusIndicator,
 
 } from '../../../src/components/tabs/index'
+import { TABS_TOKEN_DATA as tabData } from '../../../src/components/tabs/token-data'
 import {
   PRIMARY_NAVIGATION_TAB_TOKENS,
   SECONDARY_NAVIGATION_TAB_TOKENS,
   TABS_TOKEN_NAMES,
 } from '../../../src/components/tabs/tokens'
-import tabData from '../../../src/components/tabs/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { typeStyle } from '../../../src/foundation/theme'
 
@@ -264,7 +264,7 @@ test('data pins: the JSON keeps only non-token measurements and the disabled pro
   expect('height' in (tabData.indicator as Record<string, unknown>)).toBe(false)
   // The disabled projection: no hub/androidx row exists, so its opacity is
   // recorded behavior data, not a component-token row.
-  expect((tabData.disabled as { contentOpacity: number }).contentOpacity).toBe(0.38)
+  expect((tabData.disabled).contentOpacity).toBe(0.38)
   // Provenance pins.
   expect(tabData.source.hub).toContain('components/tabs/specs.md')
 })

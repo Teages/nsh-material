@@ -1,12 +1,12 @@
 /**
  * MD3 pull-to-refresh for nsh, rebuilt on the token-data architecture (L1
- * ./tokens.json → this wrapper). m3.material.io has NO
+ * ./token-data.ts → this wrapper). m3.material.io has NO
  * page for this topic (the catalog entry is catalogOnly); the gesture,
  * spinner and pull physics belong to nsh's native scroll host
  * (`refreshing` / `onRefresh` / `refreshIndicator` / `pullValue`, see
  * website/docs/scrolling.md §Pull to refresh), and androidx Material3
  * `PullToRefresh.kt` supplies the threshold/indicator semantics cited in
- * the JSON: PositionalThreshold 80dp, the pull refreshes once it passes
+ * the data: PositionalThreshold 80dp, the pull refreshes once it passes
  * the threshold, refreshing keeps the indicator at the threshold, and
  * the callback is not re-entered while refreshing.
  *
@@ -40,19 +40,14 @@ import type { PullToRefreshTokenContract } from './tokens'
 
 import { createAnimatedValue, Scroll, View } from 'nsh'
 import { useCompTokens } from '../../foundation/component-tokens'
+import { PULL_TO_REFRESH_TOKEN_DATA as refreshData } from './token-data'
 import {
   PULL_TO_REFRESH_TOKEN_NAME,
   PULL_TO_REFRESH_TOKENS,
 
 } from './tokens'
-import refreshData from './tokens.json'
 
-interface PullToRefreshData {
-  threshold: number
-  indicatorMaxDistance: number
-}
-
-const P = refreshData as PullToRefreshData
+const P = refreshData
 
 export * from './tokens'
 

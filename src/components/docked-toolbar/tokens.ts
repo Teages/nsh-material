@@ -19,7 +19,7 @@
  *
  * The baseline set (`md.comp.bottom-app-bar`, 6 rows) is NOT this component:
  * the hub marks it "not recommended" for Expressive. Its rows stay transcribed
- * (retired from ./tokens.json; git history).
+ * (retired from ./token-data.ts; git history).
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
  *
@@ -57,9 +57,9 @@
  * — no toolbar set publishes a label TYPOGRAPHY row, and the androidx
  * FloatingToolbar carries no text at all. The pre-rebuild label-md default is
  * kept as an explicit house row so the floating family's expanded labels stay
- * themeable; it is documented as a house extension in both JSON files.
+ * themeable; it is documented as a house extension in both data files.
  *
- * Rows that are NOT applied are recorded in ./tokens.json:
+ * Rows that are NOT applied are recorded in ./token-data.ts:
  *
  * - the seven `floating.*` rows the hub itself marks "Deprecating this token
  *   here and putting it into the color token set" duplicate the standard /
@@ -80,7 +80,7 @@
  * Hub `components/toolbars/specs.md` snapshot 2026-05-18 (`md.comp.toolbar.*`),
  * cross-checked against androidx material3 `FloatingToolbar.kt` +
  * `tokens/FloatingToolbarTokens.kt` (v12_0_0). The hub wins on conflicts; the
- * androidx deltas are recorded here and in ./tokens.json.
+ * androidx deltas are recorded here and in ./token-data.ts.
  *
  * - **standard** (low emphasis): container AND item fill `surfaceContainer`,
  *   selected pill `secondaryContainer`, content `onSurfaceVariant`, selected

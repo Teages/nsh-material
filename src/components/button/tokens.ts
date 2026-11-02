@@ -11,7 +11,7 @@
  * ## Two token groups
  *
  * - **variant rows** (`<variant>.*`) — the color columns and, still read
- *   directly from ./tokens.json, each variant's elevation set;
+ *   directly from ./token-data.ts, each variant's elevation set;
  * - **size rows** (`<size>.*`, `xsmall`…`xlarge`) — the hub's LENGTH / SHAPE /
  *   TYPOGRAPHY columns: container height and corners, the padding/icon spaces,
  *   the outlined stroke width, the label TextStyle and the pressed-corner
@@ -104,10 +104,10 @@ import type { ButtonSize, ButtonVariant } from './index'
 import { colorRef, elevationRef } from '../../foundation/component-refs'
 import { derive } from '../../foundation/component-tokens'
 import { typeStyleFrom } from '../../foundation/theme'
-import buttonData from './tokens.json'
+import { BUTTON_TOKEN_DATA as buttonData } from './token-data'
 
 /**
- * The non-color columns of one variant row in ./tokens.json — the
+ * The non-color columns of one variant row in ./token-data.ts — the
  * elevation set and whether the variant has a toggle at all.
  */
 export interface VariantData {
@@ -121,16 +121,10 @@ export interface VariantData {
   hasToggle: boolean
 }
 
-/**
- * The design data, typed (JSON values arrive widened; the cast documents the
- * schema, which the token tests review).
- */
-export const BUTTON_VARIANTS = buttonData.variant as Record<
-  ButtonVariant,
-  VariantData
->
+/** The design data, typed by ./token-data.ts's schema. */
+export const BUTTON_VARIANTS: Record<ButtonVariant, VariantData> = buttonData.variant
 
-/** One size row of ./tokens.json (`md.comp.button.<size>.*`). */
+/** One size row of ./token-data.ts (`md.comp.button.<size>.*`). */
 export interface ButtonSizeData {
   height: number
   outlineWidth: number
@@ -148,7 +142,7 @@ export interface ButtonSizeData {
 }
 
 /** The design data for the five Expressive sizes. */
-export const BUTTON_SIZES = buttonData.size as Record<ButtonSize, ButtonSizeData>
+export const BUTTON_SIZES: Record<ButtonSize, ButtonSizeData> = buttonData.size
 
 /**
  * The spec's size row names (`md.comp.button.small`), keyed by the library's
@@ -250,7 +244,7 @@ function sizeTokens(size: ButtonSize): ComponentDefaults<ButtonSizeTokenContract
             // The hub's pressed-corner spring rows reference
             // md.sys.motion.spring.fast.spatial — the canonical hub path, one
             // live reference, never a copied number. Every size row's
-            // pressSpring is fastSpatial (./tokens.json).
+            // pressSpring is fastSpatial (./token-data.ts).
             spring: {
               stiffness: md => md.sys.motion.spring.fast.spatial.stiffness,
               damping: md => md.sys.motion.spring.fast.spatial.damping,

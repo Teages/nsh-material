@@ -38,23 +38,23 @@
  * `container.surface-tint-layer.color` is DEPRECATED by the hub ("Surfaces no
  * longer use surface-tint layers for tinting, please use the desired surface
  * role directly as the container color"). It has no applied consumer and is
- * recorded in the JSON source notes, never published here.
+ * recorded in the data source notes, never published here.
  *
- * ## Not component rows (kept in ./tokens.json)
+ * ## Not component rows (kept in ./token-data.ts)
  *
  * - `focus.marginMorph.{unfocused,focused}` — the guidelines' Anatomy /
  *   Measurements pair (24dp unfocused, 12dp focused). The FOCUSED number is
  *   the `md.comp.search-view.contained.leading-margin` row (the view set owns
  *   the activated surface: "The search view set contains all other tokens when
  *   interacting with search"); the bar set is "only … the unfocused search
- *   bar". It stays a recorded measurement in the JSON — duplicating the view
+ *   bar". It stays a recorded measurement in the data — duplicating the view
  *   row into this set would break the single-source rule, and reading the view
  *   token here would create a family cycle (search-view already embeds this
  *   component).
  * - `baseline.actionTarget.size` — the 48dp action target. The hub is silent
  *   for the divided style; the sys a11y minimum (`md.sys.state` minimum touch
  *   target, androidx `InteractiveComponentSize`) is the source. Engineering
- *   measurement, recorded in the JSON.
+ *   measurement, recorded in the data.
  * - The motion PROJECTION note (the spring row is a token here; the
  *   LayoutAnimation projection is nsh engineering).
  *
@@ -74,7 +74,7 @@
  * - **state layers**: on-surface at the sys rates. The BAR is not a press
  *   target (it hosts a live input), so the pressed rows render on its
  *   interactive CHILDREN; per the sys state-layer rule the children's layer
- *   uses their CONTENT color (on-surface-variant) — recorded in ./tokens.json
+ *   uses their CONTENT color (on-surface-variant) — recorded in ./token-data.ts
  *   `pressed.applied`. The OPACITY rows are consumed (the actions' ripple /
  *   hover / focus layers).
  * - **focus indicator**: secondary + the two sys rows, whose numeric values
@@ -109,14 +109,14 @@
  * - `pressed.supportingText.color` repeats the enabled on-surface-variant row
  *   (androidx agrees: the hint never re-colors) and has NO consumer: the bar
  *   root is not pressable (it hosts a live input), so no bar-level press can
- *   pick a pressed row (./tokens.json `notExposed.pressedSupportingText`). The
+ *   pick a pressed row (./token-data.ts `notExposed.pressedSupportingText`). The
  *   HOVER sibling IS consumed — the bar's hover edges drive the placeholder's
  *   `placeholderColor` through `searchBarPlaceholderColor`.
  * - `supportingText.{font,size,lineHeight,tracking,weight,type}` — the
  *   placeholder's typography. nsh's Input exposes `placeholderColor` only;
  *   the placeholder inherits the input's text style, so these columns are
  *   addressable but have no independent render channel (the input-text row is
- *   the placeholder's effective type). Recorded in ./tokens.json
+ *   the placeholder's effective type). Recorded in ./token-data.ts
  *   `notExposed.supportingTextType`.
  */
 
@@ -378,7 +378,7 @@ export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
  * default and a theme override of either row paints what it says.
  *
  * `pressed.supportingText.color` has NO consumer: the bar's root is not
- * pressable (it hosts a live input, see ./tokens.json
+ * pressable (it hosts a live input, see ./token-data.ts
  * `notExposed.collapsedBarPress`), so there is no bar-level press whose state
  * could pick that row.
  */

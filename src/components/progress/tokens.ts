@@ -44,7 +44,7 @@
  *
  * There are no TYPOGRAPHY rows in this family, so no `derive` aggregate is
  * needed. Colors are system role references; geometry/shape rows are literals
- * sourced from ./tokens.json (the numeric source the pure geometry module
+ * sourced from ./token-data.ts (the numeric source the pure geometry module
  * still reads for its standalone defaults).
  *
  * ## Where the tables come from
@@ -65,44 +65,13 @@ import type {
   ComponentDefaults,
 } from '../../foundation/component-tokens'
 import type { CornerToken } from '../../foundation/theme'
-import data from './tokens.json'
+import { PROGRESS_TOKEN_DATA as data } from './token-data'
 
-/** The progress rows of the shared JSON (geometry + legacy/motion records). */
-interface ProgressTokenData {
-  common: {
-    shape: {
-      activeIndicator: ProgressCorner
-      track: ProgressCorner
-      stopIndicator: ProgressCorner
-    }
-  }
-  linear: {
-    height: number
-    withWaveHeight: number
-    thickness: number
-    trackThickness: number
-    stopSize: number
-    trackActiveSpace: number
-    stopTrailingSpace: number
-    waveAmplitude: number
-    waveWavelength: number
-    indeterminateWaveWavelength: number
-  }
-  circular: {
-    size: number
-    withWaveSize: number
-    thickness: number
-    trackThickness: number
-    trackActiveSpace: number
-    waveAmplitude: number
-    waveWavelength: number
-  }
-}
-
+/** The progress rows of the shared data (geometry + legacy/motion records). */
 /** A shape row: `md.sys.shape.corner.*`, including the `full` alias. */
 export type ProgressCorner = CornerToken | 'full'
 
-const PROGRESS = data as ProgressTokenData
+const PROGRESS = data
 
 /** The color+shape slots shared by the three common indicator elements. */
 export interface ProgressElementTokenContract {

@@ -28,7 +28,7 @@
  *   flat.outline.{color,width}
  *   flat.focus.outline.color
  *   flat.disabled.outline.{color,opacity}
- *   elevated.container.{elevation,color}      (shadow-color → JSON, see below)
+ *   elevated.container.{elevation,color}      (shadow-color → data, see below)
  *   elevated.{hover,focus,pressed}.container.elevation
  *   elevated.disabled.container.{elevation,color,opacity}
  *   labelText.{font,size,lineHeight,tracking,weight,type,color}
@@ -97,7 +97,7 @@
  *   focus.indicator.{color,thickness,outline.offset}
  *   dragged.container.elevation
  *
- * ## Rows NOT defined here (recorded in ./tokens.json)
+ * ## Rows NOT defined here (recorded in ./token-data.ts)
  *
  * - EVERY set's `*.container.shadow-color` / `elevated.container.shadow-color`
  *   references `md.sys.color.shadow` — now a real role (neutral tone 0); the
@@ -115,7 +115,7 @@
  *   `disabled.outline.{color,opacity}` (superseded by the selected/unselected
  *   rows). Listed with their values, never invented, never applied.
  *
- * ## Recorded borrows (see the JSON's apiMapping)
+ * ## Recorded borrows (see the data's apiMapping)
  *
  * - `selected` on assist/suggestion has NO rows of its own; the legacy "styles
  *   as a selected filter chip" borrow is KEPT, so those variants read the

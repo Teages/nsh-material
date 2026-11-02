@@ -25,7 +25,7 @@
  * The API's `variant` prop predates the Expressive rename: its values
  * `primary`/`secondary`/`tertiary` mean the hub's **\*-container** color sets
  * (the hub's DEFAULT styles) and `surface` means the baseline surface set —
- * `FAB_COLOR_SET` below is the ONE mapping, also recorded in ./tokens.json
+ * `FAB_COLOR_SET` below is the ONE mapping, also recorded in ./token-data.ts
  * `apiMapping`. No fake `comp.fab.primary` set is exposed: the hub's plain
  * `md.comp.fab.{primary,secondary,tertiary}` sets (35 rows each) exist but are
  * NOT applied — their names collide with the legacy API colorway names
@@ -62,7 +62,7 @@
  *       focused.{…} / pressed.{…}
  *
  * The rows NOT defined here are transcribed with their values and the reason
- * in ./tokens.json: the 80dp `md.comp.fab.medium` / `md.comp.extended-fab.
+ * in ./token-data.ts: the 80dp `md.comp.fab.medium` / `md.comp.extended-fab.
  * medium` sets, the baseline `md.comp.extended-fab` set, the plain color
  * styles, the hub-deprecated lowered elevations / per-set container size rows /
  * label-large typography / deprecated focus indicators, `shadow-color`'s role
@@ -77,7 +77,7 @@
  * (`FloatingActionButton.kt` + `tokens/Fab*Tokens.kt` +
  * `tokens/ExtendedFab*Tokens.kt`; the snapshot carries NO
  * `FabTertiaryContainerTokens.kt` and no `ExtendedFloatingActionButton.kt`).
- * The hub wins on conflicts; every delta is recorded here and in ./tokens.json:
+ * The hub wins on conflicts; every delta is recorded here and in ./token-data.ts:
  *
  * - **sizes**: the regular FAB 56dp / corner large / icon 24dp and the large
  *   96 / corner extra-large / 36. A LABEL uses the extended-fab SIZE sets:
@@ -95,12 +95,12 @@
  *   slot**: the API's `medium` predates the Expressive size ladder and means
  *   the REGULAR 56dp FAB. Both 80dp sets and the baseline
  *   `md.comp.extended-fab` set (label-large, 16/12/20) are transcribed in
- *   ./tokens.json `notExposed` for the data migration.
+ *   ./token-data.ts `notExposed` for the data migration.
  * - **elevation**: every color set rests at `md.sys.elevation.level3`, lifts to
  *   `level4` on HOVER and stays level 3 in focus/pressed (the FAB sets KEEP the
  *   hover elevation, unlike the button sets where the hub marked it obsolete).
  *   The level-0 disabled shadow is NOT a hub token — the Button comp-set
- *   precedent, recorded in ./tokens.json `behavior.disabledElevation`.
+ *   precedent, recorded in ./token-data.ts `behavior.disabledElevation`.
  * - **state layers**: `hovered`/`focused`/`pressed` each publish their own
  *   `state-layer.color` (= the set's content color) and `state-layer.opacity`
  *   (`md.sys.state.<state>.state-layer-opacity`). The pressed row IS the native
@@ -119,7 +119,7 @@
  *   (neutral tone 0, #000000 — the value the elevation `boxShadow` strings bake
  *   in) and is consumed by the renderer through
  *   `shadowWithColor(boxShadow, shadowColor)` — a themed shadow color repaints
- *   the shadow instead of being a dead node. Recorded delta in ./tokens.json.
+ *   the shadow instead of being a dead node. Recorded delta in ./token-data.ts.
  * - **disabled** has NO hub token rows in any FAB or extended-fab set, and hub
  *   accessibility says "Don't disable the FAB. …". The `disabled` prop is a
  *   current call-site capability (the fab-menu anchor gates opening on it):
@@ -129,7 +129,7 @@
  * - **surface + label**: the hub has no `md.comp.extended-fab.surface` set, so
  *   the labeled surface form keeps the `comp.fab.surface` colors (container,
  *   icon and — having no extended label row — its `icon.color` as the label
- *   color). Recorded delta in ./tokens.json (`apiMapping["labeled.surface"]`).
+ *   color). Recorded delta in ./token-data.ts (`apiMapping["labeled.surface"]`).
  *
  * ## Type rows
  *

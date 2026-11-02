@@ -4,11 +4,11 @@
  * optional, PRESSABLE action; extends `tooltip.tsx`, which stays the plain
  * variant.
  *
- * Data: ./tokens.json — the hub's CURRENT rich set's MEASUREMENTS (the
+ * Data: ./token-data.ts — the hub's CURRENT rich set's MEASUREMENTS (the
  * top/bottom/side padding table, the 36dp action label, the gaps) +
  * androidx RichTooltipTokens.kt (v0_210), which agree on every applied row.
  * Every HUB TOKEN ROW (34 of the 35 — the deprecated surface-tint row is
- * deliberately unpublished, see ./tokens.ts and the JSON's notExposed) is a
+ * deliberately unpublished, see ./tokens.ts and the data's notExposed) is a
  * component token in ./tokens.ts under the `comp.richTooltip` namespace: the
  * four container rows (color / elevation / shadow-color / shape), the three
  * typography rows with their columns, and the per-state action rows. THE
@@ -23,7 +23,7 @@
  * action (min height 36dp, 8dp bottom padding) — with the text box
  * carrying 16dp bottom padding only above an action
  * (RichTooltipTokens/Tooltip.kt private constants). The 4dp gaps are the
- * paddingFromBaseline approximations (no nsh equivalent — JSON
+ * paddingFromBaseline approximations (no nsh equivalent — data
  * rich.subhead.gapBelow).
  *
  * THE POINT OF THIS COMPONENT — the action is clickable while shown:
@@ -86,7 +86,7 @@
  * - `trigger: "controlled"` — the caller owns visibility via `open`;
  *   `onDismiss` reports every hide request (Escape, action press). No
  *   auto-hide timer and no hover wiring run in this mode (the hub's
- *   page-load reveal is the caller's `open` — JSON notExposed).
+ *   page-load reveal is the caller's `open` — data notExposed).
  * - Escape hides while shown — a `keymap` binding on `"escape"` scoped to
  *   the shown state (effect + cleanup) with `when: "always"`, the
  *   menu.tsx/dialog.tsx pattern: the engine treats every non-typing key
@@ -115,16 +115,16 @@
  *
  * ## SIZING + POSITIONING + MOTION (approximations, all recorded)
  *
- * The pill is a FIXED width (280pt — JSON rich.container.pillWidth): nsh
+ * The pill is a FIXED width (280pt — data rich.container.pillWidth): nsh
  * measures absolutely-positioned children against the anchor's box, so an
  * auto-width pill collapses to the wrapper's width and wraps its body one
  * word per line (`max-w` only caps, it cannot widen). The official
  * intrinsic behavior — content-sized up to `richTooltipMaxWidth` (320dp)
- * — is approximated with that fixed width (JSON notApplied.richMaxWidth).
+ * — is approximated with that fixed width (data notApplied.richMaxWidth).
  * No flip/clamp positioning (no window-bounds channel), no cross-tooltip
  * mutex. Enter/exit = the fast-effects opacity spring
  * (createSpringFade("fastEffects") — the plain tooltip's androidx
- * citation applies; JSON behavior.motion).
+ * citation applies; data behavior.motion).
  *
  * ## CARET (opt-in — androidx surface; the hub set has no caret rows)
  *
@@ -141,7 +141,7 @@
  * computeds, never in body captures (the icon-button wave's rule). The
  * platform adaptations (rotated-square construction, rectangular
  * elevation shadow, no flip, LTR start/end) are recorded in tooltip.tsx's
- * header and the JSON's behavior.caret.platformNotes.
+ * header and the data's behavior.caret.platformNotes.
  */
 
 import type { Bounds, JSX, ViewStyle } from 'nsh'
@@ -170,19 +170,19 @@ import {
   withAlpha,
 } from '../../foundation/theme'
 import { TooltipCaret, tooltipPillPlacement } from '../tooltip'
-import tooltipData from '../tooltip/tokens.json'
+import { TOOLTIP_TOKEN_DATA as tooltipData } from '../tooltip/token-data'
+import { RICH_TOOLTIP_TOKEN_DATA as data } from './token-data'
 import { RICH_TOOLTIP_TOKENS } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
 /**
  * Plain tooltip's transient default (the brief's hub/androidx 1500ms —
- * the legacy 3000 default is retired; JSON behavior.transient). With an
+ * the legacy 3000 default is retired; data behavior.transient). With an
  * action and no explicit `autoHideMs` the tooltip is persistent instead —
  * see the persistence matrix in the header.
  */
-const TRANSIENT_MS = tooltipData.behavior.transient.durationMs as number
+const TRANSIENT_MS = tooltipData.behavior.transient.durationMs
 
 /** The rich tooltip's optional action: pressed while the tooltip shows. */
 export interface RichTooltipAction {
@@ -457,7 +457,7 @@ type RichTooltipPillProps = RichTooltipProps & {
 /**
  * The pill's container frame minus its background and anchor gap (read from
  * the token tree, the snackbar's `pillFrame` pattern): the hub's measurements
- * (16/12/8 padding, the fixed 280 width) come from ./tokens.json, while the
+ * (16/12/8 padding, the fixed 280 width) come from ./token-data.ts, while the
  * three CONTAINER spec rows are component tokens — `container.shape` feeds the
  * corner, and `container.elevation` (md.sys.elevation.level2) is re-tinted by
  * `container.shadowColor` through theme `shadowWithColor`, so a themed shadow
@@ -470,13 +470,13 @@ function pillFrame(tokens: ComponentTokenTree<RichTooltipTokenContract>): ViewSt
   const elevation = tokens.container.elevation()
   const boxShadow = shadowWithColor(elevation.boxShadow, tokens.container.shadowColor())
   return {
-    // The fixed-width approximation of the 320dp cap (JSON
+    // The fixed-width approximation of the 320dp cap (data
     // rich.container.pillWidth / notApplied.richMaxWidth).
-    width: data.rich.container.pillWidth as number,
-    paddingLeft: data.rich.container.paddingH as number,
-    paddingRight: data.rich.container.paddingH as number,
-    paddingTop: data.rich.container.paddingTop as number,
-    paddingBottom: data.rich.container.paddingBottom as number,
+    width: data.rich.container.pillWidth,
+    paddingLeft: data.rich.container.paddingH,
+    paddingRight: data.rich.container.paddingH,
+    paddingTop: data.rich.container.paddingTop,
+    paddingBottom: data.rich.container.paddingBottom,
     // 48 = the recorded container min side for a `full` corner override (the
     // hub's corner-medium needs no per-side math).
     borderRadius: cornerRadius(tokens.container.shape(), 48),
@@ -486,15 +486,15 @@ function pillFrame(tokens: ComponentTokenTree<RichTooltipTokenContract>): ViewSt
   }
 }
 /**
- * The headline→body gap (JSON rich.subhead.gapBelow — the
+ * The headline→body gap (data rich.subhead.gapBelow — the
  * paddingFromBaseline 24dp derivation).
  */
-const SUBHEAD_GAP = data.rich.subhead.gapBelow as number
+const SUBHEAD_GAP = data.rich.subhead.gapBelow
 /**
- * The body→action gap (JSON rich.supportingText.gapBelowWithAction —
+ * The body→action gap (data rich.supportingText.gapBelowWithAction —
  * androidx TextBottomPadding; applied ONLY above an action row).
  */
-const TEXT_ACTION_GAP = data.rich.supportingText.gapBelowWithAction as number
+const TEXT_ACTION_GAP = data.rich.supportingText.gapBelowWithAction
 
 /**
  * The pill (headline → text → action). Mounted fresh per show
@@ -580,7 +580,7 @@ function RichTooltipPill(props: RichTooltipPillProps) {
       // padding). Above/below the pill leads at the wrapper's left edge;
       // beside it (start/end) the placement's insets take over. No
       // `h-*`/`inset-*` that could stretch the height — the pill must hug
-      // its wrapped content. Geometry rides pillFrame (the JSON's
+      // its wrapped content. Geometry rides pillFrame (the data's
       // measurements 16/12/8 + 280 width, the container.shape token and the
       // elevation.row re-tinted from container.shadowColor) and the
       // per-placement frame; colors ride the reactive style (the snackbar
@@ -673,7 +673,7 @@ function RichTooltipPill(props: RichTooltipPillProps) {
  * pressed).{label-text.color,state-layer.{color,opacity}} — with the same
  * machinery as snackbar.tsx's action). 36dp min height
  * (ActionLabelMinHeight), 12px horizontal padding (engineering — no hub
- * row; JSON rich.action.hostPaddingH).
+ * row; data rich.action.hostPaddingH).
  *
  * THE LABEL'S FOUR COLOR ROWS ARE CONSUMED: `action.labelText.color` is the
  * resting label color and `action.<state>.labelText.color` the per-state ones
@@ -753,17 +753,17 @@ function RichTooltipActionRow(props: {
         ripple: { color: props.layers().ripple, foreground: true },
       }}
       style={{
-        minHeight: data.rich.action.minHeight as number,
+        minHeight: data.rich.action.minHeight,
         alignSelf: 'flex-start',
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        paddingLeft: data.rich.action.hostPaddingH as number,
-        paddingRight: data.rich.action.hostPaddingH as number,
+        paddingLeft: data.rich.action.hostPaddingH,
+        paddingRight: data.rich.action.hostPaddingH,
         // corner-full on the 36dp min side = 18 (the pill/capsule action
         // host; no hub action-shape row — the pre-rebuild rounded-full
         // host carried).
-        borderRadius: cornerRadius('full', data.rich.action.minHeight as number),
+        borderRadius: cornerRadius('full', data.rich.action.minHeight),
         overflow: 'hidden',
       }}
       hoverStyle={{ backgroundColor: props.layers().hover }}

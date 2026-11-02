@@ -12,8 +12,8 @@
 import type { BaseTheme, TokenNode } from '../../../src/foundation/material-theme'
 
 import { expect, open, test } from 'nsh/test'
+import { RICH_TOOLTIP_TOKEN_DATA as richData } from '../../../src/components/rich-tooltip/token-data'
 import { RICH_TOOLTIP_TOKENS } from '../../../src/components/rich-tooltip/tokens'
-import richData from '../../../src/components/rich-tooltip/tokens.json'
 import { TOKEN_META, tokenPath } from '../../../src/foundation/material-theme'
 
 /**
@@ -350,9 +350,7 @@ test('the rich set publishes 34 of the 35 hub rows as comp.richTooltip.* (surfac
   expect(paths.some(path => path.toLowerCase().includes('surfacetint'))).toBe(false)
   // The deprecated row's record rides the JSON's notExposed, with the hub's
   // own wording.
-  const notExposed = richData.notExposed as {
-    surfaceTintLayer: { hubRow: string, reason: string }
-  }
+  const notExposed = richData.notExposed
   expect(notExposed.surfaceTintLayer.hubRow).toBe(
     'md.comp.rich-tooltip.container.surface-tint-layer.color',
   )
@@ -363,20 +361,10 @@ test('the rich set publishes 34 of the 35 hub rows as comp.richTooltip.* (surfac
 })
 
 test('data pins: the rich set (palette, geometry, action) is transcribed field-wise', () => {
-  const container = richData.rich.container as {
-    paddingH: number
-    paddingTop: number
-    paddingBottom: number
-    pillWidth: number
-  }
-  const subhead = richData.rich.subhead as { gapBelow: number }
-  const text = richData.rich.supportingText as {
-    gapBelowWithAction: number
-  }
-  const action = richData.rich.action as {
-    minHeight: number
-    hostPaddingH: number
-  }
+  const container = richData.rich.container
+  const subhead = richData.rich.subhead
+  const text = richData.rich.supportingText
+  const action = richData.rich.action
   // The CURRENT hub set (md.comp.rich-tooltip): surface-container +
   // on-surface-variant content + primary action — NOT the legacy inverse
   // palette (the prior-build delta). The four container rows are component
@@ -624,7 +612,7 @@ test('the rich caret mounts per placement and clears on the next press', async (
   await app.waitFor('id:rt-caret-caret', { state: 'gone' })
 })
 
-/* ─── keyboard focus reveal (tokens.json behavior.reveal.keyboardFocusRich) ─── */
+/* ─── keyboard focus reveal (token-data.ts behavior.reveal.keyboardFocusRich) ─── */
 
 /* androidx BasicTooltip's keyboardBehavior is shared by the plain and rich
  * boxes, so the rich wrapper — a Tab stop because it takes presses —

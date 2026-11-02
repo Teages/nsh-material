@@ -293,7 +293,7 @@ function refDefaults(): TokenDefaults {
  * this layer only publishes the baseline.
  */
 /**
- * The design-data node at `path`: a JSON object is a GROUP (its keys are
+ * The design-data node at `path`: a data object is a GROUP (its keys are
  * addressable), an array or a scalar is ONE value. This is the generic form
  * for data blocks whose shape already matches the token paths
  * (`sys.motion.*`); blocks that need a rename keep an explicit branch.

@@ -1,21 +1,21 @@
 /**
  * MD3 Chip — the four official token sets (md.comp.assist-chip /
  * filter-chip / input-chip / suggestion-chip), rebuilt on the token-data
- * architecture (L1 ./tokens.json + sys.json → L2 ../../foundation/theme.ts → this
+ * architecture (L1 ./token-data.ts + sys.json → L2 ../../foundation/theme.ts → this
  * renderer; ../button/index.tsx is the reference implementation this follows).
  * EVERY hub row is a component token in ./tokens.ts under its own name, in
  * FOUR registration namespaces (`comp.assistChip`, `comp.filterChip`,
- * `comp.inputChip`, `comp.suggestionChip`); the JSON keeps provenance,
+ * `comp.inputChip`, `comp.suggestionChip`); the data keeps provenance,
  * behavior, the non-token measurements (paddings/targets) and the rows that
  * are transcribed but not applied.
  *
- * ── Where every value comes from (sources cited in the JSON) ───────────
+ * ── Where every value comes from (sources cited in the data) ───────────
  * - Geometry: one container per set — 32dp at corner-small (8dp), 18dp
  *   icons, label-large labels, all TOKEN rows read below. Padding is
  *   per-side per the hub measurements (non-token data): 16dp at the plain
  *   edges, 8dp on a side that carries an element (icon / check / ✕), 8dp
  *   between elements (the legacy build used a uniform 16px — delta
- *   recorded in the JSON). The 32dp chip lifts to the 48dp target with
+ *   recorded in the data). The 32dp chip lifts to the 48dp target with
  *   hitSlop 8; the ✕ lifts its 18dp glyph to the hub's 48dp close-icon
  *   target with hitSlop 15.
  * - Colors: per-set rows — assist tints on-surface over an
@@ -45,10 +45,10 @@
  * - `selected` on assist/suggestion has no rows of its own — the legacy
  *   "styles as a selected filter chip" borrow resolves the filterChip
  *   selected/unselected COLORS while keeping the variant's own form ladder
- *   (recorded in the JSON's apiMapping). `selected` on input uses the input
+ *   (recorded in the data's apiMapping). `selected` on input uses the input
  *   set's own rows.
  * - Unconsumed rows: `dragged.*` (no drag interaction) and `withAvatar.*`
- *   (no avatar slot) — documented in ./tokens.json. `focus.indicator.*` is
+ *   (no avatar slot) — documented in ./token-data.ts. `focus.indicator.*` is
  *   WIRED through the native outline channel (`chipFocusIndicator`): the sys
  *   thickness/offset rows are the pinned nulls, so the default draws no ring
  *   and a theme assignment does.
@@ -65,9 +65,9 @@
  * (its shape rows are one static 8dp corner); androidx 37.2.1 adds an
  * opt-in Expressive ladder, applied here through `shapes` for filter and
  * input chips only. The hub still wins the DEFAULT: without `shapes` a
- * chip stays 8dp at every state (see the JSON's shapeMorph block).
+ * chip stays 8dp at every state (see the data's shapeMorph block).
  *
- * ── Check motion (recorded in the JSON's motion block) ─────────────────
+ * ── Check motion (recorded in the data's motion block) ─────────────────
  * The selected check is resident: it springs in (scale + opacity,
  * SPRING_FAST_EFFECTS, ./motion's "selection pops") and fades out over
  * EXIT_OVERLAY (the §338 exit pairing). With a leading icon the two share
@@ -106,6 +106,7 @@ import {
   stateLayerOpacityFrom,
   withAlpha,
 } from '../../foundation/theme'
+import { CHIP_TOKEN_DATA as data } from './token-data'
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
@@ -120,7 +121,6 @@ import {
   SUGGESTION_CHIP_TOKENS,
 
 } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
@@ -287,21 +287,12 @@ export interface ChipColors {
 }
 
 /**
- * Typed view over the JSON data (JSON values arrive widened to string; the
- * cast documents the schema, which is ours and reviewed by tests). Every hub
- * ROW lives in ./tokens.ts now — the JSON keeps the non-token measurements
+ * The family's data rows, typed by ./token-data.ts's schema. Every hub
+ * ROW lives in ./tokens.ts now — the data keeps the non-token measurements
  * (paddings/targets), provenance and the rows that are transcribed but not
  * applied.
  */
-interface ChipData {
-  geometry: {
-    spacing: { edge: number, edgeWithElement: number, between: number }
-    chipTarget: { min: number }
-    deleteTarget: { min: number }
-  }
-}
-
-const CHIP = data as ChipData
+const CHIP = data
 const GEOMETRY = CHIP.geometry
 
 /**

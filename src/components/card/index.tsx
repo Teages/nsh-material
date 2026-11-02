@@ -1,13 +1,13 @@
 /**
  * MD3 Card for nsh, rebuilt on the token-data architecture (L1
- * ./tokens.json + sys.json → L2 ../../foundation/theme.ts → this renderer;
+ * ./token-data.ts + sys.json → L2 ../../foundation/theme.ts → this renderer;
  * ../button/index.tsx is the reference implementation this follows).
  *
  * ── Where every value comes from ───────────────────────────────────────
  * The COLOR/dimension tables are component tokens in ./tokens.ts (md.comp.<variant>Card.*:
  * containers, state layers, the outlined per-state border and the disabled
  * rows — sources and androidx deltas cited there). This file keeps the
- * non-color data from ./tokens.json: corner medium (12dp), 16dp side
+ * non-color data from ./token-data.ts: corner medium (12dp), 16dp side
  * paddings, the per-state elevation rows (rest at L0/L1/L0, lifting ONE
  * level on HOVER; focus/pressed/disabled stay at rest) and the outlined
  * 1dp border width. Every state style is built by ./styles from THAT state's
@@ -54,12 +54,12 @@ import { useMaterialTheme } from '../../foundation/material-theme'
 import { createRipple } from '../../foundation/ripple'
 import { blend, springFrom, springTransition, withAlpha } from '../../foundation/theme'
 import { cardActiveStyle, cardDisabledStyle, cardFocusStyle, cardHoverStyle } from './styles'
+import { CARD_TOKEN_DATA as data } from './token-data'
 import {
   CARD_TOKEN_NAMES,
   CARD_TOKENS,
 
 } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
@@ -86,14 +86,8 @@ export interface CardProps {
   testID?: string
 }
 
-/** The geometry columns ./tokens.json keeps (measurements, not tokens). */
-/** The geometry rows of ./tokens.json: each length carries its citation. */
-interface GeometryData {
-  paddingH: { dp: number }
-  paddingV: { dp: number }
-}
-
-const GEOMETRY = data.geometry as GeometryData
+/** The geometry rows of ./token-data.ts: each length carries its citation. */
+const GEOMETRY = data.geometry
 
 /**
  * Android gets its pressed feedback from the native ripple (see the

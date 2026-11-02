@@ -6,7 +6,7 @@
  * two-line row grows it) anchored near the bottom of the screen, with an
  * optional inverse-primary text action and an optional close affordance
  * (hub anatomy: Container; Supporting text; Action; Close button).
- * Data: ./tokens.json for the geometry/elevation/shape/type/behavior
+ * Data: ./token-data.ts for the geometry/elevation/shape/type/behavior
  * rows (hub specs.md 40-row set; androidx
  * Snackbar.kt/SnackbarHost.kt/SnackbarTokens.kt agree on every applied
  * shape/height row) and ./tokens.ts for the COLOR rows as
@@ -30,7 +30,7 @@
  * after 4000ms (hub: 4–10s), ACTIONED snackbars stay until acted on or
  * dismissed (hub accessibility: "Snackbars with actions shouldn't
  * auto-dismiss"). The pre-rebuild always-4000 default changed with this
- * rebuild (spec-forced, recorded in the JSON apiMapping). The timer
+ * rebuild (spec-forced, recorded in the data apiMapping). The timer
  * restarts whenever `open`/`duration`/`actionLabel` change while open
  * and is cleared on close and unmount. Pressing the action calls
  * `onAction` only — call `onDismiss` from your handler if the action
@@ -72,7 +72,7 @@
  * The pill carries `role="alert"` with the message as its label — the
  * closest nsh channel to the hub's polite live region. A real
  * live-region/announce primitive is a KNOWN FRAMEWORK GAP (the
- * text-field backlog precedent — recorded in the JSON notExposed, not
+ * text-field backlog precedent — recorded in the data notExposed, not
  * faked). Focus is never moved or trapped (hub §Focus).
  *
  * ## STATE LAYERS + RIPPLE (the rebuild's core change)
@@ -126,8 +126,8 @@ import {
   stateLayerBackground,
   withAlpha,
 } from '../../foundation/theme'
+import { SNACKBAR_TOKEN_DATA as data } from './token-data'
 import { SNACKBAR_TOKENS } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
@@ -137,7 +137,7 @@ const IS_ANDROID = platform.os === 'android'
 
 /**
  * The snackbar's rise/fall travel (pt) — the pre-rebuild build's
- * engineering displacement (Nonetokens.json behavior.motion; the
+ * engineering displacement (Nonetoken-data.ts behavior.motion; the
  * hub publishes no number), kept over androidx's 0.8→1 scale: a scale
  * needs a transform origin an absolutely-positioned pill can't share
  * across platforms.
@@ -210,11 +210,7 @@ export function createSnackbarMotion(
 /** The androidx SnackbarDuration presets, as prop values. */
 export type SnackbarDurationName = 'short' | 'long' | 'indefinite'
 
-const DURATIONS = data.behavior.duration as {
-  short: number
-  long: number
-  indefinite: null
-}
+const DURATIONS = data.behavior.duration
 
 /**
  * The auto-dismiss delay in ms, or null for indefinite (no timer).
@@ -400,7 +396,7 @@ export function snackbarContainerStyle(
 
 /**
  * The action's symmetric hitSlop (pre-rebuild contract; the label-sized
- * host is below the 48dp target — legacy carried, JSON action note).
+ * host is below the 48dp target — legacy carried, data action note).
  */
 const ACTION_HIT_SLOP = 8
 
@@ -478,7 +474,7 @@ export function SnackbarAction(props: {
         ? null
         : ripple.ink(props.colors().actionLayer)}
       {/* Action label: md.comp.snackbar.action.label-text.type = label-large
-       * (tokens/snackbar/tokens.json, androidx SnackbarTokens.ActionLabelTextFont). */}
+       * (tokens/snackbar/token-data.ts, androidx SnackbarTokens.ActionLabelTextFont). */}
       <Text style={[
         props.tokens.action.labelText.type(),
         { color: content().action },
@@ -585,7 +581,7 @@ export function SnackbarPillBody(props: {
   return (
     <>
       {/* Supporting text: md.comp.snackbar.supporting-text.type = body-medium
-       * (tokens/snackbar/tokens.json, androidx SnackbarTokens.SupportingTextFont). */}
+       * (tokens/snackbar/token-data.ts, androidx SnackbarTokens.SupportingTextFont). */}
       <Text
         onTextLayout={e => props.onLines?.(e.lines.length)}
         style={[

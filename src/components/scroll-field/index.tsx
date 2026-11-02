@@ -1,6 +1,6 @@
 /**
  * MD3 Expressive scroll field for nsh — the generic wrapping wheel, rebuilt
- * on the token-data architecture (L1 ./tokens.json → L2
+ * on the token-data architecture (L1 ./token-data.ts → L2
  * ../../foundation/theme.ts → this renderer). The m3.material.io mirror has NO page for
  * this component (the catalog entry is catalogOnly), so the ONLY
  * specification is androidx Material3 `ScrollField.kt` (2026) and the
@@ -19,7 +19,7 @@
  *   (one row per 52dp, the androidx slot height); the release leaves the
  *   nearest row selected. No fling inertia (the nsh pager is native and
  *   this wheel is a controlled component — the pre-extraction TimeScroll
- *   gesture had none either); recorded as an approximation in the JSON.
+ *   gesture had none either); recorded as an approximation in the data.
  * - Up/Down arrow keys move one option while the field has keyboard focus
  *   (androidx's `onKeyEvent` DirectionUp/DirectionDown), with `repeat`
  *   so a held key walks the wheel.
@@ -57,20 +57,16 @@ import {
   typeStyleFrom,
   withAlpha,
 } from '../../foundation/theme'
+import { SCROLL_FIELD_TOKEN_DATA as fieldData } from './token-data'
 import {
   SCROLL_FIELD_TOKEN_NAME,
   SCROLL_FIELD_TOKENS,
 
 } from './tokens'
-import fieldData from './tokens.json'
 
 export * from './tokens'
 
-interface ScrollFieldData {
-  typography: { item: TypeRole, selected: TypeRole }
-}
-
-const F = fieldData as ScrollFieldData
+const F = fieldData
 
 /**
  * The androidx ScrollFieldDefaults lengths for the PURE exported helpers

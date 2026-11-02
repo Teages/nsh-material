@@ -14,11 +14,11 @@
 import type { CornerToken } from '../../../src/foundation/theme'
 
 import { expect, open, test } from 'nsh/test'
+import { BOTTOM_SHEET_TOKEN_DATA as sheetData } from '../../../src/components/bottom-sheet/token-data'
 import {
   BOTTOM_SHEET_TOKENS,
   sheetFocusIndicator,
 } from '../../../src/components/bottom-sheet/tokens'
-import sheetData from '../../../src/components/bottom-sheet/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { cornerRadius } from '../../../src/foundation/theme'
 
@@ -163,11 +163,7 @@ test('appearance: dark scheme re-resolves the reactive probes (the scrim stays b
 })
 
 test('geometry: the migrated rows live as tokens; the JSON keeps only the rows the hub does not publish', () => {
-  const container = sheetData.container as {
-    maxWidth: number
-    maxHeight: string
-    contentPaddingHorizontal: number
-  }
+  const container = sheetData.container
   // The container color/shape and both elevation rows are component TOKENS
   // now (comp.sheet.bottom.docked.*); the JSON keeps only the engineering
   // rows with no hub row.
@@ -193,10 +189,7 @@ test('geometry: the migrated rows live as tokens; the JSON keeps only the rows t
   // BOTH variants rest at level1 (the set's modal AND standard rows).
   expect(typeof def.docked.modal.container.elevation).toBe('function')
   expect(typeof def.docked.standard.container.elevation).toBe('function')
-  const handle = sheetData.dragHandle as {
-    verticalPadding: number
-    shapeRadius: number
-  }
+  const handle = sheetData.dragHandle
   const rawHandle = handle as Record<string, unknown>
   // width/height/color are token rows; the JSON keeps the 22dp padding and
   // the androidx-clamped pill radius (no hub row).
@@ -271,11 +264,7 @@ test('token definitions: the hub rows are component tokens under the spec namesp
 })
 
 test('data: the detents gap is recorded', () => {
-  const notExposed = sheetData.notExposed as {
-    detents: { whyNotExposed: string }
-    focusIndicator: { whyNotExposed: string }
-    minimizedShape: { whyNotExposed: string }
-  }
+  const notExposed = sheetData.notExposed
   // The detents recording (what nsh CAN express vs androidx's nested
   // scroll physics) is an honest approximation.
   expect(notExposed.detents.whyNotExposed).toContain('framework limits')

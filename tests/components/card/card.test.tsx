@@ -8,7 +8,7 @@
  *
  * The DIVIDER has its own suite (`../divider/divider.test.tsx`) — it draws on
  * the same catalog screen, but its rows, resolver and inset helpers are pinned
- * there. This file only reads `./tokens.json`.
+ * there. This file only reads `./token-data.ts`.
  *
  * EVIDENCE BOUNDARY (same approach as radio.test.tsx): the
  * headless API reads TEXT spans only. Card containers, outlines, state
@@ -36,8 +36,8 @@ import {
   cardFocusStyle,
   cardHoverStyle,
 } from '../../../src/components/card/styles'
+import { CARD_TOKEN_DATA as data } from '../../../src/components/card/token-data'
 import { CARD_TOKEN_NAMES, CARD_TOKENS } from '../../../src/components/card/tokens'
-import data from '../../../src/components/card/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { blend, cornerRadius, elevationStyle, withAlpha } from '../../../src/foundation/theme'
@@ -294,12 +294,7 @@ test('platform branches: android (native ripple) and web (ink) press, hover and 
 })
 
 test('data pins: geometry (corner medium 12, 16dp paddings) and the elevation levels are transcribed field-wise', () => {
-  const geometry = data.geometry as {
-    corner: { shape: string, dp: number }
-    paddingH: { dp: number }
-    paddingV: { dp: number }
-    gapBetweenCards: { dpMax: number }
-  }
+  const geometry = data.geometry
   expect(geometry.corner.shape).toBe('medium')
   expect(geometry.corner.dp).toBe(12)
   expect(cornerRadius('medium', 0)).toBe(12)

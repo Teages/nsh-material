@@ -18,7 +18,7 @@
  * sys `state.<state>.stateLayerOpacity` rows. Width height and corner rows are
  * the hub's LENGTH / SHAPE values (see below). Geometry that is NOT a token
  * row (the 400dp max width, paddings, action gaps, icon size, behavior/motion)
- * stays in ./tokens.json with its citations.
+ * stays in ./token-data.ts with its citations.
  *
  * ## Rows (the hub's table, multi-word ids camelCased)
  *
@@ -35,7 +35,7 @@
  *
  * That is 29 of the hub's 31 rows; the two DEPRECATED rows
  * (`docked.container.color` and `docked.container.surface-tint-layer.color`)
- * are recorded in this header and the JSON provenance, never defined here —
+ * are recorded in this header and the data provenance, never defined here —
  * the hub itself points callers at the `standard`/`modal` container rows.
  *
  * ## Where the tables come from
@@ -44,7 +44,7 @@
  * (2026-05-18: the single `md.comp.sheet.side` set, 31 rows, covering both
  * variants; the §Standard / §Modal measurement tables) and cross-checked
  * against androidx material3 (v0_11_0). The hub wins on conflicts; the deltas
- * are recorded here and in ./tokens.json:
+ * are recorded here and in ./token-data.ts:
  *
  * - **containers**: standard `surface` / level0, modal `surfaceContainerLow` /
  *   level1 (androidx `ModalBottomSheet`-style tonal surfaces; no
@@ -56,7 +56,7 @@
  *   The repo's corner tokens are direction-agnostic (no `.start`/`.end`
  *   variants, unlike `.top`), so the `large` (16dp) corner is applied to the
  *   dock's physically LEADING corners — the hub's `.start` semantic under the
- *   LTR assumption recorded in ./tokens.json `behavior.rtl`.
+ *   LTR assumption recorded in ./token-data.ts `behavior.rtl`.
  * - **headline**: `onSurfaceVariant` +
  *   `md.sys.typescale.titleLarge` (22/28, weight 400, tracking 0) via the five
  *   columns and the derived aggregate.
@@ -310,7 +310,7 @@ export const SIDE_SHEET_TOKENS: ComponentDefaults<SideSheetTokenContract> = {
         elevation: md => md.sys.elevation.level1,
         // docked.modal.container.shape = md.sys.shape.corner.large.start —
         // the repo's tokens have no `.start` axis, so the `large` corner is
-        // applied to the physically leading corners (LTR; JSON behavior.rtl).
+        // applied to the physically leading corners (LTR; data behavior.rtl).
         shape: 'large',
       },
       // ANDROIDX EXTENSION: no hub scrim rows; androidx ScrimDefaults applies

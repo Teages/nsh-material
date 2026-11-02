@@ -12,11 +12,11 @@ import {
   scrollFieldRowTop,
   scrollFieldVisibleOffsets,
 } from '../../../src/components/scroll-field/index'
+import { SCROLL_FIELD_TOKEN_DATA as fieldData } from '../../../src/components/scroll-field/token-data'
 import {
   SCROLL_FIELD_TOKEN_NAME,
   SCROLL_FIELD_TOKENS,
 } from '../../../src/components/scroll-field/tokens'
-import fieldData from '../../../src/components/scroll-field/tokens.json'
 import { BASELINE_COLOR, withAlpha } from '../../../src/foundation/theme'
 
 const round3 = (n: number): number => Math.round(n * 1000) / 1000
@@ -56,12 +56,7 @@ test('scroll field: rows are centered on the box, and the visible window covers 
 })
 
 test('data pins: the generic field\'s androidx rows', () => {
-  const d = fieldData as {
-    height: number
-    itemHeight: number
-    shape: string
-    typography: { item: string, selected: string }
-  }
+  const d = fieldData
   expect(d.height).toBe(120)
   expect(d.itemHeight).toBe(52)
   expect(d.shape).toBe('large')

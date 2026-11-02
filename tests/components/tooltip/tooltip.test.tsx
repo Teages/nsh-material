@@ -9,7 +9,7 @@
  * (`../rich-tooltip/rich-tooltip.test.tsx`): both drive the same catalog
  * screen, `playground/fixtures/tooltip.tsx`, but they are separate components
  * with separate token sets — this file only touches `tt-*` / `p-plain-*` ids
- * and `./tokens.json`.
+ * and `./token-data.ts`.
  *
  * EVIDENCE BOUNDARY: the headless API reads TEXT spans
  * only — the pills are Views — so ALL color assertions run through fixture
@@ -31,8 +31,8 @@ import {
   tooltipCaretGeometry,
   tooltipPillPlacement,
 } from '../../../src/components/tooltip/index'
+import { TOOLTIP_TOKEN_DATA as data } from '../../../src/components/tooltip/token-data'
 import { TOOLTIP_TOKENS } from '../../../src/components/tooltip/tokens'
-import data from '../../../src/components/tooltip/tokens.json'
 import { TOKEN_META, tokenPath } from '../../../src/foundation/material-theme'
 
 /**
@@ -274,7 +274,7 @@ test('the plain set publishes ALL 9 md.comp.plain-tooltip rows as comp.plainTool
     'sys.color.inverseOnSurface',
   )
   // container.shape = md.sys.shape.corner.extra-small — the spec row, moved
-  // out of tokens.json into the definition.
+  // out of the data into the definition.
   expect(PLAIN.container.shape).toBe('extraSmall')
   // The five type COLUMNS stay independently addressable leaves.
   const row = PLAIN.supportingText as Record<string, unknown>
@@ -294,13 +294,7 @@ test('the plain set publishes ALL 9 md.comp.plain-tooltip rows as comp.plainTool
 })
 
 test('data pins: the plain measurements neither source publishes as tokens stay JSON', () => {
-  const container = data.plain.container as {
-    minHeight: number
-    minWidth: number
-    paddingH: number
-    paddingV: number
-    maxWidth: number
-  }
+  const container = data.plain.container
   // The spec rows moved into ./tokens.ts — the JSON must not keep a second
   // copy of them (single source of truth).
   expect('shape' in container).toBe(false)
@@ -316,7 +310,7 @@ test('data pins: the plain measurements neither source publishes as tokens stay 
 })
 
 test('data pins: the transient duration is the hub/androidx 1500ms', () => {
-  const transient = data.behavior.transient as { durationMs: number }
+  const transient = data.behavior.transient
   // androidx BasicTooltipDefaults.TooltipDuration = 1500L + the hub's
   // "disappear 1.5 seconds after navigating away".
   expect(transient.durationMs).toBe(1500)
@@ -433,10 +427,7 @@ test('caret placement: the pill frame follows the placement (pure resolvers)', (
 })
 
 test('data pins: the caret rows are transcribed field-wise (androidx caretSize)', () => {
-  const caret = data.behavior.caret as {
-    size: { width: number, height: number }
-    placements: string[]
-  }
+  const caret = data.behavior.caret
   // androidx TooltipDefaults.caretSize = DpSize(16.dp, 8.dp).
   expect(caret.size.width).toBe(16)
   expect(caret.size.height).toBe(8)

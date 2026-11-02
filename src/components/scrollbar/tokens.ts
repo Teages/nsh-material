@@ -24,7 +24,7 @@
  * The draw contract (thumbLength = trackLength * viewport/content coerced
  * into [minLength, trackLength * maxLengthFraction], offset scaling, the
  * thickness/2 corner radius, fading after the delay) is behavior and stays
- * in ./tokens.json with its full citation.
+ * in ./token-data.ts with its full citation.
  *
  * Leaf contracts: the color leaves stay `StaticColor` — the thumb color is
  * composed with `thumb.opacity` through `withAlpha` (a string operation),

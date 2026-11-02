@@ -1,6 +1,6 @@
 /**
  * MD3 Expressive buttons for nsh, rebuilt on the token-data architecture
- * (L1 ./tokens.json + ./icon-button.json + sys.json →
+ * (L1 ./token-data.ts + ./icon-button.json + sys.json →
  * L2 ../../foundation/theme.ts → this renderer). `Button` is the reference
  * implementation of the layering; `IconButton` follows it exactly — its
  * official token sets (md.comp.icon-button.*) live in
@@ -71,12 +71,12 @@ import {
   ICON_BUTTON_TOKENS,
 
 } from './icon-button-tokens'
+import { BUTTON_TOKEN_DATA as buttonData } from './token-data'
 import {
   BUTTON_SIZE_TOKENS,
   BUTTON_TOKENS,
 
 } from './tokens'
-import buttonData from './tokens.json'
 
 export * from './action-theme'
 export * from './icon-button-tokens'
@@ -430,7 +430,7 @@ export function Button(props: ButtonProps) {
   /**
    * Whether this instance is a toggle: the caller passed `selected` at all AND
    * the variant HAS a toggle. Asked of the component TOKEN
-   * (`comp.button.<variant>.toggle.on`), not of the JSON, so the rendering
+   * (`comp.button.<variant>.toggle.on`), not of the data, so the rendering
    * decision and the color rows read one source.
    */
   const engaged = () =>
@@ -604,7 +604,7 @@ export function Button(props: ButtonProps) {
  * ripple strategy as Button above. Expressive configurations are on the
  * API: the five hub size sets via `size` (Button's xs/sm/md/lg/xl names)
  * and the three hub width configurations via `width` (narrow/default/
- * wide); the `tinted` variant is component-owned (see the JSON's
+ * wide); the `tinted` variant is component-owned (see the data's
  * variant.tinted.sourceNote — no hub or androidx token set exists).
  * ═══════════════════════════════════════════════════════════════════════ */
 
@@ -635,7 +635,7 @@ export interface IconButtonProps {
   /**
    * Emphasis: "standard" (icon only, default), "filled", "tonal",
    * "outlined" (contained) or "tinted" (component-owned tint — see the
-   * JSON's variant.tinted.sourceNote).
+   * data's variant.tinted.sourceNote).
    */
   variant?: IconButtonVariant
   /**
@@ -779,7 +779,7 @@ export function iconButtonColors(
 
 /**
  * The icon-only actions of MD3: standard (icon only), filled, tonal,
- * outlined and the component-owned tinted (see the JSON's
+ * outlined and the component-owned tinted (see the data's
  * variant.tinted.sourceNote), in the Expressive round configuration at
  * any of the five hub sizes (`size`, default sm/40dp) and the three hub
  * width configurations (`width`, default) — width grows the container
@@ -789,7 +789,7 @@ export function iconButtonColors(
  * it reports `accessibilityState.checked`, and the selected state swaps
  * the container/content/state-layer colors AND inverts the rest shape
  * (round full → the per-size selected.container.shape.round, per the
- * JSON's selectedShapeRound); pressed still wins with the shared pressed
+ * data's selectedShapeRound); pressed still wins with the shared pressed
  * shape.
  *
  * Reactivity + press feedback: identical to Button (see its notes) —
@@ -819,7 +819,7 @@ export function IconButton(props: IconButtonProps) {
    * component bodies run once (CONVENTIONS.md expression-level reactivity), so
    * a post-mount `size`/`width` flip must re-resolve here or the frame would
    * freeze at the mount-time values. Every value is a
-   * `md.comp.icon-button.<size>.*` token, not a JSON field.
+   * `md.comp.icon-button.<size>.*` token, not a data field.
    */
   const geo = computed(() => {
     const s = tokens[ICON_BUTTON_SIZE_TOKENS[props.size ?? 'sm']]

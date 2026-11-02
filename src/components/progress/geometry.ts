@@ -1,4 +1,4 @@
-import progressData from './tokens.json'
+import { PROGRESS_TOKEN_DATA as progressData } from './token-data'
 
 /**
  * Progress's design-data view and its pure geometry (the M3 Expressive
@@ -15,50 +15,10 @@ export interface LinearMotionLine {
   tailDuration: number
 }
 
-interface ProgressTokenData {
-  linear: {
-    height: number
-    withWaveHeight: number
-    thickness: number
-    trackThickness: number
-    stopSize: number
-    trackActiveSpace: number
-    stopTrailingSpace: number
-    waveAmplitude: number
-    waveWavelength: number
-    indeterminateWaveWavelength: number
-  }
-  circular: {
-    size: number
-    withWaveSize: number
-    thickness: number
-    trackThickness: number
-    trackActiveSpace: number
-    waveAmplitude: number
-    waveWavelength: number
-  }
-  motion: {
-    linearIndeterminate: { cycle: number, lines: LinearMotionLine[] }
-    circularIndeterminate: {
-      cycle: number
-      globalRotationDegrees: number
-      additionalRotation: number[]
-      additionalRotationStepMs: number
-      additionalRotationHoldMs: number
-      progressMin: number
-      progressMax: number
-    }
-    wavy: {
-      determinateEnvelope: { flatBelow: number, flatAbove: number, durationMs: number }
-    }
-  }
-}
-
 /**
- * Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests).
+ * The family's data rows, typed by ./token-data.ts's schema.
  */
-export const DATA = progressData as ProgressTokenData
+export const DATA = progressData
 
 export const TWO_PI = Math.PI * 2
 
@@ -110,7 +70,7 @@ export function linearSegments(
   value: number,
   stroke: number,
   stop: boolean,
-  /** The resolved rows that can be themed; omitted = the JSON defaults. */
+  /** The resolved rows that can be themed; omitted = the data defaults. */
   rows: { gap?: number, stopSize?: number, trailingSpace?: number } = {},
 ): LinearSegments {
   const gap = rows.gap ?? DATA.linear.trackActiveSpace
@@ -171,7 +131,7 @@ export function circularArcGeometry(
   size: number,
   value: number,
   stroke: number,
-  /** The resolved gap row; omitted = the JSON default. */
+  /** The resolved gap row; omitted = the data default. */
   gap: number = DATA.circular.trackActiveSpace,
 ): CircularArc {
   const radius = Math.max(0, size / 2 - stroke / 2)

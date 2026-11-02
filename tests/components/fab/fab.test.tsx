@@ -9,7 +9,7 @@
  * form (label text + typescale, with and without an icon), disabled
  * gating/colors, the icon-name contract and presses, the controlled
  * expand/collapse, the AnimatedFab's morph geometry, the fab-menu
- * compatibility mirror (./tokens.json, kept until that family migrates) and
+ * compatibility mirror (`../fab-menu/token-data.ts`) and
  * the override fixture (a column override reaching the REAL label span, plus
  * the geometry/state/elevation/focus-indicator rows). Theme values asserted
  * here come from src/foundation/tokens/color.json — the test fails if either
@@ -25,6 +25,7 @@
 import { expect, open, test } from 'nsh/test'
 
 import { ANIMATED_FAB_SHAPES, animatedFabPoints } from '../../../src/components/fab/index'
+import { FAB_TOKEN_DATA as fabData } from '../../../src/components/fab/token-data'
 import {
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
@@ -34,7 +35,6 @@ import {
   fabColorSources,
   fabFocusIndicator,
 } from '../../../src/components/fab/tokens'
-import fabData from '../../../src/components/fab/tokens.json'
 import { LOADING_INDICATOR_SHAPES } from '../../../src/components/loading-indicator'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
@@ -192,7 +192,7 @@ test('animated fab: the morph endpoints are the unit circle and the official Coo
   expect(ANIMATED_FAB_SHAPES.circle.length).toBe(VERTEX_COUNT)
   for (const r of ANIMATED_FAB_SHAPES.circle) expect(r).toBe(1)
   // The cookie endpoint IS the official sequence's Cookie9Sided (index 1
-  // of the loading-indicator cycle — ../loading-indicator/tokens.json
+  // of the loading-indicator cycle — ../loading-indicator/token-data.ts
   // officialSequence; construction src/foundation/tokens/material-shapes.json, verbatim
   // androidx MaterialShapes.kt).
   expect(ANIMATED_FAB_SHAPES.cookie).toEqual(LOADING_INDICATOR_SHAPES[1])
@@ -561,7 +561,7 @@ test('token definition kinds: enabled rows are references, the disabled pair and
 })
 
 test('press scale: the non-token Expressive squash stays a recorded measurement', () => {
-  const data = fabData as { behavior: { pressScale: number } }
+  const data = fabData
   expect(data.behavior.pressScale).toBe(0.97)
   // the removed dual-tree/mirror data is gone: geometry lives only in tokens.ts
   expect('size' in (fabData as Record<string, unknown>)).toBe(false)

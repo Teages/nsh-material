@@ -29,8 +29,8 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { SEARCH_VIEW_TOKEN_DATA as data } from '../../../src/components/search-view/token-data'
 import { SEARCH_VIEW_TOKENS } from '../../../src/components/search-view/tokens'
-import data from '../../../src/components/search-view/tokens.json'
 import { DURATION, ENTER_OVERLAY, EXIT_OVERLAY } from '../../../src/foundation/motion'
 import { cornerRadius, typeStyle, withAlpha } from '../../../src/foundation/theme'
 
@@ -426,34 +426,29 @@ test('data pins: every hub row is an addressable token leaf; the JSON keeps only
   expect(def.trailingIcon.labelTrailingIconSpace).toBe(16)
   expect(def.scrim.opacity).toBe(0.32)
 
-  expect((data as { container?: unknown }).container).toBe(undefined)
-  expect((data as { background?: unknown }).background).toBe(undefined)
-  expect((data as { header?: unknown }).header).toBe(undefined)
-  expect((data as { heights?: unknown }).heights).toBe(undefined)
-  expect((data as { fullScreen?: unknown }).fullScreen).toBe(undefined)
-  expect((data.docked as { widthMin: number }).widthMin).toBe(360)
+  expect('container' in data).toBe(false)
+  expect('background' in data).toBe(false)
+  expect('header' in data).toBe(false)
+  expect('heights' in data).toBe(false)
+  expect('fullScreen' in data).toBe(false)
+  expect((data.docked).widthMin).toBe(360)
 
   // The JSON keeps the NON-token rows: the docked size budget, the borrowed
   // divider thickness, the overlay motion projection and the a11y target.
-  const docked = data.docked as {
-    widthMin: number
-    widthMax: number
-    heightMin: number
-    heightMaxFraction: number
-  }
+  const docked = data.docked
   expect(docked.widthMin).toBe(360)
   expect(docked.widthMax).toBe(720)
   expect(docked.heightMin).toBe(240)
   expect(docked.heightMaxFraction).toBe(0.6667)
-  expect((data.divider as { thickness: number }).thickness).toBe(1)
-  expect((data.divider as { color?: string }).color).toBe(undefined)
-  // The scrim rows are tokens now; the JSON records only the requirement.
-  expect((data.scrim as { color?: string }).color).toBe(undefined)
-  expect((data.scrim as { opacity?: number }).opacity).toBe(undefined)
-  expect((data.scrim as { status: string }).status).toContain('docked')
+  expect(data.divider.thickness).toBe(1)
+  expect('color' in data.divider).toBe(false)
+  // The scrim rows are tokens now; the data records only the requirement.
+  expect('color' in data.scrim).toBe(false)
+  expect('opacity' in data.scrim).toBe(false)
+  expect(data.scrim.status).toContain('docked')
 
   // Behavior pins: the submit/blur ruling and the kept contract.
-  const apiMapping = data.apiMapping as Record<string, string>
+  const apiMapping: Record<string, string> = data.apiMapping
   expect(apiMapping['open/onOpenChange']).toContain('FALSE RENDERS NOTHING')
   expect(apiMapping.onSubmit).toContain('not in focus')
   expect(apiMapping.onFocusChange).toContain('NEVER closes')
@@ -496,9 +491,7 @@ test('data pins: the resolution math agrees with the theme helpers and the consu
 
   // Motion: the applied projection is the overlay pairing (the routed fix
   // — springs recorded, not applied); the settle is the recorded rise.
-  const motion = data.motion as {
-    enter: { projection: string, springs: string, rise: number }
-  }
+  const motion = data.motion
   expect(motion.enter.projection).toContain('medium4')
   expect(motion.enter.springs).toContain('not applied')
   expect(motion.enter.rise).toBe(-8)
@@ -521,7 +514,7 @@ test('data pins: the resolution math agrees with the theme helpers and the consu
  * cast the component uses.
  */
 function motionRise(): number {
-  const motion = data.motion as { enter: { rise: number } }
+  const motion = data.motion
   return motion.enter.rise
 }
 

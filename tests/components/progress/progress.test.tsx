@@ -33,8 +33,8 @@ import {
   wavyRingGeometry,
 } from '../../../src/components/progress/index'
 
+import { PROGRESS_TOKEN_DATA as progressData } from '../../../src/components/progress/token-data'
 import { PROGRESS_TOKENS } from '../../../src/components/progress/tokens'
-import progressData from '../../../src/components/progress/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 
@@ -130,20 +130,7 @@ test('platform branches: android and web mount, press and flip without error', a
 })
 
 test('data pins: the linear rows (height 4 / wavy 10, thicknesses 4, stop 4, gap 4, trailing 0, waves 3·40/20) are transcribed field-wise', () => {
-  const d = progressData as {
-    linear: {
-      height: number
-      withWaveHeight: number
-      thickness: number
-      trackThickness: number
-      stopSize: number
-      trackActiveSpace: number
-      stopTrailingSpace: number
-      waveAmplitude: number
-      waveWavelength: number
-      indeterminateWaveWavelength: number
-    }
-  }
+  const d = progressData
   // md.comp.progress-indicator.linear.* (androidx LinearProgressIndicatorTokens v0_7_0 agrees).
   expect(d.linear.height).toBe(4)
   expect(d.linear.withWaveHeight).toBe(10)
@@ -158,17 +145,7 @@ test('data pins: the linear rows (height 4 / wavy 10, thicknesses 4, stop 4, gap
 })
 
 test('data pins: the circular rows (size 40 / wavy 48, thicknesses 4, space 4, waves 1.6·15) are transcribed field-wise', () => {
-  const d = progressData as {
-    circular: {
-      size: number
-      withWaveSize: number
-      thickness: number
-      trackThickness: number
-      trackActiveSpace: number
-      waveAmplitude: number
-      waveWavelength: number
-    }
-  }
+  const d = progressData
   // md.comp.progress-indicator.circular.* (androidx CircularProgressIndicatorTokens v0_7_0 agrees).
   expect(d.circular.size).toBe(40)
   expect(d.circular.withWaveSize).toBe(48)
@@ -243,37 +220,7 @@ test('data pins: every non-deprecated hub row is addressable under md.comp.progr
 })
 
 test('data pins: the indeterminate choreography (linear 1750 two-line, circular 6000/1080, wavy envelope) is transcribed field-wise', () => {
-  const motion = progressData.motion as {
-    linearIndeterminate: {
-      cycle: number
-      lines: { headDelay: number, headDuration: number, tailDelay: number, tailDuration: number }[]
-      rampEasing: string
-    }
-    circularIndeterminate: {
-      cycle: number
-      globalRotationDegrees: number
-      additionalRotation: number[]
-      additionalRotationStepMs: number
-      additionalRotationHoldMs: number
-      additionalRotationEasing: string
-      progressMin: number
-      progressMax: number
-      progressEasing: string
-      trackDefault: string
-    }
-    determinateProgress: { spring: string, applied: string }
-    wavy: {
-      waveSpeed: string
-      determinateEnvelope: {
-        flatBelow: number
-        flatAbove: number
-        durationMs: number
-        increaseEasing: string
-        decreaseEasing: string
-      }
-      circularIndeterminateApproximation: string
-    }
-  }
+  const motion = progressData.motion
   // androidx ProgressIndicator.kt: the two-line 1750ms cycle with
   // EmphasizedAccelerate ramps (head/tail pairs 0-1000/250-1250,
   // 650-1500/900-1750).
@@ -320,17 +267,7 @@ test('data pins: the indeterminate choreography (linear 1750 two-line, circular 
 })
 
 test('data pins: the wavy indeterminate topology (rotating wavy arc) retires the closed-loop approximation field-wise', () => {
-  const wavy = progressData.motion.wavy as {
-    circularIndeterminateTopology: {
-      applied: string
-      residue: string
-      segments: string
-      track: string
-      engineFinding: string
-      evidence: string
-    }
-    circularIndeterminateApproximation: string
-  }
+  const wavy = progressData.motion.wavy
   // The replacement: androidx's rotating wavy arc on the flat ring's
   // exact 6s values (one shared source: motion.circularIndeterminate),
   // a static sample grid, arc-length wave anchor, width-gated visibility.
@@ -357,20 +294,7 @@ test('data pins: the wavy indeterminate topology (rotating wavy arc) retires the
 })
 
 test('data pins: the behavior rules + not-exposed records are transcribed', () => {
-  const d = progressData as {
-    behavior: {
-      stopIndicatorRule: string
-      circularSizeRange: string
-      inButton: string
-      rtl: string
-      a11yRole: string
-    }
-    notExposed: {
-      gapSizeProps: { whyNotExposed: string }
-      strokeCap: { whyNotExposed: string }
-      amplitudeLambda: { whyNotExposed: string }
-    }
-  }
+  const d = progressData
   // The stop-indicator rule: determinate linear only, required <3:1.
   expect(d.behavior.stopIndicatorRule).toContain('determinate')
   expect(d.behavior.stopIndicatorRule).toContain('3:1')

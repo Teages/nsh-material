@@ -15,7 +15,7 @@
  *   md.comp.checkbox.error.{hover,focus,pressed}.stateLayer.{color,opacity}
  *
  * Multi-word hub ids are camelCased (`state-layer` → `stateLayer`). One hub
- * row is NORMALIZED and recorded in ./tokens.json's `naming.normalized`:
+ * row is NORMALIZED and recorded in ./token-data.ts's `naming.normalized`:
  * `selected.disabled.container.outline.width` is published as
  * `selected.disabled.outline.width` (the redundant `container` segment
  * dropped; the value is the same 0dp). The hub's deprecated top-level
@@ -26,7 +26,7 @@
  *
  * Geometry is token data now too: the 18dp container (square token with a 2dp
  * corner), the 18dp icon and the 40dp corner-full state layer come from
- * ./tokens.json (the single numeric source) and land in the container/icon/
+ * ./token-data.ts (the single numeric source) and land in the container/icon/
  * stateLayer groups above.
  *
  * ## Where the tables come from
@@ -69,16 +69,10 @@ import type {
 import { colorRef as sharedColorRef } from '../../foundation/component-refs'
 import { derive } from '../../foundation/component-tokens'
 import { withAlpha } from '../../foundation/theme'
-import data from './tokens.json'
+import { CHECKBOX_TOKEN_DATA as data } from './token-data'
 
-/** The non-color geometry data in ./tokens.json (the single numeric source). */
-interface CheckboxGeometryData {
-  container: { size: number, corner: number }
-  icon: { size: number }
-  stateLayer: { size: number, shape: string }
-}
-
-const GEOMETRY = data.geometry as CheckboxGeometryData
+/** The non-color geometry data in ./token-data.ts (the single numeric source). */
+const GEOMETRY = data.geometry
 
 /** One enabled row's shared slots (`container`, `outline`, `icon`). */
 export interface CheckboxRowTokenContract {

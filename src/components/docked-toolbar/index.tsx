@@ -21,11 +21,11 @@
  * - `floating.fab.betweenSpace` + `floating.fab.container.width`: the FAB
  *   slot's gap and pre-measurement fallback.
  *
- * Rows NOT read here are documented in ./tokens.json (`deprecated` /
+ * Rows NOT read here are documented in ./token-data.ts (`deprecated` /
  * `notExposed`): the duplicated legacy floating color rows, the floating
  * geometry (the floating family reads those), and the caller-Fab rows.
  * Non-token measurements (item cell/icon sizes, arrangement mapping, exit
- * motion) stay in ./tokens.json.
+ * motion) stay in ./token-data.ts.
  *
  * ── Platform note (recorded in the matrix) ─────────────────────────────
  * Compose ships NO docked/plain Toolbar: the MD3 spec's docked family
@@ -36,7 +36,7 @@
  * color set's button row (and the same 48dp accessibility floor the
  * floating set cites). The FAB gap is the floating FAB set's
  * `between-space` row; the 200ms/64dp exit motion is the one house
- * projection and is marked in the JSON.
+ * projection and is marked in the data.
  *
  * ── Geometry ───────────────────────────────────────────────────────────
  * - Container: 64dp high, full width, 16dp leading/trailing space, 32dp
@@ -85,13 +85,13 @@ import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { cornerRadius } from '../../foundation/theme'
 import { Menu, MenuItem } from '../menu'
+import { DOCKED_TOOLBAR_TOKEN_DATA as data } from './token-data'
 import {
   resolveToolbarItemColors,
   TOOLBAR_TOKEN_NAME,
   TOOLBAR_TOKENS,
 
 } from './tokens'
-import data from './tokens.json'
 
 export type {
   FloatingToolbarIcon,
@@ -161,13 +161,7 @@ export interface DockedToolbarProps {
   testID?: string
 }
 
-interface DockedData {
-  item: { iconSize: number, cell: number, shape: 'full', labelRole: string }
-  arrangement: Record<DockedToolbarArrangement, 'flex-start' | 'center' | 'flex-end'>
-  exit: { hideDistance: number, durationMs: number }
-}
-
-const DOCKED = (data as { measurements: DockedData }).measurements
+const DOCKED = data.measurements
 
 /**
  * The flexbox main-axis resolver behind `arrangement` (exported for the
@@ -187,7 +181,7 @@ export function dockedToolbarJustifyContent(
  * The pure capacity resolver behind the docked overflow menu. The FAB
  * slot is reserved like a visible child: `fabReserve` = the MEASURED FAB
  * slot width + its 8dp gap (56dp is only the pre-measurement fallback in
- * the renderer; the JSON's docked.fab houseProjection records both
+ * the renderer; the data's docked.fab houseProjection records both
  * numbers), so a bar with a wider caller-supplied FAB engages overflow
  * earlier than one with a 56dp FAB. All lengths are points; `available`
  * is the measured bar width.

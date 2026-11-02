@@ -3,7 +3,7 @@
  * (the menu's own rows — colors, geometry, elevation and the label typescale:
  * ./tokens.ts, hub namespace `comp.fabMenu.*`; the anchor's closed state:
  * ../fab/tokens.ts — the FAB's own md.comp.fab.* / md.comp.extended-fab.*
- * trees, read through `fabColorSources`/`fabMetrics`; ./tokens.json keeps only
+ * trees, read through `fabColorSources`/`fabMetrics`; ./token-data.ts keeps only
  * the provenance/motion/behavior records; ../fab/index.tsx is the anchor
  * reference, ../segmented-button/index.tsx the per-row press-host reference).
  *
@@ -138,6 +138,8 @@ import {
   springTransition,
   withAlpha,
 } from '../../foundation/theme'
+import { FAB_TOKEN_DATA as fabData } from '../fab/token-data'
+
 import {
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
@@ -148,15 +150,13 @@ import {
   fabMetrics,
 
 } from '../fab/tokens'
-
-import fabData from '../fab/tokens.json'
+import { FAB_MENU_TOKEN_DATA as data } from './token-data'
 import {
   FAB_MENU_DISABLED_CONTENT_OPACITY,
   FAB_MENU_TOKEN_NAME,
   FAB_MENU_TOKENS,
 
 } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
@@ -234,21 +234,19 @@ export interface FabMenuProps {
 }
 
 /**
- * ../fab/tokens.json behavior.pressScale — the Expressive press squash (no
+ * ../fab/token-data.ts behavior.pressScale — the Expressive press squash (no
  * pressed shape exists in any FAB or fab-menu set, so no corner morph rides
  * it).
  */
-const FAB_PRESS_SCALE = (fabData.behavior as { pressScale: number }).pressScale
+const FAB_PRESS_SCALE = fabData.behavior.pressScale
 
 /**
  * androidx's `FabMenuItemMinWidth = ListItemContainerHeight` (56dp). The hub
  * publishes NO min-width row, so this is NOT a token leaf — it stays the
- * androidx-only record in ./tokens.json (`androidxDelta.menuItemMinWidth`) and
+ * androidx-only record in ./token-data.ts (`androidxDelta.menuItemMinWidth`) and
  * is applied as the row's width floor (single source, no duplicated column).
  */
-const FAB_MENU_MIN_WIDTH = (
-  data.androidxDelta as { menuItemMinWidth: { value: number } }
-).menuItemMinWidth.value
+const FAB_MENU_MIN_WIDTH = data.androidxDelta.menuItemMinWidth.value
 
 /**
  * fabVariant → the CLOSE-BUTTON color set

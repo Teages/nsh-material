@@ -6,11 +6,14 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 > implementation:
 >
 > 1. **L1 — design data**: `src/foundation/tokens/*.json` (sys foundations)
->    + per-family `src/components/<family>/tokens.json` (component
+>    + per-family `src/components/<family>/token-data.ts` (component
 >    comp sets), values transcribed with sources; color VALUES live in
 >    `src/foundation/tokens/color.json` (the light+dark baseline scheme,
 >    read reactively through `colorScheme()`).
->    JSON so the data migrates to Rust without TS semantics.
+>    A family's data module is pure data (scalars, plain objects, arrays) with
+>    a schema interface it `satisfies`; it stays JSON-exportable, so the
+>    foundation JSON keeps the Rust-migration shape and the component data can
+>    be exported the same way when that migration happens.
 > 2. **L2 — resolution**: `src/foundation/theme.ts` turns data into structured
 >    ViewStyle/TextStyle fragments (`withAlpha`, `blend`,
 >    `typeStyle`, `elevationStyle`, `springTransition`, …). Components never
@@ -35,7 +38,7 @@ Coordinator plan + shared contract for all worker agents. Read this file fully b
 > assigned to a top-level const freezes for the component's lifetime.
 >
 > Provenance and source conflicts: each `tokens.ts` header and the matching
-> `tokens.json` `source` blocks.
+> `token-data.ts` `$comment` / `source` records.
 > Icon slots accept icon NAMES (sized + colored by the component) or
 > elements (escape hatch, own color). See button.tsx's header.
 >
@@ -97,7 +100,8 @@ Validation commands: `nsh check` (type check), `tools/test-par.sh` / `pnpm test`
 ## Token contract (implemented in `src/foundation/tokens/`)
 
 **The library owns every token.** A design value exists in exactly one place —
-the JSON data under `src/foundation/tokens/` (or a family's `tokens.json`) —
+the data under `src/foundation/tokens/` (JSON) or a family's
+`token-data.ts` (typed data module) —
 and reaches a component only through the `md.*` token tree or a `spacing()`
 number, both of which land in a `style`. Nothing in the visual layer is a
 class name, a CSS variable or a hex literal, so a value cannot exist in two
@@ -115,7 +119,21 @@ spellings or drift between an app, its fixtures and the library.
   ring) — every color, type row and radius it shows is passed in its `style`,
   so it introduces no visual decision of its own.
 
-**Data files** (JSON, so the data migrates to Rust without TS semantics):
+**Foundation data files** (JSON, so the system data migrates to Rust without
+TS semantics; the per-family data modules keep the same restriction — plain
+values only — and remain exportable to the same shape):
+
+**Component data modules** (`src/components/<family>/token-data.ts`): the L1
+rows of one family, as a `const` object literal `satisfies` a schema interface
+in the same file. The schema pins the foundation vocabulary the rows use
+(`CornerToken`, `ElevationLevel`, `TypeRole`, `RoleName`, `SpringToken`) and
+fixed tuples (bezier control points, ranges), so a typo, a renamed key or a
+wrong shape fails `nsh check` at the data, not at a distant consumer. The
+module imports only types, has no functions or theme reads, and is NOT
+re-exported from the family entry: `tokens.ts` still publishes the public
+`md.comp.*` contract, references and `derive` rows over it. Consumers import
+the data directly (`CARD_TOKEN_DATA`) instead of re-describing the JSON shape
+with local interfaces and `as` casts — one definition, checked once.
 
 | File | Holds |
 |---|---|
@@ -283,9 +301,9 @@ scope-aware aggregate over `md.sys.typescale.<role>`) or the static
 height, weight and tracking together; there is no separate
 weight/tracking-only table.
 
-**Rule of thumb:** if a value is missing, it goes into the JSON data file with
-its source citation — never inline, never duplicated, never in a second
-spelling.
+**Rule of thumb:** if a value is missing, it goes into the family's
+`token-data.ts` (foundation JSON for system data) with its source citation —
+never inline, never duplicated, never in a second spelling.
 
 ## Code conventions (mandatory for every component)
 
@@ -308,6 +326,7 @@ src/
   components/<family>/  one folder per component family (43)
     index.tsx         the family entry (impl, or `export *` of its modules)
     tokens.ts         the family's md.comp.* tree (when it has one)
+    token-data.ts     the family's L1 design data + its schema (internal)
     data.ts|geometry.ts|…  split-out modules (flat, never `index`)
   foundation/tokens/  L1 foundations (sys, motion, spacing, material-shapes)
   color/              the vendored material-color-utilities port
@@ -343,11 +362,15 @@ tests/                mirrors src/; no test file lives under src/
   parts out flat beside `index.tsx` (`time-picker/geometry.ts`,
   `carousel/keyline.ts`, `progress/animated.ts`, `date-picker/data.ts`) — the
   data views are private, only the previously-public helpers are re-exported.
-- `src/foundation/tokens/*.json` + `src/components/<family>/tokens.json` — L1
-  design data (sys foundations; each family's own comp set). Each block carries
-  its own `source`, so a block can move without losing its citation. Cross-family reads are one-way (`fab-menu` →
-  `fab/tokens.json`, `search-view` → `search-bar/tokens.json`, `time-picker` →
-  `dialog/tokens.json`, `rich-tooltip` → `tooltip/tokens.json`), never copies.
+- `src/foundation/tokens/*.json` + `src/components/<family>/token-data.ts` —
+  L1 design data (sys foundations as JSON; each family's own comp set as a
+  typed data module). Each block carries its own `$comment` / `source`, so a
+  block can move without losing its citation. Cross-family reads are one-way
+  (`fab-menu` → `fab/token-data.ts`, `search-view` →
+  `search-bar/token-data.ts`, `time-picker` → `dialog/token-data.ts`,
+  `rich-tooltip` → `tooltip/token-data.ts`), never copies.
+  `button/icon-button.json` is the one family-local JSON still awaiting the
+  same migration (separate milestone).
   `src/color/` — the vendored material-color-utilities port, imported by the
   theme layer only.
 - `src/foundation/theme-scope.ts` — the theme scope chain: scopes assign tokens by their
@@ -386,8 +409,8 @@ tests/                mirrors src/; no test file lives under src/
   registers (the registration key must match the name the component passes to
   `useCompTokens`). Registration is a type/override concern: a component always
   renders, registered or not.
-- `src/components/button/tokens.ts` — Button's `md.comp.button.*` definitions, transcribed
-  from `tokens/button.json` (which stays the cited design-data source).
+- `src/components/button/tokens.ts` — Button's `md.comp.button.*` definitions,
+  transcribed from `token-data.ts` (which stays the cited design-data source).
 - `tests/library-*.test.tsx` — the cross-family integration suites (picker
   boundaries, snackbar queue timing, overlay stacking, slider gestures);
   per-family suites mirror their components under `tests/components/`.
@@ -407,7 +430,9 @@ layout movable.
 `node tools/check-structure.mjs` (run by `tools/test-par.sh` before any test)
 guards the layout: family folders have an `index.tsx`, family-named suites live
 in the `tests/` mirror (one or several is the family's call) and read only their
-own `tokens.json`, `src/` holds no test file,
+own `token-data.ts`, `src/` holds no test file, a family has no `tokens.json`
+any more (data modules are TS), each data module uses type-only imports and is
+not re-exported from its family entry,
 `tokens.ts` is re-exported, the barrel
 exports every family and every public foundation module exactly once, no
 exported name is claimed by two families, nothing outside `src/` deep-imports

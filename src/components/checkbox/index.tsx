@@ -1,10 +1,10 @@
 /**
  * MD3 tri-state checkbox for nsh, rebuilt on the token-data architecture
- * (L1 component tokens ./tokens.ts + ./tokens.json's
+ * (L1 component tokens ./tokens.ts + ./token-data.ts's
  * non-color columns + sys.json → L2 ../../foundation/theme.ts → this renderer;
  * ../button/index.tsx is the reference implementation this follows).
  *
- * ── Where every value comes from (sources cited in the JSON/token file) ──
+ * ── Where every value comes from (sources cited in the data/token file) ──
  * - Geometry: the hub ships ONE size — an 18dp container at a 2dp corner
  *   with an 18dp icon, a 40dp corner-full state layer and a 48dp target
  *   (measurements table). The 40dp press host lifts to the target with
@@ -26,7 +26,7 @@
  *   draws it with the SELECTED rows and gravitates the check path into a
  *   centered 9dp dash (drawCheck, 25%→75% of the width, 2dp stroke) —
  *   mixed resolves through the selected token rows and renders that
- *   9×2dp bar (its size is the JSON's `mixed` block).
+ *   9×2dp bar (its size is the data's `mixed` block).
  *
  * ── Single press-feedback strategy (Button precedent) ──────────────────
  * The 40dp state-layer CIRCLE is the press host: Android draws the
@@ -60,13 +60,13 @@
  * path gravitated to the center line (cross point lerp'd to (0.5, 0.5),
  * end Ys to 0.5, Xs pinned — "gravitate only Y for end"), so a rounded
  * stroke renders it as a round-ended 9dp dash (the default dash stays the
- * JSON's square 9×2dp View bar). The outline is NOT exposed: androidx
+ * data's square 9×2dp View bar). The outline is NOT exposed: androidx
  * applies `outlineStroke` when stroking a closed round rect and its joins
  * are ignored there, so the token border (2dp at the 2dp corner) already
  * is the rounded outline. Recorded in CHECKBOX_ROUNDED_STROKES (the
- * tokens JSON is frozen; this block is the component's own row for it).
+ * design data is frozen; this block is the component's own row for it).
  *
- * ── Check motion (recorded in the JSON's motion block) ─────────────────
+ * ── Check motion (recorded in the data's motion block) ─────────────────
  * The check is resident (radio.tsx dot precedent): it springs in (scale +
  * opacity, SPRING_FAST_EFFECTS, ./motion's "selection pops") and fades
  * out over EXIT_OVERLAY (200ms emphasized-accelerate, the §338 exit
@@ -82,7 +82,7 @@
  * inside a JSX expression or behind a `computed`, so theme, appearance,
  * state and interaction switches all re-resolve the colors.
  *
- * Deviations from the token data are listed in ./tokens.json
+ * Deviations from the token data are listed in ./token-data.ts
  * (motion block + notExposed) and ./tokens.ts — headline: the DEFAULT check mark renders
  * through ./icon's procedural stroke (1.5dp round at 18) vs androidx's 2dp
  * square-cap stroke, because icon.tsx is not owned by this component; the
@@ -122,8 +122,8 @@ import {
   springTransition,
   withAlpha,
 } from '../../foundation/theme'
+import { CHECKBOX_TOKEN_DATA as data } from './token-data'
 import { CHECKBOX_TOKENS } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
@@ -154,7 +154,7 @@ export interface CheckboxProps {
    * sample): draws the `drawCheck` path at md 2dp with ROUND cap/join on a
    * component-owned Canvas instead of the shared icon check. The mixed dash
    * follows the stroke (the gravitated path — round ends); the default dash
-   * stays the JSON's square 9×2dp bar. The outline keeps its token border
+   * stays the data's square 9×2dp bar. The outline keeps its token border
    * (androidx ignores StrokeJoin on the closed round-rect outline, so there
    * is nothing further to round).
    */
@@ -222,11 +222,11 @@ export interface CheckboxColors {
   pressedLayerOpacity: number
 }
 
-const MIXED = data.mixed as { dashWidth: number, dashHeight: number }
+const MIXED = data.mixed
 
 /**
  * The androidx Expressive rounded-strokes check treatment, cited against
- * references/androidx-material3/Checkbox.kt (the tokens JSON is frozen, so
+ * references/androidx-material3/Checkbox.kt (the design data is frozen, so
  * this constant is the component's own row for it): CheckboxDefaults
  * .StrokeWidth = 2dp; the rounded samples stroke with StrokeCap.Round +
  * StrokeJoin.Round; the path is drawCheck's styling-fix fractions
@@ -431,7 +431,7 @@ export function Checkbox(props: CheckboxProps) {
     if (props.disabled)
       return
     // Expressive pop: quick squash to 85%, then a springy return (the
-    // legacy character, recorded in the JSON's motion.pressPop).
+    // legacy character, recorded in the data's motion.pressPop).
     void pop.scale
       .keyframes([1, 0.85], { duration: DURATION.short2, easing: EASING_STANDARD })
       .then((finished) => {
@@ -630,7 +630,7 @@ export function Checkbox(props: CheckboxProps) {
         <If when={props.checked === 'mixed' && !props.roundedStrokes}>
           {/* The androidx-derived indeterminate mark: a centered line from
               25% to 75% of the container (9dp) with the 2dp stroke, square
-              ends (drawCheck gravitation; see the JSON's mixed block).
+              ends (drawCheck gravitation; see the data's mixed block).
               Under rounded strokes the Canvas above draws it round-ended
               (the same gravitated path through the caller's stroke). */}
           <View

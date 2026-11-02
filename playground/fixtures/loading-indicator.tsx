@@ -17,7 +17,7 @@
  * the headless engine does not populate span backgroundColor
  * (verified dead mechanism). The ANIMATION (morph interval, spin)
  * and the geometry (canvas sizes, clamp) are engine-side values no span carries
- * — pinned through the token DATA (JSON assertions, field-wise) + inspection,
+ * — pinned through the token DATA (data assertions, field-wise) + inspection,
  * stated per test (fab-menu precedent). Plain rows in flow — no upward-opening
  * overlays, so the scroll-clip rule needs no spacer.
  */
@@ -63,7 +63,7 @@ function Caption(props: { id: string, text: string }) {
 /**
  * The footprint cycle, ending OUT of the guidelines' 24–240 range both
  * ways: the captions report the REQUESTED size; the applied clamp
- * (24..240) is engine-side geometry, pinned through the JSON data test +
+ * (24..240) is engine-side geometry, pinned through the design data test +
  * inspection (see the header's evidence boundary).
  */
 const SIZE_CYCLE = [48, 96, 24, 300, 8]
@@ -147,7 +147,7 @@ function LoadingIndicatorDemoApp() {
         {/* Resolver probes — the two containment sets (see the header's
             evidence boundary): every resolved value rides the probe
             text's COLOR. `track` resolves to null in both sets (no
-            hub row exists) — pinned in the JSON data test, no probe. */}
+            hub row exists) — pinned in the design data test, no probe. */}
         <Probe id="probe-indicator" color={tokens.activeIndicator.color()} />
         <Probe id="probe-contained-indicator" color={tokens.contained.activeIndicator.color()} />
         <Probe id="probe-contained-container" color={tokens.contained.container.color()} />

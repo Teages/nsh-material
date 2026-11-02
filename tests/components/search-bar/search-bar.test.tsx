@@ -26,11 +26,11 @@
 import type { ThemeOverrides, ThemeScopeNode } from '../../../src/foundation/theme-scope'
 
 import { expect, open, test } from 'nsh/test'
+import { SEARCH_BAR_TOKEN_DATA as data } from '../../../src/components/search-bar/token-data'
 import {
   SEARCH_BAR_TOKENS,
   searchBarPlaceholderColor,
 } from '../../../src/components/search-bar/tokens'
-import data from '../../../src/components/search-bar/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { cornerRadius, hitSlopForTarget, spring, springTransition, typeStyle } from '../../../src/foundation/theme'
 
@@ -341,20 +341,18 @@ test('data pins: every hub row is an addressable token leaf; the JSON keeps only
   expect(def.contained.trailingActions.leadingSpace).toBe(4)
   expect(def.contained.trailingActions.trailingSpace).toBe(4)
 
-  expect((data as { container?: unknown }).container).toBe(undefined)
-  expect((data as { leadingIcon?: unknown }).leadingIcon).toBe(undefined)
-  expect((data as { avatar?: unknown }).avatar).toBe(undefined)
-  expect((data as { contained?: unknown }).contained).toBe(undefined)
+  expect('container' in data).toBe(false)
+  expect('leadingIcon' in data).toBe(false)
+  expect('avatar' in data).toBe(false)
+  expect('contained' in data).toBe(false)
 
   // The JSON keeps the NON-token rows: the guidelines' margin pair (the
   // focused number is owned by the search-view set) and the a11y target.
-  const focus = data.focus as {
-    marginMorph: { unfocused: number, focused: number }
-  }
+  const focus = data.focus
   expect(focus.marginMorph.unfocused).toBe(24)
   expect(focus.marginMorph.focused).toBe(12)
   expect(
-    (data.baseline as { actionTarget: { size: number } }).actionTarget.size,
+    (data.baseline).actionTarget.size,
   ).toBe(48)
 
   // Published-but-unconsumed rows are recorded, not silently dropped — and a
@@ -394,7 +392,7 @@ test('data pins: the resolution math agrees with the theme helpers (radius, type
   expect(Math.abs(Number(t.transitionDuration) - 240) <= 10).toBe(true)
   expect(springRow.damping).toBeLessThanOrEqual(1)
   // The 48dp action target meets the a11y minimum: no hitSlop needed.
-  const actionTarget = (data.baseline as { actionTarget: { size: number } }).actionTarget
+  const actionTarget = (data.baseline).actionTarget
   expect(hitSlopForTarget(actionTarget.size, actionTarget.size)).toBe(undefined)
 })
 

@@ -8,7 +8,7 @@
  * `floating.*`, `floating.fab.*` and `standard.*` rows.
  *
  * Geometry/motion/overflow measurements that are NOT hub token rows stay in
- * ./tokens.json (item cell/icon sizes, the expanded-label metrics, the morph
+ * ./token-data.ts (item cell/icon sizes, the expanded-label metrics, the morph
  * spring and the overflow behavior), together with the technique notes.
  */
 

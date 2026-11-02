@@ -1,12 +1,12 @@
 /**
  * MD3 Badge — the official token set (md.comp.badge.*), rebuilt on the
- * token-data architecture (L1 the badge rows in ./tokens.json +
+ * token-data architecture (L1 the badge rows in ./token-data.ts +
  * sys.json → L2 ../../foundation/theme.ts → this renderer). The color rows are component
  * tokens (./tokens.ts, md.comp.badge.*); type and geometry stay in the
- * JSON. Non-interactive by spec: neither the hub nor androidx defines
+ * data. Non-interactive by spec: neither the hub nor androidx defines
  * state/disabled rows, so there is no press handling, ripple or state layer.
  *
- * ── Where every value comes from (sources cited in the JSON) ───────────
+ * ── Where every value comes from (sources cited in the data) ───────────
  * - Two forms: the SMALL badge — a 6dp corner-full error dot (corner.full
  *   of a 6dp box = the measurements' 3dp radius); the LARGE badge — a
  *   16dp-tall corner-full error pill with on-error label-small text and
@@ -18,7 +18,7 @@
  *   dot's bounding box lands exactly on the corner (top 0 / right 0);
  *   the 16dp pill lands at top −2 / right −4. androidx BadgedBox pins
  *   the badge's leading edge instead (wider badges grow rightward); the
- *   nsh wrapper pins the trailing edge — delta recorded in the JSON.
+ *   nsh wrapper pins the trailing edge — delta recorded in the data.
  * - The legacy visibility rules are kept (API semantics): `count` 0
  *   hides the badge unless `showZero`; `dot` forces the 6dp dot; counts
  *   above 99 render "99+" (the hub's 4-digit 16×34 max-count anatomy is
@@ -28,15 +28,14 @@
  */
 
 import type { JSX } from 'nsh'
-import type { CornerToken } from '../../foundation/theme'
 
 import type { BadgeTokenContract } from './tokens'
 import { Text, View } from 'nsh'
 import { useCompTokens } from '../../foundation/component-tokens'
 import { cornerRadius } from '../../foundation/theme'
-import { BADGE_TOKENS } from './tokens'
+import { BADGE_TOKEN_DATA as data } from './token-data'
 
-import data from './tokens.json'
+import { BADGE_TOKENS } from './tokens'
 
 export * from './tokens'
 
@@ -59,25 +58,8 @@ export interface BadgeProps {
   style?: any
 }
 
-/**
- * Typed view over the badge rows of the shared JSON (the color rows live in
- * ./tokens.ts).
- */
-interface BadgeData {
-  type: { role: 'labelSmall' }
-  geometry: {
-    dot: { size: number, shape: CornerToken }
-    large: {
-      size: number
-      shape: CornerToken
-      horizontalPadding: number
-      oneDigitMinWidth: number
-    }
-    offset: { dot: { top: number, right: number }, large: { top: number, right: number } }
-  }
-}
-
-const BADGE = (data as { badge: BadgeData }).badge
+/** The badge rows of the family data (typed by ./token-data.ts). */
+const BADGE = data.badge
 
 /**
  * The MD3 badge: a 6dp error dot or a 16dp error count pill
@@ -150,7 +132,7 @@ export function Badge(props: BadgeProps) {
                       // The 14x12 measurement (bottom-leading corner 14 down /
                       // 12 in) resolves to top 14-16=-2, right 12-16=-4 for the
                       // 16dp one-digit box; wider caps keep the pin (the androidx
-                      // leading-edge delta is recorded in the JSON).
+                      // leading-edge delta is recorded in the data).
                       wrapped
                         ? { position: 'absolute', ...BADGE.geometry.offset.large }
                         : {},

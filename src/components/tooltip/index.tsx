@@ -6,7 +6,7 @@
  * 8/4 padding — hub measurements table) anchored 4dp ABOVE the wrapped
  * content (hub placement §Plain tooltips: "positioned directly above the
  * parent element… If there's a visual boundary, like a button, the
- * distance is 4dp"). Data: ./tokens.json (the measurements table the hub
+ * distance is 4dp"). Data: ./token-data.ts (the measurements table the hub
  * publishes as prose — 24dp height, 8dp padding — plus androidx's min-width
  * 40 and content padding 8h·4v). Every HUB TOKEN ROW of
  * `md.comp.plain-tooltip` (9 rows) is a component token in ./tokens.ts —
@@ -50,17 +50,17 @@
  * (the tooltip stays while hovering) and leaving restarts the 1.5 s
  * linger (androidx dismisses on Exit immediately — hub wins, delta
  * recorded). The pre-rebuild 2000 ms is replaced (the prior-build change in
- * the JSON). There is no persistent plain tooltip (no action slot).
+ * the data). There is no persistent plain tooltip (no action slot).
  *
  * ## MOTION + A11Y
  *
  * Enter/exit = one opacity spring on the fast-effects token (motion.ts
  * createSpringFade("fastEffects") — androidx Tooltip.kt animates the
  * tooltip's alpha with MotionSchemeKeyTokens.FastEffects, one spec for
- * both directions; JSON behavior.motion). The pill takes no touches
+ * both directions; data behavior.motion). The pill takes no touches
  * (`pointerEvents="none"`) and carries the label as its
  * accessibilityLabel. The hub's "Tooltip role" and the live-region
- * announcement are KNOWN FRAMEWORK GAPS (JSON notExposed — nsh has no
+ * announcement are KNOWN FRAMEWORK GAPS (data notExposed — nsh has no
  * tooltip AccessibilityRole and no announce primitive; androidx's own
  * snapshot carries the same gap behind TODO b/496338253).
  *
@@ -79,7 +79,7 @@
  * long-press, no hover wiring and no transient timer run in this mode.
  * There is deliberately NO `onDismiss` here: the plain tooltip has no
  * internal hide events to report — no action slot, and Escape is not a
- * plain-tooltip path (JSON behavior.dismiss.escape).
+ * plain-tooltip path (data behavior.dismiss.escape).
  *
  * ## CARET (opt-in — ANDROIDX surface; the hub set has no caret rows)
  *
@@ -88,14 +88,14 @@
  * a 16×8 triangle (TooltipDefaults.caretSize) whose base sits flush on the
  * edge and whose apex points at the anchor. The hub publishes NO caret
  * tokens in either set (9 + 35 rows contain none) — every caret row below
- * cites androidx; the JSON behavior.caret records the ruling. Placements
+ * cites androidx; the data behavior.caret records the ruling. Placements
  * mirror androidx TooltipAnchorPosition: "above"/"below" (the pill
  * above/below the anchor, caret centered on it) and "start"/"end" (the
  * pill beside the anchor, caret vertically centered). The DEFAULT is
  * caret-less — androidx's caretShape default is null and the pre-rebuild
  * components had none, so existing call sites render exactly as before.
  *
- * Platform adaptations (all recorded in the JSON):
+ * Platform adaptations (all recorded in the data):
  * - nsh has no Canvas/Path on a View, so the triangle is the protruding
  *   half of a square of side 16/√2 rotated 45° with the container color,
  *   its center on the pill edge — the visible half IS the 16×8 triangle;
@@ -104,7 +104,7 @@
  *   the rectangular outline (tooltip.tsx's plain pill has none — no delta
  *   there);
  * - no window-bounds channel: androidx's caretX edge corrections and the
- *   position providers' flip/clamp are not applied (JSON
+ *   position providers' flip/clamp are not applied (data
  *   behavior.positioning.flip);
  * - no layout-direction channel: start = the pill left of the anchor
  *   (caret on its trailing edge), end = right.
@@ -122,26 +122,26 @@ import { useCompTokens } from '../../foundation/component-tokens'
 import { useMaterialTheme } from '../../foundation/material-theme'
 import { createSpringFade } from '../../foundation/motion'
 import { cornerRadius } from '../../foundation/theme'
-import { TOOLTIP_TOKENS } from './tokens'
+import { TOOLTIP_TOKEN_DATA as data } from './token-data'
 
-import data from './tokens.json'
+import { TOOLTIP_TOKENS } from './tokens'
 
 export * from './tokens'
 
 /**
  * How long a transient tooltip stays up (and how long it lingers after
  * the pointer leaves): androidx TooltipDuration 1500ms + the hub's
- * "disappear 1.5 seconds after navigating away" (JSON
+ * "disappear 1.5 seconds after navigating away" (data
  * behavior.transient.durationMs).
  */
-export const TOOLTIP_TRANSIENT_MS = data.behavior.transient.durationMs as number
+export const TOOLTIP_TRANSIENT_MS = data.behavior.transient.durationMs
 
 /* ─── CARET GEOMETRY (pure, exported for the tests — androidx surface) ─── */
 
 /**
  * The caret triangle's dimensions: androidx TooltipDefaults.caretSize =
  * DpSize(16.dp, 8.dp) — the base across the pill edge and the protrusion
- * pointing at the anchor (JSON behavior.caret.size).
+ * pointing at the anchor (data behavior.caret.size).
  */
 export const TOOLTIP_CARET_WIDTH = 16
 export const TOOLTIP_CARET_HEIGHT = 8
@@ -157,7 +157,7 @@ export const TOOLTIP_CARET_SQUARE = TOOLTIP_CARET_WIDTH / Math.SQRT2
 /**
  * Where the tooltip (and its caret) sits relative to the anchor — the
  * androidx TooltipAnchorPosition values the caret samples use. Start/end
- * map to LTR left/right (no layout-direction channel in nsh — JSON
+ * map to LTR left/right (no layout-direction channel in nsh — data
  * behavior.caret.platformNotes).
  */
 export type TooltipCaretPlacement = 'above' | 'below' | 'start' | 'end'
@@ -295,7 +295,7 @@ export function tooltipPillPlacement(
   placement: TooltipCaretPlacement | undefined,
   opts?: { align?: 'center' | 'leading', halfHeight?: number },
 ): { class: string, style: ViewStyle } {
-  const gap = data.behavior.positioning.anchorGap as number
+  const gap = data.behavior.positioning.anchorGap
   const center = {
     top: '50%' as const,
     transform: [
@@ -410,7 +410,7 @@ export function Tooltip(props: TooltipProps) {
   const placement = () =>
     tooltipPillPlacement(props.caret, {
       align: 'center',
-      halfHeight: (data.plain.container.minHeight as number) / 2,
+      halfHeight: (data.plain.container.minHeight) / 2,
     })
 
   return (
@@ -495,7 +495,7 @@ type TooltipPillProps = TooltipProps & {
  * per-placement style — tooltipPillPlacement). Height math: 4 + 16 (body-sm
  * line) + 4 = the hub's 24dp.
  *
- * SIZE rows are design data (./tokens.json: the hub's measurements table +
+ * SIZE rows are design data (./token-data.ts: the hub's measurements table +
  * androidx's min-width/padding) and read here; the CORNER is the spec row
  * `md.comp.plain-tooltip.container.shape` — a component TOKEN
  * (`comp.plainTooltip.container.shape`, ./tokens.ts), so it is read off the
@@ -503,14 +503,14 @@ type TooltipPillProps = TooltipProps & {
  * being baked into a module static.
  */
 function pillFrame(tokens: ComponentTokenTree<TooltipTokenContract>): ViewStyle {
-  const minHeight = data.plain.container.minHeight as number
+  const minHeight = data.plain.container.minHeight
   return {
     minHeight,
-    minWidth: data.plain.container.minWidth as number,
-    paddingLeft: data.plain.container.paddingH as number,
-    paddingRight: data.plain.container.paddingH as number,
-    paddingTop: data.plain.container.paddingV as number,
-    paddingBottom: data.plain.container.paddingV as number,
+    minWidth: data.plain.container.minWidth,
+    paddingLeft: data.plain.container.paddingH,
+    paddingRight: data.plain.container.paddingH,
+    paddingTop: data.plain.container.paddingV,
+    paddingBottom: data.plain.container.paddingV,
     borderRadius: cornerRadius(tokens.container.shape(), minHeight),
   }
 }
@@ -580,7 +580,7 @@ export function TooltipCaret(props: {
 function TooltipPill(props: TooltipPillProps) {
   // The alpha axis of androidx's tooltip pair (their FastEffects — see
   // createSpringFade; their FastSpatial scale stays notApplied — the
-  // JSON's notApplied row).
+  // data's notApplied row).
   const md = useMaterialTheme()
   const pill = createSpringFade('fastEffects', md)
   /**
@@ -625,7 +625,7 @@ function TooltipPill(props: TooltipPillProps) {
       // width resolve to the full label width — see the header note.
       // Colors ride the reactive style (the snackbar pattern — one source
       // of truth), not classes; geometry rides pillFrame (the shape token +
-      // the JSON's measurements) and the per-placement frame (anchor gap +
+      // the data's measurements) and the per-placement frame (anchor gap +
       // centering).
       class={`${props.placement.class} whitespace-nowrap`}
       style={[

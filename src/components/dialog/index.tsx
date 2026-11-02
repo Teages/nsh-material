@@ -2,13 +2,13 @@
  * MD3 dialog for nsh, rebuilt on the token-data architecture (L1
  * ./tokens.ts — BOTH hub token sets, `md.comp.dialog` → `comp.dialog.*` and
  * `md.comp.full-screen-dialog` → `comp.fullScreenDialog.*` — plus
- * ./tokens.json for the §Measurements geometry + behavior/motion records →
+ * ./token-data.ts for the §Measurements geometry + behavior/motion records →
  * L2 ../../foundation/theme.ts → this renderer; ../button/index.tsx is the
  * reference layering, navigation-drawer.tsx the overlay/scrim/
  * exit-bookkeeping precedent). Sources: the hub docs/components/dialogs/*
  * (both token sets, applied) + androidx AlertDialog.kt /
  * tokens/DialogTokens.kt (v0_210) / Scrim.kt. Every token row's source is
- * cited in ./tokens.ts, every measurement's in the JSON; the notes below
+ * cited in ./tokens.ts, every measurement's in the data; the notes below
  * carry only the renderer's own decisions.
  *
  * ── Anatomy (hub specs + measurements) ─────────────────────────────────
@@ -70,7 +70,7 @@
  * `divider?: boolean`, `DialogAction.disabled?`, icon-name slots,
  * headline optional (the hub marks it optional), `-icon`/`-headline`/
  * `-divider` testIDs, and the spec-forced visual changes recorded in the
- * JSON's prior-build delta (headline centers under an icon; 280–560 content
+ * data's prior-build delta (headline centers under an icon; 280–560 content
  * width). Reactivity: component bodies run once per mount — every
  * reactive read (md.sys.color, signals) lives inside a JSX expression or the
  * accessor it calls.
@@ -88,6 +88,7 @@ import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/
 import { cornerRadius, withAlpha } from '../../foundation/theme'
 import { Button, IconButton, textActionThemeOverrides } from '../button'
 import { Divider } from '../divider'
+import { DIALOG_TOKEN_DATA as data } from './token-data'
 import {
   DIALOG_TOKEN_NAME,
   DIALOG_TOKENS,
@@ -96,7 +97,6 @@ import {
   FULL_SCREEN_DIALOG_TOKENS,
 
 } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
@@ -168,33 +168,13 @@ export interface DialogProps {
 }
 
 /**
- * Typed view over the JSON's §Measurements block (JSON values arrive widened
- * to string; the cast documents the schema, which is ours and reviewed by
- * tests). The token rows (color / elevation / shape / length / typography)
+ * The family's data rows, typed by ./token-data.ts's schema. The token rows (color / elevation / shape / length / typography)
  * live in ./tokens.ts.
  */
-interface DialogData {
-  measurement: {
-    container: {
-      minWidth: number
-      maxWidth: number
-      padding: number
-      sideInset: number
-      rowGap: number
-    }
-    headline: {
-      alignWithIcon: 'center' | 'start'
-      alignWithoutIcon: 'center' | 'start'
-    }
-    action: { spaceBetween: number, extraSpaceAbove: number }
-    fullScreen: { headerInset: number, contentPadding: number }
-  }
-}
-
-const D = data as DialogData
+const D = data
 
 /**
- * "start" alignment → the engine's flex-start (the JSON quotes the hub's
+ * "start" alignment → the engine's flex-start (the data quotes the hub's
  * measurement vocabulary: 'Center-aligned' / 'Start-aligned').
  */
 function toAlign(a: 'center' | 'start'): 'center' | 'flex-start' {
@@ -219,7 +199,7 @@ function renderIconSlot(spec: DialogIcon, color: string, size: number): JSX.Elem
 
 /**
  * The card's enter: fades in while growing from 80% (the M3 dialog
- * scale-in — ./tokens.json motion.scaleNote: an approximation, no
+ * scale-in — ./token-data.ts motion.scaleNote: an approximation, no
  * numeric spec in either source), with the enter pairing's timing.
  */
 const CARD_ENTER: import('nsh').MotionSpec = {
@@ -340,7 +320,7 @@ function DialogOverlay(props: DialogOverlayProps) {
   // The action row rides the card's base row gap under the body/form and adds
   // the derived 8dp (24 = 16+8, the body→actions measurement) only when a body
   // or form sits directly above it — without the divider
-  // (JSON measurement.action.extraSpaceAbove).
+  // (data measurement.action.extraSpaceAbove).
   // The condition reads INSIDE the JSX expression, so a content change on
   // the mounted overlay re-derives it (reactivity rule).
 
@@ -365,7 +345,7 @@ function DialogOverlay(props: DialogOverlayProps) {
           zIndex: 50,
           justifyContent: 'center',
           // sideInset: an engineering constant keeping a content-wide
-          // (up to 560dp) card off a narrow screen's edges (JSON
+          // (up to 560dp) card off a narrow screen's edges (data
           // measurement.container.sideInsetSource).
           paddingLeft: D.measurement.container.sideInset,
           paddingRight: D.measurement.container.sideInset,
@@ -403,7 +383,7 @@ function DialogOverlay(props: DialogOverlayProps) {
             // comp.dialog.container.elevation (level3) — the row's own shadow.
             boxShadow: tokens.container.elevation().boxShadow ?? undefined,
             // The card column's base gap (the icon→title / title→body
-            // measurements; JSON measurement.container.rowGap).
+            // measurements; data measurement.container.rowGap).
             rowGap: D.measurement.container.rowGap,
           },
           card.style,

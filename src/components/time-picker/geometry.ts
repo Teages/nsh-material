@@ -12,160 +12,46 @@ import type {
   StaticColor,
 } from '../../foundation/component-tokens'
 import type { ElevationRow } from '../../foundation/material-theme'
-import type { CornerToken, TypeRole } from '../../foundation/theme'
+import type { CornerToken } from '../../foundation/theme'
 import type { AmPm } from '../../foundation/time'
 import type { TimeInputTokenContract, TimePickerTokenContract } from './tokens'
 import { baseThemeFor } from '../../foundation/material-theme'
 import { from12h } from '../../foundation/time'
-import data from './tokens.json'
+import { TIME_PICKER_TOKEN_DATA as data } from './token-data'
 
 /** Clock face: 24-hour (default) or 12-hour with an AM/PM segment. */
 export type TimePickerVariant = 24 | 12
 
 /**
- * Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests).
+ * The family's data rows, typed by ./token-data.ts's schema.
  */
-interface TimePickerData {
-  container: { shape: CornerToken, padding: number }
-  headline: { typeRole: TypeRole }
-  field: {
-    container: { width: number, height: number, shape: CornerToken }
-    label: { typeRole: TypeRole }
-    focus: { outlineWidth: number }
-  }
-  separator: { width: number, typeRole: TypeRole }
-  periodSelector: {
-    container: { width: number, height: number, shape: CornerToken }
-    outline: { width: number }
-    label: { typeRole: TypeRole }
-    startGap: number
-  }
-  supportingText: { typeRole: TypeRole, topGap: number }
-  dialog: {
-    title: { typeRole: TypeRole }
-    contentPadding: number
-    actionsGap: number
-  }
-  disabled: { contentOpacity: number, outlineOpacity: number }
-  /** The applied dial set (md.comp.time-picker) — typed by DialData below. */
-  dial: unknown
-}
-
-export const D = data as TimePickerData
+export const D = data
 
 // ---------------------------------------------------------------------------
 // Expressive data (L1 views) + resolvers
 // ---------------------------------------------------------------------------
 
 /**
- * The Expressive (vibrant) rows — hub-silent, androidx v0_210 (the JSON
+ * The Expressive (vibrant) rows — hub-silent, androidx v0_210 (the data
  * cites every row to TimePicker.kt / ScrollField.kt).
  */
-interface VibrantData {
-  geometry: {
-    fieldWidth: number
-    fieldWidthPortrait24h: number
-    fieldHeight: number
-    separatorWidth: number
-    periodSelectorWidth: number
-    periodSelectorHeight: number
-    periodSelectorHorizontalHeight: number
-    periodTogglePadding: number
-    periodToggleLargePadding: number
-    verticalGap: number
-    horizontalGap: number
-    uncontainedFieldHeight: number
-    uncontainedToggleHeight: number
-    scrollItemHeight: number
-    dialBottomMargin: number
-    shape: CornerToken
-    periodSelectorShape: CornerToken
-  }
-}
-
 /** The dial token set as the renderer reads it (the applied block). */
-interface DialData {
-  applied: boolean
-  /** The elevation ROW is a component token; the JSON cites the level only. */
-  container: { shape: CornerToken, padding: number }
-  clockDial: {
-    shape: CornerToken
-    size: number
-    labelTypeRole: TypeRole
-    outerRadius: number
-    innerRadius: number
-    ringSplit: number
-    selector: {
-      handle: { shape: CornerToken, size: number }
-      center: { shape: CornerToken, size: number }
-      track: { width: number }
-    }
-    minuteTick: {
-      count: number
-      size: number
-      minorRadius: number
-      majorRadius: number
-      majorEvery: number
-    }
-  }
-  timeSelector: {
-    shape: CornerToken
-    width: number
-    width24hVertical: number
-    height: number
-    labelTypeRole: TypeRole
-    separator: { typeRole: TypeRole, width: number }
-  }
-  periodSelector: {
-    shape: CornerToken
-    outline: { width: number }
-    verticalWidth: number
-    verticalHeight: number
-    horizontalWidth: number
-    horizontalHeight: number
-    labelTypeRole: TypeRole
-    startGap: number
-  }
-  headline: { typeRole: TypeRole }
-  vertical: { displayToDial: number, bottomMargin: number }
-}
-
 /**
  * The uncontained deltas (the container rows are dropped, the androidx
  * uncontained metrics are kept).
  */
-interface UncontainedData {
-  deltas: {
-    containerPadding: number
-    fieldHeight: number
-    toggleHeight: number
-    scrollItemHeight: number
-  }
-}
-
 /** The TimeScroll (androidx ScrollField) rows. */
-interface TimeScrollData {
-  fieldWidth: number
-  fieldHeight: number
-  fieldHeightUncontained: number
-  itemHeight: number
-  itemHeightUncontained: number
-  separatorWidth: number
-  labelTypeRole: TypeRole
-}
-
-export const DD = D.dial as DialData
-export const V = data.vibrant as VibrantData
-export const U = data.uncontained as UncontainedData
-export const TS = data.timeScroll as TimeScrollData
+export const DD = D.dial
+export const V = data.vibrant
+export const U = data.uncontained
+export const TS = data.timeScroll
 
 // ---------------------------------------------------------------------------
 // Geometry + metrics (pure; pinned independently by the tests)
 // ---------------------------------------------------------------------------
 
 /**
- * The dial's numeric geometry, mirrored from Nonetokens.json
+ * The dial's numeric geometry, mirrored from Nonetoken-data.ts
  * (dial.clockDial) so the pure angle helpers need no theme context.
  */
 export const DIAL_METRICS = {

@@ -14,19 +14,19 @@
  *   Menu keeps only its OWN baseline measurements — the 48dp row height and
  *   the 24dp icon sizes from the "Menu (baseline) measurements" table — and
  *   the transparency of an unselected row. Those are measurements, not
- *   component-token rows, and live in ./tokens.json.
+ *   component-token rows, and live in ./token-data.ts.
  * - `divider.*` → "Please use the standalone divider component token
  *   md.comp.divider.color / .thickness as a replacement." `MenuDivider`
  *   renders the standalone `../divider` component/node, so this family ships
  *   no divider leaves; the 8dp vertical padding and 12dp inset stay
- *   measurements in ./tokens.json.
+ *   measurements in ./token-data.ts.
  * - `cascading-menu-indicator.icon.*` is deprecated with the same
  *   "standalone list" annotation and has no direct replacement row. The
  *   submenu affordance is a current capability: its paint now reads the
  *   List family's trailing-icon color, while its 24dp size and arrow glyph
- *   are Menu baseline measurements (./tokens.json).
+ *   are Menu baseline measurements (./token-data.ts).
  * - `container.surface-tint-layer.color` is deprecated (tonal surfaces); it
- *   is transcribed-not-applied in ./tokens.json.
+ *   is transcribed-not-applied in ./token-data.ts.
  *
  * The rest of the baseline set (`container.*` and `focus.indicator.*`) is
  * current and remains published here.

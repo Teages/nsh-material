@@ -24,11 +24,11 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { DATE_RANGE_PICKER_TOKEN_DATA as rangeData } from '../../../src/components/date-range-picker/token-data'
 import {
   DATE_RANGE_PICKER_TOKEN_NAME,
   DATE_RANGE_PICKER_TOKENS,
 } from '../../../src/components/date-range-picker/tokens'
-import rangeData from '../../../src/components/date-range-picker/tokens.json'
 import { blend, hitSlopForTarget, withAlpha } from '../../../src/foundation/theme'
 
 /**
@@ -60,19 +60,7 @@ const DARK = {
 }
 
 test('data pins: the applied grid rows pin the hub\'s modal range-selection data', () => {
-  const d = rangeData as {
-    grid: { width: number, columns: number, weeks: number }
-    header: { gap: number, spaceBelow: number }
-    day: {
-      size: number
-      shape: string
-    }
-    label: { typeRole: string }
-    band: { height: number, shape: string }
-    todayOutline: { width: number }
-    weekdays: { typeRole: string, cellSize: number }
-    subhead: { typeRole: string }
-  }
+  const d = rangeData
   // Grid: 7 columns x 40dp = the 280px bare grid; 6 constant weeks.
   expect(d.grid.columns).toBe(7)
   expect(d.grid.weeks).toBe(6)
@@ -219,24 +207,7 @@ test('token values: the leaves resolve to baseline roles inside a mounted app (p
 })
 
 test('data pins: the surface chrome, docked set, year and menu rows are transcribed-NOT-applied', () => {
-  const d = rangeData as {
-    modalSurface: {
-      applied: boolean
-      rows: {
-        containerColor: string
-        containerElevation: string
-        containerShape: string
-        containerWidth: number
-        containerHeight: number
-        headerHeight: string
-        headline: string
-      }
-    }
-    dockedSet: { applied: boolean }
-    yearSelection: { applied: boolean }
-    menuRows: { applied: boolean }
-    notExposed: Record<string, unknown>
-  }
+  const d = rangeData
   // The modal chrome: surface-container-high @ level3/extra-large base,
   // overridden to level0/none under range selection; 360 wide, 524 high
   // (the HUB value — androidx's 568 is the recorded delta), 128 range
@@ -255,6 +226,7 @@ test('data pins: the surface chrome, docked set, year and menu rows are transcri
   // The notExposed blocks exist (input set, full-screen picker, mode
   // toggle, swipe, headline range text, keyboard grid) — field-wise, not
   // an exhaustive key list (the JSON carries $comment keys).
+  const notExposed: Record<string, string> = d.notExposed
   for (const block of [
     'fullScreenPicker',
     'headlineRangeText',
@@ -263,17 +235,12 @@ test('data pins: the surface chrome, docked set, year and menu rows are transcri
     'modalInputSet',
     'swipeNavigation',
   ]) {
-    expect(d.notExposed[block]).not.toBeNull()
+    expect(notExposed[block]).not.toBeNull()
   }
 })
 
 test('data pins: the hub-internal conflicts and the API ruling are recorded', () => {
-  const d = rangeData as {
-    androidxDelta: { containerHeight: string, disabledDateRows: string }
-    apiMapping: { none: string }
-    a11y: { targets: string }
-    band: { shapeNote: string }
-  }
+  const d = rangeData
   // Hub 524 vs androidx 568 — hub wins (recorded).
   expect(d.androidxDelta.containerHeight).toContain('568')
   expect(d.androidxDelta.disabledDateRows).toContain('no token values')

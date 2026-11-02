@@ -15,7 +15,7 @@
  *
  * The baseline set (`md.comp.navigation-rail`, 71 rows) is NOT this component:
  * the hub marks it "Not recommended. Use collapsed navigation rail." Its rows
- * stay retired from ./tokens.json (git history).
+ * stay retired from ./token-data.ts (git history).
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
  *
@@ -61,7 +61,7 @@
  * `NavigationRailVerticalItemTokens.kt` /
  * `NavigationRailHorizontalItemTokens.kt` (v0_11_0). The hub wins on
  * conflicts; the androidx deltas are recorded in this header and in
- * ./tokens.json.
+ * ./token-data.ts.
  *
  * - **containers**: collapsed and expanded standard both `surface`; the
  *   expanded MODAL configuration swaps its fill to `surfaceContainer`
@@ -77,7 +77,7 @@
  *   publishes NO separate horizontal label row; the resolver composes it from
  *   `item.active.icon.color`, exactly as androidx's
  *   `selectedTextColorStartIconPosition = ItemActiveIcon` does (the androidx
- *   addition recorded in ./tokens.json).
+ *   addition recorded in ./token-data.ts).
  * - **inactive content**: icon and label `onSurfaceVariant` (both sources
  *   agree).
  * - **indicator**: `secondaryContainer` (androidx `ItemActiveIndicator`
@@ -235,7 +235,7 @@ export interface NavigationRailTokenContract {
     readonly betweenItemSpace: number
     /**
      * Hub row annotated "Token moved to nav rail item horizontal set" —
-     * addressable, transcribed, NOT applied (see ./tokens.json).
+     * addressable, transcribed, NOT applied (see ./token-data.ts).
      */
     readonly vertical: { readonly trailingSpace: number }
   }
@@ -381,7 +381,7 @@ export const NAVIGATION_RAIL_TOKENS: ComponentDefaults<NavigationRailTokenContra
     // md.comp.nav-rail.expanded.vertical.trailing-space = 20dp — hub
     // annotation: "Token moved to nav rail item horizontal set". Addressable,
     // transcribed, NOT applied (the horizontal item's 16/16 full-width rows
-    // are the live ones); recorded in ./tokens.json notExposed.
+    // are the live ones); recorded in ./token-data.ts notExposed.
     vertical: { trailingSpace: 20 },
   },
   item: {
@@ -403,7 +403,7 @@ export const NAVIGATION_RAIL_TOKENS: ComponentDefaults<NavigationRailTokenContra
     },
     // md.comp.nav-rail.item.header-space-minimum = 40dp (a MINIMUM; the
     // renderer uses it as the fixed header→items gap — recorded in
-    // ./tokens.json).
+    // ./token-data.ts).
     headerSpaceMinimum: 40,
     // md.comp.nav-rail.item.active.*
     active: {

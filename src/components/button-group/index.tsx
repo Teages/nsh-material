@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive connected button group for nsh, rebuilt on the token-data
  * architecture (L1 component tokens ./tokens.ts — colors, hub geometry,
- * shape, state and press-width rows — plus ./tokens.json's cross-set content
+ * shape, state and press-width rows — plus ./token-data.ts's cross-set content
  * metrics/provenance + sys.json → L2
  * ../../foundation/theme.ts → this renderer; ../button/index.tsx is the reference implementation,
  * ../segmented-button/index.tsx / ../split-button/index.tsx the closest siblings —
@@ -52,7 +52,7 @@
  *   the pressed segment gains exactly 15% of its resting width, funded
  *   proportionally by the neighbors, over ONE LayoutAnimation spring
  *   (0.9 damping / 250ms — the fast-spatial projection, read from the
- *   JSON). The pre-spec legacy grow ratios (1.5/0.75) are recorded there
+ *   data). The pre-spec legacy grow ratios (1.5/0.75) are recorded there
  *   as legacyGrow, notApplied. The inner-corner morph rides the
  *   borderRadius transition group (fastSpatial projection; the
  *   split-button engine note applies).
@@ -152,13 +152,13 @@ import {
   typeStyleFrom,
   withAlpha,
 } from '../../foundation/theme'
+import { BUTTON_GROUP_TOKEN_DATA as data } from './token-data'
 import {
   BUTTON_GROUP_SIZE_TOKENS,
   BUTTON_GROUP_TOKEN_NAME,
   BUTTON_GROUP_TOKENS,
 
 } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
@@ -231,28 +231,20 @@ export interface ConnectedButtonGroupProps {
  * The cross-set CONTENT metrics from the button sets the button-group page
  * defers to (`md.comp.button.small` / `md.comp.button.medium`) plus the hub
  * Measurements' minimum width. These are not button-group token rows, so they
- * stay in ./tokens.json as sourced cross-set data; every button-group geometry
+ * stay in ./token-data.ts as sourced cross-set data; every button-group geometry
  * / shape / press-width row is a component token in ./tokens.ts.
  */
-interface ContentData {
-  leadingSpace: number
-  trailingSpace: number
-  iconLabelSpace: number
-  iconSize: number
-  typeRole: import('../../foundation/theme').TypeRole
-  minSegmentWidth: number
-}
-const CONTENT = data.contentMetrics as Record<ButtonGroupSize, ContentData>
+const CONTENT = data.contentMetrics
 
 /**
- * The LayoutAnimation DURATION projection (the JSON's motion.pressExpand):
+ * The LayoutAnimation DURATION projection (the data's motion.pressExpand):
  * AnimatedValue cannot bind width/flex, and LayoutAnimation expresses springs
  * as a damping fraction + duration. The damping FRACTION is the standard set's
  * token row (`standard.<size>.pressed.item.width.motion.spring.damping`), read
  * live from the tree; only the duration is the documented engineering
  * projection.
  */
-const PRESS_SPRING_DURATION = data.motion.pressExpand.springProjection.durationMs as number
+const PRESS_SPRING_DURATION = data.motion.pressExpand.springProjection.durationMs
 
 /**
  * Single press feedback: Android's native ripple draws the pressed state
@@ -267,7 +259,7 @@ const IS_ANDROID = platform.os === 'android'
  * segment 1+ratio, each neighbor 1−ratio/(count−1). The weights ride a
  * padding-free shell per segment (the engine floors flex item basis at
  * padding+border, so the padded segment itself would dilute the shares —
- * see the shell comment in ConnectedButtonGroup and the JSON's
+ * see the shell comment in ConnectedButtonGroup and the data's
  * pressExpand.springProjection note); over the shell's flexBasis-0 share the
  * pressed segment therefore gains exactly the standard set's multiplier of
  * its resting width, funded proportionally by the neighbors. `ratio` is the
@@ -457,7 +449,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
   /**
    * The one LayoutAnimation config used for both the expand and the release
    * commit. The damping FRACTION is the standard set's live spring token; the
-   * duration is the documented projection in ./tokens.json.
+   * duration is the documented projection in ./token-data.ts.
    */
   const pressLayoutSpring = (): import('nsh').LayoutAnimationConfig => ({
     duration: PRESS_SPRING_DURATION,

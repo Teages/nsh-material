@@ -27,12 +27,12 @@
 import { expect, open, test } from 'nsh/test'
 
 import { floatingToolbarOverflowCapacity } from '../../../src/components/floating-toolbar/index'
+import { FLOATING_TOOLBAR_TOKEN_DATA as ftData } from '../../../src/components/floating-toolbar/token-data'
 import {
   TOOLBAR_DISABLED_OPACITY,
   TOOLBAR_TOKEN_NAME,
   TOOLBAR_TOKENS,
 } from '../../../src/components/floating-toolbar/tokens'
-import ftData from '../../../src/components/floating-toolbar/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { cornerRadius, typeStyle } from '../../../src/foundation/theme'
@@ -142,7 +142,7 @@ test('vertical direction: presses land and selection reports', async () => {
   await app.waitFor('text:Star')
 })
 
-test('resolver probes: selected/unselected/disabled colors per floating-toolbar.json', async () => {
+test('resolver probes: selected/unselected/disabled colors per the floating-toolbar token data', async () => {
   const app = await open('../../../playground/fixtures/floating-toolbar.tsx')
   // EVIDENCE BOUNDARY + DEAD MECHANISM: these probes read the
   // component's own `floatingToolbarColors` resolver — the resolver +
@@ -250,18 +250,8 @@ test('label typescale: expanded labels render label-md (12/500)', async () => {
   expect(s.fontWeight).toBe(500)
 })
 
-test('data: floating-toolbar.json keeps only the non-token measurements/motion', () => {
-  const m = ftData.measurements as {
-    contentPadding: number
-    items: {
-      iconSize: number
-      cell: number
-      shape: string
-      expandedIconLabelSpace: number
-      expandedPadding: number
-      expandedStackSpace: number
-    }
-  }
+test('data: the token data keeps only the non-token measurements/motion', () => {
+  const m = ftData.measurements
   // androidx FloatingToolbarDefaults.ContentPadding = 8 on all four sides; the
   // hub's leading/trailing rows are tokens now.
   expect(m.contentPadding).toBe(8)
@@ -286,15 +276,7 @@ test('data: floating-toolbar.json keeps only the non-token measurements/motion',
 
   // Motion: the fastSpatial projection of the expand morph (androidx
   // animationSpec() = FastSpatial; the button-group mapping numbers).
-  const motion = ftData.motion as {
-    expandMorph: {
-      spring: string
-      springDamping: number
-      springDurationMs: number
-      labelFade: { property: string, status: string }
-    }
-    scrollBehavior: { status: string }
-  }
+  const motion = ftData.motion
   expect(motion.expandMorph.spring).toBe('fastSpatial')
   expect(motion.expandMorph.springDamping).toBe(0.9)
   expect(motion.expandMorph.springDurationMs).toBe(250)
@@ -305,7 +287,7 @@ test('data: floating-toolbar.json keeps only the non-token measurements/motion',
 
   // Behavior + provenance pins.
   expect(ftData.source.hub).toContain('toolbars/')
-  expect((ftData as { measurements: Record<string, unknown> }).measurements !== undefined).toBe(true)
+  expect(ftData.measurements !== undefined).toBe(true)
 })
 
 test('token definitions: the floating family consumes the shared comp.toolbar rows', () => {
@@ -351,7 +333,7 @@ test('token definitions: the floating family consumes the shared comp.toolbar ro
   expect(typeStyle('labelMedium').fontSize).toBe(typed.fontSize)
 })
 test('data pins: the overflow rule (menu in the trailing slot) is transcribed field-wise', () => {
-  const overflow = (ftData as { overflow: { menu: string, source: string } }).overflow
+  const overflow = ftData.overflow
   // guidelines.md:173 "If more actions are needed, use an overflow menu",
   // :326 "put them in an overflow menu in the trailing slot".
   expect(overflow.menu).toContain('overflow menu')

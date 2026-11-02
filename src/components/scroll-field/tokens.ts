@@ -30,7 +30,7 @@
  * rows with `withAlpha` (the bottom-sheet scrim precedent).
  *
  * No hub-derived provenance exists to record beyond the citation above; the
- * behavior/approximation notes stay in ./tokens.json.
+ * behavior/approximation notes stay in ./token-data.ts.
  */
 
 import type {

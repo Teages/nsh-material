@@ -3,13 +3,13 @@ import { expect, test } from 'nsh/test'
 import {
   timePickerMetrics,
 } from '../../../src/components/time-picker/index'
+import { TIME_PICKER_TOKEN_DATA as timePickerData } from '../../../src/components/time-picker/token-data'
 import {
   TIME_INPUT_TOKEN_NAME,
   TIME_INPUT_TOKENS,
   TIME_PICKER_TOKEN_NAME,
   TIME_PICKER_TOKENS,
 } from '../../../src/components/time-picker/tokens'
-import timePickerData from '../../../src/components/time-picker/tokens.json'
 
 /**
  * The ERROR text the rebuild renders while the visible pair is invalid —
@@ -77,13 +77,7 @@ test('data pins: the applied md.comp.time-input rows the renderer resolves throu
 })
 
 test('data pins: the dial set\'s baseline rows are recorded', () => {
-  const dial = timePickerData.dial as unknown as {
-    applied: boolean
-    container: { elevation: string, shape: string }
-    clockDial: { size: number, selector: { handle: { size: number }, track: { width: number } } }
-    timeSelector: { selectedContainer: string, width: number, height: number, labelTypeRole: string }
-    periodSelector: { verticalWidth: number, verticalHeight: number, horizontalWidth: number, horizontalHeight: number }
-  }
+  const dial = timePickerData.dial
   // The dial set is applied; the row pins below still hold.
   expect(dial.applied).toBe(true)
   expect(dial.container.elevation).toBe('level3')
@@ -101,35 +95,7 @@ test('data pins: the dial set\'s baseline rows are recorded', () => {
 })
 
 test('data pins: the dial set is APPLIED and carries its geometry + citation rows', () => {
-  const dial = timePickerData.dial as {
-    applied: boolean
-    container: { elevation: string, shape: string, padding: number }
-    clockDial: {
-      size: number
-      labelTypeRole: string
-      outerRadius: number
-      innerRadius: number
-      ringSplit: number
-      selector: { handle: { size: number }, center: { size: number }, track: { width: number } }
-      minuteTick: { count: number, size: number, majorEvery: number }
-    }
-    timeSelector: {
-      width: number
-      width24hVertical: number
-      height: number
-      labelTypeRole: string
-      separator: { width: number }
-    }
-    periodSelector: {
-      verticalWidth: number
-      verticalHeight: number
-      horizontalWidth: number
-      horizontalHeight: number
-      labelTypeRole: string
-    }
-    vertical: { displayToDial: number, bottomMargin: number }
-    periodAnatomy: { decision: string, hourRingSplit: string }
-  }
+  const dial = timePickerData.dial
   expect(dial.applied).toBe(true)
   expect(dial.container.elevation).toBe('level3')
   expect(dial.container.shape).toBe('extraLarge')
@@ -165,21 +131,7 @@ test('data pins: the dial set is APPLIED and carries its geometry + citation row
 })
 
 test('data pins: the vibrant / uncontained / scroll rows are androidx-cited and hub-silent', () => {
-  const v = timePickerData.vibrant as {
-    geometry: {
-      source: string
-      fieldWidth: number
-      fieldWidthPortrait24h: number
-      fieldHeight: number
-      separatorWidth: number
-      periodSelectorWidth: number
-      periodSelectorHeight: number
-      shape: string
-      periodSelectorShape: string
-      uncontainedFieldHeight: number
-      scrollItemHeight: number
-    }
-  }
+  const v = timePickerData.vibrant
   // androidx's Expressive geometry (the hub publishes none of it); the
   // vibrant COLOR leaves are token definitions (the token test below) cited
   // to TimePicker.kt in their header.
@@ -195,9 +147,7 @@ test('data pins: the vibrant / uncontained / scroll rows are androidx-cited and 
   expect(v.geometry.uncontainedFieldHeight).toBe(136)
   expect(v.geometry.scrollItemHeight).toBe(60)
 
-  const u = timePickerData.uncontained as {
-    deltas: { containerColor: null, containerElevation: null, containerShape: null, containerPadding: number, fieldHeight: number, scrollItemHeight: number }
-  }
+  const u = timePickerData.uncontained
   expect(u.deltas.containerColor).toBe(null)
   expect(u.deltas.containerElevation).toBe(null)
   expect(u.deltas.containerShape).toBe(null)
@@ -205,13 +155,7 @@ test('data pins: the vibrant / uncontained / scroll rows are androidx-cited and 
   expect(u.deltas.fieldHeight).toBe(136)
   expect(u.deltas.scrollItemHeight).toBe(60)
 
-  const ts = timePickerData.timeScroll as {
-    fieldWidth: number
-    fieldHeight: number
-    itemHeight: number
-    itemHeightUncontained: number
-    labelTypeRole: string
-  }
+  const ts = timePickerData.timeScroll
   expect(ts.fieldWidth).toBe(100)
   expect(ts.fieldHeight).toBe(120)
   expect(ts.itemHeight).toBe(52)

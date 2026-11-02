@@ -16,7 +16,7 @@
  * does not populate span backgroundColor (verified dead mechanism).
  * Numeric resolver outputs (ring width, indicator height) ride VALUE probes
  * whose text is `<id>: <number>`. Structure/null-ness is pinned field-wise on
- * the JSON data in the tests (no theme read). Behavior (typing, gating, the
+ * the design data in the tests (no theme read). Behavior (typing, gating, the
  * counter) runs on the REAL components below; the error toggle is a plain press
  * HOST flipping the signal the field and its probes read.
  */

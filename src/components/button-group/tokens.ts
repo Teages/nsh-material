@@ -20,7 +20,7 @@
  * `betweenSpace`, `inner-corner.corner-size` → `innerCorner.cornerSize`).
  * The registration key IS the override address (`BUTTON_GROUP_TOKEN_NAME =
  * "buttonGroup"`). The other connected/standard sizes (xsmall, large, xlarge,
- * plus the standard sets' own container rows) are recorded in ./tokens.json's
+ * plus the standard sets' own container rows) are recorded in ./token-data.ts's
  * `notExposed`, never invented with a path this family does not own.
  *
  * ## Where the tables come from
@@ -31,7 +31,7 @@
  * ExpandedRatio 0.15 / MotionSchemeKeyTokens.FastSpatial and the
  * connected{Leading,Middle,Trailing}Button shape helpers). The hub wins on
  * conflicts; the androidx deltas are recorded in this header and in
- * ./tokens.json.
+ * ./token-data.ts.
  *
  * ## Shapes (container-relative)
  *
@@ -45,7 +45,7 @@
  * extraSmall 4), so a sys shape override reaches the segment's facing corners.
  * The hub's states gallery prints the round-variant inner corners as
  * XS 4/S 8/M 8/L 16/XL 20 while the token tables read small/small/small/large/
- * large-increased; the token table wins (recorded in ./tokens.json). Only
+ * large-increased; the token table wins (recorded in ./token-data.ts). Only
  * small/medium are published, and those agree at small(8)/extra-small(4).
  *
  * ## Press-expand (standard sets)

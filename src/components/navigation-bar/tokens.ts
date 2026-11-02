@@ -33,7 +33,7 @@
  * (ANDROIDX EXTENSION) item.disabled.{icon,labelText}.color — no hub nav-bar
  * set publishes a disabled row (see below).
  *
- * The rows NOT defined here are recorded in ./tokens.json:
+ * The rows NOT defined here are recorded in ./token-data.ts:
  *
  * - `container.shadow-color` references `md.sys.color.shadow` (now a real
  *   role, neutral tone 0), but the hub annotates the row as a bug ("Remove
@@ -52,11 +52,11 @@
  * `ShortNavigationBar.kt` / `NavigationItem.kt` (v0_11_0) +
  * `tokens/NavigationBarTokens.kt` / `NavigationBarVerticalItemTokens.kt` /
  * `NavigationBarHorizontalItemTokens.kt`. The hub wins on conflicts; the
- * androidx deltas are recorded here and in ./tokens.json.
+ * androidx deltas are recorded here and in ./token-data.ts.
  *
  * - **container**: `surfaceContainer`, height 64dp, `corner.none`, elevation
  *   `level2`. androidx's `ShortNavigationBar` passes no elevation (level0) —
- *   the hub row is applied, the delta recorded in the JSON.
+ *   the hub row is applied, the delta recorded in the data.
  * - **item icon**: 24dp (`item.icon.size`), shared by both item layouts; both
  *   androidx sets agree.
  * - **active indicator**: `secondaryContainer` fill, `corner.full`, 56×32 on
@@ -75,7 +75,7 @@
  *   `selectedTextColorStartIconPosition = ItemActiveIconColor`, which androidx
  *   itself flags as a TODO. The hub publishes no per-position label row, so
  *   the label composition reads `item.active.icon.color` (androidxAddition,
- *   recorded in the JSON).
+ *   recorded in the data).
  * - **disabled**: NO disabled rows exist in any hub nav-bar set. The androidx
  *   treatment (recorded as an androidxDelta) dims the inactive CONTENT colors
  *   to `DisabledAlpha` 0.38 and keeps the indicator undimmed — modeled here as
@@ -274,7 +274,7 @@ export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract
     // fill (theme stateLayerBackground semantics).
     color: colorRef('surfaceContainer'),
     // md.sys.elevation.level2 — the hub row (androidx rests at level0; the
-    // delta is recorded in ./tokens.json).
+    // delta is recorded in ./token-data.ts).
     elevation: md => md.sys.elevation.level2,
     height: 64,
     shape: 'none',
@@ -283,7 +283,7 @@ export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract
     // md.comp.nav-bar.item.icon.size = 24dp (both item layouts).
     icon: { size: 24 },
     // md.comp.nav-bar.item.between-space = 0dp (androidx spaces its cells by
-    // 8dp — the hub wins, delta in ./tokens.json).
+    // 8dp — the hub wins, delta in ./token-data.ts).
     betweenSpace: 0,
     // md.comp.nav-bar.item.active-indicator.{shape,icon-label-space}
     activeIndicator: {

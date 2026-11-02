@@ -6,7 +6,7 @@
  * against the hub's tables, the leaf KIND is pinned (geometry literals, whole
  * `md.sys.elevation.level*` references, sys state-layer opacity references, the
  * derived `label-text.type` aggregate and the two `derive(...)` disabled
- * leaves), and ./tokens.json is checked to carry provenance/motion/behavior
+ * leaves), and ./token-data.ts is checked to carry provenance/motion/behavior
  * only — never a second copy of a tokenized value.
  *
  * WHAT IS NOT HERE: rendered colors/geometry (fab-menu-colors pins the spans,
@@ -17,8 +17,8 @@
 
 import { expect, test } from 'nsh/test'
 
+import { FAB_MENU_TOKEN_DATA as menuData } from '../../../src/components/fab-menu/token-data'
 import { FAB_MENU_TOKEN_NAME, FAB_MENU_TOKENS } from '../../../src/components/fab-menu/tokens'
-import menuData from '../../../src/components/fab-menu/tokens.json'
 import { cornerRadius, hitSlopForTarget } from '../../../src/foundation/theme'
 
 /**
@@ -187,45 +187,31 @@ test('the disabled pair is a derive leaf (no hub disabled rows exist)', () => {
   // disabled label span in fab-menu-colors.test.tsx).
 })
 
-test('tokens.json keeps provenance only — no duplicated value columns', () => {
-  const data = menuData as Record<string, unknown>
+test('the data module keeps provenance only — no duplicated value columns', () => {
+  const data = menuData
   // The former geometry/elevation tables are GONE (their values live once, in
   // the token tree) — a divergent duplicate can never come back unnoticed.
-  expect(data.common).toBeNull()
-  expect(data.closeButtonElevation).toBeNull()
-  expect(data.itemElevation).toBeNull()
+  expect('common' in data).toBe(false)
+  expect('closeButtonElevation' in data).toBe(false)
+  expect('itemElevation' in data).toBe(false)
   // …while the provenance/behavior records stay.
   expect(typeof data.tokenTree).toBe('object')
   expect(typeof data.apiMapping).toBe('object')
   expect(typeof data.motion).toBe('object')
   expect(typeof data.behavior).toBe('object')
   expect(typeof data.stateLayers).toBe('object')
-  const tree = data.tokenTree as {
-    namespace: string
-    registrationKey: string
-  }
+  const tree = data.tokenTree
   expect(tree.namespace).toBe('comp.fabMenu')
   expect(tree.registrationKey).toBe(FAB_MENU_TOKEN_NAME)
   // androidx's min-width is deliberately NOT a token (the hub publishes none).
-  const androidx = data.androidxDelta as {
-    menuItemMinWidth: { value: number, source: string, applied: string }
-  }
+  const androidx = data.androidxDelta
   expect(androidx.menuItemMinWidth.value).toBe(56)
   expect(androidx.menuItemMinWidth.source).toContain('FabMenuItemMinWidth')
   expect(androidx.menuItemMinWidth.applied).toContain('FAB_MENU_MIN_WIDTH')
 })
 
 test('data pins: the official stagger/toggle motion scheme + the scrim/behavior records are transcribed', () => {
-  const motion = menuData.motion as {
-    stagger: {
-      countSpring: string
-      itemWidthSpring: string
-      itemAlphaSpring: string
-      applied: string
-      rootCause: string
-    }
-    toggle: { progressSpring: string, applied: string }
-  }
+  const motion = menuData.motion
   // androidx evidence (hub motion-silent): SlowEffects count spring,
   // FastSpatial width + FastEffects alpha per item.
   expect(motion.stagger.countSpring).toBe('slowEffects')
@@ -244,16 +230,11 @@ test('data pins: the official stagger/toggle motion scheme + the scrim/behavior 
   // The toggle rides FastSpatial (androidx ToggleFloatingActionButton).
   expect(motion.toggle.progressSpring).toBe('fastSpatial')
   // NO scrim (hub-silent, androidx draws none) — recorded, not guessed.
-  const behavior = menuData.behavior as { scrim: string }
+  const behavior = menuData.behavior
   expect(behavior.scrim.startsWith('NONE')).toBe(true)
   // The state-layer opacities resolve through sys.json, never duplicated (the
   // rows are token leaves now; the JSON records the sys values as provenance).
-  const sl = menuData.stateLayers as {
-    hover: string
-    focus: string
-    pressed: string
-    source: string
-  }
+  const sl = menuData.stateLayers
   expect(sl.hover).toContain('0.08')
   expect(sl.focus).toContain('0.1')
   expect(sl.pressed).toContain('0.1')

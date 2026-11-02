@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive segmented buttons for nsh, rebuilt on the token-data
  * architecture (L1 component tokens ./segmented-button/tokens.ts +
- * ./tokens.json's non-color columns + sys.json → L2
+ * ./token-data.ts's non-color columns + sys.json → L2
  * ../../foundation/theme.ts → this renderer; ../button/index.tsx is the reference
  * implementation this follows).
  *
@@ -61,7 +61,7 @@
  * `onChange` receives the next array. Disabled segments swallow presses
  * and show the disabled tokens. Each segment reports
  * `accessibilityState.selected` (aria-pressed semantics; the hub's
- * radiogroup/checkbox role guidance is recorded in the JSON's
+ * radiogroup/checkbox role guidance is recorded in the data's
  * behavior.a11yRoles, not applied — API compatibility).
  *
  * ── Check motion (radio.tsx dot precedent, unchanged) ─────────────────
@@ -106,11 +106,11 @@ import {
   stateLayerBackground,
   withAlpha,
 } from '../../foundation/theme'
+import { SEGMENTED_BUTTON_TOKEN_DATA as data } from './token-data'
 import {
   SEGMENTED_BUTTON_TOKENS,
 
 } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
@@ -151,17 +151,11 @@ export interface SegmentedButtonProps {
 }
 
 /**
- * Typed view over the JSON data (JSON values arrive widened to string; the
- * cast documents the schema, which is ours and reviewed by tests). The COLOR
- * tables are component tokens (./segmented-button/tokens.ts) — the JSON
+ * The family's data rows, typed by ./token-data.ts's schema. The COLOR
+ * tables are component tokens (./segmented-button/tokens.ts) — the data
  * carries only sizes, shapes, behavior and motion.
  */
-interface SizeData {
-  leadingSpace: number
-  trailingSpace: number
-  iconLabelSpace: number
-}
-const SIZE = data.container as SizeData
+const SIZE = data.container
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -441,7 +435,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
   )
   const md = useMaterialTheme()
 
-  // The hub publishes ONE container geometry (40dp) at the ROOT row; the JSON
+  // The hub publishes ONE container geometry (40dp) at the ROOT row; the data
   // keeps only the Measurements-table spaces.
 
   /**

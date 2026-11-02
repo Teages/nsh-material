@@ -30,9 +30,9 @@
 
 import { expect, open, test } from 'nsh/test'
 
-import { TOP_APP_BAR_TOKENS } from '../../../src/components/top-app-bar/tokens'
+import { TOP_APP_BAR_TOKEN_DATA as barData } from '../../../src/components/top-app-bar/token-data'
 
-import barData from '../../../src/components/top-app-bar/tokens.json'
+import { TOP_APP_BAR_TOKENS } from '../../../src/components/top-app-bar/tokens'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { typeStyle } from '../../../src/foundation/theme'
@@ -318,11 +318,7 @@ test('data: top-app-bar.json keeps provenance/measurements, not row values', () 
 
   // The androidx-derived NON-token geometry stays here (every value cited);
   // the hub spacing rows are tokens now, so their JSON duplicates are gone.
-  const layout = barData.layout as {
-    titleHorizontalPadding: number
-    titleInset: number
-    titleBottomPadding: { medium: number, large: number }
-  }
+  const layout = barData.layout
   expect(layout.titleHorizontalPadding).toBe(4)
   expect(layout.titleInset).toBe(12)
   expect(layout.titleBottomPadding.medium).toBe(24)
@@ -331,7 +327,7 @@ test('data: top-app-bar.json keeps provenance/measurements, not row values', () 
   expect('smallRowHeight' in layout).toBe(false)
 
   // Scroll: the 8dp elevate threshold is the recorded engineering constant.
-  const scroll = barData.scroll as { elevateThreshold: number }
+  const scroll = barData.scroll
   expect(scroll.elevateThreshold).toBe(8)
 
   // The API mapping records the spec-forced large-height prior-build delta.
@@ -354,12 +350,7 @@ test('data: top-app-bar.json keeps provenance/measurements, not row values', () 
 })
 
 test('data: the adaptive/scroll/two-row projections are recorded', () => {
-  const adaptive = barData.adaptive as {
-    overflowIndicatorWidth: number
-    actionWidthEstimate: number
-    source: string
-    menuActionContract: string
-  }
+  const adaptive = barData.adaptive
   // The reserve-before-measure policy is androidx; the 48dp numbers are
   // the recorded engineering projection (hub a11y 48dp target).
   expect(adaptive.overflowIndicatorWidth).toBe(48)
@@ -368,13 +359,7 @@ test('data: the adaptive/scroll/two-row projections are recorded', () => {
   expect(adaptive.source).toContain('AppBarRow.kt')
   expect(adaptive.menuActionContract).toContain('onActionPress')
 
-  const behaviors = barData.scrollBehaviors as {
-    source: string
-    pinned: string
-    enterAlways: string
-    offsetContract: string
-    snapNotExposed: string
-  }
+  const behaviors = barData.scrollBehaviors
   // androidx behaviors + the nsh scroll channel (onScroll/scrollValue) and
   // the snap that nsh cannot express.
   expect(behaviors.source).toContain('PinnedScrollBehavior')
@@ -383,7 +368,7 @@ test('data: the adaptive/scroll/two-row projections are recorded', () => {
   expect(behaviors.offsetContract).toContain('onScroll')
   expect(behaviors.snapNotExposed).toContain('notExposed')
 
-  const rows = barData.customRows as { source: string, columnNotExposed: string }
+  const rows = barData.customRows
   expect(rows.source).toContain('row of chips')
   expect(rows.source).toContain('TwoRowsTopAppBar')
   expect(rows.columnNotExposed).toContain('notExposed')

@@ -42,7 +42,7 @@
  *
  * Every row listed above is a live leaf here. The rows the hub marks
  * [Deprecated]/[Deprecating]/[No longer needed] are transcribed with values
- * and reasons in ./tokens.json (`deprecated`), never applied here: the
+ * and reasons in ./token-data.ts (`deprecated`), never applied here: the
  * tick-mark generation, the label container/label-medium generation, the
  * state-layer generation, `track.elevation`, `handle.elevation`/
  * `shadow-color`, `with-overlap.handle.outline.*`, the deprecated stop
@@ -56,7 +56,7 @@
  * never reads `ActiveHandlePadding` either), `stopIndicator.trailingSpace`
  * (the end stop is inset by the track CORNER per androidx `drawTrack`),
  * `stopIndicator.colorSelected`, and the baseline geometry rows that every
- * size set overrides — are recorded under `unconsumed` in ./tokens.json
+ * size set overrides — are recorded under `unconsumed` in ./token-data.ts
  * with the reason.
  *
  * ## Value channels
@@ -79,7 +79,7 @@
  * (`defaultSliderColors`, `ThumbContent`, `drawTrack`,
  * `VerticalThumbSize`). The hub wins on conflicts; the deltas (the swapped
  * androidx tick colors, the androidx 2dp inner corner, the M-set 44dp handle
- * vs the Measurements table's 52dp) are recorded in ./tokens.json.
+ * vs the Measurements table's 52dp) are recorded in ./token-data.ts.
  */
 
 import type { TextStyle } from 'nsh'
@@ -225,7 +225,7 @@ export interface SliderDisabledTokenContract {
 
 /**
  * The CURRENT hover rows — only the width (hover.handle.color is
- * [Deprecate per NTC update], transcribed in ./tokens.json).
+ * [Deprecate per NTC update], transcribed in ./token-data.ts).
  */
 export interface SliderHoverTokenContract {
   readonly handle: { readonly width: number }
@@ -430,7 +430,7 @@ export const SLIDER_TOKENS: ComponentDefaults<SliderTokenContract> = {
     },
   },
   // The CURRENT hover row: only the width (hover.handle.color is
-  // [Deprecate per NTC update], transcribed in ./tokens.json).
+  // [Deprecate per NTC update], transcribed in ./token-data.ts).
   hover: {
     handle: { width: LENGTH.hoverHandleWidth },
   },

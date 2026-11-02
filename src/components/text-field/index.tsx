@@ -4,11 +4,11 @@
  * `comp.filledTextField.*` (md.comp.filled-text-field, 89 rows) and
  * `comp.outlinedTextField.*` (md.comp.outlined-text-field, 84 rows) — for
  * colors, opacity rows, container height/shape, icon sizes, outline widths,
- * active-indicator heights and every typography column; ./tokens.json keeps
+ * active-indicator heights and every typography column; ./token-data.ts keeps
  * only provenance, deprecated/notExposed rows and the non-token layout
  * measurements. ../button/index.tsx is the reference implementation.
  *
- * ── Where every value comes from (./text-field/tokens.ts + JSON) ───────
+ * ── Where every value comes from (./text-field/tokens.ts + data) ───────
  * - Geometry: container minHeight 56 (the hub REMOVED the fixed-height
  *   token for the dynamic variants — the note on the 56dp row — so the
  *   box grows for multi-line); corner extra-small 4dp, top-only for
@@ -55,7 +55,7 @@
  * input row. The 16 → 12px size step is a transform-scale approximation —
  * font size is not a bindable channel (animation.md); both rests land at
  * the exact token layout (8 + label 16 + input 24 + 8 = 56 idle-centered,
- * the derivation lives in the JSON's geometry.vertical).
+ * the derivation lives in the data's geometry.vertical).
  *
  * ── New capabilities (additive; Button precedents) ─────────────────────
  * - `prefix` / `suffix`: the hub's input-text.prefix/suffix color rows
@@ -67,7 +67,7 @@
  *   blocking row exists — Input.maxLength would truncate and is not set).
  * - `multiline`: the hub's growing multi-line configuration, riding the
  *   nsh Input primitive (the fixed-height text-area form has no
- *   transcribed rows — recorded in the JSON's notExposed).
+ *   transcribed rows — recorded in the data's notExposed).
  * - `leadingIcon`/`trailingIcon` widen to accept an icon NAME (rendered
  *   at the 24dp token in the resolver's per-state colors — the spec-true
  *   path) or a JSX element (the legacy contract: caller owns size/color).
@@ -122,12 +122,12 @@
  *
  * ── Deviations from the token data (framework limits, recorded) ────────
  * - The error "alert" announcement (androidx defaultErrorSemantics) has
- *   no nsh accessibilityState channel — recorded gap (JSON
+ *   no nsh accessibilityState channel — recorded gap (data
  *   notExposed.errorLiveAnnouncement); callers put the error message in
  *   `supportingText` per the hub's labeling rules.
  * - The gap sweep anchors at its leading edge while opening (androidx
  *   clips statically; material-web animates the notch with the label —
- *   JSON notExposed.borderNotch.residualDelta).
+ *   data notExposed.borderNotch.residualDelta).
  * - Caret color IS applied: the hub's caret.color (primary; error.focus →
  *   error) rides the Input's selectionColor channel.
  * - The stroke WIDTH change (1↔3dp) re-records rather than animating
@@ -161,6 +161,7 @@ import {
   stateLayerBackground,
   withAlpha,
 } from '../../foundation/theme'
+import { TEXT_FIELD_TOKEN_DATA as data } from './token-data'
 import {
   FILLED_TEXT_FIELD_TOKEN_NAME,
   FILLED_TEXT_FIELD_TOKENS,
@@ -169,12 +170,11 @@ import {
   OUTLINED_TEXT_FIELD_TOKENS,
 
 } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
 /**
- * The Color tables moved to ./text-field/tokens.ts; the JSON keeps only
+ * The Color tables moved to ./text-field/tokens.ts; the data keeps only
  * the geometry/behavior/motion columns.
  */
 
@@ -358,8 +358,7 @@ export interface TextFieldProps {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
- * Typed views over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests).
+ * The family's data rows, typed by ./token-data.ts's schema.
  * ═══════════════════════════════════════════════════════════════════════ */
 
 interface FieldGeometry {
@@ -614,7 +613,7 @@ export function textFieldColors(
       // The hub publishes only the enabled placeholder row; it carries.
       placeholder: t.inputText.placeholder.color(),
       // No disabled prefix/suffix rows exist — the disabled input-text pair
-      // is the recorded borrow (./tokens.json notExposed.disabledPrefixSuffix).
+      // is the recorded borrow (./token-data.ts notExposed.disabledPrefixSuffix).
       prefix: disabled
         ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
         : t.inputText.prefix.color(),
@@ -721,7 +720,7 @@ export function textFieldColors(
     // The hub publishes only the enabled placeholder row; it carries.
     placeholder: t.inputText.placeholder.color(),
     // No disabled prefix/suffix rows exist — the disabled input-text pair is
-    // the recorded borrow (./tokens.json notExposed.disabledPrefixSuffix).
+    // the recorded borrow (./token-data.ts notExposed.disabledPrefixSuffix).
     prefix: disabled
       ? withAlpha(t.disabled.inputText.color(), t.disabled.inputText.opacity())
       : t.inputText.prefix.color(),
@@ -867,7 +866,7 @@ export function TextField(props: TextFieldProps) {
   // animation continues the value's velocity (animation.md), so rapid
   // focus/blur taps reverse mid-flight; SPRING_FAST_EFFECTS is the
   // standard-scheme fast spring ./motion reserves for brief indicator
-  // moves (the hub sets define no motion rows — JSON motion.labelFloat).
+  // moves (the hub sets define no motion rows — data motion.labelFloat).
   // Skipped entirely without a label: t then never leaves 0, so every
   // binding below rests at its idle value and the row keeps the
   // label-less layout.
@@ -882,7 +881,7 @@ export function TextField(props: TextFieldProps) {
   // Idle → floating: the label starts +12px down (centered in the 56dp
   // box) and rises to STRADDLE the border line: −16 puts its body-small
   // line (16) centered on the top edge (−8..8), inside the notch the
-  // canvas cuts for it (the JSON's geometry rows carry both shifts and
+  // canvas cuts for it (the data's geometry rows carry both shifts and
   // their derivations), scaling from the idle body-large size down to
   // the floated body-small size (an approximation in kind of the
   // font-size step — exact at both rests), opacity 0 → 1.

@@ -2,7 +2,7 @@
  * MD3 Expressive floating toolbar for nsh, rebuilt on the token-data
  * architecture (L1 the SHARED toolbar token tree
  * ../docked-toolbar/tokens.ts, re-exported by ./floating-toolbar/tokens.ts,
- * plus the non-token ./tokens.json + sys.json → L2
+ * plus the non-token ./token-data.ts + sys.json → L2
  * ../../foundation/theme.ts → this renderer; ../button-group/index.tsx is the
  * closest anchor — the same one-LayoutAnimation machinery and per-item press
  * hosts, ../button/index.tsx the reference implementation).
@@ -31,7 +31,7 @@
  * - `item.labelText.*` (HOUSE EXTENSION): the expanded labels' five typography
  *   columns + the derived `type` aggregate.
  *
- * Rows NOT read here are documented in the owner's JSON (external positioning
+ * Rows NOT read here are documented in the owner's data (external positioning
  * spaces, the caller-Fab rows); the hub's retired `floating.{standard,vibrant}.*`
  * duplicates and `floating.container.height` are not published.
  *
@@ -60,7 +60,7 @@
  *   `floating.vertical.container.width` (64dp), `floating.container.
  *   leadingSpace`/`trailingSpace` (8/8), `betweenSpace` (4), `shape`
  *   (corner.full) and `elevation` (level3). androidx's symmetric
- *   ContentPadding 8dp (top/bottom) and the 48dp item cell are the JSON
+ *   ContentPadding 8dp (top/bottom) and the 48dp item cell are the data
  *   measurements.
  * - Items: 24dp icons in 48dp pills (androidx ContentPadding kdoc: 24dp
  *   icons in IconButtons meeting the 48dp minimum touch target; hub
@@ -68,7 +68,7 @@
  *   guidelines: no square icon buttons in floating toolbars → corner-
  *   full pills). Expanded labeled metrics (8dp icon-label gap and side
  *   padding, vertical stack gap 4) are hub-silent house projections
- *   recorded in the JSON.
+ *   recorded in the data.
  * - Colors: the standard set's rows in the shared token tree — unselected
  *   content on-surface-variant over the surface-container fill, selected
  *   content on-secondary-container over secondary-container, disabled
@@ -84,7 +84,7 @@
  *   delete phases fade the labels (androidx's enter/exit transitions
  *   slide the slots; the LayoutAnimation knob expresses appear/disappear
  *   as an opacity phase). scrollBehavior/exit directions and the FAB
- *   slot stay notExposed (JSON) — `expanded` is the single control.
+ *   slot stay notExposed (data) — `expanded` is the single control.
  *
  * ── Single press-feedback strategy (Button/SegmentedButton precedent) ─
  * EACH ITEM is its own press host: Android draws the native
@@ -108,7 +108,7 @@
  * for the row's lifetime); the controlled `expanded` flip is watched in
  * an `effect`, which re-runs on prop changes.
  *
- * EVIDENCE BOUNDARY: the JSON + resolver pins here verify the DATA and
+ * EVIDENCE BOUNDARY: the data + resolver pins here verify the DATA and
  * the resolver; rendered container pixels and the animated frames are
  * the CDP runtime wave's job.
  */
@@ -117,7 +117,6 @@ import type { Bounds, JSX } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/component-tokens'
 import type { IconName } from '../../foundation/icon'
 
-import type { SpringToken } from '../../foundation/theme'
 import type {
   FloatingToolbarIcon,
   FloatingToolbarItem,
@@ -136,13 +135,13 @@ import {
   springTransition,
 } from '../../foundation/theme'
 import { Menu, MenuItem } from '../menu'
+import { FLOATING_TOOLBAR_TOKEN_DATA as data } from './token-data'
 import {
   resolveToolbarItemColors,
   TOOLBAR_TOKEN_NAME,
   TOOLBAR_TOKENS,
 
 } from './tokens'
-import data from './tokens.json'
 
 export type {
   FloatingToolbarIcon,
@@ -246,42 +245,30 @@ export function floatingToolbarOverflowCapacity(input: {
 }
 
 /**
- * Typed views over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests).
+ * The family's data rows, typed by ./token-data.ts's schema.
  */
 /**
- * Non-token measurements (androidx/house projections; see ./tokens.json).
+ * Non-token measurements (androidx/house projections; see ./token-data.ts).
  * The hub's own geometry rows are component tokens in ./tokens.ts.
  */
-interface ContainerData {
-  contentPadding: number
-}
-interface ItemsData {
-  iconSize: number
-  cell: number
-  shape: 'full'
-  expandedIconLabelSpace: number
-  expandedPadding: number
-  expandedStackSpace: number
-}
-const CONTAINER = data.measurements as ContainerData
-const ITEMS = (data.measurements as { items: ItemsData }).items
+const CONTAINER = data.measurements
+const ITEMS = data.measurements.items
 
 /**
- * The expand-morph spring projection (the JSON's motion.expandMorph):
+ * The expand-morph spring projection (the data's motion.expandMorph):
  * ONE LayoutAnimation config — AnimatedValue cannot bind width/height,
  * and LayoutAnimation expresses springs as a damping fraction + duration
- * (see the JSON's appliedNote). Read from the data so the renderer and
+ * (see the data's appliedNote). Read from the data so the renderer and
  * the tests share one source.
  */
-const MORPH_SPRING_DAMPING = data.motion.expandMorph.springDamping as number
-const MORPH_SPRING_DURATION = data.motion.expandMorph.springDurationMs as number
-const MORPH_SPRING_TOKEN = data.motion.expandMorph.spring as SpringToken
+const MORPH_SPRING_DAMPING = data.motion.expandMorph.springDamping
+const MORPH_SPRING_DURATION = data.motion.expandMorph.springDurationMs
+const MORPH_SPRING_TOKEN = data.motion.expandMorph.spring
 
 /**
  * The one config for both directions of the collapsed↔expanded morph:
  * frames spring (update), entering/leaving labels fade (create/delete —
- * the JSON's labelFade property "opacity").
+ * the data's labelFade property "opacity").
  */
 const EXPAND_LAYOUT_SPRING: import('nsh').LayoutAnimationConfig = {
   duration: MORPH_SPRING_DURATION,
@@ -479,7 +466,7 @@ function FloatingToolbarRow(props: {
           minHeight: ITEMS.cell,
           minWidth: ITEMS.cell,
           // Expanded labeled metrics (hub-silent projections, recorded in
-          // the JSON): 8dp side padding + 8dp icon-label gap inline / 4dp
+          // the data): 8dp side padding + 8dp icon-label gap inline / 4dp
           // under the icon.
           paddingLeft: props.horiz() && showLabel()
             ? ITEMS.expandedPadding
@@ -679,7 +666,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       // md.comp.toolbar.floating.container.between-space.
       betweenSpace: tokens.floating.container.betweenSpace(),
       // androidx's symmetric ContentPadding measurement (the hub publishes
-      // only the leading/trailing rows; see ./tokens.json measurements).
+      // only the leading/trailing rows; see ./token-data.ts measurements).
       padding: CONTAINER.contentPadding,
     })
   const visibleCount = () => (mode() === 'menu'

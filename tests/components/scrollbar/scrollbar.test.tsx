@@ -9,11 +9,11 @@
 import { expect, open, test } from 'nsh/test'
 
 import { scrollbarThumbGeometry } from '../../../src/components/scrollbar/index'
+import { SCROLLBAR_TOKEN_DATA as barData } from '../../../src/components/scrollbar/token-data'
 import {
   SCROLLBAR_TOKEN_NAME,
   SCROLLBAR_TOKENS,
 } from '../../../src/components/scrollbar/tokens'
-import barData from '../../../src/components/scrollbar/tokens.json'
 import { BASELINE_COLOR, withAlpha } from '../../../src/foundation/theme'
 
 /** A "x,y wxh" frame caption (a real onLayout frame, not a resolver value). */
@@ -122,15 +122,7 @@ test('scrollbar geometry: horizontal orientation puts the track at the bottom ed
 })
 
 test('data pins: the androidx NonInteractiveScrollbarDefaults rows', () => {
-  const d = barData as {
-    thickness: number
-    thumbMinLength: number
-    thumbMaxLengthFraction: number
-    mainAxisInset: number
-    crossAxisInset: number
-    fadeDurationMillis: number
-    fadeDelayMillis: number
-  }
+  const d = barData
   expect(d.thickness).toBe(4)
   expect(d.thumbMinLength).toBe(24)
   expect(d.thumbMaxLengthFraction).toBe(0.9)

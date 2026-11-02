@@ -23,7 +23,7 @@
  * hub-DEPRECATED and deliberately NOT published — "Deprecated as part of the
  * update from opacity based surfaces to tonal surfaces. Surfaces no longer use
  * surface-tint layers for tinting, please use the desired surface role
- * directly as the container color." It is recorded in ./tokens.json's
+ * directly as the container color." It is recorded in ./token-data.ts's
  * `notExposed.surfaceTintLayer`, not turned into a dead leaf.
  *
  * ## Where the tables come from
@@ -32,7 +32,7 @@
  * (md.comp.rich-tooltip, 35 rows, lastmod 2026-01-30), cross-checked against
  * androidx material3 `tokens/RichTooltipTokens.kt` (VERSION v0_210, snapshot
  * fee45fa42) + `Tooltip.kt` `RichTooltipColors`. The hub wins on conflicts;
- * deltas are recorded here and in ./tokens.json, never silently merged.
+ * deltas are recorded here and in ./token-data.ts, never silently merged.
  *
  * - **container**: `…container.color` = `md.sys.color.surface-container` =
  *   androidx `RichTooltipTokens.ContainerColor SurfaceContainer` (agree);
@@ -44,7 +44,7 @@
  *   35-role baseline scheme (neutral tone 0, #000000, the rgb the elevation
  *   strings bake in). The leaf references it and the component RE-TINTS the
  *   elevation's baked layers from it through theme `shadowWithColor` (exactly
- *   the md.comp.snackbar pattern). Recorded in ./tokens.json
+ *   the md.comp.snackbar pattern). Recorded in ./token-data.ts
  *   `naming.fallbacks`.
  * - **subhead / supporting-text / action label type rows** =
  *   `md.sys.typescale.{title-small,body-medium,label-large}` = androidx

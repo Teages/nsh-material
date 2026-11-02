@@ -9,7 +9,7 @@
  * ListItemDefaults.kt / ListTokens.kt. Every hub ROW (colors, spacing,
  * heights, shapes, both icon sizes and all four text TYPOGRAPHY rows) is a
  * component token in ./tokens.ts under the hub's own name (`md.comp.list.*` →
- * `comp.list.*`); ./tokens.json keeps the provenance, the androidx deltas,
+ * `comp.list.*`); ./token-data.ts keeps the provenance, the androidx deltas,
  * the non-token renderer decisions and the transcribed-not-applied rows.
  *
  * ── Anatomy (hub token rows) ───────────────────────────────────────────
@@ -38,7 +38,7 @@
  * leadingIcon|trailingIcon.{color,opacity}` pairs; no whole-row opacity); a
  * SELECTED disabled row paints the translucent on-surface @0.38 container
  * (hub row; androidx's default keeps the plain surface — delta recorded in
- * ./tokens.json).
+ * ./token-data.ts).
  *
  * ── Interaction rows ──────────────────────────────────────────────────
  * A pressable row tracks hover/focus/pressed and resolves that state's own
@@ -46,7 +46,7 @@
  * override of e.g. `listItem.selected.hover.leadingIcon.color` reaches the
  * exact Icon that state paints. The interaction content follows the hub
  * verbatim — including the selected hover/focus/pressed icons reading
- * on-surface (recorded as an androidxDelta in ./tokens.json).
+ * on-surface (recorded as an androidxDelta in ./token-data.ts).
  *
  * ── Press feedback (single ripple strategy, ./ripple header) ───────────
  * Only rows with `onPress` are press hosts (androidx's standard ListItem has
@@ -65,7 +65,7 @@
  * `expanded.list-item.container.color` group fill (all in ./tokens.ts);
  * children reveal/collapse under one LayoutAnimation spring (the fab
  * expandMorph projection — Animated cannot bind height; the spring itself is
- * a renderer decision in ./tokens.json). The header reports
+ * a renderer decision in ./token-data.ts). The header reports
  * accessibilityState.expanded via ListItem's additive `expanded` prop.
  *
  * ── Long press (foundation gestures, no component token set) ──────────
@@ -86,7 +86,7 @@
  * enableDismissFromStartToEnd/EndToStart params — springs the row off on
  * defaultSpatial (the drawer's navigation-grade settle) and reports
  * onDismiss when it lands; anything less springs back.
- * Values + sources in ./tokens.json §dismiss.
+ * Values + sources in ./token-data.ts §dismiss.
  *
  * ── Compatibility ──────────────────────────────────────────────────────
  * The public API is a backward-compatible superset of the pre-rebuild one
@@ -127,8 +127,8 @@ import {
   springTransition,
   withAlpha,
 } from '../../foundation/theme'
+import { LIST_TOKEN_DATA as data } from './token-data'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
@@ -222,21 +222,12 @@ export interface ListItemProps {
 }
 
 /**
- * Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). Every
+ * The family's data rows, typed by ./token-data.ts's schema. Every
  * `md.comp.list.*` ROW (colors, geometry, shapes and typography) is a
- * component token now (./tokens.ts) — the JSON carries only motion, the
+ * component token now (./tokens.ts) — the data carries only motion, the
  * renderer decisions the set is silent on and the androidx dismiss values.
  */
-interface ListData {
-  motion: { pressSpring: SpringToken }
-  expand: { chipSize: number }
-  measurements: {
-    dismiss: { positionalThreshold: number, velocityThreshold: number }
-  }
-}
-
-const D = data as ListData
+const D = data
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -840,7 +831,7 @@ export function ListItem(props: ListItemProps) {
 }
 
 /**
- * A folder-like expandable group (md.comp.list.expand — ./tokens.json
+ * A folder-like expandable group (md.comp.list.expand — ./token-data.ts
  * §expand; hub lists guidelines §Behavior: "list items containing other
  * list items can expand and collapse in a folder-like manner"): the
  * `children` rows reveal/collapse under the header — a plain pressable
@@ -973,7 +964,7 @@ export type SwipeDismissDirection = 'startToEnd' | 'endToStart'
 
 /**
  * Swipe-to-dismiss around a row (androidx SwipeToDismissBox — no
- * md.comp.list set; ./tokens.json §dismiss): the caller's
+ * md.comp.list set; ./token-data.ts §dismiss): the caller's
  * `background` slot sits behind the row (androidx backgroundContent) and
  * a horizontal drag slides the row over it. The gesture is the slider's
  * PanResponder recipe (the repo's proven drag+press coexistence): never
@@ -1054,7 +1045,7 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
     // motion (the drawer's enter/exit spring precedent), not a press
     // shape-morph — a renderer approximation of androidx's
     // anchoredDraggable fling spring, whose parameters are not in the
-    // pinned snapshot (Nonetokens.json §dismiss.settleSpringSource).
+    // pinned snapshot (Nonetoken-data.ts §dismiss.settleSpringSource).
     void x.spring(to, {
       velocity,
       ...springConfigFrom(md, 'defaultSpatial'),

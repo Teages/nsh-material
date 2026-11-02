@@ -4,7 +4,7 @@
  * Badges render on the Chip catalog screen (`playground/fixtures/chip.tsx`,
  * the same fixture the chip suite drives) because that is where the catalog
  * shows them; this suite owns the component's own assertions and reads only
- * `./tokens.json` / `./tokens.ts` (the rows used to sit inside chip.json).
+ * `./token-data.ts` / `./tokens.ts` (the rows used to sit inside chip.json).
  *
  * EVIDENCE BOUNDARY (card.test.tsx precedent): the dot and pill containers are
  * View-drawn, so their colors ride fixture probes bound to the badge token nodes; the
@@ -13,8 +13,8 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { BADGE_TOKEN_DATA as badgeData } from '../../../src/components/badge/token-data'
 import { BADGE_TOKENS } from '../../../src/components/badge/tokens'
-import badgeData from '../../../src/components/badge/tokens.json'
 import { cornerRadius, typeStyle } from '../../../src/foundation/theme'
 
 /**
@@ -79,22 +79,7 @@ test('badge colors + typescale: the pill\'s text is a real on-error label-small 
 })
 
 test('data pins: badge rows (6dp dot / 16dp pill / 4dp padding / offsets / cap) are transcribed field-wise', () => {
-  const badge = badgeData.badge as unknown as {
-    color: { container: string, content: string }
-    type: { role: string }
-    geometry: {
-      dot: { size: number, shape: string, cornerResolved: number }
-      large: {
-        size: number
-        shape: string
-        cornerResolved: number
-        horizontalPadding: number
-        oneDigitMinWidth: number
-        maxCount: { width: number, height: number }
-      }
-      offset: { dot: { top: number, right: number }, large: { top: number, right: number } }
-    }
-  }
+  const badge = badgeData.badge
   // md.comp.badge: the color rows are token references (their resolved
   // values are asserted through the fixture probes above).
   const badgeTokens = BADGE_TOKENS as Record<string, unknown>

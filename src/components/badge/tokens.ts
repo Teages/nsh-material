@@ -41,7 +41,7 @@
  * `md.comp.badge.large.label-text.font` has no value in this repo's sys
  * snapshot: `md.sys.typescale` rows carry size / line-height / weight / tracking
  * only (no font family; the host platform's default font is used), so the
- * leaf is `null` and recorded in ./tokens.json's `naming.fallbacks`.
+ * leaf is `null` and recorded in ./token-data.ts's `naming.fallbacks`.
  *
  * Badges are non-interactive — neither the hub nor androidx defines
  * state/disabled rows — so there are no interaction groups here.
@@ -60,21 +60,13 @@ import type {
   ComponentDefaults,
   TypeColumnNodes,
 } from '../../foundation/component-tokens'
-import type { CornerToken, TypeRole } from '../../foundation/theme'
+import type { CornerToken } from '../../foundation/theme'
 import { derive, textStyleFromColumns } from '../../foundation/component-tokens'
 import { typeStyleFrom } from '../../foundation/theme'
-import data from './tokens.json'
+import { BADGE_TOKEN_DATA as data } from './token-data'
 
-/** The badge rows of the shared JSON (geometry + the legacy notes). */
-interface BadgeData {
-  type: { role: TypeRole }
-  geometry: {
-    dot: { size: number, shape: CornerToken }
-    large: { size: number, shape: CornerToken }
-  }
-}
-
-const BADGE = (data as { badge: BadgeData }).badge
+/** The badge rows of the shared data (geometry + the legacy notes). */
+const BADGE = data.badge
 
 /**
  * The hub's `large.label-text.*` rows, each addressable on its own plus the
@@ -91,14 +83,17 @@ export interface BadgeLabelTextTokenContract {
   type: TextStyle
 }
 
+/** A corner row that may also be the pill alias (`corner.full`). */
+type BadgeCorner = CornerToken | 'full'
+
 /** `md.comp.badge.*` — the Badge's PUBLIC value contract. */
 export interface BadgeTokenContract {
   color: AnimatedColor
-  shape: CornerToken
+  shape: BadgeCorner
   size: number
   large: {
     color: AnimatedColor
-    shape: CornerToken
+    shape: BadgeCorner
     size: number
     labelText: BadgeLabelTextTokenContract
   }

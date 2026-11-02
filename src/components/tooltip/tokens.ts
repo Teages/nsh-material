@@ -23,12 +23,12 @@
  * exact TextStyle the renderer hands the pill's Text, and a direct override of
  * `supportingText.type` still wins (the assignment replaces the derived leaf).
  *
- * `container.shape` moved here from ./tokens.json (the spec row is
+ * `container.shape` moved here from ./token-data.ts (the spec row is
  * `md.sys.shape.corner.extra-small` → the `extraSmall` corner leaf), so the
  * pill's corner is overridable like every other dimension the hub publishes.
  * The measurements the hub does NOT publish as tokens (the 24dp container
  * height, the 8/4 padding, androidx's 40dp min width and recorded 200dp
- * max-width) stay design data in ./tokens.json.
+ * max-width) stay design data in ./token-data.ts.
  *
  * ## Where the tables come from
  *
@@ -49,14 +49,14 @@
  *   `PlainTooltipTokens.SupportingTextFont BodySmall` (agree).
  *
  * There is NO color delta between the hub and androidx for the plain set — the
- * only plain divergences in the JSON are non-token (`plainMaxWidth` recorded
+ * only plain divergences in the data are non-token (`plainMaxWidth` recorded
  * not applied, the caret androidx-only). The pre-rebuild inverse palette is the
  * current set on both sides, so it is not a legacy delta here.
  *
  * `md.comp.plain-tooltip.supporting-text.font` has no value in this repo's sys
  * snapshot: `md.sys.typescale` rows carry size / line-height / weight / tracking
  * only (no font family; the host platform's default font is used), so the leaf
- * is `null` and recorded in ./tokens.json's `naming.fallbacks`.
+ * is `null` and recorded in ./token-data.ts's `naming.fallbacks`.
  *
  * ## Leaf contracts
  *

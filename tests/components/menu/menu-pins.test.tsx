@@ -25,8 +25,8 @@
 import { expect, open, test } from 'nsh/test'
 
 import { filterMenuOptions, menuMaxHeight } from '../../../src/components/menu/index'
+import { MENU_TOKEN_DATA as menuData } from '../../../src/components/menu/token-data'
 import { MENU_TOKEN_NAME, MENU_TOKENS } from '../../../src/components/menu/tokens'
-import menuData from '../../../src/components/menu/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 
@@ -113,31 +113,13 @@ test('appearance: dark scheme re-resolves the reactive probes and real spans', a
   expect(app.spanStyle('id:mx-sort-rename >> text:Rename').color).toBe(DARK.onSurface)
 })
 
-test('data pins: the menu.json measurements that are NOT token rows (field-wise)', async () => {
-  const DATA = menuData as {
-    container: {
-      elevation?: string
-      shape?: string
-      minWidth: number
-      maxWidth: number
-      verticalPadding: number
-      anchorGap: number
-    }
-    item: {
-      height?: number
-      horizontalPadding: number
-      betweenSpace: number
-      iconSize?: number
-      label?: { typeRole: string }
-      trailingText?: { typeRole: string }
-    }
-    divider: { height?: number, verticalPadding: number, horizontalInset: number }
-  }
+test('data pins: the menu token-data measurements that are NOT token rows (field-wise)', async () => {
+  const DATA = menuData
   // Container: the measurement table's width pair + the androidx-agreed
   // content padding and the legacy anchor gap. Elevation/shape/color are
   // TOKENS now (comp.menu.container.*), so the JSON must not restate them.
-  expect(DATA.container.elevation).toBe(undefined)
-  expect(DATA.container.shape).toBe(undefined)
+  expect('elevation' in DATA.container).toBe(false)
+  expect('shape' in DATA.container).toBe(false)
   expect(DATA.container.minWidth).toBe(112)
   expect(DATA.container.maxWidth).toBe(280)
   expect(DATA.container.verticalPadding).toBe(8)
@@ -149,11 +131,11 @@ test('data pins: the menu.json measurements that are NOT token rows (field-wise)
   expect(DATA.item.horizontalPadding).toBe(12)
   expect(DATA.item.betweenSpace).toBe(12)
   expect(DATA.item.iconSize).toBe(24)
-  expect((DATA.item as any).label).toBe(undefined)
-  expect((DATA.item as any).trailingText).toBe(undefined)
+  expect('label' in DATA.item).toBe(false)
+  expect('trailingText' in DATA.item).toBe(false)
   // Divider: the 8dp padding + 12dp inset measurements; colour and
   // thickness are the standalone comp.divider.* leaves.
-  expect(DATA.divider.height).toBe(undefined)
+  expect('height' in DATA.divider).toBe(false)
   expect(DATA.divider.verticalPadding).toBe(8)
   expect(DATA.divider.horizontalInset).toBe(12)
 })
@@ -344,25 +326,15 @@ const FRUIT = [
 ]
 
 test('menu data pins: submenu indicator, androidx height cap and the scroll rule', async () => {
-  const DATA = menuData as {
-    submenu: {
-      indicator: { icon: string, size?: number }
-      side: string
-      offset: number
-      shape?: string
-    }
-    containerMaxHeight: { verticalMargin: number }
-    scrollable: { scrollbar: boolean, gapsInScrollable: boolean }
-    provenance: { fields: string }
-  }
+  const DATA = menuData
   // md.comp.menu.cascading-menu-indicator.icon.* are TOKENS now (color+size,
   // pinned in the token test); the JSON keeps only the glyph NAME (not a hub
   // row) and the guidelines' side/no-overlap placement.
-  expect(DATA.submenu.indicator.size).toBe(undefined)
+  expect('size' in DATA.submenu.indicator).toBe(false)
   expect(DATA.submenu.indicator.icon).toBe('arrow-forward')
   expect(DATA.submenu.side).toBe('right')
   expect(DATA.submenu.offset).toBe(0)
-  expect(DATA.submenu.shape).toBe(undefined)
+  expect('shape' in DATA.submenu).toBe(false)
   // The field forms read the TEXT FIELD family's rows instead of an invented
   // comp.menu.autocomplete.* group.
   expect(DATA.provenance.fields).toContain('md.comp.text-field.outlined.rest')

@@ -29,7 +29,7 @@
  *   disabled.container.{elevation,opacity,color}
  *
  * (25 of the hub's 27 rows — the two rows NOT defined here are recorded in
- * ./tokens.json `notExposed`: `container.shadow-color` references
+ * ./token-data.ts `notExposed`: `container.shadow-color` references
  * `md.sys.color.shadow` (now a real role, neutral tone 0; the item's shadow
  * follows the tinted md.sys.elevation row, but no separate per-item leaf is
  * exposed) and `container.surface-tint-layer.color` is the hub's own
@@ -38,8 +38,8 @@
  * The measurement tables (leading/trailing/vertical padding, item spacing,
  * small-item 40–56dp clamp, dynamic large/medium widths, the 9:16…16:9
  * multi-aspect band, the Show all 4dp padding) are NOT token rows and stay in
- * ./tokens.json. The item's 28dp corner is the `container.shape` TOKEN row
- * (`md.sys.shape.corner.extraLarge` = 28), so the JSON no longer duplicates a
+ * ./token-data.ts. The item's 28dp corner is the `container.shape` TOKEN row
+ * (`md.sys.shape.corner.extraLarge` = 28), so the data no longer duplicates a
  * numeric corner.
  *
  * ## Where the rows come from
@@ -49,7 +49,7 @@
  * snapshot vendors `carousel/Carousel.kt` (the geometry constants) but NOT
  * `tokens/CarouselItemTokens.kt`, so the per-row androidx cross-check is
  * UNVERIFIED; the hub table is authoritative and the androidx geometry deltas
- * are recorded here and in ./tokens.json:
+ * are recorded here and in ./token-data.ts:
  *
  * - **container**: `surface` @ `md.sys.elevation.level0` @
  *   `md.sys.shape.corner.extraLarge` (28dp — the measurement tables' "Item

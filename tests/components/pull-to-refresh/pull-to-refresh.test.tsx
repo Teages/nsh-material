@@ -10,11 +10,11 @@
 import { expect, open, test } from 'nsh/test'
 
 import { pullRefreshProgress, pullRefreshScale } from '../../../src/components/pull-to-refresh/index'
+import { PULL_TO_REFRESH_TOKEN_DATA as refreshData } from '../../../src/components/pull-to-refresh/token-data'
 import {
   PULL_TO_REFRESH_TOKEN_NAME,
   PULL_TO_REFRESH_TOKENS,
 } from '../../../src/components/pull-to-refresh/tokens'
-import refreshData from '../../../src/components/pull-to-refresh/tokens.json'
 
 test('pull to refresh: progress and the convenience scale clamp at the threshold', () => {
   expect(pullRefreshProgress(0, 80)).toBe(0)
@@ -30,7 +30,7 @@ test('pull to refresh: progress and the convenience scale clamp at the threshold
 })
 
 test('data pins: the androidx PositionalThreshold/IndicatorMaxDistance rows', () => {
-  const d = refreshData as { threshold: number, indicatorMaxDistance: number }
+  const d = refreshData
   expect(d.threshold).toBe(80)
   expect(d.indicatorMaxDistance).toBe(80)
 })
@@ -121,9 +121,7 @@ test('token definitions: the threshold is an addressable comp.pullToRefresh row;
   ).toBe(80)
   // The androidx indicator chrome has no consumer in this wrapper and is
   // recorded (not published as dead tokens).
-  const d = refreshData as {
-    notExposed: { indicatorMaxDistance: string, indicatorChrome: string }
-  }
+  const d = refreshData
   expect(d.notExposed.indicatorMaxDistance).toContain('IndicatorMaxDistance')
   expect(d.notExposed.indicatorChrome).toContain('CircleShape')
 })

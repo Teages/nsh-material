@@ -1,13 +1,13 @@
 /**
  * MD3 switch for nsh, rebuilt on the token-data architecture
- * (L1 component tokens ./tokens.ts + ./tokens.json's
+ * (L1 component tokens ./tokens.ts + ./token-data.ts's
  * non-color columns + sys.json → L2 ../../foundation/theme.ts → this renderer).
  * The hub's md.comp.switch set is the authoritative data (ONE set, 78
  * tokens — the hub ships no alternative switch forms); androidx Switch.kt
  * supplies the behavior evidence the hub tables leave silent (handle
  * offsets/travel, the press snap vs toggle springs). Every color deviation
  * is cited in ./tokens.ts and the geometry/motion ones in
- * ./tokens.json.
+ * ./token-data.ts.
  *
  * ── Where every value comes from ───────────────────────────────────────
  * - Track 52×32, corner full, 2dp outline (unselected only — the set has
@@ -46,7 +46,7 @@
  * android.ripple at the pressed state-layer color/alpha, the ported
  * ./ripple ink elsewhere, clipped by the track's own rounded frame
  * (overflow hidden). NO state-layer overlay children; hover/focus are the
- * flat blends above. Deviations recorded in the JSON's stateLayer.applied:
+ * flat blends above. Deviations recorded in the data's stateLayer.applied:
  * the official 40dp circle (androidx: an UNBOUNDED 40dp circle centered on
  * the thumb) is rendered host-frame-clipped (52×32) — neither official
  * shape is expressible through the view-bounded ripple/ink.
@@ -101,8 +101,8 @@ import {
   springTransition,
   withAlpha,
 } from '../../foundation/theme'
+import { SWITCH_TOKEN_DATA as switchData } from './token-data'
 import { SWITCH_TOKENS } from './tokens'
-import switchData from './tokens.json'
 
 export * from './tokens'
 
@@ -142,25 +142,11 @@ export interface SwitchProps {
 }
 
 /**
- * Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). The
- * COLOR sets are component tokens now (./tokens.ts) — the JSON
+ * The family's data rows, typed by ./token-data.ts's schema. The
+ * COLOR sets are component tokens now (./tokens.ts) — the data
  * carries only geometry and behavior.
  */
-interface SwitchTokenData {
-  track: { width: number, height: number, outlineWidth: number, shape: 'full' }
-  handle: {
-    unselected: number
-    selected: number
-    withIcon: number
-    pressed: number
-    checkedOffsetFromStart: number
-  }
-  icon: { size: number }
-  behavior: { minTouchTarget: number }
-}
-
-const DATA = switchData as SwitchTokenData
+const DATA = switchData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the

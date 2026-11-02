@@ -1,7 +1,7 @@
 /**
  * MD3 navigation bar for nsh — the bottom destination switcher of phone
  * layouts, rebuilt on the token-data architecture (L1
- * ./navigation-bar/tokens.ts + ./tokens.json + sys.json → L2
+ * ./navigation-bar/tokens.ts + ./token-data.ts + sys.json → L2
  * ../../foundation/theme.ts → this renderer). The hub marks the old BASELINE bar (80dp, 64×32 pill,
  * on-surface active label — what the pre-rebuild build rendered)
  * "not recommended": this build applies the FLEXIBLE md.comp.nav-bar.*
@@ -15,7 +15,7 @@
  * ── Short-bar axes (androidx ShortNavigationBar, expressive) ───────────
  * The flexible bar IS the Expressive "short" bar (hub specs: the flexible
  * nav bar "is shorter and supports horizontal navigation items"; the
- * 80dp baseline it replaced lives in the JSON's deprecated block, and
+ * 80dp baseline it replaced lives in the data's deprecated block, and
  * androidx ShortNavigationBar passes the same ContainerHeight = 64dp).
  * The androidx component exposes two knobs, adopted by name:
  * - `arrangement` "equalWeight" | "centered" (ShortNavigationBarArrangement;
@@ -80,7 +80,7 @@
  * (overflow:hidden). Hover/focus are flat state-layer blends on the cell
  * on every platform. androidx bounds the ripple to the indicator pill
  * (MappedInteractionSource coordinate remap) — not expressible here;
- * recorded as an androidxDelta in the JSON (behavior.rippleBounds).
+ * recorded as an androidxDelta in the data (behavior.rippleBounds).
  *
  * ── Badge slot ─────────────────────────────────────────────────────────
  * An item's `badge` element (typically a standalone `<Badge …/>` from
@@ -452,7 +452,7 @@ function NavigationBarItemCell(props: {
           ? 0
           : verticalPill().iconLabelSpace,
         // The cell clips its own pressed ink (the host-frame ripple bound,
-        // JSON behavior.rippleBounds).
+        // data behavior.rippleBounds).
         overflow: 'hidden',
       }}
       hoverStyle={{ backgroundColor: colors().hoverBackground }}

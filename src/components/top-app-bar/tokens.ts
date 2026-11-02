@@ -16,7 +16,7 @@
  * The legacy API's `size` prop maps onto these sets unchanged: `small` → the
  * small set, `medium` → medium-flexible, `large` → large-flexible. The BASELINE
  * `md.comp.app-bar.medium` / `.large` sets are marked "consider using the
- * flexible set instead" and stay transcribed-not-applied in ./tokens.json's
+ * flexible set instead" and stay transcribed-not-applied in ./token-data.ts's
  * git history (androidx AppBarMediumTokens / AppBarLargeTokens).
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
@@ -44,7 +44,7 @@
  *   largeFlexible.title.{font,size,lineHeight,tracking,weight,type}
  *   largeFlexible.subtitle.{font,size,lineHeight,tracking,weight,type}
  *
- * The rows NOT defined here (every one recorded in ./tokens.json):
+ * The rows NOT defined here (every one recorded in ./token-data.ts):
  *
  * - the SEARCH app bar rows of the common/small sets
  *   (`search.{container.color,onScroll.container.color,label.color,
@@ -65,7 +65,7 @@
  * `.small` + `.medium-flexible` + `.large-flexible`), cross-checked against
  * androidx material3 `AppBar.kt` + `tokens/AppBar{,Small,MediumFlexible,
  * LargeFlexible}Tokens.kt` (VERSION 14_0_0). The hub wins on conflicts; the
- * androidx deltas are recorded here and in ./tokens.json.
+ * androidx deltas are recorded here and in ./token-data.ts.
  *
  * - **container**: `surface` fill, `corner.none`, elevation `level0` at rest;
  *   `on-scroll.container.color` = `surfaceContainer` and

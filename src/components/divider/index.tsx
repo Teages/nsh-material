@@ -1,10 +1,10 @@
 /**
  * MD3 Divider for nsh, rebuilt on the token-data architecture (L1
- * ./tokens.json's divider rows + sys.json → L2 ../../foundation/theme.ts → this
+ * ./token-data.ts's divider rows + sys.json → L2 ../../foundation/theme.ts → this
  * renderer; ../button/index.tsx is the reference implementation this follows).
  * The divider's COLOR is the component token ./divider-tokens
  * (md.comp.divider.color = md.sys.color.outline-variant); thickness and
- * inset geometry stay in ./tokens.json.
+ * inset geometry stay in ./token-data.ts.
  *
  * ── Where every value comes from ───────────────────────────────────────
  * md.comp.divider is exactly TWO tokens — thickness 1dp and
@@ -54,9 +54,9 @@ import type { DividerTokenContract } from './tokens'
 
 import { View } from 'nsh'
 import { useCompTokens } from '../../foundation/component-tokens'
-import { DIVIDER_TOKENS } from './tokens'
+import { DIVIDER_TOKEN_DATA as data } from './token-data'
 
-import data from './tokens.json'
+import { DIVIDER_TOKENS } from './tokens'
 
 export * from './tokens'
 
@@ -97,18 +97,10 @@ export interface DividerProps {
 }
 
 /**
- * Typed view over the non-color JSON divider rows (the color lives in
- * ./divider-tokens).
+ * The non-token divider rows (the thickness is published as a token too, from
+ * the same data value).
  */
-/**
- * The non-token JSON rows (the thickness is published as a token too, from
- * the same JSON value).
- */
-interface DividerData {
-  inset: { start: number, middle: number }
-}
-
-const DIVIDER = data.divider as DividerData
+const DIVIDER = data.divider
 
 /**
  * The inset margins for an inset mode, straight from the hub

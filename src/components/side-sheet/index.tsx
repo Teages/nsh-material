@@ -1,12 +1,12 @@
 /**
  * MD3 side sheets for nsh, rebuilt on the token-data architecture (L1
- * component tokens ./side-sheet/tokens.ts + ./tokens.json +
+ * component tokens ./side-sheet/tokens.ts + ./token-data.ts +
  * sys.json → L2 ../../foundation/theme.ts → this renderer); button.tsx is the reference
  * layering, navigation-drawer.tsx the overlay/scrim/exit-bookkeeping
  * pattern this file follows.
  *
  * ── Where every value comes from (colors in ./side-sheet/tokens.ts,
- *    non-color data in ./tokens.json; sources cited there) ───
+ *    non-color data in ./token-data.ts; sources cited there) ───
  * - One hub set covers both variants (md.comp.sheet.side / comp.sheet.side,
  *   31 rows): standard dock = `docked.standard.container.{color,elevation}`
  *   (surface @ level0) with `docked.container.shape` (corner none); modal =
@@ -63,7 +63,7 @@
  * - RTL mirroring is a framework gap (no direction signal reaches a
  *   component — navigation-drawer precedent); the dock assumes LTR.
  * - The hub publishes no focus-indicator thickness/offset values, so
- *   keyboard focus rides the Button/IconButton focus styles (JSON
+ *   keyboard focus rides the Button/IconButton focus styles (data
  *   androidxDelta.focusIndicator).
  * - Geometry (width, paddings, corner radii) is token data asserted by
  *   the focused suite through the resolver and span probes; real bounds
@@ -78,7 +78,7 @@
 import type { JSX } from 'nsh'
 import type { IconName } from '../../foundation/icon'
 
-import type { CornerToken, TypeRole } from '../../foundation/theme'
+import type { CornerToken } from '../../foundation/theme'
 import type { SideSheetTokenContract } from './tokens'
 import { cleanup, createMotion, effect, Keyboard, keymap, Scroll, signal, Text, View } from 'nsh'
 import { useCompTokens } from '../../foundation/component-tokens'
@@ -87,9 +87,9 @@ import { MaterialThemeProvider, useMaterialTheme } from '../../foundation/materi
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from '../../foundation/motion'
 import { cornerRadius, withAlpha } from '../../foundation/theme'
 import { Button, IconButton, textActionThemeOverrides } from '../button'
-import { SIDE_SHEET_DEFAULT_WIDTH, SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS } from './tokens'
+import { SIDE_SHEET_TOKEN_DATA as data } from './token-data'
 
-import data from './tokens.json'
+import { SIDE_SHEET_DEFAULT_WIDTH, SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS } from './tokens'
 
 export * from './tokens'
 
@@ -164,27 +164,9 @@ export interface SideSheetProps {
 }
 
 /**
- * Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests).
+ * The family's data rows, typed by ./token-data.ts's schema.
  */
-interface SideSheetData {
-  container: {
-    maxWidth: number
-  }
-  headline: { spaceBelow: number }
-  icon: { size: number }
-  padding: {
-    horizontal: number
-    horizontalWithIconStart: number
-    betweenTopElements: number
-    actionsTop: number
-    actionsBottom: number
-  }
-  action: { typeRole: TypeRole, gap: number }
-  divider: { height: number }
-}
-
-const D = data as SideSheetData
+const D = data
 
 /**
  * The applied width: the requested width (default: the docked.container.width
@@ -212,7 +194,7 @@ function renderIconSlot(spec: SideSheetIcon, size: number, color: string): JSX.E
  * The physical leading-corner rounding of the trailing-edge modal dock
  * (hub: `docked.modal.container.shape` = corner.large.start = 16dp on the
  * sheet's start edge). Per-corner radii per CONVENTIONS engine ruling 4; LTR
- * assumed (JSON behavior.rtl).
+ * assumed (data behavior.rtl).
  */
 function leadingShape(
   shape: CornerToken,

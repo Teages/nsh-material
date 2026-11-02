@@ -1,7 +1,7 @@
 /**
  * MD3 progress indicators for nsh, rebuilt on the token-data architecture
  * (L1 component tokens ./tokens.ts + the motion/engineering records in
- * ./tokens.json → L2 ../../foundation/theme.ts → this renderer). Linear and
+ * ./token-data.ts → L2 ../../foundation/theme.ts → this renderer). Linear and
  * circular, flat and wavy, determinate and indeterminate — the hub's MERGED
  * md.comp.progress-indicator sets (specs.md lastmod 2026-02-27) are the
  * authoritative data; androidx ProgressIndicator.kt / WavyProgressIndicator.kt
@@ -21,7 +21,7 @@
  *   the draw reads them from the resolved token tree and passes them through
  *   the token-parameterized geometry helpers below, so a theme override
  *   reaches the canvas. The standalone pure ./geometry helpers keep their
- *   JSON defaults for the public/test surface. Defaults: linear height 4 /
+ *   data defaults for the public/test surface. Defaults: linear height 4 /
  *   wavy 10; circular size 40 / wavy 48
  *   (LEGACY CHANGE: the old 48 default was the deprecated circular set);
  *   strokes 4; stop indicator 4 (0 trailing space); the Expressive 4dp
@@ -31,7 +31,7 @@
  *   on determinate linear forms (never indeterminate/circular per the
  *   hub); drawn while the track exists, opt-out via `stopIndicator={false}`
  *   for ≥3:1 surfaces (guidelines' contrast rule; androidx draws it
- *   unconditionally — delta recorded in the JSON).
+ *   unconditionally — delta recorded in the data).
  * - Wavy defaults are the token rows: linear amplitude 3 / wavelength 40
  *   determinate, 20 indeterminate; circular amplitude 1.6 / wavelength 15
  *   (the wave count derives: waves = round(2πr / wavelength); `waves`
@@ -71,7 +71,7 @@
  *   zero-width-stroke trick is not portable to the web canvas, which
  *   ignores a `lineWidth = 0` assignment). Residue: the arc ends soften
  *   through the ~2.5-sample (≈ 12.5°) fade instead of landing crisp
- *   round caps. Recorded in the JSON (motion.wavy.
+ *   round caps. Recorded in the data (motion.wavy.
  *   circularIndeterminateTopology; the closed loop retired in place).
  * - The pre-rebuild wavy BREATHING envelope (sin² pulse) was invented and
  *   is removed: androidx indeterminate amplitude is constant.
@@ -86,7 +86,7 @@
  * EVIDENCE BOUNDARY: the headless tests read TEXT spans only and the
  * indicators render none — color assertions run through fixture probes that
  * read the bound token nodes; geometry is pinned through the exported pure
- * helpers + JSON data pins.
+ * helpers + design data pins.
  *
  * INVALID INPUT POLICY: `value` clamps into 0..1 (NaN/±Infinity report 0,
  * androidx progressBarRangeInfo semantics); the wavy geometry props take
@@ -94,7 +94,7 @@
  * (see wavyLinearGeometry / wavyRingGeometry below). The hard circular
  * size clamp stays [12, 400] so escape-hatch uses keep working (Button's
  * 18dp in-button spinner); the hub's 24..240 range is placement guidance
- * (recorded in the JSON's behavior.circularSizeRange).
+ * (recorded in the data's behavior.circularSizeRange).
  *
  * Reactivity note: nsh re-evaluates JSX EXPRESSIONS, not component bodies
  * — every prop read that may change lives in a JSX expression, the draw
@@ -1159,7 +1159,7 @@ export function wavyArcGate(progress: number, dTurns: number, fadeTurns: number)
  * globalAlpha (wavyArcGate — alpha 0 renders nothing on every engine;
  * the linear form's zero-width trick is NOT portable to the web canvas,
  * which ignores a `lineWidth = 0` assignment and leaves a hairline).
- * Residue (JSON motion.wavy.circularIndeterminateTopology): the arc ends
+ * Residue (data motion.wavy.circularIndeterminateTopology): the arc ends
  * FADE through the ~2.5-sample alpha gate instead of crisp round caps;
  * single-sample sub-paths meet in overlapping round caps (no joins,
  * sub-pixel bumps). No track unless `trackColor` is passed (then the

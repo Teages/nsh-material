@@ -7,35 +7,13 @@
  * theme layer.
  */
 
-import data from './tokens.json'
+import { CAROUSEL_TOKEN_DATA as data } from './token-data'
 
 // ---------------------------------------------------------------------------
-// Token data (typed view over ./tokens.json — the schema is ours
-// and reviewed by tests; JSON values arrive widened to string).
+// Token data — typed by ./token-data.ts's schema (no local view/cast).
 // ---------------------------------------------------------------------------
 
-interface CarouselTokenGeometry {
-  itemSpacing: { dp: number }
-  fullScreenItemSpacing: { dp: number }
-  leadingPadding: { dp: number }
-  trailingPaddingContained: { dp: number }
-  trailingPaddingUncontained: { dp: number }
-  verticalPadding: { dp: number }
-  minSmallItemWidth: { dp: number }
-  maxSmallItemWidth: { dp: number }
-  anchorSize: { dp: number }
-  mediumLargeItemDiffThreshold: { value: number }
-  preferredLargeRatio: { value: number }
-  uncontainedItemRatio: { value: number }
-  defaultItemHeight: { dp: number }
-  multiAspect: { minAspect: number, maxAspect: number }
-  showAllPadding: { dp: number }
-}
-interface CarouselTokenData {
-  geometry: CarouselTokenGeometry
-}
-
-const DATA = data as CarouselTokenData
+const DATA = data
 export const GEO = DATA.geometry
 
 /** The provider defaults (also the defaults of the exported pure helpers). */

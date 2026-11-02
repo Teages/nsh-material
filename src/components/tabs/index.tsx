@@ -1,7 +1,7 @@
 /**
  * MD3 tabs for nsh — primary and secondary tab rows, rebuilt on the
  * token-data architecture (L1 component tokens ./tokens.ts +
- * ./tokens.json's non-color columns + sys.json → L2 ../../foundation/theme.ts →
+ * ./token-data.ts's non-color columns + sys.json → L2 ../../foundation/theme.ts →
  * this renderer; ../button/index.tsx is the reference implementation this
  * follows). `Tabs` is ONE component with a
  * `variant` prop: "primary" (default) renders the hub's
@@ -9,7 +9,7 @@
  * md.comp.secondaryNavigationTab — the same split androidx drew when it
  * deprecated the merged TabRow in favor of PrimaryTabRow/SecondaryTabRow.
  * The two sets are separate override addresses (TABS_TOKEN_NAMES); every
- * hub token row is a leaf of ./tokens.ts, while ./tokens.json keeps only the
+ * hub token row is a leaf of ./tokens.ts, while ./token-data.ts keeps only the
  * non-token Measurements, the behavior records and the disabled projection
  * opacity.
  *
@@ -99,7 +99,7 @@
  * at the anatomy position: overlapping a stacked icon's top-trailing
  * corner (6dp protrusion per edge, hub §Measurements) or 4dp after an
  * inline label. `item.disabled` rejects presses and dims the content to
- * the md.sys disabled-content-opacity projection (./tokens.json's `disabled`
+ * the md.sys disabled-content-opacity projection (./token-data.ts's `disabled`
  * block — no hub/androidx rows exist).
  *
  * ── Keyboard + a11y (legacy machinery, kept) ───────────────────────────
@@ -143,6 +143,7 @@ import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { blend, withAlpha } from '../../foundation/theme'
 import { Divider } from '../divider'
+import { TABS_TOKEN_DATA as data } from './token-data'
 import {
   PRIMARY_NAVIGATION_TAB_TOKENS,
 
@@ -150,7 +151,6 @@ import {
 
   TABS_TOKEN_NAMES,
 } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
@@ -275,28 +275,12 @@ export interface TabsProps {
 export type TabInteraction = 'rest' | 'hover' | 'focus' | 'pressed'
 
 /**
- * Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests). Every
- * hub TOKEN row is a component token (./tokens.ts) — the JSON carries only
+ * The family's data rows, typed by ./token-data.ts's schema. Every
+ * hub TOKEN row is a component token (./tokens.ts) — the data carries only
  * the hub §Measurements values that are not token rows, the disabled
  * projection's opacity, the indicator motion and behavior.
  */
-interface TabsData {
-  measurement: {
-    activeIndicatorInset: number
-    activeIndicatorMinLength: number
-    horizontalTextPadding: number
-    stackedIconLabelSpace: number
-    inlineIconLabelSpace: number
-    scrollableMinTabWidth: number
-    scrollableEdgePadding: number
-    badgeInlineGap: number
-    badgeStackedOverlap: number
-  }
-  disabled: { contentOpacity: number }
-}
-
-const D = data as TabsData
+const D = data
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -509,7 +493,7 @@ export function tabColors(
     ? tokens.secondary.container.color()
     : tokens.primary.container.color()
   // The projection: the state's REST content colors at md.sys's disabled
-  // content opacity (./tokens.json's `disabled` block — the hub has no row).
+  // content opacity (./token-data.ts's `disabled` block — the hub has no row).
   const disabledOpacity = D.disabled.contentOpacity
   const hoverColor = hoverRow.stateLayer.color()
   const hoverOpacity = hoverRow.stateLayer.opacity()
@@ -941,7 +925,7 @@ export function Tabs(props: TabsProps) {
   // Slide the bar to the selected tab: its measured origin + the variant
   // geometry (inset 2dp per side for primary; full width for secondary).
   // Width snaps, position springs (androidx DefaultSpatial) — the engine
-  // constraints are recorded in the JSON's indicator.motion.
+  // constraints are recorded in the data's indicator.motion.
   effect(() => {
     const bounds = layouts()[props.value]
     if (bounds === undefined)
@@ -1104,7 +1088,7 @@ export function Tabs(props: TabsProps) {
         }}
       />
       {/* The ONE sliding indicator (see the header for the motion and the
-          fallback; geometry per variant in the JSON) — suppressed while a
+          fallback; geometry per variant in the data) — suppressed while a
           custom indicator slot is mounted (androidx: the caller's
           `indicator` replaces the default). The `-default-indicator`
           testID lets headless tests pin its presence/absence (it renders

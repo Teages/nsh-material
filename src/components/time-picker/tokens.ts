@@ -67,7 +67,7 @@
  * ## Deliberately NOT hub rows (kept here as documented extensions)
  *
  * - `surface-tint-layer.color` is [Deprecated] in BOTH hub sets and has no
- *   consumer; it stays recorded in the JSON source notes.
+ *   consumer; it stays recorded in the data source notes.
  * - `dialog.{title,supportingText,scrim}` — the family's own copies of the
  *   md.comp.dialog roles. A component token may only reference SYSTEM roles,
  *   never another component's tree, so the input dialog's wrapper row lives
@@ -76,17 +76,17 @@
  *   rows (the interface is the time-INPUT card around either surface).
  * - `timeInputField.supportingText.error` — androidx `SupportingText`
  *   switches to `colorScheme.error` while invalid; the hub publishes only
- *   the resting row (./tokens.json androidxDelta.supportingTextError).
+ *   the resting row (./token-data.ts androidxDelta.supportingTextError).
  * - `timePicker.supportingText.*` — the dial set publishes no supporting
  *   text; the dial's optional caption keeps the input-family body-small
  *   role as an explicitly documented extension.
  * - `scroll.*` — androidx `ScrollField` rows for the Expressive TimeScroll
  *   (the hub has no scroll-field page). Geometry lives here because the
- *   wheel renders it; provenance stays in ./tokens.json `timeScroll`.
+ *   wheel renders it; provenance stays in ./token-data.ts `timeScroll`.
  * - `vibrant.*` — the Expressive style. THE PINNED HUB IS SILENT: the word
  *   appears in none of its time-picker pages. Every leaf below is androidx
  *   `TimePickerDefaults.vibrantColors` / `TimeInputDefaults.vibrantColors`
- *   / `ScrollFieldDefaults` (v0_210), cited per row in ./tokens.json. Split
+ *   / `ScrollFieldDefaults` (v0_210), cited per row in ./token-data.ts. Split
  *   by set: `timePicker.vibrant.*` (dial + scroll) and
  *   `timeInput.vibrant.*` (the text fields).
  *
@@ -108,7 +108,7 @@
  * snapshot 2026-05-21 (the 99-row dial set + the 75-row input set),
  * cross-checked against androidx `TimePicker.kt` + `TimeInputTokens.kt` +
  * `TimePickerTokens.kt` (v0_210). The hub wins on conflicts; every delta
- * stays recorded in ./tokens.json `androidxDelta`.
+ * stays recorded in ./token-data.ts `androidxDelta`.
  */
 
 import type { TextStyle, ViewStyle } from 'nsh'

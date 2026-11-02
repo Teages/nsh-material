@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive radio button + radio group for nsh, rebuilt on the
  * token-data architecture (L1 component tokens ./tokens.ts +
- * ./tokens.json's non-color columns + sys.json → L2 ../../foundation/theme.ts →
+ * ./token-data.ts's non-color columns + sys.json → L2 ../../foundation/theme.ts →
  * this renderer; ../button/index.tsx is the reference implementation this
  * follows).
  *
@@ -12,7 +12,7 @@
  *   Expressive size ladder and no label tokens — the adjacent label has
  *   a COLOR rule only (on-surface, never dimming); its body-large type
  *   and the 12/8 row gaps are pre-rebuild API values recorded in the
- *   JSON's behavior block.
+ *   data's behavior block.
  * - Colors: COMPONENT TOKENS (md.comp.radio-button.*) in
  *   ./tokens.ts — selected glyph = primary in EVERY state;
  *   unselected glyph = on-surface-variant resting, darkening to
@@ -59,7 +59,6 @@
 
 import type { GestureResponderEvent } from 'nsh'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
-import type { CornerToken, TypeRole } from '../../foundation/theme'
 
 import type { RadioTokenContract } from './tokens'
 import { createAnimatedValue, effect, platform, signal, Text, View } from 'nsh'
@@ -77,34 +76,16 @@ import {
   typeStyleFrom,
   withAlpha,
 } from '../../foundation/theme'
+import { RADIO_TOKEN_DATA as data } from './token-data'
 import { RADIO_TOKENS } from './tokens'
-import data from './tokens.json'
 
 export * from './tokens'
 
 /**
- * Typed views over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests).
+ * The family's data rows, typed by ./token-data.ts's schema.
  */
-interface SizeData {
-  icon: number
-  stateLayer: number
-  target: number
-  strokeWidth: number
-  dotSize: number
-  dotRendered: number
-}
-interface BehaviorData {
-  minTouchTarget: number
-  rowHeight: number
-  labelGap: number
-  rowPadding: number
-  rowShape: CornerToken
-  labelType: TypeRole
-}
-
-const SIZES = data.size as SizeData
-const BEHAVIOR = data.behavior as BehaviorData
+const SIZES = data.size
+const BEHAVIOR = data.behavior
 
 /**
  * Android gets its pressed feedback from the native ripple (see the

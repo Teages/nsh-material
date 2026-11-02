@@ -23,8 +23,10 @@ export default antfu({
     'style/jsx-one-expression-per-line': 'off',
   },
 }, {
-  // Design-token data is hand-aligned for review, not linted as source.
-  files: ['src/foundation/tokens/*.json', 'src/components/*/tokens.json'],
+  // Foundation design data is hand-aligned for review, not linted as source.
+  // (Component design data is now src/components/*/token-data.ts, a typed TS
+  // module linted like any other source file.)
+  files: ['src/foundation/tokens/*.json'],
   rules: {
     'antfu/consistent-list-newline': 'off',
     'jsonc/key-spacing': 'off',

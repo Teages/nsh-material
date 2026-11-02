@@ -1,10 +1,10 @@
 /**
  * MD3 Expressive FAB (floating action button) for nsh, rebuilt on the
- * token-data architecture (L1 ./tokens.json + sys.json → L2
+ * token-data architecture (L1 ./token-data.ts + sys.json → L2
  * ../../foundation/theme.ts; the COLOR rows are component tokens in ./tokens.ts;
  * ../button/index.tsx is the reference implementation this follows).
  *
- * ── Where every value comes from (tokens.json cites the sources) ───────
+ * ── Where every value comes from (token-data.ts cites the sources) ───────
  * - Sizes: COMPONENT TOKENS in ./tokens.ts — `comp.fab.{container,icon}`
  *   is the hub's regular 56dp set and `comp.fab.large` the 96dp set (corner
  *   extra-large 28); the hub's deprecated 40dp small set is not published.
@@ -56,11 +56,11 @@
  *   medium and the NEW plain primary/secondary/tertiary color styles have
  *   no API slot (the legacy names own "medium" and
  *   "primary/secondary/tertiary"); their token sets are transcribed in
- *   tokens.json (notExposed) for the data migration.
+ *   token-data.ts (notExposed) for the data migration.
  * - The previous build applied elevation level 1 to the whole surface
  *   colorway; the hub's surface container.elevation is level 3 (level 1
  *   is the OPTIONAL lowered variant, not exposed) — the hub value is
- *   applied, delta recorded in tokens.json.
+ *   applied, delta recorded in token-data.ts.
  * - The hover L3→L4 elevation bump animates as a CSS box-shadow
  *   transition approximating the fast.effects spring (springTransition,
  *   ../../foundation/theme.ts documents the math).
@@ -70,7 +70,7 @@
  *   "Unlike standard FABs, extended FABs don't require an icon";
  *   anatomy "Icon (optional)") — a label with no icon hugs the 16/16
  *   leading/trailing space (the icon-label gap exists only between an
- *   icon and a label). tokens.json behavior.extendedAnatomy records the
+ *   icon and a label). token-data.ts behavior.extendedAnatomy records the
  *   rule (and its inverse: no icon without a label).
  * - `expanded` (androidx's controlled ExtendedFloatingActionButton
  *   boolean) animates the icon-only ↔ labeled states: expanded shows
@@ -134,6 +134,8 @@ import {
 } from '../../foundation/theme'
 import { LOADING_INDICATOR_SHAPES } from '../loading-indicator'
 
+import { FAB_TOKEN_DATA as fabData } from './token-data'
+
 import {
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
@@ -143,8 +145,6 @@ import {
   fabFocusIndicator,
   fabMetrics,
 } from './tokens'
-
-import fabData from './tokens.json'
 
 export * from './tokens'
 
@@ -160,7 +160,7 @@ export interface FabProps {
   /**
    * Container emphasis: "primary" (default), "secondary", "tertiary",
    * "surface" — the hub's *-container color styles and the baseline
-   * surface style (see tokens.json apiMapping; the plain primary/secondary/
+   * surface style (see token-data.ts apiMapping; the plain primary/secondary/
    * tertiary color styles are not exposed).
    */
   variant?: FabVariant
@@ -212,11 +212,11 @@ export interface FabProps {
 }
 
 /**
- * The Expressive press squash (tokens.json `behavior.pressScale` — NOT a hub
+ * The Expressive press squash (token-data.ts `behavior.pressScale` — NOT a hub
  * token, the previous build's scale; the FAB sets define no pressed shape, so
  * unlike Button there is no corner morph).
  */
-const PRESS_SCALE = (fabData.behavior as { pressScale: number }).pressScale
+const PRESS_SCALE = fabData.behavior.pressScale
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -486,7 +486,7 @@ export function Fab(props: FabProps) {
       disabledStyle={{
         backgroundColor: set().disabledContainer(),
         // No disabled tokens in the hub sets: shadow dropped per the
-        // Button elevated precedent (see tokens.json behavior).
+        // Button elevated precedent (see token-data.ts behavior).
         boxShadow: 'none',
       }}
     >
@@ -520,7 +520,7 @@ export function Fab(props: FabProps) {
  * The two container silhouettes [[AnimatedFab]] morphs between, as
  * radius tables on the shared 72-vertex grid (./shape): the circle is
  * the trivial r(θ) = 1 table; the cookie is the official 9-sided cookie —
- * LOADING_INDICATOR_SHAPES[1] (../loading-indicator/tokens.json
+ * LOADING_INDICATOR_SHAPES[1] (../loading-indicator/token-data.ts
  * officialSequence; construction src/foundation/tokens/material-shapes.json
  * `cookie9Sided`, verbatim androidx MaterialShapes.kt). Exported so the
  * headless tests can pin the geometry (they cannot read canvas pixels —

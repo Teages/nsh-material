@@ -1,6 +1,6 @@
 /**
  * Validation for the Divider's vertical orientation — the one gap the
- * card rebuild left closed (card.json filed the orientation under
+ * card rebuild left closed (the card token data filed the orientation under
  * notExposed.dividerVertical pending an API decision; this
  * exposure is that decision): the orientation layout (pure data helper,
  * the androidx VerticalDivider mapping), the catalog's vertical demo
@@ -22,7 +22,7 @@ import { expect, open, test } from 'nsh/test'
 
 import { DIVIDER_TOKENS, dividerInsetMargins, dividerOrientationStyle } from '../../../src/components/divider/index'
 
-import dividerData from '../../../src/components/divider/tokens.json'
+import { DIVIDER_TOKEN_DATA as dividerData } from '../../../src/components/divider/token-data'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 
@@ -84,18 +84,14 @@ test('divider: the rule color rides outline-variant (probe); the inset margins f
 })
 
 test('data pins: divider rows (2-token set, 16dp inset semantics, the vertical exposure retiring the gap) and the legacy delta are recorded field-wise', () => {
-  const divider = dividerData.divider as {
-    color?: string
-    thickness: number
-    inset: { start: number, middle: number, fullWidth: string, mirrorEnd: string }
-  }
+  const divider = dividerData.divider
   // The color AND thickness are the component tokens (md.comp.divider.*);
   // the JSON stays the single numeric source and keeps the inset rows.
   const dividerTokens = componentTokenTree(DIVIDER_TOKENS, null, 'divider')
   expect(tokenPath(dividerTokens.color)).toBe('comp.divider.color')
   expect(tokenPath(dividerTokens.thickness)).toBe('comp.divider.thickness')
   expect(typeof DIVIDER_TOKENS.color).toBe('function')
-  expect(divider.color).toBe(undefined)
+  expect('color' in divider).toBe(false)
   expect(dividerTokens.thickness()).toBe(divider.thickness)
   expect(divider.thickness).toBe(1)
   expect(divider.inset.start).toBe(16)
@@ -105,13 +101,11 @@ test('data pins: divider rows (2-token set, 16dp inset semantics, the vertical e
   expect(divider.inset.mirrorEnd).toContain('no hub row names a right-only inset')
   // The orientation row records the 2026-10-30 exposure — the
   // scope decision the divider prop implements.
-  const dividerApi = (dividerData as { apiMapping: Record<string, string> }).apiMapping
+  const dividerApi = dividerData.apiMapping
   expect(dividerApi['divider.orientation']).toContain('EXPOSED 2026-10-30')
   expect(dividerApi['divider.orientation']).toContain('`orientation` prop')
 
-  const notExposed = (dividerData as {
-    notExposed: Record<string, { source: string, whyNotExposed?: string, status?: string }>
-  }).notExposed
+  const notExposed = dividerData.notExposed
   // The VerticalDivider evidence is recorded; the 2026-10-30 exposure
   // RETIRED the gap (the row stays for the review trail).
   expect(notExposed.dividerVertical.source).toContain('VerticalDivider')

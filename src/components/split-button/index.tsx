@@ -23,7 +23,7 @@
  *   Morph spring: the hub split-button sets define NO motion tokens;
  *   androidx animates the shape with MotionSchemeKeyTokens.DefaultEffects
  *   (transcribed as pressSpring — the sibling button sets use fast.spatial;
- *   family difference recorded in the JSON).
+ *   family difference recorded in the data).
  * - Colors: the hub's split-button Color section defines NO set of its own —
  *   "Split buttons use the same colors and state layers as buttons" — so this
  *   family reads md.comp.button.<variant>.* ONE-WAY through the Button token
@@ -53,7 +53,7 @@
  *   split-button-override.tsx's frame evidence).
  * - Per-corner radius transitions ride transitionProperty's "borderRadius"
  *   group; if an engine maps that to the uniform radius only, the morph
- *   snaps instead of springing (visual-only degradation, JSON motion note
+ *   snaps instead of springing (visual-only degradation, data motion note
  *   still applies).
  * - The attached menu reuses ./menu (Menu/MenuItem); selecting closes and
  *   reports onChange(id). Compose leaves popup wiring to the caller.
@@ -93,7 +93,6 @@ import type { JSX, ViewStyle } from 'nsh'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/component-tokens'
 
 import type { IconName } from '../../foundation/icon'
-import type { SpringToken } from '../../foundation/theme'
 import type { ButtonTokenContract } from '../button/tokens'
 import type { MenuAlign } from '../menu'
 import type { SplitButtonTokenContract } from './tokens'
@@ -115,13 +114,13 @@ import {
 } from '../../foundation/theme'
 import { BUTTON_TOKENS } from '../button/tokens'
 import { Menu, MenuItem } from '../menu'
+import { SPLIT_BUTTON_TOKEN_DATA as splitButtonData } from './token-data'
 import {
   SPLIT_BUTTON_SIZE_TOKENS,
   SPLIT_BUTTON_TOKEN_NAME,
   SPLIT_BUTTON_TOKENS,
 
 } from './tokens'
-import splitButtonData from './tokens.json'
 
 export * from './tokens'
 
@@ -200,23 +199,15 @@ export interface SplitButtonProps {
 }
 
 /**
- * Typed view over the JSON's one non-token measurement (hub Measurements;
- * the JSON values arrive widened, so the cast documents the schema).
+ * The hub Measurements row that is not a token (menu-icon offset), typed by
+ * ./token-data.ts.
  */
-interface MeasurementsData {
-  menuIconOffset: Record<SplitButtonSize, number>
-}
+const MEASUREMENTS = splitButtonData.measurements
 /**
- * Typed view over the JSON's androidx-sourced motion rows (no hub split-button
- * motion tokens — see the JSON's sourceNote).
+ * The androidx-sourced motion rows (no hub split-button motion tokens — see
+ * the data's sourceNote), typed by ./token-data.ts.
  */
-interface MotionData {
-  pressMorph: { spring: SpringToken }
-  chevronRotation: { scheme: string, token: string }
-}
-
-const MEASUREMENTS = splitButtonData.measurements as MeasurementsData
-const MOTION = splitButtonData.motion as MotionData
+const MOTION = splitButtonData.motion
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -400,7 +391,7 @@ export function SplitButton(props: SplitButtonProps) {
   const layerBg = (alpha: number) => stateLayerBackground(colors().container, colors().stateLayer, alpha)
   /**
    * Shared transition spec of the corner morph (androidx DefaultEffects —
-   * the hub's split-button sets publish no motion row; ./tokens.json).
+   * the hub's split-button sets publish no motion row; ./token-data.ts).
    */
   const morph = () => springTransition(springFrom(md, MOTION.pressMorph.spring))
   /**

@@ -22,6 +22,7 @@ import type { DialogTokenContract, FullScreenDialogTokenContract } from '../../.
 
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
+import { DIALOG_TOKEN_DATA as dialogData } from '../../../src/components/dialog/token-data'
 import {
   DIALOG_TOKEN_NAME,
   DIALOG_TOKENS,
@@ -30,7 +31,6 @@ import {
   FULL_SCREEN_DIALOG_TOKENS,
 
 } from '../../../src/components/dialog/tokens'
-import dialogData from '../../../src/components/dialog/tokens.json'
 import {
 
   componentTokenTree,
@@ -113,7 +113,7 @@ function leafKinds(defaults: Record<string, unknown>, namespace: string[]): Reco
 /**
  * The hub's basic set: 45 table rows = 35 defined here (including the 2-leaf
  * androidx scrim extension) + the 7 deprecated `subhead.*` rows + the
- * deprecated container surface-tint row (both recorded in ./tokens.json
+ * deprecated container surface-tint row (both recorded in ./token-data.ts
  * `deprecated`). The deprecated nested `with-divider` rows are deleted: the
  * renderer consumes the standalone Divider component (comp.divider.*).
  */

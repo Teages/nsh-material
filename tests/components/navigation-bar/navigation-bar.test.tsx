@@ -18,8 +18,8 @@ import type { Derive } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
 
 import { navigationBarCenteredArrangement } from '../../../src/components/navigation-bar/index'
+import { NAVIGATION_BAR_TOKEN_DATA as navData } from '../../../src/components/navigation-bar/token-data'
 import { NAVIGATION_BAR_TOKENS } from '../../../src/components/navigation-bar/tokens'
-import navData from '../../../src/components/navigation-bar/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { cornerRadius, typeStyle } from '../../../src/foundation/theme'
@@ -152,7 +152,7 @@ test('alwaysShowLabel=false: the unselected label unmounts and mounts on selecti
 
 test('data pins: the flexible container/item geometry is field-exact', () => {
   // Every geometry row the hub publishes is a TOKEN under its own name; the
-  // old JSON duplicates are gone (./tokens.json keeps provenance/behavior).
+  // old JSON duplicates are gone (./token-data.ts keeps provenance/behavior).
   const t = componentTokenTree(NAVIGATION_BAR_TOKENS, null, 'navBar')
   expect(t.container.height()).toBe(64)
   expect(t.container.shape()).toBe('none')

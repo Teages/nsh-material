@@ -46,11 +46,11 @@ import {
   resolveCarouselGeometry,
   uncontainedKeylineList,
 } from '../../../src/components/carousel/index'
+import { CAROUSEL_TOKEN_DATA as data } from '../../../src/components/carousel/token-data'
 import {
   CAROUSEL_TOKEN_NAME,
   CAROUSEL_TOKENS,
 } from '../../../src/components/carousel/tokens'
-import data from '../../../src/components/carousel/tokens.json'
 import { blend, withAlpha } from '../../../src/foundation/theme'
 
 /** The light/dark role values the theme probes pin to (the baseline color data). */
@@ -535,20 +535,7 @@ test('fading alpha: 1 while visible, falling to 0 as the item leaves', () => {
 // ---------------------------------------------------------------------------
 
 test('token data: the official measurements are transcribed with their sources', () => {
-  const geometry = data.geometry as {
-    itemSpacing: { dp: number }
-    fullScreenItemSpacing: { dp: number }
-    leadingPadding: { dp: number }
-    trailingPaddingContained: { dp: number }
-    trailingPaddingUncontained: { dp: number }
-    verticalPadding: { dp: number }
-    minSmallItemWidth: { dp: number }
-    maxSmallItemWidth: { dp: number }
-    anchorSize: { dp: number }
-    mediumLargeItemDiffThreshold: { value: number }
-    multiAspect: { minAspect: number, maxAspect: number }
-    showAllPadding: { dp: number }
-  }
+  const geometry = data.geometry
   expect(geometry.itemSpacing.dp).toBe(8)
   expect(geometry.fullScreenItemSpacing.dp).toBe(16)
   expect(geometry.leadingPadding.dp).toBe(16)

@@ -23,8 +23,8 @@ import type { SwitchTokenContract } from '../../../src/components/switch/tokens'
 import type { ComponentTokenTree } from '../../../src/foundation/component-tokens'
 import { expect, open, test } from 'nsh/test'
 import { switchFocusIndicator, travel } from '../../../src/components/switch/index'
+import { SWITCH_TOKEN_DATA as switchData } from '../../../src/components/switch/token-data'
 import { SWITCH_TOKENS } from '../../../src/components/switch/tokens'
-import switchData from '../../../src/components/switch/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { cornerRadius, hitSlopForTarget, withAlpha } from '../../../src/foundation/theme'
 
@@ -180,19 +180,7 @@ test('platform branches: android (native ripple) and web (ink) press and hover w
 })
 
 test('data pins: the geometry block (track 52×32/2dp/full, handle 16/24/28, icon 16, state layer 40, target 48) is transcribed field-wise', () => {
-  const d = switchData as {
-    track: { width: number, height: number, outlineWidth: number, shape: 'full' }
-    handle: {
-      unselected: number
-      selected: number
-      withIcon: number
-      pressed: number
-      checkedOffsetFromStart: number
-    }
-    icon: { size: number }
-    stateLayer: { size: number, shape: 'full' }
-    behavior: { minTouchTarget: number }
-  }
+  const d = switchData
   // md.comp.switch.track.*
   expect(d.track.width).toBe(52)
   expect(d.track.height).toBe(32)
@@ -328,14 +316,7 @@ test('token definitions: the color sets are component tokens whose paths are the
 })
 
 test('data pins: the APPLIED motion (androidx fastSpatial toggle, SnapSpec press, fastEffects crossfade) and state-layer rendering', () => {
-  const d = switchData as {
-    motion: {
-      toggle: { translateSpring: string, sizeSpring: string }
-      press: { applied: string }
-      iconCrossfade: { applied: string }
-    }
-    stateLayer: { size: number, opacityMapping: string, applied: string }
-  }
+  const d = switchData
   // androidx evidence, applied rows only: these are the values the
   // component CONSUMES when configuring its springs and state layer.
   expect(d.motion.toggle.translateSpring).toBe('fastSpatial')

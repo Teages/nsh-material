@@ -16,17 +16,17 @@
  *       icon.{color,opacity}
  *
  * Two rows are EXTENSIONS (the hub prints the value as a Color-section RULE,
- * not as a token row; recorded in ./tokens.json's `naming.extensions`):
+ * not as a token row; recorded in ./token-data.ts's `naming.extensions`):
  *
  *   comp.radioButton.label      — the adjacent text label color (on-surface,
  *                                 "remains the same even if interacting …
  *                                 even if disabled").
  *
- * Geometry that has NO hub row stays in ./tokens.json and is NOT exposed as
+ * Geometry that has NO hub row stays in ./token-data.ts and is NOT exposed as
  * a token: the 2dp ring stroke and the 12→10dp dot are androidx private
  * implementation constants, and the 48dp target/row metrics are API values.
  * `icon.size` / `state-layer.size` DO have hub rows, so they are published
- * here from the JSON's single numeric source.
+ * here from the data's single numeric source.
  *
  * ## Where the tables come from
  *
@@ -61,14 +61,10 @@ import type {
   StaticColor,
 } from '../../foundation/component-tokens'
 import { colorRef as sharedColorRef } from '../../foundation/component-refs'
-import data from './tokens.json'
+import { RADIO_TOKEN_DATA as data } from './token-data'
 
-/** The non-color data in ./tokens.json (the single numeric source). */
-interface RadioGeometryData {
-  size: { icon: number, stateLayer: number }
-}
-
-const GEOMETRY = data as RadioGeometryData
+/** The non-color data in ./token-data.ts (the single numeric source). */
+const GEOMETRY = data
 
 /**
  * One interaction row: the hub prints an icon color AND a state layer with

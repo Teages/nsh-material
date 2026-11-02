@@ -3,7 +3,7 @@
  * baseline md.comp.navigation-drawer rows — every row with a channel is an
  * addressable component token under the hub's own name
  * (comp.navigationDrawer.* in ./navigation-drawer/tokens.ts; the deprecated
- * and channel-less rows are documented in ./navigation-drawer/tokens.json),
+ * and channel-less rows are documented in ./navigation-drawer/token-data.ts),
  * the three variants (modal / standard / dismissible), the anatomy entries
  * (headline, section label, divider, icon name|element, badge), the label
  * TYPOGRAPHY aggregate + the selected prominent weight, presses (positive
@@ -16,12 +16,12 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { NAVIGATION_DRAWER_TOKEN_DATA as drawerData } from '../../../src/components/navigation-drawer/token-data'
+
 import {
   NAVIGATION_DRAWER_TOKEN_NAME,
   NAVIGATION_DRAWER_TOKENS,
 } from '../../../src/components/navigation-drawer/tokens'
-
-import drawerData from '../../../src/components/navigation-drawer/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { cornerRadius } from '../../../src/foundation/theme'

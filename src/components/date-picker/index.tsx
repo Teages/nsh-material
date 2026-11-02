@@ -2,14 +2,14 @@
  * MD3 date pickers for nsh, rebuilt on the token-data architecture (L1
  * ./date-picker/tokens.ts — the hub's three sets as component tokens:
  * `comp.datePicker.docked.*`, `comp.datePicker.modal.*` and the separate
- * `comp.dateInput.modal.*` namespace — plus ./tokens.json's ENGINEERING
+ * `comp.dateInput.modal.*` namespace — plus ./token-data.ts's ENGINEERING
  * constants/gap ledger + sys.json → L2 ../../foundation/theme.ts → this
  * renderer; ../button/index.tsx is the reference layering, ../dialog/index.tsx
  * the overlay/motion/exit-bookkeeping pattern, ../menu/index.tsx the row
  * ripple pattern). `DatePicker` applies the DOCKED set,
  * `DatePickerDialog` the MODAL set, `DatePickerInputDialog` the date-input
  * set; each surface reads ONLY its own token group, so the sets stay
- * independently overridable. Sources are cited in the JSON; the notes below
+ * independently overridable. Sources are cited in the data; the notes below
  * carry only the renderer's own decisions.
  *
  * ## DATE SEMANTICS — read before use (critical)
@@ -35,7 +35,7 @@
  * AndroidX ships the input as a display MODE of the same dialog (the
  * header's icon toggles calendar↔input); the toggle needs mode-state this
  * one-way API doesn't carry, so the input mode is its own component (the
- * toggle gap stays recorded under the JSON's notExposed.inputModeToggle).
+ * toggle gap stays recorded under the data's notExposed.inputModeToggle).
  *
  * Entry semantics (androidx DateInput.kt, mapped to ./calendar): the field
  * holds a VISIBLE text buffer of at most the 8 digits of the en-US
@@ -101,7 +101,7 @@
  * (default), `1` = Monday-first.
  *
  * Anatomy & interaction (geometry/type/color rows are the component tokens
- * above; the JSON keeps the engineering constants + provenance):
+ * above; the data keeps the engineering constants + provenance):
  * - DOCKED: a 360×456 surface-container-high card (corner-large, level-3
  *   shadow) holding the 64dp header — the month label riding the
  *   menu-button label rows (label-large, on-surface-variant; the dropdown
@@ -137,7 +137,7 @@
  * pre-rebuild one (all props, testID contract and re-exports unchanged —
  * index.ts, playground/fixtures/library.tsx + the tests/library-*.test.tsx suites'
  * date/time boundary tests, the inputs entry and date-range-picker.tsx keep compiling and
- * passing); the spec-forced visual changes are recorded in the JSON's
+ * passing); the spec-forced visual changes are recorded in the data's
  * prior-build delta (the docked card, 360 widths, body-large day labels, the
  * dialog's supporting/headline header, today's primary ring/label, the
  * dimmed outside-month labels, dialog motion + Escape). Reactivity:
@@ -742,7 +742,7 @@ function PickerGrid(props: {
  * card (corner-large, level-3 shadow) holding the month/nav header, the
  * weekday row and the fixed 6-week grid of 48dp day cells (the legacy
  * build rendered a bare 280px grid — the container rows are spec-forced;
- * JSON the prior-build change). Selecting a day reports through
+ * data the prior-build change). Selecting a day reports through
  * `onChange` immediately; constraints gate presses, never committed
  * state.
  */
@@ -760,7 +760,7 @@ export function DatePicker(props: DatePickerProps) {
           height: container.height(),
           flexDirection: 'column',
           justifyContent: 'center',
-          // ENGINEERING inset (JSON container.horizontalPadding) — not a row.
+          // ENGINEERING inset (data container.horizontalPadding) — not a row.
           paddingLeft: D.container.horizontalPadding,
           paddingRight: D.container.horizontalPadding,
           borderRadius: cornerRadius(container.shape(), container.height()),
@@ -793,7 +793,7 @@ export function DatePicker(props: DatePickerProps) {
 
 /**
  * The card's enter: fades in while growing from 80% (the M3 dialog
- * scale-in approximation — ./tokens.json motion.scaleNote; the
+ * scale-in approximation — ./token-data.ts motion.scaleNote; the
  * the Dialog's documented values, no numeric spec in either source).
  */
 const CARD_ENTER: import('nsh').MotionSpec = {
@@ -954,7 +954,7 @@ function DialogSurface(props: DialogSurfaceProps) {
         {/* The modal header (120dp): the headline prop as the SUPPORTING
             text (label-large), the draft as the HEADLINE display
             (headline-large) — the modal set's own slots; the insets are
-            androidx DatePickerTitlePadding/HeadlinePadding (JSON
+            androidx DatePickerTitlePadding/HeadlinePadding (data
             modal.header.paddingsSource). */}
         <View style={{
           height: header.container.height(),

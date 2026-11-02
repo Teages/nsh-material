@@ -15,7 +15,7 @@
  * All 7 NON-DEPRECATED rows are published. `container.color` is deprecated by
  * the hub ("in favor of a distinct variant which uses a different color
  * mapping with, and without container") and already dropped by androidx
- * v_7_0; it stays recorded in ./tokens.json `naming.deprecated`.
+ * v_7_0; it stays recorded in ./token-data.ts `naming.deprecated`.
  * There are no TYPOGRAPHY rows in this family, so no `derive` aggregate is
  * needed.
  *
@@ -47,15 +47,7 @@ import type {
   ComponentDefaults,
 } from '../../foundation/component-tokens'
 import type { CornerToken } from '../../foundation/theme'
-import data from './tokens.json'
-
-/** The geometry rows in ./tokens.json (the single numeric source). */
-interface LoadingIndicatorTokenData {
-  container: { width: number, height: number, shape: CornerToken | 'full' }
-  activeIndicator: { size: number }
-}
-
-const LOADING = data as LoadingIndicatorTokenData
+import { LOADING_INDICATOR_TOKEN_DATA as LOADING } from './token-data'
 
 /** A shape row: `md.sys.shape.corner.*`, including the `full` alias. */
 export type LoadingIndicatorCorner = CornerToken | 'full'

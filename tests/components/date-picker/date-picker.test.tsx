@@ -24,11 +24,11 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { DATE_PICKER_TOKEN_DATA as data } from '../../../src/components/date-picker/token-data'
 import {
   DATE_INPUT_TOKENS,
   DATE_PICKER_TOKENS,
 } from '../../../src/components/date-picker/tokens'
-import data from '../../../src/components/date-picker/tokens.json'
 
 /**
  * baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
@@ -57,34 +57,7 @@ const DARK = {
 const JUNE_15_2025 = new Date(2025, 5, 15, 12) // local noon, pinned clock
 
 test('data pins: the applied docked/modal rows the renderer resolves through', () => {
-  const d = data as {
-    container: { elevation: string, horizontalPadding: number }
-    docked: {
-      shape: string
-      width: number
-      height: number
-      header: { height: number }
-      menuButton: { labelType: string, containerHeight: number }
-    }
-    modal: {
-      shape: string
-      width: number
-      height: number
-      header: {
-        containerHeight: number
-        headlineType: string
-        supportingType: string
-      }
-    }
-    day: {
-      labelType: string
-      today: { outlineWidth: number }
-      dateSize: { docked: { width: number }, modal: { width: number } }
-      stateLayerSize: number
-    }
-    weekdays: { type: string }
-    grid: { weeks: number }
-  }
+  const d = data
   const c = d.container
   expect(c.elevation).toBe('level3')
   expect(c.horizontalPadding).toBe(12)
@@ -298,12 +271,7 @@ test('token values: the leaves resolve to baseline roles inside a mounted app (p
 })
 
 test('data pins: the captured sets (modal input applied 2026-10-30) and the recorded deltas', () => {
-  const d = data as {
-    dateInput: { applied: boolean, container: { width: number, height: number, shape: string } }
-    docked: { menu: { applied: boolean } }
-    notExposed: { rangeSelection: string, yearSelection: string, keyboardNavigation: string }
-    androidxDelta: { containerHeight: string, tonalElevation: string }
-  }
+  const d = data
   // The whole third hub set: applied 2026-10-30 (DatePickerInputDialog).
   expect(d.dateInput.applied).toBe(true)
   expect(d.dateInput.container.width).toBe(328)

@@ -10,7 +10,7 @@
  * is the only toolbar there), so the hub rows are pinned from the SHARED
  * md.comp.toolbar.* token DEFINITIONS in ./docked-toolbar/tokens.ts (hub
  * specs.md/guidelines.md); the non-token measurements (item cell, arrangement
- * mapping, exit motion) stay in ./docked-toolbar/tokens.json. The renderer
+ * mapping, exit motion) stay in ./docked-toolbar/token-data.ts. The renderer
  * behavior is verified headlessly. Container pixels and the exit transform
  * itself remain visual/CDP evidence (headless exposes no bounds reads and
  * never paints View backgrounds).
@@ -22,12 +22,12 @@ import {
   dockedToolbarJustifyContent,
   dockedToolbarOverflowCapacity,
 } from '../../../src/components/docked-toolbar/index'
+import { DOCKED_TOOLBAR_TOKEN_DATA as dkData } from '../../../src/components/docked-toolbar/token-data'
 import {
   TOOLBAR_DISABLED_OPACITY,
   TOOLBAR_TOKEN_NAME,
   TOOLBAR_TOKENS,
 } from '../../../src/components/docked-toolbar/tokens'
-import dkData from '../../../src/components/docked-toolbar/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { cornerRadius } from '../../../src/foundation/theme'
@@ -74,14 +74,7 @@ function parseRuntime(app: any, hidden: number, ids: string[]) {
   }
 }
 
-interface DockedJson {
-  item: { iconSize: number, cell: number, shape: string, labelRole: string }
-  arrangement: Record<string, string>
-  fabFallback: { width: number }
-  exit: { hideDistance: number, durationMs: number }
-}
-
-const DOCKED_MEASUREMENTS = (dkData as { measurements: DockedJson }).measurements
+const DOCKED_MEASUREMENTS = dkData.measurements
 
 test('arrangement resolver: start/center/end map to the flexbox main axis', () => {
   expect(dockedToolbarJustifyContent('start')).toBe('flex-start')

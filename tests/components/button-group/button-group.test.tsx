@@ -52,12 +52,12 @@
 import { expect, open, test } from 'nsh/test'
 
 import { buttonGroupColors, segmentGrow } from '../../../src/components/button-group/index'
+import { BUTTON_GROUP_TOKEN_DATA as bgData } from '../../../src/components/button-group/token-data'
 import {
   BUTTON_GROUP_SIZE_TOKENS,
   BUTTON_GROUP_TOKEN_NAME,
   BUTTON_GROUP_TOKENS,
 } from '../../../src/components/button-group/tokens'
-import bgData from '../../../src/components/button-group/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { hitSlopForTarget, typeStyle } from '../../../src/foundation/theme'
 
@@ -351,15 +351,7 @@ test('tokens: the hub geometry/shape/state rows resolve from the component defin
   // Motion: the multiplier/spring are TOKENS now; JSON keeps only the
   // non-token LayoutAnimation duration projection and the legacy 1.5/0.75
   // grow ratios recorded as notApplied.
-  const motion = bgData.motion as {
-    pressExpand: {
-      springProjection: { durationMs: number, status: string }
-      widthMultiplier: {
-        status: string
-      }
-    }
-    shapeMorph: { status: string }
-  }
+  const motion = bgData.motion
   expect(motion.pressExpand.springProjection.durationMs).toBe(250)
   expect(motion.pressExpand.springProjection.status).toContain('NON-TOKEN')
   expect(motion.pressExpand.widthMultiplier.status).toContain('APPLIED')

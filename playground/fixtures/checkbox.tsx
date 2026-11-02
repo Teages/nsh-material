@@ -12,7 +12,7 @@
  * bare top-level Text testID registers no span range — only nested texts do) and
  * carry every resolved value as the probe text's COLOR — the headless engine
  * does not populate span backgroundColor (verified dead mechanism).
- * Structure/null-ness is pinned on the JSON data instead (no theme read).
+ * Structure/null-ness is pinned on the design data instead (no theme read).
  * Behavior (toggle cycles, gating) runs on the REAL components below.
  */
 

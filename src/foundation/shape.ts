@@ -36,7 +36,7 @@
  *   inner circular arc, RoundedPolygon.kt RoundedCorner).
  * - Normalization: max-radius-1 about the construction center instead of
  *   androidx's bounds-centering `.normalized()` (geometry-record divergence).
- * The sequence itself lives in ../loading-indicator/tokens.json
+ * The sequence itself lives in ../loading-indicator/token-data.ts
  * (shapes.officialSequence — the 7-shape cycle stays in the
  * component token file, pointing here for the constructions).
  *
@@ -148,7 +148,7 @@ export type Shape = readonly number[]
  */
 export type Vertex = readonly [x: number, y: number]
 
-// ── L1-backed shape constructions (data lives in tokens JSON) ──────────
+// ── L1-backed shape constructions (data lives in design data) ──────────
 
 /**
  * Corner rounding, verbatim androidx CornerRounding(radius, smoothing).

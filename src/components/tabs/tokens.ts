@@ -47,12 +47,12 @@
  *   <hover|focus|pressed>.stateLayer.{color,opacity}
  *   focus.indicator.{color,thickness,outline.offset}
  *
- * `./tokens.json` keeps only the hub MEASUREMENT values that are not tokens
+ * `./token-data.ts` keeps only the hub MEASUREMENT values that are not tokens
  * (the primary indicator's 2dp inset and 24dp minimum length, the 16dp text
  * padding, the 4dp stacked / 8dp inline icon-label gaps, the scrollable 90dp /
  * 52dp constants, the badge gaps), its motion/behavior records and the
  * disabled projection's opacity. Neither hub set publishes a disabled row, so
- * the disabled treatment is a PROJECTION (see `./tokens.json` `disabled`): no
+ * the disabled treatment is a PROJECTION (see `./token-data.ts` `disabled`): no
  * disabled component-token row is invented here.
  *
  * ## Where the tables come from
@@ -62,7 +62,7 @@
  * against androidx material3 `Tab.kt` / `TabRow.kt` / `TabRowDefaults.kt`
  * (v0_162) + `tokens/PrimaryNavigationTabTokens.kt` /
  * `SecondaryNavigationTabTokens.kt` (v0_162). The hub wins on conflicts; the
- * deltas are recorded here and in ./tokens.json:
+ * deltas are recorded here and in ./token-data.ts:
  *
  * - **primary interaction rows**: inactive label text and icon darken to
  *   on-surface under hover/focus/pressed (the hub's three per-state rows);
@@ -87,7 +87,7 @@
  *   Divider component (`md.comp.divider.color` = outline-variant,
  *   `md.comp.divider.thickness` = 1dp; androidx `DividerTokens` agrees), so no
  *   tabs-local divider token is published. The literal surface-variant row is
- *   recorded in ./tokens.json's `divider.hubRow`.
+ *   recorded in ./token-data.ts's `divider.hubRow`.
  * - **container**: both sets `md.sys.color.surface`, corner none, 48dp,
  *   level0 (= androidx ContainerColor/ContainerShape/ContainerHeight/
  *   ContainerElevation). The primary set's
@@ -96,7 +96,7 @@
  *   `container.shadow-color` row stays recorded-not-applied: the md.sys
  *   shadow role now exists, but the tab's level0 draws no shadow, so the
  *   secondary set transcribes 34 of the hub's 35 rows; recorded in
- *   ./tokens.json `container.shadowColorRuling`.
+ *   ./token-data.ts `container.shadowColorRuling`.
  * - **active indicator shape**: the hub prints "rounded corners 3dp" and the
  *   §Measurements table "3, 3, 0, 0" — the renderer applies the per-corner
  *   value (top corners only), which is why `activeIndicator.shape` is a single
@@ -114,7 +114,7 @@
  *   delta is recorded.
  * - **disabled**: NO disabled color rows exist in either hub set and androidx
  *   `Tab` defines none either (`enabled=false` only gates selection). The
- *   treatment is the recorded PROJECTION in ./tokens.json: the state's rest
+ *   treatment is the recorded PROJECTION in ./token-data.ts: the state's rest
  *   content colors at md.sys `state.disabled.contentOpacity` (0.38), the
  *   active indicator keeping its full color (the navigation-bar precedent).
  *

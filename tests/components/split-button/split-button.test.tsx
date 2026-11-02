@@ -35,8 +35,8 @@ import type { CornerToken } from '../../../src/foundation/theme'
 
 import { expect, open, test } from 'nsh/test'
 import { BUTTON_TOKENS } from '../../../src/components/button/tokens'
+import { SPLIT_BUTTON_TOKEN_DATA as splitButtonData } from '../../../src/components/split-button/token-data'
 import { SPLIT_BUTTON_TOKENS } from '../../../src/components/split-button/tokens'
-import splitButtonData from '../../../src/components/split-button/tokens.json'
 import { cornerRadius, hitSlopForTarget, spring, springTransition } from '../../../src/foundation/theme'
 
 /**
@@ -291,10 +291,7 @@ test('platform branches: android (native ripple) and web (ink) render, press and
 })
 
 test('motion + measurement provenance: the androidx morph spring, the rotation scheme and the menu-icon offsets', () => {
-  const motion = splitButtonData.motion as {
-    pressMorph: { spring: string }
-    chevronRotation: { scheme: string, token: string }
-  }
+  const motion = splitButtonData.motion
   // androidx evidence (hub silent): the morph rides DefaultEffects — its
   // CSS approximation via springTransition is critically damped (~150ms,
   // no overshoot control point).
@@ -309,9 +306,7 @@ test('motion + measurement provenance: the androidx morph spring, the rotation s
   // applied through the chevron motion's translateX; the Animated value
   // itself is not headlessly readable — inspection + this data pin). It is
   // a hub Measurement, not a token row.
-  const measurements = splitButtonData.measurements as unknown as {
-    menuIconOffset: Record<string, number>
-  }
+  const measurements = splitButtonData.measurements
   expect(measurements.menuIconOffset.xs).toBe(1)
   expect(measurements.menuIconOffset.md).toBe(2)
   expect(measurements.menuIconOffset.xl).toBe(6)

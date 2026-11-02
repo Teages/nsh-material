@@ -4,7 +4,7 @@
  * value-indicator type.
  *
  * Every resolver takes the resolved `comp.slider` token tree, so a theme
- * override (or a mode switch) is followed at read time. No JSON mirror
+ * override (or a mode switch) is followed at read time. No data mirror
  * remains: the size sets, the track/handle/stop geometry and the
  * value-indicator type are leaves in ./tokens.ts.
  */
@@ -133,7 +133,7 @@ export function sliderColors(
           ? tokens.focus.inactive.track.color()
           : tokens.inactive.track.color(),
     // The current pressed row owns the handle color; the focus/hover handle
-    // color rows are deprecated (./tokens.json) and fall back to the rest
+    // color rows are deprecated (./token-data.ts) and fall back to the rest
     // row. A disabled slider paints the disabled derivation (the narrowing
     // is suppressed separately).
     handle: disabled

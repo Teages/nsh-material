@@ -41,6 +41,7 @@ import {
   chipShapeMotion,
 
 } from '../../../src/components/chip/index'
+import { CHIP_TOKEN_DATA as data } from '../../../src/components/chip/token-data'
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
@@ -51,7 +52,6 @@ import {
   SUGGESTION_CHIP_TOKEN_NAME,
   SUGGESTION_CHIP_TOKENS,
 } from '../../../src/components/chip/tokens'
-import data from '../../../src/components/chip/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import {
@@ -447,17 +447,7 @@ test('shape motion: borderRadius joins the SHAPE transition on fastSpatial; redu
 })
 
 test('shape data: the applied shapeMorph block records the ladder, precedence and transition approximation', () => {
-  const motion = data.motion as {
-    shapeMorph: {
-      shape: string
-      selectedShape: string
-      pressedShape: string
-      resolved: { shape: number, selectedShape: number, pressedShape: number }
-      precedence: string[]
-      spring: string
-      transitionApproximation: string
-    }
-  }
+  const motion = data.motion
   expect(motion.shapeMorph.shape).toBe('medium')
   expect(motion.shapeMorph.selectedShape).toBe('full')
   expect(motion.shapeMorph.pressedShape).toBe('small')
@@ -514,11 +504,7 @@ test('data pins: the container shape/height and icon sizes are TOKEN rows; the 1
   expect(TREE.input.withTrailingIcon.trailingIcon.size()).toBe(18)
   // Hub Measurements (NON-token data — the only geometry left in the JSON):
   // 16dp plain edges, 8dp with an element, 8dp between.
-  const geometry = data.geometry as {
-    spacing: { edge: number, edgeWithElement: number, between: number }
-    chipTarget: { min: number }
-    deleteTarget: { min: number }
-  }
+  const geometry = data.geometry
   expect(geometry.spacing.edge).toBe(16)
   expect(geometry.spacing.edgeWithElement).toBe(8)
   expect(geometry.spacing.between).toBe(8)
@@ -715,18 +701,8 @@ test('theme override: a typography column, a geometry row and a state-layer opac
 })
 
 test('data pins: behavior + motion (press routing, a11y delta, the check springs, the applied shape-morph) are recorded field-wise', () => {
-  const behavior = data.behavior as {
-    minTouchTarget: number
-    chipHitSlop: number
-    deleteHitSlop: number
-    pressRouting: string
-    a11yRoles: string
-  }
-  const motion = data.motion as {
-    check: string
-    shapeMorph: { shape: string, selectedShape: string, pressedShape: string }
-    androidxDelta: string
-  }
+  const behavior = data.behavior
+  const motion = data.motion
   expect(behavior.minTouchTarget).toBe(48)
   expect(behavior.chipHitSlop).toBe(8)
   expect(behavior.deleteHitSlop).toBe(15)

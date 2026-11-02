@@ -13,7 +13,7 @@
  * docked height override must reach the real measured frame; the state-row
  * opacity must compose at that row's alpha; and each per-state content row
  * must reach the REAL icon/label of the item (their hub values equal the
- * resting role, so the override is the only proof). A dead aggregate / a JSON
+ * resting role, so the override is the only proof). A dead aggregate / a data
  * literal would keep 12 / 64 / 0.08 and the resting color here.
  */
 

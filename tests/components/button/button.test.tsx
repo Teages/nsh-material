@@ -32,12 +32,12 @@ import { expect, open, test } from 'nsh/test'
 import { ICON_BUTTON_TOKENS } from '../../../src/components/button/icon-button-tokens'
 import iconButtonData from '../../../src/components/button/icon-button.json'
 import { iconButtonColors, textActionThemeOverrides } from '../../../src/components/button/index'
+import { BUTTON_TOKEN_DATA as buttonData } from '../../../src/components/button/token-data'
 import {
   BUTTON_SIZE_TOKENS,
   BUTTON_TOKENS,
 
 } from '../../../src/components/button/tokens'
-import buttonData from '../../../src/components/button/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAlpha } from '../../../src/foundation/theme'
@@ -668,7 +668,7 @@ test('size tokens: md.comp.button.<size>.* are spec-addressed and nsh-native', (
   expect(BUTTON_SIZE_TOKENS.md).toBe('medium')
   expect(tokenPath(tree.medium.container.height)).toBe('comp.button.medium.container.height')
   expect(tokenPath(tree.large.labelText)).toBe('comp.button.large.labelText')
-  // LENGTH rows are pt numbers and match tokens.json (one value source).
+  // LENGTH rows are pt numbers and match token-data.ts (one value source).
   expect(tree.medium.container.height()).toBe(buttonData.size.md.height)
   expect(tree.medium.leadingSpace()).toBe(buttonData.size.md.leadingSpace)
   expect(tree.medium.trailingSpace()).toBe(buttonData.size.md.trailingSpace)

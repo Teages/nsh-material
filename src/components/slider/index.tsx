@@ -3,7 +3,7 @@
  * (L1 ./tokens.ts for EVERY md.comp.slider row — the common set plus the
  * five size sets → L2 ../../foundation/theme.ts → this renderer;
  * ../button/index.tsx is the reference implementation this follows).
- * ./tokens.json keeps only provenance, the transcribed deprecated rows,
+ * ./token-data.ts keeps only provenance, the transcribed deprecated rows,
  * the notExposed/unconsumed notes and the interaction/motion records.
  *
  * ── Where every value comes from (tokens.ts cites the hub rows) ──────
@@ -12,7 +12,7 @@
  *   8dp corners — the hub's "XS (existing default)"); S 24/8, M 40/12,
  *   L 56/16, XL 96/28 with handle heights 44/44/44/68/108 (the M token
  *   set's 44 wins over the Measurements table's 52 — hubInternalDelta
- *   recorded in ./tokens.json provenance). Handle width is 4dp at every size.
+ *   recorded in ./token-data.ts provenance). Handle width is 4dp at every size.
  * - The track is SEGMENTED per androidx drawTrack + the hub gap token:
  *   the active track ends (and the inactive track resumes) half a
  *   handle + 6dp away from the handle center (active.handle.*-space 6dp;
@@ -370,7 +370,7 @@ export function Slider(props: SliderProps) {
   const tokens = useCompTokens<SliderTokenContract>('slider', SLIDER_TOKENS)
   // The inset icon has NO hub color row: it sits on the active (primary)
   // track, so the color section's on-primary role is applied — the recorded
-  // interpretation (./tokens.json notExposed.insetIconColor). Reading sys
+  // interpretation (./token-data.ts notExposed.insetIconColor). Reading sys
   // directly keeps the invented row out of the token namespace.
   const md = useMaterialTheme()
   let track: YNode | undefined
@@ -836,7 +836,7 @@ export function Slider(props: SliderProps) {
       ? (
     // No hub row colors the inset icon; it sits on the active track, so
     // the hub color section's on-primary role is applied (the recorded
-    // interpretation — ./tokens.json notExposed.insetIconColor).
+    // interpretation — ./token-data.ts notExposed.insetIconColor).
           <Icon name={spec as IconName} size={size} color={md.sys.color.onPrimary()} />
         )
       : (
@@ -1591,7 +1591,7 @@ interface ValueIndicatorProps {
  * transform while it plays). The pill rides `bottomSpace` (12dp) above
  * the handle top (`value-indicator.active.bottom-space`); its paddings
  * and extra-small corner are the pre-rebuild values (no active token row
- * sizes the container — ./tokens.json notExposed.valueIndicatorContainerGeometry).
+ * sizes the container — ./token-data.ts notExposed.valueIndicatorContainerGeometry).
  */
 function ValueIndicator(props: ValueIndicatorProps) {
   const tokens = useCompTokens<SliderTokenContract>('slider', SLIDER_TOKENS)

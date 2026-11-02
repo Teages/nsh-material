@@ -29,8 +29,8 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { SNACKBAR_TOKEN_DATA as data } from '../../../src/components/snackbar/token-data'
 import { SNACKBAR_TOKENS } from '../../../src/components/snackbar/tokens'
-import data from '../../../src/components/snackbar/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { tokenPath } from '../../../src/foundation/material-theme'
 
@@ -140,17 +140,10 @@ test('theme switching: the resolver (and its probes) follow the system appearanc
 /* ─── data pins (pure JSON, no theme read — field-wise toBe) ─── */
 
 test('data pins: the container rows (elevation, shape, heights, padding) are transcribed field-wise', () => {
-  const container = data.container as {
-    color?: unknown
-    elevation: string
-    shape: string
-    height: { singleLine: number, twoLine: number }
-    padding: { horizontal: number, vertical: number }
-    contentGap: number
-  }
+  const container = data.container
   // The color column moved to ./snackbar-tokens (md.comp.snackbar.container
   // .color) — the JSON no longer carries it.
-  expect(container.color).toBe(undefined)
+  expect('color' in container).toBe(false)
   expect(container.elevation).toBe('level3')
   expect(container.shape).toBe('extraSmall')
   // md.comp.snackbar.with-(single|two)-lines.container.height = 48/68dp.
@@ -163,33 +156,21 @@ test('data pins: the container rows (elevation, shape, heights, padding) are tra
 })
 
 test('data pins: the content rows (action, icon, message) and durations are transcribed field-wise', () => {
-  const action = data.action as {
-    color?: unknown
-    type: string
-    stateLayer: { color?: unknown }
-  }
-  const icon = data.icon as {
-    color?: unknown
-    size: number
-    stateLayer: { color?: unknown }
-  }
-  const message = data.message as { color?: unknown, type: string }
-  const duration = data.behavior.duration as {
-    short: number | null
-    long: number | null
-    indefinite: number | null
-  }
+  const action = data.action
+  const icon = data.icon
+  const message = data.message
+  const duration = data.behavior.duration
   // The action set: label-large type (the color columns — label + layers —
   // moved to ./snackbar-tokens as md.comp.snackbar.action.* definitions).
-  expect(action.color).toBe(undefined)
+  expect('color' in action).toBe(false)
   expect(action.type).toBe('labelLarge')
-  expect(action.stateLayer.color).toBe(undefined)
+  expect('color' in action.stateLayer).toBe(false)
   // The icon (close-affordance) set: 24dp (its color rows moved too).
-  expect(icon.color).toBe(undefined)
+  expect('color' in icon).toBe(false)
   expect(icon.size).toBe(24)
-  expect(icon.stateLayer.color).toBe(undefined)
+  expect('color' in icon.stateLayer).toBe(false)
   // The message (supporting text) set: body-medium type.
-  expect(message.color).toBe(undefined)
+  expect('color' in message).toBe(false)
   expect(message.type).toBe('bodyMedium')
   // androidx toMillis: Short 4000 / Long 10000 / Indefinite (no timer).
   expect(duration.short).toBe(4000)
@@ -268,7 +249,7 @@ test('token pins: the snackbar color rows are md.comp.snackbar.* references; the
   )
   expect(tokenPath(tree.icon.color)).toBe('comp.snackbar.icon.color')
   // The height rows must READ their JSON value: the definition's typed view
-  // once spelled `twoLines` while ./tokens.json calls the row `twoLine`, so
+  // once spelled `twoLines` while ./token-data.ts calls the row `twoLine`, so
   // the two-line row resolved to `undefined` (a cast hid the mismatch).
   expect(tree.withSingleLine.container.height()).toBe(48)
   expect(tree.withTwoLines.container.height()).toBe(68)

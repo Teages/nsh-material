@@ -1,12 +1,12 @@
 /**
  * MD3 search view for nsh, rebuilt on the token-data architecture (L1
  * component tokens ./search-view/tokens.ts + the NON-token measurements of
- * ./tokens.json → L2 ../../foundation/theme.ts → this renderer; Button and
+ * ./token-data.ts → L2 ../../foundation/theme.ts → this renderer; Button and
  * the SearchBar are the reference implementations): the FOCUSED-SEARCH
  * surface of the search family — md.comp.search-view, "For baseline search
  * view and expressive search when activated". Every hub ROW (shapes, heights,
  * spacing, the header type columns, colors) is a token leaf the renderer
- * reads; ./tokens.json keeps only measurements/provenance. The unfocused
+ * reads; ./token-data.ts keeps only measurements/provenance. The unfocused
  * entry pill is SearchBar (../search-bar/index.tsx); this file owns the
  * docked / full-screen expanded layouts that search-bar.json's focusedSurface
  * block records as an ownership handoff.
@@ -22,7 +22,7 @@
  * onFocusChange — but a plain blur never closes the view: "When search
  * results are queried, the input text should remain visible, but not in
  * focus" — submitting releases the focus while the results stay visible,
- * so focus loss is not a close signal (the JSON's apiMapping records the
+ * so focus loss is not a close signal (the data's apiMapping records the
  * ruling). Close paths: the back affordance, the docked scrim press, and
  * Escape — all through ONE close() helper (Keyboard.dismiss() first, so
  * the software keyboard never lingers over the revealed page).
@@ -42,7 +42,7 @@
  * machinery (leading + trailing icons, the default clear affordance,
  * placeholder-as-label, 48dp ink-ripple targets) are CONSUMED from the
  * `comp.searchBar` token tree by reference (read one way through
- * useCompTokens) — see the JSON's `consumed` block for the citations.
+ * useCompTokens) — see the data's `consumed` block for the citations.
  * The DIVIDED (baseline) style's header is NOT a pill — it is a flat
  * region of the surface (56dp docked / 72dp full-screen header container
  * heights, md.comp.search-view.*.header.container.height) with the
@@ -61,7 +61,7 @@
  * medium and expanded windows" — a top-anchored popup column (width
  * 360–720dp, results min 240dp / max 2/3 of screen height) over a
  * scrim @ 32% (hub-silent numerically; androidx dockedDropdownScrimColor
- * = Scrim @ 0.32 — the JSON's androidxDelta); contained splits the popup
+ * = Scrim @ 0.32 — the data's androidxDelta); contained splits the popup
  * into the bar pill + 2dp gap + corner-medium dropdown, divided keeps ONE
  * corner-extra-large panel (docked.container.shape) with the divider.
  * The hub swaps layouts by window size — a HOST decision wired to the
@@ -69,7 +69,7 @@
  *
  * ── Motion ─────────────────────────────────────────────────────────────
  * The hub search-view set carries NO motion rows, so the show/hide
- * follows the library's overlay precedent (the JSON's motion block): the
+ * follows the library's overlay precedent (the data's motion block): the
  * surface enters with the overlay pairing's fade plus an 8pt settle from
  * the bar that spawned it (Emphasized Decelerate over medium4/400 ms —
  * an approximation of the official collapsed→expanded container
@@ -81,10 +81,10 @@
  * (verification round): the spring-based entrance (the fab-menu pairing) started
  * inside the press batch hung every press-open mount headlessly — the keyframed overlay pairing is the
  * press-open projection with the green record; the FastEffects/
- * FastSpatial springs stay RECORDED in the JSON (the bar stage keeps its
+ * FastSpatial springs stay RECORDED in the data (the bar stage keeps its
  * own spring rows). Reduced motion applies natively (animation.md).
  *
- * ── Known gaps (JSON notExposed.keyboardFocusOnOpen) ───────────────────
+ * ── Known gaps (data notExposed.keyboardFocusOnOpen) ───────────────────
  * androidx focuses the input "on the first expansion" (FocusRequester) —
  * the embedded SearchBar exposes no autoFocus/input-ref escape (its file
  * owns the input component), so opening does not focus the header input; the
@@ -126,13 +126,13 @@ import {
   SearchBar,
 
 } from '../search-bar'
-import searchBarData from '../search-bar/tokens.json'
+import { SEARCH_BAR_TOKEN_DATA as searchBarData } from '../search-bar/token-data'
+import { SEARCH_VIEW_TOKEN_DATA as searchData } from './token-data'
 import {
   SEARCH_VIEW_TOKEN_NAME,
   SEARCH_VIEW_TOKENS,
 
 } from './tokens'
-import searchData from './tokens.json'
 
 export * from './tokens'
 
@@ -216,31 +216,18 @@ export interface SearchViewProps {
 }
 
 /**
- * Typed views over the remaining JSON data (JSON values arrive widened to
- * string; the casts document the schema, which is ours and reviewed by
- * tests). Everything here is a NON-token row: the docked size budget, the
+ * The family's data rows, typed by ./token-data.ts's schema. Everything here is a NON-token row: the docked size budget, the
  * borrowed divider thickness, the a11y action target and the overlay motion
  * projection. All component rows live in ./tokens.ts.
  */
-interface SearchViewTokenData {
-  docked: {
-    widthMin: number
-    widthMax: number
-    heightMin: number
-    heightMaxFraction: number
-  }
-  divider: { thickness: number }
-  motion: { enter: { rise: number } }
-}
-
-const DATA = searchData as SearchViewTokenData
+const DATA = searchData
 
 /**
  * The 48dp header action target — the sys a11y floor, read from the
  * SEARCH-BAR owner (search-bar.json `baseline.actionTarget`, cited not
  * duplicated).
  */
-const BAR = searchBarData as { baseline: { actionTarget: { size: number } } }
+const BAR = searchBarData
 const TARGET = BAR.baseline.actionTarget.size
 
 /**
@@ -250,7 +237,7 @@ const TARGET = BAR.baseline.actionTarget.size
 const IS_ANDROID = platform.os === 'android'
 
 /**
- * The entrance settle: an 8pt rise (the JSON's motion.enter.rise — the
+ * The entrance settle: an 8pt rise (the data's motion.enter.rise — the
  * overlay fade+slide approximation, see the header).
  */
 const SURFACE_RISE = DATA.motion.enter.rise
@@ -260,7 +247,7 @@ const SURFACE_RISE = DATA.motion.enter.rise
  * spawned it — the overlay enter pairing (Emphasized Decelerate over
  * medium4/400 ms, motion.ts ENTER_OVERLAY — the MD3 motion duration scale
  * "Element enters screen"), the press-open projection of the recorded
- * spring pair (the JSON's motion block). Keyframed on purpose: an
+ * spring pair (the data's motion block). Keyframed on purpose: an
  * earlier verification round hung press-open mounts when springs were started
  * inside the press batch (the routed-fix note on the surface).
  */
@@ -455,7 +442,7 @@ type SearchSurfaceProps = SearchViewProps & {
 function SearchSurface(props: SearchSurfaceProps) {
   // Mount-enter (dialog.tsx's overlay-exact pattern — the press-open mount
   // machinery with a green headless record; see the motion block in
-  // ./tokens.json for the routed-fix note): the surface mounts
+  // ./token-data.ts for the routed-fix note): the surface mounts
   // fresh per open, so the `enter` motion plays every opening. THE
   // ROUTED-FIX NOTE (10× press-open hangs): the previous
   // build started fab-menu-style Animated-parallel SPRINGS inside the
@@ -476,7 +463,7 @@ function SearchSurface(props: SearchSurfaceProps) {
   )
   // The EMBEDDED bar's own rows, read one way (single source: the view set
   // carries no icon-size row and no bar height; `consumed.*` in
-  // ./tokens.json cites them). It still resolves when the app never
+  // ./token-data.ts cites them). It still resolves when the app never
   // registered the namespace.
   const barTokens = useCompTokens<SearchBarTokenContract>(
     SEARCH_BAR_TOKEN_NAME,

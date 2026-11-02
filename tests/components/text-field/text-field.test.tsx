@@ -31,13 +31,13 @@ import {
   notchGeometry,
   textFieldColors,
 } from '../../../src/components/text-field/index'
+import { TEXT_FIELD_TOKEN_DATA as data } from '../../../src/components/text-field/token-data'
 import {
   FILLED_TEXT_FIELD_TOKEN_NAME,
   FILLED_TEXT_FIELD_TOKENS,
   OUTLINED_TEXT_FIELD_TOKEN_NAME,
   OUTLINED_TEXT_FIELD_TOKENS,
 } from '../../../src/components/text-field/tokens'
-import data from '../../../src/components/text-field/tokens.json'
 import { componentTokenTree } from '../../../src/foundation/component-tokens'
 import { hitSlopForTarget, STATE_LAYER_OPACITY } from '../../../src/foundation/theme'
 
@@ -361,21 +361,7 @@ test('platform branches: android and web open, type and hover without error', as
  * ═══════════════════════════════════════════════════════════════════════ */
 
 test('data pins: only the non-token layout measurements remain in the JSON (paddings, gaps, float arithmetic) — token rows live in tokens.ts', () => {
-  const geometry = data.geometry as {
-    icons: { hPaddingNoIcons: number, hPaddingWithIcons: number, iconTextGap: number }
-    vertical: {
-      containerVerticalPadding: number
-      labelIdleShift: number
-      rowIdleShift: number
-    }
-    supporting: { topPadding: number, counterGap: number, hPadding: number }
-    outlinedPopulatedLabelHPadding: { value: number, status: string }
-    labelFloatShift: { value: number, derivation: string }
-    container?: unknown
-    outline?: unknown
-    activeIndicator?: unknown
-    typescale?: unknown
-  }
+  const geometry = data.geometry
   // Icons: 16/12 horizontal paddings; 16dp icon-text gap (the 24dp SIZE is
   // the leading-icon.size / trailing-icon.size token rows).
   expect(geometry.icons.hPaddingNoIcons).toBe(16)
@@ -399,10 +385,10 @@ test('data pins: only the non-token layout measurements remain in the JSON (padd
   expect(hitSlopForTarget(56, 56)).toBe(undefined)
   expect(STATE_LAYER_OPACITY.hover).toBe(0.08)
   // MIGRATED rows are NOT duplicated in the JSON.
-  expect(geometry.container).toBe(undefined)
-  expect(geometry.outline).toBe(undefined)
-  expect(geometry.activeIndicator).toBe(undefined)
-  expect(geometry.typescale).toBe(undefined)
+  expect('container' in geometry).toBe(false)
+  expect('outline' in geometry).toBe(false)
+  expect('activeIndicator' in geometry).toBe(false)
+  expect('typescale' in geometry).toBe(false)
 })
 
 /** Every leaf path of one definition tree, prefixed with its namespace. */

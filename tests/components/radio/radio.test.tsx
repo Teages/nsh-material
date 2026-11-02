@@ -27,8 +27,8 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { RADIO_TOKEN_DATA as data } from '../../../src/components/radio/token-data'
 import { RADIO_TOKENS } from '../../../src/components/radio/tokens'
-import data from '../../../src/components/radio/tokens.json'
 import { cornerRadius, hitSlopForTarget, spring, springTransition, STATE_LAYER_OPACITY, typeStyle, withAlpha } from '../../../src/foundation/theme'
 
 /**
@@ -239,14 +239,7 @@ test('platform branches: android (native ripple) and web (ink) press, select and
 })
 
 test('data pins: geometry (20dp glyph / 40dp state layer / 48dp target / 2dp stroke / 12→10dp dot) is transcribed field-wise', () => {
-  const size = data.size as {
-    icon: number
-    stateLayer: number
-    target: number
-    strokeWidth: number
-    dotSize: number
-    dotRendered: number
-  }
+  const size = data.size
   // md.comp.radio-button.icon.size / state-layer.size (hub = androidx
   // RadioButtonTokens.IconSize/StateLayerSize).
   expect(size.icon).toBe(20)
@@ -328,21 +321,8 @@ test('token definitions: the color table is component tokens whose paths are the
 })
 
 test('data pins: behavior + motion (row metrics as API values, the no-deselect rule, the dot springs, the androidx deltas) are recorded field-wise', () => {
-  const behavior = data.behavior as {
-    minTouchTarget: number
-    singleSelect: string
-    rowHeight: number
-    labelGap: number
-    rowPadding: number
-    rowShape: string
-    labelType: string
-  }
-  const motion = data.motion as {
-    dot: string
-    androidxDelta: string
-    ringColor: string
-    disabledSnap: string
-  }
+  const behavior = data.behavior
+  const motion = data.motion
   // Row metrics: 48dp target-height rows, the legacy gaps as recorded
   // API values, the medium corner, body-large labels.
   expect(behavior.minTouchTarget).toBe(48)

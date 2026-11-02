@@ -1,6 +1,6 @@
 /**
  * MD3 2026 non-interactive scrollbar for nsh, rebuilt on the token-data
- * architecture (L1 ./tokens.json → L2 ../../foundation/theme.ts → this
+ * architecture (L1 ./token-data.ts → L2 ../../foundation/theme.ts → this
  * renderer). m3.material.io has NO scrollbar page (the catalog entry is
  * catalogOnly), so the entire contract is androidx Material3
  * `Scrollbar.kt` / `NonInteractiveScrollbarDefaults`: a VISUAL-ONLY thumb
@@ -46,9 +46,9 @@ import { cleanup, createAnimatedValue, effect, Scroll, signal, View } from 'nsh'
 import { useCompTokens } from '../../foundation/component-tokens'
 import { EASING_STANDARD } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/theme'
-import { SCROLLBAR_TOKEN_NAME, SCROLLBAR_TOKENS } from './tokens'
+import { SCROLLBAR_TOKEN_DATA as barData } from './token-data'
 
-import barData from './tokens.json'
+import { SCROLLBAR_TOKEN_NAME, SCROLLBAR_TOKENS } from './tokens'
 
 export * from './tokens'
 
@@ -56,17 +56,9 @@ export * from './tokens'
  * The androidx defaults for the PURE exported `scrollbarThumbGeometry`
  * (it runs outside a component scope, so it cannot read the token tree).
  * The component passes `comp.scrollbar.thumb.*` explicitly; keep these in
- * sync with ./tokens.ts. The JSON keeps the behavior/provenance records.
+ * sync with ./tokens.ts. The data keeps the behavior/provenance records.
  */
-const B = barData as {
-  thickness: number
-  thumbMinLength: number
-  thumbMaxLengthFraction: number
-  mainAxisInset: number
-  crossAxisInset: number
-  fadeDurationMillis: number
-  fadeDelayMillis: number
-}
+const B = barData
 
 export type ScrollbarOrientation = 'vertical' | 'horizontal'
 

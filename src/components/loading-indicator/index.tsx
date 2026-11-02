@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive loading indicator for nsh, rebuilt on the token-data
  * architecture (L1 component tokens in ./loading-indicator/tokens.ts + the
- * motion/engineering records in ./tokens.json → L2
+ * motion/engineering records in ./token-data.ts → L2
  * ../../foundation/theme.ts → this renderer). The hub's md.comp.loading-indicator set (8 tokens, ONE set,
  * indeterminate-only, Default + Contained configurations) is the
  * authoritative data; the androidx implementation (LoadingIndicator.kt +
@@ -9,7 +9,7 @@
  * hub tables leave silent (650 ms morph interval, 4666 ms linear global
  * spin, 90° quarter-turn per morph, the 38/48 ActiveIndicatorScale).
  * Every deviation and legacy correction is cited in
- * ./tokens.json (apiMapping, shapes, motion, behavior,
+ * ./token-data.ts (apiMapping, shapes, motion, behavior,
  * legacy, notExposed) and ./loading-indicator/tokens.ts (the color and
  * geometry rows).
  *
@@ -108,11 +108,11 @@ import { buildShape, morphKeyframes, morphPolygonPoints, VERTEX_COUNT } from '..
 import { cornerRadius } from '../../foundation/theme'
 import { clamp01 } from '../progress'
 import { LOADING_INDICATOR_SHAPES } from './shapes'
+import { LOADING_INDICATOR_TOKEN_DATA as loadingIndicatorData } from './token-data'
+
 import {
   LOADING_INDICATOR_TOKENS,
 } from './tokens'
-
-import loadingIndicatorData from './tokens.json'
 
 export * from './shapes'
 export * from './tokens'
@@ -203,30 +203,7 @@ export interface ContainedLoadingIndicatorProps {
   style?: any
 }
 
-/**
- * Typed view over the JSON data (JSON values arrive widened to string;
- * the cast documents the schema, which is ours and reviewed by tests).
- */
-interface LoadingIndicatorTokenData {
-  container: { width: number, height: number, shape: 'full' }
-  activeIndicator: { size: number }
-  motion: {
-    morph: {
-      morphIntervalMillis: number
-      springRamp: {
-        riseMillis: number
-        riseBezier: number[]
-        settleMillis: number
-        settleBezier: number[]
-        overshoot: number
-      }
-    }
-    rotation: { globalRotationMillis: number, quarterTurnDegrees: number }
-  }
-  behavior: { sizeRange: { min: number, max: number } }
-}
-
-const DATA = loadingIndicatorData as LoadingIndicatorTokenData
+const DATA = loadingIndicatorData
 
 /**
  * The morph cycle, in draw order (wraps back to SoftBurst): the OFFICIAL
@@ -307,7 +284,7 @@ const QUARTER_TURN = (DATA.motion.rotation.quarterTurnDegrees / 360) * Math.PI *
 /**
  * Corner polish, as a fraction of the DRAWN shape's size — a 0.01
  * residual round-join stroke over the real tangent-arc corners (a residual polish;
- * the audit-era 0.075 stand-in is retired in the tokens JSON).
+ * the audit-era 0.075 stand-in is retired in the design data).
  */
 const CORNER_FRACTION = 0.01
 
@@ -318,7 +295,7 @@ const CORNER_FRACTION = 0.01
  * plateau frame at offset 1 keeps the wrap on shape 0.
  */
 /**
- * A JSON cubic Bézier (an array of four control points) as nsh's easing
+ * A cubic Bézier (an array of four control points) as nsh's easing
  * tuple. The length is checked, so a truncated row is a throw, not a silent
  * mis-easing.
  */
