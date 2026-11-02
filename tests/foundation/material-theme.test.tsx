@@ -21,6 +21,8 @@ import { describe, expect, open, test } from "nsh/test";
 
 import { createColorScheme } from "../../src/foundation/color-scheme";
 import { baseThemeFor, tokenPath } from "../../src/foundation/material-theme";
+import { BUTTON_TOKENS } from "../../src/index";
+import { componentTokenTree } from "../../src/foundation/component-tokens";
 import {
   BASELINE_COLOR,
   bezierFrom,
@@ -529,34 +531,126 @@ describe("measurement and typeface chains", () => {
     expect(scoped.sys.measurement.space200()).toBe(16);
   });
 
-  test("md.ref.typeface.* feeds every typescale font and the sys.type aggregate", () => {
+  test("each typescale row reads its OWN typeface slot, in both sets and the aggregates", () => {
     const md = baseThemeFor(null);
     // No published family in either snapshot: null is the host's face.
     expect(md.ref.typeface.brand()).toBe(null);
     expect(md.ref.typeface.plain()).toBe(null);
     expect(md.sys.typescale.bodyLarge.font()).toBe(null);
+    expect(md.sys.typescale.displayLarge.font()).toBe(null);
     expect(md.sys.type.bodyLarge().fontFamily).toBe(undefined);
 
-    // The reference chain: an override of ref.typeface.plain reaches the
-    // typescale column AND the legacy aggregate every Text style spreads.
-    const refScoped = baseThemeFor(
-      overrideScope({ ref: { typeface: { plain: "Fixture Sans", brand: "Brand Sans" } } }),
+    // androidx TypeScaleTokens.kt: Display*, Headline* and TitleLarge are
+    // TypefaceTokens.Brand; every other role (TitleMedium/Small, Body*, Label*)
+    // is TypefaceTokens.Plain. The baseline and emphasized sets agree.
+    const BRAND_ROLES = [
+      "displayLarge",
+      "displayMedium",
+      "displaySmall",
+      "headlineLarge",
+      "headlineMedium",
+      "headlineSmall",
+      "titleLarge",
+    ] as const;
+    const PLAIN_ROLES = [
+      "titleMedium",
+      "titleSmall",
+      "bodyLarge",
+      "bodyMedium",
+      "bodySmall",
+      "labelLarge",
+      "labelMedium",
+      "labelSmall",
+    ] as const;
+
+    const scopedNode = overrideScope({
+      ref: { typeface: { brand: "Brand Sans", plain: "Plain Sans" } },
+    });
+    const scoped = baseThemeFor(scopedNode);
+    for (const role of BRAND_ROLES) {
+      expect(scoped.sys.typescale[role].font()).toBe("Brand Sans");
+      expect(scoped.sys.typescale.emphasized[role].font()).toBe("Brand Sans");
+      expect(scoped.sys.type[role]().fontFamily).toBe("Brand Sans");
+    }
+    for (const role of PLAIN_ROLES) {
+      expect(scoped.sys.typescale[role].font()).toBe("Plain Sans");
+      expect(scoped.sys.typescale.emphasized[role].font()).toBe("Plain Sans");
+      expect(scoped.sys.type[role]().fontFamily).toBe("Plain Sans");
+    }
+
+    // A component token that aggregates a sys style follows the same slot:
+    // every button size's labelText is labelLarge (a plain row).
+    const button = componentTokenTree(BUTTON_TOKENS, scopedNode, "button");
+    expect(button.medium.labelText().fontFamily).toBe("Plain Sans");
+    // Brand-only and plain-only scopes stay on their own rows.
+    const brandOnly = baseThemeFor(
+      overrideScope({ ref: { typeface: { brand: "Only Brand" } } }),
     );
-    expect(refScoped.ref.typeface.brand()).toBe("Brand Sans");
-    expect(refScoped.sys.typescale.bodyLarge.font()).toBe("Fixture Sans");
-    expect(refScoped.sys.typescale.emphasized.bodyLarge.font()).toBe("Fixture Sans");
-    expect(refScoped.sys.type.bodyLarge().fontFamily).toBe("Fixture Sans");
-    expect(refScoped.sys.type.labelLarge().fontFamily).toBe("Fixture Sans");
+    expect(brandOnly.sys.type.displayLarge().fontFamily).toBe("Only Brand");
+    expect(brandOnly.sys.type.bodyLarge().fontFamily).toBe(undefined);
+    const plainOnly = baseThemeFor(
+      overrideScope({ ref: { typeface: { plain: "Only Plain" } } }),
+    );
+    expect(plainOnly.sys.type.bodyLarge().fontFamily).toBe("Only Plain");
+    expect(plainOnly.sys.type.headlineSmall().fontFamily).toBe(undefined);
 
     // A direct sys.typescale.<role>.font assignment is more specific than the
-    // reference chain and still wins.
+    // reference chain and still wins — on a brand row and a plain row, in both
+    // the emphasized set and the legacy aggregate.
     const direct = baseThemeFor(
       overrideScope({
-        ref: { typeface: { plain: "Ref Sans" } },
-        sys: { typescale: { bodyLarge: { font: "Direct Sans" } } },
+        ref: { typeface: { plain: "Ref Plain", brand: "Ref Brand" } },
+        sys: {
+          typescale: {
+            bodyLarge: { font: "Direct Plain" },
+            displayLarge: { font: "Direct Brand" },
+            emphasized: { headlineLarge: { font: "Direct Emph" } },
+          },
+        },
       }),
     );
-    expect(direct.sys.type.bodyLarge().fontFamily).toBe("Direct Sans");
-    expect(direct.sys.typescale.labelLarge.font()).toBe("Ref Sans");
+    expect(direct.sys.type.bodyLarge().fontFamily).toBe("Direct Plain");
+    expect(direct.sys.type.displayLarge().fontFamily).toBe("Direct Brand");
+    expect(direct.sys.typescale.labelLarge.font()).toBe("Ref Plain");
+    expect(direct.sys.typescale.emphasized.headlineLarge.font()).toBe("Direct Emph");
+    expect(direct.sys.typescale.emphasized.bodyLarge.font()).toBe("Ref Plain");
+  });
+
+  test("a mounted tree re-resolves the typeface slots in place, per scope", async () => {
+    const app = await open("../../playground/fixtures/material-theme-typeface.tsx", { clock: {} });
+    // Both slots are the host face above the provider and inside it until set.
+    expect(app.texts()).toContain("base display host");
+    expect(app.texts()).toContain("ov display host");
+    expect(app.texts()).toContain("ov body host");
+
+    // Same mounted instance: the override object is read in JSX, so the
+    // brand row moves and the plain row does not.
+    await app.press("id:fx-tf-set-brand");
+    await app.waitFor("text:ov display Brand Sans");
+    expect(app.texts()).toContain("ov display Brand Sans");
+    expect(app.texts()).toContain("ov body host");
+    expect(app.texts()).toContain("ov title Brand Sans/host");
+    expect(app.texts()).toContain("ov emph Brand Sans/host");
+
+    // The plain slot moves only its own rows (and the emphasized set agrees).
+    await app.press("id:fx-tf-set-plain");
+    await app.waitFor("text:ov body Plain Sans");
+    expect(app.texts()).toContain("ov display Brand Sans");
+    expect(app.texts()).toContain("ov title Brand Sans/Plain Sans");
+    expect(app.texts()).toContain("ov emph Brand Sans/Plain Sans");
+
+    // The nearer scope's brand assignment isolates the outer one; the outer
+    // scope's plain assignment still inherits into it.
+    expect(app.texts()).toContain("inner display Inner Brand");
+    expect(app.texts()).toContain("inner body Plain Sans");
+    // Nothing leaks above the provider.
+    expect(app.texts()).toContain("base display host");
+    expect(app.texts()).toContain("base body host");
+
+    // A null slot restores the host face for the same mounted consumers.
+    await app.press("id:fx-tf-clear");
+    await app.waitFor("text:ov display host");
+    expect(app.texts()).toContain("ov body host");
+    expect(app.texts()).toContain("inner display Inner Brand");
   });
 });

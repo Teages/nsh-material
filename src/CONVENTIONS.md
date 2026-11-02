@@ -192,8 +192,9 @@ read is a regression.
 `lineHeight`, `tracking`, `weight`) is the spec-shaped view of the same data
 `md.sys.type.<role>()` returns as a `TextStyle` fragment; new component-token
 defaults reference these columns, so a typography override targets the spec
-path. `font` defaults through the reference chain
-`md.ref.typeface.plain` (see below), so a typeface override reaches every
+path. `font` defaults through the reference chain: each row names a ref slot
+(`sys.json` `type.<set>.<role>.fontRole`) and reads
+`md.ref.typeface.<fontRole>` (see below), so a typeface override reaches every
 `md.sys.type.*()` style a Text spreads; a direct
 `sys.typescale.<role>.font` assignment stays more specific and wins.
 `md.sys.type` stays for existing readers (and is derived from the same
@@ -202,9 +203,13 @@ columns — it is not a second copy).
 **Reference typeface chain.** `md.ref.typeface.{brand,plain}` are addressable
 font-family slots, both `null` by default: neither pinned snapshot publishes a
 family name, and androidx `TypefaceTokens.kt` maps both slots to the system
-sans-serif (the host's default face). Every typescale row's `font` column
-defaults to `md.ref.typeface.plain` (androidx `TypeScaleTokens` point every row
-at `TypefaceTokens.Plain`). Weights stay per-row (`sys.typescale.*.weight`,
+sans-serif (the host's default face). The rows do NOT share one slot:
+androidx `TypeScaleTokens` resolves the `Display*`, `Headline*` and
+`TitleLarge` rows through `TypefaceTokens.Brand`, and every other role
+(`TitleMedium`, `TitleSmall`, `Body*`, `Label*`) through
+`TypefaceTokens.Plain`; the emphasized set agrees row by row. The data records
+that per-row `fontRole`, so a `brand` override changes only the brand rows
+while `plain` changes only the plain rows. Weights stay per-row (`sys.typescale.*.weight`,
 androidx's `TypefaceTokens.Weight*`) instead of a second ref weight layer.
 This repo's headless `spanStyle` exposes no font family, so a family override
 is verified at the resolving style (`md.sys.type.*().fontFamily`) and, on a

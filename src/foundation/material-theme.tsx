@@ -94,9 +94,12 @@ export interface BaseTheme {
      * component token can reference `md.sys.typescale.label-large.size`
      * (camelCased `labelLarge`). The emphasized set is the hub's
      * `md.sys.typescale.emphasized.<role>` branch (same five columns).
-     * `font` is null in the data (neither snapshot publishes a family) but
-     * the row stays addressable so a theme can assign one. `md.sys.type` is
-     * the legacy baseline aggregate derived from these columns. */
+     * `font` resolves through the row's ref slot (`fontRole` — brand for
+     * Display/Headline/TitleLarge, plain otherwise), so it is null until a
+     * theme assigns that slot (neither snapshot publishes a family). A
+     * direct `sys.typescale.<role>.font` assignment still wins.
+     * `md.sys.type` is the legacy baseline aggregate derived from these
+     * columns. */
     readonly typescale: TokenNode<
       Record<TypeRole, TypescaleRow> & { readonly emphasized: Record<TypeRole, TypescaleRow> }
     >;
@@ -155,8 +158,9 @@ export interface BaseTheme {
 
 /** One `md.sys.typescale.<role>` row: the hub's five typescale columns. */
 export interface TypescaleRow {
-  /** `null` = no published family (host default face); addressable so a
-   * theme override can set one. */
+  /** The family resolved through this row's ref slot (`md.ref.typeface.
+   * <fontRole>`); `null` = no published family (host default face), still
+   * addressable so a theme override can set one. */
   readonly font: string | null;
   readonly size: number;
   readonly lineHeight: number;
@@ -313,13 +317,18 @@ function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
         // defaults of their own.
         if (set === "baseline" ? path.length > 3 : path.length > 4) return undefined;
         const row = sys.type[set][roleKey as TypeRole];
-        // The spec's typeface chain: every TypeScaleTokens row points at
-        // `TypefaceTokens.Plain`, so an unassigned row reads
-        // `md.ref.typeface.plain` in this scope. A direct
-        // `sys.typescale.<role>.font` assignment still wins (the namespace's
-        // scopeValue answers it before this default).
+        // The spec's typeface chain: each TypeScaleTokens row names a ref
+        // slot (data `fontRole`) — androidx maps the Display*, Headline* and
+        // TitleLarge rows to `TypefaceTokens.Brand` and every other role to
+        // `TypefaceTokens.Plain` (baseline and emphasized agree). An
+        // unassigned row therefore reads `md.ref.typeface.<slot>` in this
+        // scope, so a brand override never reaches a plain row and vice
+        // versa. A direct `sys.typescale.<role>.font` assignment still wins
+        // (the namespace's scopeValue answers it before this default).
         if (fieldKey === "font") {
-          return { kind: "derive", run: () => baseThemeFor(node).ref.typeface.plain() };
+          const slot = row.fontRole;
+          if (slot !== "brand" && slot !== "plain") return undefined;
+          return { kind: "derive", run: () => baseThemeFor(node).ref.typeface[slot]() };
         }
         if (fieldKey === "size") return { kind: "value", value: row.size };
         if (fieldKey === "lineHeight") return { kind: "value", value: row.lineHeight };
