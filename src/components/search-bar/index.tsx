@@ -12,8 +12,7 @@
  * - Container: 56dp corner-full pill (radius pinned to 28) on
  *   surface-container-high at M3 level 3 (the dual key+ambient shadow) —
  *   the hub's ONE container.elevation row for the enabled bar, so the
- *   hint elevation IS
- *   level3; androidx ContainerElevation agrees).
+ *   elevated state IS level3; androidx ContainerElevation agrees).
  * - Styles: contained (default, the recommended expressive style) and
  *   divided (baseline: "Doesn't have the latest visual style, motion, or
  *   flexibility") — both share the Common-token container; they differ in

@@ -11,12 +11,11 @@
  *   marks the component "no longer recommended" (→ connected button
  *   group, rebuilt separately in its own wave). This set is the active
  *   design data; the deprecation status is recorded, not applied.
- * - Sizes: the API keeps its legacy sm (40) / md (56, default) names.
- *   40 = the hub's only container height; 56 is an API-only size kept
- *   for backward compatibility (no token set defines it). Both share
- *   label-large text, an 18dp icon token, corner-full shape, 12dp
- *   leading/trailing space (hub minimum + androidx ContentPadding; the
- *   legacy 16px is superseded) and an 8dp icon-label space.
+ * - Size: the hub's only container height is 40dp, and that is the
+ *   component's height. It uses label-large text, an 18dp icon token,
+ *   corner-full shape, 12dp leading/trailing space (hub minimum + androidx
+ *   ContentPadding; the legacy 16px is superseded) and an 8dp icon-label
+ *   space.
  * - Colors: COMPONENT TOKENS (md.comp.outlinedSegmentedButton.*) in
  *   ./segmented-button/tokens.ts — the selected container is
  *   secondary-container with on-secondary-container label/icon; UNSELECTED
@@ -91,7 +90,7 @@
 
 import type { JSX } from "nsh";
 import type { ViewStyle } from "nsh";
-import { computed, createAnimatedValue, effect, signal } from "nsh";
+import { createAnimatedValue, effect, signal } from "nsh";
 import { Text, View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
@@ -116,7 +115,6 @@ import data from "./tokens.json";
 
 export * from "./tokens";
 
-export type SegmentedButtonSize = "sm" | "md";
 /** An icon slot: a name from ./icon (sized + colored by the component)
  * or a caller-built element (caller owns size and color). */
 export type SegmentedButtonIcon = IconName | JSX.Element;
@@ -141,8 +139,6 @@ export interface SegmentedButtonProps {
   multiple?: boolean;
   /** Called with the next selection after a press. */
   onChange?: (next: string[]) => void;
-  /** "sm" (40 high) or "md" (56 high, default). */
-  size?: SegmentedButtonSize;
   /** Extra classes, merged after the component's own (can override). */
   class?: string;
   /** Extra style, merged over the component's own. */
@@ -160,7 +156,7 @@ interface SizeData {
   trailingSpace: number;
   iconLabelSpace: number;
 }
-const SIZES = data.size as unknown as Record<SegmentedButtonSize, SizeData>;
+const SIZE = data.size.sm as unknown as SizeData;
 
 /** Android gets its pressed feedback from the native ripple (see the
  * header); other platforms render the ink. */
@@ -390,17 +386,14 @@ export function SegmentedButton(props: SegmentedButtonProps) {
   );
   const md = useMaterialTheme();
 
-  // Body runs once: the size data resolves through a computed so a
-  // dynamic `size` prop still re-resolves the metrics. The hub's LENGTH /
-  // SHAPE rows are tokens (`sm` = the hub's 40dp row, `md` = the API-only
-  // 56dp legacy row); the JSON keeps only the Measurements-table spaces.
-  const s = computed(() => SIZES[props.size ?? "md"]);
-  const sized = computed(() => (props.size === "sm" ? tokens.sm : tokens.md));
-  const metric = <T,>(read: (row: typeof tokens.sm) => T): T => read(sized());
+  // The hub publishes ONE size row (40dp), exposed as `sm`; the JSON keeps
+  // only the Measurements-table spaces.
+  const sized = tokens.sm;
+  const metric = <T,>(read: (row: typeof tokens.sm) => T): T => read(sized);
 
   /** The symmetric hitSlop would push a segment's touch target into its
    * neighbors (the group is connected), so the 48dp target is lifted
-   * VERTICALLY only (the 40dp sm size gains 4pt top/bottom). */
+   * VERTICALLY only (the 40dp container gains 4pt top/bottom). */
   const verticalSlop = (height: number): { top: number; bottom: number } | undefined => {
     const v = hitSlopForTarget(height, height);
     return v === undefined ? undefined : { top: v, bottom: v };
@@ -417,7 +410,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
           alignSelf: "flex-start",
           // Clips the end segments' ink at the pill's rounded corners.
           overflow: "hidden",
-          borderRadius: sized().container.shape(),
+          borderRadius: sized.container.shape(),
           borderWidth: tokens.outline.width(),
           borderColor: groupOutlineColor(
             props.options.every((o) => o.disabled === true),
@@ -518,9 +511,9 @@ export function SegmentedButton(props: SegmentedButtonProps) {
               style={[
                 {
                   height: metric((row) => row.container.height()),
-                  paddingLeft: s().leadingSpace,
-                  paddingRight: s().trailingSpace,
-                  columnGap: s().iconLabelSpace,
+                  paddingLeft: SIZE.leadingSpace,
+                  paddingRight: SIZE.trailingSpace,
+                  columnGap: SIZE.iconLabelSpace,
                   minWidth: data.behavior.minSegmentWidth,
                   flexDirection: "row",
                   alignItems: "center",

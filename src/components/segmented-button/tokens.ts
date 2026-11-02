@@ -17,8 +17,8 @@
  *
  * ## Rows (the hub's table)
  *
- *   md.comp.outlinedSegmentedButton.<sm|md>.container.{height,shape}
- *   md.comp.outlinedSegmentedButton.<sm|md>.withIcon.icon.size
+ *   md.comp.outlinedSegmentedButton.sm.container.{height,shape}
+ *   md.comp.outlinedSegmentedButton.sm.withIcon.icon.size
  *   md.comp.outlinedSegmentedButton.outline.{color,width}
  *   md.comp.outlinedSegmentedButton.labelText.{font,size,lineHeight,tracking,weight,type}
  *   md.comp.outlinedSegmentedButton.<selected|unselected>.{container,labelText,icon}.color
@@ -32,9 +32,8 @@
  *   md.comp.outlinedSegmentedButton.disabled.container.color   (androidx extension)
  *
  * The size rows follow the Button pilot's shape: the hub publishes a single
- * container height (40dp), which is the `sm` row; `md` (56dp, the API's
- * default) is API-only legacy data with every other value mirrored from the
- * hub set (see ./tokens.json's apiMapping). `container.shape` is the hub's
+ * container height (40dp), which is the `sm` row and the API's only size.
+ * `container.shape` is the hub's
  * `md.sys.shape.corner.full` resolved against the row's own height (full is
  * container-relative — `md.sys.shape.corner` has no numeric `full` entry, so
  * the row derives half of its container height rather than fabricating a
@@ -169,7 +168,6 @@ export interface SegmentedButtonDisabledTokenContract {
  * from `typeof SEGMENTED_BUTTON_TOKENS`. */
 export interface SegmentedButtonTokenContract {
   readonly sm: SegmentedButtonSizeTokenContract;
-  readonly md: SegmentedButtonSizeTokenContract;
   readonly outline: { readonly color: AnimatedColor; readonly width: number };
   /** The hub's five TYPOGRAPHY columns plus the aggregate they define. */
   readonly labelText: {
@@ -246,7 +244,6 @@ function stateRow(roles: {
 /** One size row: the hub's container height + the corner-full resolution + the
  * with-icon size. */
 function sizeTokens(
-  size: "sm" | "md",
   height: number,
   iconSize: number,
 ): ComponentDefaults<SegmentedButtonSizeTokenContract> {
@@ -255,13 +252,10 @@ function sizeTokens(
       height,
       // full = half the container's smaller side; deriving from the row's own
       // height keeps a height override flowing into the radius. `comp` is the
-      // WHOLE component tree, so the row is addressed by its size key.
+      // WHOLE component tree, so the row is addressed by its `sm` key.
       shape: derive((md, comp) => {
-        const rows = comp as unknown as Record<
-          "sm" | "md",
-          { container: { height: () => number } }
-        >;
-        return rows[size].container.height() / 2;
+        const rows = comp as unknown as { sm: { container: { height: () => number } } };
+        return rows.sm.container.height() / 2;
       }),
     },
     withIcon: { icon: { size: iconSize } },
@@ -271,8 +265,7 @@ function sizeTokens(
 /** `md.comp.outlinedSegmentedButton.*` — the Segmented Button's token
  * definitions, CHECKED against the contract above. */
 export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenContract> = {
-  sm: sizeTokens("sm", 40, 18),
-  md: sizeTokens("md", 56, 18),
+  sm: sizeTokens(40, 18),
   outline: {
     color: colorRef("outline") as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>,
     width: 1,

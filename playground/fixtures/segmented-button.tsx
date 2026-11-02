@@ -1,6 +1,6 @@
 /**
  * Test fixture for tests/components/segmented-button/segmented-button.test.tsx — a screen exercising the
- * rebuilt SegmentedButton across selection semantics (single + multiple), sizes,
+ * rebuilt SegmentedButton across selection semantics (single + multiple),
  * the disabled state, the icon contract and presses. Lives in playground/.
  *
  * COLOR PROBES — EVIDENCE BOUNDARY (coordinator ruling): the probe Texts bind
@@ -95,11 +95,11 @@ function SegmentedButtonDemoApp() {
   const c = (state: { selected?: boolean; disabled?: boolean; interaction?: SegmentedButtonInteraction }) =>
     segmentedButtonColors(state, tokens);
 
-  // Single-select (md, the default): exactly one id at a time.
+  // Single-select: exactly one id at a time.
   const plan = signal("days");
   // Multi-select: ids toggle in and out.
   const filters = signal<string[]>([]);
-  // Single-select at the sm size.
+  // Single-select with the 40dp sizing path covered.
   const scale = signal("days");
   // Single-select with named leading icons.
   const view = signal("day");
@@ -117,7 +117,7 @@ function SegmentedButtonDemoApp() {
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
       <View style={{ flexDirection: "column", rowGap: 12, padding: 16 }}>
-        {/* Single-select (md, default size) with a caption echo. */}
+        {/* Single-select with a caption echo. */}
         <SegmentedButton
           options={planOptions}
           value={[plan()]}
@@ -144,11 +144,10 @@ function SegmentedButtonDemoApp() {
           {`Filters: ${filters().length}`}
         </Text>
 
-        {/* sm size (40 high). */}
+        {/* The hub's one 40dp size. */}
         <SegmentedButton
           options={planOptions}
           value={[scale()]}
-          size="sm"
           testID="seg-sm"
           onChange={(next) => scale.set(next[0] ?? "")}
         />

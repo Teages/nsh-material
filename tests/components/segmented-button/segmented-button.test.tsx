@@ -239,7 +239,7 @@ test("icon contract: named icons render (Canvas) and the group stays pressable",
   await app.waitFor("text:View: day");
 });
 
-test("presses: every group reports through onChange and the sm size selects too", async () => {
+test("presses: every group reports through onChange", async () => {
   const app = await open("../../../playground/fixtures/segmented-button.tsx");
   await app.press("id:seg-sm-weeks");
   await app.waitFor("text:Scale: weeks");
@@ -260,14 +260,12 @@ test("data: segmented-button.json keeps only the Measurements-table spaces; the 
     string,
     { leadingSpace: number; trailingSpace: number; iconLabelSpace: number }
   >;
-  for (const key of ["sm", "md"]) {
-    // Hub Measurements + androidx ContentPadding: 12dp sides, 8dp between
-    // elements. The height/shape/icon-size/typescale rows moved to the
-    // component tokens (sm = the hub's only 40dp row; md = API-only legacy).
-    expect(size[key].leadingSpace).toBe(12);
-    expect(size[key].trailingSpace).toBe(12);
-    expect(size[key].iconLabelSpace).toBe(8);
-  }
+  // Hub Measurements + androidx ContentPadding: 12dp sides, 8dp between
+  // elements. The height/shape/icon-size/typescale rows moved to the
+  // component tokens (sm = the hub's only 40dp row).
+  expect(size.sm.leadingSpace).toBe(12);
+  expect(size.sm.trailingSpace).toBe(12);
+  expect(size.sm.iconLabelSpace).toBe(8);
   // The COLOR tables and the hub LENGTH/SHAPE/TYPOGRAPHY rows are component
   // tokens now — the JSON carries spaces, behavior and motion only.
   expect("color" in segData).toBe(false);
@@ -310,7 +308,6 @@ test("token definitions: the spec rows are the override keys", () => {
     "comp.outlinedSegmentedButton.sm.container.height",
     "comp.outlinedSegmentedButton.sm.container.shape",
     "comp.outlinedSegmentedButton.sm.withIcon.icon.size",
-    "comp.outlinedSegmentedButton.md.container.height",
     "comp.outlinedSegmentedButton.outline.color",
     "comp.outlinedSegmentedButton.outline.width",
   ]) {
@@ -378,7 +375,6 @@ test("token definitions: the spec rows are the override keys", () => {
   // Values: the hub rows, field-wise.
   const def = SEGMENTED_BUTTON_TOKENS as unknown as Record<string, any>;
   expect(def.sm.container.height).toBe(40);
-  expect(def.md.container.height).toBe(56);
   expect(def.sm.withIcon.icon.size).toBe(18);
   expect(def.outline.width).toBe(1);
   expect(def.unselected.container.color).toBeNull();
@@ -391,17 +387,15 @@ test("token definitions: the spec rows are the override keys", () => {
     "outlinedSegmentedButton",
   );
   expect(tokens.sm.container.shape()).toBe(20);
-  expect(tokens.md.container.shape()).toBe(28);
   // The focus-indicator numeric rows are sys nulls (no fabricated ring).
   expect(tokens.focus.indicator.thickness()).toBeNull();
   expect(tokens.focus.indicator.outline.offset()).toBeNull();
 });
 
-test("touch targets: the 40dp sm size lifts to 48 vertically (connected group — no horizontal slop)", () => {
+test("touch targets: the 40dp container lifts to 48 vertically (connected group — no horizontal slop)", () => {
   // The component applies this math to { top, bottom } only; a symmetric
   // slop would overlap the adjacent segment's target.
   expect(hitSlopForTarget(40, 40)).toBe(4);
-  expect(hitSlopForTarget(56, 56)).toBe(undefined);
 });
 
 test("platforms: android (native ripple) and web (ink) both render and press", async () => {
