@@ -8,7 +8,7 @@
  * unreadable by
  * spanStyle). Lives in playground/.
  *
- * ROOT-HOSTED MODAL (R7-h ruling; playground/fixtures/navigation-drawer.tsx precedent):
+ * ROOT-HOSTED MODAL (same approach as playground/fixtures/navigation-drawer.tsx):
  * the modal sheets mount as SIBLINGS of the Scroll, directly under the app root
  * — press-open mounts of deep-in-Scroll overlay subtrees have blown the engine's
  * JS budget before; the trigger buttons live in the Scroll, the surfaces live at

@@ -37,7 +37,7 @@
  * - Normalization: max-radius-1 about the construction center instead of
  *   androidx's bounds-centering `.normalized()` (geometry-record divergence).
  * The sequence itself lives in ../loading-indicator/tokens.json
- * (shapes.officialSequence — ruling 1 keeps the 7-shape cycle in the
+ * (shapes.officialSequence — the 7-shape cycle stays in the
  * component token file, pointing here for the constructions).
  *
  * Two entry points for drawing:

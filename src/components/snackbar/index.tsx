@@ -1,5 +1,5 @@
 /**
- * MD3 snackbar for nsh — token-stack rebuild (R10c, md.comp.snackbar).
+ * MD3 snackbar for nsh — token-stack rebuild (md.comp.snackbar).
  *
  * A brief confirmation message on an inverse-surface pill (corner
  * extra-small, elevation level 3, 48dp single-line min height — the

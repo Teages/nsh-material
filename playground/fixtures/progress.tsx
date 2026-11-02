@@ -18,7 +18,7 @@
  * span range — only nested texts do) and carry every resolved value as the probe
  * text's COLOR — the headless engine does not populate span backgroundColor
  * (verified dead mechanism). Plain rows in flow — no upward
- * overlays, so the R3a scroll-clip ruling needs no spacer.
+ * overlays, so the scroll-clip rule needs no spacer.
  */
 
 import { Scroll, Text, View, mount, signal } from "nsh";

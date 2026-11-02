@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the new DockedToolbar (Wave 6R): the hub-sourced
+ * Targeted validation for the new DockedToolbar: the hub-sourced
  * 64dp/full-width container, arrangements through real item frames, the
  * attached FAB, the trailing overflow menu, exit-always visibility
  * transitions driven by a real Scroll, and the standard/vibrant color

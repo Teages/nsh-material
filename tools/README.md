@@ -142,7 +142,7 @@ Logs land in `artifacts/test-par/`.
 ## CDP driving gotchas
 
 Both browser scripts above encode these; they are the durable lessons from
-the retired per-milestone probes (R9–R13, deleted 2026-11-01, recoverable from
+the retired per-milestone probes (deleted 2026-11-01, recoverable from
 git history if a specific technique is needed):
 
 - **Headless Chrome only paints when something forces a capture.** Every poll

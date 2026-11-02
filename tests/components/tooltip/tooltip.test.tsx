@@ -1,6 +1,6 @@
 /**
- * Targeted validation for the token-stack tooltip rebuild (R11b,
- * md.comp.plain-tooltip): the plain reveal paths on the real component (long
+ * Targeted validation for the token-stack tooltip rebuild
+ * (md.comp.plain-tooltip): the plain reveal paths on the real component (long
  * press everywhere, desktop hover), the 1500ms transient timing, the
  * controlled open-alone path, the caret geometry/placement helpers and data
  * pins, and the platform press-feedback branches (android ripple vs ink).
@@ -199,7 +199,7 @@ test("a themed AGGREGATE override replaces the derived type row and wins over th
 test("resolver probes: the plain inverse family (light)", async () => {
   const app = await open("../../../playground/fixtures/tooltip.tsx", { clock: {} });
   // NO direct resolver calls here: the retired `role()` getter is gone; the scoped tree is unthemed in test scope even
-  // with a fixture open (values ride probes only — the R2 ruling), and
+  // with a fixture open (values ride probes only), and
   // withAlpha on the undefined role would throw. The
   // themed probes below carry EVERY resolver field (the shape is implied by
   // their coverage — the snackbar.test.tsx precedent).

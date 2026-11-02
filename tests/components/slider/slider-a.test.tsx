@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack Slider rebuild (R5a): the
+ * Targeted validation for the token-stack Slider rebuild: the
  * enabled control reporting FIRST (drag + center tap-seek with a change
  * counter pinning continuous vs single reports), the directional-drag
  * window, step-grid snapping including the non-divisible-range top,
@@ -159,7 +159,7 @@ test("range mode: an exact tie takes slot 0 and HOLDS it; the report stays in sl
 
 test("disabled: rejects presses, reports enabled=false, and its value freezes (gating asserted AFTER the enabled rows report)", async () => {
   const app = await open("../../../playground/fixtures/slider.tsx");
-  // The enabled rows of this same fixture report (the R4a inert-control
+  // The enabled rows of this same fixture report (the inert-control
   // lesson: gating tests are meaningless against an inert component).
   await app.drag("id:slider-main", { x: 400, y: 0 });
   await app.waitFor("text:main value: 100");

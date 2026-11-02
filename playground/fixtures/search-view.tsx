@@ -6,7 +6,7 @@
  * the explicit trailing element replacing the default clear affordance, submit +
  * the focus report, and probes bound to the search-view token nodes.
  *
- * ROOT-HOSTED SURFACES (R7-h ruling; library.tsx's overlay pattern): the
+ * ROOT-HOSTED SURFACES (library.tsx's overlay pattern): the
  * SearchView surfaces mount as SIBLINGS of the Scroll, directly under the app
  * root — the overlays position themselves against the app root/window, not
  * against a flow box (library.tsx "Overlay triggers … outside the Scroll"
@@ -137,7 +137,7 @@ function FullScreenSurface(props: { s: FullScreenState }) {
       onSubmit={(query) => s.submitted.set(query)}
       onFocusChange={(f) => s.focused.set(f)}
       results={
-        /* Static rows (fixture reduction, R7-g): each-keyed row mounts
+        /* Static rows (fixture reduction): each-keyed row mounts
            inside the press-batch were implicated in the headless 2s
            budget aborts; presence + pressability is what the tests
            assert. */

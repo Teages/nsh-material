@@ -273,7 +273,7 @@ test("data: the detents gap is recorded", () => {
     minimizedShape: { whyNotExposed: string };
   };
   // The detents recording (what nsh CAN express vs androidx's nested
-  // scroll physics) is the wave brief's honest-approximation ruling.
+  // scroll physics) is an honest approximation.
   expect(notExposed.detents.whyNotExposed).toContain("framework limits");
   expect(notExposed.detents.whyNotExposed).toContain("nested-scroll");
   expect(notExposed.focusIndicator.whyNotExposed).toContain("UNPUBLISHED");

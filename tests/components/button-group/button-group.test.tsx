@@ -43,7 +43,7 @@
  * machinery consumes is pinned through the exported `segmentGrow`
  * plus the JSON's widthMultiplier rows (the spec's 15%
  * applied, the legacy 1.5/0.75 ratios recorded as notApplied) —
- * including the padding-free-shell mechanism the weights ride (R4d:
+ * including the padding-free-shell mechanism the weights ride (the Taffy basis floor:
  * the engine floors flex item basis at padding+border, so weights on
  * the padded segment dilute to ≈3.7%–8.3%; the JSON status row must
  * keep naming the shell, which the data pin below enforces).
@@ -274,7 +274,7 @@ test("expansion weights: pressed +15% of its resting share, neighbors fund propo
   expect(single / single).toBe(1);
 });
 
-// The former "expansion mechanism (R4d root cause pinned)" test asserted
+// The former "expansion mechanism (basis floor root cause pinned)" test asserted
 // only the widthMultiplier row's DESCRIPTION wording — it passed even if
 // the component regressed to bare flexBasis weights. The enforceable pin
 // is segmentGrow above (the exact function the renderer consumes).

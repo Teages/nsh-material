@@ -22,7 +22,7 @@
  * backgroundColor style, so EVERY probe encodes its value in the span's `color`:
  * content probes carry the resolved content/icon color, container probes carry
  * the resolved CONTAINER color (same IDs). Tests assert `.color` only. Rendered
- * container/hover/selected visuals are covered by the R3c CDP verification.
+ * container/hover/selected visuals are covered by the CDP verification.
  */
 
 import { Scroll, mount, signal, Text, View } from "nsh";

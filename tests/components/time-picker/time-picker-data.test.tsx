@@ -118,7 +118,7 @@ test("data pins: the dial set's baseline rows are recorded", () => {
     timeSelector: { selectedContainer: string; width: number; height: number; labelTypeRole: string };
     periodSelector: { verticalWidth: number; verticalHeight: number; horizontalWidth: number; horizontalHeight: number };
   };
-  // Wave 7 applied the dial set; the row pins below still hold.
+  // The dial set is applied; the row pins below still hold.
   expect(dial.applied).toBe(true);
   expect(dial.container.elevation).toBe("level3");
   expect(dial.container.shape).toBe("extraLarge");

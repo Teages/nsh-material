@@ -4,8 +4,8 @@
  * L2 ../../foundation/theme.ts → this renderer; ../button/index.tsx is the
  * reference implementation this follows). Sources: hub
  * docs/components/lists (md.comp.list — the common set mixes baseline and
- * EXPRESSIVE rows; the expressive variant is applied per the R8 precedent —
- * see ./tokens.ts's expressive-variant ruling) + androidx ListItem.kt /
+ * EXPRESSIVE rows; the expressive variant is applied in full —
+ * see ./tokens.ts's expressive-variant notes) + androidx ListItem.kt /
  * ListItemDefaults.kt / ListTokens.kt. Every hub ROW (colors, spacing,
  * heights, shapes, both icon sizes and all four text TYPOGRAPHY rows) is a
  * component token in ./tokens.ts under the hub's own name (`md.comp.list.*` →
@@ -92,7 +92,7 @@
  * The public API is a backward-compatible superset of the pre-rebuild one
  * (headline/supporting/leading/trailing/onPress/disabled/selected/class/
  * style/testID): playground/fixtures/search-view.tsx and
- * playground/fixtures/library.tsx keep compiling and passing with the R7
+ * playground/fixtures/library.tsx keep compiling and passing with the
  * search-view tests. Additions:
  * `overline`, `trailingText`, icon-name slots (leading/trailing accept an
  * IconName or an element, the Button contract), List `variant:
@@ -214,7 +214,7 @@ const IS_ANDROID = platform.os === "android";
 
 // Module-level constants — the static (theme-independent) fragments are
 // computed once, keeping the per-row render lean (rows mount inside Each
-// loops; the R8-verify engine findings note per-frame mount cost).
+// loops; engine findings note the per-frame mount cost).
 /** The row's color/shape transition, projected from the reading scope's
  * spring row (the ListItem passes its bound theme). */
 function shapeTransition(md: BaseTheme): Pick<

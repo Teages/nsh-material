@@ -2,8 +2,8 @@
  * MD3 side sheets for nsh, rebuilt on the token-data architecture (L1
  * component tokens ./side-sheet/tokens.ts + ./tokens.json +
  * sys.json → L2 ../../foundation/theme.ts → this renderer); button.tsx is the reference
- * layering, navigation-drawer.tsx (R9a) the overlay/scrim/exit-bookkeeping
- * precedent this file follows.
+ * layering, navigation-drawer.tsx the overlay/scrim/exit-bookkeeping
+ * pattern this file follows.
  *
  * ── Where every value comes from (colors in ./side-sheet/tokens.ts,
  *    non-color data in ./tokens.json; sources cited there) ───

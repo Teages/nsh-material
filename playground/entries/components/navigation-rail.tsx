@@ -2,7 +2,7 @@
  * Navigation rail — catalog entry.
  *
  * Collapsed, expanded, expanded-modal, dismissible-modal, responsive,
- * top/center/bottom arrangement and horizontal-item demos. Wave 5 closed
+ * top/center/bottom arrangement and horizontal-item demos. The navigation-rail pass closed
  * the four placeholder rows: the rail now owns a dismissible modal
  * overlay (scrim + Escape), a window-size-class responsive presentation,
  * bottom group alignment and an explicit orientation API (horizontal

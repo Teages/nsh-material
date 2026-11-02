@@ -4,7 +4,7 @@
  * `md.comp.full-screen-dialog` → `comp.fullScreenDialog.*` — plus
  * ./tokens.json for the §Measurements geometry + behavior/motion records →
  * L2 ../../foundation/theme.ts → this renderer; ../button/index.tsx is the
- * reference layering, navigation-drawer.tsx (R9a) the overlay/scrim/
+ * reference layering, navigation-drawer.tsx the overlay/scrim/
  * exit-bookkeeping precedent). Sources: the hub docs/components/dialogs/*
  * (both token sets, applied) + androidx AlertDialog.kt /
  * tokens/DialogTokens.kt (v0_210) / Scrim.kt. Every token row's source is

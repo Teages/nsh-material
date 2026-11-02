@@ -5,8 +5,8 @@
  * `comp.dateInput.modal.*` namespace — plus ./tokens.json's ENGINEERING
  * constants/gap ledger + sys.json → L2 ../../foundation/theme.ts → this
  * renderer; ../button/index.tsx is the reference layering, ../dialog/index.tsx
- * (R10) the overlay/motion/exit-bookkeeping precedent, ../menu/index.tsx (R11)
- * the row ripple precedent). `DatePicker` applies the DOCKED set,
+ * the overlay/motion/exit-bookkeeping pattern, ../menu/index.tsx the row
+ * ripple pattern). `DatePicker` applies the DOCKED set,
  * `DatePickerDialog` the MODAL set, `DatePickerInputDialog` the date-input
  * set; each surface reads ONLY its own token group, so the sets stay
  * independently overridable. Sources are cited in the JSON; the notes below
@@ -25,7 +25,7 @@
  * ## DATE INPUT MODE (DatePickerInputDialog)
  *
  * The hub's third set (md.comp.date-input.modal — the "modal date input")
- * applied: the R10 Dialog overlay pattern around a 328×512 surface-
+ * applied: the Dialog overlay pattern around a 328×512 surface-
  * container-high card (corner-extra-large, level-3) holding the SAME 120dp
  * header slots as the modal calendar (the `headline` prop as the
  * label-large supporting text, the live draft as the headline-large
@@ -107,7 +107,7 @@
  *   menu-button label rows (label-large, on-surface-variant; the dropdown
  *   itself is notExposed) + prev/next standard IconButtons — then the
  *   weekday row and the fixed 6-week grid of 48dp day cells.
- * - MODAL (DatePickerDialog): the R10 Dialog overlay pattern — 32% scrim,
+ * - MODAL (DatePickerDialog): the Dialog overlay pattern — 32% scrim,
  *   360×524 surface-container-high card (corner-extra-large, level-3) with
  *   the 120dp header (the headline prop as the SUPPORTING text, label-large;
  *   the draft as the HEADLINE display, headline-large — the modal set's own
@@ -685,7 +685,7 @@ export function DatePicker(props: DatePickerProps) {
 
 /** The card's enter: fades in while growing from 80% (the M3 dialog
  * scale-in approximation — ./tokens.json motion.scaleNote; the
- * R10 Dialog's documented values, no numeric spec in either source). */
+ * the Dialog's documented values, no numeric spec in either source). */
 const CARD_ENTER: import("nsh").MotionSpec = {
   duration: ENTER_OVERLAY.duration,
   easing: ENTER_OVERLAY.easing,
@@ -725,7 +725,7 @@ function DialogSurface(props: DialogSurfaceProps) {
   const scrim = createSpringFade("defaultEffects", md);
   const card = createMotion({ enter: CARD_ENTER });
 
-  // Exit bookkeeping (the R10 Dialog pattern): `exiting` marks an exit in
+  // Exit bookkeeping (the Dialog pattern): `exiting` marks an exit in
   // flight (a re-open then replays the entrances, interrupting it); `seq`
   // invalidates stale exits — only the LATEST exit may report the unmount.
   let exiting = false;
@@ -886,7 +886,7 @@ function DialogSurface(props: DialogSurfaceProps) {
           />
         </View>
         {/* The modal anatomy's divider above the actions — the standalone
-            Divider component (md.comp.divider.*; the R10 Dialog ruling;
+            Divider component (md.comp.divider.*; the Dialog divider rule;
             only when a confirm action exists). */}
         {props.confirm != null ? (
           <Divider
@@ -923,8 +923,8 @@ function DialogSurface(props: DialogSurfaceProps) {
 }
 
 /** Modal date picker on its spec surface (360×524 surface-container-high
- * card, corner-extra-large, level-3 shadow, over the 32% scrim — the R10
- * Dialog overlay pattern with the enter/exit pairing and the Escape
+ * card, corner-extra-large, level-3 shadow, over the 32% scrim — the Dialog
+ * overlay pattern with the enter/exit pairing and the Escape
  * binding): the 120dp header (headline prop as the supporting text, the
  * draft as the headline-large display), the 40dp-cell grid with its
  * month/nav row, a divider and the confirm text button. Draft semantics
@@ -953,7 +953,7 @@ export function DatePickerDialog(props: DatePickerDialogProps) {
   });
 
   // Escape closes while open — the same path as the scrim tap (additive;
-  // the R10 Dialog ruling: a keymap 'escape' binding with when:"always",
+  // the Dialog rule: a keymap 'escape' binding with when:"always",
   // unbound by the effect's cleanup on close and on unmount).
   effect(() => {
     if (!props.open) return;
@@ -1045,7 +1045,7 @@ const seedDisplayFromISO = (iso: string | undefined): string => {
   return displayDateDigits(`${m}${day}${String(d.getFullYear()).padStart(4, "0")}`);
 };
 
-/** The modal date input: the R10 Dialog overlay pattern (32% scrim,
+/** The modal date input: the Dialog overlay pattern (32% scrim,
  * enter/exit pairing, Escape `when:"always"`) around the md.comp.date-
  * input.modal card — 328×512 surface-container-high, corner-extra-large,
  * level-3 — holding the 120dp header (the `headline` prop as the
@@ -1068,7 +1068,7 @@ export function DatePickerInputDialog(props: DatePickerInputDialogProps) {
   });
 
   // Escape closes while open — the same path as the scrim tap (additive;
-  // the R10 Dialog ruling: a keymap 'escape' binding with when:"always",
+  // the Dialog rule: a keymap 'escape' binding with when:"always",
   // unbound by the effect's cleanup on close and on unmount).
   effect(() => {
     if (!props.open) return;
@@ -1113,12 +1113,12 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
   const header = tokens.modal.header;
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
-  // opacity). The card rides the R10 Dialog's documented scale-in
+  // opacity). The card rides the Dialog's documented scale-in
   // approximation (no numeric spec in either source).
   const scrim = createSpringFade("defaultEffects", md);
   const card = createMotion({ enter: CARD_ENTER });
 
-  // Exit bookkeeping (the R10 Dialog pattern): only the LATEST exit may
+  // Exit bookkeeping (the Dialog pattern): only the LATEST exit may
   // report the unmount, and only while still closed.
   let exiting = false;
   const seq = { n: 0 };
@@ -1253,7 +1253,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
       /* The scrim: md.sys.color.scrim @ 32% — androidx ScrimDefaults
          (ScrimTokens.ContainerOpacity = 0.32f); the modal-input set
          defines no scrim rows (the md.comp.date-picker.scrim token — the
-         R10 ruling). */
+         Dialog rule). */
       testID={props.testID ? `${props.testID}-scrim` : undefined}
       accessibilityLabel={props.headline ?? "Select date"}
       role="alert"
@@ -1361,7 +1361,7 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
           />
         </View>
         {/* The family divider above the actions — the standalone Divider
-            component (md.comp.divider.*; the R10 Dialog ruling; only when a
+            component (md.comp.divider.*; the Dialog divider rule; only when a
             confirm action exists), inset to the field's 24 (the modal-input
             set publishes no divider inset rows; androidx's input field
             padding is the nearest published value). */}

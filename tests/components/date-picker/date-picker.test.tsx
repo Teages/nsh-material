@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack date-picker rebuild (R12a): the
+ * Targeted validation for the token-stack date-picker rebuild: the
  * token data (applied docked/modal rows + the captured-not-applied sets),
  * the day-cell and header typescales, the day colors on the REAL label
  * spans (today primary, selected on-primary, plain on-surface, disabled
@@ -381,7 +381,7 @@ test("modal anatomy: supporting text, headline-large draft, divider — and Esca
   // cycle; here it feeds the Escape path a live draft).
   await app.press("id:fx-datedialog-picker-day-2025-06-15");
   await app.waitFor("text:June 15, 2025");
-  // Escape (additive dismissal — the R10 Dialog ruling) walks onDismiss.
+  // Escape (additive dismissal — the Dialog's Escape rule) walks onDismiss.
   await app.keyboard.press("escape");
   await app.waitFor("id:fx-datedialog", { state: "gone" });
   // Reopen: the draft re-seeds from the committed value (none — the Escape

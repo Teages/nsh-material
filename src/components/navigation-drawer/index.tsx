@@ -2,8 +2,8 @@
  * MD3 Expressive navigation drawer for nsh, rebuilt on the token-data
  * architecture (L1 ./navigation-drawer/tokens.ts +
  * ./tokens.json → L2 ../../foundation/theme.ts → this renderer);
- * button.tsx is the reference layering, navigation-rail.tsx
- * (R8c) the family precedent — the drawer item IS the rail's expanded
+ * button.tsx is the reference layering, navigation-rail.tsx is
+ * the family pattern — the drawer item IS the rail's expanded
  * item pattern: a full-content-width pill row whose content rides the
  * indicator's colors.
  *
@@ -88,8 +88,7 @@
  * list on its own Scroll (hub Behavior/Scrolling) accepting items,
  * divider and sectionLabel entries (the hub anatomy's organizers), then
  * the optional `footer`. Item slots follow the Button precedents: icons
- * accept a NAME (sized + colored by the item — the R8b bar deferral this
- * rebuild unblocks) or an ELEMENT (escape hatch), plus activeIcon (the
+ * accept a NAME (sized + colored by the item) or an ELEMENT (escape hatch), plus activeIcon (the
  * filled pair, hub a11y) and a badge element slot (androidx parity).
  *
  * Reactivity: component (and Each row) bodies run once per mount —

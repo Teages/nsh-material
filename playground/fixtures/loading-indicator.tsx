@@ -19,7 +19,7 @@
  * and the geometry (canvas sizes, clamp) are engine-side values no span carries
  * — pinned through the token DATA (JSON assertions, field-wise) + inspection,
  * stated per test (fab-menu precedent). Plain rows in flow — no upward-opening
- * overlays, so the R3a scroll-clip ruling needs no spacer.
+ * overlays, so the scroll-clip rule needs no spacer.
  */
 
 import { Scroll, Text, View, mount, signal } from "nsh";

@@ -539,7 +539,7 @@ test("the controlled rich tooltip shows from open alone, acts, and dismisses by 
 test("resolver probes: the rich surface-container family (light)", async () => {
   const app = await open("../../../playground/fixtures/tooltip.tsx", { clock: {} });
   // NO direct resolver calls here: the retired `role()` getter is gone; the scoped tree is unthemed in test scope even
-  // with a fixture open (values ride probes only — the R2 ruling). The
+  // with a fixture open (values ride probes only). The
   // themed probes below carry EVERY resolver field (the snackbar.test.tsx
   // precedent).
   // md.comp.rich-tooltip.container.color = md.sys.color.surface-container

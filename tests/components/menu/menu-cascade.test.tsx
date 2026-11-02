@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack menu rebuild (R11a): the open/
+ * Targeted validation for the token-stack menu rebuild: the open/
  * press/close cycle with an ENABLED positive control first, the dismissal
  * paths (outside-press catcher / Escape / item press — the caller owns
  * open), both align values, the item states (selected secondary-container

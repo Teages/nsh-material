@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack Radio rebuild (R4b): the
+ * Targeted validation for the token-stack Radio rebuild: the
  * RadioGroup selection cycle (press → onChange(id) → value moves; the
  * no-deselect re-press rule pinned by a change counter), per-option
  * disabled gating, bare-radio presses (onChange on every press — the

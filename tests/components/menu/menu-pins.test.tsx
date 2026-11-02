@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack menu rebuild (R11a): the open/
+ * Targeted validation for the token-stack menu rebuild: the open/
  * press/close cycle with an ENABLED positive control first, the dismissal
  * paths (outside-press catcher / Escape / item press — the caller owns
  * open), both align values, the item states (selected secondary-container
@@ -230,7 +230,7 @@ test("token tree: the nodes ARE the current override addresses (tokenPath)", () 
 });
 
 /* ═══════════════════════════════════════════════════════════════════════
- * Wave 5 gaps: cascading submenus, scrollable menus and the three
+ * The gaps covered here: cascading submenus, scrollable menus and the three
  * exposed-dropdown/autocomplete fields.
  * ═══════════════════════════════════════════════════════════════════════ */
 
@@ -320,7 +320,7 @@ test("multi-autocomplete: options toggle several values, the menu stays open, ch
   await app.waitFor("text:Values: Lisbon, Rome");
 });
 
-test("wave 5 data pins: submenu indicator, androidx height cap and the scroll rule", async () => {
+test("menu data pins: submenu indicator, androidx height cap and the scroll rule", async () => {
   const DATA = menuData as unknown as {
     submenu: {
       indicator: { icon: string; size?: number };

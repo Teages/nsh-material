@@ -18,7 +18,7 @@
  * values ENCODED IN THE PROBE SPANS' `color` — this engine build does
  * not surface spanStyle().backgroundColor from a nested Text's style, so
  * no assertion reads a rendered background; rendered container/hover/
- * selected visuals are covered by the R3c CDP verification. Probes are queried as
+ * selected visuals are covered by the CDP verification. Probes are queried as
  * `id:<probeID> >> text:<probeID>` (a bare top-level Text testID
  * registers no span range — only nested texts do).
  */
@@ -276,7 +276,7 @@ test("toggle role: engagement follows optional selected across undefined (dedica
   expect(app.shows("role:checkbox[Plain]")).toBe(false);
 });
 
-// ─── IconButton (token-stack rebuild, R1a) ─────────────────────────────
+// ─── IconButton (token-stack rebuild) ─────────────────────────────
 // Colors resolve through the component's own `iconButtonColors` (fixture
 // probes) because the headless API reads TEXT spans only; behavior runs
 // against the real IconButtons in ../playground/fixtures/icon-button.tsx.
@@ -459,7 +459,7 @@ test("icon buttons: android (ripple) and web platforms render and press", async 
 });
 
 // ─── IconButton expressive extension (size/width props + tinted variant)
-// Same evidence boundary as the R1a cases above: colors read through the
+// Same evidence boundary as the cases above: colors read through the
 // fixture probes (resolver values, color-encoded), geometry reads as pure
 // token math (the headless API reads TEXT spans, not View frames).
 

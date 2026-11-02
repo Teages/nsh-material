@@ -211,7 +211,7 @@ test("dialog surface: the card swallows presses; the scrim tap dismisses without
 });
 
 // ---------------------------------------------------------------------------
-// Wave 7 — the DIAL surface (md.comp.time-picker: TimePicker,
+// The DIAL surface (md.comp.time-picker: TimePicker,
 // SwitchableTimePicker, TimeScroll, vibrant, uncontained; the dial-mode
 // dialog). Fixture: playground/fixtures/time-picker.tsx.
 //

@@ -1,5 +1,5 @@
 /**
- * MD3 snackbar host for nsh — token-stack rebuild (R10c): a queueing
+ * MD3 snackbar host for nsh — token-stack rebuild: a queueing
  * container over the ./snackbar pill visuals, per the Compose
  * `SnackbarHost` / `SnackbarHostState` semantics.
  *

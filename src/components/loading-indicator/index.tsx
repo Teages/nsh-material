@@ -29,7 +29,7 @@
  *   (SoftBurst, Cookie9Sided, Pentagon, Pill, Sunny, Cookie4Sided, Oval
  *   — guidelines + androidx IndeterminateIndicatorPolygons) and the
  *   applied set IS that sequence: constructions transcribed verbatim
- *   into src/foundation/tokens/material-shapes.json (ruling 1), expanded by shape.ts
+ *   into src/foundation/tokens/material-shapes.json, expanded by shape.ts
  *   buildShape into 72-vertex radius tables (tangent-arc corners — all
  *   7 shapes use smoothing 0 — sampled on the shared 5° grid,
  *   max radius 1; Option A of the geometry record). The audit-era 4-shape
@@ -40,7 +40,7 @@
  * per frame): the morph value runs 0 → 7 as per-morph ramp+plateau
  * keyframes at the androidx 650 ms cadence — rise + settle cubic-Béziers
  * empirically fitted to the official d0.6/stiffness-200 spring (peak
- * +9.48% at 278 ms, settled at 473 ms; ruling 2, tokens
+ * +9.48% at 278 ms, settled at 473 ms; tokens
  * …motion.morph.springRamp) then a 176 ms hold, cycle 4550 ms — and the
  * spin value turns 360° linearly per GlobalRotationDurationMillis
  * (4666 ms). Rotation = 90° × morph + accumulator + spin: the accumulator
@@ -270,11 +270,11 @@ const MORPH_PERIOD = DATA.motion.morph.morphIntervalMillis * SHAPE_COUNT;
 const QUARTER_TURN = (DATA.motion.rotation.quarterTurnDegrees / 360) * Math.PI * 2;
 
 /** Corner polish, as a fraction of the DRAWN shape's size — a 0.01
- * residual round-join stroke over the real tangent-arc corners (ruling 3;
+ * residual round-join stroke over the real tangent-arc corners (a residual polish;
  * the audit-era 0.075 stand-in is retired in the tokens JSON). */
 const CORNER_FRACTION = 0.01;
 
-/** The per-morph ramp+plateau keyframes over 0 → SHAPE_COUNT (ruling 2):
+/** The per-morph ramp+plateau keyframes over 0 → SHAPE_COUNT (fitted curves):
  * rise (Bézier fitted to the spring's 0 → +9.48% peak), settle (peak → 1.0
  * exact — the plateau lands ON the target with no snap), hold. The final
  * plateau frame at offset 1 keeps the wrap on shape 0. */
@@ -323,7 +323,7 @@ function MorphingIndicator(props: LoadingIndicatorProps) {
   const tokens = useCompTokens<LoadingIndicatorTokenContract>("loadingIndicator", LOADING_INDICATOR_TOKENS);
   // Timeline 1 — the morph: 0 → SHAPE_COUNT through per-morph ramp+plateau
   // keyframes (rise+settle Béziers fitted to the official d0.6/s200 spring,
-  // ruling 2) at the androidx 650 ms cadence. The timeline RESTARTS per
+  // fitted curves) at the androidx 650 ms cadence. The timeline RESTARTS per
   // cycle through a minimal JS loop (ONE wakeup per 4550 ms — zero JS per
   // frame) because 7 quarter-turns (630°) don't close a 360° multiple: the
   // restart steps the rotation accumulator +630° in the same task, emulating

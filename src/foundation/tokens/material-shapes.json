@@ -113,7 +113,7 @@
       "transform": null,
       "gridPhaseDeg": 0,
       "notes": {
-        "anatomy": "a 4-tooth cookie: 2-point profile rotated 4x (90deg/step) — 8 vertices alternating outer tooth/valley with ~0.25 rounding; the sharpest valley of the set (sampled min radius ~0.57 of max) and the plan's named visual-fidelity risk at 72 vertices (ruling 4: escalate to 90 vertices — a documented buildShape(vertexCount) fallback — only if the CDP check fails)",
+        "anatomy": "a 4-tooth cookie: 2-point profile rotated 4x (90deg/step) — 8 vertices alternating outer tooth/valley with ~0.25 rounding; the sharpest valley of the set (sampled min radius ~0.57 of max) and the plan's named visual-fidelity risk at 72 vertices (escalate to 90 vertices — a documented buildShape(vertexCount) fallback — only if the CDP check fails)",
         "androidxDelta": "none — construction verbatim"
       }
     },

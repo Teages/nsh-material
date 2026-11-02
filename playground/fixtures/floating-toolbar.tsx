@@ -253,7 +253,7 @@ function FloatingToolbarDemoApp() {
           />
         </View>
 
-        {/* ── Wave 6R: overflow / scroll / docked evidence ───────────── */}
+        {/* ── overflow / scroll / docked evidence ───────────── */}
         <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>
           {`Overflow H hidden: ${hiddenH()} frame ${frameH()}`}
         </Text>

@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack DateRangePicker rebuild (R12b):
+ * Targeted validation for the token-stack DateRangePicker rebuild:
  * the applied token data (the modal set's day-grid rows + the ONLY official
  * range rows, md.comp.date-picker.modal.range-selection.*), the
  * transcribed-NOT-applied blocks (modal surface chrome, docked set, year

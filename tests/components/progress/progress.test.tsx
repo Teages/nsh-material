@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack Progress rebuild (R6a): the
+ * Targeted validation for the token-stack Progress rebuild: the
  * press-driven value cycle + indeterminate↔determinate mode flips (real
  * press hosts in the fixture — the indicators themselves are display-
  * only), the probes bound to the component's progress token nodes

@@ -1,5 +1,5 @@
 /**
- * Motion transition tests (Wave 6P).
+ * Motion transition tests.
  *
  * The page-level tests drive the REAL catalog entry through the app shell and
  * assert state that comes from the library: transition phases/directions

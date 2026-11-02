@@ -2,7 +2,7 @@
  * Time pickers — catalog entry.
  *
  * Every demo is REAL library
- * surface (wave 7): `TimeInput` (the official text-input mode, standard and
+ * surface: `TimeInput` (the official text-input mode, standard and
  * vibrant), `TimePicker` (the clock dial, 24h and 12h, standard / vibrant /
  * uncontained), `SwitchableTimePicker` (dial ⇄ input with the official
  * keyboard/clock toggle), `TimeScroll` (the Expressive scrolling fields)

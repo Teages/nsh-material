@@ -1,7 +1,7 @@
 /**
  * MD3 Expressive app bars for nsh: the `TopAppBar` family, rebuilt on the
  * token-data architecture (L1 ./tokens.json → L2 ../../foundation/theme.ts →
- * this renderer; wave R8a). The hub renamed the component to APP BAR —
+ * this renderer). The hub renamed the component to APP BAR —
  * the active sets are md.comp.app-bar (common) + .small +
  * .medium-flexible + .large-flexible; this file keeps the legacy
  * top-app-bar name/API and maps it onto them (apiMapping in the JSON).

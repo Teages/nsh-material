@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack TopAppBar rebuild (R8a): the
+ * Targeted validation for the token-stack TopAppBar rebuild: the
  * leading-action positive control FIRST (false-pass guard), per-size
  * title/subtitle typography on the real bars (small title-large,
  * medium-flexible headline-medium + label-large, large-flexible
@@ -539,11 +539,11 @@ test("platforms: android (native ripple inside the slot buttons) and web (ink) r
   await web.hover("id:tab-small");
 });
 
-test("catalog demos: the six Wave 6Q rows render real bars and respond", async () => {
+test("catalog demos: the six scroll-behavior rows render real bars and respond", async () => {
   const app = await open("../../../playground/App.tsx");
   await app.press("id:entry-app-bars");
   await app.waitFor("id:detail-page");
-  // Every app-bars example now has a Demo (the six Wave 6Q rows included).
+  // Every app-bars example now has a Demo (the six scroll-behavior rows included).
   for (const id of [
     "adaptive-actions",
     "pinned-on-scroll",

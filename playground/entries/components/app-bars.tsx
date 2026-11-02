@@ -8,7 +8,7 @@
  * is why the flexible pair is a spec row rather than a catalog one).
  *
  * Demos: small / center-aligned and the scroll-collapsing medium / large
- * pair, plus the Wave 6Q closures:
+ * pair, plus the scroll-behavior closures:
  * adaptive actions (the hub Resizing rule → the library's AppBarRow
  * overflow), the pinned / enter-always scroll behaviors (androidx
  * TopAppBarScrollBehavior driven by a real `Scroll`'s onScroll offset — the

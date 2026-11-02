@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack Checkbox rebuild (R4a): the
+ * Targeted validation for the token-stack Checkbox rebuild: the
  * tri-state press semantics (boolean flips, mixed → select all), disabled
  * gating on all three selection states, the error set, the resolver's
  * per-state colors INCLUDING the interaction-dependent outline swap and

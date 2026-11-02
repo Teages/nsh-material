@@ -1,6 +1,6 @@
 /**
  * Test fixture for tests/components/tooltip/tooltip.test.tsx — mirrors playground/fixtures/snackbar.tsx: a
- * screen exercising the rebuilt plain Tooltip (R11b md.comp.plain-tooltip) and
+ * screen exercising the rebuilt plain Tooltip (md.comp.plain-tooltip) and
  * RichTooltip (md.comp.rich-tooltip) across their reveal paths (long press,
  * desktop hover), the transient timing (the hub/androidx 1500ms default, the
  * explicit-window rich variant, the persistent actionable matrix with its
@@ -15,7 +15,7 @@
  * is a dead mechanism headlessly). Behavior (long presses, hovers, timers,
  * callbacks) runs on the REAL components below.
  *
- * ROOT-HOSTED SURFACES (R7-h ruling; library.tsx fx-richtooltip precedent): the
+ * ROOT-HOSTED SURFACES (library.tsx's fx-richtooltip pattern): the
  * tooltip wrappers mount as SIBLINGS of the Scroll, directly under the app root
  * — their pills open UPWARD from the wrapper, and press-open mounts of
  * deep-in-Scroll overlay subtrees have blown the engine's JS budget before. The

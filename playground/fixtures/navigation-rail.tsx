@@ -86,7 +86,7 @@ function NavigationRailDemoApp() {
   const fabCount = signal(0);
   const bump = (id: string) => counts.update((c) => ({ ...c, [id]: (c[id] ?? 0) + 1 }));
 
-  // Wave 5 axes: orientation override, dismissible modal, responsive and
+  // The four axes: orientation override, dismissible modal, responsive and
   // bottom alignment. The frame signals are the only headless geometry
   // observers (onLayout captions).
   const v7 = signal("inbox");

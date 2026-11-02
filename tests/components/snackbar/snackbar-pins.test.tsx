@@ -1,6 +1,6 @@
 /**
  * Targeted validation for the token-stack Snackbar + SnackbarHost rebuild
- * (R10c, md.comp.snackbar): the dismissal paths on the real components
+ * (md.comp.snackbar): the dismissal paths on the real components
  * (action press that must NOT auto-dismiss the standalone, numeric and
  * preset durations, Escape, the close affordance), the host's controlled
  * queue (first-entry visibility, action auto-completion ordering, the
@@ -24,7 +24,7 @@
  * they are md.comp.snackbar.* definitions in ./tokens.ts, pinned by
  * shape (paths + default form) and resolved through the fixture's own
  * useCompTokens binding; behavior runs on the real components in
- * ./playground/fixtures/snackbar.tsx (surfaces root-hosted per the R7-h ruling).
+ * ./playground/fixtures/snackbar.tsx (surfaces are root-hosted).
  */
 
 import { expect, open, test } from "nsh/test";

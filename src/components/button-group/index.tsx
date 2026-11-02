@@ -78,7 +78,7 @@
  * width 100%): the layout engine floors every flex item's basis at its
  * padding+border sum, so weights on the padded segment itself would
  * redistribute only the leftover pool (the packaged web build measured
- * ≈3.7% instead of 15% — R4d) instead of the full width; the shell's
+ * ≈3.7% instead of 15% — the Taffy basis floor) instead of the full width; the shell's
  * basis 0 survives the floor and the shares are exact. Releasing
  * commits back with the same LayoutAnimation config; presses overwrite
  * the pressed id (last touch wins) and disabled segments never take it.
@@ -651,7 +651,7 @@ export function ConnectedButtonGroup(props: ConnectedButtonGroupProps) {
           // item's basis at its padding+border sum, so weights on the
           // padded segment itself would redistribute only the pool left
           // over after the three 48dp paddings (the packaged web build
-          // measured ≈3.7% instead of the contracted 15% — R4d) instead
+          // measured ≈3.7% instead of the contracted 15% — the Taffy basis floor) instead
           // of the full width. On the shell, basis 0 survives the floor
           // and the weights share the whole (inner − gaps) width: the
           // pressed segment gains exactly the 15% multiplier of its

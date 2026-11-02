@@ -1388,7 +1388,7 @@ async function runMatrix(url) {
 }
 
 /**
- * Wave 7 — the TIME PICKER surface. The entry is fully demoed now, so the
+ * The TIME PICKER surface entry is fully demoed now, so the
  * page must show ZERO placeholders (status "ready"), and the captures pin
  * the dial's two phases, the switchable's two modes, the vibrant forms and
  * the uncontained one. Driving is real: `dial-hour-7` is pressed over CDP

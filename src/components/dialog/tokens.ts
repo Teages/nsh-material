@@ -396,7 +396,7 @@ export const DIALOG_TOKENS: ComponentDefaults<DialogTokenContract> = {
   // rows (primary label, primary layer at the sys opacities).
   action: actionTokens(ACTION_LABEL_COLUMNS),
   // The dialog sets publish no scrim rows; androidx ScrimTokens pins
-  // md.sys.color.scrim at ContainerOpacity 0.32 (the R9a drawer ruling).
+  // md.sys.color.scrim at ContainerOpacity 0.32 (the navigation-drawer rule).
   scrim: {
     color: colorRef("scrim"),
     opacity: SCRIM_OPACITY,

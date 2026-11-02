@@ -67,7 +67,7 @@
  * opacity/translate only, never the rows' presence. Exits stay instant
  * (legacy; the official springs the count back). [An interim ~150ms
  * alpha-timing projection (2026-10-30) under a since-disproved "headless
- * springs never resolve" hypothesis was reverted the same day: the R3a
+ * springs never resolve" hypothesis was reverted the same day: the
  * item-text failures were fixture geometry — upward menus above the
  * first Scroll rows clip at the scroll content origin — fixed by a top
  * spacer in playground/fixtures/fab-menu.tsx.]

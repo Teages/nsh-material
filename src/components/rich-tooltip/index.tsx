@@ -1,5 +1,5 @@
 /**
- * MD3 rich tooltip for nsh — token-stack rebuild (R11b, md.comp.rich-tooltip):
+ * MD3 rich tooltip for nsh — token-stack rebuild (md.comp.rich-tooltip):
  * `RichTooltip` — the multi-line tooltip with an optional headline and an
  * optional, PRESSABLE action; extends `tooltip.tsx`, which stays the plain
  * variant.

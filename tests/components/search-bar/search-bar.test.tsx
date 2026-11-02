@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack SearchBar rebuild (R7b): the
+ * Targeted validation for the token-stack SearchBar rebuild: the
  * live input rows report FIRST (controlled typing, the default clear
  * affordance appearing/declining/clearing, submit + the focus report,
  * the explicit-trailing replacement of the auto-clear, the avatar,

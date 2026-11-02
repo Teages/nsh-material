@@ -81,7 +81,7 @@
  *   `corner.full` (28 at the 56dp height).
  * - **state layers**: active rows `onSecondaryContainer`; inactive
  *   hover/focus `onSurface` (the drawer's own rows). The inactive PRESSED
- *   row is the R9a ruling recorded in ./tokens.json
+ *   row is the rule recorded in ./tokens.json
  *   (`drawerRulings.inactivePressedLayer`): the hub table says
  *   `onSecondaryContainer` while its hover/focus siblings say `onSurface`
  *   and androidx is silent — applied as written. The three opacities are

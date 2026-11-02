@@ -2,14 +2,14 @@
  * MD3 search view for nsh, rebuilt on the token-data architecture (L1
  * component tokens ./search-view/tokens.ts + the NON-token measurements of
  * ./tokens.json → L2 ../../foundation/theme.ts → this renderer; Button and
- * the R7b SearchBar are the reference implementations): the FOCUSED-SEARCH
+ * the SearchBar are the reference implementations): the FOCUSED-SEARCH
  * surface of the search family — md.comp.search-view, "For baseline search
  * view and expressive search when activated". Every hub ROW (shapes, heights,
  * spacing, the header type columns, colors) is a token leaf the renderer
  * reads; ./tokens.json keeps only measurements/provenance. The unfocused
  * entry pill is SearchBar (../search-bar/index.tsx); this file owns the
  * docked / full-screen expanded layouts that search-bar.json's focusedSurface
- * block records as an ownership handoff (the R7b → R7c handoff).
+ * block records as an ownership handoff.
  *
  * ── The hub's focused-search flow, wired ───────────────────────────────
  * "When a search entry point is selected, it opens focused search"
@@ -77,8 +77,8 @@
  * shared-element morph) and exits to the mirror image (Emphasized
  * Accelerate over short4/200 ms); the unmount waits for the exit
  * (dialog.tsx's mounted/exiting/seq discipline: only the latest exit may
- * report the unmount; a re-open replays the entrance). ROUTED FIX (R7
- * verification): the spring-based entrance (the fab-menu pairing) started
+ * report the unmount; a re-open replays the entrance). ROUTED FIX
+ * (verification round): the spring-based entrance (the fab-menu pairing) started
  * inside the press batch hung every press-open mount headlessly — the keyframed overlay pairing is the
  * press-open projection with the green record; the FastEffects/
  * FastSpatial springs stay RECORDED in the JSON (the bar stage keeps its
@@ -229,8 +229,8 @@ const SURFACE_RISE = DATA.motion.enter.rise;
  * spawned it — the overlay enter pairing (Emphasized Decelerate over
  * medium4/400 ms, motion.ts ENTER_OVERLAY — the MD3 motion duration scale
  * "Element enters screen"), the press-open projection of the recorded
- * spring pair (the JSON's motion block). Keyframed on purpose: the
- * R7 verification round hung press-open mounts when springs were started
+ * spring pair (the JSON's motion block). Keyframed on purpose: an
+ * earlier verification round hung press-open mounts when springs were started
  * inside the press batch (the routed-fix note on the surface). */
 const SURFACE_ENTER: import("nsh").MotionSpec = {
   duration: ENTER_OVERLAY.duration,
@@ -267,7 +267,7 @@ function ActionTarget(props: {
   // The state-layer colors, memoized in computeds: the hover/focus bind
   // getters then carry a cached value (recomputed only when the theme
   // role actually changes) instead of a fresh withAlpha allocation per
-  // re-bind — the R7 headless interrupt landed inside this bind
+  // re-bind — a headless interrupt landed inside this bind
   //, so the mount path carries zero per-bind
   // allocations.
   const hoverBg = computed(() => withAlpha(props.color, stateLayerOpacityFrom(md, "hover")));
@@ -328,7 +328,7 @@ function BackAffordance(props: {
  * pill anatomy would be wrong for the baseline panel; see the header).
  * Rendered by `dividedHeader()` inside the surface (below) so every read
  * closes over the LIVE props getters — a separate component fed from a
- * props-snapshot object would freeze the row (the R7 routed fix). */
+ * props-snapshot object would freeze the row (the routed fix). */
 
 /** The MD3 focused-search surface: header + results, docked or full-screen.
  * `open` is CONTROLLED — false renders nothing, true mounts the surface,
@@ -397,7 +397,7 @@ function SearchSurface(props: SearchSurfaceProps) {
   // machinery with a green headless record; see the motion block in
   // ./tokens.json for the routed-fix note): the surface mounts
   // fresh per open, so the `enter` motion plays every opening. THE
-  // ROUTED-FIX NOTE (R7 verification, 10× press-open hangs): the previous
+  // ROUTED-FIX NOTE (10× press-open hangs): the previous
   // build started fab-menu-style Animated-parallel SPRINGS inside the
   // press batch's mount; headlessly the mount render pass blew the
   // engine's 2s budget mid-render and the whole

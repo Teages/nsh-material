@@ -4,7 +4,7 @@
  * L2 ../../foundation/theme.ts → this renderer). `Button` is the reference
  * implementation of the layering; `IconButton` follows it exactly — its
  * official token sets (md.comp.icon-button.*) live in
- * ./icon-button.json (icon-button wave, R1a).
+ * ./icon-button.json (icon-button tokens).
  *
  * ── Where every value comes from ─────────────────────────────────
  * - Sizes xs/sm/md/lg/xl: height 32/40/56/96/136, leading/trailing space

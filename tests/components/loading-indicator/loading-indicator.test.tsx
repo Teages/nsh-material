@@ -1,6 +1,6 @@
 /**
- * Targeted validation for the token-stack LoadingIndicator rebuild
- * (R6b): the variant flip and footprint cycle through the real component
+ * Targeted validation for the token-stack LoadingIndicator rebuild:
+ * the variant flip and footprint cycle through the real component
  * (press-driven prop changes re-resolving), the containment colors
  * through fixture probes bound to the component's token nodes (fixture
  * probes), theme-switch reactivity, the platform branches, and the
@@ -157,7 +157,7 @@ test("data pins: the geometry block (container 48×48/full, indicator 38, scale 
   expect(d.behavior.sizeRange.min).toBe(24);
   expect(d.behavior.sizeRange.max).toBe(240);
   // The stroke corner rounding is engineering (not a token) — the 0.01
-  // residual polish (ruling 3; the 0.075 audit-era stand-in is retired in
+  // residual polish (the 0.075 audit-era stand-in is retired in
   // shapes.cornerRounding).
   expect(d.activeIndicator.cornerFraction).toBe(0.01);
 });

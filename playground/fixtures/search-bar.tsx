@@ -15,7 +15,7 @@
  * the margin morph are pending the CDP runtime verification wave
  *.
  *
- * Plain rows in flow — no upward overlays, so the R3a scroll-clip ruling needs
+ * Plain rows in flow — no upward overlays, so the scroll-clip rule needs
  * no spacer.
  */
 

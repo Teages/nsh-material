@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack SearchView rebuild (R7c): the
+ * Targeted validation for the token-stack SearchView rebuild: the
  * kept overlay contract (closed renders nothing, open the focused-search
  * surface), the embedded SearchBar header's live rows (typing, the default
  * clear affordance, submit-then-blur with the view staying open), the
@@ -158,7 +158,7 @@ test("the divided (baseline) style stays live: flat header rows, the clear affor
   // The divided anatomy qualifies its IDs (dv-bar/dv-input/dv-back/
   // dv-clear — the header root is dv-bar, the analog of contained's bare
   // SearchBar testID); the pre-rebuild bare `id:dv` node no longer exists
-  // (R7-h stale-pin re-point; the pin was never exercisable before — the
+  // (a stale-pin re-point; the pin was never exercisable before — the
   // press-open mount aborted first).
   expect(app.shows("id:dv-bar")).toBe(false);
   await app.press("id:dv-open");

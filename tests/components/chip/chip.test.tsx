@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack Chip rebuild (R5c):
+ * Targeted validation for the token-stack Chip rebuild:
  * press cycles (enabled-reports-first), the filter selection toggle, the
  * input-chip delete routing (✕ fires onDelete WITHOUT onPress), disabled
  * gating across all sets, the real label spans (per-variant/selection/

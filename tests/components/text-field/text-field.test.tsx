@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack TextField rebuild (R7a): the
+ * Targeted validation for the token-stack TextField rebuild: the
  * typing/floating/counter behavior on the REAL components, disabled
  * gating, the error toggle's reactive resolver probes, the full state
  * matrix (rest/hover/focus, error, error.focus, error.hover, disabled)

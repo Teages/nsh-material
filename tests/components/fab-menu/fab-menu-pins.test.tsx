@@ -220,7 +220,7 @@ test("data pins: the official stagger/toggle motion scheme + the scrim/behavior 
   // projection, adopted under a disproved "headless springs never resolve"
   // hypothesis, was reverted); the stagger stays cosmetic — never presence.
   expect(motion.stagger.applied).toContain("ALPHA SPRING");
-  // The R3a item-text failures were fixture geometry (upward menus above
+  // The item-text failures were fixture geometry (upward menus above
   // the first Scroll rows clip at the scroll content origin — real
   // platform clipping parity), not a motion or engine bug.
   expect(motion.stagger.rootCause).toContain("fixture geometry");

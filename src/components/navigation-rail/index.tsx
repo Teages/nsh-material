@@ -63,7 +63,7 @@
  *   label hides — positions stay put here (labels keep their layout
  *   space), recorded in the JSON motion block.
  *
- * ── Presentation axes (wave 5) ─────────────────────────────────────────
+ * ── Presentation axes ────────────────────────────────────────────────
  * - `orientation` is the ITEM layout (vertical = icon over label,
  *   horizontal = side-by-side). It is NOT the rail axis: the hub says the
  *   rail "should always run vertically … Don't make it horizontal"

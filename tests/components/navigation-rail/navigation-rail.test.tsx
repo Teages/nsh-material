@@ -10,7 +10,7 @@
  * come from src/foundation/tokens/color.json — the test fails if either the
  * data pipeline or the baseline color data drifts.
  *
- * Wave 5 adds the four navigation-rail axes: the dismissible modal
+ * The navigation rail exposes four axes: the dismissible modal
  * (scrim/Escape → onDismiss, inside presses do not), the responsive
  * window-size-class switch driven through app.setViewport (a real resize,
  * not a prop flip), bottom alignment and the explicit orientation API

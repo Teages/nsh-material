@@ -1,6 +1,6 @@
 /**
  * Test fixture for the tests/components/time-picker/ suites — the DIAL surface added in
- * wave 7 next to the input-mode pair the library already shipped.
+ * alongside the input-mode pair the library already shipped.
  *
  * It mounts the real components only (no demo-local picker markup): a
  * 24-hour dial, a 12-hour dial with its AM/PM column, the vibrant dial and

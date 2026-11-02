@@ -6,7 +6,7 @@
  * slots, plus probe Texts bound to navigationDrawerItemColors (icons and pills
  * draw on Canvas/Views, unreadable by spanStyle). Lives in playground/.
  *
- * ROOT-HOSTED MODAL (R7-h ruling; playground/fixtures/search-view.tsx precedent): the
+ * ROOT-HOSTED MODAL (same approach as playground/fixtures/search-view.tsx): the
  * modal drawer mounts as a SIBLING of the Scroll, directly under the app root —
  * press-open mounts of deep-in-Scroll overlay subtrees have blown the engine's
  * JS budget before; the trigger button lives in the Scroll, the surface lives at

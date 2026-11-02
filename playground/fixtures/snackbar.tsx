@@ -17,7 +17,7 @@
  * the probe text's COLOR (span backgroundColor is a dead mechanism headlessly).
  * Behavior (presses, timers, callbacks) runs on the REAL components below.
  *
- * ROOT-HOSTED SURFACES (R7-h ruling; search-view/navigation-drawer.demo
+ * ROOT-HOSTED SURFACES (the search-view/navigation-drawer demo approach
  * precedent): the Snackbar pills and the SnackbarHost mount as SIBLINGS of the
  * Scroll, directly under the app root — press-open mounts of deep-in-Scroll
  * overlay subtrees have blown the engine's JS budget before; the trigger buttons

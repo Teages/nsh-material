@@ -1,5 +1,5 @@
 /**
- * MD3 plain tooltip for nsh — token-stack rebuild (R11b, md.comp.plain-tooltip).
+ * MD3 plain tooltip for nsh — token-stack rebuild (md.comp.plain-tooltip).
  *
  * A short single-line label on an `inverseSurface` pill (corner
  * extra-small, `bodySmall` in `inverseOnSurface`, 24dp min height,

@@ -21,7 +21,7 @@
  * are COLOR-ENCODED on probe Texts (the fixture-wide precedent), and the real
  * component's own spans cover typography + the content colors.
  *
- * ROOT-HOSTED OVERLAYS (R7-h ruling; playground/fixtures/navigation-drawer.tsx
+ * ROOT-HOSTED OVERLAYS (the playground/fixtures/navigation-drawer.tsx
  * precedent): the overlays mount as SIBLINGS of the Scroll, directly under the
  * app root — press-open mounts of deep-in-Scroll overlay subtrees have blown the
  * engine's JS budget before; the trigger buttons live in the Scroll, the

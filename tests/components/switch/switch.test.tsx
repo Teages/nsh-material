@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack Switch rebuild (R4c): the
+ * Targeted validation for the token-stack Switch rebuild: the
  * controlled toggle cycle (onChange true/false), disabled gating, the
  * icons contract, the state colors through the exported `switchColors`
  * resolver (fixture probes), theme-switch reactivity, the platform

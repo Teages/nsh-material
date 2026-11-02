@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack Slider rebuild (R5a): the
+ * Targeted validation for the token-stack Slider rebuild: the
  * enabled control reporting FIRST (drag + center tap-seek with a change
  * counter pinning continuous vs single reports), the directional-drag
  * window, step-grid snapping including the non-divisible-range top,

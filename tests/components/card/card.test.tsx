@@ -1,5 +1,5 @@
 /**
- * Targeted validation for the token-stack Card rebuild (R5b): the
+ * Targeted validation for the token-stack Card rebuild: the
  * enabled-reports-first rule (pressable cards count presses before any gating
  * test), disabled/static gating, the container/outline/state-layer/disabled
  * colors through fixture probes bound to the card token nodes, theme-switch

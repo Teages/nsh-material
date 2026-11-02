@@ -2,7 +2,7 @@
  * MD3 menu for nsh, rebuilt on the token-data architecture (L1 component
  * tokens ./tokens.ts + ./tokens.json → L2 ../../foundation/theme.ts → this
  * renderer; ../button/index.tsx is the reference layering, ../navigation-drawer/index.tsx
- * (R9a) the overlay/motion precedent). `Menu` is the anchored dropdown
+ * is the overlay/motion reference). `Menu` is the anchored dropdown
  * panel, `MenuItem` its row and `MenuDivider` the anatomy's divider entry.
  * Sources: the hub docs/components/menus/* — the BASELINE set md.comp.menu
  * applied (surface-container container @ level 2, extra-small corners, 48dp
@@ -65,7 +65,7 @@
  * clamps into the window); nsh has no anchor-measurement layer —
  * ./tokens.json notExposed.repositioning records the limit honestly. The
  * panel mounts while `open` and stays mounted through its exit motion
- * (R9a exit bookkeeping), so every close animates and a re-open
+ * (the same exit bookkeeping as navigation-drawer.tsx), so every close animates and a re-open
  * interrupts the exit and replays the entrance.
  *
  * ── Dismissal (hub a11y: "Tapping Escape or outside of the menu") ──────
@@ -91,7 +91,7 @@
  * are flat state layers on the row itself — state-layer OVERLAY CHILDREN
  * are banned (CONVENTIONS L3); the legacy build's overlay child
  * (audit FIX-1b) is gone. The panel and the catcher draw no ripple
- * (dismiss tappers, the R10a dialog-scrim precedent).
+ * (dismiss tappers, the Dialog scrim pattern).
  *
  * ── Focus indicator (md.comp.menu.focus.indicator.*) ───────────────────
  * `menuFocusIndicator(...)` wires the hub's focus-indicator rows into the
@@ -635,7 +635,7 @@ function MenuSurface(props: MenuSurfaceProps) {
           of the menu"): an invisible press host 64pt beyond the anchor on
           every side — the farthest a window-wide catcher can reach from
           inside the anchor's relative parent (notExposed.outsidePress).
-          No ripple: a dismiss tapper, like the R10a dialog scrim. */}
+          No ripple: a dismiss tapper, like the Dialog scrim. */}
       <View
         testID={props.testID ? `${props.testID}-catch` : undefined}
         focusable={false}
