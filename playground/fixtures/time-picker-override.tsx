@@ -34,6 +34,7 @@ import {
   TIME_PICKER_TOKENS,
   TIME_PICKER_TOKEN_NAME,
   TimeInput,
+  timeInputFocusIndicator,
   timePickerMetrics,
   useCompTokens,
 } from "../../src";
@@ -49,17 +50,23 @@ const SEGMENT_COLOR = "#ff00ffff";
 const SEGMENT_SIZE = 19;
 const FIELD_HEIGHT = 88;
 const FIELD_WIDTH = 120;
+/** A theme-assigned focus ring (the pinned sys rows are null = no ring). */
+const FOCUS_RING_COLOR = "#00ffffff";
+const FOCUS_RING_WIDTH = 3;
+const FOCUS_RING_OFFSET = 2;
 
 /** The probes read the tree in the OVERRIDING scope (a child of Provider). */
 function Probes() {
   const tokens = useCompTokens<TimeInputTokenContract>(TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS);
   const picker = useCompTokens<TimePickerTokenContract>(TIME_PICKER_TOKEN_NAME, TIME_PICKER_TOKENS);
   const metrics = timePickerMetrics({ picker, input: tokens }, { kind: "input" });
+  const ring = timeInputFocusIndicator(tokens);
   return (
     <View>
       <Text testID="tpo-probe-height">{`${tokens.timeInputField.container.height()}`}</Text>
       <Text testID="tpo-probe-metric">{`${metrics.fieldH}`}</Text>
       <Text testID="tpo-probe-size">{`${tokens.periodSelector.labelText.size()}`}</Text>
+      <Text testID="tpo-probe-focus-ring">{`${ring.outlineWidth}/${ring.outlineColor}/${ring.outlineOffset}`}</Text>
     </View>
   );
 }
@@ -99,6 +106,13 @@ function Demo() {
                 selected: { labelText: { color: SEGMENT_COLOR } },
               },
               timeInputField: { container: { height: FIELD_HEIGHT, width: FIELD_WIDTH } },
+              focus: {
+                indicator: {
+                  color: FOCUS_RING_COLOR,
+                  thickness: FOCUS_RING_WIDTH,
+                  outline: { offset: FOCUS_RING_OFFSET },
+                },
+              },
             },
           },
         }}

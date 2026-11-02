@@ -127,7 +127,7 @@ import type {
 } from "../../foundation/material-theme";
 import { typeStyleFrom, withAlpha } from "../../foundation/theme";
 import type { CornerToken, TypeRole } from "../../foundation/theme";
-import type { TextStyle } from "nsh";
+import type { TextStyle, ViewStyle } from "nsh";
 
 /** The dial set's registration key / override address (`md.comp.timePicker.*`). */
 export const TIME_PICKER_TOKEN_NAME = "timePicker";
@@ -746,7 +746,8 @@ const TIME_INPUT_TOKENS_DEF = {
     ...typeColumns("labelMedium", pickInputHeadline),
   },
   // The focus-indicator rows (the sys thickness/offset are unpublished —
-  // `null` here, so no ring renders by default; ./tokens.json notExposed).
+  // `null` here, so no ring renders by default; a theme assignment is consumed
+  // by timeInputFocusIndicator on the focused field).
   focus: {
     indicator: {
       color: colorRef("secondary"),
@@ -797,3 +798,27 @@ export const TIME_PICKER_TOKENS = TIME_PICKER_TOKENS_DEF as unknown as Component
 
 /** `md.comp.time-input.*` — the INPUT set's token definitions. */
 export const TIME_INPUT_TOKENS = TIME_INPUT_TOKENS_DEF as unknown as ComponentDefaults<TimeInputTokenContract>;
+
+/** The time-input set's `focus.indicator.*` rows as an nsh OUTLINE. The
+ * pinned sys thickness/offset are `null` (no ring by default); a theme that
+ * assigns both is consumed on the focused field, the native focus channel the
+ * other families already use. */
+export function timeInputFocusIndicator(tokens: {
+  focus: {
+    indicator: {
+      thickness: () => number | null;
+      outline: { offset: () => number | null };
+      color: () => string;
+    };
+  };
+}): ViewStyle {
+  const thickness = tokens.focus.indicator.thickness();
+  const offset = tokens.focus.indicator.outline.offset();
+  if (thickness === null || offset === null) return {};
+  return {
+    outlineWidth: thickness,
+    outlineColor: tokens.focus.indicator.color(),
+    outlineOffset: offset,
+    outlineStyle: "solid",
+  };
+}

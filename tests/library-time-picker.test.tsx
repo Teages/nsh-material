@@ -197,5 +197,8 @@ test("time input override: the timeInput namespace reaches real spans and the fi
   expect(app.spanStyle("id:tpo-override-ampm-AM >> text:AM").fontSize).toBe(19);
   expect(app.texts()).toContain("88");
   expect(app.texts()).toContain("19");
+  // The focused field consumes a theme-assigned focus.indicator ring through
+  // the shared helper (the pinned sys defaults are null = no ring).
+  expect(app.texts()).toContain("3/#00ffffff/2");
   await app.waitFor("text:geometry override 264x137");
 });

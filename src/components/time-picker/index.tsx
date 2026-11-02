@@ -232,6 +232,7 @@ import { clampStepMinutes, formatTime, format12h, from12h, normalizeTime, nowTim
 import type { AmPm } from "../../foundation/time";
 import {
   TIME_INPUT_TOKENS,
+  timeInputFocusIndicator,
   TIME_INPUT_TOKEN_NAME,
   TIME_PICKER_TOKENS,
   TIME_PICKER_TOKEN_NAME,
@@ -568,6 +569,9 @@ export function TimeInput(props: TimeInputProps) {
           backgroundColor: fieldFill(focused()),
           alignItems: "center",
           justifyContent: "center",
+          // A theme that assigns the set's focus.indicator.thickness/offset
+          // gets the native ring (default null = no ring, unchanged).
+          ...(focused() ? timeInputFocusIndicator(tokens) : {}),
         }}
         hoverStyle={
           props.disabled || focused()
