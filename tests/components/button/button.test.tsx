@@ -8,7 +8,7 @@
  * src/foundation/tokens/color.json — the test fails if either the data pipeline or the baseline color data
  * drifts.
  *
- * The icon-button cases open ../playground/fixtures/icon-button.tsx. EVIDENCE
+ * The icon-button cases open playground/fixtures/icon-button.tsx. EVIDENCE
  * BOUNDARY: the headless API reads TEXT spans only
  * and an IconButton's content is a Canvas icon, so the color assertions
  * run through fixture probes bound to the component's own
@@ -175,7 +175,8 @@ test("platform branches: android (ripple feedback) and web (state layer) both re
 // ─── Button toggle rows (md.comp.button.*.toggle.*, catalog gap-closing)
 // The frozen root fixture has no toggle buttons, so the INTERACTIVE
 // toggle behavior (press flips selected and re-colors the label) is
-// driven against the real catalog entry in ../playground/actions.test.tsx;
+// driven against the real catalog entry in playground/actions-interactions-a.test.tsx
+// ("buttons: the filled toggle flips state and follows the toggle color rows");
 // the data and geometry are pinned here as pure token checks.
 
 test("toggle data: the four container variants have a toggle; text does not", () => {
@@ -279,7 +280,7 @@ test("toggle role: engagement follows optional selected across undefined (dedica
 // ─── IconButton (token-stack rebuild) ─────────────────────────────
 // Colors resolve through the component's own `iconButtonColors` (fixture
 // probes) because the headless API reads TEXT spans only; behavior runs
-// against the real IconButtons in ../playground/fixtures/icon-button.tsx.
+// against the real IconButtons in playground/fixtures/icon-button.tsx.
 
 test("icon buttons: content colors follow md.comp.icon-button.* (unselected + selected)", async () => {
   const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });
