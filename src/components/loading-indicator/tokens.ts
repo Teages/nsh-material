@@ -15,7 +15,7 @@
  * All 7 NON-DEPRECATED rows are published. `container.color` is deprecated by
  * the hub ("in favor of a distinct variant which uses a different color
  * mapping with, and without container") and already dropped by androidx
- * v_7_0; it stays recorded in ./tokens.json `notExposed.deprecatedContainerColor`.
+ * v_7_0; it stays recorded in ./tokens.json `naming.deprecated`.
  * There are no TYPOGRAPHY rows in this family, so no `derive` aggregate is
  * needed.
  *
