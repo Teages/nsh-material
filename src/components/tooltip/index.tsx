@@ -21,6 +21,21 @@
  *   pre-rebuild trigger, kept);
  * - a pointer entering the wrapper shows it too (ADDITIVE, desktop —
  *   androidx BasicTooltip mouse Enter→show);
+ * - the wrapper taking the KEYBOARD focus shows it, and losing that focus
+ *   hides it again (androidx BasicTooltip keyboardBehavior:
+ *   `onFocusChanged` → `state.show(PreventUserInput)`, and on blur, when the
+ *   focus is what revealed it, `state.dismiss()`; hub accessibility
+ *   "Activate a tooltip with a keyboard or switch input"). The wrapper takes
+ *   presses, so it IS a Tab stop on macOS/web (elements.md §Keyboard focus) —
+ *   the reveal rides that same node, no extra focusable box. Two boundaries
+ *   are recorded rather than faked: a wrapped control that is itself a stop
+ *   keeps its own focus (nsh has no focus bubbling from a child to the
+ *   wrapper — the OUTER stop reveals first, the inner control does not), and
+ *   Windows/Linux/GPUI move the keyboard focus between fields only
+ *   (elements.md), so on those hosts Tab never reaches the wrapper; a focus
+ *   reveal keeps androidx's timing — the 1.5 s transient still runs (their
+ *   `show(PreventUserInput)` is neither `UserInput` nor persistent, so it
+ *   goes through `withTimeout(TooltipDuration)`);
  * - a press that reaches the wrapper hides it again (only when the press
  *   reaches the wrapper — a pressable child, e.g. an `IconButton`,
  *   consumes its own presses).
@@ -315,6 +330,10 @@ export function Tooltip(props: TooltipProps) {
   // transient timer suspends — the tooltip stays while hovering (hub
   // desktop placement note; androidx Enter-show runs untimed).
   const hovering = signal(false);
+  // Whether the KEYBOARD focus is what put the tooltip up (androidx's
+  // `receivedKeyboardFocus`): only a blur that follows a focus reveal
+  // dismisses — a blur while the pointer hover keeps it up must not.
+  const focusRevealed = signal(false);
   // Controlled mode takes its visibility from the caller's `open`; the
   // internal signal only drives long-press mode (the rich tooltip's
   // split — rich-tooltip.tsx).
@@ -366,6 +385,28 @@ export function Tooltip(props: TooltipProps) {
             }
       }
       onHoverOut={props.trigger === "controlled" ? undefined : () => hovering.set(false)}
+      // Keyboard focus (header §REVEAL): the wrapper is a Tab stop because
+      // it takes presses, so its own focus events are the reveal channel
+      // androidx's keyboardBehavior listens on.
+      onFocus={
+        props.trigger === "controlled"
+          ? undefined
+          : () => {
+              focusRevealed.set(true);
+              visible.set(true);
+            }
+      }
+      onBlur={
+        props.trigger === "controlled"
+          ? undefined
+          : () => {
+              // Leave the tooltip alone unless THIS focus put it up
+              // (androidx: `receivedKeyboardFocus && isVisible && !focused`).
+              if (!focusRevealed()) return;
+              focusRevealed.set(false);
+              if (visible()) visible.set(false);
+            }
+      }
       onPress={
         props.trigger === "controlled"
           ? undefined

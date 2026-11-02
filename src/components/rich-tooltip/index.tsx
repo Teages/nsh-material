@@ -58,6 +58,21 @@
  *   (tooltip.tsx's timer machinery; androidx dismisses on Exit
  *   immediately — hub wins, delta recorded).
  *
+ *   Keyboard focus: the wrapper is a Tab stop (it takes presses), and the
+ *   keyboard focus REVEALS the tooltip and the blur that follows dismisses
+ *   it — androidx BasicTooltip's keyboardBehavior is shared by the plain
+ *   and rich boxes (tooltip.tsx §REVEAL: `onFocusChanged` →
+ *   `show(PreventUserInput)`, blur → `dismiss()`), and the hub's
+ *   accessibility table lists Tab as a way to "Activate a tooltip". The
+ *   persistence matrix still governs the while-shown timing, exactly as
+ *   androidx's `show(PreventUserInput)` does: a transient tooltip takes the
+ *   1500 ms timeout, a persistent (actionable, no `autoHideMs`) one stays
+ *   up until the blur or its own dismissal paths. Focus reveal is NOT
+ *   filtered by persistence (only HOVER is — the hub's "hovering doesn't
+ *   trigger it" is about pointers); nsh does not bubble a child's focus to
+ *   the wrapper, and Windows/Linux/GPUI do not Tab between pressables at
+ *   all (elements.md), both recorded as boundaries rather than faked.
+ *
  *   A press that reaches the wrapper: hides the PLAIN (transient) tooltip
  *   — the old convenience; a pressable child consumes its own presses —
  *   but deliberately does NOT hide an actionable one — an accidental tap
@@ -218,6 +233,10 @@ export function RichTooltip(props: RichTooltipProps) {
   // enter edge (a persistent one is long-press/click-only — hub:
   // "Hovering doesn't trigger the tooltip").
   const hovering = signal(false);
+  // Whether the KEYBOARD focus is what put the tooltip up (androidx's
+  // `receivedKeyboardFocus`): only a blur that follows a focus reveal
+  // dismisses — a blur while the pointer keeps it up must not.
+  const focusRevealed = signal(false);
   // The anchor's horizontal mid within the pill's coordinate space, for
   // the caret (androidx caretX centers the caret on the ANCHOR): the
   // wrapper IS the anchor (absolute children don't contribute to its
@@ -308,6 +327,26 @@ export function RichTooltip(props: RichTooltipProps) {
             }
       }
       onHoverOut={props.trigger === "controlled" ? undefined : () => hovering.set(false)}
+      // Keyboard focus reveal (header §Reveal): the wrapper is a Tab stop
+      // because it takes presses, so its own focus events are the channel
+      // androidx's keyboardBehavior listens on.
+      onFocus={
+        props.trigger === "controlled"
+          ? undefined
+          : () => {
+              focusRevealed.set(true);
+              visible.set(true);
+            }
+      }
+      onBlur={
+        props.trigger === "controlled"
+          ? undefined
+          : () => {
+              if (!focusRevealed()) return;
+              focusRevealed.set(false);
+              if (visible()) dismiss();
+            }
+      }
       onPress={
         props.trigger === "controlled" ? undefined : () => {
           // Wrapper-tap policy (header matrix): a tap hides the PLAIN

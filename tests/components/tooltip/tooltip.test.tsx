@@ -476,3 +476,60 @@ test("ONE plain tooltip instance follows every caret placement flip after mount"
     return f.endsWith(",12") && Number(f.split(",")[0]) < 0;
   });
 });
+
+/* ─── keyboard focus reveal (behavior.reveal.keyboardFocus) ─── */
+
+/* The wrapper takes presses, so it is a Tab stop on macOS/web and the
+ * framework delivers onFocus/onBlur to it (elements.md §Keyboard focus) —
+ * androidx BasicTooltip's keyboardBehavior channel. The dedicated fixture
+ * (`playground/fixtures/tooltip-keyboard.tsx`) keeps the wrappers and the
+ * Inputs after them as the ONLY stops, so one Tab is one row. */
+test("the keyboard focus reveals the plain tooltip and the 1500ms transient still runs (macos)", async () => {
+  const app = await open("../../../playground/fixtures/tooltip-keyboard.tsx", { platform: "macos", clock: {} });
+  expect(app.shows("id:kb-plain-tooltip")).toBe(false);
+  // Tab reaches the WRAPPER (the row's first stop) and its focus reveals.
+  await app.keyboard.press("tab");
+  await app.waitFor("id:kb-plain-tooltip");
+  expect(app.texts()).toContain("Copy settings");
+  // androidx's show(PreventUserInput) is neither persistent nor UserInput:
+  // it still goes through withTimeout(TooltipDuration) — the focus reveal
+  // keeps the 1.5s transient (only a resting pointer suspends it).
+  await app.clock.runFor(1200);
+  expect(app.shows("id:kb-plain-tooltip")).toBe(true);
+  await app.clock.runFor(500);
+  await app.waitFor("id:kb-plain-tooltip", { state: "gone", timeout: 3000 });
+  // The focus never left the wrapper: a REVEAL needs a fresh focus edge,
+  // not a re-render (androidx's receivedKeyboardFocus is edge-triggered).
+  expect(app.shows("id:kb-plain-tooltip")).toBe(false);
+});
+
+test("tabbing off the wrapper dismisses the focus reveal, and tabbing back is a fresh edge", async () => {
+  const app = await open("../../../playground/fixtures/tooltip-keyboard.tsx", { platform: "macos", clock: {} });
+  // Row order: wrapper → its Input → … (the fixture keeps them adjacent, so
+  // the next Tab is the blur the reveal must dismiss on: androidx's
+  // `onFocusChanged` runs `state.dismiss()` when the focus that showed the
+  // tooltip leaves).
+  await app.keyboard.press("tab");
+  await app.waitFor("id:kb-plain-tooltip");
+  await app.keyboard.press("tab");
+  await app.waitFor("id:kb-plain-tooltip", { state: "gone", timeout: 3000 });
+  // Shift+Tab returns to the wrapper: a NEW focus edge reveals again (the
+  // reveal is edge-triggered, and the dismissal reset `focusRevealed`).
+  await app.keyboard.press("shift+tab");
+  await app.waitFor("id:kb-plain-tooltip");
+  expect(app.texts()).toContain("Copy settings");
+});
+
+test("the blur dismisses a focus reveal even while a resting pointer suspends the timer", async () => {
+  const app = await open("../../../playground/fixtures/tooltip-keyboard.tsx", { platform: "macos", clock: {} });
+  // A resting pointer holds the pill up INDEFINITELY (the timer suspends —
+  // behavior.reveal.desktop), so if the blur path were missing the pill
+  // would still be up when this test asserts it gone.
+  await app.hover("id:kb-plain");
+  await app.waitFor("id:kb-plain-tooltip");
+  await app.keyboard.press("tab");
+  await app.wait(300);
+  expect(app.shows("id:kb-plain-tooltip")).toBe(true);
+  await app.keyboard.press("tab");
+  await app.waitFor("id:kb-plain-tooltip", { state: "gone", timeout: 3000 });
+});

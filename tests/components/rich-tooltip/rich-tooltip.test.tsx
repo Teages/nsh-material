@@ -578,3 +578,42 @@ test("the rich caret mounts per placement and clears on the next press", async (
   await app.press("id:rt-caret");
   await app.waitFor("id:rt-caret-caret", { state: "gone" });
 });
+
+/* ─── keyboard focus reveal (tokens.json behavior.reveal.keyboardFocusRich) ─── */
+
+/* androidx BasicTooltip's keyboardBehavior is shared by the plain and rich
+ * boxes, so the rich wrapper — a Tab stop because it takes presses —
+ * reveals on focus. The persistence matrix still governs the while-shown
+ * timing (androidx's show(PreventUserInput) is neither persistent nor
+ * UserInput): a transient one takes the 1500ms timeout, a persistent one
+ * stays up until the blur. The dedicated fixture keeps the wrappers and
+ * their following Inputs as the only stops (one Tab per row). */
+test("the keyboard focus reveals the transient rich tooltip and its 1500ms transient runs", async () => {
+  const app = await open("../../../playground/fixtures/tooltip-keyboard.tsx", { platform: "macos", clock: {} });
+  // Row order: plain wrapper → plain input → rich wrapper.
+  await app.keyboard.press("tab");
+  await app.keyboard.press("tab");
+  await app.keyboard.press("tab");
+  await app.waitFor("id:kb-rich-tooltip");
+  expect(app.texts()).toContain("Keyboard rich");
+  await app.clock.runFor(1200);
+  expect(app.shows("id:kb-rich-tooltip")).toBe(true);
+  await app.clock.runFor(500);
+  await app.waitFor("id:kb-rich-tooltip", { state: "gone", timeout: 3000 });
+});
+
+test("the keyboard focus reveals a PERSISTENT rich tooltip, which outlives the timer and the blur dismisses", async () => {
+  const app = await open("../../../playground/fixtures/tooltip-keyboard.tsx", { platform: "macos", clock: {} });
+  // plain wrapper → plain input → rich wrapper → rich input → persistent wrapper.
+  for (let i = 0; i < 5; i++) await app.keyboard.press("tab");
+  await app.waitFor("id:kb-rich-pin-tooltip");
+  expect(app.texts()).toContain("Keyboard persistent rich");
+  // PERSISTENT: no auto-hide timer at all — pushed well past the 1500ms
+  // transient it is still up (a timer regression hides it under the clock).
+  await app.clock.runFor(3000);
+  expect(app.shows("id:kb-rich-pin-tooltip")).toBe(true);
+  // The blur dismisses it (androidx: receivedKeyboardFocus && isVisible &&
+  // !isFocused → dismiss) — the wrapper's own onBlur, since Tab leaves it.
+  await app.keyboard.press("tab");
+  await app.waitFor("id:kb-rich-pin-tooltip", { state: "gone", timeout: 3000 });
+});
