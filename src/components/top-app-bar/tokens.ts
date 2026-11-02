@@ -107,6 +107,7 @@
  * `ElevationRow`s (`dp` + the nsh `boxShadow` channel).
  */
 
+import { colorRef, typescaleColumns } from "../../foundation/component-refs";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
@@ -116,13 +117,10 @@ import type {
   TypeColumnNodes,
 } from "../../foundation/component-tokens";
 import type {
-  BaseTheme,
   ElevationRow,
   TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
-import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyleFrom } from "../../foundation/theme";
+import type { CornerToken } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's namespace `md.comp.app-bar`, camelCased. The registration key IS
@@ -210,40 +208,6 @@ export interface TopAppBarTokenContract {
   readonly largeFlexible: AppBarFlexibleTokenContract;
 }
 
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color reference in an ANIMATABLE slot (a Text `color`). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. The tree is typed as a Record, so
- * indexing with a runtime-or-contract role needs the explicit row type. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
-/** One TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row plus
- * the `type` aggregate derived from exactly those columns. `pick` addresses
- * the row inside the component's own token tree
- * (`small.title` / `mediumFlexible.subtitle` / …). */
-function typescaleColumns(
-  role: TypeRole,
-  pick: (comp: ComponentTokenNode) => TypeColumnNodes,
-) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
-}
-
 /** The column-node picks: each addresses the row in the component's own
  * resolved tree, so a column override reaches the aggregate. */
 const SMALL_TITLE_COLUMNS = (comp: ComponentTokenNode) =>
@@ -285,9 +249,9 @@ export const TOP_APP_BAR_TOKENS: ComponentDefaults<TopAppBarTokenContract> = {
     },
   },
   // md.comp.app-bar.title.color — ANIMATED: the Text `color` slot.
-  title: { color: animatedColorRef("onSurface") },
+  title: { color: colorRef("onSurface") },
   // md.comp.app-bar.subtitle.color — ANIMATED: the Text `color` slot.
-  subtitle: { color: animatedColorRef("onSurfaceVariant") },
+  subtitle: { color: colorRef("onSurfaceVariant") },
   // The name-rendered slot icons (elements own their own colors): leading
   // navigation icon on-surface, decorative trailing actions
   // on-surface-variant. STATIC: both paint through the Icon's Canvas color.

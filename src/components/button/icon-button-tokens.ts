@@ -90,6 +90,7 @@
  * `md.sys.motion.spring.fast.spatial`.
  */
 
+import { colorRef } from "../../foundation/component-refs";
 import type {
   AnimatedColor,
   ComponentDefaults,
@@ -226,11 +227,6 @@ interface IconButtonSizeData {
 /** The design data, typed (JSON values arrive widened; the cast documents
  * the schema, which the token tests review). */
 const SIZES = data.size as unknown as Record<IconButtonSizeToken, IconButtonSizeData>;
-
-/** A reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
 
 /** A corner default: `full` resolves to half the row's own height (the nsh
  * clamp target), a named corner stays a live `md.sys.shape.corner` reference. */

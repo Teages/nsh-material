@@ -102,6 +102,7 @@
  * `md.sys.shape.corner.*` `CornerToken`s resolved through `cornerRadius`.
  */
 
+import { colorRef, typescaleColumns } from "../../foundation/component-refs";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
@@ -114,10 +115,9 @@ import type {
   BaseTheme,
   ElevationRow,
   TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
 import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyleFrom, withAlpha } from "../../foundation/theme";
+import { withAlpha } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's namespace `md.comp.nav-bar`, camelCased. The registration key IS
@@ -212,23 +212,6 @@ export interface NavigationBarTokenContract {
   };
 }
 
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color reference in an ANIMATABLE slot (a View `backgroundColor`, a Text
- * `color`). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. The tree is typed as a Record, so
- * indexing with a runtime-or-contract role needs the explicit row type. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
 /** A reference to one system color role (the static channel's node form). */
 type ColorReference = (md: BaseTheme) => TokenNode<StaticColor>;
 
@@ -248,29 +231,11 @@ function stateLayer(state: keyof typeof STATE_KEY) {
 function contentRows(icon: ColorReference, label: RoleName) {
   return {
     icon: { color: icon },
-    labelText: { color: animatedColorRef(label) },
+    labelText: { color: colorRef(label) },
     hovered: { stateLayer: stateLayer("hovered") },
     focused: { stateLayer: stateLayer("focused") },
     pressed: { stateLayer: stateLayer("pressed") },
   } as const;
-}
-
-/** One TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row plus
- * the `type` aggregate derived from exactly those columns. `pick` addresses
- * the row inside the component's own token tree (`item.vertical.labelText` /
- * `item.horizontal.labelText`). */
-function typescaleColumns(
-  role: TypeRole,
-  pick: (comp: ComponentTokenNode) => TypeColumnNodes,
-) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
 }
 
 const VERTICAL_LABEL_COLUMNS = (comp: ComponentTokenNode) =>
@@ -315,7 +280,7 @@ export const NAVIGATION_BAR_TOKENS: ComponentDefaults<NavigationBarTokenContract
       ...contentRows(colorRef("onSecondaryContainer"), "secondary"),
       // The active indicator pill's fill (animatable backgroundColor). It is
       // drawn for every selection state; its opacity carries the selection.
-      indicator: { color: animatedColorRef("secondaryContainer") },
+      indicator: { color: colorRef("secondaryContainer") },
     },
     // md.comp.nav-bar.item.inactive.* — the same state-layer row (the
     // flexible set: both selection states layer on-secondary-container).

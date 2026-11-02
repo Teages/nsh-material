@@ -112,7 +112,7 @@
  * container-relative), and both elevations are the nsh `ElevationRow`.
  */
 
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
+import { colorRef, typescaleColumns } from "../../foundation/component-refs";
 import type {
   AnimatedColor,
   ComponentDefaults,
@@ -123,11 +123,8 @@ import type {
 import type {
   BaseTheme,
   ElevationRow,
-  TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
-import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyleFrom } from "../../foundation/theme";
+import type { CornerToken, TypeRole } from "../../foundation/theme";
 import type { TextStyle, ViewStyle } from "nsh";
 
 /** The hub's namespace `md.comp.navigation-drawer`, camelCased. The
@@ -256,23 +253,6 @@ export interface NavigationDrawerTokenContract {
   readonly scrim: { readonly color: StaticColor; readonly opacity: number };
 }
 
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color reference in an ANIMATABLE slot (a View `backgroundColor`, a Text
- * `color`). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. The tree is typed as a Record, so
- * indexing with a runtime-or-contract role needs the explicit row type. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
 /** The hub's state-row name for a sys interaction row
  * (`hover`→`hover`, `focus`→`focus`, `pressed`→`pressed`). */
 const STATE_KEY = { hover: "hover", focus: "focus", pressed: "pressed" } as const;
@@ -280,24 +260,6 @@ const STATE_KEY = { hover: "hover", focus: "focus", pressed: "pressed" } as cons
 /** One set-root opacity row (`<state>.state-layer.opacity`). */
 function stateOpacity(state: keyof typeof STATE_KEY) {
   return { stateLayer: { opacity: (md: BaseTheme) => md.sys.state[STATE_KEY[state]].stateLayerOpacity } };
-}
-
-/** One TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row plus
- * the `type` aggregate derived from exactly those columns. `pick` addresses
- * the row inside the component's own token tree (`labelText` /
- * `headline`). */
-function typescaleColumns(
-  role: TypeRole,
-  pick: (comp: ComponentTokenNode) => TypeColumnNodes,
-) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
 }
 
 const LABEL_COLUMNS = (comp: ComponentTokenNode) =>
@@ -334,7 +296,7 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
   standard: {
     container: {
       // md.sys.color.surface (androidx StandardContainerColor agrees).
-      color: animatedColorRef("surface"),
+      color: colorRef("surface"),
       // md.sys.elevation.level0.
       elevation: (md) => md.sys.elevation.level0,
     },
@@ -343,7 +305,7 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
   modal: {
     container: {
       // md.sys.color.surface-container-low (androidx ModalContainerColor).
-      color: animatedColorRef("surfaceContainerLow"),
+      color: colorRef("surfaceContainerLow"),
       // md.sys.elevation.level1 (androidx's ModalDrawerElevation is Level0 —
       // hub applied, delta in ./tokens.json).
       elevation: (md) => md.sys.elevation.level1,
@@ -370,7 +332,7 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
   active: {
     labelText: {
       // md.sys.color.on-secondary-container (androidx ActiveLabelTextColor).
-      color: animatedColorRef("onSecondaryContainer"),
+      color: colorRef("onSecondaryContainer"),
       // md.comp.navigation-drawer.active.label-text.weight =
       // label-large.weight.prominent.
       weight: ACTIVE_LABEL_WEIGHT,
@@ -383,35 +345,35 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
     hover: {
       stateLayer: { color: colorRef("onSecondaryContainer") },
       icon: { color: colorRef("onSecondaryContainer") },
-      labelText: { color: animatedColorRef("onSecondaryContainer") },
+      labelText: { color: colorRef("onSecondaryContainer") },
     },
     focus: {
       stateLayer: { color: colorRef("onSecondaryContainer") },
       icon: { color: colorRef("onSecondaryContainer") },
-      labelText: { color: animatedColorRef("onSecondaryContainer") },
+      labelText: { color: colorRef("onSecondaryContainer") },
     },
     pressed: {
       stateLayer: { color: colorRef("onSecondaryContainer") },
       icon: { color: colorRef("onSecondaryContainer") },
-      labelText: { color: animatedColorRef("onSecondaryContainer") },
+      labelText: { color: colorRef("onSecondaryContainer") },
     },
   },
   // md.comp.navigation-drawer.inactive.*
   inactive: {
     // md.sys.color.on-surface-variant (androidx Inactive*Color).
-    labelText: { color: animatedColorRef("onSurfaceVariant") },
+    labelText: { color: colorRef("onSurfaceVariant") },
     icon: { color: colorRef("onSurfaceVariant") },
     // The drawer's OWN rows darken the layer to on-surface, and the
     // inactive content rows darken the icon/label to on-surface too.
     hover: {
       stateLayer: { color: colorRef("onSurface") },
       icon: { color: colorRef("onSurface") },
-      labelText: { color: animatedColorRef("onSurface") },
+      labelText: { color: colorRef("onSurface") },
     },
     focus: {
       stateLayer: { color: colorRef("onSurface") },
       icon: { color: colorRef("onSurface") },
-      labelText: { color: animatedColorRef("onSurface") },
+      labelText: { color: colorRef("onSurface") },
     },
     // …while the ruled PRESSED state layer is on-secondary-container (the
     // hub table as written — ./tokens.json drawerRulings.inactivePressedLayer);
@@ -419,7 +381,7 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
     pressed: {
       stateLayer: { color: colorRef("onSecondaryContainer") },
       icon: { color: colorRef("onSurface") },
-      labelText: { color: animatedColorRef("onSurface") },
+      labelText: { color: colorRef("onSurface") },
     },
   },
   // md.comp.navigation-drawer.<state>.state-layer.opacity — printed ONCE per
@@ -439,7 +401,7 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
   pressed: stateOpacity("pressed"),
   // md.comp.navigation-drawer.headline.* — title-small, on-surface-variant.
   headline: {
-    color: animatedColorRef("onSurfaceVariant"),
+    color: colorRef("onSurfaceVariant"),
     ...typescaleColumns(HEADLINE_ROLE, HEADLINE_COLUMNS),
   },
   // ANDROIDX EXTENSION (the hub's own scrim rows are deprecated): androidx

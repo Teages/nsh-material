@@ -139,7 +139,8 @@
  * through `cornerRadius`.
  */
 
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
+import { colorRef, typescaleColumns } from "../../foundation/component-refs";
+import { textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
@@ -150,11 +151,8 @@ import type {
 import type {
   BaseTheme,
   ElevationRow,
-  TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
 import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyleFrom } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's registration key / override address (`md.comp.list.*`). */
@@ -353,21 +351,6 @@ export interface ListTokenContract {
   };
 }
 
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color reference in an ANIMATABLE slot (a Text `color`). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
 /** The hub's state-row name for a sys interaction row (`hover` → `hover`). */
 const STATE_KEY = { hover: "hover", focus: "focus", pressed: "pressed" } as const;
 
@@ -388,22 +371,6 @@ function disabledStateLayer() {
 /** One disabled content channel: on-surface at the hub's 0.38. */
 function disabledContent() {
   return { color: colorRef("onSurface"), opacity: 0.38 };
-}
-
-/** A TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row plus
- * the `type` aggregate derived from exactly those columns. */
-function typescaleColumns(
-  role: TypeRole,
-  pick: (comp: ComponentTokenNode) => TypeColumnNodes,
-) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
 }
 
 const LIST_ITEM = (comp: ComponentTokenNode) =>
@@ -428,7 +395,7 @@ function interaction(
 ): ComponentDefaults<ListInteractionTokenContract> {
   return {
     stateLayer: stateLayer(kind),
-    labelText: { color: animatedColorRef(labelRole) },
+    labelText: { color: colorRef(labelRole) },
     leadingIcon: { icon: { color: colorRef(iconRole) } },
     trailingIcon: { icon: { color: colorRef(iconRole) } },
   };
@@ -442,7 +409,7 @@ function selectedInteraction(
 ): ComponentDefaults<ListSelectedInteractionTokenContract> {
   return {
     stateLayer: stateLayer(kind),
-    labelText: { color: animatedColorRef(labelRole) },
+    labelText: { color: colorRef(labelRole) },
     leadingIcon: { color: colorRef(iconRole) },
     trailingIcon: { color: colorRef(iconRole) },
   };
@@ -482,17 +449,17 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
     threeLine: { container: { height: 88 } },
     // md.comp.list.list-item.{label-text,supporting-text,overline,
     // trailing-supporting-text}.* — five columns + the derived aggregate.
-    labelText: { color: animatedColorRef("onSurface"), ...typescaleColumns(LABEL_ROLE, LABEL_COLUMNS) },
+    labelText: { color: colorRef("onSurface"), ...typescaleColumns(LABEL_ROLE, LABEL_COLUMNS) },
     supportingText: {
-      color: animatedColorRef("onSurfaceVariant"),
+      color: colorRef("onSurfaceVariant"),
       ...typescaleColumns(SUPPORTING_ROLE, SUPPORTING_COLUMNS),
     },
     overline: {
-      color: animatedColorRef("onSurfaceVariant"),
+      color: colorRef("onSurfaceVariant"),
       ...typescaleColumns(OVERLINE_ROLE, OVERLINE_COLUMNS),
     },
     trailingSupportingText: {
-      color: animatedColorRef("onSurfaceVariant"),
+      color: colorRef("onSurfaceVariant"),
       ...typescaleColumns(TRAILING_ROLE, TRAILING_COLUMNS),
     },
     // md.comp.list.list-item.{leading,trailing}-icon.{color,expressive.size}
@@ -536,10 +503,10 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
       },
       // md.comp.list.list-item.selected.{label-text,supporting-text,overline,
       // trailing-supporting-text,leading-icon,trailing-icon}.color
-      labelText: { color: animatedColorRef("onSecondaryContainer") },
-      supportingText: { color: animatedColorRef("onSecondaryContainer") },
-      overline: { color: animatedColorRef("onSecondaryContainer") },
-      trailingSupportingText: { color: animatedColorRef("onSecondaryContainer") },
+      labelText: { color: colorRef("onSecondaryContainer") },
+      supportingText: { color: colorRef("onSecondaryContainer") },
+      overline: { color: colorRef("onSecondaryContainer") },
+      trailingSupportingText: { color: colorRef("onSecondaryContainer") },
       leadingIcon: { color: colorRef("onSecondaryContainer") },
       trailingIcon: { color: colorRef("onSecondaryContainer") },
       // md.comp.list.list-item.selected.hover.* — the hub's selected icon
@@ -588,10 +555,10 @@ export const LIST_TOKENS: ComponentDefaults<ListTokenContract> = {
     expanded: {
       listItem: {
         // md.comp.list.expand.expanded.list-item.container.color = surface
-        container: { color: animatedColorRef("surface") },
+        container: { color: colorRef("surface") },
         trailingIcon: {
           // …trailing-icon.container.color = surface-container
-          container: { color: animatedColorRef("surfaceContainer") },
+          container: { color: colorRef("surfaceContainer") },
           // …trailing-icon.icon.color = on-surface
           icon: { color: colorRef("onSurface") },
         },

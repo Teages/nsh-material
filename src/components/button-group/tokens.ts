@@ -119,10 +119,11 @@
  * leaf the naming guard rejects.
  */
 
+import { colorRef } from "../../foundation/component-refs";
 import { derive } from "../../foundation/component-tokens";
 import type { ComponentDefaults, StaticColor } from "../../foundation/component-tokens";
 import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
-import type { CornerToken, RoleName } from "../../foundation/theme";
+import type { CornerToken } from "../../foundation/theme";
 import { withAlpha } from "../../foundation/theme";
 
 /** The hub's namespace `md.comp.button-group`, camelCased. The registration
@@ -218,11 +219,6 @@ export interface ButtonGroupTokenContract {
  * row (0.38) — the value the derived content color bakes in, and the value a
  * caller-owned icon element or `content` node fades at. */
 const DISABLED_CONTENT_OPACITY = 0.38;
-
-/** A color role reference (resolved in the reading scope). */
-function colorRef(role: RoleName): (md: BaseTheme) => TokenNode<StaticColor> {
-  return (md) => md.sys.color[role] as unknown as TokenNode<StaticColor>;
-}
 
 /** A `md.sys.shape.corner.*` reference in a resolved-radius slot. */
 function cornerRef(corner: CornerToken): (md: BaseTheme) => TokenNode<number> {

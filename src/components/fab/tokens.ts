@@ -152,6 +152,7 @@
  * `cornerRadius`.
  */
 
+import { colorRef, elevationRef, typescaleColumns } from "../../foundation/component-refs";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   ComponentDefaults,
@@ -163,11 +164,9 @@ import type {
 import type {
   BaseTheme,
   ElevationRow,
-  TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
 import type { CornerToken, ElevationLevel, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyleFrom, withAlpha } from "../../foundation/theme";
+import { withAlpha } from "../../foundation/theme";
 import type { TextStyle, ViewStyle } from "nsh";
 
 /** The hub namespace `md.comp.fab` — the registration key / override address
@@ -334,41 +333,6 @@ export interface ExtendedFabTokenContract {
 const DISABLED_CONTAINER = derive((md) => withAlpha(md.sys.color.onSurface(), 0.12));
 const DISABLED_CONTENT = derive((md) => withAlpha(md.sys.color.onSurface(), 0.38));
 
-/** A reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A reference to one `md.sys.elevation.level*` row (dp + the nsh `boxShadow`
- * style channel). */
-function elevationRef(level: ElevationLevel) {
-  return (md: BaseTheme) => md.sys.elevation[level];
-}
-
-/** The sys typescale row node of one role (the tree is typed as a Record, so a
- * runtime-or-contract role needs the explicit row type). */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
-/** One extended `label-text` TYPOGRAPHY row: the five spec COLUMNS over the sys
- * typescale row plus the `type` aggregate derived from exactly those columns.
- * `pick` addresses the row inside the component's own token tree
- * (`small.labelText` / `large.labelText`). */
-function labelTextColumns(
-  role: TypeRole,
-  pick: (comp: ComponentTokenNode) => TypeColumnNodes,
-) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
-}
-
 const SMALL_LABEL_COLUMNS = (comp: ComponentTokenNode) =>
   (comp as unknown as { small: { labelText: TypeColumnNodes } }).small.labelText;
 const LARGE_LABEL_COLUMNS = (comp: ComponentTokenNode) =>
@@ -504,7 +468,7 @@ export const EXTENDED_FAB_TOKENS: ComponentDefaults<ExtendedFabTokenContract> = 
     leadingSpace: 16,
     iconLabelSpace: 8,
     trailingSpace: 16,
-    labelText: labelTextColumns(SMALL_LABEL_ROLE, SMALL_LABEL_COLUMNS),
+    labelText: typescaleColumns(SMALL_LABEL_ROLE, SMALL_LABEL_COLUMNS),
   },
   // md.comp.extended-fab.large.* = 96dp, corner.extra-large, icon 36, 28/16/28,
   // label-text headline-small.
@@ -514,7 +478,7 @@ export const EXTENDED_FAB_TOKENS: ComponentDefaults<ExtendedFabTokenContract> = 
     leadingSpace: 28,
     iconLabelSpace: 16,
     trailingSpace: 28,
-    labelText: labelTextColumns(LARGE_LABEL_ROLE, LARGE_LABEL_COLUMNS),
+    labelText: typescaleColumns(LARGE_LABEL_ROLE, LARGE_LABEL_COLUMNS),
   },
   // md.comp.extended-fab.<primary-container|secondary-container|tertiary-container>.*
   primaryContainer: extendedColorway("primaryContainer", "onPrimaryContainer"),

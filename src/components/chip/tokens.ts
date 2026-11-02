@@ -153,6 +153,7 @@
  * leaves stay overridable.
  */
 
+import { colorRef, elevationRef as sharedElevationRef, typescaleRowFrom } from "../../foundation/component-refs";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
@@ -161,8 +162,8 @@ import type {
   StaticColor,
   TypeColumnNodes,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, ElevationRow, TokenNode, TypescaleRow } from "../../foundation/material-theme";
-import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
+import type { BaseTheme, ElevationRow } from "../../foundation/material-theme";
+import type { CornerToken, TypeRole } from "../../foundation/theme";
 import { typeStyleFrom } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
@@ -175,23 +176,6 @@ export const FILTER_CHIP_TOKEN_NAME = "filterChip";
 export const INPUT_CHIP_TOKEN_NAME = "inputChip";
 /** `md.comp.suggestion-chip` → `md.comp.suggestionChip.*`. */
 export const SUGGESTION_CHIP_TOKEN_NAME = "suggestionChip";
-
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color reference in an ANIMATABLE slot (a View `borderColor`, a Text
- * `color`). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. The tree is typed as a Record, so
- * indexing with a runtime-or-contract role needs the explicit row type. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
 
 /** The hub's `label-text` TYPOGRAPHY row: its five columns plus the `type`
  * aggregate the renderer hands the Text. Every chip set prints the same
@@ -543,19 +527,18 @@ const LABEL_ROLE: TypeRole = "labelLarge";
 
 function labelTextColumns() {
   return {
-    font: (md: BaseTheme) => typescaleRow(md, LABEL_ROLE).font,
-    size: (md: BaseTheme) => typescaleRow(md, LABEL_ROLE).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, LABEL_ROLE).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, LABEL_ROLE).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, LABEL_ROLE).weight,
+    font: (md: BaseTheme) => typescaleRowFrom(md, LABEL_ROLE).font,
+    size: (md: BaseTheme) => typescaleRowFrom(md, LABEL_ROLE).size,
+    lineHeight: (md: BaseTheme) => typescaleRowFrom(md, LABEL_ROLE).lineHeight,
+    tracking: (md: BaseTheme) => typescaleRowFrom(md, LABEL_ROLE).tracking,
+    weight: (md: BaseTheme) => typescaleRowFrom(md, LABEL_ROLE).weight,
     type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, LABEL_ROLE), LABEL_COLUMNS(comp))),
   };
 }
 
-/** The elevation reference of one sys level. */
-function elevationRef(level: "level0" | "level1" | "level2" | "level4") {
-  return (md: BaseTheme) => md.sys.elevation[level];
-}
+/** A reference to one sys elevation row (the levels this family's
+ * own tables use). */
+const elevationRef = (level: "level0" | "level1" | "level2" | "level4") => sharedElevationRef(level);
 
 /** A plain-number literal is a token value; nothing to wrap. */
 
@@ -604,9 +587,9 @@ export const ASSIST_CHIP_TOKENS: ComponentDefaults<AssistChipTokenContract> = {
     container: { elevation: elevationRef("level0") },
     // md.comp.assist-chip.flat.outline.{color,width} — the Aug 2024 stroke
     // update: OUTLINE-VARIANT, not outline.
-    outline: { color: animatedColorRef("outlineVariant"), width: 1 },
+    outline: { color: colorRef("outlineVariant"), width: 1 },
     // md.comp.assist-chip.flat.focus.outline.color = on-surface.
-    focus: { outline: { color: animatedColorRef("onSurface") } },
+    focus: { outline: { color: colorRef("onSurface") } },
     ...plainFlatTail(),
   },
   elevated: {
@@ -619,7 +602,7 @@ export const ASSIST_CHIP_TOKENS: ComponentDefaults<AssistChipTokenContract> = {
   labelText: {
     ...labelTextColumns(),
     // md.comp.assist-chip.label-text.color = on-surface.
-    color: animatedColorRef("onSurface"),
+    color: colorRef("onSurface"),
   },
   withIcon: {
     // md.comp.assist-chip.with-icon.icon.{size,color}
@@ -641,24 +624,24 @@ export const ASSIST_CHIP_TOKENS: ComponentDefaults<AssistChipTokenContract> = {
   disabled: { labelText: { color: colorRef("onSurface"), opacity: 0.38 } },
   // md.comp.assist-chip.hover.*
   hover: {
-    labelText: { color: animatedColorRef("onSurface") },
+    labelText: { color: colorRef("onSurface") },
     stateLayer: { color: colorRef("onSurface"), opacity: stateOpacity("hover") },
   },
   // md.comp.assist-chip.focus.*
   focus: {
     indicator: FOCUS_INDICATOR,
-    labelText: { color: animatedColorRef("onSurface") },
+    labelText: { color: colorRef("onSurface") },
     stateLayer: { color: colorRef("onSurface"), opacity: stateOpacity("focus") },
   },
   // md.comp.assist-chip.pressed.*
   pressed: {
-    labelText: { color: animatedColorRef("onSurface") },
+    labelText: { color: colorRef("onSurface") },
     stateLayer: { color: colorRef("onSurface"), opacity: stateOpacity("pressed") },
   },
   // md.comp.assist-chip.dragged.* (no drag API — transcribed, not applied).
   dragged: {
     container: { elevation: elevationRef("level4") },
-    labelText: { color: animatedColorRef("onSurface") },
+    labelText: { color: colorRef("onSurface") },
     stateLayer: { color: colorRef("onSurface"), opacity: stateOpacity("dragged") },
   },
 };
@@ -670,9 +653,9 @@ export const SUGGESTION_CHIP_TOKENS: ComponentDefaults<SuggestionChipTokenContra
   container: PLAIN_CONTAINER,
   flat: {
     container: { elevation: elevationRef("level0") },
-    outline: { color: animatedColorRef("outlineVariant"), width: 1 },
+    outline: { color: colorRef("outlineVariant"), width: 1 },
     // md.comp.suggestion-chip.flat.focus.outline.color = on-surface-variant.
-    focus: { outline: { color: animatedColorRef("onSurfaceVariant") } },
+    focus: { outline: { color: colorRef("onSurfaceVariant") } },
     ...plainFlatTail(),
   },
   elevated: {
@@ -685,7 +668,7 @@ export const SUGGESTION_CHIP_TOKENS: ComponentDefaults<SuggestionChipTokenContra
   labelText: {
     ...labelTextColumns(),
     // md.comp.suggestion-chip.label-text.color = on-surface-variant.
-    color: animatedColorRef("onSurfaceVariant"),
+    color: colorRef("onSurfaceVariant"),
   },
   withLeadingIcon: {
     // md.comp.suggestion-chip.with-leading-icon.leading-icon.{size,color}
@@ -703,21 +686,21 @@ export const SUGGESTION_CHIP_TOKENS: ComponentDefaults<SuggestionChipTokenContra
   },
   disabled: { labelText: { color: colorRef("onSurface"), opacity: 0.38 } },
   hover: {
-    labelText: { color: animatedColorRef("onSurfaceVariant") },
+    labelText: { color: colorRef("onSurfaceVariant") },
     stateLayer: { color: colorRef("onSurfaceVariant"), opacity: stateOpacity("hover") },
   },
   focus: {
     indicator: FOCUS_INDICATOR,
-    labelText: { color: animatedColorRef("onSurfaceVariant") },
+    labelText: { color: colorRef("onSurfaceVariant") },
     stateLayer: { color: colorRef("onSurfaceVariant"), opacity: stateOpacity("focus") },
   },
   pressed: {
-    labelText: { color: animatedColorRef("onSurfaceVariant") },
+    labelText: { color: colorRef("onSurfaceVariant") },
     stateLayer: { color: colorRef("onSurfaceVariant"), opacity: stateOpacity("pressed") },
   },
   dragged: {
     container: { elevation: elevationRef("level4") },
-    labelText: { color: animatedColorRef("onSurfaceVariant") },
+    labelText: { color: colorRef("onSurfaceVariant") },
     stateLayer: { color: colorRef("onSurfaceVariant"), opacity: stateOpacity("dragged") },
   },
 };
@@ -729,21 +712,21 @@ function filterSelectionRows(selection: "unselected" | "selected") {
   const label = selection === "unselected" ? "onSurfaceVariant" : "onSecondaryContainer";
   const pressLayer = selection === "unselected" ? "onSecondaryContainer" : "onSurfaceVariant";
   return {
-    labelText: { color: animatedColorRef(label) },
+    labelText: { color: colorRef(label) },
     hover: {
-      labelText: { color: animatedColorRef(label) },
+      labelText: { color: colorRef(label) },
       stateLayer: { color: colorRef(label), opacity: stateOpacity("hover") },
     },
     focus: {
-      labelText: { color: animatedColorRef(label) },
+      labelText: { color: colorRef(label) },
       stateLayer: { color: colorRef(label), opacity: stateOpacity("focus") },
     },
     pressed: {
-      labelText: { color: animatedColorRef(label) },
+      labelText: { color: colorRef(label) },
       stateLayer: { color: colorRef(pressLayer), opacity: stateOpacity("pressed") },
     },
     dragged: {
-      labelText: { color: animatedColorRef(label) },
+      labelText: { color: colorRef(label) },
       stateLayer: { color: colorRef(label), opacity: stateOpacity("dragged") },
     },
   } as const;
@@ -775,11 +758,11 @@ export const FILTER_CHIP_TOKENS: ComponentDefaults<FilterChipTokenContract> = {
     // rest row; the selected rest elevation is the same level0 row).
     container: { elevation: elevationRef("level0") },
     unselected: {
-      outline: { color: animatedColorRef("outlineVariant"), width: 1 },
+      outline: { color: colorRef("outlineVariant"), width: 1 },
       hover: { container: { elevation: elevationRef("level0") } },
       focus: {
         // md.comp.filter-chip.flat.unselected.focus.outline.color
-        outline: { color: animatedColorRef("onSurfaceVariant") },
+        outline: { color: colorRef("onSurfaceVariant") },
         container: { elevation: elevationRef("level0") },
       },
       pressed: { container: { elevation: elevationRef("level0") } },
@@ -848,21 +831,21 @@ export const FILTER_CHIP_TOKENS: ComponentDefaults<FilterChipTokenContract> = {
 function inputSelectionRows(selection: "unselected" | "selected") {
   const label = selection === "unselected" ? "onSurfaceVariant" : "onSecondaryContainer";
   return {
-    labelText: { color: animatedColorRef(label) },
+    labelText: { color: colorRef(label) },
     hover: {
-      labelText: { color: animatedColorRef(label) },
+      labelText: { color: colorRef(label) },
       stateLayer: { color: colorRef(label), opacity: stateOpacity("hover") },
     },
     focus: {
-      labelText: { color: animatedColorRef(label) },
+      labelText: { color: colorRef(label) },
       stateLayer: { color: colorRef(label), opacity: stateOpacity("focus") },
     },
     pressed: {
-      labelText: { color: animatedColorRef(label) },
+      labelText: { color: colorRef(label) },
       stateLayer: { color: colorRef(label), opacity: stateOpacity("pressed") },
     },
     dragged: {
-      labelText: { color: animatedColorRef(label) },
+      labelText: { color: colorRef(label) },
       stateLayer: { color: colorRef(label), opacity: stateOpacity("dragged") },
     },
   } as const;
@@ -897,11 +880,11 @@ export const INPUT_CHIP_TOKENS: ComponentDefaults<InputChipTokenContract> = {
   },
   unselected: {
     ...inputSelectionRows("unselected"),
-    outline: { color: animatedColorRef("outlineVariant"), width: 1 },
+    outline: { color: colorRef("outlineVariant"), width: 1 },
     focus: {
       ...inputSelectionRows("unselected").focus,
       // md.comp.input-chip.unselected.focus.outline.color
-      outline: { color: animatedColorRef("onSurfaceVariant") },
+      outline: { color: colorRef("onSurfaceVariant") },
     },
   },
   selected: {

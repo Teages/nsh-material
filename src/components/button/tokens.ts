@@ -87,6 +87,7 @@
 
 import type { TextStyle } from "nsh";
 
+import { colorRef, elevationRef } from "../../foundation/component-refs";
 import type { ButtonSize, ButtonVariant } from "./index";
 import { derive } from "../../foundation/component-tokens";
 import type {
@@ -358,16 +359,6 @@ interface RowSpec {
   stateLayer: RoleName;
   outline: RoleName | null;
   elevation: ElevationLevel;
-}
-
-/** A reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A reference to one `md.sys.elevation.level*` row. */
-function elevationRef(level: ElevationLevel) {
-  return (md: BaseTheme) => md.sys.elevation[level];
 }
 
 /** The enabled row of an interaction set. */

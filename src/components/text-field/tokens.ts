@@ -115,7 +115,7 @@
  * numbers.
  */
 
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
+import { colorRef, typescaleRowFrom, typescaleColumns } from "../../foundation/component-refs";
 import type {
   AnimatedColor,
   ComponentDefaults,
@@ -123,9 +123,8 @@ import type {
   StaticColor,
   TypeColumnNodes,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode, TypescaleRow } from "../../foundation/material-theme";
-import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyleFrom } from "../../foundation/theme";
+import type { BaseTheme } from "../../foundation/material-theme";
+import type { CornerToken } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's `md.comp.filled-text-field` registration key / override address
@@ -134,22 +133,6 @@ export const FILLED_TEXT_FIELD_TOKEN_NAME = "filledTextField";
 /** The hub's `md.comp.outlined-text-field` registration key / override
  * address (`md.comp.outlinedTextField.*`). */
 export const OUTLINED_TEXT_FIELD_TOKEN_NAME = "outlinedTextField";
-
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color reference in an ANIMATABLE slot (a View `backgroundColor`, a Text
- * `color`). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
 
 /** One hub TYPOGRAPHY row: the five COLUMNS over a sys typescale role plus the
  * `type` aggregate derived from exactly those columns. */
@@ -363,22 +346,6 @@ function stateOpacity(state: keyof typeof STATE_KEY) {
   return (md: BaseTheme) => md.sys.state[STATE_KEY[state]].stateLayerOpacity;
 }
 
-/** The hub's typography columns over one sys typescale role, with the `type`
- * aggregate derived from exactly those columns of the component's own tree. */
-function typescaleColumns(
-  role: TypeRole,
-  pick: (comp: ComponentTokenNode) => TypeColumnNodes,
-) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
-}
-
 const FILLED_LABEL = (comp: ComponentTokenNode) =>
   (comp as unknown as { labelText: TypeColumnNodes }).labelText;
 const FILLED_INPUT = (comp: ComponentTokenNode) =>
@@ -398,11 +365,11 @@ function labelTextDefaults(
   pick: (comp: ComponentTokenNode) => TypeColumnNodes,
 ): ComponentDefaults<TextFieldLabelTextTokenContract> {
   return {
-    color: animatedColorRef("onSurfaceVariant"),
+    color: colorRef("onSurfaceVariant"),
     ...typescaleColumns("bodyLarge", pick),
     populated: {
-      lineHeight: (md) => typescaleRow(md, "bodySmall").lineHeight,
-      size: (md) => typescaleRow(md, "bodySmall").size,
+      lineHeight: (md) => typescaleRowFrom(md, "bodySmall").lineHeight,
+      size: (md) => typescaleRowFrom(md, "bodySmall").size,
     },
   };
 }
@@ -413,10 +380,10 @@ function inputTextDefaults(
   pick: (comp: ComponentTokenNode) => TypeColumnNodes,
 ): ComponentDefaults<TextFieldInputTextTokenContract> {
   return {
-    color: animatedColorRef("onSurface"),
+    color: colorRef("onSurface"),
     ...typescaleColumns("bodyLarge", pick),
-    prefix: { color: animatedColorRef("onSurfaceVariant") },
-    suffix: { color: animatedColorRef("onSurfaceVariant") },
+    prefix: { color: colorRef("onSurfaceVariant") },
+    suffix: { color: colorRef("onSurfaceVariant") },
     placeholder: { color: colorRef("onSurfaceVariant") },
   };
 }
@@ -427,7 +394,7 @@ function supportingTextDefaults(
   pick: (comp: ComponentTokenNode) => TypeColumnNodes,
 ): ComponentDefaults<TextFieldSupportingTextTokenContract> {
   return {
-    color: animatedColorRef("onSurfaceVariant"),
+    color: colorRef("onSurfaceVariant"),
     ...typescaleColumns("bodySmall", pick),
   };
 }
@@ -450,7 +417,7 @@ export const FILLED_TEXT_FIELD_TOKENS: ComponentDefaults<FilledTextFieldTokenCon
   labelText: labelTextDefaults(FILLED_LABEL),
   leadingIcon: { color: colorRef("onSurfaceVariant"), size: 24 },
   trailingIcon: { color: colorRef("onSurfaceVariant"), size: 24 },
-  activeIndicator: { height: 1, color: animatedColorRef("onSurfaceVariant") },
+  activeIndicator: { height: 1, color: colorRef("onSurfaceVariant") },
   supportingText: supportingTextDefaults(FILLED_SUPPORTING),
   inputText: inputTextDefaults(FILLED_INPUT),
   caret: { color: colorRef("primary") },
@@ -464,47 +431,47 @@ export const FILLED_TEXT_FIELD_TOKENS: ComponentDefaults<FilledTextFieldTokenCon
     activeIndicator: { height: 1, color: colorRef("onSurface"), opacity: 0.38 },
   },
   hover: {
-    labelText: { color: animatedColorRef("onSurfaceVariant") },
+    labelText: { color: colorRef("onSurfaceVariant") },
     stateLayer: { color: colorRef("onSurface"), opacity: stateOpacity("hover") },
     leadingIcon: { color: colorRef("onSurfaceVariant") },
     trailingIcon: { color: colorRef("onSurfaceVariant") },
-    inputText: { color: animatedColorRef("onSurface") },
-    supportingText: { color: animatedColorRef("onSurfaceVariant") },
-    activeIndicator: { height: 1, color: animatedColorRef("onSurface") },
+    inputText: { color: colorRef("onSurface") },
+    supportingText: { color: colorRef("onSurfaceVariant") },
+    activeIndicator: { height: 1, color: colorRef("onSurface") },
   },
   focus: {
-    labelText: { color: animatedColorRef("primary") },
+    labelText: { color: colorRef("primary") },
     leadingIcon: { color: colorRef("onSurfaceVariant") },
     trailingIcon: { color: colorRef("onSurfaceVariant") },
-    inputText: { color: animatedColorRef("onSurface") },
-    supportingText: { color: animatedColorRef("onSurfaceVariant") },
+    inputText: { color: colorRef("onSurface") },
+    supportingText: { color: colorRef("onSurfaceVariant") },
     activeIndicator: {
       height: 2,
-      color: animatedColorRef("primary"),
+      color: colorRef("primary"),
       thickness: (md) => md.sys.state.focusIndicator.thickness,
     },
   },
   error: {
-    activeIndicator: { color: animatedColorRef("error") },
-    labelText: { color: animatedColorRef("error") },
-    inputText: { color: animatedColorRef("onSurface") },
-    supportingText: { color: animatedColorRef("error") },
+    activeIndicator: { color: colorRef("error") },
+    labelText: { color: colorRef("error") },
+    inputText: { color: colorRef("onSurface") },
+    supportingText: { color: colorRef("error") },
     leadingIcon: { color: colorRef("onSurfaceVariant") },
     trailingIcon: { color: colorRef("error") },
     focus: {
-      activeIndicator: { color: animatedColorRef("error") },
-      labelText: { color: animatedColorRef("error") },
-      inputText: { color: animatedColorRef("onSurface") },
-      supportingText: { color: animatedColorRef("error") },
+      activeIndicator: { color: colorRef("error") },
+      labelText: { color: colorRef("error") },
+      inputText: { color: colorRef("onSurface") },
+      supportingText: { color: colorRef("error") },
       leadingIcon: { color: colorRef("onSurfaceVariant") },
       trailingIcon: { color: colorRef("error") },
       caret: { color: colorRef("error") },
     },
     hover: {
-      activeIndicator: { color: animatedColorRef("onErrorContainer") },
-      labelText: { color: animatedColorRef("onErrorContainer") },
-      inputText: { color: animatedColorRef("onSurface") },
-      supportingText: { color: animatedColorRef("error") },
+      activeIndicator: { color: colorRef("onErrorContainer") },
+      labelText: { color: colorRef("onErrorContainer") },
+      inputText: { color: colorRef("onSurface") },
+      supportingText: { color: colorRef("error") },
       leadingIcon: { color: colorRef("onSurfaceVariant") },
       trailingIcon: { color: colorRef("onErrorContainer") },
       stateLayer: { color: colorRef("onSurface"), opacity: stateOpacity("hover") },
@@ -536,42 +503,42 @@ export const OUTLINED_TEXT_FIELD_TOKENS: ComponentDefaults<OutlinedTextFieldToke
     inputText: disabledPair(0.38),
   },
   hover: {
-    labelText: { color: animatedColorRef("onSurface") },
+    labelText: { color: colorRef("onSurface") },
     leadingIcon: { color: colorRef("onSurfaceVariant") },
     trailingIcon: { color: colorRef("onSurfaceVariant") },
     outline: { width: 1, color: colorRef("onSurface") },
-    inputText: { color: animatedColorRef("onSurface") },
-    supportingText: { color: animatedColorRef("onSurfaceVariant") },
+    inputText: { color: colorRef("onSurface") },
+    supportingText: { color: colorRef("onSurfaceVariant") },
   },
   focus: {
-    labelText: { color: animatedColorRef("primary") },
+    labelText: { color: colorRef("primary") },
     leadingIcon: { color: colorRef("onSurfaceVariant") },
     trailingIcon: { color: colorRef("onSurfaceVariant") },
     outline: { width: 3, color: colorRef("primary") },
-    inputText: { color: animatedColorRef("onSurface") },
-    supportingText: { color: animatedColorRef("onSurfaceVariant") },
+    inputText: { color: colorRef("onSurface") },
+    supportingText: { color: colorRef("onSurfaceVariant") },
   },
   error: {
     outline: { color: colorRef("error") },
-    labelText: { color: animatedColorRef("error") },
-    inputText: { color: animatedColorRef("onSurface") },
-    supportingText: { color: animatedColorRef("error") },
+    labelText: { color: colorRef("error") },
+    inputText: { color: colorRef("onSurface") },
+    supportingText: { color: colorRef("error") },
     leadingIcon: { color: colorRef("onSurfaceVariant") },
     trailingIcon: { color: colorRef("error") },
     focus: {
       outline: { color: colorRef("error") },
-      labelText: { color: animatedColorRef("error") },
-      inputText: { color: animatedColorRef("onSurface") },
-      supportingText: { color: animatedColorRef("error") },
+      labelText: { color: colorRef("error") },
+      inputText: { color: colorRef("onSurface") },
+      supportingText: { color: colorRef("error") },
       leadingIcon: { color: colorRef("onSurfaceVariant") },
       trailingIcon: { color: colorRef("error") },
       caret: { color: colorRef("error") },
     },
     hover: {
       outline: { color: colorRef("onErrorContainer") },
-      labelText: { color: animatedColorRef("onErrorContainer") },
-      inputText: { color: animatedColorRef("onSurface") },
-      supportingText: { color: animatedColorRef("error") },
+      labelText: { color: colorRef("onErrorContainer") },
+      inputText: { color: colorRef("onSurface") },
+      supportingText: { color: colorRef("error") },
       leadingIcon: { color: colorRef("onSurfaceVariant") },
       trailingIcon: { color: colorRef("onErrorContainer") },
     },

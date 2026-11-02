@@ -60,6 +60,7 @@
  * `withAlpha(color, opacity)` before painting.
  */
 
+import { colorRef as sharedColorRef } from "../../foundation/component-refs";
 import type {
   AnimatedColor,
   ComponentDefaults,
@@ -141,8 +142,9 @@ export interface SwitchTokenContract {
   };
 }
 
-/** A reference to one system color role. */
-function colorRef(
+/** A reference to one system color role. The shared helper is the
+ * implementation; the parameter keeps this family's own role set. */
+const colorRef = (
   role:
     | "primary"
     | "onPrimary"
@@ -153,9 +155,7 @@ function colorRef(
     | "surface"
     | "surfaceContainerHighest"
     | "secondary",
-) {
-  return (md: import("../../foundation/material-theme").BaseTheme) => md.sys.color[role];
-}
+) => sharedColorRef(role);
 
 const STATE_KEY = { hover: "hover", focus: "focus", pressed: "pressed" } as const;
 

@@ -82,6 +82,7 @@
  * vs the Measurements table's 52dp) are recorded in ./tokens.json.
  */
 
+import { typescaleRowFrom } from "../../foundation/component-refs";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
@@ -90,20 +91,14 @@ import type {
   StaticColor,
   TypeColumnNodes,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode, TypescaleRow } from "../../foundation/material-theme";
+import type { BaseTheme } from "../../foundation/material-theme";
 import { typeStyleFrom } from "../../foundation/theme";
-import type { CornerToken, TypeRole } from "../../foundation/theme";
+import type { CornerToken } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's namespace `md.comp.slider`; the registration key IS the
  * override address (`md.comp.slider.*`). */
 export const SLIDER_TOKEN_NAME = "slider";
-
-/** The sys typescale row of one role (the tree is a Record, so a role
- * index needs the explicit row type). */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
 
 const valueLabelColumns = (comp: ComponentTokenNode): TypeColumnNodes =>
   (comp as unknown as { valueIndicator: { label: { labelText: TypeColumnNodes } } })
@@ -114,11 +109,11 @@ const valueLabelColumns = (comp: ComponentTokenNode): TypeColumnNodes =>
  * weight/tracking from body-large. */
 function valueIndicatorTypography() {
   return {
-    font: (md: BaseTheme) => typescaleRow(md, "labelLarge").font,
-    size: (md: BaseTheme) => typescaleRow(md, "labelLarge").size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, "labelLarge").lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, "bodyLarge").tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, "bodyLarge").weight,
+    font: (md: BaseTheme) => typescaleRowFrom(md, "labelLarge").font,
+    size: (md: BaseTheme) => typescaleRowFrom(md, "labelLarge").size,
+    lineHeight: (md: BaseTheme) => typescaleRowFrom(md, "labelLarge").lineHeight,
+    tracking: (md: BaseTheme) => typescaleRowFrom(md, "bodyLarge").tracking,
+    weight: (md: BaseTheme) => typescaleRowFrom(md, "bodyLarge").weight,
     // The aggregate is composed from EXACTLY the columns above, so a column
     // override and the composed style can never disagree; a direct `type`
     // assignment still wins (it replaces the derived leaf).

@@ -105,6 +105,7 @@
  *   comp.dateInput.modal.container.* / header.*
  */
 
+import { colorRef, typescaleColumns } from "../../foundation/component-refs";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
@@ -113,9 +114,9 @@ import type {
   StaticColor,
   TypeColumnNodes,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, ElevationRow, TokenNode, TypescaleRow } from "../../foundation/material-theme";
-import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyleFrom, withAlpha } from "../../foundation/theme";
+import type { ElevationRow } from "../../foundation/material-theme";
+import type { CornerToken, RoleName } from "../../foundation/theme";
+import { withAlpha } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The calendar picker's registration key / override address: the hub's
@@ -274,37 +275,6 @@ export interface DateInputTokenContract {
   };
 }
 
-/** A typed reference to one system color role. */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color reference in an ANIMATABLE slot (Text/View color). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
-/** One TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row plus
- * the `type` aggregate derived from exactly those columns. `pick` addresses
- * the row inside the component's own token tree (e.g. `docked.date.labelText`). */
-function typescaleColumns(role: TypeRole, pick: (comp: ComponentTokenNode) => TypeColumnNodes) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    // Composed from EXACTLY the columns above, so a column override and the
-    // aggregate can never disagree; a direct `type` assignment still wins.
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
-}
-
 /** `md.sys.shape.corner.full` (a circle at the cell size). */
 const FULL: CornerToken | "full" = "full";
 
@@ -357,7 +327,7 @@ function dateGrid(
     labelText: typescaleColumns("bodyLarge", columns),
     unselected: {
       // date.unselected.label-text.color = on-surface
-      labelText: { color: animatedColorRef("onSurface") },
+      labelText: { color: colorRef("onSurface") },
       // date.unselected.<state>.state-layer.color = on-surface-variant
       ...stateColors("onSurfaceVariant"),
     },
@@ -365,12 +335,12 @@ function dateGrid(
       container: {
         outline: {
           // date.today.container.outline.{color,width} = primary, 1dp
-          color: animatedColorRef("primary"),
+          color: colorRef("primary"),
           width: 1,
         },
       },
       // date.today.label-text.color = primary
-      labelText: { color: animatedColorRef("primary") },
+      labelText: { color: colorRef("primary") },
       // date.today.<state>.state-layer.color = primary
       ...stateColors("primary"),
     },
@@ -378,7 +348,7 @@ function dateGrid(
       // date.selected.container.color = primary (STATIC: pre-blended)
       container: { color: colorRef("primary") },
       // date.selected.label-text.color = on-primary
-      labelText: { color: animatedColorRef("onPrimary") },
+      labelText: { color: colorRef("onPrimary") },
       // date.selected.<state>.state-layer.color = on-primary
       ...stateColors("onPrimary"),
     },
@@ -423,7 +393,7 @@ function weekdays(
   return {
     labelText: {
       ...typescaleColumns("bodyLarge", columns),
-      color: animatedColorRef("onSurface"),
+      color: colorRef("onSurface"),
     },
   };
 }
@@ -437,7 +407,7 @@ export const DATE_PICKER_TOKENS: ComponentDefaults<DatePickerTokenContract> = {
   docked: {
     container: {
       // docked.container.color = surface-container-high
-      color: animatedColorRef("surfaceContainerHigh"),
+      color: colorRef("surfaceContainerHigh"),
       // docked.container.elevation = md.sys.elevation.level3
       elevation: (md) => md.sys.elevation.level3,
       // docked.container.shape = md.sys.shape.corner.large
@@ -452,7 +422,7 @@ export const DATE_PICKER_TOKENS: ComponentDefaults<DatePickerTokenContract> = {
       // docked.menu-button.label-text.* = label-large + on-surface-variant
       labelText: {
         ...typescaleColumns("labelLarge", dockedMenuColumns),
-        color: animatedColorRef("onSurfaceVariant"),
+        color: colorRef("onSurfaceVariant"),
       },
     },
     // docked.date.* — 48dp cells, outside-month labels rendered.
@@ -465,7 +435,7 @@ export const DATE_PICKER_TOKENS: ComponentDefaults<DatePickerTokenContract> = {
   modal: {
     container: {
       // modal.container.color = surface-container-high
-      color: animatedColorRef("surfaceContainerHigh"),
+      color: colorRef("surfaceContainerHigh"),
       // modal.container.elevation = md.sys.elevation.level3
       elevation: (md) => md.sys.elevation.level3,
       // modal.container.shape = md.sys.shape.corner.extra-large
@@ -480,12 +450,12 @@ export const DATE_PICKER_TOKENS: ComponentDefaults<DatePickerTokenContract> = {
       // modal.header.headline.* = headline-large + on-surface-variant
       headline: {
         ...typescaleColumns("headlineLarge", modalHeadlineColumns),
-        color: animatedColorRef("onSurfaceVariant"),
+        color: colorRef("onSurfaceVariant"),
       },
       // modal.header.supporting-text.* = label-large + on-surface-variant
       supportingText: {
         ...typescaleColumns("labelLarge", modalSupportingColumns),
-        color: animatedColorRef("onSurfaceVariant"),
+        color: colorRef("onSurfaceVariant"),
       },
     },
     // modal.date.* — 40dp cells, NO outside-month group (hub set is blank).
@@ -501,7 +471,7 @@ export const DATE_INPUT_TOKENS: ComponentDefaults<DateInputTokenContract> = {
   modal: {
     container: {
       // date-input.modal.container.color = surface-container-high
-      color: animatedColorRef("surfaceContainerHigh"),
+      color: colorRef("surfaceContainerHigh"),
       // date-input.modal.container.elevation = md.sys.elevation.level3
       elevation: (md) => md.sys.elevation.level3,
       // date-input.modal.container.shape = md.sys.shape.corner.extra-large
@@ -516,12 +486,12 @@ export const DATE_INPUT_TOKENS: ComponentDefaults<DateInputTokenContract> = {
       // date-input.modal.header.headline.* = headline-large + on-surface-variant
       headline: {
         ...typescaleColumns("headlineLarge", inputHeadlineColumns),
-        color: animatedColorRef("onSurfaceVariant"),
+        color: colorRef("onSurfaceVariant"),
       },
       // date-input.modal.header.supporting-text.* = label-large + on-surface-variant
       supportingText: {
         ...typescaleColumns("labelLarge", inputSupportingColumns),
-        color: animatedColorRef("onSurfaceVariant"),
+        color: colorRef("onSurfaceVariant"),
       },
     },
   },

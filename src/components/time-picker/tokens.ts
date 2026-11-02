@@ -111,6 +111,7 @@
  * stays recorded in ./tokens.json `androidxDelta`.
  */
 
+import { colorRef, typescaleColumns } from "../../foundation/component-refs";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
@@ -122,11 +123,9 @@ import type {
 import type {
   BaseTheme,
   ElevationRow,
-  TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
-import { typeStyleFrom, withAlpha } from "../../foundation/theme";
-import type { CornerToken, TypeRole } from "../../foundation/theme";
+import { withAlpha } from "../../foundation/theme";
+import type { CornerToken } from "../../foundation/theme";
 import type { TextStyle, ViewStyle } from "nsh";
 
 /** The dial set's registration key / override address (`md.comp.timePicker.*`). */
@@ -421,35 +420,6 @@ export interface TimeInputTokenContract {
 // Shared value helpers
 // ---------------------------------------------------------------------------
 
-/** The sys typescale row node of one role. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
-/** One hub TYPOGRAPHY row: the five columns plus the `type` aggregate
- * derived from exactly those columns. `pick` addresses the row inside the
- * component's own token tree. */
-function typeColumns(role: TypeRole, pick: (comp: ComponentTokenNode) => TypeColumnNodes) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
-}
-
-/** A sys color role reference. */
-function colorRef(role: keyof BaseTheme["sys"]["color"]) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color reference in an ANIMATABLE slot. */
-function animatedColorRef(role: keyof BaseTheme["sys"]["color"]) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
 /** One side's rest+state colors (the hub repeats the rest label role in
  * every state row). */
 function stateColors(role: keyof BaseTheme["sys"]["color"]) {
@@ -505,7 +475,7 @@ const pickInputHeadline = (c: ComponentTokenNode) =>
 const TIME_PICKER_TOKENS_DEF = {
   container: {
     // container.color = surface-container-high (the card View's background)
-    color: animatedColorRef("surfaceContainerHigh"),
+    color: colorRef("surfaceContainerHigh"),
     // container.elevation = md.sys.elevation.level3
     elevation: (md: BaseTheme) => md.sys.elevation.level3,
     // container.shape = corner.extra-large
@@ -519,7 +489,7 @@ const TIME_PICKER_TOKENS_DEF = {
     // clock-dial.container.size = 256dp
     container: { size: 256 },
     // clock-dial.label-text.type = body-large
-    labelText: typeColumns("bodyLarge", pickClockDialLabel),
+    labelText: typescaleColumns("bodyLarge", pickClockDialLabel),
     // clock-dial.selected.label-text.color = on-primary (dim()-composed).
     selected: { labelText: { color: colorRef("onPrimary") } },
     // clock-dial.unselected.label-text.color = on-surface (Canvas-composited).
@@ -543,17 +513,17 @@ const TIME_PICKER_TOKENS_DEF = {
     // time-selector.24h-vertical.container.width = 114dp
     "24hVertical": { container: { width: 114 } },
     // time-selector.label-text.type = display-large
-    labelText: typeColumns("displayLarge", pickTimeSelectorLabel),
+    labelText: typescaleColumns("displayLarge", pickTimeSelectorLabel),
     // selected.container = primary-container (View background, animated)
     selected: {
-      container: { color: animatedColorRef("primaryContainer") },
+      container: { color: colorRef("primaryContainer") },
       // selected.label-text.color = on-primary-container (dim()-composed)
       labelText: { color: colorRef("onPrimaryContainer") },
       ...stateColors("onPrimaryContainer"),
     },
     unselected: {
       // unselected.container = surface-container-highest
-      container: { color: animatedColorRef("surfaceContainerHighest") },
+      container: { color: colorRef("surfaceContainerHighest") },
       // unselected.label-text.color = on-surface
       labelText: { color: colorRef("onSurface") },
       ...stateColors("onSurface"),
@@ -563,7 +533,7 @@ const TIME_PICKER_TOKENS_DEF = {
       color: colorRef("onSurface"),
       // androidx DisplaySeparatorWidth = 24dp (the hub publishes no width).
       width: 24,
-      ...typeColumns("displayLarge", pickTimeSelectorSeparator),
+      ...typescaleColumns("displayLarge", pickTimeSelectorSeparator),
     },
     // The state-layer OPACITY rows are the sys interaction rates.
     ...stateOpacities(),
@@ -577,7 +547,7 @@ const TIME_PICKER_TOKENS_DEF = {
     // period-selector.outline = outline, 1dp.
     outline: { color: colorRef("outline"), width: 1 },
     // period-selector.label-text.type = title-medium.
-    labelText: typeColumns("titleMedium", pickDialPeriodLabel),
+    labelText: typescaleColumns("titleMedium", pickDialPeriodLabel),
     selected: {
       // selected.container.color = tertiary-container (blend input).
       container: { color: colorRef("tertiaryContainer") },
@@ -595,18 +565,18 @@ const TIME_PICKER_TOKENS_DEF = {
   // headline = on-surface-variant + label-medium.
   headline: {
     color: colorRef("onSurfaceVariant"),
-    ...typeColumns("labelMedium", pickDialHeadline),
+    ...typescaleColumns("labelMedium", pickDialHeadline),
   },
   // Extension: the dial's optional supporting caption (the hub's dial set
   // publishes no supporting-text rows; the input-family body-small role).
   supportingText: {
     color: colorRef("onSurfaceVariant"),
-    error: animatedColorRef("error"),
-    ...typeColumns("bodySmall", pickDialSupporting),
+    error: colorRef("error"),
+    ...typescaleColumns("bodySmall", pickDialSupporting),
   },
   // Extension: androidx ScrollField geometry/colors for TimeScroll.
   scroll: {
-    container: { color: animatedColorRef("surfaceContainerLowest") },
+    container: { color: colorRef("surfaceContainerLowest") },
     content: { color: colorRef("outline") },
     selectedContent: { color: colorRef("onSurface") },
     fieldWidth: 100,
@@ -618,7 +588,7 @@ const TIME_PICKER_TOKENS_DEF = {
   },
   // Extension: androidx Expressive style (hub-silent).
   vibrant: {
-    container: animatedColorRef("surfaceContainer"),
+    container: colorRef("surfaceContainer"),
     clockDial: {
       container: colorRef("surfaceContainerLowest"),
       selected: colorRef("onPrimary"),
@@ -626,8 +596,8 @@ const TIME_PICKER_TOKENS_DEF = {
     },
     selector: colorRef("primary"),
     timeSelector: {
-      selectedContainer: animatedColorRef("surfaceContainerLowest"),
-      unselectedContainer: animatedColorRef("surfaceContainerLowest"),
+      selectedContainer: colorRef("surfaceContainerLowest"),
+      unselectedContainer: colorRef("surfaceContainerLowest"),
       selectedLabel: colorRef("primary"),
       unselectedLabel: colorRef("onSurface"),
     },
@@ -639,7 +609,7 @@ const TIME_PICKER_TOKENS_DEF = {
       outline: colorRef("outline"),
     },
     scroll: {
-      container: { color: animatedColorRef("surfaceContainerLowest") },
+      container: { color: colorRef("surfaceContainerLowest") },
       content: { color: colorRef("outline") },
       selectedContent: { color: colorRef("onSurface") },
     },
@@ -667,7 +637,7 @@ const TIME_PICKER_TOKENS_DEF = {
 const TIME_INPUT_TOKENS_DEF = {
   container: {
     // container.color = surface-container-high (the dialog card's fill).
-    color: animatedColorRef("surfaceContainerHigh"),
+    color: colorRef("surfaceContainerHigh"),
     // container.elevation = md.sys.elevation.level3.
     elevation: (md: BaseTheme) => md.sys.elevation.level3,
     // container.shape = corner.extra-large.
@@ -686,21 +656,21 @@ const TIME_INPUT_TOKENS_DEF = {
       // label-text.color = on-surface (dim() on disabled) — static.
       color: colorRef("onSurface"),
       // label-text.type = display-medium.
-      ...typeColumns("displayMedium", pickFieldLabel),
+      ...typescaleColumns("displayMedium", pickFieldLabel),
     },
     supportingText: {
       // supporting-text.color = on-surface-variant; type = body-small.
       color: colorRef("onSurfaceVariant"),
       // androidx error hint (hub publishes no error row) — a Text color.
-      error: animatedColorRef("error"),
-      ...typeColumns("bodySmall", pickFieldSupporting),
+      error: colorRef("error"),
+      ...typescaleColumns("bodySmall", pickFieldSupporting),
     },
     separator: {
       // separator.color = on-surface; type = display-large.
       color: colorRef("onSurface"),
       // androidx DisplaySeparatorWidth = 24dp.
       width: 24,
-      ...typeColumns("displayLarge", pickFieldSeparator),
+      ...typescaleColumns("displayLarge", pickFieldSeparator),
     },
     hover: {
       // hover.label-text.color = on-surface (unchanged per state).
@@ -713,11 +683,11 @@ const TIME_INPUT_TOKENS_DEF = {
     },
     focus: {
       // focus.container.color = primary-container (the focused fill).
-      container: { color: animatedColorRef("primaryContainer") },
+      container: { color: colorRef("primaryContainer") },
       // focus.outline.color = primary; .width = 2dp.
-      outline: { color: animatedColorRef("primary"), width: 2 },
+      outline: { color: colorRef("primary"), width: 2 },
       // focus.label-text.color = on-primary-container.
-      labelText: { color: animatedColorRef("onPrimaryContainer") },
+      labelText: { color: colorRef("onPrimaryContainer") },
     },
   },
   periodSelector: {
@@ -726,7 +696,7 @@ const TIME_INPUT_TOKENS_DEF = {
     // period-selector.outline = outline, 1dp.
     outline: { color: colorRef("outline"), width: 1 },
     // period-selector.label-text.type = title-medium.
-    labelText: typeColumns("titleMedium", pickInputPeriodLabel),
+    labelText: typescaleColumns("titleMedium", pickInputPeriodLabel),
     selected: {
       // selected.container.color = tertiary-container.
       container: { color: colorRef("tertiaryContainer") },
@@ -742,8 +712,8 @@ const TIME_INPUT_TOKENS_DEF = {
   },
   // headline = on-surface-variant + label-medium.
   headline: {
-    color: animatedColorRef("onSurfaceVariant"),
-    ...typeColumns("labelMedium", pickInputHeadline),
+    color: colorRef("onSurfaceVariant"),
+    ...typescaleColumns("labelMedium", pickInputHeadline),
   },
   // The focus-indicator rows (the sys thickness/offset are unpublished —
   // `null` here, so no ring renders by default; a theme assignment is consumed
@@ -758,20 +728,20 @@ const TIME_INPUT_TOKENS_DEF = {
   // Extension: the family's own copies of the md.comp.dialog roles (a
   // component token may not reference another component's tree).
   dialog: {
-    title: animatedColorRef("onSurface"),
-    supportingText: animatedColorRef("onSurfaceVariant"),
+    title: colorRef("onSurface"),
+    supportingText: colorRef("onSurfaceVariant"),
     // androidx ScrimTokens.ContainerColor (scrim) at 0.32 opacity.
     scrim: derive((md) => withAlpha(md.sys.color.scrim(), 0.32)),
   },
   // Extension: androidx Expressive text fields (hub-silent).
   vibrant: {
     fieldContainer: colorRef("surfaceContainerLowest"),
-    fieldFocusContainer: animatedColorRef("surfaceContainerLowest"),
-    fieldFocusOutline: animatedColorRef("primary"),
+    fieldFocusContainer: colorRef("surfaceContainerLowest"),
+    fieldFocusOutline: colorRef("primary"),
     fieldLabel: colorRef("onSurface"),
-    fieldFocusLabel: animatedColorRef("primary"),
-    fieldErrorContainer: animatedColorRef("errorContainer"),
-    fieldErrorOutline: animatedColorRef("error"),
+    fieldFocusLabel: colorRef("primary"),
+    fieldErrorContainer: colorRef("errorContainer"),
+    fieldErrorOutline: colorRef("error"),
     separator: colorRef("onSurface"),
     periodSelector: {
       selectedContainer: colorRef("primaryContainer"),

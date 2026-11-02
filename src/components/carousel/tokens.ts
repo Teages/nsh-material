@@ -105,15 +105,15 @@
  * channel as the focus indicator, which is `StaticColor` too).
  */
 
+import { colorRef } from "../../foundation/component-refs";
 import type {
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
 import type {
-  BaseTheme,
   ElevationRow,
 } from "../../foundation/material-theme";
-import type { CornerToken, RoleName } from "../../foundation/theme";
+import type { CornerToken } from "../../foundation/theme";
 
 /** The hub's namespace `md.comp.carousel-item`, camelCased. The registration
  * key IS the override address: `md.comp.carouselItem.*`. */
@@ -191,11 +191,6 @@ export interface CarouselTokenContract {
   };
   readonly pressed: CarouselInteractionTokenContract;
   readonly disabled: CarouselDisabledTokenContract;
-}
-
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
 }
 
 /** The hub's disabled container opacity (0.38) and the with-outline disabled

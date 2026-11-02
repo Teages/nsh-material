@@ -135,6 +135,7 @@
  *   md.comp.navRail.scrim.color
  */
 
+import { colorRef, typescaleColumns } from "../../foundation/component-refs";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
@@ -147,10 +148,9 @@ import type {
   BaseTheme,
   ElevationRow,
   TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
-import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyleFrom, withAlpha } from "../../foundation/theme";
+import type { CornerToken, TypeRole } from "../../foundation/theme";
+import { withAlpha } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's namespace `md.comp.nav-rail`, camelCased. The registration key
@@ -279,23 +279,6 @@ export interface NavigationRailTokenContract {
   readonly scrim: { readonly color: StaticColor };
 }
 
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color reference in an ANIMATABLE slot (a View `backgroundColor`, a Text
- * `color`). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. The tree is typed as a Record, so
- * indexing with a runtime-or-contract role needs the explicit row type. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
 /** The hub's state-row name for a sys interaction row (`hovered` → `hover`). */
 const STATE_KEY = { hovered: "hover", focused: "focus", pressed: "pressed" } as const;
 
@@ -313,24 +296,6 @@ function activeStateLayer(state: keyof typeof STATE_KEY) {
  * read them. */
 function inactiveStateLayer() {
   return { color: colorRef("onSecondaryContainer") };
-}
-
-/** One TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row plus
- * the `type` aggregate derived from exactly those columns. `pick` addresses
- * the row inside the component's own token tree
- * (`item.vertical.labelText` / `item.horizontal.labelText`). */
-function typescaleColumns(
-  role: TypeRole,
-  pick: (comp: ComponentTokenNode) => TypeColumnNodes,
-) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
 }
 
 const VERTICAL_LABEL_COLUMNS = (comp: ComponentTokenNode) =>
@@ -358,7 +323,7 @@ export const NAVIGATION_RAIL_TOKENS: ComponentDefaults<NavigationRailTokenContra
       // md.sys.shape.corner.none.
       shape: "none",
       // md.comp.nav-rail.collapsed.container.color = surface.
-      color: animatedColorRef("surface"),
+      color: colorRef("surface"),
     },
     // md.comp.nav-rail.collapsed.narrow.container.width = 80dp (the API
     // default width, the pre-rebuild geometry).
@@ -378,14 +343,14 @@ export const NAVIGATION_RAIL_TOKENS: ComponentDefaults<NavigationRailTokenContra
       // md.sys.shape.corner.none (standard).
       shape: "none",
       // md.comp.nav-rail.expanded.container.color = surface.
-      color: animatedColorRef("surface"),
+      color: colorRef("surface"),
     },
     // md.comp.nav-rail.expanded.modal.container.{elevation,shape,color}
     modal: {
       container: {
         elevation: (md) => md.sys.elevation.level2,
         shape: "large",
-        color: animatedColorRef("surfaceContainer"),
+        color: colorRef("surfaceContainer"),
       },
     },
     // md.comp.nav-rail.expanded.top-space = 44dp.
@@ -424,7 +389,7 @@ export const NAVIGATION_RAIL_TOKENS: ComponentDefaults<NavigationRailTokenContra
       // unselected state composites it at alpha 0, so it stays static here.
       indicator: { color: colorRef("secondaryContainer") },
       // The selected label's Text color (animatable).
-      labelText: { color: animatedColorRef("secondary") },
+      labelText: { color: colorRef("secondary") },
       // STATIC: the Icon paint; the horizontal active label composes it.
       icon: { color: colorRef("onSecondaryContainer") },
       // The expressive rows: on-secondary-container at the three sys
@@ -437,7 +402,7 @@ export const NAVIGATION_RAIL_TOKENS: ComponentDefaults<NavigationRailTokenContra
     // layer color in both selection states (the baseline on-surface rows are
     // deprecated).
     inactive: {
-      labelText: { color: animatedColorRef("onSurfaceVariant") },
+      labelText: { color: colorRef("onSurfaceVariant") },
       icon: { color: colorRef("onSurfaceVariant") },
       hovered: { stateLayer: inactiveStateLayer() },
       focused: { stateLayer: inactiveStateLayer() },

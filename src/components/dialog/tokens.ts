@@ -157,7 +157,8 @@
 
 import type { TextStyle } from "nsh";
 
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
+import { colorRef, typescaleColumns } from "../../foundation/component-refs";
+import { textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
@@ -166,13 +167,9 @@ import type {
   TypeColumnNodes,
 } from "../../foundation/component-tokens";
 import type {
-  BaseTheme,
   ElevationRow,
-  TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
-import { typeStyleFrom } from "../../foundation/theme";
-import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
+import type { CornerToken } from "../../foundation/theme";
 
 /** The basic set's registration name / override address: `comp.dialog.*`
  * (`md.comp.dialog`). */
@@ -281,42 +278,6 @@ export interface FullScreenDialogTokenContract {
   };
 }
 
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`) —
- * the STATIC slot contract (Icon paint, `withAlpha`, the transcribed rows). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color role reference landing in an animated View/Text slot (the card /
- * surface / header `backgroundColor`, a Text `color`, the divider rule). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. The tree is typed as a Record, so
- * indexing with a runtime role needs the explicit row type. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
-/** One TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row plus
- * the `type` aggregate derived from exactly those columns. `pick` addresses
- * the row inside the component's own token tree (its path differs per set:
- * `headline`, `supportingText`, `action.labelText`, …). */
-function typescaleColumns(
-  role: TypeRole,
-  pick: (comp: ComponentTokenNode) => TypeColumnNodes,
-) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
-}
-
 /** The column pickers: one per hub typography row, addressing the row inside
  * the component tree the aggregate is derived in. */
 const HEADLINE_COLUMNS = (comp: ComponentTokenNode) =>
@@ -365,7 +326,7 @@ function actionTokens(
 export const DIALOG_TOKENS: ComponentDefaults<DialogTokenContract> = {
   container: {
     // md.comp.dialog.container.color = surface-container-high.
-    color: animatedColorRef("surfaceContainerHigh"),
+    color: colorRef("surfaceContainerHigh"),
     // md.comp.dialog.container.elevation = md.sys.elevation.level3.
     elevation: (md) => md.sys.elevation.level3,
     // md.comp.dialog.container.shape = md.sys.shape.corner.extra-large.
@@ -382,13 +343,13 @@ export const DIALOG_TOKENS: ComponentDefaults<DialogTokenContract> = {
   },
   headline: {
     // md.comp.dialog.headline.color = on-surface.
-    color: animatedColorRef("onSurface"),
+    color: colorRef("onSurface"),
     // md.comp.dialog.headline.* = md.sys.typescale.headline-small.
     ...typescaleColumns("headlineSmall", HEADLINE_COLUMNS),
   },
   supportingText: {
     // md.comp.dialog.supporting-text.color = on-surface-variant.
-    color: animatedColorRef("onSurfaceVariant"),
+    color: colorRef("onSurfaceVariant"),
     // md.comp.dialog.supporting-text.* = md.sys.typescale.body-medium.
     ...typescaleColumns("bodyMedium", SUPPORTING_TEXT_COLUMNS),
   },
@@ -408,7 +369,7 @@ export const DIALOG_TOKENS: ComponentDefaults<DialogTokenContract> = {
 export const FULL_SCREEN_DIALOG_TOKENS: ComponentDefaults<FullScreenDialogTokenContract> = {
   container: {
     // md.comp.full-screen-dialog.container.color = surface.
-    color: animatedColorRef("surface"),
+    color: colorRef("surface"),
     // md.comp.full-screen-dialog.container.elevation = md.sys.elevation.level0.
     elevation: (md) => md.sys.elevation.level0,
     // md.comp.full-screen-dialog.container.shape = md.sys.shape.corner.none
@@ -420,7 +381,7 @@ export const FULL_SCREEN_DIALOG_TOKENS: ComponentDefaults<FullScreenDialogTokenC
       // md.comp.full-screen-dialog.header.container.height = 56dp.
       height: 56,
       // md.comp.full-screen-dialog.header.container.color = surface.
-      color: animatedColorRef("surface"),
+      color: colorRef("surface"),
       // md.comp.full-screen-dialog.header.container.elevation =
       // md.sys.elevation.level0.
       elevation: (md) => md.sys.elevation.level0,
@@ -429,7 +390,7 @@ export const FULL_SCREEN_DIALOG_TOKENS: ComponentDefaults<FullScreenDialogTokenC
       container: {
         // md.comp.full-screen-dialog.header.on-scroll.container.color =
         // surface-container. No scroll signal in the API → transcribed.
-        color: animatedColorRef("surfaceContainer"),
+        color: colorRef("surfaceContainer"),
         // md.comp.full-screen-dialog.header.on-scroll.container.elevation =
         // md.sys.elevation.level2. Same gap → transcribed.
         elevation: (md) => md.sys.elevation.level2,
@@ -443,7 +404,7 @@ export const FULL_SCREEN_DIALOG_TOKENS: ComponentDefaults<FullScreenDialogTokenC
     },
     headline: {
       // md.comp.full-screen-dialog.header.headline.color = on-surface.
-      color: animatedColorRef("onSurface"),
+      color: colorRef("onSurface"),
       // md.comp.full-screen-dialog.header.headline.* =
       // md.sys.typescale.title-large.
       ...typescaleColumns("titleLarge", FULL_SCREEN_HEADLINE_COLUMNS),

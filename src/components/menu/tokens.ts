@@ -50,7 +50,7 @@
  * until a theme assigns both).
  */
 
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
+import { colorRef, typescaleColumns } from "../../foundation/component-refs";
 import type {
   AnimatedColor,
   ComponentDefaults,
@@ -59,13 +59,9 @@ import type {
   TypeColumnNodes,
 } from "../../foundation/component-tokens";
 import type {
-  BaseTheme,
   ElevationRow,
-  TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
-import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyleFrom } from "../../foundation/theme";
+import type { CornerToken, TypeRole } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's registration key / override address (`md.comp.menu.*`). */
@@ -113,36 +109,6 @@ export interface MenuTokenContract {
   };
 }
 
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color reference in an ANIMATABLE slot (a View `backgroundColor`, a Text
- * `color`). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
-/** A TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row plus the
- * `type` aggregate derived from exactly those columns. `pick` addresses the row
- * inside the component's own token tree. */
-function typescaleColumns(role: TypeRole, pick: (comp: ComponentTokenNode) => TypeColumnNodes) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
-}
-
 const TRAILING_TEXT_COLUMNS = (comp: ComponentTokenNode) =>
   (comp as unknown as { trailingText: TypeColumnNodes }).trailingText;
 
@@ -157,7 +123,7 @@ export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
     // md.comp.menu.container.color = surface-container (androidx
     // MenuTokens.ContainerColor agrees). ANIMATED: the panel's and the
     // submenu panel's View `backgroundColor`.
-    color: animatedColorRef("surfaceContainer"),
+    color: colorRef("surfaceContainer"),
     // md.comp.menu.container.shape = md.sys.shape.corner.extra-small.
     shape: "extraSmall",
     // md.comp.menu.container.shadow-color = md.sys.color.shadow (a real role,
@@ -169,7 +135,7 @@ export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
   // HOUSE PROJECTION: md.comp.menus.menu-item.trailing-supporting-text.*
   // (label-large) + the expressive standard set's color row.
   trailingText: {
-    color: animatedColorRef("onSurfaceVariant"),
+    color: colorRef("onSurfaceVariant"),
     ...typescaleColumns(TRAILING_TEXT_ROLE, TRAILING_TEXT_COLUMNS),
   },
   // md.comp.menu.focus.indicator.* — the color row; the two sys rows are

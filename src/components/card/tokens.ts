@@ -73,8 +73,9 @@
  *   md.comp.<variant>Card.disabled.outline.{color,opacity}
  */
 
+import { colorRef, elevationRef } from "../../foundation/component-refs";
 import type { AnimatedColor, ComponentDefaults, StaticColor } from "../../foundation/component-tokens";
-import type { BaseTheme, ElevationRow } from "../../foundation/material-theme";
+import type { ElevationRow } from "../../foundation/material-theme";
 import type { CornerToken, ElevationLevel, RoleName } from "../../foundation/theme";
 import data from "./tokens.json";
 
@@ -142,14 +143,6 @@ export const CARD_TOKEN_NAMES = {
   filled: "filledCard",
   outlined: "outlinedCard",
 } as const;
-
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-function elevationRef(level: ElevationLevel) {
-  return (md: BaseTheme) => md.sys.elevation[level];
-}
 
 /** One card set: the container row, the outline, the three interaction rows
  * and the disabled rows, all built from ./tokens.json + the system roles. */

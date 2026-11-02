@@ -55,6 +55,7 @@
  * pass through that composite).
  */
 
+import { colorRef as sharedColorRef } from "../../foundation/component-refs";
 import type {
   AnimatedColor,
   ComponentDefaults,
@@ -105,10 +106,9 @@ export interface RadioTokenContract {
   label: AnimatedColor;
 }
 
-/** A reference to one system color role. */
-function colorRef(role: "primary" | "onSurface" | "onSurfaceVariant") {
-  return (md: import("../../foundation/material-theme").BaseTheme) => md.sys.color[role];
-}
+/** A reference to one system color role. The shared helper is the
+ * implementation; the parameter keeps this family's own role set. */
+const colorRef = (role: "primary" | "onSurface" | "onSurfaceVariant") => sharedColorRef(role);
 
 const STATE_KEY = { hover: "hover", focus: "focus", pressed: "pressed" } as const;
 

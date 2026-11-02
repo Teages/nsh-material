@@ -102,7 +102,7 @@
  * `notExposed.headerSupportingTextType`.
  */
 
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
+import { colorRef, typescaleColumns } from "../../foundation/component-refs";
 import type {
   AnimatedColor,
   ComponentDefaults,
@@ -111,13 +111,9 @@ import type {
   TypeColumnNodes,
 } from "../../foundation/component-tokens";
 import type {
-  BaseTheme,
   ElevationRow,
-  TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
-import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
-import { typeStyleFrom } from "../../foundation/theme";
+import type { CornerToken, TypeRole } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's registration key / override address (`md.comp.searchView.*`). */
@@ -201,36 +197,6 @@ export interface SearchViewTokenContract {
   };
 }
 
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color reference in an ANIMATABLE slot (a View `backgroundColor`, a Text
- * `color`). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
-/** One TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row plus
- * the `type` aggregate derived from exactly those columns. `pick` addresses
- * the row inside the component's own token tree. */
-function typescaleColumns(role: TypeRole, pick: (comp: ComponentTokenNode) => TypeColumnNodes) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
-}
-
 const INPUT_COLUMNS = (comp: ComponentTokenNode) =>
   (comp as unknown as { inputText: TypeColumnNodes }).inputText;
 const SUPPORTING_COLUMNS = (comp: ComponentTokenNode) =>
@@ -247,17 +213,17 @@ export const SEARCH_VIEW_TOKENS: ComponentDefaults<SearchViewTokenContract> = {
   // md.comp.search-view.container.*
   container: {
     // md.sys.color.surface-container-high (androidx ContainerColor).
-    color: animatedColorRef("surfaceContainerHigh"),
+    color: colorRef("surfaceContainerHigh"),
     // md.sys.elevation.level3 (androidx ContainerElevation).
     elevation: (md) => md.sys.elevation.level3,
   },
   // md.comp.search-view.divider.color = md.sys.color.outline.
-  divider: { color: animatedColorRef("outline") },
+  divider: { color: colorRef("outline") },
   // md.comp.search-view.header.* — the view set's own input-row anatomy.
   header: {
     // body-large + on-surface.
     inputText: {
-      color: animatedColorRef("onSurface"),
+      color: colorRef("onSurface"),
       ...typescaleColumns(INPUT_ROLE, INPUT_COLUMNS),
     },
     // body-large + on-surface-variant (the placeholder).
@@ -293,7 +259,7 @@ export const SEARCH_VIEW_TOKENS: ComponentDefaults<SearchViewTokenContract> = {
   // md.comp.search-view.contained.*
   contained: {
     // contained.background.color = surface-container-low (the results area).
-    background: { color: animatedColorRef("surfaceContainerLow") },
+    background: { color: colorRef("surfaceContainerLow") },
     // The focused stage margins (the bar's morph landing value).
     leadingMargin: 12,
     trailingMargin: 12,

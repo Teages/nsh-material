@@ -324,9 +324,16 @@ tests/                mirrors src/; no test file lives under src/
   `color-scheme.tsx`, `motion.ts`,
   `transition.tsx`, `shape.ts`, `spacing.ts`, `calendar.ts`,
   `time.ts`, `icon.tsx`, `ripple.tsx`, plus their own colocated suites.
-  `calendar`, `ripple`, `theme-scope`, `time` and `token-node` are
-  **internal** (mechanism, not API) and deliberately not in the barrel —
-  `tools/check-structure.mjs` holds that list.
+  `calendar`, `ripple`, `theme-scope`, `time`, `token-node` and
+  `component-refs` are **internal** (mechanism, not API) and deliberately not
+  in the barrel — `tools/check-structure.mjs` holds that list.
+  `component-refs.ts` is the shared reference layer UNDER the component token
+  tables (`colorRef`, `elevationRef`, `typescaleRowFrom`, `typescaleColumns`):
+  one definition of "a reference to a sys color role / elevation row /
+  typescale row", so the families' five typescale COLUMNS and the `type`
+  aggregate derived from them cannot drift. A family that pins its own
+  narrower role or elevation set keeps that restriction in a one-line local
+  wrapper.
 - `LOADING_INDICATOR_SHAPES` is the reverse case: the 7-shape cycle is
   *component* data, so it lives in `components/loading-indicator/shapes.ts` and
   the barrel exports it from that family. Foundation never imports a component.

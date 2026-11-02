@@ -98,6 +98,7 @@
  * without reaching for the foundation helper.
  */
 
+import { typescaleColumns } from "../../foundation/component-refs";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
@@ -106,8 +107,7 @@ import type {
   StaticColor,
   TypeColumnNodes,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode, TypescaleRow } from "../../foundation/material-theme";
-import { typeStyleFrom } from "../../foundation/theme";
+import type { BaseTheme } from "../../foundation/material-theme";
 import type { CornerToken, TypeRole } from "../../foundation/theme";
 import { withAlpha } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
@@ -237,24 +237,6 @@ export interface DateRangePickerTokenContract {
       /** The weekday Text's `color` (animated). */
       readonly color: AnimatedColor;
     };
-  };
-}
-
-/** The sys typescale row node of one role. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
-/** One hub TYPOGRAPHY row built from the five spec columns, with `type`
- * derived from exactly those columns. */
-function typescaleColumns(role: TypeRole, pick: (comp: ComponentTokenNode) => TypeColumnNodes) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
   };
 }
 

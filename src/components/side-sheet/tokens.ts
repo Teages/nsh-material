@@ -130,6 +130,7 @@
 
 import type { TextStyle, ViewStyle } from "nsh";
 
+import { colorRef, typescaleRowFrom } from "../../foundation/component-refs";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
@@ -138,12 +139,9 @@ import type {
   TypeColumnNodes,
 } from "../../foundation/component-tokens";
 import type {
-  BaseTheme,
   ElevationRow,
-  TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
-import type { CornerToken, RoleName, TypeRole } from "../../foundation/theme";
+import type { CornerToken, TypeRole } from "../../foundation/theme";
 import { typeStyleFrom } from "../../foundation/theme";
 
 /** The hub's nested namespace `md.comp.sheet.side` as the Registration key /
@@ -225,32 +223,14 @@ export interface SideSheetTokenContract {
   readonly detached: { readonly container: { readonly shape: CornerToken } };
 }
 
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`) —
- * the STATIC slot contract (label/icon/outline channels). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color role reference landing in an animated View/Text slot
- * (`backgroundColor` of the dock/scrim, the headline Text's `color`). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. The tree is typed as a Record, so
- * indexing with a runtime role needs the explicit row type. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
 /** The headline's columns as token DEFAULTS (references) over the sys row. */
 function headlineColumns(role: TypeRole): ComponentDefaults<Omit<SideSheetHeadlineTokenContract, "type" | "color">> {
   return {
-    font: (md) => typescaleRow(md, role).font,
-    size: (md) => typescaleRow(md, role).size,
-    lineHeight: (md) => typescaleRow(md, role).lineHeight,
-    tracking: (md) => typescaleRow(md, role).tracking,
-    weight: (md) => typescaleRow(md, role).weight,
+    font: (md) => typescaleRowFrom(md, role).font,
+    size: (md) => typescaleRowFrom(md, role).size,
+    lineHeight: (md) => typescaleRowFrom(md, role).lineHeight,
+    tracking: (md) => typescaleRowFrom(md, role).tracking,
+    weight: (md) => typescaleRowFrom(md, role).weight,
   };
 }
 
@@ -297,7 +277,7 @@ export const SIDE_SHEET_TOKENS: ComponentDefaults<SideSheetTokenContract> = {
     standard: {
       container: {
         // docked.standard.container.color = surface.
-        color: animatedColorRef("surface"),
+        color: colorRef("surface"),
         // docked.standard.container.elevation = md.sys.elevation.level0.
         elevation: (md) => md.sys.elevation.level0,
       },
@@ -305,7 +285,7 @@ export const SIDE_SHEET_TOKENS: ComponentDefaults<SideSheetTokenContract> = {
     modal: {
       container: {
         // docked.modal.container.color = surface-container-low.
-        color: animatedColorRef("surfaceContainerLow"),
+        color: colorRef("surfaceContainerLow"),
         // docked.modal.container.elevation = md.sys.elevation.level1.
         elevation: (md) => md.sys.elevation.level1,
         // docked.modal.container.shape = md.sys.shape.corner.large.start —
@@ -323,7 +303,7 @@ export const SIDE_SHEET_TOKENS: ComponentDefaults<SideSheetTokenContract> = {
     },
     headline: {
       // docked.headline.color = on-surface-variant.
-      color: animatedColorRef("onSurfaceVariant"),
+      color: colorRef("onSurfaceVariant"),
       ...headlineColumns(HEADLINE_ROLE),
       // docked.headline.type = the TYPOGRAPHY row composed from EXACTLY the
       // five columns above.

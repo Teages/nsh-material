@@ -97,6 +97,7 @@
  * element-icon fade.
  */
 
+import { colorRef, elevationRef, typescaleRowFrom } from "../../foundation/component-refs";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   ComponentDefaults,
@@ -107,8 +108,6 @@ import type {
 import type {
   BaseTheme,
   ElevationRow,
-  TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
 import type { CornerToken, ElevationLevel, RoleName, TypeRole } from "../../foundation/theme";
 import { typeStyleFrom, withAlpha } from "../../foundation/theme";
@@ -250,23 +249,6 @@ export interface FabMenuTokenContract {
   };
 }
 
-/** A reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A reference to one `md.sys.elevation.level*` row (dp + the nsh `boxShadow`
- * style channel). */
-function elevationRef(level: ElevationLevel) {
-  return (md: BaseTheme) => md.sys.elevation[level];
-}
-
-/** The sys typescale row node of one role (the tree is a Record, so a
- * runtime-or-contract role needs the explicit row type). */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
 const MENU_LABEL_COLUMNS = (comp: ComponentTokenNode): TypeColumnNodes =>
   (comp as unknown as { menuItem: { labelText: TypeColumnNodes } }).menuItem.labelText;
 
@@ -279,11 +261,11 @@ const MENU_LABEL_ROLE: TypeRole = "titleMedium";
  * (a column override reaches the aggregate; a direct `type` override wins). */
 function menuLabelColumns() {
   return {
-    font: (md: BaseTheme) => typescaleRow(md, MENU_LABEL_ROLE).font,
-    size: (md: BaseTheme) => typescaleRow(md, MENU_LABEL_ROLE).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, MENU_LABEL_ROLE).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, MENU_LABEL_ROLE).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, MENU_LABEL_ROLE).weight,
+    font: (md: BaseTheme) => typescaleRowFrom(md, MENU_LABEL_ROLE).font,
+    size: (md: BaseTheme) => typescaleRowFrom(md, MENU_LABEL_ROLE).size,
+    lineHeight: (md: BaseTheme) => typescaleRowFrom(md, MENU_LABEL_ROLE).lineHeight,
+    tracking: (md: BaseTheme) => typescaleRowFrom(md, MENU_LABEL_ROLE).tracking,
+    weight: (md: BaseTheme) => typescaleRowFrom(md, MENU_LABEL_ROLE).weight,
     type: derive((md, comp) =>
       textStyleFromColumns(typeStyleFrom(md, MENU_LABEL_ROLE), MENU_LABEL_COLUMNS(comp)),
     ),

@@ -119,7 +119,7 @@
  * container-relative); elevations are `ElevationRow`s.
  */
 
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
+import { colorRef, typescaleColumns } from "../../foundation/component-refs";
 import type {
   AnimatedColor,
   ComponentDefaults,
@@ -131,15 +131,12 @@ import type {
 import type {
   BaseTheme,
   ElevationRow,
-  TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
 import {
   type CornerToken,
   type RoleName,
   type TypeRole,
   stateLayerBackground,
-  typeStyleFrom,
   withAlpha,
 } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
@@ -299,40 +296,8 @@ export interface ToolbarTokenContract {
   readonly item: ToolbarItemTokenContract;
 }
 
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color reference in an ANIMATABLE slot (a View `backgroundColor`, a Text
- * `color`). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
 /** The hub's state-row name for a sys interaction row (`hovered` → `hover`). */
 const STATE_KEY = { hovered: "hover", focused: "focus", pressed: "pressed" } as const;
-
-/** One TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row plus
- * the `type` aggregate derived from exactly those columns. */
-function typescaleColumns(
-  role: TypeRole,
-  pick: (comp: ComponentTokenNode) => TypeColumnNodes,
-) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
-  };
-}
 
 /** The house label row is label-medium (the pre-rebuild continuity default). */
 const LABEL_ROLE: TypeRole = "labelMedium";
@@ -370,7 +335,7 @@ function colorSet(set: {
   return {
     container: {
       // Animated: the bar View's backgroundColor.
-      color: animatedColorRef(set.container),
+      color: colorRef(set.container),
       // md.sys.shape.corner.full — container-relative.
       shape: "full",
     },

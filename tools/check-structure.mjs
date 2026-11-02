@@ -184,10 +184,15 @@ const foundationModules = modules(FOUNDATION).filter(p => /\.tsx?$/.test(p))
  * Foundation modules that stay internal. `token-node` is the node machinery
  * behind `md.*`: its public surface (TokenNode, tokenPath, TOKEN_META) is
  * re-exported by ./foundation/material-theme, so listing it here keeps the
- * barrel from exporting the same names twice.
+ * barrel from exporting the same names twice. `component-refs` is the shared
+ * reference layer UNDER the component token tables (`colorRef`, `elevationRef`,
+ * `typescaleRowFrom`/`typescaleColumns`): it is mechanism for `src/components/`,
+ * not app-facing API, so it stays out of the barrel and the public surface
+ * does not grow.
  */
 const INTERNAL_FOUNDATION = new Set([
   'calendar',
+  'component-refs',
   'ripple',
   'theme-resolve',
   'theme-scope',

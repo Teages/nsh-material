@@ -100,13 +100,14 @@
 
 import type { TextStyle } from "nsh";
 
+import { colorRef, typescaleRowFrom } from "../../foundation/component-refs";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
   ComponentDefaults,
   StaticColor,
 } from "../../foundation/component-tokens";
-import type { BaseTheme, TokenNode, TypescaleRow } from "../../foundation/material-theme";
+import type { BaseTheme, TokenNode } from "../../foundation/material-theme";
 import { typeStyleFrom } from "../../foundation/theme";
 import type { RoleName, TypeRole } from "../../foundation/theme";
 
@@ -189,26 +190,15 @@ export interface SegmentedButtonTokenContract {
   readonly disabled: SegmentedButtonDisabledTokenContract;
 }
 
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** The sys typescale row node of one role. The tree is typed as a Record, so
- * indexing with a runtime role needs the explicit row type. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
 /** The label-text columns as token DEFAULTS (references), read from the sys
  * typescale row (the hub's `md.sys.typescale.label-large.*`). */
 function labelColumns(role: TypeRole) {
   return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
+    font: (md: BaseTheme) => typescaleRowFrom(md, role).font,
+    size: (md: BaseTheme) => typescaleRowFrom(md, role).size,
+    lineHeight: (md: BaseTheme) => typescaleRowFrom(md, role).lineHeight,
+    tracking: (md: BaseTheme) => typescaleRowFrom(md, role).tracking,
+    weight: (md: BaseTheme) => typescaleRowFrom(md, role).weight,
   };
 }
 

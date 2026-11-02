@@ -61,6 +61,7 @@
  * leaves; the resolver composes them with `withAlpha` at read time.
  */
 
+import { colorRef as sharedColorRef } from "../../foundation/component-refs";
 import { derive } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
@@ -133,10 +134,18 @@ export interface CheckboxTokenContract {
   };
 }
 
-/** A reference to one system color role. */
-function colorRef(role: "onSurface" | "onSurfaceVariant" | "primary" | "onPrimary" | "error" | "onError" | "surface") {
-  return (md: import("../../foundation/material-theme").BaseTheme) => md.sys.color[role];
-}
+/** A reference to one system color role. The shared helper is the
+ * implementation; the parameter keeps this family's own role set. */
+const colorRef = (
+  role:
+    | "onSurface"
+    | "onSurfaceVariant"
+    | "primary"
+    | "onPrimary"
+    | "error"
+    | "onError"
+    | "surface",
+) => sharedColorRef(role);
 
 const STATE_KEY = { hover: "hover", focus: "focus", pressed: "pressed" } as const;
 

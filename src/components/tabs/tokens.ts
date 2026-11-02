@@ -133,6 +133,7 @@
 
 import type { TextStyle } from "nsh";
 
+import { colorRef, typescaleRowFrom } from "../../foundation/component-refs";
 import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
 import type {
   AnimatedColor,
@@ -143,8 +144,6 @@ import type {
 import type {
   BaseTheme,
   ElevationRow,
-  TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
 import type { RoleName, TypeRole } from "../../foundation/theme";
 import { typeStyleFrom } from "../../foundation/theme";
@@ -287,35 +286,17 @@ export interface TabsTokenContract {
   readonly secondary: SecondaryNavigationTabTokenContract;
 }
 
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`) —
- * the STATIC slot contract (label/icon/state-layer/outline channels). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color role reference landing in an animated View slot (`backgroundColor`
- * of the divider / active-indicator bars). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. The tree is typed as a Record, so
- * indexing with a runtime role needs the explicit row type. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
 /** The label-text columns as token DEFAULTS (references), read from the sys
  * typescale row (the hub's `md.sys.typescale.title-small.*`). */
 function labelColumns(
   role: TypeRole,
 ): ComponentDefaults<Omit<NavigationTabLabelTextContract, "type">> {
   return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
+    font: (md: BaseTheme) => typescaleRowFrom(md, role).font,
+    size: (md: BaseTheme) => typescaleRowFrom(md, role).size,
+    lineHeight: (md: BaseTheme) => typescaleRowFrom(md, role).lineHeight,
+    tracking: (md: BaseTheme) => typescaleRowFrom(md, role).tracking,
+    weight: (md: BaseTheme) => typescaleRowFrom(md, role).weight,
   };
 }
 
@@ -419,7 +400,7 @@ export const PRIMARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<PrimaryNavigationT
       inactive: iconStates("onSurfaceVariant", "onSurface"),
     },
     activeIndicator: {
-      color: animatedColorRef("primary"),
+      color: colorRef("primary"),
       height: 3,
       // §Measurements "3, 3, 0, 0" — the renderer applies it to the top
       // corners (androidx rounds all four; recorded delta, hub wins).
@@ -464,7 +445,7 @@ export const SECONDARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<SecondaryNavigat
       pressed: { icon: { color: colorRef("onSurface") } },
     },
     // No active-indicator shape row exists in the secondary set.
-    activeIndicator: { color: animatedColorRef("primary"), height: 2 },
+    activeIndicator: { color: colorRef("primary"), height: 2 },
     hover: {
       labelText: { color: colorRef("onSurface") },
       ...stateLayer("hover", "onSurface"),

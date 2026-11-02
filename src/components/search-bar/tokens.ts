@@ -120,7 +120,7 @@
  *   `notExposed.supportingTextType`.
  */
 
-import { derive, textStyleFromColumns } from "../../foundation/component-tokens";
+import { colorRef, typescaleColumns } from "../../foundation/component-refs";
 import type {
   AnimatedColor,
   ComponentDefaults,
@@ -131,11 +131,8 @@ import type {
 import type {
   BaseTheme,
   ElevationRow,
-  TokenNode,
-  TypescaleRow,
 } from "../../foundation/material-theme";
-import type { CornerToken, RoleName, SpringSpec, TypeRole } from "../../foundation/theme";
-import { typeStyleFrom } from "../../foundation/theme";
+import type { CornerToken, SpringSpec, TypeRole } from "../../foundation/theme";
 import type { TextStyle } from "nsh";
 
 /** The hub's registration key / override address (`md.comp.searchBar.*`). */
@@ -241,21 +238,6 @@ export interface SearchBarTokenContract {
   };
 }
 
-/** A typed reference to one system color role (`(md) => md.sys.color.<role>`). */
-function colorRef(role: RoleName) {
-  return (md: BaseTheme) => md.sys.color[role];
-}
-
-/** A color reference in an ANIMATABLE slot (the Input's Text `color`). */
-function animatedColorRef(role: RoleName) {
-  return colorRef(role) as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>;
-}
-
-/** The sys typescale row node of one role. */
-function typescaleRow(md: BaseTheme, role: TypeRole): TokenNode<TypescaleRow> {
-  return (md.sys.typescale as unknown as Record<TypeRole, TokenNode<TypescaleRow>>)[role];
-}
-
 /** The hub's state-row name for a sys interaction row (`hover` → `hover`). */
 const STATE_KEY = { hover: "hover", pressed: "pressed" } as const;
 
@@ -270,21 +252,6 @@ function interaction(
       opacity: (md: BaseTheme) => md.sys.state[STATE_KEY[state]].stateLayerOpacity,
     },
     supportingText: { color: colorRef("onSurfaceVariant") },
-  };
-}
-
-/** One TYPOGRAPHY row: the five spec COLUMNS over the sys typescale row plus
- * the `type` aggregate derived from exactly those columns. `pick` addresses
- * the row inside the component's own token tree (`inputText` /
- * `supportingText`). */
-function typescaleColumns(role: TypeRole, pick: (comp: ComponentTokenNode) => TypeColumnNodes) {
-  return {
-    font: (md: BaseTheme) => typescaleRow(md, role).font,
-    size: (md: BaseTheme) => typescaleRow(md, role).size,
-    lineHeight: (md: BaseTheme) => typescaleRow(md, role).lineHeight,
-    tracking: (md: BaseTheme) => typescaleRow(md, role).tracking,
-    weight: (md: BaseTheme) => typescaleRow(md, role).weight,
-    type: derive((md, comp) => textStyleFromColumns(typeStyleFrom(md, role), pick(comp))),
   };
 }
 
@@ -360,7 +327,7 @@ export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
   // md.comp.search-bar.input-text.* = on-surface + body-large.
   inputText: {
     // The Input's animatable Text color.
-    color: animatedColorRef("onSurface"),
+    color: colorRef("onSurface"),
     ...typescaleColumns(INPUT_ROLE, INPUT_COLUMNS),
   },
   // md.comp.search-bar.leading-space / trailing-space = 16dp (baseline).
