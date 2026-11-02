@@ -87,14 +87,16 @@ import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import type { ViewStyle } from "nsh";
 import { Icon } from "../../foundation/icon";
-import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "../../foundation/motion";
+import { useMaterialTheme } from "../../foundation/material-theme";
+import type { BaseTheme } from "../../foundation/material-theme";
+import { springPresetFrom, type SpringPreset } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import { SWITCH_TOKENS, type SwitchTokenContract } from "./tokens";
 import {
   blend,
   cornerRadius,
   hitSlopForTarget,
-  spring,
+  springFrom,
   springTransition,
   withAlpha,
 } from "../../foundation/theme";
@@ -322,12 +324,26 @@ export function switchFocusIndicator(
   };
 }
 
+/** The Switch's motion specs in the reading theme scope: the toggle slide
+ * (fast spatial) and the icon crossfade (fast effects). The renderer calls
+ * this at each animation setup, so `md.sys.motion.spring.*` overrides reach
+ * the actual springs; exported so the scope contract is testable. */
+export function switchMotion(md: BaseTheme): { toggle: SpringPreset; icon: SpringPreset } {
+  return {
+    toggle: springPresetFrom(md, "fastSpatial"),
+    icon: springPresetFrom(md, "fastEffects"),
+  };
+}
+
 export function Switch(props: SwitchProps) {
   const ripple = createRipple();
   /** The Switch's own component tokens (md.comp.switch.*), bound to the
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED switch still renders from the defaults. */
   const tokens = useCompTokens<SwitchTokenContract>("switch", SWITCH_TOKENS);
+  // The reading scope: the motion springs are read from it at each animation
+  // setup, so a sys.motion.spring override reaches the real toggle.
+  const md = useMaterialTheme();
   // Interaction signals for the CHILD handle's per-state colors (the
   // track's own hover/focus blends are native state styles; a child
   // cannot follow the host's native states). Ripple composes its own
@@ -355,7 +371,8 @@ export function Switch(props: SwitchProps) {
   // first run restates the mount state, so nothing moves on mount.
   const x = createAnimatedValue(props.checked ? travelWith(tokens, !!props.icons) : 0);
   effect(() => {
-    x.spring(props.checked ? travelWith(tokens, !!props.icons) : 0, SPRING_FAST_SPATIAL);
+    const motion = switchMotion(md);
+    x.spring(props.checked ? travelWith(tokens, !!props.icons) : 0, motion.toggle);
   });
 
   // The press growth (androidx: SnapSpec while pressed, FastSpatial on
@@ -375,8 +392,9 @@ export function Switch(props: SwitchProps) {
   );
   effect(() => {
     const show = !!props.icons && !props.disabled;
-    onIconOpacity.spring(show && props.checked ? 1 : 0, SPRING_FAST_EFFECTS);
-    offIconOpacity.spring(show && !props.checked ? 1 : 0, SPRING_FAST_EFFECTS);
+    const motion = switchMotion(md);
+    onIconOpacity.spring(show && props.checked ? 1 : 0, motion.icon);
+    offIconOpacity.spring(show && !props.checked ? 1 : 0, motion.icon);
   });
 
   /** The flat state-layer composite for the track's hover/focus styles: the
@@ -420,7 +438,7 @@ export function Switch(props: SwitchProps) {
         ripple.touchProps.onPressUp();
         pressed.set(false);
         // The release glides back (androidx springs with FastSpatial).
-        grow.spring(1, SPRING_FAST_SPATIAL);
+        grow.spring(1, switchMotion(md).toggle);
       }}
       onLayout={ripple.touchProps.onLayout}
       onFocus={() => focused.set(true)}
@@ -445,7 +463,7 @@ export function Switch(props: SwitchProps) {
           flexDirection: "row",
           alignItems: "center",
           transitionProperty: "backgroundColor, borderColor",
-          ...springTransition(spring("fastSpatial")),
+          ...springTransition(springFrom(md, "fastSpatial")),
           overflow: "hidden",
         },
         props.style,
@@ -475,7 +493,7 @@ export function Switch(props: SwitchProps) {
           backgroundColor: colors().handle,
           transform: [{ translateX: x }, { scale: grow }],
           transitionProperty: "width, height, backgroundColor",
-          ...springTransition(spring("fastSpatial")),
+          ...springTransition(springFrom(md, "fastSpatial")),
         }}
       >
         {/* On/off icons — resident absolute layers (no layout footprint;

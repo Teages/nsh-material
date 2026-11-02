@@ -137,7 +137,8 @@ import {
   type FabSpecTokenContract,
 } from "../fab/tokens";
 import { Icon, type IconName } from "../../foundation/icon";
-import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "../../foundation/motion";
+import { useMaterialTheme } from "../../foundation/material-theme";
+import { springPresetFrom } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import {
   blend,
@@ -145,6 +146,7 @@ import {
   hitSlopForTarget,
   shadowWithColor,
   spring,
+  springFrom,
   springTransition,
   withAlpha,
 } from "../../foundation/theme";
@@ -392,6 +394,8 @@ export function FabMenu(props: FabMenuProps) {
    * once; an UNREGISTERED menu still renders (the defaults live in the
    * component definitions). */
   const tokens = useCompTokens<FabMenuTokenContract>(FAB_MENU_TOKEN_NAME, FAB_MENU_TOKENS);
+  // The reading scope for every spring below (sys.motion.spring overrides).
+  const md = useMaterialTheme();
   const fabTokens = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS);
   const extendedFabTokens = useCompTokens<ExtendedFabTokenContract>(
     EXTENDED_FAB_TOKEN_NAME,
@@ -405,7 +409,7 @@ export function FabMenu(props: FabMenuProps) {
   effect(() => {
     Animated.spring(icon.rotate, {
       toValue: props.open ? 0 : -135,
-      ...SPRING_FAST_SPATIAL,
+      ...springPresetFrom(md, "fastSpatial"),
     }).start();
   });
 
@@ -549,10 +553,10 @@ export function FabMenu(props: FabMenuProps) {
               effect(() => {
                 const enter = Animated.parallel([
                   // The official per-item alpha spring (FastEffects).
-                  Animated.spring(motion.opacity, { toValue: 1, ...SPRING_FAST_EFFECTS }),
+                  Animated.spring(motion.opacity, { toValue: 1, ...springPresetFrom(md, "fastEffects") }),
                   // The official per-item width spring (FastSpatial),
                   // rendered as the rise (see header §stagger).
-                  Animated.spring(motion.translateY, { toValue: 0, ...SPRING_FAST_SPATIAL }),
+                  Animated.spring(motion.translateY, { toValue: 0, ...springPresetFrom(md, "fastSpatial") }),
                 ]);
                 const i = index();
                 const delayed =
@@ -615,7 +619,7 @@ export function FabMenu(props: FabMenuProps) {
                       flexDirection: "row",
                       alignItems: "center",
                       transitionProperty: "backgroundColor, boxShadow",
-                      ...springTransition(spring("fastEffects")),
+                      ...springTransition(springFrom(md, "fastEffects")),
                       // Clips this row's ink to its own rounded frame.
                       overflow: "hidden",
                     },
@@ -678,13 +682,13 @@ export function FabMenu(props: FabMenuProps) {
         onPressDown={() => {
           if (!props.disabled) {
             ripple.touchProps.onPressDown();
-            Animated.spring(press.scale, { toValue: FAB_PRESS_SCALE, ...SPRING_FAST_SPATIAL }).start();
+            Animated.spring(press.scale, { toValue: FAB_PRESS_SCALE, ...springPresetFrom(md, "fastSpatial") }).start();
           }
         }}
         onPressUp={() => {
           ripple.touchProps.onPressUp();
           if (!props.disabled) {
-            Animated.spring(press.scale, { toValue: 1, ...SPRING_FAST_SPATIAL }).start();
+            Animated.spring(press.scale, { toValue: 1, ...springPresetFrom(md, "fastSpatial") }).start();
           }
         }}
         onLayout={ripple.touchProps.onLayout}
@@ -749,7 +753,7 @@ export function FabMenu(props: FabMenuProps) {
             // transition approximating the official FastSpatial progress
             // spring (fab-menu.json motion.toggle).
             transitionProperty: "backgroundColor, boxShadow, borderRadius",
-            ...springTransition(spring("fastEffects")),
+            ...springTransition(springFrom(md, "fastEffects")),
             overflow: "hidden",
           },
           press.style,

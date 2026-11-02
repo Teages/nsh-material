@@ -79,7 +79,7 @@ import { cleanup, createMotion, effect, keymap, signal, Keyboard, Scroll, Text, 
 
 import { Button, IconButton, textActionThemeOverrides } from "../button";
 import { useCompTokens } from "../../foundation/component-tokens";
-import { MaterialThemeProvider } from "../../foundation/material-theme";
+import { MaterialThemeProvider, useMaterialTheme } from "../../foundation/material-theme";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { SIDE_SHEET_DEFAULT_WIDTH, SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS } from "./tokens";
@@ -399,13 +399,14 @@ function SideSheetContent(props: SideSheetProps) {
  * exit bookkeeping (seq-guarded unmount; a re-open mid-exit replays). */
 function SideSheetOverlay(props: SideSheetProps & { onExited: () => void }) {
   const tokens = useCompTokens<SideSheetTokenContract>(SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS);
+  const md = useMaterialTheme();
   const open = () => props.open ?? true;
   // Accessor, not a frozen value: the exit and re-open read the current
   // requested width. The INITIAL entrance distance is necessarily the width
   // mounted with (panelEnter below); a width change mid-open re-lays the
   // dock through SideSheetDock's JSX read and future exits use the new width.
   const w = () => sideSheetWidth(props.width, tokens.docked.container.width());
-  const scrim = createSpringFade("defaultEffects");
+  const scrim = createSpringFade("defaultEffects", md);
   const panel = createMotion({ enter: panelEnter(w()) });
 
   // Escape: same path as the scrim tap. when:"always" keeps it alive while

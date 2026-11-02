@@ -189,12 +189,14 @@ import {
   type DatePickerDateTokenContract,
   type DatePickerTokenContract,
 } from "./tokens";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import {
   blend,
   hitSlopForTarget,
   spring,
+  springFrom,
   springTransition,
   withAlpha,
   cornerRadius,
@@ -292,6 +294,8 @@ function DayCell(props: {
 }) {
   const ripple = createRipple();
   const date = props.date;
+  // The reading scope for the day cell's color transition.
+  const md = useMaterialTheme();
   const size = () => date.container.width();
   const colors = () =>
     datePickerDayColors(
@@ -350,7 +354,7 @@ function DayCell(props: {
           alignItems: "center",
           justifyContent: "center",
           transitionProperty: "backgroundColor, borderColor",
-          ...springTransition(spring("defaultEffects")),
+          ...springTransition(springFrom(md, "defaultEffects")),
           overflow: "hidden",
         },
       ]}
@@ -710,13 +714,14 @@ type DialogSurfaceProps = DatePickerDialogProps & {
  * — animate every opening. */
 function DialogSurface(props: DialogSurfaceProps) {
   const tokens = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS);
+  const md = useMaterialTheme();
   // The MODAL hub set's container/header rows (comp.datePicker.modal.*).
   const container = tokens.modal.container;
   const header = tokens.modal.header;
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
-  const scrim = createSpringFade("defaultEffects");
+  const scrim = createSpringFade("defaultEffects", md);
   const card = createMotion({ enter: CARD_ENTER });
 
   // Exit bookkeeping (the R10 Dialog pattern): `exiting` marks an exit in
@@ -1104,13 +1109,14 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
     DATE_PICKER_TOKEN_NAME,
     DATE_PICKER_TOKENS,
   );
+  const md = useMaterialTheme();
   const container = tokens.modal.container;
   const header = tokens.modal.header;
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity). The card rides the R10 Dialog's documented scale-in
   // approximation (no numeric spec in either source).
-  const scrim = createSpringFade("defaultEffects");
+  const scrim = createSpringFade("defaultEffects", md);
   const card = createMotion({ enter: CARD_ENTER });
 
   // Exit bookkeeping (the R10 Dialog pattern): only the LATEST exit may

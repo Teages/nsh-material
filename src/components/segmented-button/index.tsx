@@ -97,7 +97,8 @@ import { Text, View, platform } from "nsh";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
-import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "../../foundation/motion";
+import { useMaterialTheme } from "../../foundation/material-theme";
+import { EXIT_OVERLAY, springPresetFrom } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import {
   SEGMENTED_BUTTON_TOKENS,
@@ -106,6 +107,7 @@ import {
 import {
   hitSlopForTarget,
   spring,
+  springFrom,
   springTransition,
   stateLayerBackground,
   withAlpha,
@@ -320,12 +322,13 @@ function SegmentLead(props: {
   disabled: boolean;
   disabledOpacity: number;
 }) {
+  const md = useMaterialTheme();
   const checkScale = createAnimatedValue(props.selected ? 1 : 0);
   const checkOpacity = createAnimatedValue(props.selected ? 1 : 0);
   effect(() => {
     if (props.selected) {
-      checkScale.spring(1, SPRING_FAST_EFFECTS);
-      checkOpacity.spring(1, SPRING_FAST_EFFECTS);
+      checkScale.spring(1, springPresetFrom(md, "fastEffects"));
+      checkOpacity.spring(1, springPresetFrom(md, "fastEffects"));
     } else {
       checkScale.timing(0, EXIT_OVERLAY);
       checkOpacity.timing(0, EXIT_OVERLAY);
@@ -385,6 +388,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
     "outlinedSegmentedButton",
     SEGMENTED_BUTTON_TOKENS,
   );
+  const md = useMaterialTheme();
 
   // Body runs once: the size data resolves through a computed so a
   // dynamic `size` prop still re-resolves the metrics. The hub's LENGTH /
@@ -529,7 +533,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
                   borderLeftColor: colors().outline,
                   backgroundColor: colors().container ?? undefined,
                   transitionProperty: "backgroundColor",
-                  ...springTransition(spring("fastEffects")),
+                  ...springTransition(springFrom(md, "fastEffects")),
                   // Clips this segment's ink to its own (rectangular)
                   // frame; the group's corners clip the ends.
                   overflow: "hidden",

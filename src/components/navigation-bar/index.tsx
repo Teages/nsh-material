@@ -102,7 +102,8 @@ import { Text, View, platform } from "nsh";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
-import { SPRING_FAST_EFFECTS, SPRING_FAST_SPATIAL } from "../../foundation/motion";
+import { useMaterialTheme } from "../../foundation/material-theme";
+import { springPresetFrom } from "../../foundation/motion";
 import {
   NAVIGATION_BAR_TOKEN_NAME,
   NAVIGATION_BAR_TOKENS,
@@ -272,6 +273,7 @@ function NavigationBarItemCell(props: {
     NAVIGATION_BAR_TOKEN_NAME,
     NAVIGATION_BAR_TOKENS,
   );
+  const md = useMaterialTheme();
   const active = () => props.value() === item().id;
   const disabled = () => item().disabled === true;
   // The horizontal item (iconPosition "start" — see the header's short-bar
@@ -298,8 +300,8 @@ function NavigationBarItemCell(props: {
   const appear = createAnimatedValue(active() ? 1 : 0);
   effect(() => {
     const on = active();
-    expand.spring(on ? 1 : 0, SPRING_FAST_SPATIAL);
-    appear.spring(on ? 1 : 0, SPRING_FAST_EFFECTS);
+    expand.spring(on ? 1 : 0, springPresetFrom(md, "fastSpatial"));
+    appear.spring(on ? 1 : 0, springPresetFrom(md, "fastEffects"));
   });
 
   // The geometry rows (md.comp.navBar.*) are read inside the JSX expressions

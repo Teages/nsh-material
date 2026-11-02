@@ -132,7 +132,8 @@ import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import type { TokenNode } from "../../foundation/material-theme";
-import { SPRING_DEFAULT_SPATIAL } from "../../foundation/motion";
+import { useMaterialTheme } from "../../foundation/material-theme";
+import { springPresetFrom } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import {
   PRIMARY_NAVIGATION_TAB_TOKENS,
@@ -762,6 +763,8 @@ export function Tabs(props: TabsProps) {
       SECONDARY_NAVIGATION_TAB_TOKENS,
     ),
   };
+  // The reading scope for the indicator spring (sys.motion.spring overrides).
+  const md = useMaterialTheme();
   // Scrollable is mount-time configuration (structural, not reactive).
   const scrollable = () => props.scrollable ?? false;
   // Whether the tablist holds the keyboard focus (drives the arrow
@@ -817,7 +820,7 @@ export function Tabs(props: TabsProps) {
         : primaryIndicatorLength(bounds.size.width);
     barWidth.set(width);
     if (placed) {
-      x.spring(target, SPRING_DEFAULT_SPATIAL); // interrupts the running spring, keeping its velocity
+      x.spring(target, springPresetFrom(md, "defaultSpatial")); // interrupts the running spring, keeping its velocity
     } else {
       placed = true;
       x.set(target);

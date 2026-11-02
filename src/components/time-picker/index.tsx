@@ -1943,10 +1943,12 @@ function TimePickerDialogOverlay(props: TimePickerDialogOverlayProps) {
   // supporting-text row, the cross-family borrow recorded in
   // behavior.quickPicks) — read from the definition, never from its JSON.
   const dialogTokens = useCompTokens<DialogTokenContract>(DIALOG_TOKEN_NAME, DIALOG_TOKENS);
+  // The reading scope for the scrim spring (sys.motion overrides).
+  const md = useMaterialTheme();
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
-  const scrim = createSpringFade("defaultEffects");
+  const scrim = createSpringFade("defaultEffects", md);
   const card = createMotion({ enter: CARD_ENTER });
 
   // The draft + its validity are the overlay's own state: a fresh mount

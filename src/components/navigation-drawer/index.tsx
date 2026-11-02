@@ -109,7 +109,7 @@ import {
   createSpringFade,
   ENTER_OVERLAY,
   EXIT_OVERLAY,
-  SPRING_DEFAULT_SPATIAL,
+  springPresetFrom,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
 } from "../../foundation/motion";
@@ -120,7 +120,8 @@ import {
   type NavigationDrawerTokenContract,
 } from "./tokens";
 import { createRipple } from "../../foundation/ripple";
-import { blend, cornerRadius, spring, springTransition, withAlpha } from "../../foundation/theme";
+import { useMaterialTheme } from "../../foundation/material-theme";
+import { blend, cornerRadius, spring, springFrom, springTransition, withAlpha } from "../../foundation/theme";
 import drawerData from "./tokens.json";
 
 import type { DividerTokenContract } from "../divider/tokens";
@@ -297,6 +298,8 @@ function DrawerContent(props: NavigationDrawerProps) {
     NAVIGATION_DRAWER_TOKENS,
   );
   const dividerTokens = useCompTokens<DividerTokenContract>("divider", DIVIDER_TOKENS);
+  // The reading scope for the indicator transition (sys.motion overrides).
+  const md = useMaterialTheme();
   /** The measurements table's "Active indicator padding 12dp" = the 360dp
    * container minus the 336dp pill, over two — DERIVED from the two token
    * rows, so an override of either stays live. */
@@ -456,7 +459,7 @@ function DrawerContent(props: NavigationDrawerProps) {
                       ? colors().indicator
                       : withAlpha(colors().indicator, 0),
                     transitionProperty: "backgroundColor",
-                    ...springTransition(spring("defaultEffects")),
+                    ...springTransition(springFrom(md, "defaultEffects")),
                     overflow: "hidden",
                   }}
                   hoverStyle={{
@@ -647,10 +650,12 @@ function DrawerOverlay(props: DrawerOverlayProps) {
   );
   const open = () => props.open ?? true;
   const w = props.width ?? tokens.container.width();
+  // The reading scope for the scrim and settle springs.
+  const md = useMaterialTheme();
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity).
-  const scrim = createSpringFade("defaultEffects");
+  const scrim = createSpringFade("defaultEffects", md);
   const panel = createMotion({ enter: panelEnter(w) });
 
   // Release of a drag-to-close: thresholds are engineering approximations
@@ -665,7 +670,7 @@ function DrawerOverlay(props: DrawerOverlayProps) {
   // on the default spatial spring with the release velocity.
   const panEnd = (e: import("nsh").PanEvent) => {
     const settle = () =>
-      panel.translateX.spring(0, { ...SPRING_DEFAULT_SPATIAL, velocity: e.velocityX });
+      panel.translateX.spring(0, { ...springPresetFrom(md, "defaultSpatial"), velocity: e.velocityX });
     if (e.cancelled) return settle();
     const dragged = (e.valueX ?? 0) < -w * SWIPE_DISMISS_DISTANCE;
     if (dragged || e.velocityX < -SWIPE_DISMISS_VELOCITY) {

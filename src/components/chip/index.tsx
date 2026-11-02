@@ -87,7 +87,9 @@ import type { JSX, PressEvent, ViewStyle } from "nsh";
 
 import { Icon, type IconName } from "../../foundation/icon";
 import { createRipple } from "../../foundation/ripple";
-import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "../../foundation/motion";
+import { useMaterialTheme } from "../../foundation/material-theme";
+import type { BaseTheme } from "../../foundation/material-theme";
+import { EXIT_OVERLAY, springPresetFrom } from "../../foundation/motion";
 import {
   stateLayerOpacityFrom,
   blend,
@@ -95,13 +97,13 @@ import {
   cornerRadius,
   hitSlopForTarget,
   spring,
+  springFrom,
   springTransition,
   withAlpha,
 } from "../../foundation/theme";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import type { ElevationRow } from "../../foundation/material-theme";
-import { useMaterialTheme } from "../../foundation/material-theme";
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
@@ -395,6 +397,9 @@ export function chipShapeMotion(state: {
   variant?: ChipVariant;
   shapes?: ChipShapes;
   reducedMotion?: boolean;
+  /** The reading scope (the Chip passes its `useMaterialTheme()`); omit for
+   * the static baseline projection. */
+  md?: BaseTheme;
 }): Pick<
   ViewStyle,
   "transitionProperty" | "transitionDuration" | "transitionTimingFunction"
@@ -404,12 +409,12 @@ export function chipShapeMotion(state: {
   if (!morph) {
     return {
       transitionProperty: "backgroundColor, borderColor, boxShadow",
-      ...springTransition(spring("fastEffects")),
+      ...springTransition(state.md ? springFrom(state.md, "fastEffects") : spring("fastEffects")),
     };
   }
   return {
     transitionProperty: "backgroundColor, borderColor, boxShadow, borderRadius",
-    ...springTransition(spring("fastSpatial")),
+    ...springTransition(state.md ? springFrom(state.md, "fastSpatial") : spring("fastSpatial")),
     ...(state.reducedMotion ? { transitionDuration: 0 } : {}),
   };
 }
@@ -850,8 +855,8 @@ export function Chip(props: ChipProps) {
   const checkOpacity = createAnimatedValue(props.selected ? 1 : 0);
   effect(() => {
     if (props.selected) {
-      checkScale.spring(1, SPRING_FAST_EFFECTS);
-      checkOpacity.spring(1, SPRING_FAST_EFFECTS);
+      checkScale.spring(1, springPresetFrom(md, "fastEffects"));
+      checkOpacity.spring(1, springPresetFrom(md, "fastEffects"));
     } else {
       checkScale.timing(0, EXIT_OVERLAY);
       checkOpacity.timing(0, EXIT_OVERLAY);
@@ -934,6 +939,7 @@ export function Chip(props: ChipProps) {
       variant: variant(),
       shapes: props.shapes,
       reducedMotion: reduceMotion(),
+      md,
     });
 
   /** The flat state-layer composite for hover/focus (theme helper: a null

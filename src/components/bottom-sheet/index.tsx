@@ -123,7 +123,7 @@ import {
 import {
   createSpringFade,
   EXIT_OVERLAY,
-  SPRING_DEFAULT_SPATIAL,
+  springPresetFrom,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
 } from "../../foundation/motion";
@@ -134,6 +134,7 @@ import {
 } from "./tokens";
 import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
 import type { ElevationRow } from "../../foundation/material-theme";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import { cornerRadius, hitSlopForTarget, withAlpha } from "../../foundation/theme";
 import sheetData from "./tokens.json";
 
@@ -263,6 +264,8 @@ function DragHandle(props: {
 
 export function BottomSheet(props: BottomSheetProps) {
   const modal = () => (props.variant ?? "modal") === "modal";
+  // The reading scope for the enter spring (sys.motion.spring overrides).
+  const md = useMaterialTheme();
 
   // The modal surface mounts when opened and STAYS mounted until its
   // exit animation finishes (SheetSurface reports back via `onExited`).
@@ -296,7 +299,7 @@ export function BottomSheet(props: BottomSheetProps) {
   effect(() => {
     if (!modal() || !props.open) return;
     y.set(OFFSCREEN);
-    y.spring(0, SPRING_DEFAULT_SPATIAL);
+    y.spring(0, springPresetFrom(md, "defaultSpatial"));
     mounted.set(true);
   });
 
@@ -370,11 +373,12 @@ type SheetSurfaceProps = BottomSheetProps & {
  * open-effect). */
 function SheetSurface(props: SheetSurfaceProps) {
   const tokens = useCompTokens<SheetBottomTokenContract>("sheet.bottom", BOTTOM_SHEET_TOKENS);
+  const md = useMaterialTheme();
   // The scrim: one opacity spring on the default-effects token (see
   // createSpringFade; NOT the enter/exit screen pairings, which snap an
   // opacity). Mounted fresh per open; fadeIn() runs from the open-effect
   // below, so mounting never plays a fade by itself.
-  const scrim = createSpringFade("defaultEffects");
+  const scrim = createSpringFade("defaultEffects", md);
 
   // Exit bookkeeping (dialog.tsx's): `seq` invalidates stale exits — only
   // the LATEST exit may report the unmount. A re-open mid-exit: the
@@ -416,7 +420,7 @@ function SheetSurface(props: SheetSurfaceProps) {
   // springs back to rest on the default spatial spring with the release
   // velocity.
   const panEnd = (e: import("nsh").PanEvent) => {
-    const settle = () => props.y.spring(0, { ...SPRING_DEFAULT_SPATIAL, velocity: e.velocityY });
+    const settle = () => props.y.spring(0, { ...springPresetFrom(md, "defaultSpatial"), velocity: e.velocityY });
     if (e.cancelled) return settle();
     const dragged = sheetHeight > 0 && (e.valueY ?? 0) > sheetHeight * SWIPE_DISMISS_DISTANCE;
     if (dragged || e.velocityY > SWIPE_DISMISS_VELOCITY) {

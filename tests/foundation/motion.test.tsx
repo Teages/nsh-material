@@ -18,8 +18,18 @@
 import { describe, expect, open, test } from "nsh/test";
 
 import {
+  checkboxMotion,
   containerTransformValues,
+  createMotionScheme,
+  fabMotion,
   lateralX,
+  SPRING_DEFAULT_EFFECTS,
+  SPRING_DEFAULT_SPATIAL,
+  SPRING_FAST_EFFECTS,
+  SPRING_FAST_SPATIAL,
+  SPRING_SLOW_EFFECTS,
+  SPRING_SLOW_SPATIAL,
+  switchMotion,
   sharedAxisX,
   SHARED_AXIS_SLIDE_FRACTION,
   SKELETON_PULSE,
@@ -30,6 +40,19 @@ import {
   withDirection,
 } from "../../src/index";
 import { EASING_EMPHASIZED } from "../../src/foundation/motion";
+import { baseThemeFor } from "../../src/foundation/material-theme";
+import type { ThemeOverrides, ThemeScopeNode } from "../../src/foundation/theme-scope";
+
+/** A scope that only registers overrides (the provider's shape, without a
+ * renderer) — the same helper the foundation suites use. */
+function overrideScope(overrides: ThemeOverrides): ThemeScopeNode {
+  return {
+    scheme: () => null,
+    overrides: () => overrides,
+    reset: () => false,
+    parent: null,
+  };
+}
 
 /** Opens the catalog's Motion → Transitions page on a manual clock. */
 async function openTransitions() {
@@ -270,5 +293,86 @@ describe("motion transitions", () => {
     // The demo's controller starts hidden; this is the library default, not
     // demo-local styling.
     await app.waitFor("text:Phase: hidden · present: no");
+  });
+});
+
+describe("spring single source and reading scope", () => {
+  const coeff = (ratio: number, stiffness: number) => ratio * 2 * Math.sqrt(stiffness);
+
+  test("static presets are the pinned androidx springs, not a second copy", () => {
+    // ExpressiveMotionTokens.kt (GM3 default): fast spatial 800/ζ0.6,
+    // default spatial 380/ζ0.8, slow spatial 200/ζ0.8; effects identical in
+    // both schemes (fast 3800, default 1600, slow 800, all ζ1).
+    expect(SPRING_FAST_SPATIAL).toEqual({
+      stiffness: 800,
+      damping: coeff(0.6, 800),
+      mass: 1,
+    });
+    expect(SPRING_DEFAULT_SPATIAL).toEqual({
+      stiffness: 380,
+      damping: coeff(0.8, 380),
+      mass: 1,
+    });
+    expect(SPRING_SLOW_SPATIAL).toEqual({
+      stiffness: 200,
+      damping: coeff(0.8, 200),
+      mass: 1,
+    });
+    expect(SPRING_FAST_EFFECTS.stiffness).toBe(3800);
+    expect(SPRING_DEFAULT_EFFECTS.stiffness).toBe(1600);
+    expect(SPRING_SLOW_EFFECTS.stiffness).toBe(800);
+    expect(SPRING_FAST_EFFECTS.damping).toBe(coeff(1, 3800));
+
+    // The standard scheme is a DIFFERENT pinned table (StandardMotionTokens
+    // .kt): all spatial rows ζ0.9 (fast 1400, default 700, slow 300); the
+    // expressive scheme keeps the defaults.
+    const expressive = createMotionScheme("expressive");
+    const standard = createMotionScheme("standard");
+    expect(expressive.spatial.fast).toEqual(SPRING_FAST_SPATIAL);
+    expect(standard.spatial.fast).toEqual({
+      stiffness: 1400,
+      damping: coeff(0.9, 1400),
+      mass: 1,
+    });
+    expect(standard.spatial.default.stiffness).toBe(700);
+    expect(standard.spatial.slow.stiffness).toBe(300);
+    expect(standard.effects.fast).toEqual(SPRING_FAST_EFFECTS);
+  });
+
+  test("a registered sys.motion.spring override reaches real component animation setups", () => {
+    const scoped = baseThemeFor(
+      overrideScope({
+        sys: {
+          motion: {
+            spring: {
+              fast: { spatial: { stiffness: 900, damping: 0.7 } },
+              default: { spatial: { stiffness: 1200 } },
+            },
+          },
+        },
+      }),
+    );
+
+    // The Switch's toggle effect, the FAB's press handlers and the
+    // Checkbox's check/pop effects all read these exact functions at their
+    // animation setup (not a module-level preset).
+    expect(switchMotion(scoped).toggle).toEqual({
+      stiffness: 900,
+      damping: coeff(0.7, 900),
+      mass: 1,
+    });
+    // A sibling row the override did not touch keeps the pinned data.
+    expect(switchMotion(scoped).icon.stiffness).toBe(3800);
+    expect(fabMotion(scoped).press.stiffness).toBe(900);
+    expect(fabMotion(scoped).morph).toEqual({
+      stiffness: 1200,
+      damping: coeff(0.8, 1200),
+      mass: 1,
+    });
+    expect(checkboxMotion(scoped).check.stiffness).toBe(3800);
+    expect(checkboxMotion(scoped).pop.stiffness).toBe(900);
+
+    // Outside every scope the same functions answer the static baseline.
+    expect(switchMotion(baseThemeFor(null)).toggle).toEqual(SPRING_FAST_SPATIAL);
   });
 });

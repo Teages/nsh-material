@@ -120,7 +120,9 @@ import {
 } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
-import { SPRING_DEFAULT_SPATIAL, SPRING_FAST_SPATIAL } from "../../foundation/motion";
+import { useMaterialTheme } from "../../foundation/material-theme";
+import type { BaseTheme } from "../../foundation/material-theme";
+import { springPresetFrom, type SpringPreset } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import type { Shape, Vertex } from "../../foundation/shape";
 import { LOADING_INDICATOR_SHAPES } from "../loading-indicator";
@@ -131,6 +133,7 @@ import {
   hitSlopForTarget,
   shadowWithColor,
   spring,
+  springFrom,
   springTransition,
   withAlpha,
 } from "../../foundation/theme";
@@ -247,6 +250,17 @@ function renderIconSlot(spec: FabIcon | undefined, size: number, color: string):
  * small/medium/large icon-only forms plus the labeled extended form, in
  * the four hub colorways; the extended form may omit the icon, and a
  * controlled `expanded` animates the icon-only ↔ labeled states. */
+/** The FAB's motion specs in the reading theme scope: the press squash
+ * (fast spatial) and the AnimatedFab silhouette morph (default spatial).
+ * Read at each animation setup, so sys.motion.spring overrides reach the
+ * real springs; exported so the scope contract is testable. */
+export function fabMotion(md: BaseTheme): { press: SpringPreset; morph: SpringPreset } {
+  return {
+    press: springPresetFrom(md, "fastSpatial"),
+    morph: springPresetFrom(md, "defaultSpatial"),
+  };
+}
+
 export function Fab(props: FabProps) {
   const ripple = createRipple();
   const press = createMotion();
@@ -256,6 +270,8 @@ export function Fab(props: FabProps) {
    * the defaults live in the component's definitions, not in the app's theme
    * type. */
   const tokens = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS);
+  // The reading scope for the press spring (sys.motion.spring overrides).
+  const md = useMaterialTheme();
   const extended = useCompTokens<ExtendedFabTokenContract>(
     EXTENDED_FAB_TOKEN_NAME,
     EXTENDED_FAB_TOKENS,
@@ -348,14 +364,14 @@ export function Fab(props: FabProps) {
         if (!props.disabled) {
           down.set(true);
           ripple.touchProps.onPressDown();
-          Animated.spring(press.scale, { toValue: PRESS_SCALE, ...SPRING_FAST_SPATIAL }).start();
+          Animated.spring(press.scale, { toValue: PRESS_SCALE, ...fabMotion(md).press }).start();
         }
       }}
       onPressUp={() => {
         down.set(false);
         ripple.touchProps.onPressUp();
         if (!props.disabled) {
-          Animated.spring(press.scale, { toValue: 1, ...SPRING_FAST_SPATIAL }).start();
+          Animated.spring(press.scale, { toValue: 1, ...fabMotion(md).press }).start();
         }
       }}
       onLayout={ripple.touchProps.onLayout}
@@ -386,7 +402,7 @@ export function Fab(props: FabProps) {
           columnGap: m().iconLabelSpace ?? undefined,
           alignSelf: "flex-start",
           transitionProperty: "backgroundColor, boxShadow, borderRadius",
-          ...springTransition(spring("fastEffects")),
+          ...springTransition(springFrom(md, "fastEffects")),
           overflow: "hidden",
         },
         press.style,
@@ -501,6 +517,8 @@ export function AnimatedFab(props: AnimatedFabProps) {
   /** The FAB's own component tokens (md.comp.fab.*) — the animated form
    * draws the same colorway rows and the regular size rows (see [[Fab]]). */
   const tokens = useCompTokens<FabSpecTokenContract>(FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS);
+  // The reading scope for the morph spring (sys.motion.spring overrides).
+  const md = useMaterialTheme();
   // The morph progress: 0 = circle, 1 = cookie — ONE spring retargeted
   // per silhouette flip (critically damped: it never overshoots past an
   // endpoint, so no clamping).
@@ -508,7 +526,7 @@ export function AnimatedFab(props: AnimatedFabProps) {
   effect(() => {
     Animated.spring(morph, {
       toValue: props.shape === "cookie" ? 1 : 0,
-      ...SPRING_DEFAULT_SPATIAL,
+      ...fabMotion(md).morph,
     }).start();
   });
 
@@ -537,12 +555,12 @@ export function AnimatedFab(props: AnimatedFabProps) {
       testID={props.testID}
       onPressDown={() => {
         if (!props.disabled) {
-          Animated.spring(press.scale, { toValue: PRESS_SCALE, ...SPRING_FAST_SPATIAL }).start();
+          Animated.spring(press.scale, { toValue: PRESS_SCALE, ...fabMotion(md).press }).start();
         }
       }}
       onPressUp={() => {
         if (!props.disabled) {
-          Animated.spring(press.scale, { toValue: 1, ...SPRING_FAST_SPATIAL }).start();
+          Animated.spring(press.scale, { toValue: 1, ...fabMotion(md).press }).start();
         }
       }}
       class={props.class}

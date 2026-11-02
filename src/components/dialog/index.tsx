@@ -90,7 +90,7 @@ import {
 } from "./tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { Button, IconButton, textActionThemeOverrides } from "../button";
-import { MaterialThemeProvider } from "../../foundation/material-theme";
+import { MaterialThemeProvider, useMaterialTheme } from "../../foundation/material-theme";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { cornerRadius, withAlpha } from "../../foundation/theme";
 import data from "./tokens.json";
@@ -255,10 +255,11 @@ type DialogOverlayProps = DialogProps & { onExited: () => void };
  * animate every opening. */
 function DialogOverlay(props: DialogOverlayProps) {
   const tokens = useCompTokens<DialogTokenContract>(DIALOG_TOKEN_NAME, DIALOG_TOKENS);
+  const md = useMaterialTheme();
   // Scrim: one opacity spring on the default-effects token (androidx's
   // ScrimAlphaAnimation spec — see createSpringFade; NOT the enter/exit
   // screen pairings, which snap an opacity).
-  const scrim = createSpringFade("defaultEffects");
+  const scrim = createSpringFade("defaultEffects", md);
   const card = createMotion({ enter: CARD_ENTER });
 
   // Exit bookkeeping: `exiting` marks an exit in flight (a re-open then

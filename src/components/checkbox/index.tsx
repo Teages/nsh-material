@@ -109,15 +109,18 @@ import { createRipple } from "../../foundation/ripple";
 import {
   hitSlopForTarget,
   spring,
+  springFrom,
   springTransition,
   withAlpha,
 } from "../../foundation/theme";
+import { useMaterialTheme } from "../../foundation/material-theme";
+import type { BaseTheme } from "../../foundation/material-theme";
 import {
   DURATION,
   EASING_STANDARD,
   EXIT_OVERLAY,
-  SPRING_FAST_EFFECTS,
-  SPRING_FAST_SPATIAL,
+  springPresetFrom,
+  type SpringPreset,
 } from "../../foundation/motion";
 import data from "./tokens.json";
 
@@ -316,6 +319,17 @@ export function checkboxColors(
 /** The MD3 tri-state checkbox: an 18dp box at a 2dp corner centered in the
  * 40dp corner-full state-layer circle (the press host), lifted to the
  * 48dp target with hitSlop. */
+/** The Checkbox's motion specs in the reading theme scope: the check
+ * entrance (fast effects) and the press pop return (fast spatial). Read at
+ * each animation setup, so sys.motion.spring overrides reach the real
+ * springs; exported so the scope contract is testable. */
+export function checkboxMotion(md: BaseTheme): { check: SpringPreset; pop: SpringPreset } {
+  return {
+    check: springPresetFrom(md, "fastEffects"),
+    pop: springPresetFrom(md, "fastSpatial"),
+  };
+}
+
 export function Checkbox(props: CheckboxProps) {
   const ripple = createRipple();
   const pop = createMotion();
@@ -324,6 +338,9 @@ export function Checkbox(props: CheckboxProps) {
    * once; this is also why an UNREGISTERED checkbox still renders: the
    * defaults live in the component's definition, not in the app's theme. */
   const tokens = useCompTokens<CheckboxTokenContract>("checkbox", CHECKBOX_TOKENS);
+  // The reading scope, read at each animation setup (sys.motion.spring.*
+  // overrides reach the real check/pop springs).
+  const md = useMaterialTheme();
 
   // Interaction signals feeding the box's per-state OUTLINE rows (a child
   // view cannot carry the host's state styles — see the header). The state
@@ -348,8 +365,9 @@ export function Checkbox(props: CheckboxProps) {
   const checkOpacity = createAnimatedValue(markShown() ? 1 : 0);
   effect(() => {
     if (markShown()) {
-      checkScale.spring(1, SPRING_FAST_EFFECTS);
-      checkOpacity.spring(1, SPRING_FAST_EFFECTS);
+      const motion = checkboxMotion(md);
+      checkScale.spring(1, motion.check);
+      checkOpacity.spring(1, motion.check);
     } else {
       checkScale.timing(0, EXIT_OVERLAY);
       checkOpacity.timing(0, EXIT_OVERLAY);
@@ -363,7 +381,7 @@ export function Checkbox(props: CheckboxProps) {
     void pop.scale
       .keyframes([1, 0.85], { duration: DURATION.short2, easing: EASING_STANDARD })
       .then((finished) => {
-        if (finished) pop.scale.spring(1, SPRING_FAST_SPATIAL);
+        if (finished) pop.scale.spring(1, checkboxMotion(md).pop);
       });
     // Tri-state rule: mixed → select all; boolean → flip. (Reads
     // `props.checked` at press time, so it is always current.)
@@ -473,7 +491,7 @@ export function Checkbox(props: CheckboxProps) {
             // DefaultEffects in; a CSS transition can't branch per
             // direction — FastEffects for both, recorded delta).
             transitionProperty: "backgroundColor, borderColor",
-            ...springTransition(spring("fastEffects")),
+            ...springTransition(springFrom(md, "fastEffects")),
           },
           pop.style,
         ]}

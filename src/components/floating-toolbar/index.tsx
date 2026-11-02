@@ -124,9 +124,10 @@ import { createRipple } from "../../foundation/ripple";
 import {
   type SpringToken,
   cornerRadius,
-  spring,
+  springFrom,
   springTransition,
 } from "../../foundation/theme";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
 import {
   TOOLBAR_TOKEN_NAME,
@@ -332,6 +333,8 @@ function FloatingToolbarRow(props: {
   /** The row's own component tokens (md.comp.toolbar.*), bound to the nearest
    * theme — a row renders unregistered through its defaults. */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS);
+  // The reading scope for the row's morph transition (sys.motion overrides).
+  const md = useMaterialTheme();
   // The live interaction drives the icon AND the real label Text's per-state
   // content rows (hovered/focused/pressed icon|label-text.color). Their
   // defaults equal the resting row today, so a theme override is what proves
@@ -435,7 +438,7 @@ function FloatingToolbarRow(props: {
           backgroundColor: colors().container,
           borderRadius: ITEMS.shape === "full" ? ITEMS.cell / 2 : 0,
           transitionProperty: "backgroundColor",
-          ...springTransition(spring(MORPH_SPRING_TOKEN)),
+          ...springTransition(springFrom(md, MORPH_SPRING_TOKEN)),
           // Clips this item's ink to its own rounded frame.
           overflow: "hidden",
         },
@@ -562,6 +565,8 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   /** The toolbar's own component tokens (md.comp.toolbar.*), bound to the
    * nearest theme — an unregistered toolbar still renders its defaults. */
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS);
+  // The reading scope for the container's color morph (sys.motion overrides).
+  const md = useMaterialTheme();
   // The measured main-axis run is the overflow input when the host does
   // not already pin `maxSize` (onLayout reports the real frame; the
   // demos' narrow/short boxes pass maxSize so hiding rows cannot feed
@@ -619,7 +624,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       : tokens.floating.vertical.container.width();
   const containerRadius = () => cornerRadius(tokens.floating.container.shape(), crossSize());
   // The selection re-fill springs like every sibling's color morph.
-  const colorMorph = springTransition(spring(MORPH_SPRING_TOKEN));
+  const colorMorph = springTransition(springFrom(md, MORPH_SPRING_TOKEN));
 
   const itemRow = (item: () => FloatingToolbarItem) => (
     <FloatingToolbarRow

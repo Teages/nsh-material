@@ -166,7 +166,8 @@ import {
   stateLayerBackground,
   withAlpha,
 } from "../../foundation/theme";
-import { SPRING_FAST_EFFECTS } from "../../foundation/motion";
+import { useMaterialTheme } from "../../foundation/material-theme";
+import { springPresetFrom } from "../../foundation/motion";
 import data from "./tokens.json";
 
 export * from "./tokens";
@@ -704,6 +705,8 @@ export function TextField(props: TextFieldProps) {
    * nearest theme. Bound here, in the body, because a context lookup happens
    * once; an UNREGISTERED field still resolves its defaults. */
   const tokens = useTextFieldTokens();
+  // The reading scope for the label's spring (sys.motion.spring overrides).
+  const md = useMaterialTheme();
   const focused = signal(false);
   const hovered = signal(false);
   // The measured advance width of the label text (onLayout) — sizes the
@@ -753,7 +756,7 @@ export function TextField(props: TextFieldProps) {
   const t = createAnimatedValue(0);
   effect(() => {
     if (props.label == null) return;
-    t.spring(floating() ? 1 : 0, SPRING_FAST_EFFECTS);
+    t.spring(floating() ? 1 : 0, springPresetFrom(md, "fastEffects"));
   });
   // Idle → floating: the label starts +12px down (centered in the 56dp
   // box) and rises to STRADDLE the border line: −16 puts its body-small

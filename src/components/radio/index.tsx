@@ -61,7 +61,8 @@ import { createAnimatedValue, effect, signal } from "nsh";
 import type { GestureResponderEvent } from "nsh";
 import { Text, View, platform } from "nsh";
 
-import { EXIT_OVERLAY, SPRING_FAST_EFFECTS } from "../../foundation/motion";
+import { EXIT_OVERLAY } from "../../foundation/motion";
+import { springPresetFrom } from "../../foundation/motion";
 import { RADIO_TOKENS, type RadioTokenContract } from "./tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
 import { useMaterialTheme } from "../../foundation/material-theme";
@@ -73,6 +74,7 @@ import {
   cornerRadius,
   hitSlopForTarget,
   spring,
+  springFrom,
   springTransition,
   typeStyleFrom,
   withAlpha,
@@ -201,12 +203,15 @@ function RadioGlyph(props: {
   hidden: boolean;
   tokens: ComponentTokenTree<RadioTokenContract>;
 }) {
+  // The reading scope of THIS glyph (a nested provider included), read at the
+  // animation setup so sys.motion.spring overrides reach the dot.
+  const md = useMaterialTheme();
   const dotScale = createAnimatedValue(props.selected ? 1 : 0);
   const dotOpacity = createAnimatedValue(props.selected ? 1 : 0);
   effect(() => {
     if (props.selected) {
-      dotScale.spring(1, SPRING_FAST_EFFECTS);
-      dotOpacity.spring(1, SPRING_FAST_EFFECTS);
+      dotScale.spring(1, springPresetFrom(md, "fastEffects"));
+      dotOpacity.spring(1, springPresetFrom(md, "fastEffects"));
     } else {
       dotScale.timing(0, EXIT_OVERLAY);
       dotOpacity.timing(0, EXIT_OVERLAY);
@@ -238,7 +243,7 @@ function RadioGlyph(props: {
           alignItems: "center",
           justifyContent: "center",
           transitionProperty: "borderColor",
-          ...springTransition(spring("defaultEffects")),
+          ...springTransition(springFrom(md, "defaultEffects")),
         }}
       >
         {/* The dot: androidx draws 12dp nominal − half the stroke =

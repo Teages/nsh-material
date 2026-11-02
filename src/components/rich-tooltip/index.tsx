@@ -157,6 +157,7 @@ import {
   View,
 } from "nsh";
 import { TooltipCaret, tooltipPillPlacement, type TooltipCaretPlacement } from "../tooltip";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import { createSpringFade } from "../../foundation/motion";
 import { createRipple } from "../../foundation/ripple";
 import { type ComponentTokenTree, useCompTokens } from "../../foundation/component-tokens";
@@ -455,7 +456,8 @@ const TEXT_ACTION_GAP = data.rich.supportingText.gapBelowWithAction as number;
 function RichTooltipPill(props: RichTooltipPillProps) {
   // The alpha axis of androidx's tooltip pair (their FastEffects — the
   // plain tooltip's citation applies here too; see createSpringFade).
-  const pill = createSpringFade("fastEffects");
+  const md = useMaterialTheme();
+  const pill = createSpringFade("fastEffects", md);
   /** The rich Tooltip's own component tokens (`md.comp.rich-tooltip.*` — the
    * `comp.richTooltip` namespace), bound to the nearest theme — so an
    * unregistered tooltip still resolves the defaults, and the caller reads the

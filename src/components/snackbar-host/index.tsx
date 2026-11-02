@@ -163,7 +163,7 @@ import {
 import { SNACKBAR_TOKENS, type SnackbarTokenContract } from "../snackbar/tokens";
 import {
   EXIT_OVERLAY,
-  SPRING_DEFAULT_SPATIAL,
+  springPresetFrom,
   SWIPE_DISMISS_DISTANCE,
   SWIPE_DISMISS_VELOCITY,
 } from "../../foundation/motion";
@@ -335,7 +335,7 @@ function SnackbarHostEntry(props: {
   // finger; RTL mirroring is not handled (header note).
   const panEnd = (e: import("nsh").PanEvent) => {
     if (reported) return;
-    const settle = () => x.spring(0, { ...SPRING_DEFAULT_SPATIAL, velocity: e.velocityX });
+    const settle = () => x.spring(0, { ...springPresetFrom(md, "defaultSpatial"), velocity: e.velocityX });
     if (e.cancelled) return settle();
     const at = e.valueX ?? 0;
     const dragged = rowWidth > 0 && Math.abs(at) > rowWidth * SWIPE_DISMISS_DISTANCE;

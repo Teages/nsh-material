@@ -5,26 +5,25 @@
  * redefine spring constants in a component.
  *
  * Sources:
- * - Springs: MD3 Expressive (May 2025) spring-based motion. The vendored
- *   MD3 motion reference
- *   (.agents/skills/material-3/references/md3-reference-hub/docs/styles/motion/)
- *   documents the two schemes (standard = utilitarian, expressive = bouncy)
- *   but no exact constants, so the values below are documented
- *   approximations of the Jetpack Compose expressive MotionScheme springs
- *   (dampingFraction × stiffness): damping is derived as
- *   `dampingFraction * 2 * sqrt(stiffness * mass)` with mass 1.
- * - Easings + durations: the same reference's §Easing and Duration tables
- *   (exact MD3 token values).
+ * - Springs: the pinned androidx tables — ExpressiveMotionTokens.kt (GM3's
+ *   default scheme) and StandardMotionTokens.kt — carried by
+ *   ./tokens/sys.json §motion.spring. The presets below are DERIVED from
+ *   that one source, never typed a second time; damping converts androidx's
+ *   damping FRACTION ζ to nsh's coefficient c = ζ·2·√(k·m) with mass 1.
+ * - Easings + durations: the vendored motion reference's §Easing and
+ *   Duration tables (exact MD3 token values).
  *
- * Usage (nsh `AnimatedValue.spring(to, options)`):
- *   x.spring(props.checked() ? 1 : 0, { ...SPRING_FAST_SPATIAL });
- * or composite:
- *   Animated.spring(x, { toValue: 1, ...SPRING_DEFAULT_SPATIAL });
+ * Usage inside a component (nsh `AnimatedValue.spring(to, options)`):
+ *   const md = useMaterialTheme();
+ *   x.spring(target, springPresetFrom(md, "fastSpatial"));
+ * so a `md.sys.motion.spring.*` override reaches the actual animation. The
+ * static SPRING_* presets are the baseline for code outside any scope.
  */
 
 import { Animated, createMotion } from "nsh";
 
-import { springConfig } from "./theme";
+import type { BaseTheme } from "./material-theme";
+import { springConfig, springConfigFrom } from "./theme";
 import motionTokens from "./tokens/motion.json";
 
 /** A spring without its target: spread it over a `toValue`. */
@@ -34,69 +33,46 @@ export type SpringPreset = Omit<
 >;
 
 /**
- * Fast spatial spring — small movements of elements on screen (pressed
- * states, thumb slides, chips snapping). Expressive scheme: dampingFraction
- * 0.9 (a slight overshoot) × stiffness 1400.
+ * The static baseline presets, derived from the ONE spring source
+ * (`tokens/sys.json` motion.spring, itself pinned to androidx
+ * ExpressiveMotionTokens.kt / StandardMotionTokens.kt). These are the values
+ * OUTSIDE every theme scope; a component that animates inside a scope reads
+ * [[springPresetFrom]] at its animation setup, so a `sys.motion.spring.*`
+ * override reaches the real spring. Never hardcode these numbers again.
  */
-export const SPRING_FAST_SPATIAL: SpringPreset = {
-  stiffness: 1400,
-  damping: 0.9 * 2 * Math.sqrt(1400), // ≈ 67.35
-  mass: 1,
-};
+export const SPRING_FAST_SPATIAL: SpringPreset = springConfig("fastSpatial");
+
+/** Default spatial spring — see [[SPRING_FAST_SPATIAL]] (expressive scheme). */
+export const SPRING_DEFAULT_SPATIAL: SpringPreset = springConfig("defaultSpatial");
+
+/** Slow spatial spring — see [[SPRING_FAST_SPATIAL]] (expressive scheme). */
+export const SPRING_SLOW_SPATIAL: SpringPreset = springConfig("slowSpatial");
+
+/** Fast effects spring — see [[SPRING_FAST_SPATIAL]] (effects are identical in
+ * both schemes). */
+export const SPRING_FAST_EFFECTS: SpringPreset = springConfig("fastEffects");
+
+/** Default effects spring — see [[SPRING_FAST_EFFECTS]]. */
+export const SPRING_DEFAULT_EFFECTS: SpringPreset = springConfig("defaultEffects");
+
+/** Slow effects spring — see [[SPRING_FAST_EFFECTS]]. */
+export const SPRING_SLOW_EFFECTS: SpringPreset = springConfig("slowEffects");
 
 /**
- * Default spatial spring — medium-sized transformations of elements on
- * screen (sheets, cards, container morphs). Expressive scheme:
- * dampingFraction 1.0 (critically damped) × stiffness 800.
+ * The nsh spring config for a token in the READING theme scope. Components
+ * call this inside their animation setup / event handlers (with the theme
+ * bound in their body) instead of spreading a static preset, so an app's
+ * `MaterialThemeProvider overrides.sys.motion.spring.<speed>.<kind>` changes
+ * the actual animation. The static `SPRING_*` constants remain the baseline
+ * for code outside any scope.
  */
-export const SPRING_DEFAULT_SPATIAL: SpringPreset = {
-  stiffness: 800,
-  damping: 1.0 * 2 * Math.sqrt(800), // ≈ 56.57
-  mass: 1,
-};
-
-/**
- * Slow spatial spring — large transformations of elements on screen
- * (full-screen transitions, big shape morphs). Expressive scheme:
- * dampingFraction 1.0 × stiffness 380.
- */
-export const SPRING_SLOW_SPATIAL: SpringPreset = {
-  stiffness: 380,
-  damping: 1.0 * 2 * Math.sqrt(380), // ≈ 38.99
-  mass: 1,
-};
-
-/**
- * Fast effects spring — opacity/icon/indicator effects that move briefly
- * (selection pops, badge appear). Standard scheme: dampingFraction 1.0 ×
- * stiffness 1400.
- */
-export const SPRING_FAST_EFFECTS: SpringPreset = {
-  stiffness: 1400,
-  damping: 1.0 * 2 * Math.sqrt(1400), // ≈ 74.83
-  mass: 1,
-};
-
-/**
- * Default effects spring — medium-sized opacity/icon/indicator effects
- * (checkbox check, ripple fade). Standard scheme: dampingFraction 1.0 ×
- * stiffness 800.
- */
-export const SPRING_DEFAULT_EFFECTS: SpringPreset = {
-  stiffness: 800,
-  damping: 1.0 * 2 * Math.sqrt(800), // ≈ 56.57
-  mass: 1,
-};
-
-/**
- * Slow effects spring — larger opacity/icon/indicator effects. Standard
- * scheme: dampingFraction 1.0 × stiffness 500.
- */
-export const SPRING_SLOW_EFFECTS: SpringPreset = {
-  stiffness: 500,
-  damping: 1.0 * 2 * Math.sqrt(500), // ≈ 44.72
-  mass: 1,
-};
+export function springPresetFrom(
+  md: BaseTheme,
+  name: import("./theme").SpringToken,
+  scheme: "expressive" | "standard" = "expressive",
+): SpringPreset {
+  return springConfigFrom(md, name, scheme);
+}
 
 /** The easing type nsh accepts for timings and transitions. */
 type Easing = import("nsh").Easing;
@@ -203,9 +179,12 @@ export const EXIT_OVERLAY = {
  * restart snap. fadeIn() is safe to call on every show; fadeOut()
  * resolves when the fade ends (await it before unmounting).
  */
-export function createSpringFade(token: "defaultEffects" | "fastEffects") {
+export function createSpringFade(
+  token: "defaultEffects" | "fastEffects",
+  md?: BaseTheme,
+) {
   const motion = createMotion({ initial: { opacity: 0 } });
-  const spec = springConfig(token);
+  const spec = md === undefined ? springConfig(token) : springConfigFrom(md, token);
   return {
     /** Style fragment binding the animated opacity — spread it on the
      * scrim View after its static styles. */
@@ -566,34 +545,24 @@ export interface MotionScheme {
   exit: typeof EXIT_OVERLAY;
 }
 
-/** Standard-scheme fast spatial — the expressive fast spring hardened to
- * critical damping (dampingFraction 1.0). It is the only overshooting
- * spring in the set (the default/slow spatial and all effects springs ship
- * critically damped), so it is the only spring the standard scheme needs
- * to change. STANDARD SCHEME ENGINEERING APPROXIMATION: typography §289-291
- * describes the two schemes only qualitatively ("standard (utilitarian)",
- * "expressive (bouncy)") and gives no per-scheme constants — the value
- * mirrors the Compose standard MotionScheme's no-bounce fast spring.
- */
-const SPRING_STANDARD_FAST_SPATIAL: SpringPreset = {
-  stiffness: 1400,
-  damping: 1.0 * 2 * Math.sqrt(1400), // ≈ 74.83
-  mass: 1,
-};
+/** The pinned standard-scheme springs (StandardMotionTokens.kt), read from
+ * the same data as the expressive scheme. */
+const STANDARD_SPATIAL = {
+  fast: springConfig("fastSpatial", "standard"),
+  default: springConfig("defaultSpatial", "standard"),
+  slow: springConfig("slowSpatial", "standard"),
+} as const;
 
 /**
  * A motion scheme by name (the MD3 motion reference ("Two schemes:
  * standard (utilitarian) and expressive (bouncy)"):
  *
  * - "expressive" — the scheme this module ships by default: the SPRING_*
- *   constants above unchanged (fast spatial overshoots at
- *   dampingFraction 0.9).
- * - "standard" — fully critically damped (dampingFraction ≈ 1.0), i.e. the
- *   harder, utilitarian feel: the fast spatial spring hardened to 1.0
- *   (STANDARD SCHEME ENGINEERING APPROXIMATION — see
- *   SPRING_STANDARD_FAST_SPATIAL), the rest already critically damped, and
- *   the effects springs reused as-is (they were derived from the standard
- *   scheme to begin with — see their doc comments).
+ *   constants above unchanged (fast spatial ζ0.6, default/slow spatial
+ *   ζ0.8 — the ExpressiveMotionTokens.kt table).
+ * - "standard" — the pinned StandardMotionTokens.kt springs: all spatial
+ *   rows at dampingFraction 0.9 (fast 1400, default 700, slow 300); the
+ *   effects rows are identical in both schemes.
  *
  * Both schemes share the §338 enter/exit pairings: the easing/duration
  * system (§297-335) is scheme-independent — the spring schemes and the
@@ -608,11 +577,7 @@ export function createMotionScheme(scheme: "standard" | "expressive"): MotionSch
   const enterExit = { enter: ENTER_OVERLAY, exit: EXIT_OVERLAY } as const;
   if (scheme === "standard") {
     return {
-      spatial: {
-        fast: SPRING_STANDARD_FAST_SPATIAL,
-        default: SPRING_DEFAULT_SPATIAL, // already critically damped
-        slow: SPRING_SLOW_SPATIAL, // already critically damped
-      },
+      spatial: STANDARD_SPATIAL,
       effects,
       ...enterExit,
     };

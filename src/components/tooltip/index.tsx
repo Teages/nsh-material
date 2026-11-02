@@ -116,6 +116,7 @@
 
 import type { Bounds, DimensionValue, JSX, ViewStyle } from "nsh";
 import { cleanup, effect, signal, Text, View } from "nsh";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import { createSpringFade } from "../../foundation/motion";
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
@@ -514,7 +515,8 @@ function TooltipPill(props: TooltipPillProps) {
   // The alpha axis of androidx's tooltip pair (their FastEffects — see
   // createSpringFade; their FastSpatial scale stays notApplied — the
   // JSON's notApplied row).
-  const pill = createSpringFade("fastEffects");
+  const md = useMaterialTheme();
+  const pill = createSpringFade("fastEffects", md);
   /** The plain Tooltip's own component tokens (`md.comp.plain-tooltip.*` —
    * the `comp.plainTooltip` namespace), bound to the nearest theme. The pill
    * reads the nodes where it paints them, so the definition is the one source
