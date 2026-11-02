@@ -1,7 +1,7 @@
 /**
  * Cross-family integration: the snackbar host's controlled queue and the
  * Escape-closes-only-the-top-overlay rule, through the shared library fixture
- * (moved from library.test.tsx).
+ * (moved from the former monolithic library.test.tsx).
  */
 
 import { expect, open, test } from "nsh/test";

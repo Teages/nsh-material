@@ -410,7 +410,7 @@ From the repo root (per `AGENTS.md`):
 
 ```sh
 nsh check          # type check (TypeScript 7 native compiler)
-tools/test-par.sh  # full headless suite in parallel (112 files, 1061 tests)
+tools/test-par.sh  # full headless suite in parallel (prints the totals)
                    # (`pnpm test` is the same runner; it gates on
                    #  tools/check-structure.mjs first)
 nsh test <file>    # one test file while iterating
@@ -462,9 +462,9 @@ src/components/<family>/         index.tsx (entry, re-exports ./tokens)
                                  tokens.json  the family's transcribed design data
 src/color/                       vendored material-color-utilities
 
-tests/components/<family>/<family>.test.tsx  per-family suite (src/ has no tests)
+tests/components/<family>/<family>*.test.tsx per-family suites (src/ has no tests)
 tests/foundation/<module>.test.tsx           foundation suites
-tests/library.test.tsx                       cross-family integration suite
+tests/library-*.test.tsx                     cross-family integration suites
 ```
 
 `node tools/check-structure.mjs` enforces it (family shape, barrel coverage,
@@ -474,15 +474,16 @@ direction, no family cycles, tests reading only their own token data);
 
 ### Test layout
 
-- `tests/components/<family>/<family>.test.tsx` — per-family suites (foundation
-  suites sit in `tests/foundation/`); each opens the matching
+- `tests/components/<family>/` — per-family suites (foundation suites sit in
+  `tests/foundation/`); each opens the matching
   `playground/fixtures/<name>.tsx` screen.
-- `tests/library.test.tsx` — cross-family integration suite (picker
-  boundaries, snackbar queue timing, overlay stacking, slider gestures);
-  opens `playground/fixtures/library.tsx`, drives controls via `fx-*` test
-  IDs (`app.press("id:fx-button")`, `app.type(...)`) and asserts the
-  controlled state echoed into caption texts. Independent of the catalog.
-- `playground/App.test.tsx` — the catalog shell tests: launch on the
+- `tests/library-*.test.tsx` — cross-family integration suites split by area
+  (picker boundaries, snackbar queue timing, overlay stacking, slider gestures,
+  keyboard/Escape routing); each opens `playground/fixtures/library.tsx`, drives
+  controls via `fx-*` test IDs (`app.press("id:fx-button")`, `app.type(...)`)
+  and asserts the controlled state echoed into caption texts. Independent of
+  the catalog.
+- `playground/app-*.test.tsx` — the catalog shell tests: launch on the
   Components index,
   group headings, page-level and example-level placeholder counts for
   missing/partial entries, push/back navigation, section switching (including
@@ -490,10 +491,9 @@ direction, no family cycles, tests reading only their own token data);
   from the registry, not hardcoded.
 - `playground/registry.test.ts` — pure registry/data invariants (unique ids,
   non-empty example checklists, derived status and coverage).
-- `playground/{actions,communication,containment,navigation,selection,styles,foundations}.test.tsx`
-  — per-section smoke tests that open every entry of the section and check
-  its demos and placeholders.
+- `playground/<section>-*.test.tsx` — per-section smoke tests that open every
+  entry of the section and check its demos and placeholders.
 
 Run all of them with `tools/test-par.sh` (alias `pnpm test`; parallel — bare
 `nsh test` runs every file serially), or one file at a time with
-`nsh test playground/App.test.tsx`.
+`nsh test playground/app-launch.test.tsx`.

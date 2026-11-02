@@ -1,6 +1,6 @@
 /**
  * Cross-family integration: keyboard navigation walk (tabs tablist) through
- * the shared library fixture (moved from library.test.tsx). The slider
+ * the shared library fixture (moved from the former monolithic library.test.tsx). The slider
  * keyboard walk lives with the slider suite.
  */
 

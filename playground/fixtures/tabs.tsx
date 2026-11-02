@@ -5,7 +5,7 @@
  * the leading-icon composition (androidx LeadingIconTab), badge slots, per-item
  * disabled and the interaction machinery.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/navigation-bar.tsx
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/navigation-bar.tsx
  * precedent): the headless API reads TEXT spans only, and the row's indicator,
  * divider, container and icons are Views/Canvas — every color assertion
  * therefore runs through resolver probes bound to the component's own

@@ -87,7 +87,7 @@
  * snaps to the hour / 5-minute marks, a drag to the nearest hour / nearest
  * minute (androidxDelta.tapVsDragQuantization). `valueFromPoint` /
  * `pointForValue` are exported pure functions and pinned independently by
- * ../tests/components/time-picker/time-picker.test.tsx, so the angle mapping is verifiable without
+ * tests/components/time-picker/, so the angle mapping is verifiable without
  * a rendered dial.
  *
  * The minutes rim (60 marks, every 5th enlarged) is a RENDERER DECISION:

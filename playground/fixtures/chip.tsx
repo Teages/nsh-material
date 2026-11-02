@@ -1,10 +1,10 @@
 /**
- * Test fixture for tests/components/chip/chip.test.tsx — mirrors playground/checkbox.tsx: the
+ * Test fixture for tests/components/chip/chip.test.tsx — mirrors playground/fixtures/checkbox.tsx: the
  * four chip token sets (assist / filter / input / suggestion) across selection,
  * elevation, disabled and delete states, plus the badge rows (dot / pill / cap /
  * visibility).
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/checkbox.tsx precedent): the
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/checkbox.tsx precedent): the
  * headless API reads TEXT spans only and does not surface container colors —
  * chip CONTAINERS, state layers and the Canvas icons are View/Canvas-drawn.
  * Color assertions therefore run through fixture probes bound to the component's

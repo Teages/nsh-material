@@ -13,7 +13,7 @@
  * plus the JSON data pins; the CDP probe is the visual cross-check
  *. The family has NO dedicated demo
  * fixture — the shared library.tsx hosts the pickers (the same nodes
- * library.test.tsx's 19 date/time boundary tests drive), so this file
+ * the library picker suites' boundary tests drive), so this file
  * pins what the REBUILD newly guarantees and never re-tests the boundary
  * behaviors (invalid values, rollover, min/max clamps, the range machine,
  * the draft/commit cycle). Enabled controls report BEFORE any disabled

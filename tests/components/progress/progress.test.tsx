@@ -10,7 +10,7 @@
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only and the indicators render none (they draw on Canvas), so
  * every color assertion runs through fixture probes bound to the
- * component's own token nodes (playground/progress.tsx) — they verify the
+ * component's own token nodes (playground/fixtures/progress.tsx) — they verify the
  * bound leaves' values and reactivity, NOT that the real nodes
  * visually update. Probes carry every resolved value as the probe text's
  * COLOR — the headless engine does not populate span backgroundColor

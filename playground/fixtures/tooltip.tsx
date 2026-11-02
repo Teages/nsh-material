@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/tooltip/tooltip.test.tsx — mirrors playground/snackbar.tsx: a
+ * Test fixture for tests/components/tooltip/tooltip.test.tsx — mirrors playground/fixtures/snackbar.tsx: a
  * screen exercising the rebuilt plain Tooltip (R11b md.comp.plain-tooltip) and
  * RichTooltip (md.comp.rich-tooltip) across their reveal paths (long press,
  * desktop hover), the transient timing (the hub/androidx 1500ms default, the
@@ -7,7 +7,7 @@
  * action-press / Escape dismissals, and the mid-show persistence flips), plus
  * probe Texts bound to the plain/rich tooltip token nodes.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/snackbar.tsx precedent): the
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/snackbar.tsx precedent): the
  * headless API reads TEXT spans only — the pills are Views — so every color
  * assertion runs through probes bound to the tooltip token nodes. Probes are
  * queried as `id:<probeID> >> text:<probeID>`
@@ -380,7 +380,7 @@ function TooltipDemoApp() {
 
         {/* The dynamic rich tooltip: BOTH `action` and `autoHideMs` read
             fixture signals, so the persistence policy flips mid-show
-            (the library.test.tsx fx-rt-dynamic contract). */}
+            (the tests/library-tooltip.test.tsx fx-rt-dynamic contract). */}
         <RichTooltip
           text="Dynamic tooltip"
           action={

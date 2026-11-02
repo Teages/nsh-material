@@ -1,9 +1,9 @@
 /**
- * Test fixture for tests/components/checkbox/checkbox.test.tsx — mirrors playground/fab-menu.tsx:
+ * Test fixture for tests/components/checkbox/checkbox.test.tsx — mirrors playground/fixtures/fab-menu.tsx:
  * a screen exercising the rebuilt checkbox across the tri-state selection, the
  * error set, the disabled rows and the interaction-dependent outline swap.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fab-menu.tsx precedent): the
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/fab-menu.tsx precedent): the
  * headless API reads TEXT spans only, and a Checkbox renders NO text at all
  * (Canvas icon + Views) — every color assertion therefore runs through resolver
  * probes bound to the component's own `checkboxColors` RESOLVER. That verifies

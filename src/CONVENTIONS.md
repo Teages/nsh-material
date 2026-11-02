@@ -313,9 +313,9 @@ src/
   color/              the vendored material-color-utilities port
 
 tests/                mirrors src/; no test file lives under src/
-  components/<family>/<family>.test.tsx  the family suite
+  components/<family>/<family>*.test.tsx the family suites
   foundation/<module>.test.tsx           foundation suites
-  library.test.tsx                       cross-family integration suite
+  library-*.test.tsx                     cross-family integration suites
 ```
 
 - `src/foundation/` — the layer beneath the components (L1–L3): `theme.ts`
@@ -381,7 +381,7 @@ tests/                mirrors src/; no test file lives under src/
   renders, registered or not.
 - `src/components/button/tokens.ts` — Button's `md.comp.button.*` definitions, transcribed
   from `tokens/button.json` (which stays the cited design-data source).
-- `tests/library.test.tsx` — the cross-family integration suite (picker
+- `tests/library-*.test.tsx` — the cross-family integration suites (picker
   boundaries, snackbar queue timing, overlay stacking, slider gestures);
   per-family suites mirror their components under `tests/components/`.
 - `playground/` — the catalog app (`App.tsx` → `shell.tsx`, `registry/`,

@@ -422,7 +422,7 @@ test("rounded strokes: checkmarkPath draws the check and the gravitated dash (dr
 
 test("rounded strokes: the Canvas mark mounts only on the rounded branch and the box still toggles", async () => {
   // Driven through the catalog app (the fixtures sit outside this task's
-  // file budget; playground/selection.test.tsx is the pattern): the entry
+  // file budget; playground/selection-honesty-a.test.tsx is the pattern): the entry
   // page renders every example panel at once. The mark branches carry
   // `-mark-icon` / `-mark-canvas` testIDs — Canvas marks render no text,
   // so structural presence IS the branch evidence here.

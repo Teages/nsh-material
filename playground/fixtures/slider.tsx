@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/slider/slider.test.tsx — mirrors playground/radio.tsx: a
+ * Test fixture for the tests/components/slider/ suites — mirrors playground/fixtures/radio.tsx: a
  * screen exercising the rebuilt Slider — drag/seek value cycles with change
  * COUNTERS, step-grid snapping (including the non-divisible-range top), range
  * mode with slot-crossing, disabled gating, the labeled value indicator, the
@@ -10,7 +10,7 @@
  * Scroll would otherwise win (slider.tsx header note) — horizontal rows stay
  * inside it.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/radio.tsx precedent): the
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/radio.tsx precedent): the
  * headless API reads TEXT spans only, and the slider's track, handle, stops and
  * gap segments are View-drawn — no span carries them — so color assertions run
  * through fixture probes bound to the component's own `sliderColors` RESOLVER

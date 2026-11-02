@@ -9,7 +9,7 @@
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only and the switch renders none (its glyphs are Canvas icons),
  * so every color assertion runs through fixture probes bound to the
- * component's own `switchColors` RESOLVER (playground/switch.tsx) — they
+ * component's own `switchColors` RESOLVER (playground/fixtures/switch.tsx) — they
  * verify the resolver's values and reactivity, NOT that the real nodes
  * visually update. Probes carry every resolved value as the probe text's
  * COLOR — the headless engine does not populate span

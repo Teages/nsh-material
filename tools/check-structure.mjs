@@ -6,9 +6,9 @@
 //
 // What it enforces:
 //   1. every `src/components/<family>/` has `index.tsx` (the family entry) and
-//      no tests (`tests/components/<family>/<family>.test.tsx` mirrors it);
+//      no tests (`tests/components/<family>/<family>*.test.tsx` mirrors it);
 //   2. a family with `tokens.ts` re-exports it from its `index.tsx`, its test
-//      files are named after the family (`<family>.test.tsx`), and a suite
+//      files are named after the family (`<family>.test.tsx` or `<family>-*`), and a suite
 //      never imports another family's `tokens.json`;
 //   3. `src/index.ts` exports every family folder exactly once, and every
 //      non-test module of `src/foundation/` exactly once;

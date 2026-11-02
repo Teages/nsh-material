@@ -1,12 +1,12 @@
 /**
- * Test fixture for tests/components/card/card.test.tsx — mirrors playground/radio.tsx: a
+ * Test fixture for tests/components/card/card.test.tsx — mirrors playground/fixtures/radio.tsx: a
  * screen exercising the rebuilt Card (pressable cards with press counters,
  * static cards, disabled cards) and Divider (full + inset rules), plus the
  * container/outline/state-layer/disabled color rules through the exported
  * card token nodes (card colours + state-layer composites) and the divider
  * token node.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/radio.tsx precedent): the
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/radio.tsx precedent): the
  * headless API reads TEXT spans only. The cards' containers, the divider rule
  * and all state layers are View-drawn — no span carries them — so color
  * assertions run through fixture probes bound to the component's own RESOLVERS

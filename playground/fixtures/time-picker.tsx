@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/time-picker/time-picker.test.tsx — the DIAL surface added in
+ * Test fixture for the tests/components/time-picker/ suites — the DIAL surface added in
  * wave 7 next to the input-mode pair the library already shipped.
  *
  * It mounts the real components only (no demo-local picker markup): a

@@ -65,7 +65,7 @@
  * Compatibility: the public API is a backward-compatible superset of the
  * pre-rebuild one (open/onDismiss/icon/headline/children/form/confirm/
  * dismiss/testID/class/style — playground/fixtures/library.tsx and
- * tests/library.test.tsx keep compiling; the
+ * the tests/library-*.test.tsx suites keep compiling; the
  * `<testID>`/-scrim/-confirm/-dismiss ids are unchanged). Additions:
  * `divider?: boolean`, `DialogAction.disabled?`, icon-name slots,
  * headline optional (the hub marks it optional), `-icon`/`-headline`/

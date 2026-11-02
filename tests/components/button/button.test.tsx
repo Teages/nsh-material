@@ -8,7 +8,7 @@
  * src/foundation/tokens/color.json — the test fails if either the data pipeline or the baseline color data
  * drifts.
  *
- * The icon-button cases open ../playground/icon-button.tsx. EVIDENCE
+ * The icon-button cases open ../playground/fixtures/icon-button.tsx. EVIDENCE
  * BOUNDARY (coordinator ruling): the headless API reads TEXT spans only
  * and an IconButton's content is a Canvas icon, so the color assertions
  * run through fixture probes bound to the component's own
@@ -39,8 +39,8 @@ import buttonData from "../../../src/components/button/tokens.json";
 import iconButtonData from "../../../src/components/button/icon-button.json";
 import { blend, cornerRadius, hitSlopForTarget, spring, springTransition, withAlpha } from "../../../src/foundation/theme";
 
-/** blend() is cross-checked against the CDP probe's live computed values
- * (tools/probe-button-style.mjs): hover rgb(115,94,171), pressed
+/** blend() is cross-checked against the live-DOM values a now-retired CDP
+ * style probe measured (git history): hover rgb(115,94,171), pressed
  * rgb(118,98,173) — keep these three in sync. */
 
 /** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to. */
@@ -279,7 +279,7 @@ test("toggle role: engagement follows optional selected across undefined (dedica
 // ─── IconButton (token-stack rebuild, R1a) ─────────────────────────────
 // Colors resolve through the component's own `iconButtonColors` (fixture
 // probes) because the headless API reads TEXT spans only; behavior runs
-// against the real IconButtons in ../playground/icon-button.tsx.
+// against the real IconButtons in ../playground/fixtures/icon-button.tsx.
 
 test("icon buttons: content colors follow md.comp.icon-button.* (unselected + selected)", async () => {
   const app = await open("../../../playground/fixtures/icon-button.tsx", { clock: {} });

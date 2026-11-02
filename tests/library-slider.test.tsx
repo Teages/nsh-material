@@ -20,7 +20,7 @@ import { expect, open, test } from "nsh/test";
 
 // --- Slider -----------------------------------------------------------------
 //
-// The family suite (tests/components/slider/slider.test.tsx) pins tap-seek, clamp-drag
+// The family suites (tests/components/slider/slider-{a,b}.test.tsx) pin tap-seek, clamp-drag
 // reporting, step-grid snapping on a divisible range, disabled gating and
 // range-crossing. What only THIS fixture has: a non-zero min with a step
 // grid that overruns the max, the gesture-claim direction rules, and the

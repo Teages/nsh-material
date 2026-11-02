@@ -1,6 +1,6 @@
 /**
  * Cross-family integration: the child-driven tri-state parent recompute
- * through the shared library fixture (moved from library.test.tsx).
+ * through the shared library fixture (moved from the former monolithic library.test.tsx).
  */
 
 import { expect, open, test } from "nsh/test";

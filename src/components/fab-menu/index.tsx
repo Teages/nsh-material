@@ -70,7 +70,7 @@
  * springs never resolve" hypothesis was reverted the same day: the R3a
  * item-text failures were fixture geometry — upward menus above the
  * first Scroll rows clip at the scroll content origin — fixed by a top
- * spacer in playground/fab-menu.tsx.]
+ * spacer in playground/fixtures/fab-menu.tsx.]
  *
  * ── Single press-feedback strategy (Button/Fab precedent) ────────────
  * The ANCHOR and EACH ROW are their own press hosts: Android draws the

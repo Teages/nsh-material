@@ -1,6 +1,6 @@
 /**
  * Test fixture for tests/components/search-view/search-view.test.tsx — mirrors
- * playground/search-bar.tsx: a screen exercising the rebuilt search view across
+ * playground/fixtures/search-bar.tsx: a screen exercising the rebuilt search view across
  * the full-screen (default) and docked layouts, the divided (baseline) style,
  * the hub's focused-search flow (an entry SearchBar whose focus opens the view),
  * the explicit trailing element replacing the default clear affordance, submit +
@@ -15,7 +15,7 @@
  * signal write exceeded the engine's 2000 ms JS budget and the whole commit was
  * discarded (the caption echoes never flipped; /tmp/r7h-e1..e3 logs: query state
  * and the divided header only shift the margin, the host is the driver). The
- * same press-open mount commits at the root host — library.test.tsx's
+ * same press-open mount commits at the root host — the library suite's
  * fx-searchview flows prove it green on the same engine. The in-flow rows keep
  * the captions + triggers; only the surface host moved, so every interactive
  * assertion is unchanged.

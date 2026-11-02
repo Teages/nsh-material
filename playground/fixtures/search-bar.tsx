@@ -1,6 +1,6 @@
 /**
  * Test fixture for tests/components/search-bar/search-bar.test.tsx — mirrors
- * playground/progress.tsx: a screen exercising the rebuilt search bar across the
+ * playground/fixtures/progress.tsx: a screen exercising the rebuilt search bar across the
  * contained (default) and divided styles, the leading/trailing/avatar slots, the
  * default clear affordance, submit and the focus report, plus the exported
  * search-bar token nodes (the hover fill is the real blend).

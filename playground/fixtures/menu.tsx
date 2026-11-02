@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/menu/menu.test.tsx — a screen exercising the rebuilt
+ * Test fixture for the tests/components/menu/ suites — a screen exercising the rebuilt
  * anchored dropdown across both align values, the item states (selected /
  * disabled), the trailing slots + divider anatomy, the dismissal paths
  * (outside-press catcher / Escape / item press) and probe Texts bound to
@@ -8,7 +8,7 @@
  * and the state layers draw on Views, unreadable by spanStyle). Lives in
  * playground/.
  *
- * HOSTING (SCROLL-CLIP rule; playground/fab-menu.tsx precedent): the anchored
+ * HOSTING (SCROLL-CLIP rule; playground/fixtures/fab-menu.tsx precedent): the anchored
  * menus ride the legacy API — a `relative` parent inside the Scroll — so they
  * cannot be root-hosted like the full-screen overlays; the demo keeps every
  * upward-opening panel (and its trigger) below ≥184dp of scroll content (the

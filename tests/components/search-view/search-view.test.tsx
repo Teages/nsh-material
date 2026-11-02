@@ -20,7 +20,7 @@
  * pure theme helpers) and ride the CDP runtime verification wave
  *. Color assertions run through fixture probes bound to
  * the component's own token tree
- * (./search-view/tokens.ts; playground/search-view.tsx): they verify the
+ * (src/components/search-view/tokens.ts; playground/fixtures/search-view.tsx): they verify the
  * resolver's values and reactivity, NOT the rendered visuals. Probes are
  * queried as `id:<probeID> >> text:<probeID>` (a bare top-level Text
  * testID registers no span range — only nested texts do). No ambiguous color getter in

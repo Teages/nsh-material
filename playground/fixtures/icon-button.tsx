@@ -1,6 +1,6 @@
 /**
  * Test fixture for the icon-button cases in tests/components/button/button.test.tsx — mirrors
- * playground/button.tsx.
+ * playground/fixtures/button.tsx.
  *
  * COLOR PROBES — EVIDENCE BOUNDARY (coordinator ruling): the probes call the
  * component's own `iconButtonColors` resolver, so they verify the RESOLVER's

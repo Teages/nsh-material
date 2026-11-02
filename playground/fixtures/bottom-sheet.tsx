@@ -8,7 +8,7 @@
  * unreadable by
  * spanStyle). Lives in playground/.
  *
- * ROOT-HOSTED MODAL (R7-h ruling; playground/navigation-drawer.tsx precedent):
+ * ROOT-HOSTED MODAL (R7-h ruling; playground/fixtures/navigation-drawer.tsx precedent):
  * the modal sheets mount as SIBLINGS of the Scroll, directly under the app root
  * — press-open mounts of deep-in-Scroll overlay subtrees have blown the engine's
  * JS budget before; the trigger buttons live in the Scroll, the surfaces live at
@@ -151,7 +151,7 @@ function BottomSheetDemoApp() {
       </Text>
 
       {/* The modal surface, root-hosted as a SIBLING of the Scroll
-          (playground/navigation-drawer.tsx precedent): the overlay positions
+          (playground/fixtures/navigation-drawer.tsx precedent): the overlay positions
           itself against the app root; the later sibling stacks over the
           Scroll while open. Content presses keep it open (the caller
           owns open — the counters bump, nothing dismisses). */}

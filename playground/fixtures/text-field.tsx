@@ -1,11 +1,11 @@
 /**
  * Test fixture for tests/components/text-field/text-field.test.tsx — mirrors
- * playground/checkbox.tsx: a screen exercising the rebuilt text field across
+ * playground/fixtures/checkbox.tsx: a screen exercising the rebuilt text field across
  * both variants, the full state matrix (rest/hover/focus, the three error
  * groups, disabled), the new prefix/suffix/counter/multiline/icon-name
  * capabilities and the exported `textFieldColors` resolver.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/checkbox.tsx precedent): the
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/checkbox.tsx precedent): the
  * headless API reads TEXT spans only — every color assertion runs through
  * resolver probes bound to the component's own `textFieldColors` RESOLVER and
  * the two component token trees (comp.filledTextField.* /

@@ -37,9 +37,8 @@
  * EXPANSION BOUNDARY: the press-expand machinery animates LAYOUT frames
  * (LayoutAnimation over flex weights) and the headless test API exposes
  * no bounds/layout reads, so the animated geometry itself is NOT
- * headlessly assertable — it is pinned by the CDP probe
- * (tools/probe-button-style.mjs §10, the restored quantitative 15%
- * assert). The expandOnPress group is exercised end-to-end (presses
+ * headlessly assertable — it was pinned by a now-retired CDP style probe
+ * (git history; §10 carried the quantitative 15% assert). The expandOnPress group is exercised end-to-end (presses
  * fire through the machinery and report), and the weight model the
  * machinery consumes is pinned through the exported `segmentGrow`
  * plus the JSON's widthMultiplier rows (the spec's 15%

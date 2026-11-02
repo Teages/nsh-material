@@ -28,7 +28,7 @@ const DARK = {
 };
 
 /** The ERROR text the rebuild renders while the visible pair is invalid —
- * the exact string library.test.tsx pins on the 12h face. */
+ * the exact string tests/library-time-picker.test.tsx pins on the 12h face. */
 const ERROR_12H = "Enter a valid time: hour 1–12, minute 0–59.";
 
 /** Typed views over the JSON data (JSON values arrive widened to string;

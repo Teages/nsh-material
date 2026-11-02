@@ -1,5 +1,5 @@
 /**
- * Test fixture for tests/components/progress/progress.test.tsx — mirrors playground/switch.tsx: a
+ * Test fixture for tests/components/progress/progress.test.tsx — mirrors playground/fixtures/switch.tsx: a
  * screen exercising the rebuilt progress indicators across determinate values,
  * the indeterminate↔determinate mode flips, the wavy forms and the hub's `shape`
  * configuration, plus probes bound to the progress token nodes.
@@ -9,7 +9,7 @@
  * indicators read — that also proves the flip paths remount the internals (value
  * defined ↔ undefined) without error.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/switch.tsx precedent): the
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/switch.tsx precedent): the
  * headless API reads TEXT spans only and the indicators render none (they draw
  * on Canvas) — color assertions run through resolver probes bound to the
  * component's own token nodes, which verify those leaves' values and

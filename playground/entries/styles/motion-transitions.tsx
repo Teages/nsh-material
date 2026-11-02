@@ -5,7 +5,7 @@
  * - Top level (fade through): TRANSITION_FADE_THROUGH on one content tree.
  * - Forward and backward / Lateral: createPageTransition + sharedAxisX /
  *   lateralX, with the pane width measured by onLayout and the androidx
- *   0.2×width slide fraction (src/tokens/motion.json §sharedAxis).
+ *   0.2×width slide fraction (src/foundation/tokens/motion.json §sharedAxis).
  * - Container transform: ContainerTransform measures source/target frames
  *   with onLayout and maps the target rect onto the source rect.
  * - Enter and exit: createPresence plays TRANSITION_ENTER / TRANSITION_EXIT.

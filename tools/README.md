@@ -123,8 +123,9 @@ unverified. The report records that boundary explicitly.
 
 ## test-par.sh — parallel headless suite
 
-`test-par.sh` runs every `*.test.ts(x)` file in parallel workers (112 files,
-1061 tests, ~93s at 8 jobs on this machine) and fails if any file fails; logs land in
+`test-par.sh` runs every `*.test.ts(x)` file in parallel workers and fails if
+any file fails; it prints the file/test totals and wall time (currently ~90s at
+8 jobs on this machine). Logs land in
 `artifacts/test-par/` (never `.nsh/`: each `nsh test` refreshes that generated
 directory, so concurrent jobs would delete each other's logs). This is the
 repo's required full-suite gate (see AGENTS.md); use `nsh test <file>` /
@@ -132,9 +133,9 @@ repo's required full-suite gate (see AGENTS.md); use `nsh test <file>` /
 `nsh test`. `pnpm test` is the same runner; both paths gate on the layout
 check.
 
-Count a run by summing each per-file line with the `tests?` regex: 16 files
-run exactly ONE test (`✓ 1 test:`), so a plural-only `tests` regex undercounts
-by 16 (1042 instead of 1058). Logs land in `artifacts/test-par/`.
+Count a run by summing each per-file line with the `tests?` regex: some files
+run exactly ONE test (`✓ 1 test:`), so a plural-only `tests` regex undercounts.
+Logs land in `artifacts/test-par/`.
 
 ---
 

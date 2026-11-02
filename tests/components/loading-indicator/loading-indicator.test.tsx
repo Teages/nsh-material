@@ -15,7 +15,7 @@
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only and the loading indicator renders none (its morph is a
  * Canvas) — every color assertion runs through fixture probes bound to
- * the component's own token nodes (playground/loading-indicator.tsx); they
+ * the component's own token nodes (playground/fixtures/loading-indicator.tsx); they
  * verify the bound leaves' values and
  * reactivity, NOT that the real nodes visually update. Probes
  * carry every resolved value as the probe text's COLOR — the headless

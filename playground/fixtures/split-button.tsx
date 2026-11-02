@@ -1,10 +1,10 @@
 /**
  * Test fixture for tests/components/split-button/split-button.test.tsx — mirrors
- * playground/button.tsx: a screen exercising the rebuilt SplitButton across the
+ * playground/fixtures/button.tsx: a screen exercising the rebuilt SplitButton across the
  * hub's four color configurations, five sizes, the menu behavior, the
  * leading-icon contract and the disabled state.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/icon-button.tsx precedent):
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/icon-button.tsx precedent):
  * the headless API reads TEXT spans only. Color assertions run two ways — (a)
  * the action label span, which IS the real component's Text carrying the
  * resolved content color (queried on the real segment testIDs, e.g.

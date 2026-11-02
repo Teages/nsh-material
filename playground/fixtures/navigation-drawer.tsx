@@ -6,7 +6,7 @@
  * slots, plus probe Texts bound to navigationDrawerItemColors (icons and pills
  * draw on Canvas/Views, unreadable by spanStyle). Lives in playground/.
  *
- * ROOT-HOSTED MODAL (R7-h ruling; playground/search-view.tsx precedent): the
+ * ROOT-HOSTED MODAL (R7-h ruling; playground/fixtures/search-view.tsx precedent): the
  * modal drawer mounts as a SIBLING of the Scroll, directly under the app root —
  * press-open mounts of deep-in-Scroll overlay subtrees have blown the engine's
  * JS budget before; the trigger button lives in the Scroll, the surface lives at
@@ -197,7 +197,7 @@ function NavigationDrawerDemoApp() {
       </Text>
 
       {/* The modal surface, root-hosted as a SIBLING of the Scroll
-          (playground/search-view.tsx precedent): the overlay positions itself
+          (playground/fixtures/search-view.tsx precedent): the overlay positions itself
           against the app root; the later sibling stacks over the Scroll
           while open. Item presses keep it open (the caller owns open —
           onDismiss is the ONLY close path here besides the toggle). */}

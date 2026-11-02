@@ -17,7 +17,7 @@
  * JSON's non-color columns (+ the pure theme helpers) and ride the CDP
  * runtime verification wave. Color assertions run through
  * fixture probes bound to the component's own search-bar token nodes
- * and token tree (./search-bar/tokens.ts; playground/search-bar.tsx):
+ * and token tree (src/components/search-bar/tokens.ts; playground/fixtures/search-bar.tsx):
  * they verify the bound leaves' values and reactivity, NOT the rendered
  * visuals. Probes are queried as `id:<probeID> >> text:<probeID>` (a bare
  * top-level Text testID registers no span range — only nested texts do).

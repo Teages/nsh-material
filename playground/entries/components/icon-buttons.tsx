@@ -2,7 +2,7 @@
  * Icon buttons — catalog entry.
  *
  * Every example has a demo: the four emphasis variants plus the
- * component-owned "Tinted" (see `src/tokens/icon-button.json`
+ * component-owned "Tinted" (see `src/components/button/icon-button.json`
  * variant.tinted.sourceNote — no hub or androidx token set exists), the
  * four-style toggle set, the three hub width configurations and all five
  * hub sizes (the `IconButton` size/width props landed with the

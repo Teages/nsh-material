@@ -1,6 +1,6 @@
 /**
  * Cross-family integration: DateRangePicker boundary state machine through
- * the shared library fixture (moved from library.test.tsx).
+ * the shared library fixture (moved from the former monolithic library.test.tsx).
  */
 
 import { expect, open, test } from "nsh/test";

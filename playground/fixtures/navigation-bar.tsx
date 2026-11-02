@@ -6,7 +6,7 @@
  * (iconPosition "start") bar on the centered arrangement and its resolver
  * probes.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/checkbox.tsx precedent): the
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/checkbox.tsx precedent): the
  * headless API reads TEXT spans only, and the bar's pill, container and icons
  * are Views/Canvas — every color assertion therefore runs through resolver
  * probes bound to the component's own `navigationBarItemColors` RESOLVER. That

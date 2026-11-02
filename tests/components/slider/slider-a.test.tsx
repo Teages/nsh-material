@@ -20,7 +20,7 @@
  * own — track segments, handle bars, stops and gaps are View-drawn; the
  * value indicator mounts only while a drag is in flight — so every
  * color assertion runs through fixture probes bound to the component's
- * own `sliderColors` RESOLVER (playground/slider.tsx): they verify the
+ * own `sliderColors` RESOLVER (playground/fixtures/slider.tsx): they verify the
  * resolver's values and reactivity, NOT the rendered visuals.
  * The centered/vertical TRACK TOPOLOGIES (center-anchored fill, segment
  * gaps, end stops, the transposed layout) stay View-drawn — asserted by

@@ -1,10 +1,10 @@
 /**
- * Test fixture for tests/components/radio/radio.test.tsx — mirrors playground/fab-menu.tsx: a
+ * Test fixture for tests/components/radio/radio.test.tsx — mirrors playground/fixtures/fab-menu.tsx: a
  * screen exercising the rebuilt Radio + RadioGroup — selection cycles (incl. the
  * no-deselect re-press rule), per-option disabled gating, bare-radio presses,
  * the icon/state-layer/label color rules and the real label spans.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fab-menu.tsx precedent): the
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/fab-menu.tsx precedent): the
  * headless API reads TEXT spans only. The group rows' LABELS are the real
  * component's Texts (the adjacent-label color, queried on the real testIDs), but
  * the glyph (ring/dot/state layer) is drawn by Views no span carries — color

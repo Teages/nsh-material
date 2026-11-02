@@ -1,6 +1,6 @@
 /**
- * Test fixture for tests/components/snackbar/snackbar.test.tsx — mirrors
- * playground/navigation-drawer.tsx: a screen exercising the rebuilt Snackbar
+ * Test fixture for the tests/components/snackbar/ suites — mirrors
+ * playground/fixtures/navigation-drawer.tsx: a screen exercising the rebuilt Snackbar
  * across its dismissal paths (action, timer, Escape, close affordance), the
  * duration semantics (numeric / "short" / "indefinite" presets; "long" is pinned
  * at the resolver level — 10 s won't fit a test), and the SnackbarHost's
@@ -8,7 +8,7 @@
  * that auto-completes, a close-affordance entry), plus probe Texts bound to
  * snackbarColors.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/checkbox.tsx precedent): the
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/checkbox.tsx precedent): the
  * headless API reads TEXT spans only — the pill (View), the message (a themed
  * span) and the close icon (Canvas) expose no container colors — so every color
  * assertion runs through resolver probes bound to snackbarColors() over the

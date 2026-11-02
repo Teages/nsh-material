@@ -1,10 +1,10 @@
 /**
- * Test fixture for tests/components/switch/switch.test.tsx — mirrors playground/fab-menu.tsx: a
+ * Test fixture for tests/components/switch/switch.test.tsx — mirrors playground/fixtures/fab-menu.tsx: a
  * screen exercising the rebuilt Switch across the checked/unchecked/disabled
  * states, the icons configuration, the toggle gating and the exported
  * switchColors resolver.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/fab-menu.tsx precedent): the
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/fab-menu.tsx precedent): the
  * headless API reads TEXT spans only and the switch renders none (its glyphs are
  * Canvas icons) — color assertions run through resolver probes bound to the
  * component's own `switchColors`, which verify the RESOLVER's values and

@@ -1,5 +1,5 @@
 /**
- * Fixture for the Wave 5 menu gaps (tests/components/menu/menu.test.tsx): the cascading
+ * Fixture for the menu gaps (tests/components/menu/): the cascading
  * submenu (including a nested chain and the row/submenu onLayout frames),
  * a scrollable menu, the exposed dropdown, the editable autocomplete and
  * the multi-autocomplete. Hosted inside a Scroll with the 200dp top spacer

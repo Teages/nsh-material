@@ -9,8 +9,9 @@ This is an **nsh** app: a native application written in TypeScript/TSX, built an
 - **Entry point:** the app lives in `playground/` — its entry `playground/App.tsx` calls `mount(App)`; the root `App.tsx` is only a forwarding stub (the nsh toolchain resolves the entry next to the root `nsh.json`, so it must stay).
 - **Manifest:** `nsh.json` — app name, id (`com.example.nshmd3e`), version, build number.
 - **Tests:** `*.test.tsx` / `*.test.ts` files importing from `nsh/test`, all
-  under `tests/`, which mirrors `src/` (`tests/components/<family>/<family>.test.tsx`,
-  `tests/foundation/<module>.test.tsx`, `tests/library.test.tsx`). `src/` holds
+  under `tests/`, which mirrors `src/` (`tests/components/<family>/` with suites
+  named `<family>.test.tsx` or `<family>-*.test.tsx`, `tests/foundation/<module>.test.tsx`,
+  and the cross-family `tests/library-*.test.tsx` suites). `src/` holds
   no tests; `node tools/check-structure.mjs` enforces the mirror.
 - **Library layout:** `src/index.ts` is the only public entry — code outside
   `src/` imports from it, never from a component file (tests are the one
@@ -29,8 +30,8 @@ The app has **no runtime npm dependencies**: imports like `nsh` and `nsh/test` r
 pnpm lint           # ESLint (antfu config); `pnpm lint:fix` to autofix
 pnpm install        # repo tooling only; `nsh` itself needs no node_modules
 nsh check           # type check (TypeScript 7 native compiler, downloaded on first use)
-pnpm test           # tools/test-par.sh: the parallel headless runner (~92s at 8 jobs,
-                    # 112 files, 1061 tests)
+pnpm test           # tools/test-par.sh: the parallel headless runner (~92s at 8 jobs;
+                    # it prints the file/test totals and wall time)
 nsh test <file>     # run one test file while iterating; --filter NAME narrows to named tests
 nsh dev             # run with hot reload on this system's native host
 nsh build           # bundle and compile to QuickJS bytecode
@@ -58,12 +59,12 @@ engine's 2s settle-per-step; follow that pattern in new tests.
 - **Safe areas:** respect insets with `pt-[env(safe-area-inset-top)]` etc. at the root view.
 - **Tests:** use `open("./App.tsx")` from `nsh/test`, then `app.texts()`, `app.press(label)` to drive the UI headlessly. Component fixtures live in `playground/fixtures/<name>.tsx` (no `.demo` suffix); a family test
 opens them relative to its folder (`tests/components/<family>/` is 3 levels deep, so
-`../../../playground/…`; `tests/foundation/` is 2 levels deep, so `../../playground/…`). The library-wide integration fixture is `playground/fixtures/library.tsx`, opened by `tests/library.test.tsx` and the time-picker suite. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` and `playground/fixtures/nsh.json` exist beside it; all three manifests carry **identity only** (`name/id/version/build`, held by `playground/manifests.test.ts`), while the design tokens live in `src/foundation/tokens/*.json`. Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests mirror it under `tests/`.
+`../../../playground/…`; `tests/foundation/` is 2 levels deep, so `../../playground/…`). The library-wide integration fixture is `playground/fixtures/library.tsx`, opened by the `tests/library-*.test.tsx` suites and the time-picker suite. The bundler reads the manifest next to the opened entry, so `playground/nsh.json` and `playground/fixtures/nsh.json` exist beside it; all three manifests carry **identity only** (`name/id/version/build`, held by `playground/manifests.test.ts`), while the design tokens live in `src/foundation/tokens/*.json`. Catalog app tests live beside the app (`playground/*.test.tsx`); the component library's tests mirror it under `tests/`.
 
 ## Git
 
 - Commits: short imperative subject line, no trailing period.
-- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds only the current gates (`check-structure.mjs`, `test-par.sh`, `catalog-visual.mjs`, `probe-buttons-a11y.mjs`); retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
+- `.nsh/`, `target/`, `.zcode/` and `artifacts/` stay out of version control. `artifacts/` is on-demand visual evidence (`node tools/catalog-visual.mjs`); the conformance baseline is the pinned Google spec (`.agents/skills/material-3/`) plus the headless suite, not committed screenshots. `tools/` holds the current gates (`check-structure.mjs`, `test-par.sh`) and the on-demand live checks (`catalog-visual.mjs`, `probe-buttons-a11y.mjs`, `typeface-motion-probe.mjs`); retired per-milestone probes survive only in git history, and their durable CDP lessons are summarised in `tools/README.md`.
 - Bump `version` / `build` in `nsh.json` only when asked.
 - Commit at each verified refactor milestone (user directive 2026-10-31):
   the coordinating agent owns architecture and designates ONE worker-fast

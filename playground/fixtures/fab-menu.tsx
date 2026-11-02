@@ -1,10 +1,10 @@
 /**
  * Test fixture for the fab-menu suites (fab-menu-pins / -colors / -interactions)
- * — mirrors playground/split-button.tsx: a screen exercising the rebuilt FAB
+ * — mirrors playground/fixtures/split-button.tsx: a screen exercising the rebuilt FAB
  * menu across the color configurations, the anchor transform, the staggered
  * items, the disabled gating and the icon contract.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/split-button.tsx precedent):
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/split-button.tsx precedent):
  * the headless API reads TEXT spans (plus onLayout frames) only. Color
  * assertions run two ways — (a) real component Text spans (an extended anchor's
  * label and each item's label carry the resolved + per-state content colors),

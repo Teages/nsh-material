@@ -24,7 +24,7 @@
  * they are md.comp.snackbar.* definitions in ./tokens.ts, pinned by
  * shape (paths + default form) and resolved through the fixture's own
  * useCompTokens binding; behavior runs on the real components in
- * ./playground/snackbar.tsx (surfaces root-hosted per the R7-h ruling).
+ * ./playground/fixtures/snackbar.tsx (surfaces root-hosted per the R7-h ruling).
  */
 
 import { expect, open, test } from "nsh/test";

@@ -15,7 +15,7 @@ The repo root's `App.tsx` is only a forwarding stub: the nsh toolchain
 resolves the app entry next to the root `nsh.json` (`nsh test` walks up
 from a test file to the nearest `nsh.json`/`App.tsx`), so it must stay
 there. The catalog app tests live beside the app (`playground/*.test.tsx`);
-the component library's tests stay in `src`.
+the component library's tests stay in `tests/`.
 
 ## Component fixtures
 
@@ -25,9 +25,9 @@ one or more `*.test.tsx` files open with
 relative to the test file; foundation tests sit one level shallower). They
 are not routes; the catalog has its own demo panels in `entries/`. Two
 fixtures are library-wide rather than per-family: `library.tsx` mounts the
-whole interactive library (opened by `tests/library.test.tsx` and the
-time-picker suite), and `button-role.tsx` exercises the Button toggle-role
-regression (opened by `src/components/button/button.test.tsx`).
+whole interactive library (opened by the `tests/library-*.test.tsx` suites
+and the time-picker suite), and `button-role.tsx` exercises the Button
+toggle-role regression (opened by `tests/components/button/button.test.tsx`).
 
 ## Why fixtures/ has its own nsh.json
 

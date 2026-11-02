@@ -5,7 +5,7 @@
  * disabled treatments, the segmented variant, the interaction machinery and
  * the expand group / long-press selection mode / swipe-to-dismiss rows.
  *
- * EVIDENCE BOUNDARY (coordinator ruling; playground/navigation-bar.tsx
+ * EVIDENCE BOUNDARY (coordinator ruling; playground/fixtures/navigation-bar.tsx
  * precedent): the headless API reads TEXT spans only, and the rows' containers,
  * state layers and icons are Views/Canvas — every color assertion therefore runs
  * through resolver probes bound to the component's own `listItemColors`
