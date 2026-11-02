@@ -93,11 +93,15 @@
  *   caret never shows while disabled).
  * - The filled set has no `error.container` row and the outlined set has no
  *   container color at all — the enabled fill/transparent container carries.
- * - The outlined set publishes NO state-layer rows; `stateLayer` is null.
+ * - The outlined set publishes NO state-layer rows; `stateLayer` is null. Its
+ *   `focus.indicator.outline.*` rows are deprecated in favour of the focus
+ *   outline rows, which ARE the applied 3dp focus ring (`focus.outline.width`).
  * - `focus.activeIndicator.thickness` references
  *   `md.sys.state.focus-indicator.thickness`, which is `null` in the pinned
  *   sys snapshot; the explicit `focus.activeIndicator.height` row (2dp) is
- *   what the renderer draws. Recorded in notExposed.focusIndicatorThickness.
+ *   what the renderer draws. The leaf IS read: a theme assignment (sys row or
+ *   the leaf) wins over the height row, so the null default is a value, not a
+ *   dead path (recorded in notExposed.focusIndicatorThickness).
  *
  * ## Leaf contracts
  *

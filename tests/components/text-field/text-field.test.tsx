@@ -26,11 +26,19 @@
 import { expect, open, test } from "nsh/test";
 
 import { STATE_LAYER_OPACITY, hitSlopForTarget } from "../../../src/foundation/theme";
-import { connectedCornerRadii, notchGeometry } from "../../../src/components/text-field/index";
+import {
+  connectedCornerRadii,
+  notchGeometry,
+  textFieldColors,
+} from "../../../src/components/text-field/index";
 import {
   FILLED_TEXT_FIELD_TOKENS,
+  FILLED_TEXT_FIELD_TOKEN_NAME,
   OUTLINED_TEXT_FIELD_TOKENS,
+  OUTLINED_TEXT_FIELD_TOKEN_NAME,
 } from "../../../src/components/text-field/tokens";
+import { componentTokenTree } from "../../../src/foundation/component-tokens";
+import type { ThemeOverrides, ThemeScopeNode } from "../../../src/foundation/theme-scope";
 import data from "../../../src/components/text-field/tokens.json";
 
 /** baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -584,4 +592,48 @@ test("override: label and supporting typography/color rows reach the REAL Text s
   // The probes read both trees in the overriding scope.
   expect(app.texts()).toContain("19");
   expect(app.texts()).toContain("21");
+});
+
+/* ─── the focused indicator thickness (focus.activeIndicator.thickness) ─── */
+
+/* The row references `md.sys.state.focusIndicator.thickness`, which is `null`
+ * in both pinned snapshots: the 2dp `focus.activeIndicator.height` row is what
+ * the field draws, and NO number is invented. That default must not be
+ * mistaken for "the override path is dead": an explicit theme assignment wins,
+ * because the renderer reads the row and only falls back when it is null. */
+test("the focused indicator thickness: an explicit theme assignment wins over the 2dp height row", () => {
+  const scope = (overrides: ThemeOverrides): ThemeScopeNode => ({
+    scheme: () => null,
+    overrides: () => overrides,
+    reset: () => false,
+    parent: null,
+  });
+  const tokens = (overrides: ThemeOverrides | null) => ({
+    filled: componentTokenTree(
+      FILLED_TEXT_FIELD_TOKENS,
+      overrides === null ? null : scope(overrides),
+      FILLED_TEXT_FIELD_TOKEN_NAME,
+    ),
+    outlined: componentTokenTree(
+      OUTLINED_TEXT_FIELD_TOKENS,
+      overrides === null ? null : scope(overrides),
+      OUTLINED_TEXT_FIELD_TOKEN_NAME,
+    ),
+  });
+  const rest = tokens(null);
+  // Baseline: null sys thickness → the hub's explicit 2dp focus height.
+  expect(rest.filled.focus.activeIndicator.thickness()).toBe(null);
+  expect(textFieldColors("filled", { focused: true }, rest).indicatorHeight).toBe(2);
+  // An assigned sys row (the value a design-driven theme may publish) reaches
+  // the focused indicator…
+  const assigned = tokens({ sys: { state: { focusIndicator: { thickness: 4 } } } });
+  expect(textFieldColors("filled", { focused: true }, assigned).indicatorHeight).toBe(4);
+  // …and the component leaf itself is overridable the same way.
+  const leaf = tokens({
+    comp: { filledTextField: { focus: { activeIndicator: { thickness: 3 } } } },
+  });
+  expect(textFieldColors("filled", { focused: true }, leaf).indicatorHeight).toBe(3);
+  // The non-focused rows never take it (rest/hover stay the height row).
+  expect(textFieldColors("filled", {}, assigned).indicatorHeight).toBe(1);
+  expect(textFieldColors("filled", { hovered: true }, assigned).indicatorHeight).toBe(1);
 });

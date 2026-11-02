@@ -25,7 +25,12 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { SEARCH_BAR_TOKENS } from "../../../src/components/search-bar/tokens";
+import {
+  searchBarPlaceholderColor,
+  SEARCH_BAR_TOKENS,
+} from "../../../src/components/search-bar/tokens";
+import { componentTokenTree } from "../../../src/foundation/component-tokens";
+import type { ThemeOverrides, ThemeScopeNode } from "../../../src/foundation/theme-scope";
 import { cornerRadius, hitSlopForTarget, spring, springTransition, typeStyle } from "../../../src/foundation/theme";
 import data from "../../../src/components/search-bar/tokens.json";
 
@@ -349,9 +354,13 @@ test("data pins: every hub row is an addressable token leaf; the JSON keeps only
     (data.baseline as unknown as { actionTarget: { size: number } }).actionTarget.size,
   ).toBe(48);
 
-  // Published-but-unconsumed rows are recorded, not silently dropped.
-  const notExposed = data.notExposed as unknown as Record<string, { status: string }>;
-  expect(notExposed.stateSupportingText.status).toContain("unconsumed");
+  // Published-but-unconsumed rows are recorded, not silently dropped — and a
+  // row that GAINS a consumer leaves that list (the hover supporting-text row
+  // did; its pressed sibling cannot, the bar root takes no press).
+  const notExposed = data.notExposed as unknown as Record<string, { status: string; hoverSibling?: string }>;
+  expect(notExposed.pressedSupportingText.status).toContain("unconsumed");
+  expect(notExposed.pressedSupportingText.hoverSibling).toContain("consumed");
+  expect(Object.keys(notExposed)).not.toContain("stateSupportingText");
   expect(notExposed.supportingTextType.status).toContain("unconsumed");
 });
 
@@ -406,4 +415,43 @@ test("override: a container-height override reaches the REAL bar's layout under 
   // `comp.searchBar` (SEARCH_BAR_TOKEN_NAME) is the registration key — a
   // legacy `"search-bar"` string would leave this at 56.
   expect(app.texts()).toContain("72");
+});
+
+/* ─── the hint's hover row (searchBarPlaceholderColor) ─── */
+
+/* The hint IS the platform input's placeholder (a native slot no headless read
+ * can see), so the renderer's part — WHICH row the current pointer state picks
+ * — is pinned as a pure read: the same function the renderer calls, over a
+ * scope that overrides both rows to different colors. */
+test("the placeholder follows hover.supportingText.color while hovered, and supportingText.color at rest", () => {
+  const scope = (overrides: ThemeOverrides): ThemeScopeNode => ({
+    scheme: () => null,
+    overrides: () => overrides,
+    reset: () => false,
+    parent: null,
+  });
+  const tree = componentTokenTree(
+    SEARCH_BAR_TOKENS,
+    scope({
+      comp: {
+        searchBar: {
+          supportingText: { color: "#654321" },
+          hover: { supportingText: { color: "#123456" } },
+        },
+      },
+    }),
+    "searchBar",
+  );
+  // Rest → the enabled supporting-text row; hover → the hover row. Same values
+  // in the set (on-surface-variant), so only an override can tell them apart —
+  // which is exactly what this pins.
+  expect(searchBarPlaceholderColor(tree, false)).toBe("#654321");
+  expect(searchBarPlaceholderColor(tree, true)).toBe("#123456");
+  // The un-overridden baseline resolves both rows to the same role, so the
+  // default render is unchanged by the wiring.
+  const baseline = componentTokenTree(SEARCH_BAR_TOKENS, null, "searchBar");
+  expect(searchBarPlaceholderColor(baseline, true)).toBe(
+    searchBarPlaceholderColor(baseline, false),
+  );
+  expect(searchBarPlaceholderColor(baseline, false)).toBe(LIGHT.onSurfaceVariant.replace("ff", ""));
 });

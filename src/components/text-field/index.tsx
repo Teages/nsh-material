@@ -383,8 +383,10 @@ export interface TextFieldColors {
   /** The filled bottom indicator color (null for outlined). Consumed only
    * by the indicator View's `backgroundColor`. */
   indicator: AnimatedColor | null;
-  /** The hub's active-indicator.height: 1dp rest/hover/error(unfocused)/
-   * disabled, 2dp focused. */
+  /** The focused indicator's thickness: the hub's
+   * `focus.activeIndicator.thickness` (sys focus-indicator thickness) when a
+   * theme assigns it, else the hub's active-indicator.height (1dp
+   * rest/hover/error(unfocused)/disabled, 2dp focused). */
   indicatorHeight: number;
   /** The filled hover state-layer color (null on outlined — the hub
    * defines no outlined state-layer rows). Feeds
@@ -569,10 +571,16 @@ export function textFieldColors(
         : hovered
           ? t.hover.activeIndicator.color()
           : t.activeIndicator.color();
+  // md.comp.filled-text-field.focus.active-indicator.thickness is the hub's
+  // sys `focus-indicator.thickness` reference — `null` in both pinned
+  // snapshots, so the explicit 2dp height row is the default. A theme that
+  // ASSIGNS the sys row (or this leaf) is consumed here: an explicit override
+  // wins over the height row, and the unassigned null keeps the spec value
+  // (no invented number).
   const indicatorHeight = disabled
     ? t.disabled.activeIndicator.height()
     : focused
-      ? t.focus.activeIndicator.height()
+      ? (t.focus.activeIndicator.thickness() ?? t.focus.activeIndicator.height())
       : hovered
         ? t.hover.activeIndicator.height()
         : t.activeIndicator.height();

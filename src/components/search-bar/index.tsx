@@ -90,6 +90,7 @@ import {
   SEARCH_BAR_TOKEN_NAME,
   SEARCH_BAR_TOKENS,
   searchBarFocusIndicator,
+  searchBarPlaceholderColor,
   type SearchBarTokenContract,
 } from "./tokens";
 import {
@@ -277,6 +278,10 @@ export function SearchBar(props: SearchBarProps) {
   // The contained style's focus response: the 24↔12dp margin morph (the
   // divided baseline animates nothing).
   const focused = signal(false);
+  // Whether the pointer rests on the bar (the framework's hover edges — the
+  // same signal the bar's own `hoverStyle` layer rides): the PLACEHOLDER takes
+  // `hover.supportingText.color` while it does (see the placeholder read).
+  const hovered = signal(false);
   // The clear affordance's re-focus target (imperative node, the
   // time-picker/search-view ref precedent).
   let input: YNode | null = null;
@@ -384,6 +389,14 @@ export function SearchBar(props: SearchBarProps) {
           tokens.hover.stateLayer.opacity(),
         ),
       }}
+      // The hover EDGES (not the style) also re-color the placeholder: a live
+      // input has no per-state placeholder channel of its own, but the BAR
+      // does — `placeholderColor` is a style key, so the state read below
+      // picks `hover.supportingText.color` while the pointer rests here. The
+      // pressed row stays without a bar-level press (the root is not
+      // pressable; presses belong to the input) and is recorded as such.
+      onHoverIn={() => hovered.set(true)}
+      onHoverOut={() => hovered.set(false)}
     >
       {/* Leading icon: the non-functional search (or the caller's slot) in
           its 48dp target; the input sits iconLabelGap away. */}
@@ -428,7 +441,10 @@ export function SearchBar(props: SearchBarProps) {
             minWidth: 0,
             color: tokens.inputText.color(),
             // md.comp.search-bar.supporting-text.color.
-            placeholderColor: tokens.supportingText.color(),
+            // md.comp.search-bar.supporting-text.color at rest (the hint IS the
+            // supporting text — guidelines), `hover.supporting-text.color`
+            // while the pointer is on the bar (searchBarPlaceholderColor).
+            placeholderColor: searchBarPlaceholderColor(tokens, hovered()),
           },
         ]}
       />

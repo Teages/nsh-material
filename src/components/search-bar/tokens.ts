@@ -106,12 +106,12 @@
  *
  * ## Published but with no independent channel
  *
- * - `hover.supportingText.color` / `pressed.supportingText.color` repeat the
- *   enabled on-surface-variant row (androidx agrees: the hint never
- *   re-colors). A live input has no separate hover/pressed placeholder
- *   channel, so the two rows are published for completeness and consume to
- *   the same value as `supportingText.color` (recorded in ./tokens.json
- *   `notExposed.stateSupportingText`).
+ * - `pressed.supportingText.color` repeats the enabled on-surface-variant row
+ *   (androidx agrees: the hint never re-colors) and has NO consumer: the bar
+ *   root is not pressable (it hosts a live input), so no bar-level press can
+ *   pick a pressed row (./tokens.json `notExposed.pressedSupportingText`). The
+ *   HOVER sibling IS consumed — the bar's hover edges drive the placeholder's
+ *   `placeholderColor` through `searchBarPlaceholderColor`.
  * - `supportingText.{font,size,lineHeight,tracking,weight,type}` — the
  *   placeholder's typography. nsh's Input exposes `placeholderColor` only;
  *   the placeholder inherits the input's text style, so these columns are
@@ -389,6 +389,31 @@ export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
     },
   },
 };
+
+/**
+ * The hint's color for the bar's current POINTER state: the resting
+ * `supportingText.color` row, or `hover.supportingText.color` while the pointer
+ * rests on the bar. The hint is the platform input's placeholder — a native
+ * slot whose color no headless read can see — so this pure read is also the
+ * evidence channel for the row: the renderer's whole part is passing the
+ * current state in. The two rows carry the same value in the set
+ * (on-surface-variant; androidx's hint never re-colors), so nothing changes by
+ * default and a theme override of either row paints what it says.
+ *
+ * `pressed.supportingText.color` has NO consumer: the bar's root is not
+ * pressable (it hosts a live input, see ./tokens.json
+ * `notExposed.collapsedBarPress`), so there is no bar-level press whose state
+ * could pick that row.
+ */
+export function searchBarPlaceholderColor(
+  tokens: {
+    supportingText: { color: () => StaticColor };
+    hover: { supportingText: { color: () => StaticColor } };
+  },
+  hovered: boolean,
+): StaticColor {
+  return hovered ? tokens.hover.supportingText.color() : tokens.supportingText.color();
+}
 
 /** The hub's `focus.indicator.*` ring as an nsh OUTLINE. The thickness/offset
  * defaults are the unpublished sys gap (`null` → no ring, so the default
