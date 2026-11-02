@@ -437,7 +437,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   chip: /^comp\.(assistChip|filterChip|inputChip|suggestionChip)\./,
   dialog: /^comp\.dialog\./,
   "full-screen-dialog": /^comp\.fullScreenDialog\./,
-  "segmented-button": /^comp\.outlinedSegmentedButton\.(sm|md)\.container\.|^comp\.outlinedSegmentedButton\.(sm|md)\.withIcon\.icon\.|^comp\.outlinedSegmentedButton\.(outline|labelText|hover|focus|pressed|selected|unselected|disabled)\./,
+  "segmented-button": /^comp\.outlinedSegmentedButton\.(container|withIcon)\.|^comp\.outlinedSegmentedButton\.(outline|labelText|hover|focus|pressed|selected|unselected|disabled)\./,
   "date-range-picker": /^comp\.dateRangePicker\.(date\.|rangeSelection\.|weekdays\.)/,
   "scroll-field": /^comp\.scrollField\./,
   scrollbar: /^comp\.scrollbar\./,

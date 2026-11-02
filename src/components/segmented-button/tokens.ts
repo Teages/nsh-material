@@ -17,8 +17,8 @@
  *
  * ## Rows (the hub's table)
  *
- *   md.comp.outlinedSegmentedButton.sm.container.{height,shape}
- *   md.comp.outlinedSegmentedButton.sm.withIcon.icon.size
+ *   md.comp.outlinedSegmentedButton.container.{height,shape}
+ *   md.comp.outlinedSegmentedButton.withIcon.icon.size
  *   md.comp.outlinedSegmentedButton.outline.{color,width}
  *   md.comp.outlinedSegmentedButton.labelText.{font,size,lineHeight,tracking,weight,type}
  *   md.comp.outlinedSegmentedButton.<selected|unselected>.{container,labelText,icon}.color
@@ -31,9 +31,9 @@
  *   md.comp.outlinedSegmentedButton.disabled.icon.{color,opacity}
  *   md.comp.outlinedSegmentedButton.disabled.container.color   (androidx extension)
  *
- * The size rows follow the Button pilot's shape: the hub publishes a single
- * container height (40dp), which is the `sm` row and the API's only size.
- * `container.shape` is the hub's
+ * The geometry follows the Button pilot's shape: the hub publishes a single
+ * container height (40dp), published at the ROOT `container` row (there is no
+ * size ladder). `container.shape` is the hub's
  * `md.sys.shape.corner.full` resolved against the row's own height (full is
  * container-relative — `md.sys.shape.corner` has no numeric `full` entry, so
  * the row derives half of its container height rather than fabricating a
@@ -118,17 +118,6 @@ const DISABLED_CONTENT_OPACITY = 0.38;
 /** The disabled outline opacity (0.12). */
 const DISABLED_OUTLINE_OPACITY = 0.12;
 
-/** One size row's PUBLIC contract (the hub's LENGTH / SHAPE columns). */
-export interface SegmentedButtonSizeTokenContract {
-  readonly container: {
-    readonly height: number;
-    /** The hub's `md.sys.shape.corner.full` resolved against this row's own
-     * container height (full is container-relative; see the header). */
-    readonly shape: number;
-  };
-  readonly withIcon: { readonly icon: { readonly size: number } };
-}
-
 /** One interaction row (`hovered` / `focused` / `pressed`): the state layer's
  * color plus the label/icon colors of that state. */
 export interface SegmentedButtonInteractionTokenContract {
@@ -167,7 +156,13 @@ export interface SegmentedButtonDisabledTokenContract {
  * app's `md.comp.outlinedSegmentedButton.*` and its overrides. Never derived
  * from `typeof SEGMENTED_BUTTON_TOKENS`. */
 export interface SegmentedButtonTokenContract {
-  readonly sm: SegmentedButtonSizeTokenContract;
+  readonly container: {
+    readonly height: number;
+    /** The hub's `md.sys.shape.corner.full` resolved against the container
+     * height (full is container-relative; see the header). */
+    readonly shape: number;
+  };
+  readonly withIcon: { readonly icon: { readonly size: number } };
   readonly outline: { readonly color: AnimatedColor; readonly width: number };
   /** The hub's five TYPOGRAPHY columns plus the aggregate they define. */
   readonly labelText: {
@@ -241,31 +236,17 @@ function stateRow(roles: {
   };
 }
 
-/** One size row: the hub's container height + the corner-full resolution + the
- * with-icon size. */
-function sizeTokens(
-  height: number,
-  iconSize: number,
-): ComponentDefaults<SegmentedButtonSizeTokenContract> {
-  return {
-    container: {
-      height,
-      // full = half the container's smaller side; deriving from the row's own
-      // height keeps a height override flowing into the radius. `comp` is the
-      // WHOLE component tree, so the row is addressed by its `sm` key.
-      shape: derive((md, comp) => {
-        const rows = comp as unknown as { sm: { container: { height: () => number } } };
-        return rows.sm.container.height() / 2;
-      }),
-    },
-    withIcon: { icon: { size: iconSize } },
-  };
-}
-
 /** `md.comp.outlinedSegmentedButton.*` — the Segmented Button's token
  * definitions, CHECKED against the contract above. */
 export const SEGMENTED_BUTTON_TOKENS: ComponentDefaults<SegmentedButtonTokenContract> = {
-  sm: sizeTokens(40, 18),
+  container: {
+    height: 40,
+    // full = half the container's smaller side; deriving from the container's
+    // own height keeps a height override flowing into the radius.
+    shape: derive((md, comp) =>
+      (comp as unknown as { container: { height: () => number } }).container.height() / 2),
+  },
+  withIcon: { icon: { size: 18 } },
   outline: {
     color: colorRef("outline") as unknown as (md: BaseTheme) => TokenNode<AnimatedColor>,
     width: 1,

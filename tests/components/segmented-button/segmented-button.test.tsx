@@ -256,20 +256,21 @@ test("label typescale: segments render label-large (14/500) on the real spans", 
 });
 
 test("data: segmented-button.json keeps only the Measurements-table spaces; the hub length rows are tokens", () => {
-  const size = segData.size as unknown as Record<
-    string,
-    { leadingSpace: number; trailingSpace: number; iconLabelSpace: number }
-  >;
+  const spacing = segData.container as unknown as {
+    leadingSpace: number;
+    trailingSpace: number;
+    iconLabelSpace: number;
+  };
   // Hub Measurements + androidx ContentPadding: 12dp sides, 8dp between
   // elements. The height/shape/icon-size/typescale rows moved to the
   // component tokens (sm = the hub's only 40dp row).
-  expect(size.sm.leadingSpace).toBe(12);
-  expect(size.sm.trailingSpace).toBe(12);
-  expect(size.sm.iconLabelSpace).toBe(8);
+  expect(spacing.leadingSpace).toBe(12);
+  expect(spacing.trailingSpace).toBe(12);
+  expect(spacing.iconLabelSpace).toBe(8);
   // The COLOR tables and the hub LENGTH/SHAPE/TYPOGRAPHY rows are component
   // tokens now — the JSON carries spaces, behavior and motion only.
   expect("color" in segData).toBe(false);
-  expect("height" in size.sm).toBe(false);
+  expect("height" in spacing).toBe(false);
   // Behavior + provenance pins.
   expect(segData.behavior.minSegmentWidth).toBe(58);
   expect(segData.behavior.minTouchTarget).toBe(48);
@@ -305,9 +306,9 @@ test("token definitions: the spec rows are the override keys", () => {
   ]);
   // The hub's container/outline columns.
   for (const path of [
-    "comp.outlinedSegmentedButton.sm.container.height",
-    "comp.outlinedSegmentedButton.sm.container.shape",
-    "comp.outlinedSegmentedButton.sm.withIcon.icon.size",
+    "comp.outlinedSegmentedButton.container.height",
+    "comp.outlinedSegmentedButton.container.shape",
+    "comp.outlinedSegmentedButton.withIcon.icon.size",
     "comp.outlinedSegmentedButton.outline.color",
     "comp.outlinedSegmentedButton.outline.width",
   ]) {
@@ -356,8 +357,8 @@ test("token definitions: the spec rows are the override keys", () => {
   }
   // Leaf kinds: sizes/opacities are literals, colors are role references,
   // the type aggregate and the smoke shape are derivations.
-  expect(leafKinds["comp.outlinedSegmentedButton.sm.container.height"]).toBe("literal");
-  expect(leafKinds["comp.outlinedSegmentedButton.sm.container.shape"]).toBe("derive");
+  expect(leafKinds["comp.outlinedSegmentedButton.container.height"]).toBe("literal");
+  expect(leafKinds["comp.outlinedSegmentedButton.container.shape"]).toBe("derive");
   expect(leafKinds["comp.outlinedSegmentedButton.labelText.type"]).toBe("derive");
   expect(leafKinds["comp.outlinedSegmentedButton.labelText.size"]).toBe("reference");
   expect(leafKinds["comp.outlinedSegmentedButton.selected.container.color"]).toBe("reference");
@@ -374,19 +375,19 @@ test("token definitions: the spec rows are the override keys", () => {
   }
   // Values: the hub rows, field-wise.
   const def = SEGMENTED_BUTTON_TOKENS as unknown as Record<string, any>;
-  expect(def.sm.container.height).toBe(40);
-  expect(def.sm.withIcon.icon.size).toBe(18);
+  expect(def.container.height).toBe(40);
+  expect(def.withIcon.icon.size).toBe(18);
   expect(def.outline.width).toBe(1);
   expect(def.unselected.container.color).toBeNull();
   expect(def.disabled.labelText.opacity).toBe(0.38);
   expect(def.disabled.outline.opacity).toBe(0.12);
-  // The sm shape is the corner-full resolution (half the 40dp container).
+  // The shape is the corner-full resolution (half the 40dp container).
   const tokens: ComponentTokenTree<SegmentedButtonTokenContract> = componentTokenTree(
     SEGMENTED_BUTTON_TOKENS,
     null,
     "outlinedSegmentedButton",
   );
-  expect(tokens.sm.container.shape()).toBe(20);
+  expect(tokens.container.shape()).toBe(20);
   // The focus-indicator numeric rows are sys nulls (no fabricated ring).
   expect(tokens.focus.indicator.thickness()).toBeNull();
   expect(tokens.focus.indicator.outline.offset()).toBeNull();

@@ -156,7 +156,7 @@ interface SizeData {
   trailingSpace: number;
   iconLabelSpace: number;
 }
-const SIZE = data.size.sm as unknown as SizeData;
+const SIZE = data.container as unknown as SizeData;
 
 /** Android gets its pressed feedback from the native ripple (see the
  * header); other platforms render the ink. */
@@ -386,10 +386,8 @@ export function SegmentedButton(props: SegmentedButtonProps) {
   );
   const md = useMaterialTheme();
 
-  // The hub publishes ONE size row (40dp), exposed as `sm`; the JSON keeps
-  // only the Measurements-table spaces.
-  const sized = tokens.sm;
-  const metric = <T,>(read: (row: typeof tokens.sm) => T): T => read(sized);
+  // The hub publishes ONE container geometry (40dp) at the ROOT row; the JSON
+  // keeps only the Measurements-table spaces.
 
   /** The symmetric hitSlop would push a segment's touch target into its
    * neighbors (the group is connected), so the 48dp target is lifted
@@ -410,7 +408,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
           alignSelf: "flex-start",
           // Clips the end segments' ink at the pill's rounded corners.
           overflow: "hidden",
-          borderRadius: sized.container.shape(),
+          borderRadius: tokens.container.shape(),
           borderWidth: tokens.outline.width(),
           borderColor: groupOutlineColor(
             props.options.every((o) => o.disabled === true),
@@ -462,7 +460,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
               disabled={segDisabled()}
               accessibilityState={{ selected: segSelected() }}
               testID={props.testID ? `${props.testID}-${o().id}` : o().id}
-              hitSlop={verticalSlop(metric((row) => row.container.height()))}
+              hitSlop={verticalSlop(tokens.container.height())}
               onPress={() => {
                 if (segDisabled()) return;
                 const id = o().id;
@@ -510,7 +508,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
               }}
               style={[
                 {
-                  height: metric((row) => row.container.height()),
+                  height: tokens.container.height(),
                   paddingLeft: SIZE.leadingSpace,
                   paddingRight: SIZE.trailingSpace,
                   columnGap: SIZE.iconLabelSpace,
@@ -544,10 +542,10 @@ export function SegmentedButton(props: SegmentedButtonProps) {
               {IS_ANDROID ? null : ripple.ink(colors().pressed.color)}
               <SegmentLead
                 selected={segSelected()}
-                iconSize={metric((row) => row.withIcon.icon.size())}
+                iconSize={tokens.withIcon.icon.size()}
                 icon={renderIconSlot(
                   o().icon,
-                  metric((row) => row.withIcon.icon.size()),
+                  tokens.withIcon.icon.size(),
                   colors().icon,
                 )}
                 checkColor={colors().icon}
