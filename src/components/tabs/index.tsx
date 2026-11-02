@@ -19,9 +19,10 @@
  *   selected set — 64dp via the primary set's
  *   `withIconAndLabelText.container.height` when any tab carries a STACKED
  *   icon+label (the legacy build's fixed 64/48 heights are superseded). The
- *   `divider.{color,height}` row (outline-variant, 1dp) closes the row's
- *   bottom edge (a non-optional anatomy element the legacy build never drew),
- *   with the active indicator layered ON TOP of it (androidx placement).
+ *   standalone Divider component (`md.comp.divider.*`: outline-variant, 1dp)
+ *   closes the row's bottom edge (a non-optional anatomy element the legacy
+ *   build never drew), with the active indicator layered ON TOP of it
+ *   (androidx placement).
  * - Tabs: title-small labels on BOTH variants; 24dp icons. Primary
  *   active content = primary / inactive = on-surface-variant, darkening
  *   to on-surface under any interaction; secondary active = on-surface
@@ -129,6 +130,7 @@ import {
 import { Scroll, Text, View, platform } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
+import { Divider } from "../divider";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import type { TokenNode } from "../../foundation/material-theme";
@@ -356,8 +358,6 @@ export function tabColors(
   /** ANIMATED: the sliding bar's and the inline fallback's View
    * `backgroundColor` (its only consumers). */
   indicator: AnimatedColor;
-  /** ANIMATED: the closing divider View's `backgroundColor`. */
-  divider: AnimatedColor;
   /** The hover state-layer color for the state (full alpha) — what
    * hoverStyle blends over the surface container. STATIC: a `blend(...)`
    * input. */
@@ -460,9 +460,6 @@ export function tabColors(
     indicator: variant === "secondary"
       ? tokens.secondary.activeIndicator.color()
       : tokens.primary.activeIndicator.color(),
-    divider: variant === "secondary"
-      ? tokens.secondary.divider.color()
-      : tokens.primary.divider.color(),
     stateLayer: hoverColor,
     stateLayerOpacity: hoverOpacity,
     pressedLayer: pressedColor,
@@ -943,22 +940,9 @@ export function Tabs(props: TabsProps) {
       {/* The divider closes the row's bottom edge and travels with the
           scroll content; the bar below paints ON TOP of it (androidx
           placement: indicator "on top of the divider"). */}
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height:
-            variant() === "secondary"
-              ? tokens.secondary.divider.height()
-              : tokens.primary.divider.height(),
-          backgroundColor:
-            variant() === "secondary"
-              ? tokens.secondary.divider.color()
-              : tokens.primary.divider.color(),
-        }}
+      <Divider
+        testID={props.testID ? `${props.testID}-divider` : undefined}
+        style={{ position: "absolute", bottom: 0, left: 0, right: 0 }}
       />
       {/* The ONE sliding indicator (see the header for the motion and the
           fallback; geometry per variant in the JSON) — suppressed while a

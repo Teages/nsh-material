@@ -8,7 +8,7 @@
  * legacy primary), the per-state label/icon rows, the state-layer opacities,
  * the focus-indicator rows, selection behavior with an ENABLED positive
  * control before any disabled assertion (false-pass guard), the resolver
- * probes for the View/Canvas colors (indicator, divider, container, icons —
+ * probes for the View/Canvas colors (indicator, container, icons —
  * spanStyle cannot read those), light/dark re-resolution, the swapped pressed
  * pair, the disabled projection, the component-token definitions
  * (./tokens.ts) and the JSON measurement pins. Theme values asserted here come
@@ -131,10 +131,12 @@ test("secondary labels: on-surface active / on-surface-variant inactive (the spe
 test("resolver probes: the enabled rows resolve through the theme (light)", async () => {
   const app = await open("../../../playground/fixtures/tabs.tsx");
   const at = (id: string) => app.spanStyle(`id:${id} >> text:${id}`).color;
-  // active-indicator.color = primary (both sets); divider.color =
-  // outline-variant (the hub's standalone-divider redirect)
+  // active-indicator.color = primary (both sets); the closing divider is the
+  // standalone component (comp.divider), asserted in the divider suite.
   expect(at("probe-p-indicator")).toBe(LIGHT.primary);
-  expect(at("probe-divider")).toBe(LIGHT.outlineVariant);
+  // The closing rule is the real standalone Divider (md.comp.divider), not a
+  // tabs-local token: it mounts with the row.
+  expect(app.shows("id:tb-divider")).toBe(true);
   // with-icon: active primary / inactive on-surface-variant
   expect(at("probe-p-active-icon")).toBe(LIGHT.primary);
   expect(at("probe-p-inactive-icon")).toBe(LIGHT.onSurfaceVariant);
@@ -249,8 +251,8 @@ test("data pins: the JSON keeps only non-token measurements and the disabled pro
   expect(m.badgeInlineGap).toBe(4);
   expect(m.badgeStackedOverlap).toBe(6);
   expect(m.minTouchTarget).toBe(48);
-  // The hub TOKEN rows (container color/shape/height/elevation, divider
-  // color/height, indicator color/height/shape, icon size, label-text
+  // The hub TOKEN rows (container color/shape/height/elevation,
+  // indicator color/height/shape, icon size, label-text
   // columns) moved to ./tokens.ts — no duplicate numeric/color values here.
   const raw = tabData as unknown as Record<string, unknown>;
   expect("tab" in raw).toBe(false);
@@ -308,14 +310,16 @@ test("token definitions: the hub's 48 + 34 rows are the override keys", () => {
   const p = (path: string) => `comp.${TABS_TOKEN_NAMES.primary}.${path}`;
   const s = (path: string) => `comp.${TABS_TOKEN_NAMES.secondary}.${path}`;
 
-  // The hub's 48-row primary set, complete.
-  expect(primary.length).toBe(48);
-  // The secondary set transcribes 34 of 35 rows — `container.shadow-color` is
-  // ruled out library-wide (the md.sys shadow role is not modelled).
-  expect(secondary.length).toBe(34);
+  // The hub's 48-row primary set minus the two nested divider rows the hub
+  // redirects to the standalone component.
+  expect(primary.length).toBe(46);
+  // The secondary set transcribes 35 rows minus its two nested divider rows
+  // and `container.shadow-color` (ruled out library-wide: the tab's level0
+  // draws no shadow).
+  expect(secondary.length).toBe(32);
   expect(secondary).not.toContain(s("container.shadowColor"));
 
-  // Primary container / icon / divider / indicator / typography rows.
+  // Primary container / icon / indicator / typography rows.
   for (const path of [
     p("container.color"),
     p("container.shape"),
@@ -323,8 +327,6 @@ test("token definitions: the hub's 48 + 34 rows are the override keys", () => {
     p("container.elevation"),
     p("withIconAndLabelText.container.height"),
     p("withIcon.icon.size"),
-    p("divider.color"),
-    p("divider.height"),
     p("activeIndicator.color"),
     p("activeIndicator.height"),
     p("activeIndicator.shape"),
@@ -362,8 +364,6 @@ test("token definitions: the hub's 48 + 34 rows are the override keys", () => {
     s("withIcon.icon.size"),
     s("withIcon.active.icon.color"),
     s("withIcon.inactive.icon.color"),
-    s("divider.color"),
-    s("divider.height"),
     s("activeIndicator.color"),
     s("activeIndicator.height"),
     s("focus.indicator.color"),
@@ -391,7 +391,6 @@ test("token definitions: the hub's 48 + 34 rows are the override keys", () => {
   expect(kinds[p("withLabelText.labelText.size")]).toBe("reference");
   expect(kinds[p("active.hover.stateLayer.opacity")]).toBe("reference");
   expect(kinds[p("focus.indicator.thickness")]).toBe("reference");
-  expect(kinds[p("divider.color")]).toBe("reference");
   expect(kinds[s("labelText.type")]).toBe("derive");
   expect(kinds[s("activeIndicator.height")]).toBe("literal");
 
@@ -401,12 +400,10 @@ test("token definitions: the hub's 48 + 34 rows are the override keys", () => {
   expect(def.container.height).toBe(48);
   expect(def.withIconAndLabelText.container.height).toBe(64);
   expect(def.withIcon.icon.size).toBe(24);
-  expect(def.divider.height).toBe(1);
   expect(def.activeIndicator.height).toBe(3);
   expect(def.activeIndicator.shape).toBe(3);
   expect(sec.container.height).toBe(48);
   expect(sec.withIcon.icon.size).toBe(24);
-  expect(sec.divider.height).toBe(1);
   expect(sec.activeIndicator.height).toBe(2);
   // The legacy flat rows (the old comp.tabs.* shape) are gone.
   for (const legacy of [

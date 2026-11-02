@@ -64,7 +64,8 @@ function tabsTokenTrees() {
 /** A text probe for one resolved color (spanStyle reads it via
  * `id:<id> >> text:<id>`); the resolved value rides the COLOR (see the header —
  * span backgroundColor is a dead mechanism headlessly). The animated leaves
- * (indicator/divider) resolve to plain strings under the fixture theme. */
+ * (indicator) resolve to plain strings under the fixture theme; the closing
+ * divider is the standalone component, probed in the divider suite. */
 function Probe(props: { id: string; color: AnimatedColor }) {
   return (
     <View testID={props.id}>
@@ -101,7 +102,6 @@ function DemoApp() {
         <Probe id="probe-p-active-icon" color={colors("primary", { selected: true }).icon} />
         <Probe id="probe-p-inactive-icon" color={colors("primary", { selected: false }).icon} />
         <Probe id="probe-p-indicator" color={colors("primary", { selected: true }).indicator} />
-        <Probe id="probe-divider" color={colors("primary", {}).divider} />
         {/* State layers: active primary / inactive on-surface; the
             PRESSED row is primary in BOTH states (the swapped pressed
             pair) — ripple = pressed layer at the pressed alpha. */}

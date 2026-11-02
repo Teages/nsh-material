@@ -31,7 +31,6 @@
  *   withIcon.icon.size
  *   withIcon.<active|inactive>.icon.color
  *   withIcon.<active|inactive>.<hover|focus|pressed>.icon.color
- *   divider.{color,height}
  *   activeIndicator.{color,height,shape}
  *   <active|inactive>.<hover|focus|pressed>.stateLayer.{color,opacity}
  *   focus.indicator.{color,thickness,outline.offset}
@@ -43,7 +42,6 @@
  *   withIcon.icon.size
  *   withIcon.<active|inactive>.icon.color
  *   withIcon.<hover|focus|pressed>.icon.color
- *   divider.{color,height}
  *   activeIndicator.{color,height}
  *   <hover|focus|pressed>.labelText.color
  *   <hover|focus|pressed>.stateLayer.{color,opacity}
@@ -82,13 +80,14 @@
  *   them); androidx `{Hover,Focus,Pressed}{LabelText,Icon}Color` = OnSurface
  *   agrees. The legacy build rendered the secondary active tab in primary — a
  *   spec-forced change.
- * - **divider**: the hub's row is `md.sys.color.surface-variant` carrying the
- *   annotation "Use standalone divider component instead of nested tokens"
- *   (secondary: "Please use standalone divider component tokens instead"). The
- *   hub's own redirect is applied: the standalone `md.comp.divider` color row
- *   is `outline-variant` (androidx `DividerTokens.Color` = OutlineVariant
- *   agrees). The literal surface-variant row is recorded in ./tokens.json's
- *   `divider.hubRow`.
+ * - **divider**: the hub's nested rows are `md.sys.color.surface-variant` at
+ *   1dp, each carrying "Use standalone divider component instead of nested
+ *   tokens" (secondary: "Please use standalone divider component tokens
+ *   instead"). The redirect is applied: the row renders the standalone
+ *   Divider component (`md.comp.divider.color` = outline-variant,
+ *   `md.comp.divider.thickness` = 1dp; androidx `DividerTokens` agrees), so no
+ *   tabs-local divider token is published. The literal surface-variant row is
+ *   recorded in ./tokens.json's `divider.hubRow`.
  * - **container**: both sets `md.sys.color.surface`, corner none, 48dp,
  *   level0 (= androidx ContainerColor/ContainerShape/ContainerHeight/
  *   ContainerElevation). The primary set's
@@ -222,7 +221,6 @@ export interface PrimaryNavigationTabTokenContract {
     readonly active: NavigationTabIconStateContract;
     readonly inactive: NavigationTabIconStateContract;
   };
-  readonly divider: { readonly color: AnimatedColor; readonly height: number };
   readonly activeIndicator: {
     readonly color: AnimatedColor;
     readonly height: number;
@@ -265,7 +263,6 @@ export interface SecondaryNavigationTabTokenContract {
     readonly focus: { readonly icon: { readonly color: StaticColor } };
     readonly pressed: { readonly icon: { readonly color: StaticColor } };
   };
-  readonly divider: { readonly color: AnimatedColor; readonly height: number };
   /** The hub's secondary set publishes NO active-indicator shape row. */
   readonly activeIndicator: { readonly color: AnimatedColor; readonly height: number };
   readonly hover: {
@@ -421,13 +418,6 @@ export const PRIMARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<PrimaryNavigationT
       active: iconStates("primary", "primary"),
       inactive: iconStates("onSurfaceVariant", "onSurface"),
     },
-    divider: {
-      // The hub's nested row is surface-variant with a "use standalone
-      // divider" annotation; the redirect applies md.comp.divider's
-      // outline-variant (androidx DividerTokens.Color agrees).
-      color: animatedColorRef("outlineVariant"),
-      height: 1,
-    },
     activeIndicator: {
       color: animatedColorRef("primary"),
       height: 3,
@@ -473,7 +463,6 @@ export const SECONDARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<SecondaryNavigat
       focus: { icon: { color: colorRef("onSurface") } },
       pressed: { icon: { color: colorRef("onSurface") } },
     },
-    divider: { color: animatedColorRef("outlineVariant"), height: 1 },
     // No active-indicator shape row exists in the secondary set.
     activeIndicator: { color: animatedColorRef("primary"), height: 2 },
     hover: {
