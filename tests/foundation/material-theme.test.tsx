@@ -32,6 +32,7 @@ import {
   typeStyleFrom,
 } from "../../src/foundation/theme";
 import type { ThemeOverrides, ThemeScopeNode } from "../../src/foundation/theme-scope";
+import { spacingFrom } from "../../src/foundation/spacing";
 
 const OVERRIDES_FIXTURE = "../../playground/fixtures/material-theme-overrides.tsx";
 const OUTER = createColorScheme("#6750a4");
@@ -506,4 +507,56 @@ test("shadowWithColor: the elevation shadow is re-tinted while every layer's geo
   expect(shadowWithColor("0 1px 2px rgba(0,0,0,0.5)", "currentColor")).toBe(
     "0 1px 2px rgba(0,0,0,0.5)",
   );
+});
+
+
+describe("measurement and typeface chains", () => {
+  test("md.sys.measurement.* is addressable, scoped, and shares spacing.json's values", () => {
+    const md = baseThemeFor(null);
+    expect(md.sys.measurement.space0()).toBe(0);
+    expect(md.sys.measurement.space100()).toBe(8);
+    expect(md.sys.measurement.space400()).toBe(32);
+    expect(md.sys.measurement.space900()).toBe(72);
+    // The static helper is the same baseline (one source: spacing.json).
+    expect(spacingFrom(md, "space400")).toBe(32);
+
+    const scoped = baseThemeFor(
+      overrideScope({ sys: { measurement: { space400: 20, space100: 12 } } }),
+    );
+    expect(scoped.sys.measurement.space400()).toBe(20);
+    expect(spacingFrom(scoped, "space100")).toBe(12);
+    // A sibling row keeps the data.
+    expect(scoped.sys.measurement.space200()).toBe(16);
+  });
+
+  test("md.ref.typeface.* feeds every typescale font and the sys.type aggregate", () => {
+    const md = baseThemeFor(null);
+    // No published family in either snapshot: null is the host's face.
+    expect(md.ref.typeface.brand()).toBe(null);
+    expect(md.ref.typeface.plain()).toBe(null);
+    expect(md.sys.typescale.bodyLarge.font()).toBe(null);
+    expect(md.sys.type.bodyLarge().fontFamily).toBe(undefined);
+
+    // The reference chain: an override of ref.typeface.plain reaches the
+    // typescale column AND the legacy aggregate every Text style spreads.
+    const refScoped = baseThemeFor(
+      overrideScope({ ref: { typeface: { plain: "Fixture Sans", brand: "Brand Sans" } } }),
+    );
+    expect(refScoped.ref.typeface.brand()).toBe("Brand Sans");
+    expect(refScoped.sys.typescale.bodyLarge.font()).toBe("Fixture Sans");
+    expect(refScoped.sys.typescale.emphasized.bodyLarge.font()).toBe("Fixture Sans");
+    expect(refScoped.sys.type.bodyLarge().fontFamily).toBe("Fixture Sans");
+    expect(refScoped.sys.type.labelLarge().fontFamily).toBe("Fixture Sans");
+
+    // A direct sys.typescale.<role>.font assignment is more specific than the
+    // reference chain and still wins.
+    const direct = baseThemeFor(
+      overrideScope({
+        ref: { typeface: { plain: "Ref Sans" } },
+        sys: { typescale: { bodyLarge: { font: "Direct Sans" } } },
+      }),
+    );
+    expect(direct.sys.type.bodyLarge().fontFamily).toBe("Direct Sans");
+    expect(direct.sys.typescale.labelLarge.font()).toBe("Ref Sans");
+  });
 });

@@ -34,6 +34,7 @@
  * ```
  */
 
+import type { BaseTheme } from "./material-theme";
 import data from "./tokens/spacing.json";
 
 /**
@@ -93,13 +94,26 @@ export const SPACING_TOKENS: readonly SpacingTokenEntry[] = data.tokens.map((row
 const SPACING_BY_NAME = new Map<string, number>(SPACING_TOKENS.map((t) => [t.name, t.dp]));
 
 /**
- * The value of a system spacing token, in points — the row's dp value (MD3
- * density is 1:1 here).
- *
- * It is CONSTANT design data (./tokens/spacing.json): no appearance, scope or
- * configuration changes a spacing length, so there is no reactivity to track
- * and the call is safe anywhere (style, JSX, a body const).
+ * The STATIC baseline value of a system spacing token, in points — the row's
+ * dp value (MD3 density is 1:1 here). Safe anywhere (style, JSX, a body
+ * const): outside a theme scope this is the value. Inside a scope, read
+ * [[spacingFrom]] with the theme bound in the component body instead when a
+ * `md.sys.measurement.*` override must reach the length.
  */
 export function spacing(name: SpacingToken): number {
   return SPACING_BY_NAME.get(name) ?? 0;
+}
+
+/**
+ * The value of a system spacing token in the READING theme scope
+ * (`md.sys.measurement.<name>`). The node defaults are the same
+ * ./tokens/spacing.json rows, so the baseline is unchanged; a theme's
+ * `overrides.sys.measurement.space100 = 12` reaches callers that read this.
+ *
+ * Like every token node, call it inside the JSX expression / style object
+ * that consumes the number (or a `computed()`), not in a body const, when
+ * the value must follow a theme change.
+ */
+export function spacingFrom(md: BaseTheme, name: SpacingToken): number {
+  return md.sys.measurement[name]();
 }

@@ -20,7 +20,9 @@ import { mount, Scroll, signal, Text, View } from "nsh";
 
 import {
   Button,
+  MaterialThemeProvider,
   spacing,
+  spacingFrom,
   SPACING_TOKENS,
   type SpacingToken,
   useMaterialTheme,
@@ -28,6 +30,28 @@ import {
 
 /** The toggle cycles between two tokens with clearly different sizes. */
 const PICK: SpacingToken[] = ["space200", "space700"];
+
+/** A nested theme scope that overrides one measurement row; the bar reads it
+ * through `spacingFrom` inside a real style, measured back through onLayout
+ * — an override reaches the engine's layout, not just a resolver. */
+function ScopedBar() {
+  const md = useMaterialTheme();
+  const width = signal(0);
+  return (
+    <>
+      <View
+        testID="sp-scoped-400"
+        style={{
+          height: spacing("space50"),
+          width: spacingFrom(md, "space400"),
+          backgroundColor: md.sys.color.primary(),
+        }}
+        onLayout={(bounds) => width.set(Math.round(bounds.size.width))}
+      />
+      <Text testID="sp-scoped-400-caption">{`sp-scoped-400 ${width()}`}</Text>
+    </>
+  );
+}
 
 function SpacingFixtureApp() {
   const md = useMaterialTheme();
@@ -112,6 +136,13 @@ function SpacingFixtureApp() {
         testID="sp-toggle"
         onPress={() => picked.update((index) => (index + 1) % PICK.length)}
       />
+
+      {/* The SCOPED read: the same space400 default above is 32, this provider
+          overrides md.sys.measurement.space400 to 20 — the laid-out bar must
+          measure 20. */}
+      <MaterialThemeProvider overrides={{ sys: { measurement: { space400: 20 } } }}>
+        <ScopedBar />
+      </MaterialThemeProvider>
 
       {/* The plain numbers (no layout involved), one caption per official
           token: the whole scale through a mounted component. */}

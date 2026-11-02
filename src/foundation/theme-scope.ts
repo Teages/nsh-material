@@ -26,6 +26,7 @@ import type { Accessor } from "nsh";
 
 import type { ColorScheme } from "./color-scheme";
 import type { RefKey } from "../color/ref";
+import type { SpacingToken } from "./spacing";
 import type {
   CornerToken,
   DurationToken,
@@ -54,6 +55,9 @@ export interface ThemeOverrides {
   ref?: {
     /** Reference tones by their token key (`primary40`). */
     palette?: Partial<Record<RefKey, string | ColorPair>>;
+    /** `md.ref.typeface.{brand,plain}` — a font family name (null restores
+     * the host's default face). */
+    typeface?: { brand?: string | null; plain?: string | null };
   };
   /** The semantic layer (md.sys.*). */
   sys?: {
@@ -73,6 +77,8 @@ export interface ThemeOverrides {
         Record<TypeRole, { font?: string | null; size?: number; lineHeight?: number; tracking?: number; weight?: number }>
       >;
     };
+    /** `md.sys.measurement.space*` — the official spacing scale's dp rows. */
+    measurement?: Partial<Record<SpacingToken, number>>;
     shape?: {
       corner?: Partial<Record<CornerToken, number>>;
     };

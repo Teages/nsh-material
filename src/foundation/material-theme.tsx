@@ -35,6 +35,7 @@ import { BASELINE_REF } from "../color/baseline";
 import { REF_PALETTES, REF_TONES } from "../color/ref";
 import type { RefKey } from "../color/ref";
 import sys from "./tokens/sys.json";
+import spacing from "./tokens/spacing.json";
 import { ROLE_NAMES, elevationShadow, typescaleToTextStyle } from "./theme";
 import {
   baselineRole,
@@ -53,6 +54,7 @@ import type {
   SpringToken,
   TypeRole,
 } from "./theme";
+import type { SpacingToken } from "./spacing";
 import { themeScope } from "./theme-scope";
 import type { ThemeOverrides, ThemeScopeNode } from "./theme-scope";
 import { pathValue } from "./theme-scope";
@@ -73,6 +75,13 @@ export interface BaseTheme {
     /** `md.ref.palette.*` — the reference tones (`primary40`), from the
      * nearest scope or the published baseline ladder. */
     readonly palette: TokenNode<Record<RefKey, string>>;
+    /** `md.ref.typeface.{brand,plain}` — the reference font-family slots.
+     * Both default to `null` (neither pinned snapshot publishes a family
+     * name; androidx TypefaceTokens.kt maps both to the system sans-serif,
+     * which the host's default face already is). The slots stay addressable
+     * so a theme override reaches `md.sys.typescale.*.font` — and therefore
+     * every `md.sys.type.*()` consumer's `fontFamily`. */
+    readonly typeface: TokenNode<{ readonly brand: string | null; readonly plain: string | null }>;
   };
   readonly sys: {
     /** `md.sys.color.*` — the 35 system color roles for the current
@@ -91,6 +100,11 @@ export interface BaseTheme {
     readonly typescale: TokenNode<
       Record<TypeRole, TypescaleRow> & { readonly emphasized: Record<TypeRole, TypescaleRow> }
     >;
+    /** `md.sys.measurement.space*` — the official spacing scale
+     * (`space100` = 8pt … `space900` = 72pt) as addressable numbers, so a
+     * theme can override a length. `spacing()` stays the static baseline
+     * read; `spacingFrom(md, name)` reads this node. */
+    readonly measurement: TokenNode<Record<SpacingToken, number>>;
     /** `md.sys.shape.corner.*` — fixed corner radii in pt (`full` is
      * container-relative, so it stays with `cornerRadius()`). */
     readonly shape: {
@@ -181,6 +195,8 @@ const TYPESCALE_FIELDS = sys.type.typescaleFields as readonly (keyof TypescaleRo
 const MOTION_KEYS = ["spring", "easing", "duration"] as const;
 const SPRING_SPEEDS = ["fast", "default", "slow"] as const;
 const SPRING_KINDS = ["spatial", "effects"] as const;
+const TYPEFACE_KEYS = ["brand", "plain"] as const;
+const MEASUREMENT_KEYS = spacing.tokens.map((row) => row.name) as readonly SpacingToken[];
 /** `spatial` -> `Spatial` (the data's flat androidx spelling). */
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const REF_KEYS = REF_PALETTES.flatMap((palette) =>
@@ -198,6 +214,13 @@ function refDefaults(): TokenDefaults {
   return {
     at(path) {
       if (path.length === 0) return undefined;
+      if (path[0] === "typeface") {
+        if (path.length === 1) return { kind: "group", keys: TYPEFACE_KEYS };
+        if (path.length > 2) return undefined;
+        if (!(TYPEFACE_KEYS as readonly string[]).includes(path[1])) return undefined;
+        // No family in either pinned snapshot: null means the host's face.
+        return { kind: "value", value: null };
+      }
       if (path[0] !== "palette") return undefined;
       if (path.length === 1) return { kind: "group", keys: REF_KEYS };
       if (path.length > 2) return undefined;
@@ -290,12 +313,28 @@ function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
         // defaults of their own.
         if (set === "baseline" ? path.length > 3 : path.length > 4) return undefined;
         const row = sys.type[set][roleKey as TypeRole];
-        if (fieldKey === "font") return { kind: "value", value: null };
+        // The spec's typeface chain: every TypeScaleTokens row points at
+        // `TypefaceTokens.Plain`, so an unassigned row reads
+        // `md.ref.typeface.plain` in this scope. A direct
+        // `sys.typescale.<role>.font` assignment still wins (the namespace's
+        // scopeValue answers it before this default).
+        if (fieldKey === "font") {
+          return { kind: "derive", run: () => baseThemeFor(node).ref.typeface.plain() };
+        }
         if (fieldKey === "size") return { kind: "value", value: row.size };
         if (fieldKey === "lineHeight") return { kind: "value", value: row.lineHeight };
         if (fieldKey === "tracking") return { kind: "value", value: row.tracking };
         if (fieldKey === "weight") return { kind: "value", value: row.weight };
         return undefined;
+      }
+      // `md.sys.measurement.space*` — the spacing scale's values live in
+      // ./tokens/spacing.json (the ONE source); this branch exposes them
+      // under the spec's namespace so a scope can override a length.
+      if (layer === "measurement") {
+        if (a === undefined) return { kind: "group", keys: MEASUREMENT_KEYS };
+        if (b !== undefined) return undefined;
+        const row = spacing.tokens.find((entry) => entry.name === a);
+        return row === undefined ? undefined : { kind: "value", value: row.dp };
       }
       if (layer === "shape" && a === "corner") {
         if (b === undefined) return { kind: "group", keys: CORNER_KEYS };
@@ -382,11 +421,17 @@ function themeFor(node: ThemeScopeNode | null): BaseTheme {
     scope: node,
     defaults: refDefaults(),
     // A scheme is a bulk `ref.palette` assignment at its scope, so a nearer
-    // scheme answers before a farther explicit tone.
-    scopeValue: (scope, path) =>
-      path[0] === "palette" && path.length === 2
-        ? refAtScope(scope, path[1] as RefKey)
-        : undefined,
+    // scheme answers before a farther explicit tone. Typeface slots are plain
+    // assignments (`ref.typeface.plain`).
+    scopeValue: (scope, path) => {
+      if (path[0] === "palette" && path.length === 2) {
+        return refAtScope(scope, path[1] as RefKey);
+      }
+      if (path[0] === "typeface" && path.length === 2) {
+        return pathValue(scope.overrides(), ["ref", ...path]);
+      }
+      return undefined;
+    },
   };
   const sysNs: TokenNamespace = {
     segments: ["sys"],
@@ -412,11 +457,15 @@ function themeFor(node: ThemeScopeNode | null): BaseTheme {
     return tokenNodeAt(ns, path) as TokenNode<T>;
   }
   return {
-    ref: { palette: at(refNs, ["palette"]) },
+    ref: {
+      palette: at(refNs, ["palette"]),
+      typeface: at(refNs, ["typeface"]),
+    },
     sys: {
       color: at(sysNs, ["color"]),
       type: at(sysNs, ["type"]),
       typescale: at(sysNs, ["typescale"]),
+      measurement: at(sysNs, ["measurement"]),
       shape: { corner: at(sysNs, ["shape", "corner"]) },
       elevation: at(sysNs, ["elevation"]),
       state: at(sysNs, ["state"]),

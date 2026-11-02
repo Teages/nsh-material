@@ -146,10 +146,14 @@ outlineVariant, scrim`.
 line-height, weight and tracking with its sources). Spread the role:
 `style={{ ...md.sys.type.labelLarge(), color: md.sys.color.onSurface() }}`.
 
-**Spacing** (`spacing("space200")`, a CONSTANT number of points): the 14
+**Spacing** (`spacing("space200")` / `spacingFrom(md, "space200")`): the 14
 official rows, 0..72pt on an 8dp base, named as the hub prints them
-(`space100` = `md.sys.measurement.space100`). A length is a number in a
-`style`, never a class.
+(`space100` = `md.sys.measurement.space100`). The scale's values live once in
+`tokens/spacing.json`; `md.sys.measurement.<name>()` is the addressable node
+over those rows, so `overrides.sys.measurement.space400 = 20` is a real theme
+override. `spacing()` is the static baseline (safe outside a scope);
+`spacingFrom(md, name)` reads the node in the component's scope. A length is a
+number in a `style`, never a class.
 
 **Elevation / state / motion** are addressable nodes over `tokens/sys.json`
 and overridable through `MaterialThemeProvider`'s `overrides.sys.*`:
@@ -157,19 +161,54 @@ and overridable through `MaterialThemeProvider`'s `overrides.sys.*`:
 `md.sys.state.hover.stateLayerOpacity()` (0.08),
 `md.sys.motion.spring.fast.spatial()` (the token's damping
 FRACTION, 0.6 — `springConfig()` converts it to nsh's damping coefficient),
-`md.sys.motion.easing.*()`, `md.sys.motion.duration.short1()`. The helpers
-(`elevationStyle`, `spring`, `springConfig`, `bezier`, `duration`,
-`STATE_LAYER_OPACITY`) still read the same data directly; routing them
-through the scope nodes is a staged migration, and a component that needs an
-override today reads the node (Button's size rows do).
+`md.sys.motion.easing.*()`, `md.sys.motion.duration.short1()`.
+
+**Motion has ONE source and one scope path.** `tokens/sys.json`
+§`motion.spring` carries the pinned androidx tables (ExpressiveMotionTokens.kt
+is the GM3 default; StandardMotionTokens.kt is the `.standard` branch), and
+`foundation/motion.ts` DERIVES its `SPRING_*` presets from it. Components do
+not spread those static presets: they bind `const md = useMaterialTheme()` in
+the body and call `springPresetFrom(md, "fastSpatial")` (or
+`springConfigFrom` / `springFrom`) at the animation setup / event handler, so
+an override of `sys.motion.spring.<speed>.<kind>` reaches the actual spring.
+`createSpringFade(token, md)` takes the same scope. The static `SPRING_*`
+presets remain the documented baseline for code outside any scope.
+
+**Helper migration status (audited, not a blanket grep count).** The static
+`elevationStyle` / `typeStyle` / `STATE_LAYER_OPACITY` / `bezier` /
+`duration` / `spring` / `springConfig` exports are kept as compatibility
+baselines, but no component consumes them on a run path today: components read
+the `*From(md, …)` node helpers (`typeStyleFrom`, `springFrom`,
+`springConfigFrom`, `springPresetFrom`, `bezierFrom`,
+`durationFrom`, `stateLayerOpacityFrom`). The remaining direct reads are the
+`springTransition` CSS projection's fallback inside its own module and a
+handful of family JSON notes; `springTransition` input comes from
+`springFrom(md, …)` in the renderers. A future helper must take `md` (or read
+a node inside a JSX/computed expression); a new component-level static-data
+read is a regression.
 
 **Typescale rows are also addressable under the hub's name.**
 `md.sys.typescale.<role>.<field>` (camelCased role, fields `font`, `size`,
 `lineHeight`, `tracking`, `weight`) is the spec-shaped view of the same data
 `md.sys.type.<role>()` returns as a `TextStyle` fragment; new component-token
 defaults reference these columns, so a typography override targets the spec
-path. `font` is `null` (neither snapshot publishes a family) but remains an
-override address. `md.sys.type` stays for existing readers.
+path. `font` defaults through the reference chain
+`md.ref.typeface.plain` (see below), so a typeface override reaches every
+`md.sys.type.*()` style a Text spreads; a direct
+`sys.typescale.<role>.font` assignment stays more specific and wins.
+`md.sys.type` stays for existing readers (and is derived from the same
+columns — it is not a second copy).
+
+**Reference typeface chain.** `md.ref.typeface.{brand,plain}` are addressable
+font-family slots, both `null` by default: neither pinned snapshot publishes a
+family name, and androidx `TypefaceTokens.kt` maps both slots to the system
+sans-serif (the host's default face). Every typescale row's `font` column
+defaults to `md.ref.typeface.plain` (androidx `TypeScaleTokens` point every row
+at `TypefaceTokens.Plain`). Weights stay per-row (`sys.typescale.*.weight`,
+androidx's `TypefaceTokens.Weight*`) instead of a second ref weight layer.
+This repo's headless `spanStyle` exposes no font family, so a family override
+is verified at the resolving style (`md.sys.type.*().fontFamily`) and, on a
+real host, by the rendered face.
 
 **Focus-indicator rows are addressable but null by default.**
 `md.sys.state.focusIndicator.{thickness,outerOffset}` exist as token paths
@@ -183,7 +222,14 @@ stays the cue). No component invents a number for them.
 nsh-native (a length is a pt number, `labelText` is a whole `TextStyle`,
 shape rows are resolved `borderRadius` numbers); multi-word segments are
 camelCased (`labelText` for the hub's `label-text`, `stateLayer` for
-`state-layer`). Card is the second migrated family: the hub prefixes its
+`state-layer`). The mapping rule is mechanical and segment-wise:
+`md.comp.<set>.<element>` kebab segment → camelCase segment (`label-text` →
+`labelText`, `state-layer` → `stateLayer`, `nav-bar` → `navBar`); set names
+keep their hub variant prefix in the namespace key (`filled-card` →
+`comp.filledCard`), with nested variant paths where the hub groups them
+(`sheet.side`, `sheet.bottom`). This is a TypeScript-interface convention, NOT
+a character-level spec id: interop with the official DSP / Theme Builder still
+needs a kebab↔camel mapping layer. Card is the second migrated family: the hub prefixes its
 variant (`md.comp.filled-card`), so it owns three namespaces
 (`comp.filledCard` / `comp.elevatedCard` / `comp.outlinedCard`, see
 `CARD_TOKEN_NAMES`), and its container shape / elevation / state-layer and

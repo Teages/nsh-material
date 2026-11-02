@@ -19,7 +19,7 @@
  */
 
 // Foundation (L2/L3: design-data resolution, theming, motion, shape, icon)
-export * from "./foundation/theme"; // withAlpha/blend/cornerRadius/elevationStyle/typeStyle/springTransition/stateLayerBackground/hitSlopForTarget + ROLE_NAMES, STATE_LAYER_OPACITY
+export * from "./foundation/theme"; // withAlpha/blend/cornerRadius + the *From(md) node helpers and the static baseline exports (elevationStyle/typeStyle/spring/springConfig/bezier/duration/STATE_LAYER_OPACITY)
 export * from "./foundation/icon"; // Icon, IconProps, IconName
 export * from "./foundation/motion"; // SPRING_*/EASING_*/DURATION presets, PageTransition, directional/enter-exit/container/skeleton motion data
 export * from "./foundation/transition"; // createPageTransition/createPresence/ContainerTransform/Skeleton controllers + primitives
@@ -28,7 +28,7 @@ export * from "./foundation/component-tokens"; // useCompTokens<Contract>(name, 
 export * from "./foundation/color-scheme"; // createColorScheme/sourceColorFromPixels/schemeRole/ColorSchemeScope + ColorScheme(ColorSchemeOptions/SourceColorOptions/ColorSchemeVariant/Ref*) types
 export * from "./foundation/material-theme"; // useMaterialTheme/MaterialThemeProvider + BaseTheme/MaterialTheme/TokenNode/tokenPath/TOKEN_META (md.ref + md.sys nodes)
 export * from "./foundation/define-theme"; // defineMaterialTheme + AppTheme/ComponentTheme/AppThemeOverrides (md.comp.* for REGISTERED defaults only)
-export * from "./foundation/spacing"; // SPACING_TOKENS (+ SpacingToken/SpacingTokenEntry), spacing() — the md.sys.measurement.space* scale
+export * from "./foundation/spacing"; // SPACING_TOKENS (+ SpacingToken/SpacingTokenEntry), spacing() static + spacingFrom(md) — the md.sys.measurement.space* scale
 
 // Buttons & FABs
 export * from "./components/button"; // Button, IconButton + their props/variant/size types, BUTTON_TOKENS, ICON_BUTTON_TOKENS
