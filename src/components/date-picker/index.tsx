@@ -160,6 +160,7 @@ import {
 } from "nsh";
 
 import { Button, IconButton } from "../button";
+import { Divider } from "../divider";
 import { TextField } from "../text-field";
 import {
   clampMonthIndex,
@@ -884,17 +885,15 @@ function DialogSurface(props: DialogSurfaceProps) {
             testID={props.testID ? `${props.testID}-picker` : undefined}
           />
         </View>
-        {/* The modal anatomy's divider above the actions (1dp,
-            outline-variant per the md.comp.divider replacement — the R10
-            Dialog ruling; only when a confirm action exists). */}
+        {/* The modal anatomy's divider above the actions — the standalone
+            Divider component (md.comp.divider.*; the R10 Dialog ruling;
+            only when a confirm action exists). */}
         {props.confirm != null ? (
-          <View
+          <Divider
             testID={props.testID ? `${props.testID}-divider` : undefined}
             style={{
-              height: D.modal.actions.dividerHeight,
               marginLeft: D.container.horizontalPadding,
               marginRight: D.container.horizontalPadding,
-              backgroundColor: tokens.modal.divider.color(),
             }}
           />
         ) : null}
@@ -1361,22 +1360,15 @@ function InputDialogSurface(props: InputDialogSurfaceProps) {
             testID={props.testID ? `${props.testID}-field` : undefined}
           />
         </View>
-        {/* The family divider above the actions (1dp, outline-variant —
-            the R10 Dialog ruling; only when a confirm action exists),
-            inset to the field's 24 (the modal-input set publishes no
-            divider inset rows; androidx's input field padding is the
-            nearest published value). */}
+        {/* The family divider above the actions — the standalone Divider
+            component (md.comp.divider.*; the R10 Dialog ruling; only when a
+            confirm action exists), inset to the field's 24 (the modal-input
+            set publishes no divider inset rows; androidx's input field
+            padding is the nearest published value). */}
         {props.confirm != null ? (
-          <View
+          <Divider
             testID={props.testID ? `${props.testID}-divider` : undefined}
-            style={{
-              height: D.modal.actions.dividerHeight,
-              marginLeft: 24,
-              marginRight: 24,
-              // comp.datePicker.modal.divider.color — the family's
-              // engineering divider row (md.comp.divider replacement).
-              backgroundColor: pickerTokens.modal.divider.color(),
-            }}
+            style={{ marginLeft: 24, marginRight: 24 }}
           />
         ) : null}
         {props.confirm != null ? (

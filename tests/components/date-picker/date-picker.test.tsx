@@ -73,7 +73,6 @@ test("data pins: the applied docked/modal rows the renderer resolves through", (
         headlineType: string;
         supportingType: string;
       };
-      actions: { dividerHeight: number };
     };
     day: {
       labelType: string;
@@ -101,7 +100,6 @@ test("data pins: the applied docked/modal rows the renderer resolves through", (
   expect(d.modal.header.containerHeight).toBe(120);
   expect(d.modal.header.headlineType).toBe("headlineLarge");
   expect(d.modal.header.supportingType).toBe("labelLarge");
-  expect(d.modal.actions.dividerHeight).toBe(1);
   // Day cells: the docked and modal sets agree row-for-row; the COLOR rows
   // are the md.comp.date-picker.day.* tokens (asserted in the token tests
   // below), so only the WIDTH stays here.
@@ -201,14 +199,15 @@ test("token definitions: the hub row paths are the override keys (all three sets
   expect(paths.filter((path) => path.startsWith("comp.datePicker.modal.date.unselected.outsideMonth")))
     .toEqual([]);
 
-  // Modal header + the engineering divider/scrim rows.
+  // Modal header + the engineering scrim row (the divider is the
+  // standalone comp.divider component).
   expect(paths).toContain("comp.datePicker.modal.header.container.width");
   expect(paths).toContain("comp.datePicker.modal.header.container.height");
   typeRow("comp.datePicker.modal.header.headline");
   typeRow("comp.datePicker.modal.header.supportingText");
   expect(paths).toContain("comp.datePicker.modal.header.headline.color");
   expect(paths).toContain("comp.datePicker.modal.header.supportingText.color");
-  expect(paths).toContain("comp.datePicker.modal.divider.color");
+  expect(paths.includes("comp.datePicker.modal.divider.color")).toBe(false);
   expect(paths).toContain("comp.datePicker.scrim");
   expect(leafKinds["comp.datePicker.scrim"]).toBe("derive");
 

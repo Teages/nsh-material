@@ -56,9 +56,6 @@
  *   engineering fallback, derived as `withAlpha(onSurface, 0.38)`.
  * - `comp.datePicker.scrim` — neither set publishes scrim rows; androidx
  *   `ScrimDefaults` (md.sys.color.scrim @ 0.32) is the source, derived here.
- * - `comp.datePicker.modal.divider.color` — the modal anatomy's Divider has
- *   no token row in either snapshot; the md.comp.divider replacement (the R10
- *   Dialog ruling) supplies outline-variant, exactly the dialog precedent.
  *
  * ## Value channels
  *
@@ -104,7 +101,6 @@
  *   comp.datePicker.docked.date.{hover,focus,pressed}.stateLayer.opacity
  *   comp.datePicker.docked.weekdays.labelText.*
  *   comp.datePicker.modal.container.* / header.* / date.* / weekdays.*
- *   comp.datePicker.modal.divider.color
  *   comp.datePicker.scrim
  *   comp.dateInput.modal.container.* / header.*
  */
@@ -252,8 +248,6 @@ export interface DatePickerModalTokenContract {
   readonly header: DatePickerHeaderTextTokenContract & {
     readonly container: { readonly width: number; readonly height: number };
   };
-  /** ENGINEERING row (not a hub row): the md.comp.divider replacement. */
-  readonly divider: { readonly color: AnimatedColor };
   readonly date: DatePickerDateTokenContract;
   readonly weekdays: DatePickerWeekdaysTokenContract;
 }
@@ -494,9 +488,6 @@ export const DATE_PICKER_TOKENS: ComponentDefaults<DatePickerTokenContract> = {
         color: animatedColorRef("onSurfaceVariant"),
       },
     },
-    // ENGINEERING (not a hub row): the anatomy's Divider → md.comp.divider
-    // replacement = outline-variant (the R10 Dialog ruling).
-    divider: { color: animatedColorRef("outlineVariant") },
     // modal.date.* — 40dp cells, NO outside-month group (hub set is blank).
     date: dateGrid(40, modalDateColumns),
     weekdays: weekdays(modalWeekdayColumns),

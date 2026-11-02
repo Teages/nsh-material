@@ -35,7 +35,6 @@ interface DatePickerData {
       headlinePadding: { start: number; end: number; bottom: number };
       navRowHeight: number;
     };
-    actions: { dividerHeight: number };
   };
 }
 
