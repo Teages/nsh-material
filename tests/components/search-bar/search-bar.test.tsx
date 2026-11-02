@@ -135,7 +135,7 @@ test("resolver probes: the md.comp.search-bar color rows (container / hover laye
   expect(app.spanStyle("id:probe-container-hover >> text:probe-container-hover").color).toBe(
     LIGHT_HOVER,
   );
-  // leading-icon.color = ON-SURFACE (legacyDelta: the pre-rebuild build
+  // leading-icon.color = ON-SURFACE (prior-build delta: the pre-rebuild build
   // drew on-surface-variant; hub + androidx pin on-surface).
   expect(app.spanStyle("id:probe-leading >> text:probe-leading").color).toBe(LIGHT.onSurface);
   // trailing-icon.color = on-surface-variant (the action state layers
@@ -329,13 +329,6 @@ test("data pins: every hub row is an addressable token leaf; the JSON keeps only
   expect(def.contained.trailingActions.leadingSpace).toBe(4);
   expect(def.contained.trailingActions.trailingSpace).toBe(4);
 
-  // The deprecated surface-tint row is transcribed with its reason, never a
-  // token, and the migrated rows are gone from the JSON.
-  const deprecated = data.deprecated as unknown as {
-    containerSurfaceTint: { row: string; status: string };
-  };
-  expect(deprecated.containerSurfaceTint.row).toContain("surface-tint-layer");
-  expect(deprecated.containerSurfaceTint.status).toContain("DEPRECATED");
   expect((data as { container?: unknown }).container).toBe(undefined);
   expect((data as { leadingIcon?: unknown }).leadingIcon).toBe(undefined);
   expect((data as { avatar?: unknown }).avatar).toBe(undefined);

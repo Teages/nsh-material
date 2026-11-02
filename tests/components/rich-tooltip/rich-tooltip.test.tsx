@@ -334,7 +334,7 @@ test("data pins: the rich set (palette, geometry, action) is transcribed field-w
   };
   // The CURRENT hub set (md.comp.rich-tooltip): surface-container +
   // on-surface-variant content + primary action — NOT the legacy inverse
-  // palette (legacyDelta.richPalette). The four container rows are component
+  // palette (the prior-build delta). The four container rows are component
   // tokens now (./tokens.ts), asserted as live references here.
   expect(referencedRole(RICH.container.color)).toBe(
     "sys.color.surfaceContainer",
@@ -543,7 +543,7 @@ test("resolver probes: the rich surface-container family (light)", async () => {
   // themed probes below carry EVERY resolver field (the snackbar.test.tsx
   // precedent).
   // md.comp.rich-tooltip.container.color = md.sys.color.surface-container
-  // (legacyDelta.richPalette — the pre-rebuild pill was inverse-surface).
+  // (the prior-build delta — the pre-rebuild pill was inverse-surface).
   expect(probe(app, "p-rich-container")).toBe(LIGHT.surfaceContainer);
   // subhead.color = on-surface-variant.
   expect(probe(app, "p-rich-headline")).toBe(LIGHT.onSurfaceVariant);

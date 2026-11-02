@@ -47,8 +47,8 @@
  * That is 48 of the set's 49 rows. The one row NOT in this tree is
  * `container.surface-tint-layer.color`, which the hub deprecates ("Surfaces no
  * longer use surface-tint layers for tinting, please use the desired surface
- * role directly as the container color") and the renderer never painted — it
- * is transcribed with its value in ./tokens.json `deprecated.surfaceTint`.
+ * role directly as the container color") and the renderer never painted — the
+ * old row lives in git history.
  *
  * ## Where the table comes from
  *

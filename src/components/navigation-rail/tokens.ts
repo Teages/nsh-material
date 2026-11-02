@@ -15,7 +15,7 @@
  *
  * The baseline set (`md.comp.navigation-rail`, 71 rows) is NOT this component:
  * the hub marks it "Not recommended. Use collapsed navigation rail." Its rows
- * stay transcribed (never applied) in ./tokens.json's `deprecated.baseline`.
+ * stay retired from ./tokens.json (git history).
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
  *
@@ -53,8 +53,8 @@
  *
  * Transcribed from the MD3 Expressive navigation-rail token sets (hub
  * `components/navigation-rail/specs.md` snapshot 2026-05-18 — the six
- * `md.comp.nav-rail.*` sets; the baseline table is ./tokens.json's
- * `deprecated.baseline`), cross-checked against androidx material3
+ * `md.comp.nav-rail.*` sets; the baseline table lives in git history),
+ * cross-checked against androidx material3
  * `NavigationRail.kt` / `WideNavigationRail.kt` and
  * `tokens/NavigationRailColorTokens.kt` /
  * `NavigationRailCollapsedTokens.kt` / `NavigationRailExpandedTokens.kt` /

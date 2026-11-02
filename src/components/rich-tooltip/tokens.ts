@@ -62,7 +62,7 @@
  *   differentiate them), and the six state-layer rows are primary at
  *   `md.sys.state.(hover|focus|pressed).state-layer-opacity` (0.08 / 0.1 / 0.1).
  *
- * `legacyDelta.richPalette` (spec-forced visual change, NOT an androidx delta):
+ * `the prior-build change` (spec-forced visual change, NOT an androidx delta):
  * the pre-rebuild pill used inverse-surface / inverse-on-surface /
  * inverse-primary; the CURRENT hub set and androidx v0_210 both publish
  * surface-container / on-surface-variant / primary.
@@ -194,7 +194,7 @@ export const RICH_TOOLTIP_TOKENS: ComponentDefaults<RichTooltipTokenContract> = 
   },
   // title-small, on-surface-variant.
   subhead: textRow("titleSmall", "onSurfaceVariant", subheadColumns),
-  // body-medium (legacyDelta.richBodyType: the pre-rebuild body-small),
+  // body-medium (the prior-build change: the pre-rebuild body-small),
   // on-surface-variant.
   supportingText: textRow("bodyMedium", "onSurfaceVariant", supportingColumns),
   action: {

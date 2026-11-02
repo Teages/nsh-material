@@ -266,12 +266,7 @@ test("token definitions: the hub rows are component tokens under the spec namesp
   expect(raw.colors).toBe(undefined);
 });
 
-test("data: the deprecated rows are transcribed-not-applied and the detents gap is recorded", () => {
-  const deprecated = sheetData.deprecated as unknown as Record<string, string>;
-  // The 0.4 handle opacity is deprecated (b/278783477) — recorded, never
-  // applied; the colors test pins the full-alpha handle above.
-  expect(deprecated.dragHandleOpacity).toContain("0.4");
-  expect(deprecated.surfaceTintLayer).toContain("surface-tint-layer");
+test("data: the detents gap is recorded", () => {
   const notExposed = sheetData.notExposed as unknown as {
     detents: { whyNotExposed: string };
     focusIndicator: { whyNotExposed: string };

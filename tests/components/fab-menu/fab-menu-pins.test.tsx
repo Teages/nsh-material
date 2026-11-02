@@ -183,16 +183,13 @@ test("tokens.json keeps provenance only — no duplicated value columns", () => 
   expect(typeof data.apiMapping).toBe("object");
   expect(typeof data.motion).toBe("object");
   expect(typeof data.behavior).toBe("object");
-  expect(typeof data.legacy).toBe("object");
   expect(typeof data.stateLayers).toBe("object");
   const tree = data.tokenTree as {
     namespace: string;
     registrationKey: string;
-    retiredDuplicates: string;
   };
   expect(tree.namespace).toBe("comp.fabMenu");
   expect(tree.registrationKey).toBe(FAB_MENU_TOKEN_NAME);
-  expect(tree.retiredDuplicates).toContain("GONE");
   // androidx's min-width is deliberately NOT a token (the hub publishes none).
   const androidx = data.androidxDelta as {
     menuItemMinWidth: { value: number; source: string; applied: string };

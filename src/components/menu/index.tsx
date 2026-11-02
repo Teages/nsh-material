@@ -29,7 +29,7 @@
  * contract), the trailing slots (`withTrailingIcon.*` icon + the house
  * `listItem.trailingText.*` typography), and a trailing check on the selected
  * row (`selected.*` — filled secondary-container, content
- * on-secondary-container; legacyDelta.selection records the old primary-tint
+ * on-secondary-container; the prior-build change records the old primary-tint
  * look). A MenuDivider (`divider.{color,height}` — 1dp outline-variant per
  * the deprecated rows' md.comp.divider redirect; 8dp vertical padding, 12dp
  * inset are measurements) groups entries.

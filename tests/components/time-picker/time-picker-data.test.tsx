@@ -110,7 +110,7 @@ test("data pins: the applied md.comp.time-input rows the renderer resolves throu
   expect(A.disabled.outlineOpacity).toBe(0.12);
 });
 
-test("data pins: the dial set's baseline rows and the deprecated rows are recorded", () => {
+test("data pins: the dial set's baseline rows are recorded", () => {
   const dial = timePickerData.dial as unknown as {
     applied: boolean;
     container: { elevation: string; shape: string };
@@ -132,10 +132,6 @@ test("data pins: the dial set's baseline rows and the deprecated rows are record
   expect(dial.periodSelector.verticalHeight).toBe(80);
   expect(dial.periodSelector.horizontalWidth).toBe(216);
   expect(dial.periodSelector.horizontalHeight).toBe(38);
-  const dep = timePickerData.deprecated as unknown as { surfaceTint: string; dialTypoRows: string };
-  // The hub's own annotations, quoted:
-  expect(dep.surfaceTint).toContain("Deprecated as part of the update");
-  expect(dep.dialTypoRows).toContain("typo in name");
 });
 
 test("data pins: the dial set is APPLIED and carries its geometry + citation rows", () => {
@@ -200,10 +196,6 @@ test("data pins: the dial set is APPLIED and carries its geometry + citation row
   // The anatomy decisions this wave made are recorded, not implied.
   expect(dial.periodAnatomy.decision).toContain("display row");
   expect(dial.periodAnatomy.hourRingSplit).toContain("OUTER ring of hours 0-11");
-  // The deprecated rows stay recorded and unapplied.
-  const dep = timePickerData.deprecated as unknown as { surfaceTint: string; dialTypoRows: string };
-  expect(dep.surfaceTint).toContain("Deprecated as part of the update");
-  expect(dep.dialTypoRows).toContain("typo in name");
 });
 
 test("data pins: the vibrant / uncontained / scroll rows are androidx-cited and hub-silent", () => {

@@ -35,7 +35,7 @@
  *   offset/blur/spread/alpha, so a themed shadow color paints.
  * - **action label / icon**: `inverse-primary` label (all states),
  *   `inverse-on-surface` close icon (all states) with the hub's per-state
- *   state-layer color AND sys opacity rows. legacyDelta: the pre-rebuild
+ *   state-layer color AND sys opacity rows. prior-build delta: the pre-rebuild
  *   action layered inverse-on-surface; the rebuilt action layers
  *   inverse-primary.
  * - **type rows**: action = label-large, supporting text = body-medium; each

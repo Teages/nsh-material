@@ -19,7 +19,7 @@
  *
  * The baseline set (`md.comp.bottom-app-bar`, 6 rows) is NOT this component:
  * the hub marks it "not recommended" for Expressive. Its rows stay transcribed
- * (never applied) in ./tokens.json's `deprecated.bottomAppBar`.
+ * (retired from ./tokens.json; git history).
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
  *
@@ -69,7 +69,7 @@
  *
  * - the seven `floating.*` rows the hub itself marks "Deprecating this token
  *   here and putting it into the color token set" duplicate the standard /
- *   vibrant rows above → `deprecated.floatingLegacyRows`.
+ *   vibrant rows above → git history.
  * - `floating.container.height` and `floating.container.external-padding` are
  *   superseded by the horizontal/vertical variants → `deprecated` (the rows
  *   stay addressable in this file, they are simply not read by a renderer).

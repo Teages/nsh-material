@@ -42,7 +42,7 @@
  * assert). The expandOnPress group is exercised end-to-end (presses
  * fire through the machinery and report), and the weight model the
  * machinery consumes is pinned through the exported `segmentGrow`
- * plus the JSON's widthMultiplier/legacyGrow rows (the spec's 15%
+ * plus the JSON's widthMultiplier rows (the spec's 15%
  * applied, the legacy 1.5/0.75 ratios recorded as notApplied) —
  * including the padding-free-shell mechanism the weights ride (R4d:
  * the engine floors flex item basis at padding+border, so weights on
@@ -353,7 +353,6 @@ test("tokens: the hub geometry/shape/state rows resolve from the component defin
       springProjection: { durationMs: number; status: string };
       widthMultiplier: {
         status: string;
-        legacyGrow: { rest: number; pressed: number; compressed: number; status: string };
       };
     };
     shapeMorph: { status: string };
@@ -361,10 +360,6 @@ test("tokens: the hub geometry/shape/state rows resolve from the component defin
   expect(motion.pressExpand.springProjection.durationMs).toBe(250);
   expect(motion.pressExpand.springProjection.status).toContain("NON-TOKEN");
   expect(motion.pressExpand.widthMultiplier.status).toContain("APPLIED");
-  expect(motion.pressExpand.widthMultiplier.legacyGrow.rest).toBe(1);
-  expect(motion.pressExpand.widthMultiplier.legacyGrow.pressed).toBe(1.5);
-  expect(motion.pressExpand.widthMultiplier.legacyGrow.compressed).toBe(0.75);
-  expect(motion.pressExpand.widthMultiplier.legacyGrow.status).toContain("notApplied");
   expect(motion.shapeMorph.status).toContain("APPLIED");
 
   // Behavior + provenance pins.

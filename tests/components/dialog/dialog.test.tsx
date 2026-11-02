@@ -460,15 +460,6 @@ test("geometry/data pins: the JSON keeps only the Measurements rows + the record
   for (const key of ["container", "header"]) expect(key in fs).toBe(false);
   expect(fs.applied).toBe(true);
   expect(String(fs.actionBarBugRows)).toContain("Bug: should not have been created");
-
-  const dep = dialogData.deprecated as unknown as Record<string, string>;
-  expect(dep.surfaceTint).toContain("Deprecated as part of the update");
-  expect(dep.fullScreenSurfaceTint).toContain("Deprecated as part of the update");
-  expect(dep.subhead).toContain("Please use md.comp.dialog.headline");
-  expect(dep.divider).toContain("Deprecating all divider tokens");
-  // The redirect's raw (deprecated) values are transcribed, not applied.
-  expect(dep.divider).toContain("md.sys.color.outline");
-  expect(dep.divider).toContain("surface-variant");
   // The focus-indicator gap is recorded, not invented: neither set publishes a
   // focus.indicator row.
   const notExposed = dialogData.notExposed as unknown as Record<string, { source: string }>;

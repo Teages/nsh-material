@@ -70,7 +70,7 @@
  * `divider?: boolean`, `DialogAction.disabled?`, icon-name slots,
  * headline optional (the hub marks it optional), `-icon`/`-headline`/
  * `-divider` testIDs, and the spec-forced visual changes recorded in the
- * JSON's legacyDelta (headline centers under an icon; 280–560 content
+ * JSON's prior-build delta (headline centers under an icon; 280–560 content
  * width). Reactivity: component bodies run once per mount — every
  * reactive read (md.sys.color, signals) lives inside a JSX expression or the
  * accessor it calls.

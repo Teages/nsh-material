@@ -81,7 +81,7 @@
  *   SelectedContainerColor`) and draws the unselected one transparent —
  *   androidx behavior applied. `contentOpacity` is exposed beside the derived
  *   disabled content color for caller-owned element icons / custom content.
- * - **removed with the joined pill (recorded legacyDelta)**: the 1pt outline
+ * - **removed with the joined pill (recorded prior-build delta)**: the 1pt outline
  *   group border, the 1pt hairline dividers and the surface group fill. The
  *   connected sets carry NO outline, divider or group-fill token; the official
  *   layout is separate rounded segments over a 2dp gap.

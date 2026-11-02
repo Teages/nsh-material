@@ -17,7 +17,7 @@
  * small set, `medium` → medium-flexible, `large` → large-flexible. The BASELINE
  * `md.comp.app-bar.medium` / `.large` sets are marked "consider using the
  * flexible set instead" and stay transcribed-not-applied in ./tokens.json's
- * `deprecated.baseline` (androidx AppBarMediumTokens / AppBarLargeTokens).
+ * git history (androidx AppBarMediumTokens / AppBarLargeTokens).
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
  *
@@ -53,11 +53,11 @@
  *   bar is its own component surface (this library's SearchBar/SearchView), and
  *   the legacy TopAppBar API has no search variant.
  * - `avatar.size` (32dp) → `notExposed.avatar`: the API has no avatar slot.
- * - the BASELINE medium/large sets → `deprecated.baseline`: the hub says
+ * - the BASELINE medium/large sets live in git history: the hub says
  *   "consider using the flexible set instead"; the API maps medium/large onto
  *   the flexible sets.
- * - the deprecated `md.comp.top-app-bar.*` sets → `deprecated.deprecatedSets`
- *   (their surface-tint and shadow-color rows are deprecated/bug rows).
+ * - the old `md.comp.top-app-bar.*` sets live in git history too (their
+ *   surface-tint and shadow-color rows were deprecated/bug rows).
  *
  * ## Where the tables come from
  *

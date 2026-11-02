@@ -13,9 +13,8 @@
 #   tools/test-par.sh --filter NAME [JOBS]
 #   NSH_TEST_JOBS=8 tools/test-par.sh
 #
-# Measured on this machine (10 cores): 107 files, 894 tests:
-#   tools/test-par.sh 8    ~83s  (default; floor = largest single file)
-#   tools/test-par.sh 10   ~69s
+# Measured on this machine (10 cores): 111 files, 1042 tests:
+#   tools/test-par.sh 8    ~92s  (default; floor = largest single file)
 #   bare `nsh test`       runs the same files serially and is much slower
 #
 # Logs per file land in artifacts/test-par/ (gitignored). NOT under .nsh/:

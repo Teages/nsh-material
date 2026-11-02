@@ -52,7 +52,7 @@
  * - The grid is the fixed 6-week layout (height never jumps); slots
  *   outside the shown month are blank, non-interactive views.
  *
- * ## Visuals (spec-forced changes vs the legacy build — JSON legacyDelta)
+ * ## Visuals (spec-forced changes vs the legacy build — JSON prior-build delta)
  *
  * Endpoints are `primary` 40dp circles with `on-primary` labels; in-range
  * days carry the `secondary-container` active-indicator band (full-bleed

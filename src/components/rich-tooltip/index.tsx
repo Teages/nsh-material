@@ -13,7 +13,7 @@
  * four container rows (color / elevation / shadow-color / shape), the three
  * typography rows with their columns, and the per-state action rows. THE
  * PALETTE CHANGED WITH THE SETS
- * (legacyDelta.richPalette — spec-forced visual change): the pill now
+ * (the prior-build change — spec-forced visual change): the pill now
  * rests on `surfaceContainer` (level-2 elevation, corner-medium,
  * 16/12/8 padding per the hub measurements table) with the headline and
  * body in `onSurfaceVariant` (title-small / body-medium) and the

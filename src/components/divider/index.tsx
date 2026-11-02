@@ -22,7 +22,7 @@
  * "start" = hub inset (16/0), "both" = hub middle-inset (16/16), "end" =
  * the mirror (0/16 — no explicit hub row). The pre-rebuild 72pt indent
  * was the M2-era alignment value — superseded by the hub's 16dp
- * (card.json divider.inset.legacyDelta); API compatibility does not
+ * (card.json divider.inset.prior-build delta); API compatibility does not
  * lock wrong visuals.
  *
  * ── Orientation (hub overview/guidelines + androidx Divider.kt) ───────

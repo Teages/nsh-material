@@ -104,8 +104,8 @@
  *   chip exposes no separate leaf, its shadow follows the tinted
  *   md.sys.elevation rows → `notExposed.shadowColor`.
  * - `container.surface-tint-layer.color` (assist/suggestion/filter) is
- *   hub-DEPRECATED ("surfaces no longer use surface-tint layers") →
- *   `deprecated.surfaceTintLayer`.
+ *   hub-DEPRECATED ("surfaces no longer use surface-tint layers") and lives in
+ *   git history.
  * - The hub's own deprecated/superseded rows → `deprecated.*`:
  *   filter `with-icon.{unselected,selected}.icon.color` (superseded by the
  *   leading/trailing rows) and the two "wrongly named" rows; input

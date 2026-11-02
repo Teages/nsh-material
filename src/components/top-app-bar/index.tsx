@@ -16,8 +16,8 @@
  *   with a subtitle). The hub deprecates the baseline medium/large bars
  *   ("Not recommended — use the flexible bars"), so the API large bar's
  *   no-subtitle height is 120 (was 152) with a display-small title —
- *   spec-forced legacyDelta, recorded in the JSON (the 152 survives as the
- *   with-subtitle height; the baseline sets stay in deprecated.baseline).
+ *   spec-forced prior-build change (the 152 survives as the with-subtitle
+ *   height; the baseline sets live in git history).
  * - Colors: container surface, ON SCROLL surface-container, title
  *   on-surface, subtitle on-surface-variant, leading icon on-surface,
  *   trailing icon on-surface-variant (common set; androidx v14 agrees).

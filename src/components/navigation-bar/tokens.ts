@@ -11,8 +11,8 @@
  * registration key / override address.
  *
  * The baseline set (`md.comp.navigation-bar`, 52 rows) is NOT this component:
- * the hub marks it "not recommended" for Expressive. Its rows stay transcribed
- * (never applied) in ./tokens.json's `deprecated.baseline`.
+ * the hub marks it "not recommended" for Expressive; its rows live in git
+ * history, not in this token tree.
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
  *
@@ -39,9 +39,9 @@
  *   role, neutral tone 0), but the hub annotates the row as a bug ("Remove
  *   any shadows on navigation bars") → `notExposed.shadowColor` stays.
  * - the baseline set's `focus.indicator.{color,thickness,outline.offset}` rows
- *   belong to the retired baseline bar → `deprecated.baseline.focusIndicator`
+ *   belong to the retired baseline bar (git history)
  *   (the pinned sys thickness/offset values are unpublished `null` rows).
- * - the baseline set's badge rows → `deprecated.badgeRows` (badges render
+ * - the baseline set's badge rows (git history; badges render
  *   through `md.comp.badge.*`).
  *
  * ## Where the tables come from

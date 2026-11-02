@@ -31,7 +31,7 @@
  *   and spring back on blur. Container shape/color/elevation NEVER change
  *   ("remains the same shape in both the unfocused and focused states").
  * - Colors: COMPONENT TOKENS (md.comp.search-bar.*) in
- *   ./search-bar/tokens.ts — leading icon on-surface (legacyDelta — the
+ *   ./search-bar/tokens.ts — leading icon on-surface (prior-build delta — the
  *   pre-rebuild build drew on-surface-variant; hub + androidx pin
  *   on-surface), trailing icon + supporting text (the placeholder hint)
  *   on-surface-variant, input text on-surface, all at body-large. The

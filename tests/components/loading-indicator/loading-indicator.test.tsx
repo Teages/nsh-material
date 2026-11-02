@@ -4,7 +4,7 @@
  * (press-driven prop changes re-resolving), the containment colors
  * through fixture probes bound to the component's token nodes (fixture
  * probes), theme-switch reactivity, the platform branches, and the
- * geometry / shape / motion / behavior / legacy / notExposed data pins
+ * geometry / shape / motion / behavior / notExposed data pins
  * (field-wise), the COLOR rows as component-token definition pins, plus
  * pure geometry pins over the official shape
  * expansion (shape.ts buildShape/LOADING_INDICATOR_SHAPES are headless-safe
@@ -209,16 +209,8 @@ test("token definitions: all non-deprecated rows are component tokens under md.c
     "comp.loadingIndicator.container.width",
     "comp.loadingIndicator.container.shape",
   ]) expect(leafKinds[path]).toBe("literal");
-  // The deprecated secondary-container container row stays a JSON record,
+  // The deprecated secondary-container container row is not published.
   // NOT published (androidx v_7_0 already dropped it).
-  const d = loadingIndicatorData as unknown as {
-    notExposed: {
-      deprecatedContainerColor: { source: string; status: string };
-    };
-  };
-  expect(d.notExposed.deprecatedContainerColor.source).toContain("secondary-container");
-  expect(d.notExposed.deprecatedContainerColor.source).toContain("[Deprecated]");
-  expect(d.notExposed.deprecatedContainerColor.status).toContain("not applied");
 });
 
 test("data pins: the shape record — the official sequence APPLIED via material-shapes.json (7 shapes, order-pinned), the approximation retired, the pointer + count + grid pinned", () => {
@@ -338,7 +330,6 @@ test("data pins: the androidx motion evidence (650ms morph interval, d0.6/s200 s
           approximation: string;
         };
         applied: string;
-        legacyPace: string;
       };
       rotation: {
         globalRotationMillis: number;
@@ -384,15 +375,13 @@ test("data pins: the androidx motion evidence (650ms morph interval, d0.6/s200 s
   // the rotation accumulator for the 630° ≠ 360°·k cycle seam.
   expect(d.motion.morph.applied).toContain("4550 ms");
   expect(d.motion.morph.applied).toContain("fixed easing");
-  expect(d.motion.morph.legacyPace).toContain("650 ms");
-  expect(d.motion.morph.legacyPace).toContain("extraLong4");
   expect(d.motion.rotation.applied).toContain("AnimatedNode.add");
   expect(d.motion.rotation.applied).toContain("630°");
   expect(d.motion.rotation.applied).toContain("accumulator");
   expect(d.motion.rotation.applied).toContain("4666 ms");
 });
 
-test("data pins: behavior/a11y records (progressbar role, purpose label, contrast, pull-to-refresh) + the legacy corrections + notExposed rows", () => {
+test("data pins: behavior/a11y records (progressbar role, purpose label, contrast, pull-to-refresh) + notExposed rows", () => {
   const d = loadingIndicatorData as unknown as {
     behavior: {
       sizeRange: { source: string; applied: string };
@@ -401,7 +390,6 @@ test("data pins: behavior/a11y records (progressbar role, purpose label, contras
       contrast: string;
       pullToRefresh: string;
     };
-    legacy: Record<string, string>;
     notExposed: {
       polygons: { status: string };
       containerShape: { status: string };
@@ -418,16 +406,6 @@ test("data pins: behavior/a11y records (progressbar role, purpose label, contras
   expect(d.behavior.ratioInvariant).toContain("38/48");
   expect(d.behavior.contrast).toContain("3:1");
   expect(d.behavior.pullToRefresh).toContain("HOST concern");
-  // The legacy corrections (footprint semantic, contained color swap,
-  // opt-in ring, pace, a11y role, semantics de-duplication).
-  expect(d.legacy.size).toContain("default 40");
-  expect(d.legacy.containedSize).toContain("default 56");
-  expect(d.legacy.containedRatio).toContain("38/48");
-  expect(d.legacy.containedIndicatorColor).toContain("onPrimaryContainer");
-  expect(d.legacy.trackRing).toContain("OPT-IN");
-  expect(d.legacy.pace).toContain("4666 ms");
-  expect(d.legacy.a11y).toContain("progressSemantics()");
-  expect(d.legacy.semanticsDuplication).toContain("accessibilityElementsHidden");
   // Not exposed: the androidx polygons API, containerShape (the token
   // pins corner full), the animation policy. The determinate overloads
   // LEFT this block — applied as the progress prop (the determinate

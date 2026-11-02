@@ -49,7 +49,7 @@
  * hides 1.5 s after the reveal; on desktop a resting pointer suspends it
  * (the tooltip stays while hovering) and leaving restarts the 1.5 s
  * linger (androidx dismisses on Exit immediately — hub wins, delta
- * recorded). The pre-rebuild 2000 ms is replaced (legacyDelta.timing in
+ * recorded). The pre-rebuild 2000 ms is replaced (the prior-build change in
  * the JSON). There is no persistent plain tooltip (no action slot).
  *
  * ## MOTION + A11Y

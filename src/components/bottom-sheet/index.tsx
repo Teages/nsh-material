@@ -17,7 +17,7 @@
  *   md.sys.color.scrim @ 0.32 (ScrimTokens.ContainerOpacity), modal only.
  * - The drag-handle opacity row (0.4) is DEPRECATED (b/278783477): the
  *   handle renders on-surface-variant at FULL alpha (androidx agrees) —
- *   the legacy build's 40% tint is gone (JSON legacyDelta.handleOpacity).
+ *   the legacy build's 40% tint is gone (JSON the prior-build change).
  *
  * ── Variants ─────────────────────────────────────────────────────────────
  * - "modal" (default — the pre-rebuild component exactly): a scrim over
@@ -211,7 +211,7 @@ function containerStyle(
   };
 }
 
-/** The content insets (JSON legacyDelta.contentPadding: the horizontal
+/** The content insets (JSON the prior-build change: the horizontal
  * house continuity only — androidx pads nothing, the caller's content
  * reaches the bottom edge). */
 function contentInsets(): ViewStyle {

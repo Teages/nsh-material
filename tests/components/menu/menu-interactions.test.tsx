@@ -116,7 +116,7 @@ test("item states: the disabled row rejects presses; selection fills move (real 
   expect(app.spanStyle("id:mx-sort-delete >> text:Delete").color).toBe(LIGHT.disabledContent);
   // The enabled sibling keeps the on-surface label; the SELECTED row
   // carries on-secondary-container (the deprecated selected rows —
-  // androidx-agreed; legacyDelta.selection records the old primary look).
+  // androidx-agreed; the prior-build delta records the old primary look).
   expect(app.spanStyle("id:mx-sort-rename >> text:Rename").color).toBe(LIGHT.onSurface);
   expect(app.spanStyle("id:mx-sort-list >> text:List view").color).toBe(LIGHT.onSecondaryContainer);
   // Selection moves: pressing Grid flips both rows' colors (the demo

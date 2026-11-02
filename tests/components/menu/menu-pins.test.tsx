@@ -395,12 +395,6 @@ test("wave 5 data pins: submenu indicator, androidx height cap and the scroll ru
   // Hub guidelines Scrolling lines 294-298.
   expect(DATA.scrollable.scrollbar).toBe(true);
   expect(DATA.scrollable.gapsInScrollable).toBe(false);
-  // The deprecated surface-tint row is transcribed, never a token.
-  const deprecated = (menuData as unknown as { deprecated: { surfaceTint: { rows: string[] } } })
-    .deprecated;
-  expect(deprecated.surfaceTint.rows).toEqual([
-    "md.comp.menu.container.surface-tint-layer.color = md.sys.color.surface-tint",
-  ]);
   // The filter contract (pure function) — substring, case-insensitive.
   expect(filterMenuOptions(FRUIT, "ap")).toEqual(["Apple", "Apricot"]);
   expect(filterMenuOptions(FRUIT, "  ")).toEqual(["Apple", "Apricot", "Banana", "Blueberry", "Cherry"]);

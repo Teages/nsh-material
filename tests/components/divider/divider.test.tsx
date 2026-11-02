@@ -87,7 +87,7 @@ test("data pins: divider rows (2-token set, 16dp inset semantics, the vertical e
   const divider = dividerData.divider as unknown as {
     color?: string;
     thickness: number;
-    inset: { start: number; middle: number; fullWidth: string; legacyDelta: string; mirrorEnd: string };
+    inset: { start: number; middle: number; fullWidth: string; mirrorEnd: string };
   };
   // The color AND thickness are the component tokens (md.comp.divider.*);
   // the JSON stays the single numeric source and keeps the inset rows.
@@ -102,8 +102,6 @@ test("data pins: divider rows (2-token set, 16dp inset semantics, the vertical e
   expect(divider.inset.middle).toBe(16);
   expect(divider.inset.fullWidth).toContain("100%");
   // The 72pt legacy indent is superseded by the hub's 16dp.
-  expect(divider.inset.legacyDelta).toContain("72");
-  expect(divider.inset.legacyDelta).toContain("16dp");
   expect(divider.inset.mirrorEnd).toContain("no hub row names a right-only inset");
   // The orientation row records the 2026-10-30 exposure — the
   // coordinator decision the divider prop implements.

@@ -83,7 +83,7 @@
  * use the progress bar accessibility role") with a purpose label; androidx
  * agrees (progressSemantics → ProgressBarRangeInfo.Indeterminate — the
  * role, no value promised). The legacy build set no role; corrected (see
- * tokens …legacy.a11y). The contained variant announces ONE node: the
+ * tokens …the prior build). The contained variant announces ONE node: the
  * role+label sit on the container, the inner canvas is
  * accessibilityElementsHidden.
  *
@@ -147,7 +147,7 @@ export type LoadingIndicatorProps = {
    * .nsh/types HostProps). Internal wiring: ContainedLoadingIndicator
    * sets it on the morph it wraps so the container is the ONE announced
    * node (role progressbar + label ride the container; tokens
-   * loading-indicator.json legacy.semanticsDuplication). */
+   * loading-indicator.json the prior build). */
   accessibilityElementsHidden?: boolean;
   /** Extra classes, merged after the indicator's own (later classes win). */
   class?: string;

@@ -5,7 +5,7 @@
  * only), the probes bound to the component's progress token nodes
  * (fixture probes), theme-switch reactivity, the platform branches, the
  * androidx-exact pure geometry helpers, and the geometry / color / motion
- * / behavior / legacy / not-exposed data pins (field-wise).
+ * / behavior / not-exposed data pins (field-wise).
  *
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only and the indicators render none (they draw on Canvas), so
@@ -163,10 +163,6 @@ test("data pins: the circular rows (size 40 / wavy 48, thicknesses 4, space 4, w
       waveAmplitude: number;
       waveWavelength: number;
     };
-    deprecatedBaselineSets: {
-      linearSet: { trackColor?: string };
-      circularSet: { size: number };
-    };
   };
   // md.comp.progress-indicator.circular.* (androidx CircularProgressIndicatorTokens v0_7_0 agrees).
   expect(d.circular.size).toBe(40);
@@ -176,11 +172,6 @@ test("data pins: the circular rows (size 40 / wavy 48, thicknesses 4, space 4, w
   expect(d.circular.trackActiveSpace).toBe(4);
   expect(d.circular.waveAmplitude).toBe(1.6);
   expect(d.circular.waveWavelength).toBe(15);
-  // The superseded per-variant sets stay transcribed, not applied: the
-  // legacy size (48) stays; the legacy track color column moved to
-  // ./progress-tokens (the merged set's secondary-container).
-  expect(d.deprecatedBaselineSets.linearSet.trackColor).toBe(undefined);
-  expect(d.deprecatedBaselineSets.circularSet.size).toBe(48);
 });
 
 test("data pins: every non-deprecated hub row is addressable under md.comp.progress-indicator.*", () => {
@@ -237,16 +228,6 @@ test("data pins: every non-deprecated hub row is addressable under md.comp.progr
   expect(shapes.activeIndicator.shape).toBe("full");
   expect(shapes.track.shape).toBe("full");
   expect(shapes.stopIndicator.shape).toBe("full");
-  // The deprecated common/thick rows and the two baseline sets are recorded
-  // but not published.
-  const d = progressData as unknown as {
-    common: { deprecatedCommonRows?: unknown };
-    notExposed: { deprecatedThickVariants?: unknown };
-    deprecatedBaselineSets?: unknown;
-  };
-  expect(d.common.deprecatedCommonRows).not.toBe(undefined);
-  expect(d.notExposed.deprecatedThickVariants).not.toBe(undefined);
-  expect(d.deprecatedBaselineSets).not.toBe(undefined);
 });
 
 test("data pins: the indeterminate choreography (linear 1750 two-line, circular 6000/1080, wavy envelope) is transcribed field-wise", () => {
@@ -255,7 +236,6 @@ test("data pins: the indeterminate choreography (linear 1750 two-line, circular 
       cycle: number;
       lines: { headDelay: number; headDuration: number; tailDelay: number; tailDuration: number }[];
       rampEasing: string;
-      legacyDelta: string;
     };
     circularIndeterminate: {
       cycle: number;
@@ -290,7 +270,6 @@ test("data pins: the indeterminate choreography (linear 1750 two-line, circular 
   expect(motion.linearIndeterminate.lines[0]).toEqual({ headDelay: 0, headDuration: 1000, tailDelay: 250, tailDuration: 1000 });
   expect(motion.linearIndeterminate.lines[1]).toEqual({ headDelay: 650, headDuration: 850, tailDelay: 900, tailDuration: 850 });
   expect(motion.linearIndeterminate.rampEasing).toBe("emphasized.accelerate");
-  expect(motion.linearIndeterminate.legacyDelta).toContain("two-line");
   // The 6s circular cycle: 1080° linear + 4×90°/300ms decelerate steps,
   // sweep 0.1→0.87→0.1 (Standard to the max), no track by default.
   expect(motion.circularIndeterminate.cycle).toBe(6000);
@@ -355,7 +334,7 @@ test("data pins: the wavy indeterminate topology (rotating wavy arc) retires the
   expect(wavy.circularIndeterminateApproximation).toContain("Kept verbatim");
 });
 
-test("data pins: the behavior rules + legacy corrections + not-exposed records are transcribed", () => {
+test("data pins: the behavior rules + not-exposed records are transcribed", () => {
   const d = progressData as unknown as {
     behavior: {
       stopIndicatorRule: string;
@@ -364,20 +343,7 @@ test("data pins: the behavior rules + legacy corrections + not-exposed records a
       rtl: string;
       a11yRole: string;
     };
-    legacy: {
-      trackColor?: string;
-      circularDefaultSize: string;
-      linearIndeterminate: string;
-      circularIndeterminate: string;
-      wavyLinearGeometry: string;
-      wavyCircularGeometry: string;
-      wavyBreathing: string;
-      wavyLinearDeterminate: string;
-      wavyRoles: string;
-    };
     notExposed: {
-      deprecatedThickVariants: { source: string; whyNotExposed: string };
-      fourColorSets: { whyNotExposed: string };
       gapSizeProps: { whyNotExposed: string };
       strokeCap: { whyNotExposed: string };
       amplitudeLambda: { whyNotExposed: string };
@@ -395,24 +361,7 @@ test("data pins: the behavior rules + legacy corrections + not-exposed records a
   expect(d.behavior.rtl).toContain("no RTL direction signal");
   expect(d.behavior.a11yRole).toContain("progressbar");
   expect(d.behavior.inButton).toContain("remove the track");
-  // Legacy corrections (reviewable without git archaeology); the track
-  // color note moved to ./progress-tokens with the color table itself.
-  expect(d.legacy.trackColor).toBe(undefined);
-  expect(d.legacy.circularDefaultSize).toContain("48");
-  expect(d.legacy.linearIndeterminate).toContain("1750ms");
-  expect(d.legacy.circularIndeterminate).toContain("6s");
-  expect(d.legacy.wavyLinearGeometry).toContain("height 10");
-  expect(d.legacy.wavyCircularGeometry).toContain("1.6");
-  expect(d.legacy.wavyBreathing).toContain("constant amplitude");
-  expect(d.legacy.wavyLinearDeterminate).toContain("official configuration");
-  expect(d.legacy.wavyRoles).toContain("progressbar");
-  // Official rows/params with no API slot (coordinator decisions). The
-  // hub's verbatim retirement annotation ('No longer tokenized as a
-  // variant, but rather a sample configuration in code') lives on the
-  // `source` row — the whyNotExposed prose is ours.
-  expect(d.notExposed.deprecatedThickVariants.source).toContain("sample configuration in code");
-  expect(d.notExposed.deprecatedThickVariants.whyNotExposed).toContain("retires the variant");
-  expect(d.notExposed.fourColorSets.whyNotExposed).toContain("3P-only");
+  // Official rows/params with no API slot (coordinator decisions).
   expect(d.notExposed.gapSizeProps.whyNotExposed).toContain("fork the data");
   expect(d.notExposed.strokeCap.whyNotExposed).toContain("Round");
   expect(d.notExposed.amplitudeLambda.whyNotExposed).toContain("envelope");

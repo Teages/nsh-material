@@ -1877,7 +1877,7 @@ const CARD_EXIT: import("nsh").MotionSpec = {
 /** The legacy fixed card width, kept as the FLOOR: the 12h fields row
  * (96+24+96+12+52 = 280dp of content) plus the card's 48dp padding is
  * exactly 328 — the official container width is dynamic above it
- * (Nonetokens.json legacyDelta.dialogWidth). */
+ * (Nonetokens.json the prior-build change). */
 const CARD_MIN_WIDTH = 328;
 
 /** Modal time picker (input-mode; no clock dial): the md.comp.dialog

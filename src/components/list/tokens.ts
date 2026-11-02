@@ -68,18 +68,9 @@
  *   expand.expanded.listItem.container.color
  *   expand.expanded.listItem.trailingIcon.{container.color,icon.color}
  *
- * The rows NOT defined here are transcribed with their values and the reason
- * in ./tokens.json:
+ * The retired baseline/typo/divider rows live in git history; the live gap
+ * records are in ./tokens.json `notExposed`:
  *
- * - `deprecated.baseline` — the non-expressive rows the expressive variant
- *   supersedes (item/selected corner shapes, the 24dp icon sizes).
- * - `deprecated.singleHeightRow` — `list-item.container.height` (the hub
- *   removes it "in favor of distinct height values for 1, 2, or 3 line list
- *   items").
- * - `deprecated.typoRows` — the hub's `md.comp.list.md.comp.list.…` duplicate
- *   height rows ("Typo in token name").
- * - `deprecated.divider` — `divider.color`/`height` and its four spaces; the
- *   hub deprecates every nested divider token in favor of `md.comp.divider`.
  * - `notExposed.leadingAvatar` / `leadingImage` / `leadingVideo` — media/avatar
  *   sub-components compose through the caller's leading slot (no primitive).
  * - `notExposed.unselectedTrailingIcon` — the hub row contradicts the applied
@@ -124,7 +115,7 @@
  *   published and feed the resolver's ripple composite.
  * - **expressive variant ruling**: every row with an `.expressive.` form is
  *   applied from the expressive value (the shape ladder, the 20dp icon rows);
- *   the baseline counterparts are transcribed under `deprecated.baseline`.
+ *   the baseline counterparts live in git history.
  *   The hub keeps baseline lists "available" but recommends the expressive
  *   variant for new designs.
  *

@@ -340,14 +340,13 @@ test("token definitions: every current md.comp.slider row is a component token l
   expect(leafKinds["comp.slider.valueIndicator.container.color"]).toBe("reference");
   expect(leafKinds["comp.slider.valueIndicator.label.labelText.type"]).toBe("derive");
   expect(leafKinds["comp.slider.valueIndicator.label.labelText.size"]).toBe("reference");
-  // The JSON keeps only provenance/deprecated/notExposed/unconsumed/
-  // behavior/motion/apiMapping/legacy — no token tables at all.
+  // The JSON keeps only provenance/notExposed/unconsumed/behavior/motion/
+  // apiMapping — no token tables at all.
   const raw = data as unknown as Record<string, unknown>;
   expect(raw.size).toBe(undefined);
   expect(raw.common).toBe(undefined);
   expect(raw.valueIndicator).toBe(undefined);
   expect(raw.color).toBe(undefined);
-  expect(raw.deprecated).not.toBe(undefined);
   expect(raw.unconsumed).not.toBe(undefined);
 });
 

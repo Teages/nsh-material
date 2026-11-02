@@ -257,17 +257,13 @@ test("data pins: the surface chrome, docked set, year and menu rows are transcri
   }
 });
 
-test("data pins: the deprecated rows, the hub-internal conflicts and the API ruling are recorded", () => {
+test("data pins: the hub-internal conflicts and the API ruling are recorded", () => {
   const d = rangeData as unknown as {
-    deprecated: { surfaceTint: string; typos: string };
     androidxDelta: { containerHeight: string; disabledDateRows: string };
     apiMapping: { none: string };
     a11y: { targets: string };
     band: { shapeNote: string };
   };
-  expect(d.deprecated.surfaceTint).toContain("Deprecated as part of the update");
-  // The hub's own '.opcaity' duplicate rows, quoted.
-  expect(d.deprecated.typos).toContain('.opcaity');
   // Hub 524 vs androidx 568 — hub wins (recorded).
   expect(d.androidxDelta.containerHeight).toContain("568");
   expect(d.androidxDelta.disabledDateRows).toContain("no token values");

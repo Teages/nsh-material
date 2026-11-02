@@ -309,7 +309,6 @@ test("data: top-app-bar.json keeps provenance/measurements, not row values", () 
   expect(provenance.container).toContain("md.comp.app-bar.container");
   expect(provenance.typography).toContain("medium-flexible");
   expect(provenance.searchRows).toContain("notExposed.searchAppBar");
-  expect(provenance.baseline).toContain("deprecated.baseline");
 
   // The androidx-derived NON-token geometry stays here (every value cited);
   // the hub spacing rows are tokens now, so their JSON duplicates are gone.
@@ -329,7 +328,7 @@ test("data: top-app-bar.json keeps provenance/measurements, not row values", () 
   const scroll = barData.scroll as unknown as { elevateThreshold: number };
   expect(scroll.elevateThreshold).toBe(8);
 
-  // The API mapping records the spec-forced large-height legacyDelta.
+  // The API mapping records the spec-forced large-height prior-build delta.
   const apiMapping = barData.apiMapping as unknown as Record<string, string>;
   expect(apiMapping["size.large"]).toContain("120");
   expect(apiMapping["size.large"]).toContain("152");
@@ -342,20 +341,6 @@ test("data: top-app-bar.json keeps provenance/measurements, not row values", () 
   expect("avatar" in notExposed).toBe(true);
   expect("scrollBehavior" in notExposed).toBe(true);
   expect("titleHorizontalAlignment" in notExposed).toBe(true);
-
-  // The BASELINE medium/large sets stay transcribed-not-applied.
-  const deprecated = barData.deprecated as unknown as {
-    baseline: {
-      medium: Record<string, string>;
-      large: Record<string, string>;
-    };
-    deprecatedSets: unknown;
-  };
-  expect(deprecated.baseline.medium["container.height"]).toBe("112dp");
-  expect(deprecated.baseline.medium["title.font"]).toContain("headline-small");
-  expect(deprecated.baseline.large["container.height"]).toBe("152dp");
-  expect(deprecated.baseline.large["title.font"]).toContain("headline-medium");
-  expect("deprecatedSets" in deprecated).toBe(true);
 
   // Provenance pins.
   expect(barData.source.hub).toContain("app-bars/");

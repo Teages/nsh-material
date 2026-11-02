@@ -416,13 +416,6 @@ test("data pins: every hub row is an addressable token leaf; the JSON keeps only
   expect(def.trailingIcon.labelTrailingIconSpace).toBe(16);
   expect(def.scrim.opacity).toBe(0.32);
 
-  // The deprecated surface-tint row is transcribed with its reason, never a
-  // token, and the migrated rows are gone from the JSON.
-  const deprecated = data.deprecated as unknown as {
-    containerSurfaceTint: { row: string; status: string };
-  };
-  expect(deprecated.containerSurfaceTint.row).toContain("surface-tint-layer");
-  expect(deprecated.containerSurfaceTint.status).toContain("DEPRECATED");
   expect((data as { container?: unknown }).container).toBe(undefined);
   expect((data as { background?: unknown }).background).toBe(undefined);
   expect((data as { header?: unknown }).header).toBe(undefined);

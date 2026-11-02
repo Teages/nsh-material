@@ -80,7 +80,7 @@
  * TOKEN_TABLE sets above), cross-checked against androidx material3
  * `DatePicker.kt` + `DatePickerDialog.kt` + `tokens/DatePickerModalTokens.kt`
  * + `tokens/DateInputModalTokens.kt` (v0_210). The hub wins on conflicts; the
- * deltas stay recorded in ./tokens.json (`androidxDelta`, `legacyDelta`,
+ * deltas stay recorded in ./tokens.json (`androidxDelta`, `prior-build delta`,
  * `deprecated`, `notExposed` — the gap ledger is never deleted). Notable
  * rulings: the docked/modal day rows agree row-for-row; outside-month is a
  * DOCKED-only row (the modal set is blank there); the modal container height

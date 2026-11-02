@@ -281,7 +281,6 @@ test("data pins: the captured sets (modal input applied 2026-10-30) and the reco
   const d = data as unknown as {
     dateInput: { applied: boolean; container: { width: number; height: number; shape: string } };
     docked: { menu: { applied: boolean } };
-    deprecated: { surfaceTint: string };
     notExposed: { rangeSelection: string; yearSelection: string; keyboardNavigation: string };
     androidxDelta: { containerHeight: string; tonalElevation: string };
   };
@@ -292,8 +291,6 @@ test("data pins: the captured sets (modal input applied 2026-10-30) and the reco
   expect(d.dateInput.container.shape).toBe("extraLarge");
   // The month/year dropdown menus: captured, no dropdown API.
   expect(d.docked.menu.applied).toBe(false);
-  // Deprecated rows quoted, never applied:
-  expect(d.deprecated.surfaceTint).toContain("Deprecated as part of the update");
   // Captured views + the hub-wins delta (androidx 568 vs the applied 524):
   expect(d.notExposed.rangeSelection).toContain("date-range-picker");
   expect(d.notExposed.yearSelection).toContain("year picker");

@@ -365,7 +365,6 @@ test("data: the docked/non-token measurements stay in the JSON (no hub row dupli
   expect("docked" in raw).toBe(false);
   expect("container" in raw).toBe(false);
   expect("item" in raw).toBe(false);
-  expect("deprecated" in raw).toBe(true);
   expect("notExposed" in raw).toBe(true);
 });
 

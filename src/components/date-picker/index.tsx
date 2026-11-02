@@ -138,7 +138,7 @@
  * index.ts, playground/fixtures/library.tsx + tests/library.test.tsx's
  * 19 date/time boundary tests, the inputs entry and date-range-picker.tsx keep compiling and
  * passing); the spec-forced visual changes are recorded in the JSON's
- * legacyDelta (the docked card, 360 widths, body-large day labels, the
+ * prior-build delta (the docked card, 360 widths, body-large day labels, the
  * dialog's supporting/headline header, today's primary ring/label, the
  * dimmed outside-month labels, dialog motion + Escape). Reactivity:
  * component bodies run once per mount — every reactive read (component
@@ -634,7 +634,7 @@ function PickerGrid(props: {
  * card (corner-large, level-3 shadow) holding the month/nav header, the
  * weekday row and the fixed 6-week grid of 48dp day cells (the legacy
  * build rendered a bare 280px grid — the container rows are spec-forced;
- * JSON legacyDelta.dockedSurface). Selecting a day reports through
+ * JSON the prior-build change). Selecting a day reports through
  * `onChange` immediately; constraints gate presses, never committed
  * state. */
 export function DatePicker(props: DatePickerProps) {

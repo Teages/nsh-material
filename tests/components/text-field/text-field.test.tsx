@@ -540,15 +540,7 @@ test("token shapes: colors are live references, typography aggregates derive fro
   expect(OUTLINED.kinds["comp.outlinedTextField.error.hover.outline.color"]).toBe("reference");
 });
 
-test("data pins: the deprecated focus-indicator set is transcribed-NOT-applied, and the not-exposed rows are recorded", () => {
-  const deprecated = data.deprecatedBaselineSets as unknown as {
-    outlinedFocusIndicator: { source: string; whyNotApplied: string };
-  };
-  // The hub's 'Deprecating - instead use focus outline tokens' rows.
-  expect(deprecated.outlinedFocusIndicator.source).toContain("md.sys.color.secondary");
-  expect(deprecated.outlinedFocusIndicator.source).toContain("focus.indicator.outline.thickness");
-  expect(deprecated.outlinedFocusIndicator.whyNotApplied).toContain("superseded");
-
+test("data pins: the not-exposed rows are recorded", () => {
   const notExposed = data.notExposed as unknown as Record<string, Record<string, string>>;
   // Dense: no rows exist in either source; the text area's fixed-height
   // form was removed from the token table; the border notch IS implemented

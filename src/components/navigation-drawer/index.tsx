@@ -80,7 +80,7 @@
  *   notExposed). LEGACY MAPPING SHIFT: the pre-rebuild build named the
  *   always-open dock "dismissible" and ignored `open` there — that dock
  *   is now "standard"; `open` became optional (default true) so legacy
- *   callers keep a visible dock (JSON legacyDelta.variants).
+ *   callers keep a visible dock (JSON the prior-build change).
  *
  * ── Content (all variants) ──────────────────────────────────────────────
  * Optional `header` (free element slot, legacy) and `headline` (the hub
@@ -718,7 +718,7 @@ function DrawerOverlay(props: DrawerOverlayProps) {
         /* The scrim: the ANDROIDX EXTENSION rows comp.navigationDrawer
            .scrim.{color,opacity} — md.sys.color.scrim @ 0.32 (androidx
            ScrimDefaults, ScrimTokens.ContainerOpacity); the hub's own scrim
-           rows are deprecated (./tokens.json deprecated.scrim). */
+           rows are deprecated (the old rows live in git history). */
         testID={props.testID ? `${props.testID}-scrim` : undefined}
         style={[
           {

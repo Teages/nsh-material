@@ -142,7 +142,7 @@ test("appearance: dark scheme re-resolves the reactive spans and probes", async 
 test("variants: the dismissible dock gates on open; the standard dock ignores it", async () => {
   const app = await open("../../../playground/fixtures/navigation-drawer.tsx");
   // Dismissible: open-gated (the hub's dismissible STANDARD drawer —
-  // opened/closed by a menu icon; legacyDelta.variants records the
+  // opened/closed by a menu icon; the prior-build delta records the
   // rename). Open by default, toggle hides it, toggle brings it back.
   expect(app.shows("id:dx-dock-item-inbox")).toBe(true);
   await app.press("id:dx-dock-toggle");
@@ -372,10 +372,6 @@ test("colors: the hub rows are component tokens under the hub's own names", () =
   const notExposed = raw.notExposed as Record<string, unknown>;
   expect("contentDarkening" in notExposed).toBe(false);
   expect("largeBadgeLabel" in notExposed).toBe(true);
-  const deprecated = raw.deprecated as Record<string, unknown>;
-  expect("containerColor" in deprecated).toBe(true);
-  expect("divider" in deprecated).toBe(true);
-  expect("scrim" in deprecated).toBe(true);
 });
 
 test("a column override reaches the label Text; the derived inset and a state row stay live", async () => {

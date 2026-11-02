@@ -43,7 +43,7 @@
  * report presses through `onItemPress` (momentary actions) and
  * `onChange` + `value` (the selected item's pill), `disabledIds` gate
  * items. What CHANGED under the hub data (all recorded in
- * floating-toolbar.json's legacyDelta notes): the toolbar is 64dp in its
+ * floating-toolbar.json's prior-build delta notes): the toolbar is 64dp in its
  * cross-axis (height horizontal / width vertical) and corner-full in
  * BOTH states — the old 48-high pill ↔ ~80-high rounded-lg morph of
  * height/shape/color is gone; expanding now reveals the items' labels
