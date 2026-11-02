@@ -215,8 +215,9 @@ export interface SnackbarColors {
   container: StaticColor;
   /** supporting-text.color — the message (a Text color, animatable). */
   message: AnimatedColor;
-  /** action.label-text.color (all states agree — inverse-primary) — the
-   * action Text's color (animatable). */
+  /** action.label-text.color for the interaction passed to `snackbarColors`
+   * (default rows agree — inverse-primary) — the action Text's color
+   * (animatable). */
   action: AnimatedColor;
   /** action.(hover|focus|pressed).state-layer.color, full alpha — the
    * ink base (static). */
@@ -228,7 +229,7 @@ export interface SnackbarColors {
    * hoverStyle/focusStyle backgrounds). */
   actionHover: string;
   actionFocus: string;
-  /** icon.color = the close affordance's content color (all states
+  /** icon.color for the interaction passed to `snackbarColors` (default rows
    * agree — inverse-on-surface; the static `Icon` paint). */
   icon: StaticColor;
   /** icon.(hover|focus|pressed).state-layer.color, full alpha. */
@@ -238,22 +239,34 @@ export interface SnackbarColors {
   iconFocus: string;
 }
 
+/** The live interaction whose action/icon CONTENT rows paint. The hub prints
+ * `action.<state>.label-text.color` and `icon.<state>.icon.color` (all equal
+ * the resting row today), so only a theme override proves the live row is
+ * read. */
+export type SnackbarInteraction = "rest" | "hover" | "focus" | "pressed";
+
 /** The per-state color resolution of the hub rows, read from the component
  * token tree (md.comp.snackbar.*) — call inside JSX or a `computed` (each
- * token read is tracked, so the theme read stays reactive).
+ * token read is tracked, so the theme read stays reactive). `interaction`
+ * selects the action label / icon content row (default `rest`).
  *
  * `tokens` is the tree the caller bound in its body (./component-tokens'
  * `useCompTokens("snackbar", SNACKBAR_TOKENS)`); it is REQUIRED — the resolver never
  * binds a tree itself, so the value a caller reads is the value the
  * component painted. */
-export function snackbarColors(tokens: ComponentTokenTree<SnackbarTokenContract>): SnackbarColors {
+export function snackbarColors(
+  tokens: ComponentTokenTree<SnackbarTokenContract>,
+  interaction: SnackbarInteraction = "rest",
+): SnackbarColors {
   const container = tokens.container.color();
   const actionLayer = tokens.action.pressed.stateLayer.color();
   const iconLayer = tokens.icon.pressed.stateLayer.color();
+  const actionRow = interaction === "rest" ? null : tokens.action[interaction];
+  const iconRow = interaction === "rest" ? null : tokens.icon[interaction];
   return {
     container,
     message: tokens.supportingText.color(),
-    action: tokens.action.labelText.color(),
+    action: actionRow ? actionRow.labelText.color() : tokens.action.labelText.color(),
     actionLayer,
     // The per-state opacity rows are token leaves referencing the sys
     // opacities, so a themed override reaches the composite.
@@ -268,7 +281,7 @@ export function snackbarColors(tokens: ComponentTokenTree<SnackbarTokenContract>
       tokens.action.focus.stateLayer.color(),
       tokens.action.focus.stateLayer.opacity(),
     ),
-    icon: tokens.icon.color(),
+    icon: iconRow ? iconRow.icon.color() : tokens.icon.color(),
     iconLayer,
     iconRipple: withAlpha(iconLayer, tokens.icon.pressed.stateLayer.opacity()),
     iconHover: stateLayerBackground(
@@ -339,6 +352,16 @@ export function SnackbarAction(props: {
   testID?: string;
 }) {
   const ripple = createRipple();
+  /** The live interaction for the hub's per-state action label row. The
+   * engine has no press-cancel callback, but `onPressUp` is the end of the
+   * press (release/move-away/cancel) and `onHoverOut`/`onBlur` end the other
+   * two, so no signal sticks past its state. */
+  const hovered = signal(false);
+  const focused = signal(false);
+  const pressed = signal(false);
+  const interaction = (): SnackbarInteraction =>
+    pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest";
+  const content = computed(() => snackbarColors(props.tokens, interaction()));
   return (
     <View
       role="button"
@@ -348,9 +371,21 @@ export function SnackbarAction(props: {
       testID={props.testID}
       onTouchStart={ripple.touchProps.onTouchStart}
       onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={ripple.touchProps.onHoverOut}
-      onPressDown={ripple.touchProps.onPressDown}
-      onPressUp={ripple.touchProps.onPressUp}
+      onHoverIn={() => hovered.set(true)}
+      onHoverOut={() => {
+        hovered.set(false);
+        ripple.touchProps.onHoverOut();
+      }}
+      onFocus={() => focused.set(true)}
+      onBlur={() => focused.set(false)}
+      onPressDown={() => {
+        pressed.set(true);
+        ripple.touchProps.onPressDown();
+      }}
+      onPressUp={() => {
+        pressed.set(false);
+        ripple.touchProps.onPressUp();
+      }}
       onLayout={ripple.touchProps.onLayout}
       android={{ ripple: { color: props.colors().actionRipple, foreground: true } }}
       style={{
@@ -367,7 +402,7 @@ export function SnackbarAction(props: {
       {IS_ANDROID ? null : ripple.ink(props.colors().actionLayer)}
       {/* Action label: md.comp.snackbar.action.label-text.type = label-large
        * (tokens/snackbar/tokens.json, androidx SnackbarTokens.ActionLabelTextFont). */}
-      <Text style={[props.tokens.action.labelText.type(), { color: props.colors().action }]}>
+      <Text style={[props.tokens.action.labelText.type(), { color: content().action }]}>
         {props.label}
       </Text>
     </View>
@@ -385,6 +420,12 @@ export function SnackbarDismissAction(props: {
 }) {
   const ripple = createRipple();
   const size = props.tokens.icon.size();
+  const hovered = signal(false);
+  const focused = signal(false);
+  const pressed = signal(false);
+  const interaction = (): SnackbarInteraction =>
+    pressed() ? "pressed" : focused() ? "focus" : hovered() ? "hover" : "rest";
+  const content = computed(() => snackbarColors(props.tokens, interaction()));
   return (
     <View
       role="button"
@@ -394,9 +435,21 @@ export function SnackbarDismissAction(props: {
       testID={props.testID}
       onTouchStart={ripple.touchProps.onTouchStart}
       onHoverMove={ripple.touchProps.onHoverMove}
-      onHoverOut={ripple.touchProps.onHoverOut}
-      onPressDown={ripple.touchProps.onPressDown}
-      onPressUp={ripple.touchProps.onPressUp}
+      onHoverIn={() => hovered.set(true)}
+      onHoverOut={() => {
+        hovered.set(false);
+        ripple.touchProps.onHoverOut();
+      }}
+      onFocus={() => focused.set(true)}
+      onBlur={() => focused.set(false)}
+      onPressDown={() => {
+        pressed.set(true);
+        ripple.touchProps.onPressDown();
+      }}
+      onPressUp={() => {
+        pressed.set(false);
+        ripple.touchProps.onPressUp();
+      }}
       onLayout={ripple.touchProps.onLayout}
       android={{ ripple: { color: props.colors().iconRipple, foreground: true } }}
       style={{
@@ -411,7 +464,7 @@ export function SnackbarDismissAction(props: {
       focusStyle={{ backgroundColor: props.colors().iconFocus }}
     >
       {IS_ANDROID ? null : ripple.ink(props.colors().iconLayer)}
-      <Icon name="close" size={size} color={props.colors().icon} />
+      <Icon name="close" size={size} color={content().icon} />
     </View>
   );
 }

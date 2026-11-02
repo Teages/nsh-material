@@ -30,6 +30,7 @@ import { computed, mount, signal, Scroll, Text, View } from "nsh";
 
 import {
   Button,
+  defineMaterialTheme,
   useCompTokens,
   Snackbar,
   snackbarColors,
@@ -53,6 +54,31 @@ function Probe(props: { id: string; color: AnimatedColor }) {
   );
 }
 
+/** The provider-registered snackbar namespace for the per-state content
+ * override below. */
+const snackbarApp = defineMaterialTheme<{ snackbar: SnackbarTokenContract }>({
+  comp: { snackbar: SNACKBAR_TOKENS },
+});
+
+const ACTION_HOVER_COLOR = "#ff0000ff";
+const ACTION_FOCUS_COLOR = "#00ff00ff";
+const ACTION_PRESSED_COLOR = "#0000ffff";
+const ICON_FOCUS_COLOR = "#00ffffff";
+
+/** Resolver probes bound INSIDE the overriding provider: the same tree the
+ * real pill binds, read for each interaction row. */
+function OverrideProbes() {
+  const tokens = useCompTokens<SnackbarTokenContract>("snackbar", SNACKBAR_TOKENS);
+  return (
+    <View style={{ flexDirection: "row", columnGap: 8 }}>
+      <Probe id="p-ov-action-hover" color={snackbarColors(tokens, "hover").action} />
+      <Probe id="p-ov-action-focus" color={snackbarColors(tokens, "focus").action} />
+      <Probe id="p-ov-action-pressed" color={snackbarColors(tokens, "pressed").action} />
+      <Probe id="p-ov-icon-focus" color={snackbarColors(tokens, "focus").icon} />
+    </View>
+  );
+}
+
 /** A labelled trigger button (its own testID + a stable label). */
 function Trigger(props: { id: string; label: string; onPress: () => void }) {
   return (
@@ -70,6 +96,7 @@ function SnackbarDemoApp() {
   const indefOpen = signal(false);
   const dismissOpen = signal(false);
   const escOpen = signal(false);
+  const overrideOpen = signal(false);
 
   // ── Host: the parent owns the queue (the host only reports); onDismiss
   //    removes, onAction counts. Mirrors library.tsx's fx-snackhost block.
@@ -130,6 +157,11 @@ function SnackbarDemoApp() {
                 id="sb-open-esc"
                 label="Escape snackbar"
                 onPress={() => escOpen.set(true)}
+              />
+              <Trigger
+                id="sb-open-override"
+                label="Per-state override snackbar"
+                onPress={() => overrideOpen.set(true)}
               />
             </View>
           </View>
@@ -252,6 +284,33 @@ function SnackbarDemoApp() {
         }}
         testID="sb-esc"
       />
+
+      <snackbarApp.Provider
+        overrides={{
+          comp: {
+            snackbar: {
+              action: {
+                hover: { labelText: { color: ACTION_HOVER_COLOR } },
+                focus: { labelText: { color: ACTION_FOCUS_COLOR } },
+                pressed: { labelText: { color: ACTION_PRESSED_COLOR } },
+              },
+              icon: { focus: { icon: { color: ICON_FOCUS_COLOR } } },
+            },
+          },
+        }}
+      >
+        <Snackbar
+          open={overrideOpen()}
+          message="Per-state action rows"
+          actionLabel="Override"
+          withDismissAction
+          duration="indefinite"
+          onAction={() => actionCount.update((n) => n + 1)}
+          onDismiss={() => overrideOpen.set(false)}
+          testID="sb-override"
+        />
+        <OverrideProbes />
+      </snackbarApp.Provider>
 
       <SnackbarHost
         queue={queue()}

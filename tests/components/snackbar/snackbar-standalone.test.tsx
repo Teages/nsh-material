@@ -102,6 +102,28 @@ test("positive control: the action press reports onAction and does NOT dismiss t
   expect(app.texts()).toContain("action:2 dismiss:0");
 });
 
+test("theme override: the snackbar per-state action label row paints the REAL action on hover", async () => {
+  const app = await open("../../../playground/fixtures/snackbar.tsx", { platform: "macos" });
+  await app.press("id:sb-open-override");
+  await app.waitFor("id:sb-override");
+  const actionColor = () => app.spanStyle("id:sb-override-action >> text:Override").color;
+  // The resting action keeps inverse-primary.
+  expect(actionColor()).not.toBe("#ff0000ff");
+  await app.hover("id:sb-override-action");
+  await app.wait(100);
+  // The real Text takes action.hover.labelText.color from the provider.
+  expect(actionColor()).toBe("#ff0000ff");
+  // The pressed/focused/icon rows resolve through the same tree the pill
+  // binds (the label's focus moment needs an unbounded Tab walk here).
+  for (const [id, color] of [
+    ["p-ov-action-focus", "#00ff00ff"],
+    ["p-ov-action-pressed", "#0000ffff"],
+    ["p-ov-icon-focus", "#00ffffff"],
+  ] as const) {
+    expect(app.spanStyle(`id:${id} >> text:${id}`).color).toBe(color);
+  }
+});
+
 test("a numeric duration auto-dismisses through onDismiss and reopens cleanly", async () => {
   const app = await open("../../../playground/fixtures/snackbar.tsx");
   await app.press("id:sb-open-timed");
