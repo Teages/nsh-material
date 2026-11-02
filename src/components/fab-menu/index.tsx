@@ -183,9 +183,10 @@ export interface FabMenuProps {
   /** Called with a pressed item's id (before the closing `onChange(false)`). */
   onAction?: (id: string) => void;
   /** The anchor FAB's label (turns it into the extended form). The hub
-   * marks extended FABs not used with the menu — kept for backward
-   * compatibility; while open the anchor collapses to the icon-only
-   * 56dp close button (fab-menu.json motion.toggle). */
+   * guidance marks extended FABs as not used with the menu, but the labeled
+   * anchor is a live caller option, not a compatibility shim; while open it
+   * collapses to the icon-only 56dp close button (fab-menu.json
+   * motion.toggle). */
   label?: string;
   /** Screen-reader label for the anchor FAB (default "Toggle menu" —
    * hub accessibility, Android labeling: toggle menu + expanded state,

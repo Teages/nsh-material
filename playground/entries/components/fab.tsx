@@ -30,7 +30,6 @@ function sizeDemo(size: FabSize, testID: string) {
   };
 }
 
-const SmallDemo = sizeDemo("small", "demo-fab-small");
 const MediumDemo = sizeDemo("medium", "demo-fab-medium");
 const LargeDemo = sizeDemo("large", "demo-fab-large");
 
@@ -85,8 +84,7 @@ export const entry: Entry = {
   description: "FABs highlight the most common or important action on a screen.",
   spec: "components/floating-action-button",
   examples: [
-    { id: "small", title: "Small", source: "catalog", Demo: SmallDemo },
-    { id: "medium", title: "Medium (baseline)", source: "catalog", Demo: MediumDemo },
+    { id: "medium", title: "Medium (56dp, baseline)", source: "catalog", Demo: MediumDemo },
     { id: "large", title: "Large", source: "catalog", Demo: LargeDemo },
     { id: "animated", title: "Animated", source: "catalog", Demo: AnimatedDemo },
     {

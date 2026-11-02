@@ -39,15 +39,15 @@ async function openEntry(id: string) {
   return app;
 }
 
-test("extended fab: pressing the small form counts", async () => {
+test("extended fab: pressing the medium form counts", async () => {
   const app = await openEntry("extended-fab");
-  await app.press("id:demo-extended-fab-small");
+  await app.press("id:demo-extended-fab-medium");
   await app.waitFor("text:Pressed: 1");
 });
 
-test("fab: pressing the small form counts", async () => {
+test("fab: pressing the medium form counts", async () => {
   const app = await openEntry("fab");
-  await app.press("id:demo-fab-small");
+  await app.press("id:demo-fab-medium");
   await app.waitFor("text:Pressed: 1");
 });
 

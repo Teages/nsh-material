@@ -103,19 +103,15 @@ test("colorways: extended label colors follow the colorway content tokens", asyn
 
 test("sizes: the token tree pins the hub height/width/icon/shape rows per form", () => {
   const fab = componentTokenTree(FAB_SPEC_TOKENS, null, FAB_SPEC_TOKEN_NAME);
-  // small (the hub's deprecated 40dp set) / regular = the hub's 56dp FAB /
-  // large — md.comp.fab.{small,container,large}.*
-  expect(fab.small.container.height()).toBe(40);
-  expect(fab.small.container.width()).toBe(40);
-  expect(fab.small.icon.size()).toBe(24);
+  // regular = the hub's 56dp FAB / large — md.comp.fab.{container,large}.*
+  // (the hub's deprecated 40dp small set is not published)
   expect(fab.container.height()).toBe(56);
   expect(fab.container.width()).toBe(56);
   expect(fab.icon.size()).toBe(24);
   expect(fab.large.container.height()).toBe(96);
   expect(fab.large.container.width()).toBe(96);
   expect(fab.large.icon.size()).toBe(36);
-  // corner radii resolve through the shape scale: 12 / 16 / 28
-  expect(cornerRadius(fab.small.container.shape(), fab.small.container.height())).toBe(12);
+  // corner radii resolve through the shape scale: 16 / 28
   expect(cornerRadius(fab.container.shape(), fab.container.height())).toBe(16);
   expect(cornerRadius(fab.large.container.shape(), fab.large.container.height())).toBe(28);
   // the labeled forms: md.comp.extended-fab.small (56dp) and .large (96dp)
@@ -273,13 +269,12 @@ test("animated fab: the draw points fill the canvas, centered — not corner-clu
 
 test("presses: each size reports through onPress", async () => {
   const app = await open("../../../playground/fixtures/fab.tsx");
-  await app.press("id:f-size-small");
   await app.press("id:f-size-medium");
   await app.press("id:f-size-large");
   await app.press("id:f-size-extended");
-  // each Counter increments only its own count — four "1"s means every
+  // each Counter increments only its own count — three "1"s means every
   // size's press landed on its own FAB
-  expect(app.texts().filter((t) => t === "1").length).toBe(4);
+  expect(app.texts().filter((t) => t === "1").length).toBe(3);
 });
 
 test("disabled: presses are rejected and the label shows the disabled token", async () => {
@@ -289,12 +284,6 @@ test("disabled: presses are rejected and the label shows the disabled token", as
   // on-surface (#1d1b20) at 0.38 alpha → #1d1b2061 (md.sys.state defaults;
   // the hub FAB sets define no disabled rows)
   expect(app.spanStyle("id:f-disabled >> text:Create").color).toBe(`${LIGHT.onSurface}61`);
-});
-
-test("touch targets: the 40dp small FAB lifts to the 48dp minimum via hitSlop", () => {
-  expect(hitSlopForTarget(40, 40)).toBe(4);
-  expect(hitSlopForTarget(56, 56)).toBe(undefined);
-  expect(hitSlopForTarget(96, 96)).toBe(undefined);
 });
 
 test("elevation rows: every applied color set rests at L3, hovers at L4 and stays L3 in focus/pressed", () => {
@@ -416,13 +405,11 @@ test("fabColorSources: icon-only reads comp.fab.<set>; labeled reads comp.extend
 test("token definitions: the hub row paths ARE the override addresses", () => {
   const fab = componentTokenTree(FAB_SPEC_TOKENS, null, FAB_SPEC_TOKEN_NAME);
   const ext = componentTokenTree(EXTENDED_FAB_TOKENS, null, EXTENDED_FAB_TOKEN_NAME);
-  // size sets: comp.fab.{container,icon,small,large}
+  // size sets: comp.fab.{container,icon,large}
   expect(tokenPath(fab.container.height)).toBe("comp.fab.container.height");
   expect(tokenPath(fab.container.width)).toBe("comp.fab.container.width");
   expect(tokenPath(fab.container.shape)).toBe("comp.fab.container.shape");
   expect(tokenPath(fab.icon.size)).toBe("comp.fab.icon.size");
-  expect(tokenPath(fab.small.container.height)).toBe("comp.fab.small.container.height");
-  expect(tokenPath(fab.small.container.shape)).toBe("comp.fab.small.container.shape");
   expect(tokenPath(fab.large.icon.size)).toBe("comp.fab.large.icon.size");
   // color sets: comp.fab.<set>.{container,icon,states}
   expect(tokenPath(fab.primaryContainer.container.color)).toBe(

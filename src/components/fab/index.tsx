@@ -6,14 +6,13 @@
  *
  * ── Where every value comes from (tokens.json cites the sources) ───────
  * - Sizes: COMPONENT TOKENS in ./tokens.ts — `comp.fab.{container,icon}`
- *   is the hub's regular 56dp set, `comp.fab.small` the deprecated 40dp
- *   set (corner medium 12, kept for compat) and `comp.fab.large` the 96dp
- *   set (corner extra-large 28). A label uses `comp.extendedFab.*`:
+ *   is the hub's regular 56dp set and `comp.fab.large` the 96dp set (corner
+ *   extra-large 28); the hub's deprecated 40dp small set is not published.
+ *   A label uses `comp.extendedFab.*`:
  *   `extendedFab.small` (56, corner large 16, title-medium, 16/8/16) and
  *   `extendedFab.large` (96, corner extra-large, headline-small,
- *   28/16/28). A label on small/medium lifts the container to the 56dp
- *   extended-fab.small metrics (the smallest official labeled form — no
- *   40dp extended set exists); a collapsed `extended` FAB is the regular
+ *   28/16/28). A label on medium lifts the container to the 56dp
+ *   extended-fab.small metrics; a collapsed `extended` FAB is the regular
  *   56dp icon-only row (androidx's baseline pair) — see `fabMetrics`.
  * - Colors: COMPONENT TOKENS (md.comp.fab.*) in ./tokens.ts —
  *   primary/secondary/tertiary map to the hub's DEFAULT *-container color
@@ -162,7 +161,7 @@ export interface FabProps {
    * surface style (see tokens.json apiMapping; the plain primary/secondary/
    * tertiary color styles are not exposed). */
   variant?: FabVariant;
-  /** "small" (40), "medium" (56, default), "large" (96) icon-only forms;
+  /** "medium" (56, default) or "large" (96) icon-only forms;
    * "extended" (56 + label). A `label` renders the extended form of the
    * size (56dp — 96dp for `large`). */
   size?: FabSize;
@@ -247,7 +246,7 @@ function renderIconSlot(spec: FabIcon | undefined, size: number, color: string):
 }
 
 /** The screen's most important action, floating above the content —
- * small/medium/large icon-only forms plus the labeled extended form, in
+ * medium/large icon-only forms plus the labeled extended form, in
  * the four hub colorways; the extended form may omit the icon, and a
  * controlled `expanded` animates the icon-only ↔ labeled states. */
 /** The FAB's motion specs in the reading theme scope: the press squash

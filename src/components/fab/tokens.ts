@@ -10,9 +10,10 @@
  *
  * The hub publishes the family as SIZE sets and COLOR sets that compose:
  *
- * - `md.comp.fab` (regular 56dp), `md.comp.fab.small` (40dp, [Deprecated]),
- *   `md.comp.fab.medium` (80dp) and `md.comp.fab.large` (96dp) — four size sets
- *   (`container.{height,width,shape}` + `icon.size` each).
+ * - `md.comp.fab` (regular 56dp), `md.comp.fab.medium` (80dp) and
+ *   `md.comp.fab.large` (96dp) — the size sets (`container.{height,width,shape}`
+ *   + `icon.size` each). The hub's `md.comp.fab.small` (40dp) is [Deprecated]
+ *   ("Not used in expressive FABs") and is not published.
  * - `md.comp.fab.primary-container` / `secondary-container` / `tertiary-container`
  *   (16 rows each — the Expressive tonal color sets) and `md.comp.fab.surface`
  *   (29 rows, the baseline color set).
@@ -34,8 +35,6 @@
  *
  *   container.{height,width,shape}                     md.comp.fab (regular)
  *   icon.size
- *   small.container.{height,width,shape}               md.comp.fab.small
- *   small.icon.size
  *   large.container.{height,width,shape}               md.comp.fab.large
  *   large.icon.size
  *
@@ -80,12 +79,11 @@
  * `FabTertiaryContainerTokens.kt` and no `ExtendedFloatingActionButton.kt`).
  * The hub wins on conflicts; every delta is recorded here and in ./tokens.json:
  *
- * - **sizes**: the regular FAB 56dp / corner large / icon 24dp; the deprecated
- *   small 40 / corner medium / 24; the large 96 / corner extra-large / 36. A
- *   LABEL uses the extended-fab SIZE sets: `extendedFab.small` (56, corner
- *   large, icon 24, 16/8/16 spaces, title-medium) for the small/medium/
- *   `extended` forms and `extendedFab.large` (96, corner extra-large, icon 36,
- *   28/16/28, headline-small) for `large`. The extended container HUGS its
+ * - **sizes**: the regular FAB 56dp / corner large / icon 24dp and the large
+ *   96 / corner extra-large / 36. A LABEL uses the extended-fab SIZE sets:
+ *   `extendedFab.small` (56, corner large, icon 24, 16/8/16 spaces,
+ *   title-medium) for the medium/`extended` forms and `extendedFab.large` (96,
+ *   corner extra-large, icon 36, 28/16/28, headline-small) for `large`. The extended container HUGS its
  *   content (the extended size sets publish no width row).
  * - **androidx v0_14_0 deltas** (hub applied): `FabLargeTokens.IconSize` and
  *   `ExtendedFabLargeTokens.IconSize` are 32dp (hub: 36dp);
@@ -123,9 +121,11 @@
  *   `shadowWithColor(boxShadow, shadowColor)` — a themed shadow color repaints
  *   the shadow instead of being a dead node. Recorded delta in ./tokens.json.
  * - **disabled** has NO hub token rows in any FAB or extended-fab set, and hub
- *   accessibility says "Don't disable the FAB. …". The `disabled` prop stays
- *   for API compatibility (fab-menu); `disabledContainer`/`disabledContent`
- *   are the recorded md.sys.state delta (on-surface @0.12 / @0.38).
+ *   accessibility says "Don't disable the FAB. …". The `disabled` prop is a
+ *   current call-site capability (the fab-menu anchor gates opening on it):
+ *   the renderer rejects presses, sets the native disabled a11y state and
+ *   draws `disabledContainer`/`disabledContent`, the recorded md.sys.state
+ *   delta (on-surface @0.12 / @0.38). It is not a deprecated token alias.
  * - **surface + label**: the hub has no `md.comp.extended-fab.surface` set, so
  *   the labeled surface form keeps the `comp.fab.surface` colors (container,
  *   icon and — having no extended label row — its `icon.color` as the label
@@ -179,7 +179,7 @@ export const EXTENDED_FAB_TOKEN_NAME = "extendedFab";
 
 /** The public `size` prop's rows: the three icon-only size sets plus the
  * labeled `extended` form. */
-export type FabSizeToken = "small" | "medium" | "large" | "extended";
+export type FabSizeToken = "medium" | "large" | "extended";
 
 /** The public `variant` prop's values. */
 export type FabVariantToken = "primary" | "secondary" | "tertiary" | "surface";
@@ -264,8 +264,6 @@ export interface FabSpecTokenContract {
   /** `md.comp.fab.container.*` — the REGULAR 56dp set (the API's `medium`). */
   readonly container: { height: number; width: number; shape: CornerToken };
   readonly icon: { size: number };
-  /** `md.comp.fab.small.*` — the hub-deprecated 40dp set. */
-  readonly small: FabSpecSizeTokenContract;
   /** `md.comp.fab.large.*` — the 96dp set. */
   readonly large: FabSpecSizeTokenContract;
   readonly primaryContainer: FabSpecColorwayTokenContract;
@@ -483,9 +481,6 @@ export const FAB_SPEC_TOKENS: ComponentDefaults<FabSpecTokenContract> = {
   container: { height: 56, width: 56, shape: "large" },
   // md.comp.fab.icon.size = 24dp.
   icon: { size: 24 },
-  // md.comp.fab.small.* — the hub's [Deprecated] 40dp set ("Not used in
-  // expressive FABs"; kept for API compatibility).
-  small: { container: { height: 40, width: 40, shape: "medium" }, icon: { size: 24 } },
   // md.comp.fab.large.container.{height,width,shape} / large.icon.size.
   large: { container: { height: 96, width: 96, shape: "extraLarge" }, icon: { size: 36 } },
   // md.comp.fab.primary-container.* — the hub's DEFAULT color style.
@@ -568,7 +563,7 @@ export function fabMetrics(
       type: row.labelText.type(),
     };
   }
-  const row = size === "small" ? fab.small : size === "large" ? fab.large : fab;
+  const row = size === "large" ? fab.large : fab;
   return {
     height: row.container.height(),
     width: row.container.width(),

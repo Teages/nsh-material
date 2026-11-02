@@ -31,7 +31,6 @@ function sizeDemo(size: FabSize, label: string, testID: string) {
   };
 }
 
-const SmallDemo = sizeDemo("small", "Create", "demo-extended-fab-small");
 const MediumDemo = sizeDemo("medium", "Create", "demo-extended-fab-medium");
 const LargeDemo = sizeDemo("large", "Create", "demo-extended-fab-large");
 
@@ -43,7 +42,7 @@ function TextOnlyDemo() {
   return (
     <View class="flex-col gap-3">
       <Fab
-        size="small"
+        size="medium"
         label="Save draft"
         testID="demo-extended-fab-text-only"
         onPress={() => pressed.update((n) => n + 1)}
@@ -83,7 +82,6 @@ export const entry: Entry = {
   description: "Extended FABs carry the most important action of a screen and add a label.",
   spec: "components/extended-fab",
   examples: [
-    { id: "small", title: "Small", source: "catalog", Demo: SmallDemo },
     { id: "medium", title: "Medium", source: "catalog", Demo: MediumDemo },
     { id: "large", title: "Large", source: "catalog", Demo: LargeDemo },
     { id: "text-only", title: "Text only", source: "catalog", Demo: TextOnlyDemo },

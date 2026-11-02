@@ -142,7 +142,6 @@ function FabDemoApp() {
 
         {/* Sizes, icon-only (geometry/rows pinned in the test via the token tree +
             the theme helpers the component resolves through) */}
-        <Counter id="size-small" size="small" />
         <Counter id="size-medium" size="medium" />
         <Counter id="size-large" size="large" />
         <Counter id="size-extended" size="extended" label="Create" />

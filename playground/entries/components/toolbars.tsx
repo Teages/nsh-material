@@ -100,7 +100,7 @@ function WithFabDemo() {
           testID="demo-toolbar-with-fab"
         />
         <Fab
-          size="small"
+          size="medium"
           icon="add"
           accessibilityLabel="Create"
           onPress={() => presses.update((n) => n + 1)}
@@ -127,7 +127,7 @@ function CenteredWithFabDemo() {
           onChange={(id) => value.set(id)}
           testID="demo-toolbar-centered"
         />
-        <Fab size="small" icon="add" accessibilityLabel="Create" testID="demo-toolbar-centered-fab" />
+        <Fab size="medium" icon="add" accessibilityLabel="Create" testID="demo-toolbar-centered-fab" />
       </View>
       <Text style={{...typeStyleFrom(md, "bodySmall"), color: md.sys.color.onSurfaceVariant()}}>Selected: {labelOf(value())}</Text>
     </View>
@@ -271,7 +271,7 @@ function DockedWithFabDemo() {
           onChange={(id) => value.set(id)}
           fab={
             <Fab
-              size="small"
+              size="medium"
               icon="add"
               accessibilityLabel="Create"
               onPress={() => presses.update((n) => n + 1)}
