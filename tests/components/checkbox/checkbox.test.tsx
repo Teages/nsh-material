@@ -260,12 +260,12 @@ test("token definitions: the color tables follow the hub's row names", () => {
   expect(paths).toContain("comp.checkbox.error.selected.container.color");
   expect(paths).toContain("comp.checkbox.error.hover.stateLayer.opacity");
   // Disabled rows follow the hub's `unselected.disabled.*` /
-  // `selected.disabled.*` nesting; the deprecated icon rows keep the hub's
-  // top-level `disabled.{unselected,selected}.icon.*` address.
+  // `selected.disabled.*` nesting. The deprecated top-level
+  // `disabled.{unselected,selected}.icon.*` rows are not published.
   expect(paths).toContain("comp.checkbox.unselected.disabled.outline.color");
   expect(paths).toContain("comp.checkbox.selected.disabled.container.color");
   expect(paths).toContain("comp.checkbox.selected.disabled.container.opacity");
-  expect(paths).toContain("comp.checkbox.disabled.selected.icon.color");
+  expect(paths.includes("comp.checkbox.disabled.selected.icon.color")).toBe(false);
   // No legacy names survive.
   for (const legacy of [
     "comp.checkbox.errorUnselected",
@@ -361,11 +361,8 @@ test("token shapes: every set is structurally complete (pure data, no theme cont
     expect(isLeaf(row.icon.color)).toBe(true);
     expect(typeof row.icon.opacity).toBe("number");
   }
-  // The deprecated top-level rows stay addressable.
-  for (const row of [def.disabled.unselected, def.disabled.selected]) {
-    expect(isLeaf(row.icon.color)).toBe(true);
-    expect(typeof row.icon.opacity).toBe("number");
-  }
+  // The deprecated top-level disabled icon rows are gone.
+  expect(def.disabled).toBe(undefined);
 });
 
 test("resolver: the state-layer opacities are the sys tokens, not constants", () => {

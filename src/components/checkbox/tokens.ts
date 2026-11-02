@@ -13,17 +13,16 @@
  *       {container.{color,opacity},outline.{color,width},icon.{color,opacity}}
  *   md.comp.checkbox.error.<unselected|selected>.{…same enabled shape…}
  *   md.comp.checkbox.error.{hover,focus,pressed}.stateLayer.{color,opacity}
- *   md.comp.checkbox.disabled.{unselected|selected}.icon.{color,opacity}   (deprecated)
  *
  * Multi-word hub ids are camelCased (`state-layer` → `stateLayer`). One hub
  * row is NORMALIZED and recorded in ./tokens.json's `naming.normalized`:
  * `selected.disabled.container.outline.width` is published as
  * `selected.disabled.outline.width` (the redundant `container` segment
- * dropped; the value is the same 0dp). The deprecated
- * `disabled.unselected.icon.*` / `disabled.selected.icon.*` rows are kept as
- * separate top-level leaves because that is exactly how the hub addresses
- * them; they are never drawn (the hub: "Checkbox changed how rendering was
- * specified, if these are needed, copy to your own tokens").
+ * dropped; the value is the same 0dp). The hub's deprecated top-level
+ * `disabled.{unselected,selected}.icon.*` rows are not published: the hub
+ * itself says rendering no longer draws them ("if these are needed, copy to
+ * your own tokens"), and the drawn disabled marks live on
+ * `unselected.disabled` / `selected.disabled`.
  *
  * Geometry is token data now too: the 18dp container (square token with a 2dp
  * corner), the 18dp icon and the 40dp corner-full state layer come from
@@ -132,11 +131,6 @@ export interface CheckboxTokenContract {
     focus: { stateLayer: { color: StaticColor; opacity: number } };
     pressed: { stateLayer: { color: StaticColor; opacity: number } };
   };
-  /** The hub's DEPRECATED rows, kept addressable and never drawn. */
-  disabled: {
-    unselected: { icon: { color: StaticColor; opacity: number } };
-    selected: { icon: { color: StaticColor; opacity: number } };
-  };
 }
 
 /** A reference to one system color role. */
@@ -209,7 +203,8 @@ function unselectedSet(
       // 0.38 dim rides the disabled-container opacity (the pre-migration
       // composite, kept pixel-equal and now built from the same 0.38).
       outline: { color: derive((md) => withAlpha(md.sys.color.onSurface(), 0.38)), width: 2 },
-      // The hub's deprecated disabled unselected icon row (never drawn).
+      // The disabled mark keeps the enabled icon's primary color at the
+      // disabled opacity (painted through the disabled container opacity).
       icon: { color: colorRef("primary"), opacity: 0.38 },
     },
   };
@@ -293,9 +288,5 @@ export const CHECKBOX_TOKENS: ComponentDefaults<CheckboxTokenContract> = {
     hover: errorLayer("hover"),
     focus: errorLayer("focus"),
     pressed: errorLayer("pressed"),
-  },
-  disabled: {
-    unselected: { icon: { color: colorRef("primary"), opacity: 0.38 } },
-    selected: { icon: { color: colorRef("primary"), opacity: 0.38 } },
   },
 };

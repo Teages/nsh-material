@@ -648,7 +648,7 @@ test("migrated families expose the dimension rows a theme can override", () => {
   expect(checkbox).toContain("comp.checkbox.error.hover.stateLayer.opacity");
   expect(checkbox).toContain("comp.checkbox.unselected.disabled.outline.color");
   expect(checkbox).toContain("comp.checkbox.selected.disabled.container.opacity");
-  expect(checkbox).toContain("comp.checkbox.disabled.selected.icon.opacity");
+  expect(checkbox.includes("comp.checkbox.disabled.selected.icon.opacity")).toBe(false);
 
   const radio = leafPaths(RADIO_TOKENS as unknown as Record<string, unknown>, ["comp", "radioButton"]);
   expect(radio).toContain("comp.radioButton.icon.size");
