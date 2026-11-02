@@ -40,15 +40,9 @@
  *   docked.container.{color,height,leadingSpace,trailingSpace,maxSpacing,
  *                     minSpacing,shape}
  *
- *   floating.standard.container.color        (deprecated row, see below)
- *   floating.vibrant.container.color         (deprecated row)
- *   floating.vibrant.button.unselected.{icon,text}.color   (deprecated rows)
- *   floating.vibrant.button.selected.{icon,text,container}.color (deprecated)
- *   floating.container.height                (deprecated row)
  *   floating.horizontal.container.{height,externalSpace}
  *   floating.vertical.container.{width,externalSpace}
- *   floating.container.{leadingSpace,trailingSpace,externalPadding,
- *                       betweenSpace,shape,elevation}
+ *   floating.container.{leadingSpace,trailingSpace,betweenSpace,shape,elevation}
  *   floating.fab.betweenSpace
  *   floating.fab.standard.container.color
  *   floating.fab.standard.icon.color
@@ -69,17 +63,17 @@
  *
  * - the seven `floating.*` rows the hub itself marks "Deprecating this token
  *   here and putting it into the color token set" duplicate the standard /
- *   vibrant rows above → git history.
+ *   vibrant rows above and are NOT published (git history).
  * - `floating.container.height` and `floating.container.external-padding` are
- *   superseded by the horizontal/vertical variants → `deprecated` (the rows
- *   stay addressable in this file, they are simply not read by a renderer).
+ *   superseded by the horizontal/vertical variants and are NOT published
+ *   (git history); the renderer reads the variants only.
  * - `floating.*.container.external-space` is POSITIONING guidance (the host
  *   places a floating toolbar) → `notExposed.floatingExternalSpace`.
  * - most `floating.fab.*` rows belong to the caller's Fab element (the toolbar
  *   API has no FAB slot); the docked renderer reads `betweenSpace` +
  *   `container.width` for its measured FAB reserve → `notExposed.fabRows`.
- * - `docked.container.color` duplicates `standard.container.color` → same
- *   `deprecated` note.
+ * - `docked.container.color` duplicates `standard.container.color` and is NOT
+ *   published; the bar fills from the selected color set.
  *
  * ## Where the tables come from
  *
@@ -235,9 +229,6 @@ export interface ToolbarColorSetTokenContract {
 /** `md.comp.toolbar.docked` — 7 rows. */
 export interface ToolbarDockedTokenContract {
   readonly container: {
-    /** DEPRECATED duplicate of `standard.container.color` (the hub's own
-     * "moving this token to the color token set"); kept addressable, not read. */
-    readonly color: AnimatedColor;
     readonly height: number;
     readonly leadingSpace: number;
     readonly trailingSpace: number;
@@ -249,23 +240,6 @@ export interface ToolbarDockedTokenContract {
 
 /** `md.comp.toolbar.floating` — 18 rows. */
 export interface ToolbarFloatingTokenContract {
-  /** DEPRECATED duplicates of `standard.container.color`. */
-  readonly standard: { readonly container: { readonly color: AnimatedColor } };
-  /** DEPRECATED duplicates of the vibrant color-set rows. */
-  readonly vibrant: {
-    readonly container: { readonly color: AnimatedColor };
-    readonly button: {
-      readonly unselected: {
-        readonly icon: { readonly color: StaticColor };
-        readonly text: { readonly color: StaticColor };
-      };
-      readonly selected: {
-        readonly icon: { readonly color: StaticColor };
-        readonly text: { readonly color: StaticColor };
-        readonly container: { readonly color: StaticColor };
-      };
-    };
-  };
   /** `floating.horizontal.container.*` — md.comp.toolbar.floating.horizontal.container.*. */
   readonly horizontal: {
     readonly container: { readonly height: number; readonly externalSpace: number };
@@ -275,12 +249,8 @@ export interface ToolbarFloatingTokenContract {
     readonly container: { readonly width: number; readonly externalSpace: number };
   };
   readonly container: {
-    /** DEPRECATED (superseded by horizontal/vertical.container.*). */
-    readonly height: number;
     readonly leadingSpace: number;
     readonly trailingSpace: number;
-    /** DEPRECATED (superseded by horizontal/vertical.container.externalSpace). */
-    readonly externalPadding: number;
     readonly betweenSpace: number;
     readonly shape: CornerToken | "full";
     readonly elevation: ElevationRow;
@@ -463,9 +433,6 @@ export const TOOLBAR_TOKENS: ComponentDefaults<ToolbarTokenContract> = {
   // md.comp.toolbar.docked (7 rows).
   docked: {
     container: {
-      // DEPRECATED duplicate of standard.container.color ("Moving this token
-      // to the color token set"). Not read; kept addressable.
-      color: animatedColorRef("surfaceContainer"),
       height: 64,
       leadingSpace: 16,
       trailingSpace: 16,
@@ -476,23 +443,6 @@ export const TOOLBAR_TOKENS: ComponentDefaults<ToolbarTokenContract> = {
   },
   // md.comp.toolbar.floating (18 rows).
   floating: {
-    // DEPRECATED duplicate of standard.container.color.
-    standard: { container: { color: animatedColorRef("surfaceContainer") } },
-    // DEPRECATED duplicates of the vibrant color-set rows.
-    vibrant: {
-      container: { color: animatedColorRef("primaryContainer") },
-      button: {
-        unselected: {
-          icon: { color: colorRef("onPrimaryContainer") },
-          text: { color: colorRef("onPrimaryContainer") },
-        },
-        selected: {
-          icon: { color: colorRef("onSurface") },
-          text: { color: colorRef("onSurface") },
-          container: { color: colorRef("surfaceContainer") },
-        },
-      },
-    },
     horizontal: {
       container: {
         height: 64,
@@ -507,12 +457,8 @@ export const TOOLBAR_TOKENS: ComponentDefaults<ToolbarTokenContract> = {
       },
     },
     container: {
-      // DEPRECATED: superseded by horizontal/vertical.container.height.
-      height: 64,
       leadingSpace: 8,
       trailingSpace: 8,
-      // DEPRECATED: superseded by horizontal/vertical.container.externalSpace.
-      externalPadding: 16,
       betweenSpace: 4,
       shape: "full",
       // md.sys.elevation.level3 — androidx rests at level0 with a

@@ -31,10 +31,9 @@
  * - `item.labelText.*` (HOUSE EXTENSION): the expanded labels' five typography
  *   columns + the derived `type` aggregate.
  *
- * Rows NOT read here are documented in the owner's JSON (deprecated duplicates,
- * external positioning spaces, the caller-Fab rows); the deprecated
- * `floating.{standard,vibrant}.*` duplicates and `floating.container.height`
- * stay addressable but unread.
+ * Rows NOT read here are documented in the owner's JSON (external positioning
+ * spaces, the caller-Fab rows); the hub's retired `floating.{standard,vibrant}.*`
+ * duplicates and `floating.container.height` are not published.
  *
  * ── What this component IS (public contract unchanged) ────────────────
  * A contextual action pill that floats above content: `direction`

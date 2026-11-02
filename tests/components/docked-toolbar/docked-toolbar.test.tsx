@@ -394,7 +394,6 @@ const COLOR_ROWS = [
 ];
 
 const DOCKED_ROWS = [
-  "container.color",
   "container.height",
   "container.leadingSpace",
   "container.trailingSpace",
@@ -404,19 +403,10 @@ const DOCKED_ROWS = [
 ];
 
 const FLOATING_ROWS = [
-  "standard.container.color",
-  "vibrant.container.color",
-  "vibrant.button.unselected.icon.color",
-  "vibrant.button.unselected.text.color",
-  "vibrant.button.selected.icon.color",
-  "vibrant.button.selected.text.color",
-  "vibrant.button.selected.container.color",
-  "container.height",
   "horizontal.container.height",
   "vertical.container.width",
   "container.leadingSpace",
   "container.trailingSpace",
-  "container.externalPadding",
   "horizontal.container.externalSpace",
   "vertical.container.externalSpace",
   "container.betweenSpace",
