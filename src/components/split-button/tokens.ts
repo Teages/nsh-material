@@ -46,10 +46,9 @@
  * - **colors / state layers / elevation** — the hub's shared Button sets
  *   (`md.comp.button.*`); read one-way at the consuming site. This is not a
  *   `notExposed` gap: it is the hub's own "same token module" statement.
- * - **`between-space` (2dp)** — transcribed and addressable, but NOT rendered:
- *   this component keeps the pre-rebuild JOINED-PILL treatment (one pill with a
- *   1pt hairline divider instead of two buttons 2dp apart). Recorded under
- *   `notExposed.betweenSpace` in ./tokens.json.
+ * - **`between-space` (2dp)** — the row gap between the two independent
+ *   buttons (androidx SplitButtonLayout's `spacingPx`); consumed as the
+ *   renderer's `columnGap`, so a theme override changes the real frame.
  * - **`menuIconOffset` (-1/-1/-2/-3/-6dp), motion, cross-references**
  *   (`leading icon size`, `label text`, `icon-label space`, `outlined stroke
  *   width`) — no split-button spec row; they live in ./tokens.json as the
@@ -106,8 +105,8 @@ export interface SplitButtonSizeTokenContract {
     readonly height: number;
     readonly shape: CornerToken | "full";
   };
-  /** `between-space` — the hub's fixed 2dp gap between the two buttons. Kept
-   * addressable; the joined-pill renderer records it as notExposed. */
+  /** `between-space` — the hub's fixed 2dp gap between the two independent
+   * buttons (androidx SplitButtonLayout's `spacingPx`). */
   readonly betweenSpace: number;
   readonly innerCorner: {
     /** `inner-corner.corner-size` — `md.sys.shape.corner.*` at rest. */

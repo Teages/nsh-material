@@ -33,6 +33,7 @@ import { Input } from "nsh/base";
 import { RichTooltip, Tooltip } from "../../src";
 
 const typed = signal("");
+const pinActions = signal(0);
 
 /** A 96×48 anchor tile: big enough to be an obvious Tab target and plain
  * (no press of its own) so the WRAPPER is the focus stop. */
@@ -76,12 +77,13 @@ function TooltipKeyboardScreen() {
 
       <RichTooltip
         text="Keyboard persistent rich"
-        action={{ label: "Undo", onPress: () => {} }}
+        action={{ label: "Undo", onPress: () => pinActions.update((n) => n + 1) }}
         testID="kb-rich-pin"
       >
         <Anchor label="persistent" />
       </RichTooltip>
       <FocusSink id="kb-input-3" placeholder="after persistent" />
+      <Text testID="kb-pin-actions">{`actions:${pinActions()}`}</Text>
     </View>
   );
 }

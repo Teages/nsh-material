@@ -69,9 +69,14 @@
  *   1500 ms timeout, a persistent (actionable, no `autoHideMs`) one stays
  *   up until the blur or its own dismissal paths. Focus reveal is NOT
  *   filtered by persistence (only HOVER is — the hub's "hovering doesn't
- *   trigger it" is about pointers); nsh does not bubble a child's focus to
- *   the wrapper, and Windows/Linux/GPUI do not Tab between pressables at
- *   all (elements.md), both recorded as boundaries rather than faked.
+ *   trigger it" is about pointers). FOCUS-WITHIN: on macOS/web Tab moves
+ *   between pressables, so the wrapper's blur is deferred one turn and
+ *   cancelled by the action's own `onFocus`; the action is reachable and
+ *   activates (hub §Focus order: top to bottom between the tooltip's
+ *   interactive elements). When focus leaves the pair (action → following
+ *   stop), the deferred check dismisses. Windows/Linux/GPUI do not Tab
+ *   between pressables at all (elements.md), a platform boundary rather
+ *   than a faked handoff.
  *
  *   A press that reaches the wrapper: hides the PLAIN (transient) tooltip
  *   — the old convenience; a pressable child consumes its own presses —
@@ -237,6 +242,14 @@ export function RichTooltip(props: RichTooltipProps) {
   // `receivedKeyboardFocus`): only a blur that follows a focus reveal
   // dismisses — a blur while the pointer keeps it up must not.
   const focusRevealed = signal(false);
+  // Focus-within tracking: the wrapper and the action are separate Tab
+  // stops (hub accessibility: focus order moves top to bottom between the
+  // tooltip's interactive elements). A bare wrapper blur cannot dismiss
+  // before the action's focus edge arrives, or the action would unmount
+  // mid-Tab (macOS/web traverse pressables). A zero-delay check runs after
+  // the next focus edge and hides only when focus truly left the pair.
+  const wrapperFocused = signal(false);
+  const actionFocused = signal(false);
   // The anchor's horizontal mid within the pill's coordinate space, for
   // the caret (androidx caretX centers the caret on the ANCHOR): the
   // wrapper IS the anchor (absolute children don't contribute to its
@@ -255,6 +268,12 @@ export function RichTooltip(props: RichTooltipProps) {
   });
 
   /** Every hide path funnels through here. */
+  const dismissIfFocusLeft = () => {
+    setTimeout(() => {
+      if (!wrapperFocused() && !actionFocused() && visible()) dismiss();
+    }, 0);
+  };
+
   const dismiss = () => {
     visible.set(false);
     props.onDismiss?.();
@@ -334,6 +353,7 @@ export function RichTooltip(props: RichTooltipProps) {
         props.trigger === "controlled"
           ? undefined
           : () => {
+              wrapperFocused.set(true);
               focusRevealed.set(true);
               visible.set(true);
             }
@@ -342,9 +362,12 @@ export function RichTooltip(props: RichTooltipProps) {
         props.trigger === "controlled"
           ? undefined
           : () => {
+              wrapperFocused.set(false);
               if (!focusRevealed()) return;
               focusRevealed.set(false);
-              if (visible()) dismiss();
+              // The action may be the very next Tab stop: defer the hide one
+              // turn so its onFocus can cancel this blur (focus-within).
+              dismissIfFocusLeft();
             }
       }
       onPress={
@@ -366,6 +389,11 @@ export function RichTooltip(props: RichTooltipProps) {
           shown={shown()}
           anchorMid={anchorMid()}
           onHide={dismiss}
+          onActionFocus={() => actionFocused.set(true)}
+          onActionBlur={() => {
+            actionFocused.set(false);
+            dismissIfFocusLeft();
+          }}
           onExited={() => mounted.set(false)}
         />
       </If>
@@ -382,6 +410,8 @@ type RichTooltipPillProps = RichTooltipProps & {
   shown: boolean;
   anchorMid?: number;
   onHide: () => void;
+  onActionFocus: () => void;
+  onActionBlur: () => void;
   onExited: () => void;
 };
 
@@ -544,6 +574,8 @@ function RichTooltipPill(props: RichTooltipPillProps) {
           }}
           tokens={tokens}
           layers={actionLayers}
+          onFocus={props.onActionFocus}
+          onBlur={props.onActionBlur}
           testID={props.testID ? `${props.testID}-action` : undefined}
         />
       ) : null}
@@ -571,6 +603,8 @@ function RichTooltipActionRow(props: {
   onPress: () => void;
   tokens: ComponentTokenTree<RichTooltipTokenContract>;
   layers: () => { ripple: string; hover: string; focus: string };
+  onFocus: () => void;
+  onBlur: () => void;
   testID?: string;
 }) {
   const ripple = createRipple();
@@ -607,8 +641,14 @@ function RichTooltipActionRow(props: {
         ripple.touchProps.onHoverOut();
         setInteraction({ hover: false });
       }}
-      onFocus={() => setInteraction({ focus: true })}
-      onBlur={() => setInteraction({ focus: false })}
+      onFocus={() => {
+        setInteraction({ focus: true });
+        props.onFocus();
+      }}
+      onBlur={() => {
+        setInteraction({ focus: false });
+        props.onBlur();
+      }}
       onPressDown={() => {
         ripple.touchProps.onPressDown();
         setInteraction({ pressed: true });

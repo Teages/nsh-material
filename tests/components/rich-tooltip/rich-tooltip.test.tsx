@@ -602,6 +602,21 @@ test("the keyboard focus reveals the transient rich tooltip and its 1500ms trans
   await app.waitFor("id:kb-rich-tooltip", { state: "gone", timeout: 3000 });
 });
 
+test("focus-within: Tab moves from the persistent wrapper to its action, which activates; the next blur dismisses", async () => {
+  const app = await open("../../../playground/fixtures/tooltip-keyboard.tsx", { platform: "macos", clock: {} });
+  // plain wrapper → plain input → rich wrapper → rich input → persistent wrapper.
+  for (let i = 0; i < 5; i++) await app.keyboard.press("tab");
+  await app.waitFor("id:kb-rich-pin-tooltip");
+  // The hub's focus order moves top to bottom between the tooltip's
+  // interactive elements: the next Tab reaches the action, and the wrapper's
+  // blur must NOT unmount it first (the focus-within deferral).
+  await app.keyboard.press("tab");
+  expect(app.shows("id:kb-rich-pin-tooltip")).toBe(true);
+  await app.keyboard.press("return");
+  await app.waitFor("text:actions:1");
+  await app.waitFor("id:kb-rich-pin-tooltip", { state: "gone", timeout: 3000 });
+});
+
 test("the keyboard focus reveals a PERSISTENT rich tooltip, which outlives the timer and the blur dismisses", async () => {
   const app = await open("../../../playground/fixtures/tooltip-keyboard.tsx", { platform: "macos", clock: {} });
   // plain wrapper → plain input → rich wrapper → rich input → persistent wrapper.
@@ -613,7 +628,11 @@ test("the keyboard focus reveals a PERSISTENT rich tooltip, which outlives the t
   await app.clock.runFor(3000);
   expect(app.shows("id:kb-rich-pin-tooltip")).toBe(true);
   // The blur dismisses it (androidx: receivedKeyboardFocus && isVisible &&
-  // !isFocused → dismiss) — the wrapper's own onBlur, since Tab leaves it.
+  // !isFocused → dismiss) — but only once focus leaves the tooltip PAIR. Tab
+  // first moves to the action (focus-within keeps the pill up), then to the
+  // input after it, which is the blur that closes it.
+  await app.keyboard.press("tab");
+  expect(app.shows("id:kb-rich-pin-tooltip")).toBe(true);
   await app.keyboard.press("tab");
   await app.waitFor("id:kb-rich-pin-tooltip", { state: "gone", timeout: 3000 });
 });

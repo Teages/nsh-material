@@ -93,11 +93,26 @@ test("colors: the per-state rows — on-secondary-container active layers, on-su
   expect(app.spanStyle("id:p-u-hover >> text:p-u-hover").color).toBe(LIGHT.onSurface);
   expect(app.spanStyle("id:p-u-focus >> text:p-u-focus").color).toBe(LIGHT.onSurface);
   expect(app.spanStyle("id:p-u-pressed >> text:p-u-pressed").color).toBe(LIGHT.onSecondaryContainer);
+  // The 12 content-darkening rows are live per-state leaves: inactive
+  // hover/focus/pressed icon AND label read on-surface (hub table), while
+  // the pressed STATE LAYER above stays the ruled on-secondary-container.
+  for (const state of ["hover", "focus", "pressed"]) {
+    expect(app.spanStyle(`id:p-u-${state}-icon >> text:p-u-${state}-icon`).color).toBe(LIGHT.onSurface);
+    expect(app.spanStyle(`id:p-u-${state}-label >> text:p-u-${state}-label`).color).toBe(LIGHT.onSurface);
+  }
   // Real spans agree with the resolver.
   await app.press("id:dx-open");
   await app.waitFor("id:mx-scrim");
   expect(app.spanStyle("id:mx-item-inbox >> text:Inbox").color).toBe(LIGHT.onSecondaryContainer);
   expect(app.spanStyle("id:mx-item-settings >> text:Settings").color).toBe(LIGHT.onSurfaceVariant);
+});
+
+test("content darkening: hovering the real inactive item reads its per-state label row", async () => {
+  const app = await open("../../../playground/fixtures/navigation-drawer.tsx", { platform: "web" });
+  const label = "id:dx-dock-item-settings >> text:Settings";
+  expect(app.spanStyle(label).color).toBe(LIGHT.onSurfaceVariant);
+  await app.hover("id:dx-dock-item-settings");
+  await app.waitUntil(() => app.spanStyle(label).color === LIGHT.onSurface);
 });
 
 test("typescale: label-large rows — the selected label on the prominent weight, inactive on the baseline", async () => {
@@ -287,6 +302,14 @@ test("colors: the hub rows are component tokens under the hub's own names", () =
     expect(tokenPath(row.pressed.stateLayer.color)).toMatch(
       /^comp\.navigationDrawer\.(active|inactive)\.pressed\.stateLayer\.color$/,
     );
+    for (const state of ["hover", "focus", "pressed"] as const) {
+      expect(tokenPath(row[state].icon.color)).toBe(
+        `comp.navigationDrawer.${row === tokens.active ? "active" : "inactive"}.${state}.icon.color`,
+      );
+      expect(tokenPath(row[state].labelText.color)).toBe(
+        `comp.navigationDrawer.${row === tokens.active ? "active" : "inactive"}.${state}.labelText.color`,
+      );
+    }
   }
   for (const [state, row] of [
     ["hover", tokens.hover],
@@ -344,9 +367,10 @@ test("colors: the hub rows are component tokens under the hub's own names", () =
   }
   expect("headline" in raw).toBe(false);
   expect("colors" in raw).toBe(false);
-  // The rows with no channel / no slot are documented, not invented.
+  // The rows with no slot are documented, not invented; the content
+  // darkening rows are now real tokens (above), so they are not here.
   const notExposed = raw.notExposed as Record<string, unknown>;
-  expect("contentDarkening" in notExposed).toBe(true);
+  expect("contentDarkening" in notExposed).toBe(false);
   expect("largeBadgeLabel" in notExposed).toBe(true);
   const deprecated = raw.deprecated as Record<string, unknown>;
   expect("containerColor" in deprecated).toBe(true);

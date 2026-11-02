@@ -14,7 +14,7 @@
  * EVIDENCE BOUNDARY (coordinator ruling): the headless API reads TEXT
  * spans only. The action-label span IS the real component's Text (content
  * color; queried on the real `<testID>-action` segment), but
- * container/divider/outline colors are NOT carried by any span of the
+ * container/outline colors are NOT carried by any span of the
  * real nodes — those assertions run through fixture probes bound to
  * `splitButtonColors` over the tree the fixture binds
  * (`useCompTokens<ButtonTokenContract>("button", BUTTON_TOKENS)` —
@@ -54,11 +54,10 @@ const LIGHT = {
 };
 const DARK = { onPrimary: "#381e72ff" };
 
-/** on-surface at the disabled/divider opacities (withAlpha rounds the
- * alpha byte): 0.38 → …61, 0.12 → …1f, 0.10 → …1a. */
+/** on-surface at the disabled opacities (withAlpha rounds the alpha
+ * byte): 0.38 → …61, 0.10 → …1a. */
 const DISABLED = {
   content: `${LIGHT.onSurface}61`,
-  divider: `${LIGHT.onSurface}1f`,
   container: `${LIGHT.onSurface}1a`,
 };
 
@@ -79,7 +78,7 @@ test("variants: the action label carries the variant content token and presses c
   }
 });
 
-test("resolver probes: container/content/divider/outline follow md.comp.button.* (evidence boundary: the RESOLVER, not the nodes)", async () => {
+test("resolver probes: container/content/outline follow md.comp.button.* (evidence boundary: the RESOLVER, not the nodes)", async () => {
   const app = await open("../../../playground/fixtures/split-button.tsx");
   // Every resolved value rides the probe text's COLOR (the headless
   // engine does not populate span backgroundColor — see the fixture
@@ -94,12 +93,6 @@ test("resolver probes: container/content/divider/outline follow md.comp.button.*
   // Content colors (redundant with the label spans, kept for the matrix).
   expect(app.spanStyle("id:probe-filled-content >> text:probe-filled-content").color).toBe(LIGHT.onPrimary);
   expect(app.spanStyle("id:probe-outlined-content >> text:probe-outlined-content").color).toBe(LIGHT.onSurfaceVariant);
-  // The divider approximation rows (no official token — see the
-  // splitButtonColors note): content color @20%, outlined outline @100%.
-  expect(app.spanStyle("id:probe-filled-divider >> text:probe-filled-divider").color).toBe("#ffffff33");
-  expect(app.spanStyle("id:probe-tonal-divider >> text:probe-tonal-divider").color).toBe("#1d192b33");
-  expect(app.spanStyle("id:probe-elevated-divider >> text:probe-elevated-divider").color).toBe("#6750a433");
-  expect(app.spanStyle("id:probe-outlined-divider >> text:probe-outlined-divider").color).toBe(LIGHT.outline);
   // The outlined border resolves to outline-variant (the hub token; the
   // pre-rebuild build used outline — the rebuild corrects).
   expect(app.spanStyle("id:probe-outlined-outline >> text:probe-outlined-outline").color).toBe(LIGHT.outlineVariant);
@@ -144,8 +137,8 @@ test("geometry: the token definitions pin the hub size sets (heights, trailing t
       };
     }
   >;
-  // Heights 32/40/56/96/136; the 2dp between-space of the hub layout
-  // (not rendered in the joined-pill treatment — see apiMapping.layout).
+  // Heights 32/40/56/96/136; the 2dp between-space of the hub layout is
+  // consumed as the real row gap (see the override test's measured frames).
   expect(sets.xsmall.container.height).toBe(32);
   expect(sets.small.container.height).toBe(40);
   expect(sets.medium.container.height).toBe(56);
@@ -230,10 +223,9 @@ test("disabled: both segments reject presses and the disabled tokens show", asyn
   // Content on-surface @38% (the label span — the real component's Text,
   // on the real leading-segment testID).
   expect(app.spanStyle("id:sb-disabled-action >> text:Disabled").color).toBe(DISABLED.content);
-  // Container on-surface @10%, divider on-surface @12% (resolver probes
-  // as COLORS — evidence boundary in the header).
+  // Container on-surface @10% (resolver probe as a COLOR — evidence
+  // boundary in the header).
   expect(app.spanStyle("id:probe-filled-disabled-container >> text:probe-filled-disabled-container").color).toBe(DISABLED.container);
-  expect(app.spanStyle("id:probe-filled-disabled-divider >> text:probe-filled-disabled-divider").color).toBe(DISABLED.divider);
   // The outlined border stays outline-variant while disabled (hub token;
   // full alpha — androidx dims it, recorded as a delta in the token file).
   expect(app.spanStyle("id:probe-outlined-disabled-outline >> text:probe-outlined-disabled-outline").color).toBe(LIGHT.outlineVariant);
@@ -397,10 +389,21 @@ test("override: splitButton geometry and the reused button label row reach REAL 
       .split(" ")[1]
       .split("x")
       .map(Number);
-  const [, defaultHeight] = frame("default ");
-  const [, overrideHeight] = frame("override ");
+  const [defaultWidth, defaultHeight] = frame("default ");
+  const [overrideWidth, overrideHeight] = frame("override ");
   expect(defaultHeight).toBe(56);
   expect(overrideHeight).toBe(72);
+  // The height-only override leaves the width unchanged.
+  expect(overrideWidth).toBe(defaultWidth);
+  // betweenSpace is the REAL row gap (androidx SplitButtonLayout's
+  // spacingPx): 0dp removes the spec's 2dp and 12dp adds 10 more, on the
+  // same label/height/border. These are measured frames, not token reads.
+  const [zeroWidth, zeroHeight] = frame("zero ");
+  const [wideWidth, wideHeight] = frame("wide ");
+  expect(defaultWidth - zeroWidth).toBe(2);
+  expect(wideWidth - defaultWidth).toBe(10);
+  expect(zeroHeight).toBe(56);
+  expect(wideHeight).toBe(56);
   // The action label span is the REAL component's Text: the reused
   // `button.filled.labelText.color` row (the split-button's one-way second
   // binding) reaches it (on-primary default → the distinctive override).

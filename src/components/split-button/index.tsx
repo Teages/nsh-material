@@ -15,7 +15,7 @@
  *   and outlined stroke width have no split-button row: they are read from
  *   the Button size set (cross-reference, one-way).
  * - Shape: every size rests on the full pill (outer corners at 50%);
- *   the INNER corners — the segments' facing edges, here the divider
+ *   the INNER corners — the segments' facing edges, here the segment
  *   junction — morph per state: rest corner-value.extra-small (xs/sm/md;
  *   small for lg, medium for xl) → the hovered/pressed corner values per
  *   size, and the TRAILING segment's inner corners go FULL while the menu
@@ -42,17 +42,15 @@
  *   into the damping coefficient nsh's Animated.spring integrates; the
  *   raw token read ζ ≈ 0.012 and the chevron rang visibly for seconds.
  *
- * ── Deviations (recorded, not silent) ─────────────────────────────────
- * - JOINED-PILL TREATMENT (kept from the previous build): the hub lays the
- *   two buttons side by side with a 2dp between-space and per-button inner
- *   corners; this component joins them under one overflow-hidden pill with
- *   a 1pt hairline divider. The inner-corner tokens apply as per-corner
- *   radii on the two segments (the pill frame clips the outer corners);
- *   betweenSpace stays addressable but is not rendered (notExposed).
- * - The divider color has NO official token: it keeps the pre-rebuild
- *   approximation, sourced from the Button rows — filled/tonal/elevated =
- *   content color @20%, outlined = the button's outline row; disabled =
- *   on-surface @12%.
+ * ── Layout (the hub's SplitButtonLayout) ──────────────────────────────
+ * - TWO SEPARATE BUTTONS: the segments sit side by side with the size set's
+ *   `between-space` (2dp) as the row gap, each with its own outer pill
+ *   corners, inner-corner state morph, bordered outlined edge and elevated
+ *   shadow — androidx's SplitButtonLayout measures
+ *   `leading.width + trailing.width + spacingPx` and places them
+ *   `spacingPx` apart. There is no shared pill frame and no hairline
+ *   divider; `betweenSpace` is a live layout leaf (see
+ *   split-button-override.tsx's frame evidence).
  * - Per-corner radius transitions ride transitionProperty's "borderRadius"
  *   group; if an engine maps that to the uniform radius only, the morph
  *   snaps instead of springing (visual-only degradation, JSON motion note
@@ -97,7 +95,6 @@ import { Animated, createMotion, effect, platform, signal, Text, View } from "ns
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
 import { useMaterialTheme } from "../../foundation/material-theme";
-import type { BaseTheme } from "../../foundation/material-theme";
 import { Icon, type IconName } from "../../foundation/icon";
 import type { MenuAlign } from "../menu";
 import { Menu, MenuItem } from "../menu";
@@ -205,8 +202,8 @@ const IS_ANDROID = platform.os === "android";
 const ICON_ONLY_MIN_WIDTH = 48;
 
 /** The four-corner radii of one segment: the outer (pill) side at the
- * full radius, the inner (divider) side at `inner` — the hub's
- * inner-corner tokens, applied inside the joined-pill frame. */
+ * full radius, the inner (segment-facing) side at `inner` — the hub's
+ * inner-corner tokens, one per segment. */
 function segmentRadii(side: "leading" | "trailing", outer: number, inner: number): ViewStyle {
   return side === "leading"
     ? {
@@ -237,11 +234,7 @@ function renderIconSlot(spec: SplitButtonIcon | undefined, size: number, color: 
  *
  * The disabled rows keep their color and `.opacity` as SEPARATE button
  * tokens (the hub's shape); this resolver composes them with `withAlpha` at
- * read time. The divider has NO official token: it keeps the pre-rebuild
- * approximation, sourced from the same button rows — enabled filled/tonal/
- * elevated use the content color @20%, outlined uses the button's `outline`
- * row, every disabled variant uses `onSurface` (the disabled content color)
- * @0.12.
+ * read time.
  *
  * `tokens` is the Button tree, REQUIRED (a context read belongs in a component
  * body, not a parameter default) — the component passes the tree it bound in
@@ -254,8 +247,7 @@ export function splitButtonColors(
   variant: SplitButtonVariant,
   state: { disabled?: boolean } = {},
   tokens: ComponentTokenTree<ButtonTokenContract>,
-  md: BaseTheme,
-): { container: string | null; content: string; stateLayer: string; divider: AnimatedColor; outline: AnimatedColor | null } {
+): { container: string | null; content: string; stateLayer: string; outline: AnimatedColor | null } {
   const row = tokens[variant];
   if (state.disabled) {
     const container = row.disabled.container.color();
@@ -268,7 +260,6 @@ export function splitButtonColors(
       // Unused while disabled (the engine skips hover/focus/active);
       // reported for completeness.
       stateLayer: row.hovered.stateLayer.color(),
-      divider: withAlpha(md.sys.color.onSurface(), 0.12),
       outline: row.disabled.outline.color(),
     };
   }
@@ -277,15 +268,11 @@ export function splitButtonColors(
     container: row.container.color(),
     content: row.labelText.color(),
     stateLayer: row.hovered.stateLayer.color(),
-    // No official divider token: content @20% for the filled variants, the
-    // sys `outline` role at full alpha for the outlined variant (the
-    // pre-rebuild approximation, kept).
-    divider: outline === null ? withAlpha(row.labelText.color(), 0.2) : md.sys.color.outline(),
     outline,
   };
 }
 
-/** A joined action + menu-toggle button (see the header for the official
+/** An action + menu-toggle split button (see the header for the official
  * counterpart, the token sources and the recorded deviations). */
 export function SplitButton(props: SplitButtonProps) {
   const open = signal(false);
@@ -330,7 +317,7 @@ export function SplitButton(props: SplitButtonProps) {
    * gap, outlined stroke width). */
   const b = () => buttonTokens[SPLIT_BUTTON_SIZE_TOKENS[size()]];
   const colors = () =>
-    splitButtonColors(variant(), { disabled: props.disabled === true }, buttonTokens, md);
+    splitButtonColors(variant(), { disabled: props.disabled === true }, buttonTokens);
   const contentColor = () => colors().content;
   /** The container height of the active size row. */
   const height = () => s().container.height();
@@ -363,20 +350,20 @@ export function SplitButton(props: SplitButtonProps) {
 
   return (
     <View class={`relative self-start ${props.class ?? ""}`} style={props.style}>
-      {/* The joined pill: full-radius frame clipping the two segments'
-          outer corners; the outlined border rides the frame (one continuous
-          outline), the elevation too (one shadow, not two). */}
+      {/* The hub's SplitButtonLayout: two independent buttons separated by
+          md.comp.split-button.<size>.between-space (2dp), each carrying its
+          own outer pill corners, inner-corner state morph, border (outlined)
+          and elevation (elevated). No shared pill frame and no hairline
+          divider — androidx places the segments `spacingPx` apart
+          (SplitButton.kt SplitButtonLayout), so the token is the real row
+          gap. */}
       <View
         style={[
           {
             alignSelf: "flex-start",
             flexDirection: "row",
             alignItems: "stretch",
-            borderRadius: outerRadius(),
-            borderWidth: colors().outline ? b().outlined.outline.width() : 0,
-            borderColor: colors().outline ?? undefined,
-            overflow: "hidden",
-            boxShadow: elevation().boxShadow ?? undefined,
+            columnGap: s().betweenSpace(),
           },
         ]}
       >
@@ -415,6 +402,9 @@ export function SplitButton(props: SplitButtonProps) {
               alignItems: "center",
               overflow: "hidden",
               backgroundColor: colors().container ?? undefined,
+              borderWidth: colors().outline ? b().outlined.outline.width() : 0,
+              borderColor: colors().outline ?? undefined,
+              boxShadow: elevation().boxShadow ?? undefined,
               transitionProperty: "backgroundColor, borderColor, borderRadius",
               ...morph(),
               // Icon-only (hub anatomy "Icon"): the symmetrical segment
@@ -463,10 +453,6 @@ export function SplitButton(props: SplitButtonProps) {
           ) : null}
         </View>
 
-        {/* The hairline divider of the joined treatment (the hub's 2dp
-            between-space; divider color = the JSON's approximation row). */}
-        <View style={{ width: 1, backgroundColor: colors().divider }} />
-
         {/* Trailing menu toggle — its own press host; while the menu is
             open its inner corners go FULL (checkedStyle, hub
             inner-corner.selected; nsh's active > checked precedence keeps
@@ -503,6 +489,9 @@ export function SplitButton(props: SplitButtonProps) {
               justifyContent: "center",
               overflow: "hidden",
               backgroundColor: colors().container ?? undefined,
+              borderWidth: colors().outline ? b().outlined.outline.width() : 0,
+              borderColor: colors().outline ?? undefined,
+              boxShadow: elevation().boxShadow ?? undefined,
               transitionProperty: "backgroundColor, borderColor, borderRadius",
               ...morph(),
             },

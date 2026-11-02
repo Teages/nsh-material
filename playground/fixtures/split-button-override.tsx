@@ -11,7 +11,11 @@
  *   wrapper's onLayout frame prints 56 default / 72 overridden;
  * - `button.filled.labelText.color` is the real action label Text's color
  *   through `splitButtonColors` (asserted on the rendered span), proving the
- *   component's second, one-way `button` binding resolves the same theme.
+ *   component's second, one-way `button` binding resolves the same theme;
+ * - `medium.betweenSpace` is the real row gap: the same button is measured
+ *   with the spec default, with 0 and with 12, so the width deltas prove both
+ *   the 2dp default and a theme override (androidx SplitButtonLayout's
+ *   `spacingPx`), without relying on any span read.
  *
  * EVIDENCE BOUNDARY: corner radii, dividers and container fills are not
  * headlessly readable (spanStyle reads TEXT spans only), so they stay outside
@@ -65,6 +69,8 @@ function Probes() {
 function Demo() {
   const defaultFrame = signal("0x0");
   const overrideFrame = signal("0x0");
+  const zeroGapFrame = signal("0x0");
+  const wideGapFrame = signal("0x0");
   return (
     <View style={{ flexDirection: "column", rowGap: 8, alignItems: "flex-start", padding: 16 }}>
       <View
@@ -98,6 +104,32 @@ function Demo() {
         </View>
         <Text testID="override-frame">{`override ${overrideFrame()}`}</Text>
         <Probes />
+      </app.Provider>
+      <app.Provider
+        overrides={{ comp: { splitButton: { medium: { betweenSpace: 0 } } } }}
+      >
+        <View
+          style={{ alignSelf: "flex-start" }}
+          onLayout={(e) =>
+            zeroGapFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
+          }
+        >
+          <SplitButton label="Save" variant="filled" items={ITEMS} testID="sbo-gap-zero" />
+        </View>
+        <Text testID="gap-zero-frame">{`zero ${zeroGapFrame()}`}</Text>
+      </app.Provider>
+      <app.Provider
+        overrides={{ comp: { splitButton: { medium: { betweenSpace: 12 } } } }}
+      >
+        <View
+          style={{ alignSelf: "flex-start" }}
+          onLayout={(e) =>
+            wideGapFrame.set(`${Math.round(e.size.width)}x${Math.round(e.size.height)}`)
+          }
+        >
+          <SplitButton label="Save" variant="filled" items={ITEMS} testID="sbo-gap-wide" />
+        </View>
+        <Text testID="gap-wide-frame">{`wide ${wideGapFrame()}`}</Text>
       </app.Provider>
     </View>
   );

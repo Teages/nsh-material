@@ -28,9 +28,9 @@
  *   (./tokens.json deprecated) — the scrim is the androidx extension row
  *   comp.navigationDrawer.scrim.* (scrim @ 32%), the divider entry renders
  *   md.comp.divider.color (outline-variant, per the replacement
- *   annotation) through ../divider/tokens.ts. The rows with no channel or
- *   no slot (the 12 content-darkening rows, the large-badge-label set, the
- *   bottom-drawer shape) are recorded in ./tokens.json notExposed.
+ *   annotation) through ../divider/tokens.ts. The rows with no slot
+ *   (the large-badge-label set, the bottom-drawer shape) are recorded in
+ *   ./tokens.json notExposed.
  * - FOCUS INDICATOR: the hub's focus.indicator rows are tokens too — the
  *   `secondary` color is live and the two length rows (thickness /
  *   outline.offset) reference md.sys.state.focus-indicator.*, whose values
@@ -44,9 +44,11 @@
  *   the PRESSED layer is on-secondary-container in BOTH selection states
  *   (matching the expressive rail/bar), hover/focus keep on-surface on
  *   inactive rows.
- * - Inactive hover/focus/pressed CONTENT darkening rows (icon/label →
- *   on-surface) are transcribed-not-applied: host state styles cannot
- *   restyle a child Text (JSON notExposed.contentDarkening).
+ * - CONTENT darkening rows: the hub's `{active,inactive}.<state>
+ *   .{icon,label-text}.color` are live tokens. The item tracks its own
+ *   hover/focus/press state (the RichTooltip action precedent) and reads the
+ *   matching content rows with M3's pressed > focus > hover > rest
+ *   precedence — a theme override re-colors the real Icon/Text.
  *
  * ── Single press-feedback strategy (engine-verified, ./ripple header) ──
  * The press host is the whole pill row (androidx makes the entire item
@@ -237,7 +239,7 @@ const SECTION_LABEL_PAD = 12;
  * the fixture binds its own (a context read belongs in a component body, not a
  * parameter default). */
 export function navigationDrawerItemColors(
-  options: { selected: boolean },
+  options: { selected: boolean; state?: "hover" | "focus" | "pressed" },
   tokens: ComponentTokenTree<NavigationDrawerTokenContract>,
 ): {
   icon: string;
@@ -249,9 +251,12 @@ export function navigationDrawerItemColors(
 } {
   const selected = options.selected;
   const row = selected ? tokens.active : tokens.inactive;
+  // The hub's per-state CONTENT rows, chosen with M3 precedence by the
+  // caller (pressed > focus > hover); absent state = the rest rows.
+  const stateRow = options.state === undefined ? null : row[options.state];
   return {
-    icon: row.icon.color(),
-    label: row.labelText.color(),
+    icon: stateRow === null ? row.icon.color() : stateRow.icon.color(),
+    label: stateRow === null ? row.labelText.color() : stateRow.labelText.color(),
     indicator: tokens.activeIndicator.color(),
     // The state-layer COLORS are per-selection rows; their shared opacities
     // sit at the hub's set-root rows (tokens.<hover|focus|pressed>
@@ -383,8 +388,18 @@ function DrawerContent(props: NavigationDrawerProps) {
               const ripple = createRipple();
               const it = () => entry() as NavigationDrawerItem;
               const selected = () => props.value === it().id;
+              // The item's own interaction state (pressed > focus > hover),
+              // so the hub's per-state CONTENT rows reach the child Icon and
+              // Text (the RichTooltip action's edge tracking).
+              const interaction = signal({ hover: false, focus: false, pressed: false });
+              const setInteraction = (patch: Partial<{ hover: boolean; focus: boolean; pressed: boolean }>) =>
+                interaction.update((s) => ({ ...s, ...patch }));
+              const state = (): "hover" | "focus" | "pressed" | undefined => {
+                const s = interaction();
+                return s.pressed ? "pressed" : s.focus ? "focus" : s.hover ? "hover" : undefined;
+              };
               const colors = () =>
-                navigationDrawerItemColors({ selected: selected() }, tokens);
+                navigationDrawerItemColors({ selected: selected(), state: state() }, tokens);
               return (
                 <View
                   role="tab"
@@ -396,10 +411,22 @@ function DrawerContent(props: NavigationDrawerProps) {
                     props.onChange?.(it().id);
                   }}
                   onTouchStart={ripple.touchProps.onTouchStart}
+                  onHoverIn={() => setInteraction({ hover: true })}
                   onHoverMove={ripple.touchProps.onHoverMove}
-                  onHoverOut={ripple.touchProps.onHoverOut}
-                  onPressDown={ripple.touchProps.onPressDown}
-                  onPressUp={ripple.touchProps.onPressUp}
+                  onHoverOut={() => {
+                    ripple.touchProps.onHoverOut();
+                    setInteraction({ hover: false });
+                  }}
+                  onFocus={() => setInteraction({ focus: true })}
+                  onBlur={() => setInteraction({ focus: false })}
+                  onPressDown={() => {
+                    ripple.touchProps.onPressDown();
+                    setInteraction({ pressed: true });
+                  }}
+                  onPressUp={() => {
+                    ripple.touchProps.onPressUp();
+                    setInteraction({ pressed: false });
+                  }}
                   onLayout={ripple.touchProps.onLayout}
                   android={{
                     ripple: {

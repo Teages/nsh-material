@@ -55,13 +55,14 @@ function Count(props: { id: string; counts: () => Record<string, number> }) {
 
 /** Probe Texts bound to the colors resolver (light-scheme pins; the real
  * drawer spans cover the reactive theme-switch assertions). */
-function ProbeRow(props: { id: string; selected: boolean }) {
+function ProbeRow(props: { id: string; selected: boolean; state?: "hover" | "focus" | "pressed" }) {
   // The drawer's own token tree, bound as the drawer binds it.
   const tokens = useCompTokens<NavigationDrawerTokenContract>(
     NAVIGATION_DRAWER_TOKEN_NAME,
     NAVIGATION_DRAWER_TOKENS,
   );
-  const c = () => navigationDrawerItemColors({ selected: props.selected }, tokens);
+  const c = () =>
+    navigationDrawerItemColors({ selected: props.selected, state: props.state }, tokens);
   const probe = (slot: string, color: () => TextStyle["color"]): JSX.Element => (
     <View testID={`p-${props.id}-${slot}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() }}>{`p-${props.id}-${slot}`}</Text>
@@ -184,6 +185,9 @@ function NavigationDrawerDemoApp() {
           <View style={{ flexDirection: "column", rowGap: 8 }}>
             <ProbeRow id="s" selected />
             <ProbeRow id="u" selected={false} />
+            <ProbeRow id="u-hover" selected={false} state="hover" />
+            <ProbeRow id="u-focus" selected={false} state="focus" />
+            <ProbeRow id="u-pressed" selected={false} state="pressed" />
           </View>
         </View>
       </Scroll>

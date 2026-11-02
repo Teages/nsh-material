@@ -14,7 +14,7 @@
  * same
  * md.comp.button.* tree the component's color resolver reads one-way) — (b) verifies the
  * RESOLVER's values and reactivity, NOT that the real segment nodes visually
- * render those container/divider/outline colors. Probes are queried as `id:<probeID> >>
+ * render those container/outline colors. Probes are queried as `id:<probeID> >>
  * text:<probeID>` (a bare top-level Text testID registers no span range — only
  * nested texts do) and carry every resolved value as the probe text's COLOR —
  * the headless engine does not populate span backgroundColor
@@ -29,7 +29,6 @@ import type { AnimatedColor } from "../../src";
 import {
   BUTTON_TOKENS,
   useCompTokens,
-  useMaterialTheme,
   SplitButton,
   splitButtonColors,
   type ButtonTokenContract,
@@ -97,9 +96,8 @@ function SplitButtonDemoApp() {
   // The hub's split-button Color section reuses md.comp.button.<variant>.* —
   // the resolver reads that tree one-way (no split-button color table).
   const tokens = useCompTokens<ButtonTokenContract>("button", BUTTON_TOKENS);
-  const md = useMaterialTheme();
   const c = (variant: SplitButtonVariant, state: { disabled?: boolean } = {}) =>
-    splitButtonColors(variant, state, tokens, md);
+    splitButtonColors(variant, state, tokens);
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: "#ffffff" }}>
@@ -144,10 +142,6 @@ function SplitButtonDemoApp() {
         <Probe id="probe-tonal-content" color={c("tonal").content} />
         <Probe id="probe-elevated-content" color={c("elevated").content} />
         <Probe id="probe-outlined-content" color={c("outlined").content} />
-        <Probe id="probe-filled-divider" color={c("filled").divider} />
-        <Probe id="probe-tonal-divider" color={c("tonal").divider} />
-        <Probe id="probe-elevated-divider" color={c("elevated").divider} />
-        <Probe id="probe-outlined-divider" color={c("outlined").divider} />
         <Probe id="probe-outlined-outline" color={c("outlined").outline} />
         {/* The outlined variant's container row is NULL (no container
             token): a null color is not headlessly observable, so the same
@@ -162,10 +156,6 @@ function SplitButtonDemoApp() {
           color={c("filled", { disabled: true }).container}
         />
         <Probe id="probe-filled-disabled-content" color={c("filled", { disabled: true }).content} />
-        <Probe
-          id="probe-filled-disabled-divider"
-          color={c("filled", { disabled: true }).divider}
-        />
         <Probe
           id="probe-outlined-disabled-outline"
           color={c("outlined", { disabled: true }).outline}

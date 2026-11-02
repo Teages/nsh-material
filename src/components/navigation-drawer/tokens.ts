@@ -50,9 +50,9 @@
  *   and the two `scrim.*` rows are marked DEPRECATED by the hub (each has a
  *   live replacement) → `deprecated` (transcribed, never applied).
  * - `large-badge-label.*` (7 rows) and `bottom.container.shape` have no slot
- *   in this API, and `active|inactive.<state>.{label-text,icon}.color` (the
- *   12 content-darkening rows) have no channel — host-level state styles
- *   cannot restyle a child Text → `notExposed`, with the reasons.
+ *   in this API. The 12 `active|inactive.<state>.{label-text,icon}.color`
+ *   content-darkening rows ARE live component tokens, consumed by the item's
+ *   own hover/focus/press state (pressed > focus > hover > rest).
  *
  * ## Where the tables come from
  *
@@ -163,12 +163,25 @@ export interface NavigationDrawerStateLayerColorTokenContract {
   readonly stateLayer: { readonly color: StaticColor };
 }
 
-/** The three interaction rows of one selection state (colors only — the
+/** One interaction row of one selection state: its state layer PLUS the
+ * hub's content-darkening rows (`<state>.{icon,label-text}.color`). The
+ * content rows are live leaves the item consumes by tracking its own
+ * hover/focus/press state (the RichTooltip action precedent), not deprecated
+ * baseline rows. */
+export interface NavigationDrawerInteractionRowTokenContract
+  extends NavigationDrawerStateLayerColorTokenContract {
+  /** Static: the Icon paint for this interaction state. */
+  readonly icon: { readonly color: StaticColor };
+  /** Animatable: the Text `color` for this interaction state. */
+  readonly labelText: { readonly color: AnimatedColor };
+}
+
+/** The three interaction rows of one selection state (colors — the
  * opacities live at the set-root rows above). */
 export interface NavigationDrawerInteractionTokenContract {
-  readonly hover: NavigationDrawerStateLayerColorTokenContract;
-  readonly focus: NavigationDrawerStateLayerColorTokenContract;
-  readonly pressed: NavigationDrawerStateLayerColorTokenContract;
+  readonly hover: NavigationDrawerInteractionRowTokenContract;
+  readonly focus: NavigationDrawerInteractionRowTokenContract;
+  readonly pressed: NavigationDrawerInteractionRowTokenContract;
 }
 
 /** One sheet surface: its fill row and its published elevation row. */
@@ -363,23 +376,50 @@ export const NAVIGATION_DRAWER_TOKENS: ComponentDefaults<NavigationDrawerTokenCo
     },
     // STATIC: the Icon paint (androidx ActiveIconColor).
     icon: { color: colorRef("onSecondaryContainer") },
-    // md.comp.navigation-drawer.active.<state>.state-layer.color — both
-    // selection states layer on-secondary-container.
-    hover: { stateLayer: { color: colorRef("onSecondaryContainer") } },
-    focus: { stateLayer: { color: colorRef("onSecondaryContainer") } },
-    pressed: { stateLayer: { color: colorRef("onSecondaryContainer") } },
+    // md.comp.navigation-drawer.active.<state>.* — both selection states
+    // layer on-secondary-container, and the active content rows keep the
+    // active content color (no darkening).
+    hover: {
+      stateLayer: { color: colorRef("onSecondaryContainer") },
+      icon: { color: colorRef("onSecondaryContainer") },
+      labelText: { color: animatedColorRef("onSecondaryContainer") },
+    },
+    focus: {
+      stateLayer: { color: colorRef("onSecondaryContainer") },
+      icon: { color: colorRef("onSecondaryContainer") },
+      labelText: { color: animatedColorRef("onSecondaryContainer") },
+    },
+    pressed: {
+      stateLayer: { color: colorRef("onSecondaryContainer") },
+      icon: { color: colorRef("onSecondaryContainer") },
+      labelText: { color: animatedColorRef("onSecondaryContainer") },
+    },
   },
   // md.comp.navigation-drawer.inactive.*
   inactive: {
     // md.sys.color.on-surface-variant (androidx Inactive*Color).
     labelText: { color: animatedColorRef("onSurfaceVariant") },
     icon: { color: colorRef("onSurfaceVariant") },
-    // The drawer's OWN rows darken the layer to on-surface…
-    hover: { stateLayer: { color: colorRef("onSurface") } },
-    focus: { stateLayer: { color: colorRef("onSurface") } },
-    // …while the ruled PRESSED row is on-secondary-container (the hub table
-    // as written — ./tokens.json drawerRulings.inactivePressedLayer).
-    pressed: { stateLayer: { color: colorRef("onSecondaryContainer") } },
+    // The drawer's OWN rows darken the layer to on-surface, and the
+    // inactive content rows darken the icon/label to on-surface too.
+    hover: {
+      stateLayer: { color: colorRef("onSurface") },
+      icon: { color: colorRef("onSurface") },
+      labelText: { color: animatedColorRef("onSurface") },
+    },
+    focus: {
+      stateLayer: { color: colorRef("onSurface") },
+      icon: { color: colorRef("onSurface") },
+      labelText: { color: animatedColorRef("onSurface") },
+    },
+    // …while the ruled PRESSED state layer is on-secondary-container (the
+    // hub table as written — ./tokens.json drawerRulings.inactivePressedLayer);
+    // its CONTENT rows stay on-surface (the same table's pressed content rows).
+    pressed: {
+      stateLayer: { color: colorRef("onSecondaryContainer") },
+      icon: { color: colorRef("onSurface") },
+      labelText: { color: animatedColorRef("onSurface") },
+    },
   },
   // md.comp.navigation-drawer.<state>.state-layer.opacity — printed ONCE per
   // interaction state, read by BOTH selection states.
