@@ -79,9 +79,10 @@
  *                supportingText.color,leadingIcon.color,trailingIcon.color}
  *
  * The hub's deprecated `focus.indicator.outline.*` rows (secondary/error/
- * thickness, marked "Deprecating - instead use focus outline tokens") and the
- * non-token measurements/behavior notes live in ./tokens.json — never invented
- * here.
+ * thickness, marked "Deprecating - instead use focus outline tokens") are NOT
+ * published: the applied redirect is the outlined set's `focus.outline.*`
+ * rows. The non-token measurements/behavior notes live in ./tokens.json —
+ * never invented here.
  *
  * ## Carried / borrowed rows (recorded, not invented)
  *
@@ -93,9 +94,10 @@
  *   caret never shows while disabled).
  * - The filled set has no `error.container` row and the outlined set has no
  *   container color at all — the enabled fill/transparent container carries.
- * - The outlined set publishes NO state-layer rows; `stateLayer` is null. Its
- *   `focus.indicator.outline.*` rows are deprecated in favour of the focus
- *   outline rows, which ARE the applied 3dp focus ring (`focus.outline.width`).
+ * - The outlined set publishes NO state-layer rows; `stateLayer` is null. The
+ *   hub's nested `focus.indicator.outline.*` rows are deprecated in favour of
+ *   the focus outline rows, which ARE the applied 3dp focus ring
+ *   (`focus.outline.width`); those deprecated rows are not published.
  * - `focus.activeIndicator.thickness` references
  *   `md.sys.state.focus-indicator.thickness`, which is `null` in the pinned
  *   sys snapshot; the explicit `focus.activeIndicator.height` row (2dp) is
