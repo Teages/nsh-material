@@ -29,9 +29,10 @@ records every observed `#rrggbb` in the manifest (`captures[].pixels`,
 `captures[].crops`), so a reviewer can read the value as well as look at it.
 
 Boundaries this evidence does NOT cover: glyph/type rendering (text is read
-through `nsh/test` spans), canvas-drawn icons, and anything below the
-sampled region. A state shot samples the MODE color of a region, not a
-single pixel: an antialiased glyph edge cannot flake the check.
+through `nsh/test` spans; `typeface-motion-probe.mjs` covers the typeface
+chain on the web host), canvas-drawn icons, and anything below the sampled
+region. A state shot samples the MODE color of a region, not a single pixel:
+an antialiased glyph edge cannot flake the check.
 
 Prerequisites: **Node 24+** (built-in WebSocket/fetch, zero dependencies) and
 a system Google Chrome/Chromium.
@@ -84,10 +85,46 @@ user's regular browser.
 
 ---
 
+## typeface-motion-probe.mjs — the typeface chain and a motion style, live
+
+`typeface-motion-probe.mjs` closes two evidence gaps the headless suite cannot
+read. It packages `playground/fixtures/typeface-motion-probe.tsx` for the web
+target, serves it, drives it over CDP, and reads the REAL DOM:
+
+- **Typeface.** Two Texts spread `md.sys.type.displayLarge()` (brand slot) and
+  `md.sys.type.bodyLarge()` (plain slot), forced to the same size / line
+  height / tracking. With a provider override of `ref.typeface.{brand,plain}`
+  to installed faces of different metrics (Times New Roman / Courier New), the
+  probe asserts the DOM's computed `font-family` (brand on the display row,
+  plain on the body row, no leak between them), the rendered text width via a
+  `Range`, and that the width matches a canvas measurement of the SAME computed
+  font shorthand — so the change is glyph metrics, not just a CSS string. It
+  reads the SAME element nodes before/after, toggles the override after mount,
+  and toggles back to the host face. The before/after screenshots visibly show
+  the serif/monospace faces.
+- **Motion style.** The same fixture mounts a FloatingToolbar, whose container
+  style spreads `springTransition(springFrom(md, "fastSpatial"))` in JSX. The
+  probe asserts the computed `transition-duration`/timing function before
+  (0.24 s, expressive stiffness 800 / ζ 0.6), after a
+  `sys.motion.spring.fast.spatial` override (0.29 s at stiffness 400 / ζ 1.0),
+  and after toggling back (0.24 s again). A body-cached projection would keep
+  one value.
+
+```sh
+node tools/typeface-motion-probe.mjs   # SKIP_BUILD=1 reuses the packaged build
+```
+
+Outputs `artifacts/w16/typeface-motion-probe.json` plus `before`/`after` PNGs
+(local-only). Boundary: the web platform host is a real DOM renderer, but NOT
+AppKit/GTK; native font selection and a pixel-level face comparison there stay
+unverified. The report records that boundary explicitly.
+
+---
+
 ## test-par.sh — parallel headless suite
 
 `test-par.sh` runs every `*.test.ts(x)` file in parallel workers (111 files,
-1056 tests, ~91s at 8 jobs on this machine) and fails if any file fails; logs land in
+1058 tests, ~76s at 10 jobs on this machine) and fails if any file fails; logs land in
 `artifacts/test-par/` (never `.nsh/`: each `nsh test` refreshes that generated
 directory, so concurrent jobs would delete each other's logs). This is the
 repo's required full-suite gate (see AGENTS.md); use `nsh test <file>` /

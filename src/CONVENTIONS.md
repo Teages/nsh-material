@@ -153,7 +153,10 @@ official rows, 0..72pt on an 8dp base, named as the hub prints them
 over those rows, so `overrides.sys.measurement.space400 = 20` is a real theme
 override. `spacing()` is the static baseline (safe outside a scope);
 `spacingFrom(md, name)` reads the node in the component's scope. A length is a
-number in a `style`, never a class.
+number in a `style`, never a class. These are the SYSTEM tokens: a component
+token's own measured geometry (a 40dp button height, a 24dp icon box) keeps
+its spec row, and the hub defines no one-to-one map from component geometry to
+`space*` — the scale is a read for callers, not a sweep of every fixed size.
 
 **Elevation / state / motion** are addressable nodes over `tokens/sys.json`
 and overridable through `MaterialThemeProvider`'s `overrides.sys.*`:
@@ -171,8 +174,13 @@ not spread those static presets: they bind `const md = useMaterialTheme()` in
 the body and call `springPresetFrom(md, "fastSpatial")` (or
 `springConfigFrom` / `springFrom`) at the animation setup / event handler, so
 an override of `sys.motion.spring.<speed>.<kind>` reaches the actual spring.
-`createSpringFade(token, md)` takes the same scope. The static `SPRING_*`
-presets remain the documented baseline for code outside any scope.
+`createSpringFade(token, md)` takes the same scope and resolves the spring
+inside `fadeIn`/`fadeOut` (not in the component body), so an overlay that
+mounted before the override still fades on the new row; its settle time on the
+manual clock is the test. A JSX style that spreads
+`springTransition(springFrom(md, …))` is likewise re-evaluated by the JSX
+expression — never hoist it to a body const. The static `SPRING_*` presets
+remain the documented baseline for code outside any scope.
 
 **Helper migration status (audited, not a blanket grep count).** The static
 `elevationStyle` / `typeStyle` / `STATE_LAYER_OPACITY` / `bezier` /
@@ -211,9 +219,15 @@ androidx `TypeScaleTokens` resolves the `Display*`, `Headline*` and
 that per-row `fontRole`, so a `brand` override changes only the brand rows
 while `plain` changes only the plain rows. Weights stay per-row (`sys.typescale.*.weight`,
 androidx's `TypefaceTokens.Weight*`) instead of a second ref weight layer.
-This repo's headless `spanStyle` exposes no font family, so a family override
-is verified at the resolving style (`md.sys.type.*().fontFamily`) and, on a
-real host, by the rendered face.
+This repo's headless `spanStyle` exposes no font family, so the resolving
+style (`md.sys.type.*().fontFamily`) is pinned by the headless suite and the
+rendered face by `tools/typeface-motion-probe.mjs`: a real web host mounts two
+Texts on the brand/plain rows, reads the DOM's computed `font-family` and text
+width, and compares that width with a canvas measurement of the same computed
+font. That probe also flips `ref.typeface` after mount and observes the same
+elements change face (Times New Roman vs Courier New metrics, checked against
+the screenshot). AppKit/GTK native font painting is NOT covered by it; it
+stays a recorded boundary, not a claim.
 
 **Focus-indicator rows are addressable but null by default.**
 `md.sys.state.focusIndicator.{thickness,outerOffset}` exist as token paths

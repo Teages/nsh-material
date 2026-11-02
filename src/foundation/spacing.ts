@@ -7,11 +7,22 @@
  * 1. src/foundation/tokens/spacing.json carries the scale itself (name, official system
  *    token id, dp value, multiplier) with its source citation. It is the ONE
  *    source of the values.
- * 2. This module types the names, exposes the ordered table and answers
- *    [[spacing]] from that table — the only way a length reaches a renderer.
- * 3. Callers pass `spacing("space200")` into a `style` (`padding`, `gap`,
- *    `width`, …). The values are constants, so there is no reactivity to
- *    respect and no second spelling to keep in sync.
+ * 2. This module types the names, exposes the ordered table, and answers two
+ *    reads over it: [[spacing]] (the static baseline) and [[spacingFrom]]
+ *    (the `md.sys.measurement.*` node of the reading theme scope).
+ * 3. Callers pass the number into a `style` (`padding`, `gap`, `width`, …).
+ *    Outside a theme scope `spacing()` is a constant; inside a scope,
+ *    `spacingFrom(md, name)` follows `overrides.sys.measurement.<name>`.
+ *    There is still no second spelling to keep in sync: both reads answer
+ *    the same ./tokens/spacing.json rows.
+ *
+ * SCOPE OF THE SCALE: these are the SYSTEM spacing tokens, not a mandate to
+ * replace every fixed component geometry. A component token's own measured
+ * length (a 40dp button height, a 24dp icon box) stays with that component's
+ * spec row; the scale is what a caller reaches for when it needs a spacing
+ * step, and the hub defines no one-to-one mapping between component geometry
+ * and `space*`. Components that already consume a system row keep doing so;
+ * this module does not sweep unrelated fixed sizes into the scale.
  *
  * SOURCE (verified, pinned): m3.material.io/styles/spacing/tokens, mirrored
  * at .agents/skills/material-3/references/md3-reference-hub/docs/styles/
@@ -24,12 +35,16 @@
  *
  * APPLICATION
  * ```tsx
- * import { spacing, SPACING_TOKENS } from "./src";
+ * import { spacing, spacingFrom, SPACING_TOKENS, useMaterialTheme } from "./src";
  *
  * // A typed length for a structured style:
  * <View style={{ padding: spacing("space200"), gap: spacing("space100") }} />
  *
- * // Constant data: readable anywhere, no reactivity to respect.
+ * // A scoped length (follows overrides.sys.measurement.*):
+ * const md = useMaterialTheme();
+ * <View style={{ padding: spacingFrom(md, "space200") }} />
+ *
+ * // Constant data outside a scope: readable anywhere.
  * <Text>{`${spacing("space400")} pt`}</Text>
  * ```
  */
