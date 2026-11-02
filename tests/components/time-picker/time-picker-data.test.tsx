@@ -38,7 +38,7 @@ interface AppliedData {
   dialog: { title: { typeRole: string }, actionsGap: number }
   disabled: { contentOpacity: number, outlineOpacity: number }
 }
-const A = timePickerData as unknown as AppliedData
+const A = timePickerData as AppliedData
 
 /**
  * baseline data (src/foundation/tokens/color.json) values the dial assertions pin to (spanStyle reports
@@ -101,7 +101,7 @@ test('data pins: the dial set\'s baseline rows are recorded', () => {
 })
 
 test('data pins: the dial set is APPLIED and carries its geometry + citation rows', () => {
-  const dial = timePickerData.dial as unknown as {
+  const dial = timePickerData.dial as {
     applied: boolean
     container: { elevation: string, shape: string, padding: number }
     clockDial: {
@@ -165,7 +165,7 @@ test('data pins: the dial set is APPLIED and carries its geometry + citation row
 })
 
 test('data pins: the vibrant / uncontained / scroll rows are androidx-cited and hub-silent', () => {
-  const v = timePickerData.vibrant as unknown as {
+  const v = timePickerData.vibrant as {
     geometry: {
       source: string
       fieldWidth: number
@@ -195,7 +195,7 @@ test('data pins: the vibrant / uncontained / scroll rows are androidx-cited and 
   expect(v.geometry.uncontainedFieldHeight).toBe(136)
   expect(v.geometry.scrollItemHeight).toBe(60)
 
-  const u = timePickerData.uncontained as unknown as {
+  const u = timePickerData.uncontained as {
     deltas: { containerColor: null, containerElevation: null, containerShape: null, containerPadding: number, fieldHeight: number, scrollItemHeight: number }
   }
   expect(u.deltas.containerColor).toBe(null)
@@ -205,7 +205,7 @@ test('data pins: the vibrant / uncontained / scroll rows are androidx-cited and 
   expect(u.deltas.fieldHeight).toBe(136)
   expect(u.deltas.scrollItemHeight).toBe(60)
 
-  const ts = timePickerData.timeScroll as unknown as {
+  const ts = timePickerData.timeScroll as {
     fieldWidth: number
     fieldHeight: number
     itemHeight: number
@@ -251,11 +251,11 @@ test('token definitions: TWO independent namespaces, hub row names verbatim', ()
     return { paths, kindOf }
   }
 
-  const dialSet = pathsOf(TIME_PICKER_TOKENS as unknown as Record<string, unknown>, [
+  const dialSet = pathsOf(TIME_PICKER_TOKENS as Record<string, unknown>, [
     'comp',
     TIME_PICKER_TOKEN_NAME,
   ])
-  const inputSet = pathsOf(TIME_INPUT_TOKENS as unknown as Record<string, unknown>, [
+  const inputSet = pathsOf(TIME_INPUT_TOKENS as Record<string, unknown>, [
     'comp',
     TIME_INPUT_TOKEN_NAME,
   ])
@@ -352,14 +352,14 @@ test('token definitions: TWO independent namespaces, hub row names verbatim', ()
   expect(inputSet.kindOf['comp.timeInput.dialog.scrim']).toBe('derive')
 
   // Typography aggregates are DERIVED from their own columns.
-  const contract = TIME_INPUT_TOKENS as unknown as {
+  const contract = TIME_INPUT_TOKENS as {
     timeInputField: { labelText: { type: Record<string, unknown> }, separator: { type: Record<string, unknown> } }
     headline: { type: Record<string, unknown> }
   }
   for (const row of [contract.timeInputField.labelText, contract.timeInputField.separator, contract.headline]) {
     expect('derive' in row.type).toBe(true)
   }
-  const dialContract = TIME_PICKER_TOKENS as unknown as {
+  const dialContract = TIME_PICKER_TOKENS as {
     clockDial: { labelText: { type: Record<string, unknown> } }
     timeSelector: { labelText: { type: Record<string, unknown> } }
     periodSelector: { labelText: { type: Record<string, unknown> } }

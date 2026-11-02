@@ -185,7 +185,7 @@ test('platform branches: android (ripple feedback) and web (state layer) both re
 // the data and geometry are pinned here as pure token checks.
 
 test('toggle data: the four container variants have a toggle; text does not', () => {
-  const variants = buttonData.variant as unknown as Record<string, { hasToggle?: boolean }>
+  const variants = buttonData.variant as Record<string, { hasToggle?: boolean }>
   for (const v of [
     'filled',
     'elevated',
@@ -238,7 +238,7 @@ test('toggle data: every variant has the spec\'s selected/unselected state sets'
 })
 
 test('toggle shapes: selected inverts the resting configuration per size', () => {
-  const sizes = buttonData.size as unknown as Record<
+  const sizes = buttonData.size as Record<
     string,
     { height: number, selectedShapeRound: Parameters<typeof cornerRadius>[0], selectedShapeSquare: Parameters<typeof cornerRadius>[0] }
   >
@@ -538,7 +538,7 @@ test('icon button size tokens: spec addressees + JSON single source', () => {
     'comp.iconButton.large.outlined.outline.width',
   )
   // Values come from icon-button.json (the single numeric source).
-  const sizes = iconButtonData.size as unknown as Record<
+  const sizes = iconButtonData.size as Record<
     string,
     { height: number, iconSize: number }
   >
@@ -564,7 +564,7 @@ test('icon button size tokens: spec addressees + JSON single source', () => {
 })
 
 test('icon button sizes: the five hub size sets ride the Button scale names (pure data)', () => {
-  const sizes = iconButtonData.size as unknown as Record<
+  const sizes = iconButtonData.size as Record<
     string,
     { height: number, iconSize: number }
   >
@@ -584,7 +584,7 @@ test('icon button sizes: the five hub size sets ride the Button scale names (pur
 })
 
 test('icon button widths: container width = icon + the width config\'s per-side spaces (pure data)', () => {
-  const sizes = iconButtonData.size as unknown as Record<
+  const sizes = iconButtonData.size as Record<
     string,
     {
       iconSize: number

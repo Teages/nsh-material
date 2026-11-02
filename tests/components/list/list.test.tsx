@@ -249,7 +249,7 @@ test('data pins: the expressive shape ladder names the hub tokens', () => {
   expect(t.listItem.disabled.container.expressive.shape()).toBe('extraSmall')
   expect(t.listItem.selected.disabled.container.expressive.shape()).toBe('large')
   // androidx animates the shapes on FastSpatial (ListItem.kt:1504)
-  const data = listData as unknown as {
+  const data = listData as {
     motion: { pressSpring: string }
     shapes?: unknown
     colors?: unknown
@@ -546,7 +546,7 @@ test('token path pins: every hub row is addressable under comp.list.*', () => {
     'comp.list.expand.expanded.listItem.container.color',
   )
   // the typography aggregates are DERIVATIONS over their column rows
-  const def = LIST_TOKENS as unknown as {
+  const def = LIST_TOKENS as {
     listItem: {
       labelText: Record<string, unknown>
       supportingText: Record<string, unknown>
@@ -572,7 +572,7 @@ test('token path pins: every hub row is addressable under comp.list.*', () => {
     }
   }
   // ./tokens.json keeps provenance/behavior only — no row values, no colors.
-  const raw = listData as unknown as Record<string, unknown>
+  const raw = listData as Record<string, unknown>
   expect('container' in raw).toBe(false)
   expect('item' in raw).toBe(false)
   expect('shapes' in raw).toBe(false)
@@ -599,7 +599,7 @@ test('a column override reaches the label Text; geometry, state and interaction 
 })
 
 test('data pins: the expand geometry and the dismiss thresholds name their sources', () => {
-  const data = listData as unknown as {
+  const data = listData as {
     expand: {
       chipSize: number
       containerShape?: string
@@ -644,7 +644,7 @@ test('focus indicator: the unpublished sys values draw no ring; assigned thickne
         color: () => '#625b71',
       },
     },
-  } as unknown as ComponentTokenTree<ListTokenContract>
+  } as ComponentTokenTree<ListTokenContract>
   expect(listFocusIndicator(stub)).toEqual({
     outlineWidth: 3,
     outlineOffset: 2,

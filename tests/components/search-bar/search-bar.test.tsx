@@ -231,7 +231,7 @@ test('data pins: every hub row is an addressable token leaf; the JSON keeps only
       }
     }
   }
-  walk(SEARCH_BAR_TOKENS as unknown as Record<string, unknown>, ['comp', 'searchBar'])
+  walk(SEARCH_BAR_TOKENS as Record<string, unknown>, ['comp', 'searchBar'])
   for (const path of [
     'comp.searchBar.container.color',
     'comp.searchBar.container.elevation',
@@ -301,7 +301,7 @@ test('data pins: every hub row is an addressable token leaf; the JSON keeps only
   expect(kinds['comp.searchBar.supportingText.type']).toBe('derive')
   expect(kinds['comp.searchBar.contained.motion.spring']).toBe('reference')
 
-  const def = SEARCH_BAR_TOKENS as unknown as {
+  const def = SEARCH_BAR_TOKENS as {
     container: { shape: string, height: number }
     avatar: { size: number, shape: string }
     icon: { size: number }
@@ -348,13 +348,13 @@ test('data pins: every hub row is an addressable token leaf; the JSON keeps only
 
   // The JSON keeps the NON-token rows: the guidelines' margin pair (the
   // focused number is owned by the search-view set) and the a11y target.
-  const focus = data.focus as unknown as {
+  const focus = data.focus as {
     marginMorph: { unfocused: number, focused: number }
   }
   expect(focus.marginMorph.unfocused).toBe(24)
   expect(focus.marginMorph.focused).toBe(12)
   expect(
-    (data.baseline as unknown as { actionTarget: { size: number } }).actionTarget.size,
+    (data.baseline as { actionTarget: { size: number } }).actionTarget.size,
   ).toBe(48)
 
   // Published-but-unconsumed rows are recorded, not silently dropped — and a
@@ -374,7 +374,7 @@ test('data pins: every hub row is an addressable token leaf; the JSON keeps only
 const SEARCH_BAR_SPRING = 'fastSpatial' as const
 
 test('data pins: the resolution math agrees with the theme helpers (radius, typescale, spring projection, a11y target)', () => {
-  const def = SEARCH_BAR_TOKENS as unknown as {
+  const def = SEARCH_BAR_TOKENS as {
     container: { shape: 'full', height: number }
   }
   // corner full at 56dp = the pinned 28pt pill radius.
@@ -394,7 +394,7 @@ test('data pins: the resolution math agrees with the theme helpers (radius, type
   expect(Math.abs(Number(t.transitionDuration) - 240) <= 10).toBe(true)
   expect(springRow.damping).toBeLessThanOrEqual(1)
   // The 48dp action target meets the a11y minimum: no hitSlop needed.
-  const actionTarget = (data.baseline as unknown as { actionTarget: { size: number } }).actionTarget
+  const actionTarget = (data.baseline as { actionTarget: { size: number } }).actionTarget
   expect(hitSlopForTarget(actionTarget.size, actionTarget.size)).toBe(undefined)
 })
 

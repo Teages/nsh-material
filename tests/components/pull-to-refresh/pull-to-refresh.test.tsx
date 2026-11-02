@@ -30,7 +30,7 @@ test('pull to refresh: progress and the convenience scale clamp at the threshold
 })
 
 test('data pins: the androidx PositionalThreshold/IndicatorMaxDistance rows', () => {
-  const d = refreshData as unknown as { threshold: number, indicatorMaxDistance: number }
+  const d = refreshData as { threshold: number, indicatorMaxDistance: number }
   expect(d.threshold).toBe(80)
   expect(d.indicatorMaxDistance).toBe(80)
 })
@@ -114,14 +114,14 @@ test('token definitions: the threshold is an addressable comp.pullToRefresh row;
       }
     }
   }
-  walk(PULL_TO_REFRESH_TOKENS as unknown as Record<string, unknown>, ['comp', 'pullToRefresh'])
+  walk(PULL_TO_REFRESH_TOKENS as Record<string, unknown>, ['comp', 'pullToRefresh'])
   expect(paths).toEqual(['comp.pullToRefresh.threshold'])
   expect(
-    (PULL_TO_REFRESH_TOKENS as unknown as { threshold: number }).threshold,
+    (PULL_TO_REFRESH_TOKENS as { threshold: number }).threshold,
   ).toBe(80)
   // The androidx indicator chrome has no consumer in this wrapper and is
   // recorded (not published as dead tokens).
-  const d = refreshData as unknown as {
+  const d = refreshData as {
     notExposed: { indicatorMaxDistance: string, indicatorChrome: string }
   }
   expect(d.notExposed.indicatorMaxDistance).toContain('IndicatorMaxDistance')

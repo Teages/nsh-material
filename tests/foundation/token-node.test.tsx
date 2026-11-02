@@ -87,7 +87,7 @@ function animatedTypeOnly() {
   // @ts-expect-error neither is `interpolate`
   void tree.progress.interpolate
   // @ts-expect-error borderStartColor has no animated form: the slot is static
-  const badRule: NonNullable<ViewStyle['borderStartColor']> = null as unknown as AnimatedNode
+  const badRule: NonNullable<ViewStyle['borderStartColor']> = null as AnimatedNode
   // An AnimatedNode CONTRACT is one default value, not a schema of its methods.
   const defaults: ComponentDefaults<AnimatedTypeContract> = {
     progress: null as unknown as AnimatedNode,
@@ -105,7 +105,7 @@ function animatedTypeOnly() {
   const bad: ComponentOverrides<{ anim: AnimatedTypeContract }> = {
     anim: {
       // @ts-expect-error the static slot's override rejects an AnimatedNode too
-      rule: null as unknown as AnimatedNode,
+      rule: null as AnimatedNode,
     },
   }
   return [

@@ -56,7 +56,7 @@ test('scroll field: rows are centered on the box, and the visible window covers 
 })
 
 test('data pins: the generic field\'s androidx rows', () => {
-  const d = fieldData as unknown as {
+  const d = fieldData as {
     height: number
     itemHeight: number
     shape: string
@@ -68,7 +68,7 @@ test('data pins: the generic field\'s androidx rows', () => {
   expect(d.typography.item).toBe('displayMedium')
   expect(d.typography.selected).toBe('displayLarge')
   // The color table moved to ./scroll-field/tokens.ts.
-  expect((fieldData as unknown as Record<string, unknown>).colors).toBe(undefined)
+  expect((fieldData as Record<string, unknown>).colors).toBe(undefined)
 })
 
 test('token definitions: the color rows are component tokens (paths are the override keys)', () => {
@@ -122,7 +122,7 @@ test('token definitions: the color rows are component tokens (paths are the over
   expect(leafKinds['comp.scrollField.disabled.alpha']).toBe('literal')
   // ScrollFieldDefaults.DisabledAlpha = 0.38f; ScrollFieldHeight 120,
   // ItemHeight 52, shape ShapeDefaults.Large.
-  const def = SCROLL_FIELD_TOKENS as unknown as {
+  const def = SCROLL_FIELD_TOKENS as {
     container: { height: number, shape: string }
     item: { height: number }
     disabled: { alpha: number }

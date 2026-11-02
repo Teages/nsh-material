@@ -130,7 +130,7 @@ test('platform branches: android and web mount, press and flip without error', a
 })
 
 test('data pins: the linear rows (height 4 / wavy 10, thicknesses 4, stop 4, gap 4, trailing 0, waves 3·40/20) are transcribed field-wise', () => {
-  const d = progressData as unknown as {
+  const d = progressData as {
     linear: {
       height: number
       withWaveHeight: number
@@ -158,7 +158,7 @@ test('data pins: the linear rows (height 4 / wavy 10, thicknesses 4, stop 4, gap
 })
 
 test('data pins: the circular rows (size 40 / wavy 48, thicknesses 4, space 4, waves 1.6·15) are transcribed field-wise', () => {
-  const d = progressData as unknown as {
+  const d = progressData as {
     circular: {
       size: number
       withWaveSize: number
@@ -203,7 +203,7 @@ test('data pins: every non-deprecated hub row is addressable under md.comp.progr
       }
     }
   }
-  walk(PROGRESS_TOKENS as unknown as Record<string, unknown>, ['comp', 'progressIndicator'])
+  walk(PROGRESS_TOKENS as Record<string, unknown>, ['comp', 'progressIndicator'])
   const expected = [
     'activeIndicator.color',
     'activeIndicator.shape',
@@ -232,7 +232,7 @@ test('data pins: every non-deprecated hub row is addressable under md.comp.progr
   expect(paths.sort()).toEqual(expected)
   expect(paths.length).toBe(23)
   // md.sys.shape.corner.full ×3 (drawn as round caps/joins, not radii).
-  const shapes = PROGRESS_TOKENS as unknown as {
+  const shapes = PROGRESS_TOKENS as {
     activeIndicator: { shape: string }
     track: { shape: string }
     stopIndicator: { shape: string }
@@ -243,7 +243,7 @@ test('data pins: every non-deprecated hub row is addressable under md.comp.progr
 })
 
 test('data pins: the indeterminate choreography (linear 1750 two-line, circular 6000/1080, wavy envelope) is transcribed field-wise', () => {
-  const motion = progressData.motion as unknown as {
+  const motion = progressData.motion as {
     linearIndeterminate: {
       cycle: number
       lines: { headDelay: number, headDuration: number, tailDelay: number, tailDuration: number }[]
@@ -320,7 +320,7 @@ test('data pins: the indeterminate choreography (linear 1750 two-line, circular 
 })
 
 test('data pins: the wavy indeterminate topology (rotating wavy arc) retires the closed-loop approximation field-wise', () => {
-  const wavy = progressData.motion.wavy as unknown as {
+  const wavy = progressData.motion.wavy as {
     circularIndeterminateTopology: {
       applied: string
       residue: string
@@ -357,7 +357,7 @@ test('data pins: the wavy indeterminate topology (rotating wavy arc) retires the
 })
 
 test('data pins: the behavior rules + not-exposed records are transcribed', () => {
-  const d = progressData as unknown as {
+  const d = progressData as {
     behavior: {
       stopIndicatorRule: string
       circularSizeRange: string

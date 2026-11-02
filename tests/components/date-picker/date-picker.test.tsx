@@ -57,7 +57,7 @@ const DARK = {
 const JUNE_15_2025 = new Date(2025, 5, 15, 12) // local noon, pinned clock
 
 test('data pins: the applied docked/modal rows the renderer resolves through', () => {
-  const d = data as unknown as {
+  const d = data as {
     container: { elevation: string, horizontalPadding: number }
     docked: {
       shape: string
@@ -298,7 +298,7 @@ test('token values: the leaves resolve to baseline roles inside a mounted app (p
 })
 
 test('data pins: the captured sets (modal input applied 2026-10-30) and the recorded deltas', () => {
-  const d = data as unknown as {
+  const d = data as {
     dateInput: { applied: boolean, container: { width: number, height: number, shape: string } }
     docked: { menu: { applied: boolean } }
     notExposed: { rangeSelection: string, yearSelection: string, keyboardNavigation: string }

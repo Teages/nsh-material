@@ -353,7 +353,7 @@ test('extended-fab color sets: the labeled form owns the SEPARATE 20-row tree', 
   }
   // 3 container rows + labelText + icon + 3 states × (elevation + layer
   // color/opacity + label + icon) = 20 leaves per set.
-  const leaves = leafPaths(EXTENDED_FAB_TOKENS as unknown as Record<string, unknown>, [
+  const leaves = leafPaths(EXTENDED_FAB_TOKENS as Record<string, unknown>, [
     'comp',
     'extendedFab',
   ])
@@ -373,7 +373,7 @@ test('variant mapping: the API names mean the hub *-container sets, not the plai
     surface: 'surface',
   })
   // No comp.fab.primary/secondary/tertiary plain set is exposed.
-  const leaves = leafPaths(FAB_SPEC_TOKENS as unknown as Record<string, unknown>, ['comp', 'fab'])
+  const leaves = leafPaths(FAB_SPEC_TOKENS as Record<string, unknown>, ['comp', 'fab'])
   for (const fake of ['primary', 'secondary', 'tertiary']) {
     expect(leaves.some(path => path.startsWith(`comp.fab.${fake}.`))).toBe(false)
   }
@@ -526,8 +526,8 @@ test('token definition kinds: enabled rows are references, the disabled pair and
     walk(defaults, namespace)
     return out
   }
-  const fab = kinds(FAB_SPEC_TOKENS as unknown as Record<string, unknown>, ['comp', 'fab'])
-  const ext = kinds(EXTENDED_FAB_TOKENS as unknown as Record<string, unknown>, [
+  const fab = kinds(FAB_SPEC_TOKENS as Record<string, unknown>, ['comp', 'fab'])
+  const ext = kinds(EXTENDED_FAB_TOKENS as Record<string, unknown>, [
     'comp',
     'extendedFab',
   ])
@@ -561,11 +561,11 @@ test('token definition kinds: enabled rows are references, the disabled pair and
 })
 
 test('press scale: the non-token Expressive squash stays a recorded measurement', () => {
-  const data = fabData as unknown as { behavior: { pressScale: number } }
+  const data = fabData as { behavior: { pressScale: number } }
   expect(data.behavior.pressScale).toBe(0.97)
   // the removed dual-tree/mirror data is gone: geometry lives only in tokens.ts
-  expect('size' in (fabData as unknown as Record<string, unknown>)).toBe(false)
-  expect('variant' in (fabData as unknown as Record<string, unknown>)).toBe(false)
+  expect('size' in (fabData as Record<string, unknown>)).toBe(false)
+  expect('variant' in (fabData as Record<string, unknown>)).toBe(false)
 })
 
 test('focus indicator: the baseline surface set publishes the sys rows; the default is no ring', () => {

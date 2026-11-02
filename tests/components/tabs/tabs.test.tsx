@@ -257,14 +257,14 @@ test('data pins: the JSON keeps only non-token measurements and the disabled pro
   // The hub TOKEN rows (container color/shape/height/elevation,
   // indicator color/height/shape, icon size, label-text
   // columns) moved to ./tokens.ts — no duplicate numeric/color values here.
-  const raw = tabData as unknown as Record<string, unknown>
+  const raw = tabData as Record<string, unknown>
   expect('tab' in raw).toBe(false)
-  expect('height' in (tabData.container as unknown as Record<string, unknown>)).toBe(false)
-  expect('height' in (tabData.divider as unknown as Record<string, unknown>)).toBe(false)
-  expect('height' in (tabData.indicator as unknown as Record<string, unknown>)).toBe(false)
+  expect('height' in (tabData.container as Record<string, unknown>)).toBe(false)
+  expect('height' in (tabData.divider as Record<string, unknown>)).toBe(false)
+  expect('height' in (tabData.indicator as Record<string, unknown>)).toBe(false)
   // The disabled projection: no hub/androidx row exists, so its opacity is
   // recorded behavior data, not a component-token row.
-  expect((tabData.disabled as unknown as { contentOpacity: number }).contentOpacity).toBe(0.38)
+  expect((tabData.disabled as { contentOpacity: number }).contentOpacity).toBe(0.38)
   // Provenance pins.
   expect(tabData.source.hub).toContain('components/tabs/specs.md')
 })
@@ -302,12 +302,12 @@ test('token definitions: the hub\'s 48 + 34 rows are the override keys', () => {
   }
   const kinds: Record<string, string> = {}
   const primary = walk(
-    PRIMARY_NAVIGATION_TAB_TOKENS as unknown as Record<string, unknown>,
+    PRIMARY_NAVIGATION_TAB_TOKENS as Record<string, unknown>,
     ['comp', TABS_TOKEN_NAMES.primary],
     kinds,
   )
   const secondary = walk(
-    SECONDARY_NAVIGATION_TAB_TOKENS as unknown as Record<string, unknown>,
+    SECONDARY_NAVIGATION_TAB_TOKENS as Record<string, unknown>,
     ['comp', TABS_TOKEN_NAMES.secondary],
     kinds,
   )
@@ -406,8 +406,8 @@ test('token definitions: the hub\'s 48 + 34 rows are the override keys', () => {
   expect(kinds[s('activeIndicator.height')]).toBe('literal')
 
   // Values (literals only — role references resolve inside a mounted app).
-  const def = PRIMARY_NAVIGATION_TAB_TOKENS as unknown as Record<string, any>
-  const sec = SECONDARY_NAVIGATION_TAB_TOKENS as unknown as Record<string, any>
+  const def = PRIMARY_NAVIGATION_TAB_TOKENS as Record<string, any>
+  const sec = SECONDARY_NAVIGATION_TAB_TOKENS as Record<string, any>
   expect(def.container.height).toBe(48)
   expect(def.withIconAndLabelText.container.height).toBe(64)
   expect(def.withIcon.icon.size).toBe(24)
@@ -477,7 +477,7 @@ test('focus indicator: the sys thickness/offset rows are null, so no ring is inv
   expect(tabsFocusIndicator('secondary', trees)).toEqual({})
   // The color row is still transcribed: a role REFERENCE, not a literal
   // (colours only resolve inside a mounted app).
-  expect(typeof (PRIMARY_NAVIGATION_TAB_TOKENS as unknown as Record<string, any>).focus.indicator.color).toBe('function')
+  expect(typeof (PRIMARY_NAVIGATION_TAB_TOKENS as Record<string, any>).focus.indicator.color).toBe('function')
 })
 
 test('custom indicator: the slot replaces the default bar and follows the selection', async () => {

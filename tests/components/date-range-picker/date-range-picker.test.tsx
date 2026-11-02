@@ -60,7 +60,7 @@ const DARK = {
 }
 
 test('data pins: the applied grid rows pin the hub\'s modal range-selection data', () => {
-  const d = rangeData as unknown as {
+  const d = rangeData as {
     grid: { width: number, columns: number, weeks: number }
     header: { gap: number, spaceBelow: number }
     day: {
@@ -219,7 +219,7 @@ test('token values: the leaves resolve to baseline roles inside a mounted app (p
 })
 
 test('data pins: the surface chrome, docked set, year and menu rows are transcribed-NOT-applied', () => {
-  const d = rangeData as unknown as {
+  const d = rangeData as {
     modalSurface: {
       applied: boolean
       rows: {
@@ -268,7 +268,7 @@ test('data pins: the surface chrome, docked set, year and menu rows are transcri
 })
 
 test('data pins: the hub-internal conflicts and the API ruling are recorded', () => {
-  const d = rangeData as unknown as {
+  const d = rangeData as {
     androidxDelta: { containerHeight: string, disabledDateRows: string }
     apiMapping: { none: string }
     a11y: { targets: string }

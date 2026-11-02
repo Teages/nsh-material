@@ -661,14 +661,14 @@ test('token definitions: the hub\'s 25 modelled rows are component tokens (paths
   expect(def.withOutline.outline.width).toBe(1)
   expect(def.disabled.container.opacity).toBe(0.38)
   expect(
-    (CAROUSEL_TOKENS as unknown as {
+    (CAROUSEL_TOKENS as {
       withOutline: { disabled: { outline: { opacity: number } } }
     }).withOutline.disabled.outline.opacity,
   ).toBe(0.12)
 
   // The JSON keeps measurements/behavior and lost every token column: no
   // color block, no elevation block, no numeric corner duplicate.
-  const raw = data as unknown as Record<string, unknown>
+  const raw = data as Record<string, unknown>
   expect(raw.color).toBe(undefined)
   expect(raw.elevation).toBe(undefined)
   expect((raw.geometry as Record<string, unknown>).itemCorner).toBe(undefined)

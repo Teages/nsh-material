@@ -180,7 +180,7 @@ test('platform branches: android (native ripple) and web (ink) press and hover w
 })
 
 test('data pins: the geometry block (track 52×32/2dp/full, handle 16/24/28, icon 16, state layer 40, target 48) is transcribed field-wise', () => {
-  const d = switchData as unknown as {
+  const d = switchData as {
     track: { width: number, height: number, outlineWidth: number, shape: 'full' }
     handle: {
       unselected: number
@@ -328,7 +328,7 @@ test('token definitions: the color sets are component tokens whose paths are the
 })
 
 test('data pins: the APPLIED motion (androidx fastSpatial toggle, SnapSpec press, fastEffects crossfade) and state-layer rendering', () => {
-  const d = switchData as unknown as {
+  const d = switchData as {
     motion: {
       toggle: { translateSpring: string, sizeSpring: string }
       press: { applied: string }
@@ -366,7 +366,7 @@ test('focus indicator: the unpublished sys values draw no ring; assigned thickne
         color: () => '#6750a4',
       },
     },
-  } as unknown as ComponentTokenTree<SwitchTokenContract>
+  } as ComponentTokenTree<SwitchTokenContract>
   expect(switchFocusIndicator(stub)).toEqual({
     outlineWidth: 3,
     outlineOffset: 2,

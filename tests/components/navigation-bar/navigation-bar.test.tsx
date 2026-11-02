@@ -222,7 +222,7 @@ test('data pins: the label-medium typescale matches the hub row; the rows are co
   ).disabled
   expect(typeof (disabled.icon.color as Derive<string>).derive).toBe('function')
   // The JSON keeps provenance/behavior only — no row values, no color tables.
-  const raw = navData as unknown as Record<string, unknown>
+  const raw = navData as Record<string, unknown>
   expect('container' in raw).toBe(false)
   expect('item' in raw).toBe(false)
   expect('colors' in raw).toBe(false)

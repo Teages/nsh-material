@@ -84,7 +84,7 @@ test('divider: the rule color rides outline-variant (probe); the inset margins f
 })
 
 test('data pins: divider rows (2-token set, 16dp inset semantics, the vertical exposure retiring the gap) and the legacy delta are recorded field-wise', () => {
-  const divider = dividerData.divider as unknown as {
+  const divider = dividerData.divider as {
     color?: string
     thickness: number
     inset: { start: number, middle: number, fullWidth: string, mirrorEnd: string }
@@ -105,11 +105,11 @@ test('data pins: divider rows (2-token set, 16dp inset semantics, the vertical e
   expect(divider.inset.mirrorEnd).toContain('no hub row names a right-only inset')
   // The orientation row records the 2026-10-30 exposure — the
   // scope decision the divider prop implements.
-  const dividerApi = (dividerData as unknown as { apiMapping: Record<string, string> }).apiMapping
+  const dividerApi = (dividerData as { apiMapping: Record<string, string> }).apiMapping
   expect(dividerApi['divider.orientation']).toContain('EXPOSED 2026-10-30')
   expect(dividerApi['divider.orientation']).toContain('`orientation` prop')
 
-  const notExposed = (dividerData as unknown as {
+  const notExposed = (dividerData as {
     notExposed: Record<string, { source: string, whyNotExposed?: string, status?: string }>
   }).notExposed
   // The VerticalDivider evidence is recorded; the 2026-10-30 exposure

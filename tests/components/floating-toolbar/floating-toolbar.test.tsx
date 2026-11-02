@@ -251,7 +251,7 @@ test('label typescale: expanded labels render label-md (12/500)', async () => {
 })
 
 test('data: floating-toolbar.json keeps only the non-token measurements/motion', () => {
-  const m = ftData.measurements as unknown as {
+  const m = ftData.measurements as {
     contentPadding: number
     items: {
       iconSize: number
@@ -278,7 +278,7 @@ test('data: floating-toolbar.json keeps only the non-token measurements/motion',
 
   // No hub geometry/color column is left in the JSON — the whole
   // md.comp.toolbar.floating set lives in the shared token tree.
-  const raw = ftData as unknown as Record<string, unknown>
+  const raw = ftData as Record<string, unknown>
   expect('container' in raw).toBe(false)
   expect('items' in raw).toBe(false)
   expect('color' in raw).toBe(false)
@@ -286,7 +286,7 @@ test('data: floating-toolbar.json keeps only the non-token measurements/motion',
 
   // Motion: the fastSpatial projection of the expand morph (androidx
   // animationSpec() = FastSpatial; the button-group mapping numbers).
-  const motion = ftData.motion as unknown as {
+  const motion = ftData.motion as {
     expandMorph: {
       spring: string
       springDamping: number
@@ -305,7 +305,7 @@ test('data: floating-toolbar.json keeps only the non-token measurements/motion',
 
   // Behavior + provenance pins.
   expect(ftData.source.hub).toContain('toolbars/')
-  expect((ftData as unknown as { measurements: Record<string, unknown> }).measurements !== undefined).toBe(true)
+  expect((ftData as { measurements: Record<string, unknown> }).measurements !== undefined).toBe(true)
 })
 
 test('token definitions: the floating family consumes the shared comp.toolbar rows', () => {
@@ -347,11 +347,11 @@ test('token definitions: the floating family consumes the shared comp.toolbar ro
   expect(t.standard.disabled.icon.opacity()).toBe(TOOLBAR_DISABLED_OPACITY)
   expect(t.standard.disabled.labelText.opacity()).toBe(0.38)
 
-  expect((ftData as unknown as Record<string, unknown>).version).toBe(2)
+  expect((ftData as Record<string, unknown>).version).toBe(2)
   expect(typeStyle('labelMedium').fontSize).toBe(typed.fontSize)
 })
 test('data pins: the overflow rule (menu in the trailing slot) is transcribed field-wise', () => {
-  const overflow = (ftData as unknown as { overflow: { menu: string, source: string } }).overflow
+  const overflow = (ftData as { overflow: { menu: string, source: string } }).overflow
   // guidelines.md:173 "If more actions are needed, use an overflow menu",
   // :326 "put them in an overflow menu in the trailing slot".
   expect(overflow.menu).toContain('overflow menu')

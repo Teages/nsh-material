@@ -184,12 +184,12 @@ test('platform branches: android (native ripple) and web (ink) press and hover w
 })
 
 test('data pins: the geometry rows are transcribed field-wise AND published as tokens', () => {
-  const geometry = data.geometry as unknown as {
+  const geometry = data.geometry as {
     container: { size: number, corner: number }
     icon: { size: number }
     stateLayer: { size: number, shape: string }
   }
-  const mixed = data.mixed as unknown as {
+  const mixed = data.mixed as {
     dashWidth: number
     dashHeight: number
     dashCap: string
@@ -208,7 +208,7 @@ test('data pins: the geometry rows are transcribed field-wise AND published as t
   expect(mixed.dashCap).toBe('square')
   // The 40dp host lifts to the 48dp target with a symmetric 4pt hitSlop.
   expect(hitSlopForTarget(geometry.stateLayer.size, geometry.stateLayer.size)).toBe(4)
-  expect((data.behavior as unknown as { minTouchTarget: number }).minTouchTarget).toBe(48)
+  expect((data.behavior as { minTouchTarget: number }).minTouchTarget).toBe(48)
 
   // The same values are ADDRESSABLE tokens (the renderer reads these nodes,
   // the JSON stays the single numeric source).
@@ -296,7 +296,7 @@ test('token definitions: the color tables follow the hub\'s row names', () => {
   expect(leafKinds['comp.checkbox.unselected.disabled.outline.color']).toBe('derive')
   expect(leafKinds['comp.checkbox.selected.hover.stateLayer.opacity']).toBe('reference')
   // Widths: 2dp while an outline is drawn, 0 when it is not.
-  const def = CHECKBOX_TOKENS as unknown as {
+  const def = CHECKBOX_TOKENS as {
     unselected: { outline: { width: number } }
     selected: { outline: { width: number } }
     unselected_disabled?: unknown
@@ -305,7 +305,7 @@ test('token definitions: the color tables follow the hub\'s row names', () => {
   expect(def.selected.outline.width).toBe(0)
   // The hub's disabled selected outline width is 0.
   expect(
-    (CHECKBOX_TOKENS as unknown as { selected: { disabled: { outline: { width: number } } } })
+    (CHECKBOX_TOKENS as { selected: { disabled: { outline: { width: number } } } })
       .selected.disabled.outline.width,
   ).toBe(0)
 })
@@ -314,7 +314,7 @@ test('token shapes: no mixed group, error sets carry no disabled rows, disabled 
   // Mixed renders through the SELECTED rows (androidx boxColor/borderColor/
   // checkmarkColor share the checked rows for Indeterminate), so the tree
   // has no `mixed` group to drift from them.
-  const def = CHECKBOX_TOKENS as unknown as Record<string, any>
+  const def = CHECKBOX_TOKENS as Record<string, any>
   expect(def.mixed).toBe(undefined)
   // Disabled wins over error and its rows color no layers (the engine skips
   // hover/focus/active while disabled) — they live on the selection sets.
@@ -337,7 +337,7 @@ test('token shapes: every set is structurally complete (pure data, no theme cont
   const isLeaf = (value: unknown): boolean =>
     typeof value === 'function'
     || (value !== null && typeof value === 'object' && 'derive' in value)
-  const def = CHECKBOX_TOKENS as unknown as Record<string, any>
+  const def = CHECKBOX_TOKENS as Record<string, any>
   const sets = [
     def.unselected,
     def.selected,
@@ -405,7 +405,7 @@ test('rounded strokes: the Expressive treatment constants are pinned field-wise 
   expect(CHECKBOX_ROUNDED_STROKES.path.rightY).toBe(0.3)
   // The DEFAULT dash keeps its square JSON row (the View bar); only the
   // rounded branch draws the dash through the round-cap stroke.
-  const mixed = data.mixed as unknown as { dashCap: string }
+  const mixed = data.mixed as { dashCap: string }
   expect(mixed.dashCap).toBe('square')
 })
 

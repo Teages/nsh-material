@@ -122,7 +122,7 @@ test('sizes: label typescale follows the cross-referenced button type tokens', a
 })
 
 test('geometry: the token definitions pin the hub size sets (heights, trailing toggle, corners)', () => {
-  const sets = SPLIT_BUTTON_TOKENS as unknown as Record<
+  const sets = SPLIT_BUTTON_TOKENS as Record<
     string,
     {
       container: { height: number, shape: CornerToken | 'full' }
@@ -291,7 +291,7 @@ test('platform branches: android (native ripple) and web (ink) render, press and
 })
 
 test('motion + measurement provenance: the androidx morph spring, the rotation scheme and the menu-icon offsets', () => {
-  const motion = splitButtonData.motion as unknown as {
+  const motion = splitButtonData.motion as {
     pressMorph: { spring: string }
     chevronRotation: { scheme: string, token: string }
   }
@@ -317,11 +317,11 @@ test('motion + measurement provenance: the androidx morph spring, the rotation s
   expect(measurements.menuIconOffset.xl).toBe(6)
   // The color, state-layer AND elevation rows are the Button family's: the
   // hub's split-button Color section reuses md.comp.button.* verbatim.
-  const buttonDefaults = BUTTON_TOKENS as unknown as Record<string, any>
+  const buttonDefaults = BUTTON_TOKENS as Record<string, any>
   expect(typeof buttonDefaults.elevated.container.elevation).toBe('function')
   expect(buttonDefaults.outlined.container.color).toBeNull()
-  expect('size' in (splitButtonData as unknown as Record<string, unknown>)).toBe(false)
-  expect('variant' in (splitButtonData as unknown as Record<string, unknown>)).toBe(false)
+  expect('size' in (splitButtonData as Record<string, unknown>)).toBe(false)
+  expect('variant' in (splitButtonData as Record<string, unknown>)).toBe(false)
 })
 
 test('token definitions: the five size sets are component tokens whose paths are the override keys', () => {
@@ -348,7 +348,7 @@ test('token definitions: the five size sets are component tokens whose paths are
       }
     }
   }
-  walk(SPLIT_BUTTON_TOKENS as unknown as Record<string, unknown>, ['comp', 'splitButton'])
+  walk(SPLIT_BUTTON_TOKENS as Record<string, unknown>, ['comp', 'splitButton'])
   for (const size of [
     'xsmall',
     'small',
@@ -382,7 +382,7 @@ test('token definitions: the five size sets are component tokens whose paths are
   expect(paths.length).toBe(5 * 12 + 1)
   // Every hub geometry leaf is a literal value, never a reference/derive.
   for (const path of paths) expect(leafKinds[path]).toBe('literal')
-  const def = SPLIT_BUTTON_TOKENS as unknown as Record<string, any>
+  const def = SPLIT_BUTTON_TOKENS as Record<string, any>
   expect(def.xsmall.container).toEqual({ height: 32, shape: 'full' })
   expect(def.xlarge.trailingButton.icon.size).toBe(50)
   expect(def.medium.innerCorner.cornerSize).toBe('extraSmall')

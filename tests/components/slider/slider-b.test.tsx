@@ -145,7 +145,7 @@ test('runtime orientation flip on ONE mounted instance: the thumb bar\'s laid-ou
 })
 
 test('data pins: the five Expressive size sets + common geometry are token leaves', () => {
-  const tokens = componentTokenTree(SLIDER_TOKENS, null, 'slider') as unknown as ComponentTokenTree<SliderTokenContract>
+  const tokens = componentTokenTree(SLIDER_TOKENS, null, 'slider') as ComponentTokenTree<SliderTokenContract>
   const size = (s: SliderSize) => sliderSize(s, tokens)
   // md.comp.slider.{xsmall,small,medium,large,xlarge}.* (hub = androidx
   // track rows; the M set's 44dp handle wins over the Measurements
@@ -244,7 +244,7 @@ test('token definitions: every current md.comp.slider row is a component token l
       }
     }
   }
-  walk(SLIDER_TOKENS as unknown as Record<string, unknown>, ['comp', 'slider'])
+  walk(SLIDER_TOKENS as Record<string, unknown>, ['comp', 'slider'])
   // The current common rows (hub names verbatim, multi-word camelCased).
   for (const path of [
     'comp.slider.stopIndicator.size',
@@ -336,7 +336,7 @@ test('token definitions: every current md.comp.slider row is a component token l
   expect(leafKinds['comp.slider.valueIndicator.label.labelText.size']).toBe('reference')
   // The JSON keeps only provenance/notExposed/unconsumed/behavior/motion/
   // apiMapping — no token tables at all.
-  const raw = data as unknown as Record<string, unknown>
+  const raw = data as Record<string, unknown>
   expect(raw.size).toBe(undefined)
   expect(raw.common).toBe(undefined)
   expect(raw.valueIndicator).toBe(undefined)
@@ -432,14 +432,14 @@ test('thumb+track slots compose the exported default bar (SliderThumb): both slo
 })
 
 test('data pins: the value indicator (mixed type row verbatim, 12dp bottom space), behavior and motion are recorded field-wise', () => {
-  const tokens = componentTokenTree(SLIDER_TOKENS, null, 'slider') as unknown as ComponentTokenTree<SliderTokenContract>
-  const behavior = data.behavior as unknown as {
+  const tokens = componentTokenTree(SLIDER_TOKENS, null, 'slider') as ComponentTokenTree<SliderTokenContract>
+  const behavior = data.behavior as {
     keyboard: string
     endStopContrast: string
     stopSnap: string
     minTouchTarget: number
   }
-  const motion = data.motion as unknown as {
+  const motion = data.motion as {
     handleWidth: string
     valueIndicatorEnter: string
     valueIndicatorExit: string

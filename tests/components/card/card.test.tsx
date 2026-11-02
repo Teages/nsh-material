@@ -294,7 +294,7 @@ test('platform branches: android (native ripple) and web (ink) press, hover and 
 })
 
 test('data pins: geometry (corner medium 12, 16dp paddings) and the elevation levels are transcribed field-wise', () => {
-  const geometry = data.geometry as unknown as {
+  const geometry = data.geometry as {
     corner: { shape: string, dp: number }
     paddingH: { dp: number }
     paddingV: { dp: number }
@@ -307,7 +307,7 @@ test('data pins: geometry (corner medium 12, 16dp paddings) and the elevation le
   expect(geometry.paddingV.dp).toBe(16)
   expect(geometry.gapBetweenCards.dpMax).toBe(8)
 
-  const variant = data.variant as unknown as Record<
+  const variant = data.variant as Record<
     'elevated' | 'filled' | 'outlined',
     {
       elevation: { rest: string, hover: string, focus: string, pressed: string, disabled: string }
@@ -474,7 +474,7 @@ test('data pins: the sets are spec-named component tokens (md.comp.<variant>Card
   // The annotation makes each variant a `ComponentDefaults` union; the test
   // narrows through unknown to the inline defaults it wrote (the same shape
   // the resolver walks).
-  const defaults = CARD_TOKENS as unknown as Record<
+  const defaults = CARD_TOKENS as Record<
     string,
     {
       container: { color: unknown }
@@ -484,7 +484,7 @@ test('data pins: the sets are spec-named component tokens (md.comp.<variant>Card
     }
   >
   const disabledOf = (name: string) =>
-    defaults[name].disabled as unknown as {
+    defaults[name].disabled as {
       container: { color: unknown, opacity: number }
       outline: { color: unknown, opacity: number }
     }
@@ -501,7 +501,7 @@ test('data pins: the sets are spec-named component tokens (md.comp.<variant>Card
   // The JSON keeps the non-color columns only: containers/state layers/
   // disabled rows are gone, while the elevation set and the outlined border
   // width stay.
-  const raw = data.variant as unknown as Record<string, Record<string, unknown>>
+  const raw = data.variant as Record<string, Record<string, unknown>>
   for (const name of ['elevated', 'filled', 'outlined'] as const) {
     expect('container' in raw[name]).toBe(false)
     expect('stateLayer' in raw[name]).toBe(false)
@@ -537,7 +537,7 @@ test('data pins: notExposed rows (icon, dragged, surface-tint deprecation, focus
 
   // behavior: the press-host rule (accessibility.md) and the hover-only
   // elevation lift are recorded.
-  const behavior = data.behavior as unknown as Record<string, string>
+  const behavior = data.behavior as Record<string, string>
   expect(behavior.pressHost).toContain('don\'t ripple')
   expect(behavior.elevationLift).toContain('HOVER')
   expect(behavior.disabledElevationSnap).toContain('snapTo')

@@ -447,7 +447,7 @@ test('shape motion: borderRadius joins the SHAPE transition on fastSpatial; redu
 })
 
 test('shape data: the applied shapeMorph block records the ladder, precedence and transition approximation', () => {
-  const motion = data.motion as unknown as {
+  const motion = data.motion as {
     shapeMorph: {
       shape: string
       selectedShape: string
@@ -514,7 +514,7 @@ test('data pins: the container shape/height and icon sizes are TOKEN rows; the 1
   expect(TREE.input.withTrailingIcon.trailingIcon.size()).toBe(18)
   // Hub Measurements (NON-token data — the only geometry left in the JSON):
   // 16dp plain edges, 8dp with an element, 8dp between.
-  const geometry = data.geometry as unknown as {
+  const geometry = data.geometry as {
     spacing: { edge: number, edgeWithElement: number, between: number }
     chipTarget: { min: number }
     deleteTarget: { min: number }
@@ -531,7 +531,7 @@ test('data pins: the container shape/height and icon sizes are TOKEN rows; the 1
     hitSlopForTarget(chipIconSize(TREE, 'input'), chipIconSize(TREE, 'input'), geometry.deleteTarget.min),
   ).toBe(15)
   // No row value is duplicated in the JSON any more.
-  const raw = data as unknown as Record<string, unknown>
+  const raw = data as Record<string, unknown>
   expect('container' in geometry).toBe(false)
   expect('icon' in geometry).toBe(false)
   expect('form' in raw).toBe(false)
@@ -609,9 +609,9 @@ test('token pins: the four hub sets are addressable under their own namespaces (
 
   // ── Default forms: references stay node-returning functions; the disabled
   // color+opacity pairs stay TWO leaves; the typography aggregate is derived.
-  const assistDef = ASSIST_CHIP_TOKENS as unknown as Record<string, any>
-  const filterDef = FILTER_CHIP_TOKENS as unknown as Record<string, any>
-  const inputDef = INPUT_CHIP_TOKENS as unknown as Record<string, any>
+  const assistDef = ASSIST_CHIP_TOKENS as Record<string, any>
+  const filterDef = FILTER_CHIP_TOKENS as Record<string, any>
+  const inputDef = INPUT_CHIP_TOKENS as Record<string, any>
   expect(typeof assistDef.flat.outline.color).toBe('function')
   expect(typeof assistDef.labelText.type).toBe('object')
   expect('derive' in assistDef.labelText.type).toBe(true)
@@ -656,10 +656,10 @@ test('token pins: the four hub sets are addressable under their own namespaces (
 })
 
 test('token pins + probes: the trailing-icon rows the general slot renders (the filter set\'s 2024 with-trailing-icon split; assist/suggestion keep their legacy on-surface-variant row)', async () => {
-  const filterDef = FILTER_CHIP_TOKENS as unknown as Record<string, any>
-  const inputDef = INPUT_CHIP_TOKENS as unknown as Record<string, any>
-  const assistDef = ASSIST_CHIP_TOKENS as unknown as Record<string, any>
-  const suggestionDef = SUGGESTION_CHIP_TOKENS as unknown as Record<string, any>
+  const filterDef = FILTER_CHIP_TOKENS as Record<string, any>
+  const inputDef = INPUT_CHIP_TOKENS as Record<string, any>
+  const assistDef = ASSIST_CHIP_TOKENS as Record<string, any>
+  const suggestionDef = SUGGESTION_CHIP_TOKENS as Record<string, any>
   // md.comp.filter-chip.with-trailing-icon.*: the 2024 selection split.
   expect(typeof filterDef.withTrailingIcon.unselected.trailingIcon.color).toBe('function')
   expect(typeof filterDef.withTrailingIcon.selected.trailingIcon.color).toBe('function')
@@ -715,14 +715,14 @@ test('theme override: a typography column, a geometry row and a state-layer opac
 })
 
 test('data pins: behavior + motion (press routing, a11y delta, the check springs, the applied shape-morph) are recorded field-wise', () => {
-  const behavior = data.behavior as unknown as {
+  const behavior = data.behavior as {
     minTouchTarget: number
     chipHitSlop: number
     deleteHitSlop: number
     pressRouting: string
     a11yRoles: string
   }
-  const motion = data.motion as unknown as {
+  const motion = data.motion as {
     check: string
     shapeMorph: { shape: string, selectedShape: string, pressedShape: string }
     androidxDelta: string
@@ -776,7 +776,7 @@ test('focus indicator: the unpublished sys values draw no ring; assigned thickne
       filter: {
         focus: { indicator: filter },
       },
-    }) as unknown as ChipTokenTrees
+    }) as ChipTokenTrees
   expect(chipFocusIndicator(stub(ring(3, 2, '#6750a4'), ring(4, 1, '#ff0000')), 'assist')).toEqual({
     outlineWidth: 3,
     outlineOffset: 2,

@@ -57,12 +57,12 @@ function leafPaths(
   return { paths, kinds }
 }
 
-const TREE = leafPaths(FAB_MENU_TOKENS as unknown as Record<string, unknown>, [
+const TREE = leafPaths(FAB_MENU_TOKENS as Record<string, unknown>, [
   'comp',
   'fabMenu',
 ])
 
-const definition = FAB_MENU_TOKENS as unknown as Record<string, any>
+const definition = FAB_MENU_TOKENS as Record<string, any>
 
 test('registration key + namespace: the hub\'s md.comp.fab-menu is comp.fabMenu.*', () => {
   expect(FAB_MENU_TOKEN_NAME).toBe('fabMenu')
@@ -188,7 +188,7 @@ test('the disabled pair is a derive leaf (no hub disabled rows exist)', () => {
 })
 
 test('tokens.json keeps provenance only — no duplicated value columns', () => {
-  const data = menuData as unknown as Record<string, unknown>
+  const data = menuData as Record<string, unknown>
   // The former geometry/elevation tables are GONE (their values live once, in
   // the token tree) — a divergent duplicate can never come back unnoticed.
   expect(data.common).toBeNull()
@@ -216,7 +216,7 @@ test('tokens.json keeps provenance only — no duplicated value columns', () => 
 })
 
 test('data pins: the official stagger/toggle motion scheme + the scrim/behavior records are transcribed', () => {
-  const motion = menuData.motion as unknown as {
+  const motion = menuData.motion as {
     stagger: {
       countSpring: string
       itemWidthSpring: string
@@ -244,11 +244,11 @@ test('data pins: the official stagger/toggle motion scheme + the scrim/behavior 
   // The toggle rides FastSpatial (androidx ToggleFloatingActionButton).
   expect(motion.toggle.progressSpring).toBe('fastSpatial')
   // NO scrim (hub-silent, androidx draws none) — recorded, not guessed.
-  const behavior = menuData.behavior as unknown as { scrim: string }
+  const behavior = menuData.behavior as { scrim: string }
   expect(behavior.scrim.startsWith('NONE')).toBe(true)
   // The state-layer opacities resolve through sys.json, never duplicated (the
   // rows are token leaves now; the JSON records the sys values as provenance).
-  const sl = menuData.stateLayers as unknown as {
+  const sl = menuData.stateLayers as {
     hover: string
     focus: string
     pressed: string

@@ -40,7 +40,7 @@ function referencedRole(def: unknown): string {
   )
   const stub = {
     sys: { color: nodes },
-  } as unknown as BaseTheme
+  } as BaseTheme
   return tokenPath((def as (md: BaseTheme) => TokenNode<string>)(stub))
 }
 
@@ -74,7 +74,7 @@ interface RichDefaultsRead {
     pressed: RichStateDefaultRead
   }
 }
-const RICH = RICH_TOOLTIP_TOKENS as unknown as RichDefaultsRead
+const RICH = RICH_TOOLTIP_TOKENS as RichDefaultsRead
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -287,7 +287,7 @@ function referencedStateOpacity(def: unknown): string {
   )
   const stub = {
     sys: { state },
-  } as unknown as BaseTheme
+  } as BaseTheme
   return tokenPath((def as (md: BaseTheme) => TokenNode<string>)(stub))
 }
 
@@ -332,7 +332,7 @@ test('the rich set publishes 34 of the 35 hub rows as comp.richTooltip.* (surfac
     // `type` is the hub's aggregate of those columns — a DERIVATION.
     const group = row.split('.').reduce<Record<string, unknown>>(
       (node, segment) => node[segment] as Record<string, unknown>,
-      RICH as unknown as unknown as Record<string, unknown>,
+      RICH as unknown as Record<string, unknown>,
     )
     expect(typeof group.type).toBe('object')
     expect('derive' in (group.type as object)).toBe(true)
@@ -350,7 +350,7 @@ test('the rich set publishes 34 of the 35 hub rows as comp.richTooltip.* (surfac
   expect(paths.some(path => path.toLowerCase().includes('surfacetint'))).toBe(false)
   // The deprecated row's record rides the JSON's notExposed, with the hub's
   // own wording.
-  const notExposed = richData.notExposed as unknown as {
+  const notExposed = richData.notExposed as {
     surfaceTintLayer: { hubRow: string, reason: string }
   }
   expect(notExposed.surfaceTintLayer.hubRow).toBe(
@@ -363,17 +363,17 @@ test('the rich set publishes 34 of the 35 hub rows as comp.richTooltip.* (surfac
 })
 
 test('data pins: the rich set (palette, geometry, action) is transcribed field-wise', () => {
-  const container = richData.rich.container as unknown as {
+  const container = richData.rich.container as {
     paddingH: number
     paddingTop: number
     paddingBottom: number
     pillWidth: number
   }
-  const subhead = richData.rich.subhead as unknown as { gapBelow: number }
-  const text = richData.rich.supportingText as unknown as {
+  const subhead = richData.rich.subhead as { gapBelow: number }
+  const text = richData.rich.supportingText as {
     gapBelowWithAction: number
   }
-  const action = richData.rich.action as unknown as {
+  const action = richData.rich.action as {
     minHeight: number
     hostPaddingH: number
   }

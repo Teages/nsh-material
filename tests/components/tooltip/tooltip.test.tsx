@@ -59,7 +59,7 @@ function referencedRole(def: unknown): string {
   )
   const stub = {
     sys: { color: nodes },
-  } as unknown as BaseTheme
+  } as BaseTheme
   return tokenPath((def as (md: BaseTheme) => TokenNode<string>)(stub))
 }
 
@@ -81,7 +81,7 @@ interface PlainDefaultsRead {
     type: unknown
   }
 }
-const PLAIN = TOOLTIP_TOKENS as unknown as PlainDefaultsRead
+const PLAIN = TOOLTIP_TOKENS as PlainDefaultsRead
 
 /**
  * baseline data (src/foundation/tokens/color.json) light/dark values the assertions below pin to (spanStyle
@@ -277,7 +277,7 @@ test('the plain set publishes ALL 9 md.comp.plain-tooltip rows as comp.plainTool
   // out of tokens.json into the definition.
   expect(PLAIN.container.shape).toBe('extraSmall')
   // The five type COLUMNS stay independently addressable leaves.
-  const row = PLAIN.supportingText as unknown as Record<string, unknown>
+  const row = PLAIN.supportingText as Record<string, unknown>
   for (const column of [
     'font',
     'lineHeight',
@@ -294,7 +294,7 @@ test('the plain set publishes ALL 9 md.comp.plain-tooltip rows as comp.plainTool
 })
 
 test('data pins: the plain measurements neither source publishes as tokens stay JSON', () => {
-  const container = data.plain.container as unknown as {
+  const container = data.plain.container as {
     minHeight: number
     minWidth: number
     paddingH: number
@@ -316,7 +316,7 @@ test('data pins: the plain measurements neither source publishes as tokens stay 
 })
 
 test('data pins: the transient duration is the hub/androidx 1500ms', () => {
-  const transient = data.behavior.transient as unknown as { durationMs: number }
+  const transient = data.behavior.transient as { durationMs: number }
   // androidx BasicTooltipDefaults.TooltipDuration = 1500L + the hub's
   // "disappear 1.5 seconds after navigating away".
   expect(transient.durationMs).toBe(1500)
@@ -433,7 +433,7 @@ test('caret placement: the pill frame follows the placement (pure resolvers)', (
 })
 
 test('data pins: the caret rows are transcribed field-wise (androidx caretSize)', () => {
-  const caret = data.behavior.caret as unknown as {
+  const caret = data.behavior.caret as {
     size: { width: number, height: number }
     placements: string[]
   }

@@ -348,7 +348,7 @@ test('colors: the hub rows are component tokens under the hub\'s own names', () 
   expect(typeof standard.color).toBe('function')
   expect(typeof standard.elevation).toBe('function')
   // The JSON keeps provenance/measurements/behavior only — no row values.
-  const raw = drawerData as unknown as Record<string, unknown>
+  const raw = drawerData as Record<string, unknown>
   const container = raw.container as Record<string, unknown>
   const item = raw.item as Record<string, unknown>
   for (const key of [

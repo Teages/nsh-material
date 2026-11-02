@@ -304,21 +304,21 @@ test('custom two rows: the chrome row plus the caller\'s chip row (measured)', a
 })
 
 test('data: top-app-bar.json keeps provenance/measurements, not row values', () => {
-  const raw = barData as unknown as Record<string, unknown>
+  const raw = barData as Record<string, unknown>
   // Every hub row is a token in ./tokens.ts now — no row-value groups
   // (common/size) survive in the JSON.
   expect('common' in raw).toBe(false)
   expect('size' in raw).toBe(false)
   expect('colors' in raw).toBe(false)
 
-  const provenance = barData.provenance as unknown as Record<string, string>
+  const provenance = barData.provenance as Record<string, string>
   expect(provenance.container).toContain('md.comp.app-bar.container')
   expect(provenance.typography).toContain('medium-flexible')
   expect(provenance.searchRows).toContain('notExposed.searchAppBar')
 
   // The androidx-derived NON-token geometry stays here (every value cited);
   // the hub spacing rows are tokens now, so their JSON duplicates are gone.
-  const layout = barData.layout as unknown as {
+  const layout = barData.layout as {
     titleHorizontalPadding: number
     titleInset: number
     titleBottomPadding: { medium: number, large: number }
@@ -331,18 +331,18 @@ test('data: top-app-bar.json keeps provenance/measurements, not row values', () 
   expect('smallRowHeight' in layout).toBe(false)
 
   // Scroll: the 8dp elevate threshold is the recorded engineering constant.
-  const scroll = barData.scroll as unknown as { elevateThreshold: number }
+  const scroll = barData.scroll as { elevateThreshold: number }
   expect(scroll.elevateThreshold).toBe(8)
 
   // The API mapping records the spec-forced large-height prior-build delta.
-  const apiMapping = barData.apiMapping as unknown as Record<string, string>
+  const apiMapping = barData.apiMapping as Record<string, string>
   expect(apiMapping['size.large']).toContain('120')
   expect(apiMapping['size.large']).toContain('152')
 
   // notExposed rows are transcribed, not wired: the search app bar rows of
   // the active sets, the avatar row, the androidx scroll behaviors and the
   // title alignment escape hatch.
-  const notExposed = barData.notExposed as unknown as Record<string, unknown>
+  const notExposed = barData.notExposed as Record<string, unknown>
   expect('searchAppBar' in notExposed).toBe(true)
   expect('avatar' in notExposed).toBe(true)
   expect('scrollBehavior' in notExposed).toBe(true)
@@ -354,7 +354,7 @@ test('data: top-app-bar.json keeps provenance/measurements, not row values', () 
 })
 
 test('data: the adaptive/scroll/two-row projections are recorded', () => {
-  const adaptive = barData.adaptive as unknown as {
+  const adaptive = barData.adaptive as {
     overflowIndicatorWidth: number
     actionWidthEstimate: number
     source: string
@@ -368,7 +368,7 @@ test('data: the adaptive/scroll/two-row projections are recorded', () => {
   expect(adaptive.source).toContain('AppBarRow.kt')
   expect(adaptive.menuActionContract).toContain('onActionPress')
 
-  const behaviors = barData.scrollBehaviors as unknown as {
+  const behaviors = barData.scrollBehaviors as {
     source: string
     pinned: string
     enterAlways: string
@@ -383,14 +383,14 @@ test('data: the adaptive/scroll/two-row projections are recorded', () => {
   expect(behaviors.offsetContract).toContain('onScroll')
   expect(behaviors.snapNotExposed).toContain('notExposed')
 
-  const rows = barData.customRows as unknown as { source: string, columnNotExposed: string }
+  const rows = barData.customRows as { source: string, columnNotExposed: string }
   expect(rows.source).toContain('row of chips')
   expect(rows.source).toContain('TwoRowsTopAppBar')
   expect(rows.columnNotExposed).toContain('notExposed')
 })
 
 test('token pins: every app-bar hub row is addressable under comp.appBar.*', () => {
-  const def = TOP_APP_BAR_TOKENS as unknown as Record<string, unknown>
+  const def = TOP_APP_BAR_TOKENS as Record<string, unknown>
   // The complete row map: every hub row of the common + three size sets is a
   // token under its own name, and no legacy/extra row exists.
   expect(tokenPaths(def, ['comp', 'appBar']).sort()).toEqual([

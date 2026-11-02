@@ -349,14 +349,14 @@ test('tokens: the expressive rows are addressable under the hub\'s own row names
   expect(tokenPath(t.scrim.color)).toBe('comp.navRail.scrim.color')
   // Reference leaves are node-returning functions; the scrim is an explicit
   // derive(...) (scrim @ 0.32 — the recorded androidx addition).
-  const collapsedDefaults = NAVIGATION_RAIL_TOKENS.collapsed as unknown as {
+  const collapsedDefaults = NAVIGATION_RAIL_TOKENS.collapsed as {
     container: { color: unknown }
   }
   expect(typeof collapsedDefaults.container.color).toBe('function')
-  const scrimDefaults = NAVIGATION_RAIL_TOKENS.scrim as unknown as { color: unknown }
+  const scrimDefaults = NAVIGATION_RAIL_TOKENS.scrim as { color: unknown }
   expect(typeof (scrimDefaults.color as Derive<string>).derive).toBe('function')
   // The JSON keeps provenance/behavior only — no row values, no color tables.
-  const raw = railData as unknown as Record<string, unknown>
+  const raw = railData as Record<string, unknown>
   expect('container' in raw).toBe(false)
   expect('item' in raw).toBe(false)
   expect('colors' in raw).toBe(false)

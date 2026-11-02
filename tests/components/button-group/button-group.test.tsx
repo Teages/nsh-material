@@ -351,7 +351,7 @@ test('tokens: the hub geometry/shape/state rows resolve from the component defin
   // Motion: the multiplier/spring are TOKENS now; JSON keeps only the
   // non-token LayoutAnimation duration projection and the legacy 1.5/0.75
   // grow ratios recorded as notApplied.
-  const motion = bgData.motion as unknown as {
+  const motion = bgData.motion as {
     pressExpand: {
       springProjection: { durationMs: number, status: string }
       widthMultiplier: {
@@ -530,7 +530,7 @@ test('token definitions: every published path is a hub row (or a recorded color 
       }
     }
   }
-  walk(BUTTON_GROUP_TOKENS as unknown as Record<string, unknown>, ['comp', 'buttonGroup'])
+  walk(BUTTON_GROUP_TOKENS as Record<string, unknown>, ['comp', 'buttonGroup'])
   for (const row of ['selected', 'unselected']) {
     for (const leaf of [
       'container',
@@ -594,7 +594,7 @@ test('token definitions: every published path is a hub row (or a recorded color 
   expect(leafKinds['comp.buttonGroup.unselected.disabled.contentOpacity']).toBe('literal')
   expect(leafKinds['comp.buttonGroup.unselected.disabled.stateLayer']).toBe(undefined)
   // Values (field-wise).
-  const def = BUTTON_GROUP_TOKENS as unknown as Record<string, any>
+  const def = BUTTON_GROUP_TOKENS as Record<string, any>
   expect(def.unselected.container).toBeNull()
   expect(def.unselected.disabled.container).toBeNull()
   expect(def.unselected.disabled.contentOpacity).toBe(0.38)

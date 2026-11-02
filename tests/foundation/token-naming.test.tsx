@@ -122,7 +122,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
   {
     family: 'button',
     namespaces: [
-      ['comp.button', BUTTON_TOKENS as unknown as Record<string, unknown>],
+      ['comp.button', BUTTON_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -131,31 +131,31 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // at the set root (the hub publishes no button-group color rows).
     family: 'button-group',
     namespaces: [
-      ['comp.buttonGroup', BUTTON_GROUP_TOKENS as unknown as Record<string, unknown>],
+      ['comp.buttonGroup', BUTTON_GROUP_TOKENS as Record<string, unknown>],
     ],
   },
   {
     family: 'checkbox',
     namespaces: [
-      ['comp.checkbox', CHECKBOX_TOKENS as unknown as Record<string, unknown>],
+      ['comp.checkbox', CHECKBOX_TOKENS as Record<string, unknown>],
     ],
   },
   {
     family: 'divider',
     namespaces: [
-      ['comp.divider', DIVIDER_TOKENS as unknown as Record<string, unknown>],
+      ['comp.divider', DIVIDER_TOKENS as Record<string, unknown>],
     ],
   },
   {
     family: 'radio',
     namespaces: [
-      ['comp.radioButton', RADIO_TOKENS as unknown as Record<string, unknown>],
+      ['comp.radioButton', RADIO_TOKENS as Record<string, unknown>],
     ],
   },
   {
     family: 'switch',
     namespaces: [
-      ['comp.switch', SWITCH_TOKENS as unknown as Record<string, unknown>],
+      ['comp.switch', SWITCH_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -163,13 +163,13 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // is "sheet.side", resolved as two path segments).
     family: 'side-sheet',
     namespaces: [
-      ['comp.sheet.side', SIDE_SHEET_TOKENS as unknown as Record<string, unknown>],
+      ['comp.sheet.side', SIDE_SHEET_TOKENS as Record<string, unknown>],
     ],
   },
   {
     family: 'carousel',
     namespaces: [
-      ['comp.carouselItem', CAROUSEL_TOKENS as unknown as Record<string, unknown>],
+      ['comp.carouselItem', CAROUSEL_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -177,7 +177,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // (`nav-bar` camelCased, the carouselItem / outlinedSegmentedButton rule).
     family: 'navigation-bar',
     namespaces: [
-      ['comp.navBar', NAVIGATION_BAR_TOKENS as unknown as Record<string, unknown>],
+      ['comp.navBar', NAVIGATION_BAR_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -186,7 +186,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // children, not separate registrations.
     family: 'navigation-rail',
     namespaces: [
-      ['comp.navRail', NAVIGATION_RAIL_TOKENS as unknown as Record<string, unknown>],
+      ['comp.navRail', NAVIGATION_RAIL_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -194,7 +194,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // `comp.slider.*` namespace.
     family: 'slider',
     namespaces: [
-      ['comp.slider', SLIDER_TOKENS as unknown as Record<string, unknown>],
+      ['comp.slider', SLIDER_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -202,8 +202,8 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // `md.comp.search-view`.
     family: 'search',
     namespaces: [
-      ['comp.searchBar', SEARCH_BAR_TOKENS as unknown as Record<string, unknown>],
-      ['comp.searchView', SEARCH_VIEW_TOKENS as unknown as Record<string, unknown>],
+      ['comp.searchBar', SEARCH_BAR_TOKENS as Record<string, unknown>],
+      ['comp.searchView', SEARCH_VIEW_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -212,8 +212,8 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // the real set ids (`primary-container` -> `primaryContainer`).
     family: 'fab',
     namespaces: [
-      ['comp.fab', FAB_SPEC_TOKENS as unknown as Record<string, unknown>],
-      ['comp.extendedFab', EXTENDED_FAB_TOKENS as unknown as Record<string, unknown>],
+      ['comp.fab', FAB_SPEC_TOKENS as Record<string, unknown>],
+      ['comp.extendedFab', EXTENDED_FAB_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -221,8 +221,8 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // namespace (not one shared `comp.textField` tree).
     family: 'text-field',
     namespaces: [
-      ['comp.filledTextField', FILLED_TEXT_FIELD_TOKENS as unknown as Record<string, unknown>],
-      ['comp.outlinedTextField', OUTLINED_TEXT_FIELD_TOKENS as unknown as Record<string, unknown>],
+      ['comp.filledTextField', FILLED_TEXT_FIELD_TOKENS as Record<string, unknown>],
+      ['comp.outlinedTextField', OUTLINED_TEXT_FIELD_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -230,7 +230,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // `comp.splitButton.<size>.*`; the colors belong to `comp.button.*`.
     family: 'split-button',
     namespaces: [
-      ['comp.splitButton', SPLIT_BUTTON_TOKENS as unknown as Record<string, unknown>],
+      ['comp.splitButton', SPLIT_BUTTON_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -238,7 +238,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // trailing-text projection (`comp.menu.trailingText.*`).
     family: 'menu',
     namespaces: [
-      ['comp.menu', MENU_TOKENS as unknown as Record<string, unknown>],
+      ['comp.menu', MENU_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -246,7 +246,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // expressive sizes are children of ONE `comp.appBar.*` namespace.
     family: 'top-app-bar',
     namespaces: [
-      ['comp.appBar', TOP_APP_BAR_TOKENS as unknown as Record<string, unknown>],
+      ['comp.appBar', TOP_APP_BAR_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -255,7 +255,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // expanded nav rail, not a set of this family).
     family: 'navigation-drawer',
     namespaces: [
-      ['comp.navigationDrawer', NAVIGATION_DRAWER_TOKENS as unknown as Record<string, unknown>],
+      ['comp.navigationDrawer', NAVIGATION_DRAWER_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -264,7 +264,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // imports it one-way. `item.labelText` is the documented house extension.
     family: 'toolbars',
     namespaces: [
-      ['comp.toolbar', TOOLBAR_TOKENS as unknown as Record<string, unknown>],
+      ['comp.toolbar', TOOLBAR_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -272,7 +272,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // rows keep the hub's `list-item.*` camelCased (`listItem`).
     family: 'list',
     namespaces: [
-      ['comp.list', LIST_TOKENS as unknown as Record<string, unknown>],
+      ['comp.list', LIST_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -280,23 +280,23 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // (the hub ships them as separate sets, not variants of one).
     family: 'chip',
     namespaces: [
-      ['comp.assistChip', ASSIST_CHIP_TOKENS as unknown as Record<string, unknown>],
-      ['comp.filterChip', FILTER_CHIP_TOKENS as unknown as Record<string, unknown>],
-      ['comp.inputChip', INPUT_CHIP_TOKENS as unknown as Record<string, unknown>],
-      ['comp.suggestionChip', SUGGESTION_CHIP_TOKENS as unknown as Record<string, unknown>],
+      ['comp.assistChip', ASSIST_CHIP_TOKENS as Record<string, unknown>],
+      ['comp.filterChip', FILTER_CHIP_TOKENS as Record<string, unknown>],
+      ['comp.inputChip', INPUT_CHIP_TOKENS as Record<string, unknown>],
+      ['comp.suggestionChip', SUGGESTION_CHIP_TOKENS as Record<string, unknown>],
     ],
   },
   {
     family: 'dialog',
     namespaces: [
-      ['comp.dialog', DIALOG_TOKENS as unknown as Record<string, unknown>],
+      ['comp.dialog', DIALOG_TOKENS as Record<string, unknown>],
     ],
   },
   {
     // The hub's second set: `md.comp.full-screen-dialog` (camelCased).
     family: 'full-screen-dialog',
     namespaces: [
-      ['comp.fullScreenDialog', FULL_SCREEN_DIALOG_TOKENS as unknown as Record<string, unknown>],
+      ['comp.fullScreenDialog', FULL_SCREEN_DIALOG_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -304,24 +304,24 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     namespaces: [
       [
         'comp.primaryNavigationTab',
-        PRIMARY_NAVIGATION_TAB_TOKENS as unknown as Record<string, unknown>,
+        PRIMARY_NAVIGATION_TAB_TOKENS as Record<string, unknown>,
       ],
       [
         'comp.secondaryNavigationTab',
-        SECONDARY_NAVIGATION_TAB_TOKENS as unknown as Record<string, unknown>,
+        SECONDARY_NAVIGATION_TAB_TOKENS as Record<string, unknown>,
       ],
     ],
   },
   {
     family: 'badge',
     namespaces: [
-      ['comp.badge', BADGE_TOKENS as unknown as Record<string, unknown>],
+      ['comp.badge', BADGE_TOKENS as Record<string, unknown>],
     ],
   },
   {
     family: 'snackbar',
     namespaces: [
-      ['comp.snackbar', SNACKBAR_TOKENS as unknown as Record<string, unknown>],
+      ['comp.snackbar', SNACKBAR_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -329,37 +329,37 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // is "sheet.bottom", resolved as two path segments).
     family: 'bottom-sheet',
     namespaces: [
-      ['comp.sheet.bottom', BOTTOM_SHEET_TOKENS as unknown as Record<string, unknown>],
+      ['comp.sheet.bottom', BOTTOM_SHEET_TOKENS as Record<string, unknown>],
     ],
   },
   {
     family: 'tooltip',
     namespaces: [
-      ['comp.plainTooltip', TOOLTIP_TOKENS as unknown as Record<string, unknown>],
+      ['comp.plainTooltip', TOOLTIP_TOKENS as Record<string, unknown>],
     ],
   },
   {
     family: 'rich-tooltip',
     namespaces: [
-      ['comp.richTooltip', RICH_TOOLTIP_TOKENS as unknown as Record<string, unknown>],
+      ['comp.richTooltip', RICH_TOOLTIP_TOKENS as Record<string, unknown>],
     ],
   },
   {
     family: 'progress',
     namespaces: [
-      ['comp.progressIndicator', PROGRESS_TOKENS as unknown as Record<string, unknown>],
+      ['comp.progressIndicator', PROGRESS_TOKENS as Record<string, unknown>],
     ],
   },
   {
     family: 'segmented-button',
     namespaces: [
-      ['comp.outlinedSegmentedButton', SEGMENTED_BUTTON_TOKENS as unknown as Record<string, unknown>],
+      ['comp.outlinedSegmentedButton', SEGMENTED_BUTTON_TOKENS as Record<string, unknown>],
     ],
   },
   {
     family: 'loading-indicator',
     namespaces: [
-      ['comp.loadingIndicator', LOADING_INDICATOR_TOKENS as unknown as Record<string, unknown>],
+      ['comp.loadingIndicator', LOADING_INDICATOR_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -368,7 +368,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // sizes are children of that one namespace, unlike Card's prefixed sets.
     family: 'icon-button',
     namespaces: [
-      ['comp.iconButton', ICON_BUTTON_TOKENS as unknown as Record<string, unknown>],
+      ['comp.iconButton', ICON_BUTTON_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -379,7 +379,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // not-applied in tokens.json.
     family: 'date-range-picker',
     namespaces: [
-      ['comp.dateRangePicker', DATE_RANGE_PICKER_TOKENS as unknown as Record<string, unknown>],
+      ['comp.dateRangePicker', DATE_RANGE_PICKER_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -389,7 +389,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // legacy shape and keeps the rows addressable.
     family: 'scroll-field',
     namespaces: [
-      ['comp.scrollField', SCROLL_FIELD_TOKENS as unknown as Record<string, unknown>],
+      ['comp.scrollField', SCROLL_FIELD_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -397,7 +397,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // NonInteractiveScrollbarDefaults rows.
     family: 'scrollbar',
     namespaces: [
-      ['comp.scrollbar', SCROLLBAR_TOKENS as unknown as Record<string, unknown>],
+      ['comp.scrollbar', SCROLLBAR_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -406,7 +406,7 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // is recorded notExposed in tokens.json, not published as dead tokens.
     family: 'pull-to-refresh',
     namespaces: [
-      ['comp.pullToRefresh', PULL_TO_REFRESH_TOKENS as unknown as Record<string, unknown>],
+      ['comp.pullToRefresh', PULL_TO_REFRESH_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -415,8 +415,8 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // and override namespace (the text-field precedent).
     family: 'time-picker',
     namespaces: [
-      [`comp.${TIME_PICKER_TOKEN_NAME}`, TIME_PICKER_TOKENS as unknown as Record<string, unknown>],
-      [`comp.${TIME_INPUT_TOKEN_NAME}`, TIME_INPUT_TOKENS as unknown as Record<string, unknown>],
+      [`comp.${TIME_PICKER_TOKEN_NAME}`, TIME_PICKER_TOKENS as Record<string, unknown>],
+      [`comp.${TIME_INPUT_TOKEN_NAME}`, TIME_INPUT_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -426,8 +426,8 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // both, even where the values agree.
     family: 'date-picker',
     namespaces: [
-      [`comp.${DATE_PICKER_TOKEN_NAME}`, DATE_PICKER_TOKENS as unknown as Record<string, unknown>],
-      [`comp.${DATE_INPUT_TOKEN_NAME}`, DATE_INPUT_TOKENS as unknown as Record<string, unknown>],
+      [`comp.${DATE_PICKER_TOKEN_NAME}`, DATE_PICKER_TOKENS as Record<string, unknown>],
+      [`comp.${DATE_INPUT_TOKEN_NAME}`, DATE_INPUT_TOKENS as Record<string, unknown>],
     ],
   },
   {
@@ -436,15 +436,15 @@ const MIGRATED: Array<{ family: string, namespaces: Array<[string, Record<string
     // documented md.sys.state engineering extension.
     family: 'fab-menu',
     namespaces: [
-      [`comp.${FAB_MENU_TOKEN_NAME}`, FAB_MENU_TOKENS as unknown as Record<string, unknown>],
+      [`comp.${FAB_MENU_TOKEN_NAME}`, FAB_MENU_TOKENS as Record<string, unknown>],
     ],
   },
   {
     family: 'card',
     namespaces: [
-      [`comp.${CARD_TOKEN_NAMES.filled}`, CARD_TOKENS.filled as unknown as Record<string, unknown>],
-      [`comp.${CARD_TOKEN_NAMES.elevated}`, CARD_TOKENS.elevated as unknown as Record<string, unknown>],
-      [`comp.${CARD_TOKEN_NAMES.outlined}`, CARD_TOKENS.outlined as unknown as Record<string, unknown>],
+      [`comp.${CARD_TOKEN_NAMES.filled}`, CARD_TOKENS.filled as Record<string, unknown>],
+      [`comp.${CARD_TOKEN_NAMES.elevated}`, CARD_TOKENS.elevated as Record<string, unknown>],
+      [`comp.${CARD_TOKEN_NAMES.outlined}`, CARD_TOKENS.outlined as Record<string, unknown>],
     ],
   },
 ]
@@ -609,18 +609,18 @@ test('typography aggregate rows are DERIVATIONS over their column rows', () => {
   // The hub defines a TYPOGRAPHY row (`*.label-text.type`) as its five columns
   // (font/weight/size/tracking/line-height). A migrated family must keep that
   // relation: a plain sys reference here would make a column override dead.
-  const badge = BADGE_TOKENS as unknown as { large: { labelText: Record<string, unknown> } }
-  const snack = SNACKBAR_TOKENS as unknown as {
+  const badge = BADGE_TOKENS as { large: { labelText: Record<string, unknown> } }
+  const snack = SNACKBAR_TOKENS as {
     action: { labelText: Record<string, unknown> }
     supportingText: Record<string, unknown>
   }
-  const tooltip = TOOLTIP_TOKENS as unknown as { supportingText: Record<string, unknown> }
-  const rich = RICH_TOOLTIP_TOKENS as unknown as {
+  const tooltip = TOOLTIP_TOKENS as { supportingText: Record<string, unknown> }
+  const rich = RICH_TOOLTIP_TOKENS as {
     subhead: Record<string, unknown>
     supportingText: Record<string, unknown>
     action: { labelText: Record<string, unknown> }
   }
-  const navBar = NAVIGATION_BAR_TOKENS as unknown as {
+  const navBar = NAVIGATION_BAR_TOKENS as {
     item: {
       vertical: { labelText: Record<string, unknown> }
       horizontal: { labelText: Record<string, unknown> }
@@ -660,7 +660,7 @@ test('typography aggregate rows are DERIVATIONS over their column rows', () => {
 
 test('migrated families expose the dimension rows a theme can override', () => {
   const button = leafPaths(
-    BUTTON_TOKENS as unknown as Record<string, unknown>,
+    BUTTON_TOKENS as Record<string, unknown>,
     ['comp', 'button'],
   )
   // Color rows: label and icon are separate leaves; interactions carry the
@@ -682,12 +682,12 @@ test('migrated families expose the dimension rows a theme can override', () => {
   expect(button).toContain('comp.button.medium.labelText')
 
   const iconButton = leafPaths(
-    ICON_BUTTON_TOKENS as unknown as Record<string, unknown>,
+    ICON_BUTTON_TOKENS as Record<string, unknown>,
     ['comp', 'iconButton'],
   )
   // Checkbox: the spec's dimension and state rows are all addressable.
   const checkbox = leafPaths(
-    CHECKBOX_TOKENS as unknown as Record<string, unknown>,
+    CHECKBOX_TOKENS as Record<string, unknown>,
     ['comp', 'checkbox'],
   )
   expect(checkbox).toContain('comp.checkbox.container.size')
@@ -705,7 +705,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
   expect(checkbox).toContain('comp.checkbox.selected.disabled.container.opacity')
   expect(checkbox.includes('comp.checkbox.disabled.selected.icon.opacity')).toBe(false)
 
-  const radio = leafPaths(RADIO_TOKENS as unknown as Record<string, unknown>, ['comp', 'radioButton'])
+  const radio = leafPaths(RADIO_TOKENS as Record<string, unknown>, ['comp', 'radioButton'])
   expect(radio).toContain('comp.radioButton.icon.size')
   expect(radio).toContain('comp.radioButton.stateLayer.size')
   expect(radio).toContain('comp.radioButton.selected.icon.color')
@@ -717,7 +717,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
   expect(radio).toContain('comp.radioButton.disabled.unselected.icon.color')
   expect(radio).toContain('comp.radioButton.label')
 
-  const switcher = leafPaths(SWITCH_TOKENS as unknown as Record<string, unknown>, ['comp', 'switch'])
+  const switcher = leafPaths(SWITCH_TOKENS as Record<string, unknown>, ['comp', 'switch'])
   expect(switcher).toContain('comp.switch.track.height')
   expect(switcher).toContain('comp.switch.track.shape')
   expect(switcher).toContain('comp.switch.track.outline.width')
@@ -739,7 +739,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
   expect(switcher).toContain('comp.switch.disabled.unselected.handle.opacity')
   expect(switcher).toContain('comp.switch.focus.indicator.color')
 
-  const badge = leafPaths(BADGE_TOKENS as unknown as Record<string, unknown>, ['comp', 'badge'])
+  const badge = leafPaths(BADGE_TOKENS as Record<string, unknown>, ['comp', 'badge'])
   expect(badge).toEqual([
     'comp.badge.color',
     'comp.badge.shape',
@@ -756,7 +756,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
     'comp.badge.large.labelText.type',
   ])
 
-  const snack = leafPaths(SNACKBAR_TOKENS as unknown as Record<string, unknown>, ['comp', 'snackbar'])
+  const snack = leafPaths(SNACKBAR_TOKENS as Record<string, unknown>, ['comp', 'snackbar'])
   expect(snack).toContain('comp.snackbar.container.color')
   expect(snack).toContain('comp.snackbar.container.shadowColor')
   expect(snack).toContain('comp.snackbar.container.elevation')
@@ -772,7 +772,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
   expect(snack.length).toBe(40)
 
   const sheet = leafPaths(
-    BOTTOM_SHEET_TOKENS as unknown as Record<string, unknown>,
+    BOTTOM_SHEET_TOKENS as Record<string, unknown>,
     ['comp', 'sheet', 'bottom'],
   )
   expect(sheet).toContain('comp.sheet.bottom.docked.container.color')
@@ -785,7 +785,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
   expect(sheet).toContain('comp.sheet.bottom.focus.indicator.offset')
 
   // Divider: the hub's whole two-token set is addressable.
-  const divider = leafPaths(DIVIDER_TOKENS as unknown as Record<string, unknown>, ['comp', 'divider'])
+  const divider = leafPaths(DIVIDER_TOKENS as Record<string, unknown>, ['comp', 'divider'])
   expect(divider).toEqual(['comp.divider.color', 'comp.divider.thickness'])
 
   // The hub's color rows: the default/icon/outline row, the three interaction
@@ -819,7 +819,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
   // Navigation bar: the flexible set's container, item, per-state and
   // per-layout rows are all addressable — a color row alone is not enough.
   const navBar = leafPaths(
-    NAVIGATION_BAR_TOKENS as unknown as Record<string, unknown>,
+    NAVIGATION_BAR_TOKENS as Record<string, unknown>,
     ['comp', 'navBar'],
   )
   expect(navBar).toContain('comp.navBar.container.height')
@@ -851,7 +851,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
 
   // Navigation rail: the six composed sets' container/item/geometry rows.
   const rail = leafPaths(
-    NAVIGATION_RAIL_TOKENS as unknown as Record<string, unknown>,
+    NAVIGATION_RAIL_TOKENS as Record<string, unknown>,
     ['comp', 'navRail'],
   )
   expect(rail).toContain('comp.navRail.collapsed.container.width')
@@ -874,7 +874,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
   expect(rail).toContain('comp.navRail.scrim.color')
 
   // List: item container/type/interaction/selected/expand rows.
-  const list = leafPaths(LIST_TOKENS as unknown as Record<string, unknown>, ['comp', 'list'])
+  const list = leafPaths(LIST_TOKENS as Record<string, unknown>, ['comp', 'list'])
   expect(list).toContain('comp.list.container.shape')
   expect(list).toContain('comp.list.listItem.oneLine.container.height')
   expect(list).toContain('comp.list.listItem.twoLine.container.height')
@@ -900,7 +900,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
     ['comp.inputChip', INPUT_CHIP_TOKENS],
     ['comp.suggestionChip', SUGGESTION_CHIP_TOKENS],
   ] as const) {
-    const chipLeaves = leafPaths(tokens as unknown as Record<string, unknown>, namespace.split('.'))
+    const chipLeaves = leafPaths(tokens as Record<string, unknown>, namespace.split('.'))
     expect(chipLeaves).toContain(`${namespace}.container.shape`)
     expect(chipLeaves).toContain(`${namespace}.labelText.type`)
     expect(chipLeaves).toContain(`${namespace}.labelText.size`)
@@ -912,7 +912,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
 
   // Top app bar: common chrome + the three expressive size sets.
   const appBar = leafPaths(
-    TOP_APP_BAR_TOKENS as unknown as Record<string, unknown>,
+    TOP_APP_BAR_TOKENS as Record<string, unknown>,
     ['comp', 'appBar'],
   )
   expect(appBar).toContain('comp.appBar.container.color')
@@ -930,7 +930,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
 
   // Navigation drawer: the baseline set's container/item/state/type rows.
   const drawer = leafPaths(
-    NAVIGATION_DRAWER_TOKENS as unknown as Record<string, unknown>,
+    NAVIGATION_DRAWER_TOKENS as Record<string, unknown>,
     ['comp', 'navigationDrawer'],
   )
   expect(drawer).toContain('comp.navigationDrawer.container.width')
@@ -948,7 +948,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
   expect(drawer).toContain('comp.navigationDrawer.scrim.opacity')
 
   // Toolbar: the five composed sets of the single shared namespace.
-  const toolbar = leafPaths(TOOLBAR_TOKENS as unknown as Record<string, unknown>, ['comp', 'toolbar'])
+  const toolbar = leafPaths(TOOLBAR_TOKENS as Record<string, unknown>, ['comp', 'toolbar'])
   expect(toolbar).toContain('comp.toolbar.standard.container.color')
   expect(toolbar).toContain('comp.toolbar.standard.hovered.stateLayer.opacity')
   expect(toolbar).toContain('comp.toolbar.vibrant.selected.pressed.stateLayer.color')
@@ -965,7 +965,7 @@ test('migrated families expose the dimension rows a theme can override', () => {
     const card = leafPaths(
       CARD_TOKENS[
         name.replace('Card', '') as 'filled' | 'elevated' | 'outlined'
-      ] as unknown as Record<string, unknown>,
+      ] as Record<string, unknown>,
       ['comp', name],
     )
     // Container dimensions + the three interaction rows + the disabled rows.

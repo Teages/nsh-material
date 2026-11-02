@@ -239,7 +239,7 @@ test('platform branches: android (native ripple) and web (ink) press, select and
 })
 
 test('data pins: geometry (20dp glyph / 40dp state layer / 48dp target / 2dp stroke / 12→10dp dot) is transcribed field-wise', () => {
-  const size = data.size as unknown as {
+  const size = data.size as {
     icon: number
     stateLayer: number
     target: number
@@ -328,7 +328,7 @@ test('token definitions: the color table is component tokens whose paths are the
 })
 
 test('data pins: behavior + motion (row metrics as API values, the no-deselect rule, the dot springs, the androidx deltas) are recorded field-wise', () => {
-  const behavior = data.behavior as unknown as {
+  const behavior = data.behavior as {
     minTouchTarget: number
     singleSelect: string
     rowHeight: number
@@ -337,7 +337,7 @@ test('data pins: behavior + motion (row metrics as API values, the no-deselect r
     rowShape: string
     labelType: string
   }
-  const motion = data.motion as unknown as {
+  const motion = data.motion as {
     dot: string
     androidxDelta: string
     ringColor: string

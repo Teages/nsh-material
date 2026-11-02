@@ -122,7 +122,7 @@ test('scrollbar geometry: horizontal orientation puts the track at the bottom ed
 })
 
 test('data pins: the androidx NonInteractiveScrollbarDefaults rows', () => {
-  const d = barData as unknown as {
+  const d = barData as {
     thickness: number
     thumbMinLength: number
     thumbMaxLengthFraction: number
@@ -139,7 +139,7 @@ test('data pins: the androidx NonInteractiveScrollbarDefaults rows', () => {
   expect(d.fadeDurationMillis).toBe(250)
   expect(d.fadeDelayMillis).toBe(400)
   // The color rows moved to ./tokens.ts.
-  const raw = barData as unknown as Record<string, unknown>
+  const raw = barData as Record<string, unknown>
   expect(raw.thumbOpacity).toBe(undefined)
   expect(raw.thumbColor).toBe(undefined)
   expect(raw.trackColor).toBe(undefined)
@@ -186,7 +186,7 @@ test('token definitions: the thumb color/opacity and the transparent track are c
   expect(leafKinds['comp.scrollbar.thumb.color']).toBe('reference')
   expect(leafKinds['comp.scrollbar.thumb.opacity']).toBe('literal')
   expect(leafKinds['comp.scrollbar.track.color']).toBe('literal')
-  const def = SCROLLBAR_TOKENS as unknown as {
+  const def = SCROLLBAR_TOKENS as {
     thumb: {
       opacity: number
       thickness: number

@@ -57,10 +57,10 @@ function stubTokens(shadowColor: string): ComponentTokenTree<SnackbarTokenContra
       elevation: () => ({ dp: 6, boxShadow: '0 4px 8px 3px rgba(0,0,0,0.15)' }),
       shadowColor: () => shadowColor,
     },
-  } as unknown as ComponentTokenTree<SnackbarTokenContract>
+  } as ComponentTokenTree<SnackbarTokenContract>
 }
 
-const COLORS = (() => ({ container: '#322f35' })) as unknown as () => SnackbarColors
+const COLORS = (() => ({ container: '#322f35' })) as () => SnackbarColors
 
 test('container rows: the two-line height row is selected by the measured line count', () => {
   const one = snackbarContainerStyle(stubTokens('#000000'), COLORS, false)

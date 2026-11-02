@@ -227,7 +227,7 @@ test('tokens: every md.comp.sheet.side row resolves (consumed and unconsumed), t
   expect(sideSheetWidth(undefined, 300)).toBe(300)
 
   // Data pins: only the NON-token measurements stay in the JSON.
-  const data = sheetData as unknown as {
+  const data = sheetData as {
     container: { maxWidth: number }
     headline: { spaceBelow: number }
     padding: {

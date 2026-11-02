@@ -129,7 +129,7 @@ test('platform branches: android and web mount the looping canvases without erro
 })
 
 test('data pins: the geometry block (container 48×48/full, indicator 38, scale 38/48, range 24–240) is transcribed field-wise', () => {
-  const d = loadingIndicatorData as unknown as {
+  const d = loadingIndicatorData as {
     container: { width: number, height: number, shape: 'full' }
     activeIndicator: { size: number, scale: string, cornerFraction: number }
     behavior: { sizeRange: { min: number, max: number } }
@@ -146,7 +146,7 @@ test('data pins: the geometry block (container 48×48/full, indicator 38, scale 
   // (≈ 0.791667; epsilon compare — nsh/test has no toBeCloseTo).
   expect(d.activeIndicator.size).toBe(38)
   // The same rows are addressable token defaults (the draw consumes these).
-  const geometry = LOADING_INDICATOR_TOKENS as unknown as {
+  const geometry = LOADING_INDICATOR_TOKENS as {
     container: { width: number, height: number, shape: string }
     activeIndicator: { size: number }
   }
@@ -222,7 +222,7 @@ test('token definitions: all non-deprecated rows are component tokens under md.c
 })
 
 test('data pins: the shape record — the official sequence APPLIED via material-shapes.json (7 shapes, order-pinned), the approximation retired, the pointer + count + grid pinned', () => {
-  const d = loadingIndicatorData as unknown as {
+  const d = loadingIndicatorData as {
     shapes: {
       official: string
       library: string
@@ -234,7 +234,7 @@ test('data pins: the shape record — the official sequence APPLIED via material
       morphSource: string
     }
   }
-  const lib = materialShapesData as unknown as {
+  const lib = materialShapesData as {
     shapes: Record<string, unknown>
   }
   // The official sequence (guidelines anatomy + androidx
@@ -288,8 +288,8 @@ test('data pins: the shape record — the official sequence APPLIED via material
 })
 
 test('geometry: the official expansion is deterministic, the grid catches every Sunny tip, and sampleMorph wraps + interpolates', () => {
-  const d = loadingIndicatorData as unknown as { shapes: { officialSequence: string[] } }
-  const lib = materialShapesData as unknown as {
+  const d = loadingIndicatorData as { shapes: { officialSequence: string[] } }
+  const lib = materialShapesData as {
     shapes: Record<string, Parameters<typeof buildShape>[0]>
   }
   // Rebuilding the sequence from the library data is byte-identical to the
@@ -322,7 +322,7 @@ test('geometry: the official expansion is deterministic, the grid catches every 
 })
 
 test('data pins: the androidx motion evidence (650ms morph interval, d0.6/s200 spring, 4666ms linear spin, 90° per morph) + the applied engine mapping (fitted ramp+plateau, accumulator rotation)', () => {
-  const d = loadingIndicatorData as unknown as {
+  const d = loadingIndicatorData as {
     motion: {
       morph: {
         morphIntervalMillis: number
@@ -390,7 +390,7 @@ test('data pins: the androidx motion evidence (650ms morph interval, d0.6/s200 s
 })
 
 test('data pins: behavior/a11y records (progressbar role, purpose label, contrast, pull-to-refresh) + notExposed rows', () => {
-  const d = loadingIndicatorData as unknown as {
+  const d = loadingIndicatorData as {
     behavior: {
       sizeRange: { source: string, applied: string }
       ratioInvariant: string
@@ -424,7 +424,7 @@ test('data pins: behavior/a11y records (progressbar role, purpose label, contras
 })
 
 test('data pins: the determinate record — the androidx overload APPLIED (progress prop, Circle → SoftBurst one-morph identity, counterclockwise rotation, no spin, announced value)', () => {
-  const d = loadingIndicatorData as unknown as {
+  const d = loadingIndicatorData as {
     apiMapping: { progress: string }
     determinate: {
       source: string

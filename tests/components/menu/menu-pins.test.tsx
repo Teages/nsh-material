@@ -114,7 +114,7 @@ test('appearance: dark scheme re-resolves the reactive probes and real spans', a
 })
 
 test('data pins: the menu.json measurements that are NOT token rows (field-wise)', async () => {
-  const DATA = menuData as unknown as {
+  const DATA = menuData as {
     container: {
       elevation?: string
       shape?: string
@@ -344,7 +344,7 @@ const FRUIT = [
 ]
 
 test('menu data pins: submenu indicator, androidx height cap and the scroll rule', async () => {
-  const DATA = menuData as unknown as {
+  const DATA = menuData as {
     submenu: {
       indicator: { icon: string, size?: number }
       side: string

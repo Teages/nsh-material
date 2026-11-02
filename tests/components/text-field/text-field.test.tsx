@@ -361,7 +361,7 @@ test('platform branches: android and web open, type and hover without error', as
  * ═══════════════════════════════════════════════════════════════════════ */
 
 test('data pins: only the non-token layout measurements remain in the JSON (paddings, gaps, float arithmetic) — token rows live in tokens.ts', () => {
-  const geometry = data.geometry as unknown as {
+  const geometry = data.geometry as {
     icons: { hPaddingNoIcons: number, hPaddingWithIcons: number, iconTextGap: number }
     vertical: {
       containerVerticalPadding: number
@@ -436,11 +436,11 @@ function leafPaths(
 }
 
 const FILLED = leafPaths(
-  FILLED_TEXT_FIELD_TOKENS as unknown as Record<string, unknown>,
+  FILLED_TEXT_FIELD_TOKENS as Record<string, unknown>,
   ['comp', 'filledTextField'],
 )
 const OUTLINED = leafPaths(
-  OUTLINED_TEXT_FIELD_TOKENS as unknown as Record<string, unknown>,
+  OUTLINED_TEXT_FIELD_TOKENS as Record<string, unknown>,
   ['comp', 'outlinedTextField'],
 )
 
@@ -568,7 +568,7 @@ test('data pins: the not-exposed rows are recorded', () => {
   expect(behavior.counterNotBlocking).toContain('NOT set')
   // The field interacts by focus — no pressed rows, no ripple.
   expect(behavior.target).toContain('Target size 56dp')
-  const motion = data.motion as unknown as Record<string, string>
+  const motion = data.motion as Record<string, string>
   expect(motion.pressedFeedback).toContain('no role=')
 })
 

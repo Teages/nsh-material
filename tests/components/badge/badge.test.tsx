@@ -97,7 +97,7 @@ test('data pins: badge rows (6dp dot / 16dp pill / 4dp padding / offsets / cap) 
   }
   // md.comp.badge: the color rows are token references (their resolved
   // values are asserted through the fixture probes above).
-  const badgeTokens = BADGE_TOKENS as unknown as Record<string, unknown>
+  const badgeTokens = BADGE_TOKENS as Record<string, unknown>
   // All 13 hub rows are addressable, named exactly as the spec spells them.
   expect(tokenPaths(badgeTokens, ['comp', 'badge'])).toEqual([
     'comp.badge.color',

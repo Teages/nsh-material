@@ -163,7 +163,7 @@ test('appearance: dark scheme re-resolves the reactive probes (the scrim stays b
 })
 
 test('geometry: the migrated rows live as tokens; the JSON keeps only the rows the hub does not publish', () => {
-  const container = sheetData.container as unknown as {
+  const container = sheetData.container as {
     maxWidth: number
     maxHeight: string
     contentPaddingHorizontal: number
@@ -171,7 +171,7 @@ test('geometry: the migrated rows live as tokens; the JSON keeps only the rows t
   // The container color/shape and both elevation rows are component TOKENS
   // now (comp.sheet.bottom.docked.*); the JSON keeps only the engineering
   // rows with no hub row.
-  const rawContainer = container as unknown as Record<string, unknown>
+  const rawContainer = container as Record<string, unknown>
   expect(rawContainer.color).toBe(undefined)
   expect(rawContainer.shapeTop).toBe(undefined)
   expect(rawContainer.modalElevation).toBe(undefined)
@@ -180,7 +180,7 @@ test('geometry: the migrated rows live as tokens; the JSON keeps only the rows t
   expect(container.maxHeight).toBe('80%')
   expect(container.contentPaddingHorizontal).toBe(16)
   // The 28dp top corner is the token's corner row (extra-large = 28).
-  const def = BOTTOM_SHEET_TOKENS as unknown as {
+  const def = BOTTOM_SHEET_TOKENS as {
     docked: {
       container: { shape: string }
       modal: { container: { elevation: (md: never) => unknown } }
@@ -193,11 +193,11 @@ test('geometry: the migrated rows live as tokens; the JSON keeps only the rows t
   // BOTH variants rest at level1 (the set's modal AND standard rows).
   expect(typeof def.docked.modal.container.elevation).toBe('function')
   expect(typeof def.docked.standard.container.elevation).toBe('function')
-  const handle = sheetData.dragHandle as unknown as {
+  const handle = sheetData.dragHandle as {
     verticalPadding: number
     shapeRadius: number
   }
-  const rawHandle = handle as unknown as Record<string, unknown>
+  const rawHandle = handle as Record<string, unknown>
   // width/height/color are token rows; the JSON keeps the 22dp padding and
   // the androidx-clamped pill radius (no hub row).
   expect(rawHandle.width).toBe(undefined)
@@ -261,17 +261,17 @@ test('token definitions: the hub rows are component tokens under the spec namesp
   expect(leafKinds['comp.sheet.bottom.scrim.opacity']).toBe('literal')
   // androidx ScrimTokens.ContainerOpacity = 0.32f — the literal kept beside
   // the scrim role so a theme can retune either independently.
-  const def = BOTTOM_SHEET_TOKENS as unknown as {
+  const def = BOTTOM_SHEET_TOKENS as {
     scrim: { opacity: number }
   }
   expect(def.scrim.opacity).toBe(0.32)
   // The old JSON color/geometry columns are gone.
-  const raw = sheetData as unknown as Record<string, unknown>
+  const raw = sheetData as Record<string, unknown>
   expect(raw.colors).toBe(undefined)
 })
 
 test('data: the detents gap is recorded', () => {
-  const notExposed = sheetData.notExposed as unknown as {
+  const notExposed = sheetData.notExposed as {
     detents: { whyNotExposed: string }
     focusIndicator: { whyNotExposed: string }
     minimizedShape: { whyNotExposed: string }

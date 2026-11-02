@@ -140,7 +140,7 @@ test('theme switching: the resolver (and its probes) follow the system appearanc
 /* ─── data pins (pure JSON, no theme read — field-wise toBe) ─── */
 
 test('data pins: the container rows (elevation, shape, heights, padding) are transcribed field-wise', () => {
-  const container = data.container as unknown as {
+  const container = data.container as {
     color?: unknown
     elevation: string
     shape: string
@@ -163,18 +163,18 @@ test('data pins: the container rows (elevation, shape, heights, padding) are tra
 })
 
 test('data pins: the content rows (action, icon, message) and durations are transcribed field-wise', () => {
-  const action = data.action as unknown as {
+  const action = data.action as {
     color?: unknown
     type: string
     stateLayer: { color?: unknown }
   }
-  const icon = data.icon as unknown as {
+  const icon = data.icon as {
     color?: unknown
     size: number
     stateLayer: { color?: unknown }
   }
-  const message = data.message as unknown as { color?: unknown, type: string }
-  const duration = data.behavior.duration as unknown as {
+  const message = data.message as { color?: unknown, type: string }
+  const duration = data.behavior.duration as {
     short: number | null
     long: number | null
     indefinite: number | null
@@ -198,7 +198,7 @@ test('data pins: the content rows (action, icon, message) and durations are tran
 })
 
 test('token pins: the snackbar color rows are md.comp.snackbar.* references; the JSON keeps the non-color columns', () => {
-  const def = SNACKBAR_TOKENS as unknown as Record<string, any>
+  const def = SNACKBAR_TOKENS as Record<string, any>
   // Every row the resolver reads is a token, under the hub's own paths.
   const paths = tokenPaths(def, ['comp', 'snackbar'])
   expect(paths.sort()).toEqual([

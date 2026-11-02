@@ -207,7 +207,7 @@ test('token definitions: the basic set is the hub\'s md.comp.dialog rows + the s
   // gone.
   expect(DIALOG_TOKEN_NAME).toBe('dialog')
   expect(FULL_SCREEN_DIALOG_TOKEN_NAME).toBe('fullScreenDialog')
-  const paths = leafPaths(DIALOG_TOKENS as unknown as Record<string, unknown>, [
+  const paths = leafPaths(DIALOG_TOKENS as Record<string, unknown>, [
     'comp',
     'dialog',
   ])
@@ -232,7 +232,7 @@ test('token definitions: the basic set is the hub\'s md.comp.dialog rows + the s
 })
 
 test('token definitions: the full-screen set is exactly the hub\'s md.comp.full-screen-dialog rows', () => {
-  const paths = leafPaths(FULL_SCREEN_DIALOG_TOKENS as unknown as Record<string, unknown>, [
+  const paths = leafPaths(FULL_SCREEN_DIALOG_TOKENS as Record<string, unknown>, [
     'comp',
     'fullScreenDialog',
   ])
@@ -249,7 +249,7 @@ test('token definitions: the full-screen set is exactly the hub\'s md.comp.full-
 })
 
 test('token definitions: leaf kinds and the hub values (no invented numbers)', () => {
-  const kinds = leafKinds(DIALOG_TOKENS as unknown as Record<string, unknown>, ['comp', 'dialog'])
+  const kinds = leafKinds(DIALOG_TOKENS as Record<string, unknown>, ['comp', 'dialog'])
   // Colors are system-role references; the typography aggregates are
   // derivations over their columns; lengths/opacities are literals.
   expect(kinds['comp.dialog.container.color']).toBe('reference')
@@ -265,7 +265,7 @@ test('token definitions: leaf kinds and the hub values (no invented numbers)', (
   expect(kinds['comp.dialog.scrim.color']).toBe('reference')
   expect(kinds['comp.dialog.scrim.opacity']).toBe('literal')
 
-  const fullKinds = leafKinds(FULL_SCREEN_DIALOG_TOKENS as unknown as Record<string, unknown>, [
+  const fullKinds = leafKinds(FULL_SCREEN_DIALOG_TOKENS as Record<string, unknown>, [
     'comp',
     'fullScreenDialog',
   ])
@@ -463,7 +463,7 @@ test('geometry/data pins: the JSON keeps only the Measurements rows + the record
   ]) {
     expect(key in dialogData).toBe(false)
   }
-  const fs = dialogData.fullScreen as unknown as Record<string, unknown>
+  const fs = dialogData.fullScreen as Record<string, unknown>
   for (const key of ['container', 'header']) expect(key in fs).toBe(false)
   expect(fs.applied).toBe(true)
   expect(String(fs.actionBarBugRows)).toContain('Bug: should not have been created')

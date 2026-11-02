@@ -167,7 +167,7 @@ test('segmented button tokens: the unselected container color row is null (pure 
   // The definition's null default. The defaults' public type is the
   // CONTRACT, so a nested group can also be a whole reference/derive —
   // narrow to the inline defaults we wrote (the card.test precedent).
-  const unselected = SEGMENTED_BUTTON_TOKENS.unselected as unknown as {
+  const unselected = SEGMENTED_BUTTON_TOKENS.unselected as {
     container: { color: string | null }
   }
   expect(unselected.container.color).toBeNull()
@@ -259,7 +259,7 @@ test('label typescale: segments render label-large (14/500) on the real spans', 
 })
 
 test('data: segmented-button.json keeps only the Measurements-table spaces; the hub length rows are tokens', () => {
-  const spacing = segData.container as unknown as {
+  const spacing = segData.container as {
     leadingSpace: number
     trailingSpace: number
     iconLabelSpace: number
@@ -385,7 +385,7 @@ test('token definitions: the spec rows are the override keys', () => {
     expect(paths).not.toContain(path)
   }
   // Values: the hub rows, field-wise.
-  const def = SEGMENTED_BUTTON_TOKENS as unknown as Record<string, any>
+  const def = SEGMENTED_BUTTON_TOKENS as Record<string, any>
   expect(def.container.height).toBe(40)
   expect(def.withIcon.icon.size).toBe(18)
   expect(def.outline.width).toBe(1)

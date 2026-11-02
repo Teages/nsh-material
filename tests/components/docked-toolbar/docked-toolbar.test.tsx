@@ -81,7 +81,7 @@ interface DockedJson {
   exit: { hideDistance: number, durationMs: number }
 }
 
-const DOCKED_MEASUREMENTS = (dkData as unknown as { measurements: DockedJson }).measurements
+const DOCKED_MEASUREMENTS = (dkData as { measurements: DockedJson }).measurements
 
 test('arrangement resolver: start/center/end map to the flexbox main axis', () => {
   expect(dockedToolbarJustifyContent('start')).toBe('flex-start')
@@ -367,7 +367,7 @@ test('data: the docked/non-token measurements stay in the JSON (no hub row dupli
   expect(DOCKED_MEASUREMENTS.fabFallback.width).toBe(56)
   expect(DOCKED_MEASUREMENTS.exit.hideDistance).toBe(64)
   expect(DOCKED_MEASUREMENTS.exit.durationMs).toBe(200)
-  const raw = dkData as unknown as Record<string, unknown>
+  const raw = dkData as Record<string, unknown>
   // The hub geometry lives in the token tree; the JSON carries provenance,
   // measurements, behaviors and retired rows only.
   expect('docked' in raw).toBe(false)
@@ -470,7 +470,7 @@ function relativeLeafPaths(defaults: Record<string, unknown>): string[] {
 test('data pins: every hub row of the five md.comp.toolbar sets is an addressable token', () => {
   // The DEFINITION is pure data — walkable without a mounted app. The values
   // resolve inside a mounted app (probed through the fixture above).
-  const raw = TOOLBAR_TOKENS as unknown as Record<string, Record<string, unknown>>
+  const raw = TOOLBAR_TOKENS as Record<string, Record<string, unknown>>
   expect(relativeLeafPaths(raw.standard).sort()).toEqual([...COLOR_ROWS].sort())
   expect(relativeLeafPaths(raw.vibrant).sort()).toEqual([...COLOR_ROWS].sort())
   expect(relativeLeafPaths(raw.docked).sort()).toEqual([...DOCKED_ROWS].sort())
@@ -534,7 +534,7 @@ test('token definitions: every leaf is a reference/derive/literal, no legacy row
       : value !== null && typeof value === 'object' && 'derive' in value
         ? 'derive'
         : 'literal'
-  const raw = TOOLBAR_TOKENS as unknown as Record<string, Record<string, unknown>>
+  const raw = TOOLBAR_TOKENS as Record<string, Record<string, unknown>>
   // Color rows are role references; the typography aggregate is a derive;
   // geometry/shape/elevation rows are references or literals.
   expect(kind((raw.standard.container as any).color)).toBe('reference')
