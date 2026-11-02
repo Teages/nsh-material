@@ -307,14 +307,30 @@ export function springConfig(
 /** The hub's two easing sets (`md.sys.motion.easing.<set>`). */
 export type EasingToken = keyof typeof sys.motion.easing;
 
-/** A hub easing path: the set's base curve or one of its direction rows. */
+/** One easing set: the base curve plus the two direction rows.
+ *
+ * SOURCE MAPPING: the hub's base path is `md.sys.motion.easing.<set>` itself
+ * (with `.decelerate`/`.accelerate` as its siblings). A token node is either
+ * a callable value or a group of sibling tokens, so it cannot be both; nsh
+ * therefore projects the set as three leaves and carries the hub's base curve
+ * in the LOCAL `easing.<set>.base` value channel. That `base` key is an nsh
+ * adaptation, NOT a hub token path; `bezier(md, "<set>")` is the ergonomic
+ * bridge to the hub spelling. */
+export interface EasingSet {
+  readonly base: readonly number[];
+  readonly decelerate: readonly number[];
+  readonly accelerate: readonly number[];
+}
+
+/** A hub easing path: the set's base curve (`standard`) or one of its
+ * direction rows (`standard.decelerate`). The canonical token path of the
+ * base curve is `standard.base`; the set name is the helper spelling. */
 export type EasingPath = EasingToken | `${EasingToken}.decelerate` | `${EasingToken}.accelerate`;
 
 /** One easing path's curve from the design data. */
 function easingCurve(name: EasingPath): readonly number[] {
-  const [set, part] = name.split(".") as [EasingToken, "decelerate" | "accelerate" | undefined];
-  const row = sys.motion.easing[set];
-  return part === undefined ? row.base : row[part];
+  const [set, part] = name.split(".") as [EasingToken, keyof EasingSet | undefined];
+  return sys.motion.easing[set][part ?? "base"];
 }
 
 /** The style-engine type of a CSS timing function. */
@@ -326,14 +342,37 @@ export function bezier(name: EasingPath): TimingFunction {
   return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})` as TimingFunction;
 }
 
-/** An easing path as a CSS `cubic-bezier()` string in the reading scope. */
+/** An easing path as a CSS `cubic-bezier()` string in the reading scope.
+ *
+ * The set-name spelling reads the LOCAL base channel (`easing.<set>.base`,
+ * the nsh projection of the hub's `<set>` base); `.decelerate`/`.accelerate`
+ * are the hub's direction rows. Note that the hub's EMPHASIZED base is not
+ * one CSS bezier (it is a two-segment path); the local base row is the
+ * STANDARD curve as the documented fallback (sys.json
+ * `motion.emphasizedEasing`, which cites the hub's "use standard as fallback"
+ * direction), NOT a claim that emphasized is exactly that curve. The
+ * decelerate/accelerate rows are real single beziers in both sets. */
 export function bezierFrom(md: BaseTheme, name: EasingPath): TimingFunction {
-  const [set, part] = name.split(".") as [EasingToken, "decelerate" | "accelerate" | undefined];
+  const [set, part] = name.split(".") as [EasingToken, keyof EasingSet | undefined];
   const row = md.sys.motion.easing[set];
-  const node = part === "decelerate" ? row.decelerate : part === "accelerate" ? row.accelerate : row;
-  const curve = (node as () => readonly number[])();
+  const curve = row[part ?? "base"]();
   const [x1, y1, x2, y2] = curve;
   return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})` as TimingFunction;
+}
+
+/** The easing curve of the READING scope as nsh's native `Easing` value (the
+ * array form `Animated.timing` / `keyframes` take). [[bezierFrom]] is the CSS
+ * string projection of the same token for view transitions; both read the
+ * same node, so a `sys.motion.easing.<set>.<curve>` override reaches whichever
+ * channel the animation uses. */
+export function easingFrom(md: BaseTheme, name: EasingPath): import("nsh").Easing {
+  const [set, part] = name.split(".") as [EasingToken, keyof EasingSet | undefined];
+  const curve = md.sys.motion.easing[set][part ?? "base"]();
+  // The token carries four control points; nsh's tuple form is the same four
+  // numbers. The explicit tuple (not a cast) keeps the readonly token value
+  // from being handed to a mutable parameter by accident.
+  const tuple: [number, number, number, number] = [curve[0], curve[1], curve[2], curve[3]];
+  return tuple;
 }
 
 /** Duration token names (sys.json motion.duration keys). */

@@ -164,7 +164,23 @@ and overridable through `MaterialThemeProvider`'s `overrides.sys.*`:
 `md.sys.state.hover.stateLayerOpacity()` (0.08),
 `md.sys.motion.spring.fast.spatial()` (the token's damping
 FRACTION, 0.6 — `springConfig()` converts it to nsh's damping coefficient),
-`md.sys.motion.easing.*()`, `md.sys.motion.duration.short1()`.
+`md.sys.motion.easing.standard.decelerate()` (the hub's direction rows; the
+hub base curve lives in the LOCAL `easing.<set>.base` channel because a node
+cannot be both a callable curve and a group — `bezier`/`easingFrom` read it),
+`md.sys.motion.duration.short1()`.
+
+**Easing sets are groups of three typed curves.** The hub's base path
+(`md.sys.motion.easing.standard`) and its `.decelerate`/`.accelerate` siblings
+cannot be one callable-array node without breaking sibling inheritance, so the
+set is published as `easing.<set>.{base,decelerate,accelerate}`; `base` is the
+LOCAL value channel for the hub's base curve (an adaptation, not a hub token
+path). The override type is the same group, so `overrides.sys.motion.easing.
+standard.decelerate = […​]` type-checks and leaves the other rows inheriting.
+`bezier(md, "<set>")`/`easingFrom(md, "<set>")` read the base channel;
+`bezierFrom` is the CSS-string projection, `easingFrom` the native array for
+`Animated.timing`/`keyframes`. The hub's emphasized base is not one CSS bezier
+(two-segment path): its `base` row is the STANDARD curve as the documented
+fallback, not a claim of an exact emphasized bezier.
 
 **Motion has ONE source and one scope path.** `tokens/sys.json`
 §`motion.spring` carries the pinned androidx tables (ExpressiveMotionTokens.kt

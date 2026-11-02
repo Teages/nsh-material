@@ -228,10 +228,17 @@ describe("MaterialTheme sys foundations", () => {
     expect(md.sys.motion.spring.fast.spatial().stiffness).toBe(800);
     expect(md.sys.motion.spring.fast.spatial().damping).toBe(0.6);
     expect(md.sys.motion.spring.standard.fast.spatial().stiffness).toBe(1400);
-    expect(md.sys.motion.easing.standard()).toEqual([0.2, 0, 0, 1]);
+    // The set is a GROUP: the LOCAL `base` value channel maps the hub's base
+    // curve, and the two direction rows are its hub siblings.
+    expect(md.sys.motion.easing.standard.base()).toEqual([0.2, 0, 0, 1]);
     expect(md.sys.motion.easing.standard.decelerate()).toEqual([0, 0, 0, 1]);
     expect(md.sys.motion.easing.emphasized.decelerate()).toEqual([0.05, 0.7, 0.1, 1]);
     expect(md.sys.motion.easing.emphasized.accelerate()).toEqual([0.3, 0, 0.8, 0.15]);
+    // The emphasized base is the documented standard fallback (the hub's
+    // emphasized easing is a two-segment path, not one CSS bezier).
+    expect(md.sys.motion.easing.emphasized.base()).toEqual(
+      md.sys.motion.easing.standard.base(),
+    );
     expect(md.sys.motion.duration.short1()).toBe(50);
     expect(md.sys.motion.duration.extraLong4()).toBe(1000);
     // The paths are the override addresses, not display names.
@@ -414,7 +421,14 @@ describe("MaterialTheme sys foundations", () => {
               fast: { spatial: { stiffness: 900 } },
               standard: { fast: { spatial: { stiffness: 2000 } } },
             },
-            easing: { standard: [0.1, 0.2, 0.3, 0.4] },
+            // LOCAL base channel + the hub's decelerate sibling: a partial
+            // set leaves the unassigned accelerate row inheriting.
+            easing: {
+              standard: {
+                base: [0.1, 0.2, 0.3, 0.4],
+                decelerate: [0.4, 0.5, 0.6, 0.7],
+              },
+            },
             duration: { short2: 111 },
           },
         },
@@ -429,6 +443,55 @@ describe("MaterialTheme sys foundations", () => {
     expect(springFrom(scoped, "defaultSpatial", "standard").stiffness).toBe(700);
     expect(durationFrom(scoped, "short2")).toBe(111);
     expect(bezierFrom(scoped, "standard")).toBe("cubic-bezier(0.1, 0.2, 0.3, 0.4)");
+    expect(bezierFrom(scoped, "standard.decelerate")).toBe("cubic-bezier(0.4, 0.5, 0.6, 0.7)");
+    // Sibling inheritance: assigning base+decelerate did not wipe accelerate.
+    expect(bezierFrom(scoped, "standard.accelerate")).toBe("cubic-bezier(0.3, 0, 1, 1)");
+    expect(scoped.sys.motion.easing.standard()).toEqual({
+      base: [0.1, 0.2, 0.3, 0.4],
+      decelerate: [0.4, 0.5, 0.6, 0.7],
+      accelerate: [0.3, 0, 1, 1],
+    });
+    // The unassigned set still reads the design data.
+    expect(bezierFrom(scoped, "emphasized.decelerate")).toBe(
+      "cubic-bezier(0.05, 0.7, 0.1, 1)",
+    );
+    // A partial set with ONLY a sibling row keeps the base inheriting.
+    const siblingOnly = baseThemeFor(
+      overrideScope({
+        sys: { motion: { easing: { standard: { accelerate: [0, 1, 0, 1] } } } },
+      }),
+    );
+    expect(bezierFrom(siblingOnly, "standard")).toBe("cubic-bezier(0.2, 0, 0, 1)");
+    expect(bezierFrom(siblingOnly, "standard.accelerate")).toBe("cubic-bezier(0, 1, 0, 1)");
+    expect(bezierFrom(siblingOnly, "standard.decelerate")).toBe("cubic-bezier(0, 0, 0, 1)");
+  });
+
+  test("a scoped easing override drives a real transition on the same mount", async () => {
+    const app = await open("../../playground/fixtures/easing-override.tsx", { clock: {} });
+    // The base state is the design data's standard decelerate curve.
+    expect(app.texts()).toContain("bezier cubic-bezier(0, 0, 0, 1)");
+
+    // Run the REAL native timing transition with the scoped curve.
+    await app.press("text:run");
+    await app.clock.runFor(320);
+    await app.waitUntil(() => !app.texts().includes("sample running"));
+    const fast = app.texts().find((text) => text.startsWith("sample "))!;
+
+    // Change the override on the SAME mounted provider, then run again: the
+    // helper is read at animation setup, so the second run must use the new
+    // curve. (A value frozen at mount would sample the same point.)
+    await app.press("text:slow curve");
+    await app.waitUntil(() =>
+      app.texts().includes("bezier cubic-bezier(0.3, 0, 1, 1)"),
+    );
+    await app.press("text:run");
+    await app.clock.runFor(320);
+    await app.waitUntil(() => !app.texts().includes("sample running"));
+    const slow = app.texts().find((text) => text.startsWith("sample "))!;
+
+    expect(slow).not.toBe(fast);
+    // cubic-bezier(0,0,0,1) is ahead of cubic-bezier(0.3,0,1,1) at 25%.
+    expect(Number(fast.split(" ")[1])).toBeGreaterThan(Number(slow.split(" ")[1]));
   });
 
   test("state-layer opacities read the scope, not the static table", () => {

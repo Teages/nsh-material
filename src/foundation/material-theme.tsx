@@ -47,6 +47,7 @@ import {
 import type {
   CornerToken,
   DurationToken,
+  EasingSet,
   EasingToken,
   ElevationLevel,
   RoleName,
@@ -137,9 +138,12 @@ export interface BaseTheme {
      * (GM3 default) scheme. The androidx MotionScheme axis is a code-level
      * choice, not a hub token path, so the alternate standard scheme is the
      * library extension `md.sys.motion.spring.standard.<speed>.<kind>`.
-     * Easing follows the hub's dotted groups (`easing.standard`,
-     * `easing.standard.decelerate`, `easing.emphasized.accelerate`);
-     * durations keep their token names (`short1`). */
+     * Easing follows the hub's dotted groups (`easing.standard.decelerate`,
+     * `easing.emphasized.accelerate`); the hub's base curve (`easing.standard`)
+     * is the LOCAL `easing.standard.base` value channel (see EasingSet), since
+     * a node cannot be both a callable curve and a group. `bezier(md,
+     * "standard")` reads that channel. Durations keep their token names
+     * (`short1`). */
     readonly motion: {
       readonly spring: TokenNode<{
         readonly fast: SpringRow;
@@ -176,11 +180,11 @@ export interface ElevationRow {
   readonly boxShadow: string | null;
 }
 
-/** One easing set node: the base curve plus its decelerate/accelerate rows. */
-export type EasingCurveNode = TokenNode<readonly number[]> & {
-  readonly decelerate: TokenNode<readonly number[]>;
-  readonly accelerate: TokenNode<readonly number[]>;
-};
+/** One easing set node: the LOCAL base value channel plus the hub's
+ * decelerate/accelerate rows. The set is a GROUP so each curve is an
+ * independently typed/overridable leaf; `base` maps the hub's base path (an
+ * nsh adaptation, see [[EasingSet]] in ./theme). */
+export type EasingCurveNode = TokenNode<EasingSet>;
 
 /** The androidx motion-scheme axis (`expressive` is the M3 default). */
 export type MotionSchemeName = "expressive" | "standard";
@@ -204,6 +208,8 @@ const STATE_GROUP_KEYS = [...STATE_KEYS, "focusIndicator"] as const;
 const FOCUS_INDICATOR_KEYS = ["thickness", "outerOffset"] as const;
 const TYPESCALE_FIELDS = sys.type.typescaleFields as readonly (keyof TypescaleRow)[];
 const MOTION_KEYS = ["spring", "easing", "duration"] as const;
+const EASING_TOKENS = ["standard", "emphasized"] as const;
+const EASING_CURVE_KEYS = ["base", "decelerate", "accelerate"] as const satisfies readonly (keyof EasingSet)[];
 const SPRING_SPEEDS = ["fast", "default", "slow"] as const;
 const SPRING_KINDS = ["spatial", "effects"] as const;
 const TYPEFACE_KEYS = ["brand", "plain"] as const;
@@ -401,12 +407,16 @@ function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
         if (a === undefined) return { kind: "group", keys: MOTION_KEYS };
         if (!(MOTION_KEYS as readonly string[]).includes(a)) return undefined;
         if (a === "easing") {
-          if (b === undefined) return { kind: "group", keys: ["standard", "emphasized"] };
-          if (b !== "standard" && b !== "emphasized") return undefined;
-          const set = sys.motion.easing[b];
-          if (c === undefined) return { kind: "value", value: set.base };
-          if (c === "decelerate" || c === "accelerate") return { kind: "value", value: set[c] };
-          return undefined;
+          if (b === undefined) return { kind: "group", keys: EASING_TOKENS };
+          if (!(EASING_TOKENS as readonly string[]).includes(b)) return undefined;
+          const set = sys.motion.easing[b as EasingToken];
+          // The set is a GROUP of three curves (see EasingSet): the LOCAL
+          // `base` value channel maps the hub's `<set>` base path, and the two
+          // direction rows are the hub's siblings.
+          if (c === undefined) return { kind: "group", keys: EASING_CURVE_KEYS };
+          if (!(EASING_CURVE_KEYS as readonly string[]).includes(c)) return undefined;
+          if (path.length > 4) return undefined;
+          return { kind: "value", value: set[c as keyof EasingSet] };
         }
         if (a === "duration") return dataAt(sys.motion, path.slice(1));
         // Canonical spring path: hub `md.sys.motion.spring.<speed>.<kind>`
@@ -496,8 +506,8 @@ function themeFor(node: ThemeScopeNode | null): BaseTheme {
       motion: {
         spring: at(sysNs, ["motion", "spring"]),
         easing: {
-          standard: at(sysNs, ["motion", "easing", "standard"]) as unknown as EasingCurveNode,
-          emphasized: at(sysNs, ["motion", "easing", "emphasized"]) as unknown as EasingCurveNode,
+          standard: at<EasingSet>(sysNs, ["motion", "easing", "standard"]),
+          emphasized: at<EasingSet>(sysNs, ["motion", "easing", "emphasized"]),
         },
         duration: at(sysNs, ["motion", "duration"]),
       },

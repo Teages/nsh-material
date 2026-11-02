@@ -30,6 +30,7 @@ import type { SpacingToken } from "./spacing";
 import type {
   CornerToken,
   DurationToken,
+  EasingSet,
   EasingToken,
   ElevationLevel,
   RoleName,
@@ -99,7 +100,9 @@ export interface ThemeOverrides {
       spring?: Partial<Record<SpringSpeed, SpringRowOverrides>> & {
         standard?: Partial<Record<SpringSpeed, SpringRowOverrides>>;
       };
-      easing?: Partial<Record<EasingToken, readonly number[]>>;
+      /** `md.sys.motion.easing.<set>.<curve>` — each curve is one
+       * cubic-bezier array; a partial set leaves the other rows inheriting. */
+      easing?: Partial<Record<EasingToken, Partial<Record<keyof EasingSet, readonly number[]>>>>;
       duration?: Partial<Record<DurationToken, number>>;
     };
   };
