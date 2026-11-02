@@ -334,3 +334,32 @@ test("token definitions: the hub namespace comp.sheet.side with every published 
   expect(leafKinds["comp.sheet.side.docked.container.width"]).toBe("literal");
   expect(leafKinds["comp.sheet.side.docked.focus.indicator.thickness"]).toBe("reference");
 });
+
+/* ─── the docked action rows are CONSUMED (not just transcribed) ─── */
+
+/* The sheet's actions are the library's text Button (one renderer); the docked
+ * set's own `action.<state>.*` rows now feed it through ONE nested theme scope
+ * around the action row (src/components/button/action-theme.ts). The hub's
+ * docked set publishes NO rest label row, so the rest color stays the Button's
+ * text-variant primary and only the interaction rows are the sheet's. The
+ * fixture overrides those host rows: a missing projection keeps primary on
+ * hover. */
+test("the docked action rows repaint the REAL text Button per state (rest stays the Button's)", async () => {
+  const app = await open("../../../playground/fixtures/action-theme.tsx", { platform: "macos", clock: {} });
+  await app.press("id:at-sheet-open");
+  await app.waitFor("id:at-sheet");
+  const label = () => app.spanStyle("id:at-sheet-action-0 >> text:Reset");
+  // No rest row in this set → the Button's own text-variant color (primary).
+  expect(label().color).toBe("#6750a4ff");
+  // HOVER takes docked.action.hover.labelText.color.
+  await app.hover("id:at-sheet-action-0");
+  await app.wait(100);
+  expect(label().color).toBe("#ff0000ff");
+  // The projection is LIVE (the host row is read in a JSX expression).
+  await app.hover("id:at-sheet-action-1");
+  await app.press("id:at-flip");
+  await app.wait(100);
+  await app.hover("id:at-sheet-action-0");
+  await app.wait(100);
+  expect(label().color).toBe("#ff00ffff");
+});

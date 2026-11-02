@@ -25,7 +25,7 @@
 
 import { expect, open, test } from "nsh/test";
 
-import { iconButtonColors } from "../../../src/components/button/index";
+import { iconButtonColors, textActionThemeOverrides } from "../../../src/components/button/index";
 import {
   BUTTON_SIZE_TOKENS,
   BUTTON_TOKENS,
@@ -731,4 +731,59 @@ test("theme override: the icon-button per-state icon rows reach the resolver the
   await app.keyboard.press("tab");
   await app.wait(100);
   expect(probe("ib-state-focused")).toBe("#00ff00ff");
+});
+
+/* ─── the host-action projection (host families' action.* rows) ─── */
+
+/* The dialog / full-screen header / side-sheet sets publish their own action
+ * rows while hosting the text Button. `textActionThemeOverrides` turns those
+ * resolved rows into the nested scope's `comp.button.*` assignments; the host
+ * suites prove the behavior on the REAL label spans, this pins the OBJECT
+ * (including the rows a headless run cannot freeze mid-press). */
+test("textActionThemeOverrides: the host rows land on the Button's text variant (all four state rows + the size row)", () => {
+  const type = { fontSize: 21, lineHeight: 26, fontWeight: "700" as const, letterSpacing: 0.5 };
+  const rows = {
+    label: { color: "#010203", type },
+    hover: { labelText: { color: "#111111" }, stateLayer: { color: "#aaaaaa", opacity: 0.5 } },
+    focus: { labelText: { color: "#222222" }, stateLayer: { color: "#bbbbbb", opacity: 0.6 } },
+    pressed: { labelText: { color: "#333333" }, stateLayer: { color: "#cccccc", opacity: 0.7 } },
+  };
+  expect(textActionThemeOverrides(rows, { size: "sm" })).toEqual({
+    comp: {
+      button: {
+        text: {
+          // The REST label row (only the families that publish one pass it).
+          labelText: { color: "#010203" },
+          hovered: {
+            labelText: { color: "#111111" },
+            stateLayer: { color: "#aaaaaa", opacity: 0.5 },
+          },
+          focused: {
+            labelText: { color: "#222222" },
+            stateLayer: { color: "#bbbbbb", opacity: 0.6 },
+          },
+          pressed: {
+            labelText: { color: "#333333" },
+            stateLayer: { color: "#cccccc", opacity: 0.7 },
+          },
+        },
+        // The Button paints its label from its SIZE row, so the host's
+        // typography aggregate is projected there — "sm" → the spec's "small".
+        small: { labelText: type },
+      },
+    },
+  });
+  // A set with no rest row (the side sheet's docked set): the Button's own
+  // text-variant color/typography stay, and no size row is assigned.
+  const noRest = textActionThemeOverrides({
+    hover: rows.hover,
+    focus: rows.focus,
+    pressed: rows.pressed,
+  });
+  expect(Object.keys(noRest.comp!.button as object)).toEqual(["text"]);
+  expect(Object.keys((noRest.comp!.button as { text: object }).text)).not.toContain("labelText");
+  // The size prop decides WHICH spec row the typography lands on.
+  const medium = textActionThemeOverrides(rows, { size: "md" });
+  expect(Object.keys(medium.comp!.button as object)).toContain("medium");
+  expect(Object.keys(medium.comp!.button as object)).not.toContain("small");
 });

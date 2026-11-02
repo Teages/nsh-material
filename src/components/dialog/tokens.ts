@@ -78,14 +78,21 @@
  *   headline-small / body-medium / label-large. androidx agrees on every row
  *   (`HeadlineColor`, `SupportingTextColor`, `IconColor`,
  *   `ActionLabelTextColor` + the matching Font rows), with one note: androidx
- *   remarks that the hosted TextButtons use their OWN variant content color;
- *   the actions here are `Button variant="text"` (see `./index.tsx`), whose
- *   own token set is primary — the dialog's action rows are therefore
- *   transcribed, not re-applied (see "Unconsumed rows").
+ *   remarks that the hosted TextButtons use their OWN variant content color.
+ *   The actions here ARE `Button variant="text"` (see `./index.tsx`) — one
+ *   renderer, no second button — and the action row hands that renderer the
+ *   dialog's own rows: ONE nested `MaterialThemeProvider` around the actions
+ *   assigns `comp.button.text.*` (rest + the three interaction rows) and
+ *   `comp.button.small.labelText` (the action typography) from
+ *   `action.labelText.*` / `action.<state>.*`
+ *   (../button/action-theme.ts). The labels are therefore the DIALOG's rows,
+ *   consumed through the Button's normal state machine, and an app override of
+ *   either layer reaches the real Text.
  * - **action interaction rows**: hover/focus/pressed each carry
  *   `label-text.color` = primary and `state-layer.{color,opacity}` = primary
  *   at the matching `md.sys.state.<state>.state-layer-opacity`. The label
- *   stays primary in every state. Carried by the text Buttons' own machinery.
+ *   stays primary in every state. CONSUMED through that same projection: the
+ *   Button chooses the state, the dialog's row supplies the values.
  * - **divider**: the nested `with-divider.divider.color` rows name `outline`
  *   (basic) / `surfaceVariant` (full screen) and are annotated "Depcrecating
  *   all divider tokens nested across components. Please use the standalone
@@ -121,11 +128,14 @@
  * These leaves exist on the resolver/override surface but no nsh channel reads
  * them in this renderer:
  *
- *   dialogue action.labelText.*                    the text Buttons own their label
- *   dialog action.<state>.*                        the text Buttons own ink/label states
- *   fullScreenDialog header.action.labelText.*      the header Button owns its label
- *   fullScreenDialog header.action.<state>.*        the header Button owns its states
  *   fullScreenDialog header.onScroll.container.*   no scroll signal in the API
+ *
+ * The action groups LEFT this list when the host-action projection landed:
+ * `dialog.action.*` and `fullScreenDialog.header.action.labelText.*` /
+ * `header.action.<state>.*` are read into the nested scope the hosted text
+ * Buttons resolve in (../button/action-theme.ts), so their label colors, state
+ * layers and typography reach the real labels. Disabled action colors are
+ * deliberately NOT projected — neither set publishes an action disabled row.
  *
  * Everything else is read where its channel lives: `container.color` on the
  * card/surface View `backgroundColor`, `container.elevation` on its
@@ -192,7 +202,9 @@ export interface DialogTypeRowTokenContract {
 }
 
 /** One action interaction row: the hub's `label-text.color` plus the two
- * `state-layer.*` leaves. Unconsumed — the hosted Buttons own their states. */
+ * `state-layer.*` leaves. CONSUMED through the action-row projection
+ * (../button/action-theme.ts): the hosted text Button selects the state, these
+ * rows supply its values. */
 export interface DialogActionStateTokenContract {
   readonly labelText: { readonly color: StaticColor };
   readonly stateLayer: { readonly color: StaticColor; readonly opacity: number };
@@ -332,7 +344,8 @@ const FULL_SCREEN_ACTION_LABEL_COLUMNS = (comp: ComponentTokenNode) =>
     .labelText;
 
 /** One action interaction row (`action.<state>.*`): primary label + primary
- * state layer at the sys state opacity, all transcribed-not-applied. */
+ * state layer at the sys state opacity — the values the action-row projection
+ * feeds the hosted text Button. */
 function actionState(
   kind: "hover" | "focus" | "pressed",
 ): ComponentDefaults<DialogActionStateTokenContract> {

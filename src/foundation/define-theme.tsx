@@ -68,12 +68,33 @@ export type OverrideTree<T> = T extends readonly unknown[]
       ? { readonly [K in keyof T]?: OverrideTree<T[K]> }
       : T;
 
+/** One override path, nested by its SEGMENTS: a registration key that is itself
+ * a nested namespace (`"sheet.side"` — the hub's `md.comp.sheet.side.*`, the
+ * shape a family's `useCompTokens` name uses) must be written nested
+ * (`{ sheet: { side: … } }`), because the scope resolves overrides by walking
+ * the object path (./theme-scope `pathValue`), never by splitting a dotted
+ * KEY. Typing it the other way let a well-typed dotted assignment paint
+ * nothing. */
+type NestedOverride<Name extends string, V> = Name extends `${infer Head}.${infer Rest}`
+  ? { readonly [K in Head]?: NestedOverride<Rest, V> }
+  : { readonly [K in Name]?: V };
+
+/** The union of the registered names' override trees as ONE object (each
+ * component's entry may be absent). */
+type UnionToIntersection<U> = (U extends unknown ? (k: U) => void : never) extends (
+  k: infer I
+) => void
+  ? I
+  : never;
+
 /** The `comp` half of an app theme's overrides: only REGISTERED components, and
  * only fields their defaults declare (a wrong key or a wrong value type is a
  * compile error, not a silently ignored assignment). */
-export type ComponentOverrides<C> = {
-  readonly [K in keyof C]?: OverrideTree<ResolvedDefault<C[K]>>;
-};
+export type ComponentOverrides<C> = UnionToIntersection<
+  {
+    readonly [K in keyof C & string]: NestedOverride<K, OverrideTree<ResolvedDefault<C[K]>>>;
+  }[keyof C & string]
+>;
 
 /** The standard overrides plus the typed `comp` layer. */
 export type AppThemeOverrides<C> = Omit<ThemeOverrides, "comp"> & {

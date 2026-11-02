@@ -89,6 +89,7 @@ import buttonData from "./tokens.json";
 
 export * from "./tokens";
 export * from "./icon-button-tokens";
+export * from "./action-theme";
 
 export type ButtonVariant = "filled" | "tonal" | "outlined" | "text" | "elevated";
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl";

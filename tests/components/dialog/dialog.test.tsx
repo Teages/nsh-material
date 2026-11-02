@@ -500,3 +500,75 @@ test("full-screen behavior: close icon, divider, save action and Escape", async 
   await app.waitFor("id:fx", { state: "gone" });
   expect(app.texts()).toContain("full-open|full-save|full-open|full-dismiss|full-open|full-dismiss");
 });
+
+/* ─── the host action rows are CONSUMED (not just transcribed) ─── */
+
+/* The actions are the library's text Button — one renderer, no new prop — but
+ * the dialog's own `action.*` set now feeds it: the action row wraps the hosted
+ * Buttons in ONE nested theme scope whose `comp.button.*` rows ARE the dialog's
+ * resolved rows (src/components/button/action-theme.ts). The fixture
+ * (`playground/fixtures/action-theme.tsx`) overrides those host rows with
+ * unmistakable values, so a missing projection shows the Button's own primary
+ * instead. */
+test("the dialog's action rows repaint the REAL text Button (rest + typography + hover/focus)", async () => {
+  const app = await open("../../../playground/fixtures/action-theme.tsx", { platform: "macos", clock: {} });
+  await app.press("id:at-open");
+  await app.waitFor("id:at");
+  const label = () => app.spanStyle("id:at-confirm >> text:Save");
+  // REST label color + the TYPOGRAPHY aggregate: the dialog publishes both, and
+  // the hosted Button paints its label from its own size row, so the projection
+  // has to carry the dialog's `action.labelText.*` there (21/700 in the
+  // fixture, against the button's label-large 14/500).
+  expect(label().color).toBe("#102030ff");
+  expect(label().fontSize).toBe(21);
+  expect(label().fontWeight).toBe(700);
+  // HOVER takes `action.hover.labelText.color` through the Button's own hover
+  // machinery (the row moved, the state machine did not).
+  await app.hover("id:at-confirm");
+  await app.wait(100);
+  expect(label().color).toBe("#ff0000ff");
+  // FOCUS takes `action.focus.labelText.color`. Tab order: the three page
+  // buttons, then the dialog's dismiss, then the confirm.
+  await app.hover("id:at-open");
+  let focused = false;
+  for (let i = 0; i < 8 && !focused; i++) {
+    await app.keyboard.press("tab");
+    await app.wait(80);
+    focused = label().color === "#00ff00ff";
+  }
+  expect(focused).toBe(true);
+  // PRESSED has no stable headless span moment (down+up is atomic): the
+  // projection OBJECT it would paint is pinned field-wise in the Button
+  // suite's helper test (the button-state suite's precedent).
+  await app.press("id:at-dismiss");
+});
+
+test("the host action override is LIVE: a host-token flip reaches the mounted Button", async () => {
+  const app = await open("../../../playground/fixtures/action-theme.tsx", { platform: "macos", clock: {} });
+  await app.press("id:at-open");
+  await app.waitFor("id:at");
+  const label = () => app.spanStyle("id:at-confirm >> text:Save");
+  expect(label().color).toBe("#102030ff");
+  // Flip the app's override while the dialog is mounted: the host row is read
+  // in a JSX expression and mirrored into the nested scope, so the SAME Button
+  // re-resolves (a body-level capture would keep the first set).
+  await app.press("id:at-flip");
+  await app.wait(100);
+  expect(label().color).toBe("#304050ff");
+  await app.hover("id:at-confirm");
+  await app.wait(100);
+  expect(label().color).toBe("#ff00ffff");
+});
+
+test("the full-screen header action projects its own header.action rows", async () => {
+  const app = await open("../../../playground/fixtures/action-theme.tsx", { platform: "macos", clock: {} });
+  await app.press("id:at-full-open");
+  await app.waitFor("id:at-full");
+  const label = () => app.spanStyle("id:at-full-confirm >> text:Done");
+  // md.comp.full-screen-dialog.header.action.* (its OWN set — the basic card's
+  // override is a different address and must not leak here).
+  expect(label().color).toBe("#556677ff");
+  await app.hover("id:at-full-confirm");
+  await app.wait(100);
+  expect(label().color).toBe("#ff8800ff");
+});

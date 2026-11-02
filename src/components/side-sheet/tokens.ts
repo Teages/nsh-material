@@ -96,11 +96,18 @@
  *
  * These leaves exist on the resolver/override surface but no nsh channel reads
  * them in this renderer; they are listed here so the gap is explicit rather
- * than papered over:
+ * than papered over (the action group LEFT this list — see the note after the
+ * table):
  *
- *   docked.action.<hover|focus|pressed>.* the Buttons own ink/label states
  *   docked.focus.indicator.*              no sheet-owned focusable element
  *   detached.container.shape              no detached configuration
+ *
+ * The ACTION group left that list when the host-action projection landed:
+ * `docked.action.<state>.{labelText.color,stateLayer.*}` is projected into the
+ * nested scope the hosted text Buttons resolve in
+ * (../button/action-theme.ts), so the Button's own hover/focus/press machinery
+ * paints the sheet's values (the set publishes no rest label row, so rest stays
+ * the Button's text-variant color).
  *
  * Everything else is read by the renderer: `docked.{standard,modal}.container.color`
  * and `docked.headline.color`/`docked.headline.type` on the dock/Text
@@ -115,9 +122,10 @@
  * container colors, the headline color and the scrim color are
  * `AnimatedColor`: every consumer is an animatable View `backgroundColor` (the
  * dock, the scrim) or a Text `color`. The header icon color, the action rows
- * and the divider/focus rows are `StaticColor` (the Icon paints through its
- * Canvas; the remaining rows have no applied consumer, so they stay plain
- * strings on the resolver/probe surface).
+ * and the divider/focus rows are `StaticColor`: the Icon paints through its
+ * Canvas, and the action rows feed the text Button's `comp.button.*` values
+ * (plain strings — Button's own content colors are `StaticColor`), while the
+ * remaining rows stay plain strings on the resolver/probe surface.
  */
 
 import type { TextStyle, ViewStyle } from "nsh";
@@ -160,7 +168,8 @@ export interface SideSheetHeadlineTokenContract {
 }
 
 /** One action interaction row: the hub's `label-text.color` plus the two
- * `state-layer.*` leaves (transcribed-not-applied; the Buttons own them). */
+ * `state-layer.*` leaves. CONSUMED: the action row projects them into the
+ * hosted text Button's nested scope (../button/action-theme.ts). */
 export interface SideSheetActionStateContract {
   readonly labelText: { readonly color: StaticColor };
   readonly stateLayer: { readonly color: StaticColor; readonly opacity: number };
@@ -201,7 +210,9 @@ export interface SideSheetTokenContract {
     readonly headline: SideSheetHeadlineTokenContract;
     /** Consumed by the opt-in `divider` prop (the action-row separator). */
     readonly divider: { readonly color: StaticColor };
-    /** Transcribed-not-applied: the hosted Buttons own the ink/label states. */
+    /** CONSUMED through the action-row projection (../button/action-theme.ts):
+     * the hosted text Button chooses the state, these rows supply its values.
+     * No rest row exists in the hub set, so nothing is projected at rest. */
     readonly action: {
       readonly hover: SideSheetActionStateContract;
       readonly focus: SideSheetActionStateContract;
@@ -325,8 +336,9 @@ export const SIDE_SHEET_TOKENS: ComponentDefaults<SideSheetTokenContract> = {
     // `divider` prop (the hub's conditional separator above the actions).
     divider: { color: colorRef("outline") },
     // docked.action.<state>.{label-text.color,state-layer.color,state-layer.opacity}
-    // = primary + the sys state opacities. Unconsumed: the Button text variant
-    // hosts the actions and owns its own ink/label-state tokens.
+    // = primary + the sys state opacities. CONSUMED by the action row's nested
+    // scope (../button/action-theme.ts): the hosted text Button paints these
+    // rows through its own hover/focus/press machinery.
     action: {
       hover: actionState("hover"),
       focus: actionState("focus"),

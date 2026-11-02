@@ -22,9 +22,13 @@
  *   published as the `docked.modal.scrim.{color,opacity}` extension.
  * - The deprecated docked.container.color and surface-tint rows are
  *   transcribed-not-applied (JSON deprecated).
+ * - The action row's own `docked.action.<hover|focus|pressed>.*` rows are
+ *   CONSUMED: the actions stay the library's text Buttons (one renderer), and
+ *   the row mounts one nested theme scope whose `comp.button.text.<state>.*`
+ *   values ARE these rows (../button/action-theme.ts), so the Button's state
+ *   machine paints the sheet's values. The set has no rest label row, so the
+ *   rest color/typography stay the Button's own.
  * - Transcribed-not-applied (see ./tokens.ts "Unconsumed rows"):
- *   `docked.action.<hover|focus|pressed>.*` (the Button text variant hosts
- *   the actions and owns its ink/label states),
  *   `docked.focus.indicator.*` (the sheet owns no focusable stop — the
  *   close IconButton and the action Buttons draw their own focus styles),
  *   and `detached.container.shape` (no detached configuration in the API).
@@ -73,8 +77,9 @@
 import type { JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, Scroll, Text, View } from "nsh";
 
-import { Button, IconButton } from "../button";
+import { Button, IconButton, textActionThemeOverrides } from "../button";
 import { useCompTokens } from "../../foundation/component-tokens";
+import { MaterialThemeProvider } from "../../foundation/material-theme";
 import { Icon, type IconName } from "../../foundation/icon";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { SIDE_SHEET_DEFAULT_WIDTH, SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS } from "./tokens";
@@ -329,28 +334,61 @@ function SideSheetContent(props: SideSheetProps) {
         />
       ) : null}
       {props.actions && props.actions.length > 0 ? (
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            columnGap: D.action.gap,
-            paddingLeft: D.padding.horizontal,
-            paddingRight: D.padding.horizontal,
-            paddingTop: D.padding.actionsTop,
-            paddingBottom: D.padding.actionsBottom,
-          }}
+        // The docked set's OWN action rows
+        // (md.comp.sheet.side.docked.action.<state>.*) projected into the
+        // nested scope the hosted text Buttons resolve in — the dialog's
+        // mechanism (../button/action-theme.ts). The hub publishes no REST
+        // label row for this set, so `label` is omitted: the Button's text
+        // variant color stays at rest, and only the interaction rows (label
+        // color + state-layer color/opacity) are the sheet's.
+        <MaterialThemeProvider
+          overrides={textActionThemeOverrides({
+            hover: {
+              labelText: { color: tokens.docked.action.hover.labelText.color() },
+              stateLayer: {
+                color: tokens.docked.action.hover.stateLayer.color(),
+                opacity: tokens.docked.action.hover.stateLayer.opacity(),
+              },
+            },
+            focus: {
+              labelText: { color: tokens.docked.action.focus.labelText.color() },
+              stateLayer: {
+                color: tokens.docked.action.focus.stateLayer.color(),
+                opacity: tokens.docked.action.focus.stateLayer.opacity(),
+              },
+            },
+            pressed: {
+              labelText: { color: tokens.docked.action.pressed.labelText.color() },
+              stateLayer: {
+                color: tokens.docked.action.pressed.stateLayer.color(),
+                opacity: tokens.docked.action.pressed.stateLayer.opacity(),
+              },
+            },
+          })}
         >
-          {props.actions.map((action, i) => (
-            <Button
-              variant="text"
-              size="sm"
-              label={action.label}
-              disabled={action.disabled}
-              onPress={action.onPress}
-              testID={props.testID ? `${props.testID}-action-${i}` : undefined}
-            />
-          ))}
-        </View>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              columnGap: D.action.gap,
+              paddingLeft: D.padding.horizontal,
+              paddingRight: D.padding.horizontal,
+              paddingTop: D.padding.actionsTop,
+              paddingBottom: D.padding.actionsBottom,
+            }}
+          >
+            {props.actions.map((action, i) => (
+              <Button
+                variant="text"
+                size="sm"
+                label={action.label}
+                disabled={action.disabled}
+                onPress={action.onPress}
+                testID={props.testID ? `${props.testID}-action-${i}` : undefined}
+              />
+            ))}
+          </View>
+        </MaterialThemeProvider>
       ) : null}
     </>
   );

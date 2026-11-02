@@ -148,6 +148,26 @@ describe("component tokens: the app's override object is checked", () => {
     const badKey: ProviderProps = { overrides: { comp: { button: { filled: { nope: 1 } } } } };
     expect([ok, unregistered, badKey].length).toBe(3);
   });
+
+  test("a namespace with a DOTTED name is overridden by SEGMENTS, not by the flat key", () => {
+    // Compile-time only (never executed). A family's token NAME can itself be a
+    // nested hub namespace — the side sheet's is "sheet.side"
+    // (md.comp.sheet.side.*) — and the scope resolves overrides by walking the
+    // object PATH, so the typed surface must nest too. Typing the flat key
+    // (`{ "sheet.side": … }`) let a well-typed assignment paint nothing.
+    const dotted = defineMaterialTheme<{ "sheet.side": ButtonTokenContract }>({
+      comp: { "sheet.side": BUTTON_TOKENS },
+    });
+    type DottedProps = Parameters<typeof dotted.Provider>[0];
+    const nested: DottedProps = {
+      overrides: { comp: { sheet: { side: { filled: { labelText: { color: "#00ff00" } } } } } },
+    };
+    // @ts-expect-error the flat key is not an override address
+    const flat: DottedProps = { overrides: { comp: { "sheet.side": {} } } };
+    // @ts-expect-error a wrong segment is rejected at any depth
+    const badSegment: DottedProps = { overrides: { comp: { sheet: { wrong: {} } } } };
+    expect([nested, flat, badSegment].length).toBe(3);
+  });
 });
 
 describe("component tokens: an explicit contract", () => {

@@ -21,11 +21,13 @@
  * when an icon is present, start-aligned otherwise), the supporting text
  * (`supportingText` body-medium on-surface-variant), the legacy `form` slot
  * (block content between the body and the actions — the M3 text-field dialog
- * pattern) and the action row: up to two TEXT buttons (the `action.labelText`
- * label-large primary row — hosted as Button variant "text" size "sm", so the
- * label's colour, type and ink/state-layer machinery are the Button's own:
- * `action.labelText.*` and the three `action.<state>.*` groups are transcribed
- * here but NOT re-applied), the confirm action rightmost (closest to the
+ * pattern) and the action row: up to two TEXT buttons — ONE renderer, Button
+ * variant "text" size "sm" — whose label colour, typography and
+ * ink/state-layer machinery come from the dialog's OWN `action.*` set, handed
+ * to it through the nested scope the action row mounts
+ * (../button/action-theme.ts: `comp.button.text.*` ← `action.labelText.color` +
+ * `action.<state>.*`, `comp.button.small.labelText` ← `action.labelText.type`),
+ * the confirm action rightmost (closest to the
  * trailing edge), the dismiss action to its left. An optional divider
  * (`withDivider.divider` 1dp outline-variant per the deprecated rows'
  * md.comp.divider redirect) may sit above the actions (`divider` prop).
@@ -87,7 +89,8 @@ import {
   type FullScreenDialogTokenContract,
 } from "./tokens";
 import { Icon, type IconName } from "../../foundation/icon";
-import { Button, IconButton } from "../button";
+import { Button, IconButton, textActionThemeOverrides } from "../button";
+import { MaterialThemeProvider } from "../../foundation/material-theme";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { cornerRadius, withAlpha } from "../../foundation/theme";
 import data from "./tokens.json";
@@ -413,44 +416,85 @@ function DialogOverlay(props: DialogOverlayProps) {
           />
         ) : null}
         {props.dismiss != null || props.confirm != null ? (
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "flex-end",
-              columnGap: D.measurement.action.spaceBetween,
-              paddingTop:
-                !props.divider && (props.children != null || props.form != null)
-                  ? D.measurement.action.extraSpaceAbove
-                  : 0,
-            }}
+          // The action row's own md.comp.dialog.action.* set, PROJECTED into
+          // the nested scope the hosted text Buttons resolve in: the rest
+          // label color, the three interaction rows (label color + state
+          // layer color/opacity) and the action typography aggregate are the
+          // dialog's rows, consumed through the Button's single renderer
+          // (TextActionTheme in ../button/action-theme.ts — no second button
+          // renderer, no new Button prop, no global state). The reads sit in
+          // the JSX expression, so a host-token / theme override re-mirrors.
+          <MaterialThemeProvider
+            overrides={textActionThemeOverrides(
+              {
+                label: {
+                  color: tokens.action.labelText.color(),
+                  type: tokens.action.labelText.type(),
+                },
+                hover: {
+                  labelText: { color: tokens.action.hover.labelText.color() },
+                  stateLayer: {
+                    color: tokens.action.hover.stateLayer.color(),
+                    opacity: tokens.action.hover.stateLayer.opacity(),
+                  },
+                },
+                focus: {
+                  labelText: { color: tokens.action.focus.labelText.color() },
+                  stateLayer: {
+                    color: tokens.action.focus.stateLayer.color(),
+                    opacity: tokens.action.focus.stateLayer.opacity(),
+                  },
+                },
+                pressed: {
+                  labelText: { color: tokens.action.pressed.labelText.color() },
+                  stateLayer: {
+                    color: tokens.action.pressed.stateLayer.color(),
+                    opacity: tokens.action.pressed.stateLayer.opacity(),
+                  },
+                },
+              },
+              { size: "sm" },
+            )}
           >
-            {props.dismiss != null ? (
-              <Button
-                variant="text"
-                size="sm"
-                label={props.dismiss.label}
-                disabled={props.dismiss.disabled}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  props.dismiss?.onPress();
-                }}
-                testID={props.testID ? `${props.testID}-dismiss` : undefined}
-              />
-            ) : null}
-            {props.confirm != null ? (
-              <Button
-                variant="text"
-                size="sm"
-                label={props.confirm.label}
-                disabled={props.confirm.disabled}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  props.confirm?.onPress();
-                }}
-                testID={props.testID ? `${props.testID}-confirm` : undefined}
-              />
-            ) : null}
-          </View>
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "flex-end",
+                columnGap: D.measurement.action.spaceBetween,
+                paddingTop:
+                  !props.divider && (props.children != null || props.form != null)
+                    ? D.measurement.action.extraSpaceAbove
+                    : 0,
+              }}
+            >
+              {props.dismiss != null ? (
+                <Button
+                  variant="text"
+                  size="sm"
+                  label={props.dismiss.label}
+                  disabled={props.dismiss.disabled}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    props.dismiss?.onPress();
+                  }}
+                  testID={props.testID ? `${props.testID}-dismiss` : undefined}
+                />
+              ) : null}
+              {props.confirm != null ? (
+                <Button
+                  variant="text"
+                  size="sm"
+                  label={props.confirm.label}
+                  disabled={props.confirm.disabled}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    props.confirm?.onPress();
+                  }}
+                  testID={props.testID ? `${props.testID}-confirm` : undefined}
+                />
+              ) : null}
+            </View>
+          </MaterialThemeProvider>
         ) : null}
       </View>
     </View>
@@ -693,17 +737,54 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
           <View style={{ flex: 1 }} />
         )}
         {props.confirm != null ? (
-          <Button
-            variant="text"
-            size="sm"
-            label={props.confirm.label}
-            disabled={props.confirm.disabled}
-            onPress={() => {
-              Keyboard.dismiss();
-              props.confirm?.onPress();
-            }}
-            testID={props.testID ? `${props.testID}-confirm` : undefined}
-          />
+          // The full-screen header's OWN action set
+          // (md.comp.full-screen-dialog.header.action.*) projected into the
+          // hosted text Button's scope — the basic card's mechanism
+          // (../button/action-theme.ts).
+          <MaterialThemeProvider
+            overrides={textActionThemeOverrides(
+              {
+                label: {
+                  color: tokens.header.action.labelText.color(),
+                  type: tokens.header.action.labelText.type(),
+                },
+                hover: {
+                  labelText: { color: tokens.header.action.hover.labelText.color() },
+                  stateLayer: {
+                    color: tokens.header.action.hover.stateLayer.color(),
+                    opacity: tokens.header.action.hover.stateLayer.opacity(),
+                  },
+                },
+                focus: {
+                  labelText: { color: tokens.header.action.focus.labelText.color() },
+                  stateLayer: {
+                    color: tokens.header.action.focus.stateLayer.color(),
+                    opacity: tokens.header.action.focus.stateLayer.opacity(),
+                  },
+                },
+                pressed: {
+                  labelText: { color: tokens.header.action.pressed.labelText.color() },
+                  stateLayer: {
+                    color: tokens.header.action.pressed.stateLayer.color(),
+                    opacity: tokens.header.action.pressed.stateLayer.opacity(),
+                  },
+                },
+              },
+              { size: "sm" },
+            )}
+          >
+            <Button
+              variant="text"
+              size="sm"
+              label={props.confirm.label}
+              disabled={props.confirm.disabled}
+              onPress={() => {
+                Keyboard.dismiss();
+                props.confirm?.onPress();
+              }}
+              testID={props.testID ? `${props.testID}-confirm` : undefined}
+            />
+          </MaterialThemeProvider>
         ) : null}
       </View>
       {props.divider ? (
