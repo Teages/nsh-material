@@ -41,6 +41,7 @@ import {
 } from "../../src/index";
 import { EASING_EMPHASIZED } from "../../src/foundation/motion";
 import { baseThemeFor } from "../../src/foundation/material-theme";
+import { spring, springFrom, springTransition } from "../../src/foundation/theme";
 import type { ThemeOverrides, ThemeScopeNode } from "../../src/foundation/theme-scope";
 
 /** A scope that only registers overrides (the provider's shape, without a
@@ -371,6 +372,13 @@ describe("spring single source and reading scope", () => {
     });
     expect(checkboxMotion(scoped).check.stiffness).toBe(3800);
     expect(checkboxMotion(scoped).pop.stiffness).toBe(900);
+
+    // The CSS projection the renderers spread follows the SAME scoped row,
+    // not the module's static data (the duration changes with stiffness).
+    const projected = springTransition(springFrom(scoped, "defaultSpatial"));
+    const baseline = springTransition(spring("defaultSpatial"));
+    expect(projected.transitionDuration).not.toBe(baseline.transitionDuration);
+    expect(projected.transitionTimingFunction).toBe(baseline.transitionTimingFunction);
 
     // Outside every scope the same functions answer the static baseline.
     expect(switchMotion(baseThemeFor(null)).toggle).toEqual(SPRING_FAST_SPATIAL);
