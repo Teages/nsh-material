@@ -334,7 +334,7 @@ test("data pins: the APPLIED motion (androidx fastSpatial toggle, SnapSpec press
   expect(d.motion.toggle.translateSpring).toBe("fastSpatial");
   expect(d.motion.toggle.sizeSpring).toBe("fastSpatial");
   expect(d.motion.press.applied).toContain("1.75");
-  expect(d.motion.iconCrossfade.applied).toContain("SPRING_FAST_EFFECTS");
+  expect(d.motion.iconCrossfade.applied).toContain("scoped fastEffects spring");
   // The state-layer opacities are token references to the sys rows, never
   // duplicated; the 40dp circle renders host-frame-clipped (recorded
   // deviation).

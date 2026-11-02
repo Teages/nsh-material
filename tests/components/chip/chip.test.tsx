@@ -717,7 +717,7 @@ test("data pins: behavior + motion (press routing, a11y delta, the check springs
   // exit; the androidx AnimatingChipContent delta is recorded, and the
   // opt-in ChipShapes ladder is now APPLIED through the shapes prop
   // (hub still wins the default 8dp).
-  expect(motion.check).toContain("SPRING_FAST_EFFECTS");
+  expect(motion.check).toContain("scoped fastEffects spring");
   expect(motion.check).toContain("EXIT_OVERLAY");
   expect(motion.androidxDelta).toContain("SlowEffects");
   expect(motion.shapeMorph.shape).toBe("medium");

@@ -358,7 +358,7 @@ test("data pins: behavior + motion (row metrics as API values, the no-deselect r
   // androidx deltas (FastSpatial radius, DefaultEffects color, disabled
   // snap) are recorded — the springs themselves are Animated values the
   // headless API cannot read (stated evidence boundary).
-  expect(motion.dot).toContain("SPRING_FAST_EFFECTS");
+  expect(motion.dot).toContain("scoped fastEffects spring");
   expect(motion.dot).toContain("EXIT_OVERLAY");
   expect(motion.androidxDelta).toContain("FastSpatial");
   expect(motion.ringColor).toContain("defaultEffects");
