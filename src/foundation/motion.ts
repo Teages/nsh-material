@@ -184,19 +184,28 @@ export function createSpringFade(
   md?: BaseTheme,
 ) {
   const motion = createMotion({ initial: { opacity: 0 } });
-  const spec = md === undefined ? springConfig(token) : springConfigFrom(md, token);
+  /** The spring of the READING scope, resolved WHERE THE ANIMATION STARTS.
+   * A component body that captured this at mount would keep the first
+   * theme's spring forever (nsh re-runs JSX/effects/handlers, not bodies);
+   * `fadeIn`/`fadeOut` call it at setup time instead, so a
+   * `sys.motion.spring.*` override made after the overlay mounted reaches
+   * the next fade. Tested through the fade's observable settle time on a
+   * manual clock (an override is applied between two fades of one mounted
+   * instance), not through a debug read of this function. */
+  const spring = () => (md === undefined ? springConfig(token) : springConfigFrom(md, token));
+  const animate = (toValue: number) => Animated.spring(motion.opacity, { toValue, ...spring() });
   return {
     /** Style fragment binding the animated opacity — spread it on the
      * scrim View after its static styles. */
     style: motion.style,
     /** Fade the scrim in (spring to 1). */
     fadeIn(): void {
-      Animated.spring(motion.opacity, { toValue: 1, ...spec }).start();
+      animate(1).start();
     },
     /** Fade the scrim out (spring to 0); resolves `true` when the fade
      * finished, `false` if something stopped it (a re-open's fadeIn). */
     fadeOut(): Promise<boolean> {
-      return Animated.spring(motion.opacity, { toValue: 0, ...spec }).start();
+      return animate(0).start();
     },
   };
 }

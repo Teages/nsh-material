@@ -384,3 +384,42 @@ describe("spring single source and reading scope", () => {
     expect(switchMotion(baseThemeFor(null)).toggle).toEqual(SPRING_FAST_SPATIAL);
   });
 });
+
+describe("scoped spring fades", () => {
+  /** The one caption whose text starts with `prefix`, as a number. */
+  function measured(app: { texts(): string[] }, prefix: string): number {
+    const line = app.texts().find((text) => text.startsWith(prefix));
+    expect(line).toBeTruthy();
+    return Number((line ?? "").slice(prefix.length));
+  }
+
+  test("a mounted fade resolves the spring at setup, not at mount", async () => {
+    const app = await open("../../playground/fixtures/spring-fade-scope.tsx", { clock: {} });
+    expect(app.texts()).toContain("override off");
+
+    // First fade on the baseline defaultEffects spring (1600, critical).
+    await app.press("id:fx-fade-fill");
+    await app.press("id:fx-fade-baseline");
+    const baseline = measured(app, "baseline ");
+    expect(baseline).toBeGreaterThan(0);
+
+    // Same mounted instance, new provider overrides (stiffness 400): its
+    // next fade must settle materially later. A spec read in the component
+    // body would keep 1600 and both measurements would match.
+    await app.press("id:fx-fade-fill");
+    await app.press("id:fx-fade-toggle");
+    await app.waitFor("text:override on");
+    await app.press("id:fx-fade-overridden");
+    const overridden = measured(app, "overridden ");
+    expect(overridden).toBeGreaterThan(0);
+    expect(overridden).toBeGreaterThan(baseline + 150);
+
+    // Going back re-resolves again: the row is the baseline data, not the
+    // last override.
+    await app.press("id:fx-fade-toggle");
+    await app.waitFor("text:override off");
+    await app.press("id:fx-fade-fill");
+    await app.press("id:fx-fade-baseline");
+    expect(measured(app, "baseline ")).toBeLessThan(overridden - 100);
+  });
+});

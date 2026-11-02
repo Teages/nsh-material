@@ -623,8 +623,6 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       ? tokens.floating.horizontal.container.height()
       : tokens.floating.vertical.container.width();
   const containerRadius = () => cornerRadius(tokens.floating.container.shape(), crossSize());
-  // The selection re-fill springs like every sibling's color morph.
-  const colorMorph = springTransition(springFrom(md, MORPH_SPRING_TOKEN));
 
   const itemRow = (item: () => FloatingToolbarItem) => (
     <FloatingToolbarRow
@@ -695,7 +693,10 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
           // md.comp.toolbar.floating.container.elevation — the row's dp +
           // nsh boxShadow channel (the hub's level3; androidx rests at 0).
           boxShadow: tokens.floating.container.elevation().boxShadow ?? undefined,
-          ...colorMorph,
+          // The selection re-fill springs like every sibling's color morph.
+          // Read HERE, in the JSX expression: a body-level const would freeze
+          // the mount theme's spring for the whole instance.
+          ...springTransition(springFrom(md, MORPH_SPRING_TOKEN)),
         },
         props.style,
       ]}
