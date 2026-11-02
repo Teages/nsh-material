@@ -79,10 +79,8 @@ import {
   type ElevationLevel,
   type RoleName,
   type TypeRole,
-  elevationStyle,
   hitSlopForTarget,
   springTransition,
-  typeStyle,
   withAlpha,
 } from "../../foundation/theme";
 import buttonData from "./tokens.json";

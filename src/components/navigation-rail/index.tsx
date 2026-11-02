@@ -113,7 +113,8 @@ import {
   type NavigationRailTokenContract,
 } from "./tokens";
 import { createRipple } from "../../foundation/ripple";
-import { cornerRadius, spring, springTransition, withAlpha } from "../../foundation/theme";
+import { useMaterialTheme } from "../../foundation/material-theme";
+import { cornerRadius, springFrom, springTransition, withAlpha } from "../../foundation/theme";
 
 export * from "./tokens";
 
@@ -391,6 +392,8 @@ function NavigationRailSurface(props: SurfaceProps) {
     NAVIGATION_RAIL_TOKEN_NAME,
     NAVIGATION_RAIL_TOKENS,
   );
+  // The reading scope for the item indicator transitions.
+  const md = useMaterialTheme();
   const rail = props.rail;
   const variant = props.variant;
   const orientation = props.orientation ?? (variant === "expanded" ? "horizontal" : "vertical");
@@ -617,7 +620,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                         ? colors().indicator
                         : withAlpha(colors().indicator, 0),
                       transitionProperty: "backgroundColor",
-                      ...springTransition(spring("defaultEffects")),
+                      ...springTransition(springFrom(md, "defaultEffects")),
                     }}
                   >
                     {renderIconSlot(
@@ -676,7 +679,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                           },
                         ],
                         transitionProperty: "transform",
-                        ...springTransition(spring("fastSpatial")),
+                        ...springTransition(springFrom(md, "fastSpatial")),
                       }}
                     >
                       <View
@@ -694,7 +697,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                             ? colors().indicator
                             : withAlpha(colors().indicator, 0),
                           transitionProperty: "backgroundColor",
-                          ...springTransition(spring("defaultEffects")),
+                          ...springTransition(springFrom(md, "defaultEffects")),
                         }}
                       />
                     </View>
@@ -713,7 +716,7 @@ function NavigationRailSurface(props: SurfaceProps) {
                     style={{
                       opacity: alwaysShowLabel || selected() ? 1 : 0,
                       transitionProperty: "opacity",
-                      ...springTransition(spring("defaultEffects")),
+                      ...springTransition(springFrom(md, "defaultEffects")),
                     }}
                   >
                     <Text

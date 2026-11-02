@@ -58,7 +58,8 @@ import { cardActiveStyle, cardDisabledStyle, cardFocusStyle, cardHoverStyle } fr
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { ComponentDefaults } from "../../foundation/component-tokens";
 import { createRipple } from "../../foundation/ripple";
-import { blend, spring, springTransition, withAlpha } from "../../foundation/theme";
+import { useMaterialTheme } from "../../foundation/material-theme";
+import { blend, springFrom, springTransition, withAlpha } from "../../foundation/theme";
 import data from "./tokens.json";
 
 export * from "./tokens";
@@ -100,6 +101,8 @@ const IS_ANDROID = platform.os === "android";
  * paddings and — when `onPress` is given — the ripple and interaction
  * states. */
 export function Card(props: CardProps) {
+  // The reading scope for the container's color transition.
+  const md = useMaterialTheme();
   const variant = props.variant ?? "filled";
   const ripple = createRipple();
   /** The three hub sets are SEPARATE component-token namespaces (the hub
@@ -198,7 +201,7 @@ export function Card(props: CardProps) {
           // Clips the (non-Android) ink at the morphing rounded frame.
           overflow: "hidden",
           transitionProperty: "backgroundColor, borderColor, boxShadow",
-          ...springTransition(spring("fastEffects")),
+          ...springTransition(springFrom(md, "fastEffects")),
         },
         props.style,
       ]}

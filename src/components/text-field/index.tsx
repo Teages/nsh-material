@@ -161,7 +161,7 @@ import {
   type CornerToken,
   cornerRadius,
   hitSlopForTarget,
-  spring,
+  springFrom,
   springTransition,
   stateLayerBackground,
   withAlpha,
@@ -834,7 +834,7 @@ export function TextField(props: TextFieldProps) {
             ),
             backgroundColor: colors().container ?? undefined,
             transitionProperty: "backgroundColor",
-            ...springTransition(spring("fastEffects")),
+            ...springTransition(springFrom(md, "fastEffects")),
           },
         ]}
         hoverStyle={
@@ -929,7 +929,7 @@ export function TextField(props: TextFieldProps) {
               height: colors().indicatorHeight,
               backgroundColor: colors().indicator ?? undefined,
               transitionProperty: "backgroundColor, height",
-              ...springTransition(spring("fastEffects")),
+              ...springTransition(springFrom(md, "fastEffects")),
             }}
           />
         )}

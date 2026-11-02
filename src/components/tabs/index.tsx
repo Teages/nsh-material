@@ -142,7 +142,7 @@ import {
   type PrimaryNavigationTabTokenContract,
   type SecondaryNavigationTabTokenContract,
 } from "./tokens";
-import { blend, elevationStyle, withAlpha } from "../../foundation/theme";
+import { blend, withAlpha } from "../../foundation/theme";
 import data from "./tokens.json";
 
 export * from "./tokens";

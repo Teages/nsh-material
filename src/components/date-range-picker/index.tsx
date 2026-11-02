@@ -128,11 +128,12 @@ import {
   type DateRangePickerTokenContract,
 } from "./tokens";
 import { Icon } from "../../foundation/icon";
+import { useMaterialTheme } from "../../foundation/material-theme";
 import { createRipple } from "../../foundation/ripple";
 import {
   hitSlopForTarget,
   cornerRadius,
-  spring,
+  springFrom,
   springTransition,
   stateLayerBackground,
   withAlpha,
@@ -305,6 +306,8 @@ function DayCell(props: {
   testID?: string;
 }) {
   const ripple = createRipple();
+  // The reading scope for the cell's color transition.
+  const md = useMaterialTheme();
   /** This component's tokens (md.comp.date-range-picker.*), bound to the
    * nearest theme — each cell resolves the same paths an override reads. */
   const tokens = useCompTokens<DateRangePickerTokenContract>(
@@ -406,7 +409,7 @@ function DayCell(props: {
             outlineColor() !== null ? tokens.date.today.container.outline.width() : 0,
           borderColor: outlineColor() ?? undefined,
           transitionProperty: "backgroundColor, borderColor",
-          ...springTransition(spring("defaultEffects")),
+          ...springTransition(springFrom(md, "defaultEffects")),
           overflow: "hidden",
         },
       ]}

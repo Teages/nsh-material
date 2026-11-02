@@ -115,13 +115,14 @@ import type { AnimatedColor, ComponentTokenTree } from "../../foundation/compone
 import { Icon, type IconName } from "../../foundation/icon";
 import { LIST_TOKEN_NAME, LIST_TOKENS, type ListTokenContract } from "./tokens";
 import { useMaterialTheme } from "../../foundation/material-theme";
+import type { BaseTheme } from "../../foundation/material-theme";
 import { createRipple } from "../../foundation/ripple";
 import {
   blend,
   type SpringToken,
   cornerRadius,
-  spring,
   springConfigFrom,
+  springFrom,
   springTransition,
   withAlpha,
 } from "../../foundation/theme";
@@ -214,10 +215,17 @@ const IS_ANDROID = platform.os === "android";
 // Module-level constants — the static (theme-independent) fragments are
 // computed once, keeping the per-row render lean (rows mount inside Each
 // loops; the R8-verify engine findings note per-frame mount cost).
-const SHAPE_TRANSITION = {
-  transitionProperty: "backgroundColor, borderRadius",
-  ...springTransition(spring(D.motion.pressSpring)),
-};
+/** The row's color/shape transition, projected from the reading scope's
+ * spring row (the ListItem passes its bound theme). */
+function shapeTransition(md: BaseTheme): Pick<
+  ViewStyle,
+  "transitionProperty" | "transitionDuration" | "transitionTimingFunction"
+> {
+  return {
+    transitionProperty: "backgroundColor, borderRadius",
+    ...springTransition(springFrom(md, D.motion.pressSpring as SpringToken)),
+  };
+}
 /** The expand/reveal layout spring — the fab/floating-toolbar
  * EXPAND_LAYOUT_SPRING (fastSpatial projected over medium2: damping 0.9 /
  * 250ms; Animated cannot bind height, the navigation-rail finding). */
@@ -505,6 +513,8 @@ export function List(props: ListProps) {
  * (colors) and one ripple state machine. */
 export function ListItem(props: ListItemProps) {
   const ripple = createRipple();
+  // The reading scope for the row's color/shape transition.
+  const md = useMaterialTheme();
   /** The row's own component tokens (md.comp.list.*), bound to the nearest
    * theme. Bound here, in the body, because a context lookup happens once;
    * this is also why an UNREGISTERED row still renders: the defaults live in
@@ -628,7 +638,7 @@ export function ListItem(props: ListItemProps) {
           backgroundColor: colors().container,
           // md.comp.list.list-item.container.elevation = level0 (no shadow).
           boxShadow: tokens.listItem.container.elevation().boxShadow ?? undefined,
-          ...SHAPE_TRANSITION,
+          ...shapeTransition(md),
           // The row's own frame clips its pressed ink (the morphing
           // borderRadius above moves the clip with the state).
           overflow: "hidden",

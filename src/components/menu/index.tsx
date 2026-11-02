@@ -179,7 +179,7 @@ import {
   blend,
   cornerRadius,
   shadowWithColor,
-  spring,
+  springFrom,
   springTransition,
   typeStyleFrom,
   withAlpha,
@@ -706,6 +706,8 @@ function MenuSurface(props: MenuSurfaceProps) {
 }
 
 export function MenuItem(props: MenuItemProps) {
+  // The reading scope for the row's color transition.
+  const md = useMaterialTheme();
   // Per-row state — the body runs once per mount; rows are static children
   // of the panel (the caller owns them), so the ripple instance and the
   // accessor closures live for the row's lifetime. Colors resolve through
@@ -837,7 +839,7 @@ export function MenuItem(props: MenuItemProps) {
           paddingRight: D.item.horizontalPadding,
           backgroundColor: colors().container ?? undefined,
           transitionProperty: "backgroundColor",
-          ...springTransition(spring("defaultEffects")),
+          ...springTransition(springFrom(md, "defaultEffects")),
           // The row clips its ink; while ITS submenu is open the frame
           // must not clip the side panel (see the row's trailing panel).
           overflow: submenuOpen() ? "visible" : "hidden",
