@@ -301,7 +301,7 @@ interface ChipData {
   }
 }
 
-const CHIP = data as unknown as ChipData
+const CHIP = data as ChipData
 const GEOMETRY = CHIP.geometry
 
 /**

@@ -327,7 +327,7 @@ interface MenuData {
   scrollable: { scrollbar: boolean }
 }
 
-const D = menuData as unknown as MenuData
+const D = menuData as MenuData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the

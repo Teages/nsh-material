@@ -19,5 +19,5 @@ import data from './tokens.json'
  * sequence: `./tokens.json` shapes.officialSequence.
  */
 export const LOADING_INDICATOR_SHAPES: readonly Shape[] = (
-  data as unknown as { shapes: { officialSequence: readonly string[] } }
+  data as { shapes: { officialSequence: readonly string[] } }
 ).shapes.officialSequence.map(name => buildShape(MATERIAL_SHAPES[name]))

@@ -68,7 +68,7 @@ interface RadioGeometryData {
   size: { icon: number, stateLayer: number }
 }
 
-const GEOMETRY = data as unknown as RadioGeometryData
+const GEOMETRY = data as RadioGeometryData
 
 /**
  * One interaction row: the hub prints an icon color AND a state layer with

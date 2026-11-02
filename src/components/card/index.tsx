@@ -87,12 +87,13 @@ export interface CardProps {
 }
 
 /** The geometry columns ./tokens.json keeps (measurements, not tokens). */
+/** The geometry rows of ./tokens.json: each length carries its citation. */
 interface GeometryData {
-  paddingH: number
-  paddingV: number
+  paddingH: { dp: number }
+  paddingV: { dp: number }
 }
 
-const GEOMETRY = data.geometry as unknown as GeometryData
+const GEOMETRY = data.geometry as GeometryData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
@@ -210,10 +211,10 @@ export function Card(props: CardProps) {
       style={[
         {
           borderRadius: t.container.shape(),
-          paddingLeft: GEOMETRY.paddingH,
-          paddingRight: GEOMETRY.paddingH,
-          paddingTop: GEOMETRY.paddingV,
-          paddingBottom: GEOMETRY.paddingV,
+          paddingLeft: GEOMETRY.paddingH.dp,
+          paddingRight: GEOMETRY.paddingH.dp,
+          paddingTop: GEOMETRY.paddingV.dp,
+          paddingBottom: GEOMETRY.paddingV.dp,
           backgroundColor: container(),
           borderWidth: t.outline.width(),
           borderColor: t.outline.color() ?? undefined,

@@ -74,7 +74,7 @@ interface BadgeData {
   }
 }
 
-const BADGE = (data as unknown as { badge: BadgeData }).badge
+const BADGE = (data as { badge: BadgeData }).badge
 
 /**
  * The hub's `large.label-text.*` rows, each addressable on its own plus the

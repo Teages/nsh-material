@@ -241,7 +241,7 @@ interface Data {
   item: ItemSet
 }
 
-const DATA = drawerData as unknown as Data
+const DATA = drawerData as Data
 const CONTAINER = DATA.container
 const ITEM = DATA.item
 

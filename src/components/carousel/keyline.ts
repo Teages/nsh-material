@@ -35,7 +35,7 @@ interface CarouselTokenData {
   geometry: CarouselTokenGeometry
 }
 
-const DATA = data as unknown as CarouselTokenData
+const DATA = data as CarouselTokenData
 export const GEO = DATA.geometry
 
 /** The provider defaults (also the defaults of the exported pure helpers). */

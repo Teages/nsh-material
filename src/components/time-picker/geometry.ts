@@ -27,7 +27,7 @@ export type TimePickerVariant = 24 | 12
  * the cast documents the schema, which is ours and reviewed by tests).
  */
 interface TimePickerData {
-  container: { elevation: ElevationRow, shape: CornerToken, padding: number }
+  container: { shape: CornerToken, padding: number }
   headline: { typeRole: TypeRole }
   field: {
     container: { width: number, height: number, shape: CornerToken }
@@ -52,7 +52,7 @@ interface TimePickerData {
   dial: unknown
 }
 
-export const D = data as unknown as TimePickerData
+export const D = data as TimePickerData
 
 // ---------------------------------------------------------------------------
 // Expressive data (L1 views) + resolvers
@@ -87,7 +87,8 @@ interface VibrantData {
 /** The dial token set as the renderer reads it (the applied block). */
 interface DialData {
   applied: boolean
-  container: { elevation: ElevationRow, shape: CornerToken, padding: number }
+  /** The elevation ROW is a component token; the JSON cites the level only. */
+  container: { shape: CornerToken, padding: number }
   clockDial: {
     shape: CornerToken
     size: number
@@ -154,10 +155,10 @@ interface TimeScrollData {
   labelTypeRole: TypeRole
 }
 
-export const DD = D.dial as unknown as DialData
-export const V = data.vibrant as unknown as VibrantData
-export const U = data.uncontained as unknown as UncontainedData
-export const TS = data.timeScroll as unknown as TimeScrollData
+export const DD = D.dial as DialData
+export const V = data.vibrant as VibrantData
+export const U = data.uncontained as UncontainedData
+export const TS = data.timeScroll as TimeScrollData
 
 // ---------------------------------------------------------------------------
 // Geometry + metrics (pure; pinned independently by the tests)

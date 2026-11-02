@@ -167,7 +167,7 @@ interface DockedData {
   exit: { hideDistance: number, durationMs: number }
 }
 
-const DOCKED = (data as unknown as { measurements: DockedData }).measurements
+const DOCKED = (data as { measurements: DockedData }).measurements
 
 /**
  * The flexbox main-axis resolver behind `arrangement` (exported for the

@@ -233,14 +233,14 @@ interface SearchViewTokenData {
   motion: { enter: { rise: number } }
 }
 
-const DATA = searchData as unknown as SearchViewTokenData
+const DATA = searchData as SearchViewTokenData
 
 /**
  * The 48dp header action target — the sys a11y floor, read from the
  * SEARCH-BAR owner (search-bar.json `baseline.actionTarget`, cited not
  * duplicated).
  */
-const BAR = searchBarData as unknown as { baseline: { actionTarget: { size: number } } }
+const BAR = searchBarData as { baseline: { actionTarget: { size: number } } }
 const TARGET = BAR.baseline.actionTarget.size
 
 /**

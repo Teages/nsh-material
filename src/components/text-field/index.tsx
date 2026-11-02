@@ -379,7 +379,7 @@ interface FieldGeometry {
   labelFloatShift: { value: number }
 }
 
-const GEOMETRY = data.geometry as unknown as FieldGeometry
+const GEOMETRY = data.geometry as FieldGeometry
 
 /**
  * The corner radius of a variant's container shape (the hub's extra-small

@@ -74,12 +74,12 @@ import data from './tokens.json'
 interface SnackbarData {
   container: {
     shape: CornerToken
-    height: { singleLine: number, twoLines: number }
+    height: { singleLine: number, twoLine: number }
   }
   icon: { size: number }
 }
 
-const DATA = data as unknown as SnackbarData
+const DATA = data as SnackbarData
 
 /** One interaction row of the action (label color + state layer). */
 export interface SnackbarActionStateTokenContract {
@@ -215,7 +215,7 @@ export const SNACKBAR_TOKENS: ComponentDefaults<SnackbarTokenContract> = {
     container: { height: DATA.container.height.singleLine },
   },
   withTwoLines: {
-    container: { height: DATA.container.height.twoLines },
+    container: { height: DATA.container.height.twoLine },
   },
   action: {
     labelText: textRow('labelLarge', 'inversePrimary', actionColumns),

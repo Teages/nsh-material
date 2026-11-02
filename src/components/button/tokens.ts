@@ -125,7 +125,7 @@ export interface VariantData {
  * The design data, typed (JSON values arrive widened; the cast documents the
  * schema, which the token tests review).
  */
-export const BUTTON_VARIANTS = buttonData.variant as unknown as Record<
+export const BUTTON_VARIANTS = buttonData.variant as Record<
   ButtonVariant,
   VariantData
 >
@@ -148,7 +148,7 @@ export interface ButtonSizeData {
 }
 
 /** The design data for the five Expressive sizes. */
-export const BUTTON_SIZES = buttonData.size as unknown as Record<ButtonSize, ButtonSizeData>
+export const BUTTON_SIZES = buttonData.size as Record<ButtonSize, ButtonSizeData>
 
 /**
  * The spec's size row names (`md.comp.button.small`), keyed by the library's

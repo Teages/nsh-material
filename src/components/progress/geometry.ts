@@ -58,7 +58,7 @@ interface ProgressTokenData {
  * Typed view over the JSON data (JSON values arrive widened to string;
  * the cast documents the schema, which is ours and reviewed by tests).
  */
-export const DATA = progressData as unknown as ProgressTokenData
+export const DATA = progressData as ProgressTokenData
 
 export const TWO_PI = Math.PI * 2
 

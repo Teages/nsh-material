@@ -216,7 +216,7 @@ export interface FabProps {
  * token, the previous build's scale; the FAB sets define no pressed shape, so
  * unlike Button there is no corner morph).
  */
-const PRESS_SCALE = (fabData.behavior as unknown as { pressScale: number }).pressScale
+const PRESS_SCALE = (fabData.behavior as { pressScale: number }).pressScale
 
 /**
  * Android gets its pressed feedback from the native ripple (see the

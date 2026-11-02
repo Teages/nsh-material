@@ -242,7 +242,7 @@ interface ContentData {
   typeRole: import('../../foundation/theme').TypeRole
   minSegmentWidth: number
 }
-const CONTENT = data.contentMetrics as unknown as Record<ButtonGroupSize, ContentData>
+const CONTENT = data.contentMetrics as Record<ButtonGroupSize, ContentData>
 
 /**
  * The LayoutAnimation DURATION projection (the JSON's motion.pressExpand):

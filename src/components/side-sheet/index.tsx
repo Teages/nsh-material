@@ -184,7 +184,7 @@ interface SideSheetData {
   divider: { height: number }
 }
 
-const D = data as unknown as SideSheetData
+const D = data as SideSheetData
 
 /**
  * The applied width: the requested width (default: the docked.container.width

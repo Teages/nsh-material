@@ -197,9 +197,12 @@ interface ContainerData {
   maxHeight: string
   contentPaddingHorizontal: number
 }
+/**
+ * The handle's non-token rows: the 22dp vertical padding and the clamp radius
+ * (its width/height/color are `md.comp.sheet.bottom.docked.drag-handle.*`
+ * tokens — the JSON records only the sources for those).
+ */
 interface DragHandleData {
-  width: number
-  height: number
   verticalPadding: number
   shapeRadius: number
 }
@@ -208,7 +211,7 @@ interface Data {
   dragHandle: DragHandleData
 }
 
-const SHEET = sheetData as unknown as Data
+const SHEET = sheetData as Data
 
 /**
  * The container style shared by both sheets: the container color/shape rows,

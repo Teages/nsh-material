@@ -43,9 +43,11 @@ before committing. `tools/test-par.sh` runs `node tools/check-structure.mjs`
 first: that static guard enforces the directory layout, the barrel's one-line-
 per-family coverage, unique export names, the no-deep-import firewall, the
 dependency direction (foundation never imports a component; `color/` stays
-leaf-level), the `tests/` mirror (`src/` holds no test file) and the absence of
-family-to-family cycles, so a layout mistake
-fails in ~30ms even when the tests would pass. Use `nsh test` directly only for a single file or `--filter`
+leaf-level), the `tests/` mirror (`src/` holds no test file), the absence of
+family-to-family cycles, and the `as unknown as` firewall (an interop-boundary
+assertion is allowlisted per file with a reason; a token tree is addressed with
+`componentNode()`/`columnsAt()`, never a cast), so a layout or type-escape
+mistake fails in ~30ms even when the tests would pass. Use `nsh test` directly only for a single file or `--filter`
 iteration: bare `nsh test` runs every file serially and is much slower. Tests
 opening animation-heavy demos (infinite loops, ripples, timers) use the manual
 clock (`open(..., { clock: {} })` + `app.clock.runFor`) so steps don't burn the

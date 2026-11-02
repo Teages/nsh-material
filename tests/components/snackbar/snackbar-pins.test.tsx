@@ -267,6 +267,11 @@ test('token pins: the snackbar color rows are md.comp.snackbar.* references; the
     'comp.snackbar.action.pressed.stateLayer.color',
   )
   expect(tokenPath(tree.icon.color)).toBe('comp.snackbar.icon.color')
+  // The height rows must READ their JSON value: the definition's typed view
+  // once spelled `twoLines` while ./tokens.json calls the row `twoLine`, so
+  // the two-line row resolved to `undefined` (a cast hid the mismatch).
+  expect(tree.withSingleLine.container.height()).toBe(48)
+  expect(tree.withTwoLines.container.height()).toBe(68)
 })
 
 /* ─── platform branches (checkbox precedent) ─── */

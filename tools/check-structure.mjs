@@ -403,11 +403,6 @@ const crossFamily = families.reduce((n, fam) => n + [
  *     tree: use `componentNode(comp, …)` or `columnsAt(…)(comp)`);
  *   - `as unknown as TokenNode<…>` outside `token-node` (a node address is a
  *     path, not a cast).
- *
- * STILL OPEN (budget, see AGENTS.md follow-ups): the component families cast
- * their own `tokens.json` payload to a hand-written interface. Those are data
- * boundaries too, but they are not enumerated yet, so only the foundation
- * boundary is checked.
  */
 const TYPE_ESCAPE_FILES = new Set([
   'foundation/component-refs.ts',
@@ -416,6 +411,11 @@ const TYPE_ESCAPE_FILES = new Set([
   'foundation/shape.ts',
   'foundation/theme-resolve.ts',
   'foundation/token-node.ts',
+  // The one family-level escape: its definition publishes transcript rows the
+  // contract deliberately omits (the hub's `periodSelector.<side>.<state>.*`
+  // copies `stateColors()` spreads in), so a structural assertion cannot check
+  // the tree; the suite pins the published leaves instead.
+  'components/time-picker/tokens.ts',
 ])
 const ESCAPES = /\bas\s+unknown\s+as\b/g
 /** Shapes that are banned even inside an allowed file. */
@@ -441,7 +441,7 @@ for (const path of walk(SRC)) {
   const source = relative(SRC, path).split(sep).join('/')
   const text = read(path)
   const escapes = text.match(ESCAPES) ?? []
-  if (source.startsWith('foundation/') && escapes.length > 0 && !TYPE_ESCAPE_FILES.has(source)) {
+  if (escapes.length > 0 && !TYPE_ESCAPE_FILES.has(source)) {
     fail(path, '`as unknown as` is an interop-boundary assertion only — add the file to TYPE_ESCAPE_FILES with a reason, or use the token layer\'s path helpers')
   }
   for (const { re, hint, allow } of NARROWING_ESCAPES) {

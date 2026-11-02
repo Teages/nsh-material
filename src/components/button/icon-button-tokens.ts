@@ -240,7 +240,7 @@ interface IconButtonSizeData {
  * The design data, typed (JSON values arrive widened; the cast documents
  * the schema, which the token tests review).
  */
-const SIZES = data.size as unknown as Record<IconButtonSizeToken, IconButtonSizeData>
+const SIZES = data.size as Record<IconButtonSizeToken, IconButtonSizeData>
 
 /**
  * A corner default: `full` resolves to half the row's own height (the nsh

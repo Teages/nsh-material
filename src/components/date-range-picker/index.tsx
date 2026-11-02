@@ -181,7 +181,7 @@ interface RangeData {
   weekdays: { cellSize: number }
 }
 
-const D = data as unknown as RangeData
+const D = data as RangeData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the

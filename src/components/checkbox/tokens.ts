@@ -78,7 +78,7 @@ interface CheckboxGeometryData {
   stateLayer: { size: number, shape: string }
 }
 
-const GEOMETRY = data.geometry as unknown as CheckboxGeometryData
+const GEOMETRY = data.geometry as CheckboxGeometryData
 
 /** One enabled row's shared slots (`container`, `outline`, `icon`). */
 export interface CheckboxRowTokenContract {

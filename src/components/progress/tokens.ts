@@ -102,7 +102,7 @@ interface ProgressTokenData {
 /** A shape row: `md.sys.shape.corner.*`, including the `full` alias. */
 export type ProgressCorner = CornerToken | 'full'
 
-const PROGRESS = data as unknown as ProgressTokenData
+const PROGRESS = data as ProgressTokenData
 
 /** The color+shape slots shared by the three common indicator elements. */
 export interface ProgressElementTokenContract {

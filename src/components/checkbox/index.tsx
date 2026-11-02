@@ -222,7 +222,7 @@ export interface CheckboxColors {
   pressedLayerOpacity: number
 }
 
-const MIXED = data.mixed as unknown as { dashWidth: number, dashHeight: number }
+const MIXED = data.mixed as { dashWidth: number, dashHeight: number }
 
 /**
  * The androidx Expressive rounded-strokes check treatment, cited against

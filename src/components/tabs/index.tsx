@@ -296,7 +296,7 @@ interface TabsData {
   disabled: { contentOpacity: number }
 }
 
-const D = data as unknown as TabsData
+const D = data as TabsData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the

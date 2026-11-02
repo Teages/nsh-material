@@ -83,7 +83,7 @@ interface SwitchGeometryData {
   icon: { size: number }
 }
 
-const GEOMETRY = data as unknown as SwitchGeometryData
+const GEOMETRY = data as SwitchGeometryData
 
 /** One interaction row (hover/focus/pressed). */
 export interface SwitchInteractionTokenContract {

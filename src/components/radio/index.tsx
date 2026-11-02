@@ -103,8 +103,8 @@ interface BehaviorData {
   labelType: TypeRole
 }
 
-const SIZES = data.size as unknown as SizeData
-const BEHAVIOR = data.behavior as unknown as BehaviorData
+const SIZES = data.size as SizeData
+const BEHAVIOR = data.behavior as BehaviorData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the

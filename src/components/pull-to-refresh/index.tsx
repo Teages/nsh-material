@@ -52,7 +52,7 @@ interface PullToRefreshData {
   indicatorMaxDistance: number
 }
 
-const P = refreshData as unknown as PullToRefreshData
+const P = refreshData as PullToRefreshData
 
 export * from './tokens'
 

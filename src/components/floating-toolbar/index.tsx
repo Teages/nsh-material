@@ -264,8 +264,8 @@ interface ItemsData {
   expandedPadding: number
   expandedStackSpace: number
 }
-const CONTAINER = data.measurements as unknown as ContainerData
-const ITEMS = (data.measurements as unknown as { items: ItemsData }).items
+const CONTAINER = data.measurements as ContainerData
+const ITEMS = (data.measurements as { items: ItemsData }).items
 
 /**
  * The expand-morph spring projection (the JSON's motion.expandMorph):

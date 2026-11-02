@@ -191,7 +191,7 @@ interface DialogData {
   }
 }
 
-const D = data as unknown as DialogData
+const D = data as DialogData
 
 /**
  * "start" alignment → the engine's flex-start (the JSON quotes the hub's

@@ -55,7 +55,7 @@ interface LoadingIndicatorTokenData {
   activeIndicator: { size: number }
 }
 
-const LOADING = data as unknown as LoadingIndicatorTokenData
+const LOADING = data as LoadingIndicatorTokenData
 
 /** A shape row: `md.sys.shape.corner.*`, including the `full` alias. */
 export type LoadingIndicatorCorner = CornerToken | 'full'

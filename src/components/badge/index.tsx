@@ -77,7 +77,7 @@ interface BadgeData {
   }
 }
 
-const BADGE = (data as unknown as { badge: BadgeData }).badge
+const BADGE = (data as { badge: BadgeData }).badge
 
 /**
  * The MD3 badge: a 6dp error dot or a 16dp error count pill

@@ -238,7 +238,7 @@ export interface FabMenuProps {
  * pressed shape exists in any FAB or fab-menu set, so no corner morph rides
  * it).
  */
-const FAB_PRESS_SCALE = (fabData.behavior as unknown as { pressScale: number }).pressScale
+const FAB_PRESS_SCALE = (fabData.behavior as { pressScale: number }).pressScale
 
 /**
  * androidx's `FabMenuItemMinWidth = ListItemContainerHeight` (56dp). The hub
@@ -247,7 +247,7 @@ const FAB_PRESS_SCALE = (fabData.behavior as unknown as { pressScale: number }).
  * is applied as the row's width floor (single source, no duplicated column).
  */
 const FAB_MENU_MIN_WIDTH = (
-  data.androidxDelta as unknown as { menuItemMinWidth: { value: number } }
+  data.androidxDelta as { menuItemMinWidth: { value: number } }
 ).menuItemMinWidth.value
 
 /**

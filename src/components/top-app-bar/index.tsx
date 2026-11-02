@@ -305,8 +305,8 @@ interface AdaptiveData {
   actionWidthEstimate: number
 }
 
-const LAYOUT = barData.layout as unknown as LayoutData
-const ADAPTIVE = barData.adaptive as unknown as AdaptiveData
+const LAYOUT = barData.layout as LayoutData
+const ADAPTIVE = barData.adaptive as AdaptiveData
 
 /**
  * Renders an icon slot per the icon contract (name → sized + colored

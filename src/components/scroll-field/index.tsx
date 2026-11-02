@@ -70,7 +70,7 @@ interface ScrollFieldData {
   typography: { item: TypeRole, selected: TypeRole }
 }
 
-const F = fieldData as unknown as ScrollFieldData
+const F = fieldData as ScrollFieldData
 
 /**
  * The androidx ScrollFieldDefaults lengths for the PURE exported helpers

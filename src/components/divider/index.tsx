@@ -108,7 +108,7 @@ interface DividerData {
   inset: { start: number, middle: number }
 }
 
-const DIVIDER = data.divider as unknown as DividerData
+const DIVIDER = data.divider as DividerData
 
 /**
  * The inset margins for an inset mode, straight from the hub

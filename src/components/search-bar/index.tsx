@@ -188,7 +188,7 @@ interface SearchBarTokenData {
   }
 }
 
-const DATA = searchBarData as unknown as SearchBarTokenData
+const DATA = searchBarData as SearchBarTokenData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the

@@ -236,7 +236,7 @@ interface ListData {
   }
 }
 
-const D = data as unknown as ListData
+const D = data as ListData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the

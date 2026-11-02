@@ -38,7 +38,7 @@ interface DatePickerData {
   }
 }
 
-export const D = data as unknown as DatePickerData
+export const D = data as DatePickerData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the

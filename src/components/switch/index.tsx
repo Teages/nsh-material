@@ -160,7 +160,7 @@ interface SwitchTokenData {
   behavior: { minTouchTarget: number }
 }
 
-const DATA = switchData as unknown as SwitchTokenData
+const DATA = switchData as SwitchTokenData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the

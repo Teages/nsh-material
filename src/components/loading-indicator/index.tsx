@@ -215,9 +215,9 @@ interface LoadingIndicatorTokenData {
       morphIntervalMillis: number
       springRamp: {
         riseMillis: number
-        riseBezier: [number, number, number, number]
+        riseBezier: number[]
         settleMillis: number
-        settleBezier: [number, number, number, number]
+        settleBezier: number[]
         overshoot: number
       }
     }
@@ -226,7 +226,7 @@ interface LoadingIndicatorTokenData {
   behavior: { sizeRange: { min: number, max: number } }
 }
 
-const DATA = loadingIndicatorData as unknown as LoadingIndicatorTokenData
+const DATA = loadingIndicatorData as LoadingIndicatorTokenData
 
 /**
  * The morph cycle, in draw order (wraps back to SoftBurst): the OFFICIAL
@@ -317,20 +317,44 @@ const CORNER_FRACTION = 0.01
  * exact — the plateau lands ON the target with no snap), hold. The final
  * plateau frame at offset 1 keeps the wrap on shape 0.
  */
+/**
+ * A JSON cubic Bézier (an array of four control points) as nsh's easing
+ * tuple. The length is checked, so a truncated row is a throw, not a silent
+ * mis-easing.
+ */
+function bezier(points: readonly number[]): [number, number, number, number] {
+  if (points.length !== 4)
+    throw new Error(`a cubic Bézier needs four control points, got ${points.length}`)
+  const [a, b, c, d] = points as [number, number, number, number]
+  return [a, b, c, d]
+}
+
 const MORPH_FRAMES: KeyframeValue[] = (() => {
   const ramp = DATA.motion.morph.springRamp
   const interval = DATA.motion.morph.morphIntervalMillis
   const riseEnd = ramp.riseMillis / MORPH_PERIOD
   const settleEnd = (ramp.riseMillis + ramp.settleMillis) / MORPH_PERIOD
   const frames: KeyframeValue[] = [
-    { offset: 0, value: 0, easing: ramp.riseBezier },
+    {
+      offset: 0,
+      value: 0,
+      easing: bezier(ramp.riseBezier),
+    },
   ]
   for (let m = 0; m < SHAPE_COUNT; m++) {
     const start = (m * interval) / MORPH_PERIOD
-    frames.push({ offset: start + riseEnd, value: m + 1 + ramp.overshoot, easing: ramp.settleBezier })
+    frames.push({
+      offset: start + riseEnd,
+      value: m + 1 + ramp.overshoot,
+      easing: bezier(ramp.settleBezier),
+    })
     frames.push({ offset: start + settleEnd, value: m + 1 })
     if (m < SHAPE_COUNT - 1) {
-      frames.push({ offset: start + interval / MORPH_PERIOD, value: m + 1, easing: ramp.riseBezier })
+      frames.push({
+        offset: start + interval / MORPH_PERIOD,
+        value: m + 1,
+        easing: bezier(ramp.riseBezier),
+      })
     }
   }
   frames.push({ offset: 1, value: SHAPE_COUNT })

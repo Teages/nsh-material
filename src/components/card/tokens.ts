@@ -136,7 +136,7 @@ interface VariantData {
   outlineWidth: number
 }
 
-const VARIANTS = data.variant as unknown as Record<keyof CardTokenContract, VariantData>
+const VARIANTS = data.variant as Record<keyof CardTokenContract, VariantData>
 const CORNER = data.geometry.corner.shape as CornerToken
 
 /**

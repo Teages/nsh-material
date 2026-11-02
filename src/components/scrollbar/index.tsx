@@ -58,7 +58,7 @@ export * from './tokens'
  * The component passes `comp.scrollbar.thumb.*` explicitly; keep these in
  * sync with ./tokens.ts. The JSON keeps the behavior/provenance records.
  */
-const B = barData as unknown as {
+const B = barData as {
   thickness: number
   thumbMinLength: number
   thumbMaxLengthFraction: number

@@ -161,7 +161,7 @@ interface SizeData {
   trailingSpace: number
   iconLabelSpace: number
 }
-const SIZE = data.container as unknown as SizeData
+const SIZE = data.container as SizeData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the

@@ -215,8 +215,8 @@ interface MotionData {
   chevronRotation: { scheme: string, token: string }
 }
 
-const MEASUREMENTS = splitButtonData.measurements as unknown as MeasurementsData
-const MOTION = splitButtonData.motion as unknown as MotionData
+const MEASUREMENTS = splitButtonData.measurements as MeasurementsData
+const MOTION = splitButtonData.motion as MotionData
 
 /**
  * Android gets its pressed feedback from the native ripple (see the
