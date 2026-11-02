@@ -212,7 +212,7 @@ export function typescaleToTextStyle(row: {
 /** The typescale row of the READING scope, as a Text style. `baseline` reads
  * `md.sys.type.<role>` (the derived aggregate); `emphasized` reads
  * `md.sys.typescale.emphasized.<role>.<column>` (the hub's emphasized set).
- * The emphasized set has no legacy `md.sys.type` aggregate, so this helper is
+ * The emphasized set has no `md.sys.type` aggregate, so this helper is
  * its scope-aware accessor. */
 export function typeStyleFrom(
   md: BaseTheme,
@@ -304,21 +304,35 @@ export function springConfig(
   };
 }
 
-/** Easing token names (sys.json motion.easing keys). */
+/** The hub's two easing sets (`md.sys.motion.easing.<set>`). */
 export type EasingToken = keyof typeof sys.motion.easing;
+
+/** A hub easing path: the set's base curve or one of its direction rows. */
+export type EasingPath = EasingToken | `${EasingToken}.decelerate` | `${EasingToken}.accelerate`;
+
+/** One easing path's curve from the design data. */
+function easingCurve(name: EasingPath): readonly number[] {
+  const [set, part] = name.split(".") as [EasingToken, "decelerate" | "accelerate" | undefined];
+  const row = sys.motion.easing[set];
+  return part === undefined ? row.base : row[part];
+}
 
 /** The style-engine type of a CSS timing function. */
 type TimingFunction = NonNullable<ViewStyle["transitionTimingFunction"]>;
 
-/** An easing token as a CSS `cubic-bezier()` string. */
-export function bezier(name: EasingToken): TimingFunction {
-  const [x1, y1, x2, y2] = sys.motion.easing[name];
+/** An easing path as a CSS `cubic-bezier()` string. */
+export function bezier(name: EasingPath): TimingFunction {
+  const [x1, y1, x2, y2] = easingCurve(name);
   return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})` as TimingFunction;
 }
 
-/** An easing token as a CSS `cubic-bezier()` string in the reading scope. */
-export function bezierFrom(md: BaseTheme, name: EasingToken): TimingFunction {
-  const [x1, y1, x2, y2] = md.sys.motion.easing[name]();
+/** An easing path as a CSS `cubic-bezier()` string in the reading scope. */
+export function bezierFrom(md: BaseTheme, name: EasingPath): TimingFunction {
+  const [set, part] = name.split(".") as [EasingToken, "decelerate" | "accelerate" | undefined];
+  const row = md.sys.motion.easing[set];
+  const node = part === "decelerate" ? row.decelerate : part === "accelerate" ? row.accelerate : row;
+  const curve = (node as () => readonly number[])();
+  const [x1, y1, x2, y2] = curve;
   return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})` as TimingFunction;
 }
 

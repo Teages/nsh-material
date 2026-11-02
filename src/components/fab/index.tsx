@@ -442,8 +442,6 @@ export function Fab(props: FabProps) {
 }
 
 /** Alias of [[Fab]] (the plan's name for the component). */
-export const FAB = Fab;
-export type FABProps = FabProps;
 
 // ── The Animated FAB (the hub FABs page's Expressive shape morph) ──────
 

@@ -32,7 +32,6 @@ import { cornerRadius, typeStyle } from "../../../src/foundation/theme";
 import ftData from "../../../src/components/floating-toolbar/tokens.json";
 import { floatingToolbarColors, floatingToolbarOverflowCapacity } from "../../../src/components/floating-toolbar/index";
 import {
-  FLOATING_TOOLBAR_DISABLED_OPACITY,
   TOOLBAR_DISABLED_OPACITY,
   TOOLBAR_TOKEN_NAME,
   TOOLBAR_TOKENS,
@@ -347,8 +346,7 @@ test("token definitions: the floating family consumes the shared comp.toolbar ro
   // Disabled rows: color + opacity split, composed by the resolver.
   expect(t.standard.disabled.icon.opacity()).toBe(TOOLBAR_DISABLED_OPACITY);
   expect(t.standard.disabled.labelText.opacity()).toBe(0.38);
-  expect(FLOATING_TOOLBAR_DISABLED_OPACITY).toBe(TOOLBAR_DISABLED_OPACITY);
-  // The deprecated aliases point at the ONE shared tree.
+  
   expect((ftData as unknown as Record<string, unknown>).version).toBe(2);
   expect(typeStyle("labelMedium").fontSize).toBe(typed.fontSize);
 });

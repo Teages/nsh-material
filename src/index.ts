@@ -35,7 +35,7 @@ export * from "./components/button"; // Button, IconButton + their props/variant
 export * from "./components/segmented-button"; // SegmentedButton + option/props types, SEGMENTED_BUTTON_TOKENS
 export * from "./components/button-group"; // ConnectedButtonGroup + option/props/size types, BUTTON_GROUP_TOKENS
 export * from "./components/split-button"; // SplitButton + item/props/variant/size types, SPLIT_BUTTON_TOKENS
-export * from "./components/fab"; // Fab (alias FAB), AnimatedFab + FabProps/FabVariant/FabSize/AnimatedFabShape/ANIMATED_FAB_SHAPES, FAB_SPEC_TOKENS/EXTENDED_FAB_TOKENS
+export * from "./components/fab"; // Fab, AnimatedFab + FabProps/FabVariant/FabSize/AnimatedFabShape/ANIMATED_FAB_SHAPES, FAB_SPEC_TOKENS/EXTENDED_FAB_TOKENS
 export * from "./components/fab-menu"; // FabMenu + FabMenuItem/FabMenuProps, FAB_MENU_TOKENS
 
 // Selection
@@ -62,8 +62,8 @@ export * from "./components/time-picker"; // TimePicker (dial), TimeInput, Switc
 
 // Navigation & lists
 export * from "./components/top-app-bar"; // TopAppBar, TOP_APP_BAR_TOKENS
-export * from "./components/floating-toolbar"; // FloatingToolbar + FloatingToolbarItem/FloatingToolbarProps, FLOATING_TOOLBAR_TOKENS
-export * from "./components/docked-toolbar"; // DockedToolbar + DockedToolbarProps, DOCKED_TOOLBAR_TOKENS
+export * from "./components/floating-toolbar"; // FloatingToolbar + FloatingToolbarItem/FloatingToolbarProps
+export * from "./components/docked-toolbar"; // DockedToolbar + DockedToolbarProps, TOOLBAR_TOKENS
 export * from "./components/navigation-bar"; // NavigationBar, NAVIGATION_BAR_TOKENS
 export * from "./components/navigation-rail"; // NavigationRail, NAVIGATION_RAIL_TOKENS
 export * from "./components/navigation-drawer"; // NavigationDrawer + variant/props types, NAVIGATION_DRAWER_TOKENS

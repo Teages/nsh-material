@@ -25,7 +25,6 @@
  *   contained = on-primary-container indicator on primary-container
  *   ("When the container is visible, the active indicator should change
  *   color from primary to on-primary-container"). No track token exists —
- *   the legacy 3pt ring renders only when a caller passes `trackColor`.
  * - Shapes: the official morph sequence is SEVEN Material shapes
  *   (SoftBurst, Cookie9Sided, Pentagon, Pill, Sunny, Cookie4Sided, Oval
  *   — guidelines + androidx IndeterminateIndicatorPolygons) and the
@@ -169,11 +168,6 @@ export type ContainedLoadingIndicatorProps = {
   /** Container fill; defaults to the theme-reactive `primaryContainer`
    * token (the official contained.container.color). */
   containerColor?: string;
-  /** LEGACY opt-in ring around the container (3pt, the pre-rebuild
-   * constant). The hub set defines no track token and androidx draws
-   * none — undefined (the default) renders no ring; a color renders the
-   * legacy look for backward compatibility. */
-  trackColor?: string;
   /** DETERMINATE progress, 0..1 (androidx's determinate contained
    * overload): the inner morph freezes into the progress-driven Circle →
    * SoftBurst geometry with no looping; the container announces the value
@@ -301,9 +295,6 @@ const MORPH_FRAMES: KeyframeValue[] = (() => {
   frames.push({ offset: 1, value: SHAPE_COUNT });
   return frames;
 })();
-
-/** Track ring thickness of the opt-in legacy ring, in points. */
-const TRACK_WIDTH = 3;
 
 const TWO_PI = Math.PI * 2;
 
@@ -573,9 +564,9 @@ export function LoadingIndicator(props: LoadingIndicatorProps) {
  *
  * The container is a BACKGROUND, not a smaller stage: the inner canvas
  * takes the full footprint and its draw shrinks to the 38/48 ratio
- * (androidx renders the same Impl in both variants). The opt-in legacy
- * trackColor ring renders as a 3pt border; the default (undefined) draws
- * none — no track token exists. Role+label — and the determinate VALUE
+ * (androidx renders the same Impl in both variants). No track ring is drawn:
+ * the hub set defines no track token and androidx draws none. Role+label —
+ * and the determinate VALUE
  * (androidx's ProgressBarRangeInfo rides the Box) — ride THIS view; the
  * inner canvas is hidden from the accessibility tree (one announced
  * node).
@@ -605,8 +596,6 @@ export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps)
         // corner full → half the side (an exact number keeps CSS
         // transitions interpolating if a caller ever animates the size).
         borderRadius: cornerRadius(tokens.container.shape(), footprint()),
-        borderWidth: props.trackColor === undefined ? 0 : TRACK_WIDTH,
-        borderColor: props.trackColor ?? "transparent",
         backgroundColor:
           props.containerColor ?? tokens.contained.container.color(),
         ...props.style,

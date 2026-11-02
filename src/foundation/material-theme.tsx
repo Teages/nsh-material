@@ -98,7 +98,7 @@ export interface BaseTheme {
      * Display/Headline/TitleLarge, plain otherwise), so it is null until a
      * theme assigns that slot (neither snapshot publishes a family). A
      * direct `sys.typescale.<role>.font` assignment still wins.
-     * `md.sys.type` is the legacy baseline aggregate derived from these
+     * `md.sys.type` is the baseline TextStyle aggregate derived from these
      * columns. */
     readonly typescale: TokenNode<
       Record<TypeRole, TypescaleRow> & { readonly emphasized: Record<TypeRole, TypescaleRow> }
@@ -137,10 +137,11 @@ export interface BaseTheme {
      * (GM3 default) scheme. The androidx MotionScheme axis is a code-level
      * choice, not a hub token path, so the alternate standard scheme is the
      * library extension `md.sys.motion.spring.standard.<speed>.<kind>`.
-     * Easing/duration keep their camelCase spellings (`standardAccelerate`,
-     * `short1`). */
-    readonly motion: TokenNode<{
-      readonly spring: {
+     * Easing follows the hub's dotted groups (`easing.standard`,
+     * `easing.standard.decelerate`, `easing.emphasized.accelerate`);
+     * durations keep their token names (`short1`). */
+    readonly motion: {
+      readonly spring: TokenNode<{
         readonly fast: SpringRow;
         readonly default: SpringRow;
         readonly slow: SpringRow;
@@ -149,10 +150,10 @@ export interface BaseTheme {
           readonly default: SpringRow;
           readonly slow: SpringRow;
         };
-      };
-      readonly easing: Record<EasingToken, readonly number[]>;
-      readonly duration: Record<DurationToken, number>;
-    }>;
+      }>;
+      readonly easing: Record<EasingToken, EasingCurveNode>;
+      readonly duration: TokenNode<Record<DurationToken, number>>;
+    };
   };
 }
 
@@ -174,6 +175,12 @@ export interface ElevationRow {
   readonly dp: number;
   readonly boxShadow: string | null;
 }
+
+/** One easing set node: the base curve plus its decelerate/accelerate rows. */
+export type EasingCurveNode = TokenNode<readonly number[]> & {
+  readonly decelerate: TokenNode<readonly number[]>;
+  readonly accelerate: TokenNode<readonly number[]>;
+};
 
 /** The androidx motion-scheme axis (`expressive` is the M3 default). */
 export type MotionSchemeName = "expressive" | "standard";
@@ -266,7 +273,7 @@ function dataAt(data: unknown, path: readonly string[]): TokenDefaultNode | unde
 
 function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
   /** The hub's five typescale columns as a Text style fragment — the ONE
-   * conversion both `sys.typescale` and the legacy `sys.type` aggregate use,
+   * conversion both `sys.typescale` and the `sys.type` TextStyle aggregate use,
    * so the two namespaces cannot disagree. */
   const styleFromRow = (row: TypescaleRow): TextStyle => typescaleToTextStyle(row);
   return {
@@ -282,7 +289,7 @@ function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
         // the namespace's `scopeValue` hook, so this is not a second walk.
         return { kind: "value", value: baselineRole(a as RoleName) };
       }
-      // `md.sys.type.<role>` is the LEGACY aggregate name for one row of
+      // `md.sys.type.<role>` is the TextStyle aggregate for one row of
       // `md.sys.typescale.<role>.<column>`. It is DERIVED from the typescale
       // resolution in the reading scope (never from a second copy of the
       // numbers), so a `sys.typescale` override reaches every consumer of
@@ -393,7 +400,15 @@ function sysDefaults(node: ThemeScopeNode | null): TokenDefaults {
       if (layer === "motion") {
         if (a === undefined) return { kind: "group", keys: MOTION_KEYS };
         if (!(MOTION_KEYS as readonly string[]).includes(a)) return undefined;
-        if (a !== "spring") return dataAt(sys.motion, path.slice(1));
+        if (a === "easing") {
+          if (b === undefined) return { kind: "group", keys: ["standard", "emphasized"] };
+          if (b !== "standard" && b !== "emphasized") return undefined;
+          const set = sys.motion.easing[b];
+          if (c === undefined) return { kind: "value", value: set.base };
+          if (c === "decelerate" || c === "accelerate") return { kind: "value", value: set[c] };
+          return undefined;
+        }
+        if (a === "duration") return dataAt(sys.motion, path.slice(1));
         // Canonical spring path: hub `md.sys.motion.spring.<speed>.<kind>`
         // (the expressive/GM3-default scheme), plus the library's `standard`
         // branch for the alternate androidx MotionScheme. The flat data names
@@ -478,7 +493,14 @@ function themeFor(node: ThemeScopeNode | null): BaseTheme {
       shape: { corner: at(sysNs, ["shape", "corner"]) },
       elevation: at(sysNs, ["elevation"]),
       state: at(sysNs, ["state"]),
-      motion: at(sysNs, ["motion"]),
+      motion: {
+        spring: at(sysNs, ["motion", "spring"]),
+        easing: {
+          standard: at(sysNs, ["motion", "easing", "standard"]) as unknown as EasingCurveNode,
+          emphasized: at(sysNs, ["motion", "easing", "emphasized"]) as unknown as EasingCurveNode,
+        },
+        duration: at(sysNs, ["motion", "duration"]),
+      },
     },
   };
 }

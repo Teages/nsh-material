@@ -8,7 +8,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { FAB, type FabSize, useMaterialTheme } from "../../../src";
+import { Fab, type FabSize, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 /** One labeled form with a press counter. */
@@ -18,7 +18,7 @@ function sizeDemo(size: FabSize, label: string, testID: string) {
     const pressed = signal(0);
     return (
       <View class="flex-col gap-3">
-        <FAB
+        <Fab
           size={size}
           label={label}
           icon="add"
@@ -42,7 +42,7 @@ function TextOnlyDemo() {
   const pressed = signal(0);
   return (
     <View class="flex-col gap-3">
-      <FAB
+      <Fab
         size="small"
         label="Save draft"
         testID="demo-extended-fab-text-only"
@@ -60,7 +60,7 @@ function AnimatedExpandCollapseDemo() {
   const expanded = signal(true);
   return (
     <View class="flex-col gap-3">
-      <FAB
+      <Fab
         size="medium"
         icon="add"
         label="Create"

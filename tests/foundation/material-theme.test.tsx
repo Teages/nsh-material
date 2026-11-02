@@ -229,7 +229,9 @@ describe("MaterialTheme sys foundations", () => {
     expect(md.sys.motion.spring.fast.spatial().damping).toBe(0.6);
     expect(md.sys.motion.spring.standard.fast.spatial().stiffness).toBe(1400);
     expect(md.sys.motion.easing.standard()).toEqual([0.2, 0, 0, 1]);
-    expect(md.sys.motion.easing.emphasizedDecelerate()).toEqual([0.05, 0.7, 0.1, 1]);
+    expect(md.sys.motion.easing.standard.decelerate()).toEqual([0, 0, 0, 1]);
+    expect(md.sys.motion.easing.emphasized.decelerate()).toEqual([0.05, 0.7, 0.1, 1]);
+    expect(md.sys.motion.easing.emphasized.accelerate()).toEqual([0.3, 0, 0.8, 0.15]);
     expect(md.sys.motion.duration.short1()).toBe(50);
     expect(md.sys.motion.duration.extraLong4()).toBe(1000);
     // The paths are the override addresses, not display names.

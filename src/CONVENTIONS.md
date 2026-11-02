@@ -205,8 +205,8 @@ path. `font` defaults through the reference chain: each row names a ref slot
 `md.ref.typeface.<fontRole>` (see below), so a typeface override reaches every
 `md.sys.type.*()` style a Text spreads; a direct
 `sys.typescale.<role>.font` assignment stays more specific and wins.
-`md.sys.type` stays for existing readers (and is derived from the same
-columns — it is not a second copy).
+`md.sys.type` is the baseline `TextStyle` aggregate over the same columns —
+the convenience view for Text styles, not a second copy.
 
 **Reference typeface chain.** `md.ref.typeface.{brand,plain}` are addressable
 font-family slots, both `null` by default: neither pinned snapshot publishes a
@@ -369,7 +369,7 @@ tests/                mirrors src/; no test file lives under src/
   for the catalog contract.
 
 The barrel file (`src/index.ts`) re-exports every public module — components,
-their token trees, and the L2 resolution helpers (`blend`, `typeStyle`, …). Color values are read through `useMaterialTheme().sys.color` / `.sys.type` / `.sys.shape` nodes.
+their token trees, and the L2 resolution helpers (`blend`, `typeStyle`, …). Color and type values are read through `useMaterialTheme().sys.color` / `.sys.type` / `.sys.typescale` / `.sys.shape` nodes.
 **Everything outside `src/` imports from the barrel only** (the playground catalog
 and its fixtures were decoupled in the 2026-10 layout pass) — except the suites
 under `tests/`, which pin internals by relative path. Inside `src/`, modules

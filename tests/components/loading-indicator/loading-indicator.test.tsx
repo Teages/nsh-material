@@ -80,10 +80,6 @@ test("footprint cycle: a press re-renders a new requested size (dynamic-update s
   // `data pins: the geometry block` JSON test (range 24–240).
   await app.press("id:size-step");
   await app.waitFor("text:size: 96");
-  // The opt-in legacy track ring renders (presence only — its color is a
-  // caller color, never a token).
-  expect(app.shows("id:demo-tracked")).toBe(true);
-  expect(app.texts()).toContain("tracked: present");
 });
 
 test("resolver probes: plain = primary indicator, no container; contained = on-primary-container on primary-container (evidence boundary: the bound token nodes)", async () => {
@@ -97,7 +93,7 @@ test("resolver probes: plain = primary indicator, no container; contained = on-p
   expect(probeStyle(app, "probe-contained-indicator")).toBe(LIGHT.onPrimaryContainer);
   expect(probeStyle(app, "probe-contained-container")).toBe(LIGHT.primaryContainer);
   // `track` resolves null in BOTH sets (no hub row exists) — pinned in the
-  // token-definition test below; the legacy ring is a caller color.
+  // token-definition test below.
 });
 
 test("theme switching: the resolver is reactive to the system appearance", async () => {

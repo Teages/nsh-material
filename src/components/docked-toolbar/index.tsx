@@ -157,7 +157,6 @@ interface DockedData {
 }
 
 const DOCKED = (data as unknown as { measurements: DockedData }).measurements;
-export const DOCKED_TOOLBAR = DOCKED;
 
 /** The flexbox main-axis resolver behind `arrangement` (exported for the
  * arrangement tests; the hub's three docked layouts map to the box ends). */

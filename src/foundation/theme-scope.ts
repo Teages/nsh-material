@@ -16,7 +16,7 @@
  *   cannot change under a reader.
  *
  * This module holds no token values: ./token-node owns path resolution,
- * `theme.ts` the per-scope answers and the legacy direct helpers, and
+ * `theme.ts` the per-scope answers and the static baseline helpers, and
  * ./material-theme the public accessors. It only defines the shape of a scope
  * and its assignment set.
  */

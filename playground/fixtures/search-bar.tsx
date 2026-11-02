@@ -150,24 +150,6 @@ function DividedRow() {
   );
 }
 
-/** The legacy `hint` flag: renders identically (one level3 elevation row
- * in both states) and must keep accepting the API. */
-function LegacyHintRow() {
-  const q = signal("");
-  return (
-    <View style={{ flexDirection: "column", rowGap: 6 }}>
-      <SearchBar
-        testID="bar-hint"
-        hint={true}
-        value={q()}
-        placeholder="Legacy hint"
-        onChange={(next) => q.set(next)}
-      />
-      <Caption id="caption-hint-query" text={`hint-query:${q()}`} />
-    </View>
-  );
-}
-
 function SearchBarDemoApp() {
   const tokens = useCompTokens<SearchBarTokenContract>("search-bar", SEARCH_BAR_TOKENS);
   return (
@@ -177,7 +159,6 @@ function SearchBarDemoApp() {
         <TrailingRow />
         <AvatarRow />
         <DividedRow />
-        <LegacyHintRow />
 
         {/* Resolver probes — md.comp.search-bar's color rows (the hover
             state layer pre-composited into the fill; the focus-indicator

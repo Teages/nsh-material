@@ -8,7 +8,7 @@
 
 import { signal, Text, View } from "nsh";
 
-import { AnimatedFab, FAB, type FabSize, useMaterialTheme } from "../../../src";
+import { AnimatedFab, Fab, type FabSize, useMaterialTheme } from "../../../src";
 import type { Entry } from "../../model";
 
 function sizeDemo(size: FabSize, testID: string) {
@@ -17,7 +17,7 @@ function sizeDemo(size: FabSize, testID: string) {
     const pressed = signal(0);
     return (
       <View class="flex-col gap-3">
-        <FAB
+        <Fab
           size={size}
           icon="add"
           accessibilityLabel="Add"
@@ -41,10 +41,10 @@ function ColorVariantsDemo() {
   return (
     <View class="flex-col gap-3">
       <View class="flex-row flex-wrap items-center gap-4">
-        <FAB size="medium" variant="primary" icon="add" accessibilityLabel="primary" testID="demo-fab-primary" onPress={bump} />
-        <FAB size="medium" variant="secondary" icon="add" accessibilityLabel="secondary" testID="demo-fab-secondary" onPress={bump} />
-        <FAB size="medium" variant="tertiary" icon="add" accessibilityLabel="tertiary" testID="demo-fab-tertiary" onPress={bump} />
-        <FAB size="medium" variant="surface" icon="add" accessibilityLabel="surface" testID="demo-fab-surface" onPress={bump} />
+        <Fab size="medium" variant="primary" icon="add" accessibilityLabel="primary" testID="demo-fab-primary" onPress={bump} />
+        <Fab size="medium" variant="secondary" icon="add" accessibilityLabel="secondary" testID="demo-fab-secondary" onPress={bump} />
+        <Fab size="medium" variant="tertiary" icon="add" accessibilityLabel="tertiary" testID="demo-fab-tertiary" onPress={bump} />
+        <Fab size="medium" variant="surface" icon="add" accessibilityLabel="surface" testID="demo-fab-surface" onPress={bump} />
       </View>
       <Text style={{ ...md.sys.type.bodySmall(), color: md.sys.color.onSurfaceVariant() }}>Pressed: {pressed()}</Text>
     </View>

@@ -4,7 +4,7 @@
   "sources": {
     "hub": ".agents/skills/material-3/references/md3-reference-hub (m3.material.io snapshot 2026-05-21) — the requirement source",
     "androidx": ".agents/skills/material-3/references/androidx-material3 (commonMain tokens; per-file VERSION headers, v0_11_0 unless noted) — evidence source",
-    "legacyMirror": "removed official mirror's CSS shadow values (§255) — values preserved here and in the component token headers"
+    "shadowCss": "official md.sys.elevation box-shadow strings carried by the removed mirror's §255 table; the hub snapshot publishes dp only"
   },
   "color": {
     "source": "hub styles/color/roles + androidx ColorSchemeKeyTokens; values in ./tokens/color.json under the camelCase role key",
@@ -31,7 +31,7 @@
     "axis": { "size": "pt", "lineHeight": "pt", "weight": "100..900", "tracking": "pt", "font": "font family name — absent from both snapshots (host default face); a null font row is the documented default and stays addressable so a theme can assign one. Each row's `fontRole` names the ref slot it resolves through: md.ref.typeface.<fontRole>" },
     "fontRole": "androidx TypeScaleTokens.kt (VERSION v0_103): Display*, Headline* and TitleLarge rows resolve TypefaceTokens.Brand; every other role resolves TypefaceTokens.Plain. The baseline and emphasized sets agree row by row. This is a REF SLOT name, not a family: the slot's value (md.ref.typeface.<slot>) is the family, and both slots stay null here because neither pinned snapshot publishes a family name.",
     "typescaleFields": ["font", "size", "lineHeight", "tracking", "weight"],
-    "typescalePath": "md.sys.typescale.<role>.<column> for the baseline set and md.sys.typescale.emphasized.<role>.<column> for the emphasized set (hub styles/typography/type-scale-tokens.md:77-78,105-108); md.sys.type.<role> remains the legacy baseline aggregate, derived from these columns in the reading scope",
+    "typescalePath": "md.sys.typescale.<role>.<column> for the baseline set and md.sys.typescale.emphasized.<role>.<column> for the emphasized set (hub styles/typography/type-scale-tokens.md:77-78,105-108); md.sys.type.<role> is the baseline TextStyle aggregate derived from these columns in the reading scope",
     "baseline": {
       "displayLarge": { "size": 57, "lineHeight": 64, "weight": 400, "tracking": -0.2, "fontRole": "brand" },
       "displayMedium": { "size": 45, "lineHeight": 52, "weight": 400, "tracking": 0, "fontRole": "brand" },
@@ -68,7 +68,7 @@
     }
   },
   "elevation": {
-    "source": "dp levels: hub styles/elevation/tokens + androidx ElevationTokens (identical); boxShadow CSS: legacyMirror §255 (exact official strings; hub snapshot carries dp only)",
+    "source": "dp levels: hub styles/elevation/tokens + androidx ElevationTokens (identical); boxShadow CSS: sources.shadowCss (exact official strings; hub snapshot carries dp only)",
     "levels": {
       "level0": { "dp": 0,  "boxShadow": null },
       "level1": { "dp": 1,  "boxShadow": "0 1px 2px rgba(0,0,0,0.30), 0 1px 3px 1px rgba(0,0,0,0.15)" },
@@ -100,11 +100,8 @@
       }
     },
     "easing": {
-      "standard":            [0.2, 0, 0, 1],
-      "standardDecelerate":  [0, 0, 0, 1],
-      "standardAccelerate":  [0.3, 0, 1, 1],
-      "emphasizedDecelerate":[0.05, 0.7, 0.1, 1],
-      "emphasizedAccelerate":[0.3, 0, 0.8, 0.15]
+      "standard":   { "base": [0.2, 0, 0, 1], "decelerate": [0, 0, 0, 1], "accelerate": [0.3, 0, 1, 1] },
+      "emphasized": { "base": [0.2, 0, 0, 1], "decelerate": [0.05, 0.7, 0.1, 1], "accelerate": [0.3, 0, 0.8, 0.15] }
     },
     "emphasizedEasing": "two-segment path (M0,0 C0.05,0,0.133,0.06,0.167,0.4 C0.208,0.82,0.25,1,1,1) — no single CSS bezier; hub directs to use standard as fallback",
     "duration": {

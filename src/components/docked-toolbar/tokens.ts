@@ -554,17 +554,6 @@ export const TOOLBAR_TOKENS: ComponentDefaults<ToolbarTokenContract> = {
   },
 };
 
-/** DEPRECATED alias: the pre-migration name of the shared `comp.toolbar` tree. */
-export const DOCKED_TOOLBAR_TOKENS = TOOLBAR_TOKENS;
-
-/** DEPRECATED alias of the shared disabled-content opacity row. */
-export const DOCKED_TOOLBAR_DISABLED_OPACITY = TOOLBAR_DISABLED_OPACITY;
-
-/** DEPRECATED contract aliases (the pre-migration per-family names now name the
- * one shared `comp.toolbar` contract). */
-export type DockedToolbarTokenContract = ToolbarTokenContract;
-export type FloatingToolbarTokenContract = ToolbarTokenContract;
-
 /** The interaction a toolbar item resolves its CONTENT rows for. The hub
  * names the rows `hovered`/`focused`/`pressed`; `rest` reads the selection's
  * resting rows. The renderers track hover/focus/press and pass the live one,

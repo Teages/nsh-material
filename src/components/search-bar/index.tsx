@@ -12,7 +12,7 @@
  * - Container: 56dp corner-full pill (radius pinned to 28) on
  *   surface-container-high at M3 level 3 (the dual key+ambient shadow) —
  *   the hub's ONE container.elevation row for the enabled bar, so the
- *   legacy `hint` flag stays a no-op (the official hint elevation IS
+ *   hint elevation IS
  *   level3; androidx ContainerElevation agrees).
  * - Styles: contained (default, the recommended expressive style) and
  *   divided (baseline: "Doesn't have the latest visual style, motion, or
@@ -146,10 +146,6 @@ export interface SearchBarProps {
   /** What screen readers call the bar's input; default the placeholder
    * (the hinted search text, per the hub labeling rule). */
   accessibilityLabel?: string;
-  /** Legacy hint-elevation flag. The official container elevation is ONE
-   * level3 row in both states, so this prop no longer changes the look
-   * (kept for API compatibility; the JSON's legacy.hint). */
-  hint?: boolean;
   /** Layout-only classes for the caller (visual overrides go through
    * `style`, which merges after the component's own styles). */
   class?: string;

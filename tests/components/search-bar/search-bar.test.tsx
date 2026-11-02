@@ -112,19 +112,17 @@ test("an explicit trailing icon replaces the auto-clear and reports presses", as
   await app.waitFor("text:actions:2");
 });
 
-test("avatar, divided and legacy-hint rows stay live; the avatar slot mounts its 48dp target", async () => {
+test("avatar and divided rows stay live; the avatar slot mounts its 48dp target", async () => {
   const app = await open("../../../playground/fixtures/search-bar.tsx");
   // The avatar wrapper (the 48dp target the component stages the 30dp
   // round element in) is present.
   expect(app.count("id:bar-avatar-avatar")).toBeGreaterThan(0);
   await app.type("id:bar-avatar-input", "ab");
   await app.waitFor("text:avatar-query:ab");
-  // The divided baseline style and the legacy hint flag both keep the
-  // live input (variant/hint change no behavior contract).
+  // The divided baseline style keeps the live input (variant changes no
+  // behavior contract).
   await app.type("id:bar-divided-input", "xy");
   await app.waitFor("text:divided-query:xy");
-  await app.type("id:bar-hint-input", "zz");
-  await app.waitFor("text:hint-query:zz");
 });
 
 test("resolver probes: the md.comp.search-bar color rows (container / hover layer / icons / input / placeholder / focus indicator)", async () => {

@@ -129,12 +129,6 @@ function LoadingIndicatorDemoApp() {
         </View>
         <Caption id="caption-size" text={`size: ${SIZE_CYCLE[sizeStep()]}`} />
 
-        {/* A contained row with the legacy opt-in track ring (renders —
-            presence only, headlessly; the ring color is a caller color,
-            never a token, so it carries no resolver probe). */}
-        <ContainedLoadingIndicator size={48} trackColor="#808080" testID="demo-tracked" />
-        <Caption id="caption-tracked" text="tracked: present" />
-
         {/* Resolver probes — the two containment sets (see the header's
             evidence boundary): every resolved value rides the probe
             text's COLOR. `track` resolves to null in both sets (no

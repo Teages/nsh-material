@@ -289,7 +289,7 @@ test("data pins: the indeterminate choreography (linear 1750 two-line, circular 
   expect(motion.linearIndeterminate.lines).toHaveLength(2);
   expect(motion.linearIndeterminate.lines[0]).toEqual({ headDelay: 0, headDuration: 1000, tailDelay: 250, tailDuration: 1000 });
   expect(motion.linearIndeterminate.lines[1]).toEqual({ headDelay: 650, headDuration: 850, tailDelay: 900, tailDuration: 850 });
-  expect(motion.linearIndeterminate.rampEasing).toBe("emphasizedAccelerate");
+  expect(motion.linearIndeterminate.rampEasing).toBe("emphasized.accelerate");
   expect(motion.linearIndeterminate.legacyDelta).toContain("two-line");
   // The 6s circular cycle: 1080° linear + 4×90°/300ms decelerate steps,
   // sweep 0.1→0.87→0.1 (Standard to the max), no track by default.
@@ -298,7 +298,7 @@ test("data pins: the indeterminate choreography (linear 1750 two-line, circular 
   expect(motion.circularIndeterminate.additionalRotation).toEqual([90, 180, 270, 360]);
   expect(motion.circularIndeterminate.additionalRotationStepMs).toBe(300);
   expect(motion.circularIndeterminate.additionalRotationHoldMs).toBe(1500);
-  expect(motion.circularIndeterminate.additionalRotationEasing).toBe("emphasizedDecelerate");
+  expect(motion.circularIndeterminate.additionalRotationEasing).toBe("emphasized.decelerate");
   expect(motion.circularIndeterminate.progressMin).toBe(0.1);
   expect(motion.circularIndeterminate.progressMax).toBe(0.87);
   expect(motion.circularIndeterminate.progressEasing).toBe("standard");
@@ -314,7 +314,7 @@ test("data pins: the indeterminate choreography (linear 1750 two-line, circular 
   expect(motion.wavy.determinateEnvelope.flatAbove).toBe(0.95);
   expect(motion.wavy.determinateEnvelope.durationMs).toBe(500);
   expect(motion.wavy.determinateEnvelope.increaseEasing).toBe("standard");
-  expect(motion.wavy.determinateEnvelope.decreaseEasing).toBe("emphasizedAccelerate");
+  expect(motion.wavy.determinateEnvelope.decreaseEasing).toBe("emphasized.accelerate");
   expect(motion.wavy.circularIndeterminateApproximation).toContain("RETIRED");
 });
 
