@@ -22,8 +22,6 @@ type _RoleAtScope = typeof md3.roleAtScope;
 type _RefAtScope = typeof md3.refAtScope;
 // @ts-expect-error cornerAtScope is internal (theme-resolve), not a barrel export
 type _CornerAtScope = typeof md3.cornerAtScope;
-// @ts-expect-error typeAtScope is internal (theme-resolve), not a barrel export
-type _TypeAtScope = typeof md3.typeAtScope;
 // @ts-expect-error asColor is internal (theme-resolve), not a barrel export
 type _AsColor = typeof md3.asColor;
 
@@ -33,7 +31,6 @@ test("internal theme resolvers are not public barrel exports", () => {
     "roleAtScope",
     "refAtScope",
     "cornerAtScope",
-    "typeAtScope",
     "asColor",
   ]) {
     expect(name in md3).toBe(false);

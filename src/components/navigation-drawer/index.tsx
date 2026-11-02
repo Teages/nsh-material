@@ -25,10 +25,10 @@
  *   inside the JSX expressions, so theme overrides re-resolve.
  * - The set's DEPRECATED rows (plain container.color, surface-tint,
  *   divider.color, the NV20@40 scrim pair) are transcribed, never applied
- *   (./tokens.json deprecated) — the scrim is the androidx extension row
+ *   (recorded in the JSON provenance) — the scrim is the androidx extension row
  *   comp.navigationDrawer.scrim.* (scrim @ 32%), the divider entry renders
- *   md.comp.divider.color (outline-variant, per the replacement
- *   annotation) through ../divider/tokens.ts. The rows with no slot
+ *   the standalone ../divider component (md.comp.divider.color/thickness,
+ *   per the replacement annotation). The rows with no slot
  *   (the large-badge-label set, the bottom-drawer shape) are recorded in
  *   ./tokens.json notExposed.
  * - FOCUS INDICATOR: the hub's focus.indicator rows are tokens too — the
@@ -98,12 +98,12 @@
  * appearance switches re-resolve.
  */
 
-import type { JSX } from "nsh";
+import type { Bounds, JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, platform, Scroll, Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
 import type { AnimatedColor, ComponentTokenTree } from "../../foundation/component-tokens";
-import { DIVIDER_TOKENS } from "../divider";
+import { Divider } from "../divider";
 import { Icon, type IconName } from "../../foundation/icon";
 import {
   createSpringFade,
@@ -124,7 +124,6 @@ import { useMaterialTheme } from "../../foundation/material-theme";
 import { blend, cornerRadius, spring, springFrom, springTransition, withAlpha } from "../../foundation/theme";
 import drawerData from "./tokens.json";
 
-import type { DividerTokenContract } from "../divider/tokens";
 
 export * from "./tokens";
 
@@ -151,6 +150,10 @@ export interface NavigationDrawerItem {
  * destinations, never individual items). */
 export interface NavigationDrawerDivider {
   kind: "divider";
+  /** Optional test id for the actual standalone Divider rule. */
+  testID?: string;
+  /** Reports the actual rule's frame (geometry evidence). */
+  onLayout?: (bounds: Bounds) => void;
 }
 /** A subhead grouping label (hub anatomy "Section label (optional)";
  * title-small styling — the androidx sample convention, no token rows). */
@@ -285,8 +288,8 @@ function endShape(tokens: ComponentTokenTree<NavigationDrawerTokenContract>): Vi
 type ViewStyleEnd = { borderTopRightRadius: number; borderBottomRightRadius: number };
 
 /** The destination list + optional headline/header/footer shared by all
- * variants. Dividers ride md.comp.divider.color (the replacement for the
- * deprecated drawer divider row): outline-variant, full content width. */
+ * variants. Dividers render the standalone Divider component (the replacement
+ * for the deprecated drawer divider row): comp.divider.color/thickness. */
 function DrawerContent(props: NavigationDrawerProps) {
   /** The drawer's own component tokens (md.comp.navigationDrawer.*), bound
    * to the nearest theme — the headline/divider colors and every item row
@@ -297,7 +300,6 @@ function DrawerContent(props: NavigationDrawerProps) {
     NAVIGATION_DRAWER_TOKEN_NAME,
     NAVIGATION_DRAWER_TOKENS,
   );
-  const dividerTokens = useCompTokens<DividerTokenContract>("divider", DIVIDER_TOKENS);
   // The reading scope for the indicator transition (sys.motion overrides).
   const md = useMaterialTheme();
   /** The measurements table's "Active indicator padding 12dp" = the 360dp
@@ -356,13 +358,7 @@ function DrawerContent(props: NavigationDrawerProps) {
                 // kind+index — a key change rebuilds the row, so the
                 // body-time branch is sound.
                 return e.kind === "divider" ? (
-                  <View
-                    style={{
-                      height: 1,
-                      alignSelf: "stretch",
-                      backgroundColor: dividerTokens.color(),
-                    }}
-                  />
+                  <Divider testID={e.testID} onLayout={e.onLayout} />
                 ) : (
                   <View
                     style={{

@@ -39,7 +39,6 @@ const LIGHT = {
   onSurfaceVariant: "#49454fff",
   secondaryContainer: "#e8def8ff",
   onSecondaryContainer: "#1d192bff",
-  outlineVariant: "#cac4d0ff",
   disabledContent: "#1d1b2061",
 };
 const DARK = {
@@ -48,15 +47,13 @@ const DARK = {
   onSurfaceVariant: "#cac4d0ff",
   secondaryContainer: "#4a4458ff",
   onSecondaryContainer: "#e8def8ff",
-  outlineVariant: "#49454fff",
   disabledContent: "#e6e0e961",
 };
 
 test("resolver probes: the surface, item and per-state rows (evidence boundary: the RESOLVER, not the nodes)", async () => {
   const app = await open("../../../playground/fixtures/menu.tsx");
-  // The panel + divider (bound token nodes).
+  // The panel (bound token node).
   expect(app.spanStyle("id:p-container >> text:p-container").color).toBe(LIGHT.surfaceContainer);
-  expect(app.spanStyle("id:p-divider >> text:p-divider").color).toBe(LIGHT.outlineVariant);
   // A plain row: on-surface label, on-surface-variant icon slots and
   // trailing text, and the per-STATE state-layer rows on-surface (the raw
   // layer colors — the component composites the hover/focus backgrounds).
@@ -85,7 +82,7 @@ test("resolver probes: the surface, item and per-state rows (evidence boundary: 
     LIGHT.secondaryContainer,
   );
   expect(app.spanStyle("id:p-sel-state-layer >> text:p-sel-state-layer").color).toBe(
-    LIGHT.onSecondaryContainer,
+    LIGHT.onSurface,
   );
   // A disabled row: on-surface @0.38 content PER CHANNEL (label and both
   // icon slots own their own color+opacity pair), no fill.
@@ -100,7 +97,6 @@ test("appearance: dark scheme re-resolves the reactive probes and real spans", a
   const app = await open("../../../playground/fixtures/menu.tsx");
   await app.setColorScheme("dark");
   expect(app.spanStyle("id:p-container >> text:p-container").color).toBe(DARK.surfaceContainer);
-  expect(app.spanStyle("id:p-divider >> text:p-divider").color).toBe(DARK.outlineVariant);
   expect(app.spanStyle("id:p-label >> text:p-label").color).toBe(DARK.onSurface);
   expect(app.spanStyle("id:p-sel-container >> text:p-sel-container").color).toBe(
     DARK.secondaryContainer,
@@ -144,26 +140,27 @@ test("data pins: the menu.json measurements that are NOT token rows (field-wise)
   expect(DATA.container.maxWidth).toBe(280);
   expect(DATA.container.verticalPadding).toBe(8);
   expect(DATA.container.anchorGap).toBe(8);
-  // Item: the 12dp inline spacings (the row height, icon size and both type
-  // roles are tokens now).
-  expect(DATA.item.height).toBe(undefined);
+  // Item: the baseline 48dp height and 24dp icon measurements plus the
+  // 12dp inline spacings. The deprecated list-item token rows are gone; the
+  // row content/types/state rows are the standalone List family's.
+  expect(DATA.item.height).toBe(48);
   expect(DATA.item.horizontalPadding).toBe(12);
   expect(DATA.item.betweenSpace).toBe(12);
-  expect(DATA.item.iconSize).toBe(undefined);
-  expect(DATA.item.label).toBe(undefined);
-  expect(DATA.item.trailingText).toBe(undefined);
-  // Divider: the 8dp padding + 12dp inset measurements (colour and 1dp
-  // height are the comp.menu.divider.* tokens).
+  expect(DATA.item.iconSize).toBe(24);
+  expect((DATA.item as any).label).toBe(undefined);
+  expect((DATA.item as any).trailingText).toBe(undefined);
+  // Divider: the 8dp padding + 12dp inset measurements; colour and
+  // thickness are the standalone comp.divider.* leaves.
   expect(DATA.divider.height).toBe(undefined);
   expect(DATA.divider.verticalPadding).toBe(8);
   expect(DATA.divider.horizontalInset).toBe(12);
 });
 
-test("token definitions: the hub's rows are tokens whose camelCase paths are the override keys", () => {
-  // The definition is pure data — walkable without a mounted app (the
-  // component-tokens.test.tsx / list.test.tsx pattern). Role references only
-  // resolve inside a mounted scope, so the VALUES are probed through the
-  // fixture; here the TREE and the default KINDS are pinned.
+test("token definitions: the current baseline rows are tokens; deprecated nested rows are gone", () => {
+  // The definition is pure data — walkable without a mounted app. Role
+  // references only resolve inside a mounted scope, so the VALUES are
+  // probed through the fixture; here the TREE and the default KINDS are
+  // pinned.
   const paths: string[] = [];
   const leafKinds: Record<string, string> = {};
   const kind = (value: unknown): string =>
@@ -185,88 +182,48 @@ test("token definitions: the hub's rows are tokens whose camelCase paths are the
     }
   };
   walk(MENU_TOKENS as Record<string, unknown>, ["comp", "menu"]);
-  // The hub's container rows (computed colon is not a path separator).
+  // The current container rows.
   for (const row of ["color", "shape", "shadowColor", "elevation"]) {
     expect(paths).toContain(`comp.menu.container.${row}`);
   }
-  // The deprecated-but-applied divider pair (the md.comp.divider redirect).
-  expect(paths).toContain("comp.menu.divider.color");
-  expect(paths).toContain("comp.menu.divider.height");
-  // The single-value row height + the five label columns and their aggregate.
-  expect(paths).toContain("comp.menu.listItem.container.height");
-  for (const row of ["color", "font", "size", "lineHeight", "tracking", "weight", "type"]) {
-    expect(paths).toContain(`comp.menu.listItem.labelText.${row}`);
+  // The house trailing-text projection (five columns + derived aggregate).
+  expect(paths).toContain("comp.menu.trailingText.color");
+  for (const row of ["font", "size", "lineHeight", "tracking", "weight", "type"]) {
+    expect(paths).toContain(`comp.menu.trailingText.${row}`);
   }
-  // The house-extension trailing-text typography row.
-  expect(paths).toContain("comp.menu.listItem.trailingText.type");
-  // Selected rows: the hub nests BOTH icon slots under selected.with-leading-icon.
-  expect(paths).toContain("comp.menu.listItem.selected.labelText.color");
-  expect(paths).toContain("comp.menu.listItem.selected.container.color");
-  expect(paths).toContain("comp.menu.listItem.selected.withLeadingIcon.leadingIcon.color");
-  expect(paths).toContain("comp.menu.listItem.selected.withLeadingIcon.trailingIcon.color");
-  // Every icon-slot and interaction row (camelCased hub path).
-  expect(paths).toContain("comp.menu.listItem.withLeadingIcon.leadingIcon.size");
-  expect(paths).toContain("comp.menu.listItem.withLeadingIcon.leadingIcon.color");
-  expect(paths).toContain("comp.menu.listItem.withTrailingIcon.trailingIcon.size");
-  expect(paths).toContain("comp.menu.listItem.withTrailingIcon.trailingIcon.color");
-  for (const state of ["hover", "focus", "pressed"]) {
-    expect(paths).toContain(`comp.menu.listItem.${state}.stateLayer.color`);
-    expect(paths).toContain(`comp.menu.listItem.${state}.stateLayer.opacity`);
-    expect(paths).toContain(`comp.menu.listItem.${state}.labelText.color`);
-    expect(paths).toContain(`comp.menu.listItem.withLeadingIcon.${state}.icon.color`);
-    expect(paths).toContain(`comp.menu.listItem.withTrailingIcon.${state}.icon.color`);
-  }
-  expect(paths).toContain("comp.menu.listItem.disabled.labelText.opacity");
-  expect(paths).toContain("comp.menu.listItem.withLeadingIcon.disabled.leadingIcon.opacity");
-  expect(paths).toContain("comp.menu.listItem.withTrailingIcon.disabled.trailingIcon.opacity");
-  // The cascading indicator + the focus-indicator trio (color + 2 sys rows).
-  expect(paths).toContain("comp.menu.cascadingMenuIndicator.icon.color");
-  expect(paths).toContain("comp.menu.cascadingMenuIndicator.icon.size");
+  // The current focus-indicator trio.
   expect(paths).toContain("comp.menu.focus.indicator.color");
   expect(paths).toContain("comp.menu.focus.indicator.thickness");
   expect(paths).toContain("comp.menu.focus.indicator.outline.offset");
-  // 48 of the set's 49 rows + the 7 house trailing-text leaves.
-  expect(paths.length).toBe(55);
-  // The TYPOGRAPHY rows are DERIVATIONS over their five columns; the colors
-  // are live role references; the geometry/shape values are literals.
-  expect(leafKinds["comp.menu.listItem.labelText.type"]).toBe("derive");
-  expect(leafKinds["comp.menu.listItem.trailingText.type"]).toBe("derive");
-  expect(leafKinds["comp.menu.listItem.labelText.color"]).toBe("reference");
+  // The deprecated nested trees are DELETED, not aliased.
+  for (const gone of [
+    "comp.menu.divider.color",
+    "comp.menu.divider.height",
+    "comp.menu.listItem.container.height",
+    "comp.menu.listItem.labelText.type",
+    "comp.menu.listItem.selected.container.color",
+    "comp.menu.listItem.hover.stateLayer.opacity",
+    "comp.menu.cascadingMenuIndicator.icon.size",
+  ]) {
+    expect(paths).not.toContain(gone);
+  }
+  // 4 container + 7 trailing-text + 3 focus leaves.
+  expect(paths.length).toBe(14);
+  // The TYPOGRAPHY row is a DERIVATION over its five columns; colors are live
+  // role references; the geometry/shape values are literals.
+  expect(leafKinds["comp.menu.trailingText.type"]).toBe("derive");
+  expect(leafKinds["comp.menu.trailingText.color"]).toBe("reference");
   expect(leafKinds["comp.menu.container.color"]).toBe("reference");
   expect(leafKinds["comp.menu.container.shadowColor"]).toBe("reference");
-  expect(leafKinds["comp.menu.listItem.selected.container.color"]).toBe("reference");
-  expect(leafKinds["comp.menu.listItem.hover.stateLayer.opacity"]).toBe("reference");
-  expect(leafKinds["comp.menu.listItem.disabled.labelText.opacity"]).toBe("literal");
   expect(leafKinds["comp.menu.container.shape"]).toBe("literal");
-  expect(leafKinds["comp.menu.divider.height"]).toBe("literal");
-  expect(leafKinds["comp.menu.listItem.container.height"]).toBe("literal");
 });
 
-test("token tree: the nodes ARE the hub's override addresses (tokenPath)", () => {
+test("token tree: the nodes ARE the current override addresses (tokenPath)", () => {
   const t = componentTokenTree(MENU_TOKENS, null, MENU_TOKEN_NAME);
   expect(tokenPath(t.container.color)).toBe("comp.menu.container.color");
   expect(tokenPath(t.container.shadowColor)).toBe("comp.menu.container.shadowColor");
-  expect(tokenPath(t.divider.color)).toBe("comp.menu.divider.color");
-  expect(tokenPath(t.listItem.container.height)).toBe("comp.menu.listItem.container.height");
-  expect(tokenPath(t.listItem.labelText.type)).toBe("comp.menu.listItem.labelText.type");
-  expect(tokenPath(t.listItem.labelText.lineHeight)).toBe(
-    "comp.menu.listItem.labelText.lineHeight",
-  );
-  expect(tokenPath(t.listItem.selected.withLeadingIcon.leadingIcon.color)).toBe(
-    "comp.menu.listItem.selected.withLeadingIcon.leadingIcon.color",
-  );
-  expect(tokenPath(t.listItem.withTrailingIcon.hover.icon.color)).toBe(
-    "comp.menu.listItem.withTrailingIcon.hover.icon.color",
-  );
-  expect(tokenPath(t.listItem.pressed.stateLayer.opacity)).toBe(
-    "comp.menu.listItem.pressed.stateLayer.opacity",
-  );
-  expect(tokenPath(t.listItem.disabled.labelText.color)).toBe(
-    "comp.menu.listItem.disabled.labelText.color",
-  );
-  expect(tokenPath(t.cascadingMenuIndicator.icon.size)).toBe(
-    "comp.menu.cascadingMenuIndicator.icon.size",
-  );
+  expect(tokenPath(t.trailingText.type)).toBe("comp.menu.trailingText.type");
+  expect(tokenPath(t.trailingText.lineHeight)).toBe("comp.menu.trailingText.lineHeight");
   expect(tokenPath(t.focus.indicator.outline.offset)).toBe(
     "comp.menu.focus.indicator.outline.offset",
   );

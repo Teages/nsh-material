@@ -7,43 +7,39 @@
  * Sources: the hub docs/components/menus/* — the BASELINE set md.comp.menu
  * applied (surface-container container @ level 2, extra-small corners, 48dp
  * full-bleed rows — verified against androidx MenuTokens v0_210, which
- * agrees on every applied core row) + the Expressive vertical-menu sets
- * (md.comp.menus standard/vibrant, 213 rows) transcribed-not-applied in
- * the JSON. EVERY row of the applied set (48 of 49 — the deprecated
- * surface-tint-layer row is transcribed-only) is a component token in
- * ./tokens.ts under the hub's own name (`md.comp.menu.*` → `comp.menu.*`),
- * including the geometry, shape, elevation, shadow-color, opacity and
- * typography rows; ./tokens.json keeps the provenance, the androidx deltas,
- * the measurements that are NOT rows (widths, paddings, anchors, motion) and
- * the transcribed-not-applied/deprecated rows. The notes below carry only the
- * renderer's own decisions.
+ * agrees on every current applied core row) + the Expressive vertical-menu
+ * sets (md.comp.menus standard/vibrant, 213 rows) transcribed-not-applied in
+ * the JSON. The baseline set's nested list-item.*, divider.* and
+ * cascading-menu-indicator.* rows are deprecated by the pinned hub and are
+ * DELETED here: the row content/state/icon colors come from the standalone
+ * List family (`comp.list.listItem.*`), and MenuDivider renders the standalone
+ * Divider component (`comp.divider.*`). ./tokens.ts still owns the current
+ * baseline container/focus rows and the house trailing-text projection;
+ * ./tokens.json keeps the provenance, androidx deltas, the Menu-owned
+ * measurements (48dp row height, 24dp icons, widths, paddings, anchors,
+ * motion) and the transcribed-not-applied rows.
  *
  * ── Anatomy (hub baseline specs + measurements) ────────────────────────
  * A panel (`container.*` — surface-container, extra-small 4dp corners, level-2
  * elevation shadow re-tinted from `container.shadowColor`, 112dp min / 280dp
  * max width and 8dp vertical content padding — the widths/padding are
- * measurements, ./tokens.json) holding 48dp item rows
- * (`listItem.container.height`): label-large/on-surface label
- * (`listItem.labelText.*`), optional leading icon (`withLeadingIcon.*` — a
- * NAME is sized + colored by the row, an ELEMENT escapes; the Button
- * contract), the trailing slots (`withTrailingIcon.*` icon + the house
- * `listItem.trailingText.*` typography), and a trailing check on the selected
- * row (`selected.*` — filled secondary-container, content
- * on-secondary-container; the prior-build change records the old primary-tint
- * look). A MenuDivider (`divider.{color,height}` — 1dp outline-variant per
- * the deprecated rows' md.comp.divider redirect; 8dp vertical padding, 12dp
- * inset are measurements) groups entries.
+ * measurements, ./tokens.json) holding 48dp item rows (the baseline
+ * measurement): the label and both icon slots read the standalone list's
+ * `comp.list.listItem.*` rows (body-large label after the redirect), the
+ * optional leading icon is sized at the Menu's 24dp measurement, the trailing
+ * slots use the same 24dp measurement + the house `comp.menu.trailingText.*`
+ * projection, and the selected row draws the trailing check over the list's
+ * secondary-container selected fill. A MenuDivider (standalone Divider,
+ * comp.divider.color/thickness; 8dp vertical padding and 12dp inset are
+ * measurements) groups entries.
  *
- * ── Interaction rows (the hub prints them per state) ───────────────────
- * A row tracks hover/focus/pressed and resolves THAT state's content +
- * state-layer rows (`listItem.<hover|focus|pressed>.labelText.color`, the
- * `with*-Icon.<state>.icon.color` slot rows and
- * `.stateLayer.{color,opacity}`), so an override of one state reaches the
- * exact Text/Icon/layer it paints — the list-family precedent. The selected
- * row publishes no per-state rows in this set, so it keeps its selected
- * content color (./tokens.json provenance.selectedStateLayer). The disabled
- * row dims per CHANNEL (label/leading icon/trailing icon each own a
- * color+opacity pair), never the whole frame.
+ * ── Interaction rows (standalone list rows) ────────────────────────────
+ * A row tracks hover/focus/pressed and resolves THAT state's standalone list
+ * content + state-layer rows (`listItem.<state>.*` and
+ * `listItem.selected.<state>.*`), so an override of one state reaches the
+ * exact Text/Icon/layer it paints. The disabled row dims per CHANNEL
+ * (label/leading icon/trailing icon each own a color+opacity pair), never the
+ * whole frame.
  *
  * ── Expressive family + field forms ────────────────────────────────────
  * The Expressive `md.comp.menus` family is a different component shape and is
@@ -158,6 +154,8 @@ import {
 } from "nsh";
 
 import { Chip } from "../chip";
+import { Divider } from "../divider";
+import { LIST_TOKENS, type ListTokenContract } from "../list/tokens";
 import { useCompTokens } from "../../foundation/component-tokens";
 import { useMaterialTheme } from "../../foundation/material-theme";
 import type {
@@ -233,7 +231,7 @@ export interface MenuItemProps {
    * A SELECTED row draws its check first, then this. */
   trailingIcon?: MenuIcon;
   /** Optional trailing text (shortcuts, keyboard commands — the anatomy's
-   * trailing text; label-large on-surface-variant). */
+   * trailing text; comp.menu.trailingText, label-large on-surface-variant). */
   trailingText?: string;
   onPress?: () => void;
   /** Takes no presses and dims the row (hub a11y: disabled items receive
@@ -244,9 +242,9 @@ export interface MenuItemProps {
   selected?: boolean;
   /** A cascading submenu (a list of `MenuItem`s) that opens at this row's
    * side when the row is pressed, hovered or focused. The row draws the
-   * 24dp cascading-menu indicator in its trailing slot (the deprecated
-   * md.comp.menu.cascading-menu-indicator rows). Selection inside the
-   * submenu reports through the submenu items' own handlers — the same
+   * 24dp submenu indicator (Menu baseline measurement) in its trailing slot;
+   * the paint is the standalone list's trailing-icon color. Selection inside
+   * the submenu reports through the submenu items' own handlers — the same
    * contract as the parent menu. */
   submenu?: JSX.Element;
   /** testID for the submenu panel (default `${testID}-submenu`). */
@@ -262,14 +260,16 @@ export interface MenuItemProps {
   style?: any;
 }
 
-/** A group divider between entries (1dp outline-variant — the deprecated
- * divider rows' md.comp.divider redirect; 8dp vertical padding, 12dp
- * inset to the item content edges). Dividers can't receive focus. */
+/** A group divider between entries, rendered with the standalone Divider
+ * component (comp.divider.color/thickness); 8dp vertical padding and 12dp
+ * inset are measurements. Dividers can't receive focus. */
 export interface MenuDividerProps {
   testID?: string;
+  /** Reports the actual rule's frame (the standalone Divider's geometry). */
+  onLayout?: (bounds: Bounds) => void;
   /** Extra classes, merged after the component's own. */
   class?: string;
-  /** Style passthrough. */
+  /** Style passthrough (applied to the spacing wrapper). */
   style?: any;
 }
 
@@ -285,7 +285,12 @@ interface MenuData {
     verticalPadding: number;
     anchorGap: number;
   };
-  item: { horizontalPadding: number; betweenSpace: number };
+  item: {
+    height: number;
+    horizontalPadding: number;
+    betweenSpace: number;
+    iconSize: number;
+  };
   divider: { verticalPadding: number; horizontalInset: number };
   submenu: {
     indicator: { icon: IconName };
@@ -342,18 +347,22 @@ const SubmenuScope = context<unknown | null>(null);
  * pointer/focus is elsewhere — the state the hub calls "enabled"). */
 export type MenuItemInteraction = "rest" | "hover" | "focus" | "pressed";
 
-/** The colors of a menu item for one state, read from the component token
- * tree (md.comp.menu.listItem.*).
+/** The colors of a menu item for one state.
+ *
+ * The nested `md.comp.menu.list-item.*` rows are deprecated by the pinned hub
+ * ("Please use standalone list component tokens instead"), so this resolver
+ * reads the List family's live `comp.list.listItem.*` tree — the same tree the
+ * List renderer consumes. The Menu owns only its baseline measurements (48dp
+ * row height, 24dp icons) and the transparent rest fill; everything here is
+ * the migrated standalone-list path.
  *
  * This is the SAME resolver the component runs and the same paths a theme's
- * `md.comp.menu.*` override reads, so a caller cannot observe a different
+ * `md.comp.list.*` override reads, so a caller cannot observe a different
  * value than the one painted. Exported because headless tests can only read
  * TEXT spans (spanStyle) while the row's fill, the icons and the state layers
- * draw on Views/Canvas — the fixture binds probe Texts to this same resolver
- * and passes the tree it bound in its body; the CDP probe is the visual
- * cross-check. `interaction` selects the hub's per-state CONTENT + state-layer
- * rows (omitted = `rest`, so callers that only ask about selection/disabled
- * keep the rest rows). Pure data resolution: call it inside JSX/computed when
+ * draw on Views/Canvas — the fixture binds probe Texts to this same resolver.
+ * `interaction` selects the hub's per-state CONTENT + state-layer rows
+ * (omitted = `rest`). Pure data resolution: call it inside JSX/computed when
  * it must be reactive. */
 export function menuItemColors(
   state: {
@@ -362,7 +371,8 @@ export function menuItemColors(
     /** The interaction row to resolve (`rest` when omitted). */
     interaction?: MenuItemInteraction;
   },
-  tokens: ComponentTokenTree<MenuTokenContract>,
+  tokens: ComponentTokenTree<ListTokenContract>,
+  menuTokens?: ComponentTokenTree<MenuTokenContract>,
 ): {
   /** ANIMATED: the label Text's `color` (its only consumer). */
   label: AnimatedColor;
@@ -376,9 +386,7 @@ export function menuItemColors(
   /** The selection fill; null = the row is transparent (the panel shows
    * through). STATIC: it is also the hover/focus `blend(...)` base. */
   container: string | null;
-  /** The interaction's state-layer color (`listItem.<state>.stateLayer.color`;
-   * the selected row keeps its content color as the layer — see ./tokens.ts).
-   * STATIC: the ported ink reads it. */
+  /** The interaction's state-layer color. STATIC: the ported ink reads it. */
   stateLayer: string;
   /** The native ripple / ported ink color: the PRESSED row's layer color at
    * its own opacity. STATIC. */
@@ -391,22 +399,15 @@ export function menuItemColors(
   const I = tokens.listItem;
   const selected = state.selected ?? false;
   const interaction = state.interaction ?? "rest";
-  // The rest fill: the selected row's own container row, else transparent.
+  // The rest fill: the selected row's own container row, else transparent
+  // (the standalone list's surface fill would cover the menu panel).
   const container = selected ? I.selected.container.color() : null;
-  // The selected row publishes no state-layer rows in this set; its layer is
-  // the filled container's content color (the documented engineering rule in
-  // ./tokens.ts / ./tokens.json provenance.selectedStateLayer). The
-  // layer-composite/ink channels are STATIC (`withAlpha`/`blend`/ripple need a
-  // colour string; the label row's default is a role reference), which is why
-  // the shared content value is read into the static slot here.
-  const selectedLayerColor = (): StaticColor =>
-    I.selected.labelText.color() as StaticColor;
   const layerOf = (kind: "hover" | "focus" | "pressed"): {
     color: StaticColor;
     opacity: number;
   } => {
-    const row = I[kind].stateLayer;
-    return { color: selected ? selectedLayerColor() : row.color(), opacity: row.opacity() };
+    const row = selected ? I.selected[kind].stateLayer : I[kind].stateLayer;
+    return { color: row.color(), opacity: row.opacity() };
   };
   const composite = (layer: { color: string; opacity: number }): string =>
     container === null
@@ -420,11 +421,12 @@ export function menuItemColors(
   if (state.disabled) {
     const dim = (pair: { color: () => StaticColor; opacity: () => number }) =>
       withAlpha(pair.color(), pair.opacity());
-    const label = dim(I.disabled.labelText);
+    const disabledRow = selected ? I.selected.disabled : I.disabled;
+    const label = dim(disabledRow.labelText);
     return {
       label,
-      leadingIcon: dim(I.withLeadingIcon.disabled.leadingIcon),
-      trailingIcon: dim(I.withTrailingIcon.disabled.trailingIcon),
+      leadingIcon: dim(disabledRow.leadingIcon),
+      trailingIcon: dim(disabledRow.trailingIcon),
       // The baseline publishes no trailing-text row; the disabled content
       // projection is the same one the label carries.
       trailingText: label,
@@ -438,47 +440,51 @@ export function menuItemColors(
     };
   }
 
-  const row =
-    interaction === "hover"
-      ? I.hover
-      : interaction === "focus"
-        ? I.focus
-        : interaction === "pressed"
-          ? I.pressed
-          : null;
-  const iconRows =
-    interaction === "hover"
-      ? [I.withLeadingIcon.hover, I.withTrailingIcon.hover] as const
-      : interaction === "focus"
-        ? [I.withLeadingIcon.focus, I.withTrailingIcon.focus] as const
-        : interaction === "pressed"
-          ? [I.withLeadingIcon.pressed, I.withTrailingIcon.pressed] as const
-          : null;
+  const kind = interaction === "rest" ? null : interaction;
+  const selectedRow = kind ? I.selected[kind] : null;
+  const plainRow = kind ? I[kind] : null;
   const label: AnimatedColor = selected
-    ? I.selected.labelText.color()
-    : row
-      ? row.labelText.color()
+    ? selectedRow
+      ? selectedRow.labelText.color()
+      : I.selected.labelText.color()
+    : plainRow
+      ? plainRow.labelText.color()
       : I.labelText.color();
   const leadingIcon = selected
-    ? I.selected.withLeadingIcon.leadingIcon.color()
-    : iconRows
-      ? iconRows[0].icon.color()
-      : I.withLeadingIcon.leadingIcon.color();
+    ? selectedRow
+      ? selectedRow.leadingIcon.color()
+      : I.selected.leadingIcon.color()
+    : plainRow
+      ? plainRow.leadingIcon.icon.color()
+      : I.leadingIcon.color();
   const trailingIcon = selected
-    ? I.selected.withLeadingIcon.trailingIcon.color()
-    : iconRows
-      ? iconRows[1].icon.color()
-      : I.withTrailingIcon.trailingIcon.color();
+    ? selectedRow
+      ? selectedRow.trailingIcon.color()
+      : I.selected.trailingIcon.color()
+    : plainRow
+      ? plainRow.trailingIcon.icon.color()
+      : I.trailingIcon.color();
+  const layerRow = selectedRow
+    ? selectedRow.stateLayer
+    : plainRow
+      ? plainRow.stateLayer
+      : selected
+        ? I.selected.pressed.stateLayer
+        : I.pressed.stateLayer;
   return {
     label,
     leadingIcon,
     trailingIcon,
     // The selected row reuses its selected content color for the trailing
     // text (the set publishes no selected trailing-text row); the plain row
-    // reads the house-extension typography row's color.
-    trailingText: selected ? I.selected.labelText.color() : I.trailingText.color(),
+    // reads the house projection's typography row's color.
+    trailingText: selected
+      ? I.selected.labelText.color()
+      : menuTokens
+        ? menuTokens.trailingText.color()
+        : I.trailingSupportingText.color(),
     container,
-    stateLayer: selected ? selectedLayerColor() : (row ?? I.pressed).stateLayer.color(),
+    stateLayer: layerRow.color(),
     ripple,
     hoverBackground,
     focusBackground,
@@ -714,9 +720,11 @@ export function MenuItem(props: MenuItemProps) {
   // the accessors below so selection/disability and theme switches
   // re-resolve inside the JSX.
   const ripple = createRipple();
-  /** The Menu's component tokens, bound in this row's body (the tree is
-   * shared per scope by useCompTokens, not re-built per row). */
+  /** The Menu's own tokens (container/focus/trailing text) and the List
+   * family's standalone list-item rows the deprecated menu list-item rows
+   * redirect to. Both trees are shared per scope by useCompTokens. */
   const tokens = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS);
+  const listTokens = useCompTokens<ListTokenContract>("list", LIST_TOKENS);
   const menuCtx = MenuContext();
   const parentToken = SubmenuScope();
   // The interaction rows are per-state leaves (the hub prints hover/focus/
@@ -743,6 +751,7 @@ export function MenuItem(props: MenuItemProps) {
   const colors = () =>
     menuItemColors(
       { selected: props.selected, disabled: props.disabled, interaction: interaction() },
+      listTokens,
       tokens,
     );
 
@@ -819,9 +828,9 @@ export function MenuItem(props: MenuItemProps) {
       }}
       android={{
         ripple: {
-          // The PRESSED row's state-layer color at its own opacity
-          // (listItem.pressed.stateLayer.*); the selected row's layer is its
-          // content color (./tokens.ts's provenance note).
+          // The PRESSED row's standalone-list state-layer color at its own
+          // opacity (listItem.pressed.stateLayer.* or
+          // listItem.selected.pressed.stateLayer.*).
           color: colors().ripple,
           foreground: true,
         },
@@ -830,8 +839,11 @@ export function MenuItem(props: MenuItemProps) {
       style={[
         {
           position: "relative",
-          // md.comp.menu.list-item.container.height = 48dp.
-          minHeight: tokens.listItem.container.height(),
+          // Menu (baseline) measurements: list item height 48dp. The
+          // nested md.comp.menu.list-item container row is deprecated; the
+          // standalone list's one-line height (56dp) would redesign the
+          // baseline menu, so this stays a sourced measurement.
+          minHeight: D.item.height,
           flexDirection: "row",
           alignItems: "center",
           columnGap: D.item.betweenSpace,
@@ -864,15 +876,16 @@ export function MenuItem(props: MenuItemProps) {
       {IS_ANDROID ? null : ripple.ink(colors().stateLayer)}
       {renderIconSlot(
         props.icon,
-        tokens.listItem.withLeadingIcon.leadingIcon.size(),
+        D.item.iconSize,
         colors().leadingIcon,
       )}
-      {/* The label: `listItem.labelText.*` — label-large, on-surface
+      {/* The label: the standalone List family's `listItem.labelText.*`
+          (body-large after the pinned redirect), on-surface
           (on-secondary-container selected, 38% disabled); single line,
           truncates. */}
       <Text
         numberOfLines={1}
-        style={[tokens.listItem.labelText.type(), { color: colors().label, flexShrink: 1 }]}
+        style={[listTokens.listItem.labelText.type(), { color: colors().label, flexShrink: 1 }]}
       >
         {props.label}
       </Text>
@@ -880,7 +893,7 @@ export function MenuItem(props: MenuItemProps) {
         <Text
           numberOfLines={1}
           style={[
-            tokens.listItem.trailingText.type(),
+            tokens.trailingText.type(),
             { color: colors().trailingText, flexShrink: 0 },
           ]}
         >
@@ -892,27 +905,24 @@ export function MenuItem(props: MenuItemProps) {
       {props.selected ? (
         <Icon
           name="check"
-          size={tokens.listItem.withTrailingIcon.trailingIcon.size()}
+          size={D.item.iconSize}
           color={colors().trailingIcon}
         />
       ) : null}
       {renderIconSlot(
         props.trailingIcon,
-        tokens.listItem.withTrailingIcon.trailingIcon.size(),
+        D.item.iconSize,
         colors().trailingIcon,
       )}
-      {/* The cascading-menu indicator (md.comp.menu.cascading-menu-
-          indicator.icon.*): trailing chevron on a row whose `submenu` slot is
-          set; a disabled row draws it in the disabled content color. */}
+      {/* The submenu indicator: trailing chevron on a row whose `submenu`
+          slot is set; the color is the standalone list's trailing-icon row,
+          the size the Menu baseline 24dp measurement, and a disabled row
+          draws it in the disabled content color. */}
       {props.submenu != null ? (
         <Icon
           name={D.submenu.indicator.icon}
-          size={tokens.cascadingMenuIndicator.icon.size()}
-          color={
-            props.disabled
-              ? colors().trailingIcon
-              : tokens.cascadingMenuIndicator.icon.color()
-          }
+          size={D.item.iconSize}
+          color={props.disabled ? colors().trailingIcon : listTokens.listItem.trailingIcon.color()}
         />
       ) : null}
       {/* The submenu surface, at the row's side (left:100% = the row's
@@ -961,25 +971,23 @@ export function MenuItem(props: MenuItemProps) {
 }
 
 export function MenuDivider(props: MenuDividerProps) {
-  const tokens = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS);
   return (
     <View
-      testID={props.testID}
       class={props.class}
       style={[
         {
-          // md.comp.menu.divider.height = 1dp (the deprecated row's value; the
-          // colour below is the md.comp.divider redirect — ./tokens.ts).
-          height: tokens.divider.height(),
-          marginTop: D.divider.verticalPadding,
-          marginBottom: D.divider.verticalPadding,
-          marginLeft: D.divider.horizontalInset,
-          marginRight: D.divider.horizontalInset,
-          backgroundColor: tokens.divider.color(),
+          // Measurements only: the rule consumes the standalone
+          // md.comp.divider.color/thickness through ../divider.
+          paddingTop: D.divider.verticalPadding,
+          paddingBottom: D.divider.verticalPadding,
+          paddingLeft: D.divider.horizontalInset,
+          paddingRight: D.divider.horizontalInset,
         },
         props.style,
       ]}
-    />
+    >
+      <Divider testID={props.testID} onLayout={props.onLayout} />
+    </View>
   );
 }
 

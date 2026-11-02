@@ -1,32 +1,32 @@
 /**
- * Theme-override fixture for tests/components/menu/menu-overrides.test.tsx
- * (the list-override / navigation-rail-override precedent): the Menu family
- * under an app theme that registers `menu` and overrides
+ * Theme-override fixture for tests/components/menu/menu-overrides.test.tsx:
+ * the Menu family under an app theme that registers `list` and `menu`.
  *
- * - ONE column of the label TYPOGRAPHY row (`listItem.labelText.size`), so the
- *   DERIVED `type` aggregate must reach the real label Text span;
- * - a DIRECT override of the OTHER typography aggregate
- *   (`listItem.trailingText.type`), proving a direct aggregate assignment wins
- *   over the derived one (the hub's "a direct override still wins" rule);
- * - one state-layer opacity row (`listItem.hover.stateLayer.opacity`), so the
- *   per-state opacity is live (it feeds the row's hover composite);
- * - the icon-slot CONTENT rows (`withLeadingIcon.leadingIcon.color`,
- *   `selected.withLeadingIcon.trailingIcon.color`), read by the resolver the
- *   component paints the real Icons with;
- * - the deprecated-but-applied cascading-indicator size row;
- * - the focus-indicator numeric rows (`thickness` / `outline.offset`), whose
- *   defaults are unpublished NULLs — an override must WIRE the ring;
- * - the divider height row (the md.comp.divider redirect).
+ * The deprecated `md.comp.menu.list-item.*` rows are gone; the row content,
+ * typography, icons and state rows are the standalone List family's
+ * `comp.list.listItem.*` rows. This fixture overrides those real paths and
+ * proves they reach the Menu renderer:
  *
- * A dead aggregate (a literal copied from sys) would keep the 14pt label-large
- * size here; a dead state-layer row would keep 0.08; a dead focus row would
- * keep drawing no ring (undefined outline width).
+ * - one label typography COLUMN (`listItem.labelText.size`) reaches the
+ *   derived `type` aggregate AND the real label Text span;
+ * - one state-layer opacity (`listItem.hover.stateLayer.opacity`) changes the
+ *   row's hover composite;
+ * - icon CONTENT rows (`listItem.leadingIcon.color`,
+ *   `listItem.selected.trailingIcon.color`) reach the resolver the real Icons
+ *   paint from;
+ * - the house trailing-text projection (`trailingText.type`) and the focus
+ *   numeric rows stay Menu-owned and are read through `menuItemColors` /
+ *   `menuFocusIndicator`.
+ *
+ * A dead redirect (still reading a deleted menu list-item literal) would keep
+ * the 16pt body-large label; a dead opacity would keep 0.08.
  */
 
 import type { JSX } from "nsh";
 import { mount, Text, View } from "nsh";
 
 import {
+  LIST_TOKENS,
   Menu,
   MenuDivider,
   MenuItem,
@@ -36,11 +36,12 @@ import {
   menuFocusIndicator,
   menuItemColors,
   useCompTokens,
+  type ListTokenContract,
   type MenuTokenContract,
 } from "../../src";
 
-const app = defineMaterialTheme<{ menu: MenuTokenContract }>({
-  comp: { menu: MENU_TOKENS },
+const app = defineMaterialTheme<{ list: ListTokenContract; menu: MenuTokenContract }>({
+  comp: { list: LIST_TOKENS, menu: MENU_TOKENS },
 });
 
 /** Distinctive values so no assertion can coincide with a default. */
@@ -49,20 +50,17 @@ const OVERRIDDEN_TRAILING_SIZE = 18;
 const OVERRIDDEN_HOVER_OPACITY = 0.2;
 const OVERRIDDEN_LEADING_ICON = "#00ff00ff";
 const OVERRIDDEN_SELECTED_TRAILING_ICON = "#ff00ffff";
-const OVERRIDDEN_INDICATOR_SIZE = 20;
-const OVERRIDDEN_FOCUS_THICKNESS = 3;
-const OVERRIDDEN_FOCUS_OFFSET = 2;
-const OVERRIDDEN_DIVIDER_HEIGHT = 2;
+const OVERRIDDEN_TRAILING_TEXT = "#0000ffff";
 
-/** The probes read the tree in the OVERRIDING scope (a child of Provider) and
- * go through the component's OWN consumers (`menuItemColors` /
- * `menuFocusIndicator`), not raw token reads alone. */
+/** The probes read both trees in the OVERRIDING scope and go through the
+ * component's OWN consumers (`menuItemColors` / `menuFocusIndicator`). */
 function Probes() {
-  const tokens = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS);
-  const plain = menuItemColors({}, tokens);
-  const hover = menuItemColors({ interaction: "hover" }, tokens);
-  const selected = menuItemColors({ selected: true }, tokens);
-  const ring = menuFocusIndicator(tokens);
+  const list = useCompTokens<ListTokenContract>("list", LIST_TOKENS);
+  const menu = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS);
+  const plain = menuItemColors({}, list, menu);
+  const hover = menuItemColors({ interaction: "hover" }, list, menu);
+  const selected = menuItemColors({ selected: true }, list, menu);
+  const ring = menuFocusIndicator(menu);
   const line = (testID: string, value: string): JSX.Element => (
     <View testID={testID}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: "#000000" }}>{value}</Text>
@@ -70,18 +68,15 @@ function Probes() {
   );
   return (
     <View style={{ flexDirection: "column", rowGap: 4 }}>
-      {/* The derived typography aggregate (column override) and the directly
-          overridden trailing aggregate. */}
-      {line("mo-label-size", `${tokens.listItem.labelText.type().fontSize}`)}
-      {line("mo-trailing-size", `${tokens.listItem.trailingText.type().fontSize}`)}
-      {/* The per-state opacity through the component's own hover composite. */}
+      {/* The real List-family rows through the Menu resolver. */}
+      {line("mo-label-size", `${list.listItem.labelText.type().fontSize}`)}
+      {line("mo-trailing-size", `${menu.trailingText.type().fontSize}`)}
       {line("mo-hover-bg", hover.hoverBackground)}
-      {/* The icon-slot content rows through the resolver. */}
       {line("mo-leading-icon", plain.leadingIcon)}
       {line("mo-trailing-icon", selected.trailingIcon)}
-      {/* The deprecated-but-applied indicator size + the divider height. */}
-      {line("mo-indicator-size", `${tokens.cascadingMenuIndicator.icon.size()}`)}
-      {line("mo-divider-height", `${tokens.divider.height()}`)}
+      <View testID="mo-trailing-text">
+        <Text style={{ fontSize: 14, lineHeight: 20, color: plain.trailingText }}>trailing</Text>
+      </View>
       {/* The focus ring's OWN consumer (a null default would read "none"). */}
       {line(
         "mo-focus-ring",
@@ -96,22 +91,25 @@ function Demo() {
     <app.Provider
       overrides={{
         comp: {
-          menu: {
-            divider: { height: OVERRIDDEN_DIVIDER_HEIGHT },
+          list: {
             listItem: {
               labelText: { size: OVERRIDDEN_LABEL_SIZE },
-              trailingText: { type: { fontSize: OVERRIDDEN_TRAILING_SIZE } },
               hover: { stateLayer: { opacity: OVERRIDDEN_HOVER_OPACITY } },
-              withLeadingIcon: { leadingIcon: { color: OVERRIDDEN_LEADING_ICON } },
+              leadingIcon: { color: OVERRIDDEN_LEADING_ICON },
               selected: {
-                withLeadingIcon: { trailingIcon: { color: OVERRIDDEN_SELECTED_TRAILING_ICON } },
+                trailingIcon: { color: OVERRIDDEN_SELECTED_TRAILING_ICON },
               },
             },
-            cascadingMenuIndicator: { icon: { size: OVERRIDDEN_INDICATOR_SIZE } },
+          },
+          menu: {
+            trailingText: {
+              color: OVERRIDDEN_TRAILING_TEXT,
+              type: { fontSize: OVERRIDDEN_TRAILING_SIZE },
+            },
             focus: {
               indicator: {
-                thickness: OVERRIDDEN_FOCUS_THICKNESS,
-                outline: { offset: OVERRIDDEN_FOCUS_OFFSET },
+                thickness: 3,
+                outline: { offset: 2 },
               },
             },
           },

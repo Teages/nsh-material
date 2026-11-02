@@ -48,7 +48,8 @@
  *
  * - `container.color`, `container.surface-tint-layer.color`, `divider.color`
  *   and the two `scrim.*` rows are marked DEPRECATED by the hub (each has a
- *   live replacement) → `deprecated` (transcribed, never applied).
+ *   live replacement) → recorded in this header / ./tokens.json provenance
+ *   (never applied).
  * - `large-badge-label.*` (7 rows) and `bottom.container.shape` have no slot
  *   in this API. The 12 `active|inactive.<state>.{label-text,icon}.color`
  *   content-darkening rows ARE live component tokens, consumed by the item's

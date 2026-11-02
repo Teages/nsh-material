@@ -93,14 +93,12 @@ function ProbeRows() {
       <Probe id="headline" color={dialog.headline.color()} />
       <Probe id="supporting" color={dialog.supportingText.color()} />
       <Probe id="action" color={dialog.action.labelText.color()} />
-      <Probe id="divider" color={dialog.withDivider.divider.color()} />
       {/* Full-screen rows. */}
       <Probe id="fs-container" color={full.container.color()} />
       <Probe id="fs-header" color={full.header.container.color()} />
       <Probe id="fs-icon" color={full.header.icon.color()} />
       <Probe id="fs-headline" color={full.header.headline.color()} />
       <Probe id="fs-action" color={full.header.action.labelText.color()} />
-      <Probe id="fs-divider" color={full.withDivider.divider.color()} />
       <Probe id="fs-on-scroll" color={full.header.onScroll.container.color()} />
     </View>
   );

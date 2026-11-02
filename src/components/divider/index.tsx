@@ -49,7 +49,7 @@
  * once per mount).
  */
 
-import type { ViewStyle } from "nsh";
+import type { Bounds, ViewStyle } from "nsh";
 import { View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
@@ -82,6 +82,9 @@ export type DividerProps = {
   class?: string;
   /** Extra style, merged over the component's own (wins). */
   style?: any;
+  /** Reports the rule's real frame (geometry evidence for embedding
+   * components; the thickness override is observable through it). */
+  onLayout?: (bounds: Bounds) => void;
   testID?: string;
 };
 
@@ -147,6 +150,7 @@ export function Divider(props: DividerProps) {
   return (
     <View
       testID={props.testID}
+      onLayout={props.onLayout}
       class={props.class}
       style={[
         {

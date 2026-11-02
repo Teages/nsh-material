@@ -123,8 +123,8 @@ unverified. The report records that boundary explicitly.
 
 ## test-par.sh — parallel headless suite
 
-`test-par.sh` runs every `*.test.ts(x)` file in parallel workers (111 files,
-1059 tests, ~76s at 10 jobs on this machine) and fails if any file fails; logs land in
+`test-par.sh` runs every `*.test.ts(x)` file in parallel workers (112 files,
+1061 tests, ~93s at 8 jobs on this machine) and fails if any file fails; logs land in
 `artifacts/test-par/` (never `.nsh/`: each `nsh test` refreshes that generated
 directory, so concurrent jobs would delete each other's logs). This is the
 repo's required full-suite gate (see AGENTS.md); use `nsh test <file>` /

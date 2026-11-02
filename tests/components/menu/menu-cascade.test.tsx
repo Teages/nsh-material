@@ -26,7 +26,6 @@ import { expect, open, test } from "nsh/test";
 
 import menuData from "../../../src/components/menu/tokens.json";
 import { filterMenuOptions, menuMaxHeight } from "../../../src/components/menu/index";
-import { MENU_TOKENS } from "../../../src/components/menu/tokens";
 
 /** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes; the
@@ -37,7 +36,6 @@ const LIGHT = {
   onSurfaceVariant: "#49454fff",
   secondaryContainer: "#e8def8ff",
   onSecondaryContainer: "#1d192bff",
-  outlineVariant: "#cac4d0ff",
   disabledContent: "#1d1b2061",
 };
 const DARK = {
@@ -46,7 +44,6 @@ const DARK = {
   onSurfaceVariant: "#cac4d0ff",
   secondaryContainer: "#4a4458ff",
   onSecondaryContainer: "#e8def8ff",
-  outlineVariant: "#49454fff",
   disabledContent: "#e6e0e961",
 };
 

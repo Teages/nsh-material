@@ -38,7 +38,7 @@
  * `container.surface-tint-layer.color` is DEPRECATED by the hub ("Surfaces no
  * longer use surface-tint layers for tinting, please use the desired surface
  * role directly as the container color"). It has no applied consumer and is
- * transcribed in ./tokens.json `deprecated`, never here.
+ * recorded in the JSON source notes, never published here.
  *
  * ## Not component rows (kept in ./tokens.json)
  *

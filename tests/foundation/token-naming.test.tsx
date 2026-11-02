@@ -213,7 +213,8 @@ const MIGRATED: Array<{ family: string; namespaces: Array<[string, Record<string
     ],
   },
   {
-    // The hub's baseline menu set: `md.comp.menu` → `comp.menu.*`.
+    // The baseline menu set's current rows: container/focus plus the house
+    // trailing-text projection (`comp.menu.trailingText.*`).
     family: "menu",
     namespaces: [["comp.menu", MENU_TOKENS as unknown as Record<string, unknown>]],
   },
@@ -425,7 +426,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   list: /^comp\.list\./,
   "top-app-bar": /^comp\.appBar\.(container|onScroll|title|subtitle|leadingIcon|trailingIcon|icon|small|mediumFlexible|largeFlexible)\.|^comp\.appBar\.(leadingSpace|trailingSpace|iconButtonSpace)$/,
   "navigation-drawer": /^comp\.navigationDrawer\.(container|standard|modal|icon|activeIndicator|labelText|active|inactive|hover|focus|pressed|focusIndicator|headline|scrim)\./,
-  menu: /^comp\.menu\.(container|divider|listItem|cascadingMenuIndicator|focus)\./,
+  menu: /^comp\.menu\.(container|trailingText|focus)\./,
   "split-button": /^comp\.splitButton\.(xsmall|small|medium|large|xlarge)\./,
   "text-field": /^comp\.(filledTextField|outlinedTextField)\./,
   search: /^comp\.(searchBar|searchView)\./,

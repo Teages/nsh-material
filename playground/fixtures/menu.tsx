@@ -18,6 +18,7 @@
 
 import {
   Button,
+  LIST_TOKENS,
   useCompTokens,
   Menu,
   MenuDivider,
@@ -25,6 +26,7 @@ import {
   menuItemColors,
   MENU_TOKEN_NAME,
   MENU_TOKENS,
+  type ListTokenContract,
   type MenuTokenContract,
 } from "../../src";
 import type { AnimatedColor } from "../../src";
@@ -42,12 +44,13 @@ function Caption(props: { children: string }) {
  * state, so the per-state token rows are observable headlessly. */
 function ProbeRow() {
   const tokens = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS);
-  const plain = () => menuItemColors({}, tokens);
-  const hover = () => menuItemColors({ interaction: "hover" }, tokens);
-  const focus = () => menuItemColors({ interaction: "focus" }, tokens);
-  const pressed = () => menuItemColors({ interaction: "pressed" }, tokens);
-  const sel = () => menuItemColors({ selected: true }, tokens);
-  const off = () => menuItemColors({ disabled: true }, tokens);
+  const list = useCompTokens<ListTokenContract>("list", LIST_TOKENS);
+  const plain = () => menuItemColors({}, list, tokens);
+  const hover = () => menuItemColors({ interaction: "hover" }, list, tokens);
+  const focus = () => menuItemColors({ interaction: "focus" }, list, tokens);
+  const pressed = () => menuItemColors({ interaction: "pressed" }, list, tokens);
+  const sel = () => menuItemColors({ selected: true }, list, tokens);
+  const off = () => menuItemColors({ disabled: true }, list, tokens);
   const probe = (id: string, color: () => AnimatedColor | string | null): JSX.Element => (
     <View testID={`p-${id}`}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: color() ?? "#00000000" }}>{`p-${id}`}</Text>
@@ -56,7 +59,6 @@ function ProbeRow() {
   return (
     <View style={{ flexDirection: "column", rowGap: 8 }}>
       {probe("container", () => tokens.container.color())}
-      {probe("divider", () => tokens.divider.color())}
       {probe("label", () => plain().label)}
       {probe("icon", () => plain().leadingIcon)}
       {probe("trailing-icon", () => plain().trailingIcon)}

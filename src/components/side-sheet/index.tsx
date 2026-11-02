@@ -21,7 +21,8 @@
  *   dialog/bottom-sheet/navigation-drawer: md.sys.color.scrim @ 32%,
  *   published as the `docked.modal.scrim.{color,opacity}` extension.
  * - The deprecated docked.container.color and surface-tint rows are
- *   transcribed-not-applied (JSON deprecated).
+ *   transcribed-not-applied in the token notes; neither is published as a
+ *   component leaf.
  * - The action row's own `docked.action.<hover|focus|pressed>.*` rows are
  *   CONSUMED: the actions stay the library's text Buttons (one renderer), and
  *   the row mounts one nested theme scope whose `comp.button.text.<state>.*`

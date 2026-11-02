@@ -35,8 +35,8 @@
  *
  * That is 29 of the hub's 31 rows; the two DEPRECATED rows
  * (`docked.container.color` and `docked.container.surface-tint-layer.color`)
- * are transcribed in ./tokens.json `deprecated`, never defined here — the hub
- * itself points callers at the `standard`/`modal` container rows.
+ * are recorded in this header and the JSON provenance, never defined here —
+ * the hub itself points callers at the `standard`/`modal` container rows.
  *
  * ## Where the tables come from
  *

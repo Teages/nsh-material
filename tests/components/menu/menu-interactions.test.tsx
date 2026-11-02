@@ -26,7 +26,6 @@ import { expect, open, test } from "nsh/test";
 
 import menuData from "../../../src/components/menu/tokens.json";
 import { filterMenuOptions, menuMaxHeight } from "../../../src/components/menu/index";
-import { MENU_TOKENS } from "../../../src/components/menu/tokens";
 
 /** baseline data (src/foundation/tokens/color.json) values the assertions below pin to (spanStyle reports
  * `#rrggbbaa`; the baseline data stores 6-digit hex the engine normalizes; the
@@ -37,7 +36,6 @@ const LIGHT = {
   onSurfaceVariant: "#49454fff",
   secondaryContainer: "#e8def8ff",
   onSecondaryContainer: "#1d192bff",
-  outlineVariant: "#cac4d0ff",
   disabledContent: "#1d1b2061",
 };
 const DARK = {
@@ -46,7 +44,6 @@ const DARK = {
   onSurfaceVariant: "#cac4d0ff",
   secondaryContainer: "#4a4458ff",
   onSecondaryContainer: "#e8def8ff",
-  outlineVariant: "#49454fff",
   disabledContent: "#e6e0e961",
 };
 
@@ -129,17 +126,20 @@ test("item states: the disabled row rejects presses; selection fills move (real 
   expect(app.spanStyle("id:mx-sort-list >> text:List view").color).toBe(LIGHT.onSurface);
 });
 
-test("typescale: label-large rows on the label AND the trailing text", async () => {
+test("typescale: the migrated list label is body-large; the trailing projection stays label-large", async () => {
   const app = await open("../../../playground/fixtures/menu.tsx");
   await app.press("id:dx-sort-open");
   await app.waitFor("id:mx-sort");
-  // md.comp.menu.list-item.label-text.type = label-large (14/20, w500).
+  // The deprecated md.comp.menu.list-item.label-text row redirects to the
+  // standalone list: comp.list.listItem.labelText.type = body-large
+  // (16/24, w400). The Menu keeps its 48dp/24dp measurements, not the
+  // deprecated label-large token.
   const label = app.spanStyle("id:mx-sort-rename >> text:Rename");
-  expect(label.fontSize).toBe(14);
-  expect(label.fontWeight).toBe(500);
+  expect(label.fontSize).toBe(16);
+  expect(label.fontWeight).toBe(400);
   expect(label.color).toBe(LIGHT.onSurface);
-  // The trailing text rides the Expressive rows for the same anatomy
-  // slot (label-large, on-surface-variant — JSON item.trailingText).
+  // The trailing text rides the house projection's Expressive sibling rows
+  // (label-large, on-surface-variant — comp.menu.trailingText).
   const trailing = app.spanStyle("id:mx-sort-rename >> text:F2");
   expect(trailing.fontSize).toBe(14);
   expect(trailing.fontWeight).toBe(500);

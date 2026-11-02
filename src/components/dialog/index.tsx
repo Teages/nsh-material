@@ -29,8 +29,8 @@
  * `action.<state>.*`, `comp.button.small.labelText` ← `action.labelText.type`),
  * the confirm action rightmost (closest to the
  * trailing edge), the dismiss action to its left. An optional divider
- * (`withDivider.divider` 1dp outline-variant per the deprecated rows'
- * md.comp.divider redirect) may sit above the actions (`divider` prop).
+ * (the standalone ../divider component, md.comp.divider.color/thickness)
+ * may sit above the actions (`divider` prop).
  *
  * ── Interaction & dismissal ────────────────────────────────────────────
  * The dialog's own surfaces draw NO ripple (the hub set defines state
@@ -76,7 +76,7 @@
  * accessor it calls.
  */
 
-import type { JSX } from "nsh";
+import type { Bounds, JSX } from "nsh";
 import { cleanup, createMotion, effect, keymap, signal, Keyboard, Text, View } from "nsh";
 
 import { useCompTokens } from "../../foundation/component-tokens";
@@ -90,6 +90,7 @@ import {
 } from "./tokens";
 import { Icon, type IconName } from "../../foundation/icon";
 import { Button, IconButton, textActionThemeOverrides } from "../button";
+import { Divider } from "../divider";
 import { MaterialThemeProvider, useMaterialTheme } from "../../foundation/material-theme";
 import { createSpringFade, ENTER_OVERLAY, EXIT_OVERLAY } from "../../foundation/motion";
 import { cornerRadius, withAlpha } from "../../foundation/theme";
@@ -133,10 +134,12 @@ export interface DialogProps {
    * Rendered as a plain view, NOT inside the body `<Text>` (a view in
    * text lays out inline on the text baseline). */
   form?: JSX.Element;
-  /** The hub anatomy's optional divider above the actions (1dp,
-   * outline-variant per the deprecated rows' md.comp.divider redirect).
+  /** The hub anatomy's optional divider above the actions, rendered with
+   * the standalone ../divider component (md.comp.divider.color/thickness).
    * Rendered only when actions exist. */
   divider?: boolean;
+  /** Reports the actual divider rule's frame (geometry evidence). */
+  onDividerLayout?: (bounds: Bounds) => void;
   /** The primary action (rightmost — closest to the trailing edge). */
   confirm?: DialogAction;
   /** The cancel action, left of `confirm`. */
@@ -407,13 +410,9 @@ function DialogOverlay(props: DialogOverlayProps) {
           </View>
         ) : null}
         {props.divider && (props.dismiss != null || props.confirm != null) ? (
-          <View
+          <Divider
             testID={props.testID ? `${props.testID}-divider` : undefined}
-            style={{
-              height: tokens.withDivider.divider.height(),
-              alignSelf: "stretch",
-              backgroundColor: tokens.withDivider.divider.color(),
-            }}
+            onLayout={props.onDividerLayout}
           />
         ) : null}
         {props.dismiss != null || props.confirm != null ? (
@@ -535,10 +534,11 @@ export interface FullScreenDialogProps {
    * is reused for API symmetry, the disabled flag is the caller's to
    * misuse (documented, not blocked). */
   confirm?: DialogAction;
-  /** The optional 1dp divider under the header (1dp outline-variant — the
-   * deprecated with-divider rows' md.comp.divider redirect, the family
-   * ruling shared with the basic card). */
+  /** The optional divider under the header, rendered with the standalone
+   * ../divider component (md.comp.divider.color/thickness). */
   divider?: boolean;
+  /** Reports the actual divider rule's frame (geometry evidence). */
+  onDividerLayout?: (bounds: Bounds) => void;
   testID?: string;
   /** Extra classes for the surface, merged after the component's own. */
   class?: string;
@@ -789,13 +789,9 @@ function FullScreenSurface(props: FullScreenSurfaceProps) {
         ) : null}
       </View>
       {props.divider ? (
-        <View
+        <Divider
           testID={props.testID ? `${props.testID}-divider` : undefined}
-          style={{
-            height: tokens.withDivider.divider.height(),
-            alignSelf: "stretch",
-            backgroundColor: tokens.withDivider.divider.color(),
-          }}
+          onLayout={props.onDividerLayout}
         />
       ) : null}
       {/* The content fills below the header with the measurements' 24dp

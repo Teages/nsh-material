@@ -25,17 +25,16 @@
  *
  * ## Rows (the hub's tables, multi-word ids camelCased)
  *
- * Basic — `comp.dialog.*` (37 of the hub's 45 rows)
+ * Basic — `comp.dialog.*` (35 of the hub's 45 rows)
  *   container.{color,elevation,shape}
  *   withIcon.icon.{size,color}
  *   headline.{color,font,size,lineHeight,tracking,weight,type}
  *   supportingText.{color,font,size,lineHeight,tracking,weight,type}
  *   action.labelText.{color,font,size,lineHeight,tracking,weight,type}
  *   action.<hover|focus|pressed>.{labelText.color,stateLayer.color,stateLayer.opacity}
- *   withDivider.divider.{color,height}
  *   (ANDROIDX EXTENSION) scrim.{color,opacity}
  *
- * Full screen — `comp.fullScreenDialog.*` (35 of the hub's 56 rows)
+ * Full screen — `comp.fullScreenDialog.*` (33 of the hub's 56 rows)
  *   container.{color,elevation,shape}
  *   header.container.{height,color,elevation}
  *   header.onScroll.container.{color,elevation}
@@ -43,17 +42,17 @@
  *   header.headline.{color,font,size,lineHeight,tracking,weight,type}
  *   header.action.labelText.{color,font,size,lineHeight,tracking,weight,type}
  *   header.action.<hover|focus|pressed>.{labelText.color,stateLayer.color,stateLayer.opacity}
- *   withDivider.divider.{color,height}
  *
- * The rows NOT defined here are recorded in ./tokens.json `deprecated`
- * (transcribed, never applied) and `fullScreen.actionBarBugRows`:
+ * The rows NOT defined here are recorded in ./tokens.json `notExposed`,
+ * `fullScreen.actionBarBugRows` / `fullScreen.dividerDeprecated`, and the
+ * source notes (transcribed, never applied):
  *
  *   basic:       container.surface-tint-layer.color (deprecated tint layer),
  *                subhead.* (7 deprecated rows — the headline rows replace
- *                them), with-divider.divider.* (deprecated nested rows; see
- *                the redirect below — they ARE applied as the replacement)
+ *                them), with-divider.divider.* (deprecated; rendered with the
+ *                standalone Divider component instead)
  *   full screen: header.container.surface-tint-layer.color (deprecated),
- *                with-divider.divider.* (deprecated redirect, applied),
+ *                with-divider.divider.* (deprecated; same standalone Divider),
  *                action-bar.* (20 rows the hub itself annotates
  *                "Bug: should not have been created")
  *
@@ -93,13 +92,13 @@
  *   at the matching `md.sys.state.<state>.state-layer-opacity`. The label
  *   stays primary in every state. CONSUMED through that same projection: the
  *   Button chooses the state, the dialog's row supplies the values.
- * - **divider**: the nested `with-divider.divider.color` rows name `outline`
- *   (basic) / `surfaceVariant` (full screen) and are annotated "Depcrecating
- *   all divider tokens nested across components. Please use the standalone
- *   divider component token md.comp.divider.color as a replacement" — the
- *   redirect is APPLIED (`md.comp.divider.color` = `outlineVariant`, androidx
- *   `DividerTokens.Color` agrees), exactly like ./tabs, ./menu and ./date-picker.
- *   The raw deprecated values are transcribed in ./tokens.json `deprecated`.
+ * - **divider**: the nested `with-divider.divider.*` rows are deprecated with
+ *   the explicit "use the standalone divider component token
+ *   md.comp.divider.color" annotation. No nested leaf is published here or in
+ *   the renderer: both dialogs render the standalone ../divider component, so
+ *   the actual rule consumes comp.divider.color + comp.divider.thickness
+ *   (androidx DividerTokens agrees). The deprecated rows stay in the JSON
+ *   record only.
  * - **scrim**: NEITHER hub set publishes a scrim row (the `md.comp.dialog`
  *   set's 45 rows cover container/action/icon/headline/supporting-text/
  *   divider/subhead only; the full-screen set is not a modal overlay). The
@@ -141,8 +140,8 @@
  * card/surface View `backgroundColor`, `container.elevation` on its
  * `boxShadow`, `container.shape` through `cornerRadius`, `headline.color` /
  * `headline.type` and `supportingText.color` / `supportingText.type` on the
- * Text nodes, `withIcon.icon.{color,size}` on the Canvas `Icon`,
- * `withDivider.divider.{color,height}` on the rule View,
+ * Text nodes, `withIcon.icon.{color,size}` on the Canvas `Icon`, the
+ * standalone Divider component for the optional rule,
  * `scrim.{color,opacity}` through `withAlpha` on the overlay View, and the
  * full-screen `header.container.{height,color,elevation}` /
  * `header.icon.{color,size}` / `header.headline.{color,type}` on the header.
@@ -229,15 +228,6 @@ export interface DialogContainerTokenContract {
   readonly shape: CornerToken;
 }
 
-/** `with-divider.divider.*` — the rule View's fill and thickness. The hub's
- * nested rows are deprecated; the `md.comp.divider` redirect is applied (see
- * the header) and the deprecated raw values stay in ./tokens.json. */
-export interface DialogDividerTokenContract {
-  /** The rule View's `backgroundColor` (animated). */
-  readonly color: AnimatedColor;
-  readonly height: number;
-}
-
 /** `md.comp.dialog.*` — the Basic dialog's PUBLIC value contract, declared
  * BEFORE the defaults. */
 export interface DialogTokenContract {
@@ -252,7 +242,6 @@ export interface DialogTokenContract {
   readonly headline: DialogTypeRowTokenContract & { readonly color: AnimatedColor };
   readonly supportingText: DialogTypeRowTokenContract & { readonly color: AnimatedColor };
   readonly action: DialogActionTokenContract;
-  readonly withDivider: { readonly divider: DialogDividerTokenContract };
   /** ANDROIDX EXTENSION: no hub scrim rows exist (see the header). */
   readonly scrim: {
     /** The scrim role, composed with `opacity` through `withAlpha` at read
@@ -290,7 +279,6 @@ export interface FullScreenDialogTokenContract {
     readonly headline: DialogTypeRowTokenContract & { readonly color: AnimatedColor };
     readonly action: DialogActionTokenContract;
   };
-  readonly withDivider: { readonly divider: DialogDividerTokenContract };
 }
 
 /** A typed reference to one system color role (`(md) => md.sys.color.<role>`) —
@@ -372,15 +360,6 @@ function actionTokens(
   };
 }
 
-/** `with-divider.divider.*`: the deprecated nested rows redirect to
- * `md.comp.divider.color` = outline-variant (androidx `DividerTokens.Color`
- * agrees) at the standalone 1dp thickness — the redirect applied. */
-function dividerTokens(): { withDivider: ComponentDefaults<{
-  divider: DialogDividerTokenContract;
-}> } {
-  return { withDivider: { divider: { color: animatedColorRef("outlineVariant"), height: 1 } } };
-}
-
 /** `md.comp.dialog.*` — the Basic dialog's token definitions, CHECKED against
  * the contract above. */
 export const DIALOG_TOKENS: ComponentDefaults<DialogTokenContract> = {
@@ -416,7 +395,6 @@ export const DIALOG_TOKENS: ComponentDefaults<DialogTokenContract> = {
   // md.comp.dialog.action.* — label-large primary + the three interaction
   // rows (primary label, primary layer at the sys opacities).
   action: actionTokens(ACTION_LABEL_COLUMNS),
-  ...dividerTokens(),
   // The dialog sets publish no scrim rows; androidx ScrimTokens pins
   // md.sys.color.scrim at ContainerOpacity 0.32 (the R9a drawer ruling).
   scrim: {
@@ -474,5 +452,4 @@ export const FULL_SCREEN_DIALOG_TOKENS: ComponentDefaults<FullScreenDialogTokenC
     // three interaction rows (unconsumed: the header Button owns them).
     action: actionTokens(FULL_SCREEN_ACTION_LABEL_COLUMNS),
   },
-  ...dividerTokens(),
 };

@@ -46,7 +46,6 @@ const LIGHT = {
   headline: "#1d1b20ff",
   supporting: "#49454fff",
   action: "#6750a4ff",
-  divider: "#cac4d0ff",
   surface: "#fef7ffff",
   surfaceContainer: "#f3edf7ff",
 };
@@ -57,7 +56,6 @@ const DARK = {
   headline: "#e6e0e9ff",
   supporting: "#cac4d0ff",
   action: "#d0bcffff",
-  divider: "#49454fff",
   surface: "#141218ff",
   surfaceContainer: "#211f26ff",
 };
@@ -104,11 +102,11 @@ function leafKinds(defaults: Record<string, unknown>, namespace: string[]): Reco
   return kinds;
 }
 
-/** The hub's basic set: 45 table rows = 37 defined here + the 7 deprecated
- * `subhead.*` rows + the deprecated container surface-tint row (both recorded
- * in ./tokens.json `deprecated`). The two deprecated `with-divider` rows ARE
- * defined (the redirect is applied) — so 37 leaves + the 2-leaf androidx scrim
- * extension. */
+/** The hub's basic set: 45 table rows = 35 defined here (including the 2-leaf
+ * androidx scrim extension) + the 7 deprecated `subhead.*` rows + the
+ * deprecated container surface-tint row (both recorded in ./tokens.json
+ * `deprecated`). The deprecated nested `with-divider` rows are deleted: the
+ * renderer consumes the standalone Divider component (comp.divider.*). */
 const BASIC_ROWS = [
   "comp.dialog.container.color",
   "comp.dialog.container.elevation",
@@ -145,17 +143,16 @@ const BASIC_ROWS = [
   "comp.dialog.action.pressed.labelText.color",
   "comp.dialog.action.pressed.stateLayer.color",
   "comp.dialog.action.pressed.stateLayer.opacity",
-  "comp.dialog.withDivider.divider.color",
-  "comp.dialog.withDivider.divider.height",
   // androidx extension: neither hub set publishes a scrim row.
   "comp.dialog.scrim.color",
   "comp.dialog.scrim.opacity",
 ];
 
-/** The hub's full-screen set: 56 table rows = 35 defined here + the 20
+/** The hub's full-screen set: 56 table rows = 33 defined here + the 20
  * `action-bar.*` rows the hub itself annotates as a bug (recorded) + the
- * deprecated header container surface-tint row (recorded). The two deprecated
- * `with-divider` rows are defined through the redirect, like the basic set. */
+ * deprecated header container surface-tint row (recorded). The deprecated
+ * nested `with-divider` rows are deleted: the renderer consumes the
+ * standalone Divider component (comp.divider.*). */
 const FULL_SCREEN_ROWS = [
   "comp.fullScreenDialog.container.color",
   "comp.fullScreenDialog.container.elevation",
@@ -190,8 +187,6 @@ const FULL_SCREEN_ROWS = [
   "comp.fullScreenDialog.header.action.pressed.labelText.color",
   "comp.fullScreenDialog.header.action.pressed.stateLayer.color",
   "comp.fullScreenDialog.header.action.pressed.stateLayer.opacity",
-  "comp.fullScreenDialog.withDivider.divider.color",
-  "comp.fullScreenDialog.withDivider.divider.height",
 ];
 
 test("token definitions: the basic set is the hub's md.comp.dialog rows + the scrim extension", () => {
@@ -255,8 +250,6 @@ test("token definitions: leaf kinds and the hub values (no invented numbers)", (
   expect(kinds["comp.dialog.action.labelText.type"]).toBe("derive");
   expect(kinds["comp.dialog.action.pressed.stateLayer.opacity"]).toBe("reference");
   expect(kinds["comp.dialog.withIcon.icon.size"]).toBe("literal");
-  expect(kinds["comp.dialog.withDivider.divider.color"]).toBe("reference");
-  expect(kinds["comp.dialog.withDivider.divider.height"]).toBe("literal");
   expect(kinds["comp.dialog.scrim.color"]).toBe("reference");
   expect(kinds["comp.dialog.scrim.opacity"]).toBe("literal");
 
@@ -285,7 +278,6 @@ test("token definitions: leaf kinds and the hub values (no invented numbers)", (
   // The elevation ROW is md.sys.elevation.level3 (6dp).
   expect(basic.container.elevation().dp).toBe(6);
   expect(basic.withIcon.icon.size()).toBe(24);
-  expect(basic.withDivider.divider.height()).toBe(1);
   expect(basic.headline.size()).toBe(24);
   expect(basic.supportingText.size()).toBe(14);
   expect(basic.action.labelText.size()).toBe(14);
@@ -310,7 +302,6 @@ test("token definitions: leaf kinds and the hub values (no invented numbers)", (
   expect(full.header.icon.size()).toBe(24);
   expect(full.header.headline.size()).toBe(22);
   expect(full.header.action.labelText.size()).toBe(14);
-  expect(full.withDivider.divider.height()).toBe(1);
 });
 
 test("typography: each type aggregate is composed of exactly its five columns", () => {
@@ -378,14 +369,12 @@ test("colors: resolver probes (evidence boundary) and the real spans agree", asy
   expect(app.spanStyle("id:p-headline >> text:p-headline").color).toBe(LIGHT.headline);
   expect(app.spanStyle("id:p-supporting >> text:p-supporting").color).toBe(LIGHT.supporting);
   expect(app.spanStyle("id:p-action >> text:p-action").color).toBe(LIGHT.action);
-  expect(app.spanStyle("id:p-divider >> text:p-divider").color).toBe(LIGHT.divider);
   // The full-screen set's rows.
   expect(app.spanStyle("id:p-fs-container >> text:p-fs-container").color).toBe(LIGHT.surface);
   expect(app.spanStyle("id:p-fs-header >> text:p-fs-header").color).toBe(LIGHT.surface);
   expect(app.spanStyle("id:p-fs-icon >> text:p-fs-icon").color).toBe(LIGHT.headline);
   expect(app.spanStyle("id:p-fs-headline >> text:p-fs-headline").color).toBe(LIGHT.headline);
   expect(app.spanStyle("id:p-fs-action >> text:p-fs-action").color).toBe(LIGHT.action);
-  expect(app.spanStyle("id:p-fs-divider >> text:p-fs-divider").color).toBe(LIGHT.divider);
   // The transcribed-not-applied on-scroll header row still resolves.
   expect(app.spanStyle("id:p-fs-on-scroll >> text:p-fs-on-scroll").color).toBe(
     LIGHT.surfaceContainer,
@@ -412,13 +401,11 @@ test("appearance: the dark scheme re-resolves both sets", async () => {
   expect(app.spanStyle("id:p-headline >> text:p-headline").color).toBe(DARK.headline);
   expect(app.spanStyle("id:p-supporting >> text:p-supporting").color).toBe(DARK.supporting);
   expect(app.spanStyle("id:p-action >> text:p-action").color).toBe(DARK.action);
-  expect(app.spanStyle("id:p-divider >> text:p-divider").color).toBe(DARK.divider);
   expect(app.spanStyle("id:p-fs-container >> text:p-fs-container").color).toBe(DARK.surface);
   expect(app.spanStyle("id:p-fs-header >> text:p-fs-header").color).toBe(DARK.surface);
   expect(app.spanStyle("id:p-fs-icon >> text:p-fs-icon").color).toBe(DARK.headline);
   expect(app.spanStyle("id:p-fs-headline >> text:p-fs-headline").color).toBe(DARK.headline);
   expect(app.spanStyle("id:p-fs-action >> text:p-fs-action").color).toBe(DARK.action);
-  expect(app.spanStyle("id:p-fs-divider >> text:p-fs-divider").color).toBe(DARK.divider);
   expect(app.spanStyle("id:p-fs-on-scroll >> text:p-fs-on-scroll").color).toBe(
     DARK.surfaceContainer,
   );

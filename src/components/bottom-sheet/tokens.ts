@@ -21,8 +21,8 @@
  *   md.comp.sheet.bottom.focus.indicator.thickness         → focus.indicator.thickness
  *   md.comp.sheet.bottom.focus.indicator.outline.offset    → focus.indicator.offset
  *
- * Three rows are NOT published (recorded in ./tokens.json `deprecated` /
- * `notExposed`): `docked.container.surface-tint-layer.color` (deprecated —
+ * Three rows are NOT published (recorded in ./tokens.json `notExposed` and
+ * the source notes): `docked.container.surface-tint-layer.color` (deprecated —
  * tonal surfaces replaced the tint layer), `docked.drag-handle.opacity`
  * (deprecated, b/278783477 — the handle paints at full alpha), and
  * `docked.minimized.container.shape` (value `none`, but the square frame only

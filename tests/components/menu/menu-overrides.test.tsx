@@ -11,8 +11,7 @@
  * 2. a state-layer OPACITY row (`listItem.hover.stateLayer.opacity`) changes
  *    the row's hover composite (proven through `menuItemColors`);
  * 3. the icon-slot CONTENT rows reach the resolver the real Icons paint from;
- * 4. the deprecated-but-applied indicator size and the divider height rows are
- *    live;
+ * 4. the house trailing-text projection stays Menu-owned;
  * 5. the focus-indicator numeric rows — unpublished NULLs by default — WIRE
  *    the ring once a theme assigns them (`menuFocusIndicator`).
  *
@@ -23,18 +22,19 @@
 
 import { expect, open, test } from "nsh/test";
 
-/** The real label/trailing spans carry the overridden typography (the fixture's
- * distinctive values — a dead aggregate would read the 14pt label-large row). */
-test("column override reaches the derived type aggregate and the real label span", async () => {
+/** The real label/trailing spans carry the overridden typography (the
+ * fixture's distinctive values — a dead redirect would read the 16pt
+ * body-large List row instead of the overridden 15pt). */
+test("registered comp.list override reaches the Menu label aggregate and real span", async () => {
   const app = await open("../../../playground/fixtures/menu-override.tsx");
   await app.waitFor("id:mo-menu");
   // The aggregate the resolver reports …
   expect(app.texts()).toContain("15");
-  // … and the REAL label span, with the untouched columns at label-large
-  // (20 line, w500).
+  // … and the REAL label span, with the untouched columns at the standalone
+  // list's body-large (24 line, w400).
   const label = app.spanStyle("id:mo-row >> text:Override row");
   expect(label.fontSize).toBe(15);
-  expect(label.fontWeight).toBe(500);
+  expect(label.fontWeight).toBe(400);
 });
 
 /** A direct `type` override replaces the derived aggregate; the columns stay
@@ -45,7 +45,7 @@ test("a direct type override wins over the column-derived aggregate", async () =
   const trailing = app.spanStyle("id:mo-row >> text:F2");
   expect(trailing.fontSize).toBe(18);
   // The columns were not overridden, so the weight still comes from the
-  // derived aggregate's label-large row.
+  // house projection's label-large row.
   expect(trailing.fontWeight).toBe(500);
   expect(app.texts()).toContain("18");
 });
@@ -60,13 +60,12 @@ test("per-state opacity and icon-content rows reach the component resolvers", as
   expect(app.texts()).toContain("#ff00ffff");
 });
 
-test("the deprecated-but-applied rows and the wired focus indication are live", async () => {
+test("the house trailing projection and the wired focus indication are live", async () => {
   const app = await open("../../../playground/fixtures/menu-override.tsx");
   await app.waitFor("id:mo-menu");
-  // cascadingMenuIndicator.icon.size = 20 (the hub's deprecated row).
-  expect(app.texts()).toContain("20");
-  // divider.height = 2 (the deprecated row; the md.comp.divider redirect).
-  expect(app.texts()).toContain("2");
+  // comp.menu.trailingText.color is the Menu-owned projection, not a
+  // deleted list-item row.
+  expect(app.spanStyle("id:mo-trailing-text >> text:trailing").color).toBe("#0000ffff");
   // The focus ring is WIRED: the two unpublished sys rows are overridden here,
   // so the component's own style builder now returns a 3pt ring offset 2pt.
   expect(app.texts()).toContain("3/2");

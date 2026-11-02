@@ -67,7 +67,7 @@
  * ## Deliberately NOT hub rows (kept here as documented extensions)
  *
  * - `surface-tint-layer.color` is [Deprecated] in BOTH hub sets and has no
- *   consumer; it stays transcribed in ./tokens.json `deprecated`.
+ *   consumer; it stays recorded in the JSON source notes.
  * - `dialog.{title,supportingText,scrim}` — the family's own copies of the
  *   md.comp.dialog roles. A component token may only reference SYSTEM roles,
  *   never another component's tree, so the input dialog's wrapper row lives
